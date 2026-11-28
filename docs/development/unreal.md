@@ -3153,8 +3153,10 @@ canvas textures do not travel. `tools/unreal-engine/material-map.json` therefore
   after changing those sources (`--check` compares the checked-in PNGs). The source already gives the panels
   normalized UV0 and sends the end posts and top faces into the cream rail at v=.995. Preserve these UVs,
   horizontal repeat and vertical clamp; the generic metre-tiled material loses that frame and aliases the boards.
-  Only this instance and its generated master/textures need rebuilding with `build_materials.build_entries`;
-  existing mesh bindings and geometry stay valid. The maps include the original roughness, but the web's
+  The normal zone importer prepares the master and its two textures before loading the versioned instance
+  (#2506). The importer's `--check` verifies the generated graph against the checked-in PNGs. To rebuild the
+  instance after changing its spec, use `build_materials.build_entries` with the instance and its generated master.
+  Existing mesh bindings and geometry stay valid. The maps include the original roughness, but the web's
   sub-millimetre bump-normal relief is not ported here. Peab-derived visual dimensions remain *guess*.
 - `rules`: key → material. The tile key `std_ffffff_r100_m0_tex` is shared by the hall and wet-room floors, the wall
   tiles, the splashback, the patio paving and the screen walls, so its rules add a `mesh` selector (the StaticMesh

@@ -879,7 +879,7 @@ def main(argv):
         prepare_landscape_materials(table, check_only, measurements["site"].get("riverSurface"))
     labels = unlit_labels(measurements)
     garage_data = garage_materials.entries(measurements)
-    if entries:  # #2431: the stairwells' baked-light masters and #2435's unlit label master, before the rules run
+    if entries:  # Generated material dependencies must exist before the zone rules load their instances.
         prepare_generated_materials(table, check_only)
         prepare_unlit_vertex_material(table, labels, check_only)
     if not check_only and any(e["zone"] == "kvarteret" for e in entries):

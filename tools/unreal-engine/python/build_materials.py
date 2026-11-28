@@ -976,11 +976,14 @@ def prepare_landscape_materials(table, check_only, river_surface):
 
 
 def prepare_generated_materials(table, check_only):
-    """#2431: build or check the generated masters every zone import may need before its rules run (the baked-light
-    stairwells of hus-l and kvarteret, #2435's unlit label master of every zone with a sign, label or screen, #2440's
-    Surface ForwardShading copies that `instanceOverrides` re-parents onto). They live under /Game/Lunden/Generated/
-    (Git-ignored), so the importer makes them on each machine; an unchanged spec hash keeps the asset."""
-    subset = {path: spec for path, spec in table["materials"].items() if spec.get("graph") in (BAKED, GLTF_LABEL, GLTF_FORWARD)}
+    """Build or check the generated masters before the zone rules load their material assets.
+
+    The screen-wall master is the parent of the versioned MI_LundenScreenWall instance (#2506).
+    These masters live under /Game/Lunden/Generated/ (Git-ignored). The importer makes them on
+    each machine and keeps already current assets.
+    """
+    graphs = (BAKED, GLTF_LABEL, GLTF_FORWARD, screen_wall.GRAPH)
+    subset = {path: spec for path, spec in table["materials"].items() if spec.get("graph") in graphs}
     if not subset:
         return
     if check_only:
