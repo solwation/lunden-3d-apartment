@@ -3658,8 +3658,9 @@ the web's UV repeat. Interchange keeps these materials on the generated trunks.
   throughout the year. The leaf master samples `T_LundenLeafMask` on the original mesh UVs. The export's
   `vegetation.look.atlasMask` carries the linear alpha channel of the web's desktop leaf atlas, including the
   holes in the core, and the web's alpha cutoff. The texture uses averaged mips and trilinear filtering. Older
-  exports without the atlas use the procedural mask. Perennial colour variation and sway amplitude are visual
-  calibration (*guess*).
+  exports without the atlas use the procedural mask. The 12 courtyard perennials get their green or flowering
+  tint from `vegetation.perennialColors`, which records the web's actual linear RGB by instance ID. Older exports
+  use the earlier summer palette. Sway amplitude is visual calibration (*guess*).
 - **Lobe size and atlas tint (#2432).** As in `src/seasons.js`, a month with fewer leaves shrinks each lobe about its
   own centre instead of thinning its cards: the web scales a lobe by `leaves × (0.85 + 0.3 r)`, at most 1, and the
   export holds June's size, so the master's world position offset scales the lobe by this month's size over the

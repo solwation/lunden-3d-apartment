@@ -263,6 +263,8 @@ def vegetation_test():
         # every foliage instance in the running game: (role, location, world box)
         inst = {"trunk": [], "crown": [], "hedge": [], "other": []}
         perennial_instances = 0
+        perennial_colors = VEG.get("perennialColors", {})
+        actual_perennial_colors = []
         leaf_ok = True
         for ifa in u.GameplayStatics.get_all_actors_of_class(world, u.InstancedFoliageActor):
             for comp in ifa.get_components_by_class(u.InstancedStaticMeshComponent):
@@ -279,6 +281,13 @@ def vegetation_test():
                         raise RuntimeError("The courtyard perennials lost their wind material")
                     if not comp.get_editor_property("evaluate_world_position_offset"):
                         raise RuntimeError("The courtyard perennial component disabled wind displacement")
+                    if perennial_colors:
+                        if comp.get_editor_property("num_custom_data_floats") != 4:
+                            raise RuntimeError("The courtyard perennials lost their source colours")
+                        channels = list(comp.get_editor_property("per_instance_sm_custom_data"))
+                        if len(channels) != n * 4 or any(flag != 1.0 for flag in channels[3::4]):
+                            raise RuntimeError("The courtyard perennial colour data is missing an instance")
+                        actual_perennial_colors.extend(channels[offset:offset + 3] for offset in range(0, len(channels), 4))
                     if render_motion and n and "perennialMotion" not in result:
                         bounds = world_box(local, instance_transform(comp, 0))
                         result["perennialMotion"] = yield from perennial_motion.measure(world, comp, bounds)
@@ -301,6 +310,11 @@ def vegetation_test():
                     inst[role].append((t.translation, world_box(local, t)))
         if "stillLeafKeys" in VEG["look"] and perennial_instances != VEG["byWebName"]["courtyard-shrubs"]:
             raise RuntimeError(f"The courtyard foliage must keep the perennials separate from its still vines: {perennial_instances}")
+        if perennial_colors:
+            expected_colors = sorted(perennial_colors.values())
+            if (len(actual_perennial_colors) != len(expected_colors)
+                    or any(math.dist(a, b) > 1e-6 for a, b in zip(sorted(actual_perennial_colors), expected_colors))):
+                raise RuntimeError("Courtyard perennial colour data differs from the web export")
         if render_motion and "perennialMotion" not in result:
             raise RuntimeError("No courtyard perennial was available for the offscreen motion measurement")
         result["perennialWindInstances"] = perennial_instances

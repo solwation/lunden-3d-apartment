@@ -40,6 +40,10 @@ const keys = (n) => gltf.meshes[n.mesh].primitives.map((p) => gltf.materials[p.m
 const perennials = nodes.filter((n) => n.extras?.name === 'courtyard-shrubs');
 assert.ok(perennials.length > 0);
 assert.equal(perennials.length, vegetation.byWebName['courtyard-shrubs']);
+const perennialColors = vegetation.perennialColors;
+assert.deepEqual(Object.keys(perennialColors).sort(), perennials.map((n) => n.name).sort());
+assert.ok(Object.values(perennialColors).every((color) => color.length === 3 && color.every((v) => v >= 0 && v <= 1)));
+assert.ok(Object.values(perennialColors).some(([red, green]) => red > green), 'keep the flowering perennials as well as the green ones');
 assert.ok(perennials.every((n) => keys(n).every((k) => k.endsWith('_perennial') && look.leafKeys.includes(k))));
 const perennialMeshes = new Set(perennials.map((n) => n.mesh));
 assert.equal(nodes.filter((n) => perennialMeshes.has(n.mesh)).length, perennials.length);

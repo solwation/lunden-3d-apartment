@@ -186,7 +186,9 @@ def crown_shader(look):
     exported = float(look.get("leaves", 1))
     blossom = " || ".join("m == " + str(m) for m in look["blossomMonths"]) or "false"
     return """
-if (Seasonal < 0.5) return float4(Evergreen.rgb, 1.0);
+// Courtyard perennials store the source linear RGB in the same four floats
+// used for deciduous seeds. Older exports use the previous palette.
+if (Seasonal < 0.5) return float4(Seed.a > 0.5 ? Seed.rgb : Evergreen.rgb, 1.0);
 const float4 months[12] = { ROWS };
 int m = clamp((int)round(Month), 1, 12);
 float4 row = months[m - 1];
@@ -587,6 +589,7 @@ def collect(veg, copies):
     """Every imported vegetation mesh actor as plain values: (root node id, transform, mesh path), and the hedges to copy."""
     hedge_ids = {h["id"] for h in veg["hedges"] if h["zone"] == ZONE}
     seeds = veg.get("seeds", {})
+    perennial_colors = veg.get("perennialColors", {})
     if not u.EditorLoadingAndSavingUtils.load_map(level(ZONE)):
         raise RuntimeError(f"Missing {level(ZONE)}: run import_world.py --zones {ZONE} first")
     found = []
@@ -598,6 +601,9 @@ def collect(veg, copies):
         node = parent or a.get_name()
         role = "hedge" if node in hedge_ids else role_of(node)
         seed = seeds.get(a.get_name()) or seeds.get(node)  # #2432: a lobe's own id, a vine part's id
+        color = perennial_colors.get(a.get_name()) or perennial_colors.get(node)
+        if color is not None:
+            seed = [*color, 1.0]
         found.append((node, role, a.get_actor_transform(), a.static_mesh_component.static_mesh.get_path_name(), seed))
     found.sort(key=lambda f: f[0])
     copied = []
@@ -697,8 +703,8 @@ def instance_transform(comp, i):
 
 
 def seed_instances(world, seeded):
-    """#2432: writes each crown lobe's and vine's web seeds (r1..r4) as its per-instance custom data 0-3, found by location.
-    Returns the count per mesh; every seeded instance must find its foliage instance."""
+    """Write crown seeds or perennial RGB as per-instance custom data 0–3.
+    Returns the count per mesh; every data row must find its foliage instance."""
     counts = {}
     for ifa in u.GameplayStatics.get_all_actors_of_class(world, u.InstancedFoliageActor):
         for comp in ifa.get_components_by_class(u.InstancedStaticMeshComponent):
@@ -710,10 +716,9 @@ def seed_instances(world, seeded):
             for i in range(comp.get_instance_count()):
                 sd = want.get(location_key(instance_transform(comp, i).translation))
                 if sd:
-                    comp.set_custom_data_value(i, 0, sd[0], False)
-                    comp.set_custom_data_value(i, 1, sd[1], False)
-                    comp.set_custom_data_value(i, 2, sd[2], False)
-                    comp.set_custom_data_value(i, 3, sd[3], True)
+                    for channel, value in enumerate(sd):
+                        if not comp.set_custom_data_value(i, channel, value, channel == 3):
+                            raise RuntimeError(f"{comp.static_mesh.get_name()}: cannot bind foliage data {i}:{channel}")
                     hit += 1
             if hit != len(want):
                 raise RuntimeError(f"{comp.static_mesh.get_name()}: seeds for {hit} of {len(want)} instances")

@@ -934,7 +934,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const noShadow = new WeakSet(), architectureShadows = new WeakSet();
   // #2432: a crown lobe's or vine's season seeds (src/seasons.js r1…r4) by node id, for measurements.json vegetation.seeds
   const parasols = parasolProfiles(), parasolNodes = new Map(parasols.map(p => [p.canopy, null]));
-  const lobeSeeds = new Map();
+  const lobeSeeds = new Map(), perennialColors = new Map();
+  const perennialColor = new THREE.Color();
   const noteSeed = (id, mesh, i) => { const sd = crownSeeds(mesh)?.[i]; if (sd) lobeSeeds.set(id, [sd.r1, sd.r2, sd.r3, sd.r4].map((v) => r4(v ?? 0))); };
   const subtree = (o, atomId, counter, keys, furnish) => { // o's visible exported content, local transforms kept
     const n = o.isMesh && !o.isInstancedMesh ? meshNode(o, furnish) : new THREE.Group();
@@ -993,7 +994,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
         webId: a.webId ?? null, materialKeys: [...keys].sort() };
       const season = seasons.get(a.object);
       if (season) node.userData.seasonal = season;
-      if (a.instance !== undefined) noteSeed(a.id, a.object, a.instance);
+      if (a.instance !== undefined) {
+        noteSeed(a.id, a.object, a.instance);
+        if (zoneId === 'vegetation' && a.object.name === 'courtyard-shrubs') {
+          a.object.getColorAt(a.instance, perennialColor);
+          perennialColors.set(a.id, perennialColor.toArray());
+        }
+      }
       node.traverse((m) => { // #2289: which nodes and meshes show each furnishing texture
         if (!m.isMesh) return;
         for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
@@ -1095,7 +1102,9 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       if (m === leafMaterial()) stillLeafKeys.add(key);
     }
   }
-  const vegetation = roots.vegetation ? vegetationData(roots, hedgeIds, [...leafKeys].sort(), [...stillLeafKeys].sort(), lobeSeeds) : null;
+  const vegetation = roots.vegetation
+    ? vegetationData(roots, hedgeIds, [...leafKeys].sort(), [...stillLeafKeys].sort(), lobeSeeds, perennialColors)
+    : null;
 
   // ---- GLB per zone ----
   // #2289: the furnishing textures' images must have loaded (and canvases painted from them) before they are written
@@ -1241,7 +1250,7 @@ function isHedge(o) {
   for (let q = o; q; q = q.parent) if (HEDGE_NAME.test(q.name ?? '')) return true;
   return [o.material ?? []].flat().some((m) => HEDGE_NAME.test(m?.name ?? ''));
 }
-function vegetationData(roots, hedgeIds, leafKeys, stillLeafKeys, lobeSeeds = new Map()) {
+function vegetationData(roots, hedgeIds, leafKeys, stillLeafKeys, lobeSeeds, perennialColors) {
   const P = (v) => ({ web: [r4(v.x), r4(v.y), r4(v.z)], unreal: webToUnrealRounded([v.x, v.y, v.z]) });
   const boxOf = (n) => new THREE.Box3().setFromObject(n);
   const nodes = roots.vegetation.root.children.filter((n) => n.userData.kind !== 'collision-group');
@@ -1276,6 +1285,7 @@ function vegetationData(roots, hedgeIds, leafKeys, stillLeafKeys, lobeSeeds = ne
     source: 'tools/unreal-engine/export-scene.js vegetationData; src/surroundings.js treeFeet, aoTrees (trees), hedge/boxwood nodes',
     lobeReach: LOBE_REACH, treeClassM: TREE_CLASS_M, hedgeClassM: HEDGE_CLASS_M, byWebName: byWeb, look: vegetationLook(leafKeys, stillLeafKeys),
     seeds: vegetationSeeds(roots.vegetation.root, lobeSeeds),
+    perennialColors: Object.fromEntries([...perennialColors].sort(([a], [b]) => a.localeCompare(b))),
     notExported: { trees: missing.length, why: 'their foot lies beyond the drawn terrain (SITE.backgroundGround): no zone takes them' },
     looseLobes: loose,
     trunkCollision: trunkCollision(),
