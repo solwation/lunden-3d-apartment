@@ -333,8 +333,12 @@ def material_uses_atlas_mask(master, texture, spec):
     if (not isinstance(node, u.MaterialExpressionCustom) or node.get_editor_property("code") != spec["mask"]
             or abs(master.get_editor_property("opacity_mask_clip_value") - spec["atlasMask"]["alphaTest"]) > 1e-6):
         return False
-    return any(isinstance(source, u.MaterialExpressionTextureSample) and source.get_editor_property("texture") == texture
-               for source in mel.get_inputs_for_material_expression(master, node))
+    pins = dict(zip(mel.get_material_expression_input_names(node), mel.get_inputs_for_material_expression(master, node)))
+    alpha, cover = pins.get("Alpha"), pins.get("Cover")
+    return (isinstance(alpha, u.MaterialExpressionTextureSample) and alpha.get_editor_property("texture") == texture
+            and alpha.get_editor_property("sampler_type") == u.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE
+            and isinstance(cover, u.MaterialExpressionComponentMask) and cover.get_editor_property("a")
+            and not any(cover.get_editor_property(channel) for channel in "rgb"))
 
 
 def build_master(spec, existing, texture):
@@ -495,7 +499,8 @@ def build_master(spec, existing, texture):
     if not mel.connect_material_property(offset, "", u.MaterialProperty.MP_WORLD_POSITION_OFFSET):
         raise RuntimeError("Could not connect the weather-driven foliage displacement")
     mel.set_base_material_usage(m, u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, True)
-    mel.recompile_material(m)
+    if errors := list(mel.recompile_material(m)):
+        raise RuntimeError(f"{MASTER} failed material compilation: {errors}")
     return m
 
 
