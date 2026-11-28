@@ -34,11 +34,11 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   [affected Later groups](docs/development/unreal-inventory.md#affected-later-groups) list. Not applicable groups
   (G22, G23) need nothing. Report the Unreal outcome in the completion comment, like the public transfer. This rule
   and the Unreal version are original-only: nothing of it transfers to `solwation/kvarteret-lunden`.
-- **Windows Unreal releases (user, 2026-11-28; #2510).** The conductor checks the
-  [release cadence](.orchestra/project.md#windows-unreal-release-cadence) at startup,
-  after Unreal deliveries, on queue drain and during the idle watch. A release owner
-  builds the original project's installed Windows update from a fixed `main` revision
-  while development continues.
+- **Unreal releases (user, 2026-11-28; #2510, #2513).** The conductor checks the
+  [release cadence](.orchestra/project.md#unreal-release-cadence) separately for Windows
+  and Linux x86_64 at startup, after Unreal deliveries, on queue drain and during the
+  idle watch. A release owner builds the original project's installed update from a
+  fixed `main` revision while development continues.
 - **All public issues have low priority (user, 2026-11-04).** Every issue in
   `solwation/kvarteret-lunden` has exactly `priority: low`, unless the user gives a later explicit
   exception. This covers ports, independent public work, bugs, maintenance, parents, children, tests,

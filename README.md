@@ -7,7 +7,8 @@ Allt i webbläsaren, utan installation.
 
 ### ▶ [Spela nu](https://solwation.github.io/lunden-3d-apartment/)
 
-Fungerar på dator, surfplatta och mobil, och finns som [beta för Windows](#windowsversionen-av-lunden).
+Fungerar på dator, surfplatta och mobil, och finns som beta för
+[Windows](#windowsversionen-av-lunden) och [Linux](#linuxversionen-av-lunden).
 
 ## Det här kan du göra
 
@@ -55,6 +56,19 @@ webbversionen, men uppdaterar sig själv när nya versioner kommer.
 nedladdade filen i Utforskaren. Öppna **Egenskaper → Digitala signaturer**, välj **Svep Design Center AB** och öppna
 **Information**. Windows ska ange att den digitala signaturen är giltig. Avbryt installationen om signaturen saknas,
 utgivaren skiljer sig eller Windows fortsätter att blockera filen. [Microsofts beskrivning av SmartScreen](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation)
+
+## Linuxversionen av Lunden
+
+**Beta för Linux x86_64.** [Ladda ned startprogrammet](https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.3.0/Lunden-linux-x64).
+Öppna en terminal i mappen där du sparade filen och kör
+
+```sh
+chmod +x Lunden-linux-x64
+./Lunden-linux-x64
+```
+
+Startprogrammet hämtar spelet och installerar signerade uppdateringar.
+[Läs versionsinformationen för Linux-betan](https://github.com/solwation/lunden-3d-apartment/releases/tag/app-v0.3.0).
 
 ## För utvecklare
 
