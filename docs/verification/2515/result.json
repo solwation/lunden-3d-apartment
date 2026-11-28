@@ -1,0 +1,80 @@
+{
+  "commit": "000568fc4d514102562250784fb91d66c75d6828",
+  "engine": {
+    "version": "5.8.4",
+    "changelist": 58902052,
+    "platform": "Ubuntu 24.04 in WSL2"
+  },
+  "build": {
+    "uatExitCode": 0,
+    "detectedShaderErrors": [],
+    "cookPackages": 5815,
+    "buildCookRunSeconds": 759.36,
+    "export": {
+      "gate": "passed",
+      "exportCommit": "000568fc4d514102562250784fb91d66c75d6828",
+      "sourceHash": "9eddd069b8a8bfdf379ff9da4a05f916e4830c44fc60fe1ccaddbeed42eaa7c3",
+      "exportManifestSha256": "6e7538d2075f128b26aa3082d7e3b1929fa0a65fb21c3aa09e50daed65d6a3b5"
+    },
+    "runtimeSHA256": "ae5b2fff8fabced405515b5f905532525e1ceecfa2176c37bb13877c7c530f38"
+  },
+  "signedUpdate": {
+    "channel": "test",
+    "baseline": "0.3.0",
+    "active": "0.3.1",
+    "content": 21,
+    "pending": false,
+    "downloadedFiles": [
+      {
+        "Path": "NOTICES.txt",
+        "Size": 111
+      },
+      {
+        "Path": "Lunden/Content/Paks/Lunden-Linux.pak",
+        "Size": 11278288
+      },
+      {
+        "Path": "Lunden/Content/Paks/Lunden-Linux.ucas",
+        "Size": 468217456
+      },
+      {
+        "Path": "Lunden/Content/Paks/Lunden-Linux.utoc",
+        "Size": 1368815
+      }
+    ],
+    "downloadedBytes": 480864670,
+    "retainedFiles": 10,
+    "retainedBytes": 366712952,
+    "saveSentinelPreserved": true,
+    "actualHttpStatus": [
+      200,
+      200,
+      200,
+      200
+    ],
+    "launcherVersion": "0.3.0",
+    "testSigningRun": 46196860567,
+    "stableSigningRun": 46197019994
+  },
+  "packagedSmoke": {
+    "passed": true,
+    "width": 640,
+    "height": 360,
+    "distinctRGB": 1398,
+    "wmDeleteSent": true,
+    "gameExitCode": 0,
+    "runtimeSHA256": "ae5b2fff8fabced405515b5f905532525e1ceecfa2176c37bb13877c7c530f38",
+    "seconds": 26.34,
+    "profile": "Private Xvfb, software Vulkan llvmpipe with SM5 and a 640×360 windowed profile",
+    "imageSHA256": "f4dbfa714f3278bc3832b9749b69c390b14a35b54f2911ec40795e206ef294f7"
+  },
+  "promotion": {
+    "workflowRun": 46197262143,
+    "uniquePayloads": 38,
+    "verifiedPayloadBytes": 1588490976,
+    "publicLatest": "app-v0.3.1",
+    "linuxStable": "0.3.1",
+    "linuxTest": "0.3.1",
+    "windowsSignedPairsCarriedExactly": true
+  }
+}
