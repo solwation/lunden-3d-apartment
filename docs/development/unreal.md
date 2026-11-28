@@ -2279,8 +2279,11 @@ GitHub maintains one global latest pointer. The workflow checks every manifest p
 the candidate and preserves every channel present on the current latest release. A first
 test-only release can carry `lunden-manifest-test.json` and its `.sig`; once stable and
 test are both published, every promotion needs both signed pairs. Each manifest and
-payload must be available through anonymous HTTPS. On a successful check, a separate job
-rechecks the release ID, the current latest ID and the candidate's asset inventory, then
+payload must be available through anonymous HTTPS. The gate verifies all signed manifests
+before fetching payloads, then streams each distinct URL once per run. A shared URL must
+have the same byte count and SHA-256 in every manifest that names it (#2512). On a
+successful check, a separate job rechecks the release ID, the current latest ID and the
+candidate's asset inventory, then
 marks the verified release ID as latest. These promotions run one at a time. Keep versioned
 assets immutable across the check and promotion, including any referenced from older tags.
 

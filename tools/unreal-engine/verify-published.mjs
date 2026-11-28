@@ -69,6 +69,10 @@ function checkStock(app, files) {
     throw Error('Missing project pak in stock Unreal package.');
 }
 
+function samePayload(left, right) {
+  return left.size === right.size && left.sha256.toLowerCase() === right.sha256.toLowerCase();
+}
+
 function releaseObjects(manifest, channel, platform = 'win-x64') {
   const errors = validate(manifest, schema);
   if (errors.length) throw Error(errors[0]);
@@ -119,7 +123,7 @@ function releaseObjects(manifest, channel, platform = 'win-x64') {
   for (const entry of [...files, launcher]) {
     const url = downloadUrl(entry.url, channel).href;
     const previous = objects.get(url);
-    if (previous && (entry.size !== previous.size || entry.sha256.toLowerCase() !== previous.sha256.toLowerCase()))
+    if (previous && !samePayload(entry, previous))
       throw Error('Conflicting descriptions for one download URL.');
     objects.set(url, entry);
   }
@@ -184,14 +188,35 @@ export async function verifyPublished({ manifest, signature, publicKey, channel,
   return verifyPublishedBytes(bytes, sig, pem, channel, { platform });
 }
 
-export async function verifyPublishedBytes(bytes, sig, pem, channel, { publicOnly = false, platform = 'win-x64' } = {}) {
-  const { objects } = verifiedRelease(bytes, sig, pem, channel, platform);
+async function verifyManifestPayloads(manifests, pem, publicOnly) {
+  const downloads = new Map();
+  // Validate every signed description before opening any payload stream.
+  for (const { bytes, signature, channel, platform } of manifests) {
+    const { objects } = verifiedRelease(bytes, signature, pem, channel, platform);
+    for (const [url, entry] of objects) {
+      downloadUrl(url, channel, publicOnly);
+      const previous = downloads.get(url);
+      if (!previous) {
+        downloads.set(url, { entry, channel });
+      } else if (!samePayload(entry, previous.entry)) {
+        throw Error('Conflicting descriptions for one download URL across manifests.');
+      }
+    }
+  }
   let total = 0n;
-  for (const [url, entry] of objects) {
+  for (const [url, { entry, channel }] of downloads) {
     await verifyDownload(url, entry, channel, publicOnly);
     total += BigInt(entry.size);
   }
-  return { objects: objects.size, bytes: total };
+  return { objects: downloads.size, bytes: total };
+}
+
+export async function verifyPublishedBytes(bytes, signature, pem, channel, { publicOnly = false, platform = 'win-x64' } = {}) {
+  return verifyManifestPayloads([{ bytes, signature, channel, platform }], pem, publicOnly);
+}
+
+export async function verifyPublicReleaseManifests(manifests, pem) {
+  return verifyManifestPayloads(manifests, pem, true);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

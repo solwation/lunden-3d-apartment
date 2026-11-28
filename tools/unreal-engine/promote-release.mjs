@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { appendFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { readVerifiedManifest, verifyPublishedBytes } from './verify-published.mjs';
+import { readVerifiedManifest, verifyPublicReleaseManifests } from './verify-published.mjs';
 
 const repo = 'solwation/lunden-3d-apartment';
 const api = 'https://api.github.com/repos/' + repo + '/releases';
@@ -148,12 +148,13 @@ export async function fetchUnchangedManifests(replace, publicKey) {
 
 export async function checkRelease(tag, publicKey) {
   const state = await snapshot(tag);
+  const manifests = [];
   for (const key of state.required) {
-    const { manifest, signature } = await downloadPair(tag, state.files, channels[key]);
-    const { channel, platform } = manifestTarget(key);
-    const result = await verifyPublishedBytes(manifest, signature, publicKey, channel, { publicOnly: true, platform });
-    console.log(`Verified ${tag} (${key}): ${result.objects} objects, ${result.bytes} bytes.`);
+    const { manifest: bytes, signature } = await downloadPair(tag, state.files, channels[key]);
+    manifests.push({ bytes, signature, ...manifestTarget(key) });
   }
+  const result = await verifyPublicReleaseManifests(manifests, publicKey);
+  console.log(`Verified ${tag} (${state.required.join(', ')}): ${result.objects} unique objects, ${result.bytes} bytes.`);
   return { id: state.id, digest: state.digest };
 }
 

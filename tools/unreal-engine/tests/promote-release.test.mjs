@@ -18,15 +18,15 @@ const candidate = { id: 37, tag_name: tag, draft: false, prerelease: false, publ
 function fixture(t) {
   const state = { previous: { ...candidate, id: 51, tag_name: 'content-70' }, target: { ...candidate },
     requests: [], candidateAssets: new Map(), previousAssets: new Map(), bodies: new Map(), previousBodies: new Map(),
-    objects: new Map() };
-  function seedChannel(channel, previous = false, launcherUrl, platform = 'win-x64') {
+    objects: new Map(), redirects: new Map() };
+  function seedChannel(channel, previous = false, launcherUrl, platform = 'win-x64', sharedFile) {
     const linux = platform === 'linux-x64';
     const name = linux ? `lunden-manifest-linux-x64${channel === 'test' ? '-test' : ''}.json`
       : channel === 'stable' ? 'lunden-manifest.json' : 'lunden-manifest-test.json';
     const data = Buffer.from('fixture-' + channel);
     const url = 'https://fixture.invalid/' + (linux ? 'linux-' : '') + channel;
     state.objects.set(url, data);
-    const file = { url, size: data.length, sha256: sha(data) };
+    const file = sharedFile ?? { url, size: data.length, sha256: sha(data) };
     const manifest = Buffer.from(JSON.stringify({ formatVersion: 1, channel, ...(linux ? {platform} : {}), published: '2026-11-20T12:00:00Z',
       app: { version: '1.0', minLauncher: '1.0', contentAbi: 'x', files: [{ path: linux
         ? 'Engine/Binaries/Linux/UnrealGame-Linux-Shipping' : 'Lunden/Binaries/Win64/Lunden-Win64-Shipping.exe',
@@ -63,6 +63,8 @@ function fixture(t) {
       if (url.pathname === prefix + '/latest') return state.previous ? Response.json(state.previous) : new Response(null, { status: 404 });
       if (url.pathname === prefix + '/37/assets') return Response.json([...state.candidateAssets.values()]);
       if (url.pathname === prefix + '/51/assets') return Response.json([...state.previousAssets.values()]);
+    } else if (state.redirects.has(url.href)) {
+      return new Response(null, { status: 302, headers: { Location: state.redirects.get(url.href) } });
     } else if (state.objects.has(url.href)) {
       return new Response(state.objects.get(url.href));
     } else if (url.hostname === 'github.com') {
@@ -97,6 +99,82 @@ test('check both manifest pairs and every payload before the single PATCH to the
   assert.deepEqual(state.requests.at(-1), writes()[0]);
   assert.deepEqual(state.requests.filter(([, url]) => url.startsWith('https://fixture.invalid/')),
     [['GET', 'https://fixture.invalid/stable'], ['GET', 'https://fixture.invalid/test']]);
+});
+
+test('each promotion fetches a shared URL once and verifies different URLs even with the same SHA and size', async t => {
+  const { state, seedChannel, dispatch, writes } = fixture(t);
+  const data = Buffer.from('identical but independently hosted');
+  const common = { size: data.length, sha256: sha(data) };
+  const windows = 'https://fixture.invalid/windows', linux = 'https://fixture.invalid/linux';
+  for (const channel of ['stable', 'test']) {
+    seedChannel(channel, false, undefined, 'win-x64', { url: windows, ...common });
+    seedChannel(channel, false, undefined, 'linux-x64', { url: linux, ...common });
+  }
+  state.objects.set(windows, data);
+  state.objects.set(linux, data);
+  const payloads = () => state.requests.filter(([, url]) => url.startsWith('https://fixture.invalid/'));
+
+  await dispatch();
+  assert.deepEqual(payloads(), [['GET', windows], ['GET', linux]]);
+  assert.equal(writes().length, 1);
+
+  // A later check starts from scratch and must notice that the other URL is now wrong.
+  state.objects.set(linux, Buffer.alloc(data.length));
+  await assert.rejects(dispatch(), /SHA-256 mismatch/);
+  assert.deepEqual(payloads(), [['GET', windows], ['GET', linux], ['GET', windows], ['GET', linux]]);
+  assert.equal(writes().length, 1);
+});
+
+for (const [field, conflict] of [['sha256', 'e'.repeat(64)], ['size', 1000]]) {
+  test('conflicting ' + field + ' for the same normalized URL stops before payload GET or promotion', async t => {
+    const { state, seedChannel, dispatch, writes } = fixture(t);
+    const data = Buffer.from('shared');
+    const url = 'https://fixture.invalid/shared';
+    const shared = { url, sha256: sha(data), size: data.length };
+    seedChannel('stable', false, undefined, 'win-x64', shared);
+    seedChannel('test', false, undefined, 'linux-x64', {
+      ...shared, url: 'https://fixture.invalid:443/shared', [field]: conflict
+    });
+    state.objects.set(url, data);
+    await assert.rejects(dispatch(), /Conflicting descriptions for one download URL across manifests/);
+    assert(!state.requests.some(([, requested]) => requested.startsWith('https://fixture.invalid/')));
+    assert.deepEqual(writes(), []);
+  });
+}
+
+test('every signed manifest is checked before common payloads can be downloaded', async t => {
+  const { state, seedChannel, dispatch, writes } = fixture(t);
+  const url = 'https://fixture.invalid/shared';
+  const data = Buffer.from('shared');
+  const shared = { url, sha256: sha(data), size: data.length };
+  seedChannel('stable', false, undefined, 'win-x64', shared);
+  const name = seedChannel('test', false, undefined, 'linux-x64', shared) + '.sig';
+  const invalid = Buffer.alloc(64);
+  state.bodies.set(name, invalid);
+  state.candidateAssets.get(name).digest = 'sha256:' + sha(invalid);
+  state.objects.set(url, data);
+
+  await assert.rejects(dispatch(), /Invalid P-256/);
+  assert(!state.requests.some(([, requested]) => requested === url));
+  assert.deepEqual(writes(), []);
+});
+
+test('the combined plan requires public HTTPS URLs and applies the same rule to redirect targets', async t => {
+  const { state, seedChannel, dispatch, writes } = fixture(t);
+  const size = 5, sha256 = sha('local');
+  const local = 'http://127.0.0.1:8080/payload';
+  const publicUrl = 'https://fixture.invalid/public';
+  seedChannel('stable', false, undefined, 'win-x64', { url: publicUrl, sha256, size });
+  seedChannel('test', false, undefined, 'linux-x64', { url: local, sha256, size });
+  await assert.rejects(dispatch(), /require public HTTPS/);
+  assert(!state.requests.some(([, requested]) => requested === publicUrl || requested === local));
+
+  seedChannel('test', false, undefined, 'linux-x64', { url: publicUrl, sha256, size });
+  state.redirects.set(publicUrl, local);
+  await assert.rejects(dispatch(), /require public HTTPS/);
+  assert.deepEqual(state.requests.filter(([, requested]) => requested === publicUrl), [['GET', publicUrl]]);
+  assert(!state.requests.some(([, requested]) => requested === local));
+  assert.deepEqual(writes(), []);
 });
 
 test('first release may publish the test channel alone', async t => {
