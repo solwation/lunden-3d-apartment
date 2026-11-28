@@ -132,3 +132,28 @@ belong exclusively in the existing protected signing environment. Never copy one
 to the Linux builder or put it on the command line. Release promotion checks both
 Windows and Linux pairs whenever either the candidate or current latest contains
 them. No workflow is automatically dispatched by these changes.
+
+## Carry unchanged channels into a new release (#2511)
+
+A Windows stable update can preserve Windows test and both Linux channels with
+one read-only command. Run it before uploading the new release:
+
+```sh
+node tools/unreal-engine/carry-release-manifests.mjs \
+  --replace stable --public-key manifest-public.pem --out unchanged-manifests
+```
+
+Use `stable` or `test` for Windows and `linux-stable` or `linux-test` for Linux.
+Repeat `--replace` for each channel getting a new manifest. The output directory
+must be new. The tool lists the exact signed pairs copied from the current
+latest release's versioned tag. It verifies each manifest against the public key,
+expected channel and platform before writing. An absent channel has no files to
+carry. An incomplete or invalid pair stops the command. Restage if latest moves
+before publication.
+
+Upload those JSON and signature files as listed to the new release alongside
+the updated channel's separately signed manifest. The carried manifests still
+point to the original versioned payloads, so they need no new signatures or
+payload uploads. Keep the [promotion gate](../../docs/development/unreal.md#promote-an-existing-release-to-latest)
+in the release workflow. It verifies the complete public delivery before moving
+latest.

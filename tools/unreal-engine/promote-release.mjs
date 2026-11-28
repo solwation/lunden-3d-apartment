@@ -95,32 +95,64 @@ async function downloadAsset(tag, file, limit) {
   throw Error('Too many redirects for ' + file.name);
 }
 
-/** Read only the globally served stable manifest, verified with the release owner's public key. */
-export async function currentStableManifest(publicKey) {
+async function latestFullRelease() {
   const latest = await metadata('/latest', true);
   if (!latest || !Number.isSafeInteger(latest.id) || latest.id <= 0 || latest.draft !== false ||
-      latest.prerelease !== false || !latest.published_at || !tags.test(latest.tag_name))
+      latest.prerelease !== false || !latest.published_at || typeof latest.tag_name !== 'string' || !tags.test(latest.tag_name))
     throw Error('No published full release at latest.');
-  const files = await assets(latest.id);
-  const name = channels.stable;
+  return latest;
+}
+
+function manifestTarget(entry) {
+  if (entry.startsWith('linux-')) return { channel: entry.slice(6), platform: 'linux-x64' };
+  return { channel: entry, platform: 'win-x64' };
+}
+
+async function downloadPair(tag, files, name, missing = 'Missing published asset ') {
   for (const required of [name, name + '.sig']) {
-    if (files.get(required)?.state !== 'uploaded') throw Error('Stable channel unavailable: ' + required);
+    if (files.get(required)?.state !== 'uploaded') throw Error(missing + required);
   }
-  const [manifest, sig] = await Promise.all([downloadAsset(null, files.get(name), 4 * 1024 * 1024),
-    downloadAsset(null, files.get(name + '.sig'), 64)]);
-  return readVerifiedManifest(manifest, sig, publicKey, 'stable');
+  const [manifest, signature] = await Promise.all([downloadAsset(tag, files.get(name), 4 * 1024 * 1024),
+    downloadAsset(tag, files.get(name + '.sig'), 64)]);
+  return { manifest, signature };
+}
+
+/** Read only the globally served stable manifest, verified with the release owner's public key. */
+export async function currentStableManifest(publicKey) {
+  const latest = await latestFullRelease();
+  const files = await assets(latest.id);
+  const { manifest, signature } = await downloadPair(null, files, channels.stable, 'Stable channel unavailable: ');
+  return readVerifiedManifest(manifest, signature, publicKey, 'stable');
+}
+
+/** Download exact signed pairs to carry from a single public release, without fetching payloads. */
+export async function fetchUnchangedManifests(replace, publicKey) {
+  if (!replace.length || replace.some(channel => !Object.hasOwn(channels, channel)))
+    throw Error('Specify --replace stable, test, linux-stable or linux-test for each channel being updated.');
+  const latest = await latestFullRelease();
+  const files = await assets(latest.id);
+  const pairs = new Map();
+  for (const [key, name] of Object.entries(channels)) {
+    if (replace.includes(key) || !hasChannel(files, name)) continue;
+    const { manifest, signature } = await downloadPair(latest.tag_name, files, name);
+    const { channel, platform } = manifestTarget(key);
+    readVerifiedManifest(manifest, signature, publicKey, channel, platform);
+    pairs.set(name, manifest);
+    pairs.set(name + '.sig', signature);
+  }
+  const current = await latestFullRelease();
+  if (current.id !== latest.id || current.tag_name !== latest.tag_name)
+    throw Error('Latest release changed while downloading the manifest pairs. Run the tool again.');
+  return { sourceTag: latest.tag_name, pairs };
 }
 
 export async function checkRelease(tag, publicKey) {
   const state = await snapshot(tag);
-  for (const channel of state.required) {
-    const name = channels[channel];
-    const [manifest, signature] = await Promise.all([downloadAsset(tag, state.files.get(name), 4 * 1024 * 1024),
-      downloadAsset(tag, state.files.get(name + '.sig'), 64)]);
-    const linux = channel.startsWith('linux-');
-    const result = await verifyPublishedBytes(manifest, signature, publicKey, linux ? channel.slice(6) : channel,
-      { publicOnly: true, platform: linux ? 'linux-x64' : 'win-x64' });
-    console.log(`Verified ${tag} (${channel}): ${result.objects} objects, ${result.bytes} bytes.`);
+  for (const key of state.required) {
+    const { manifest, signature } = await downloadPair(tag, state.files, channels[key]);
+    const { channel, platform } = manifestTarget(key);
+    const result = await verifyPublishedBytes(manifest, signature, publicKey, channel, { publicOnly: true, platform });
+    console.log(`Verified ${tag} (${key}): ${result.objects} objects, ${result.bytes} bytes.`);
   }
   return { id: state.id, digest: state.digest };
 }

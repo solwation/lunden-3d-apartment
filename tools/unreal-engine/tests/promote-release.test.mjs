@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { test } from 'node:test';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { stageUnchangedManifests } from '../carry-release-manifests.mjs';
 import { linkedSources, verifiedSetup } from '../stable-download.mjs';
 import { checkRelease, promoteCheckedRelease } from '../promote-release.mjs';
 
@@ -13,8 +16,9 @@ const prefix = '/repos/solwation/lunden-3d-apartment/releases';
 const candidate = { id: 37, tag_name: tag, draft: false, prerelease: false, published_at: '2026-11-20T12:00:00Z' };
 
 function fixture(t) {
-  const state = { previous: { id: 51, tag_name: 'content-70' }, target: { ...candidate },
-    requests: [], candidateAssets: new Map(), previousAssets: new Map(), bodies: new Map(), objects: new Map() };
+  const state = { previous: { ...candidate, id: 51, tag_name: 'content-70' }, target: { ...candidate },
+    requests: [], candidateAssets: new Map(), previousAssets: new Map(), bodies: new Map(), previousBodies: new Map(),
+    objects: new Map() };
   function seedChannel(channel, previous = false, launcherUrl, platform = 'win-x64') {
     const linux = platform === 'linux-x64';
     const name = linux ? `lunden-manifest-linux-x64${channel === 'test' ? '-test' : ''}.json`
@@ -31,10 +35,12 @@ function fixture(t) {
       launcher: { ...file, version: launcherUrl ? '1.2.3' : '1.0', url: launcherUrl ?? file.url } }));
     const sig = sign('sha256', manifest, { key: privateKey, dsaEncoding: 'ieee-p1363' });
     const inventory = previous ? state.previousAssets : state.candidateAssets;
+    const bodies = previous ? state.previousBodies : state.bodies;
     for (const [asset, bytes] of [[name, manifest], [name + '.sig', sig]]) {
       inventory.set(asset, { name: asset, id: inventory.size + 1, size: bytes.length, digest: 'sha256:' + sha(bytes), state: 'uploaded' });
-      if (!previous) state.bodies.set(asset, bytes);
+      bodies.set(asset, bytes);
     }
+    return name;
   }
   t.mock.method(globalThis, 'fetch', async (input, options) => {
     const url = new URL(input);
@@ -61,8 +67,10 @@ function fixture(t) {
       return new Response(state.objects.get(url.href));
     } else if (url.hostname === 'github.com') {
       if (url.pathname.endsWith('-win-x64.exe')) return new Response(null, { status: 404 });
-      assert(/^\/solwation\/lunden-3d-apartment\/releases\/(?:download\/content-72|latest\/download)\//.test(url.pathname));
-      const bytes = state.bodies.get(url.pathname.split('/').at(-1));
+      assert(/^\/solwation\/lunden-3d-apartment\/releases\/(?:download\/content-7[02]|latest\/download)\//.test(url.pathname));
+      const previous = url.pathname.includes('/download/content-70/');
+      const bytes = (previous ? state.previousBodies : state.bodies).get(url.pathname.split('/').at(-1));
+      if (previous) state.afterPreviousDownload?.();
       return new Response(bytes, { status: bytes ? 200 : 404 });
     } else if (url.hostname === 'fixture.invalid') {
       const bytes = state.objects.get(url.href);
@@ -204,4 +212,92 @@ test('player links need a published stable channel and the actual matching versi
   state.target.prerelease = true;
   await assert.rejects(verifiedSetup(pem), /No published full release/);
   assert(state.requests.every(([method]) => method === 'GET'));
+});
+
+async function carryFixture(t) {
+  const { state, seedChannel, writes } = fixture(t);
+  const root = await mkdtemp(path.join(tmpdir(), 'lunden-carry-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const publicKey = path.join(root, 'public.pem');
+  const out = path.join(root, 'unchanged');
+  await writeFile(publicKey, pem);
+  const stage = replace => stageUnchangedManifests({ replace, publicKey, out });
+  const seedAll = () => {
+    for (const channel of ['stable', 'test']) {
+      seedChannel(channel, true);
+      seedChannel(channel, true, undefined, 'linux-x64');
+    }
+  };
+  return { state, seedChannel, seedAll, root, out, stage, writes };
+}
+
+for (const [replace, skipped] of [
+  [['test'], ['lunden-manifest-test.json']],
+  [['stable', 'linux-stable'], ['lunden-manifest.json', 'lunden-manifest-linux-x64.json']]
+]) {
+  test('stage the exact unchanged signed pairs when updating ' + replace.join(', '), async t => {
+    const { state, seedAll, out, stage, writes } = await carryFixture(t);
+    seedAll();
+    const expected = [...state.previousBodies.keys()].filter(name =>
+      !skipped.some(excluded => name === excluded || name === excluded + '.sig')).sort();
+    const result = await stage(replace);
+    assert.equal(result.sourceTag, 'content-70');
+    assert.equal(result.directory, out);
+    assert.deepEqual(result.files.sort(), expected);
+    assert.deepEqual((await readdir(out)).sort(), expected);
+    for (const name of expected) assert.deepEqual(await readFile(path.join(out, name)), state.previousBodies.get(name));
+    assert.deepEqual(state.requests.filter(([, url]) => !url.startsWith('https://api.github.com/')).map(([, url]) =>
+      url.replace('https://github.com/solwation/lunden-3d-apartment/releases/download/content-70/', '')).sort(), expected);
+    assert.deepEqual(writes(), []);
+  });
+}
+
+test('carry a test-only release forward and leave an existing output directory untouched', async t => {
+  const { seedChannel, out, stage } = await carryFixture(t);
+  const name = seedChannel('test', true);
+  assert.deepEqual((await stage(['stable'])).files, [name, name + '.sig']);
+  const original = await readFile(path.join(out, name));
+  await assert.rejects(stage(['stable']), { code: 'EEXIST' });
+  assert.deepEqual(await readFile(path.join(out, name)), original);
+});
+
+test('invalid or incomplete unchanged pairs never leave staging files', async t => {
+  const { state, seedAll, root, stage } = await carryFixture(t);
+  seedAll();
+  const name = 'lunden-manifest-linux-x64-test.json';
+  const signature = state.previousAssets.get(name + '.sig');
+  state.previousAssets.delete(name + '.sig');
+  await assert.rejects(stage(['stable']), /Missing published asset/);
+  assert.deepEqual(await readdir(root), ['public.pem']);
+
+  const bad = Buffer.alloc(64);
+  state.previousAssets.set(name + '.sig', { ...signature, digest: 'sha256:' + sha(bad) });
+  state.previousBodies.set(name + '.sig', bad);
+  await assert.rejects(stage(['stable']), /Invalid P-256/);
+  assert.deepEqual(await readdir(root), ['public.pem']);
+
+  for (const [source, problem] of [['lunden-manifest-test.json', /Wrong release platform/],
+    ['lunden-manifest-linux-x64.json', /Wrong release channel/]]) {
+    for (const suffix of ['', '.sig']) {
+      const bytes = state.previousBodies.get(source + suffix);
+      state.previousAssets.set(name + suffix, { ...state.previousAssets.get(source + suffix), name: name + suffix });
+      state.previousBodies.set(name + suffix, bytes);
+    }
+    await assert.rejects(stage(['stable']), problem);
+    assert.deepEqual(await readdir(root), ['public.pem']);
+  }
+});
+
+test('a changed latest release during download stops before staging', async t => {
+  const { state, seedAll, root, stage } = await carryFixture(t);
+  seedAll();
+  state.afterPreviousDownload = () => { state.previous = state.target; };
+  await assert.rejects(stage(['linux-test']), /Latest release changed/);
+  assert.deepEqual(await readdir(root), ['public.pem']);
+});
+
+test('reject an unknown channel before reading release metadata', async t => {
+  const { state, stage } = await carryFixture(t);
+  await assert.rejects(stage(['win-test']), /Specify --replace/);
+  assert.deepEqual(state.requests, []);
 });

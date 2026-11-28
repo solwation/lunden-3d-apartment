@@ -2268,9 +2268,11 @@ every installed launcher until users have replaced it.
 #### Promote an existing release to latest
 
 Publish the package files and signed channel manifest pairs under the versioned tag first,
-with **Set as latest release** cleared (sign each manifest with the workflow above). In Actions, select **Verify and promote a published
-Unreal release**, choose `main` and enter the exact `app-vMAJOR.MINOR.PATCH` or `content-N`
-tag. The manually dispatched workflow uses the repository's `LUNDEN_MANIFEST_PUBLIC_KEY`
+with **Set as latest release** cleared. Sign changed manifests with the workflow above.
+Stage [unchanged signed manifest pairs](../../tools/unreal-engine/manifests.md#carry-unchanged-channels-into-a-new-release-2511)
+from the current latest release for channels that are not part of this update. In Actions,
+select **Verify and promote a published Unreal release**, choose `main` and enter the
+exact `app-vMAJOR.MINOR.PATCH` or `content-N` tag. The manually dispatched workflow uses the repository's `LUNDEN_MANIFEST_PUBLIC_KEY`
 variable (the launcher's public SPKI key). The candidate must be a published full release.
 
 GitHub maintains one global latest pointer. The workflow checks every manifest pair on
