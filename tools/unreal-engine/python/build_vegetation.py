@@ -9,8 +9,8 @@ the entrance boxwood. import_world.py imports it like any zone (Generated/vegeta
 shared meshes); that level belongs to the importer and is never edited here. This builder turns it into foliage:
 
 1. Materials (versioned, /Game/Lunden/Vegetation/): `M_LundenFoliage`, a two-sided masked leaf master whose per-instance
-   colours and leaf cover follow BPC_LundenSeasons' month and the export's web palette (times vertex AO), whose opacity mask draws the leaf atlas's cut-out in the cards' UVs (the canvas
-   atlas does not travel), and whose world position offset sways it in the wind (a Custom HLSL node after
+   colours and leaf cover follow BPC_LundenSeasons' month and the export's web palette (times vertex AO), whose opacity mask samples the source atlas in the cards' UVs, and whose world position
+   offset sways it in the wind (a Custom HLSL node after
    src/sitewind.js: sway in the wind's direction with a gust envelope, a small flutter, clamped to the web's maximum
    displacement); the weather's WindX/Y drive the wind with the web's speed-to-power curve. #2432: the colour is
    multiplied by the leaf atlas's mean tint (`look.atlasTint`, cards and core), and a month with fewer leaves shrinks
@@ -35,6 +35,7 @@ Build the season and lighting collections with build_seasons.py and build_lighti
 The build is skipped when the imports, the export's vegetation data, this script and every output package are
 unchanged (build-stamp.json). --check verifies the materials' spec hashes and the level without writing.
 """
+import base64
 import hashlib
 import json
 import re
@@ -53,6 +54,8 @@ MASTER = MATERIALS + "/M_LundenFoliage"
 LEAF = MATERIALS + "/MI_LundenLeaf"
 PERENNIAL = MATERIALS + "/MI_LundenPerennial"
 VINE = MATERIALS + "/MI_LundenVine"
+ATLAS_MASK = MATERIALS + "/T_LundenLeafMask"
+ATLAS_MASK_HASH = "Lunden.TexelHash"
 CALENDAR = "/Game/Lunden/Seasons/MPC_LundenVegetation"
 FOLDER = "/Game/Lunden/Generated/VegetationWorld"
 TARGET = FOLDER + "/Level_vegetation_foliage"
@@ -120,6 +123,8 @@ for (int i = -1; i <= 1; i++) {
 }
 return best > 0.0 ? 1.0 : 0.0;
 """
+
+ATLAS_MASK_HLSL = "return Cover > 0.0 ? Alpha : 0.0;"
 
 
 def sha(path):
@@ -228,6 +233,9 @@ def material_specs(look):
     master = {"what": "two-sided leaf master with monthly colour and lobe size per vertex, atlas tint, leaf cut-out and weather-driven sway",
               "hlsl": WIND_HLSL, "mask": MASK_HLSL, "tint": ATLAS_TINT_HLSL, "shrink": SHRINK_HLSL, "weather": WEATHER,
               "calendar": CALENDAR, "crown": crown_shader(look), "collectionIds": collection_ids()}
+    if atlas := look.get("atlasMask"):
+        master["mask"] = ATLAS_MASK_HLSL
+        master["atlasMask"] = {key: atlas[key] for key in ("size", "alphaTest", "hash")}
     tint = look.get("atlasTint") or {"cards": [1, 1, 1], "core": [1, 1, 1]}  # an export before #2432: untinted
     curve = w.get("power", LEGACY_WIND_CURVE)
     leaf = {"parent": MASTER, "vectors": {"LeafDark": look["leafDark"], "LeafLight": look["leafLight"],
@@ -275,7 +283,59 @@ def custom_inputs(node, names):
     node.set_editor_property("inputs", inputs)
 
 
-def build_master(spec, existing):
+def atlas_mask_settings():
+    return {"srgb": False, "compression_settings": u.TextureCompressionSettings.TC_GRAYSCALE,
+            "mip_gen_settings": u.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE, "filter": u.TextureFilter.TF_TRILINEAR,
+            "address_x": u.TextureAddress.TA_CLAMP, "address_y": u.TextureAddress.TA_CLAMP}
+
+
+def atlas_mask_matches(texture, atlas):
+    return (isinstance(texture, u.Texture2D)
+            and eal.get_metadata_tag(texture, ATLAS_MASK_HASH) == atlas["hash"]
+            and all(texture.get_editor_property(key) == value for key, value in atlas_mask_settings().items()))
+
+
+def atlas_mask_texture(atlas, check):
+    if not atlas:
+        return None
+    existing = eal.load_asset(ATLAS_MASK) if eal.does_asset_exist(ATLAS_MASK) else None
+    if atlas_mask_matches(existing, atlas):
+        return existing
+    if check:
+        raise RuntimeError(f"LUNDEN_VEGETATION_CHECK failed: {ATLAS_MASK} missing or stale")
+    folder, name = ATLAS_MASK.rsplit("/", 1)
+    file = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_intermediate_dir())) / (name + ".png")
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_bytes(base64.b64decode(atlas["png"], validate=True))
+    task = u.AssetImportTask()
+    task.filename = str(file)
+    task.destination_path = folder
+    task.destination_name = name
+    task.automated = True
+    task.replace_existing = True
+    task.save = False
+    u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    texture = eal.load_asset(ATLAS_MASK)
+    if not isinstance(texture, u.Texture2D):
+        raise RuntimeError(f"Could not import {ATLAS_MASK}")
+    for key, value in atlas_mask_settings().items():
+        texture.set_editor_property(key, value)
+    eal.set_metadata_tag(texture, ATLAS_MASK_HASH, atlas["hash"])
+    if not eal.save_loaded_asset(texture, only_if_is_dirty=False):
+        raise RuntimeError(f"Cannot save {ATLAS_MASK}")
+    return texture
+
+
+def material_uses_atlas_mask(master, texture, spec):
+    node = mel.get_material_property_input_node(master, u.MaterialProperty.MP_OPACITY_MASK)
+    if (not isinstance(node, u.MaterialExpressionCustom) or node.get_editor_property("code") != spec["mask"]
+            or abs(master.get_editor_property("opacity_mask_clip_value") - spec["atlasMask"]["alphaTest"]) > 1e-6):
+        return False
+    return any(isinstance(source, u.MaterialExpressionTextureSample) and source.get_editor_property("texture") == texture
+               for source in mel.get_inputs_for_material_expression(master, node))
+
+
+def build_master(spec, existing, texture):
     weather = eal.load_asset(spec["weather"])
     if not weather:
         raise RuntimeError("Build the lighting weather collection before the vegetation: " + spec["weather"])
@@ -292,14 +352,22 @@ def build_master(spec, existing):
             mel.delete_material_expression(m, e)
     m.set_editor_property("blend_mode", u.BlendMode.BLEND_MASKED)
     m.set_editor_property("two_sided", True)
-    m.set_editor_property("opacity_mask_clip_value", 0.5)
+    m.set_editor_property("opacity_mask_clip_value", spec["atlasMask"]["alphaTest"] if texture else 0.5)
     mask = expr(m, u.MaterialExpressionCustom, -350, 250)
-    custom_inputs(mask, ("UV", "Leaves", "Cover"))
+    custom_inputs(mask, ("Alpha", "Cover") if texture else ("UV", "Leaves", "Cover"))
     mask.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT1)
     mask.set_editor_property("description", "LundenLeafMask")
-    mask.set_editor_property("code", MASK_HLSL.strip())
-    mel.connect_material_expressions(expr(m, u.MaterialExpressionTextureCoordinate, -600, 250), "", mask, "UV")
-    mel.connect_material_expressions(param(m, u.MaterialExpressionScalarParameter, "Leaves", 14.0, -600, 320), "", mask, "Leaves")
+    mask.set_editor_property("code", spec["mask"].strip())
+    if texture:
+        sample = expr(m, u.MaterialExpressionTextureSample, -600, 250)
+        sample.set_editor_property("texture", texture)
+        sample.set_editor_property("sampler_type", u.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE)
+        if not mel.connect_material_expressions(sample, "R", mask, "Alpha"):
+            raise RuntimeError("Could not connect source atlas alpha to the leaf mask")
+    else:
+        # Compatibility with earlier exports that did not carry the leaf atlas.
+        mel.connect_material_expressions(expr(m, u.MaterialExpressionTextureCoordinate, -600, 250), "", mask, "UV")
+        mel.connect_material_expressions(param(m, u.MaterialExpressionScalarParameter, "Leaves", 14.0, -600, 320), "", mask, "Leaves")
     mel.connect_material_property(mask, "", u.MaterialProperty.MP_OPACITY_MASK)
     # colour: dark → light per instance, times the export's vertex AO
     dark = param(m, u.MaterialExpressionVectorParameter, "LeafDark", linear("#3b5a3a"), -900, -200)
@@ -460,16 +528,18 @@ def build_leaf(path, spec, existing):
 def materials(look, check=False):
     """Builds (or with check only verifies) the versioned vegetation materials; returns the paths it wrote."""
     wrote, problems = [], []
+    texture = atlas_mask_texture(look.get("atlasMask"), check)
     for path, spec in material_specs(look).items():
         existing = eal.load_asset(path) if eal.does_asset_exist(path) else None
         want = spec_hash(path, spec)
-        if existing is not None and eal.get_metadata_tag(existing, "Lunden.SpecHash") == want:
+        if (existing is not None and eal.get_metadata_tag(existing, "Lunden.SpecHash") == want
+                and (path != MASTER or not texture or material_uses_atlas_mask(existing, texture, spec))):
             u.log(f"LUNDEN_VEGETATION_MATERIAL {path}: unchanged")
             continue
         if check:
             problems.append(f"{path}: {'missing' if existing is None else 'stale spec hash'}")
             continue
-        asset = build_master(spec, existing) if path == MASTER else build_leaf(path, spec, existing)
+        asset = build_master(spec, existing, texture) if path == MASTER else build_leaf(path, spec, existing)
         stamp(asset, path, spec)
         if not eal.save_loaded_asset(asset, only_if_is_dirty=False):
             raise RuntimeError("Cannot save " + path)

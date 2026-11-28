@@ -1356,7 +1356,7 @@ function vegetationLook(leafKeys, stillLeafKeys) {
   const hsl = (dh, ds, dl) => '#' + new THREE.Color().setHSL(h + dh, sat + ds, l + dl).getHexString();
   const W = C.SITE_WIND;
   return { month, leafKeys, stillLeafKeys, months: C.SEASON.trees, blossomMonths: C.SEASON.blossomMonths, leaves, leafDark: hsl(-0.02, -0.075, -0.05), leafLight: hsl(0.02, 0.075, 0.05),
-    atlasTint: leafAtlasTint(),
+    atlasTint: leafAtlasTint(), atlasMask: leafAtlasMask(),
     source: 'src/config.js SEASON.trees, SITE_WIND, WIND.power; src/seasons.js applySeason; src/sitewind.js and windsim.js',
     wind: { power: C.WIND.power, dir: W.dir, amp: W.crown.amp, freq: W.crown.freq, flutter: W.crown.flutter, flutterFreq: W.crown.flutterFreq, flutterCap: W.crown.flutterCap,
       gustFreq: W.gust.freq, gustDepth: W.gust.depth, phase: W.phase, maxDisplacement: W.maxDisplacement } };
@@ -1385,6 +1385,14 @@ function leafAtlasTint() {
   }
   const mean = (s) => s.slice(0, 3).map((v) => r4(v / s[3] / 255));
   return { cards: mean(sums.cards), core: mean(sums.core), size: S, source: 'src/foliage.js leafAtlas (mean of the texels kept by FOLIAGE.alphaTest)' };
+}
+
+/** Keep the source texture's row 0 at UV v = 0, including the lower-right core's holes. Store alpha in an
+ * opaque grayscale PNG so canvas encoding does not premultiply the mask. */
+function leafAtlasMask() {
+  const { data, width: size } = leafAtlas().image;
+  const alpha = Uint8Array.from({ length: size * size }, (_, i) => data[4 * i + 3]);
+  return { size, alphaTest: C.FOLIAGE.alphaTest, hash: bytesHash(alpha), png: pngBase64(alpha, size, size, 1) };
 }
 
 /** Simple collision boxes (kind `collision`): the full-height wall rectangles the web collides with and sees through

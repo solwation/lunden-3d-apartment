@@ -16,6 +16,14 @@ const { cards, core } = look.atlasTint ?? {};
 assert.ok(cards?.length === 3 && core?.length === 3, 'look.atlasTint has cards and core');
 for (const t of [cards, core]) assert.ok(t.every((v) => v > 0.2 && v < 1) && t[2] < t[0] && t[0] < t[1], `atlas tint ${t}`);
 assert.ok(core[1] < cards[1], 'the core is darker than the cards');
+const mask = look.atlasMask;
+assert.equal(mask?.size, FOLIAGE.atlas);
+assert.equal(mask.alphaTest, FOLIAGE.alphaTest);
+assert.ok(mask.hash);
+const maskPng = Buffer.from(mask.png, 'base64');
+assert.deepEqual([...maskPng.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+assert.equal(maskPng.readUInt32BE(16), mask.size);
+assert.equal(maskPng.readUInt32BE(20), mask.size);
 // #2432: every crown lobe and pergola vine carries its tree's season seeds (src/seasons.js r1…r4)
 const seeds = Object.values(vegetation.seeds ?? {});
 assert.ok(seeds.length > 3000 && seeds.every((sd) => sd.length === 4 && sd.every((v) => v >= 0 && v <= 1)), `${seeds.length} seeds`);
@@ -60,4 +68,4 @@ for (const [kind, group] of [['bark', 'tree-trunks'], ['birch', 'tree-birches']]
   }
 }
 assert.equal(barkImages.size, 4);
-console.log(`VEGETATION_LOOK_OK: ${perennials.length} evergreen perennials, deciduous crowns, still vines, four bark images, twelve months, atlas tint ${cards} / ${core}, ${seeds.length} lobe seeds`);
+console.log(`VEGETATION_LOOK_OK: ${perennials.length} evergreen perennials, deciduous crowns, still vines, four bark images, twelve months, atlas tint ${cards} / ${core}, ${mask.size}px source mask, ${seeds.length} lobe seeds`);

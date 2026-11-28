@@ -3655,12 +3655,16 @@ the web's UV repeat. Interchange keeps these materials on the generated trunks.
 - `M_LundenFoliage` reads the month that `BPC_LundenSeasons.ApplySeason` publishes to `MPC_LundenVegetation`.
   `MI_LundenLeaf` gives deciduous crowns the month's colour and cover, with per-instance variation. A zero-cover
   month masks the whole crown, including its opaque core. `MI_LundenPerennial` keeps the courtyard shrubs green
-  throughout the year. The leaf-card cut-out, colour variation and sway amplitude are visual calibration (*guess*).
+  throughout the year. The leaf master samples `T_LundenLeafMask` on the original mesh UVs. The export's
+  `vegetation.look.atlasMask` carries the linear alpha channel of the web's desktop leaf atlas, including the
+  holes in the core, and the web's alpha cutoff. The texture uses averaged mips and trilinear filtering. Older
+  exports without the atlas use the procedural mask. Perennial colour variation and sway amplitude are visual
+  calibration (*guess*).
 - **Lobe size and atlas tint (#2432).** As in `src/seasons.js`, a month with fewer leaves shrinks each lobe about its
   own centre instead of thinning its cards: the web scales a lobe by `leaves × (0.85 + 0.3 r)`, at most 1, and the
   export holds June's size, so the master's world position offset scales the lobe by this month's size over the
   exported one (1 in June, about 0.45 in November and March). The card density no longer follows the month. The web
-  also multiplies every leaf colour by its canvas atlas, a linear grey-green mask that does not travel. The export
+  also multiplies every leaf colour by its canvas atlas, a linear grey-green mask. For the RGB tint, the export
   gives its mean over the texels kept by `FOLIAGE.alphaTest` (`look.atlasTint`: cards 0.736/0.763/0.658, opaque core
   0.514/0.536/0.461), and the master multiplies the cards and the core by their own mean. The web colours every lobe
   of a tree from that tree's seeds (`r1` hue, `r2` saturation and leaf size, `r3` lightness, `r4` blossom), so a tree
