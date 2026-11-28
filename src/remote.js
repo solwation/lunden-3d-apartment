@@ -16,7 +16,7 @@ function remoteModel() {
   const grey = new THREE.MeshStandardMaterial({ color: 0x4a4d53, roughness: 0.5 });
   const red = new THREE.MeshStandardMaterial({ color: 0xc8202a, roughness: 0.4 });
   const box = (sx, sy, sz, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
-  box(w, h, l, 0, h / 2, 0, black);                                                     // body, the top end at −z
+  box(w, h, l, 0, h / 2, 0, black).receiveShadow = true;                                 // body, the top end at −z (#2507)
   box(0.012, 0.004, 0.008, 0, h + 0.002, -l / 2 + 0.014, red);                          // power button
   const nav = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.004, 16), grey);
   nav.position.set(0, h + 0.002, -l / 2 + 0.05);
