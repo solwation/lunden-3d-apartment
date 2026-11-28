@@ -221,6 +221,53 @@ active roles / chosen capacity / runtime ceiling, pending browser/integration wo
 the scale-up/down decision and a concrete reason for unused suitable capacity.
 Reassess when that constraint changes without waiting for a new user command.
 
+## Windows Unreal release cadence
+
+This policy applies to the original project's signed stable Windows channel for installed
+Unreal launchers (#2510, user decision 2026-11-28). Start a new release when any of the
+following applies to verified, unreleased Unreal changes on `main`:
+
+- A couple of substantial changes have landed.
+- Significant development is ongoing and a daily update is due. Publish at least
+  once a day during that work when a new deliverable, verified candidate exists.
+- The implementation backlog drains.
+- Important fixes are ready, for example a couple of significant bugs have been fixed.
+
+At session start or resume, after an Unreal delivery, whenever the implementation queue
+drains, and at idle polls, the conductor compares the installed Windows stable channel
+with the verified Unreal changes on `main`. Read the Windows stable manifest
+(`lunden-manifest.json`) on latest and find that payload's original promotion time and
+exact source revision in its release record. A newer GitHub release that carries the same
+Windows payload leaves the daily check tied to the last Windows stable update. Check
+existing release issues and conductor status for an active candidate. Assess significant
+changes and fixes from the delivered issues or changelog. Record the last published
+revision, why a release is due or what blocks it, and the next action in session status.
+Run these checks inside active sessions on the existing polls.
+
+When due, create or reuse a single original release issue and start it when a release owner
+and slot are available. Record the owner/session, trigger, exact candidate SHA, and links in
+the issue and session status. Re-read both before starting. If two sessions claim a
+release concurrently, the earliest valid claim owns it. A waiting release keeps its
+concrete blocker visible and is checked again at the next poll or delivery. A due,
+startable release counts as work before idle or final exit. Respect an explicit session
+scope or deferral.
+
+Pin a green `main` SHA in a separate release checkout. Build and sign the candidate from
+that checkout. Reuse an export from a successful CI run on an earlier revision when
+[`check-export.mjs`](../tools/unreal-engine/check-export.mjs) validates the export and
+confirms that its canonical source hash matches the pinned checkout. Otherwise regenerate
+the export. Verify the built release in the test channel before promoting Windows stable.
+Development and integration can continue on other revisions while the release runs.
+The release issue provides a single release owner from build through publication or a
+recorded handoff. Use one Unreal editor slot at a time under the
+[PC-wide slot and memory rules](#dynamic-active-capacity) and release it when the engine
+process ends so other work can use it during upload, signing and promotion. `release.ps1`
+serializes shared Windows staging with its existing `Local\Lunden-release-BuildCookRun`
+mutex. Only the documented release owner publishes the candidate, following the
+[existing signing and promotion procedure](../docs/development/unreal.md#promote-an-existing-release-to-latest)
+and its GitHub Actions concurrency group. Carry forward the other channels' existing signed
+payloads. Record the promoted revision, version, time, verification and release link.
+
 ## Integration handoffs
 
 Follow [the shared handoff procedure](shared/ORCHESTRA.md#handoff-for-integration).
@@ -368,7 +415,9 @@ valid outcome rather than running the same intake twice.
 
 ## Session loop (user, 2026-10-26)
 
-The conductor runs this loop in every `/orkester` queue session:
+The conductor runs this loop in every `/orkester` queue session. At start or resume
+and after each Unreal delivery, run the
+[Windows Unreal release check](#windows-unreal-release-cadence).
 
 1. Reconcile owned handoffs and resume ready integration/review before new dispatch; then dispatch workers (≤ capacity) to the highest-ranked startable issues (original repository first, then priority).
 2. While they work, run due report intake: create issues and remove the reports from KV.
@@ -388,8 +437,10 @@ The conductor runs this loop in every `/orkester` queue session:
    result images on closed issues, public transfer issues and leftover labels/worktrees.
 6. Findings become issues under the normal priority/ancestor rules (`Bugg: …` for defects).
 7. If eligible issues exist or were created, continue at 1.
-8. Otherwise run the 60-minute idle watch with 300-second queue polls and the intake
-   schedule above; new issues or reports resume the loop.
+8. Before idle or final exit, check [Windows Unreal release cadence](#windows-unreal-release-cadence).
+   An actionable release resumes the loop under the same ownership and capacity rules.
+   Otherwise run the 60-minute idle watch with 300-second queue polls, report intake
+   and the release check above. New work resumes the loop.
 
 ## Shared version and maintenance
 
