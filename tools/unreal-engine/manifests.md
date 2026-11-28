@@ -106,9 +106,15 @@ Examples do not reserve versions or announce a release. The new output contains
 uses local `Lunden` as source and the immutable URL's `Lunden-linux-x64` as asset
 name. All archive blob mappings remain content addressed. `--previous FILE` is
 accepted only with its verified `.sig`, matching Linux platform/channel and the
-existing ABI/content-only rules. The scanner rejects symlinks, Windows PE/files,
-foreign ELF architectures, missing/incomplete Linux IoStore containers and files
-at least 2 GiB. It does not treat a fixture ELF header as proof that a game runs.
+existing ABI/content-only rules. When the local launcher passes the ELF and
+build-record checks and matches that manifest's version, byte count and SHA-256,
+the draft keeps the official versioned `Lunden-linux-x64` URL from the earlier
+release (#2514). A plan with `launcher.reused: true` already references the
+published launcher. When `launcher.reused` is `false`, upload the local launcher
+to the new tag indicated by the plan.
+
+The scanner rejects symlinks, Windows PE/files, foreign ELF architectures,
+missing/incomplete Linux IoStore containers and files at least 2 GiB. It does not treat a fixture ELF header as proof that a game runs.
 
 Linux manifests include signed `platform: "linux-x64"` and `executable: true` on
 ELF files. Explicit Linux platform is mandatory; old omitted-platform v1 manifests

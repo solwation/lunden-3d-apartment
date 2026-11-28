@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHash, generateKeyPairSync } from 'node:crypto';
+import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -43,6 +43,7 @@ async function fixture(t) {
 test('real embedded archive bytes produce a signed Linux draft accepted only by the Linux reader', async t => {
   const f = await fixture(t), first = await generateLinux(f);
   assert.equal(first.manifest.platform,'linux-x64');
+  assert.equal(first.plan.launcher.reused, false);
   assert.equal(first.manifest.app.files.find(f=>f.path===runtime).executable,true);
   assert(!first.manifest.app.files.some(f=>f.authenticode));
   const bytes = await readFile(path.join(f.out,'lunden-manifest-linux-x64-test.json'));
@@ -92,4 +93,77 @@ test('Linux draft binds completed runtime, public key and launcher and cannot re
   assert.throws(()=>signManifest(Buffer.from(JSON.stringify(invalid)),privatePem,pem,'test','linux-x64'),/Windows files/);
   const missing = structuredClone(previous); delete missing.app.files.find(f=>f.path===runtime).executable;
   assert.throws(()=>signManifest(Buffer.from(JSON.stringify(missing)),privatePem,pem,'test','linux-x64'),/entry point/);
+});
+
+async function contentUpdateFixture(t) {
+  const f = await fixture(t);
+  const original = (await generateLinux(f)).manifest;
+  const record = path.join(f.launcherDir, 'launcher-build-linux.json');
+  const previous = path.join(f.root, 'previous.json');
+  const info = JSON.parse(await readFile(path.join(f.archive, 'build-info.json'), 'utf8'));
+  await f.put('build-info.json', JSON.stringify({ ...info, contentVersion: 5 }));
+  const next = { ...f, contentVersion: 5, published: '2026-11-20T20:21:22Z', tag: 'content-5', previous };
+  const writePrior = async (launcher = {}, fields = {}) => {
+    const bytes = Buffer.from(JSON.stringify({ ...original, ...fields, launcher: { ...original.launcher, ...launcher } }));
+    const signature = sign('sha256', bytes, { key: privatePem, dsaEncoding: 'ieee-p1363' });
+    await Promise.all([writeFile(previous, bytes), writeFile(previous + '.sig', signature)]);
+  };
+  await writePrior();
+  return { f, original, record, next, writePrior };
+}
+
+const newLauncherUrl = 'https://github.com/solwation/lunden-3d-apartment/releases/download/content-5/Lunden-linux-x64';
+
+test('Linux content update keeps a verified previous launcher URL for identical local bytes and version', async t => {
+  const { f, original, next } = await contentUpdateFixture(t);
+  const out = path.join(f.root, 'reused');
+  const result = await generateLinux({ ...next, out });
+  assert.deepEqual(result.manifest.launcher, original.launcher);
+  assert.deepEqual(result.plan.launcher, { ...original.launcher, source: 'Lunden', reused: true });
+  assert.deepEqual(JSON.parse(await readFile(path.join(out, 'upload-plan.json'), 'utf8')).launcher, result.plan.launcher);
+});
+
+test('a rebuilt Linux launcher still checks local provenance and uses the new tag for changed bytes', async t => {
+  const { f, record, next } = await contentUpdateFixture(t);
+  const out = path.join(f.root, 'new-launcher');
+  const bytes = Buffer.concat([elf, Buffer.from('new launcher')]);
+  await writeFile(path.join(f.launcherDir, 'Lunden'), bytes);
+  await assert.rejects(generateLinux({ ...next, out }), /launcher bytes/);
+  const completed = JSON.parse(await readFile(record, 'utf8'));
+  await writeFile(record, JSON.stringify({ ...completed, sha256: hash(bytes) }));
+  const { manifest, plan } = await generateLinux({ ...next, out });
+  assert.equal(plan.launcher.reused, false);
+  assert.deepEqual(manifest.launcher, { version: next.launcherVersion, size: bytes.length,
+    sha256: hash(bytes), url: newLauncherUrl });
+});
+
+test('reuse requires exact size, hash and version on an official tagged Linux launcher asset', async t => {
+  const { f, original, next, writePrior } = await contentUpdateFixture(t);
+  for (const [kind, patch] of [
+    ['size', { size: original.launcher.size + 1 }],
+    ['hash', { sha256: 'f'.repeat(64) }],
+    ['version', { version: '1.1.0' }],
+    ['external', { url: 'https://example.invalid/releases/download/app-v1.2.3/Lunden-linux-x64' }],
+    ['asset-name', { url: original.launcher.url.replace('Lunden-linux-x64', 'other-launcher') }],
+    ['same-tag', { url: newLauncherUrl }]
+  ]) {
+    await writePrior(patch);
+    const result = await generateLinux({ ...next, out: path.join(f.root, kind) });
+    assert.equal(result.manifest.launcher.url, newLauncherUrl, kind);
+    assert.equal(result.plan.launcher.reused, false, kind);
+  }
+});
+
+test('Linux launcher reuse refuses a wrong channel, wrong platform, moving URL or invalid signature', async t => {
+  const { f, next, writePrior } = await contentUpdateFixture(t);
+  const out = path.join(f.root, 'unverified');
+  await writePrior({}, { channel: 'stable' });
+  await assert.rejects(generateLinux({ ...next, out }), /Wrong release channel/);
+  await writePrior({}, { platform: 'win-x64' });
+  await assert.rejects(generateLinux({ ...next, out }), /Wrong release platform/);
+  await writePrior({ url: 'https://github.com/solwation/lunden-3d-apartment/releases/latest/download/Lunden-linux-x64' });
+  await assert.rejects(generateLinux({ ...next, out }), /versioned URL/);
+  await writePrior();
+  await writeFile(next.previous + '.sig', Buffer.alloc(64));
+  await assert.rejects(generateLinux({ ...next, out }), /Invalid P-256/);
 });

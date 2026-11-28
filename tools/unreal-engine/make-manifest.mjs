@@ -169,7 +169,7 @@ export async function inspectLauncher(directory, inputs, commit, distributionTag
   return output;
 }
 
-function immutableAsset(value) {
+export function immutableAsset(value) {
   if (typeof value !== 'string' || !value.startsWith(download)) return false;
   return /^(?:(?:app-)?v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)|content-(?:0|[1-9]\d*))\/[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(value.slice(download.length));
 }

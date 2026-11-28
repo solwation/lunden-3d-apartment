@@ -5,7 +5,7 @@ import { lstat, mkdir, open, readdir, readFile, rename, rm, writeFile } from 'no
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { draft } from './make-manifest.mjs';
+import { draft, immutableAsset } from './make-manifest.mjs';
 import { readVerifiedManifest } from './verify-published.mjs';
 
 const runtime = 'Engine/Binaries/Linux/UnrealGame-Linux-Shipping';
@@ -95,9 +95,15 @@ export async function generateLinux(options) {
   const files = await scanLinuxArchive(archive);
   check(files.find(f => f.path === runtime).sha256 === info.runtime.sha256, 'Linux runtime completion hash differs.');
   const prior = previous ? readVerifiedManifest(await readFile(previous), await readFile(previous + '.sig'), key, options.channel, 'linux-x64') : undefined;
+  const releaseUrl = `https://github.com/solwation/lunden-3d-apartment/releases/download/${options.tag}/Lunden-linux-x64`;
+  const earlier = prior?.launcher;
+  const reused = Boolean(earlier && earlier.version === options.launcherVersion && earlier.size === binary.size &&
+    earlier.sha256.toLowerCase() === binary.sha256 && earlier.url !== releaseUrl &&
+    immutableAsset(earlier.url) && earlier.url.endsWith('/Lunden-linux-x64'));
   const launcher = { version: options.launcherVersion, size: binary.size, sha256: binary.sha256,
-    url: `https://github.com/solwation/lunden-3d-apartment/releases/download/${options.tag}/Lunden-linux-x64` };
+    url: reused ? earlier.url : releaseUrl };
   const result = draft(files, launcher, { ...options, platform: 'linux-x64' }, prior);
+  result.plan.launcher.reused = reused;
   Object.assign(result.plan, { archiveCommit: info.commit, launcherCommit: record.commit, platform: 'linux-x64' });
   const destination = path.resolve(out);
   for (const input of [archive, launcherDir]) {
