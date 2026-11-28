@@ -1,0 +1,16 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "export": "7b6d0d4dc2e046be10d0542a96afe36fd4a50bb1",
+  "instances": {
+    "SM_Veg_other_mesh_courtyard-shrubs_l0_xm2215_z3806_ym267": 12,
+    "SM_Veg_other_mesh_l0_xm1927_z1938_y284": 193,
+    "SM_Veg_hedge_mesh_l0_xm2010_zm320_y33": 1,
+    "SM_Veg_other_mesh_park-shore-growth_l0_x4085_z13774_ym649": 1,
+    "SM_Veg_trunk_mesh_tree-birches-1-0_l0_xm664_z10908_ym57": 15,
+    "SM_Veg_crown_mesh_tree-crowns-1-1_l0_xm1930_zm1925_y430": 3129,
+    "SM_Veg_trunk_mesh_tree-trunks-1-1_l0_xm1939_zm1917_y206": 812
+  },
+  "perennialWindInstances": 12,
+  "failures": []
+}

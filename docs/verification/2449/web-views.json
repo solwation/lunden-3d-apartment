@@ -1,0 +1,4 @@
+[
+  {"id":"courtyard","x":12.5,"z":26,"feetY":4,"yawDeg":80,"pitchDeg":-14,"lighting":"day"},
+  {"id":"box-wall-b","x":-16.5,"z":39,"feetY":-3,"yawDeg":0,"pitchDeg":5,"lighting":"day"}
+]
