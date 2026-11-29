@@ -456,7 +456,19 @@ and after each Unreal delivery, run the
 
 ## Shared version and maintenance
 
-Shared release: **v0.15.2**, commit **851689b7b6ecba35bf2a36a4032bf5998809019e**. Imported with
+Shared release: **v0.15.4**, commit **80b3e276f04576a4ff128557eb4e54a5c452dff2**. Imported with
+`git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git 80b3e276f04576a4ff128557eb4e54a5c452dff2 --squash`
+in [this repository's update issue](https://github.com/solwation/lunden-3d-apartment/issues/2517), paired with [the other Lunden project](https://github.com/solwation/kvarteret-lunden/issues/358).
+The complete [v0.15.2..v0.15.4 diff](https://github.com/solwation/dirigenten-och-orkestern/compare/851689b7b6ecba35bf2a36a4032bf5998809019e...80b3e276f04576a4ff128557eb4e54a5c452dff2)
+was reviewed. The link checker now validates both targets in linked images and handles
+balanced brackets in link text (upstream #86). It also checks angle-bracket destinations
+with spaces and bare destinations with one level of balanced parentheses (upstream #87).
+The release adds regression tests for those cases and updates the version in the install
+examples. ORCHESTRA.md, COORDINATION.md, WORKER.md, ISSUE-WORKFLOW.md and the Issueflow
+snapshot are unchanged. The exact stable tag was verified on 2026-11-29. This tooling and
+documentation update has no player changelog, application result image or Unreal transfer.
+
+Previous shared release: **v0.15.2**, commit **851689b7b6ecba35bf2a36a4032bf5998809019e**. Imported with
 `git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git 851689b7b6ecba35bf2a36a4032bf5998809019e --squash`
 in [original #2466](https://github.com/solwation/lunden-3d-apartment/issues/2466).
 The complete [v0.15.1..v0.15.2 diff](https://github.com/solwation/dirigenten-och-orkestern/compare/647b06c2964687aab93804944cd641a020fa988d...851689b7b6ecba35bf2a36a4032bf5998809019e)
