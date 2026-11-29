@@ -641,7 +641,8 @@ export function buildCourtyard() {
   // merged mesh per level behind its own ceiling gate: one draw call either side of the zone, two only inside it. Desktop only
   // (as #1969: a phone keeps one level, its calls count more than these triangles); `&nolod` keeps one level too (A/B).
   const BL = C.bulbLod, bulbLod = !lowMemory && !(typeof location !== 'undefined' && /[?&]nolod\b/.test(location.search));
-  const bulbMats = [], bulbMaterial = () => { const mat = new THREE.MeshBasicMaterial({ color: 0x2a2620, toneMapped: false }); bulbMats.push(mat); return mat; };
+  const bulbLight = { on: 0.35, lit: 0xffd08a, off: 0x2a2620 };
+  const bulbMats = [], bulbMaterial = () => { const mat = new THREE.MeshBasicMaterial({ color: bulbLight.off, toneMapped: false }); bulbMats.push(mat); return mat; };
   const bulbMat = bulbMaterial(), bulbGeo = new THREE.SphereGeometry(0.03, 8, 6), bulbFarGeo = new THREE.OctahedronGeometry(BL.r, 0);
   const strung = (geo, list) => mergeGeometries(list.map(([x, y, z]) => geo.clone().translate(x, y, z)));
   // Keep each complete pergola's bounds separate for the existing frustum and
@@ -658,7 +659,8 @@ export function buildCourtyard() {
     group.add(new CeilingBatchGate([far]));
     bulbLods.push(new BatchLod(bulb, far, { start: BL.start, end: BL.end, margin: BL.margin, material: bulbMaterial }));
   }
-  const lit = new THREE.Color(0xffd08a), off = new THREE.Color(0x2a2620);
+  group.userData.pergolaBulbs = { ...bulbLight, lods: bulbLods };
+  const lit = new THREE.Color(bulbLight.lit), off = new THREE.Color(bulbLight.off);
   return { object: group, segments, seats, targets, surfaces, bicycles, swings, bulbLods,
     lamps: { at: Float32Array.from(lampAt), get glow() { return poolLevel; } }, // #2039: the bollards as a light set for the avatars
     updateSwings(dt, target) {
@@ -677,7 +679,7 @@ export function buildCourtyard() {
       }
     },
     /** night 0 … 1 (with the window lights): the pergola's bulbs glow after dusk (no lights, colour only). */
-    update(night, power = true) { const on = night > 0.35 && power; for (const mat of bulbMats) mat.color.copy(on ? lit : off); bollardGlow.color.setHex(night > BAND.on && power ? BAND.lit : BAND.off); // the bollards too (#112); power: not in a power cut (#604)
+    update(night, power = true) { const on = night > bulbLight.on && power; for (const mat of bulbMats) mat.color.copy(on ? lit : off); bollardGlow.color.setHex(night > BAND.on && power ? BAND.lit : BAND.off); // the bollards too (#112); power: not in a power cut (#604)
       // #1525: the bollards' ground pools fade in after dusk (hysteresis like the street lamps), out in a power cut
       const now = performance.now(), dt = Math.min(1, (now - poolT) / 1000); poolT = now;
       if (!poolLit && night > PL.on && power) poolLit = true; else if (poolLit && (night < PL.off || !power)) poolLit = false;

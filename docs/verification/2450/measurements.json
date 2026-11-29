@@ -1,0 +1,141 @@
+{
+  "near": {
+    "camera": {
+      "xyz": [
+        -1625.0,
+        1756.9999694824219,
+        162.0
+      ],
+      "yaw": 90.0,
+      "pitch": 8.181735992431644,
+      "width": 1440,
+      "height": 810,
+      "horizontalFov": 104.50486755371094
+    },
+    "distanceToSourceBoxCm": 215.40659511886628,
+    "projectionSamples": 150,
+    "matchedDistinctPixels": 473,
+    "medianRGB": {
+      "dusk": [
+        240,
+        194,
+        124
+      ],
+      "day": [
+        25,
+        18,
+        4
+      ],
+      "powercut": [
+        25,
+        18,
+        4
+      ]
+    },
+    "runtime": {
+      "dusk": {
+        "Night": 1.0,
+        "PowerAvailable": 1.0,
+        "lit": true
+      },
+      "day": {
+        "Night": 0.00020587880862876773,
+        "PowerAvailable": 1.0,
+        "lit": false
+      },
+      "powercut": {
+        "Night": 1.0,
+        "PowerAvailable": 0.0,
+        "lit": false
+      }
+    }
+  },
+  "far": {
+    "camera": {
+      "xyz": [
+        -3320.0000000000005,
+        2360.0,
+        162.0
+      ],
+      "yaw": 141.39151000976562,
+      "pitch": 1.6507867574691768,
+      "width": 1440,
+      "height": 810,
+      "horizontalFov": 32.0
+    },
+    "distanceToSourceBoxCm": 3066.857837000378,
+    "projectionSamples": 120,
+    "matchedDistinctPixels": 216,
+    "medianRGB": {
+      "dusk": [
+        239.0,
+        194.0,
+        124.0
+      ],
+      "day": [
+        26.0,
+        19.0,
+        5.0
+      ],
+      "powercut": [
+        25.0,
+        18.0,
+        4.0
+      ],
+      "hideNear": [
+        239.0,
+        194.0,
+        124.0
+      ],
+      "hideFar": [
+        17.0,
+        7.0,
+        8.0
+      ]
+    },
+    "runtime": {
+      "dusk": {
+        "Night": 1.0,
+        "PowerAvailable": 1.0,
+        "lit": true,
+        "exclusion": null
+      },
+      "day": {
+        "Night": 0.00020587880862876773,
+        "PowerAvailable": 1.0,
+        "lit": false,
+        "exclusion": null
+      },
+      "powercut": {
+        "Night": 1.0,
+        "PowerAvailable": 0.0,
+        "lit": false,
+        "exclusion": null
+      },
+      "hideNear": {
+        "Night": 1.0,
+        "PowerAvailable": 1.0,
+        "lit": true,
+        "exclusion": {
+          "actor": "/Game/Lunden/Generated/FacadeLighting/Level_facade_lighting.Level_facade_lighting:PersistentLevel.StaticMeshActor_1491",
+          "mesh": "/Game/Lunden/Generated/FacadeLighting/SM_courtyardPergola2_near.SM_courtyardPergola2_near",
+          "variant": "near"
+        }
+      },
+      "hideFar": {
+        "Night": 1.0,
+        "PowerAvailable": 1.0,
+        "lit": true,
+        "exclusion": {
+          "actor": "/Game/Lunden/Generated/FacadeLighting/Level_facade_lighting.Level_facade_lighting:PersistentLevel.StaticMeshActor_1492",
+          "mesh": "/Game/Lunden/Generated/FacadeLighting/SM_courtyardPergola2_far.SM_courtyardPergola2_far",
+          "variant": "far"
+        }
+      }
+    },
+    "hideNearChangedFramePixels": 84392,
+    "hideFarChangedFramePixels": 86268,
+    "matchedPixelsUnchangedWhenNearHidden": 216,
+    "matchedPixelsDarkenedWhenFarHidden": 216
+  }
+}

@@ -24,7 +24,7 @@ args.add_argument("--dxc", help="also compile each native material body as a Dir
 opt = args.parse_args()
 spec = json.loads(opt.measurements.read_text())["site"]["facadeLighting"]
 rows = scene.validate(spec)
-types = {"PositionWS":3, "ViewDir":3, "UV":2}
+types = {"PositionWS":3, "ViewDir":3, "UV":2, "CameraWS":3, "ScreenPixel":2}
 
 
 def generate(kind, pixel=False):
@@ -125,3 +125,19 @@ with tempfile.TemporaryDirectory(prefix="facade-shader-") as tmp:
     samples = [scene.band_values(bands)+[n,p] for n in [0,bands["on"]-.01,bands["on"],bands["on"]+.01,1] for p in [0,1]]
     expected = [scene.linear_colour(bands["lit" if n>bands["on"] and p else "off"])+[1] for *_,n,p in samples]
     compare("band",run(folder,"band",generate("band"),samples),expected,1e-6)
+
+    # #2450: both variants use the same strict switch and complementary coverage at distances to each AABB.
+    pergolas = spec["pergolaBulbs"]
+    samples, expected = [], []
+    for variant in pergolas["sets"]:
+        start, end = variant["start"], variant["end"]
+        for far in (False, True):
+            for n, p in ((0, 1), (pergolas["on"], 1), (pergolas["on"] + .01, 1), (1, 0)):
+                rgb = scene.linear_colour(pergolas["lit" if n > pergolas["on"] and p else "off"])
+                for distance, keep in ((start, not far), ((start + end) / 2, far), (end, far)):
+                    x, y, z = variant["max"]
+                    camera = [x + distance, y, z]
+                    for pixel, coverage in (([0, 0], keep), ([1, 0], not keep if start < distance < end else keep)):
+                        samples.append(scene.pergola_values(pergolas, variant, far) + [n, p] + camera + pixel)
+                        expected.append(rgb + [int(coverage)])
+    compare("pergola", run(folder, "pergola", generate("pergola"), samples), expected, 1e-6)

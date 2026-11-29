@@ -3395,6 +3395,11 @@ upright triangles of the band under each bollard's cap (`courtyard.js` keeps the
 holds the switch both versions read: `lit` while the night fraction is strictly above `on` with power, else `off`,
 with no latch or fade. `build_facade.py` draws the mesh with the opaque unlit `M_Facade_band`, whose custom primitive
 data carry the threshold and both linear colours; it uses the lens materials' exposure-dependent radiance gain.
+Since #2450, `gard` exports the pergola bulb switch and both distance meshes as `pergolaBulbs`. Its static
+GLB omits the former always-dark copies. The facade level uses the same strict night and power switch as
+the web, with its exact source colours. The masked material measures from the camera to each pergola's box
+and uses the source's complementary 4×4 Bayer fade over 18–24 m. EyeAdaptationInverse cancels the camera
+exposure before the native tonemap. [Windows captures and mesh controls](../verification/2450/README.md).
 A capture shot's `power: 0` (`capture_lighting.py`) sets `PowerAvailable` to 0 for a power-cut picture.
 The material and Blueprint share `MPC_LundenWeather.Night`, `Hour` and
 `PowerAvailable` (1 for normal power, 0 for an outage). The individual panes and lenses have no ticks or collision.

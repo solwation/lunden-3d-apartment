@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { COURTYARD, HUS_L, ROOM_MAP, WINDOW_SCHEDULE } from '../../src/config.js';
 import { roomColours, roomLevels } from '../../src/interiormap.js';
-import { roundCm, webToUnrealRounded } from './coordinates.mjs';
+import { roundCm, webToUnreal, webToUnrealRounded } from './coordinates.mjs';
 
 const cm = (v) => roundCm(100 * v);
 function roomPanes(mesh, isHusL) {
@@ -70,7 +70,7 @@ function scheduledWindows({ object, habits }, routines) {
 
 // Preserve the source wash cuts round doors and windows and the terrain-following pool triangles.
 // `colour` (sRGB hex) and `peak` are the web material's colour and full-fade opacity.
-function glowSurface(mesh, colour, peak, name = mesh.name) {
+function surfaceGeometry(mesh) {
   const { position, uv } = mesh.geometry.attributes, index = mesh.geometry.index;
   const point = new THREE.Vector3(), vertices = [], indices = [], seen = new Map();
   for (let i = 0; i < (index?.count ?? position.count); i++) {
@@ -80,7 +80,23 @@ function glowSurface(mesh, colour, peak, name = mesh.name) {
     if (!seen.has(key)) { seen.set(key, vertices.length); vertices.push(vertex); }
     indices.push(seen.get(key));
   }
-  return { name, colour, peak, vertices, indices };
+  return { vertices, indices };
+}
+
+function glowSurface(mesh, colour, peak, name = mesh.name) {
+  return { name, colour, peak, ...surfaceGeometry(mesh) };
+}
+
+function pergolaBulbsData(group) {
+  const { on, lit, off, lods } = group.userData.pergolaBulbs;
+  if (lods.length !== COURTYARD.pergolas.length) throw new Error('Missing desktop pergola near/far bulbs');
+  return { on, lit, off, sets: lods.map(({ near, far, start, end }) => {
+    near.updateWorldMatrix(true, false);
+    far.updateWorldMatrix(true, false);
+    const box = near.geometry.boundingBox.clone().applyMatrix4(near.matrixWorld);
+    return { min: webToUnreal(box.min.toArray()), max: webToUnreal(box.max.toArray()),
+      start: start * 100, end: end * 100, near: surfaceGeometry(near), far: surfaceGeometry(far) };
+  }) };
 }
 
 // #2430: the courtyard bollards' bands under the caps (courtyard.js `bollardBands`), their upright faces only (the caps
@@ -135,9 +151,12 @@ export function facadeLightingData(world, zones) {
   const bandMesh = zones.includes('gard') && world.object.children.find((c) => c.userData.bollardBands)?.userData.bollardBands;
   if (zones.includes('gard') && !bandMesh) throw new Error('courtyard bollardBands missing from the world');
   const bollardBands = bandMesh ? { ...COURTYARD.bollards.band, ...bandSurface(bandMesh) } : undefined;
+  const courtyard = zones.includes('gard') && world.object.children.find((c) => c.userData.pergolaBulbs);
+  if (zones.includes('gard') && !courtyard) throw new Error('courtyard pergola bulbs missing from the world');
+  const pergolaBulbs = courtyard ? pergolaBulbsData(courtyard) : undefined;
   const dl = HUS_L.doorLamp;
   return { panes, fixtures, surfaces, windows, roomLevels: { day: roomLevels(0), night: roomLevels(1), strength: ROOM_MAP.strength },
     facadeGlow: HUS_L.facadeGlow, wallLight: { on: dl.on, off: dl.off, fade: dl.fade, colour: dl.color, washPeak: dl.wash.peak, poolPeak: dl.pool.peak },
-    bollardLight: { on: PL.on, off: PL.off, fade: PL.fade, colour: PL.color, peak: PL.peak }, bollardBands,
+    bollardLight: { on: PL.on, off: PL.off, fade: PL.fade, colour: PL.color, peak: PL.peak }, bollardBands, pergolaBulbs,
     schedule: { routines, fade: WINDOW_SCHEDULE.fade, tv: WINDOW_SCHEDULE.tv, glow: ROOM_MAP.glow } };
 }

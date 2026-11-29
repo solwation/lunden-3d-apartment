@@ -626,6 +626,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     return b;
   };
   const visit = (o, ctx) => {
+    if (o.name === 'courtyard-pergola-bulbs' || o.name === 'courtyard-pergola-bulbs far')
+      return skip('pergola bulbs are exported with their lighting and distance variants');
     if (o.name === 'entrance-plants-far') return skip('distance stand-in of the entrance plants (web LOD; the near plants are exported)');
     if (!o.visible) return skip('hidden');
     const why = webOnly(o);
@@ -1134,7 +1136,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   measurements.site.leafLitter = leafLitterData(); // #2433
   measurements.site.gravelSurface = gravelSurfaceData(); // #2433
   measurements.buildings = buildings;
-  if (wanted.includes('hus-l') || wanted.includes('kvarteret')) measurements.site.facadeLighting = facadeLightingData(world, wanted);
+  if (wanted.includes('hus-l') || wanted.includes('kvarteret') || wanted.includes('gard')) measurements.site.facadeLighting = facadeLightingData(world, wanted);
   if (ground) measurements.ground = ground;
   if (vegetation) measurements.vegetation = vegetation;
   for (const { root } of Object.values(roots)) root.updateMatrixWorld(true); // (the mesh centres below)

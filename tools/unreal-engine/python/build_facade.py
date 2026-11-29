@@ -21,7 +21,8 @@ PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 FOLDER = PROJECT / "Content/Lunden/Generated/FacadeLighting"
 STAMP = FOLDER / "facade-stamp.json"
 SOURCES = {"PositionWS": u.MaterialExpressionWorldPosition, "ViewDir": u.MaterialExpressionCameraVectorWS,
-           "Seconds": u.MaterialExpressionTime, "UV": u.MaterialExpressionTextureCoordinate}
+           "Seconds": u.MaterialExpressionTime, "UV": u.MaterialExpressionTextureCoordinate,
+           "CameraWS": u.MaterialExpressionCameraPositionWS, "ScreenPixel": u.MaterialExpressionScreenPosition}
 WALL_PARAMETERS = {"WallOn", "WallLevel"}  # MPC_LundenFacade, a file of this folder: the stamp's file hashes cover it
 
 
@@ -106,7 +107,8 @@ def material(kind, spec, weather, wall):
     mat = asset(DIR + "/M_Facade_" + kind, u.Material, u.MaterialFactoryNew())
     collection_ids.clear_graph(mat)  # #2408: no orphaned collection expression survives a rebuild
     mat.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
-    blend = {"room": u.BlendMode.BLEND_TRANSLUCENT, "lens": u.BlendMode.BLEND_OPAQUE, "band": u.BlendMode.BLEND_OPAQUE}
+    blend = {"room": u.BlendMode.BLEND_TRANSLUCENT, "lens": u.BlendMode.BLEND_OPAQUE, "band": u.BlendMode.BLEND_OPAQUE,
+             "pergola": u.BlendMode.BLEND_MASKED}
     mat.set_editor_property("blend_mode", blend.get(kind, u.BlendMode.BLEND_ADDITIVE))
     mat.set_editor_property("two_sided", kind == "wash")  # room face normals are exported individually
     names = facade.FIELDS[kind] + facade.INPUTS[kind]
@@ -127,11 +129,13 @@ def material(kind, spec, weather, wall):
             e = MEL.create_material_expression(mat, u.MaterialExpressionCollectionParameter, -800,i*65)
             e.set_editor_property("collection", wall if name in WALL_PARAMETERS else weather)
             e.set_editor_property("parameter_name", name)
-        if not MEL.connect_material_expressions(e, "", code, name):
+        if not MEL.connect_material_expressions(e, "PixelPosition" if name == "ScreenPixel" else "", code, name):
             raise RuntimeError(f"{kind}: failed to connect {name}")
     outputs = [("rgb",u.MaterialProperty.MP_EMISSIVE_COLOR)]
     if kind == "room":
         outputs.append(("a",u.MaterialProperty.MP_OPACITY))
+    if kind == "pergola":
+        outputs.append(("a", u.MaterialProperty.MP_OPACITY_MASK))
     for channels, prop in outputs:
         mask = MEL.create_material_expression(mat, u.MaterialExpressionComponentMask, -100, 0 if channels=="rgb" else 120)
         for ch in "rgba":
@@ -143,7 +147,12 @@ def material(kind, spec, weather, wall):
             # The desktop shader returns scene colour at its own exposure. Convert that colour to native
             # radiance using the measured game exposure in the two November reference views (#2324).
             output = MEL.create_material_expression(mat, u.MaterialExpressionMultiply, 80, -75)
-            if kind == "wash":
+            if kind == "pergola":
+                # The web bulbs use toneMapped:false; remove the camera's exposure without a fitted gain.
+                inverse = MEL.create_material_expression(mat, u.MaterialExpressionEyeAdaptationInverse, -100, -210)
+                if not MEL.connect_material_expressions(inverse, "", output, "B"):
+                    raise RuntimeError("Could not compensate pergola bulb exposure")
+            elif kind == "wash":
                 # Additive light overlays the already-lit wall or ground. Interpolate the two native
                 # render trials against the web's measured radial profile (gain 1 too dim, gain 5.86 too bright).
                 output.set_editor_property("const_b", 2.65)
@@ -162,7 +171,9 @@ def material(kind, spec, weather, wall):
         if not MEL.connect_material_property(output, "", prop):
             raise RuntimeError(f"{kind}: failed to connect {channels} output")
     MEL.recompile_material(mat)
-    ASSETS.set_metadata_tag(mat, "Lunden.Assumption", "guess: native facade radiance calibrated to the matched November game views (#2324)")
+    ASSETS.set_metadata_tag(mat, "Lunden.Assumption",
+                            "source sRGB colours, with native exposure removed before tone mapping (#2450)"
+                            if kind == "pergola" else "guess: native facade radiance calibrated to the matched November game views (#2324)")
     lighting.save(mat)
     return mat
 
@@ -230,6 +241,13 @@ def level(rows, spec, materials, manager):
     # #2430: the bollards' bands, one mesh 1 mm proud of the imported gard band, switched by the material alone
     bands = spec["bollardBands"]
     place(bands["name"], ["facade:band"], glow_mesh(bands,template), "band", facade.band_values(bands), u.Vector(), u.Rotator(), u.Vector(1,1,1))
+    pergolas = spec["pergolaBulbs"]
+    for index, variant in enumerate(pergolas["sets"], 1):
+        for lod in ("near", "far"):
+            name = f"courtyardPergola{index}_{lod}"
+            mesh = glow_mesh({"name": name, **variant[lod]}, template)
+            place(name, ["facade:pergola", "lod:" + lod], mesh, "pergola",
+                  facade.pergola_values(pergolas, variant, lod == "far"), u.Vector(), u.Rotator(), u.Vector(1, 1, 1))
     if not levels.save_map(world, LEVEL):
         raise RuntimeError("Could not save " + LEVEL)
 
@@ -266,7 +284,7 @@ def main(argv):
     level(rows,spec,materials,manager)
     stamp["files"] = hashes()
     STAMP.write_text(json.dumps(stamp,sort_keys=True,indent=2)+"\n")
-    u.log(f"LUNDEN_FACADE_OK {len(rows)} room, window and lens faces, {len(spec['surfaces'])} glow meshes, the bollard bands")
+    u.log(f"LUNDEN_FACADE_OK {len(rows)} room, window and lens faces, {len(spec['surfaces'])} glow meshes, the bollard bands and {len(spec['pergolaBulbs']['sets'])} pergolas")
 
 
 if __name__ == "__main__":

@@ -6,15 +6,19 @@ from string import Template
 SHADERS = Path(__file__).resolve().parents[1] / "facade"
 # Packed in UPrimitiveComponent.DefaultCustomPrimitiveData, shared by all faces using the material.
 COMMON = "Cx Cy Cz Nx Ny".split()
+NIGHT_SWITCH = "On LitR LitG LitB OffR OffG OffB".split()
+PERGOLA_LOD = "Far MinX MinY MinZ MaxX MaxY MaxZ Start End".split()
 FIELDS = {
     "room": COMMON + "HalfW HalfH Depth FloorZ Ceiling Left Right Kind Cover Seed DuskLit WallR WallG WallB FloorR FloorG FloorB FabricR FabricG FabricB".split(),
     "window": COMMON + "Width Height Hall Home OnHour OffHour Morning Wake Leave LampR LampG LampB Rate Phase PhaseMillis GlowSeed LocalPower".split(),
     "lens": ["Direct"], "wash": ["Peak", "ColourR", "ColourG", "ColourB"],  # #2397: each surface's own linear colour
-    "band": "On LitR LitG LitB OffR OffG OffB".split(),  # #2430: the courtyard bollards' bands
+    "band": NIGHT_SWITCH,  # #2430: the courtyard bollards' bands
+    "pergola": NIGHT_SWITCH + PERGOLA_LOD,
 }
 INPUTS = {"room": ["PositionWS", "ViewDir", "Night", "PowerAvailable"],
           "window": ["PositionWS", "Hour", "Night", "PowerAvailable", "Seconds"],
-          "lens": ["Night", "PowerAvailable", "WallOn"], "wash": ["UV", "WallLevel"], "band": ["Night", "PowerAvailable"]}
+          "lens": ["Night", "PowerAvailable", "WallOn"], "wash": ["UV", "WallLevel"], "band": ["Night", "PowerAvailable"],
+          "pergola": ["Night", "PowerAvailable", "CameraWS", "ScreenPixel"]}
 KINDS = ("open", "curtain", "blind", "sheer", "roller")
 
 
@@ -32,14 +36,18 @@ def shader(kind, spec):
     def rgb(v):
         return "float3(" + ",".join(map(str, v)) + ")"
 
-    return Template((SHADERS / (kind + ".hlsl")).read_text()).substitute(
+    code = (SHADERS / (("band" if kind == "pergola" else kind) + ".hlsl")).read_text()
+    if kind == "pergola":
+        code = (SHADERS / "pergola.hlsl").read_text() + code
+    return Template(code).substitute(
         strength=levels["strength"], roomDay=levels["day"][0], fabricDay=levels["day"][1],
         roomNight=levels["night"][0], fabricNight=levels["night"][1], duskOn=dusk["on"],
         windowColour=rgb(linear_colour(dusk["window"])), windowIntensity=dusk["intensity"],
         lensOn=rgb(linear_colour(dusk["lampOn"])), lensOff=rgb(linear_colour(dusk["lampOff"])),
         fade=schedule["fade"],
         tvColour=rgb(tv["rgb"]), tvFrom=tv["from"], tvUntil=tv["until"], tvDepth=tv["depth"], tvStep=tv["step"],
-        glowBase=glow["base"], glowLamp=glow["lamp"], glowFloor=glow["floor"], glowCurtain=glow["curtain"])
+        glowBase=glow["base"], glowLamp=glow["lamp"], glowFloor=glow["floor"], glowCurtain=glow["curtain"],
+        switchOpacity="keepPixel" if kind == "pergola" else "1")
 
 
 def wash_values(surface):
@@ -47,9 +55,13 @@ def wash_values(surface):
     return [surface["peak"], *linear_colour(surface["colour"])]
 
 
-def band_values(bands):
-    """#2430: the bollard bands' custom primitive data (FIELDS["band"]): threshold, lit and day colour (linear)."""
-    return [bands["on"], *linear_colour(bands["lit"]), *linear_colour(bands["off"])]
+def band_values(switch):
+    """Threshold, lit and day colour (linear), shared by the bollards and pergolas."""
+    return [switch["on"], *linear_colour(switch["lit"]), *linear_colour(switch["off"])]
+
+
+def pergola_values(spec, variant, far):
+    return band_values(spec) + [int(far), *variant["min"], *variant["max"], variant["start"], variant["end"]]
 
 
 def planes(spec):
@@ -113,4 +125,21 @@ def validate(spec):
     if (not v or not i or len(i)%3 or min(i)<0 or max(i)>=len(v) or any(len(p)!=5 or not all(map(isfinite,p)) for p in v)
             or not 0 < bands["on"] < 1 or not all(isinstance(bands[k], int) for k in ("lit", "off"))):
         raise ValueError("Invalid courtyard bollard bands")
+    pergolas = spec.get("pergolaBulbs")
+    if not pergolas or not pergolas.get("sets"):
+        raise ValueError("Re-export gard for the pergola bulb materials and near/far meshes (#2450)")
+    if (not 0 < pergolas["on"] < 1
+            or any(type(pergolas[key]) is not int or not 0 <= pergolas[key] <= 0xffffff for key in ("lit", "off"))):
+        raise ValueError("Invalid pergola bulb thresholds or colours")
+    for variant in pergolas["sets"]:
+        bounds = variant["min"] + variant["max"]
+        if (len(bounds) != 6 or not all(map(isfinite, bounds))
+                or any(a >= b for a, b in zip(variant["min"], variant["max"]))
+                or not 0 < variant["start"] < variant["end"] < float("inf")):
+            raise ValueError("Invalid pergola near/far distance band")
+        for lod in ("near", "far"):
+            v, i = variant[lod]["vertices"], variant[lod]["indices"]
+            if (not v or not i or len(i) % 3 or min(i) < 0 or max(i) >= len(v)
+                    or any(len(p) != 5 or not all(map(isfinite, p)) for p in v)):
+                raise ValueError("Invalid pergola bulb mesh: " + lod)
     return list(planes(spec))

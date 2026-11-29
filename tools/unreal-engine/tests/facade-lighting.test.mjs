@@ -12,7 +12,7 @@ import { buildWindowLights } from '../../../src/surroundings.js';
 import { windowHabit, windowLevel } from '../../../src/windowschedule.js';
 import { facadeLightingData } from '../export-facade-lighting.js';
 
-test('the shared site glass keeps its builder’s house and omits the garage', () => {
+test('the shared site glass keeps its builder’s house and omits the garage', async () => {
   const houseA = SITE.blocks.find((b) => b.name === 'Hus A');
   const panes = [1, 3].map((dx) => new THREE.PlaneGeometry(1, 1).toNonIndexed().translate(houseA.x0 + dx, 2, houseA.z0));
   const mesh = new THREE.Mesh(mergeGeometries(paneTints(panes, 0xffffff, GLASS_PANES.near, roomVertex)));
@@ -42,10 +42,44 @@ test('the shared site glass keeps its builder’s house and omits the garage', (
   courtyard.position.y = 0.5;
   courtyard.add(courtyard.userData.bollardBands);
   const world = { object: new THREE.Group() };
-  world.object.add(group, pools, courtyard);
+  const canvas = { createElement: () => ({ getContext: () => new Proxy({}, {
+    get: (target, key) => target[key] ?? ((...args) => key === 'getImageData' || key === 'createImageData'
+      ? { data: new Uint8ClampedArray(4 * args.at(-2) * args.at(-1)) } : { addColorStop() {} })
+  }) }) };
+  const previousDocument = globalThis.document;
+  let sourceCourtyard;
+  globalThis.document = canvas;
+  try {
+    const { buildCourtyard } = await import('../../../src/courtyard.js');
+    sourceCourtyard = buildCourtyard();
+  } finally {
+    globalThis.document = previousDocument;
+  }
+  world.object.add(group, pools, courtyard, sourceCourtyard.object);
   world.object.updateMatrixWorld(true);
 
-  const bands = facadeLightingData(world, ['kvarteret', 'gard']).bollardBands;
+  const { bollardBands: bands, pergolaBulbs } = facadeLightingData(world, ['kvarteret', 'gard']);
+  assert.deepEqual([pergolaBulbs.on, pergolaBulbs.lit, pergolaBulbs.off], [0.35, 0xffd08a, 0x2a2620]);
+  const { lods } = sourceCourtyard.object.userData.pergolaBulbs;
+  assert.equal(lods.length, COURTYARD.pergolas.length);
+  assert.equal(pergolaBulbs.sets.length, lods.length);
+  for (const [i, lod] of lods.entries()) {
+    const set = pergolaBulbs.sets[i];
+    assert.equal(lod.far.visible, false);
+    assert.deepEqual([set.start, set.end], [COURTYARD.bulbLod.start * 100, COURTYARD.bulbLod.end * 100]);
+    assert.equal(set.near.indices.length / 3, lod.near.userData.bulbs * 80);
+    assert.equal(set.far.indices.length / 3, lod.near.userData.bulbs * 8);
+    const [x, y, z] = lod.near.geometry.boundingBox.min.toArray();
+    assert.deepEqual(set.min, [x * 100, z * 100, y * 100]);
+  }
+  for (const [night, power, colour] of [[0, true, 0x2a2620], [0.35, true, 0x2a2620],
+    [0.35001, true, 0xffd08a], [1, false, 0x2a2620]]) {
+    sourceCourtyard.update(night, power);
+    for (const lod of lods) for (const mesh of [lod.near, lod.far]) {
+      assert.equal(mesh.material.toneMapped, false);
+      assert.equal(mesh.material.color.getHex(), colour);
+    }
+  }
   assert.deepEqual([bands.name, bands.on, bands.lit, bands.off], ['courtyardBollardBands', ...Object.values(COURTYARD.bollards.band)]);
   assert.equal(bands.indices.length, 3 * 2 * 12); // the upright faces only: the caps lie inside the bollard
   for (const [x, y, z, u, v] of bands.vertices) {
@@ -55,6 +89,7 @@ test('the shared site glass keeps its builder’s house and omits the garage', (
     assert.ok(u >= 0 && u <= 1 && v >= 0 && v <= 1);
   }
   assert.equal(facadeLightingData(world, ['kvarteret']).bollardBands, undefined);
+  assert.equal(facadeLightingData(world, ['kvarteret']).pergolaBulbs, undefined);
 
   const bollard = facadeLightingData(world, ['kvarteret', 'gard']).surfaces.at(-1);
   assert.equal(bollard.name, 'courtyardBollardPools');
