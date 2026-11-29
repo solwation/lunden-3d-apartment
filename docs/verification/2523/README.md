@@ -1,4 +1,6 @@
-# Windows 0.2.3
+# Signed Windows 0.2.3 and Linux 0.3.2 releases (#2523)
+
+## Windows 0.2.3
 
 Epic Unreal 5.8.4 built content 5 from source `81da728318d0be5ae13569da7fa380095d753915`. The complete import matched all 11 zones. BuildCookRun exited 0 in 91.73 s. Zen transiently dropped a connection between cook and stage. The build recovered through the normal retry, wrote its IoStore outputs and passed the release checks. The archive uses the inventory-pinned Epic Shipping runtime.
 
@@ -10,8 +12,14 @@ Stable and test manifests were verified from the public latest endpoint at 10:34
 
 [Release](https://github.com/solwation/lunden-3d-apartment/releases/tag/app-v0.2.3) · [Test signature](https://github.com/solwation/lunden-3d-apartment/actions/runs/46251259183) · [Stable signature](https://github.com/solwation/lunden-3d-apartment/actions/runs/46252667221) · [Promotion](https://github.com/solwation/lunden-3d-apartment/actions/runs/46252851981)
 
-## Linux 0.3.2 candidate
+## Linux 0.3.2
 
 The complete native synchronization passed all 14 steps on the same source revision. BuildCookRun exited 0 after 891.11 seconds. The post-build wrapper looked for archive/Linux, while Unreal omitted the platform subdirectory because the output path already contained a component named linux. All 16 archived files were verified byte for byte against staging, including the inventory-pinned Epic Shipping executable. The verified candidate was placed at the expected layout with unchanged payload bytes. The build command now explicitly requests archive/Linux.
 
-The Linux candidate was uploaded as a draft. Its installed and offline smoke checks and stable promotion are pending. The latest public Linux version at the stop was 0.3.1.
+The three changed IoStore and pak files total 482,186,045 bytes. The 0.3.2 installation reuses 11 of 14 paths and retains the verified 0.3.1 rollback tree. The official 0.3.0 launcher first applied the signed candidate using artifacts retrieved from its draft. A second update applied the published test manifest to a clean 0.3.1 installation with the production updater. The CDN returned HTTP 200 for all three changed files, totaling 482,186,045 bytes. The updater verified the complete installed tree against the signed 0.3.2 manifest.
+
+The installed 0.3.2 Shipping client reached the Swedish start menu at 640×360 and exited with code 0 after a window-close event. The offline launch used the production updater's installed-game path, including signature, tree, mode and per-file hash checks. A private Xvfb display, Vulkan llvmpipe, SM5 and an explicit CPU-device option supplied graphics for the smoke. A separate network namespace had no active network interface. The test preserved the save marker and verified 0.3.1 remained available for rollback. This is a software-rendered startup smoke. The feature-specific interaction images and gameplay checks referenced above are from Windows editor runs on the same source. A first offline attempt rolled the isolated installation back after the game returned 1. The repeat with an explicit window-close event exited 0.
+
+![Installed Linux 0.3.2 start menu without network access](linux-offline-start.png)
+
+[Linux release](https://github.com/solwation/lunden-3d-apartment/releases/tag/app-v0.3.2) · [Stable signing](https://github.com/solwation/lunden-3d-apartment/actions/runs/46266874393) · [Four-channel publication check](https://github.com/solwation/lunden-3d-apartment/actions/runs/46267221424)
