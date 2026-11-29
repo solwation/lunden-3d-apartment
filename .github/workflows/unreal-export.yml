@@ -43,7 +43,9 @@ jobs:
           node-version: 22
       - name: Tool tests
         id: tests
-        run: node --test tools/unreal-engine/tests/export-ci.test.mjs tools/unreal-engine/tests/check-import.test.mjs
+        run: |
+          node --test tools/unreal-engine/tests/export-ci.test.mjs tools/unreal-engine/tests/check-import.test.mjs
+          python3 -m unittest discover -s tools/unreal-engine/tests -p test_linux_runner.py
       - name: Export key
         id: key
         run: node tools/unreal-engine/export-ci.mjs key
