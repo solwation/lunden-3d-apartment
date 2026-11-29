@@ -63,6 +63,7 @@ import ground_litter  # noqa: E402
 import river_material  # noqa: E402
 import collection_ids  # noqa: E402
 import screen_wall  # noqa: E402
+import stair_daylight  # noqa: E402
 
 eal = unreal.EditorAssetLibrary
 mel = unreal.MaterialEditingLibrary
@@ -275,7 +276,10 @@ def collection_reads(spec):
     if spec.get("graph") == "river":
         return river_material.reads(spec)
     if spec.get("graph") == BAKED:
-        return {river_material.WEATHER: ("PowerAvailable",)}
+        names = ("PowerAvailable",)
+        if spec.get("stairDaylight"):
+            names += stair_daylight.PARAMETERS
+        return {river_material.WEATHER: names}
     return {}
 
 
@@ -298,6 +302,8 @@ def spec_hash(path, spec):
         parts.extend([backdrop_material.canvas_hash(spec), Path(backdrop_material.__file__).read_text(encoding="utf-8")])
     if spec.get("graph") == BAKED:
         parts.append(river_material.display_gain())  # follows build_lighting.EXPOSURE_BIAS, as the river (#2410)
+        if spec.get("stairDaylight"):
+            parts.append(stair_daylight.hlsl(spec["stairDaylight"]))
     if spec.get("graph") in (GLTF_VC, GLTF_LABEL, GLTF_FORWARD):  # a copy of an engine material: a new engine version rebuilds it
         parts.append(unreal.SystemLibrary.get_engine_version())
     if spec.get("graph") == GLTF_LABEL:
@@ -727,6 +733,33 @@ def unlit_label_ok(m):
     return any(abs(g.get_editor_property("const_b") - river_material.display_gain()) < 1e-6 for g in gain)
 
 
+def stair_daylight_vertex(m, vc, weather, data):
+    """Blend before vertex interpolation, then let the existing graph apply power and exposure."""
+    uv = mel.create_material_expression(m, unreal.MaterialExpressionTextureCoordinate, -1150, -430)
+    custom = mel.create_material_expression(m, unreal.MaterialExpressionCustom, -770, -420)
+    interpolator = mel.create_material_expression(m, unreal.MaterialExpressionVertexInterpolator, -420, -420)
+    sources = {"BakedRGB": vc, "DayUV": uv}
+    for i, name in enumerate(stair_daylight.PARAMETERS):
+        param = mel.create_material_expression(m, unreal.MaterialExpressionCollectionParameter, -1150, -300 + i * 90)
+        param.set_editor_property("collection", weather)
+        param.set_editor_property("parameter_name", name)
+        sources[name] = param
+    pins = []
+    for name in sources:
+        pin = unreal.CustomInput()
+        pin.set_editor_property("input_name", name)
+        pins.append(pin)
+    custom.set_editor_property("inputs", pins)
+    custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    custom.set_editor_property("description", "Stairwell daylight")
+    custom.set_editor_property("code", stair_daylight.hlsl(data))
+    if not all(mel.connect_material_expressions(node, "", custom, pin) for pin, node in sources.items()):
+        raise RuntimeError("could not wire the stair daylight shader")
+    if not mel.connect_material_expressions(custom, "", interpolator, ""):
+        raise RuntimeError("could not wire the stair daylight vertex interpolator")
+    return interpolator
+
+
 def baked_light_graph(m, spec):
     """#2431: the web's unlit, lamp-baked stairwell surfaces. three.js shows a MeshBasicMaterial colour C at its exposure
     and the game's locked exposure is that exposure x 2^EXPOSURE_BIAS, so C x 2^-EXPOSURE_BIAS renders the web's picture
@@ -743,6 +776,8 @@ def baked_light_graph(m, spec):
     if weather is None:
         raise RuntimeError("Run build_lighting.py before building the baked-light master (it reads MPC_LundenWeather)")
     vc = mel.create_material_expression(m, unreal.MaterialExpressionVertexColor, -700, -100)
+    data = spec.get("stairDaylight")
+    color = stair_daylight_vertex(m, vc, weather, data) if data else vc
     power = mel.create_material_expression(m, unreal.MaterialExpressionCollectionParameter, -900, 150)
     power.set_editor_property("collection", weather)
     power.set_editor_property("parameter_name", "PowerAvailable")
@@ -757,7 +792,7 @@ def baked_light_graph(m, spec):
     out = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -200, 0)
     if not (mel.connect_material_expressions(power, "", supply, "Alpha") and mel.connect_material_expressions(supply, "", level, "A")
             and mel.connect_material_expressions(tint, "", gain, "A") and mel.connect_material_expressions(gain, "", level, "B")
-            and mel.connect_material_expressions(vc, "", out, "A") and mel.connect_material_expressions(level, "", out, "B")
+            and mel.connect_material_expressions(color, "", out, "A") and mel.connect_material_expressions(level, "", out, "B")
             and mel.connect_material_property(out, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)):
         raise RuntimeError("could not wire the baked-light master")
 
@@ -768,7 +803,23 @@ def baked_light_ok(m, spec):
     return (m.get_editor_property("shading_model") == unreal.MaterialShadingModel.MSM_UNLIT
             and m.get_editor_property("blend_mode") == blend
             and bool(m.get_editor_property("two_sided")) == bool(spec.get("twoSided"))
-            and uses_vertex_color(m, unreal.MaterialProperty.MP_EMISSIVE_COLOR))
+            and baked_light_color_ok(m, spec.get("stairDaylight")))
+
+
+def baked_light_color_ok(m, data):
+    prop = unreal.MaterialProperty.MP_EMISSIVE_COLOR
+    if not data:
+        return uses_vertex_color(m, prop)
+    node = mel.get_material_property_input_node(m, prop)
+    if not isinstance(node, unreal.MaterialExpressionMultiply):
+        return False
+    interpolators = [item for item in mel.get_inputs_for_material_expression(m, node)
+                     if isinstance(item, unreal.MaterialExpressionVertexInterpolator)]
+    if len(interpolators) != 1:
+        return False
+    inputs = mel.get_inputs_for_material_expression(m, interpolators[0])
+    return (len(inputs) == 1 and isinstance(inputs[0], unreal.MaterialExpressionCustom)
+            and inputs[0].get_editor_property("code") == stair_daylight.hlsl(data))
 
 
 def uses_vertex_color(m, prop):
@@ -886,7 +937,7 @@ def check(table):
             problems.extend(f"{path}: {error} (its collection was rebuilt; run build_materials.py)"
                             for error in collection_ids.unresolved(asset))
         if spec.get("graph") == BAKED and not baked_light_ok(asset, spec):
-            problems.append(f"{path}: not unlit, wrong face setting, or emissive not multiplied by the vertex colour")
+            problems.append(f"{path}: incorrect unlit settings or baked vertex-colour wiring")
         if spec.get("graph") == "glass" and not glass_ok(asset):
             problems.append(f"{path}: glazing is not translucent Surface ForwardShading")
         if spec.get("graph") == GLTF_FORWARD and not gltf_forward_ok(asset):

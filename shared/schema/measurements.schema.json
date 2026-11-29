@@ -154,6 +154,15 @@
             "provenance": { "type": "object", "required": ["sources", "visibility", "wellTransmission"] }
           }
         },
+        "stairDaylight": {
+          "type": "object", "description": "Web STAIR_DAYLIGHT coefficients for the vertex-colour blend.",
+          "required": ["ambient", "gain", "knee", "shoulder", "sharp", "overcast", "tint"], "additionalProperties": false,
+          "properties": {
+            "ambient": { "type": "number" }, "gain": { "type": "number" }, "knee": { "type": "number" },
+            "shoulder": { "type": "number", "exclusiveMinimum": 0 }, "sharp": { "type": "number" },
+            "overcast": { "type": "number" }, "tint": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } }
+          }
+        },
         "livingWallLight": {
           "type": "object", "description": "L1007 painted east wall and the web window diffuse field. Metres in Unreal axis order. Samples are row-major from low to high, column along south.",
           "required": ["wall", "emitter", "glass", "columns", "rows", "field", "gain", "tint", "hemiOvercast", "hemiClear"],

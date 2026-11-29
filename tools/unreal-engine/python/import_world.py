@@ -52,6 +52,7 @@ from prepare_nanite_materials import prepare_zone, static_mesh_editor
 from season_tags import season_tags
 from build_materials import prepare_generated_materials, prepare_landscape_materials
 import garage_materials
+import stair_daylight
 
 SUPPORTED_FORMAT_VERSION = 1
 IMPORTER_VERSION = 8  # bump when the importer's output changes for the same export (forces a re-import)
@@ -222,6 +223,8 @@ def apply_tags(extras):
         tags += season_tags(extras, ex)
         if ex.get("patioStringBulb"):
             tags.append("patio:string-bulb")
+        if ex.get("stairDaylight"):
+            tags.append("stair:daylight")
         actor.tags = [unreal.Name(t) for t in tags]
         if actor.get_name() != node_id:
             actor.rename(node_id)  # Interchange names actors <zone>_node_<index>; the id is stable between exports
@@ -306,12 +309,29 @@ def apply_double_sided(zone):
     return count
 
 
-def apply_materials(zone, table):
+def stair_daylight_meshes(zone, extras, by_id):
+    meshes = {}
+    for node_id, ex in extras.items():
+        if ex.get("stairDaylight") is not True:
+            continue
+        actor = by_id[node_id]
+        if ex.get("source") != stair_daylight.SOURCE_BY_ZONE.get(zone) or not isinstance(actor, unreal.StaticMeshActor):
+            raise RuntimeError(f"Unexpected stair daylight actor: {zone}/{node_id}")
+        mesh = actor.static_mesh_component.static_mesh
+        if not mesh or len(mesh.static_materials) != 1:
+            raise RuntimeError(f"Expected one stair daylight material slot: {zone}/{node_id}")
+        meshes[mesh.get_path_name()] = mesh
+    if zone in stair_daylight.SOURCE_BY_ZONE and not meshes:
+        raise RuntimeError(f"No exported stair daylight meshes in {zone}")
+    return meshes
+
+
+def apply_materials(zone, table, daylight_meshes):
     """Replace imported material instances whose key matches a rule in material-map.json by the hand-made material."""
     # optional "mesh": a regex on the StaticMesh asset name (= the id of the first export node using it, #2282), for
     # keys whose web texture differs per surface (one shared tile key covers hall/wet-room tiles, paving and boards)
     rules = [(re.compile(r["match"]), re.compile(r["mesh"]) if r.get("mesh") else None, r["material"]) for r in table.get("rules", [])]
-    loaded, replaced = {}, 0
+    loaded, replaced, daylight_assigned = {}, 0, set()
     for p in eal.list_assets(f"{GENERATED_ROOT}/{zone}/StaticMeshes", recursive=True, include_folder=False):
         mesh = eal.load_asset(p)
         if not isinstance(mesh, unreal.StaticMesh):
@@ -320,6 +340,11 @@ def apply_materials(zone, table):
         for slot in slots:
             key = slot.material_interface.get_name() if slot.material_interface else ""
             target = next((m for rx, mx, m in rules if rx.search(key) and (mx is None or mx.search(mesh.get_name()))), None)
+            if mesh.get_path_name() in daylight_meshes:
+                if target != stair_daylight.object_path(stair_daylight.LEGACY):
+                    raise RuntimeError(f"Stair daylight source no longer uses the lamp bake: {mesh.get_path_name()}")
+                target = stair_daylight.object_path(stair_daylight.MATERIAL)
+                daylight_assigned.add(mesh.get_path_name())
             if target is None:
                 continue
             if target not in loaded:
@@ -330,7 +355,32 @@ def apply_materials(zone, table):
             changed, replaced = True, replaced + 1
         if changed:
             mesh.set_editor_property("static_materials", slots)
+    if daylight_assigned != set(daylight_meshes):
+        raise RuntimeError(f"Could not assign stair daylight in {zone}: {set(daylight_meshes) - daylight_assigned}")
+    if daylight_assigned:
+        editor = static_mesh_editor()
+        for mesh in daylight_meshes.values():
+            settings = editor.get_lod_build_settings(mesh, 0)
+            if not settings.get_editor_property("bUseFullPrecisionUVs"):
+                settings.set_editor_property("bUseFullPrecisionUVs", True)
+                editor.set_lod_build_settings(mesh, 0, settings)
     return replaced
+
+
+def check_stair_daylight(zone, extras):
+    by_id = {actor.get_actor_label(): actor for actor in level_actors()}
+    meshes = stair_daylight_meshes(zone, extras, by_id)
+    if not meshes:
+        return
+    editor = static_mesh_editor()
+    slot_path = stair_daylight.object_path(stair_daylight.MATERIAL)
+    for path, mesh in meshes.items():
+        material = mesh.static_materials[0].material_interface
+        if (not material or material.get_path_name() != slot_path
+                or editor.get_num_uv_channels(mesh, 0) < 1
+                or not editor.get_lod_build_settings(mesh, 0).get_editor_property("bUseFullPrecisionUVs")):
+            raise RuntimeError(f"Missing stair daylight material or full-precision UV0: {path}")
+    unreal.log(f"LUNDEN_STAIR_DAYLIGHT {zone}: {len(meshes)} saved static meshes with daylight material and UV0")
 
 
 # BasePropertyOverrides flags and the value each one guards; the ones MaterialInstanceBasePropertyOverrides lacks on
@@ -698,7 +748,7 @@ def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, labels, gar
     if missing:
         raise RuntimeError(f"{zone}: {len(missing)} nodes have no actor after import, e.g. {missing[:5]}")
     collisions = apply_collision(by_id, extras)
-    materials = apply_materials(zone, table)
+    materials = apply_materials(zone, table, stair_daylight_meshes(zone, extras, by_id))
     apply_vertex_color(zone, table)  # after the rules: a key a rule maps keeps its hand-made material
     apply_unlit_labels(zone, table, labels)  # #2424/#2435: plain, vertex-coloured and textured Basic
     garage_materials.apply(zone, table, garage_data or {})  # #2404: actual Basic bake, maps and cut-outs remain unlit
@@ -879,6 +929,11 @@ def main(argv):
         prepare_landscape_materials(table, check_only, measurements["site"].get("riverSurface"))
     labels = unlit_labels(measurements)
     garage_data = garage_materials.entries(measurements)
+    if any(entry["zone"] in stair_daylight.SOURCE_BY_ZONE for entry in entries):
+        data = measurements["site"].get("stairDaylight")
+        if data is None:
+            raise RuntimeError("Missing stair daylight coefficients: rerun export-world.mjs")
+        table["materials"][stair_daylight.MATERIAL] = stair_daylight.spec(table["materials"][stair_daylight.LEGACY], data)
     if entries:  # Generated material dependencies must exist before the zone rules load their instances.
         prepare_generated_materials(table, check_only)
         prepare_unlit_vertex_material(table, labels, check_only)
@@ -903,6 +958,8 @@ def main(argv):
         checked_garage = garage_materials.check(zone, table, garage_data)
         checked_unlit = check_unlit_labels(zone, table, labels) or set()
         check_vertex_color(zone, table, checked_garage | checked_unlit)
+        if zone in stair_daylight.SOURCE_BY_ZONE:
+            check_stair_daylight(zone, node_extras(glb_path))
         check_instance_overrides(zone, table)
         if zone == "fixture":
             check_fixture(measurements)

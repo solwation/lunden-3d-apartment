@@ -449,7 +449,20 @@ function plainGeometry(g, keepColor) {
   if (!p || p.count === 0) return null;
   out.setAttribute('position', floatCopy(p, 3));
   if (g.getAttribute('normal')) out.setAttribute('normal', floatCopy(g.getAttribute('normal'), 3));
-  if (g.getAttribute('uv')) out.setAttribute('uv', floatCopy(g.getAttribute('uv'), 2));
+  const uv = g.getAttribute('uv'), dayK = g.getAttribute('dayK');
+  if (dayK) {
+    // #2452: these untextured bakes reserve UV0.u for the source's per-vertex window reach.
+    if (uv || !keepColor || dayK.itemSize !== 1 || dayK.count !== p.count) throw Error('Invalid stair daylight geometry');
+    const packed = new Float32Array(p.count * 2);
+    for (let i = 0; i < p.count; i++) {
+      const reach = dayK.getX(i);
+      if (!(reach >= 0 && reach <= 1.5)) throw Error('Invalid stair daylight reach');
+      packed[i * 2] = reach;
+    }
+    out.setAttribute('uv', new THREE.BufferAttribute(packed, 2));
+  } else if (uv) {
+    out.setAttribute('uv', floatCopy(uv, 2));
+  }
   if (keepColor && g.getAttribute('color')) out.setAttribute('color', floatCopy(g.getAttribute('color'), Math.min(3, g.getAttribute('color').itemSize)));
   if (g.index) out.setIndex(new THREE.BufferAttribute(Uint32Array.from(g.index.array.slice(0, g.index.count)), 1));
   if (!out.getAttribute('normal')) out.computeVertexNormals();
@@ -994,6 +1007,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       node.name = a.id;
       node.userData = { id: a.id, kind: a.kind, zone: zoneId, level: a.level, source: a.source ?? null, name: a.name ?? null,
         webId: a.webId ?? null, materialKeys: [...keys].sort() };
+      if (a.object.geometry?.getAttribute('dayK')) {
+        if (!node.isMesh || !((zoneId === 'hus-l' && a.source === 'src/core.js')
+          || (zoneId === 'kvarteret' && a.source === 'src/corehouse.js'))
+          || keys.size !== 1 || !keys.has('bas_ffffff_r100_m0_vc_ds')) throw Error('Unexpected stair daylight node: ' + a.id);
+        node.userData.stairDaylight = true;
+      }
       const season = seasons.get(a.object);
       if (season) node.userData.seasonal = season;
       if (a.instance !== undefined) {
@@ -1127,6 +1146,10 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   if (wanted.includes('l1007')) measurements.site.livingWallLight = livingWallLight(world);
   if (wanted.includes('l1007')) measurements.site.livingWallCeilingAO = livingWallCeilingAO(world, measurements.site.livingWallLight.wall);
   if (wanted.includes('l1007')) measurements.site.windowDaylight = windowDaylight(world);
+  if (wanted.includes('hus-l') || wanted.includes('kvarteret')) {
+    const { ambient, gain, knee, cap, sharp, overcast, tint } = C.STAIR_DAYLIGHT;
+    measurements.site.stairDaylight = { ambient, gain, knee, shoulder: cap - knee, sharp, overcast, tint };
+  }
   measurements.site.parkedVehicles = {
     vehicles: [...parked.vehicles.values()].filter(v => wanted.includes(v.zone)),
     blockers: parked.footprints.filter(v => wanted.includes(v.zone)),

@@ -3423,11 +3423,16 @@ web's picture at the game's locked exposure, as the river in #2410) × (`POWER.e
 `MPC_LundenWeather.PowerAvailable`). The fixed glazed panes beside the entrance doors (`bas_bfd3dc_r100_m0_a35_ds`, an
 unlit 35 % pane on the web; Interchange's lit translucent instance darkened the hall to 0.7 × the web) get
 `M_LundenStairwellGlass`, the same graph with `color` and `opacity` (translucent, raster path).
-`import_world.py` builds both itself (`prepare_generated_materials`) before it imports `hus-l` or `kvarteret`. They are Git-ignored, need no LFS lock and only read the weather collection.
-`build_materials.py --check` checks that they are unlit, two-sided, blended as specified and multiply the vertex
-colour, and `tests/test_materials.py` accepts the graph as a vertex-colour material. *Not carried:* the web's
-daylight blend of the bake (`src/stairdaylight.js`, #2183: × 0.68 deep in a core by day and lifted near its panes), so the bake keeps its night
-level at every hour. Verification: [#2431](../verification/2431/README.md).
+`import_world.py` builds the Git-ignored masters before importing `hus-l` or `kvarteret`. The two base masters read
+`PowerAvailable` from the existing weather collection. Verification for the night bake is in [#2431](../verification/2431/README.md).
+
+**Stairwell daylight (#2452).** The export marks the seven untextured stairwell meshes with the web's `dayK` attribute
+and writes the per-vertex value to `TEXCOORD_0.u`. The importer gives these meshes full-precision UVs and
+`M_LundenStairwellDaylight`. Its vertex shader applies the web blend before interpolation, dimming the lamp bake deep
+inside a stairwell by day and adding daylight near the panes with the web's highlight shoulder. Exposure and emergency
+power still multiply the interpolated colour. Unreal uses the existing weather collection's `Daylight` and the same
+raw cloud-cover proxy as `DuskLight`, `max(Rain, Snow)`. The web can set raw cloud cover independently of precipitation.
+`import_world.py --check` validates the saved graph and mesh assignments. The fragment detail is tracked in #2521.
 
 **Builders and zones.** `export-scene.js` builds, after the world and the room lights, what `main.js` builds next to
 the world: the garage (`src/garage.js`, with its door and the park-level basement doors) and the four stairwells
