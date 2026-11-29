@@ -1,0 +1,570 @@
+{
+  "captureSHA256": "3219f7d09a3ca48960b814c3a7a66bdfabdfc0ce88b508ead694f10057823574",
+  "crownContractSHA256": "09f0acec2d8d6fd820aaf4cd77776fd4e40cdce9e85052a5baef4f3a9c30673c",
+  "decodedPixelChanges": {
+    "courtyard": {
+      "cube-off": 215185,
+      "restored": 0,
+      "unmodified-repeat": 0
+    },
+    "entrance-a": {
+      "cube-off": 207795,
+      "restored": 0,
+      "unmodified-repeat": 0
+    }
+  },
+  "lawnContractSHA256": "81f524dcff60f2d96769a2f86e8f149124968bf8024b10786ee1c951723cbde4",
+  "stages": {
+    "cube-off": {
+      "crowns": {
+        "leftForegroundCrown": {
+          "native": {
+            "hue": 88.96290706936591,
+            "light": 0.16633071331981047,
+            "pixelRectXYWH": [
+              314,
+              187,
+              64,
+              29
+            ],
+            "retainedPixels": 1856,
+            "sat": 0.53667023919004,
+            "share": 1.0,
+            "size": [
+              640,
+              360
+            ],
+            "srgb": [
+              43.140086206896555,
+              61.73599137931034,
+              23.09698275862069
+            ],
+            "totalPixels": 1856
+          },
+          "passed": false,
+          "saturationRatio": 1.5705692162371847
+        },
+        "middleForegroundCrown": {
+          "native": {
+            "hue": 89.6565962237875,
+            "light": 0.14733246187363824,
+            "pixelRectXYWH": [
+              403,
+              162,
+              45,
+              25
+            ],
+            "retainedPixels": 1125,
+            "sat": 0.5608136328556113,
+            "share": 1.0,
+            "size": [
+              640,
+              360
+            ],
+            "srgb": [
+              37.47022222222222,
+              55.80711111111111,
+              19.383111111111113
+            ],
+            "totalPixels": 1125
+          },
+          "passed": false,
+          "saturationRatio": 1.54110188025513
+        },
+        "rightForegroundCrown": {
+          "native": {
+            "hue": 100.46490893757479,
+            "light": 0.12058222798923461,
+            "pixelRectXYWH": [
+              512,
+              158,
+              51,
+              32
+            ],
+            "retainedPixels": 1632,
+            "sat": 0.6960741059549475,
+            "share": 1.0,
+            "size": [
+              640,
+              360
+            ],
+            "srgb": [
+              26.05453431372549,
+              44.96017156862745,
+              16.626225490196077
+            ],
+            "totalPixels": 1632
+          },
+          "passed": false,
+          "saturationRatio": 1.7515412172213403
+        }
+      },
+      "lawn": {
+        "native": {
+          "decoder": "Pillow RGB; same normalized rectangle without image resampling",
+          "file": "/home/olof/.local/state/lunden-orchestra/solwation-w11-codex-20261129/2437/no-notify/raw/unreal-entrance-a-cube-off.png",
+          "pixelRectXYWH": [
+            397,
+            324,
+            51,
+            29
+          ],
+          "pixels": 1479,
+          "sha256": "4de2c24f15da428f3b1261ddba1cbeeba09c2a58bc73f2892f24fbb1f9a3103c",
+          "size": [
+            640,
+            360
+          ],
+          "srgb": [
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "passed": false,
+        "ratios": [
+          0.0,
+          0.0,
+          0.015486643158736539
+        ]
+      }
+    },
+    "original": {
+      "crowns": {
+        "leftForegroundCrown": {
+          "native": {
+            "hue": 103.563237850327,
+            "light": 0.2947768762677495,
+            "pixelRectXYWH": [
+              314,
+              187,
+              64,
+              29
+            ],
+            "retainedPixels": 1856,
+            "sat": 0.2927074186039057,
+            "share": 1.0,
+            "size": [
+              640,
+              360
+            ],
+            "srgb": [
+              66.41379310344827,
+              96.00862068965517,
+              54.413254310344826
+            ],
+            "totalPixels": 1856
+          },
+          "passed": true,
+          "saturationRatio": 0.856610311981089
+        },
+        "middleForegroundCrown": {
+          "native": {
+            "hue": 104.78237992342783,
+            "light": 0.294840958605664,
+            "pixelRectXYWH": [
+              403,
+              162,
+              45,
+              25
+            ],
+            "retainedPixels": 1125,
+            "sat": 0.29261569098692797,
+            "share": 1.0,
+            "size": [
+              640,
+              360
+            ],
+            "srgb": [
+              64.976,
+              96.03822222222222,
+              54.35733333333334
+            ],
+            "totalPixels": 1125
+          },
+          "passed": false,
+          "saturationRatio": 0.8041006230107317
+        },
+        "rightForegroundCrown": {
+          "native": {
+            "hue": 113.34883205160082,
+            "light": 0.2635164359861595,
+            "pixelRectXYWH": [
+              512,
+              158,
+              51,
+              32
+            ],
+            "retainedPixels": 1632,
+            "sat": 0.3919936559327958,
+            "share": 1.0,
+            "size": [
+              640,
+              360
+            ],
+            "srgb": [
+              50.28063725490196,
+              90.52328431372548,
+              44.536764705882355
+            ],
+            "totalPixels": 1632
+          },
+          "passed": true,
+          "saturationRatio": 0.9863792366096308
+        }
+      },
+      "lawn": {
+        "native": {
+          "decoder": "Pillow RGB; same normalized rectangle without image resampling",
+          "file": "/home/olof/.local/state/lunden-orchestra/solwation-w11-codex-20261129/2437/no-notify/raw/unreal-entrance-a-original.png",
+          "pixelRectXYWH": [
+            397,
+            324,
+            51,
+            29
+          ],
+          "pixels": 1479,
+          "sha256": "5d07b2c58e038d76c054efc0e16997fe555cf2283dd3ab0af355eb09533a8a38",
+          "size": [
+            640,
+            360
+          ],
+          "srgb": [
+            70.02974983096686,
+            125.55578093306288,
+            49.34009465855308
+          ]
+        },
+        "passed": false,
+        "ratios": [
+          0.6229833850269941,
+          0.7244294187646763,
+          0.7641124393952943
+        ]
+      }
+    },
+    "restored": {
+      "crowns": {
+        "leftForegroundCrown": {
+          "native": {
+            "hue": 103.563237850327,
+            "light": 0.2947768762677495,
+            "pixelRectXYWH": [
+              314,
+              187,
+              64,
+              29
+            ],
+            "retainedPixels": 1856,
+            "sat": 0.2927074186039057,
+            "share": 1.0,
+            "size": [
+              640,
+              360
+            ],
+            "srgb": [
+              66.41379310344827,
+              96.00862068965517,
+              54.413254310344826
+            ],
+            "totalPixels": 1856
+          },
+          "passed": true,
+          "saturationRatio": 0.856610311981089
+        },
+        "middleForegroundCrown": {
+          "native": {
+            "hue": 104.78237992342783,
+            "light": 0.294840958605664,
+            "pixelRectXYWH": [
+              403,
+              162,
+              45,
+              25
+            ],
+            "retainedPixels": 1125,
+            "sat": 0.29261569098692797,
+            "share": 1.0,
+            "size": [
+              640,
+              360
+            ],
+            "srgb": [
+              64.976,
+              96.03822222222222,
+              54.35733333333334
+            ],
+            "totalPixels": 1125
+          },
+          "passed": false,
+          "saturationRatio": 0.8041006230107317
+        },
+        "rightForegroundCrown": {
+          "native": {
+            "hue": 113.34883205160082,
+            "light": 0.2635164359861595,
+            "pixelRectXYWH": [
+              512,
+              158,
+              51,
+              32
+            ],
+            "retainedPixels": 1632,
+            "sat": 0.3919936559327958,
+            "share": 1.0,
+            "size": [
+              640,
+              360
+            ],
+            "srgb": [
+              50.28063725490196,
+              90.52328431372548,
+              44.536764705882355
+            ],
+            "totalPixels": 1632
+          },
+          "passed": true,
+          "saturationRatio": 0.9863792366096308
+        }
+      },
+      "lawn": {
+        "native": {
+          "decoder": "Pillow RGB; same normalized rectangle without image resampling",
+          "file": "/home/olof/.local/state/lunden-orchestra/solwation-w11-codex-20261129/2437/no-notify/raw/unreal-entrance-a-restored.png",
+          "pixelRectXYWH": [
+            397,
+            324,
+            51,
+            29
+          ],
+          "pixels": 1479,
+          "sha256": "5d07b2c58e038d76c054efc0e16997fe555cf2283dd3ab0af355eb09533a8a38",
+          "size": [
+            640,
+            360
+          ],
+          "srgb": [
+            70.02974983096686,
+            125.55578093306288,
+            49.34009465855308
+          ]
+        },
+        "passed": false,
+        "ratios": [
+          0.6229833850269941,
+          0.7244294187646763,
+          0.7641124393952943
+        ]
+      }
+    },
+    "unmodified-repeat": {
+      "crowns": {
+        "leftForegroundCrown": {
+          "native": {
+            "hue": 103.563237850327,
+            "light": 0.2947768762677495,
+            "pixelRectXYWH": [
+              314,
+              187,
+              64,
+              29
+            ],
+            "retainedPixels": 1856,
+            "sat": 0.2927074186039057,
+            "share": 1.0,
+            "size": [
+              640,
+              360
+            ],
+            "srgb": [
+              66.41379310344827,
+              96.00862068965517,
+              54.413254310344826
+            ],
+            "totalPixels": 1856
+          },
+          "passed": true,
+          "saturationRatio": 0.856610311981089
+        },
+        "middleForegroundCrown": {
+          "native": {
+            "hue": 104.78237992342783,
+            "light": 0.294840958605664,
+            "pixelRectXYWH": [
+              403,
+              162,
+              45,
+              25
+            ],
+            "retainedPixels": 1125,
+            "sat": 0.29261569098692797,
+            "share": 1.0,
+            "size": [
+              640,
+              360
+            ],
+            "srgb": [
+              64.976,
+              96.03822222222222,
+              54.35733333333334
+            ],
+            "totalPixels": 1125
+          },
+          "passed": false,
+          "saturationRatio": 0.8041006230107317
+        },
+        "rightForegroundCrown": {
+          "native": {
+            "hue": 113.34883205160082,
+            "light": 0.2635164359861595,
+            "pixelRectXYWH": [
+              512,
+              158,
+              51,
+              32
+            ],
+            "retainedPixels": 1632,
+            "sat": 0.3919936559327958,
+            "share": 1.0,
+            "size": [
+              640,
+              360
+            ],
+            "srgb": [
+              50.28063725490196,
+              90.52328431372548,
+              44.536764705882355
+            ],
+            "totalPixels": 1632
+          },
+          "passed": true,
+          "saturationRatio": 0.9863792366096308
+        }
+      },
+      "lawn": {
+        "native": {
+          "decoder": "Pillow RGB; same normalized rectangle without image resampling",
+          "file": "/home/olof/.local/state/lunden-orchestra/solwation-w11-codex-20261129/2437/no-notify/raw/unreal-entrance-a-unmodified-repeat.png",
+          "pixelRectXYWH": [
+            397,
+            324,
+            51,
+            29
+          ],
+          "pixels": 1479,
+          "sha256": "5d07b2c58e038d76c054efc0e16997fe555cf2283dd3ab0af355eb09533a8a38",
+          "size": [
+            640,
+            360
+          ],
+          "srgb": [
+            70.02974983096686,
+            125.55578093306288,
+            49.34009465855308
+          ]
+        },
+        "passed": false,
+        "ratios": [
+          0.6229833850269941,
+          0.7244294187646763,
+          0.7641124393952943
+        ]
+      }
+    }
+  },
+  "valid": true,
+  "web": {
+    "crowns": {
+      "leftForegroundCrown": {
+        "hue": 101.02413503449628,
+        "light": 0.30831887883358844,
+        "pixelRectXYWH": [
+          706,
+          421,
+          144,
+          65
+        ],
+        "retainedPixels": 9360,
+        "sat": 0.34170429016545356,
+        "share": 1.0,
+        "size": [
+          1440,
+          810
+        ],
+        "srgb": [
+          69.8681623931624,
+          102.55876068376068,
+          54.683867521367524
+        ],
+        "totalPixels": 9360
+      },
+      "middleForegroundCrown": {
+        "hue": 105.24012722314086,
+        "light": 0.2935348952851956,
+        "pixelRectXYWH": [
+          907,
+          365,
+          101,
+          57
+        ],
+        "retainedPixels": 5757,
+        "sat": 0.3639043206947281,
+        "share": 1.0,
+        "size": [
+          1440,
+          810
+        ],
+        "srgb": [
+          62.66649296508598,
+          98.66284523189161,
+          51.04134097620288
+        ],
+        "totalPixels": 5757
+      },
+      "rightForegroundCrown": {
+        "hue": 109.3837411079209,
+        "light": 0.31311635076902683,
+        "pixelRectXYWH": [
+          1152,
+          356,
+          115,
+          73
+        ],
+        "retainedPixels": 8395,
+        "sat": 0.3974066377148722,
+        "share": 1.0,
+        "size": [
+          1440,
+          810
+        ],
+        "srgb": [
+          61.51673615247171,
+          108.2129839189994,
+          51.48433591423466
+        ],
+        "totalPixels": 8395
+      }
+    },
+    "lawn": {
+      "decoder": "Pillow RGB; same normalized rectangle without image resampling",
+      "file": "/home/olof/.local/state/lunden-orchestra/solwation-w11-codex-20261129/2437/frozen/web-entrance-a.jpg",
+      "pixelRectXYWH": [
+        893,
+        729,
+        115,
+        65
+      ],
+      "pixels": 7475,
+      "sha256": "c583a609f4885a7978b264746262d58bc296d1a494e9869379aca0f7b4b5b9da",
+      "size": [
+        1440,
+        810
+      ],
+      "srgb": [
+        112.41030100334449,
+        173.31678929765886,
+        64.57177257525083
+      ]
+    }
+  }
+}

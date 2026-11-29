@@ -1,0 +1,726 @@
+{
+  "assetsSaved": false,
+  "completed": true,
+  "cvars": {
+    "r.AntiAliasingMethod": 1,
+    "r.CustomDepth": 3,
+    "r.DeferUpdateRenderStates": 0,
+    "r.SeparateTranslucency": 1,
+    "r.Shadow.CSM.MaxCascades": 3,
+    "r.Shadow.DistanceScale": 1,
+    "r.Shadow.MaxCSMResolution": 1024,
+    "r.Shadow.MaxResolution": 1024,
+    "r.Shadow.Virtual.Enable": 0,
+    "r.ShadowQuality": 3
+  },
+  "cvarsRestored": true,
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "frames": [
+    {
+      "actual": {
+        "SkyLightIntensity": 2.0,
+        "SkyLightRTC": false,
+        "clock": {
+          "CloudOffsetX": 0.0,
+          "CloudOffsetY": 0.0,
+          "Day": 21,
+          "FlashK": 0.0,
+          "FlashT": 9.0,
+          "Hail": false,
+          "Hour": 14.0,
+          "Month": 6,
+          "Rain": 0.0,
+          "Snow": 0.0,
+          "Storm": false,
+          "TimeScale": 0.0,
+          "UseClock": false,
+          "Wet": 0.0,
+          "Year": 2026
+        },
+        "cube": "/Game/Lunden/Lighting/T_LundenHemisphere.T_LundenHemisphere",
+        "effectiveFill": 1.0585000118671672,
+        "gameBias": -1.96503746509552,
+        "intensity": 4.565000057220459,
+        "lampsOn": 0,
+        "override": true,
+        "runtime": {
+          "Daylight": 1.0,
+          "Flash": 0.0,
+          "PowerAvailable": 1.0,
+          "SunDirNative": [
+            0.32902491092681885,
+            0.4451923966407776,
+            0.8327943086624146
+          ],
+          "WindowAmbientFill": 1.058500051498413,
+          "WindowSkyStrength": 1.5,
+          "WindowSunStrength": 3.0
+        },
+        "sunLux": 20.0,
+        "weight": 0.23187294602394104
+      },
+      "camera": {
+        "height": 360,
+        "horizontalFov": 104.50486755371094,
+        "pitch": 5.000000000000002,
+        "roll": 1.9954399272777753E-16,
+        "width": 640,
+        "xyz": [
+          650.0,
+          2700.0,
+          162.0
+        ],
+        "yaw": 155.0
+      },
+      "image": "unreal-entrance-a-original.png",
+      "sha256": "5d07b2c58e038d76c054efc0e16997fe555cf2283dd3ab0af355eb09533a8a38",
+      "stage": "original",
+      "view": "entrance-a"
+    },
+    {
+      "actual": {
+        "SkyLightIntensity": 2.0,
+        "SkyLightRTC": false,
+        "clock": {
+          "CloudOffsetX": 0.0,
+          "CloudOffsetY": 0.0,
+          "Day": 21,
+          "FlashK": 0.0,
+          "FlashT": 9.0,
+          "Hail": false,
+          "Hour": 14.0,
+          "Month": 6,
+          "Rain": 0.0,
+          "Snow": 0.0,
+          "Storm": false,
+          "TimeScale": 0.0,
+          "UseClock": false,
+          "Wet": 0.0,
+          "Year": 2026
+        },
+        "cube": "/Game/Lunden/Lighting/T_LundenHemisphere.T_LundenHemisphere",
+        "effectiveFill": 1.0585000118671672,
+        "gameBias": -1.96503746509552,
+        "intensity": 4.565000057220459,
+        "lampsOn": 0,
+        "override": true,
+        "runtime": {
+          "Daylight": 1.0,
+          "Flash": 0.0,
+          "PowerAvailable": 1.0,
+          "SunDirNative": [
+            0.32902491092681885,
+            0.4451923966407776,
+            0.8327943086624146
+          ],
+          "WindowAmbientFill": 1.058500051498413,
+          "WindowSkyStrength": 1.5,
+          "WindowSunStrength": 3.0
+        },
+        "sunLux": 20.0,
+        "weight": 0.23187294602394104
+      },
+      "camera": {
+        "height": 360,
+        "horizontalFov": 104.50486755371094,
+        "pitch": 5.000000000000002,
+        "roll": 1.9954399272777753E-16,
+        "width": 640,
+        "xyz": [
+          650.0,
+          2700.0,
+          162.0
+        ],
+        "yaw": 155.0
+      },
+      "image": "unreal-entrance-a-unmodified-repeat.png",
+      "sha256": "5d07b2c58e038d76c054efc0e16997fe555cf2283dd3ab0af355eb09533a8a38",
+      "stage": "unmodified-repeat",
+      "view": "entrance-a"
+    },
+    {
+      "actual": {
+        "SkyLightIntensity": 2.0,
+        "SkyLightRTC": false,
+        "clock": {
+          "CloudOffsetX": 0.0,
+          "CloudOffsetY": 0.0,
+          "Day": 21,
+          "FlashK": 0.0,
+          "FlashT": 9.0,
+          "Hail": false,
+          "Hour": 14.0,
+          "Month": 6,
+          "Rain": 0.0,
+          "Snow": 0.0,
+          "Storm": false,
+          "TimeScale": 0.0,
+          "UseClock": false,
+          "Wet": 0.0,
+          "Year": 2026
+        },
+        "cube": "/Game/Lunden/Lighting/T_LundenHemisphere.T_LundenHemisphere",
+        "effectiveFill": 0.0,
+        "gameBias": -1.96503746509552,
+        "intensity": 0.0,
+        "lampsOn": 0,
+        "override": true,
+        "runtime": {
+          "Daylight": 1.0,
+          "Flash": 0.0,
+          "PowerAvailable": 1.0,
+          "SunDirNative": [
+            0.32902491092681885,
+            0.4451923966407776,
+            0.8327943086624146
+          ],
+          "WindowAmbientFill": 1.058500051498413,
+          "WindowSkyStrength": 1.5,
+          "WindowSunStrength": 3.0
+        },
+        "sunLux": 20.0,
+        "weight": 0.23187294602394104
+      },
+      "camera": {
+        "height": 360,
+        "horizontalFov": 104.50486755371094,
+        "pitch": 5.000000000000002,
+        "roll": 1.9954399272777753E-16,
+        "width": 640,
+        "xyz": [
+          650.0,
+          2700.0,
+          162.0
+        ],
+        "yaw": 155.0
+      },
+      "image": "unreal-entrance-a-cube-off.png",
+      "sha256": "4de2c24f15da428f3b1261ddba1cbeeba09c2a58bc73f2892f24fbb1f9a3103c",
+      "stage": "cube-off",
+      "view": "entrance-a"
+    },
+    {
+      "actual": {
+        "SkyLightIntensity": 2.0,
+        "SkyLightRTC": false,
+        "clock": {
+          "CloudOffsetX": 0.0,
+          "CloudOffsetY": 0.0,
+          "Day": 21,
+          "FlashK": 0.0,
+          "FlashT": 9.0,
+          "Hail": false,
+          "Hour": 14.0,
+          "Month": 6,
+          "Rain": 0.0,
+          "Snow": 0.0,
+          "Storm": false,
+          "TimeScale": 0.0,
+          "UseClock": false,
+          "Wet": 0.0,
+          "Year": 2026
+        },
+        "cube": "/Game/Lunden/Lighting/T_LundenHemisphere.T_LundenHemisphere",
+        "effectiveFill": 1.0585000118671672,
+        "gameBias": -1.96503746509552,
+        "intensity": 4.565000057220459,
+        "lampsOn": 0,
+        "override": true,
+        "runtime": {
+          "Daylight": 1.0,
+          "Flash": 0.0,
+          "PowerAvailable": 1.0,
+          "SunDirNative": [
+            0.32902491092681885,
+            0.4451923966407776,
+            0.8327943086624146
+          ],
+          "WindowAmbientFill": 1.058500051498413,
+          "WindowSkyStrength": 1.5,
+          "WindowSunStrength": 3.0
+        },
+        "sunLux": 20.0,
+        "weight": 0.23187294602394104
+      },
+      "camera": {
+        "height": 360,
+        "horizontalFov": 104.50486755371094,
+        "pitch": 5.000000000000002,
+        "roll": 1.9954399272777753E-16,
+        "width": 640,
+        "xyz": [
+          650.0,
+          2700.0,
+          162.0
+        ],
+        "yaw": 155.0
+      },
+      "image": "unreal-entrance-a-restored.png",
+      "sha256": "5d07b2c58e038d76c054efc0e16997fe555cf2283dd3ab0af355eb09533a8a38",
+      "stage": "restored",
+      "view": "entrance-a"
+    },
+    {
+      "actual": {
+        "SkyLightIntensity": 2.0,
+        "SkyLightRTC": false,
+        "clock": {
+          "CloudOffsetX": 0.0,
+          "CloudOffsetY": 0.0,
+          "Day": 21,
+          "FlashK": 0.0,
+          "FlashT": 9.0,
+          "Hail": false,
+          "Hour": 14.0,
+          "Month": 6,
+          "Rain": 0.0,
+          "Snow": 0.0,
+          "Storm": false,
+          "TimeScale": 0.0,
+          "UseClock": false,
+          "Wet": 0.0,
+          "Year": 2026
+        },
+        "cube": "/Game/Lunden/Lighting/T_LundenHemisphere.T_LundenHemisphere",
+        "effectiveFill": 1.0585000118671672,
+        "gameBias": -1.96503746509552,
+        "intensity": 4.565000057220459,
+        "lampsOn": 0,
+        "override": true,
+        "runtime": {
+          "Daylight": 1.0,
+          "Flash": 0.0,
+          "PowerAvailable": 1.0,
+          "SunDirNative": [
+            0.32902491092681885,
+            0.4451923966407776,
+            0.8327943086624146
+          ],
+          "WindowAmbientFill": 1.058500051498413,
+          "WindowSkyStrength": 1.5,
+          "WindowSunStrength": 3.0
+        },
+        "sunLux": 20.0,
+        "weight": 0.23187294602394104
+      },
+      "camera": {
+        "height": 360,
+        "horizontalFov": 104.50486755371094,
+        "pitch": -13.999999999999996,
+        "roll": 2.0487018772555777E-16,
+        "width": 640,
+        "xyz": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "yaw": -170.0
+      },
+      "image": "unreal-courtyard-original.png",
+      "sha256": "1d52a5fc31c83806301d095d058b05de0d8e4dff01b82849f28c30b23c695583",
+      "stage": "original",
+      "view": "courtyard"
+    },
+    {
+      "actual": {
+        "SkyLightIntensity": 2.0,
+        "SkyLightRTC": false,
+        "clock": {
+          "CloudOffsetX": 0.0,
+          "CloudOffsetY": 0.0,
+          "Day": 21,
+          "FlashK": 0.0,
+          "FlashT": 9.0,
+          "Hail": false,
+          "Hour": 14.0,
+          "Month": 6,
+          "Rain": 0.0,
+          "Snow": 0.0,
+          "Storm": false,
+          "TimeScale": 0.0,
+          "UseClock": false,
+          "Wet": 0.0,
+          "Year": 2026
+        },
+        "cube": "/Game/Lunden/Lighting/T_LundenHemisphere.T_LundenHemisphere",
+        "effectiveFill": 1.0585000118671672,
+        "gameBias": -1.96503746509552,
+        "intensity": 4.565000057220459,
+        "lampsOn": 0,
+        "override": true,
+        "runtime": {
+          "Daylight": 1.0,
+          "Flash": 0.0,
+          "PowerAvailable": 1.0,
+          "SunDirNative": [
+            0.32902491092681885,
+            0.4451923966407776,
+            0.8327943086624146
+          ],
+          "WindowAmbientFill": 1.058500051498413,
+          "WindowSkyStrength": 1.5,
+          "WindowSunStrength": 3.0
+        },
+        "sunLux": 20.0,
+        "weight": 0.23187294602394104
+      },
+      "camera": {
+        "height": 360,
+        "horizontalFov": 104.50486755371094,
+        "pitch": -13.999999999999996,
+        "roll": 2.0487018772555777E-16,
+        "width": 640,
+        "xyz": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "yaw": -170.0
+      },
+      "image": "unreal-courtyard-unmodified-repeat.png",
+      "sha256": "1d52a5fc31c83806301d095d058b05de0d8e4dff01b82849f28c30b23c695583",
+      "stage": "unmodified-repeat",
+      "view": "courtyard"
+    },
+    {
+      "actual": {
+        "SkyLightIntensity": 2.0,
+        "SkyLightRTC": false,
+        "clock": {
+          "CloudOffsetX": 0.0,
+          "CloudOffsetY": 0.0,
+          "Day": 21,
+          "FlashK": 0.0,
+          "FlashT": 9.0,
+          "Hail": false,
+          "Hour": 14.0,
+          "Month": 6,
+          "Rain": 0.0,
+          "Snow": 0.0,
+          "Storm": false,
+          "TimeScale": 0.0,
+          "UseClock": false,
+          "Wet": 0.0,
+          "Year": 2026
+        },
+        "cube": "/Game/Lunden/Lighting/T_LundenHemisphere.T_LundenHemisphere",
+        "effectiveFill": 0.0,
+        "gameBias": -1.96503746509552,
+        "intensity": 0.0,
+        "lampsOn": 0,
+        "override": true,
+        "runtime": {
+          "Daylight": 1.0,
+          "Flash": 0.0,
+          "PowerAvailable": 1.0,
+          "SunDirNative": [
+            0.32902491092681885,
+            0.4451923966407776,
+            0.8327943086624146
+          ],
+          "WindowAmbientFill": 1.058500051498413,
+          "WindowSkyStrength": 1.5,
+          "WindowSunStrength": 3.0
+        },
+        "sunLux": 20.0,
+        "weight": 0.23187294602394104
+      },
+      "camera": {
+        "height": 360,
+        "horizontalFov": 104.50486755371094,
+        "pitch": -13.999999999999996,
+        "roll": 2.0487018772555777E-16,
+        "width": 640,
+        "xyz": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "yaw": -170.0
+      },
+      "image": "unreal-courtyard-cube-off.png",
+      "sha256": "dcbe9f40721832fc22b7c1f1303ad0190651a366c9ee8148c2158e64a7a904a1",
+      "stage": "cube-off",
+      "view": "courtyard"
+    },
+    {
+      "actual": {
+        "SkyLightIntensity": 2.0,
+        "SkyLightRTC": false,
+        "clock": {
+          "CloudOffsetX": 0.0,
+          "CloudOffsetY": 0.0,
+          "Day": 21,
+          "FlashK": 0.0,
+          "FlashT": 9.0,
+          "Hail": false,
+          "Hour": 14.0,
+          "Month": 6,
+          "Rain": 0.0,
+          "Snow": 0.0,
+          "Storm": false,
+          "TimeScale": 0.0,
+          "UseClock": false,
+          "Wet": 0.0,
+          "Year": 2026
+        },
+        "cube": "/Game/Lunden/Lighting/T_LundenHemisphere.T_LundenHemisphere",
+        "effectiveFill": 1.0585000118671672,
+        "gameBias": -1.96503746509552,
+        "intensity": 4.565000057220459,
+        "lampsOn": 0,
+        "override": true,
+        "runtime": {
+          "Daylight": 1.0,
+          "Flash": 0.0,
+          "PowerAvailable": 1.0,
+          "SunDirNative": [
+            0.32902491092681885,
+            0.4451923966407776,
+            0.8327943086624146
+          ],
+          "WindowAmbientFill": 1.058500051498413,
+          "WindowSkyStrength": 1.5,
+          "WindowSunStrength": 3.0
+        },
+        "sunLux": 20.0,
+        "weight": 0.23187294602394104
+      },
+      "camera": {
+        "height": 360,
+        "horizontalFov": 104.50486755371094,
+        "pitch": -13.999999999999996,
+        "roll": 2.0487018772555777E-16,
+        "width": 640,
+        "xyz": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "yaw": -170.0
+      },
+      "image": "unreal-courtyard-restored.png",
+      "sha256": "0713fc9aed3fd3f236f05cec0f70f0cf01333735aa551502e4633aefa643976f",
+      "stage": "restored",
+      "view": "courtyard"
+    }
+  ],
+  "materials": {
+    "atlas": "/Game/Lunden/Vegetation/T_LundenLeafMask.T_LundenLeafMask",
+    "clip": 0.4000000059604645,
+    "lawnBaseColorCodeSHA256": "faa09c4ddb6e2145bace3e0288e9ecb09783c9cd29cd56fcdfcf252cc207f65a",
+    "slots": {
+      "MI_LundenGrassLawn": [
+        {
+          "component": "/Game/Lunden/Generated/SiteWorld/Level_site_collision.Level_site_collision:PersistentLevel.StaticMeshActor_0.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/SiteWorld/Collision_mesh_site-terrain-remainder_l0_x288_zm1200_ym1.Collision_mesh_site-terrain-remainder_l0_x288_zm1200_ym1",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/SiteWorld/Level_site_collision.Level_site_collision:PersistentLevel.StaticMeshActor_3.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/SiteWorld/Collision_mesh_l0_xm4382_z1240_ym1.Collision_mesh_l0_xm4382_z1240_ym1",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/SiteWorld/Level_site_collision.Level_site_collision:PersistentLevel.StaticMeshActor_4.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/SiteWorld/Collision_mesh_l0_xm251_z1240_ym1.Collision_mesh_l0_xm251_z1240_ym1",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/SiteWorld/Level_site_collision.Level_site_collision:PersistentLevel.StaticMeshActor_5.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/SiteWorld/Collision_mesh_l0_xm1779_z1240_ym1.Collision_mesh_l0_xm1779_z1240_ym1",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/SiteWorld/Level_site_collision.Level_site_collision:PersistentLevel.StaticMeshActor_6.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/SiteWorld/Collision_mesh_l0_xm6960_z1240_ym1.Collision_mesh_l0_xm6960_z1240_ym1",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/SiteWorld/Level_site_collision.Level_site_collision:PersistentLevel.StaticMeshActor_7.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/SiteWorld/Collision_mesh_site-terrain-remainder_l0_xm2850_z3255_ym151.Collision_mesh_site-terrain-remainder_l0_xm2850_z3255_ym151",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/SiteWorld/Level_site_collision.Level_site_collision:PersistentLevel.StaticMeshActor_10.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/SiteWorld/Collision_mesh_l0_xm4382_z105_ym1.Collision_mesh_l0_xm4382_z105_ym1",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/SiteWorld/Level_site_collision.Level_site_collision:PersistentLevel.StaticMeshActor_11.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/SiteWorld/Collision_mesh_l0_xm251_z105_ym1.Collision_mesh_l0_xm251_z105_ym1",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/SiteWorld/Level_site_collision.Level_site_collision:PersistentLevel.StaticMeshActor_12.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/SiteWorld/Collision_mesh_l0_xm1779_zm474_ym1.Collision_mesh_l0_xm1779_zm474_ym1",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/SiteWorld/Level_site_collision.Level_site_collision:PersistentLevel.StaticMeshActor_13.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/SiteWorld/Collision_mesh_l0_xm1779_z1084_ym1.Collision_mesh_l0_xm1779_z1084_ym1",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/SiteWorld/Level_site_collision.Level_site_collision:PersistentLevel.StaticMeshActor_14.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/SiteWorld/Collision_mesh_l0_xm6960_z1135_ym1.Collision_mesh_l0_xm6960_z1135_ym1",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/SiteWorld/Level_site_collision.Level_site_collision:PersistentLevel.StaticMeshActor_20.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/SiteWorld/Collision_mesh_site-terrain-remainder_l0_xm500_z6000_y155.Collision_mesh_site-terrain-remainder_l0_xm500_z6000_y155",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/SiteWorld/Level_site_collision.Level_site_collision:PersistentLevel.StaticMeshActor_21.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/SiteWorld/Collision_mesh_site-terrain-southeast_l0_x16900_z25900_ym52.Collision_mesh_site-terrain-southeast_l0_x16900_z25900_ym52",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/omgivning/Level_omgivning.Level_omgivning:PersistentLevel.mesh_l0_xm4382_z105_ym1.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/omgivning/StaticMeshes/mesh_l0_xm4382_z105_ym1.mesh_l0_xm4382_z105_ym1",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/omgivning/Level_omgivning.Level_omgivning:PersistentLevel.mesh_l0_xm251_z105_ym1.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/omgivning/StaticMeshes/mesh_l0_xm251_z105_ym1.mesh_l0_xm251_z105_ym1",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/omgivning/Level_omgivning.Level_omgivning:PersistentLevel.mesh_l0_xm1779_zm474_ym1.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/omgivning/StaticMeshes/mesh_l0_xm1779_zm474_ym1.mesh_l0_xm1779_zm474_ym1",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/omgivning/Level_omgivning.Level_omgivning:PersistentLevel.mesh_l0_xm1779_z1084_ym1.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/omgivning/StaticMeshes/mesh_l0_xm1779_z1084_ym1.mesh_l0_xm1779_z1084_ym1",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/omgivning/Level_omgivning.Level_omgivning:PersistentLevel.mesh_l0_xm6960_z1135_ym1.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/omgivning/StaticMeshes/mesh_l0_xm6960_z1135_ym1.mesh_l0_xm6960_z1135_ym1",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/omgivning/Level_omgivning.Level_omgivning:PersistentLevel.mesh_site-terrain-remainder_l0_xm500_z6000_y155.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/omgivning/StaticMeshes/mesh_site-terrain-remainder_l0_xm500_z6000_y155.mesh_site-terrain-remainder_l0_xm500_z6000_y155",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/omgivning/Level_omgivning.Level_omgivning:PersistentLevel.mesh_site-terrain-southeast_l0_x16900_z25900_ym52.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/omgivning/StaticMeshes/mesh_site-terrain-southeast_l0_x16900_z25900_ym52.mesh_site-terrain-southeast_l0_x16900_z25900_ym52",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/gard/Level_gard.Level_gard:PersistentLevel.mesh_l0_xm4382_z1240_ym1.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/gard/StaticMeshes/mesh_l0_xm4382_z1240_ym1.mesh_l0_xm4382_z1240_ym1",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/gard/Level_gard.Level_gard:PersistentLevel.mesh_l0_xm251_z1240_ym1.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/gard/StaticMeshes/mesh_l0_xm251_z1240_ym1.mesh_l0_xm251_z1240_ym1",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/gard/Level_gard.Level_gard:PersistentLevel.mesh_l0_xm1779_z1240_ym1.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/gard/StaticMeshes/mesh_l0_xm1779_z1240_ym1.mesh_l0_xm1779_z1240_ym1",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/gard/Level_gard.Level_gard:PersistentLevel.mesh_l0_xm6960_z1240_ym1.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/gard/StaticMeshes/mesh_l0_xm6960_z1240_ym1.mesh_l0_xm6960_z1240_ym1",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/gard/Level_gard.Level_gard:PersistentLevel.mesh_site-terrain-remainder_l0_xm2850_z3255_ym151.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/gard/StaticMeshes/mesh_site-terrain-remainder_l0_xm2850_z3255_ym151.mesh_site-terrain-remainder_l0_xm2850_z3255_ym151",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/l1007-entre/Level_l1007-entre.Level_l1007-entre:PersistentLevel.mesh_site-terrain-remainder_l0_x288_zm1200_ym1.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/l1007-entre/StaticMeshes/mesh_site-terrain-remainder_l0_x288_zm1200_ym1.mesh_site-terrain-remainder_l0_x288_zm1200_ym1",
+          "slot": 0
+        },
+        {
+          "component": "/Game/Lunden/Generated/fond/Level_fond.Level_fond:PersistentLevel.mesh_east-lawn_l0_x3150_zm8500_y510.StaticMeshComponent0",
+          "master": "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass",
+          "material": "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+          "mesh": "/Game/Lunden/Generated/fond/StaticMeshes/mesh_east-lawn_l0_x3150_zm8500_y510.mesh_east-lawn_l0_x3150_zm8500_y510",
+          "slot": 0
+        }
+      ],
+      "MI_LundenLeaf": [
+        {
+          "component": "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.InstancedFoliageActor_0.FoliageInstancedStaticMeshComponent_5",
+          "master": "/Game/Lunden/Vegetation/M_LundenFoliage.M_LundenFoliage",
+          "material": "/Game/Lunden/Vegetation/MI_LundenLeaf.MI_LundenLeaf",
+          "mesh": "/Game/Lunden/Generated/VegetationWorld/Meshes/SM_Veg_crown_mesh_tree-crowns-1-1_l0_xm1930_zm1925_y430.SM_Veg_crown_mesh_tree-crowns-1-1_l0_xm1930_zm1925_y430",
+          "slot": 0
+        }
+      ],
+      "MI_LundenPerennial": [
+        {
+          "component": "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.InstancedFoliageActor_0.FoliageInstancedStaticMeshComponent_0",
+          "master": "/Game/Lunden/Vegetation/M_LundenFoliage.M_LundenFoliage",
+          "material": "/Game/Lunden/Vegetation/MI_LundenPerennial.MI_LundenPerennial",
+          "mesh": "/Game/Lunden/Generated/VegetationWorld/Meshes/SM_Veg_other_mesh_courtyard-shrubs_l0_xm2215_z3806_ym267.SM_Veg_other_mesh_courtyard-shrubs_l0_xm2215_z3806_ym267",
+          "slot": 0
+        }
+      ]
+    }
+  },
+  "naniteFallbackInMemory": 3539,
+  "sourceReferenceSHA256": "207658f2532100777fcb6a2bdaadd9c6e5e9c3472910e0bcc83be288dd4e45dc"
+}
