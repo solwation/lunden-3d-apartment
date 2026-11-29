@@ -25,8 +25,9 @@ which compose_world.py streams next to them:
 The street from START west to the portik and the portik's floor are the ground's collision level (build_site.py,
 #2280), which replaced the provisional street-level boxes this builder placed until then.
 
-Nothing here is versioned (Content/Lunden/Generated/ is ignored). The build is skipped when both import fingerprints,
-this script and every output package are unchanged.
+Nothing here is versioned (Content/Lunden/Generated/ is ignored). Material-only reimports can reuse collision packages
+if the two verified GLBs have the same geometry and the collision packages have no dependencies on other generated
+assets. Changes to the door exclusions, builder, engine or output files still invalidate the cache.
 """
 import hashlib
 import json
@@ -36,6 +37,7 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from exterior_geometry import geometry_fingerprint  # noqa: E402
 from prepare_nanite_materials import static_mesh_editor  # noqa: E402  set_editor_property leaves the fallback (#2297)
 
 SOURCES = {"hus-l": ("/Game/Lunden/Generated/hus-l/Level_hus-l", {"source:src/core.js", "source:src/exterior.js"}),
@@ -44,7 +46,8 @@ SOURCES = {"hus-l": ("/Game/Lunden/Generated/hus-l/Level_hus-l", {"source:src/co
 FOLDER = "/Game/Lunden/Generated/ExteriorWorld"
 TARGET = FOLDER + "/Level_exterior_collision"
 TAGS = ["kind:collision", "derived:exterior-collision"]
-MEASUREMENTS = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())) / "Import/measurements.json"
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+MEASUREMENTS = PROJECT / "Import/measurements.json"
 
 content = Path(u.Paths.project_content_dir())
 out_dir = content / "Lunden/Generated/ExteriorWorld"
@@ -73,17 +76,73 @@ def door_parts():
 
 def inputs():
     stamps = {z: json.loads((content / f"Lunden/Generated/{z}/import-stamp.json").read_text(encoding="utf-8")) for z in SOURCES}
-    return {"importFingerprints": {z: s["contentFingerprint"] for z, s in stamps.items()},
-            "importGlbs": {z: s["export"]["sha256"] for z, s in stamps.items()},
-            "doorParts": door_parts(), "builder": text_sha(__file__), "engine": u.SystemLibrary.get_engine_version()}
+    scripts = ["build_exterior.py", "exterior_geometry.py", "import_world.py", "prepare_nanite_materials.py"]
+    config = [PROJECT / "Config/DefaultEditor.ini", PROJECT / "Config/DefaultEngine.ini"]
+    engine = u.SystemLibrary.get_engine_version()
+    common = {
+        "doorParts": door_parts(),
+        "engine": engine,
+        "importers": {z: [s.get("importerVersion"), s.get("engine")] for z, s in stamps.items()},
+        "scripts": {name: text_sha(Path(__file__).with_name(name)) for name in scripts},
+        "config": {path.name: text_sha(path) for path in config},
+    }
+    full = {z: [s["contentFingerprint"], s["export"]["sha256"], s.get("materialMap")] for z, s in stamps.items()}
+    geometry = {}
+    for zone, stamp in stamps.items():
+        glb_path = MEASUREMENTS.parent / f"{zone}.glb"
+        if not glb_path.is_file() or stamp.get("engine") != engine or stamp.get("importerVersion") is None:
+            break
+        glb = glb_path.read_bytes()
+        # An export copied over Import/ but not yet imported cannot enable geometry reuse.
+        if hashlib.sha256(glb).hexdigest() != stamp["export"]["sha256"]:
+            break
+        fingerprint = geometry_fingerprint(glb)
+        if fingerprint is None:
+            break
+        geometry[zone] = fingerprint
+    return {"common": common, "import": full, "geometry": geometry if len(geometry) == len(SOURCES) else None}, stamps
 
 
-def unchanged(wanted):
+def source_packages_match(stamps):
+    for zone, stamp in stamps.items():
+        folder = content / "Lunden/Generated" / zone
+        actual = {p.relative_to(folder).as_posix(): sha(p) for p in folder.rglob("*")
+                  if p.is_file() and p != folder / "import-stamp.json"}
+        if not actual or actual != stamp.get("files"):
+            return False
+    return True
+
+
+def cache_hit(wanted, stamps):
     if not stamp_path.exists():
-        return False
+        return None
     old = json.loads(stamp_path.read_text(encoding="utf-8"))
+    before = old.get("inputs", {})
+    if before.get("common") != wanted["common"]:
+        return None
+    if before.get("import") == wanted["import"]:
+        reason = "identical imports"
+    elif (old.get("isolated") and wanted["geometry"] and before.get("geometry") == wanted["geometry"]
+          and source_packages_match(stamps)):
+        reason = "identical collision geometry"
+    else:
+        return None
     files = {p.relative_to(out_dir).as_posix(): sha(p) for p in package_files()}
-    return old.get("inputs") == wanted and old.get("files") == files and files
+    return reason if files and old.get("files") == files else None
+
+
+def isolated_outputs():
+    """Only reusable across zone reimports if no generated dependency can be replaced by the importer."""
+    registry = u.AssetRegistryHelpers.get_asset_registry()
+    registry.scan_paths_synchronous([FOLDER], True)
+    options = u.AssetRegistryDependencyOptions(include_hard_package_references=True, include_soft_package_references=True)
+    for filename in package_files():
+        package = FOLDER + "/" + filename.relative_to(out_dir).with_suffix("").as_posix()
+        dependencies = registry.get_dependencies(package, options)
+        if dependencies is None or any(str(dep).lower().startswith("/game/lunden/generated/")
+                                       and not str(dep).lower().startswith(FOLDER.lower() + "/") for dep in dependencies):
+            return False
+    return True
 
 
 def collect():
@@ -143,6 +202,12 @@ def build(meshes):
             mesh = tools.duplicate_asset(target, FOLDER + "/Meshes", assets.load_asset(mesh_path))
             if not mesh:
                 raise RuntimeError(f"Cannot copy {mesh_path}")
+            # Keep section layout and slot names, but release the rendered zone's material references.
+            slots = list(mesh.static_materials)
+            for slot in slots:
+                slot.material_interface = None
+            mesh.set_editor_property("static_materials", slots)
+            mesh.set_editor_property("asset_import_data", None)
             settings = mesh.get_editor_property("nanite_settings")
             settings.set_editor_property("enabled", False)
             static_mesh_editor().set_nanite_settings(mesh, settings, True)  # rebuilds the render data now (#2298)
@@ -160,19 +225,22 @@ def build(meshes):
 
 
 def main(argv):
-    wanted = inputs()
-    if "--force" not in argv and unchanged(wanted):
-        u.log(f"LUNDEN_EXTERIOR_BUILD skipped, unchanged since import fingerprints {wanted['importFingerprints']}")
+    wanted, stamps = inputs()
+    hit = None if "--force" in argv else cache_hit(wanted, stamps)
+    if hit:
+        u.log(f"LUNDEN_EXTERIOR_BUILD skipped, {hit}")
     else:
         meshes, skipped = collect()
         copies = build(meshes)
         files = {p.relative_to(out_dir).as_posix(): sha(p) for p in package_files()}
-        stamp_path.write_text(json.dumps({"inputs": wanted, "files": files}, indent=1, sort_keys=True) + "\n",
-                              encoding="utf-8")
+        isolated = bool(wanted["geometry"]) and source_packages_match(stamps) and isolated_outputs()
+        stamp_path.write_text(json.dumps({"inputs": wanted, "isolated": isolated, "files": files},
+                                         indent=1, sort_keys=True) + "\n", encoding="utf-8")
         u.log(f"LUNDEN_EXTERIOR_BUILD {TARGET}: {len(meshes)} collision actors from {copies} mesh copies "
               f"(stairwells, garage and façades), {len(skipped)} door leaf parts left to their interactables, "
               f"{len(files)} packages")
     u.log("LUNDEN_EXTERIOR_BUILD_OK")
 
 
-main([a for a in sys.argv[1:] if a])
+if __name__ == "__main__":
+    main([a for a in sys.argv[1:] if a])

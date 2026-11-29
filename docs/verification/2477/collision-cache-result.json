@@ -1,0 +1,143 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "sourceExportRevision": "be0408397e4f92f68e51e1b9ad57bad3f9f20cb8",
+  "cases": {
+    "baseline": {
+      "zoneExportSha256": "bf2d1ed0a8965d8d102b60ebcd75c75837e9eaaa99b8a1a7c9509497fa3b5fbd",
+      "kvarteretGeometrySha256": "8109e3a98ab884fa05cb50279202e837bf5f62172f3b450482c8a6cd85dacea3",
+      "isolatedCollisionPackages": 275,
+      "collisionPackageSetSha256": "5551d80cafade83b04ed4184ac73b098054a78967906b0fd1267f2878ba5aec7",
+      "collisionCommandletSeconds": 53.71
+    },
+    "material": {
+      "zoneExportSha256": "75cb9e40ed463f3f083eb7670ad5400863711008996bb5c4c51d6a00fc59cda6",
+      "kvarteretGeometrySha256": "8109e3a98ab884fa05cb50279202e837bf5f62172f3b450482c8a6cd85dacea3",
+      "isolatedCollisionPackages": 275,
+      "collisionPackageSetSha256": "5551d80cafade83b04ed4184ac73b098054a78967906b0fd1267f2878ba5aec7",
+      "collisionCommandletSeconds": 5.48
+    },
+    "transform": {
+      "zoneExportSha256": "915e0cd9a9e32359b6ab5bf36489738afe6b6e6495b4d2eb85473a3169905520",
+      "kvarteretGeometrySha256": "c65f6e2551b9e58a93c40da39f207f11fec9d6e584984976cd224b266808c19e",
+      "isolatedCollisionPackages": 275,
+      "collisionPackageSetSha256": "33e1c61e1eec5f9205a027f4867b971fc4b44e90ccfcdcfba59107f695787247",
+      "collisionCommandletSeconds": null
+    },
+    "restored": {
+      "zoneExportSha256": "bf2d1ed0a8965d8d102b60ebcd75c75837e9eaaa99b8a1a7c9509497fa3b5fbd",
+      "kvarteretGeometrySha256": "8109e3a98ab884fa05cb50279202e837bf5f62172f3b450482c8a6cd85dacea3",
+      "isolatedCollisionPackages": 275,
+      "collisionPackageSetSha256": "3a3386322745f74c377b96e768b00f7b67958cb6fb175e5405178123d4cf2826",
+      "collisionCommandletSeconds": 782.51
+    }
+  },
+  "textureReimportPackageBytesIdentical": true,
+  "transformReimportRebuilt": true,
+  "transformTimingExcluded": "Windows host suspension interrupted the build; the native engine log recorded a clean completion after resume.",
+  "movedActor": "kvarteret/mesh_boxrails_l0_xm2850_z3453_ym96",
+  "movedActorLocationsCm": {
+    "baseline": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "transform": [
+      25.0,
+      0.0,
+      0.0
+    ],
+    "restored": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "facadeRaysAndPassageCm": {
+    "husl_street_facade": [
+      -2700.0,
+      -0.6,
+      365.0
+    ],
+    "husl_court_facade": [
+      -2700.0,
+      1270.5,
+      365.0
+    ],
+    "husl_west_gable": [
+      -4176.1,
+      600.0,
+      365.0
+    ],
+    "husl_east_gable": [
+      1158.6,
+      600.0,
+      365.0
+    ],
+    "husl_portik_passage": null,
+    "husa_north_facade": [
+      462.5,
+      2880.0,
+      40.0
+    ],
+    "husa_east_facade": [
+      942.0,
+      4564.2,
+      40.0
+    ],
+    "husa_west_facade": [
+      -976.0,
+      4564.2,
+      40.0
+    ],
+    "husa_south_facade": [
+      462.5,
+      5280.0,
+      40.0
+    ],
+    "husb_north_facade": [
+      -2738.5,
+      3330.0,
+      40.0
+    ],
+    "husb_east_facade": [
+      -2260.0,
+      5013.5,
+      40.0
+    ],
+    "husb_west_facade": [
+      -4174.0,
+      5013.5,
+      40.0
+    ],
+    "husb_south_facade": [
+      -2738.5,
+      5729.0,
+      40.0
+    ],
+    "husc_north_facade": [
+      -5620.0,
+      1260.0,
+      340.0
+    ],
+    "husc_east_facade": [
+      -5140.0,
+      2945.6,
+      340.0
+    ],
+    "husc_west_facade": [
+      -7060.0,
+      2945.6,
+      340.0
+    ],
+    "husc_south_facade": [
+      -5620.0,
+      3662.0,
+      340.0
+    ]
+  },
+  "collisionActorsByZone": {
+    "hus-l": 168,
+    "kvarteret": 181
+  },
+  "restoredAllActorLocations": true
+}

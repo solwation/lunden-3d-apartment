@@ -3599,7 +3599,10 @@ the character 2.5 m outside each of the export's 16 façade and gable rays (four
 6 m inside: before #2302 it got inside at 15 of 16 points, now it stops at all 16 (22–30 cm before the ray's
 façade point, 1.6 m past it under Hus C's south loggias), and the portik and the drive up to the garage door stay
 passable: see the [#2302 verification](../verification/2302/README.md).
-The skip rule is `build_l1007.py`'s (both import fingerprints, the script, the output packages).
+The exterior collision cache (#2477) keeps its output when both imports are unchanged. After a material-only
+reimport, it can also keep the output if both imported GLBs have identical geometry fingerprints, the source package
+hashes match their import stamps, and the collision packages are independent of other generated assets. The builder
+checks the output hashes, door exclusions, engine and builder inputs before accepting a cache hit.
 `tests/test_exterior_route.py` (PIE on `L_Lunden`) walks START → street → portik → through the stairwell door (opened
 by id since #2314) → landing → passage → down the flight to våning −1 → through the basement opening into the garage
 under Hus L, each checkpoint on its floor: see the [#2279 verification](../verification/2279/README.md). Since #2314 it
