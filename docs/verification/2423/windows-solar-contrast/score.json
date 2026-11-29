@@ -1,0 +1,115 @@
+{
+  "acceptance": {
+    "maxContrastRatio": 1.2,
+    "minContrastRatio": 0.8,
+    "minPixels": 50
+  },
+  "height": 360,
+  "maskSHA256": "1543798fd07d90b3f5d37efa9284e5cafbc448b1ce2b1a2b71956d199606e902",
+  "overallPass": false,
+  "overview": {
+    "patio-christmas": {
+      "nativeImages": [
+        "b9fe39fec0058cf3e2d041598225def855fc3fc3ee7d149cf48b47f532e28576",
+        "08ab4d3816c01267661301cff720c33f5f3e30c4eeb0bc7f539b337811cf124a",
+        "b9fe39fec0058cf3e2d041598225def855fc3fc3ee7d149cf48b47f532e28576"
+      ],
+      "regions": {
+        "above-balcony-door": {
+          "clearlyResponded": 335,
+          "evaluated": true,
+          "nativeMeanLinearY": 0.025804778519771737,
+          "nativeOverWeb": 0.6918494361546614,
+          "pass": false,
+          "sampled": 527,
+          "webMeanLinearY": 0.03729825764287121
+        },
+        "between-patio-doors": {
+          "clearlyResponded": 2074,
+          "evaluated": true,
+          "nativeMeanLinearY": 0.09960731784478921,
+          "nativeOverWeb": 1.0309176684214285,
+          "pass": true,
+          "sampled": 2094,
+          "webMeanLinearY": 0.09662005114075779
+        },
+        "left-of-patio-door": {
+          "clearlyResponded": 22,
+          "evaluated": false,
+          "nativeMeanLinearY": 0.011203647369367803,
+          "nativeOverWeb": 0.4989533177744622,
+          "pass": false,
+          "sampled": 46,
+          "webMeanLinearY": 0.022454299771651375
+        },
+        "right-of-balcony-door": {
+          "clearlyResponded": 0,
+          "evaluated": false,
+          "nativeMeanLinearY": null,
+          "nativeOverWeb": null,
+          "pass": false,
+          "sampled": 0,
+          "webMeanLinearY": null
+        }
+      },
+      "restoredPixelsEqual": true,
+      "sourceHashes": [
+        "780f17c11cf019adf04550a8978d996366fe6b1cbf729a88f0005294ab6fabce",
+        "141db599486b73cb7712562b4349315f9d60f97da3bec4707f9b2b34d3f967b3",
+        "780f17c11cf019adf04550a8978d996366fe6b1cbf729a88f0005294ab6fabce"
+      ]
+    },
+    "patio-summer": {
+      "nativeImages": [
+        "be65307c20727fe0342710974c4b35d896ceb2e7a06254b8bd40f0a2a64e59c2",
+        "905af718b08ab56d97a35bfe77de73ba2a29040e1c2d3bd4bd9f3315d6f669ba",
+        "36b8250eb9fbfce7a7978a62c93bb8e563bae0b537c0c0f5321cbcd14b29894e"
+      ],
+      "regions": {
+        "above-balcony-door": {
+          "clearlyResponded": 0,
+          "evaluated": true,
+          "nativeMeanLinearY": -0.006531168946164809,
+          "nativeOverWeb": -0.286050938329551,
+          "pass": false,
+          "sampled": 51,
+          "webMeanLinearY": 0.022832188505672507
+        },
+        "between-patio-doors": {
+          "clearlyResponded": 4,
+          "evaluated": true,
+          "nativeMeanLinearY": -0.005975087199649162,
+          "nativeOverWeb": -0.17848015026267236,
+          "pass": false,
+          "sampled": 66,
+          "webMeanLinearY": 0.033477600679154076
+        },
+        "left-of-patio-door": {
+          "clearlyResponded": 0,
+          "evaluated": false,
+          "nativeMeanLinearY": null,
+          "nativeOverWeb": null,
+          "pass": false,
+          "sampled": 0,
+          "webMeanLinearY": null
+        },
+        "right-of-balcony-door": {
+          "clearlyResponded": 0,
+          "evaluated": false,
+          "nativeMeanLinearY": null,
+          "nativeOverWeb": null,
+          "pass": false,
+          "sampled": 0,
+          "webMeanLinearY": null
+        }
+      },
+      "restoredPixelsEqual": true,
+      "sourceHashes": [
+        "28538baefa006426bf0db916503fb1f72dbcfd836fd003f6c0105d45664b2631",
+        "8c095c240fe52262296fb03c7e4fbe81b57f688a96cd2007dc4f8799bff4d614",
+        "28538baefa006426bf0db916503fb1f72dbcfd836fd003f6c0105d45664b2631"
+      ]
+    }
+  },
+  "width": 640
+}

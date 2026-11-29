@@ -1,0 +1,179 @@
+{
+  "completed": true,
+  "cvars": {
+    "r.AntiAliasingMethod": 1,
+    "r.CustomDepth": 3,
+    "r.DeferUpdateRenderStates": 0,
+    "r.SeparateTranslucency": 1,
+    "r.Shadow.CSM.MaxCascades": 3,
+    "r.Shadow.DistanceScale": 1,
+    "r.Shadow.MaxCSMResolution": 1024,
+    "r.Shadow.MaxResolution": 1024,
+    "r.Shadow.Virtual.Enable": 0,
+    "r.ShadowQuality": 3
+  },
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "head": "3fc9908e2610f84a95a275416ce82956a004adc3",
+  "naniteFallbackInMemory": 3539,
+  "sceneDiscardedWithoutSave": true,
+  "shots": [
+    {
+      "date": [
+        2026,
+        12,
+        24
+      ],
+      "hour": 14.0,
+      "name": "patio-christmas",
+      "runtime": {
+        "Daylight": 0.896687924861908,
+        "Flash": 0.0,
+        "PowerAvailable": 1.0,
+        "SunDirNative": [
+          0.5282331705093384,
+          0.8393675684928894,
+          0.12818656861782074
+        ],
+        "WindowAmbientFill": 0.979415774345398,
+        "WindowSkyStrength": 1.3913512229919434,
+        "WindowSunStrength": 2.9173502922058105
+      },
+      "shots": [
+        {
+          "camera": {
+            "height": 360,
+            "horizontalFov": 104.50486755371094,
+            "pitch": 12.0,
+            "roll": 1.6258050825240827E-15,
+            "width": 640,
+            "xyz": [
+              230.0,
+              1610.0,
+              162.0
+            ],
+            "yaw": -81.99999999999996
+          },
+          "name": "patio-christmas-original",
+          "sha256": "b9fe39fec0058cf3e2d041598225def855fc3fc3ee7d149cf48b47f532e28576"
+        },
+        {
+          "camera": {
+            "height": 360,
+            "horizontalFov": 104.50486755371094,
+            "pitch": 12.0,
+            "roll": 1.6258050825240827E-15,
+            "width": 640,
+            "xyz": [
+              230.0,
+              1610.0,
+              162.0
+            ],
+            "yaw": -81.99999999999996
+          },
+          "name": "patio-christmas-disabled",
+          "sha256": "08ab4d3816c01267661301cff720c33f5f3e30c4eeb0bc7f539b337811cf124a"
+        },
+        {
+          "camera": {
+            "height": 360,
+            "horizontalFov": 104.50486755371094,
+            "pitch": 12.0,
+            "roll": 1.6258050825240827E-15,
+            "width": 640,
+            "xyz": [
+              230.0,
+              1610.0,
+              162.0
+            ],
+            "yaw": -81.99999999999996
+          },
+          "name": "patio-christmas-restored",
+          "sha256": "b9fe39fec0058cf3e2d041598225def855fc3fc3ee7d149cf48b47f532e28576"
+        }
+      ],
+      "sunIntensityLux": 19.449003219604492,
+      "sunShadowCasters": [
+        "Sun"
+      ]
+    },
+    {
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "name": "patio-summer",
+      "runtime": {
+        "Daylight": 1.0,
+        "Flash": 0.0,
+        "PowerAvailable": 1.0,
+        "SunDirNative": [
+          0.32902491092681885,
+          0.4451923966407776,
+          0.8327943086624146
+        ],
+        "WindowAmbientFill": 1.058500051498413,
+        "WindowSkyStrength": 1.5,
+        "WindowSunStrength": 3.0
+      },
+      "shots": [
+        {
+          "camera": {
+            "height": 360,
+            "horizontalFov": 104.50486755371094,
+            "pitch": 12.0,
+            "roll": 1.6258050825240827E-15,
+            "width": 640,
+            "xyz": [
+              230.0,
+              1610.0,
+              162.0
+            ],
+            "yaw": -81.99999999999996
+          },
+          "name": "patio-summer-original",
+          "sha256": "be65307c20727fe0342710974c4b35d896ceb2e7a06254b8bd40f0a2a64e59c2"
+        },
+        {
+          "camera": {
+            "height": 360,
+            "horizontalFov": 104.50486755371094,
+            "pitch": 12.0,
+            "roll": 1.6258050825240827E-15,
+            "width": 640,
+            "xyz": [
+              230.0,
+              1610.0,
+              162.0
+            ],
+            "yaw": -81.99999999999996
+          },
+          "name": "patio-summer-disabled",
+          "sha256": "905af718b08ab56d97a35bfe77de73ba2a29040e1c2d3bd4bd9f3315d6f669ba"
+        },
+        {
+          "camera": {
+            "height": 360,
+            "horizontalFov": 104.50486755371094,
+            "pitch": 12.0,
+            "roll": 1.6258050825240827E-15,
+            "width": 640,
+            "xyz": [
+              230.0,
+              1610.0,
+              162.0
+            ],
+            "yaw": -81.99999999999996
+          },
+          "name": "patio-summer-restored",
+          "sha256": "36b8250eb9fbfce7a7978a62c93bb8e563bae0b537c0c0f5321cbcd14b29894e"
+        }
+      ],
+      "sunIntensityLux": 20.0,
+      "sunShadowCasters": [
+        "Sun"
+      ]
+    }
+  ]
+}
