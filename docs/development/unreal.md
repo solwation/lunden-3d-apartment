@@ -983,6 +983,8 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   UI-only input with keyboard focus on the first button and shows the mouse cursor. `Close()` saves the trimmed name
   when it changed and gives control back. Keyboard: Tab/arrows move the focus, Enter/Space press, Esc (`OnKeyDown`)
   goes back one step (settings → main page → play), as the web's Esc starts the game from the start screen.
+  **Kontroller** in both menus lists the actual Windows movement, view, jump, use and pause bindings. Tillbaka or Esc
+  returns to the invoking menu and focuses Kontroller. The game stays paused until Spela or Fortsätt.
 - **Settings** (saved at once through `BFL_LundenSave.SetSetting`, applied at once and again at every start by
   `BFL_LundenSettings`):
 
@@ -1016,7 +1018,7 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   root, because a mix override reaches only the classes in its `ChildClasses` and that engine asset cannot list project
   classes. A changed list rebuilds the UI (two runs, below).
 - **Not ported (later in G08):** minimap, measuring tool, inventory bar, chat (#2293), gamepad, touch; the web's
-  instruction list, player switch, presence and leaderboard on the start screen; auto graphics level and 30/60 FPS
+  player switch, presence and leaderboard on the start screen; auto graphics level and 30/60 FPS
   target; hiding the compass under event badges (no badges yet).
 
 ```text

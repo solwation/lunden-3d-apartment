@@ -221,6 +221,13 @@ def capture():
         menu.call_method("Open", (True,))
         yield from frames(20)
         yield from shot("unreal-start-menu")
+        menu.get_editor_property("BtnControls").get_editor_property("on_clicked").broadcast()
+        yield from frames(20)
+        if menu.get_editor_property("Pages").get_active_widget_index() != 3:
+            raise RuntimeError("Controls did not open from the start menu")
+        yield from shot("unreal-controls")
+        menu.get_editor_property("BtnControlsBack").get_editor_property("on_clicked").broadcast()
+        yield from frames(10)
         yield from privacy_pages()
         menu.call_method("ShowSettings")
         yield from frames(20)

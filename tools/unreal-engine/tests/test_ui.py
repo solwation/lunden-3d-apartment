@@ -147,6 +147,30 @@ def ui_test():
             state["input"].inject_input_vector_for_action(action, u.Vector(1, 0, 0), [], [])
             yield from frames(4)
 
+        def controls(from_pause):
+            click("BtnControls")
+            yield from frames(2)
+            current = menu_state()
+            if current["page"] != 3 or not current["paused"] or not current["cursor"]:
+                raise RuntimeError(f"Controls must keep the menu open and the game paused: {current}")
+            page = menu.get_editor_property("Pages").get_active_widget()
+            actual = [
+                [label(row.get_child_at(0)), str(row.get_child_at(1).get_text())]
+                for row in page.get_all_children() if isinstance(row, u.HorizontalBox)
+            ]
+            expected_keys = ["W A S D", "Mus", "Vänster Shift", "Vänster Ctrl", "Mellanslag", "E eller vänsterklick", "Esc"]
+            if [keys for keys, _ in actual] != expected_keys or any(not action for _, action in actual):
+                raise RuntimeError(f"Unexpected Windows controls: {actual}")
+            if from_pause:
+                yield from press_escape()
+            else:
+                click("BtnControlsBack")
+                yield from frames(2)
+            back = menu_state()
+            if back["page"] != 0 or not back["paused"] or not back["open"]:
+                raise RuntimeError(f"Leaving the controls must return to the paused menu: {back}")
+            return {"shown": current, "rows": actual, "back": back}
+
         def labels():
             m = state["menu"]
             names = ["BtnQualityLabel", "BtnResolutionLabel", "BtnFpsLabel", "SensLabel", "BtnInvertLabel"] + \
@@ -212,6 +236,7 @@ def ui_test():
         yield from frames(2)
         if menu_state()["page"] != 0 or not paused():
             raise RuntimeError("Closing privacy must return to the paused start menu")
+        before_play_controls = yield from controls(False)
         click("BtnSettings")
         yield from frames(2)
         on_settings = menu_state()
@@ -225,6 +250,8 @@ def ui_test():
         saved_name = save_lib.call_method("GetPlayerName", (state["game"],))
         yield from press_escape()
         esc_open = menu_state()
+        paused_controls = yield from controls(True)
+        result["controls"] = {"start": before_play_controls, "pause": paused_controls}
         click("BtnSettings")
         yield from frames(2)
         yield from press_escape()

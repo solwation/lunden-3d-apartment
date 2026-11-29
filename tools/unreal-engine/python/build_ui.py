@@ -846,6 +846,29 @@ def add_privacy_page(tree, privacy):
     tree.button("BtnPrivacyBack", "PrivacyPage", "Tillbaka", primary=True)
 
 
+def add_controls_page(tree):
+    tree.add(u.VerticalBox, "ControlsPage", "Pages")
+    pad(tree.label("ControlsTitle", "ControlsPage", "Kontroller", size=24, bold=True), 0, 0, 0, 10)
+    # These are bindings in build_player.py, build_pilot_doors.py and input_assets() below.
+    rows = (
+        ("W A S D", "Gå"),
+        ("Mus", "Titta"),
+        ("Vänster Shift", "Spring"),
+        ("Vänster Ctrl", "Huka dig"),
+        ("Mellanslag", "Hoppa"),
+        ("E eller vänsterklick", "Använd det du tittar på"),
+        ("Esc", "Öppna pausmenyn"),
+    )
+    for i, (keys, action) in enumerate(rows):
+        name = f"Control{i}"
+        tree.add(u.HorizontalBox, name, "ControlsPage")
+        key_box = tree.add(u.SizeBox, name + "KeyBox", name)
+        key_box.set_width_override(196)
+        pad(tree.label(name + "Keys", name + "KeyBox", keys, size=15, bold=True), 0, 3, 12, 3)
+        pad(tree.label(name + "Action", name, action, size=15), 0, 3, 0, 3)
+    pad(tree.button("BtnControlsBack", "ControlsPage", "Tillbaka", primary=True), 0, 12, 0, 0)
+
+
 def menu(extensions, privacy):
     wbp = widget_blueprint(MENU)
     tree = Tree(wbp)
@@ -872,6 +895,7 @@ def menu(extensions, privacy):
     pad(name, 0, 4, 0, 12)
     tree.button("BtnPlay", "MainPage", "Spela", primary=True)
     tree.button("BtnSettings", "MainPage", "Inställningar")
+    tree.button("BtnControls", "MainPage", "Kontroller")
     for row in extensions["menuButtons"]:
         tree.button("Ext" + row["name"], "MainPage", row["label"])
     tree.button("BtnQuit", "MainPage", "Avsluta")
@@ -908,6 +932,7 @@ def menu(extensions, privacy):
         slider(f"VolumeSlider{i}", 0.0, 1.0, 0.05)
     pad(tree.button("BtnBack", "SettingsPage", "Tillbaka", primary=True), 0, 16, 0, 0)
     add_privacy_page(tree, privacy)
+    add_controls_page(tree)
     root.set_visibility(u.SlateVisibility.VISIBLE)
 
     hud_bp = ASSETS.load_asset(HUD)
@@ -1036,11 +1061,22 @@ def menu(extensions, privacy):
     if privacy_button:
         g.run("/Script/UMG.Widget:SetKeyboardFocus", target=g.get("Ext" + privacy_button["name"]))
 
-    # Back(): Esc goes back one step: settings -> main page -> play / resume
+    g, _, _ = function(wbp, "ShowControls")
+    g.run("/Script/UMG.WidgetSwitcher:SetActiveWidgetIndex", target=g.get("Pages"), Index=3)
+    g.run("/Script/UMG.Widget:SetKeyboardFocus", target=g.get("BtnControlsBack"))
+
+    g, _, _ = function(wbp, "CloseControls")
+    g.run("/Script/UMG.WidgetSwitcher:SetActiveWidgetIndex", target=g.get("Pages"), Index=0)
+    g.run("/Script/UMG.Widget:SetKeyboardFocus", target=g.get("BtnControls"))
+
+    # Esc returns from the current subpage, or resumes play from the main page.
     g, _, _ = function(wbp, "Back")
     page = g.pure("/Script/UMG.WidgetSwitcher:GetActiveWidgetIndex", target=g.get("Pages"))
     other_page = g.branch(g.pure("KismetMathLibrary:EqualEqual_IntInt", A=page, B=2))
     g.run(me + ":ClosePrivacy")
+    g = Graph(g.g, other_page)
+    other_page = g.branch(g.pure("KismetMathLibrary:EqualEqual_IntInt", A=page, B=3))
+    g.run(me + ":CloseControls")
     g = Graph(g.g, other_page)
     on_settings = g.pure("KismetMathLibrary:EqualEqual_IntInt", A=page, B=1)
     to_close = g.branch(on_settings)
@@ -1139,6 +1175,7 @@ def menu(extensions, privacy):
               ("BtnQuality", me + ":CycleQuality", {}), ("BtnResolution", me + ":CycleResolution", {}),
               ("BtnFps", me + ":ToggleFps", {}), ("BtnInvert", me + ":ToggleInvert", {}), ("BtnBack", me + ":ShowMain", {})]
     clicks.append(("BtnPrivacyBack", me + ":ClosePrivacy", {}))
+    clicks.extend((("BtnControls", me + ":ShowControls", {}), ("BtnControlsBack", me + ":CloseControls", {})))
     for row in extensions["menuButtons"]:
         if row.get("page") == "Privacy":
             clicks.append(("Ext" + row["name"], me + ":ShowPrivacy", {}))

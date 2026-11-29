@@ -1,4 +1,5 @@
 [
+  {"id": 1780, "date": "2026-11-29", "text": "Kontrollerna för tangentbord och mus finns nu i Unreal-versionens start- och pausmeny.", "issues": [2333]},
   {"id": 1779, "date": "2026-11-29", "text": "Trapphusens bakade ljus dämpas djupare in och ljusnar nära fönstren i dagsljus i Unreal-versionen.", "issues": [2452]},
   {"id": 1778, "date": "2026-11-29", "text": "Pergolornas ljusslingor tänds nu vid skymningen i Unreal-versionen.", "issues": [2450]},
   {"id": 1777, "date": "2026-11-29", "text": "Månljuset på bollplanen är blåare i Unreal-versionen.", "issues": [2421]},
