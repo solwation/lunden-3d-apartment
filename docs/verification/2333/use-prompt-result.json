@@ -1,0 +1,11 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "usePrompt": {
+    "inReach": "<SlateVisibility.SELF_HIT_TEST_INVISIBLE: 4>",
+    "outOfReach": "<SlateVisibility.COLLAPSED: 1>",
+    "occluded": "<SlateVisibility.COLLAPSED: 1>",
+    "clearAgain": "<SlateVisibility.SELF_HIT_TEST_INVISIBLE: 4>",
+    "paused": "<SlateVisibility.COLLAPSED: 1>",
+    "resumed": "<SlateVisibility.SELF_HIT_TEST_INVISIBLE: 4>"
+  }
+}

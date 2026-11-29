@@ -51,16 +51,10 @@ def compile_save(bp, graph):
         raise RuntimeError("Failed to compile/save " + bp.get_name())
 
 
-def controller_class(door, path):
-    """The door use (E / left mouse) on a PlayerController. Since #2284 the controller is the production
-    /Game/Lunden/Player/BP_LundenPlayerController, which build_player.py creates through this function."""
-    bp, fresh = blueprint(path, u.PlayerController)
-    if not fresh:
-        return bp.generated_class()
-    BP.add_function_graph(bp, "UseDoor")
-    graph = GRAPH.get_graph_editor_by_name(bp, "UseDoor")
+def interaction_target(graph, entry, door, controller=None):
+    """Build the same view trace and cast for UseDoor and the HUD's read-only prompt."""
     trace = call(graph, "KismetSystemLibrary:LineTraceSingle", 850, 0)
-    if not graph.find_graph_entry_pin().try_create_connection(BP.find_input_pin(trace, "execute")):
+    if not entry.try_create_connection(BP.find_input_pin(trace, "execute")):
         raise RuntimeError("Could not wire UseDoor")
     camera = pos(graph.add_get_member_variable_node("PlayerCameraManager", "/Script/Engine.PlayerController"), 0, 260)
     eye = call(graph, "PlayerCameraManager:GetCameraLocation", 240, 185)
@@ -76,6 +70,10 @@ def controller_class(door, path):
     connect(eye, "ReturnValue", trace, "Start")
     connect(end, "ReturnValue", trace, "End")
     pawn = call(graph, "Controller:K2_GetPawn", 260, 580)
+    if controller is not None:
+        for node in (camera, pawn):
+            if not controller.try_create_connection(BP.find_input_pin(node, "self")):
+                raise RuntimeError(f"Could not wire interaction controller to {node.get_name()}")
     ignore = graph.create_node_from_name("Utilities|Array|MakeArray", u.Vector2D(535, 565), [])
     connect(ignore, "Array", trace, "ActorsToIgnore")
     connect(pawn, "ReturnValue", ignore, "[0]")
@@ -92,6 +90,18 @@ def controller_class(door, path):
         raise RuntimeError("Could not configure the pilot door cast")
     connect(blocked, "then", cast, "execute")
     connect(owner, "ReturnValue", cast, "Object")
+    return cast, BP.find_output_pin(blocked, "else")
+
+
+def controller_class(door, path):
+    """The door use (E / left mouse) on a PlayerController. Since #2284 the controller is the production
+    /Game/Lunden/Player/BP_LundenPlayerController, which build_player.py creates through this function."""
+    bp, fresh = blueprint(path, u.PlayerController)
+    if not fresh:
+        return bp.generated_class()
+    BP.add_function_graph(bp, "UseDoor")
+    graph = GRAPH.get_graph_editor_by_name(bp, "UseDoor")
+    cast, _ = interaction_target(graph, graph.find_graph_entry_pin(), door)
     toggle = call(graph, door.get_path_name() + ":ToggleDoor", 1860, 0)
     connect(cast, "then", toggle, "execute")
     result, = [str(pin.get_pin_name()) for pin in BP.list_output_pins(cast) if str(pin.get_pin_name()).startswith("As")]

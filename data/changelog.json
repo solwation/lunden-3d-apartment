@@ -1,4 +1,5 @@
 [
+  {"id": 1782, "date": "2026-11-29", "text": "Unreal-versionen visar E · Använd när du tittar på något du kan använda inom räckhåll.", "issues": [2333]},
   {"id": 1781, "date": "2026-11-29", "text": "I Unreal-versionen kan du nu öppna lådor och skåp i L1007. Lampknapparna rör sig när du tänder och släcker.", "issues": [2332]},
   {"id": 1780, "date": "2026-11-29", "text": "Kontrollerna för tangentbord och mus finns nu i Unreal-versionens start- och pausmeny.", "issues": [2333]},
   {"id": 1779, "date": "2026-11-29", "text": "Trapphusens bakade ljus dämpas djupare in och ljusnar nära fönstren i dagsljus i Unreal-versionen.", "issues": [2452]},

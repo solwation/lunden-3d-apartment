@@ -11,7 +11,8 @@ On a temporary level with the world's GameMode (as test_save.py), from an empty 
    opens the pause menu while playing and steps back while it is open.
 4. Settings: graphics level, resolution, frame rate, mouse speed, inverted mouse and two volumes, each through the menu,
    change their effect at once and are in the save slot.
-5. Restart (a second PIE session; the graphics level and resolution are first set to something else in the editor): the
+5. The interaction prompt follows the ordinary E route and hides for out-of-reach, occluded and paused targets.
+6. Restart (a second PIE session; the graphics level and resolution are first set to something else in the editor): the
    saved settings are applied again at start.
 Run like the other PIE tests: copy this file to unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_ui
@@ -76,10 +77,31 @@ actors = u.get_editor_subsystem(u.EditorActorSubsystem)
 u.EditorLoadingAndSavingUtils.new_blank_map(False)
 editor.get_editor_world().get_world_settings().set_editor_property("default_game_mode", u.load_class(None, WORLD["gameMode"]))
 ground = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(0, 0, -10))
-ground.static_mesh_component.set_static_mesh(u.EditorAssetLibrary.load_asset("/Engine/BasicShapes/Cube"))
+cube = u.EditorAssetLibrary.load_asset("/Engine/BasicShapes/Cube")
+ground.static_mesh_component.set_static_mesh(cube)
 ground.static_mesh_component.set_collision_profile_name("BlockAll")
 ground.set_actor_scale3d(u.Vector(40, 40, 0.2))
 actors.spawn_actor_from_class(u.PlayerStart, u.Vector(0, 0, 100))
+prompt_camera = actors.spawn_actor_from_class(u.CameraActor, u.Vector(0, 800, 150))
+prompt_camera.root_component.set_mobility(u.ComponentMobility.MOVABLE)
+prompt_camera.tags = ["ui-prompt-camera"]
+hinge_class = u.load_class(None, "/Game/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor.BP_LundenSwingDoor_C")
+hinge = actors.spawn_actor_from_class(hinge_class, u.Vector(150, 800, 150))
+hinge.tags = ["ui-prompt-target"]
+hinge.set_editor_property("Kind", 3)  # use without moving, as for Lunden's buttons
+plug = actors.spawn_actor_from_class(u.StaticMeshActor, hinge.get_actor_location())
+plug.static_mesh_component.set_static_mesh(cube)
+plug.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
+plug.static_mesh_component.set_collision_profile_name("BlockAll")
+plug.set_actor_scale3d(u.Vector(0.15, 0.15, 0.15))
+keep = u.AttachmentRule.KEEP_WORLD
+plug.attach_to_actor(hinge, "", keep, keep, keep, False)
+screen = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(70, 850, 150))
+screen.static_mesh_component.set_static_mesh(cube)
+screen.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
+screen.static_mesh_component.set_collision_profile_name("BlockAll")
+screen.set_actor_scale3d(u.Vector(0.15, 0.3, 0.3))
+screen.tags = ["ui-prompt-occluder"]
 settings_gus = u.GameUserSettings.get_game_user_settings()
 original_level = settings_gus.get_overall_scalability_level()
 saved_slot = save_isolation.isolate()
@@ -188,6 +210,62 @@ def ui_test():
         u.log(f"LUNDEN_UI_TEST start {json.dumps(result['start'])}")
         if wanted or start["open"] or start["paused"]:
             raise RuntimeError(f"Under automation the start menu must stay closed: {result['start']}")
+
+        # The test under NullRHI drives the same HUD update that Tick runs with rendering enabled.
+        game, pc = state["game"], state["pc"]
+        camera, = u.GameplayStatics.get_all_actors_with_tag(game, "ui-prompt-camera")
+        target, = u.GameplayStatics.get_all_actors_with_tag(game, "ui-prompt-target")
+        occluder, = u.GameplayStatics.get_all_actors_with_tag(game, "ui-prompt-occluder")
+        pc.set_view_target_with_blend(camera)
+        prompt = hud.get_editor_property("UsePrompt")
+        prompt_results = {}
+
+        def check_prompt(name, shown):
+            hud.call_method("UpdateUsePrompt", (0.1,))
+            actual = prompt.get_visibility()
+            expected = u.SlateVisibility.SELF_HIT_TEST_INVISIBLE if shown else u.SlateVisibility.COLLAPSED
+            prompt_results[name] = str(actual)
+            if actual != expected:
+                raise RuntimeError(f"Use prompt {name}: {actual}, expected {expected}")
+
+        def use_e():
+            u.SystemLibrary.execute_console_command(game, "Input.+key E 1", pc)
+            yield
+            u.SystemLibrary.execute_console_command(game, "Input.-key E", pc)
+            yield from frames(3)
+
+        yield from frames(4)
+        check_prompt("inReach", True)
+        count = target.get_editor_property("ChangeCount")
+        camera.set_actor_location(u.Vector(-120, 800, 150), False, True)
+        yield from frames(3)
+        check_prompt("outOfReach", False)
+        yield from use_e()
+        if target.get_editor_property("ChangeCount") != count:
+            raise RuntimeError("E activated the hidden out-of-reach target")
+        camera.set_actor_location(u.Vector(0, 800, 150), False, True)
+        occluder.set_actor_location(u.Vector(70, 800, 150), False, True)
+        yield from frames(3)
+        check_prompt("occluded", False)
+        yield from use_e()
+        if target.get_editor_property("ChangeCount") != count:
+            raise RuntimeError("E activated the hidden occluded target")
+        occluder.set_actor_location(u.Vector(70, 850, 150), False, True)
+        yield from frames(3)
+        check_prompt("clearAgain", True)
+        menu.call_method("Open", (False,))
+        if not paused() or prompt.get_visibility() != u.SlateVisibility.COLLAPSED:
+            raise RuntimeError("Opening the menu did not immediately hide the use prompt")
+        check_prompt("paused", False)
+        click("BtnPlay")
+        yield from frames(3)
+        check_prompt("resumed", True)
+        yield from use_e()
+        if target.get_editor_property("ChangeCount") != count + 1:
+            raise RuntimeError("E did not activate the target suggested by the prompt")
+        pc.set_view_target_with_blend(state["pawn"])
+        result["usePrompt"] = prompt_results
+        u.log("LUNDEN_UI_TEST usePrompt " + json.dumps(prompt_results))
 
         # 2. Compass ------------------------------------------------------------------------------------------------
         rows = []

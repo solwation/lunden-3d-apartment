@@ -51,6 +51,7 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).parent))
+from build_pilot_doors import DOOR, interaction_target  # noqa: E402
 from privacy_content import windows_privacy  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[3]
@@ -72,6 +73,7 @@ BLUEPRINTS = (LIBRARY, HUD, MENU, COMPONENT)
 STAMP = REPO / "unreal/Lunden/Content/Lunden/UI/build-stamp.json"  # the inputs' hash, readable without loading assets
 
 QUALITY_NAMES = ["Lägsta", "Låg", "Medel", "Hög", "Ultra"]  # src/config.js QUALITY.names, index = Unreal scalability
+PROMPT_EVERY = 0.1  # seconds between interaction traces while playing
 FPS_EVERY = 0.5  # seconds per frame-rate window: src/config.js HUD_FPS.everyMs
 SENSITIVITY = (0.25, 3.0, 0.05)  # mouse speed factor slider min, max, step (assumption: the web has no such setting)
 INVERT_PRIORITY = 1  # above IMC_LundenPlayer (0): the higher context consumes MouseY for IA_LundenLookY
@@ -761,7 +763,16 @@ def hud(values):
     fps_text.set_editor_property("shadow_offset", u.Vector2D(1, 1))
     fps_text.set_editor_property("shadow_color_and_opacity", linear((0, 0, 0, 0.8)))
 
-    variables(wbp, {"PlanNorth": REAL, "Bearing": REAL, "ShowFps": BOOL, "Frames": INT, "FpsElapsed": REAL,
+    prompt = tree.add(u.InvalidationBox, "UsePrompt", "Root")
+    prompt.set_editor_property("can_cache", False)
+    canvas_slot(prompt, (0.5, 0.5, 0.5, 0.5), (0.5, 0), (0, 24))
+    background = tree.add(u.Border, "UsePromptBackground", "UsePrompt")
+    background.set_brush_color(linear((0.01, 0.02, 0.03, 0.8)))
+    background.set_padding(u.Margin(12, 6, 12, 6))
+    prompt.set_visibility(u.SlateVisibility.COLLAPSED)
+    tree.label("UsePromptText", "UsePromptBackground", "E · Använd", size=16, color=WHITE, bold=True)
+
+    variables(wbp, {"UsePromptVisible": BOOL, "PromptElapsed": REAL, "PlanNorth": REAL, "Bearing": REAL, "ShowFps": BOOL, "Frames": INT, "FpsElapsed": REAL,
                     "FpsEvery": REAL, "FpsValue": INT, "LetterRadius": REAL})
     me = class_path(HUD)
     lib = class_path(LIBRARY)
@@ -812,6 +823,31 @@ def hud(values):
     g.set("ShowFps", out(flag, "Value"))
     visibility(g, g.get("Fps"), g.get("ShowFps"))
 
+    g, p, _ = function(wbp, "SetUsePrompt", [("Show", BOOL)])
+    g.branch(g.pure("KismetMathLibrary:NotEqual_BoolBool", A=g.get("UsePromptVisible"), B=p["Show"]))
+    g.set("UsePromptVisible", p["Show"])
+    visibility(g, g.get("UsePrompt"), p["Show"])
+
+    g, p, _ = function(wbp, "UpdateUsePrompt", [("Delta", REAL)])
+    elapsed = g.pure("KismetMathLibrary:Add_DoubleDouble", A=g.get("PromptElapsed"), B=p["Delta"])
+    g.set("PromptElapsed", elapsed)
+    g.branch(g.pure("KismetMathLibrary:GreaterEqual_DoubleDouble", A=g.get("PromptElapsed"), B=PROMPT_EVERY))
+    g.set("PromptElapsed", "0.0")
+    player = g.pure("/Script/UMG.Widget:GetOwningPlayer")
+    paused = g.pure("GameplayStatics:IsGamePaused")
+    can_trace = g.pure("KismetMathLibrary:BooleanAND", A=g.pure("KismetSystemLibrary:IsValid", Object=player),
+                       B=g.pure("KismetMathLibrary:Not_PreBool", A=paused))
+    unavailable = g.branch(can_trace)
+    checked, no_hit = interaction_target(g.g, g.exec, u.load_class(None, DOOR), player)
+    g.exec = out(checked, "then")
+    g.x = 2150
+    g.run(me + ":SetUsePrompt", Show=True)
+    hide = Graph(g.g, unavailable)
+    hide.x, hide.y = 2150, 440
+    hide_call = hide.run(me + ":SetUsePrompt", Show=False)
+    for miss in (no_hit, out(checked, "CastFailed")):
+        link(miss, inp(hide_call, "execute"))
+
     ev = events(wbp)
     event(ev, wbp, "AddEvent|UserInterface|EventConstruct", "Construct", 0)
     ev.run(me + ":Refresh")
@@ -819,6 +855,7 @@ def hud(values):
     tick = event(ev, wbp, "AddEvent|UserInterface|EventTick", "Tick", 600)
     ev.run(me + ":UpdateCompass")
     ev.run(me + ":UpdateFps", Delta=out(tick, "InDeltaTime"))
+    ev.run(me + ":UpdateUsePrompt", Delta=out(tick, "InDeltaTime"))
     compiled(wbp)
     default = u.get_default_object(wbp.generated_class())
     default.set_editor_property("PlanNorth", values["planNorth"])
@@ -1002,6 +1039,7 @@ def menu(extensions, privacy):
     g.run(me + ":RefreshLabels")
     g.run("/Script/UMG.Widget:SetVisibility", InVisibility="Visible")
     g.run("GameplayStatics:SetGamePaused", bPaused=True)
+    g.run(hud_class + ":SetUsePrompt", target=g.get("Hud"), Show=False)
     g.run("/Script/UMG.WidgetBlueprintLibrary:SetInputMode_UIOnlyEx", PlayerController=owner(g), InWidgetToFocus=g.get("BtnPlay"),
           InMouseLockMode="DoNotLock", bFlushInput=True)
     g.set("bShowMouseCursor", True, owner="/Script/Engine.PlayerController", target=owner(g))
@@ -1323,7 +1361,9 @@ def main(argv):
     extensions = load_extensions(REPO / "tools/unreal-engine/ui-extensions.json")
     privacy = windows_privacy((REPO / "index.html").read_text(encoding="utf-8"))
     spec = hashlib.sha256(json.dumps({"values": values, "extensions": extensions, "privacy": privacy,
-                                      "script": Path(__file__).read_text(encoding="utf-8")}, sort_keys=True).encode()).hexdigest()
+                                      "script": Path(__file__).read_text(encoding="utf-8"),
+                                      "interaction": Path(__file__).with_name("build_pilot_doors.py").read_text(encoding="utf-8")
+                                      }, sort_keys=True).encode()).hexdigest()
     stamp = json.loads(STAMP.read_text(encoding="utf-8")).get("spec", "") if STAMP.exists() else ""
     present = all(ASSETS.does_asset_exist(p) for p in BLUEPRINTS + (IA_MENU, IMC_UI, IMC_INVERT, MIX))
     if "--check" in flags:

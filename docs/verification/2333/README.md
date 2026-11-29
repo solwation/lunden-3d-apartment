@@ -11,3 +11,15 @@ Bild från spelets riktiga menywidget i ett isolerat offscreen PIE-prov på Wind
 Den funktionella Automation-körningen använder ordinarie klickhändelse från start och paus, Tillbaka från start samt injicerad Esc från paus. Den jämför etiketter och tillstånd och kontrollerar även den befintliga inställningsvägen efter omstart. Grafiken byggs med projektets UI-byggare och de fyra versionerade paketen öppnas i en separat kontrollprocess. Inställningarna och läsningen av menyn provas med separata sparfiler. [Sparade testresultat](menu-result.json).
 
 Den här leveransen täcker kontrollhjälpen och menyvägen. #2333 innehåller fler HUD-funktioner som följs separat i ärendet.
+
+## Använd ett objekt
+
+Hjälpen **E · Använd** visas när sikten träffar ett användbart objekt inom 2,2 meter. HUD och E använder samma sikt- och målval. Hjälpen döljs direkt om pausmenyn öppnas. Under spel uppdateras siktkontrollen var 0,1 sekund.
+
+| Blick mot dörren | Blick åt andra hållet |
+| --- | --- |
+| ![Hjälptexten visas i sikte mot dörren](anvand-inom-rackhall.png) | ![Hjälptexten döljs när spelblicken vänds](anvand-annan-riktning.png) |
+
+Utsnitten kommer från samma offscreen-prov i den sammansatta spelvärlden på Windows Unreal 5.8.4. Testet inväntade HUD:ens ordinarie bildruteuppdatering och kontrollerade att E aktiverade den utpekade entrédörren exakt en gång. Motorn avslutade med kod 0. Bildprovet loggade en varning när ett separat anslutningsprov fick timeout.
+
+Det funktionella provet kontrollerade fri och skymd sikt, avstånd, pausning och återupptaget spel. Det provade att E aktiverar målet inom räckhåll och lämnar det orört när målet är för långt bort eller dolt. [Sparade provresultat](use-prompt-result.json).
