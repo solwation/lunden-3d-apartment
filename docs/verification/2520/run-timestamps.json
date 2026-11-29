@@ -1,0 +1,17 @@
+{
+  "buildStartedUtc": "2026-11-29T08:07:15Z",
+  "buildFinishedUtc": "2026-11-29T08:14:51Z",
+  "buildCookRunSeconds": 95.58,
+  "signedTestObjects": 24,
+  "signedTestBytes": 689391598,
+  "signedTestVerifiedUtc": "2026-11-29T08:18:35Z",
+  "launcherDryRunUtc": "2026-11-29T08:18:05Z",
+  "promotion": {
+    "conclusion": "success",
+    "headBranch": "main",
+    "status": "completed",
+    "updatedAt": "2026-11-29T08:23:07Z",
+    "url": "https://github.com/solwation/lunden-3d-apartment/actions/runs/46242207053"
+  },
+  "latestVerifiedUtc": "2026-11-29T08:23:19Z"
+}

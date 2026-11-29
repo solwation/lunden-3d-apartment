@@ -1,0 +1,16 @@
+{
+    "status":  "passed",
+    "startedUtc":  "2026-11-29T08:18:20.5857546Z",
+    "elapsedSeconds":  45.076,
+    "runtimeSha256":  "e083ad2f827b2fbab8eb4e04d6d1d541be3d42d4883aaddf26bab3df62195953",
+    "offscreen":  true,
+    "finalMainWindowHandle":  0,
+    "isolatedSaved":  true,
+    "stagedModules":  [
+                          "D3D12Core.dll",
+                          "dbghelp.dll",
+                          "DirectML.dll",
+                          "GFSDK_Aftermath_Lib.x64.dll",
+                          "onnxruntime.dll"
+                      ]
+}

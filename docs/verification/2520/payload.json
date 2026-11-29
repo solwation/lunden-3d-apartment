@@ -1,0 +1,29 @@
+{
+  "archiveCommit": "21fcfcce89cd5e0e45601d89cc0f1f1b0a8f4be7",
+  "appVersion": "0.2.2",
+  "contentVersion": 4,
+  "contentAbiMatchesPrevious": false,
+  "files": 23,
+  "bytes": 615614126,
+  "uploadObjects": 3,
+  "uploadBytes": 386777616,
+  "reuseFiles": 20,
+  "reuseBytes": 228836510,
+  "changed": [
+    [
+      "Lunden/Content/Paks/Lunden-Windows.ucas",
+      373995440,
+      "57e8a0ac07bb108bffd61147162e185dfdb9f35cb26c4f622b27a2e940e78c3f"
+    ],
+    [
+      "Lunden/Content/Paks/Lunden-Windows.pak",
+      11441897,
+      "06d3ae48423c424e7331b8203aad402820bb90b585c9d5fd6eff936865057f34"
+    ],
+    [
+      "Lunden/Content/Paks/Lunden-Windows.utoc",
+      1340279,
+      "ad4c649eaab79bf9f8ec65ab0befea0ed19542a66ee562d4f683ea8948eff815"
+    ]
+  ]
+}
