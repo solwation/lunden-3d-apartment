@@ -1,0 +1,39 @@
+{
+  "trial": {
+    "width": 640,
+    "height": 360,
+    "originalVsTrial": {
+      "changedPixels": 12299,
+      "max8bitDifference": 70,
+      "rms8bit": 3.029758367244637,
+      "inclusiveChangedBounds": [
+        191,
+        117,
+        446,
+        293
+      ]
+    },
+    "originalVsRestored": {
+      "changedPixels": 0,
+      "max8bitDifference": 0,
+      "rms8bit": 0,
+      "inclusiveChangedBounds": null
+    }
+  },
+  "unchangedControl": {
+    "width": 640,
+    "height": 360,
+    "originalVsTrial": {
+      "changedPixels": 0,
+      "max8bitDifference": 0,
+      "rms8bit": 0,
+      "inclusiveChangedBounds": null
+    },
+    "originalVsRestored": {
+      "changedPixels": 0,
+      "max8bitDifference": 0,
+      "rms8bit": 0,
+      "inclusiveChangedBounds": null
+    }
+  }
+}

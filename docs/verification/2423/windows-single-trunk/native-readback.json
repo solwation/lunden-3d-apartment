@@ -1,0 +1,150 @@
+{
+  "caster": {
+    "component": "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.InstancedFoliageActor_0.FoliageInstancedStaticMeshComponent_6",
+    "flags": {
+      "cast_dynamic_shadow": true,
+      "cast_hidden_shadow": false,
+      "cast_shadow": true
+    },
+    "index": 83,
+    "instances": 812,
+    "mesh": "/Game/Lunden/Generated/VegetationWorld/Meshes/SM_Veg_trunk_mesh_tree-trunks-1-1_l0_xm1939_zm1917_y206.SM_Veg_trunk_mesh_tree-trunks-1-1_l0_xm1939_zm1917_y206",
+    "transform": [
+      780.0000190734863,
+      2029.9999237060547,
+      0.0,
+      0.003822300739117927,
+      0.007054448917258794,
+      0.9179751688482676,
+      0.396556697264752,
+      0.9565748572349547,
+      0.9565749168395994,
+      2.944433450698852
+    ]
+  },
+  "changedInstanceIndices": [
+    83
+  ],
+  "completed": true,
+  "cvars": {
+    "r.AntiAliasingMethod": 1,
+    "r.CustomDepth": 3,
+    "r.DeferUpdateRenderStates": 0,
+    "r.SeparateTranslucency": 1,
+    "r.Shadow.CSM.MaxCascades": 3,
+    "r.Shadow.DistanceScale": 1,
+    "r.Shadow.MaxCSMResolution": 1024,
+    "r.Shadow.MaxResolution": 1024,
+    "r.Shadow.Virtual.Enable": 0,
+    "r.ShadowQuality": 3
+  },
+  "date": [
+    2026,
+    12,
+    24
+  ],
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "head": "3fc9908e2610f84a95a275416ce82956a004adc3",
+  "hour": 14.0,
+  "naniteFallbackInMemory": 3539,
+  "relocatedTransform": [
+    780.0000190734863,
+    2029.9999237060547,
+    -100000.0,
+    0.003822300739117927,
+    0.007054448917258794,
+    0.9179751688482676,
+    0.396556697264752,
+    0.9565748572349547,
+    0.9565749168395994,
+    2.944433450698852
+  ],
+  "restored": true,
+  "runtime": {
+    "Daylight": 0.896687924861908,
+    "Flash": 0.0,
+    "PowerAvailable": 1.0,
+    "SunDirNative": [
+      0.5282331705093384,
+      0.8393675684928894,
+      0.12818656861782074
+    ],
+    "WindowAmbientFill": 0.979415774345398,
+    "WindowSkyStrength": 1.3913512229919434,
+    "WindowSunStrength": 2.9173502922058105
+  },
+  "sceneDiscardedWithoutSave": true,
+  "shots": [
+    {
+      "camera": {
+        "height": 360,
+        "horizontalFov": 104.50486755371094,
+        "pitch": 12.0,
+        "roll": 1.6258050825240827E-15,
+        "width": 640,
+        "xyz": [
+          230.0,
+          1610.0,
+          162.0
+        ],
+        "yaw": -81.99999999999996
+      },
+      "name": "winter-original",
+      "sha256": "ee430fb91b1750d3a3db41f616aaa6a719bbc937684b1129c3631ea4cca4f73d"
+    },
+    {
+      "camera": {
+        "height": 360,
+        "horizontalFov": 104.50486755371094,
+        "pitch": 12.0,
+        "roll": 1.6258050825240827E-15,
+        "width": 640,
+        "xyz": [
+          230.0,
+          1610.0,
+          162.0
+        ],
+        "yaw": -81.99999999999996
+      },
+      "name": "winter-original-control",
+      "sha256": "fb250c34e8477f7307db2781316142cfed18badd3759327cd721a277cacdf914"
+    },
+    {
+      "camera": {
+        "height": 360,
+        "horizontalFov": 104.50486755371094,
+        "pitch": 12.0,
+        "roll": 1.6258050825240827E-15,
+        "width": 640,
+        "xyz": [
+          230.0,
+          1610.0,
+          162.0
+        ],
+        "yaw": -81.99999999999996
+      },
+      "name": "winter-single-trunk-relocated",
+      "sha256": "51d73541c576776b199d270138f55251369f653efc06a4fc637079722928df40"
+    },
+    {
+      "camera": {
+        "height": 360,
+        "horizontalFov": 104.50486755371094,
+        "pitch": 12.0,
+        "roll": 1.6258050825240827E-15,
+        "width": 640,
+        "xyz": [
+          230.0,
+          1610.0,
+          162.0
+        ],
+        "yaw": -81.99999999999996
+      },
+      "name": "winter-restored",
+      "sha256": "f133de9da2b3c9948fbbcbaa2b028150cf4c1f3c12a3763fa01c1025fd6d2fa9"
+    }
+  ],
+  "sunShadowCasters": [
+    "Sun"
+  ]
+}
