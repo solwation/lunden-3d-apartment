@@ -49,11 +49,15 @@ def engine_version(engine):
     return ".".join(str(data[k]) for k in ("MajorVersion", "MinorVersion", "PatchVersion"))
 
 
-def low_ini():
+def low_ini(cpu_automation_wait=None):
     # Default-file override preserves the engine's base config hierarchy, including RHI arrays.
     # https://dev.epicgames.com/documentation/unreal-engine/configuration-files-in-unreal-engine
-    return ((PROJECT / "Config/DefaultEngine.ini").read_text()
-            + "\n" + Path(__file__).with_name("linux-low.ini").read_text())
+    config = ((PROJECT / "Config/DefaultEngine.ini").read_text()
+              + "\n" + Path(__file__).with_name("linux-low.ini").read_text())
+    if cpu_automation_wait is not None:
+        config += ("\n[/Script/Engine.AutomationTestSettings]\n"
+                   f"DefaultInteractiveFramerateWaitTime={cpu_automation_wait}\n")
+    return config
 
 
 def automation_passed(report):
@@ -225,6 +229,8 @@ def main(argv=None):
     parser.add_argument("--render", action="store_true", help="Vulkan SM5 offscreen, 640x360, low profile")
     parser.add_argument("--vulkan-icd", type=Path, help="Override the private driver for this rendered run only")
     parser.add_argument("--allow-cpu-device", action="store_true", help="Explicitly permit a Vulkan software device (requires --render)")
+    parser.add_argument("--cpu-automation-wait", type=int, metavar="SECONDS",
+                        help="Override the interactive-framerate wait for CPU-capable rendered Automation tests")
     parser.add_argument("--timeout", type=int, default=300)
     parser.add_argument("--owner", default="local-linux #2467")
     commands = parser.add_subparsers(dest="mode", required=True)
@@ -238,6 +244,12 @@ def main(argv=None):
     if args.allow_cpu_device and not args.render:
         parser.error("--allow-cpu-device requires --render")
     settings = json.loads(SETTINGS.read_text()) if SETTINGS.exists() else {}
+    allow_cpu_device = args.allow_cpu_device or settings.get("allowCpuDevice", False)
+    if args.cpu_automation_wait is not None:
+        if args.cpu_automation_wait < 1:
+            parser.error("--cpu-automation-wait must be positive")
+        if not (args.render and allow_cpu_device and args.mode == "tests"):
+            parser.error("--cpu-automation-wait requires rendered CPU-capable Automation tests")
     engine = args.engine_root or Path(os.environ.get("LUNDEN_UNREAL_LINUX_ROOT", settings.get("engineRoot", "/nonexistent")))
     data = args.data_dir or Path(settings.get("dataDir", str(PROJECT / "Saved/LinuxDev")))
     engine, data = engine.expanduser().resolve(), data.expanduser().resolve()
@@ -261,7 +273,7 @@ def main(argv=None):
     run = data / "runs" / stamp
     run.mkdir(parents=True)
     ini = run / "LowEngine.ini"
-    ini.write_text(low_ini())
+    ini.write_text(low_ini(args.cpu_automation_wait))
     log = run / "editor.log"
     command = [str(editor), str(PROJECT / "Lunden.uproject"), f"-DefEngineIni={ini}",
                f"-LocalDataCachePath={data / 'DerivedDataCache'}",
@@ -270,7 +282,7 @@ def main(argv=None):
                "-NoCrashDialog", f"-abslog={log}"]
     command += (["-vulkan", "-sm5", "-AllowCommandletRendering", "-RenderOffscreen", "-ResX=640", "-ResY=360", "-windowed"]
                 if args.render else ["-nullrhi"])
-    if args.render and (args.allow_cpu_device or settings.get("allowCpuDevice", False)):
+    if args.render and allow_cpu_device:
         command.append("-AllowCPUDevices")
     if args.mode == "python":
         script = args.script.resolve()
@@ -296,6 +308,8 @@ def main(argv=None):
               "engineIniSha256": hashlib.sha256(ini.read_bytes()).hexdigest(),
               "vulkanIcd": env.get("VK_DRIVER_FILES") if args.render else None,
               "revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()}
+    if args.cpu_automation_wait is not None:
+        result["cpuAutomationWaitSeconds"] = args.cpu_automation_wait
     # A hard kill cannot run Python's finally blocks. Leave an explicit incomplete,
     # failed record before launching, then replace it atomically on handled exits.
     write_result(run, result)

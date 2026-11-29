@@ -307,7 +307,32 @@ class LinuxRunnerTests(unittest.TestCase):
         self.assertIn("Value=from-project", ini)
         self.assertIn("+TargetedRHIs=SF_VULKAN_SM5", ini)
         self.assertIn("r.DynamicGlobalIlluminationMethod=0", ini)
+        self.assertNotIn("DefaultInteractiveFramerateWaitTime", ini)
         self.assertEqual((self.project / "Config/DefaultEngine.ini").read_bytes(), before)
+
+    def test_cpu_automation_wait_reaches_editor_and_keeps_failed_report(self):
+        editor = """import json, sys
+from pathlib import Path
+
+arguments = dict(arg.split('=', 1) for arg in sys.argv if '=' in arg)
+assert '-AllowCPUDevices' in sys.argv
+config = Path(arguments['-DefEngineIni']).read_text()
+assert '[/Script/Engine.AutomationTestSettings]\\nDefaultInteractiveFramerateWaitTime=30\\n' in config
+assert 'DefaultInteractiveFramerate=' not in config
+Path(arguments['-abslog']).write_text('Fixture ran after the interactive-framerate wait')
+report = Path(arguments['-ReportExportPath'])
+report.mkdir()
+(report / 'index.json').write_text(json.dumps({'succeeded': 0, 'failed': 1, 'notRun': 0}))
+"""
+        process = self.supervisor(editor, render=True,
+                                  mode=["--allow-cpu-device", "--cpu-automation-wait", "30", "tests"])
+        stdout, stderr = process.communicate(timeout=10)
+        self.assertEqual(process.returncode, 1, (stdout, stderr))
+        result = json.loads(next((self.root / "data/runs").glob("*/result.json")).read_text())
+        self.assertTrue(result["completed"])
+        self.assertEqual(result["exitCode"], 0, (stdout, stderr))
+        self.assertEqual(result["cpuAutomationWaitSeconds"], 30)
+        self.assertFalse(result["passed"])
 
 
 if __name__ == "__main__":

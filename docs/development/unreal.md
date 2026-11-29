@@ -365,6 +365,8 @@ python3 tools/unreal-engine/run-linux.py tests Editor.Python.Lunden.test_fixture
 python3 tools/unreal-engine/run-linux.py --render --timeout 1800 python tools/unreal-engine/python/probe_linux.py
 # Explicit CPU renderer (slow; no GPU acceleration):
 python3 tools/unreal-engine/run-linux.py --render --allow-cpu-device --timeout 1800 --vulkan-icd /usr/share/vulkan/icd.d/lvp_icd.json python tools/unreal-engine/python/smoke_render_linux.py /absolute/output/path
+# CPU Automation capture with a 30-second interactive-framerate wait (#2472):
+python3 tools/unreal-engine/run-linux.py --render --allow-cpu-device --cpu-automation-wait 30 --timeout 1800 tests Editor.Python.Lunden.test_door_groups_capture
 ```
 
 Python and Automation use NullRHI by default, so functional checks need no GPU.
@@ -379,6 +381,12 @@ current `DefaultEngine.ini` and selects it with `-DefEngineIni`; it does not edi
 project's defaults. This preserves the base config hierarchy and supports the RHI
 array, unlike individual command-line property overrides
 ([Epic's configuration rules](https://dev.epicgames.com/documentation/unreal-engine/configuration-files-in-unreal-engine)).
+For rendered Automation tests with the CPU device explicitly allowed,
+`--cpu-automation-wait SECONDS` sets Unreal's
+`DefaultInteractiveFramerateWaitTime` in that per-run config. The runner records
+the requested wait in `result.json`. The framerate threshold, its required
+duration, and the fixture's assertions and timeouts retain their normal values.
+Regular invocations and Windows retain the engine's existing wait.
 Use `python tools/unreal-engine/python/probe_linux.py` through the runner to check
 the applied quality settings inside the engine. `--vulkan-icd /absolute/path.json`
 can select a different installed driver for one rendered run; the recorded result
