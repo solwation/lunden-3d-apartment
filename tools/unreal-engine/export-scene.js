@@ -428,7 +428,9 @@ function materialInfo(m) {
   if (textured) key += '_tex';
   if (m.side === THREE.DoubleSide) key += '_ds';
   return { key, info: { type, color: '#' + color, roughness: r4(rough), metalness: r4(metal), opacity: transparent ? r4(m.opacity) : 1,
-    emissive: emissive ? hex(m.emissive) : null, vertexColors: !!m.vertexColors, textured, doubleSided: m.side === THREE.DoubleSide,
+    emissive: emissive ? hex(m.emissive) : null,
+    // #2460: the web's emissiveIntensity, as data only; the GLB keeps the raw colour until Unreal's import applies it
+    ...(emissive ? { emissiveIntensity: r4(m.emissiveIntensity ?? 1) } : {}), vertexColors: !!m.vertexColors, textured, doubleSided: m.side === THREE.DoubleSide,
     hint: m.userData?.roomProbe ?? (m.userData?.skin ? 'tile' : null),
     map: m.map?.name || null, // #2308: the colour map's name (e.g. src/grass.js's 'shared-grass-detail' on the lawns)
     // #2318: the web's own surface class (its weather layers tag it: src/wetsurface.js 'brick', 'roof', 'render' …,
@@ -925,6 +927,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       materials.set(key, em); materialTable[key] = { ...info, sourceAmbient: sourceAmbientMaterial(source), ...(tex ? { texture: tex.id } : {}),
         ...(unlit ? { unlit: true, powerCut } : {}),
         ...(garageBake ? { garageBake: true, garageAlphaCutoff: m.alphaTest } : {}) };
+    } else if (info.emissive && materialTable[key].emissiveIntensity !== info.emissiveIntensity) {
+      throw new Error(`${key}: emissive intensities ${materialTable[key].emissiveIntensity} and ${info.emissiveIntensity} share one key`);
     } else if (unlit && materialTable[key].powerCut !== powerCut) {
       throw new Error(`${key}: unlit labels with power-cut shares ${materialTable[key].powerCut} and ${powerCut} share one key`);
     }
