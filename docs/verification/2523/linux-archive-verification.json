@@ -1,0 +1,77 @@
+{
+  "passed": true,
+  "commit": "81da728318d0be5ae13569da7fa380095d753915",
+  "uatExitCode": 0,
+  "logErrors": [],
+  "runtimeMatchesEpic": true,
+  "stageArchiveByteIdentical": true,
+  "normalizedLayout": "archive/Linux",
+  "originalLayout": "archive",
+  "files": {
+    "Engine/Binaries/Linux/UnrealGame-Linux-Shipping": {
+      "size": 304914000,
+      "sha256": "ae5b2fff8fabced405515b5f905532525e1ceecfa2176c37bb13877c7c530f38"
+    },
+    "Engine/Binaries/ThirdParty/MsQuic/v220/linux/libmsquic.so": {
+      "size": 23,
+      "sha256": "51aec15c714c5d96969f6a7608cdefc5c163e7fec0b2e0974ec1382380d11c5e"
+    },
+    "Engine/Binaries/ThirdParty/MsQuic/v220/linux/libmsquic.so.2": {
+      "size": 9715408,
+      "sha256": "ed3698c20005885c61a20f04ba772e329f67855713f5fecb26152a8f949ad280"
+    },
+    "Engine/Binaries/ThirdParty/Vulkan/Linux/libvulkan.so": {
+      "size": 4210872,
+      "sha256": "d59b6a2b184887fb6eddea3dd754bd2f5b59abc647577c3cd71bb530213ebbb0"
+    },
+    "Engine/Config/StagedBuild_Lunden.ini": {
+      "size": 3,
+      "sha256": "f1945cd6c19e56b3c1c78943ef5ec18116907a4ca1efc40a57d48ab1db7adfc5"
+    },
+    "Engine/Content/Renderer/TessellationTable.bin": {
+      "size": 259568,
+      "sha256": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941"
+    },
+    "Engine/Plugins/NNE/NNERuntimeORT/Binaries/ThirdParty/Onnxruntime/Linux/libonnxruntime.so": {
+      "size": 22146944,
+      "sha256": "bc33abfd6154771fe4cb4268d8a8323ce86ab5ee3e110f87f36d26eb1126079c"
+    },
+    "Engine/Plugins/NNE/NNERuntimeORT/Binaries/ThirdParty/Onnxruntime/Linux/libonnxruntime.so.1.24": {
+      "size": 22146944,
+      "sha256": "bc33abfd6154771fe4cb4268d8a8323ce86ab5ee3e110f87f36d26eb1126079c"
+    },
+    "Lunden/Content/Paks/Lunden-Linux.pak": {
+      "size": 11280302,
+      "sha256": "a0da1f72b31a5d277889394c3f7e955c034f47c6434e55e47f9313e556e481e5"
+    },
+    "Lunden/Content/Paks/Lunden-Linux.ucas": {
+      "size": 469529600,
+      "sha256": "fc0f3421426df8bf9a260eb31977293c018e80c3ec3a1fd10d3d854c13d5df6e"
+    },
+    "Lunden/Content/Paks/Lunden-Linux.utoc": {
+      "size": 1376143,
+      "sha256": "dedc6f19dae0c4c5ff33dfefea5adf7bb2c856c824ed358cec6a9c07044d964f"
+    },
+    "Lunden/Content/Paks/global.ucas": {
+      "size": 3318384,
+      "sha256": "117d70e349a1be6aafc1e8bc242539e7411f9f9b3a2de141ca1f7aa8bbd5cfcd"
+    },
+    "Lunden/Content/Paks/global.utoc": {
+      "size": 806,
+      "sha256": "3332b661522555af510fa79e6de5b1149c8b9a735e43d6989fe60a774e22ce9a"
+    },
+    "Manifest_NonUFSFiles_Linux.txt": {
+      "size": 722,
+      "sha256": "0447a6dc90fdd3c1e4fc4db4f34301cbb8807ed26d66124689b20cdff5efd8d7"
+    },
+    "Manifest_UFSFiles_Linux.txt": {
+      "size": 1239981,
+      "sha256": "aca4b31d6fbeeae92cd816e140422bc88e73a0f360c35334e797fda009abf965"
+    },
+    "NOTICES.txt": {
+      "size": 111,
+      "sha256": "ba49ae5586f817b36a2772269f71f899cb1f54b5f2720fad951319edd5e140b8"
+    }
+  },
+  "verifiedUtc": "2026-11-29T10:58:26.666144+00:00"
+}

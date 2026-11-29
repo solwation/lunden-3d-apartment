@@ -1,0 +1,38 @@
+[
+  {
+    "platform": "win-x64",
+    "channel": "stable",
+    "version": "0.2.3",
+    "content": 5,
+    "launcher": "0.2.0",
+    "manifestSha256": "2eadfd288e9638704818c6c0284d55bdfc3a8039fb7c7b31a021905720f5e274",
+    "signatureSha256": "37341b86c1ecbbb6f239718c2731271aabd504de9beb3c63e2aa84e186ecc010"
+  },
+  {
+    "platform": "win-x64",
+    "channel": "test",
+    "version": "0.2.3",
+    "content": 5,
+    "launcher": "0.2.0",
+    "manifestSha256": "9672d185c5c8c874ae994793a7de86bb444f84cb1035e1e36633ec614d19c7d1",
+    "signatureSha256": "6f0e158c9d678154e6b853bcf1177ba10dd2a44bf7b4619c533a5fc7d96c6ae8"
+  },
+  {
+    "platform": "linux-x64",
+    "channel": "stable",
+    "version": "0.3.1",
+    "content": 21,
+    "launcher": "0.3.0",
+    "manifestSha256": "f214239ba182b1f7f912756f07eebf6e8ca95eb905d92166eccb92510dd89baf",
+    "signatureSha256": "5f66d6d5e8a8f01e2b045e7e186d43744b1c1297b17d94347ed662042a47d985"
+  },
+  {
+    "platform": "linux-x64",
+    "channel": "test",
+    "version": "0.3.1",
+    "content": 21,
+    "launcher": "0.3.0",
+    "manifestSha256": "7c0813afd79e74e273f56eab64497643d7fe7a1b9a1f3e62183e9fd2422be09b",
+    "signatureSha256": "b3111488f8b2caab063bd1b04059fafa1aff7db573213d0548edc2d3c91b1d2a"
+  }
+]

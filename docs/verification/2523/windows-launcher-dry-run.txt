@@ -1,0 +1,5 @@
+Kontrollerar Lunden 0.2.3, innehåll 5…
+Skulle hämta Lunden/Content/Paks/Lunden-Windows.pak (11443945 byte).
+Skulle hämta Lunden/Content/Paks/Lunden-Windows.ucas (374865120 byte).
+Skulle hämta Lunden/Content/Paks/Lunden-Windows.utoc (1346975 byte).
+Filer som kräver hämtning: 387656040 byte.

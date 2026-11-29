@@ -1,0 +1,125 @@
+{
+  "entryPoint": "Engine/Binaries/Win64/UnrealGame-Win64-Shipping.exe",
+  "pending": true,
+  "savePreserved": true,
+  "active": {
+    "version": "0.2.3",
+    "content": 5
+  },
+  "previous": {
+    "version": "0.2.2",
+    "content": 4
+  },
+  "downloadedFiles": [
+    {
+      "Path": "Lunden/Content/Paks/Lunden-Windows.pak",
+      "Size": 11443945
+    },
+    {
+      "Path": "Lunden/Content/Paks/Lunden-Windows.ucas",
+      "Size": 374865120
+    },
+    {
+      "Path": "Lunden/Content/Paks/Lunden-Windows.utoc",
+      "Size": 1346975
+    }
+  ],
+  "downloadedBytes": 387656040,
+  "retainedFiles": [
+    {
+      "Path": "Engine/Binaries/ThirdParty/DbgHelp/dbghelp.dll",
+      "Size": 2232688
+    },
+    {
+      "Path": "Engine/Binaries/ThirdParty/MsQuic/v220/win64/msquic.dll",
+      "Size": 2547080
+    },
+    {
+      "Path": "Engine/Binaries/ThirdParty/NVIDIA/NVaftermath/Win64/GFSDK_Aftermath_Lib.x64.dll",
+      "Size": 5799016
+    },
+    {
+      "Path": "Engine/Binaries/ThirdParty/Ogg/Win64/VS2015/libogg_64.dll",
+      "Size": 59832
+    },
+    {
+      "Path": "Engine/Binaries/ThirdParty/Vorbis/Win64/VS2015/libvorbis_64.dll",
+      "Size": 1724856
+    },
+    {
+      "Path": "Engine/Binaries/ThirdParty/Vorbis/Win64/VS2015/libvorbisfile_64.dll",
+      "Size": 48568
+    },
+    {
+      "Path": "Engine/Binaries/ThirdParty/Windows/XAudio2_9/x64/xaudio2_9redist.dll",
+      "Size": 858152
+    },
+    {
+      "Path": "Engine/Binaries/Win64/D3D12/x64/D3D12Core.dll",
+      "Size": 4831768
+    },
+    {
+      "Path": "Engine/Binaries/Win64/D3D12/x64/d3d12SDKLayers.dll",
+      "Size": 4943344
+    },
+    {
+      "Path": "Engine/Binaries/Win64/DML/x64/DirectML.dll",
+      "Size": 18538488
+    },
+    {
+      "Path": "Engine/Binaries/Win64/UnrealGame-Win64-Shipping.exe",
+      "Size": 165862328
+    },
+    {
+      "Path": "Engine/Binaries/Win64/tbb12.dll",
+      "Size": 342456
+    },
+    {
+      "Path": "Engine/Binaries/Win64/tbbmalloc.dll",
+      "Size": 117176
+    },
+    {
+      "Path": "Engine/Config/StagedBuild_Lunden.ini",
+      "Size": 3
+    },
+    {
+      "Path": "Engine/Content/Renderer/TessellationTable.bin",
+      "Size": 259568
+    },
+    {
+      "Path": "Engine/Content/Slate/Cursor/invisible.cur",
+      "Size": 326
+    },
+    {
+      "Path": "Engine/Plugins/NNE/NNERuntimeORT/Binaries/ThirdParty/Onnxruntime/Win64/onnxruntime.dll",
+      "Size": 17339384
+    },
+    {
+      "Path": "NOTICES.txt",
+      "Size": 111
+    },
+    {
+      "Path": "Lunden/Content/Paks/global.ucas",
+      "Size": 3330560
+    },
+    {
+      "Path": "Lunden/Content/Paks/global.utoc",
+      "Size": 806
+    }
+  ],
+  "retainedBytes": 228836510,
+  "requests": [
+    {
+      "status": 200,
+      "success": true
+    },
+    {
+      "status": 200,
+      "success": true
+    },
+    {
+      "status": 200,
+      "success": true
+    }
+  ]
+}

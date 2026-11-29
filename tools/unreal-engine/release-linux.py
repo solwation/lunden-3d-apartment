@@ -36,7 +36,7 @@ def uat_arguments(engine, output):
             f"-project={ROOT / 'unreal/Lunden/Lunden.uproject'}", "-platform=Linux", "-clientconfig=Shipping",
             "-nocompileuat", "-nocompile", "-skipbuild", "-cook", "-stage", "-pak", "-iostore",
             "-package", "-nodebuginfo", "-nobootstrapexe", "-archive",
-            f"-stagingdirectory={output / 'stage'}", f"-archivedirectory={output / 'archive'}",
+            f"-stagingdirectory={output / 'stage'}", f"-archivedirectory={output / 'archive' / 'Linux'}",
             "-unattended", "-nop4", "-utf8output"]
 
 

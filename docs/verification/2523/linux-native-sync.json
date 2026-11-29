@@ -1,0 +1,58 @@
+[
+  {
+    "step": "seasons",
+    "seconds": 0.11
+  },
+  {
+    "step": "import",
+    "seconds": 229.94
+  },
+  {
+    "step": "build_l1007",
+    "seconds": 36.2
+  },
+  {
+    "step": "build_exterior",
+    "seconds": 609.88
+  },
+  {
+    "step": "build_site",
+    "seconds": 74.72
+  },
+  {
+    "step": "build_lighting",
+    "seconds": 1.15
+  },
+  {
+    "step": "build_facade",
+    "seconds": 9.64
+  },
+  {
+    "step": "build_vegetation",
+    "seconds": 2.19
+  },
+  {
+    "step": "build_interaction",
+    "seconds": 47.48
+  },
+  {
+    "step": "build_curtains",
+    "seconds": 2.27
+  },
+  {
+    "step": "build_cabinet_washes",
+    "seconds": 1.34
+  },
+  {
+    "step": "build_rug_pool",
+    "seconds": 4.06
+  },
+  {
+    "step": "compose-check",
+    "seconds": 3.25
+  },
+  {
+    "step": "import-check",
+    "seconds": 10.17
+  }
+]

@@ -1,0 +1,19 @@
+{
+  "platform": "linux-x64",
+  "appVersion": "0.3.2",
+  "contentVersion": 22,
+  "commit": "81da728318d0be5ae13569da7fa380095d753915",
+  "engineVersion": "5.8.4",
+  "releaseScriptBlob": "e0cdfaf7d04e7e4e7aa787edfe1a263061891389",
+  "runtime": {
+    "path": "Engine/Binaries/Linux/UnrealGame-Linux-Shipping",
+    "sha256": "ae5b2fff8fabced405515b5f905532525e1ceecfa2176c37bb13877c7c530f38"
+  },
+  "import": {
+    "gate": "passed",
+    "exportCommit": "81da728318d0be5ae13569da7fa380095d753915",
+    "sourceHash": "f71a703369ce2e0835fcee0638e625b4688be1c4e47788f2fe9fd8fb9d41166c",
+    "exportManifestSha256": "4c4ac4c07652ab51e14b017c81a0184c744512b09e19f2549847261a87cce839"
+  },
+  "builtUtc": "2026-11-29T10:57:07Z"
+}
