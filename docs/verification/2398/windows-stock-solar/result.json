@@ -1,0 +1,41 @@
+{
+  "sourceRevision": "3fc9908e2610f84a95a275416ce82956a004adc3",
+  "exportSourceRevision": "000568fc4d514102562250784fb91d66c75d6828",
+  "engine": "Windows Unreal 5.8.4",
+  "runnerExit": 0,
+  "authoredAndGeneratedPackageHashesMatchedBeforeAndAfter": true,
+  "rows": [
+    {
+      "shot": "patio-christmas",
+      "crop": "sunlit-brick",
+      "redOverBlueRelativeToWeb": 0.8621767547598749,
+      "inBand": false
+    },
+    {
+      "shot": "patio-christmas",
+      "crop": "sunlit-frame",
+      "redOverBlueRelativeToWeb": 1.0291970802919705,
+      "inBand": true
+    },
+    {
+      "shot": "patio-summer",
+      "crop": "sunlit-brick",
+      "redOverBlueRelativeToWeb": 0.9111772205694857,
+      "inBand": true
+    },
+    {
+      "shot": "patio-summer",
+      "crop": "sunlit-frame",
+      "redOverBlueRelativeToWeb": 0.9754948162111216,
+      "inBand": true
+    }
+  ],
+  "files": {
+    "capture.json": "e22c89a9aadce24bd2ddc30496444bfd2f9d3daa612af6f23c4e34df257469dc",
+    "unreal-patio-christmas.png": "d0b64dacc91c1d5cc8c60ad7f1871d63162c9e2c64fb35f47cfcf7143dec63c0",
+    "unreal-patio-summer.png": "ebd8b90c372898e47872ebaed113b134efa4ed713ae3790abd143aa49b6aaa0c",
+    "crop-stats.json": "3d6ca5b37369bd36a02d7c4c161f6f9cc9d992733e057deb019ed39da87082e8"
+  },
+  "rawWindowsCaptureSHA256": "8f008a25b7eaa1009adab5128979df7115ee2b9231c4c66ea2cb1d7633fa87a4",
+  "renderer": "D3D12 Shader Model 6"
+}

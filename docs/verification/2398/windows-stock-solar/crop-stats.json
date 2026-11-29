@@ -1,0 +1,118 @@
+{
+ "crops": {
+  "patio-christmas": {
+   "sunlit-brick": [
+    0.459375,
+    0.06111111111111111,
+    0.5,
+    0.2
+   ],
+   "sunlit-frame": [
+    0.65,
+    0.09444444444444444,
+    0.6546875,
+    0.12222222222222222
+   ]
+  },
+  "patio-summer": {
+   "sunlit-brick": [
+    0.459375,
+    0.06111111111111111,
+    0.5,
+    0.2
+   ],
+   "sunlit-frame": [
+    0.65,
+    0.09444444444444444,
+    0.6546875,
+    0.12222222222222222
+   ]
+  }
+ },
+ "stats": {
+  "patio-christmas": {
+   "web": {
+    "sunlit-brick": {
+     "srgb": [
+      196.3,
+      93.5,
+      55.8
+     ],
+     "luminance": 0.2211,
+     "warmth": 3.519
+    },
+    "sunlit-frame": {
+     "srgb": [
+      233.4,
+      203.9,
+      189.3
+     ],
+     "luminance": 0.6454,
+     "warmth": 1.233
+    }
+   },
+   "unreal": {
+    "sunlit-brick": {
+     "srgb": [
+      206.9,
+      102.4,
+      68.2
+     ],
+     "luminance": 0.2497,
+     "warmth": 3.034
+    },
+    "sunlit-frame": {
+     "srgb": [
+      249.7,
+      215.7,
+      196.7
+     ],
+     "luminance": 0.7327,
+     "warmth": 1.269
+    }
+   }
+  },
+  "patio-summer": {
+   "web": {
+    "sunlit-brick": {
+     "srgb": [
+      172.7,
+      98.4,
+      73.4
+     ],
+     "luminance": 0.2045,
+     "warmth": 2.353
+    },
+    "sunlit-frame": {
+     "srgb": [
+      231.9,
+      224.4,
+      218.7
+     ],
+     "luminance": 0.7616,
+     "warmth": 1.061
+    }
+   },
+   "unreal": {
+    "sunlit-brick": {
+     "srgb": [
+      183.7,
+      108.8,
+      85.7
+     ],
+     "luminance": 0.2363,
+     "warmth": 2.144
+    },
+    "sunlit-frame": {
+     "srgb": [
+      244.5,
+      241.4,
+      236.3
+     ],
+     "luminance": 0.8855,
+     "warmth": 1.035
+    }
+   }
+  }
+ }
+}
