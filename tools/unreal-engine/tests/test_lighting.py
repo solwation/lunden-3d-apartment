@@ -48,6 +48,7 @@ DUSK = [(14.0, 0.0, None), (14.0, 0.0, ("C", "TurnOn")), (21.5, 0.0, None), (22.
 # winter, an equinox and the web's summer-time switch days (day of year 87 and 300).
 CASES = [(2026, 6, 21, 7.0), (2026, 6, 21, 14.0), (2026, 6, 21, 22.0),
          (2026, 12, 24, 14.0),  # #2398: the actual low-sun image acceptance date
+         (2026, 11, 16, 18.25),  # #2421: the night court comparison
          (2026, 12, 21, 9.0), (2026, 12, 21, 12.0), (2026, 12, 21, 15.5),
          (2026, 3, 20, 10.25), (2026, 3, 28, 12.0), (2026, 10, 27, 12.0), (2027, 1, 10, 23.5)]
 
@@ -265,6 +266,7 @@ def sun_and_weather(game, sky):
     if sum(bool(c.get_editor_property("cast_shadows")) for c in directional.values()) != 2:
         raise RuntimeError("The atmosphere split added or removed an original directional shadow caster")
     sun_light, atmosphere = directional["Sun"], directional["SunAtmosphere"]
+    moon_light = directional["Moon"]
     colours = M["site"]["windowDaylight"]["runtimeColors"]
     for (y, mo, d, h) in CASES:
         for k, v in (("Year", y), ("Month", mo), ("Day", d), ("Hour", h)):
@@ -284,11 +286,17 @@ def sun_and_weather(game, sky):
         if max(abs(a-b) for a, b in zip(actual_colour, expected_colour)) > 0.005:
             raise RuntimeError(f"Sun component lost the source height-dependent colour at {(y, mo, d, h)}: "
                                f"{actual_colour}, expected {expected_colour}")
+        moon_colour = moon_light.get_light_color()
+        actual_moon_colour = [moon_colour.r, moon_colour.g, moon_colour.b]
+        if max(abs(a-b) for a, b in zip(actual_moon_colour, colours["moon"])) > 0.005:
+            raise RuntimeError(f"Moon component lost the source colour at {(y, mo, d, h)}: "
+                               f"{actual_moon_colour}, expected {colours['moon']}")
         row = {"year": y, "month": mo, "day": d, "hour": h, "sun": s, "moon": m, "sunLightForward": light_dir,
                "lightVsDirectionDeg": round(off, 5), "sunElevation": sky.get_editor_property("SunElevation"),
                "daylight": sky.get_editor_property("Daylight"), "moonIllumination": sky.get_editor_property("MoonIllumination"),
                "sunIntensity": sun_light.intensity, "sunLightColorLinear": actual_colour,
                "sunLightColorSRGB8": [stored_colour.r, stored_colour.g, stored_colour.b],
+               "moonIntensity": moon_light.intensity, "moonLightColorLinear": actual_moon_colour,
                "sunAtmosphere": sun_roles(sun_light, atmosphere), **mpc_state(game)}
         result["sun"].append(row)
         log("sun " + json.dumps(row))

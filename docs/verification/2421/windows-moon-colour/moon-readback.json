@@ -1,0 +1,87 @@
+{
+  "blueprint": "/Game/Lunden/Lighting/BP_LundenSky",
+  "checks": {
+    "assetBytesUnchanged": true,
+    "loadedMoonRGB": true,
+    "lockedTime": true,
+    "savedMoonRGB": true,
+    "sourceForward": true,
+    "sourceIllumination": true,
+    "sourceLux": true
+  },
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "expected": {
+    "date": [
+      2026,
+      11,
+      16
+    ],
+    "forward": [
+      -0.719206821608,
+      -0.629882946398,
+      -0.293238847341
+    ],
+    "hour": 18.25,
+    "illumination": 0.425710294619,
+    "intensityLux": 0.850335869712,
+    "rgbSRGB8": [
+      159,
+      180,
+      255
+    ]
+  },
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "passed": true,
+  "runtime": {
+    "actor": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+    "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.Moon",
+    "date": [
+      2026,
+      11,
+      16
+    ],
+    "forward": [
+      -0.7192068650214698,
+      -0.6298828943888065,
+      -0.2932388525798874
+    ],
+    "hour": 18.25,
+    "illumination": 0.4257102935179921,
+    "intensityLux": 0.8503358960151672,
+    "moonDirection": [
+      0.7192068650214697,
+      0.6298828943888066,
+      0.2932388525798878
+    ],
+    "rgbaSRGB8": [
+      159,
+      180,
+      255,
+      255
+    ],
+    "rotation": {
+      "pitch": -17.051961268317253,
+      "roll": -3.1526201446983926E-7,
+      "yaw": -138.7880559402647
+    }
+  },
+  "scsTemplate": {
+    "path": "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C:Moon_GEN_VARIABLE",
+    "rgbaSRGB8": [
+      159,
+      180,
+      255,
+      255
+    ]
+  },
+  "sha256After": {
+    "/Game/Lunden/Generated/Lighting/Level_lighting": "0779cd1dc6287da6f5749030ed22790ff62ec3a687ecfc0281c9bffea8c9a9b0",
+    "/Game/Lunden/Lighting/BP_LundenSky": "baa0fc7ee2f80007e9ee9b7e092ab0ca54bc361d1a86ca44d22091a725b337c2",
+    "/Game/Lunden/Maps/L_Lunden": "6743ae966a22ae6ab7b1b814cc7fa4a5e57851cfdfe332ad9c4ca8e9fe3317e0"
+  },
+  "sha256Before": {
+    "/Game/Lunden/Generated/Lighting/Level_lighting": "0779cd1dc6287da6f5749030ed22790ff62ec3a687ecfc0281c9bffea8c9a9b0",
+    "/Game/Lunden/Lighting/BP_LundenSky": "baa0fc7ee2f80007e9ee9b7e092ab0ca54bc361d1a86ca44d22091a725b337c2",
+    "/Game/Lunden/Maps/L_Lunden": "6743ae966a22ae6ab7b1b814cc7fa4a5e57851cfdfe332ad9c4ca8e9fe3317e0"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "changed": {
+    "unreal/Lunden/Content/Lunden/Generated/Lighting/Level_lighting.umap": {
+      "after": "0779cd1dc6287da6f5749030ed22790ff62ec3a687ecfc0281c9bffea8c9a9b0",
+      "before": "04480fcb75f9c6dd16b9b4cfca92b47aa75c31e8768ea685362e0819215467b4"
+    },
+    "unreal/Lunden/Content/Lunden/Generated/Lighting/build-stamp.json": {
+      "after": "d77e96c649744a694304375e8d19b11038c3a4315ff0f9896c7f1005c74653b5",
+      "before": "ee0371854e1f422e1f0b20d267797f87a7a5f5a96f3c541b1dca9dad064ad632"
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/BP_LundenLamp.uasset": {
+      "after": "a5d77c57dcc19fc2058b2310439987bbfaf54b0afd0360b1216faf5f1e0e2f82",
+      "before": "ce25434fffb7c16888245c426bddbec3074254b494541dfbb8cecff5d8134003"
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/BP_LundenSky.uasset": {
+      "after": "baa0fc7ee2f80007e9ee9b7e092ab0ca54bc361d1a86ca44d22091a725b337c2",
+      "before": "7cb5856241fb0d096a106842c659a67e790b324e4e5b9de3f712a4931ca40e97"
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/M_LundenNeutralTonemap.uasset": {
+      "after": "15bdaf199bac31b9da4f5a10608bbd6c9b54f95fe396022f3d2f19a4d8915feb",
+      "before": "06e21614d00690ff627e7e2e4a8f1b8087ee93c317518e27af4aeb54a107b87c"
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/M_LundenPrecipitation.uasset": {
+      "after": "12ac43f7ee02c776ae3f4da65b657ad9b0e4a1de398709b304660a2f9ddb6a44",
+      "before": "a4a0b816c7f5bea671b9105a75d105d80721bbb75d275fc5a8d6d9af01477371"
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/M_LundenWindowDaylight.uasset": {
+      "after": "c224bca96a3acd94f2fc8d1a33cb0245c133a67139fba9fe238d9f9db8baadea",
+      "before": "e29f86797d5c22155e31657f3bca08536777ea131dc32237660e232968d880c5"
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/T_LundenHemisphere.uasset": {
+      "after": "4eca1d5a0c36890cd8d1149b7a3fb68bc6f719d809afe1a481aa4518f4f136b7",
+      "before": "610cbdab1268fa0eb608850465b92016ab2cd70257288530d7f3ff3eea69b53a"
+    }
+  },
+  "unexpected": []
+}

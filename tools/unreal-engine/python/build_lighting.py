@@ -1119,7 +1119,8 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
                         ("cast_cloud_shadows", False)):
         atmosphere_sun.set_editor_property(prop, value)
     atmosphere_sun.set_editor_property("lighting_channels", u.LightingChannels(channel0=False, channel1=False, channel2=False))
-    comps["Moon"].set_editor_property("light_color", u.Color(r=196, g=210, b=255, a=255))  # daycycle.js MOON tint, *guess*
+    moon_colour = u.LinearColor(*spec["windowDaylight"]["runtimeColors"]["moon"], 1.0)
+    comps["Moon"].set_editor_property("light_color", moon_colour.to_color(True))
     # the moon's disc is the post process's (with its phase, #2307), not the atmosphere's round light disk
     comps["Moon"].set_editor_property("atmosphere_sun_disk_color_scale", u.LinearColor(0, 0, 0, 1))
     sky = comps["SkyLight"]

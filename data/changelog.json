@@ -1,4 +1,5 @@
 [
+  {"id": 1777, "date": "2026-11-29", "text": "Månljuset på bollplanen är blåare i Unreal-versionen.", "issues": [2421]},
   {"id": 1776, "date": "2026-11-28", "text": "Fjärrkontrollen på soffbordet ligger nu i skugga när taket skymmer solen.", "issues": [2507]},
   {"id": 1775, "date": "2026-11-28", "text": "Skärmväggarna i Unreal-versionen får webbens gräddvita ram och stående brädor.", "issues": [2443]},
   {"id": 1774, "date": "2026-11-28", "text": "Grannhusens kvällsfönster visas nu även i Unreal-versionen och följer sina egna tändtider.", "issues": [2421]},
