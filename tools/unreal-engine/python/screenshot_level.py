@@ -90,6 +90,11 @@ def render_view(world, out_dir, name, loc, rot, width, height, fov, exposure_bia
     comp.set_editor_property("fov_angle", float(fov))
     comp.set_editor_property("capture_every_frame", False)
     comp.set_editor_property("always_persist_rendering_state", True)
+    # SceneCapture disables this by default. Let AfterDOF translucent materials composite as in the game view.
+    flags = [flag for flag in comp.get_editor_property("show_flag_settings")
+             if flag.show_flag_name != "SeparateTranslucency"]
+    flags.append(unreal.EngineShowFlagsSetting(show_flag_name="SeparateTranslucency", enabled=True))
+    comp.set_editor_property("show_flag_settings", flags, unreal.PropertyAccessChangeNotifyMode.ALWAYS)
     pp = comp.get_editor_property("post_process_settings")
     pp.set_editor_property("override_auto_exposure_method", True)
     pp.set_editor_property("auto_exposure_method", unreal.AutoExposureMethod.AEM_MANUAL)
