@@ -308,6 +308,7 @@ class LinuxRunnerTests(unittest.TestCase):
         self.assertIn("+TargetedRHIs=SF_VULKAN_SM5", ini)
         self.assertIn("r.DynamicGlobalIlluminationMethod=0", ini)
         self.assertNotIn("DefaultInteractiveFramerateWaitTime", ini)
+        self.assertNotIn("NumUnusedShaderCompilingThreads", ini)
         self.assertEqual((self.project / "Config/DefaultEngine.ini").read_bytes(), before)
 
     def test_cpu_automation_wait_reaches_editor_and_keeps_failed_report(self):
@@ -333,6 +334,18 @@ report.mkdir()
         self.assertEqual(result["exitCode"], 0, (stdout, stderr))
         self.assertEqual(result["cpuAutomationWaitSeconds"], 30)
         self.assertFalse(result["passed"])
+
+    def test_shader_reservation_is_used_by_the_rendered_run(self):
+        result = self.invoke(["--render", "--shader-reserved-threads", "17", "python", str(self.script)],
+                             log="LogMaterial: Warning: Failed to compile Material '/Fixture'")
+        run_result = json.loads(next((self.root / "data/runs").glob("*/result.json")).read_text())
+        config = next(arg.split("=", 1)[1] for arg in run_result["command"] if arg.startswith("-DefEngineIni="))
+        self.assertIn("[DevOptions.Shaders]\nNumUnusedShaderCompilingThreads=17\n"
+                      "NumUnusedShaderCompilingThreadsDuringGame=17\n", Path(config).read_text())
+        self.assertEqual(run_result["shaderReservedThreads"], 17)
+        self.assertTrue(run_result["logErrors"])
+        self.assertFalse(run_result["passed"])
+        self.assertEqual(result, 1)
 
 
 if __name__ == "__main__":

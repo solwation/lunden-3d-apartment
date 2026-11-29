@@ -49,7 +49,7 @@ def engine_version(engine):
     return ".".join(str(data[k]) for k in ("MajorVersion", "MinorVersion", "PatchVersion"))
 
 
-def low_ini(cpu_automation_wait=None):
+def low_ini(cpu_automation_wait=None, shader_reserved_threads=None):
     # Default-file override preserves the engine's base config hierarchy, including RHI arrays.
     # https://dev.epicgames.com/documentation/unreal-engine/configuration-files-in-unreal-engine
     config = ((PROJECT / "Config/DefaultEngine.ini").read_text()
@@ -57,6 +57,10 @@ def low_ini(cpu_automation_wait=None):
     if cpu_automation_wait is not None:
         config += ("\n[/Script/Engine.AutomationTestSettings]\n"
                    f"DefaultInteractiveFramerateWaitTime={cpu_automation_wait}\n")
+    if shader_reserved_threads is not None:
+        config += ("\n[DevOptions.Shaders]\n"
+                   f"NumUnusedShaderCompilingThreads={shader_reserved_threads}\n"
+                   f"NumUnusedShaderCompilingThreadsDuringGame={shader_reserved_threads}\n")
     return config
 
 
@@ -231,6 +235,8 @@ def main(argv=None):
     parser.add_argument("--allow-cpu-device", action="store_true", help="Explicitly permit a Vulkan software device (requires --render)")
     parser.add_argument("--cpu-automation-wait", type=int, metavar="SECONDS",
                         help="Override the interactive-framerate wait for CPU-capable rendered Automation tests")
+    parser.add_argument("--shader-reserved-threads", type=int, metavar="COUNT",
+                        help="Reserve threads from local shader compilation for this rendered run")
     parser.add_argument("--timeout", type=int, default=300)
     parser.add_argument("--owner", default="local-linux #2467")
     commands = parser.add_subparsers(dest="mode", required=True)
@@ -250,6 +256,11 @@ def main(argv=None):
             parser.error("--cpu-automation-wait must be positive")
         if not (args.render and allow_cpu_device and args.mode == "tests"):
             parser.error("--cpu-automation-wait requires rendered CPU-capable Automation tests")
+    if args.shader_reserved_threads is not None:
+        if args.shader_reserved_threads < 1:
+            parser.error("--shader-reserved-threads must be positive")
+        if not args.render or args.mode == "check":
+            parser.error("--shader-reserved-threads requires a rendered Python or Automation run")
     engine = args.engine_root or Path(os.environ.get("LUNDEN_UNREAL_LINUX_ROOT", settings.get("engineRoot", "/nonexistent")))
     data = args.data_dir or Path(settings.get("dataDir", str(PROJECT / "Saved/LinuxDev")))
     engine, data = engine.expanduser().resolve(), data.expanduser().resolve()
@@ -273,7 +284,7 @@ def main(argv=None):
     run = data / "runs" / stamp
     run.mkdir(parents=True)
     ini = run / "LowEngine.ini"
-    ini.write_text(low_ini(args.cpu_automation_wait))
+    ini.write_text(low_ini(args.cpu_automation_wait, args.shader_reserved_threads))
     log = run / "editor.log"
     command = [str(editor), str(PROJECT / "Lunden.uproject"), f"-DefEngineIni={ini}",
                f"-LocalDataCachePath={data / 'DerivedDataCache'}",
@@ -310,6 +321,8 @@ def main(argv=None):
               "revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()}
     if args.cpu_automation_wait is not None:
         result["cpuAutomationWaitSeconds"] = args.cpu_automation_wait
+    if args.shader_reserved_threads is not None:
+        result["shaderReservedThreads"] = args.shader_reserved_threads
     # A hard kill cannot run Python's finally blocks. Leave an explicit incomplete,
     # failed record before launching, then replace it atomically on handled exits.
     write_result(run, result)
