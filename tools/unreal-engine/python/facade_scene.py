@@ -64,11 +64,15 @@ def pergola_values(spec, variant, far):
     return band_values(spec) + [int(far), *variant["min"], *variant["max"], variant["start"], variant["end"]]
 
 
+# Rooms also sit behind the garage box's park windows (G, #2456); it has no lit windows or lenses.
+HOUSES = {"room": {"A", "B", "C", "L", "G"}, "window": {"A", "B", "C", "external"}, "lens": {"A", "B", "C", "L"}}
+
+
 def planes(spec):
     def plane(kind, row, normal, offset, size, values):
         x, y, z = row["position"]
         nx, ny = normal
-        if (row["house"] not in ({"A", "B", "C", "external"} if kind == "window" else {"A", "B", "C", "L"}) or not isclose(hypot(nx, ny), 1, abs_tol=1e-4)
+        if (row["house"] not in HOUSES[kind] or not isclose(hypot(nx, ny), 1, abs_tol=1e-4)
                 or min(size) <= 0 or len(values) != len(FIELDS[kind]) or not all(map(isfinite, values))):
             raise ValueError(f"Invalid {kind} at {row['position']}")
         # Clear the coplanar imported glass/lens by one mm. Rooms start at their measured front surface.
@@ -98,7 +102,7 @@ def validate(spec):
     for key in ("panes", "windows", "fixtures"):
         want = set("ABC" if key == "windows" else "ABCL")
         got = {r["house"] for r in spec[key]}
-        if (got - {"external"} if key == "windows" else got) != want:
+        if got - {"external" if key == "windows" else "G" if key == "panes" else None} != want:
             raise ValueError(f"Export both hus-l and kvarteret for native facade {key}")
     for w in spec["windows"]:
         if type(w.get("localPower")) is not bool or w["localPower"] != (w["house"] != "external"):

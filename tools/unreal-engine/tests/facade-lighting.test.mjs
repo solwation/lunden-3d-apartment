@@ -1,4 +1,5 @@
-// A garage pane and a window light can be closer to a different house than their source building (#2324).
+// A garage pane and a window light can be closer to a different house than their source building (#2324);
+// the garage box's park windows keep their rooms as house G (#2456).
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -12,7 +13,7 @@ import { buildWindowLights } from '../../../src/surroundings.js';
 import { windowHabit, windowLevel } from '../../../src/windowschedule.js';
 import { facadeLightingData } from '../export-facade-lighting.js';
 
-test('the shared site glass keeps its builder’s house and omits the garage', async () => {
+test('the shared site glass keeps its builder’s house and the garage as G', async () => {
   const houseA = SITE.blocks.find((b) => b.name === 'Hus A');
   const panes = [1, 3].map((dx) => new THREE.PlaneGeometry(1, 1).toNonIndexed().translate(houseA.x0 + dx, 2, houseA.z0));
   const mesh = new THREE.Mesh(mergeGeometries(paneTints(panes, 0xffffff, GLASS_PANES.near, roomVertex)));
@@ -97,9 +98,9 @@ test('the shared site glass keeps its builder’s house and omits the garage', a
   assert.equal(bollard.indices.length, 3 * (4 + 2 * 4));
   const data = facadeLightingData(world, ['kvarteret']);
   assert.deepEqual(data.bollardLight, { on: PL.on, off: PL.off, fade: PL.fade, colour: PL.color, peak: PL.peak });
-  assert.deepEqual(data.panes.map((p) => p.house), ['C']);
+  assert.deepEqual(data.panes.map((p) => p.house), ['G', 'C']);
   assert.deepEqual(data.windows.map((w) => [w.house,w.localPower]), [['C',true]]);
-  assert.deepEqual(data.panes[0].faces, [{ normal: [0, 1], offset: 0 }]);
+  for (const pane of data.panes) assert.deepEqual(pane.faces, [{ normal: [0, 1], offset: 0 }]);
   assert.equal(data.surfaces.length, 2);
   for (const surface of data.surfaces) {
     assert.equal(surface.colour, HUS_L.doorLamp.color);

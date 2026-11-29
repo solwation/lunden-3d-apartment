@@ -19,7 +19,6 @@ function roomPanes(mesh, isHusL) {
     const v = vert(i);
     if (roomC.getW(v) <= 0) continue;
     const building = isHusL ? 'Hus L' : mesh.userData.buildingRanges.find((r) => v < r.end).building;
-    if (building === 'garage') continue;
     n.fromBufferAttribute(normal, v).transformDirection(mesh.matrixWorld);
     if (Math.abs(n.y) > 0.5) continue;
     p.fromBufferAttribute(position, v);
@@ -35,7 +34,8 @@ function roomPanes(mesh, isHusL) {
     if (area <= (previous?.area ?? 0)) continue;
     const packed = roomB.getX(v), kind = Math.floor(packed + 0.001), seed = roomB.getY(v);
     const data = {
-      house: building.slice(-1), position: webToUnrealRounded(centre.toArray()),
+      // #2456: G for the garage box's park windows; the web draws rooms behind them too.
+      house: building === 'garage' ? 'G' : building.slice(-1), position: webToUnrealRounded(centre.toArray()),
       normal: [n.x, n.z], halfWidth: cm(roomB.getZ(v)), halfHeight: cm(roomB.getW(v)),
       depth: cm(roomC.getW(v)), floor: cm(roomA.getX(v)), ceiling: cm(roomA.getY(v)),
       left: cm(roomA.getZ(v)), right: cm(roomA.getW(v)), dressing: ROOM_MAP.kinds[kind].name,

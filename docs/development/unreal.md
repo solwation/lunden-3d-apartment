@@ -3405,7 +3405,7 @@ the hedges, `std_78a64b_…`) were unaffected, which is why they were green.
 
 For facade materials and dusk lighting (#2324), `measurements.site.facadeLighting` carries the desktop web scene's
 per-pane room boxes and wall fixtures. A/B/C glazing carries its originating building through the shared glass mesh.
-The garage retaining wall’s glazing shares this draw call and is excluded from the house data (the web’s rooms behind it: #2456). Export `hus-l` for House L and `kvarteret` for A/B/C. Positions use Unreal
+The garage retaining wall’s park windows share this draw call; their panes carry house `G` with the web’s rooms behind them (#2456): 14 rooms in seven windows (the eighth, 0.97 m wide, is below the web’s minimum pane size), never dusk-lit, and no lit windows or lenses. Export `hus-l` for House L and `kvarteret` for A/B/C. Positions use Unreal
 world centimetres and horizontal unit normals use Unreal X/Y. Pane height and width are half extents. The floor,
 ceiling and lateral limits are offsets from the pane centre. Each pane retains the shader's seed, room colours,
 dressing and coverage from `src/interiormap.js`. `roomLevels` gives both endpoints of its day/night blend.
