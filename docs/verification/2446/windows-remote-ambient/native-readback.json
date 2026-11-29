@@ -1,0 +1,175 @@
+{
+  "completed": true,
+  "cvars": {
+    "r.AntiAliasingMethod": 1,
+    "r.CustomDepth": 3,
+    "r.DeferUpdateRenderStates": 0,
+    "r.SeparateTranslucency": 1,
+    "r.Shadow.CSM.MaxCascades": 3,
+    "r.Shadow.DistanceScale": 1,
+    "r.Shadow.MaxCSMResolution": 1024,
+    "r.Shadow.MaxResolution": 1024,
+    "r.Shadow.Virtual.Enable": 0,
+    "r.ShadowQuality": 3
+  },
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "head": "3fc9908e2610f84a95a275416ce82956a004adc3",
+  "naniteFallbackInMemory": 3539,
+  "remoteBody": {
+    "baseColorLinear": [
+      0.008568125776946545,
+      0.009134058840572834,
+      0.010960093699395657
+    ],
+    "material": "/Game/Lunden/Generated/l1007/Materials/std_17181b_r55_m10.std_17181b_r55_m10",
+    "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/furn_remote_l0_x398_z1072__1.furn_remote_l0_x398_z1072__1",
+    "metalness": 0.10000000149011612,
+    "object": "/Game/Lunden/Generated/Interaction/Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.furn_remote_l0_x398_z1072__1",
+    "parent": "/InterchangeAssets/gltf/MaterialInstances/MI_Default_Opaque.MI_Default_Opaque",
+    "positionCm": [
+      398.00000190734863,
+      1072.0000267028809,
+      49.14999972097576
+    ],
+    "roughness": 0.550000011920929,
+    "slot": 0
+  },
+  "sceneDiscardedWithoutSave": true,
+  "shots": [
+    {
+      "ambient": {
+        "blendWeight": 0.23187294602394104,
+        "intensity": 4.565000057220459,
+        "skyLightIntensity": 2.0
+      },
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "name": "fruit-bowl",
+      "runtime": {
+        "Daylight": 1.0,
+        "Flash": 0.0,
+        "PowerAvailable": 1.0,
+        "SunDirNative": [
+          0.32902491092681885,
+          0.4451923966407776,
+          0.8327943086624146
+        ],
+        "WindowAmbientFill": 1.058500051498413,
+        "WindowSkyStrength": 1.5,
+        "WindowSunStrength": 3.0
+      },
+      "shots": [
+        {
+          "camera": {
+            "height": 810,
+            "horizontalFov": 104.50486755371094,
+            "pitch": -38.000000000000014,
+            "roll": -0.0,
+            "width": 1440,
+            "xyz": [
+              332.0,
+              935.0,
+              162.0
+            ],
+            "yaw": 90.0
+          },
+          "name": "fruit-bowl-original",
+          "sha256": "6818394bcda26277d1a6611d14d0de98b3af562c0ca77c2ea14a276711f2b8c5"
+        },
+        {
+          "camera": {
+            "height": 810,
+            "horizontalFov": 104.50486755371094,
+            "pitch": -38.000000000000014,
+            "roll": -0.0,
+            "width": 1440,
+            "xyz": [
+              332.0,
+              935.0,
+              162.0
+            ],
+            "yaw": 90.0
+          },
+          "name": "fruit-bowl-repeat",
+          "sha256": "6818394bcda26277d1a6611d14d0de98b3af562c0ca77c2ea14a276711f2b8c5"
+        },
+        {
+          "camera": {
+            "height": 810,
+            "horizontalFov": 104.50486755371094,
+            "pitch": -38.000000000000014,
+            "roll": -0.0,
+            "width": 1440,
+            "xyz": [
+              332.0,
+              935.0,
+              162.0
+            ],
+            "yaw": 90.0
+          },
+          "name": "fruit-bowl-ambient-off",
+          "sha256": "a3a9fbf30a6180aecbae5cad73daeeecafb32700d5e41ef1d8efa415e749ef79"
+        },
+        {
+          "camera": {
+            "height": 810,
+            "horizontalFov": 104.50486755371094,
+            "pitch": -38.000000000000014,
+            "roll": -0.0,
+            "width": 1440,
+            "xyz": [
+              332.0,
+              935.0,
+              162.0
+            ],
+            "yaw": 90.0
+          },
+          "name": "fruit-bowl-ambient-restored",
+          "sha256": "c41cdaa7cb42c01a39260d4f21303ed9bfccd23963abae2496ed9358ac2fd72d"
+        },
+        {
+          "camera": {
+            "height": 810,
+            "horizontalFov": 104.50486755371094,
+            "pitch": -38.000000000000014,
+            "roll": -0.0,
+            "width": 1440,
+            "xyz": [
+              332.0,
+              935.0,
+              162.0
+            ],
+            "yaw": 90.0
+          },
+          "name": "fruit-bowl-sun-off",
+          "sha256": "c8d246bba7e086120813efef69788d9c196fd002527cfaf770bd97f930545085"
+        },
+        {
+          "camera": {
+            "height": 810,
+            "horizontalFov": 104.50486755371094,
+            "pitch": -38.000000000000014,
+            "roll": -0.0,
+            "width": 1440,
+            "xyz": [
+              332.0,
+              935.0,
+              162.0
+            ],
+            "yaw": 90.0
+          },
+          "name": "fruit-bowl-sun-restored",
+          "sha256": "6818394bcda26277d1a6611d14d0de98b3af562c0ca77c2ea14a276711f2b8c5"
+        }
+      ],
+      "sunIntensityLux": 20.0,
+      "sunShadowCasters": [
+        "Sun"
+      ]
+    }
+  ]
+}

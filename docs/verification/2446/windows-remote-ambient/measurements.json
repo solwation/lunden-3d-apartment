@@ -1,0 +1,89 @@
+{
+  "frameDifferences": {
+    "ambient-restored": 0,
+    "repeat": 0,
+    "sun-restored": 0
+  },
+  "hashes": {
+    "ambient-off": "a3a9fbf30a6180aecbae5cad73daeeecafb32700d5e41ef1d8efa415e749ef79",
+    "ambient-restored": "c41cdaa7cb42c01a39260d4f21303ed9bfccd23963abae2496ed9358ac2fd72d",
+    "original": "6818394bcda26277d1a6611d14d0de98b3af562c0ca77c2ea14a276711f2b8c5",
+    "repeat": "6818394bcda26277d1a6611d14d0de98b3af562c0ca77c2ea14a276711f2b8c5",
+    "sun-off": "c8d246bba7e086120813efef69788d9c196fd002527cfaf770bd97f930545085",
+    "sun-restored": "6818394bcda26277d1a6611d14d0de98b3af562c0ca77c2ea14a276711f2b8c5",
+    "web": "1be2d26ea0938c1af578065bae3d66915acf3a7fdfb4b38017408a5c2abd84a7"
+  },
+  "maskPixels": 107,
+  "nativeOverWeb": [
+    20.03271028037383,
+    14.78816199376947,
+    5.557632398753894
+  ],
+  "stable": true,
+  "stats": {
+    "ambient-off": {
+      "bodyPixelsDifferentFromOriginal": 107,
+      "linearLuminance": 0.0005607453941907774,
+      "srgb": [
+        3.439252336448598,
+        1.560747663551402,
+        0
+      ]
+    },
+    "ambient-restored": {
+      "bodyPixelsDifferentFromOriginal": 0,
+      "linearLuminance": 0.02512068978301378,
+      "srgb": [
+        40.06542056074766,
+        44.36448598130841,
+        50.018691588785046
+      ]
+    },
+    "original": {
+      "bodyPixelsDifferentFromOriginal": 0,
+      "linearLuminance": 0.02512068978301378,
+      "srgb": [
+        40.06542056074766,
+        44.36448598130841,
+        50.018691588785046
+      ]
+    },
+    "repeat": {
+      "bodyPixelsDifferentFromOriginal": 0,
+      "linearLuminance": 0.02512068978301378,
+      "srgb": [
+        40.06542056074766,
+        44.36448598130841,
+        50.018691588785046
+      ]
+    },
+    "sun-off": {
+      "bodyPixelsDifferentFromOriginal": 0,
+      "linearLuminance": 0.02512068978301378,
+      "srgb": [
+        40.06542056074766,
+        44.36448598130841,
+        50.018691588785046
+      ]
+    },
+    "sun-restored": {
+      "bodyPixelsDifferentFromOriginal": 0,
+      "linearLuminance": 0.02512068978301378,
+      "srgb": [
+        40.06542056074766,
+        44.36448598130841,
+        50.018691588785046
+      ]
+    },
+    "web": {
+      "bodyPixelsDifferentFromOriginal": null,
+      "linearLuminance": 0.0009775390032173844,
+      "srgb": [
+        2,
+        3,
+        9
+      ]
+    }
+  },
+  "within10Percent": false
+}
