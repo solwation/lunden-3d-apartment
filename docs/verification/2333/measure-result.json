@@ -1,0 +1,114 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "exportSource": "81da728318d0be5ae13569da7fa380095d753915",
+  "exportSourceHash": "f71a703369ce2e0835fcee0638e625b4688be1c4e47788f2fe9fd8fb9d41166c",
+  "measurementFixture": "Temporary wall with pick points spaced by measurements.json#/plan/size/x",
+  "measurement": {
+    "planWidthMetres": 5.753,
+    "measuredMetres": 5.75300048828125,
+    "readout": "5,75 m · Q avslutar",
+    "missKeptFirstPoint": true,
+    "thirdClickRestarted": true,
+    "pausedClearedMode": true,
+    "hiddenCollisionProxyWasSkippedInFixture": true
+  },
+  "interaction": {
+    "EAndLeftClickReservedWhileMeasuring": true,
+    "EAvailableAfterPause": true,
+    "QTogglesMode": true
+  },
+  "settingsBeforeRestart": {
+    "resolution": [
+      1280,
+      800
+    ],
+    "quality": 1,
+    "showFps": false,
+    "showMinimap": "Visa minikarta: PÅ"
+  },
+  "settingsAfterRestart": {
+    "resolution": [
+      1280,
+      800
+    ],
+    "quality": 1,
+    "showFps": false,
+    "showMinimap": "Visa minikarta: PÅ"
+  },
+  "automation": {
+    "nullRhi": {
+      "passed": 1,
+      "warnings": 0,
+      "exit": 0
+    },
+    "offscreenD3D12": {
+      "passed": 1,
+      "warnings": 0,
+      "exit": 0,
+      "imageSize": [
+        1440,
+        810
+      ]
+    },
+    "importedL1007": {
+      "passed": 1,
+      "warnings": 0,
+      "exit": 0
+    }
+  },
+  "importedL1007": {
+    "engine": "5.8.4-58902052+++UE5+Release-5.8",
+    "map": "/Game/Lunden/Generated/l1007/Level_l1007",
+    "exportSource": "81da728318d0be5ae13569da7fa380095d753915",
+    "planWidthMetres": 5.753,
+    "measuredMetres": 5.749399951249361,
+    "visiblePicks": [
+      {
+        "xCm": 0.17999999225139618,
+        "yCm": 600.0,
+        "zCm": 100.0,
+        "hit": "wall_l0_x10_z635_y150",
+        "rayStartCm": [
+          -100.0,
+          600.0,
+          100.0
+        ],
+        "rayEndCm": [
+          9900.0,
+          600.0,
+          100.0
+        ],
+        "hiddenActorsSkipped": 0
+      },
+      {
+        "xCm": 575.1199951171875,
+        "yCm": 600.0,
+        "zCm": 100.0,
+        "hit": "wall_l0_x565_z635_y150",
+        "rayStartCm": [
+          700.0,
+          600.0,
+          100.0
+        ],
+        "rayEndCm": [
+          -9300.0,
+          600.0,
+          100.0
+        ],
+        "hiddenActorsSkipped": 0
+      }
+    ],
+    "differenceToPlanMm": 3.600049,
+    "currentExport": {
+      "exportSource": "c9c68ab46b5f57244fabdd3b35d5a54dc1043620",
+      "exportSourceHash": "09b48acbdd024f0db6b16925e1c25eeec83c53a38db1b04f8562995ef795f543",
+      "identicalL1007GlbSha256": "34c15ab5df38cfac63838364df708c1dc157662193e576f44a13c896e7602e24",
+      "verifiedIdenticalMeasurements": [
+        "plan",
+        "spawn",
+        "stair",
+        "fixture"
+      ]
+    }
+  }
+}

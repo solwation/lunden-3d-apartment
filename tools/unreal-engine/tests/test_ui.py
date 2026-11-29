@@ -13,15 +13,20 @@ On a temporary level with the world's GameMode (as test_save.py), from an empty 
    change their effect at once and are in the save slot.
 5. The interaction prompt follows the ordinary E route and hides for out-of-reach, occluded and paused targets.
 6. The minimap follows the player's position, heading and current floor, and can be toggled in Settings.
-7. Restart (a second PIE session; the graphics level and resolution are first set to something else in the editor): the
+7. Q and the mouse pick two model surfaces at the exported plan width. A miss, a third click and pausing update the
+   measuring state without activating the existing use target.
+8. Restart (a second PIE session; the graphics level and resolution are first set to something else in the editor): the
    saved settings are applied again at start.
 Run like the other PIE tests: copy this file to unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_ui
 Writes Saved/ui-result.json and logs LUNDEN_UI_TEST lines, then LUNDEN_UI_TEST_OK. Both sessions run on one isolated
 save slot (save_isolation, #2311): the player's own LundenSave.sav is moved aside first and put back afterwards.
+For a measuring screenshot, set LUNDEN_CAPTURE_MEASURE=1 and use the same automation with the Windows editor's
+-RenderOffScreen -unattended -nosplash flags and its renderer enabled. The PNG is saved under Saved/Screenshots.
 """
 import json
 import math
+import os
 from pathlib import Path
 import sys
 import time
@@ -37,10 +42,12 @@ WORLD = json.loads((REPO / "tools/unreal-engine/world-levels.json").read_text(en
 MEASUREMENTS = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))
 EXTENSIONS = json.loads((REPO / "tools/unreal-engine/ui-extensions.json").read_text(encoding="utf-8"))
 SAVED = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir()))
+CAPTURE_MEASURE = bool(os.environ.get("LUNDEN_CAPTURE_MEASURE"))
 COMPONENT = "/Game/Lunden/UI/BPC_LundenUI.BPC_LundenUI_C"
 SAVE_LIBRARY = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
 IA_MENU = "/Game/Lunden/UI/Input/IA_LundenMenu.IA_LundenMenu"
 IMC_INVERT = "/Game/Lunden/UI/Input/IMC_LundenInvertY.IMC_LundenInvertY"
+IMC_MEASURE = "/Game/Lunden/UI/Input/IMC_LundenMeasure.IMC_LundenMeasure"
 PLAN_NORTH = float(MEASUREMENTS["site"]["planNorthDeg"])
 BASE_LOOK = math.degrees(MEASUREMENTS["spawn"]["player"]["mouseSens"])
 YAWS = [-90.0, 0.0, 90.0, 180.0, -148.0, -32.0, 37.3, 123.4, -170.5]  # Unreal control yaws
@@ -89,7 +96,7 @@ prompt_camera.tags = ["ui-prompt-camera"]
 hinge_class = u.load_class(None, "/Game/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor.BP_LundenSwingDoor_C")
 hinge = actors.spawn_actor_from_class(hinge_class, u.Vector(150, 800, 150))
 hinge.tags = ["ui-prompt-target"]
-hinge.set_editor_property("Kind", 3)  # use without moving, as for Lunden's buttons
+hinge.set_editor_property("Kind", 1)  # a switch changes state without moving the traced surface
 plug = actors.spawn_actor_from_class(u.StaticMeshActor, hinge.get_actor_location())
 plug.static_mesh_component.set_static_mesh(cube)
 plug.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
@@ -103,6 +110,27 @@ screen.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
 screen.static_mesh_component.set_collision_profile_name("BlockAll")
 screen.set_actor_scale3d(u.Vector(0.15, 0.3, 0.3))
 screen.tags = ["ui-prompt-occluder"]
+width_metres = float(MEASUREMENTS["plan"]["size"]["x"])
+width_cm = width_metres * 100
+measure_y = -3500
+wall = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(150, measure_y + width_cm / 2, 150))
+wall.static_mesh_component.set_static_mesh(cube)
+wall.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
+wall.static_mesh_component.set_collision_profile_name("BlockAll")
+wall.set_actor_scale3d(u.Vector(0.20, (width_cm + 100) / 100, 2))
+# The hidden proxy is closer to the first camera than the wall and blocks the same trace channel.
+proxy = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(75, measure_y, 150))
+proxy.static_mesh_component.set_static_mesh(cube)
+proxy.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
+proxy.static_mesh_component.set_collision_profile_name("BlockAll")
+proxy.set_actor_scale3d(u.Vector(0.20, 1, 2))
+proxy.set_actor_hidden_in_game(True)
+if CAPTURE_MEASURE:
+    sun = actors.spawn_actor_from_class(u.DirectionalLight, u.Vector(0, 0, 500), u.Rotator(pitch=-40, yaw=30))
+    sun.light_component.set_editor_property("atmosphere_sun_light", True)
+    actors.spawn_actor_from_class(u.SkyAtmosphere, u.Vector(0, 0, 0))
+    sky = actors.spawn_actor_from_class(u.SkyLight, u.Vector(0, 0, 300))
+    sky.light_component.set_editor_property("real_time_capture", True)
 settings_gus = u.GameUserSettings.get_game_user_settings()
 original_level = settings_gus.get_overall_scalability_level()
 saved_slot = save_isolation.isolate()
@@ -181,7 +209,7 @@ def ui_test():
                 [label(row.get_child_at(0)), str(row.get_child_at(1).get_text())]
                 for row in page.get_all_children() if isinstance(row, u.HorizontalBox)
             ]
-            expected_keys = ["W A S D", "Mus", "Vänster Shift", "Vänster Ctrl", "Mellanslag", "E eller vänsterklick", "Esc"]
+            expected_keys = ["W A S D", "Mus", "Vänster Shift", "Vänster Ctrl", "Mellanslag", "E eller vänsterklick", "Q", "Esc"]
             if [keys for keys, _ in actual] != expected_keys or any(not action for _, action in actual):
                 raise RuntimeError(f"Unexpected Windows controls: {actual}")
             if from_pause:
@@ -229,44 +257,131 @@ def ui_test():
             if actual != expected:
                 raise RuntimeError(f"Use prompt {name}: {actual}, expected {expected}")
 
-        def use_e():
-            u.SystemLibrary.execute_console_command(game, "Input.+key E 1", pc)
+        def tap_key(key):
+            if CAPTURE_MEASURE:
+                # Drive the same handlers without a focused Slate viewport. The functional run exercises the raw keys.
+                if key == "Q":
+                    ui.call_method("SetMeasuring", (True,))
+                else:
+                    hud.call_method("PickMeasurePoint")
+                yield from frames(8)
+                return
+            u.SystemLibrary.execute_console_command(game, f"Input.+key {key} 1", pc)
             yield
-            u.SystemLibrary.execute_console_command(game, "Input.-key E", pc)
+            u.SystemLibrary.execute_console_command(game, f"Input.-key {key}", pc)
             yield from frames(3)
 
-        yield from frames(4)
-        check_prompt("inReach", True)
-        count = target.get_editor_property("ChangeCount")
-        camera.set_actor_location(u.Vector(-120, 800, 150), False, True)
+        if CAPTURE_MEASURE:
+            u.SystemLibrary.execute_console_command(game, "r.SetRes 1280x720w")
+            yield from settle(1.0)
+        else:
+            yield from frames(4)
+            check_prompt("inReach", True)
+            count = target.get_editor_property("ChangeCount")
+            camera.set_actor_location(u.Vector(-120, 800, 150), False, True)
+            yield from frames(3)
+            check_prompt("outOfReach", False)
+            yield from tap_key("E")
+            if target.get_editor_property("ChangeCount") != count:
+                raise RuntimeError("E activated the hidden out-of-reach target")
+            camera.set_actor_location(u.Vector(0, 800, 150), False, True)
+            occluder.set_actor_location(u.Vector(70, 800, 150), False, True)
+            yield from frames(3)
+            check_prompt("occluded", False)
+            yield from tap_key("E")
+            if target.get_editor_property("ChangeCount") != count:
+                raise RuntimeError("E activated the hidden occluded target")
+            occluder.set_actor_location(u.Vector(70, 850, 150), False, True)
+            yield from frames(3)
+            check_prompt("clearAgain", True)
+            menu.call_method("Open", (False,))
+            if not paused() or prompt.get_visibility() != u.SlateVisibility.COLLAPSED:
+                raise RuntimeError("Opening the menu did not immediately hide the use prompt")
+            check_prompt("paused", False)
+            click("BtnPlay")
+            yield from frames(3)
+            check_prompt("resumed", True)
+            yield from tap_key("E")
+            if target.get_editor_property("ChangeCount") != count + 1:
+                raise RuntimeError("E did not activate the target suggested by the prompt")
+            result["usePrompt"] = prompt_results
+            u.log("LUNDEN_UI_TEST usePrompt " + json.dumps(prompt_results))
+
+        measure = hud.get_editor_property("MeasureLabel")
+        context = u.load_object(None, IMC_MEASURE)
+        yield from tap_key("Q")
+        if not hud.get_editor_property("MeasureActive") or (
+            not CAPTURE_MEASURE and not state["input"].has_mapping_context(context)
+        ):
+            raise RuntimeError("Q did not enter measuring mode")
+        if not CAPTURE_MEASURE:
+            check_prompt("measuring", False)
+            yield from tap_key("E")
+            if target.get_editor_property("ChangeCount") != count + 1 or hud.get_editor_property("MeasurePoints"):
+                raise RuntimeError("E was handled while measuring")
+            yield from tap_key("LeftMouseButton")
+            if target.get_editor_property("ChangeCount") != count + 1 or hud.get_editor_property("MeasurePoints") != 1:
+                raise RuntimeError("A measuring click must pick a point without using the object")
+            yield from tap_key("Q")
+            yield from tap_key("Q")
+        camera.set_actor_location(u.Vector(0, measure_y, 150), False, True)
         yield from frames(3)
-        check_prompt("outOfReach", False)
-        yield from use_e()
-        if target.get_editor_property("ChangeCount") != count:
-            raise RuntimeError("E activated the hidden out-of-reach target")
-        camera.set_actor_location(u.Vector(0, 800, 150), False, True)
-        occluder.set_actor_location(u.Vector(70, 800, 150), False, True)
+        yield from tap_key("LeftMouseButton")
+        first = hud.get_editor_property("MeasureFirst")
+        if hud.get_editor_property("MeasurePoints") != 1 or abs(first.y - measure_y) > 0.05 or abs(first.x - 140) > 0.05:
+            raise RuntimeError(f"First click did not pick the near wall: {first}")
+        camera.set_actor_rotation(u.Rotator(roll=0, pitch=89, yaw=0), False)
         yield from frames(3)
-        check_prompt("occluded", False)
-        yield from use_e()
-        if target.get_editor_property("ChangeCount") != count:
-            raise RuntimeError("E activated the hidden occluded target")
-        occluder.set_actor_location(u.Vector(70, 850, 150), False, True)
+        yield from tap_key("LeftMouseButton")
+        if hud.get_editor_property("MeasurePoints") != 1:
+            raise RuntimeError("A miss consumed a measuring point")
+        camera.set_actor_location(u.Vector(0, measure_y + width_cm, 150), False, True)
+        camera.set_actor_rotation(u.Rotator(roll=0, pitch=0, yaw=0), False)
         yield from frames(3)
-        check_prompt("clearAgain", True)
-        menu.call_method("Open", (False,))
-        if not paused() or prompt.get_visibility() != u.SlateVisibility.COLLAPSED:
-            raise RuntimeError("Opening the menu did not immediately hide the use prompt")
-        check_prompt("paused", False)
+        yield from tap_key("LeftMouseButton")
+        actual = hud.get_editor_property("MeasureMetres")
+        readout = label(measure)
+        if (hud.get_editor_property("MeasurePoints") != 2 or abs(actual - width_metres) > 0.001
+                or abs(float(readout.split()[0].replace(",", ".")) - width_metres) > 0.005):
+            raise RuntimeError(f"Wrong measurement: {actual}, {readout}, expected {width_metres} m")
+        if CAPTURE_MEASURE:
+            camera.set_actor_location(u.Vector(-780, measure_y + width_cm / 2, 150), False, True)
+            yield from frames(30)
+            if hud.get_editor_property("MeasureLine").get_visibility() == u.SlateVisibility.COLLAPSED:
+                raise RuntimeError("The ruler was hidden with both endpoints in view")
+            shots = Path(u.Paths.convert_relative_path_to_full(u.Paths.screen_shot_dir()))
+            before = set(shots.rglob("*.png"))
+            u.SystemLibrary.execute_console_command(game, "shot showui")
+            deadline = time.monotonic() + 30
+            while not set(shots.rglob("*.png")) - before:
+                if time.monotonic() > deadline:
+                    raise RuntimeError("No measuring screenshot was written")
+                yield
+            yield from frames(10)
+            u.log(f"LUNDEN_UI_MEASURE_CAPTURE_OK {actual} m, {readout}")
+            return
+        yield from tap_key("LeftMouseButton")
+        if hud.get_editor_property("MeasurePoints") != 1:
+            raise RuntimeError("A third click did not start a new pair")
+        yield from tap_key("Q")
+        if hud.get_editor_property("MeasureActive") or state["input"].has_mapping_context(context):
+            raise RuntimeError("Q did not exit measuring mode")
+        yield from tap_key("Q")
+        yield from press_escape()
+        if (not paused() or hud.get_editor_property("MeasureActive") or hud.get_editor_property("MeasurePoints")
+                or state["input"].has_mapping_context(context) or measure.get_visibility() != u.SlateVisibility.COLLAPSED):
+            raise RuntimeError("The pause menu did not clear measuring mode and release its input context")
         click("BtnPlay")
         yield from frames(3)
-        check_prompt("resumed", True)
-        yield from use_e()
-        if target.get_editor_property("ChangeCount") != count + 1:
-            raise RuntimeError("E did not activate the target suggested by the prompt")
+        camera.set_actor_location(u.Vector(0, 800, 150), False, True)
+        yield from frames(3)
+        yield from tap_key("E")
+        if target.get_editor_property("ChangeCount") != count + 2:
+            raise RuntimeError("Ordinary use did not return after measuring mode")
         pc.set_view_target_with_blend(state["pawn"])
-        result["usePrompt"] = prompt_results
-        u.log("LUNDEN_UI_TEST usePrompt " + json.dumps(prompt_results))
+        result["measure"] = {"planWidthMetres": width_metres, "measuredMetres": actual, "readout": readout,
+                             "missKeptFirstPoint": True, "thirdClickRestarted": True, "pausedClearedMode": True}
+        u.log("LUNDEN_UI_TEST measure " + json.dumps(result["measure"], ensure_ascii=False))
 
         # 2. Compass ------------------------------------------------------------------------------------------------
         rows = []

@@ -10,7 +10,8 @@ Assets (one owner, #2286):
                          speed on BP_LundenPlayer, inverted pitch through IMC_LundenInvertY), ApplyVolumes (sound-mix
                          overrides from ui-extensions.json `volumes`); ReadNumber, ReadFlag, QualityName,
                          ResolutionAfter, BaseLookDegrees (the export's spawn.player.mouseSens in degrees).
-  UI/WBP_LundenHud       Compass, frame rate, interaction prompt and minimap. Bearing = PlanNorth + 90 + control yaw: the
+  UI/WBP_LundenHud       Compass, frame rate, interaction prompt, minimap and two-point measuring.
+                        Bearing = PlanNorth + 90 + control yaw: the
                          web's planNorth - yaw with the web yaw = -90 - Unreal yaw (tools/unreal-engine/coordinates.mjs).
                          PlanNorth is the export's site.planNorthDeg. Refresh() reads hud.fps.
   UI/WBP_LundenMenu      Start and pause menu (Spela / Fortsätt, name, Inställningar, extension buttons, Avsluta) and
@@ -68,7 +69,11 @@ MAP_TEXTURES = tuple(DIR + "/T_LundenMap" + name for name in ("Ground", "Upper")
 MAP_TAG = "Lunden.RasterHash"
 MAP_HEIGHT = 224
 IA_MENU = INPUT + "/IA_LundenMenu"
+IA_MEASURE = INPUT + "/IA_LundenMeasure"
+IA_MEASURE_PICK = INPUT + "/IA_LundenMeasurePick"
+IA_MEASURE_SUPPRESS_USE = INPUT + "/IA_LundenMeasureSuppressUse"
 IMC_UI = INPUT + "/IMC_LundenUI"
+IMC_MEASURE = INPUT + "/IMC_LundenMeasure"
 IMC_INVERT = INPUT + "/IMC_LundenInvertY"
 LOOK_Y = "/Game/Lunden/Player/Input/IA_LundenLookY"
 PLAYER = "/Game/Lunden/Player/BP_LundenPlayer"
@@ -83,6 +88,8 @@ FPS_EVERY = 0.5  # seconds per frame-rate window: src/config.js HUD_FPS.everyMs
 SENSITIVITY = (0.25, 3.0, 0.05)  # mouse speed factor slider min, max, step (assumption: the web has no such setting)
 INVERT_PRIORITY = 1  # above IMC_LundenPlayer (0): the higher context consumes MouseY for IA_LundenLookY
 UI_PRIORITY = 2
+MEASURE_PRIORITY = 3
+MEASURE_REACH_CM = 10000.0  # src/measure.js, Raycaster.far in metres
 WATCH_SECONDS = 0.25  # how often BPC_LundenUI checks for a new pawn to give the mouse settings to
 SUPPRESS = ("-run=", "Automation RunTests", "-LundenNoStartMenu")  # command lines that get no start menu (see below)
 
@@ -458,7 +465,7 @@ def key(name):
 
 
 def input_assets():
-    """IA_LundenMenu (Esc, also while paused), IMC_LundenUI and IMC_LundenInvertY; created only when missing.
+    """Create missing UI input actions and mapping contexts.
     Returns True when an input action was created in this run (its event node needs a fresh editor)."""
     created = False
     if not ASSETS.does_asset_exist(IA_MENU):
@@ -467,10 +474,31 @@ def input_assets():
         action.set_editor_property("trigger_when_paused", True)
         save(action)
         created = True
-    action = ASSETS.load_asset(IA_MENU)
+    for path in (IA_MEASURE, IA_MEASURE_PICK, IA_MEASURE_SUPPRESS_USE):
+        if ASSETS.does_asset_exist(path):
+            continue
+        action = create(path, u.InputAction, u.InputAction_Factory())
+        action.set_editor_property("value_type", u.InputActionValueType.BOOLEAN)
+        if path != IA_MEASURE:
+            action.set_editor_property("consumes_action_and_axis_mappings", True)
+            # Consume the existing legacy left-click and E interactions while the measuring context is active.
+            action.set_editor_property("trigger_events_that_consume_legacy_keys", 31)
+        save(action)
+        created = True
     if not ASSETS.does_asset_exist(IMC_UI):
         mapping = create(IMC_UI, u.InputMappingContext, u.InputMappingContext_Factory())
-        mapping.map_key(action, key("Escape"))
+        mapping.map_key(ASSETS.load_asset(IA_MENU), key("Escape"))
+        save(mapping)
+    mapping = ASSETS.load_asset(IMC_UI)
+    toggle = ASSETS.load_asset(IA_MEASURE)
+    rows = mapping.get_editor_property("default_key_mappings").get_editor_property("mappings")
+    if not any(row.get_editor_property("action") == toggle for row in rows):
+        mapping.map_key(toggle, key("Q"))
+        save(mapping)
+    if not ASSETS.does_asset_exist(IMC_MEASURE):
+        mapping = create(IMC_MEASURE, u.InputMappingContext, u.InputMappingContext_Factory())
+        mapping.map_key(ASSETS.load_asset(IA_MEASURE_PICK), key("LeftMouseButton"))
+        mapping.map_key(ASSETS.load_asset(IA_MEASURE_SUPPRESS_USE), key("E"))
         save(mapping)
     if not ASSETS.does_asset_exist(IMC_INVERT):
         look_y = ASSETS.load_asset(LOOK_Y)
@@ -777,6 +805,117 @@ def visibility(g, widget_pin, visible, hidden="Collapsed", shown="SelfHitTestInv
     link(side.exec, inp(seq, "execute"))
 
 
+def measure_hud(wbp, tree):
+    """Track two native surface hits and project their marks onto the HUD."""
+    label = tree.label("MeasureLabel", "Root", "", size=16, color=WHITE, bold=True, box=True)
+    canvas_slot(label, (0.5, 0.5, 0.5, 0.5), (0.5, 0), (0, 40))
+    label.set_visibility(u.SlateVisibility.COLLAPSED)
+    ruler = tree.add(u.Image, "MeasureLine", "Root")
+    canvas_slot(ruler, (0, 0, 0, 0), (0, 0.5), size=(1, 2))
+    ruler.set_editor_property("render_transform_pivot", u.Vector2D(0, 0.5))
+    round_brush(ruler, RED)
+    ruler.set_visibility(u.SlateVisibility.COLLAPSED)
+    markers = ("MeasureFirstMark", "MeasureSecondMark")
+    for name in markers:
+        mark = tree.add(u.Image, name, "Root")
+        canvas_slot(mark, (0, 0, 0, 0), (0.5, 0.5), size=(10, 10))
+        round_brush(mark, RED)
+        mark.set_visibility(u.SlateVisibility.COLLAPSED)
+
+    vector = BP.get_struct_type(u.Vector.static_struct())
+    actors = BP.get_array_type(BP.get_object_reference_type(u.Actor.static_class()))
+    variables(wbp, {"MeasureIgnored": actors, "MeasureActive": BOOL, "MeasurePoints": INT, "MeasureFirst": vector, "MeasureSecond": vector,
+                    "MeasureMetres": REAL})
+    g, p, _ = function(wbp, "SetMeasureMode", [("Active", BOOL)])
+    g.set("MeasureActive", p["Active"])
+    g.set("MeasurePoints", 0)
+    g.set("MeasureMetres", "0.0")
+    set_label(g, "MeasureLabel", "Klicka på första mätpunkten · Q avslutar")
+    visibility(g, g.get("MeasureLabel"), p["Active"])
+    for name in (*markers, "MeasureLine"):
+        g.run("/Script/UMG.Widget:SetVisibility", target=g.get(name), InVisibility="Collapsed")
+
+    g, ray, _ = function(wbp, "MeasureAlongView", [("Start", vector), ("End", vector)])
+    g.branch(g.get("MeasureActive"))
+    pc = g.pure("/Script/UMG.Widget:GetOwningPlayer")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pc))
+    ignore = g.named("Utilities|Array|MakeArray")
+    g.set("MeasureIgnored", out(ignore, "Array"))
+    link(g.pure("Controller:K2_GetPawn", target=pc), inp(ignore, "[0]"))
+    trace = g.run("KismetSystemLibrary:LineTraceSingle", Start=ray["Start"], End=ray["End"], bTraceComplex=True,
+                  ActorsToIgnore=g.get("MeasureIgnored"))
+    g.branch(out(trace, "ReturnValue"))
+    hit = g.call("GameplayStatics:BreakHitResult")
+    link(out(trace, "OutHit"), inp(hit, "Hit"))
+    actor = out(hit, "HitActor")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=actor))
+    hidden = g.at(g.g.add_get_member_variable_node("bHidden", "/Script/Engine.Actor"))
+    link(actor, inp(hidden, "self"))
+    through = g.branch(g.pure("KismetMathLibrary:Not_PreBool", A=out(hidden, "bHidden")))
+    # Imported collision proxies are hidden actors. A new trace past each proxy finds the visible face.
+    retry = Graph(g.g, through)
+    retry.x, retry.y = g.x, 370
+    retry.run("KismetArrayLibrary:Array_AddUnique", TargetArray=retry.get("MeasureIgnored"), NewItem=actor)
+    length = retry.pure("KismetArrayLibrary:Array_Length", TargetArray=retry.get("MeasureIgnored"))
+    retry.branch(retry.pure("KismetMathLibrary:Less_IntInt", A=length, B=16))
+    link(retry.exec, inp(trace, "execute"))
+    surface = out(hit, "ImpactPoint")
+    first = g.branch(g.pure("KismetMathLibrary:EqualEqual_IntInt", A=g.get("MeasurePoints"), B=1))
+    g.set("MeasureSecond", surface)
+    g.set("MeasurePoints", 2)
+    delta = g.pure("KismetMathLibrary:Subtract_VectorVector", A=g.get("MeasureSecond"), B=g.get("MeasureFirst"))
+    g.set("MeasureMetres", g.pure("KismetMathLibrary:Divide_DoubleDouble",
+                                  A=g.pure("KismetMathLibrary:VSize", A=delta), B="100.0"))
+    set_label(g, "MeasureLabel", concat(g, number_text(g, g.get("MeasureMetres"), 2), " m · Q avslutar"))
+    side = Graph(g.g, first)
+    side.x, side.y = g.x, 600
+    side.set("MeasureFirst", surface)
+    side.set("MeasurePoints", 1)
+    side.set("MeasureMetres", "0.0")
+    set_label(side, "MeasureLabel", "Klicka på andra mätpunkten · Q avslutar")
+
+    g, _, _ = function(wbp, "PickMeasurePoint")
+    g.branch(g.get("MeasureActive"))
+    pc = g.pure("/Script/UMG.Widget:GetOwningPlayer")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pc))
+    camera = g.at(g.g.add_get_member_variable_node("PlayerCameraManager", "/Script/Engine.PlayerController"))
+    link(pc, inp(camera, "self"))
+    cam = out(camera, "PlayerCameraManager")
+    eye = g.pure("PlayerCameraManager:GetCameraLocation", target=cam)
+    rotation = g.pure("PlayerCameraManager:GetCameraRotation", target=cam)
+    view = g.pure("KismetMathLibrary:MakeTransform", Location=eye, Rotation=rotation)
+    end = g.pure("KismetMathLibrary:TransformLocation", T=view, Location=f"(X={MEASURE_REACH_CM},Y=0,Z=0)")
+    g.run(class_path(HUD) + ":MeasureAlongView", Start=eye, End=end)
+
+    g, _, _ = function(wbp, "UpdateMeasureMarks")
+    g.branch(g.get("MeasureActive"))
+    pc = g.pure("/Script/UMG.Widget:GetOwningPlayer")
+    positions, visible = [], []
+    for index, name in enumerate(markers, 1):
+        marker = g.get(name)
+        point = g.get("MeasureFirst" if index == 1 else "MeasureSecond")
+        projection = g.call("/Script/UMG.WidgetLayoutLibrary:ProjectWorldLocationToWidgetPosition")
+        # The HUD covers the whole viewport, including any black bars in the camera view.
+        feed_all(projection, {"PlayerController": pc, "WorldLocation": point, "bPlayerViewportRelative": False})
+        valid = g.pure("KismetMathLibrary:GreaterEqual_IntInt", A=g.get("MeasurePoints"), B=index)
+        shown = g.pure("KismetMathLibrary:BooleanAND", A=valid, B=out(projection, "ReturnValue"))
+        screen = out(projection, "ScreenPosition")
+        visibility(g, marker, shown)
+        g.run("/Script/UMG.Widget:SetRenderTranslation", target=marker, Translation=screen)
+        positions.append(screen)
+        visible.append(shown)
+    line = g.get("MeasureLine")
+    visibility(g, line, g.pure("KismetMathLibrary:BooleanAND", A=visible[0], B=visible[1]))
+    delta = g.pure("KismetMathLibrary:Subtract_Vector2DVector2D", A=positions[1], B=positions[0])
+    components = g.call("KismetMathLibrary:BreakVector2D")
+    link(delta, inp(components, "InVec"))
+    angle = g.pure("KismetMathLibrary:DegAtan2", Y=out(components, "Y"), X=out(components, "X"))
+    scale = g.pure("KismetMathLibrary:MakeVector2D", X=g.pure("KismetMathLibrary:VSize2D", A=delta), Y="1.0")
+    g.run("/Script/UMG.Widget:SetRenderTranslation", target=line, Translation=positions[0])
+    g.run("/Script/UMG.Widget:SetRenderTransformAngle", target=line, Angle=angle)
+    g.run("/Script/UMG.Widget:SetRenderScale", target=line, Scale=scale)
+
+
 # WBP_LundenHud ------------------------------------------------------------------------------------------------------
 
 LETTERS = (("LetterN", "N", 0, RED), ("LetterE", "Ö", 90, WHITE), ("LetterS", "S", 180, WHITE), ("LetterW", "V", 270, WHITE))
@@ -892,6 +1031,7 @@ def hud(values, maps):
     tree.label("UsePromptText", "UsePromptBackground", "E · Använd", size=16, color=WHITE, bold=True)
 
     minimap_widget(tree, values, maps)
+    measure_hud(wbp, tree)
     variables(wbp, {"ShowMap": BOOL, "MapElapsed": REAL, "UsePromptVisible": BOOL, "PromptElapsed": REAL, "PlanNorth": REAL, "Bearing": REAL, "ShowFps": BOOL, "Frames": INT, "FpsElapsed": REAL,
                     "FpsEvery": REAL, "FpsValue": INT, "LetterRadius": REAL})
     me = class_path(HUD)
@@ -958,8 +1098,9 @@ def hud(values, maps):
     g.set("PromptElapsed", "0.0")
     player = g.pure("/Script/UMG.Widget:GetOwningPlayer")
     paused = g.pure("GameplayStatics:IsGamePaused")
+    busy = g.pure("KismetMathLibrary:BooleanOR", A=paused, B=g.get("MeasureActive"))
     can_trace = g.pure("KismetMathLibrary:BooleanAND", A=g.pure("KismetSystemLibrary:IsValid", Object=player),
-                       B=g.pure("KismetMathLibrary:Not_PreBool", A=paused))
+                       B=g.pure("KismetMathLibrary:Not_PreBool", A=busy))
     unavailable = g.branch(can_trace)
     checked, no_hit = interaction_target(g.g, g.exec, u.load_class(None, DOOR), player)
     g.exec = out(checked, "then")
@@ -981,6 +1122,7 @@ def hud(values, maps):
     ev.run(me + ":UpdateFps", Delta=out(tick, "InDeltaTime"))
     ev.run(me + ":UpdateUsePrompt", Delta=out(tick, "InDeltaTime"))
     ev.run(me + ":UpdateMinimap", Delta=out(tick, "InDeltaTime"))
+    ev.run(me + ":UpdateMeasureMarks")
     compiled(wbp)
     default = u.get_default_object(wbp.generated_class())
     default.set_editor_property("PlanNorth", values["planNorth"])
@@ -1019,6 +1161,7 @@ def add_controls_page(tree):
         ("Vänster Ctrl", "Huka dig"),
         ("Mellanslag", "Hoppa"),
         ("E eller vänsterklick", "Använd det du tittar på"),
+        ("Q", "Mät avstånd med två klick"),
         ("Esc", "Öppna pausmenyn"),
     )
     for i, (keys, action) in enumerate(rows):
@@ -1398,6 +1541,7 @@ def component(hud_bp, menu_bp):
     me = class_path(COMPONENT)
     lib = class_path(LIBRARY)
     menu_class = class_path(MENU)
+    hud_class = class_path(HUD)
     pc_class = u.PlayerController.static_class()
 
     def controller(g):
@@ -1425,6 +1569,29 @@ def component(hud_bp, menu_bp):
     applied = g.run(lib + ":ApplyMouse", Controller=pc)
     g.branch(out(applied, "Applied"))
     g.set("MousePawn", pawn)
+
+    g, p, _ = function(bp, "SetMeasuring", [("Enabled", BOOL)])
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Hud")))
+    g.run(hud_class + ":SetMeasureMode", target=g.get("Hud"), Active=p["Enabled"])
+    pc = controller(g)
+    subsystem = g.named("PlayerController|LocalPlayerSubsystems|GetEnhancedInputLocalPlayerSubsystem")
+    link(pc, inp(subsystem, "PlayerController"))
+    target = out(subsystem, "ReturnValue")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=target))
+    disabled = g.branch(p["Enabled"])
+    mapping = IMC_MEASURE + "." + IMC_MEASURE.rsplit("/", 1)[1]
+    g.run("/Script/EnhancedInput.EnhancedInputSubsystemInterface:AddMappingContext", target=target,
+          MappingContext=mapping, Priority=MEASURE_PRIORITY)
+    side = Graph(g.g, disabled)
+    side.x, side.y = g.x, 450
+    side.run("/Script/EnhancedInput.EnhancedInputSubsystemInterface:RemoveMappingContext", target=target,
+             MappingContext=mapping)
+
+    g, _, _ = function(bp, "ToggleMeasure")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Hud")))
+    current = g.at(g.g.add_get_member_variable_node("MeasureActive", hud_class))
+    link(g.get("Hud"), inp(current, "self"))
+    g.run(me + ":SetMeasuring", Enabled=g.pure("KismetMathLibrary:Not_PreBool", A=out(current, "MeasureActive")))
 
     # BeginPlay: widgets for the local player, the menu input, the saved settings, the start menu
     ev = events(bp)
@@ -1472,7 +1639,20 @@ def component(hud_bp, menu_bp):
     ev.run(menu_class + ":Back", target=ev.get("Menu"))
     h = Graph(ev.g, closed)
     h.x, h.y = ev.x, 1300
+    h.run(me + ":SetMeasuring", Enabled=False)
     h.run(menu_class + ":Open", target=ev.get("Menu"), Start=False)
+
+    # The E action needs an event binding for Enhanced Input to consume the legacy UseDoor key.
+    for asset, y, handler, args in ((IA_MEASURE, 1700, "ToggleMeasure", {}),
+                                    (IA_MEASURE_PICK, 1950, "PickMeasurePoint", {}),
+                                    (IA_MEASURE_SUPPRESS_USE, 2200, "SetUsePrompt", {"Show": False})):
+        action = ev.named("Input|EnhancedActionEvents|" + asset.rsplit("/", 1)[1], x=0, y=y)
+        ev.x, ev.y, ev.exec = 300, y, out(action, "Started")
+        if asset == IA_MEASURE:
+            ev.run(me + ":" + handler)
+        else:
+            ev.branch(ev.pure("KismetSystemLibrary:IsValid", Object=ev.get("Hud")))
+            ev.run(hud_class + ":" + handler, target=ev.get("Hud"), **args)
 
     compiled(bp)
     default = u.get_default_object(bp.generated_class())
@@ -1499,7 +1679,8 @@ def main(argv):
                                       "interaction": Path(__file__).with_name("build_pilot_doors.py").read_text(encoding="utf-8")
                                       }, sort_keys=True).encode()).hexdigest()
     stamp = json.loads(STAMP.read_text(encoding="utf-8")).get("spec", "") if STAMP.exists() else ""
-    present = all(ASSETS.does_asset_exist(p) for p in BLUEPRINTS + MAP_TEXTURES + (IA_MENU, IMC_UI, IMC_INVERT, MIX))
+    input_paths = (IA_MENU, IA_MEASURE, IA_MEASURE_PICK, IA_MEASURE_SUPPRESS_USE, IMC_UI, IMC_MEASURE, IMC_INVERT)
+    present = all(ASSETS.does_asset_exist(p) for p in BLUEPRINTS + MAP_TEXTURES + input_paths + (MIX,))
     if "--check" in flags:
         stored = ASSETS.get_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG) if present else ""
         if stamp != spec or stored != spec:

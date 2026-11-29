@@ -158,7 +158,7 @@ tools/unreal-engine/tests/audio-render-compare.py  the WAVs against the web's sy
 unreal/Lunden/Content/Lunden/Audio/           sound classes, MS_Lunden* MetaSounds, RE_Lunden* reverbs, BPC_LundenAudio (LFS; build_audio.py)
 tools/unreal-engine/tests/capture_ui.py       PIE screenshots of the HUD, start/settings/pause menu (GPU, -RenderOffScreen)
 unreal/Lunden/Content/Lunden/UI/              BFL_LundenSettings, WBP_LundenHud, WBP_LundenMenu, BPC_LundenUI, SM_LundenVolumes,
-                                   Input/IA_LundenMenu, IMC_LundenUI, IMC_LundenInvertY (LFS; made by build_ui.py)
+                                   Input/IA_LundenMenu, IA_LundenMeasure*, IMC_LundenUI, IMC_LundenMeasure, IMC_LundenInvertY (LFS, built by build_ui.py)
 tools/unreal-engine/python/build_lighting.py  sky, sun/moon clock, weather post process and the lamps (#2283): Lighting/ assets and
                                    the generated sub-level Generated/Lighting/Level_lighting
 tools/unreal-engine/tests/test_lighting.py    PIE test: lamp ids = export ids, lamp events, sun/moon cases, rain/snow toggles, PC clock
@@ -993,8 +993,8 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
 `player-extensions.json`.
 
 - **`BPC_LundenUI`** rides on `BP_LundenPlayerController`. At BeginPlay, for the local player, it creates `WBP_LundenHud`
-  (Z 0) and `WBP_LundenMenu` (Z 10, collapsed), adds `IMC_LundenUI` (Esc → `IA_LundenMenu`, which also triggers while
-  paused) at priority 2, applies the saved settings and opens the start menu. `IA_LundenMenu` opens the pause menu
+  (Z 0) and `WBP_LundenMenu` (Z 10, collapsed), adds `IMC_LundenUI` at priority 2, applies the saved settings and
+  opens the start menu. Esc maps to `IA_LundenMenu` and also triggers while paused. Q maps to `IA_LundenMeasure`. `IA_LundenMenu` opens the pause menu
   while playing and steps back while the menu is open. A 0.25 s timer gives every newly possessed pawn the mouse
   settings. **Start menu and automation:** `StartMenuWanted()` is false when the command line contains `-run=`
   (run-python), `Automation RunTests` (run-tests) or `-LundenNoStartMenu`, so other areas' PIE tests and captures are
@@ -1004,7 +1004,7 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   UI-only input with keyboard focus on the first button and shows the mouse cursor. `Close()` saves the trimmed name
   when it changed and gives control back. Keyboard: Tab/arrows move the focus, Enter/Space press, Esc (`OnKeyDown`)
   goes back one step (settings → main page → play), as the web's Esc starts the game from the start screen.
-  **Kontroller** in both menus lists the actual Windows movement, view, jump, use and pause bindings. Tillbaka or Esc
+  **Kontroller** in both menus lists the Windows movement, view, jump, use, measuring and pause bindings. Tillbaka or Esc
   returns to the invoking menu and focuses Kontroller. The game stays paused until Spela or Fortsätt.
 - **Settings** (saved at once through `BFL_LundenSave.SetSetting`, applied at once and again at every start by
   `BFL_LundenSettings`):
@@ -1038,9 +1038,14 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   ([Footsteps, wind and outdoor sound](#footsteps-wind-and-outdoor-sound-2287)); the engine's own `Master` cannot be the
   root, because a mix override reaches only the classes in its `ChildClasses` and that engine asset cannot list project
   classes. A changed list rebuilds the UI (two runs, below).
-- **Not ported (later in G08):** minimap, measuring tool, inventory bar, chat (#2293), gamepad, touch; the web's
-  player switch, presence and leaderboard on the start screen; auto graphics level and 30/60 FPS
-  target; hiding the compass under event badges (no badges yet).
+- **Measuring (#2333).** Q enables or exits measuring mode. Each left click traces complex collision along the
+  camera aim, up to 100 metres, skipping actors marked hidden in game. The HUD projects the two points and their
+  connecting line across the player viewport and displays the distance in metres. A miss keeps the current points.
+  A third hit starts a new pair. The measuring input context has priority 3, prevents object use and is removed on
+  Q or when the pause menu opens.
+- **Remaining G08 work:** inventory bar, gamepad, the web’s player switch, presence and leaderboard on the start screen,
+  auto graphics level, a 30/60 FPS target and hiding the compass under event badges. Touch remains part of the web UI.
+  Chat is tracked with multiplayer in #2293.
 
 ```text
 git lfs lock unreal/Lunden/Content/Lunden/UI/BFL_LundenSettings.uasset unreal/Lunden/Content/Lunden/UI/WBP_LundenHud.uasset unreal/Lunden/Content/Lunden/UI/WBP_LundenMenu.uasset unreal/Lunden/Content/Lunden/UI/BPC_LundenUI.uasset
@@ -1060,7 +1065,7 @@ Blueprint variables by default and Python cannot change that, so every text the 
 `InvalidationBox` (a variable class) read with `GetContent`; `Assign On Clicked` gives every new event the same name
 unless the Blueprint is compiled between them; `IMC.default_key_mappings.mappings` holds the mappings in 5.8.
 
-Results: [docs/verification/2286/](../verification/2286/README.md).
+Results: [Menus, settings and compass](../verification/2286/README.md) · [Controls, minimap and measuring](../verification/2333/README.md).
 
 ## Footsteps, wind and outdoor sound (#2287)
 

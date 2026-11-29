@@ -1,6 +1,6 @@
 # Kontroller i Unreal (#2333)
 
-Kontroller finns i startmenyn före Spela och i pausmenyn. Sidan visar spelets sju bindningsrader för rörelse, blick, springa, huka, hoppa, använda och pausa. Tillbaka och Esc går tillbaka till rätt meny. Spelet förblir pausat och fokus återvänder till Kontroller.
+Kontroller finns i startmenyn före Spela och i pausmenyn. Sidan visar spelets åtta bindningsrader för rörelse, blick, springa, huka, hoppa, använda, mäta och pausa. Tillbaka och Esc går tillbaka till rätt meny. Spelet förblir pausat och fokus återvänder till Kontroller.
 
 ![Kontrollhjälpen från startmenyn i ett Windows PIE-prov](kontroller.png)
 
@@ -33,3 +33,14 @@ Det funktionella provet kontrollerade fri och skymd sikt, avstånd, pausning och
 | ![Spelmarkören på entréplanet vid trappan](minikarta-entreplan.png) | ![Spelmarkören på övre plan efter gång i trappan](minikarta-ovre-plan.png) |
 
 Windowsprovet gick med W från entréhallen upp till övre plan och tillbaka. HUD visade plan 0, 1 och 0 vid de tre kontrollpunkterna. Det funktionella testet kontrollerade att markören följer position och riktning, döljs utanför planen och att kartvalet finns kvar efter omstart. [Sparade provresultat](minimap-result.json).
+
+
+## Mät två punkter
+
+Tryck **Q** och klicka på två punkter i sikte. HUD visar avståndet i meter och drar en röd linje mellan punkterna. Ett tredje klick på en yta börjar ett nytt mått. Q eller pausmenyn avslutar mätläget.
+
+![Mätläget visar 5,75 m mellan de röda punkterna på provytan](matverktyg.png)
+
+I det dolda Windowsprovet mätte spelets siktlinje 5,7530005 meter mellan två punkter på en provyta. Avståndet mellan dem kom från planritningens bredd på 5,753 meter. Provet kontrollerade också att en miss behåller första punkten, att mätläget tar över vänsterklick och E och att E fungerar igen när spelet återupptas. Offscreen-bildprovet körde samma HUD med DirectX 12.
+
+I L1007:s importerade modell träffade samma mätfunktion de båda synliga ytterväggarna och gav 5,7494 meter. Det är 3,6 millimeter från ritningens 5,753 meter. Modellen och mätunderlaget matchade exporten från `c9c68ab4`. [Sparade provresultat](measure-result.json).
