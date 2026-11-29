@@ -1,0 +1,132 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "loadedLevels": [
+    "/Game/Lunden/Generated/Interaction/Level_l1007_interaction",
+    "/Game/Lunden/Generated/L1007World/Level_l1007_collision",
+    "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats",
+    "/Game/Lunden/Generated/l1007-entre/Level_l1007-entre",
+    "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction",
+    "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction",
+    "/Game/Lunden/Generated/ExteriorWorld/Level_exterior_collision",
+    "/Game/Lunden/Generated/gard/Level_gard",
+    "/Game/Lunden/Generated/omgivning/Level_omgivning",
+    "/Game/Lunden/Generated/SiteWorld/Level_site_collision",
+    "/Game/Lunden/Generated/Lighting/Level_lighting",
+    "/Game/Lunden/Generated/FacadeLighting/Level_facade_lighting",
+    "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage",
+    "/Game/Lunden/Generated/Interaction/Level_lift_buttons",
+    "/Game/Lunden/Avatar/Looks/Level_LundenMirror",
+    "/Game/Lunden/Generated/fond/Level_fond"
+  ],
+  "exposure": "game",
+  "trial": null,
+  "biasOffset": 0.0,
+  "naniteOffInMemory": 3551,
+  "hiddenCollisionActors": 1033,
+  "lamps": 38,
+  "shots": [
+    {
+      "xyz": [
+        -100.0,
+        1910.0000000000002,
+        162.0
+      ],
+      "yaw": 89.99999999999994,
+      "pitch": 12.000000000000002,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 1440,
+      "height": 810,
+      "proceduralSky": {
+        "threshold": 0.9200000166893005,
+        "overcast": 0.0,
+        "moonDir": [
+          0.7192068696022034,
+          0.6298828721046448,
+          0.2932388484477997
+        ],
+        "moonPhase": [
+          0.9889004826545715,
+          -0.1485794186592102,
+          0.4257102906703949
+        ]
+      },
+      "name": "facade-a-dusk",
+      "camera": "facade-a",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 18.25,
+      "weather": "clear",
+      "hiddenSeasonalActors": 196,
+      "lamps": "dusk",
+      "power": 1,
+      "lampsLit": 21,
+      "exposureBias": -2.549999952316284,
+      "sunElevation": -18.99012878535478,
+      "sunLux": 0.0,
+      "daylight": 0.0,
+      "duskLight": 0.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4257102935179921
+    },
+    {
+      "xyz": [
+        -3320.0000000000005,
+        2360.0,
+        162.0
+      ],
+      "yaw": 89.99999999999994,
+      "pitch": 12.000000000000002,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 1440,
+      "height": 810,
+      "proceduralSky": {
+        "threshold": 0.9200000166893005,
+        "overcast": 0.0,
+        "moonDir": [
+          0.7192068696022034,
+          0.6298828721046448,
+          0.2932388484477997
+        ],
+        "moonPhase": [
+          0.9889004826545715,
+          -0.1485794186592102,
+          0.4257102906703949
+        ]
+      },
+      "name": "facade-b-dusk",
+      "camera": "facade-b",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 18.25,
+      "weather": "clear",
+      "hiddenSeasonalActors": 196,
+      "lamps": "dusk",
+      "power": 1,
+      "lampsLit": 21,
+      "exposureBias": -2.549999952316284,
+      "sunElevation": -18.99012878535478,
+      "sunLux": 0.0,
+      "daylight": 0.0,
+      "duskLight": 0.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4257102935179921
+    }
+  ]
+}

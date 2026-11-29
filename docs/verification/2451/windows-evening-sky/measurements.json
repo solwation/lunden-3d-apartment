@@ -1,0 +1,180 @@
+{
+  "facade-a-dusk": {
+    "moonDirWeb": [
+      0.7192068650214697,
+      0.2932388525798878,
+      0.6298828943888065
+    ],
+    "moonDirNative": [
+      0.7192068696022034,
+      0.6298828721046448,
+      0.2932388484477997
+    ],
+    "moonDirectionDistance": 2.3122308224484155e-08,
+    "cloudThresholdWeb": 0.92,
+    "cloudThresholdNative": 0.9200000166893005,
+    "web": {
+      "baselineRepeatChangedPixels": 0,
+      "baselineRestoredChangedPixels": 0,
+      "baselineRepeatAtLeast4": 0,
+      "baselineRestoredAtLeast4": 0,
+      "baselineRepeatMaxDelta": 0,
+      "baselineRestoredMaxDelta": 0,
+      "projectedMoonCenterPixel": [
+        127,
+        276
+      ],
+      "projectedMoonDiscBounds": [
+        78,
+        242,
+        174,
+        310
+      ],
+      "visibleMoonPixelsWithDeltaAtLeast4": 674,
+      "visibleMoonBounds": [
+        96,
+        242,
+        166,
+        298
+      ],
+      "maxMoonDeltaWithinDisc": 234,
+      "cloudPixelsWithDeltaAtLeast4": 1681,
+      "cloudBounds": [
+        39,
+        63,
+        1244,
+        239
+      ]
+    },
+    "native": {
+      "baselineRepeatChangedPixels": 56086,
+      "baselineRestoredChangedPixels": 55191,
+      "baselineRepeatAtLeast4": 26,
+      "baselineRestoredAtLeast4": 26,
+      "baselineRepeatMaxDelta": 41,
+      "baselineRestoredMaxDelta": 41,
+      "projectedMoonCenterPixel": [
+        127,
+        276
+      ],
+      "projectedMoonDiscBounds": [
+        78,
+        242,
+        174,
+        310
+      ],
+      "visibleMoonPixelsWithDeltaAtLeast4": 862,
+      "visibleMoonBounds": [
+        97,
+        242,
+        167,
+        298
+      ],
+      "maxMoonDeltaWithinDisc": 233,
+      "cloudPixelsWithDeltaAtLeast4": 1076,
+      "cloudBounds": [
+        0,
+        0,
+        1354,
+        349
+      ]
+    },
+    "moonOverlap": {
+      "intersection": 575,
+      "union": 961
+    },
+    "cloudOverlap": {
+      "intersection": 0,
+      "union": 2757
+    }
+  },
+  "facade-b-dusk": {
+    "moonDirWeb": [
+      0.7192068650214697,
+      0.2932388525798878,
+      0.6298828943888065
+    ],
+    "moonDirNative": [
+      0.7192068696022034,
+      0.6298828721046448,
+      0.2932388484477997
+    ],
+    "moonDirectionDistance": 2.3122308224484155e-08,
+    "cloudThresholdWeb": 0.92,
+    "cloudThresholdNative": 0.9200000166893005,
+    "web": {
+      "baselineRepeatChangedPixels": 0,
+      "baselineRestoredChangedPixels": 0,
+      "baselineRepeatAtLeast4": 0,
+      "baselineRestoredAtLeast4": 0,
+      "baselineRepeatMaxDelta": 0,
+      "baselineRestoredMaxDelta": 0,
+      "projectedMoonCenterPixel": [
+        127,
+        276
+      ],
+      "projectedMoonDiscBounds": [
+        78,
+        242,
+        174,
+        310
+      ],
+      "visibleMoonPixelsWithDeltaAtLeast4": 155,
+      "visibleMoonBounds": [
+        124,
+        243,
+        159,
+        259
+      ],
+      "maxMoonDeltaWithinDisc": 221,
+      "cloudPixelsWithDeltaAtLeast4": 2848,
+      "cloudBounds": [
+        24,
+        26,
+        1238,
+        238
+      ]
+    },
+    "native": {
+      "baselineRepeatChangedPixels": 29884,
+      "baselineRestoredChangedPixels": 24610,
+      "baselineRepeatAtLeast4": 20,
+      "baselineRestoredAtLeast4": 17,
+      "baselineRepeatMaxDelta": 41,
+      "baselineRestoredMaxDelta": 41,
+      "projectedMoonCenterPixel": [
+        127,
+        276
+      ],
+      "projectedMoonDiscBounds": [
+        78,
+        242,
+        174,
+        310
+      ],
+      "visibleMoonPixelsWithDeltaAtLeast4": 158,
+      "visibleMoonBounds": [
+        124,
+        243,
+        159,
+        259
+      ],
+      "maxMoonDeltaWithinDisc": 198,
+      "cloudPixelsWithDeltaAtLeast4": 1638,
+      "cloudBounds": [
+        0,
+        0,
+        1345,
+        491
+      ]
+    },
+    "moonOverlap": {
+      "intersection": 155,
+      "union": 158
+    },
+    "cloudOverlap": {
+      "intersection": 0,
+      "union": 4486
+    }
+  }
+}

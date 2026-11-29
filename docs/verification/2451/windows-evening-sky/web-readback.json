@@ -1,0 +1,249 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 810
+  },
+  "shots": [
+    {
+      "name": "facade-a-dusk",
+      "eye": [
+        -1,
+        1.62,
+        19.1
+      ],
+      "yaw": 180,
+      "pitch": 12,
+      "day": [
+        2026,
+        11,
+        16,
+        18.25,
+        true
+      ],
+      "daylight": 0,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          0,
+          0,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.001214107934117647,
+          0.0021246888847058823,
+          0.004776953478513362
+        ],
+        "horizon": [
+          0.005181516700061659,
+          0.009134058699157796,
+          0.023153366173251363
+        ]
+      },
+      "pool": [
+        {
+          "position": [
+            4.55,
+            0.94,
+            12.3
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            0.46950000000000003,
+            1.5799999999999998,
+            15.22295
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            5.2787,
+            1.5799999999999998,
+            15.22295
+          ],
+          "level": 0,
+          "share": 1
+        }
+      ],
+      "dark": true,
+      "smallLampsOn": [
+        "golvlampan",
+        "spotsen",
+        "långlampan",
+        "rottinglampan",
+        "Hue Go-lampan",
+        "lampan",
+        "nattlampan",
+        "nattlampan",
+        "garderobsspegeln",
+        "läslampan",
+        "läslampan",
+        "läslampan",
+        "läslampan",
+        "enhörningslampan",
+        "dödsstjärnan",
+        "sminkspegeln",
+        "bänkbelysningen",
+        "spegeln i toaletten",
+        "spegelns nattlampa"
+      ],
+      "forced": false,
+      "moon": {
+        "illum": 0.42571029351799206,
+        "elong": 1.421664741423662,
+        "dir": [
+          0.7192068650214697,
+          0.2932388525798878,
+          0.6298828943888065
+        ]
+      },
+      "sun": [
+        -0.40300385020116136,
+        -0.32540525077236565,
+        0.855394247989086
+      ],
+      "eyeFov": 72,
+      "cloudThresholdAfter": 0.92,
+      "moonDirectionAfter": [
+        0.7192068650214697,
+        0.2932388525798878,
+        0.6298828943888065
+      ]
+    },
+    {
+      "name": "facade-b-dusk",
+      "eye": [
+        -33.2,
+        1.62,
+        23.6
+      ],
+      "yaw": 180,
+      "pitch": 12,
+      "day": [
+        2026,
+        11,
+        16,
+        18.25,
+        true
+      ],
+      "daylight": 0,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          0,
+          0,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.001214107934117647,
+          0.0021246888847058823,
+          0.004776953478513362
+        ],
+        "horizon": [
+          0.005181516700061659,
+          0.009134058699157796,
+          0.023153366173251363
+        ]
+      },
+      "pool": [
+        {
+          "position": [
+            4.55,
+            0.94,
+            12.3
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            0.46950000000000003,
+            1.5799999999999998,
+            15.22295
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            5.2787,
+            1.5799999999999998,
+            15.22295
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            0.9920000000000001,
+            1.92,
+            10.55
+          ],
+          "level": 0,
+          "share": 1
+        }
+      ],
+      "dark": true,
+      "smallLampsOn": [
+        "golvlampan",
+        "spotsen",
+        "långlampan",
+        "rottinglampan",
+        "Hue Go-lampan",
+        "lampan",
+        "nattlampan",
+        "nattlampan",
+        "garderobsspegeln",
+        "läslampan",
+        "läslampan",
+        "läslampan",
+        "läslampan",
+        "enhörningslampan",
+        "dödsstjärnan",
+        "sminkspegeln",
+        "bänkbelysningen",
+        "spegeln i toaletten",
+        "spegelns nattlampa"
+      ],
+      "forced": false,
+      "moon": {
+        "illum": 0.42571029351799206,
+        "elong": 1.421664741423662,
+        "dir": [
+          0.7192068650214697,
+          0.2932388525798878,
+          0.6298828943888065
+        ]
+      },
+      "sun": [
+        -0.40300385020116136,
+        -0.32540525077236565,
+        0.855394247989086
+      ],
+      "eyeFov": 72,
+      "cloudThresholdAfter": 0.92,
+      "moonDirectionAfter": [
+        0.7192068650214697,
+        0.2932388525798878,
+        0.6298828943888065
+      ]
+    }
+  ]
+}
