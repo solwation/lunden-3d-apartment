@@ -1517,7 +1517,17 @@ database, and neither `BlueprintEditorLibrary` nor `BlueprintGraphEditor` can ad
 class can: #2312's probe built a base listener, a child that overrides the function with `add_function_override` and
 a caller, and two calls reached both (`["door_xtrue", "door_xtrue"]`, child count 2).
 
-Not ported yet: water sound and splash, the switch rocker's tilt.
+**L1007 storage and switch rockers (#2332).** The export samples both endpoint poses and the nominal travel time
+of the web's standalone `Openable` fronts from `src/interior.js` and `src/furniture.js`. The same E / left-click
+trace reaches 49 drawers, 21 hinged fronts and three flaps by their existing pivot node IDs. The use boxes follow
+the fronts and block the Visibility trace. The imported meshes keep their Pawn collision responses. A room switch
+sets the imported rocker's rotation and its existing room lamps from the same state. `test_interaction` exercises
+the composed map, including the real E input for a kitchen drawer and the return poses of all storage and rockers.
+
+Further work in #2332 includes moving the blinds and curtains and updating the light they transmit, the tap levers,
+shower jets, splash and water sound, storage and switch sounds, and appliance-specific and stored-item behaviour.
+The new storage and switch states use the existing interaction events and level defaults. The player's save
+format is unchanged. The storage uses the existing Unreal travel curve with the web's endpoints and nominal time.
 
 **Lift buttons.** The lifts (Hus L's `src/core.js`, Hus A/B/C's `src/corehouse.js`) are not ported yet. Their button
 panels are: `measurements.json` `interaction.liftButtons` (49 buttons: each lift's car buttons, one per stop, and its

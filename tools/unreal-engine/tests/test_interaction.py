@@ -14,6 +14,8 @@
    The two yellow buttons operate the gate; test its timeout, reversal, real opening bounds and the vehicle hook.
 4. A switch turns its room's real lamps (#2283's BP_LundenLamp actors tagged lamp:<id> in Level_lighting) on and off
    and leaves another room's lamp off; a tap shows and hides its water.
+   #2332: compare the actual imported rockers and storage pivots to their web poses in both states. A representative
+   drawer opens and closes via E. Storage pick boxes respond to Visibility, never to Pawn.
 5. The four lifts' 49 buttons (Level_lift_buttons) sit within 1 cm of the export and light once on two presses.
 6. The change event (#2312): a BP_LundenInteractionListener placed before Play receives OnInteractableChanged exactly once
    per real change: for every interactable its calls equal its ChangeCount and alternate with the state, and a door, a
@@ -69,6 +71,7 @@ SASHES.update(OVERHEAD)
 GARAGE_BUTTONS = [b for d in OVERHEAD.values() for b in d.get("control", {}).get("buttons", [])]
 SWITCHES = M["interaction"]["switches"]
 TAPS = M["interaction"]["taps"]
+STORAGE = {row["id"]: row for row in M["interaction"].get("storage", [])}
 LIFT_BUTTONS = M["interaction"].get("liftButtons", [])
 
 
@@ -122,6 +125,9 @@ def run():
                     (str(r).rsplit("=", 1) for r in listener.get_editor_property("Received")) if got_id == i]
         # 1. coverage
         every = list(DOORS) + list(SASHES) + [s["id"] for s in SWITCHES] + [t["id"] for t in TAPS] + [b["id"] for b in LIFT_BUTTONS + GARAGE_BUTTONS]
+        every += list(STORAGE)
+        if len(every) != len(set(every)):
+            raise RuntimeError("The export reuses an interactable id")
         act = {i: by_id(i) for i in every}
         cls = u.load_class(None, DOOR)
         total = len(u.GameplayStatics.get_all_actors_of_class(game, cls))
@@ -248,6 +254,64 @@ def run():
                 problems.append(f"E did not {'open' if want_open else 'close'} {i} once ({n} -> {count(act[i])})")
             return check(i, want_open) if i in DOORS or i in SASHES else count(act[i])
 
+        if STORAGE:
+            evidence["storage"] = {}
+            picks, leaves, frames = {}, {}, {}
+            for i, row in STORAGE.items():
+                pick, = u.GameplayStatics.get_all_actors_with_tag(game, "storage-use:" + i)
+                leaf, = u.GameplayStatics.get_all_actors_with_tag(game, i)
+                comp = pick.get_component_by_class(u.BoxComponent)
+                if (pick.get_attach_parent_actor() != act[i] or leaf.get_attach_parent_actor() != act[i]
+                        or comp.get_collision_enabled() != u.CollisionEnabled.QUERY_ONLY
+                        or comp.get_collision_response_to_channel(u.CollisionChannel.ECC_VISIBILITY) != u.CollisionResponseType.ECR_BLOCK
+                        or comp.get_collision_response_to_channel(u.CollisionChannel.ECC_PAWN) != u.CollisionResponseType.ECR_IGNORE):
+                    problems.append(f"{i}: pick or leaf attachment/collision")
+                picks[i], leaves[i] = pick, leaf
+                frames[i] = leaf.get_actor_rotation().quaternion()
+
+            def check_storage(i, opened):
+                row, leaf = STORAGE[i], leaves[i]
+                initial = row["initiallyOpen"]
+                from_pos = u.Vector(*row["open" if initial else "closed"]["unreal"])
+                to_pos = u.Vector(*row["open" if opened else "closed"]["unreal"])
+                delta = u.Quat(*row["openRotationDelta"])
+                if initial:
+                    delta = u.Quat(-delta.x, -delta.y, -delta.z, delta.w)
+                delta = delta if opened != initial else u.Quat(0, 0, 0, 1)
+                got_q, base_q = leaf.get_actor_rotation().quaternion(), frames[i]
+                got, centre = leaf.get_actor_location(), picks[i].get_actor_location()
+                want_centre = to_pos + delta.rotate_vector(u.Vector(*row["pick"]["centre"]["unreal"]) - from_pos)
+                axis_error = max(math.dist(xyz(got_q.rotate_vector(axis)), xyz(delta.rotate_vector(base_q.rotate_vector(axis))))
+                                 for axis in (u.Vector(1, 0, 0), u.Vector(0, 1, 0), u.Vector(0, 0, 1)))
+                if (math.dist(xyz(got), xyz(to_pos)) > 1 or math.dist(xyz(centre), xyz(want_centre)) > 1
+                        or axis_error > math.radians(1) or act[i].get_editor_property("TargetOpen") != opened):
+                    problems.append(f"{i} storage pose {opened}: pivot {got}, pick {centre}, axis error {axis_error:.4f}")
+                return {"pivotCm": xyz(got), "pickCm": xyz(centre), "angle": round(quat_angle(base_q, got_q), 3)}
+
+            settle_storage = max(r["seconds"] for r in STORAGE.values()) + 0.25
+            for opened in (True, False):
+                request = "OpenDoor" if opened else "CloseDoor"
+                for i in STORAGE:
+                    act[i].call_method(request)
+                    act[i].call_method(request)
+                yield from seconds(settle_storage)
+                for i, row in STORAGE.items():
+                    evidence["storage"].setdefault(i, {"mode": row["mode"]})["open" if opened else "closed"] = check_storage(i, opened)
+                    want_changes = int(not row["initiallyOpen"]) + int(not opened)
+                    if count(act[i]) != want_changes:
+                        problems.append(f"{i}: expected {want_changes} storage changes, got {count(act[i])}")
+
+            drawer = "int_ladan_l0_x521_z299"  # kitchen, near the dishwasher; the front faces along the slide
+            source = STORAGE[drawer]
+            direction = (u.Vector(*source["open"]["unreal"]) - u.Vector(*source["closed"]["unreal"])).normal()
+            with_e = {}
+            for opened in (True, False):
+                centre = picks[drawer].get_actor_location()
+                eye = centre + direction * 90
+                yield from press_e(xyz(eye), u.MathLibrary.find_look_at_rotation(eye, centre), drawer, opened, settle_storage)
+                with_e["open" if opened else "closed"] = check_storage(drawer, opened)
+            evidence["drawerWithE"] = {"id": drawer, **with_e}
+
         # All moving leaves have both physical poses checked above. Aim E at every original entrance plus each new
         # house/leaf type; the representative clicks keep this native route within the automation timeout.
         evidence["outsideWithE"] = {}
@@ -306,6 +370,28 @@ def run():
         evidence["switch"] = {"id": sw["id"], "room": sw["room"], "on": on, "off": off, "otherRoomLamp": [other, other_on]}
         if not all(on.values()) or any(off.values()) or other_on:
             problems.append(f"switch {sw['id']}: on {on}, off {off}, other {other_on}")
+        evidence["rockers"] = {}
+        for row in SWITCHES:
+            if not (spec := row.get("rocker")):
+                continue
+            a = act[row["id"]]
+            rocker = a.get_editor_property("SwitchRocker")
+            if not rocker or spec["id"] not in {str(tag) for tag in rocker.tags}:
+                problems.append(f"{row['id']}: the imported rocker was not assigned")
+                continue
+            base = rocker.get_actor_rotation().quaternion()
+            a.call_method("OpenDoor")
+            on_pose = rocker.get_actor_rotation().quaternion()
+            a.call_method("CloseDoor")
+            off_pose = rocker.get_actor_rotation().quaternion()
+            delta = u.Quat(*spec["openRotationDelta"])
+            axis_error = max(math.dist(xyz(on_pose.rotate_vector(axis)), xyz(delta.rotate_vector(base.rotate_vector(axis))))
+                             for axis in (u.Vector(1, 0, 0), u.Vector(0, 1, 0), u.Vector(0, 0, 1)))
+            returned = quat_angle(base, off_pose)
+            evidence["rockers"][row["id"]] = {"id": spec["id"], "angle": round(quat_angle(base, on_pose), 3),
+                                              "returnError": round(returned, 3)}
+            if axis_error > math.radians(1) or returned > 1:
+                problems.append(f"{row['id']}: rocker axis error {axis_error:.4f}, return error {returned:.3f} deg")
         tap = TAPS[0]
         water, = u.GameplayStatics.get_all_actors_with_tag(game, "water:" + tap["id"])
         hidden0 = water.get_editor_property("hidden")
@@ -336,7 +422,7 @@ def run():
         sample = {"door": next(i for i in simple if i in DOORS), "sash": next(i for i in simple if i in SASHES),
                   "switch": sw["id"], "tap": tap["id"]}
         for what, i in sample.items():
-            if what in ("switch", "tap") and heard(i) != [True, False]:
+            if what in ("switch", "tap") and heard(i) != ([True, False, True, False] if what == "switch" and "rocker" in sw else [True, False]):
                 problems.append(f"{what} {i}: event {heard(i)} after on + repeated on + off (expected [True, False])")
         if GARAGE_BUTTONS:
             gate_id, row = next(iter(OVERHEAD.items()))
@@ -423,6 +509,7 @@ def run():
         if problems:
             raise RuntimeError("LUNDEN_INTERACTION_TEST failed: " + "; ".join(problems[:20]))
         u.log(f"LUNDEN_INTERACTION_TEST_OK {len(L1007)} doors, {len(SASHES) - len(OVERHEAD)} sashes, {len(SWITCHES)} switches, {len(TAPS)} taps, "
+              f"{len(STORAGE)} storage targets, {len(evidence['rockers'])} rockers, "
               f"{len(OUTSIDE)} doors outside L1007, {len(OVERHEAD)} garage door, "
               f"{len(LIFT_BUTTONS)} lift buttons, {len(received)} change events")
     finally:

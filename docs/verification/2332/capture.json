@@ -1,0 +1,109 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "id": "int_ladan_l0_x521_z299",
+  "date": "2026-11-15",
+  "hour": 14.0,
+  "camera": [
+    [
+      403.92,
+      268.73,
+      127.0
+    ],
+    [
+      508.92,
+      298.73,
+      82.0
+    ],
+    62
+  ],
+  "states": {
+    "closed": {
+      "pivotCm": [
+        495.12,
+        298.73,
+        74.0
+      ],
+      "targetOpen": false,
+      "changeCount": 0
+    },
+    "open": {
+      "pivotCm": [
+        453.52,
+        298.73,
+        74.0
+      ],
+      "targetOpen": true,
+      "changeCount": 1
+    },
+    "restored": {
+      "pivotCm": [
+        495.12,
+        298.73,
+        74.0
+      ],
+      "targetOpen": false,
+      "changeCount": 2
+    }
+  },
+  "switchCamera": [
+    [
+      241.6,
+      157.0,
+      110.0
+    ],
+    [
+      215.6,
+      165.0,
+      105.0
+    ],
+    38
+  ],
+  "switchStates": {
+    "switch-off": {
+      "id": "light_fixture_l0_x216_z165",
+      "lamps": {
+        "room_kok-matplats_l0_x392_z287": false,
+        "room_kok-matplats_l0_x350_z141": false
+      },
+      "on": false,
+      "changes": 0,
+      "rocker": [
+        0.06355373383047933,
+        -0.0635537338304793,
+        -0.7042449310546751,
+        0.7042449310546753
+      ]
+    },
+    "switch-on": {
+      "id": "light_fixture_l0_x216_z165",
+      "lamps": {
+        "room_kok-matplats_l0_x392_z287": true,
+        "room_kok-matplats_l0_x350_z141": true
+      },
+      "on": true,
+      "changes": 1,
+      "rocker": [
+        -0.06355372819201567,
+        0.06355372463014658,
+        -0.7042449119895232,
+        0.704244951458936
+      ]
+    },
+    "switch-restored": {
+      "id": "light_fixture_l0_x216_z165",
+      "lamps": {
+        "room_kok-matplats_l0_x392_z287": false,
+        "room_kok-matplats_l0_x350_z141": false
+      },
+      "on": false,
+      "changes": 2,
+      "rocker": [
+        0.06355373564162395,
+        -0.06355373220012836,
+        -0.7042449119787483,
+        0.7042449501142864
+      ]
+    }
+  }
+}

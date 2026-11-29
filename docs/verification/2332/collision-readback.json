@@ -1,0 +1,805 @@
+{
+  "int_skapet_l0_x495_z78": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_skapet_l0_x495_z78_2": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_skapet_l0_x495_z192": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_skapet_l0_x495_z236": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_ladan_l0_x521_z299": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 3,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_ladan_l0_x521_z299_2": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 3,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_ladan_l0_x521_z299_3": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 3,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_ladan_l0_x521_z371": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 3,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_ladan_l0_x521_z371_2": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 3,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_ladan_l0_x521_z371_3": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 3,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_ladan_l0_x521_z446": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 3,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_ladan_l0_x521_z446_2": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 3,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_ladan_l0_x521_z446_3": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 3,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_skapet_l0_x375_z488": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_skapet_l0_x435_z488": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_hornskapet_l0_x480_z488": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_skapet_l0_x520_z179": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_skapet_l0_x520_z225": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_skapet_l0_x520_z271": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_skapet_l0_x520_z316": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_skapet_l0_x520_z430": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_skapet_l0_x520_z486": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_skapet_l0_x492_z513": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_skapet_l0_x80_z468": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_skapet_l0_x57_z343": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_skapet_l0_x57_z399": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_ladan_l0_x45_z555": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_ladan_l0_x51_z555": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 3,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_hogskapet_l0_x185_z724": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_elskapet_l0_x80_z66": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_ladan_l1_x40_z655": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_ladan_l1_x46_z655": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 3,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "int_spegelskapet_l1_x34_z655": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_byas_l0_x425_z801__7": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_byas_l0_x425_z801__15": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_nordkisa_l1_x532_z138__7": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_nordkisa_l1_x532_z372__7": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_nordli_l1_x450_z524__9": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_nordli_l1_x450_z524__17": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_nordli_l1_x450_z524__25": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_nordli_l1_x450_z524__33": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_nordli_l1_x450_z524__41": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_nordli_l1_x450_z524__49": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_nordli_l1_x450_z524__79": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 26,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_nordli_l1_x450_z524__87": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_bed_l1_x446_z257__6": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 5,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_bed_l1_x446_z257__13": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 5,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_alex_l1_x193_z84__7": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_alex_l1_x193_z84__15": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_malm_l1_x70_z283__8": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_malm_l1_x70_z283__16": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_malm_l1_x70_z283__24": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_malm_l1_x70_z283__32": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_malm_l1_x70_z283__40": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_malm_l1_x70_z283__48": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_malm_l1_x505_z979__8": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_malm_l1_x505_z979__16": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_malm_l1_x505_z979__24": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_malm_l1_x505_z979__32": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_malm_l1_x505_z979__40": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_malm_l1_x505_z979__48": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_daybed_l1_x67_z1108__7": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_daybed_l1_x67_z1108__15": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_daybed_l1_x67_z1108__23": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_vanity_l1_x239_z1145__7": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_vanity_l1_x239_z1145__15": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_vanity_l1_x239_z1145__23": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_vanity_l1_x239_z1145__31": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_vanity_l1_x239_z1145__39": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 6,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_tillydesk_l1_x239_z943__3": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_tillydesk_l1_x239_z943__6": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_smastad_l1_x61_z810__4": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  },
+  "furn_smastad_l1_x61_z810__7": {
+    "pawn": "<CollisionResponseType.ECR_IGNORE: 0>",
+    "visibility": "<CollisionResponseType.ECR_BLOCK: 2>",
+    "leafPrimitives": 2,
+    "leafPawnMode": [
+      [
+        "<CollisionEnabled.QUERY_AND_PHYSICS: 3>",
+        "<CollisionResponseType.ECR_BLOCK: 2>"
+      ]
+    ]
+  }
+}

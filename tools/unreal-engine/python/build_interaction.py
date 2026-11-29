@@ -306,7 +306,8 @@ def build_class(listener):
                    "Seconds": BP.get_basic_type_by_name("real"), "Kind": BP.get_basic_type_by_name("int"),
                    "ChangeCount": BP.get_basic_type_by_name("int"), "Id": BP.get_basic_type_by_name("string"),
                    "GarageGate": BP.get_object_reference_type(u.Actor), "LinearTravel": BP.get_basic_type_by_name("bool"),
-                   "LampTags": names, "PartnerTags": names, "Water": BP.get_object_reference_type(u.Actor)})
+                   "LampTags": names, "PartnerTags": names, "Water": BP.get_object_reference_type(u.Actor),
+                   "SwitchRocker": BP.get_object_reference_type(u.Actor), "RockerOn": rot, "RockerOff": rot})
     lamp = ASSETS.load_asset(LAMP)
     if not lamp:
         raise RuntimeError(LAMP + " is missing: build #2283's lighting first (build_lighting.py)")
@@ -382,6 +383,20 @@ def build_class(listener):
             connect(cast, typed, call, "self")
     lamps = for_each_tag(gr, "LampTags", lamp, lamp_body)
     connect(b_switch, "then", lamps, "Exec")
+    rocker = gr.get("SwitchRocker")
+    rocker_valid = gr.call("KismetSystemLibrary:IsValid")
+    connect(rocker, "SwitchRocker", rocker_valid, "Object")
+    b_rocker = gr.branch()
+    connect(lamps, "Completed", b_rocker, "execute")
+    connect(rocker_valid, "ReturnValue", b_rocker, "Condition")
+    rocker_pose = gr.call("KismetMathLibrary:SelectRotator")
+    connect(gr.get("RockerOn"), "RockerOn", rocker_pose, "A")
+    connect(gr.get("RockerOff"), "RockerOff", rocker_pose, "B")
+    connect(gr.get("TargetOpen"), "TargetOpen", rocker_pose, "bPickA")
+    rock = gr.call("Actor:K2_SetActorRotation")
+    connect(b_rocker, "then", rock, "execute")
+    connect(rocker, "SwitchRocker", rock, "self")
+    connect(rocker_pose, "ReturnValue", rock, "NewRotation")
 
     # tap: the water stream shows while the tap is on
     gr.row()
@@ -516,12 +531,15 @@ def attach(actor, parent):
         raise RuntimeError("Failed to attach " + actor.get_actor_label() + " to " + parent.get_actor_label())
 
 
-def movable(actor):
+def movable(actor, visibility_only=False):
     for part in [actor] + list(actor.get_attached_actors(recursively_include_attached_actors=True)):
         for comp in part.get_components_by_class(u.SceneComponent):
             comp.set_mobility(u.ComponentMobility.MOVABLE)
             if isinstance(comp, u.PrimitiveComponent):
-                comp.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+                if visibility_only:
+                    comp.set_collision_response_to_channel(u.CollisionChannel.ECC_VISIBILITY, u.CollisionResponseType.ECR_IGNORE)
+                else:
+                    comp.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
 
 
 def box(actors, parent, label, tag, centre, extent, rotation=None):
@@ -537,6 +555,24 @@ def box(actors, parent, label, tag, centre, extent, rotation=None):
     return b
 
 
+def visibility_pick(actors, parent, label, tag, centre, extent, rotation):
+    proxy = box(actors, parent, label, tag, centre, extent, rotation)
+    comp = proxy.get_component_by_class(u.BoxComponent)
+    comp.set_collision_enabled(u.CollisionEnabled.QUERY_ONLY)
+    comp.set_collision_response_to_all_channels(u.CollisionResponseType.ECR_IGNORE)
+    comp.set_collision_response_to_channel(u.CollisionChannel.ECC_VISIBILITY, u.CollisionResponseType.ECR_BLOCK)
+    return proxy
+
+
+def rotation_stops(actor, delta, initially_open):
+    """Convert the source world-space rotation delta relative to the imported actor's current pose."""
+    base = actor.get_actor_rotation().quaternion()
+    base = (base.x, base.y, base.z, base.w)
+    inverse = (-delta[0], -delta[1], -delta[2], delta[3])
+    closed, opened = (qmul(inverse, base), base) if initially_open else (base, qmul(delta, base))
+    return (u.Quat(*closed).rotator(), u.Quat(*opened).rotator())
+
+
 def interactable(actors, cls, row_id, kind, location, rotation, **props):
     a = actors.spawn_actor_from_class(cls, u.Vector(*location), rotation)
     a.set_actor_label(row_id + " interact")
@@ -547,6 +583,35 @@ def interactable(actors, cls, row_id, kind, location, rotation, **props):
     for k, v in props.items():
         a.set_editor_property(k, v)
     return a
+
+
+def build_storage(actors, cls, by_id, rows):
+    for row in rows:
+        ident = row["id"]
+        leaf = by_id[ident]
+        closed, opened = (u.Vector(*row[key]["unreal"]) for key in ("closed", "open"))
+        current = leaf.get_actor_location()
+        expected = opened if row["initiallyOpen"] else closed
+        if math.dist((current.x, current.y, current.z), (expected.x, expected.y, expected.z)) > 1.0:
+            raise RuntimeError(f"Imported storage pivot differs from the export: {ident}")
+        closed_rotation, open_rotation = rotation_stops(leaf, row["openRotationDelta"], row["initiallyOpen"])
+        original_parent = leaf.get_attach_parent_actor()
+        if original_parent:
+            transform = original_parent.get_actor_transform()
+            closed, opened = (u.MathLibrary.inverse_transform_location(transform, p) for p in (closed, opened))
+            closed_rotation, open_rotation = (u.MathLibrary.inverse_transform_rotation(transform, r)
+                                              for r in (closed_rotation, open_rotation))
+        pivot = interactable(actors, cls, ident, KIND_MOVE, [current.x, current.y, current.z], leaf.get_actor_rotation(),
+                             ClosedLocation=closed, OpenLocation=opened, ClosedRotation=closed_rotation,
+                             OpenRotation=open_rotation, TargetOpen=row["initiallyOpen"], Seconds=row["seconds"])
+        if original_parent:
+            attach(pivot, original_parent)
+        movable(leaf, visibility_only=True)
+        attach(leaf, pivot)
+        pick = row["pick"]
+        visibility_pick(actors, pivot, ident + " use", "storage-use:" + ident, pick["centre"]["unreal"],
+                        pick["halfCm"], u.Quat(*pick["rotation"]).rotator())
+    return len(rows)
 
 
 def build_level(cls, m):
@@ -625,12 +690,21 @@ def build_level(cls, m):
             box(actors, hinge, s["id"] + " collision", "sash:" + s["id"], [(p + c) / 2 for p, c in zip(pivot, check)], extent)
             counts["sash"] += 1
     extra = m.get("interaction") or {}
+    counts["storage"] = build_storage(actors, cls, by_id, extra.get("storage", []))
     for i, sw in enumerate(extra.get("switches", [])):
         sid = sw["id"] or f"switch_{i}"
         xyz = sw["position"]["unreal"]
         a = interactable(actors, cls, sid, KIND_SWITCH, xyz, yaw(0), TargetOpen=False,
                          LampTags=[u.Name("lamp:" + lamp) for lamp in sw["lamps"]])
         a.tags = list(a.tags) + [u.Name(f"room:{sw['room']}"), u.Name(f"level:{sw['level']}")]
+        if detail := sw.get("rocker"):
+            rocker = by_id[detail["id"]]
+            closed, opened = rotation_stops(rocker, detail["openRotationDelta"], detail["exportedOn"])
+            movable(rocker)
+            rocker.set_actor_rotation(closed, False)
+            a.set_editor_property("SwitchRocker", rocker)
+            a.set_editor_property("RockerOff", closed)
+            a.set_editor_property("RockerOn", opened)
         n = sw["normal"]["unreal"]
         box(actors, a, sid + " use", "switch-use:" + sid, [p + 1.0 * k for p, k in zip(xyz, n)], (USE_BOX, USE_BOX, USE_BOX))
         counts["switch"] += 1
@@ -785,10 +859,12 @@ def main(argv):
     m = json.loads(path.read_text(encoding="utf-8"))
     if "interaction" not in m or not any(w.get("sashes") for w in m["windows"]):
         raise RuntimeError("measurements.json has no #2285 interaction data: export again (export-world.mjs)")
-    # generated: delete first, so a rebuilt class does not keep the old levels loaded
-    for level in (TARGET, LIFTS) + tuple(t for _, t in ENTRANCE_LEVELS.values()):
-        if ASSETS.does_asset_exist(level) and not ASSETS.delete_asset(level):
-            raise RuntimeError("Could not delete the previous " + level)
+    # Drop the generated garage controller after its map and before rebuilding the class it calls.
+    # Its old OpenDoor/CloseDoor call sites would otherwise be compiled while those events are being rebuilt.
+    generated = (TARGET, LIFTS) + tuple(t for _, t in ENTRANCE_LEVELS.values()) + (garage_control.PATH,)
+    for package in generated:
+        if ASSETS.does_asset_exist(package) and not ASSETS.delete_asset(package):
+            raise RuntimeError("Could not delete the previous " + package)
     cls = build_class(build_listener())
     build_level(cls, m)
     control = garage_control.controller(cls, SPEC) if any(d.get("control") for d in m["doors"]) else None

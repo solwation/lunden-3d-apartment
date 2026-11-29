@@ -7,6 +7,7 @@
 // Determinism: the caller fixes Date and seeds Math.random before any module loads; this module builds and collects
 // synchronously (nothing loaded later can slip in), walks the scene in its child order, and writes no time stamps.
 import { curtainProfiles, curtainRows } from './export-curtains.js';
+import { storageTargets, storageMotion, switchMotion } from './export-interaction-motion.js';
 import { rugPoolProfile, rugPoolRow } from './export-rug-pool.js';
 import { displayPoolProfile, displayPoolRows } from './export-display-pools.js';
 import { parasolRows } from './export-parasols.js';
@@ -491,7 +492,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     for (const R of L.rooms.values()) for (const l of R.lamps) lamps.push({ poolLamp: l, room: R.name, level: R.level, pos: l.pos.clone(),
       stairVisibility: stairLight.profiles.get(l), intensity: l.intensity ?? null, distance: l.range ?? null, color: typeof l.color === 'number' ? '#' + l.color.toString(16).padStart(6, '0') : null });
     // #2285: the room switches (their room decides which lamps they switch, src/lights.js Switch / Room)
-    const switches = L.switches.map((s) => ({ object: s.object, room: s.room.name, level: s.room.level }));
+    const switches = L.switches.map((s) => ({ object: s.object, room: s.room.name, level: s.room.level, control: s }));
     const floorRooms = new Map(L.floorLamps.filter(f => f.room.lamps[0]).map(f => [f.spec, L.lampRoom(f.room.lamps[0])]));
     const rugPool = wanted.includes('l1007') ? rugPoolProfile(L) : null;
     const displayPools = wanted.includes('l1007') ? displayPoolProfile(L) : null;
@@ -943,6 +944,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     if (!mesh.castShadow) noShadow.add(n); // #2426: written as extras.castShadow once the node's extras are final
     return n;
   };
+  const storage = storageTargets(world), interactionNodes = new Map();
+  for (const target of storage) interactionNodes.set(target.object, null);
+  for (const { control } of lightsInfo.switches ?? []) interactionNodes.set(control.rocker, null);
+  const apartmentIds = new Set((byZone.get('l1007') ?? []).map((a) => a.id));
+  const noteInteractionNode = (o, id, atomId) => {
+    if (apartmentIds.has(atomId) && interactionNodes.has(o)) interactionNodes.set(o, id);
+  };
   const stats = {};
   // #2426: the web mesh casts no sun shadow (three's castShadow false, its default). Unreal casts from every imported
   // component unless told otherwise: preserve source evidence, with a separate explicit architecture exception (#2438).
@@ -977,6 +985,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       if (!s) continue;
       s.position.copy(c.position); s.quaternion.copy(c.quaternion); s.scale.copy(c.scale);
       s.name = `${atomId}__${counter.n++}`; s.userData = { id: s.name, kind: 'part', parent: atomId };
+      noteInteractionNode(c, s.name, atomId);
       const season = seasons.get(c); // #2387: a seasonal part inside an all-year piece (the sofa's cushions)
       if (season) s.userData.seasonal = season;
       if (beerParts.has(c)) beerParts.set(c, s.name);
@@ -1005,6 +1014,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       if (!node) continue;
       worldMatrix(a).decompose(node.position, node.quaternion, node.scale);
       node.name = a.id;
+      noteInteractionNode(a.object, node.name, a.id);
       node.userData = { id: a.id, kind: a.kind, zone: zoneId, level: a.level, source: a.source ?? null, name: a.name ?? null,
         webId: a.webId ?? null, materialKeys: [...keys].sort() };
       if (a.object.geometry?.getAttribute('dayK')) {
@@ -1141,7 +1151,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
 
   // ---- measurement data ----
   const measurements = measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, materialTable, commit, ZONES, wanted, lifts: extra.lifts ?? [],
-    coreDoors: extra.coreDoors ?? [], garage: extra.garage ?? null });
+    coreDoors: extra.coreDoors ?? [], garage: extra.garage ?? null,
+    storage, interactionNodes });
   if (lightsInfo.stairLight) measurements.stair.lightBounds = lightsInfo.stairLight.bounds;
   if (wanted.includes('l1007')) measurements.site.livingWallLight = livingWallLight(world);
   if (wanted.includes('l1007')) measurements.site.livingWallCeilingAO = livingWallCeilingAO(world, measurements.site.livingWallLight.wall);
@@ -1492,10 +1503,11 @@ function fixtureScene(W, D, unique) {
   return root;
 }
 
-function measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, materialTable, commit, ZONES, wanted, lifts, coreDoors = [], garage = null }) {
+function measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, materialTable, commit, ZONES, wanted, lifts, coreDoors = [], garage = null, storage, interactionNodes }) {
   const P = (x, y, z) => ({ web: [r4(x), r4(y), r4(z)], unreal: webToUnrealRounded([x, y, z]) });
   const atomOf = new Map();
   for (const list of byZone.values()) for (const a of list) if (a.instance === undefined) atomOf.set(a.object, a);
+  const storageRows = wanted.includes('l1007') ? storageMotion(storage, interactionNodes, (mesh) => !webOnly(mesh), P) : undefined;
   const startFeet = groundY(C.START.x, C.START.z);
   const doors = world.doors.map((d, i) => {
     const a = atomOf.get(d.object), y0 = d.object.position.y;
@@ -1619,7 +1631,7 @@ function measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, m
     stair: { foot: P(C.STAIR.aX0, C.LEVELS[0].floor, (C.STAIR.aZ[0] + C.STAIR.aZ[1]) / 2), rise: r4(stairRise()), riser: r4(stairRiser()), treads: N_TREADS,
       flights: C.STAIR.treads, hole: C.STAIR.hole, railHeight: C.STAIR.railHeight, source: 'src/config.js#STAIR, src/stairs.js' },
     doors, windows, lights,
-    interaction: interactionExtras({ world, atomOf, lightsInfo, lights, lifts, P }),
+    interaction: interactionExtras({ world, atomOf, lightsInfo, lights, lifts, P, storageRows, interactionNodes }),
     terrain: null, // filled in by tools/unreal-engine/export-world.mjs (a reference to data/elevation.json, not a copy)
     site: { sourceAmbient: sourceAmbientContract(), geo: C.SITE.geo, planNorthDeg: C.DAY?.planNorth ?? null, source: 'src/config.js#SITE.geo, DAY.planNorth',
       // #2283: the observer src/daycycle.js puts the sun and moon over (not the OSM anchor above), for Unreal's sun
@@ -1807,13 +1819,15 @@ function entranceDoors({ coreDoors, garage, byZone, atomOf, P }) {
 }
 
 /** The room switches and the taps (main.js builds them next to the world; not nodes of their own in a tap's case). */
-function interactionExtras({ world, atomOf, lightsInfo, lights, lifts, P }) {
+function interactionExtras({ world, atomOf, lightsInfo, lights, lifts, P, storageRows, interactionNodes }) {
   const atomAbove = (o) => { for (; o; o = o.parent) if (atomOf.has(o)) return atomOf.get(o); return null; };
   const switches = (lightsInfo.switches ?? []).map((s) => {
     const p = s.object.getWorldPosition(new THREE.Vector3()), ry = s.object.rotation.y, n = [Math.sin(ry), Math.cos(ry)];
     // the room's ceiling/pendant light points (#2283's lamp:<id> actors) are what a switch turns on and off
     const lamps = lights.filter((l) => l.kind === 'room' && l.room === s.room && l.level === s.level).map((l) => l.id);
+    const rocker = switchMotion(s.control, interactionNodes.get(s.control.rocker));
     return { id: atomAbove(s.object)?.id ?? null, level: s.level, room: s.room, lamps, position: P(p.x, p.y, p.z),
+      ...(rocker && { rocker }),
       normal: { web: [r4(n[0]), 0, r4(n[1])], unreal: [r4(n[0]), r4(n[1]), 0] } };
   });
   const ids = new Set();
@@ -1840,8 +1854,9 @@ function interactionExtras({ world, atomOf, lightsInfo, lights, lifts, P }) {
         name: t.name ?? null, position: P(p.x, p.y, p.z) });
     }
   }
-  return { switches, taps, liftButtons, source: 'src/lights.js Switch/switchSpots (switches; a switch turns its room\'s lamps on and off), '
-    + 'src/water.js Tap + world.taps (taps; E turns the water on and off), src/doors.js, src/openables.js, src/liftpanel.js (lift buttons) (#2285)' };
+  return { switches, taps, liftButtons, ...(storageRows && { storage: storageRows }),
+    source: 'src/lights.js Switch/switchSpots (room lamps and rocker poses), src/water.js Tap + world.taps (taps), '
+      + 'src/doors.js, src/liftpanel.js (lift buttons) (#2285), src/openables.js Openable with src/interior.js and src/furniture.js (storage poses, #2332)' };
 }
 
 /** #2387: src/patio.js cushionsOut's months as one inclusive date window for BPC_LundenSeasons. */
