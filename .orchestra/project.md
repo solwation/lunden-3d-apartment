@@ -221,6 +221,16 @@ active roles / chosen capacity / runtime ceiling, pending browser/integration wo
 the scale-up/down decision and a concrete reason for unused suitable capacity.
 Reassess when that constraint changes without waiting for a new user command.
 
+## Unreal version 1 priorities
+
+Finish playable version 1 before visual polish or broader parity work (#2522, user
+direction 2026-11-29). Give the remaining everyday interactions, menu and in-game
+feedback, and installed start, save and restart checks precedence. The current
+issues are #2332, #2333 and #2364. Apply their normal queue priorities and parent
+ceilings. If a defect prevents one of these core paths, prioritize it by its
+observed impact. Review #2242 against its own acceptance and linked children
+before closing it. Follow the wider web port separately in #2327.
+
 ## Unreal release cadence
 
 This policy applies to the original project's signed stable channels for installed
@@ -228,7 +238,9 @@ Unreal launchers on Windows and Linux x86_64 (#2510, #2513, user decisions 2026-
 For each platform, start a new release when any of the following applies to verified,
 unreleased Unreal changes on `main`:
 
-- A couple of substantial changes have landed.
+- Three substantial player-facing changes have landed for that platform (#2522,
+  user direction 2026-11-29). Use the delivered changes, so a single change tracked
+  across several issues counts once.
 - Significant development is ongoing and a daily update is due. Publish at least
   once a day during that work when a new deliverable, verified candidate exists.
 - The implementation backlog drains.
