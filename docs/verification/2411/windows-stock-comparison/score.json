@@ -1,0 +1,39 @@
+{
+  "views": {
+    "patio-lawn": {
+      "roi": [
+        0.05,
+        0.72,
+        0.6,
+        0.95
+      ],
+      "luminanceRatio": 1.023070097604259,
+      "relativeRB": 0.5482758620689656,
+      "relativeSaturation": 0.7108566677250018,
+      "checks": {
+        "R/B": false,
+        "saturation": false
+      },
+      "passed": false,
+      "rawUnrealSHA256": "23ed9c6caab115552af960a19c7fe6d48dac299e08c7ea3493181e82b98bd757"
+    },
+    "entrance-a": {
+      "roi": [
+        0.489,
+        0.425,
+        0.504,
+        0.47
+      ],
+      "luminanceRatio": 1.2152456488213261,
+      "relativeRB": 0.9900793650793651,
+      "relativeSaturation": 0.605220361034294,
+      "checks": {
+        "luminance": true
+      },
+      "passed": true,
+      "rawUnrealSHA256": "1fa17756fd3b8239fe1e0d09dd402e40f16a7bba4ebf381db08e10daccabb07f"
+    }
+  },
+  "passedNumbers": false,
+  "wholeImageReviewRequired": true
+}

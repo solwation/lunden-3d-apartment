@@ -1,0 +1,70 @@
+{
+ "crops": {
+  "patio-lawn": {
+   "hedge": [
+    0.05,
+    0.72,
+    0.6,
+    0.95
+   ]
+  },
+  "entrance-a": {
+   "letter-plate": [
+    0.489,
+    0.425,
+    0.504,
+    0.47
+   ]
+  }
+ },
+ "stats": {
+  "patio-lawn": {
+   "web": {
+    "hedge": {
+     "srgb": [
+      65.3,
+      96.2,
+      22.5
+     ],
+     "luminance": 0.1127,
+     "warmth": 2.9
+    }
+   },
+   "unreal": {
+    "hedge": {
+     "srgb": [
+      69,
+      95.3,
+      43.4
+     ],
+     "luminance": 0.1153,
+     "warmth": 1.59
+    }
+   }
+  },
+  "entrance-a": {
+   "web": {
+    "letter-plate": {
+     "srgb": [
+      165.4,
+      164.1,
+      164.2
+     ],
+     "luminance": 0.4539,
+     "warmth": 1.008
+    }
+   },
+   "unreal": {
+    "letter-plate": {
+     "srgb": [
+      188.3,
+      189.2,
+      188.7
+     ],
+     "luminance": 0.5516,
+     "warmth": 0.998
+    }
+   }
+  }
+ }
+}
