@@ -267,6 +267,17 @@
             "pick": { "type": "object", "required": ["centre", "halfCm", "rotation"], "additionalProperties": false,
               "properties": { "centre": { "$ref": "#/$defs/point" }, "halfCm": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number", "exclusiveMinimum": 0 } }, "rotation": { "$ref": "#/$defs/quat" } } }
           } } },
+        "windowCoverings": { "type": "array", "description": "#2332: the exact source alternate of each original L1007 curtain and pleated blind part. Bounds are in Unreal centimetres.", "items": {
+          "type": "object", "required": ["id", "kind", "name", "level", "room", "roomNormal", "drawn", "parts"],
+          "properties": {
+            "id": { "type": "string" }, "kind": { "enum": ["curtain", "blind"] }, "name": { "type": "string" },
+            "level": { "type": "integer" }, "room": { "type": "string" }, "roomNormal": { "$ref": "#/$defs/vec3" },
+            "drawn": { "type": "boolean" }, "materialId": { "type": "string" },
+            "parts": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["original", "alternate", "rest", "change"],
+              "properties": { "original": { "type": "string" }, "alternate": { "type": "string" },
+                "rest": { "$ref": "#/$defs/pickBounds" }, "change": { "$ref": "#/$defs/pickBounds" },
+                "restPick": { "$ref": "#/$defs/pickBounds" }, "changePick": { "$ref": "#/$defs/pickBounds" } } } }
+          } } },
         "taps": { "type": "array", "items": { "type": "object", "required": ["id", "name", "level", "shower", "outlet", "landing", "radius", "pick"],
           "properties": { "id": { "type": "string" }, "shower": { "type": "boolean" }, "outlet": { "$ref": "#/$defs/point" }, "landing": { "$ref": "#/$defs/point" }, "pick": { "$ref": "#/$defs/point" } } } },
         "liftButtons": { "type": "array", "description": "the lifts' car buttons (one per stop) and landing call buttons, src/liftpanel.js; house l/a/b/c", "items": { "type": "object", "required": ["id", "house", "kind", "stop", "position"],
@@ -362,6 +373,8 @@
     "uvQuad": { "type": "object", "required": ["0,0", "1,0", "1,1", "0,1"], "additionalProperties": false, "properties": { "0,0": { "$ref": "#/$defs/vec3" }, "1,0": { "$ref": "#/$defs/vec3" }, "1,1": { "$ref": "#/$defs/vec3" }, "0,1": { "$ref": "#/$defs/vec3" } } },
     "vec3": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
     "quat": { "type": "array", "description": "Unreal-space quaternion (x, y, z, w)", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 },
+    "pickBounds": { "type": "object", "required": ["centre", "half"], "additionalProperties": false,
+      "properties": { "centre": { "$ref": "#/$defs/vec3" }, "half": { "$ref": "#/$defs/vec3" } } },
     "point": { "type": "object", "required": ["web", "unreal"], "properties": { "web": { "$ref": "#/$defs/vec3" }, "unreal": { "$ref": "#/$defs/vec3" } } },
     "rotation": { "type": "object", "required": ["webRotationY", "unrealYaw"], "additionalProperties": false,
       "properties": { "webRotationY": { "type": "number", "description": "radians about web +Y (three.js rotation.y; the leaf runs along (sin a, cos a))" }, "unrealYaw": { "type": "number", "description": "degrees; the leaf's direction from the hinge in Unreal" } } }

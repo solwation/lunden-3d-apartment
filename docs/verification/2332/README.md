@@ -4,7 +4,7 @@ På Windows 11, Unreal Engine 5.8.4 och den sammansatta spelkartan `/Game/Lunden
 
 Sparad kollisionsavläsning visar 73 rörliga siktytor som blockerar Visibility och ignorerar Pawn. De 319 berörda primitiverna behöll sina ursprungliga Pawn-svar och kollisionslägen. Samma läsning gav en byteidentisk JSON i två separata körningar. Det extra lässkriptet drabbades båda gångerna av ett fel vid nedstängning i Unreal Editors Python-plugin efter avläsningen. Ombyggnaden, omläsningen med `--check` och det ordinarie spelprovet avslutades separat med exit 0. [Kollisionsavläsning](collision-readback.json)
 
-Det här är en första del av #2332. Gardiner och persienner, kranvred och vatteneffekter, förvaringsljud och apparatspecifika tillstånd återstår.
+Den här delen av #2332 omfattar förvaring och brytare. Kranvred och vatteneffekter, förvaringsljud och apparatspecifika tillstånd återstår. [Spelprov för gardiner och plisségardiner](gardiner.md)
 
 ## Bilder från ordinarie E-ingång
 

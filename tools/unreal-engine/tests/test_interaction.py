@@ -16,6 +16,7 @@
    and leaves another room's lamp off; a tap shows and hides its water.
    #2332: compare the actual imported rockers and storage pivots to their web poses in both states. A representative
    drawer opens and closes via E. Storage pick boxes respond to Visibility, never to Pawn.
+   Curtains and blinds use the actual folded and drawn meshes. Exactly one pose and its pick boxes respond at a time.
 5. The four lifts' 49 buttons (Level_lift_buttons) sit within 1 cm of the export and light once on two presses.
 6. The change event (#2312): a BP_LundenInteractionListener placed before Play receives OnInteractableChanged exactly once
    per real change: for every interactable its calls equal its ChangeCount and alternate with the state, and a door, a
@@ -72,6 +73,7 @@ GARAGE_BUTTONS = [b for d in OVERHEAD.values() for b in d.get("control", {}).get
 SWITCHES = M["interaction"]["switches"]
 TAPS = M["interaction"]["taps"]
 STORAGE = {row["id"]: row for row in M["interaction"].get("storage", [])}
+COVERINGS = {row["id"]: row for row in M["interaction"].get("windowCoverings", [])}
 LIFT_BUTTONS = M["interaction"].get("liftButtons", [])
 
 
@@ -125,7 +127,7 @@ def run():
                     (str(r).rsplit("=", 1) for r in listener.get_editor_property("Received")) if got_id == i]
         # 1. coverage
         every = list(DOORS) + list(SASHES) + [s["id"] for s in SWITCHES] + [t["id"] for t in TAPS] + [b["id"] for b in LIFT_BUTTONS + GARAGE_BUTTONS]
-        every += list(STORAGE)
+        every += list(STORAGE) + list(COVERINGS)
         if len(every) != len(set(every)):
             raise RuntimeError("The export reuses an interactable id")
         act = {i: by_id(i) for i in every}
@@ -311,6 +313,87 @@ def run():
                 yield from press_e(xyz(eye), u.MathLibrary.find_look_at_rotation(eye, centre), drawer, opened, settle_storage)
                 with_e["open" if opened else "closed"] = check_storage(drawer, opened)
             evidence["drawerWithE"] = {"id": drawer, **with_e}
+
+        if COVERINGS:
+            def tagged(tag):
+                found, = u.GameplayStatics.get_all_actors_with_tag(game, tag)
+                return found
+
+            def check_covering(ident, drawn):
+                row = COVERINGS[ident]
+                initial = drawn == row["drawn"]
+                parts = []
+                for part in row["parts"]:
+                    for key, pose, active in (("original", "rest", initial), ("alternate", "change", not initial)):
+                        panel = tagged(part[key])
+                        pick = tagged("window-covering-use:" + part[key])
+                        box = pick.get_component_by_class(u.BoxComponent)
+                        bounds = part[pose]
+                        pick_bounds = part.get(pose + "Pick", bounds)
+                        centre, half = panel.get_actor_bounds(False, False)
+                        if (panel.get_editor_property("hidden") == active or panel.get_actor_enable_collision()
+                                or pick.get_actor_enable_collision() != active or pick.get_attach_parent_actor() != act[ident]
+                                or box.get_collision_response_to_channel(u.CollisionChannel.ECC_PAWN) != u.CollisionResponseType.ECR_IGNORE
+                                or box.get_collision_response_to_channel(u.CollisionChannel.ECC_VISIBILITY) != u.CollisionResponseType.ECR_BLOCK):
+                            problems.append(f"{ident} {part[key]}: visibility, pick or Pawn response in state {drawn}")
+                        if (math.dist(xyz(centre), bounds["centre"]) > 1 or math.dist(xyz(half), bounds["half"]) > 1
+                                or math.dist(xyz(pick.get_actor_location()), pick_bounds["centre"]) > 1):
+                            problems.append(f"{ident} {part[key]}: saved mesh or pick does not match its exported bounds")
+                        if active:
+                            parts.append({"id": part[key], "centreCm": xyz(centre), "halfCm": xyz(half)})
+                return parts
+
+            def material_source(material):
+                if isinstance(material, u.MaterialInstanceDynamic):
+                    return material.get_editor_property("parent")
+                return material
+
+            evidence["windowCoverings"] = {}
+            for ident, row in COVERINGS.items():
+                initial = row["drawn"]
+                state = {"initial": check_covering(ident, initial), "rasterParts": []}
+                for part in row["parts"]:
+                    source = tagged(part["original"]).static_mesh_component
+                    pose = tagged(part["alternate"]).static_mesh_component
+                    raster = (source.get_editor_property("disallow_nanite")
+                              or not source.static_mesh.get_editor_property("nanite_settings").enabled)
+                    if pose.get_editor_property("disallow_nanite") != raster:
+                        problems.append(f"{ident} {part['alternate']}: original and alternate raster policy differs")
+                    original_materials = list(source.get_materials())
+                    alternate_materials = list(pose.get_materials())
+                    if list(map(material_source, original_materials)) != list(map(material_source, alternate_materials)):
+                        problems.append(f"{ident} {part['alternate']}: original and alternate material sources differ")
+                    if row["kind"] == "curtain":
+                        original, alternate = original_materials[0], alternate_materials[0]
+                        if not (isinstance(original, u.MaterialInstanceDynamic) and isinstance(alternate, u.MaterialInstanceDynamic)):
+                            problems.append(f"{ident} {part['alternate']}: printed cloth is missing its light controller")
+                        else:
+                            a, b = (m.get_vector_parameter_value("EmissiveFactor") for m in (original, alternate))
+                            if math.dist((a.r, a.g, a.b), (b.r, b.g, b.b)) > 1e-6:
+                                problems.append(f"{ident} {part['alternate']}: original and alternate emissive values differ")
+                    if raster:
+                        state["rasterParts"].append(part["alternate"])
+                for drawn, step in ((not initial, "switched"), (initial, "restored")):
+                    request = "OpenDoor" if drawn else "CloseDoor"
+                    act[ident].call_method(request)
+                    act[ident].call_method(request)
+                    state[step] = check_covering(ident, drawn)
+                    if act[ident].get_editor_property("TargetOpen") != drawn:
+                        problems.append(f"{ident}: repeated {request} did not keep the requested state")
+                evidence["windowCoverings"][ident] = state
+
+            # The kitchen valance is above the glass. The pleated blind sits just inside the same window.
+            for ident, index in (("window-covering-curtain4-valance", 0), ("window-covering-blind0", 1)):
+                row = COVERINGS[ident]
+                normal = u.Vector(*row["roomNormal"])
+                for drawn in (not row["drawn"], row["drawn"]):
+                    pose = "change" if drawn == row["drawn"] else "rest"
+                    # The raised rail is behind the valance. Aim at the raised fabric below it.
+                    part = row["parts"][0 if row["kind"] == "blind" and pose == "change" else index]
+                    centre = u.Vector(*part.get(pose + "Pick", part[pose])["centre"])
+                    eye = centre + normal * 95
+                    yield from press_e(xyz(eye), u.MathLibrary.find_look_at_rotation(eye, centre), ident, drawn, .15)
+                evidence["windowCoverings"][ident]["changesAfterE"] = count(act[ident])
 
         # All moving leaves have both physical poses checked above. Aim E at every original entrance plus each new
         # house/leaf type; the representative clicks keep this native route within the automation timeout.
@@ -510,6 +593,7 @@ def run():
             raise RuntimeError("LUNDEN_INTERACTION_TEST failed: " + "; ".join(problems[:20]))
         u.log(f"LUNDEN_INTERACTION_TEST_OK {len(L1007)} doors, {len(SASHES) - len(OVERHEAD)} sashes, {len(SWITCHES)} switches, {len(TAPS)} taps, "
               f"{len(STORAGE)} storage targets, {len(evidence['rockers'])} rockers, "
+              f"{len(COVERINGS)} window coverings, "
               f"{len(OUTSIDE)} doors outside L1007, {len(OVERHEAD)} garage door, "
               f"{len(LIFT_BUTTONS)} lift buttons, {len(received)} change events")
     finally:

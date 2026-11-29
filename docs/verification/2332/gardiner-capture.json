@@ -1,0 +1,193 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "date": "2026-11-15",
+  "hour": 14.0,
+  "views": {
+    "valance": {
+      "id": "window-covering-curtain4-valance",
+      "camera": [
+        [
+          385.24,
+          314.0,
+          218.0
+        ],
+        [
+          385.24,
+          58.0,
+          266.0
+        ],
+        76
+      ],
+      "initial": {
+        "drawn": true,
+        "changes": 0,
+        "visible": [
+          {
+            "id": "mesh_l0_x385_z58_y271",
+            "centre": [
+              385.06,
+              58.0,
+              270.5
+            ],
+            "half": [
+              168.06,
+              2.0492,
+              25.5
+            ]
+          }
+        ]
+      },
+      "switched": {
+        "drawn": false,
+        "changes": 1,
+        "visible": [
+          {
+            "id": "window-covering-curtain4-valance__1",
+            "centre": [
+              268.7625,
+              58.0,
+              270.5
+            ],
+            "half": [
+              51.7625,
+              2.8562,
+              25.5
+            ]
+          }
+        ]
+      },
+      "restored": {
+        "drawn": true,
+        "changes": 2,
+        "visible": [
+          {
+            "id": "mesh_l0_x385_z58_y271",
+            "centre": [
+              385.06,
+              58.0,
+              270.5
+            ],
+            "half": [
+              168.06,
+              2.0492,
+              25.5
+            ]
+          }
+        ]
+      }
+    },
+    "blind": {
+      "id": "window-covering-blind0",
+      "camera": [
+        [
+          385.24,
+          249.0,
+          166.0
+        ],
+        [
+          385.24,
+          24.0,
+          174.0
+        ],
+        65
+      ],
+      "initial": {
+        "drawn": false,
+        "changes": 0,
+        "visible": [
+          {
+            "id": "mesh_l0_x385_z16_y170",
+            "centre": [
+              385.24,
+              16.2,
+              83.56
+            ],
+            "half": [
+              80.09,
+              0.5499,
+              1.76
+            ]
+          },
+          {
+            "id": "mesh_l0_x385_z16_y86",
+            "centre": [
+              385.24,
+              16.2,
+              86.22
+            ],
+            "half": [
+              80.09,
+              1.1,
+              0.9
+            ]
+          }
+        ]
+      },
+      "switched": {
+        "drawn": true,
+        "changes": 1,
+        "visible": [
+          {
+            "id": "window-covering-blind0__1",
+            "centre": [
+              385.24,
+              16.2,
+              169.8
+            ],
+            "half": [
+              80.09,
+              0.2291,
+              88.0
+            ]
+          },
+          {
+            "id": "window-covering-blind0__2",
+            "centre": [
+              385.24,
+              16.2,
+              258.7
+            ],
+            "half": [
+              80.09,
+              1.1,
+              0.9
+            ]
+          }
+        ]
+      },
+      "restored": {
+        "drawn": false,
+        "changes": 2,
+        "visible": [
+          {
+            "id": "mesh_l0_x385_z16_y170",
+            "centre": [
+              385.24,
+              16.2,
+              83.56
+            ],
+            "half": [
+              80.09,
+              0.5499,
+              1.76
+            ]
+          },
+          {
+            "id": "mesh_l0_x385_z16_y86",
+            "centre": [
+              385.24,
+              16.2,
+              86.22
+            ],
+            "half": [
+              80.09,
+              1.1,
+              0.9
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

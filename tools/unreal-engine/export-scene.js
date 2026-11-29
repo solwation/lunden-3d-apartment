@@ -8,6 +8,7 @@
 // synchronously (nothing loaded later can slip in), walks the scene in its child order, and writes no time stamps.
 import { curtainProfiles, curtainRows } from './export-curtains.js';
 import { storageTargets, storageMotion, switchMotion } from './export-interaction-motion.js';
+import { COVERINGS_ZONE, windowCoveringParts, windowCoveringPoses } from './export-window-coverings.js';
 import { rugPoolProfile, rugPoolRow } from './export-rug-pool.js';
 import { displayPoolProfile, displayPoolRows } from './export-display-pools.js';
 import { parasolRows } from './export-parasols.js';
@@ -472,6 +473,16 @@ function plainGeometry(g, keepColor) {
 }
 
 export const DEFAULT_ZONES = ['l1007', 'l1007-uteplats', 'fixture', 'l1007-entre', 'hus-l', 'kvarteret', 'gard', 'omgivning', 'vegetation', 'fond'];
+
+/** Convert GLB bytes without a whole-buffer array of one-character strings. */
+function glbBase64(buffer) {
+  const bytes = new Uint8Array(buffer), parts = [];
+  const chunkSize = 24 * 1024; // a multiple of 3 keeps padding at the end of the file
+  for (let start = 0; start < bytes.length; start += chunkSize) {
+    parts.push(btoa(String.fromCharCode(...bytes.subarray(start, start + chunkSize))));
+  }
+  return parts.join('');
+}
 
 /** Builds the world and returns { glbs: {name: base64}, measurements, report }. `zones`: ids to export. */
 
@@ -947,6 +958,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const storage = storageTargets(world), interactionNodes = new Map();
   for (const target of storage) interactionNodes.set(target.object, null);
   for (const { control } of lightsInfo.switches ?? []) interactionNodes.set(control.rocker, null);
+  const coverings = wanted.includes('l1007') ? [...world.blinds.list, ...world.blinds.curtains] : [];
+  for (const covering of coverings) for (const part of windowCoveringParts(covering)) interactionNodes.set(part, null);
   const apartmentIds = new Set((byZone.get('l1007') ?? []).map((a) => a.id));
   const noteInteractionNode = (o, id, atomId) => {
     if (apartmentIds.has(atomId) && interactionNodes.has(o)) interactionNodes.set(o, id);
@@ -1145,14 +1158,25 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   for (const [zoneId, { root, triangles }] of Object.entries(roots)) {
     const buf = canonicalImages(await exporter.parseAsync(root, { binary: true, onlyVisible: true, includeCustomExtensions: false, trs: true, maxTextureSize: FURNISH_TEXTURE_MAX }));
     let nodes = 0; root.traverse(() => nodes++);
-    glbs[`${zoneId}.glb`] = btoa(Array.from(new Uint8Array(buf), (b) => String.fromCharCode(b)).join(''));
+    glbs[`${zoneId}.glb`] = glbBase64(buf);
     zoneReport.push({ zone: zoneId, nodes, triangles, bytes: buf.byteLength });
+  }
+  const windowCoverings = coverings.length ? windowCoveringPoses(coverings, interactionNodes, plainGeometry, FORMAT_VERSION) : null;
+  if (windowCoverings) {
+    const buf = await exporter.parseAsync(windowCoverings.root, { binary: true, onlyVisible: true, trs: true });
+    glbs[`${COVERINGS_ZONE}.glb`] = glbBase64(buf);
+    zoneReport.push({ zone: COVERINGS_ZONE, nodes: windowCoverings.root.children.length + 1,
+      triangles: windowCoverings.triangles, bytes: buf.byteLength });
   }
 
   // ---- measurement data ----
   const measurements = measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, materialTable, commit, ZONES, wanted, lifts: extra.lifts ?? [],
     coreDoors: extra.coreDoors ?? [], garage: extra.garage ?? null,
     storage, interactionNodes });
+  if (windowCoverings) {
+    measurements.zones.push({ id: COVERINGS_ZONE, what: 'alternate folds of L1007 window coverings', status: 'exported', box: null });
+    measurements.interaction.windowCoverings = windowCoverings.rows;
+  }
   if (lightsInfo.stairLight) measurements.stair.lightBounds = lightsInfo.stairLight.bounds;
   if (wanted.includes('l1007')) measurements.site.livingWallLight = livingWallLight(world);
   if (wanted.includes('l1007')) measurements.site.livingWallCeilingAO = livingWallCeilingAO(world, measurements.site.livingWallLight.wall);

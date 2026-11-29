@@ -1,4 +1,5 @@
 [
+  {"id": 1784, "date": "2026-11-29", "text": "Gardiner och plisségardiner i L1007 går att öppna och stänga i Unreal-versionen.", "issues": [2332]},
   {"id": 1783, "date": "2026-11-29", "text": "Visa en minikarta över L1007 i Unreal-versionens inställningar. Kartan följer vilket plan du är på.", "issues": [2333]},
   {"id": 1782, "date": "2026-11-29", "text": "Unreal-versionen visar E · Använd när du tittar på något du kan använda inom räckhåll.", "issues": [2333]},
   {"id": 1781, "date": "2026-11-29", "text": "I Unreal-versionen kan du nu öppna lådor och skåp i L1007. Lampknapparna rör sig när du tänder och släcker.", "issues": [2332]},

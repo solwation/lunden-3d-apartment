@@ -1426,9 +1426,10 @@ screen-space occlusion, then adds the web result without a second screen-space o
 window visibility already controls that light. Material occlusion remains applied. Direct light, specular
 light and emissive colour keep their existing paths. Its graph/stamp checks include the actual collection GUIDs and source colours.
 
-This covers legacy Default Lit opaque receivers inside L1007, near the camera and during daylight. It is a
-snapshot of the exported door, blind and curtain poses; live changes remain in #2332, and other visitable flats
-are outside this home-region contract. The post-process delta does not evaluate additional fog transmittance.
+This covers legacy Default Lit opaque receivers inside L1007, near the camera and during daylight. The diffuse
+window visibility uses the exported door, blind and curtain poses. #2332 changes the visible cloth and its
+shadows in play. A live diffuse visibility calculation remains open, as do other visitable flats.
+The post-process delta does not evaluate additional fog transmittance.
 It adds no light at night or to outdoor receivers. A fresh export with
 `runtimeColors` is required before rebuilding shared lighting. Take the new material's LFS lock as well as the
 existing Lighting output locks. Static capture comparisons must enable the actual SceneCapture
@@ -1524,10 +1525,19 @@ the fronts and block the Visibility trace. The imported meshes keep their Pawn c
 sets the imported rocker's rotation and its existing room lamps from the same state. `test_interaction` exercises
 the composed map, including the real E input for a kitchen drawer and the return poses of all storage and rockers.
 
-Further work in #2332 includes moving the blinds and curtains and updating the light they transmit, the tap levers,
-shower jets, splash and water sound, storage and switch sounds, and appliance-specific and stored-item behaviour.
-The new storage and switch states use the existing interaction events and level defaults. The player's save
-format is unchanged. The storage uses the existing Unreal travel curve with the web's endpoints and nominal time.
+The storage and switch states use the existing interaction events and level defaults. The storage uses the
+existing Unreal travel curve with the web's endpoints and nominal time.
+
+**L1007 curtains and pleated blinds (#2332).** E or left-click swaps seven pleated blinds and six curtain
+groups between their source endpoint meshes, including the kitchen valance that starts drawn. The alternate
+cloth and top rails come from `Blind.set` and `Curtain.set` in a companion `l1007-window-coverings.glb`. The body
+of L1007 retains its original nodes, prints and light profiles. `build_curtains.py` binds the alternate meshes
+and Visibility-only grips in the existing interaction map. Both printed poses follow the same room-lamp and
+weather glow. The state starts at the exported pose on a level reload.
+
+Further work in #2332 includes held intermediate movement and cover persistence, dynamic diffuse light through
+the cloth, tap levers, shower jets, splash and water sound, storage and switch sounds and appliance-specific
+and stored-item behaviour.
 
 **Lift buttons.** The lifts (Hus L's `src/core.js`, Hus A/B/C's `src/corehouse.js`) are not ported yet. Their button
 panels are: `measurements.json` `interaction.liftButtons` (49 buttons: each lift's car buttons, one per stop, and its

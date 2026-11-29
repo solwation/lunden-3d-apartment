@@ -144,13 +144,18 @@ def controller():
 
 def main():
     import unreal as u
+    import window_coverings
     project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
-    rows = json.loads((project / "Import/measurements.json").read_text(encoding="utf-8")).get("furnishing", {}).get("curtains")
+    measurements = json.loads((project / "Import/measurements.json").read_text(encoding="utf-8"))
+    rows = measurements.get("furnishing", {}).get("curtains")
     if rows is None:  # earlier exports and partial exports still build the original interaction level
         u.log("LUNDEN_CURTAINS: no exported cloth profiles")
         return
     levels = u.EditorLoadingAndSavingUtils
     cls = controller()  # finish compiling/saving before obtaining any instance references
+    covering_rows = measurements.get("interaction", {}).get("windowCoverings", [])
+    covering_listener = window_coverings.controller() if covering_rows else None
+    alternates = window_coverings.alternate_meshes(covering_rows)
     world = levels.load_map(LEVEL)
     if not world:
         raise RuntimeError("Build the L1007 interaction level before its curtain controllers")
@@ -158,9 +163,10 @@ def main():
     all_actors = actors.get_all_level_actors()
     by_id = {str(a.tags[0]): a for a in all_actors if a.tags}
     existing = {str(a.tags[1]): a for a in all_actors if len(a.tags) == 2 and str(a.tags[0]) == TAG}
-    changed = False
+    panels_by_source, changed = window_coverings.build(covering_rows, actors, by_id, alternates, covering_listener)
     for row in rows:
         panels = [by_id[node] for node in row["nodes"]]
+        panels += [panels_by_source[node] for node in row["nodes"] if node in panels_by_source]
         for panel in panels:
             materials = panel.static_mesh_component.get_materials()
             if len(materials) != 1 or not materials[0] or materials[0].get_name() != row["key"]:
