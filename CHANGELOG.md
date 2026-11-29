@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 0.15.4 — 2026-11-28
+
+- Link checker: a destination in angle brackets may now contain spaces,
+  `[x](<my file.md>)`, also in a reference definition, and a bare destination keeps
+  parentheses balanced one level deep, `[p](a(b).md)`. Before, the first form was not
+  matched at all and the second was cut at the first `)` and reported missing.
+  Regression tests cover both (#87).
+
+## 0.15.3 — 2026-11-28
+
+- Link checker: link text may now contain balanced brackets one level deep, so both
+  targets of a linked image `[![alt](img.png)](target.md)`, the form PROJECT.example.md
+  recommends for evidence images, are checked, as is `[text [x]](target.md)`. Before,
+  the outer target was skipped and bracketed text matched nothing. Regression tests
+  cover both and a stray `[` before a link (#86).
+
 ## 0.15.2 — 2026-11-26
 
 - Link checker: a code span that wraps onto the next line of a paragraph is now blanked

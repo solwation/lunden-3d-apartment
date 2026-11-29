@@ -8,6 +8,9 @@ Standard library only. Run from anywhere inside the repository:
 Exit status 0 when every relative link and anchor resolves, 1 otherwise.
 Ignored: http(s)/mailto/other-scheme links, links in fenced code blocks and inline code
 (also a code span that wraps onto the next line of its paragraph).
+Link text may contain balanced brackets one level deep, so both targets of a linked
+image `[![alt](img.png)](target.md)` are checked. A destination may be in angle brackets
+with spaces, `[x](<my file.md>)`, or bare with parentheses balanced one level deep.
 A link whose text wraps onto the next line of a paragraph is checked; its reported line
 is the one where the link target starts. Paragraphs end at a blank line, heading, fence
 or list item.
@@ -21,8 +24,12 @@ from urllib.parse import unquote
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 HEADING = re.compile(r"^\s{0,3}#{1,6}[ \t]+(.*?)[ \t#]*$")
 INLINE_CODE = re.compile(r"(`+)(.+?)\1", re.DOTALL)
-LINK = re.compile(r"!?\[(?:[^\]\\]|\\.)*\]\(\s*<?([^)\s>]+)>?(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)")
-REFDEF = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s+.*)?$")
+# link text may hold one level of balanced brackets, such as the image of a linked image
+TEXT = r"(?:[^\[\]\\]|\\.|\[(?:[^\[\]\\]|\\.)*\])*"
+# a destination is <...> (spaces allowed) or bare, with parentheses balanced one level deep
+DEST = r"(?:<([^<>\n]*)>|((?:[^()\s\\]|\\.|\((?:[^()\s\\]|\\.)*\))+))"
+LINK = re.compile(r"!?\[(" + TEXT + r")\]\(\s*" + DEST + r"(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^()]*\)))?\s*\)")
+REFDEF = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*" + DEST + r"(?:\s+.*)?$")
 LIST_ITEM = re.compile(r"^\s{0,3}(?:[-*+]|\d{1,9}[.)])[ \t]")
 HTML_TAGS = re.compile(r"<[^>]+>")
 
@@ -40,6 +47,12 @@ def slug(text):
     return "".join(out)
 
 
+def destination(m, group):
+    """(start, text) of the destination in DEST's groups from `group` on (angle or bare)."""
+    g = group if m.group(group) is not None else group + 1
+    return m.start(g), m.group(g)
+
+
 def scan(path):
     """Return (anchors, links); links are (line number, target)."""
     anchors, links, seen = set(), [], {}
@@ -52,9 +65,14 @@ def scan(path):
         starts = [0]
         for _, t in para:
             starts.append(starts[-1] + len(t))
+        found = []
         for m in LINK.finditer(text):
-            idx = max(i for i in range(len(para)) if starts[i] <= m.start(1))
-            links.append((para[idx][0], m.group(1)))
+            found.append(destination(m, 2))
+            # a link inside the text, such as [![alt](img.png)](target.md)
+            found += [destination(n, 2) for n in LINK.finditer(text, m.start(1), m.end(1))]
+        for pos, target in sorted(found):
+            idx = max(i for i in range(len(para)) if starts[i] <= pos)
+            links.append((para[idx][0], target))
         para.clear()
 
     with open(path, encoding="utf-8") as fh:
@@ -85,7 +103,7 @@ def scan(path):
             clean = INLINE_CODE.sub("", line)
             r = REFDEF.match(clean)
             if r:
-                links.append((no, r.group(1)))
+                links.append((no, destination(r, 1)[1]))
         flush()
     return anchors, links
 
