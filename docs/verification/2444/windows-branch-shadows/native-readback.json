@@ -1,0 +1,195 @@
+{
+  "branchCounts": {
+    "birches": 15,
+    "trunks": 812
+  },
+  "branchGroups": [
+    {
+      "component": "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.InstancedFoliageActor_0.FoliageInstancedStaticMeshComponent_4",
+      "instances": 15,
+      "mesh": "/Game/Lunden/Generated/VegetationWorld/Meshes/SM_Veg_trunk_mesh_tree-birches-1-0_l0_xm664_z10908_ym57.SM_Veg_trunk_mesh_tree-birches-1-0_l0_xm664_z10908_ym57"
+    },
+    {
+      "component": "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.InstancedFoliageActor_0.FoliageInstancedStaticMeshComponent_6",
+      "instances": 812,
+      "mesh": "/Game/Lunden/Generated/VegetationWorld/Meshes/SM_Veg_trunk_mesh_tree-trunks-1-1_l0_xm1939_zm1917_y206.SM_Veg_trunk_mesh_tree-trunks-1-1_l0_xm1939_zm1917_y206"
+    }
+  ],
+  "completed": true,
+  "cvars": {
+    "r.AntiAliasingMethod": 1,
+    "r.CustomDepth": 3,
+    "r.DeferUpdateRenderStates": 0,
+    "r.SeparateTranslucency": 1,
+    "r.Shadow.CSM.MaxCascades": 3,
+    "r.Shadow.DistanceScale": 1,
+    "r.Shadow.MaxCSMResolution": 1024,
+    "r.Shadow.MaxResolution": 1024,
+    "r.Shadow.Virtual.Enable": 0,
+    "r.ShadowQuality": 3
+  },
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "head": "3fc9908e2610f84a95a275416ce82956a004adc3",
+  "naniteFallbackInMemory": 3539,
+  "sceneDiscardedWithoutSave": true,
+  "shots": [
+    {
+      "date": [
+        2026,
+        1,
+        15
+      ],
+      "hour": 14,
+      "name": "january",
+      "runtime": {
+        "Daylight": 0.9979134798049927,
+        "Flash": 0.0,
+        "PowerAvailable": 1.0,
+        "SunDirNative": [
+          0.5455442667007446,
+          0.8200147747993469,
+          0.17308151721954346
+        ],
+        "WindowAmbientFill": 1.0570696592330933,
+        "WindowSkyStrength": 1.4979113340377808,
+        "WindowSunStrength": 2.99833083152771
+      },
+      "shots": [
+        {
+          "camera": {
+            "height": 360,
+            "horizontalFov": 104.50486755371094,
+            "pitch": -13.999999999999993,
+            "roll": 4.0974037545111554E-16,
+            "width": 640,
+            "xyz": [
+              1250.0,
+              2600.0,
+              562.0
+            ],
+            "yaw": -170.0
+          },
+          "name": "january-original",
+          "sha256": "2a7da637b380a78644abb05e4f52b8cea060c737fd1387ccbe8a24e2526e482d"
+        },
+        {
+          "camera": {
+            "height": 360,
+            "horizontalFov": 104.50486755371094,
+            "pitch": -13.999999999999993,
+            "roll": 4.0974037545111554E-16,
+            "width": 640,
+            "xyz": [
+              1250.0,
+              2600.0,
+              562.0
+            ],
+            "yaw": -170.0
+          },
+          "name": "january-disabled",
+          "sha256": "fa3ca7baf9e371b4301937c40237939f59bec6993b1419ed473d1f553b391404"
+        },
+        {
+          "camera": {
+            "height": 360,
+            "horizontalFov": 104.50486755371094,
+            "pitch": -13.999999999999993,
+            "roll": 4.0974037545111554E-16,
+            "width": 640,
+            "xyz": [
+              1250.0,
+              2600.0,
+              562.0
+            ],
+            "yaw": -170.0
+          },
+          "name": "january-restored",
+          "sha256": "c5962fb654450278f40e6309829a58704c4425a80ff644ed6c82b61b294f56de"
+        }
+      ],
+      "sunIntensityLux": 19.988872528076172,
+      "sunShadowCasters": [
+        "Sun"
+      ]
+    },
+    {
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "name": "june",
+      "runtime": {
+        "Daylight": 1.0,
+        "Flash": 0.0,
+        "PowerAvailable": 1.0,
+        "SunDirNative": [
+          0.32902491092681885,
+          0.4451923966407776,
+          0.8327943086624146
+        ],
+        "WindowAmbientFill": 1.058500051498413,
+        "WindowSkyStrength": 1.5,
+        "WindowSunStrength": 3.0
+      },
+      "shots": [
+        {
+          "camera": {
+            "height": 360,
+            "horizontalFov": 104.50486755371094,
+            "pitch": -13.999999999999993,
+            "roll": 4.0974037545111554E-16,
+            "width": 640,
+            "xyz": [
+              1250.0,
+              2600.0,
+              562.0
+            ],
+            "yaw": -170.0
+          },
+          "name": "june-original",
+          "sha256": "75506b52f9cf246ae373141b74749bdb7237abbb0bad90f2c04e6f4ef5594a20"
+        },
+        {
+          "camera": {
+            "height": 360,
+            "horizontalFov": 104.50486755371094,
+            "pitch": -13.999999999999993,
+            "roll": 4.0974037545111554E-16,
+            "width": 640,
+            "xyz": [
+              1250.0,
+              2600.0,
+              562.0
+            ],
+            "yaw": -170.0
+          },
+          "name": "june-disabled",
+          "sha256": "3c797aa1f073d4333e4e90f2d033106e61d6816d08c764b2cc7643a0afa96103"
+        },
+        {
+          "camera": {
+            "height": 360,
+            "horizontalFov": 104.50486755371094,
+            "pitch": -13.999999999999993,
+            "roll": 4.0974037545111554E-16,
+            "width": 640,
+            "xyz": [
+              1250.0,
+              2600.0,
+              562.0
+            ],
+            "yaw": -170.0
+          },
+          "name": "june-restored",
+          "sha256": "75506b52f9cf246ae373141b74749bdb7237abbb0bad90f2c04e6f4ef5594a20"
+        }
+      ],
+      "sunIntensityLux": 20.0,
+      "sunShadowCasters": [
+        "Sun"
+      ]
+    }
+  ]
+}

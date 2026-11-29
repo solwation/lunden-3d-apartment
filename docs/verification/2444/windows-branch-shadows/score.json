@@ -1,0 +1,134 @@
+{
+  "lockedRegions": {
+    "width": 640,
+    "height": 360,
+    "minResponse": 0.003,
+    "maskSHA256": "b238082f7ed9194d7fb602e37d166695bf474e5c1d87c07810e348f64b15b23d",
+    "overview": {
+      "january": {
+        "sourceHashes": [
+          "f18e67b87c3d96ce61cd926db92b33866c62e88796dcf675691e937a6216a9b2",
+          "c7b006bbafc4c968ea32467d4e46748bf8abf9a1a3d2306a15459aab8821ca76",
+          "f18e67b87c3d96ce61cd926db92b33866c62e88796dcf675691e937a6216a9b2"
+        ],
+        "nativeImages": [
+          "2a7da637b380a78644abb05e4f52b8cea060c737fd1387ccbe8a24e2526e482d",
+          "fa3ca7baf9e371b4301937c40237939f59bec6993b1419ed473d1f553b391404",
+          "c5962fb654450278f40e6309829a58704c4425a80ff644ed6c82b61b294f56de"
+        ],
+        "restoredPixelsEqual": true,
+        "regions": {
+          "historical-lawn": {
+            "sampled": 80,
+            "clearlyResponded": 64,
+            "webMeanLinearY": 0.014368415691123838,
+            "nativeMeanLinearY": 0.015722829078536442,
+            "nativeOverWeb": 1.0942632379608352
+          },
+          "right-lawn": {
+            "sampled": 202,
+            "clearlyResponded": 202,
+            "webMeanLinearY": 0.027375970029682915,
+            "nativeMeanLinearY": 0.03536295216961155,
+            "nativeOverWeb": 1.2917515664748536
+          },
+          "near-patio-fence": {
+            "sampled": 0,
+            "clearlyResponded": 0,
+            "webMeanLinearY": null,
+            "nativeMeanLinearY": null,
+            "nativeOverWeb": null
+          }
+        }
+      },
+      "june": {
+        "sourceHashes": [
+          "76d0a5ed0979c4c252cde23d2f85d5f7daf941bfbaf6e698bec5158291f58fde",
+          "3d0889ba47e61a0d74c86505b824b3c9bea5ef7bdbc1ff06d1dab880bd745078",
+          "76d0a5ed0979c4c252cde23d2f85d5f7daf941bfbaf6e698bec5158291f58fde"
+        ],
+        "nativeImages": [
+          "75506b52f9cf246ae373141b74749bdb7237abbb0bad90f2c04e6f4ef5594a20",
+          "3c797aa1f073d4333e4e90f2d033106e61d6816d08c764b2cc7643a0afa96103",
+          "75506b52f9cf246ae373141b74749bdb7237abbb0bad90f2c04e6f4ef5594a20"
+        ],
+        "restoredPixelsEqual": true,
+        "regions": {
+          "historical-lawn": {
+            "sampled": 0,
+            "clearlyResponded": 0,
+            "webMeanLinearY": null,
+            "nativeMeanLinearY": null,
+            "nativeOverWeb": null
+          },
+          "right-lawn": {
+            "sampled": 101,
+            "clearlyResponded": 23,
+            "webMeanLinearY": 0.05112039146258054,
+            "nativeMeanLinearY": 0.014076758952659028,
+            "nativeOverWeb": 0.27536485050125314
+          },
+          "near-patio-fence": {
+            "sampled": 0,
+            "clearlyResponded": 0,
+            "webMeanLinearY": null,
+            "nativeMeanLinearY": null,
+            "nativeOverWeb": null
+          }
+        }
+      }
+    }
+  },
+  "exploratoryFenceEdge": {
+    "width": 640,
+    "height": 360,
+    "minResponse": 0.003,
+    "maskSHA256": "69671744c95ad65376fd70293b648fb96403939482f7be293f58ab3c558add85",
+    "overview": {
+      "january": {
+        "sourceHashes": [
+          "f18e67b87c3d96ce61cd926db92b33866c62e88796dcf675691e937a6216a9b2",
+          "c7b006bbafc4c968ea32467d4e46748bf8abf9a1a3d2306a15459aab8821ca76",
+          "f18e67b87c3d96ce61cd926db92b33866c62e88796dcf675691e937a6216a9b2"
+        ],
+        "nativeImages": [
+          "2a7da637b380a78644abb05e4f52b8cea060c737fd1387ccbe8a24e2526e482d",
+          "fa3ca7baf9e371b4301937c40237939f59bec6993b1419ed473d1f553b391404",
+          "c5962fb654450278f40e6309829a58704c4425a80ff644ed6c82b61b294f56de"
+        ],
+        "restoredPixelsEqual": true,
+        "regions": {
+          "exploratory-fence-edge": {
+            "sampled": 335,
+            "clearlyResponded": 331,
+            "webMeanLinearY": 0.10752199776943057,
+            "nativeMeanLinearY": 0.12719834045516248,
+            "nativeOverWeb": 1.1829982988962475
+          }
+        }
+      },
+      "june": {
+        "sourceHashes": [
+          "76d0a5ed0979c4c252cde23d2f85d5f7daf941bfbaf6e698bec5158291f58fde",
+          "3d0889ba47e61a0d74c86505b824b3c9bea5ef7bdbc1ff06d1dab880bd745078",
+          "76d0a5ed0979c4c252cde23d2f85d5f7daf941bfbaf6e698bec5158291f58fde"
+        ],
+        "nativeImages": [
+          "75506b52f9cf246ae373141b74749bdb7237abbb0bad90f2c04e6f4ef5594a20",
+          "3c797aa1f073d4333e4e90f2d033106e61d6816d08c764b2cc7643a0afa96103",
+          "75506b52f9cf246ae373141b74749bdb7237abbb0bad90f2c04e6f4ef5594a20"
+        ],
+        "restoredPixelsEqual": true,
+        "regions": {
+          "exploratory-fence-edge": {
+            "sampled": 14,
+            "clearlyResponded": 9,
+            "webMeanLinearY": 0.023365680634672464,
+            "nativeMeanLinearY": 0.011627373344894002,
+            "nativeOverWeb": 0.4976261349579553
+          }
+        }
+      }
+    }
+  }
+}
