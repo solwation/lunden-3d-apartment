@@ -22,4 +22,8 @@ The installed 0.3.2 Shipping client reached the Swedish start menu at 640×360 a
 
 ![Installed Linux 0.3.2 start menu without network access](linux-offline-start.png)
 
+A separate mouse-input check opened Kontroller from the installed Shipping start menu and showed the movement, view, use and pause bindings. The client then exited normally.
+
+![Controls opened from the installed Linux 0.3.2 start menu](linux-packaged-controls.png)
+
 [Linux release](https://github.com/solwation/lunden-3d-apartment/releases/tag/app-v0.3.2) · [Stable signing](https://github.com/solwation/lunden-3d-apartment/actions/runs/46266874393) · [Four-channel publication check](https://github.com/solwation/lunden-3d-apartment/actions/runs/46267221424)
