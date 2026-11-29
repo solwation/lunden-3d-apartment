@@ -78,6 +78,29 @@ class ScanTests(unittest.TestCase):
         )
         self.assertEqual(links, [(2, "missing.md")])
 
+    def test_linked_image_checks_image_and_outer_target(self):
+        _, links = self.scan("A [![badge](icon.svg)](missing.md) b.\n"
+                             "[![wrapped\nalt](img.png)](\nother.md)\n")
+        self.assertEqual(links, [(1, "icon.svg"), (1, "missing.md"),
+                                 (3, "img.png"), (4, "other.md")])
+
+    def test_link_text_with_balanced_brackets(self):
+        _, links = self.scan("See [the [x] guide](missing.md) and [\\[y](README.md).\n")
+        self.assertEqual(links, [(1, "missing.md"), (1, "README.md")])
+
+    def test_stray_bracket_does_not_swallow_later_link(self):
+        _, links = self.scan("A [stray one, then [b](missing.md) and `[c](code.md)`.\n")
+        self.assertEqual(links, [(1, "missing.md")])
+
+    def test_angle_bracket_destination_with_spaces(self):
+        _, links = self.scan('A [x](<my file.md>) b [y](<a b.md> "title").\n\n'
+                             "[r]: <ref file.md> 'title'\n")
+        self.assertEqual(links, [(1, "my file.md"), (1, "a b.md"), (3, "ref file.md")])
+
+    def test_destination_with_balanced_parentheses(self):
+        _, links = self.scan("A [p](a(b).md) q [q](c.md (title)) [![i](o(1).png)](d.md).\n")
+        self.assertEqual(links, [(1, "a(b).md"), (1, "c.md"), (1, "o(1).png"), (1, "d.md")])
+
     def test_heading_collision_with_generated_suffix(self):
         anchors, _ = self.scan("# Foo\n# Foo\n# Foo-1\n# Foo\n")
         self.assertEqual(anchors, {"foo", "foo-1", "foo-1-1", "foo-2"})
