@@ -1345,6 +1345,18 @@ function pngBase64(bytes, width, height, channels) {
   return canvas.toDataURL('image/png').split(',')[1];
 }
 
+/** The two minimap backgrounds, from the same room raster as src/minimap.js. Row 0 is plan north. */
+function minimapData(roomMaps) {
+  return roomMaps.map((map) => {
+    const pixels = new Uint8Array(map.nx * map.nz * 4);
+    for (let i = 0; i < map.owner.length; i++) {
+      if (map.blocked[i]) pixels.set([36, 55, 63, 255], i * 4);
+      else if (map.owner[i] >= 0) pixels.set([245, 245, 240, 255], i * 4);
+    }
+    return { width: map.nx, height: map.nz, png: pngBase64(pixels, map.nx, map.nz, 4) };
+  });
+}
+
 /** #2433: the fallen autumn leaves (src/leaflitter.js, LEAF_LITTER): the density map the web bakes over WALK from the
  *  site crowns (aoTrees) and the road kerbs, as a grey PNG (row j = z0 + j cell, column i = x0 + i cell), and the numbers
  *  its ground patch draws with: the share by month (0 in the snow months, as litterAmount without real weather), each
@@ -1612,7 +1624,7 @@ function measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, m
     plan: { size: { x: W, z: D }, source: planCopy.source ?? 'L1007_mattsatt_planritning.pdf', unitTop: C.UNIT_TOP,
       levels: C.LEVELS.map((l) => ({ name: l.name, storey: l.storey, floor: l.floor, ceiling: l.ceiling, top: r4(l.top),
         unreal: { floorZ: roundCm(l.floor * 100), ceilingZ: roundCm((l.floor + l.ceiling) * 100), topZ: roundCm(l.top * 100) } })),
-      vertical: C.VERTICAL, doorHeight: C.DOOR_HEIGHT },
+      vertical: C.VERTICAL, doorHeight: C.DOOR_HEIGHT, minimap: minimapData(world.roomMaps) },
     spawn: {
       start: { ...P(C.START.x, startFeet, C.START.z), feetY: r4(startFeet), eyeY: r4(startFeet + C.PLAYER.eye), yawDeg: C.START.yawDeg, pitchDeg: C.START.pitchDeg,
         unrealEye: webToUnrealRounded([C.START.x, startFeet + C.PLAYER.eye, C.START.z]), unrealYaw: webYawToUnrealYaw(C.START.yawDeg), unrealPitch: webPitchToUnrealPitch(C.START.pitchDeg),

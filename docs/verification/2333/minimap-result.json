@@ -1,0 +1,66 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "minimap": [
+    {
+      "case": "ground",
+      "floor": 0,
+      "marker": true,
+      "markerPixels": [
+        30.443467989605473,
+        49.28
+      ],
+      "angle": 0.0
+    },
+    {
+      "case": "upper",
+      "floor": 1,
+      "marker": true,
+      "markerPixels": [
+        65.96084731081187,
+        174.72
+      ],
+      "angle": 180.0
+    },
+    {
+      "case": "outside",
+      "floor": 0,
+      "marker": false,
+      "markerPixels": [
+        -3.527836837546263,
+        49.28
+      ],
+      "angle": 90.0
+    }
+  ],
+  "saved": true,
+  "afterRestart": true,
+  "route": [
+    {
+      "label": "stair foot",
+      "floor": 0,
+      "feetCm": [
+        300.3694779632136,
+        705.7578540837052,
+        2.149998664855957
+      ]
+    },
+    {
+      "label": "upper level",
+      "floor": 1,
+      "feetCm": [
+        254.343337786555,
+        662.9041454119217,
+        327.15000614344086
+      ]
+    },
+    {
+      "label": "downstairs again",
+      "floor": 0,
+      "feetCm": [
+        287.91558878963826,
+        714.943114835537,
+        2.1499983635647197
+      ]
+    }
+  ]
+}

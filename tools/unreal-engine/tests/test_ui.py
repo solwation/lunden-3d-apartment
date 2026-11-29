@@ -12,7 +12,8 @@ On a temporary level with the world's GameMode (as test_save.py), from an empty 
 4. Settings: graphics level, resolution, frame rate, mouse speed, inverted mouse and two volumes, each through the menu,
    change their effect at once and are in the save slot.
 5. The interaction prompt follows the ordinary E route and hides for out-of-reach, occluded and paused targets.
-6. Restart (a second PIE session; the graphics level and resolution are first set to something else in the editor): the
+6. The minimap follows the player's position, heading and current floor, and can be toggled in Settings.
+7. Restart (a second PIE session; the graphics level and resolution are first set to something else in the editor): the
    saved settings are applied again at start.
 Run like the other PIE tests: copy this file to unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_ui
@@ -195,7 +196,7 @@ def ui_test():
 
         def labels():
             m = state["menu"]
-            names = ["BtnQualityLabel", "BtnResolutionLabel", "BtnFpsLabel", "SensLabel", "BtnInvertLabel"] + \
+            names = ["BtnQualityLabel", "BtnResolutionLabel", "BtnFpsLabel", "BtnMapLabel", "SensLabel", "BtnInvertLabel"] + \
                 [f"VolumeLabel{i}" for i in range(len(EXTENSIONS["volumes"]))]
             return {n: label(m.get_editor_property(n)) for n in names}
 
@@ -337,7 +338,7 @@ def ui_test():
         yield from press_escape()
         esc_closed = menu_state()
         bound = {n: menu.get_editor_property(n).get_editor_property("on_clicked").is_bound()
-                 for n in ("BtnPlay", "BtnSettings", "BtnQuit", "BtnQuality", "BtnResolution", "BtnFps", "BtnInvert", "BtnBack")}
+                 for n in ("BtnPlay", "BtnSettings", "BtnQuit", "BtnQuality", "BtnResolution", "BtnFps", "BtnMap", "BtnInvert", "BtnBack")}
         result["menu"] = {"open": opened, "privacy": privacy_state, "privacyTextBlocks": len(words), "settings": on_settings, "back": back_main, "play": played, "savedName": saved_name,
                           "escOpens": esc_open, "escFromSettings": esc_back, "escCloses": esc_closed, "clickBound": bound}
         u.log(f"LUNDEN_UI_TEST menu {json.dumps(result['menu'], ensure_ascii=False)}")
@@ -376,6 +377,49 @@ def ui_test():
         click("BtnFps")
         yield from frames(2)
         fps_visible = str(hud.get_editor_property("Fps").get_visibility())
+        minimap = hud.get_editor_property("Minimap")
+        if minimap.get_visibility() != u.SlateVisibility.COLLAPSED:
+            raise RuntimeError("Minimap should be hidden with the default settings")
+        click("BtnMap")
+        if minimap.get_visibility() != u.SlateVisibility.SELF_HIT_TEST_INVISIBLE:
+            raise RuntimeError("Minimap failed to show from its menu button")
+        click("BtnMap")
+        if minimap.get_visibility() != u.SlateVisibility.COLLAPSED:
+            raise RuntimeError("Minimap failed to hide from its menu button")
+        click("BtnMap")
+        pawn, pc = state["pawn"], state["pc"]
+        previous_pose = pawn.get_actor_location()
+        plan = MEASUREMENTS["plan"]
+        half = pawn.get_editor_property("capsule_component").get_scaled_capsule_half_height()
+        marker = hud.get_editor_property("MapMarker")
+        floor_widget = hud.get_editor_property("MapFloor")
+        map_rows = []
+        world_x, world_y = (plan["size"][axis] * 100.0 for axis in ("x", "z"))
+        area = minimap.get_editor_property("slot").get_size()
+        ratio = (area.y - 40.0) / world_y
+        for name, x, y, feet, yaw, expected_floor, shown in (
+            ("ground", world_x * 0.30, world_y * 0.22, 0.0, -90.0, 0, True),
+            ("upper", world_x * 0.65, world_y * 0.78, plan["levels"][1]["unreal"]["floorZ"], 90.0, 1, True),
+            ("outside", -20.0, world_y * 0.22, 0.0, 0.0, 0, False),
+        ):
+            pawn.set_actor_location(u.Vector(x, y, feet + half), False, True)
+            pc.set_control_rotation(u.Rotator(roll=0, pitch=0, yaw=yaw))
+            hud.call_method("UpdateMinimap", (0.1,))
+            actual_floor = floor_widget.get_active_widget_index()
+            actual_shown = marker.get_visibility() != u.SlateVisibility.COLLAPSED
+            transform = marker.get_editor_property("render_transform")
+            translation = transform.get_editor_property("translation")
+            turn = transform.get_editor_property("angle")
+            if actual_floor != expected_floor or actual_shown != shown:
+                raise RuntimeError(f"Minimap {name}: expected floor/marker {expected_floor}/{shown}, got {actual_floor}/{actual_shown}")
+            if shown and (math.hypot(translation.x - x * ratio, translation.y - y * ratio) > 0.05 or angle(turn, yaw + 90) > 0.05):
+                raise RuntimeError(f"Minimap {name}: marker transform {translation}, {turn} does not match the player")
+            map_rows.append({"case": name, "floor": actual_floor, "marker": actual_shown,
+                             "markerPixels": [translation.x, translation.y], "angle": turn})
+        pawn.set_actor_location(previous_pose, False, True)
+        result["minimap"] = map_rows
+        u.log("LUNDEN_UI_TEST minimap " + json.dumps(map_rows))
+
         menu.get_editor_property("SensSlider").get_editor_property("on_value_changed").broadcast(SENSITIVITY)
         click("BtnInvert")
         for i, row in enumerate(EXTENSIONS["volumes"]):
@@ -385,7 +429,7 @@ def ui_test():
         yield from frames(2)
         look = state["pawn"].get_editor_property("LookDegrees")
         invert = state["input"].has_mapping_context(u.load_object(None, IMC_INVERT))
-        stored = {k: setting(k) for k in ("graphics.quality", "graphics.resolution", "hud.fps", "mouse.sensitivity",
+        stored = {k: setting(k) for k in ("graphics.quality", "graphics.resolution", "hud.fps", "hud.map", "mouse.sensitivity",
                                           "mouse.invertY", "audio.master", "audio.music", "audio.effects")}
         result["settings"] = {"qualityBefore": before, "qualityAfterOneClick": after_click, "quality": quality,
                               "resolution": [resolution.x, resolution.y], "fpsVisibility": fps_visible,
@@ -399,6 +443,8 @@ def ui_test():
             problems.append("the resolution was not saved as applied")
         if stored["hud.fps"] != "false" or "COLLAPSED" not in fps_visible.upper() or hud.get_editor_property("ShowFps"):
             problems.append("the frame rate did not hide")
+        if stored["hud.map"] != "true" or not hud.get_editor_property("ShowMap"):
+            problems.append("the minimap visibility was not saved")
         if abs(look - BASE_LOOK * SENSITIVITY) > 1e-6 or abs(float(stored["mouse.sensitivity"]) - SENSITIVITY) > 1e-6:
             problems.append(f"mouse speed {look} (want {BASE_LOOK * SENSITIVITY})")
         if stored["mouse.invertY"] != "true" or not invert:
@@ -411,7 +457,7 @@ def ui_test():
         menu.call_method("Close")
         yield from stop()
 
-        # 5. Restart: the editor's own values are moved away first, so only the save can bring them back
+        # Restart: the editor's own values are moved away first, so only the save can bring them back
         gus.set_overall_scalability_level(4)
         gus.set_screen_resolution(u.IntPoint(1024, 768))
         gus.apply_settings(False)
@@ -420,6 +466,7 @@ def ui_test():
         back = {"quality": gus.get_overall_scalability_level(), "resolution": [gus.get_screen_resolution().x,
                 gus.get_screen_resolution().y], "lookDegrees": pawn.get_editor_property("LookDegrees"),
                 "invertContext": state["input"].has_mapping_context(u.load_object(None, IMC_INVERT)),
+                "showMap": hud.get_editor_property("ShowMap"),
                 "showFps": hud.get_editor_property("ShowFps"), "fpsVisibility": str(hud.get_editor_property("Fps").get_visibility()),
                 "name": save_lib.call_method("GetPlayerName", (state["game"],))}
         state["menu"].call_method("Open", (False,))
@@ -431,7 +478,7 @@ def ui_test():
         want = result["settings"]
         if back["quality"] != want["quality"] or back["resolution"] != want["resolution"] \
                 or abs(back["lookDegrees"] - want["lookDegrees"]) > 1e-6 or not back["invertContext"] or back["showFps"] \
-                or back["name"] != NAME or back["labels"] != want["labels"]:
+                or not back["showMap"] or back["name"] != NAME or back["labels"] != want["labels"]:
             raise RuntimeError(f"Settings after the restart: {back}, want {want}")
         yield from stop()
         (SAVED / "ui-result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

@@ -37,7 +37,14 @@
           "items": { "type": "object", "required": ["name", "storey", "floor", "ceiling", "top", "unreal"],
             "properties": { "name": { "type": "string" }, "storey": { "type": "integer" }, "floor": { "type": "number" }, "ceiling": { "type": "number", "description": "clear room height RH above `floor`" }, "top": { "type": "number", "description": "the next level's finished floor" }, "unreal": { "type": "object", "required": ["floorZ", "ceilingZ", "topZ"] } } }
         },
-        "doorHeight": { "type": "number" }
+        "doorHeight": { "type": "number" },
+        "minimap": {
+          "description": "The two plan rasters used by the native HUD. Columns grow east, rows south. RGBA PNG from world.roomMaps.",
+          "type": "array", "minItems": 2, "maxItems": 2,
+          "items": { "type": "object", "additionalProperties": false, "required": ["width", "height", "png"],
+            "properties": { "width": { "type": "integer", "minimum": 1 }, "height": { "type": "integer", "minimum": 1 },
+              "png": { "type": "string", "contentEncoding": "base64", "contentMediaType": "image/png" } } }
+        }
       }
     },
     "spawn": {
