@@ -1,0 +1,42 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "webExportRevision": "be0408397e4f92f68e51e1b9ad57bad3f9f20cb8",
+  "webExportComparisons": {
+    "allZoneGlbsByteIdenticalTo": "c9c68ab4",
+    "count": 11
+  },
+  "windowsPie": {
+    "automation": "Editor.Python.Lunden.test_ui",
+    "exitCode": 0,
+    "warnings": 0,
+    "displayedCounts": {
+      "offline": 0,
+      "beforePlay": 0,
+      "connected": 3,
+      "othersLeft": 1,
+      "paused": 0,
+      "disconnected": 0,
+      "reconnected": 2,
+      "olderLauncher": 0,
+      "bridgeFileRemoved": 0
+    },
+    "continuedThroughRestart": true
+  },
+  "launcher": {
+    "focusedTestsPassed": 11,
+    "localRoomVerified": [
+      "count before a peer sends a position",
+      "away peers excluded",
+      "disconnect clears count",
+      "return restores count",
+      "another peer leaves"
+    ]
+  },
+  "windowsCapture": {
+    "renderer": "DirectX 12",
+    "automationExitCode": 0,
+    "warnings": 0,
+    "result": "spelare-online.png",
+    "displayedCount": 3
+  }
+}

@@ -44,3 +44,13 @@ Tryck **Q** och klicka på två punkter i sikte. HUD visar avståndet i meter oc
 I det dolda Windowsprovet mätte spelets siktlinje 5,7530005 meter mellan två punkter på en provyta. Avståndet mellan dem kom från planritningens bredd på 5,753 meter. Provet kontrollerade också att en miss behåller första punkten, att mätläget tar över vänsterklick och E och att E fungerar igen när spelet återupptas. Offscreen-bildprovet körde samma HUD med DirectX 12.
 
 I L1007:s importerade modell träffade samma mätfunktion de båda synliga ytterväggarna och gav 5,7494 meter. Det är 3,6 millimeter från ritningens 5,753 meter. Modellen och mätunderlaget matchade exporten från `c9c68ab4`. [Sparade provresultat](measure-result.json).
+
+## Se hur många som spelar
+
+När du har valt **Spela** och anslutit till spelrummet visar HUD antalet under bildfrekvensen. Din egen spelare räknas med från serverns välkomstmeddelande. Räknaren döljs när spelet är pausat eller offline.
+
+![Spelare online visar tre spelare i Windowsprovet](spelare-online.png)
+
+Windowsprovet matade samma lokala tabell som startprogrammet skriver. Det såg 3 vid anslutning och 1 när två spelare försvann. Under paus och vid frånkoppling doldes räknaren. Den kom tillbaka efter återanslutning. En tabell från ett äldre startprogram och en borttagen tabell gav också dold räknare. Det fullständiga HUD-provet kontrollerade kartan, mätverktyget och sparade inställningar efter omstart.
+
+Startprogrammets lokala nätprov bekräftade att en spelare räknas redan före sitt första positionsprov. Proven kontrollerade även bortaläge, lämnad anslutning och återanslutning. [Sparade provresultat](visitors-result.json).

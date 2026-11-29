@@ -92,7 +92,10 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
     {
         lock (gate) {
             string snapshot = next == null ? "1\t" : Sync(next);
-            return PresencePacket.Write(snapshot, Events(), shared.Snapshot(ownId));
+            // A welcome acknowledges the local player. Count active room members before they
+            // send a position, while leaving away avatars out of the online total.
+            int visitors = next == null || ownId.Length == 0 ? 0 : 1 + peers.Values.Count(peer => !peer.Away);
+            return PresencePacket.Write(snapshot, Events(), shared.Snapshot(ownId), visitors);
         }
     }
     internal string Events() { lock (gate) return string.Join('\n', events); }

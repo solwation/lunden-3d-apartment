@@ -15,20 +15,23 @@ On a temporary level with the world's GameMode (as test_save.py), from an empty 
 6. The minimap follows the player's position, heading and current floor, and can be toggled in Settings.
 7. Q and the mouse pick two model surfaces at the exported plan width. A miss, a third click and pausing update the
    measuring state without activating the existing use target.
-8. Restart (a second PIE session; the graphics level and resolution are first set to something else in the editor): the
+8. Visitors: the same HUD reads real bridge snapshots after Play and clears when paused or offline.
+9. Restart (a second PIE session; the graphics level and resolution are first set to something else in the editor): the
    saved settings are applied again at start.
 Run like the other PIE tests: copy this file to unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_ui
 Writes Saved/ui-result.json and logs LUNDEN_UI_TEST lines, then LUNDEN_UI_TEST_OK. Both sessions run on one isolated
 save slot (save_isolation, #2311): the player's own LundenSave.sav is moved aside first and put back afterwards.
-For a measuring screenshot, set LUNDEN_CAPTURE_MEASURE=1 and use the same automation with the Windows editor's
+For UI screenshots, set LUNDEN_CAPTURE_MEASURE=1 or LUNDEN_CAPTURE_VISITORS=1 and use the same automation with the Windows editor's
 -RenderOffScreen -unattended -nosplash flags and its renderer enabled. The PNG is saved under Saved/Screenshots.
 """
+import csv
 import json
 import math
 import os
 from pathlib import Path
 import sys
+import tempfile
 import time
 import unreal as u
 
@@ -43,6 +46,8 @@ MEASUREMENTS = json.loads((PROJECT / "Import/measurements.json").read_text(encod
 EXTENSIONS = json.loads((REPO / "tools/unreal-engine/ui-extensions.json").read_text(encoding="utf-8"))
 SAVED = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir()))
 CAPTURE_MEASURE = bool(os.environ.get("LUNDEN_CAPTURE_MEASURE"))
+CAPTURE_VISITORS = bool(os.environ.get("LUNDEN_CAPTURE_VISITORS"))
+NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork.BPC_LundenNetwork_C"
 COMPONENT = "/Game/Lunden/UI/BPC_LundenUI.BPC_LundenUI_C"
 SAVE_LIBRARY = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
 IA_MENU = "/Game/Lunden/UI/Input/IA_LundenMenu.IA_LundenMenu"
@@ -125,7 +130,7 @@ proxy.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
 proxy.static_mesh_component.set_collision_profile_name("BlockAll")
 proxy.set_actor_scale3d(u.Vector(0.20, 1, 2))
 proxy.set_actor_hidden_in_game(True)
-if CAPTURE_MEASURE:
+if CAPTURE_MEASURE or CAPTURE_VISITORS:
     sun = actors.spawn_actor_from_class(u.DirectionalLight, u.Vector(0, 0, 500), u.Rotator(pitch=-40, yaw=30))
     sun.light_component.set_editor_property("atmosphere_sun_light", True)
     actors.spawn_actor_from_class(u.SkyAtmosphere, u.Vector(0, 0, 0))
@@ -239,6 +244,82 @@ def ui_test():
         u.log(f"LUNDEN_UI_TEST start {json.dumps(result['start'])}")
         if wanted or start["open"] or start["paused"]:
             raise RuntimeError(f"Under automation the start menu must stay closed: {result['start']}")
+
+        net = state["pawn"].get_component_by_class(u.load_class(None, NETWORK))
+        visitors = hud.get_editor_property("Visitors")
+        visitor_states = {}
+
+        def check_visitors(stage, count):
+            hud.call_method("UpdateVisitors", (0.25,))
+            shown = visitors.get_visibility() != u.SlateVisibility.COLLAPSED
+            words = label(visitors) if shown else ""
+            expected = f"Spelare online: {count}" if count else ""
+            if words != expected or shown != bool(count):
+                raise RuntimeError(f"Visitors {stage}: {shown}, {words!r}, expected {expected!r}")
+            visitor_states[stage] = count
+
+        check_visitors("offline", 0)
+        with tempfile.TemporaryDirectory(prefix="ui-visitors-", dir=SAVED) as folder:
+            village = Path(folder)
+            incoming = village / "peers.csv"
+            # The bridge state is local to this PIE test and never contacts a real room.
+            arg = folder.replace("%", "%25").replace(" ", "%20").replace(",", "%2C").replace(")", "%29")
+            net.call_method("ConfigureBridge", ("-LundenPlayersBridge=" + arg,))
+
+            def snapshot(count):
+                rows = [("Key", "SourceString"), ("Packet", r"1\tself"), ("Events", "")]
+                if count is not None:
+                    rows.append(("Visitors", str(count)))
+                with incoming.open("w", encoding="utf-8-sig", newline="") as stream:
+                    csv.writer(stream).writerows(rows)
+
+            menu.call_method("Open", (True,))
+            snapshot(3)
+            yield from frames(4)
+            check_visitors("beforePlay", 0)
+            assert not list(village.glob("game-*.csv")), "The paused start menu offered a player frame"
+            click("BtnPlay")
+            yield from frames(2)
+            net.call_method("SyncPresence")
+            check_visitors("connected", 3)
+            if CAPTURE_VISITORS:
+                u.SystemLibrary.execute_console_command(state["game"], "r.SetRes 1280x720w")
+                yield from frames(30)
+                shots = Path(u.Paths.convert_relative_path_to_full(u.Paths.screen_shot_dir()))
+                before = set(shots.rglob("*.png"))
+                u.SystemLibrary.execute_console_command(state["game"], "shot showui")
+                deadline = time.monotonic() + 30
+                while not set(shots.rglob("*.png")) - before:
+                    if time.monotonic() > deadline:
+                        raise RuntimeError("No visitors screenshot was written")
+                    yield
+                yield from frames(10)
+            snapshot(1)
+            net.call_method("SyncPresence")
+            check_visitors("othersLeft", 1)
+            menu.call_method("Open", (False,))
+            check_visitors("paused", 0)
+            click("BtnPlay")
+            snapshot(0)
+            net.call_method("SyncPresence")
+            check_visitors("disconnected", 0)
+            snapshot(2)
+            net.call_method("SyncPresence")
+            check_visitors("reconnected", 2)
+            snapshot(None)
+            net.call_method("SyncPresence")
+            check_visitors("olderLauncher", 0)
+            snapshot(2)
+            net.call_method("SyncPresence")
+            incoming.unlink()
+            net.call_method("SyncPresence")
+            check_visitors("bridgeFileRemoved", 0)
+            net.call_method("ConfigureBridge", ("",))
+        result["visitors"] = visitor_states
+        u.log("LUNDEN_UI_TEST visitors " + json.dumps(visitor_states))
+        if CAPTURE_VISITORS:
+            u.log("LUNDEN_UI_VISITORS_CAPTURE_OK")
+            return
 
         # The test under NullRHI drives the same HUD update that Tick runs with rendering enabled.
         game, pc = state["game"], state["pc"]

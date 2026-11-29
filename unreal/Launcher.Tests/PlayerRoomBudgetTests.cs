@@ -70,7 +70,7 @@ public sealed class PlayerRoomBudgetTests
         var (server, endpoint) = await Open(async socket => {
             int attempt = Interlocked.Increment(ref attempts);
             string welcome = attempt == 1
-                ? """{"t":"w","i":"self-old","ps":[{"i":"peer-old","n":"Bord","p":[1,0,1],"r":0}]}"""
+                ? """{"t":"w","i":"self-old","ps":[{"i":"peer-old","n":"Bord","p":[1,0,1],"r":0},{"i":"peer-away","n":"Pausad","aw":1}]}"""
                 : """{"t":"w","i":"self-new","ps":[{"i":"peer-new","n":"Stol","p":[2,0,2],"r":0}]}""";
             await socket.SendAsync(Encoding.UTF8.GetBytes(welcome).AsMemory(), WebSocketMessageType.Text, true, ct);
             var buffer = new byte[512];
@@ -88,9 +88,20 @@ public sealed class PlayerRoomBudgetTests
         try {
             await using var room = new PlayerRoom(endpoint, Path.Combine(dir.FullName,"cap"));
             while (!room.Sync(Frame(0)).Contains("peer-old",StringComparison.Ordinal)) await Task.Delay(30,ct);
+            string? visitors(PresenceFrame frame)
+            {
+                using var table = new MemoryStream(Encoding.UTF8.GetBytes(room.Table(frame)));
+                return PresencePacket.Read(table, "Visitors");
+            }
+            Assert.Equal("2", visitors(Frame(0)));
             disconnect.SetResult();
             // Move while the transport is down. Keep the game active to exercise the reconnection path.
-            while (!resumed.Task.IsCompleted) { room.Sync(Frame(250)); await Task.Delay(30,ct); }
+            bool clearedVisitors = false;
+            while (!resumed.Task.IsCompleted) {
+                if (visitors(Frame(250)) == "0") clearedVisitors = true;
+                await Task.Delay(30, ct);
+            }
+            Assert.True(clearedVisitors);
             using var json = System.Text.Json.JsonDocument.Parse(await resumed.Task);
             Assert.Equal(2.5, json.RootElement.GetProperty("p")[0].GetDouble());
             string snapshot;
@@ -101,6 +112,7 @@ public sealed class PlayerRoomBudgetTests
             Assert.StartsWith("1\tself-new",snapshot);
             Assert.DoesNotContain("peer-old",snapshot);
             Assert.Equal(2,snapshot.Split('\n').Length);
+            Assert.Equal("2", visitors(Frame(250)));
             Assert.Equal(2,attempts);
         } finally { await host.StopAsync(); dir.Delete(true); }
     }

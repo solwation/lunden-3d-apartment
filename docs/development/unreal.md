@@ -1043,6 +1043,11 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   connecting line across the player viewport and displays the distance in metres. A miss keeps the current points.
   A third hit starts a new pair. The measuring input context has priority 3, prevents object use and is removed on
   Q or when the pause menu opens.
+- **Online players (#2333).** After Play, the HUD shows the count of active players in the existing multiplayer room,
+  including the local player after the welcome. Away players are excluded. The launcher writes the count in the
+  `Visitors` row of the existing local `peers.csv` table. The HUD hides the count on pause, offline, and when running
+  with an older launcher whose table lacks that row. Build `build_network.py` before `build_ui.py` to supply the
+  pawn component's `OnlineVisitors` property. The web's separate site-visitor count stays on the web service.
 - **Remaining G08 work:** inventory bar, gamepad, the web’s player switch, presence and leaderboard on the start screen,
   auto graphics level, a 30/60 FPS target and hiding the compass under event badges. Touch remains part of the web UI.
   Chat is tracked with multiplayer in #2293.

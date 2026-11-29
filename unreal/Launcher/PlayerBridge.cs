@@ -17,8 +17,9 @@ internal static class PresencePacket
     internal static string DecodeName(string name) =>
         name.Replace("%22", "\"").Replace("%27", "'").Replace("%5C", "\\").Replace("%25", "%");
 
-    internal static string Write(string packet, string? events = null, string? shared = null) =>
-        "Key,SourceString\n" + Row("Packet", packet) + (events == null ? "" : Row("Events", events)) + (shared == null ? "" : Row("Shared", shared));
+    internal static string Write(string packet, string? events = null, string? shared = null, int? visitors = null) =>
+        "Key,SourceString\n" + Row("Packet", packet) + (events == null ? "" : Row("Events", events)) + (shared == null ? "" : Row("Shared", shared)) +
+        (visitors is int count ? Row("Visitors", count.ToString(System.Globalization.CultureInfo.InvariantCulture)) : "");
 
     static string Row(string key, string packet)
     {

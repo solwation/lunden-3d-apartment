@@ -76,14 +76,14 @@ public sealed partial class PlayerBridgeTests
 
     static int nextPacket;
 
-    static async Task<string> Sync(PlayerBridge bridge, string body)
+    static async Task<string> Sync(PlayerBridge bridge, string body, string key = "Packet")
     {
         string input = Path.Combine(bridge.DirectoryPath, $"game-{Interlocked.Increment(ref nextPacket)}.csv");
         await File.WriteAllTextAsync(input, PresencePacket.Write(body), Encoding.Unicode);
         string output = Path.Combine(bridge.DirectoryPath, "peers.csv");
         try {
             using var stream = new FileStream(output, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-            return PresencePacket.Read(stream) ?? "";
+            return PresencePacket.Read(stream, key) ?? "";
         } catch (FileNotFoundException) { return ""; }
     }
 
@@ -174,6 +174,7 @@ public sealed partial class PlayerBridgeTests
             var endpoint = new Uri($"ws://127.0.0.1:{port}/players");
             await using (var bridge = PlayerBridge.Open(dir.FullName, endpoint))
             {
+                Assert.False(File.Exists(Path.Combine(bridge.DirectoryPath, "peers.csv")));
                 using var web = new ClientWebSocket();
                 web.Options.SetRequestHeader("Origin", "https://solwation.github.io");
                 await web.ConnectAsync(new Uri(endpoint + "?n=" + Uri.EscapeDataString(@"Webb\n")), ct);
@@ -182,6 +183,8 @@ public sealed partial class PlayerBridgeTests
                 string webId = welcome.GetProperty("i").GetString()!;
                 var rows = await Until(() => Sync(bridge, Frame()), r => r[0].Length > 2, ct);
                 string nativeId = rows[0][2..];
+                // The browser is online before it has sent its first movement sample.
+                await Until(() => Sync(bridge, Frame(), "Visitors"), r => r[0] == "2", ct);
                 var other = await WaitFor(web, e => e.GetProperty("t").GetString() == "s" && e.GetProperty("i").GetString() == nativeId, ct);
                 Assert.Equal(new[] { -4.5, 1.2, 7.25 }, other.GetProperty("p").EnumerateArray().Select(n => n.GetDouble()));
                 Assert.Equal("120310101175", other.GetProperty("av").GetString());
@@ -202,12 +205,14 @@ public sealed partial class PlayerBridgeTests
                 Assert.InRange(double.Parse(peer[11], CultureInfo.InvariantCulture), -22.93, -22.90);
                 await Sync(bridge, "away");
                 await WaitFor(web, e => e.TryGetProperty("aw", out var value) && value.GetInt32() == 1, ct);
+                await Until(() => Sync(bridge, "away", "Visitors"), r => r[0] == "0", ct);
                 rows = await Until(() => Sync(bridge, Frame(x: 210)), r => r[0] == "1\t" + nativeId && r.Length == 2, ct);
                 Assert.Equal(nativeId, rows[0][2..]);
                 await WaitFor(web, e => e.GetProperty("t").GetString() == "s" && e.GetProperty("i").GetString() == nativeId &&
                     e.GetProperty("p")[0].GetDouble() == 2.1, ct);
                 await web.CloseAsync(WebSocketCloseStatus.NormalClosure, "", ct);
                 await Until(() => Sync(bridge, Frame(x: 210)), r => r.Length == 1, ct);
+                await Until(() => Sync(bridge, Frame(x: 210), "Visitors"), r => r[0] == "1", ct);
             }
             if (browsers) {
                 await using var bridge = PlayerBridge.Open(dir.FullName, endpoint);

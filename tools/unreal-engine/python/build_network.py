@@ -115,6 +115,7 @@ def exchange(bp):
     g, p = pp.function(bp, "ConfigureBridge", [("CommandLine", pp.STRING)])
     g.set("SessionPath", "")
     g.set("LastPeersPacket", "")
+    g.set("OnlineVisitors", 0)
     g.set("Away", False)
     g.set("HasPublished", False)
     parse = g.node_of(K + "ParseParamValue", InString=p["CommandLine"], InParam="-LundenPlayersBridge=")
@@ -150,10 +151,17 @@ def exchange(bp):
     g, _ = pp.function(bp, "ReadPeers")
     g.branch(g.op("Not_PreBool", A=empty(g, g.get("SessionPath"))))
     filename = join(g, [g.get("SessionPath"), "/peers.csv"])
-    g.branch(g.pure("BlueprintPathsLibrary:FileExists", InPath=filename))
+    missing = g.branch(g.pure("BlueprintPathsLibrary:FileExists", InPath=filename))
+    g.fork(missing, 450).set("OnlineVisitors", 0)
     table = g.get("PeerTableId")
     g.branch(g.pure(T + "ImportTableFromCSVFile", TableId=table, Filename=filename))
-    g.run(ME + "ReceiveEvents", Batch=g.pure(T + "GetTableEntrySourceString", TableId=table, Key="Events"))
+    legacy = g.branch(g.pure(T + "IsRegisteredTableEntry", TableId=table, Key="Visitors"))
+    visitors = g.pure(T + "GetTableEntrySourceString", TableId=table, Key="Visitors")
+    g.set("OnlineVisitors", g.op("Clamp", Value=g.pure(S + "Conv_StringToInt", InString=visitors), Min=0, Max=31))
+    reset = g.fork(legacy, 800)
+    reset.set("OnlineVisitors", 0)
+    events = g.run(ME + "ReceiveEvents", Batch=g.pure(T + "GetTableEntrySourceString", TableId=table, Key="Events"))
+    pp.link(reset.exec, pp.inp(events, "execute"))
     packet = g.pure(T + "GetTableEntrySourceString", TableId=table, Key="Packet")
     g.branch(g.pure(S + "StartsWith", SourceString=packet, InPrefix="1\t"))
     g.branch(g.pure(S + "NotEqual_StrStr", A=packet, B=g.get("LastPeersPacket")))
@@ -165,6 +173,7 @@ def exchange(bp):
     g.branch(g.op("NotEqual_BoolBool", A=g.get("Away"), B=p["InAway"]))
     g.set("Away", p["InAway"])
     g.branch(p["InAway"])
+    g.set("OnlineVisitors", 0)
     g.run(ME + "WritePacket", Packet="away")
     peers = component(g, g.pure("ActorComponent:GetOwner"), PEERS)
     g.run(pp.class_path(PEERS) + ":ApplyPeers", target=peers, Packet="1\t")
@@ -234,7 +243,7 @@ def build(rest, hz, listener):
     # through hard UObject references and use their registered IDs in the stock CSV nodes.
     table_type = pp.BP.get_object_reference_type(u.Object.static_class())
     pp.variables(bp, {"SessionPath": pp.STRING, "DisplayName": pp.STRING, "Appearance": pp.STRING, "LastPeersPacket": pp.STRING,
-                      "Away": pp.BOOL, "HasPublished": pp.BOOL, "NextSequence": pp.INT, "AttemptFile": pp.STRING,
+                      "Away": pp.BOOL, "HasPublished": pp.BOOL, "OnlineVisitors": pp.INT, "NextSequence": pp.INT, "AttemptFile": pp.STRING,
                       "LastGameFile": pp.STRING, "GameTableAsset": table_type, "PeerTableAsset": table_type,
                       "GameTableId": pp.NAME, "PeerTableId": pp.NAME, "FirstHeight": pp.INT,
                       "RootBases": pp.array(pp.VEC), "RootOffsets": pp.array(pp.VEC), "BodyScale": pp.REAL,

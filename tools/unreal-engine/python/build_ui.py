@@ -10,7 +10,7 @@ Assets (one owner, #2286):
                          speed on BP_LundenPlayer, inverted pitch through IMC_LundenInvertY), ApplyVolumes (sound-mix
                          overrides from ui-extensions.json `volumes`); ReadNumber, ReadFlag, QualityName,
                          ResolutionAfter, BaseLookDegrees (the export's spawn.player.mouseSens in degrees).
-  UI/WBP_LundenHud       Compass, frame rate, interaction prompt, minimap and two-point measuring.
+  UI/WBP_LundenHud       Compass, frame rate, online visitors, interaction prompt, minimap and two-point measuring.
                         Bearing = PlanNorth + 90 + control yaw: the
                          web's planNorth - yaw with the web yaw = -90 - Unreal yaw (tools/unreal-engine/coordinates.mjs).
                          PlanNorth is the export's site.planNorthDeg. Refresh() reads hud.fps.
@@ -34,6 +34,7 @@ Extension lists (tools/unreal-engine/ui-extensions.json, format owned by #2286):
 main menu page that opens their widget class over the menu (#2291 appearance); `volumes` rows add a slider and, when the
 row names a soundClass, a SoundMix override for it (#2287 audio). A changed list rebuilds the UI.
 
+Build build_network.py before this UI so the pawn supplies OnlineVisitors.
 Run (Windows checkout; lock every UI/*.uasset that exists first: git lfs lock unreal/Lunden/Content/Lunden/UI/...):
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_ui.py [<measurements.json>] [--force | --check]
 A run whose inputs (this script, ui-extensions.json, the privacy text, the export values) match UI/build-stamp.json (and Lunden.SpecHash on
@@ -77,6 +78,7 @@ IMC_MEASURE = INPUT + "/IMC_LundenMeasure"
 IMC_INVERT = INPUT + "/IMC_LundenInvertY"
 LOOK_Y = "/Game/Lunden/Player/Input/IA_LundenLookY"
 PLAYER = "/Game/Lunden/Player/BP_LundenPlayer"
+NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork"
 SAVE_LIBRARY = "/Game/Lunden/Save/BFL_LundenSave"
 SPEC_TAG = "Lunden.SpecHash"
 BLUEPRINTS = (LIBRARY, HUD, MENU, COMPONENT)
@@ -991,6 +993,41 @@ def minimap_update(wbp, values):
     g.run("/Script/UMG.Widget:SetRenderTransformAngle", target=marker, Angle=turn)
 
 
+def visitor_count(wbp):
+    g, p, _ = function(wbp, "SetVisitors", [("Count", INT)])
+    g.branch(g.pure("KismetMathLibrary:NotEqual_IntInt", A=g.get("VisitorsCount"), B=p["Count"]))
+    g.set("VisitorsCount", p["Count"])
+    shown = g.pure("KismetMathLibrary:Greater_IntInt", A=p["Count"], B=0)
+    visibility(g, g.get("Visitors"), shown)
+    number = g.pure("KismetStringLibrary:Conv_IntToString", InInt=p["Count"])
+    set_label(g, "Visitors", concat(g, "Spelare online: ", number))
+
+    g, p, _ = function(wbp, "UpdateVisitors", [("Delta", REAL)])
+    elapsed = g.pure("KismetMathLibrary:Add_DoubleDouble", A=g.get("VisitorsElapsed"), B=p["Delta"])
+    g.set("VisitorsElapsed", elapsed)
+    g.branch(g.pure("KismetMathLibrary:GreaterEqual_DoubleDouble", A=g.get("VisitorsElapsed"), B=WATCH_SECONDS))
+    g.set("VisitorsElapsed", "0.0")
+    pawn = g.pure("/Script/UMG.UserWidget:GetOwningPlayerPawn")
+    network = u.load_class(None, class_path(NETWORK))
+    active = g.pure("KismetMathLibrary:Not_PreBool", A=g.pure("GameplayStatics:IsGamePaused"))
+    inactive = g.branch(g.pure("KismetMathLibrary:BooleanAND", A=active,
+                               B=g.pure("KismetSystemLibrary:IsValid", Object=pawn)))
+    component = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=class_path(NETWORK))
+    cast = g.cast("CastToActorComponent", u.ActorComponent.static_class(), network)
+    g.step(cast)
+    link(component, inp(cast, "Object"))
+    member = g.at(g.g.add_get_member_variable_node("OnlineVisitors", class_path(NETWORK)))
+    link(cast_out(cast), inp(member, "self"))
+
+    me = class_path(HUD)
+    g.run(me + ":SetVisitors", Count=out(member, "OnlineVisitors"))
+    missing = Graph(g.g, out(cast, "CastFailed"))
+    missing.x, missing.y = g.x - 300, 450
+    clear = missing.run(me + ":SetVisitors", Count=0)
+    link(inactive, inp(clear, "execute"))
+
+
+
 def hud(values, maps):
     wbp = widget_blueprint(HUD)
     tree = Tree(wbp)
@@ -1021,6 +1058,13 @@ def hud(values, maps):
     fps_text.set_editor_property("shadow_offset", u.Vector2D(1, 1))
     fps_text.set_editor_property("shadow_color_and_opacity", linear((0, 0, 0, 0.8)))
 
+    visitors = tree.label("Visitors", "Root", "", size=14, color=WHITE, bold=True, box=True)
+    canvas_slot(visitors, (0, 0, 0, 0), (0, 0), (16, 38))
+    visitors.set_visibility(u.SlateVisibility.COLLAPSED)
+    visitor_text = WIDGETS.find_source_widget_by_name(wbp, "VisitorsText")
+    visitor_text.set_editor_property("shadow_offset", u.Vector2D(1, 1))
+    visitor_text.set_editor_property("shadow_color_and_opacity", linear((0, 0, 0, 0.8)))
+
     prompt = tree.add(u.InvalidationBox, "UsePrompt", "Root")
     prompt.set_editor_property("can_cache", False)
     canvas_slot(prompt, (0.5, 0.5, 0.5, 0.5), (0.5, 0), (0, 24))
@@ -1033,7 +1077,7 @@ def hud(values, maps):
     minimap_widget(tree, values, maps)
     measure_hud(wbp, tree)
     variables(wbp, {"ShowMap": BOOL, "MapElapsed": REAL, "UsePromptVisible": BOOL, "PromptElapsed": REAL, "PlanNorth": REAL, "Bearing": REAL, "ShowFps": BOOL, "Frames": INT, "FpsElapsed": REAL,
-                    "FpsEvery": REAL, "FpsValue": INT, "LetterRadius": REAL})
+                    "FpsEvery": REAL, "FpsValue": INT, "LetterRadius": REAL, "VisitorsElapsed": REAL, "VisitorsCount": INT})
     me = class_path(HUD)
     lib = class_path(LIBRARY)
 
@@ -1113,6 +1157,7 @@ def hud(values, maps):
         link(miss, inp(hide_call, "execute"))
 
     minimap_update(wbp, values)
+    visitor_count(wbp)
     ev = events(wbp)
     event(ev, wbp, "AddEvent|UserInterface|EventConstruct", "Construct", 0)
     ev.run(me + ":Refresh")
@@ -1120,6 +1165,7 @@ def hud(values, maps):
     tick = event(ev, wbp, "AddEvent|UserInterface|EventTick", "Tick", 600)
     ev.run(me + ":UpdateCompass")
     ev.run(me + ":UpdateFps", Delta=out(tick, "InDeltaTime"))
+    ev.run(me + ":UpdateVisitors", Delta=out(tick, "InDeltaTime"))
     ev.run(me + ":UpdateUsePrompt", Delta=out(tick, "InDeltaTime"))
     ev.run(me + ":UpdateMinimap", Delta=out(tick, "InDeltaTime"))
     ev.run(me + ":UpdateMeasureMarks")
@@ -1310,6 +1356,7 @@ def menu(extensions, privacy):
     g.run("/Script/UMG.Widget:SetVisibility", InVisibility="Visible")
     g.run("GameplayStatics:SetGamePaused", bPaused=True)
     g.run(hud_class + ":SetUsePrompt", target=g.get("Hud"), Show=False)
+    g.run(hud_class + ":SetVisitors", target=g.get("Hud"), Count=0)
     g.run("/Script/UMG.WidgetBlueprintLibrary:SetInputMode_UIOnlyEx", PlayerController=owner(g), InWidgetToFocus=g.get("BtnPlay"),
           InMouseLockMode="DoNotLock", bFlushInput=True)
     g.set("bShowMouseCursor", True, owner="/Script/Engine.PlayerController", target=owner(g))
