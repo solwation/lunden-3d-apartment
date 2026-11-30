@@ -189,20 +189,6 @@ def compose(mat, previous, site, movable):
     return result
 
 
-def spec_hash(site, movable):
-    if site is None:
-        return None
-    import json
-
-    folder = Path(__file__).resolve().parent
-    source = (site['patioGlass'], site['sourceAmbient'], site['sky']['light'],
-              site['windowDaylight']['runtimeColors'], sorted(movable))
-    files = ('patio_glass_material.py', 'patio_glass_geometry.py', 'patio_glass_lighting.py', 'patio_glass.hlsl')
-    inputs = [json.dumps(source, sort_keys=True).encode()]
-    inputs.extend((folder/name).read_bytes().replace(b'\r\n', b'\n') for name in files)
-    return sha256(b'\0'.join(inputs)).hexdigest()
-
-
 def matches(tone, site, movable):
     import collection_ids
 

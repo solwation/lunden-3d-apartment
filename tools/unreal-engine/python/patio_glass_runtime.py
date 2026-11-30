@@ -1,14 +1,13 @@
 """Persistent bindings to the actual L1007 glazing, door/sash poses, and TV."""
 
 from hashlib import sha256
-from itertools import chain
 import json
 from pathlib import Path
 
 import unreal as u
 
 import patio_glass_material as material
-from patio_glass_geometry import closed_box, number
+from patio_glass_geometry import closed_box, movable_ids, number
 import player_parts as pp
 
 LEVEL = '/Game/Lunden/Generated/Interaction/Level_l1007_interaction'
@@ -22,14 +21,6 @@ GLASS_COPY = material.FOLDER + '/MI_PatioGlass'
 SCREEN_COPY = material.FOLDER + '/MI_PatioScreen'
 ASSETS = u.EditorAssetLibrary
 MEL = u.MaterialEditingLibrary
-
-
-def movable_ids(measurements):
-    sashes = (sash['id'] for window in measurements['windows'] for sash in window.get('sashes', []))
-    hinges = (door['id'] for door in measurements['doors'] if door['zone'] == 'l1007')
-    sources = tuple(src for src in chain(sashes, hinges) if src)
-    return {pane['id'] for pane in measurements['site']['patioGlass']['panes']
-            if any(pane['id'] == src or pane['id'].startswith(src + '__') for src in sources)}
 
 
 def asset(path, cls, factory):

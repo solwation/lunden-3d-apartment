@@ -1,6 +1,9 @@
 """Generate the patio compositor's finite source planes and oriented panes."""
 
 from collections import defaultdict
+from hashlib import sha256
+from itertools import chain
+import json
 from math import isclose
 from pathlib import Path
 
@@ -256,3 +259,25 @@ float throughput = 1.0;
 """ + ''.join(map(wall_code, data['walls'])) + planars_code(data['planar']) + contacts_code(data['contacts']) + f"""
 return lerp(Background, glass, {number(surface['opacity'])}) * throughput;
 """
+
+
+def movable_ids(measurements):
+    sashes = (sash['id'] for window in measurements['windows'] for sash in window.get('sashes', []))
+    hinges = (door['id'] for door in measurements['doors'] if door['zone'] == 'l1007')
+    sources = tuple(src for src in chain(sashes, hinges) if src)
+    return {pane['id'] for pane in measurements['site']['patioGlass']['panes']
+            if any(pane['id'] == src or pane['id'].startswith(src + '__') for src in sources)}
+
+
+def lighting_signature(measurements):
+    """The shared native and offline signature of inputs to the patio compositor."""
+    site = measurements['site']
+    if 'patioGlass' not in site:
+        return None
+    source = (site['patioGlass'], site['sourceAmbient'], site['sky']['light'],
+              site['windowDaylight']['runtimeColors'], sorted(movable_ids(measurements)))
+    folder = Path(__file__).resolve().parent
+    files = ('patio_glass_material.py', 'patio_glass_geometry.py', 'patio_glass_lighting.py', 'patio_glass.hlsl')
+    inputs = [json.dumps(source, sort_keys=True).encode()]
+    inputs.extend((folder/name).read_bytes().replace(b'\r\n', b'\n') for name in files)
+    return sha256(b'\0'.join(inputs)).hexdigest()

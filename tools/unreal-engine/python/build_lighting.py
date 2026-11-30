@@ -49,8 +49,8 @@ import sky_clouds
 import collection_ids  # noqa: E402
 import patio_tone
 import neutral_tonemap  # #2396: the web's NeutralToneMapping in place of Unreal's tonemapper
+import patio_glass_geometry
 import patio_glass_material
-import patio_glass_runtime
 import window_light
 import build_window_light
 import parasol_control
@@ -218,6 +218,7 @@ def spec_of(m):
     return {"sky": sky, "boxes": boxes, "soffit": soffit, "lamps": lamp_rows(m), "sunLux": SUN_LUX,
             "windowDaylight": daylight, "parasols": parasols,
             "flashLight": float(m["site"]["sourceAmbient"]["flashLight"]),
+            "patioGlass": patio_glass_geometry.lighting_signature(m),
             "patioTone": hashlib.sha256(Path(patio_tone.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
             "parasolController": hashlib.sha256(Path(parasol_control.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
             "windowShader": hashlib.sha256(Path(window_light.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
@@ -1554,8 +1555,7 @@ def main(argv):
     m = load_measurements(rest[0] if rest else PROJECT / "Import/measurements.json")
     spec = spec_of(m)
     patio_site = m['site'] if 'patioGlass' in m['site'] else None
-    movable = patio_glass_runtime.movable_ids(m) if patio_site else set()
-    spec['patioGlass'] = patio_glass_material.spec_hash(patio_site, movable)
+    movable = patio_glass_geometry.movable_ids(m) if patio_site else set()
     want = spec_hash(spec)
     assets = (SKY, LAMP, MPC, PRECIP, CLOUDS, AMBIENT_CUBE, neutral_tonemap.MATERIAL, build_window_light.PATH)
     stair_assets = [stair_lamp.path_for(row) for row in spec["lamps"] if row["stairVisibility"]]

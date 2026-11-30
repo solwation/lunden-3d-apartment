@@ -63,6 +63,13 @@ def exercise(measurements, sky):
         copy.write_text(json.dumps(data))
         check(copy, sky, stale=True)
         parasol_rule["sunThreshold"] = sun_threshold
+        if "patioGlass" in data["site"]:
+            env = data["site"]["patioGlass"]["environment"]
+            paint = env["paintedNight"]
+            env["paintedNight"] = paint * 0.5
+            copy.write_text(json.dumps(data))
+            check(copy, sky, stale=True)
+            env["paintedNight"] = paint
         data["lights"][0]["position"]["unreal"][0] += 10
         copy.write_text(json.dumps(data))
         check(copy, sky, stale=True)
