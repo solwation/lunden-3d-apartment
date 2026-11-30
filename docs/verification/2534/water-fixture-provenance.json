@@ -1,0 +1,21 @@
+{
+  "canonicalSource": "/home/devcontainers/wt/codex-2534-linux/tools/unreal-engine/tests/test_interaction.py",
+  "canonicalSourceSha256": "2132ba90baaf2a0227f17dae0ee7071b66d411bc7c6bf7b788cadcad9788a8d0",
+  "blocks": [
+    {
+      "sourceFirstLine": 478,
+      "sourceLastLine": 541,
+      "sha256": "22e6001c4dad1050aa5f450d679ca2c028832dbca83da08199706da3ae231f39",
+      "verbatim": true
+    },
+    {
+      "sourceFirstLine": 562,
+      "sourceLastLine": 641,
+      "sha256": "9edc63769c897ef7c160d7d64b2418a4cdba25382ee22e39e0c6c4d879245305",
+      "verbatim": true
+    }
+  ],
+  "fixtureSha256": "0c7c9794302b4af1a63d46f8cf55d423ceb642b975740d93e5e0bfeb71e9db28",
+  "preservedIndependentFailure": "The unmodified full interaction suite still has the independent covering tag cardinality assumption #2532; this targeted test never claims that full suite passed.",
+  "scope": "Unchanged canonical tap/shower/audio/splash/lever assertions, plus six-source exact event/idempotence assertions. NullRHI/nosound does not prove visible water animation or audible output."
+}

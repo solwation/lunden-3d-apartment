@@ -1,0 +1,41 @@
+{
+  "source": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "command": [
+    "python3",
+    "/home/devcontainers/wt/codex-2534-linux/tools/unreal-engine/run-linux.py",
+    "--engine-root",
+    "/mnt/d/UnrealEngine/5.8.4",
+    "--data-dir",
+    "/mnt/d/LundenLinux/release-2527-20261130",
+    "--owner",
+    "olw-win10-codex-20261130 #2534 native UI water",
+    "--timeout",
+    "600",
+    "tests",
+    "Editor.Python.Lunden.test_ui+Editor.Python.Lunden.test_release_water"
+  ],
+  "startedAt": "2026-11-30T15:42:31.365262+00:00",
+  "outerExitCode": 0,
+  "completed": true,
+  "wslAvailableGiBAtLaunch": 28.017,
+  "swapUsedMiB": 0,
+  "inputs": [
+    {
+      "source": "/home/devcontainers/wt/codex-2534-linux/tools/unreal-engine/tests/test_ui.py",
+      "testCopy": "/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Content/Python/test_ui.py",
+      "sha256": "37d01ebf87caed714c22c264cd8d17f258e6e84667f3f738392ce9faf1c0e5b1"
+    },
+    {
+      "source": "/home/devcontainers/.local/state/lunden-codex-20261130/2534/test_release_water.py",
+      "testCopy": "/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Content/Python/test_release_water.py",
+      "sha256": "0c7c9794302b4af1a63d46f8cf55d423ceb642b975740d93e5e0bfeb71e9db28"
+    }
+  ],
+  "run": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T154231417947-2591409",
+  "nativeExitCode": 0,
+  "runnerPassed": true,
+  "authoredUnchanged": 258,
+  "authoredMode": "444",
+  "sourceCleanAfter": true,
+  "endedAt": "2026-11-30T15:46:07.209176+00:00"
+}

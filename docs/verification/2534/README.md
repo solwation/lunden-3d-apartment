@@ -56,9 +56,37 @@ The normal freshness check validates 15 files, 9,446 uniquely zoned nodes and
 source `9be237228f1bef79ce4c199abeef73439fae9c5a`; it does not assert that
 the export source and candidate commit are identical.
 
-Canonical sync, grouped native UI/water checks, ordinary Shipping cook,
-signed installed update, private-display captures, offline restart and stable
-promotion remain acceptance gates. No completed release is claimed here.
+The [canonical summary](canonical-summary.json),
+[step receipt](canonical-sync-result.json) and
+[native runner receipt](canonical-sync-runner.json) passed all 18 normal steps
+in 1,096.58 seconds, within the initial 1,200-second bound. Native, runner and
+outer exit codes were all 0, with no logged errors. All 14 zones were imported;
+every derived builder, post-build lighting check, compose check, import check,
+new complete sync stamp and final release gate passed. All 258 authored packages
+remained byte-identical and mode 444, with the frozen checkout clean afterward.
+The [executed sync harness](canonical-sync.py) preserves the exact step order.
+This used NullRHI and does not establish rendered appearance or audible sound.
+
+The grouped native UI/water run passed both tests in 215.63 seconds, with
+[native/runner](native-ui-water-runner.json) and
+[outer](native-ui-water-outer.json) exit codes all 0 and no logged errors.
+The [fresh resource gate](native-ui-water-preflight.json) preceded the single
+editor invocation; [its wrapper](run-native-ui-water.py) removed only its exact
+temporary fixture copies, then verified source cleanliness and all 258 protected
+authored files afterward. UI checks covered the K map shortcut, settings
+save/restart, current/older-launcher visitor states, compass and 5.753 m measurement.
+The [water result](water-result.json) verified two spray meshes, four animated
+levers, six stream/splash pairs and six spatial looping audio bindings. All six
+sources produced exactly true/false change events and relative change counts
+0/1/1/2 for off/on/repeated-on/off. NullRHI/-nosound cannot establish visible
+animation or audible sound. The
+[focused water fixture](test_release_water.py) retains current canonical water
+assertions verbatim, recorded in its [provenance](water-fixture-provenance.json),
+and adds exact six-source transition/event checks.
+
+Ordinary Shipping cook, signed installed update, private-display captures,
+offline restart and stable promotion remain acceptance gates. No completed
+release is claimed here.
 The independent full interaction test's covering-tag assumption remains tracked
 in [#2532](https://github.com/solwation/lunden-3d-apartment/issues/2532);
 a focused water test does not establish that the full interaction suite passed.
