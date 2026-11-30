@@ -1,0 +1,41 @@
+{
+  "matches": [
+    {
+      "sample": "nogloss",
+      "neutralReference": "neutral",
+      "sunSpecularScale": 1.0,
+      "gate": 1,
+      "result": "nogloss: worst channel deviation on the shaded faces 24.8 % (outside \u00b110 %)"
+    },
+    {
+      "sample": "sunspec",
+      "neutralReference": "neutralnospec",
+      "sunSpecularScale": 0.0,
+      "gate": 0,
+      "result": "sunspec: worst channel deviation on the shaded faces 9.1 % (within \u00b110 %)"
+    },
+    {
+      "sample": "sunspec_repeat",
+      "neutralReference": "neutralnospec_repeat",
+      "sunSpecularScale": 0.0,
+      "gate": 0,
+      "result": "sunspec_repeat: worst channel deviation on the shaded faces 9.1 % (within \u00b110 %)"
+    }
+  ],
+  "fullFrameRepeatMeanAbsRGB8": 0.05810185185185185,
+  "neutralFullFrameRepeatMeanAbsRGB8": 0.03380208333333334,
+  "restoredFullFrameMeanAbsRGB8": 0.19565972222222225,
+  "unmodifiedPNG": {
+    "stock": "a4f49cbeed8595462ac0559187c1b5d0e55145175612596e3596b5bd1c80bf61",
+    "nogloss": "3045541f65a3d4d82bea90f26e6556e7d0f6a6df6afd623bf77c3953314730c9",
+    "neutral": "9cfc1105b7b049a26a9681c4ab596f1a20e5464f75702da9f1119d2c64ad3e49",
+    "sunspec": "6b3768b05dde1cd54d35b2e9a888879b18af2702963578cea758284aeaf7ce6b",
+    "neutralnospec": "b6890e284d6d7dbdea35dc6e979968dd594e0d7e0f31a60c945f65a26e9d5c47",
+    "sunspec_repeat": "42afa504bab1076e946d2236f51b50c87caab8fe31c9093526dde3e5c0db45e0",
+    "neutralnospec_repeat": "557cee2e7f82248c66c67441f027bcc508471c00f3943a3d920a5419f449c06d",
+    "restore": "820faf29ff3ecf46dfbfb7c783672076da2d11b8c7f0d5f7f518a70b6575b421",
+    "web": "20842daa5403fa4402b050dc7904d3af5420ff47a43b773bbac4e008d526257f",
+    "webNeutral": "0f4b1c76ce664bad2f9cd8591c1d4648193b70cf3df704555e35ccf0cc5193b6"
+  },
+  "nativeLog": "cf8eef3f1a44dca79262777aefcad067f3a3c728161e54818967e6251809e038"
+}
