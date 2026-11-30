@@ -81,7 +81,7 @@ async function main() {
   const localThree = path.join(ROOT, 'node_modules/three');
   const threeOk = fs.existsSync(path.join(localThree, 'package.json'))
     && JSON.parse(fs.readFileSync(path.join(localThree, 'package.json'), 'utf8')).version === THREE_VERSION;
-  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   let result;
   try {
     const ctx = await browser.newContext({ viewport: { width: 320, height: 200 }, deviceScaleFactor: 1 });

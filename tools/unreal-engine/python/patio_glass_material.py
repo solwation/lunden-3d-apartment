@@ -1,0 +1,224 @@
+"""Build the saved inputs to the native patio-glass compositor."""
+
+import base64
+from hashlib import sha256
+from pathlib import Path
+import struct
+
+import unreal as u
+
+from patio_glass_geometry import closed_box, shader
+from patio_glass_lighting import WEATHER_PARAMETERS
+
+
+FOLDER = '/Game/Lunden/Generated/PatioGlass'
+COLLECTION = FOLDER + '/MPC_PatioGlass'
+WEATHER = '/Game/Lunden/Lighting/MPC_LundenWeather'
+ENABLED = 'Enabled'
+BOX_FIELDS = ('Center', 'X', 'Y', 'Z')
+STAMP = 'Lunden.PatioGlass'
+ASSETS = u.EditorAssetLibrary
+TOOL = u.AssetToolsHelpers.get_asset_tools()
+
+
+def save(asset):
+    if not ASSETS.save_loaded_asset(asset, only_if_is_dirty=False):
+        raise RuntimeError('Could not save patio-glass asset ' + asset.get_path_name())
+
+
+def exr_rgba16f(raw, width, height):
+    """A lossless scanline OpenEXR wrapper for the bottom-up source CubeUV pixels."""
+    if len(raw) != width * height * 8:
+        raise ValueError('Incorrect source patio environment byte count')
+    channels = (('A', 3), ('B', 2), ('G', 1), ('R', 0))
+
+    def field(name, kind, data):
+        return name.encode('ascii') + b'\0' + kind.encode('ascii') + b'\0' + struct.pack('<I', len(data)) + data
+
+    layout = b''.join(name.encode('ascii') + b'\0' + struct.pack('<iB3xii', 1, 0, 1, 1)
+                      for name, _ in channels) + b'\0'
+    window = struct.pack('<4i', 0, 0, width - 1, height - 1)
+    header = b''.join((
+        struct.pack('<2I', 20000630, 2),
+        field('channels', 'chlist', layout),
+        field('compression', 'compression', b'\0'),
+        field('dataWindow', 'box2i', window),
+        field('displayWindow', 'box2i', window),
+        field('lineOrder', 'lineOrder', b'\0'),
+        field('pixelAspectRatio', 'float', struct.pack('<f', 1)),
+        field('screenWindowCenter', 'v2f', struct.pack('<2f', 0, 0)),
+        field('screenWindowWidth', 'float', struct.pack('<f', 1)),
+        b'\0',
+    ))
+    stride = width * 8
+    first = len(header) + height * 8
+    offsets = b''.join(struct.pack('<Q', first + y * (8 + stride)) for y in range(height))
+    lines = bytearray()
+    for y in range(height):
+        row = raw[y*stride:(y+1)*stride]
+        lines.extend(struct.pack('<2i', y, stride))
+        for _, index in channels:
+            start = index * 2
+            plane = bytearray(width * 2)
+            plane[::2] = row[start::8]
+            plane[1::2] = row[start+1::8]
+            lines.extend(plane)
+    return header + offsets + lines
+
+
+def texture(name, data, hdr=False):
+    path = FOLDER + '/' + name
+    stamp = sha256(data).hexdigest()
+    properties = {
+        'compression_settings': (u.TextureCompressionSettings.TC_HDR if hdr
+                                 else u.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP),
+        'srgb': not hdr, 'mip_gen_settings': u.TextureMipGenSettings.TMGS_NO_MIPMAPS,
+        'filter': u.TextureFilter.TF_BILINEAR, 'address_x': u.TextureAddress.TA_CLAMP,
+        'address_y': u.TextureAddress.TA_CLAMP,
+    }
+    result = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
+    if (isinstance(result, u.Texture2D) and ASSETS.get_metadata_tag(result, STAMP) == stamp
+            and all(result.get_editor_property(key) == value for key, value in properties.items())):
+        return result
+    work = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_intermediate_dir())) / 'PatioGlass'
+    work.mkdir(parents=True, exist_ok=True)
+    file = work / (name + ('.exr' if hdr else '.png'))
+    file.write_bytes(data)
+    task = u.AssetImportTask()
+    task.filename, task.destination_path = str(file), FOLDER
+    task.automated, task.replace_existing, task.save = True, True, False
+    TOOL.import_asset_tasks([task])
+    result = ASSETS.load_asset(path)
+    if not isinstance(result, u.Texture2D):
+        raise RuntimeError('Failed to import ' + path)
+    for key, value in properties.items():
+        result.set_editor_property(key, value)
+    if hdr:
+        world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
+        u.SystemLibrary.execute_console_command(world, 'Editor.AsyncTextureCompilationFinishAll')
+        dimensions = (result.blueprint_get_size_x(), result.blueprint_get_size_y())
+        if dimensions != (336, 256):
+            raise RuntimeError(f'Incorrect source patio environment dimensions after import: {dimensions}')
+    ASSETS.set_metadata_tag(result, STAMP, stamp)
+    save(result)
+    return result
+
+
+def collection(panes, movable):
+    result = (ASSETS.load_asset(COLLECTION) if ASSETS.does_asset_exist(COLLECTION) else
+              TOOL.create_asset('MPC_PatioGlass', FOLDER, u.MaterialParameterCollection,
+                                u.MaterialParameterCollectionFactoryNew()))
+    vectors = {}
+    for i, pane in enumerate(panes):
+        if pane['id'] in movable:
+            for name, coords in zip(BOX_FIELDS, closed_box(pane), strict=True):
+                vectors[f'Pane{i}{name}'] = u.LinearColor(*coords, 1)
+    changed = False
+    for field, kind, values in (
+        ('scalar_parameters', u.CollectionScalarParameter, {ENABLED: 0.0}),
+        ('vector_parameters', u.CollectionVectorParameter, vectors),
+    ):
+        old = {str(p.get_editor_property('parameter_name')): p for p in result.get_editor_property(field)}
+        if list(values) == list(old) and all(old[key].get_editor_property('default_value') == value for key, value in values.items()):
+            continue
+        rows = []
+        for key, value in values.items():
+            parameter = old.get(key) or kind()
+            parameter.set_editor_property('parameter_name', key)
+            parameter.set_editor_property('default_value', value)
+            rows.append(parameter)
+        result.set_editor_property(field, rows)
+        changed = True
+    if changed:
+        save(result)
+    return result
+
+
+def compose(mat, previous, site, movable):
+    """Append display-space glass after the ordinary Neutral + sRGB output."""
+    from neutral_tonemap import _custom
+
+    data = site['patioGlass']
+    env = data['environment']
+    if (env['format'], env['width'], env['height']) != ('rgba16f-le-bottom-up', 336, 256):
+        raise ValueError('Unsupported painted source patio environment')
+    atlas = exr_rgba16f(base64.b64decode(env['data'], validate=True), env['width'], env['height'])
+    textures = {'Atlas': texture('T_PaintedCubeUV', atlas, hdr=True)}
+    for i, plane in enumerate(data['planar']):
+        textures[f'SourceAo{i}'] = texture(f'T_PatioAO{i}', base64.b64decode(plane['png'], validate=True))
+    mpc = collection(data['panes'], movable)
+    weather = ASSETS.load_asset(WEATHER)
+    if not weather:
+        raise RuntimeError('The real weather collection must exist before building patio glass')
+    mel = u.MaterialEditingLibrary
+    bindings = {'Background': (previous, '')}
+
+    def expression(kind):
+        return mel.create_material_expression(mat, getattr(u, 'MaterialExpression' + kind), -380, 150 * len(bindings))
+
+    bindings['Cam'] = expression('CameraPositionWS'), ''
+    bindings['WPos'] = expression('WorldPosition'), 'XYZ'
+    for key, enum in (
+        ('SceneDepth', u.SceneTextureId.PPI_SCENE_DEPTH),
+        ('ForegroundDepth', u.SceneTextureId.PPI_CUSTOM_DEPTH),
+    ):
+        node = expression('SceneTexture')
+        node.set_editor_property('scene_texture_id', enum)
+        node.set_editor_property('filtered', False)
+        bindings[key] = node, 'Color'
+    for key, asset in textures.items():
+        node = expression('TextureObject')
+        node.set_editor_property('texture', asset)
+        sampler = u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR if key == 'Atlas' else u.MaterialSamplerType.SAMPLERTYPE_COLOR
+        node.set_editor_property('sampler_type', sampler)
+        bindings[key] = node, ''
+    names = [ENABLED] + [f'Pane{i}{field}' for i, pane in enumerate(data['panes']) if pane['id'] in movable
+                         for field in BOX_FIELDS]
+    for coll, fields in ((mpc, names), (weather, WEATHER_PARAMETERS)):
+        for key in fields:
+            node = expression('CollectionParameter')
+            node.set_editor_property('collection', coll)
+            node.set_editor_property('parameter_name', key)
+            if str(node.get_editor_property('parameter_name')) != key:
+                raise RuntimeError('Unresolved patio-glass collection binding ' + key)
+            bindings[key] = node, ''
+    result = _custom(mat, 80, 0, shader(site, movable), bindings, 'L1007 exterior patio glass and source AO')
+    for key, (node, pin) in bindings.items():
+        if not mel.connect_material_expressions(node, pin, result, key):
+            raise RuntimeError('Could not wire patio-glass input ' + key)
+    return result
+
+
+def spec_hash(site, movable):
+    if site is None:
+        return None
+    import json
+
+    folder = Path(__file__).resolve().parent
+    source = (site['patioGlass'], site['sourceAmbient'], site['sky']['light'],
+              site['windowDaylight']['runtimeColors'], sorted(movable))
+    files = ('patio_glass_material.py', 'patio_glass_geometry.py', 'patio_glass_lighting.py', 'patio_glass.hlsl')
+    inputs = [json.dumps(source, sort_keys=True).encode()]
+    inputs.extend((folder/name).read_bytes().replace(b'\r\n', b'\n') for name in files)
+    return sha256(b'\0'.join(inputs)).hexdigest()
+
+
+def matches(tone, site, movable):
+    import collection_ids
+
+    if not isinstance(tone, u.Material):
+        return False
+    mel = u.MaterialEditingLibrary
+    node = mel.get_material_property_input_node(tone, u.MaterialProperty.MP_EMISSIVE_COLOR)
+    if not isinstance(node, u.MaterialExpressionCustom):
+        return False
+    if site is None:
+        return str(node.get_editor_property('description')) == 'three.js r170 sRGBTransferOETF'
+    if str(node.get_editor_property('code')) != shader(site, movable) or collection_ids.unresolved(tone):
+        return False
+    bindings = list(mel.get_inputs_for_material_expression(tone, node))
+    texture_names = {binding.get_editor_property('texture').get_name()
+                     for binding in bindings if isinstance(binding, u.MaterialExpressionTextureObject)
+                     and binding.get_editor_property('texture')}
+    expected = {'T_PaintedCubeUV'} | {f'T_PatioAO{i}' for i, _ in enumerate(site['patioGlass']['planar'])}
+    return texture_names == expected

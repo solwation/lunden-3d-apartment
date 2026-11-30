@@ -43,6 +43,7 @@ import { parkedVehicles, recordParkedPart, parkedCollision, parkedMaterial } fro
 import { riverBedGeometry, riverGeometry, riverMaterialData } from './export-river.js';
 import { facadeLightingData } from './export-facade-lighting.js';
 import { windowDaylight } from './export-window-light.js';
+import { patioGlassData } from './export-patio-glass.js';
 import { webToUnrealRounded, webYawToUnrealYaw, webPitchToUnrealPitch, webRotationYToUnrealYaw, roundCm } from './coordinates.mjs';
 
 export const FORMAT_VERSION = 1;
@@ -1277,7 +1278,10 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   if (lightsInfo.stairLight) measurements.stair.lightBounds = lightsInfo.stairLight.bounds;
   if (wanted.includes('l1007')) measurements.site.livingWallLight = livingWallLight(world);
   if (wanted.includes('l1007')) measurements.site.livingWallCeilingAO = livingWallCeilingAO(world, measurements.site.livingWallLight.wall);
-  if (wanted.includes('l1007')) measurements.site.windowDaylight = windowDaylight(world);
+  if (wanted.includes('l1007')) {
+    measurements.site.windowDaylight = windowDaylight(world);
+    measurements.site.patioGlass = patioGlassData(world, roots.l1007.root, W, D);
+  }
   if (wanted.includes('hus-l') || wanted.includes('kvarteret')) {
     const { ambient, gain, knee, cap, sharp, overcast, tint } = C.STAIR_DAYLIGHT;
     measurements.site.stairDaylight = { ambient, gain, knee, shoulder: cap - knee, sharp, overcast, tint };

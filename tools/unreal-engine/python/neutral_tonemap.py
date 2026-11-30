@@ -62,7 +62,7 @@ def _custom(mat, x, y, code, inputs, description):
     return node
 
 
-def build(path=MATERIAL, encode=True):
+def build(path=MATERIAL, encode=True, patio_site=None, movable=()):
     """The post-process material at `path` (made or rebuilt in place). `encode` False leaves the result linear (only for
     the numerical check of the curve; the game uses the encoded output)."""
     assets, mel = u.EditorAssetLibrary, u.MaterialEditingLibrary
@@ -108,6 +108,10 @@ def build(path=MATERIAL, encode=True):
         oetf = _custom(mat, -250, 0, OETF_HLSL, ["Linear"], "three.js r170 sRGBTransferOETF")
         mel.connect_material_expressions(selected, "", oetf, "Linear")
         last = oetf
+        if patio_site and 'patioGlass' in patio_site:
+            from patio_glass_material import compose
+
+            last = compose(mat, oetf, patio_site, movable)
     if not mel.connect_material_property(last, "", u.MaterialProperty.MP_EMISSIVE_COLOR):
         raise RuntimeError(path + ": could not wire the output")
     errors = list(mel.recompile_material(mat))

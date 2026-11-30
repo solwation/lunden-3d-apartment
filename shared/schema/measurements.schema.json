@@ -114,6 +114,41 @@
     "site": {
       "type": "object", "required": ["geo", "planNorthDeg", "source"],
       "properties": {
+        "patioGlass": {
+          "type": "object", "additionalProperties": false,
+          "description": "Source glazing and display-space AO inputs for the L1007 south facade.",
+          "required": ["version", "surface", "panes", "planar", "walls", "contacts", "environment"],
+          "properties": {
+            "version": { "const": 1 },
+            "surface": { "type": "object", "required": ["base", "opacity", "roughness"], "properties": {
+              "base": { "$ref": "#/$defs/vec3" },
+              "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+              "roughness": { "type": "number", "minimum": 0, "maximum": 1 }
+            } },
+            "panes": { "type": "array", "minItems": 1, "items": { "type": "object",
+              "required": ["id", "min", "max"], "properties": {
+                "id": { "type": "string", "minLength": 1 },
+                "min": { "$ref": "#/$defs/vec3" },
+                "max": { "$ref": "#/$defs/vec3" }
+              } } },
+            "planar": { "type": "array", "minItems": 4, "maxItems": 4, "items": {
+              "type": "object", "required": ["vertices", "uv", "indices", "png"]
+            } },
+            "walls": { "type": "array", "minItems": 2, "maxItems": 2, "items": {
+              "type": "object", "required": ["vertices", "distances", "coefficients"]
+            } },
+            "contacts": { "type": "array", "minItems": 1, "items": {
+              "type": "object", "required": ["world", "half", "soft", "radius", "strength"]
+            } },
+            "environment": { "type": "object", "required": ["width", "height", "format", "data", "paintedNight", "intensity"],
+              "properties": {
+                "width": { "const": 336 }, "height": { "const": 256 }, "format": { "const": "rgba16f-le-bottom-up" },
+                "data": { "type": "string", "minLength": 1 },
+                "paintedNight": { "type": "number", "minimum": 0, "maximum": 1 },
+                "intensity": { "type": "number", "minimum": 0 }
+              } }
+          }
+        },
         "livingWallCeilingAO": {
           "type": "object", "additionalProperties": false,
           "description": "#2372: only the actual painted east-wall ceiling-band triangles from built wall-ao; native display-space multiplication before ShadePools, no PBR or lamp fit.",

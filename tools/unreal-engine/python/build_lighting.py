@@ -49,6 +49,8 @@ import sky_clouds
 import collection_ids  # noqa: E402
 import patio_tone
 import neutral_tonemap  # #2396: the web's NeutralToneMapping in place of Unreal's tonemapper
+import patio_glass_material
+import patio_glass_runtime
 import window_light
 import build_window_light
 import parasol_control
@@ -1551,6 +1553,9 @@ def main(argv):
     rest = [a for a in argv if not a.startswith("--")]
     m = load_measurements(rest[0] if rest else PROJECT / "Import/measurements.json")
     spec = spec_of(m)
+    patio_site = m['site'] if 'patioGlass' in m['site'] else None
+    movable = patio_glass_runtime.movable_ids(m) if patio_site else set()
+    spec['patioGlass'] = patio_glass_material.spec_hash(patio_site, movable)
     want = spec_hash(spec)
     assets = (SKY, LAMP, MPC, PRECIP, CLOUDS, AMBIENT_CUBE, neutral_tonemap.MATERIAL, build_window_light.PATH)
     stair_assets = [stair_lamp.path_for(row) for row in spec["lamps"] if row["stairVisibility"]]
@@ -1562,7 +1567,11 @@ def main(argv):
     window_ok = bool(window_material and ASSETS.does_asset_exist(MPC)
                      and build_window_light.graph_matches(window_material, spec["windowDaylight"], ASSETS.load_asset(MPC))
                      and ASSETS.does_asset_exist(SKY) and window_bound(ASSETS.load_asset(SKY), window_material))
-    complete = all(ASSETS.does_asset_exist(p) for p in assets) and cloud_material_ok and not clouds_unresolved and window_ok
+    tone_path = neutral_tonemap.MATERIAL
+    tone = ASSETS.load_asset(tone_path) if ASSETS.does_asset_exist(tone_path) else None
+    patio_ok = patio_glass_material.matches(tone, patio_site, movable)
+    complete = (all(ASSETS.does_asset_exist(p) for p in assets) and cloud_material_ok and
+                not clouds_unresolved and window_ok and patio_ok)
     stamp = json.loads(STAMP.read_text(encoding="utf-8")) if STAMP.exists() else {}
     level_ok = (stamp.get("spec") == want and stamp.get("files") == file_hashes() and bool(stamp.get("files"))
                 and all(ASSETS.does_asset_exist(path) for path in stair_assets))
@@ -1578,6 +1587,8 @@ def main(argv):
             problems.append(f"{PRECIP} cloud shader or weather inputs missing or stale")
         if not window_ok:
             problems.append(f"{build_window_light.PATH} window shader, weather inputs or sky binding missing or stale")
+        if not patio_ok:
+            problems.append(f"{tone_path}: source patio glass inputs or graph differ")
         problems += [f"{CLOUDS}: {e}" for e in clouds_unresolved]
         if not have:
             problems.append(f"{SKY} spec hash differs (run build_lighting.py)")
@@ -1595,7 +1606,7 @@ def main(argv):
         precip = build_precip_material(spec, mpc)
         lamp_bp = build_lamp(spec, mpc)
         clouds, clouds_built = build_clouds(mpc)
-        tonemap = neutral_tonemap.build()
+        tonemap = neutral_tonemap.build(patio_site=patio_site, movable=movable)
         window_material = build_window_light.build(spec["windowDaylight"], mpc)
         sky_bp = build_sky(spec, mpc, precip, clouds, tonemap, window_material)
         if not window_bound(sky_bp, window_material):

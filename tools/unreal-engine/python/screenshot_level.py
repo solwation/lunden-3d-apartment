@@ -73,6 +73,9 @@ def capture(world, out_dir, name, view):
 
 
 def render_view(world, out_dir, name, loc, rot, width, height, fov, exposure_bias, excluded, lumen=False):
+    from patio_glass_runtime import sync_capture
+
+    sync_capture(world)
     cam = spawn(unreal.SceneCapture2D, loc, rot)
     comp = cam.capture_component2d
     # #2396: the picture the game displays: the final LDR colour, display-encoded by the tonemapper (or by
@@ -139,4 +142,5 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, os.path.dirname(__file__))
     main([a for a in sys.argv[1:] if a])
