@@ -1,0 +1,1554 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "coveringInventory": {
+    "window-covering-blind0": {
+      "mesh_l0_x385_z16_y170": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l0_x385_z16_y170",
+          "tags": [
+            "mesh_l0_x385_z16_y170",
+            "kind:structure",
+            "zone:l1007",
+            "level:0"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l0_x385_z16_y170.mesh_l0_x385_z16_y170",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_116"
+        }
+      ],
+      "window-covering-blind0__1": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_6",
+          "tags": [
+            "window-covering-blind0__1",
+            "lunden:window-covering:alternate-of:mesh_l0_x385_z16_y170",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-blind0__1.window-covering-blind0__1",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_116"
+        }
+      ],
+      "mesh_l0_x385_z16_y86": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l0_x385_z16_y86",
+          "tags": [
+            "mesh_l0_x385_z16_y86",
+            "kind:structure",
+            "zone:l1007",
+            "level:0"
+          ],
+          "hidden": false,
+          "location": [
+            385.2400064468384,
+            16.200000047683716,
+            86.22000217437744
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l0_x385_z16_y86.mesh_l0_x385_z16_y86",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_116"
+        }
+      ],
+      "window-covering-blind0__2": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_7",
+          "tags": [
+            "window-covering-blind0__2",
+            "lunden:window-covering:alternate-of:mesh_l0_x385_z16_y86",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            385.2400064468384,
+            16.200000047683716,
+            258.69998931884766
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-blind0__2.window-covering-blind0__2",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_116"
+        }
+      ]
+    },
+    "window-covering-blind1": {
+      "mesh_l0_x316_z1254_y160": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l0_x316_z1254_y160",
+          "tags": [
+            "mesh_l0_x316_z1254_y160",
+            "kind:structure",
+            "zone:l1007",
+            "level:0"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l0_x316_z1254_y160.mesh_l0_x316_z1254_y160",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_117"
+        }
+      ],
+      "window-covering-blind1__1": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_8",
+          "tags": [
+            "window-covering-blind1__1",
+            "lunden:window-covering:alternate-of:mesh_l0_x316_z1254_y160",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-blind1__1.window-covering-blind1__1",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_117"
+        }
+      ],
+      "mesh_l0_x316_z1254_y67": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l0_x316_z1254_y67",
+          "tags": [
+            "mesh_l0_x316_z1254_y67",
+            "kind:structure",
+            "zone:l1007",
+            "level:0"
+          ],
+          "hidden": false,
+          "location": [
+            316.0715103149414,
+            1253.660011291504,
+            66.61999821662903
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l0_x316_z1254_y67.mesh_l0_x316_z1254_y67",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_117"
+        }
+      ],
+      "window-covering-blind1__2": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_9",
+          "tags": [
+            "window-covering-blind1__2",
+            "lunden:window-covering:alternate-of:mesh_l0_x316_z1254_y67",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            316.0715103149414,
+            1253.660011291504,
+            258.69998931884766
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-blind1__2.window-covering-blind1__2",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_117"
+        }
+      ]
+    },
+    "window-covering-blind2": {
+      "mesh_l0_x422_z1254_y160": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l0_x422_z1254_y160",
+          "tags": [
+            "mesh_l0_x422_z1254_y160",
+            "kind:structure",
+            "zone:l1007",
+            "level:0"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l0_x422_z1254_y160.mesh_l0_x422_z1254_y160",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_118"
+        }
+      ],
+      "window-covering-blind2__1": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_10",
+          "tags": [
+            "window-covering-blind2__1",
+            "lunden:window-covering:alternate-of:mesh_l0_x422_z1254_y160",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-blind2__1.window-covering-blind2__1",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_118"
+        }
+      ],
+      "mesh_l0_x422_z1254_y67": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l0_x422_z1254_y67",
+          "tags": [
+            "mesh_l0_x422_z1254_y67",
+            "kind:structure",
+            "zone:l1007",
+            "level:0"
+          ],
+          "hidden": false,
+          "location": [
+            421.56147956848145,
+            1253.660011291504,
+            66.61999821662903
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l0_x422_z1254_y67.mesh_l0_x422_z1254_y67",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_118"
+        }
+      ],
+      "window-covering-blind2__2": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_11",
+          "tags": [
+            "window-covering-blind2__2",
+            "lunden:window-covering:alternate-of:mesh_l0_x422_z1254_y67",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            421.56147956848145,
+            1253.660011291504,
+            258.69998931884766
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-blind2__2.window-covering-blind2__2",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_118"
+        }
+      ]
+    },
+    "window-covering-blind3": {
+      "mesh_l1_x179_z16_y483": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x179_z16_y483",
+          "tags": [
+            "mesh_l1_x179_z16_y483",
+            "kind:structure",
+            "zone:l1007",
+            "level:1"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l1_x179_z16_y483.mesh_l1_x179_z16_y483",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_119"
+        }
+      ],
+      "window-covering-blind3__1": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_12",
+          "tags": [
+            "window-covering-blind3__1",
+            "lunden:window-covering:alternate-of:mesh_l1_x179_z16_y483",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-blind3__1.window-covering-blind3__1",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_119"
+        }
+      ],
+      "mesh_l1_x179_z16_y420": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x179_z16_y420",
+          "tags": [
+            "mesh_l1_x179_z16_y420",
+            "kind:structure",
+            "zone:l1007",
+            "level:1"
+          ],
+          "hidden": false,
+          "location": [
+            179.47499752044678,
+            16.200000047683716,
+            420.3000068664551
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l1_x179_z16_y420.mesh_l1_x179_z16_y420",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_119"
+        }
+      ],
+      "window-covering-blind3__2": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_13",
+          "tags": [
+            "window-covering-blind3__2",
+            "lunden:window-covering:alternate-of:mesh_l1_x179_z16_y420",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            179.47499752044678,
+            16.200000047683716,
+            548.6999988555908
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-blind3__2.window-covering-blind3__2",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_119"
+        }
+      ]
+    },
+    "window-covering-blind4": {
+      "mesh_l1_x385_z16_y472": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x385_z16_y472",
+          "tags": [
+            "mesh_l1_x385_z16_y472",
+            "kind:structure",
+            "zone:l1007",
+            "level:1"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l1_x385_z16_y472.mesh_l1_x385_z16_y472",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_120"
+        }
+      ],
+      "window-covering-blind4__1": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_14",
+          "tags": [
+            "window-covering-blind4__1",
+            "lunden:window-covering:alternate-of:mesh_l1_x385_z16_y472",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-blind4__1.window-covering-blind4__1",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_120"
+        }
+      ],
+      "mesh_l1_x385_z16_y401": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x385_z16_y401",
+          "tags": [
+            "mesh_l1_x385_z16_y401",
+            "kind:structure",
+            "zone:l1007",
+            "level:1"
+          ],
+          "hidden": false,
+          "location": [
+            385.1599931716919,
+            16.200000047683716,
+            400.6999969482422
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l1_x385_z16_y401.mesh_l1_x385_z16_y401",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_120"
+        }
+      ],
+      "window-covering-blind4__2": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_15",
+          "tags": [
+            "window-covering-blind4__2",
+            "lunden:window-covering:alternate-of:mesh_l1_x385_z16_y401",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            385.1599931716919,
+            16.200000047683716,
+            548.6999988555908
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-blind4__2.window-covering-blind4__2",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_120"
+        }
+      ]
+    },
+    "window-covering-blind5": {
+      "mesh_l1_x146_z1254_y480": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x146_z1254_y480",
+          "tags": [
+            "mesh_l1_x146_z1254_y480",
+            "kind:structure",
+            "zone:l1007",
+            "level:1"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l1_x146_z1254_y480.mesh_l1_x146_z1254_y480",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_121"
+        }
+      ],
+      "window-covering-blind5__1": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_16",
+          "tags": [
+            "window-covering-blind5__1",
+            "lunden:window-covering:alternate-of:mesh_l1_x146_z1254_y480",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-blind5__1.window-covering-blind5__1",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_121"
+        }
+      ],
+      "mesh_l1_x146_z1254_y401": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x146_z1254_y401",
+          "tags": [
+            "mesh_l1_x146_z1254_y401",
+            "kind:structure",
+            "zone:l1007",
+            "level:1"
+          ],
+          "hidden": false,
+          "location": [
+            145.67999839782715,
+            1253.660011291504,
+            401.0200023651123
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l1_x146_z1254_y401.mesh_l1_x146_z1254_y401",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_121"
+        }
+      ],
+      "window-covering-blind5__2": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_17",
+          "tags": [
+            "window-covering-blind5__2",
+            "lunden:window-covering:alternate-of:mesh_l1_x146_z1254_y401",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            145.67999839782715,
+            1253.660011291504,
+            563.700008392334
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-blind5__2.window-covering-blind5__2",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_121"
+        }
+      ]
+    },
+    "window-covering-blind6": {
+      "mesh_l1_x385_z1254_y472": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x385_z1254_y472",
+          "tags": [
+            "mesh_l1_x385_z1254_y472",
+            "kind:structure",
+            "zone:l1007",
+            "level:1"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l1_x385_z1254_y472.mesh_l1_x385_z1254_y472",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_122"
+        }
+      ],
+      "window-covering-blind6__1": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_18",
+          "tags": [
+            "window-covering-blind6__1",
+            "lunden:window-covering:alternate-of:mesh_l1_x385_z1254_y472",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-blind6__1.window-covering-blind6__1",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_122"
+        }
+      ],
+      "mesh_l1_x385_z1254_y401": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x385_z1254_y401",
+          "tags": [
+            "mesh_l1_x385_z1254_y401",
+            "kind:structure",
+            "zone:l1007",
+            "level:1"
+          ],
+          "hidden": false,
+          "location": [
+            384.660005569458,
+            1253.660011291504,
+            400.6999969482422
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l1_x385_z1254_y401.mesh_l1_x385_z1254_y401",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_122"
+        }
+      ],
+      "window-covering-blind6__2": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_19",
+          "tags": [
+            "window-covering-blind6__2",
+            "lunden:window-covering:alternate-of:mesh_l1_x385_z1254_y401",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            384.660005569458,
+            1253.660011291504,
+            548.6999988555908
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-blind6__2.window-covering-blind6__2",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_122"
+        }
+      ]
+    },
+    "window-covering-curtain0": {
+      "mesh_l1_x329_z60_y444": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x329_z60_y444",
+          "tags": [
+            "mesh_l1_x329_z60_y444",
+            "kind:structure",
+            "zone:l1007",
+            "level:1"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l1_x329_z60_y444.mesh_l1_x329_z60_y444",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_123"
+        },
+        {
+          "class": "BP_WallAOClothDepth_C",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_WallAOClothDepth_C_0",
+          "tags": [
+            "lunden:wall-ao-cloth-depth",
+            "mesh_l1_x329_z60_y444"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x329_z60_y444"
+        }
+      ],
+      "window-covering-curtain0__1": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_20",
+          "tags": [
+            "window-covering-curtain0__1",
+            "lunden:window-covering:alternate-of:mesh_l1_x329_z60_y444",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-curtain0__1.window-covering-curtain0__1",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_123"
+        }
+      ],
+      "mesh_l1_x459_z60_y444": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x459_z60_y444",
+          "tags": [
+            "mesh_l1_x459_z60_y444",
+            "kind:structure",
+            "zone:l1007",
+            "level:1"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l1_x459_z60_y444.mesh_l1_x459_z60_y444",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_123"
+        },
+        {
+          "class": "BP_WallAOClothDepth_C",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_WallAOClothDepth_C_1",
+          "tags": [
+            "lunden:wall-ao-cloth-depth",
+            "mesh_l1_x459_z60_y444"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x459_z60_y444"
+        }
+      ],
+      "window-covering-curtain0__2": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_21",
+          "tags": [
+            "window-covering-curtain0__2",
+            "lunden:window-covering:alternate-of:mesh_l1_x459_z60_y444",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-curtain0__2.window-covering-curtain0__2",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_123"
+        }
+      ]
+    },
+    "window-covering-curtain1": {
+      "mesh_l1_x332_z1212_y464": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x332_z1212_y464",
+          "tags": [
+            "mesh_l1_x332_z1212_y464",
+            "kind:structure",
+            "zone:l1007",
+            "level:1"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l1_x332_z1212_y464.mesh_l1_x332_z1212_y464",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_124"
+        },
+        {
+          "class": "BP_WallAOClothDepth_C",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_WallAOClothDepth_C_2",
+          "tags": [
+            "lunden:wall-ao-cloth-depth",
+            "mesh_l1_x332_z1212_y464"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x332_z1212_y464"
+        }
+      ],
+      "window-covering-curtain1__1": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_22",
+          "tags": [
+            "window-covering-curtain1__1",
+            "lunden:window-covering:alternate-of:mesh_l1_x332_z1212_y464",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-curtain1__1.window-covering-curtain1__1",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_124"
+        }
+      ],
+      "mesh_l1_x469_z1212_y464": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x469_z1212_y464",
+          "tags": [
+            "mesh_l1_x469_z1212_y464",
+            "kind:structure",
+            "zone:l1007",
+            "level:1"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l1_x469_z1212_y464.mesh_l1_x469_z1212_y464",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_124"
+        },
+        {
+          "class": "BP_WallAOClothDepth_C",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_WallAOClothDepth_C_3",
+          "tags": [
+            "lunden:wall-ao-cloth-depth",
+            "mesh_l1_x469_z1212_y464"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x469_z1212_y464"
+        }
+      ],
+      "window-covering-curtain1__2": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_23",
+          "tags": [
+            "window-covering-curtain1__2",
+            "lunden:window-covering:alternate-of:mesh_l1_x469_z1212_y464",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-curtain1__2.window-covering-curtain1__2",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_124"
+        }
+      ]
+    },
+    "window-covering-curtain2": {
+      "mesh_l1_x136_z58_y444": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x136_z58_y444",
+          "tags": [
+            "mesh_l1_x136_z58_y444",
+            "kind:structure",
+            "zone:l1007",
+            "level:1"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l1_x136_z58_y444.mesh_l1_x136_z58_y444",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_125"
+        },
+        {
+          "class": "BP_WallAOClothDepth_C",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_WallAOClothDepth_C_4",
+          "tags": [
+            "lunden:wall-ao-cloth-depth",
+            "mesh_l1_x136_z58_y444"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x136_z58_y444"
+        }
+      ],
+      "window-covering-curtain2__1": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_24",
+          "tags": [
+            "window-covering-curtain2__1",
+            "lunden:window-covering:alternate-of:mesh_l1_x136_z58_y444",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-curtain2__1.window-covering-curtain2__1",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_125"
+        }
+      ],
+      "mesh_l1_x219_z58_y444": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x219_z58_y444",
+          "tags": [
+            "mesh_l1_x219_z58_y444",
+            "kind:structure",
+            "zone:l1007",
+            "level:1"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l1_x219_z58_y444.mesh_l1_x219_z58_y444",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_125"
+        },
+        {
+          "class": "BP_WallAOClothDepth_C",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_WallAOClothDepth_C_5",
+          "tags": [
+            "lunden:wall-ao-cloth-depth",
+            "mesh_l1_x219_z58_y444"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x219_z58_y444"
+        }
+      ],
+      "window-covering-curtain2__2": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_25",
+          "tags": [
+            "window-covering-curtain2__2",
+            "lunden:window-covering:alternate-of:mesh_l1_x219_z58_y444",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-curtain2__2.window-covering-curtain2__2",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_125"
+        }
+      ]
+    },
+    "window-covering-curtain3": {
+      "mesh_l1_x84_z1212_y464": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x84_z1212_y464",
+          "tags": [
+            "mesh_l1_x84_z1212_y464",
+            "kind:structure",
+            "zone:l1007",
+            "level:1"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l1_x84_z1212_y464.mesh_l1_x84_z1212_y464",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_126"
+        },
+        {
+          "class": "BP_WallAOClothDepth_C",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_WallAOClothDepth_C_7",
+          "tags": [
+            "lunden:wall-ao-cloth-depth",
+            "mesh_l1_x84_z1212_y464"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x84_z1212_y464"
+        }
+      ],
+      "window-covering-curtain3__1": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_26",
+          "tags": [
+            "window-covering-curtain3__1",
+            "lunden:window-covering:alternate-of:mesh_l1_x84_z1212_y464",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-curtain3__1.window-covering-curtain3__1",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_126"
+        }
+      ],
+      "mesh_l1_x203_z1212_y464": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x203_z1212_y464",
+          "tags": [
+            "mesh_l1_x203_z1212_y464",
+            "kind:structure",
+            "zone:l1007",
+            "level:1"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l1_x203_z1212_y464.mesh_l1_x203_z1212_y464",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_126"
+        },
+        {
+          "class": "BP_WallAOClothDepth_C",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_WallAOClothDepth_C_6",
+          "tags": [
+            "lunden:wall-ao-cloth-depth",
+            "mesh_l1_x203_z1212_y464"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l1_x203_z1212_y464"
+        }
+      ],
+      "window-covering-curtain3__2": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_27",
+          "tags": [
+            "window-covering-curtain3__2",
+            "lunden:window-covering:alternate-of:mesh_l1_x203_z1212_y464",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-curtain3__2.window-covering-curtain3__2",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_126"
+        }
+      ]
+    },
+    "window-covering-curtain4-valance": {
+      "mesh_l0_x385_z58_y271": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l0_x385_z58_y271",
+          "tags": [
+            "mesh_l0_x385_z58_y271",
+            "kind:structure",
+            "zone:l1007",
+            "level:0",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l0_x385_z58_y271.mesh_l0_x385_z58_y271",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_127"
+        },
+        {
+          "class": "BP_WallAOClothDepth_C",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_WallAOClothDepth_C_8",
+          "tags": [
+            "lunden:wall-ao-cloth-depth",
+            "mesh_l0_x385_z58_y271"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l0_x385_z58_y271"
+        }
+      ],
+      "window-covering-curtain4-valance__1": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_28",
+          "tags": [
+            "window-covering-curtain4-valance__1",
+            "lunden:window-covering:alternate-of:mesh_l0_x385_z58_y271"
+          ],
+          "hidden": true,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-curtain4-valance__1.window-covering-curtain4-valance__1",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_127"
+        }
+      ]
+    },
+    "window-covering-curtain5": {
+      "mesh_l0_x118_z1210_y149": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l0_x118_z1210_y149",
+          "tags": [
+            "mesh_l0_x118_z1210_y149",
+            "kind:structure",
+            "zone:l1007",
+            "level:0"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l0_x118_z1210_y149.mesh_l0_x118_z1210_y149",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_128"
+        },
+        {
+          "class": "BP_WallAOClothDepth_C",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_WallAOClothDepth_C_9",
+          "tags": [
+            "lunden:wall-ao-cloth-depth",
+            "mesh_l0_x118_z1210_y149"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l0_x118_z1210_y149"
+        }
+      ],
+      "window-covering-curtain5__1": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_29",
+          "tags": [
+            "window-covering-curtain5__1",
+            "lunden:window-covering:alternate-of:mesh_l0_x118_z1210_y149",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-curtain5__1.window-covering-curtain5__1",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_128"
+        }
+      ],
+      "mesh_l0_x300_z1210_y149": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l0_x300_z1210_y149",
+          "tags": [
+            "mesh_l0_x300_z1210_y149",
+            "kind:structure",
+            "zone:l1007",
+            "level:0"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l0_x300_z1210_y149.mesh_l0_x300_z1210_y149",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_128"
+        },
+        {
+          "class": "BP_WallAOClothDepth_C",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_WallAOClothDepth_C_10",
+          "tags": [
+            "lunden:wall-ao-cloth-depth",
+            "mesh_l0_x300_z1210_y149"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l0_x300_z1210_y149"
+        }
+      ],
+      "window-covering-curtain5__2": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_30",
+          "tags": [
+            "window-covering-curtain5__2",
+            "lunden:window-covering:alternate-of:mesh_l0_x300_z1210_y149",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-curtain5__2.window-covering-curtain5__2",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_128"
+        }
+      ],
+      "mesh_l0_x469_z1210_y149": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l0_x469_z1210_y149",
+          "tags": [
+            "mesh_l0_x469_z1210_y149",
+            "kind:structure",
+            "zone:l1007",
+            "level:0"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l0_x469_z1210_y149.mesh_l0_x469_z1210_y149",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_128"
+        },
+        {
+          "class": "BP_WallAOClothDepth_C",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_WallAOClothDepth_C_11",
+          "tags": [
+            "lunden:wall-ao-cloth-depth",
+            "mesh_l0_x469_z1210_y149"
+          ],
+          "hidden": false,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l0_x469_z1210_y149"
+        }
+      ],
+      "window-covering-curtain5__3": [
+        {
+          "class": "StaticMeshActor",
+          "path": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.StaticMeshActor_31",
+          "tags": [
+            "window-covering-curtain5__3",
+            "lunden:window-covering:alternate-of:mesh_l0_x469_z1210_y149",
+            "lunden:window-covering:drawn"
+          ],
+          "hidden": true,
+          "location": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "mesh": "/Game/Lunden/Generated/l1007-window-coverings/StaticMeshes/window-covering-curtain5__3.window-covering-curtain5__3",
+          "parent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.BP_LundenSwingDoor_C_128"
+        }
+      ]
+    }
+  },
+  "water": {
+    "tap_koksblandaren_l0_x531_z208": {
+      "audio": {
+        "sound": "SW_LundenTap",
+        "tags": [
+          "water-audio:tap_koksblandaren_l0_x531_z208"
+        ],
+        "locationCm": [
+          531.12,
+          207.67,
+          115.5
+        ],
+        "autoActivate": false,
+        "overrideAttenuation": true,
+        "looping": true
+      },
+      "states": [
+        {
+          "method": "initialOff",
+          "hidden": true,
+          "targetOpen": false,
+          "changeDelta": 0,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "OpenDoor",
+          "hidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "OpenDoor",
+          "hidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "CloseDoor",
+          "hidden": true,
+          "targetOpen": false,
+          "changeDelta": 2,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        }
+      ],
+      "events": [
+        true,
+        false
+      ]
+    },
+    "tap_blandaren_l0_x42_z468": {
+      "audio": {
+        "sound": "SW_LundenTap",
+        "tags": [
+          "water-audio:tap_blandaren_l0_x42_z468"
+        ],
+        "locationCm": [
+          42.18,
+          467.92,
+          111.5
+        ],
+        "autoActivate": false,
+        "overrideAttenuation": true,
+        "looping": true
+      },
+      "states": [
+        {
+          "method": "initialOff",
+          "hidden": true,
+          "targetOpen": false,
+          "changeDelta": 0,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "OpenDoor",
+          "hidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "OpenDoor",
+          "hidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "CloseDoor",
+          "hidden": true,
+          "targetOpen": false,
+          "changeDelta": 2,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        }
+      ],
+      "events": [
+        true,
+        false
+      ]
+    },
+    "tap_blandaren_l0_x40_z555": {
+      "audio": {
+        "sound": "SW_LundenTap",
+        "tags": [
+          "water-audio:tap_blandaren_l0_x40_z555"
+        ],
+        "locationCm": [
+          39.5,
+          555.16,
+          96.6
+        ],
+        "autoActivate": false,
+        "overrideAttenuation": true,
+        "looping": true
+      },
+      "states": [
+        {
+          "method": "initialOff",
+          "hidden": true,
+          "targetOpen": false,
+          "changeDelta": 0,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "OpenDoor",
+          "hidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "OpenDoor",
+          "hidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "CloseDoor",
+          "hidden": true,
+          "targetOpen": false,
+          "changeDelta": 2,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        }
+      ],
+      "events": [
+        true,
+        false
+      ]
+    },
+    "tap_takduschen_l0_x62_z715": {
+      "audio": {
+        "sound": "SW_LundenShower",
+        "tags": [
+          "water-audio:tap_takduschen_l0_x62_z715"
+        ],
+        "locationCm": [
+          62.0,
+          715.41,
+          202.0
+        ],
+        "autoActivate": false,
+        "overrideAttenuation": true,
+        "looping": true
+      },
+      "states": [
+        {
+          "method": "initialOff",
+          "hidden": true,
+          "targetOpen": false,
+          "changeDelta": 0,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.5
+        },
+        {
+          "method": "OpenDoor",
+          "hidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.5
+        },
+        {
+          "method": "OpenDoor",
+          "hidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.5
+        },
+        {
+          "method": "CloseDoor",
+          "hidden": true,
+          "targetOpen": false,
+          "changeDelta": 2,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.5
+        }
+      ],
+      "events": [
+        true,
+        false
+      ]
+    },
+    "tap_blandaren_l1_x40_z655": {
+      "audio": {
+        "sound": "SW_LundenTap",
+        "tags": [
+          "water-audio:tap_blandaren_l1_x40_z655"
+        ],
+        "locationCm": [
+          39.5,
+          655.29,
+          421.6
+        ],
+        "autoActivate": false,
+        "overrideAttenuation": true,
+        "looping": true
+      },
+      "states": [
+        {
+          "method": "initialOff",
+          "hidden": true,
+          "targetOpen": false,
+          "changeDelta": 0,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "OpenDoor",
+          "hidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "OpenDoor",
+          "hidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "CloseDoor",
+          "hidden": true,
+          "targetOpen": false,
+          "changeDelta": 2,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        }
+      ],
+      "events": [
+        true,
+        false
+      ]
+    },
+    "tap_duschen_l1_x42_z558": {
+      "audio": {
+        "sound": "SW_LundenShower",
+        "tags": [
+          "water-audio:tap_duschen_l1_x42_z558"
+        ],
+        "locationCm": [
+          42.0,
+          558.45,
+          502.0
+        ],
+        "autoActivate": false,
+        "overrideAttenuation": true,
+        "looping": true
+      },
+      "states": [
+        {
+          "method": "initialOff",
+          "hidden": true,
+          "targetOpen": false,
+          "changeDelta": 0,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.5
+        },
+        {
+          "method": "OpenDoor",
+          "hidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.5
+        },
+        {
+          "method": "OpenDoor",
+          "hidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.5
+        },
+        {
+          "method": "CloseDoor",
+          "hidden": true,
+          "targetOpen": false,
+          "changeDelta": 2,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.5
+        }
+      ],
+      "events": [
+        true,
+        false
+      ]
+    }
+  },
+  "problems": [],
+  "waterPassed": true
+}

@@ -1,0 +1,42 @@
+{
+  "sourceCommit": "331c3c1a205aa79bf058a657d550735e436ddc34",
+  "sourceFiles": {
+    "Program.cs": {
+      "sha256": "a18a6de51e10f2762321fe66ba2df256025e99a9c27526fbb0c6017b87a52287",
+      "gitBlob": "5bb8fa8a0f945864b5ecb092f8cd9f21fec07081"
+    },
+    "UpdateStore.cs": {
+      "sha256": "c369ff1ce45f773054211470237096db5fbe03c10ed74d268b466f7bb29607bc",
+      "gitBlob": "9609c3aa45d0112115eb72323f14542de2b369f8"
+    },
+    "ReleaseManifest.cs": {
+      "sha256": "55c1a43f30f37fc4f16b328e03ed2803b0e4c4c8e6052767c4339a1ebf8a8ef4",
+      "gitBlob": "783f43c0a8ea4e378a051fa8521eac154410f693"
+    },
+    "GameProcess.cs": {
+      "sha256": "fd1d102f9af1e3c0f4dbe940d3049a56cb96867fbfd70219aea592de6d85ec68",
+      "gitBlob": "18d7d321595959df54f2a95be46db5243521f6f9"
+    },
+    "PlayerBridge.cs": {
+      "sha256": "a962daa1c82186922c09ecd47ded290ab79499264d6eed607e12e6eb66b2b3ee",
+      "gitBlob": "a8ee9a59c5dd66699ef7f9e970e56c7790485732"
+    },
+    "PlayerRoom.cs": {
+      "sha256": "c31627b016c640b77b9f1a37e70809d262912c2f0936faed0a2f8752a365080b",
+      "gitBlob": "0c81858eccabf5bfa65a1f4872a65dd7153c2523"
+    }
+  },
+  "releaseBuildLog": "launcher-build.log",
+  "sourceDllSHA256": "0b28334e8ac323b77547ce9a657554c0a9b351d97426f93ba3a79ca6fa267feb",
+  "launcherArtifact": {
+    "platform": "linux-x64",
+    "commit": "331c3c1a205aa79bf058a657d550735e436ddc34",
+    "version": "0.3.3",
+    "sha256": "0a65dc20411e02be4962ee0c1a4ca28e43dca10278991bb2eed8a44bdc689a87",
+    "manifestPublicKeySha256": "2d03f1dc6fb5c7365dab1a5ece1738dfca2a408d6cbbb5b82be22ae09b4271ba"
+  },
+  "review": "Private read-only reviewer found UserData/settings and signal cleanup gaps; corrected before installed candidate run. Separate Program.Main bridge path remains outside capture scope.",
+  "baselineHarnessSHA256": "a8fdd69b6f1f4ce3afbf13b010d575265e5f8c42c7061809f5a30badf37860b4",
+  "candidateHarnessSHA256": "5fe346af647010936d9132ceffd411b0fd9272c6b1ec4d7ed7584529ef65e501",
+  "captureScriptSHA256": "a468d5f77de620ab5f7c7946a03d249395047e018b0b80543e8a12077c2a2112"
+}

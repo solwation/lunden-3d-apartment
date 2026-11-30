@@ -1,0 +1,124 @@
+{
+  "source": "331c3c1a205aa79bf058a657d550735e436ddc34",
+  "nativeExitCode": 0,
+  "runnerExitCode": 0,
+  "outerExitCode": 0,
+  "seconds": 314.21,
+  "logErrors": [],
+  "passed": true,
+  "protectedAuthoredCount": 258,
+  "exportManifestSha256": "f9269b1331f271801e1cb0f61efff6dde317cbb7c4dc335385f97caf683ef6fd",
+  "syncStampSha256": "a7429fbbae0babc040f0dbb9e2419a98dcbd854fcc82c008b56be703168d56ac",
+  "stepCount": 18,
+  "steps": [
+    {
+      "step": "export",
+      "passed": true,
+      "result": "Unreal export is current: 12 files, 9427 nodes (9427 ids, each in one zone), 325 sources (exported from be040839, HEAD 331c3c1a)\n",
+      "seconds": 1.15
+    },
+    {
+      "step": "seasons",
+      "passed": true,
+      "result": null,
+      "seconds": 0.269
+    },
+    {
+      "step": "import",
+      "passed": true,
+      "result": null,
+      "seconds": 53.785
+    },
+    {
+      "step": "build_l1007",
+      "passed": true,
+      "result": null,
+      "seconds": 0.218
+    },
+    {
+      "step": "build_exterior",
+      "passed": true,
+      "result": null,
+      "seconds": 72.488
+    },
+    {
+      "step": "build_site",
+      "passed": true,
+      "result": null,
+      "seconds": 36.503
+    },
+    {
+      "step": "build_lighting",
+      "passed": true,
+      "result": null,
+      "seconds": 1.029
+    },
+    {
+      "step": "build_facade",
+      "passed": true,
+      "result": null,
+      "seconds": 7.911
+    },
+    {
+      "step": "build_vegetation",
+      "passed": true,
+      "result": null,
+      "seconds": 2.208
+    },
+    {
+      "step": "build_interaction",
+      "passed": true,
+      "result": null,
+      "seconds": 17.389
+    },
+    {
+      "step": "build_curtains",
+      "passed": true,
+      "result": null,
+      "seconds": 2.193
+    },
+    {
+      "step": "build_cabinet_washes",
+      "passed": true,
+      "result": null,
+      "seconds": 1.471
+    },
+    {
+      "step": "build_rug_pool",
+      "passed": true,
+      "result": null,
+      "seconds": 4.724
+    },
+    {
+      "step": "lighting-check-after",
+      "passed": true,
+      "result": null,
+      "seconds": 0.289
+    },
+    {
+      "step": "compose-check",
+      "passed": true,
+      "result": null,
+      "seconds": 3.222
+    },
+    {
+      "step": "import-check",
+      "passed": true,
+      "result": null,
+      "seconds": 9.281
+    },
+    {
+      "step": "sync-stamp",
+      "passed": true,
+      "result": "sync stamp written: complete sync of be040839 (export, seasons, import, build_l1007, build_exterior, build_site, build_lighting, build_facade, build_vegetation, build_interaction, build_curtains, build_cabinet_washes, build_rug_pool, compose-check, import-check)\n",
+      "seconds": 0.211
+    },
+    {
+      "step": "release-gate",
+      "passed": true,
+      "result": "  Unreal export is current: 12 files, 9427 nodes (9427 ids, each in one zone), 325 sources (exported from be040839, HEAD 331c3c1a)\nUnreal import is current: 11 zones (fixture, fond, gard, hus-l, kvarteret, l1007-entre, l1007-uteplats, l1007-window-coverings, l1007, omgivning, vegetation) match the export of be040839; last sync-import complete\n",
+      "seconds": 2.312
+    }
+  ],
+  "profile": "NullRHI; not rendering or sound output evidence"
+}

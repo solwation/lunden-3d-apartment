@@ -1,0 +1,108 @@
+{
+  "sourceCommit": "331c3c1a205aa79bf058a657d550735e436ddc34",
+  "phase": "baseline",
+  "completed": true,
+  "passed": true,
+  "sourceDllSHA256": "0b28334e8ac323b77547ce9a657554c0a9b351d97426f93ba3a79ca6fa267feb",
+  "harnessDllSHA256": "a8fdd69b6f1f4ce3afbf13b010d575265e5f8c42c7061809f5a30badf37860b4",
+  "before": {
+    "Channel": "test",
+    "Active": null,
+    "Previous": null,
+    "Rejected": null,
+    "Pending": false
+  },
+  "manifestSHA256": "a2cec55a54e569272877b9c06cbd55651323ae884545cc86ba8b0e4bb9ef4166",
+  "manifestFiles": 14,
+  "manifestMappedBytes": 848899108,
+  "baselineConfirmationSeeded": true,
+  "gameStarted": false,
+  "savedSentinelSHA256": "4a69a7117a9248d754c9ba09f24662de38ef01e598f59d7dc2378f7f82f58677",
+  "savedDataPreserved": true,
+  "after": {
+    "Channel": "test",
+    "Active": {
+      "Directory": "ff31ae5923834082a30b3455dfa6476b",
+      "ManifestHash": "A2CEC55A54E569272877B9C06CBD55651323AE884545CC86BA8B0E4BB9EF4166",
+      "AppVersion": "0.3.2",
+      "ContentVersion": 22,
+      "Published": "2026-11-29T10:58:39+00:00"
+    },
+    "Previous": null,
+    "Rejected": null,
+    "Pending": false
+  },
+  "httpRequests": [
+    {
+      "url": "https://release-assets.githubusercontent.com/github-production-release-asset/1400239126/9419177c-5e4d-47e4-a275-5368c0846954",
+      "status": 200,
+      "length": 304914000
+    },
+    {
+      "url": "https://release-assets.githubusercontent.com/github-production-release-asset/1400239126/acfa4c4a-6ee4-46ee-8439-b24ba5396f78",
+      "status": 200,
+      "length": 23
+    },
+    {
+      "url": "https://release-assets.githubusercontent.com/github-production-release-asset/1400239126/1525d822-2b01-465f-8918-1475f352d14b",
+      "status": 200,
+      "length": 9715408
+    },
+    {
+      "url": "https://release-assets.githubusercontent.com/github-production-release-asset/1400239126/7223a876-1f36-4745-ac8d-f2ca548d3da9",
+      "status": 200,
+      "length": 4210872
+    },
+    {
+      "url": "https://release-assets.githubusercontent.com/github-production-release-asset/1400239126/99d2cede-f2b9-4e96-9efe-1a79bd0354f8",
+      "status": 200,
+      "length": 3
+    },
+    {
+      "url": "https://release-assets.githubusercontent.com/github-production-release-asset/1400239126/b66440e3-4467-4549-97fb-c30ca4cc3ad9",
+      "status": 200,
+      "length": 259568
+    },
+    {
+      "url": "https://release-assets.githubusercontent.com/github-production-release-asset/1400239126/6a0813df-534f-41a8-8dc7-b043e20292cf",
+      "status": 200,
+      "length": 22146944
+    },
+    {
+      "url": "https://release-assets.githubusercontent.com/github-production-release-asset/1400239126/6a0813df-534f-41a8-8dc7-b043e20292cf",
+      "status": 200,
+      "length": 22146944
+    },
+    {
+      "url": "https://release-assets.githubusercontent.com/github-production-release-asset/1400239126/bb0a9f7a-324e-48a4-942e-de2554564316",
+      "status": 200,
+      "length": 111
+    },
+    {
+      "url": "https://release-assets.githubusercontent.com/github-production-release-asset/1400239126/93f2e74c-c63d-4ecf-ba9c-ca55182cf776",
+      "status": 200,
+      "length": 11280302
+    },
+    {
+      "url": "https://release-assets.githubusercontent.com/github-production-release-asset/1400239126/5cd0fcf8-271d-461c-af46-650511ce415a",
+      "status": 200,
+      "length": 469529600
+    },
+    {
+      "url": "https://release-assets.githubusercontent.com/github-production-release-asset/1400239126/a50d8991-ab44-4bd3-a23c-a345935d9db2",
+      "status": 200,
+      "length": 1376143
+    },
+    {
+      "url": "https://release-assets.githubusercontent.com/github-production-release-asset/1400239126/e951c802-88e8-417d-b443-56a27ee72fd1",
+      "status": 200,
+      "length": 3318384
+    },
+    {
+      "url": "https://release-assets.githubusercontent.com/github-production-release-asset/1400239126/aa38a937-b2d4-4080-b68d-e32e84409545",
+      "status": 200,
+      "length": 806
+    }
+  ],
+  "elapsedSeconds": 205.8859267
+}

@@ -1,0 +1,31 @@
+  Unreal export is current: 12 files, 9427 nodes (9427 ids, each in one zone), 325 sources (exported from be040839, HEAD 331c3c1a)
+Unreal import is current: 11 zones (fixture, fond, gard, hus-l, kvarteret, l1007-entre, l1007-uteplats, l1007-window-coverings, l1007, omgivning, vegetation) match the export of be040839; last sync-import complete
+{
+  "platform": "linux-x64",
+  "commit": "331c3c1a205aa79bf058a657d550735e436ddc34",
+  "command": [
+    "/mnt/d/UnrealEngine/5.8.4/Engine/Build/BatchFiles/RunUAT.sh",
+    "BuildCookRun",
+    "-project=/home/devcontainers/wt/codex-2527-linux/unreal/Lunden/Lunden.uproject",
+    "-platform=Linux",
+    "-clientconfig=Shipping",
+    "-nocompileuat",
+    "-nocompile",
+    "-skipbuild",
+    "-cook",
+    "-stage",
+    "-pak",
+    "-iostore",
+    "-package",
+    "-nodebuginfo",
+    "-nobootstrapexe",
+    "-archive",
+    "-stagingdirectory=/mnt/d/LundenBuilds/linux-0.3.3-2527/stage",
+    "-archivedirectory=/mnt/d/LundenBuilds/linux-0.3.3-2527/archive/Linux",
+    "-unattended",
+    "-nop4",
+    "-utf8output"
+  ],
+  "importGate": "passed",
+  "dryRun": true
+}

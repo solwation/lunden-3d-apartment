@@ -1,0 +1,45 @@
+{
+  "source": "331c3c1a205aa79bf058a657d550735e436ddc34",
+  "engine": "5.8.4 CL58902052",
+  "export": {
+    "artifact": 15322814332,
+    "run": 46293778165,
+    "sourceCommit": "be0408397e4f92f68e51e1b9ad57bad3f9f20cb8",
+    "sourceHash": "97c91ef21a10c0ccba75b70193071c7c26bf8b0dfd9689c04091c0f4b6886e11",
+    "files": 12,
+    "nodes": 9427,
+    "sources": 325,
+    "gateExit": 0
+  },
+  "tests": {
+    "releaseTool": {
+      "cases": 3,
+      "passed": 3,
+      "log": "release-tool-tests.log"
+    },
+    "importAndManifest": {
+      "cases": 10,
+      "passed": 10,
+      "log": "source-tests.log",
+      "setupFailures": [
+        "compass-rule and network-rest first lacked node_modules; repaired isolated symlink and reran those only"
+      ]
+    },
+    "compassAndPresence": {
+      "cases": 2,
+      "passed": 2,
+      "compassDirections": 9,
+      "presenceRoots": 318,
+      "log": "source-tests-resumed.log"
+    }
+  },
+  "ci": {
+    "name": "Unreal export",
+    "conclusion": "success",
+    "url": "https://github.com/solwation/lunden-3d-apartment/actions/runs/46427429441"
+  },
+  "limitations": [
+    "Source/component tests are not native player/function or rendering evidence.",
+    "Prior interrupted export/generated copies were invalid and preserved separately; no old import success carried forward."
+  ]
+}
