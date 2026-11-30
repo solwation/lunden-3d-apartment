@@ -1,0 +1,44 @@
+{
+  "furn_planter_l0_x43_z1324__3": {
+    "description": "patio fan palm",
+    "actor": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_planter_l0_x43_z1324__3",
+    "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_planter_l0_x43_z1324__3.furn_planter_l0_x43_z1324__3",
+    "material": "/Game/Lunden/Generated/l1007-uteplats/Materials/std_ffffff_r68_m0_vc_ds.std_ffffff_r68_m0_vc_ds",
+    "parent": "/Game/Lunden/Materials/M_LundenGltfVertexColor.M_LundenGltfVertexColor",
+    "vertexColorExpression": true,
+    "twoSided": true,
+    "collectionParameters": [],
+    "parameterValues": {
+      "RoughnessFactor": 0.6800000071525574,
+      "MetallicFactor": 0.0,
+      "SpecularFactor": 1.0
+    },
+    "baseColorFactor": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "mesh_l0_x261_z635_y261": {
+    "description": "shared sill plant leaves including fern",
+    "actor": "/Game/Lunden/Generated/Interaction/Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.mesh_l0_x261_z635_y261",
+    "mesh": "/Game/Lunden/Generated/l1007/StaticMeshes/mesh_l0_x261_z635_y261.mesh_l0_x261_z635_y261",
+    "material": "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r70_m0_vc_ds.std_ffffff_r70_m0_vc_ds",
+    "parent": "/Game/Lunden/Materials/M_LundenGltfVertexColor.M_LundenGltfVertexColor",
+    "vertexColorExpression": true,
+    "twoSided": true,
+    "collectionParameters": [],
+    "parameterValues": {
+      "RoughnessFactor": 0.699999988079071,
+      "MetallicFactor": 0.0,
+      "SpecularFactor": 1.0
+    },
+    "baseColorFactor": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ]
+  }
+}

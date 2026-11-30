@@ -1,0 +1,66 @@
+{
+  "furn_planter_l0_x43_z1324__3": {
+    "zone": "l1007-uteplats",
+    "sha256": "9e8ac4bbd62b3feb80de704871d1a2c6ee38736e7b60751744f2ce1606fdc666",
+    "actorId": "furn_planter_l0_x43_z1324__3",
+    "material": {
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.68
+      },
+      "doubleSided": true,
+      "name": "std_ffffff_r68_m0_vc_ds"
+    },
+    "color0": {
+      "count": 23040,
+      "unique": 535,
+      "min": [
+        0.10402186959981918,
+        0.2148461937904358,
+        0.08775407820940018
+      ],
+      "max": [
+        0.21610940992832184,
+        0.3843629062175751,
+        0.1569932997226715
+      ]
+    }
+  },
+  "mesh_l0_x261_z635_y261": {
+    "zone": "l1007",
+    "sha256": "28368ed2505ff3dd5e1306846c301b33215cc50373e61d26a5c6364d2a7f08db",
+    "actorId": "mesh_l0_x261_z635_y261",
+    "material": {
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0,
+        "roughnessFactor": 0.7
+      },
+      "doubleSided": true,
+      "name": "std_ffffff_r70_m0_vc_ds"
+    },
+    "color0": {
+      "count": 45252,
+      "unique": 36,
+      "min": [
+        0.023153366521000862,
+        0.08437620848417282,
+        0.019382361322641373
+      ],
+      "max": [
+        0.44520118832588196,
+        0.5457244515419006,
+        0.2622506618499756
+      ]
+    },
+    "fernSourcePaletteRGBHex": [
+      "4f8f3a",
+      "5d9e42",
+      "6aa84c"
+    ],
+    "fernExactPaletteVertexCounts": [
+      576,
+      576,
+      576
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "renderRevision": "82c9fa352c4e10d716bf74e89c82fb44e20d64df",
+  "imageSourceRevision": "175ad1300d63f1e381002d2ef7f1de20a7308e45",
+  "webImageRevision": "61d8d489b436a642b851f445998d5a8a0fd65106",
+  "filter": "G > R+8 and G > B+8",
+  "palm": {
+    "rect": [
+      0.06,
+      0.36,
+      0.28,
+      0.58
+    ],
+    "native": {
+      "rgb": [
+        93.64296826384567,
+        131.3772557560672,
+        72.21095208462974
+      ],
+      "linearY": 0.20190058695691768,
+      "redBlue": 1.2967973078944874,
+      "saturation": 0.4503542362103653
+    },
+    "web": {
+      "rgb": [
+        91.08162259812777,
+        126.64460502545575,
+        70.96337658071933
+      ],
+      "linearY": 0.1900775262356455,
+      "redBlue": 1.2835018144116122,
+      "saturation": 0.4396652224825875
+    },
+    "ratios": {
+      "linearY": 1.0622012552215916,
+      "redBlue": 1.0103587648522103,
+      "saturation": 1.0243117107771724,
+      "rgb": [
+        1.0281214321029295,
+        1.0373695407685166,
+        1.0175805544214955
+      ]
+    }
+  },
+  "pngSHA256": "0a69bee8741ef276b35eb7ec3e9f979e129fc46802a5b41f13cb6ad300894ae2",
+  "noSavedContentOrImportChanges": 5545,
+  "vegetation": {
+    "testsPassed": 1,
+    "errors": 0,
+    "warnings": [
+      "LogHttp: HTTP request timed out after 3.00 seconds URL=https://www.google.com/generate_204"
+    ],
+    "trees": 507,
+    "hedges": 9,
+    "foliageInstances": 4163,
+    "streamedOnlyForTest": null
+  }
+}
