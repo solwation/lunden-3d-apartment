@@ -1,0 +1,73 @@
+{
+  "at": "2026-11-30T16:13:14.812523+00:00",
+  "passed": true,
+  "releaseId": 463600645,
+  "tag": "app-v0.3.4",
+  "files": [
+    {
+      "file": "lunden-manifest-linux-x64-test.json",
+      "url": "https://github.com/solwation/lunden-3d-apartment/releases/latest/download/lunden-manifest-linux-x64-test.json",
+      "httpStatus": 200,
+      "bytes": 5908,
+      "sha256": "eabb9a4ea4c8e121ec0b9016f6ef78aea1eaca9d1cebd74ba56ae9ef3dafc4d9",
+      "byteExact": true
+    },
+    {
+      "file": "lunden-manifest-linux-x64-test.json.sig",
+      "url": "https://github.com/solwation/lunden-3d-apartment/releases/latest/download/lunden-manifest-linux-x64-test.json.sig",
+      "httpStatus": 200,
+      "bytes": 64,
+      "sha256": "a293662c570bd4c3fb463c016c2bc011e8e585d9f3f41f3fabdad31b02e2ffe0",
+      "byteExact": true
+    },
+    {
+      "file": "lunden-manifest-linux-x64.json",
+      "url": "https://github.com/solwation/lunden-3d-apartment/releases/latest/download/lunden-manifest-linux-x64.json",
+      "httpStatus": 200,
+      "bytes": 5910,
+      "sha256": "4b3627c0edcf19482d692e3e444d96c9257375f835b4a856f14dfd75fe5dca75",
+      "byteExact": true
+    },
+    {
+      "file": "lunden-manifest-linux-x64.json.sig",
+      "url": "https://github.com/solwation/lunden-3d-apartment/releases/latest/download/lunden-manifest-linux-x64.json.sig",
+      "httpStatus": 200,
+      "bytes": 64,
+      "sha256": "b6a779a48e15b56e6071227e820aec26dbc084619766ff2735cab40397ef238d",
+      "byteExact": true
+    },
+    {
+      "file": "lunden-manifest-test.json",
+      "url": "https://github.com/solwation/lunden-3d-apartment/releases/latest/download/lunden-manifest-test.json",
+      "httpStatus": 200,
+      "bytes": 9705,
+      "sha256": "4efffdcbef995ac77377dde84bf8f218f73811ff0a7f8a651ca70a48b7e039c8",
+      "byteExact": true
+    },
+    {
+      "file": "lunden-manifest-test.json.sig",
+      "url": "https://github.com/solwation/lunden-3d-apartment/releases/latest/download/lunden-manifest-test.json.sig",
+      "httpStatus": 200,
+      "bytes": 64,
+      "sha256": "06d158a4bf23dadf50488e7f2d923f79d44b0fb8ae91cb4dd7bedd2feb83adbd",
+      "byteExact": true
+    },
+    {
+      "file": "lunden-manifest.json",
+      "url": "https://github.com/solwation/lunden-3d-apartment/releases/latest/download/lunden-manifest.json",
+      "httpStatus": 200,
+      "bytes": 9707,
+      "sha256": "a7e23835200d837d2398b0676b94ac21874fda048cb95f8746ce9b3d00e0052b",
+      "byteExact": true
+    },
+    {
+      "file": "lunden-manifest.json.sig",
+      "url": "https://github.com/solwation/lunden-3d-apartment/releases/latest/download/lunden-manifest.json.sig",
+      "httpStatus": 200,
+      "bytes": 64,
+      "sha256": "ce04858f16a05f01a5eb275435018c723225d6925b458db06facee4dd0056b50",
+      "byteExact": true
+    }
+  ],
+  "latestUnchangedDuringFetch": true
+}

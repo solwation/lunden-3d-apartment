@@ -1,0 +1,112 @@
+{
+  "passed": true,
+  "tag": "app-v0.3.4",
+  "releaseId": 463600645,
+  "sourceCommit": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "releasePublishedAt": "2026-11-30T16:01:37Z",
+  "promotionRun": {
+    "id": 46458760098,
+    "head_sha": "f9641d4dc56a6c0346fecc45d8beea3b31140708",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-11-30T16:10:19Z",
+    "updated_at": "2026-11-30T16:12:10Z",
+    "html_url": "https://github.com/solwation/lunden-3d-apartment/actions/runs/46458760098"
+  },
+  "jobs": [
+    {
+      "name": "verify",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-11-30T16:10:22Z",
+      "completed_at": "2026-11-30T16:11:26Z"
+    },
+    {
+      "name": "promote",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-11-30T16:11:32Z",
+      "completed_at": "2026-11-30T16:12:09Z"
+    }
+  ],
+  "assets": [
+    {
+      "id": 813379881,
+      "name": "build-info-linux-x64.json",
+      "size": 730,
+      "digest": "sha256:730c60d312de4f8e3ccb7b56ced6fa7e7a6112bdbde3ce0df29ac3d5b2077098"
+    },
+    {
+      "id": 813379913,
+      "name": "launcher-build-linux.json",
+      "size": 285,
+      "digest": "sha256:2306702a86374bf8bd82a5fc3a63a07b23ccbfb2c8b16517437cd9a2d480748a"
+    },
+    {
+      "id": 813379822,
+      "name": "lunden-manifest-linux-x64-test.json",
+      "size": 5908,
+      "digest": "sha256:eabb9a4ea4c8e121ec0b9016f6ef78aea1eaca9d1cebd74ba56ae9ef3dafc4d9"
+    },
+    {
+      "id": 813385143,
+      "name": "lunden-manifest-linux-x64-test.json.sig",
+      "size": 64,
+      "digest": "sha256:a293662c570bd4c3fb463c016c2bc011e8e585d9f3f41f3fabdad31b02e2ffe0"
+    },
+    {
+      "id": 813412445,
+      "name": "lunden-manifest-linux-x64.json",
+      "size": 5910,
+      "digest": "sha256:4b3627c0edcf19482d692e3e444d96c9257375f835b4a856f14dfd75fe5dca75"
+    },
+    {
+      "id": 813416654,
+      "name": "lunden-manifest-linux-x64.json.sig",
+      "size": 64,
+      "digest": "sha256:b6a779a48e15b56e6071227e820aec26dbc084619766ff2735cab40397ef238d"
+    },
+    {
+      "id": 813379960,
+      "name": "lunden-manifest-test.json",
+      "size": 9705,
+      "digest": "sha256:4efffdcbef995ac77377dde84bf8f218f73811ff0a7f8a651ca70a48b7e039c8"
+    },
+    {
+      "id": 813380036,
+      "name": "lunden-manifest-test.json.sig",
+      "size": 64,
+      "digest": "sha256:06d158a4bf23dadf50488e7f2d923f79d44b0fb8ae91cb4dd7bedd2feb83adbd"
+    },
+    {
+      "id": 813380079,
+      "name": "lunden-manifest.json",
+      "size": 9707,
+      "digest": "sha256:a7e23835200d837d2398b0676b94ac21874fda048cb95f8746ce9b3d00e0052b"
+    },
+    {
+      "id": 813380124,
+      "name": "lunden-manifest.json.sig",
+      "size": 64,
+      "digest": "sha256:ce04858f16a05f01a5eb275435018c723225d6925b458db06facee4dd0056b50"
+    },
+    {
+      "id": 813378211,
+      "name": "sha256-0984ec8d06e5f7f00560f444321e9dc6d5761dd5ffc440924f77ec82aba80349.blob",
+      "size": 11284484,
+      "digest": "sha256:0984ec8d06e5f7f00560f444321e9dc6d5761dd5ffc440924f77ec82aba80349"
+    },
+    {
+      "id": 813378457,
+      "name": "sha256-3573a697a4709a50b303f5a1c82c9d0acf8797282127eaac562b2e5fd71960aa.blob",
+      "size": 469999984,
+      "digest": "sha256:3573a697a4709a50b303f5a1c82c9d0acf8797282127eaac562b2e5fd71960aa"
+    },
+    {
+      "id": 813379760,
+      "name": "sha256-d21cafca722fbd34cf2677449dcd32c3f567133d4f7c72a2025531e8ad4d7684.blob",
+      "size": 1382611,
+      "digest": "sha256:d21cafca722fbd34cf2677449dcd32c3f567133d4f7c72a2025531e8ad4d7684"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "at": "2026-11-30T16:09:11.863920+00:00",
+  "commit": "f9641d4dc56a6c0346fecc45d8beea3b31140708",
+  "passed": true,
+  "images": [
+    {
+      "phase": "candidate",
+      "url": "https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f9641d4dc56a6c0346fecc45d8beea3b31140708/docs/verification/2534/update-proof/candidate-capture/shipping-window.png",
+      "status": 200,
+      "sha256": "735901d88afc781f4bc2be0305b72e954afdbdc26ae6f2880da6587ce472ff80",
+      "bytes": 65782
+    },
+    {
+      "phase": "offline",
+      "url": "https://raw.githubusercontent.com/solwation/lunden-3d-apartment/f9641d4dc56a6c0346fecc45d8beea3b31140708/docs/verification/2534/update-proof/offline-capture/shipping-window.png",
+      "status": 200,
+      "sha256": "4da5225fc113017dbd4ab114b87a833d06afd87a99f2f77b6b8b97b5a168bb1c",
+      "bytes": 65825
+    }
+  ]
+}

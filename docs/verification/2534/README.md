@@ -1,6 +1,11 @@
 # Linux 0.3.4 release verification (#2534)
 
-The game candidate is frozen to green main revision
+Stable Linux **0.3.4 / content 24** was promoted on 2026-11-30 at 16:12:09 UTC
+by the [protected publication gate](https://github.com/solwation/lunden-3d-apartment/actions/runs/46458760098).
+All eight manifest/signature files at the ordinary public latest addresses were
+then verified byte for byte against the exact signed Linux and Windows pairs.
+
+The published game is frozen to green main revision
 `a04d9cdefd9ca370f8314a712ffed885f82189c4`, with game version 0.3.4 and
 content version 24. It includes the three completed #2332 changes that followed
 the previous Linux candidate: separate shower jets, four animated mixer levers,
@@ -44,7 +49,7 @@ unchanged generator, verifier, release and workflow inputs against #2527. Their
 existing regression results are reused. The new archive and actual signed
 manifests still require the normal current-data checks and installed update proof.
 
-## Verification in progress
+## Completed source and native verification
 
 The exact green candidate CI is
 [46448396205](https://github.com/solwation/lunden-3d-apartment/actions/runs/46448396205).
@@ -197,8 +202,29 @@ hashes and the explicit rendering limits.
 The [proof-source provenance](update-harness-provenance.json) records the
 executed harness hashes and the separately preserved official 0.3.3 launcher DLL.
 
-Stable signature verification and protected promotion remain acceptance gates.
-No completed stable release is claimed here.
+## Stable publication
+
+Protected [stable signing run 46458229339](https://github.com/solwation/lunden-3d-apartment/actions/runs/46458229339)
+passed. The [stable signature and fresh channel comparison](stable-signature-and-carry-verification.json)
+verified the official signature and exact payload identity to the accepted test
+candidate, with stable manifest SHA-256
+`4b3627c0edcf19482d692e3e444d96c9257375f835b4a856f14dfd75fe5dca75`.
+The actual four candidate Windows manifest/signature assets match freshly
+downloaded and signature-verified latest Windows 0.2.5/content7 files exactly.
+
+The [official release proof](official-release-proof.json) records all 13 assets,
+the successful anonymous four-channel/payload verification and the separate
+identity/inventory recheck that promoted app-v0.3.4 at 16:12:09 UTC. The
+[post-promotion public verification](public-latest-verification.json) fetched all
+eight ordinary latest/download manifest/signature files with HTTP 200 and exact
+byte/SHA matches. Latest remained the same release throughout that fetch.
+No manual bypass of the protected promotion workflow was used.
+
+The [two result images were embedded on #2534](https://github.com/solwation/lunden-3d-apartment/issues/2534#issuecomment-7284199410)
+before issue closure, pinned to image commit
+`f9641d4dc56a6c0346fecc45d8beea3b31140708`. Their
+[public URL verification](image-url-verification.json) records HTTP 200 and exact
+SHA-256/byte counts before the image comment was posted.
 The independent full interaction test's covering-tag assumption remains tracked
 in [#2532](https://github.com/solwation/lunden-3d-apartment/issues/2532);
 a focused water test does not establish that the full interaction suite passed.
