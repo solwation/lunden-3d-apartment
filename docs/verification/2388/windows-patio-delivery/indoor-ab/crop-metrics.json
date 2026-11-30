@@ -1,0 +1,94 @@
+{
+  "2322": {
+    "living-room-day/rug": {
+      "stockToStock": 0.0,
+      "patchedToNearestStock": 0.0
+    },
+    "living-room-day/curtain": {
+      "stockToStock": 0.4752284752284752,
+      "patchedToNearestStock": 0.000962000962000962
+    },
+    "living-room-day/coffee-table": {
+      "stockToStock": 0.0,
+      "patchedToNearestStock": 0.0
+    },
+    "living-room-day/cabinet-front": {
+      "stockToStock": 0.0,
+      "patchedToNearestStock": 0.0
+    },
+    "living-room-day/sofa": {
+      "stockToStock": 0.0,
+      "patchedToNearestStock": 0.0
+    },
+    "living-room-evening/rug": {
+      "stockToStock": 0.0,
+      "patchedToNearestStock": 0.005376344086021505
+    },
+    "living-room-evening/curtain": {
+      "stockToStock": 0.006854256854256853,
+      "patchedToNearestStock": 0.007816257816257817
+    },
+    "living-room-evening/coffee-table": {
+      "stockToStock": 0.0,
+      "patchedToNearestStock": 0.0016835016835016836
+    },
+    "living-room-evening/cabinet-front": {
+      "stockToStock": 0.0,
+      "patchedToNearestStock": 0.0
+    },
+    "living-room-evening/sofa": {
+      "stockToStock": 0.0027100271002710023,
+      "patchedToNearestStock": 0.003161698283649503
+    }
+  },
+  "2372": {
+    "living-room-evening/left-wall": {
+      "stockToStock": 0.002178649237472767,
+      "patchedToNearestStock": 0.002814088598402324
+    },
+    "living-room-evening/upper-left": {
+      "stockToStock": 0.0007122507122507123,
+      "patchedToNearestStock": 0.0032051282051282055
+    },
+    "living-room-evening/upper-right": {
+      "stockToStock": 0.0007407407407407407,
+      "patchedToNearestStock": 0.0014814814814814814
+    },
+    "living-room-evening/lower-left": {
+      "stockToStock": 0.004629629629629629,
+      "patchedToNearestStock": 0.004273504273504273
+    },
+    "living-room-evening/lower-right": {
+      "stockToStock": 0.002592592592592593,
+      "patchedToNearestStock": 0.001851851851851852
+    },
+    "living-room-evening/above-pendant": {
+      "stockToStock": 0.0005092946269416857,
+      "patchedToNearestStock": 0.001527883880825057
+    },
+    "living-room-evening/adjacent-ceiling": {
+      "stockToStock": 0.0,
+      "patchedToNearestStock": 0.0008230452674897119
+    },
+    "living-room-evening/right-wall": {
+      "stockToStock": 0.0006459948320413437,
+      "patchedToNearestStock": 0.0006459948320413437
+    },
+    "living-room-evening/frame": {
+      "stockToStock": 0.0020732060185185185,
+      "patchedToNearestStock": 0.002934027777777778
+    },
+    "living-room-without-pendant/left-wall": {
+      "stockToStock": 0.005265068990559187,
+      "patchedToNearestStock": 0.0024509803921568627
+    },
+    "living-room-without-pendant/above-pendant": {
+      "stockToStock": 0.002037178507766743,
+      "patchedToNearestStock": 0.0
+    },
+    "living-room-without-pendant/right-wall": {
+      "stockToStock": 0.00048449612403100775,
+      "patchedToNearestStock": 0.00048449612403100775
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "nativeBaseline": "9be237228f1bef79ce4c199abeef73439fae9c5a",
+  "browserSources": "e24dc859d78be869ef8bf24723aa0cb35d5c6545108d62e6f75a162e220234a9",
+  "exportManifestSha256": "b983179b7c821b931094bbd2d1df3fe6cfa1ad421502fa2aa88821f266fa7eb2",
+  "exportFileCount": 15,
+  "exports": {
+    "fixture.glb": "4636b1948a94ae9ead1697597026fb784135703be441a97ddd400a0c1446e649",
+    "fond.glb": "180353de517b98879d9dd635fec21dfb5561a3d26e80cefa85783ebf5551b574",
+    "gard.glb": "8e938c1899898e88d1c542ecb46c10775448615f719e8b06e614cae29c6c3594",
+    "hus-l.glb": "0b90327f11b1da352aebda2430007b801adb3334dc231ca6201670dde995ff81",
+    "kvarteret.glb": "d1e2856a9f30a8b4bf06301254104eb734f5283fa361a9b9e69f3be2f5cdf015",
+    "l1007-entre.glb": "4738e1b53b2c981cdb5e68f27da6eec734c5db294de770929e3dc15cc4b320c3",
+    "l1007-showers.glb": "f67caeaa6e7334c967c18a91d99f0f193e82c546a66dd94818364c802fa1685a",
+    "l1007-tap-levers.glb": "33783dc198191b34f539f47bc6572c88f921da3d08a276881faa90d03ebf9d2b",
+    "l1007-tap-water.glb": "77ec89d71971b925bd253075403ef5ee7a7653495ea3d561994ecf1bde488f4f",
+    "l1007-uteplats.glb": "9e8ac4bbd62b3feb80de704871d1a2c6ee38736e7b60751744f2ce1606fdc666",
+    "l1007-window-coverings.glb": "4b8028e85a034657ce67cf97b50cb26af9c5b4d81c0a87b362d8681d67bc3c67",
+    "l1007.glb": "ae398a0239d53f9752c705b35e483d7cfffc857a8abf4b3e87fa52f0f3b9c671",
+    "omgivning.glb": "9d0deb4a7a336181c412ddeeb1622ebf640abe992436a879f703446e03fd998b",
+    "vegetation.glb": "cd26d445806eec3ded7788dcda4bf44d5b127de851d5fcdfe89fcc3a55fb1b02",
+    "measurements.json": "049e6dacf79f86c4de4eb7bace5e44153b3f6a1e59c0864da40e704c408ebdfb"
+  },
+  "textureAtlasHalfSha256": "389f5a8779beeeb8fdd47ef95520d98eb5008904cc9308900c6a7a290bed9915",
+  "commandlet": "Epic stock UnrealEditor-Cmd with -RenderOffScreen -d3d12 -sm6 for the independent final capture",
+  "environment": "Windows 11 Pro build 26300, Dell Precision 3551, Quadro P620 driver 32.0.15.8267, Epic Lumen",
+  "sourceCommit": "62d3e7632dd46b5e06a0a7a25a8b8a20d981bb51",
+  "materialCommit": "b3526d51dbbe7a18da8cc4bdaef530c545e2848b",
+  "materialSha256": "8ef1b994f09cbb6d17b581bd0641e345cd08a82cdd07309a28c8e74d63683a4a"
+}

@@ -1,0 +1,107 @@
+{
+  "day": {
+    "0-1": {
+      "meanAbsoluteRGB": 0.09781250000000001,
+      "maxChannelDelta": 41,
+      "moreThanOne": 12806,
+      "bounds": [
+        65,
+        64,
+        640,
+        288
+      ]
+    },
+    "0-2": {
+      "meanAbsoluteRGB": 0.0985300925925926,
+      "maxChannelDelta": 41,
+      "moreThanOne": 12812,
+      "bounds": [
+        65,
+        64,
+        640,
+        288
+      ]
+    },
+    "1-2": {
+      "meanAbsoluteRGB": 0.003463541666666667,
+      "maxChannelDelta": 36,
+      "moreThanOne": 416,
+      "bounds": [
+        70,
+        97,
+        403,
+        241
+      ]
+    }
+  },
+  "evening": {
+    "0-1": {
+      "meanAbsoluteRGB": 0.002934027777777778,
+      "maxChannelDelta": 12,
+      "moreThanOne": 365,
+      "bounds": [
+        0,
+        0,
+        640,
+        360
+      ]
+    },
+    "0-2": {
+      "meanAbsoluteRGB": 0.0020732060185185185,
+      "maxChannelDelta": 19,
+      "moreThanOne": 289,
+      "bounds": [
+        0,
+        0,
+        640,
+        359
+      ]
+    },
+    "1-2": {
+      "meanAbsoluteRGB": 0.0032450810185185187,
+      "maxChannelDelta": 19,
+      "moreThanOne": 407,
+      "bounds": [
+        0,
+        0,
+        640,
+        360
+      ]
+    }
+  },
+  "without-pendant": {
+    "0-1": {
+      "meanAbsoluteRGB": 0.002193287037037037,
+      "maxChannelDelta": 19,
+      "moreThanOne": 255,
+      "bounds": [
+        0,
+        0,
+        640,
+        360
+      ]
+    },
+    "0-2": {
+      "meanAbsoluteRGB": 0.003211805555555556,
+      "maxChannelDelta": 17,
+      "moreThanOne": 426,
+      "bounds": [
+        0,
+        0,
+        640,
+        360
+      ]
+    },
+    "1-2": {
+      "meanAbsoluteRGB": 0.002887731481481482,
+      "maxChannelDelta": 19,
+      "moreThanOne": 376,
+      "bounds": [
+        0,
+        0,
+        640,
+        360
+      ]
+    }
+  }
+}
