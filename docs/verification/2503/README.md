@@ -96,3 +96,5 @@ bind all new evidence except the manifest itself. No prior evidence was modified
 This original-only Unreal development utility has no public app transfer or
 meaningful player image. Root owns review/integration/publication. No historical
 cause resolution or reliable outer-tool behavior is claimed.
+
+[Completion comment posted before the closing push](https://github.com/solwation/lunden-3d-apartment/issues/2503#issuecomment-7289014028).
