@@ -1,0 +1,145 @@
+{
+  "issue": 2472,
+  "recordedUtc": "2026-11-30T16:51:00.399728+00:00",
+  "acceptance": "passed by source-bound reuse; no new engine invocation, code edit or test execution",
+  "sourceBase": "8a03a2fbabcf7f8af11903bb1af4645136a3dab2",
+  "implementationCommit": "9e0e3afa1a280821a3007f23e7844659c10b16c0",
+  "nativeEvidenceCommit": "60e339aec36286ecdcebfcecff74db8eba2419dc",
+  "nativeTestedSourceBase": "50771900f58d75a979199b2206edfba9b25a1d69",
+  "nativeTestedProvenanceSha256": "114ee655cc9a38f7ebba1d27f99386361c1fcfcbf8a3acdd0ba15581e3edfc01",
+  "nativeInputBindings": [
+    {
+      "path": "tools/unreal-engine/run-linux.py",
+      "sha256": "d1e17da39076a105d49a3ece5baacfc50776d050c24bd251d0f3803c67e5ea89",
+      "byteIdenticalToNativeCandidate": true
+    },
+    {
+      "path": "tools/unreal-engine/tests/test_linux_runner.py",
+      "sha256": "39ac91b552e2d367976d6e2e07d84b3b955622f92878bb31ef5d2c130f164137",
+      "byteIdenticalToNativeCandidate": true
+    },
+    {
+      "path": "tools/unreal-engine/tests/test_viewport_resolution.py",
+      "sha256": "7c2d8d0c9ee2998199bb4465b3e8fe456473950900be8e29d99655352f16db2b",
+      "byteIdenticalToNativeCandidate": true
+    }
+  ],
+  "cpuWaitBlocks": {
+    "identicalToOriginalImplementation": true,
+    "count": 3,
+    "canonicalAstSha256": [
+      "129ada25ac52bf9eac3ec073423bba0fe4ffb56e97d4eafd52ee43ed93843b73",
+      "aac964dc0ed9300c57ffd7d1c5f16cc5bb88eecfb148009889c733027c50ea4c",
+      "f47f76b3320879f8db33890cd4bdc9f5fa0df236999754e44df6e50f642fa663"
+    ]
+  },
+  "nativeEvidence": {
+    "run": "20261130T163516877713-3592679",
+    "engine": "5.8.4 CL58902052",
+    "cpuRenderer": "llvmpipe, CPU Vulkan SM5",
+    "requestedWaitSeconds": 30,
+    "engineReportedWaitSeconds": 30.0,
+    "observedTimestampDeltaSeconds": 30.061,
+    "waitStartUtc": "2026-11-30T16:40:21.184Z",
+    "waitEndUtc": "2026-11-30T16:40:51.245Z",
+    "thresholdFps": 10,
+    "reportedCurrentFpsAtTimeout": 6,
+    "thresholdMet": false,
+    "testStartUtc": "2026-11-30T16:40:59.797Z",
+    "automationState": "Success",
+    "nativeExitCode": 0,
+    "runnerExitCode": 0,
+    "outerExitCode": 0,
+    "invocationSeconds": 401.54,
+    "ongoingViewport": [
+      705,
+      464
+    ],
+    "nativePngDimensions": [
+      [
+        640,
+        360
+      ],
+      [
+        320,
+        200
+      ]
+    ],
+    "fpsIsNot640x360Measurement": true,
+    "lines": [
+      {
+        "line": 2496,
+        "text": "[2026.11.30-16.40.21:184][  1]LogEngineAutomationLatentCommand: FWaitForInteractiveFrameRate: Starting wait for framerate of >= 10 FPS"
+      },
+      {
+        "line": 2502,
+        "text": "[2026.11.30-16.40.51:245][190]LogEngineAutomationLatentCommand: Display: FWaitForInteractiveFrameRate: Game did not reach 10.00 FPS within 30.00 seconds. Current FPS=6. Giving up."
+      },
+      {
+        "line": 2522,
+        "text": "[2026.11.30-16.40.59:797][226]LogAutomationController: Display: Test Started. Name={test_viewport_resolution} Path={Editor.Python.Lunden.test_viewport_resolution}"
+      },
+      {
+        "line": 2580,
+        "text": "[2026.11.30-16.41.57:399][915]LogAutomationController: Display: Test Completed. Result={Success} Name={test_viewport_resolution} Path={Editor.Python.Lunden.test_viewport_resolution}"
+      },
+      {
+        "line": 2592,
+        "text": "[2026.11.30-16.41.57:627][916]LogAutomationCommandLine: Display: **** TEST COMPLETE. EXIT CODE: 0 ****"
+      }
+    ]
+  },
+  "reusedRegressionEvidence": {
+    "count": 23,
+    "passed": true,
+    "rerun": false,
+    "rawLog": "../2469/runner-unit-final.log",
+    "sha256": "11b9799d2555519dec715846f62a81dade58200f3e1c87e1d46437703099567f",
+    "failedNativeZeroReportTest": "test_cpu_automation_wait_reaches_editor_and_keeps_failed_report",
+    "realCancellationTest": "test_external_cancellation_records_failure_and_releases_slot",
+    "invalidFlagEvidence": "Earlier issue comment7256963091 reports manual rejection of zero and wrong mode; the corresponding three CPU-wait AST blocks remain byte-identical to9e0e3afa. No new invalid-flag test claimed."
+  },
+  "rawEvidence": [
+    {
+      "path": "../2469/editor.log",
+      "sha256": "839720712dd864780762d20240c8d63565f57c9c3b4eaf4d69d1c397c89640bf"
+    },
+    {
+      "path": "../2469/LowEngine.ini",
+      "sha256": "5a6a2f62818ab73788e056f57a62eba3d7b4c01543e9c13f8c452eb7664031ba"
+    },
+    {
+      "path": "../2469/native-runner.json",
+      "sha256": "aca4095f774c68f1e3ea0514ed132ecaf0ef280b74c9d2e4ca0270f87ecccf6d"
+    },
+    {
+      "path": "../2469/native-outer.json",
+      "sha256": "22a7fa27a2c4da9cdfe3e04a3b34052c41d5957eb5d9474d0ff3ee6c45760210"
+    },
+    {
+      "path": "../2469/automation-index.json",
+      "sha256": "cfd711feb396e7d6ebc98314150c5fdd66274c73edf68c08c815407a7563b66b"
+    },
+    {
+      "path": "../2469/probe-result.json",
+      "sha256": "27609bb989ebafa3dfb843a2f1e2d35ceb8793282f1003f48365eec7c29788c8"
+    },
+    {
+      "path": "../2469/candidate-provenance.json",
+      "sha256": "114ee655cc9a38f7ebba1d27f99386361c1fcfcbf8a3acdd0ba15581e3edfc01"
+    },
+    {
+      "path": "../2469/runner-unit-final.log",
+      "sha256": "11b9799d2555519dec715846f62a81dade58200f3e1c87e1d46437703099567f"
+    }
+  ],
+  "limitations": [
+    "The 10 FPS requirement was not reached; 30 seconds limits only pre-test waiting.",
+    "The ongoing 705x464 viewport differs from the 640x360 and 320x200 native screenshot render targets; FPS is not relabeled.",
+    "Engine-only transient fixture; no new door/full-L_Lunden acceptance, benchmark or Windows performance claim.",
+    "The reused native startup log contains 258 unused LFS AssetRegistry scan errors; actual engine-only Automation had zero errors/warnings."
+  ],
+  "newNativeJobs": 0,
+  "newTestsExecuted": 0,
+  "productCodeChanges": 0
+}
