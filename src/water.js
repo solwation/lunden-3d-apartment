@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { sfx } from './audio.js';
-import { showerStream, sprayTex } from './shower-stream.js';
+import { showerStream, showerSprayMaterial } from './shower-stream.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TAP_LEVER as P, SHOWER_SPRAY as S } from './config.js';
 
@@ -28,6 +28,7 @@ const waterMat = new THREE.MeshStandardMaterial({
   color: 0xd6ecf7, map: tex, transparent: true, opacity: 0.7, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide,
 });
 const splashMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false });
+const sprayMat = showerSprayMaterial();
 
 // One merged movable mesh per basin mixer; kept outside the static interior batch.
 function leverMesh(spec) {
@@ -66,7 +67,7 @@ export class Tap {
     this.object.position.set(x, y, z);
     const [dx, dy, dz] = spec.dir;
     if (spec.shower) {
-      this.stream = showerStream(spec);
+      this.stream = showerStream(spec, sprayMat);
     } else {
       const radius = Math.max(spec.r, 0.009);
       const geo = new THREE.CylinderGeometry(radius, radius * 0.75, len, 10, 1, true);
@@ -149,5 +150,5 @@ export class Tap {
 /** Scroll the shared water texture (call once per frame). */
 export function animateWater(dt) {
   tex.offset.y -= dt * 2.2;
-  sprayTex.offset.y -= dt * S.speed;
+  sprayMat.map.offset.y -= dt * S.speed;
 }

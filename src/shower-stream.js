@@ -3,16 +3,15 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SHOWER_SPRAY as S } from './config.js';
 
 // Transparent breaks travel along each jet, without a solid cone between nozzles.
-export const sprayTex = (() => {
+export function showerSprayMaterial() {
   const c = document.createElement('canvas'); c.width = 8; c.height = 128;
   const g = c.getContext('2d'), fade = g.createLinearGradient(0, 0, 0, 128);
   for (const [at, alpha] of [[0, 0], [.12, .9], [.5, .55], [.72, 0], [1, 0]]) fade.addColorStop(at, `rgba(255,255,255,${alpha})`);
   g.fillStyle = fade; g.fillRect(0, 0, 8, 128);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
-})();
-const sprayMat = new THREE.MeshStandardMaterial({ color: 0xe2f3fa, map: sprayTex,
-  transparent: true, opacity: S.opacity, roughness: .2, depthWrite: false });
+  return new THREE.MeshStandardMaterial({ color: 0xe2f3fa, map: t,
+    transparent: true, opacity: S.opacity, roughness: .2, depthWrite: false });
+}
 
 function showerJets(spec, drop) {
   const down = new THREE.Vector3(...spec.dir).normalize();
@@ -40,7 +39,7 @@ function showerJets(spec, drop) {
   return geometry;
 }
 
-export function showerStream(spec) {
+export function showerStream(spec, material) {
   const drop = Math.max(0.05, spec.pos[1] - spec.basin);
-  return new THREE.Mesh(showerJets(spec, drop), sprayMat);
+  return new THREE.Mesh(showerJets(spec, drop), material);
 }

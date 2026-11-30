@@ -21,7 +21,7 @@ import { christmasCoverage } from '../../src/christmas.js';
 import { FurnitureGroups } from '../../src/furnituregroups.js';
 import { beersOut, cushionsOut, snowmanOut, Patio, parasolProfiles } from '../../src/patio.js';
 import { buildWorld } from '../../src/world.js';
-import { showerStream } from '../../src/shower-stream.js';
+import { showerStream, showerSprayMaterial } from '../../src/shower-stream.js';
 import { buildStringLights, updateStringLights, updateParasols } from '../../src/patio.js';
 import { groundY, renderedTerrainY, treeFeet, aoTrees } from '../../src/surroundings.js';
 import { gridGround } from '../../src/elevation.js';
@@ -1187,11 +1187,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const root = new THREE.Group();
     root.name = SHOWER_ZONE;
     root.userData = { id: SHOWER_ZONE, zone: SHOWER_ZONE, kind: 'zone', formatVersion: FORMAT_VERSION };
+    const material = showerSprayMaterial();
     let triangles = 0;
     measurements.interaction.taps.forEach((row, i) => {
       if (!row.shower) return;
       const spec = world.taps[i];
-      const stream = showerStream(spec);
+      const stream = showerStream(spec, material);
       row.stream = row.id + '_spray';
       stream.name = row.stream;
       stream.userData = { id: row.stream, zone: SHOWER_ZONE, kind: 'interactive', castShadow: false };
