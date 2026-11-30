@@ -8,7 +8,7 @@
    an instance, so the controller needs no change. Instance values (set by step 2 from measurements.json):
      Id (export id), Kind (0 door or window: move the root between Closed/Open Location/Rotation in Seconds;
      1 switch: TurnOn/TurnOff #2283's BP_LundenLamp actors tagged lamp:<id> for every name in LampTags;
-     2 tap: show/hide the Water actor), TargetOpen (the state), PartnerTags (wardrobe: opening this closes the partner,
+     2 tap: show/hide Water, fade its sound and move TapLever when present), TargetOpen (the state), PartnerTags (wardrobe: opening this closes the partner,
      src/doors.js wardrobeDoors), ChangeCount (+1 exactly once per change of state; a request for the state it is
      already in changes nothing).
    Events: OpenDoor, CloseDoor, ToggleDoor (all set Wanted, then Apply). Open by id without a player (#2292/#2293):
@@ -24,6 +24,7 @@
    pilot's door builder did) where each door leaf and window sash hangs on an interactable at its hinge / pivot with a
    blocking box for the use trace, each room switch and tap gets an interactable with a small use box, and each tap a
    hidden water stream (the imported web spray for a shower, a cylinder for a basin tap) and a spatial outlet sound.
+   Mixers use their imported web lever mesh and tilt about its pivot.
 3. (#2314) Builds /Game/Lunden/Generated/Interaction/Level_hus-l_interaction and Level_kvarteret_interaction: copies of
    the imported Level_hus-l and Level_kvarteret where the doors of measurements.json outside L1007 hang on interactables
    (Hus L's stairwell doors from the portik and the loftgång and its portik's small room, the entrances of Hus A, B and
@@ -66,6 +67,7 @@ LEAF_CHECK = 6.0    # cm, how far the exported leaf nodes' centre may lie from t
 FOR_EACH = "/Engine/EditorBlueprintResources/StandardMacros.StandardMacros:ForEachLoop"  # as build_seasons.py
 CYLINDER = "/Engine/BasicShapes/Cylinder.Cylinder"  # 100 cm across, 100 cm high, pivot at its centre
 SHOWER_ZONE = "/Game/Lunden/Generated/l1007-showers/Level_l1007-showers"
+TAP_LEVER_ZONE = "/Game/Lunden/Generated/l1007-tap-levers/Level_l1007-tap-levers"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 USE_BOX = 6.0       # cm, half size of a switch's / tap's use box (the web picks the switch plate / tap lever)
 LEAF_HALF = 2.5     # cm, half thickness of a door leaf's / sash's blocking box (the pilot's)
@@ -310,6 +312,7 @@ def build_class(listener):
                    "GarageGate": BP.get_object_reference_type(u.Actor), "LinearTravel": BP.get_basic_type_by_name("bool"),
                    "LampTags": names, "PartnerTags": names, "Water": BP.get_object_reference_type(u.Actor),
                    "WaterVoice": BP.get_object_reference_type(u.AudioComponent),
+                   "TapLever": BP.get_object_reference_type(u.Actor),
                    "SwitchRocker": BP.get_object_reference_type(u.Actor), "RockerOn": rot, "RockerOff": rot})
     lamp = ASSETS.load_asset(LAMP)
     if not lamp:
@@ -416,11 +419,13 @@ def build_class(listener):
     connect(gr.get("TargetOpen"), "TargetOpen", off, "A")
     connect(off, "ReturnValue", hide, "bNewHidden")
 
+    tap_effects = gr.named("Utilities|FlowControl|Sequence")
+    connect(hide, "then", tap_effects, "execute")
     voice = gr.get("WaterVoice")
     valid = gr.call("KismetSystemLibrary:IsValid")
     connect(voice, "WaterVoice", valid, "Object")
     with_audio = gr.branch()
-    connect(hide, "then", with_audio, "execute")
+    connect(tap_effects, "then_0", with_audio, "execute")
     connect(valid, "ReturnValue", with_audio, "Condition")
     playing = gr.branch()
     connect(with_audio, "then", playing, "execute")
@@ -430,6 +435,29 @@ def build_class(listener):
     for output, node in (("then", fade_in), ("else", fade_out)):
         connect(playing, output, node, "execute")
         connect(voice, "WaterVoice", node, "self")
+
+    gr.row()
+    lever = gr.get("TapLever")
+    valid_lever = gr.call("KismetSystemLibrary:IsValid")
+    connect(lever, "TapLever", valid_lever, "Object")
+    with_lever = gr.branch()
+    connect(tap_effects, "then_1", with_lever, "execute")
+    connect(valid_lever, "ReturnValue", with_lever, "Condition")
+    lever_pose = gr.call("KismetMathLibrary:SelectRotator")
+    connect(gr.get("OpenRotation"), "OpenRotation", lever_pose, "A")
+    connect(gr.get("ClosedRotation"), "ClosedRotation", lever_pose, "B")
+    connect(gr.get("TargetOpen"), "TargetOpen", lever_pose, "bPickA")
+    lever_root = gr.call("Actor:K2_GetRootComponent")
+    lever_location = gr.call("Actor:K2_GetActorLocation")
+    connect(lever, "TapLever", lever_root, "self")
+    connect(lever, "TapLever", lever_location, "self")
+    lever_move = gr.call("KismetSystemLibrary:MoveComponentTo", bEaseIn="true", bEaseOut="true",
+                        bForceShortestRotationPath="true")
+    connect(with_lever, "then", lever_move, "Move")
+    connect(lever_root, "ReturnValue", lever_move, "Component")
+    connect(lever_location, "ReturnValue", lever_move, "TargetRelativeLocation")
+    connect(lever_pose, "ReturnValue", lever_move, "TargetRelativeRotation")
+    connect(gr.get("Seconds"), "Seconds", lever_move, "OverTime")
 
     # door or window: a wardrobe panel that opens closes its partner first, then the root moves
     gr.row()
@@ -632,19 +660,18 @@ def build_storage(actors, cls, by_id, rows):
     return len(rows)
 
 
-def shower_sprays(taps, levels, actors):
-    ids = {row["stream"] for row in taps if row.get("stream")}
+def imported_water_meshes(zone, ids, levels, actors):
     if not ids:
         return {}
-    if not levels.load_map(SHOWER_ZONE):
-        raise RuntimeError("Import the L1007 shower spray zone first")
-    sprays = {}
+    if not levels.load_map(zone):
+        raise RuntimeError("Import the water mesh level " + zone + " first")
+    meshes = {}
     for actor in actors.get_all_level_actors():
         if isinstance(actor, u.StaticMeshActor) and actor.tags and str(actor.tags[0]) in ids:
-            sprays[str(actor.tags[0])] = (actor.static_mesh_component.static_mesh, actor.get_actor_transform())
-    if sprays.keys() != ids:
-        raise RuntimeError("Missing imported shower sprays: " + ", ".join(sorted(ids - sprays.keys())))
-    return sprays
+            meshes[str(actor.tags[0])] = (actor.static_mesh_component.static_mesh, actor.get_actor_transform())
+    if meshes.keys() != ids:
+        raise RuntimeError("Missing imported water meshes: " + ", ".join(sorted(ids - meshes.keys())))
+    return meshes
 
 
 def build_water(actors, row, sprays):
@@ -677,12 +704,29 @@ def build_water(actors, row, sprays):
     return water
 
 
+def build_tap_lever(actors, row, meshes):
+    detail = row["lever"]
+    mesh, transform = meshes[detail["id"]]
+    lever = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(), yaw(0))
+    lever.set_actor_label(row["id"] + " lever")
+    lever.tags = [u.Name("tap-lever:" + row["id"])]
+    comp = lever.static_mesh_component
+    comp.set_mobility(u.ComponentMobility.MOVABLE)
+    comp.set_static_mesh(mesh)
+    lever.set_actor_transform(transform, False, False)
+    comp.set_collision_profile_name("NoCollision")
+    lever.set_actor_enable_collision(False)
+    closed, opened = rotation_stops(lever, detail["openRotationDelta"], False)
+    return dict(TapLever=lever, Seconds=detail["seconds"], ClosedRotation=closed, OpenRotation=opened)
+
+
 def build_level(cls, m):
     levels = u.EditorLoadingAndSavingUtils
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     extra = m.get("interaction") or {}
     taps = extra.get("taps", [])
-    sprays = shower_sprays(taps, levels, actors)
+    sprays = imported_water_meshes(SHOWER_ZONE, {t["stream"] for t in taps if t.get("stream")}, levels, actors)
+    levers = imported_water_meshes(TAP_LEVER_ZONE, {t["lever"]["id"] for t in taps if t.get("lever")}, levels, actors)
     world = levels.load_map(SOURCE)
     if not world or not levels.save_map(world, TARGET):
         raise RuntimeError("Could not copy " + SOURCE + " to " + TARGET)
@@ -779,8 +823,9 @@ def build_level(cls, m):
         water = build_water(actors, t, sprays)
         shower = bool(t.get("shower"))
         sound = tap_audio.voice(actors, u.Vector(*out), sounds[shower], shower, t["id"])
+        motion = build_tap_lever(actors, t, levers) if t.get("lever") else {}
         tap = interactable(actors, cls, t["id"], KIND_TAP, t["pick"]["unreal"], yaw(0),
-                           TargetOpen=False, Water=water, WaterVoice=sound)
+                           TargetOpen=False, Water=water, WaterVoice=sound, **motion)
         box(actors, tap, t["id"] + " use", "tap-use:" + t["id"], t["pick"]["unreal"], (USE_BOX, USE_BOX, USE_BOX))
         counts["tap"] += 1
     if not levels.save_map(world, TARGET):

@@ -47,6 +47,7 @@ import { webToUnrealRounded, webYawToUnrealYaw, webPitchToUnrealPitch, webRotati
 
 export const FORMAT_VERSION = 1;
 const SHOWER_ZONE = 'l1007-showers';
+const TAP_LEVER_ZONE = 'l1007-tap-levers';
 
 /** Export zones (plan metres; `y` absolute). An exported object (an atom: a mesh, a door, a piece of furniture …) belongs
  *  to the first zone whose box holds the centre of its world bounding box and whose `from` accepts the builder it comes
@@ -1206,6 +1207,33 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       zoneReport.push({ zone: SHOWER_ZONE, nodes: root.children.length + 1, triangles, bytes: buf.byteLength });
       measurements.zones.push({ id: SHOWER_ZONE, what: 'L1007 shower sprays for the interaction level', status: 'exported', box: null });
     }
+  }
+  if (wanted.includes('l1007') && world.taps?.some(spec => spec.lever)) {
+    const { tapLeverFrame, tapLeverRotation } = await import('../../src/water.js');
+    const root = new THREE.Group();
+    root.name = TAP_LEVER_ZONE;
+    root.userData = { id: TAP_LEVER_ZONE, zone: TAP_LEVER_ZONE, kind: 'zone', formatVersion: FORMAT_VERSION };
+    let triangles = 0;
+    measurements.interaction.taps.forEach((row, i) => {
+      const spec = world.taps[i].lever;
+      if (!spec) return;
+      const frame = tapLeverFrame(spec), mesh = frame.children[0];
+      const closed = mesh.getWorldQuaternion(new THREE.Quaternion());
+      mesh.rotation.x = tapLeverRotation(1);
+      const delta = mesh.getWorldQuaternion(new THREE.Quaternion()).multiply(closed.clone().invert());
+      row.lever = { id: row.id + '_lever', seconds: C.TAP_LEVER.seconds,
+        openRotationDelta: [-delta.x, -delta.z, -delta.y, delta.w] };
+      mesh.name = row.lever.id;
+      mesh.userData = { id: row.lever.id, zone: TAP_LEVER_ZONE, kind: 'interactive', castShadow: true };
+      mesh.position.copy(frame.position);
+      mesh.quaternion.copy(closed);
+      root.add(mesh);
+      triangles += mesh.geometry.attributes.position.count / 3;
+    });
+    const buf = canonicalImages(await exporter.parseAsync(root, { binary: true, onlyVisible: true, trs: true }));
+    glbs[`${TAP_LEVER_ZONE}.glb`] = glbBase64(buf);
+    zoneReport.push({ zone: TAP_LEVER_ZONE, nodes: root.children.length + 1, triangles, bytes: buf.byteLength });
+    measurements.zones.push({ id: TAP_LEVER_ZONE, what: 'L1007 mixer levers for the interaction level', status: 'exported', box: null });
   }
   if (lightsInfo.stairLight) measurements.stair.lightBounds = lightsInfo.stairLight.bounds;
   if (wanted.includes('l1007')) measurements.site.livingWallLight = livingWallLight(world);

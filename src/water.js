@@ -59,6 +59,19 @@ function leverMesh(spec) {
   return mesh;
 }
 
+export function tapLeverFrame(spec) {
+  const frame = new THREE.Group();
+  frame.position.fromArray(spec.pos);
+  frame.rotation.y = Math.atan2(spec.dir[0], spec.dir[1]);
+  frame.add(leverMesh(spec));
+  return frame;
+}
+
+export function tapLeverRotation(t) {
+  const eased = t * t * (3 - 2 * t);
+  return -THREE.MathUtils.degToRad(P.angle) * eased;
+}
+
 export class Tap {
   constructor(spec) {
     Object.assign(this, { name: spec.name, kind: 'tap', isOpen: false, spec });
@@ -85,13 +98,14 @@ export class Tap {
     // Basin controls live at the lever; shower thermostats keep their existing targets.
     const pick = new THREE.Mesh(new THREE.SphereGeometry(spec.lever ? P.pickRadius : spec.shower ? 0.12 : 0.07, 12, 8), new THREE.MeshBasicMaterial());
     pick.visible = false;
-    if(spec.lever) {
-      const L=spec.lever, length=P[L.style].length;
-      this.leverFrame=new THREE.Group();this.leverFrame.userData.moving=true;
-      this.leverFrame.position.fromArray(L.pos).sub(this.object.position);
-      this.leverFrame.rotation.y=Math.atan2(L.dir[0],L.dir[1]);
-      this.lever=leverMesh(L);this.lever.userData.door=this;
-      this.leverFrame.add(this.lever);this.object.add(this.leverFrame);
+    if (spec.lever) {
+      const L = spec.lever, length = P[L.style].length;
+      this.leverFrame = tapLeverFrame(L);
+      this.leverFrame.userData.moving = true;
+      this.leverFrame.position.sub(this.object.position);
+      this.lever = this.leverFrame.children[0];
+      this.lever.userData.door = this;
+      this.object.add(this.leverFrame);
       pick.position.set(0,P.pickRadius*.25,length*.5);
       pick.scale.y=P.pickHeight;
       this.leverFrame.add(pick);
@@ -137,8 +151,7 @@ export class Tap {
     if(this.lever) {
       const target=this.isOpen?1:0, delta=Math.max(0,dt)/P.seconds;
       this.leverProgress+=THREE.MathUtils.clamp(target-this.leverProgress,-delta,delta);
-      const t=this.leverProgress, eased=t*t*(3-2*t);
-      this.lever.rotation.x=-THREE.MathUtils.degToRad(P.angle)*eased;
+      this.lever.rotation.x = tapLeverRotation(this.leverProgress);
     }
     if (!this.isOpen) return;
     this.t += dt;
