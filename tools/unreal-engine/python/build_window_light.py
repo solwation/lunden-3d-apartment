@@ -1,8 +1,8 @@
-"""#2394: source-owned ambient-diffuse window daylight material.
+"""Global diffuse hemisphere lighting and source-owned window daylight.
 
 build() mutates only its named material graph in memory. Its caller owns asset locks,
 transaction/save and the sky actor/MPC integration. No import-time main or asset writes.
-Legacy default-lit opaque receivers only; visibility remains an export snapshot.
+Window correction applies to default-lit opaque receivers using exported visibility.
 """
 import hashlib
 import json
@@ -52,32 +52,37 @@ def _rgb(value):
     return 'float3(' + ','.join(_float(v) for v in value) + ')'
 
 
+# #2424: shared diffuse brightness calibration, measured with the rug, palm,
+# hedge and railing gates. The replacement carries no environment specular.
+DIFFUSE_GAIN = 1.12  # guess
+
+
 def code(data):
-    """Complete Custom expression, exact web source colours and initial 1/pi native conversion."""
+    """Keep the replacement and the window correction in one diffuse pass."""
     colors = _colors(data)
     return window_light.hlsl(data) + r'''
-WebWindowDaylight win;
-float3 p = float3(WPos.x,WPos.z,WPos.y)*0.01;
-float3 camera = float3(Cam.x,Cam.z,Cam.y)*0.01;
-// The legacy GBuffer's raw DEFAULT_LIT shading-model ID is 1.
-if (ShadingModel.r < 0.5 || ShadingModel.r > 1.5 || !win.active(p,camera,DayShare)) return Scene.rgb;
+if (ShadingModel.r < 0.5) return Scene.rgb;
 float3 normal = normalize(N.rgb);
-float3 nWeb = float3(normal.x,normal.z,normal.y);
-float3 sunDirWeb = float3(SunDirNative.x,SunDirNative.z,SunDirNative.y);
-float3 skyRgb = lerp(''' + _rgb(colors['skyNight']) + ',' + _rgb(colors['skyDay']) + r''',DayShare);
-float3 sunRgb = sunDirWeb.y < -0.02 ? ''' + _rgb(colors['moon']) + ' : lerp(' + _rgb(colors['sunLow']) + ',' + _rgb(colors['sunHigh']) + r''',smoothstep(0.05,0.4,sunDirWeb.y));
 uint width, height, mipCount;
 Cube.GetDimensions(0,width,height,mipCount);
 // SetupAmbientCubemapParameters: log2(surfaceWidth)+1-GDiffuseConvolveMipLevel(4).
 float diffuseMip = log2((float)width)+1.0-4.0;
 float3 H = TextureCubeSampleLevel(Cube,CubeSampler,normal,diffuseMip).rgb*AmbientFill;
-float3 added = win.irradiance(p,nWeb,camera,DayShare,SkyStrength,skyRgb,sunDirWeb,SunIntensity,sunRgb);
-// Initial Lambert irradiance-to-radiance conversion; no fitted RGB or exposure factor.
-float3 desired = H*win.base_factor(DayShare)*win.tint(DayShare)+added*''' + _float(1 / math.pi) + r''';
-// Remove the native cube with its screen occlusion, then add web window light.
-// The web irradiance already includes window visibility; multiplying its result
-// by native screen-space AO adds a second, screen-dependent halo absent on web.
-return Scene.rgb + Diffuse.rgb*MaterialAO.r*(desired-H*ScreenAO.r)*View.OneOverPreExposure;
+float3 baseDiffuse = H*ScreenAO.r;
+float3 irradiance = baseDiffuse*''' + _float(DIFFUSE_GAIN) + r''';
+WebWindowDaylight win;
+float3 p = float3(WPos.x,WPos.z,WPos.y)*0.01;
+float3 camera = float3(Cam.x,Cam.z,Cam.y)*0.01;
+// GBuffer default-lit ID is 1. Window visibility is already in its irradiance.
+if (ShadingModel.r <= 1.5 && win.active(p,camera,DayShare)) {
+    float3 nWeb = float3(normal.x,normal.z,normal.y);
+    float3 sunDirWeb = float3(SunDirNative.x,SunDirNative.z,SunDirNative.y);
+    float3 skyRgb = lerp(''' + _rgb(colors['skyNight']) + ',' + _rgb(colors['skyDay']) + r''',DayShare);
+    float3 sunRgb = sunDirWeb.y < -0.02 ? ''' + _rgb(colors['moon']) + ' : lerp(' + _rgb(colors['sunLow']) + ',' + _rgb(colors['sunHigh']) + r''',smoothstep(0.05,0.4,sunDirWeb.y));
+    float3 windowLight = win.irradiance(p,nWeb,camera,DayShare,SkyStrength,skyRgb,sunDirWeb,SunIntensity,sunRgb);
+    irradiance += H*win.base_factor(DayShare)*win.tint(DayShare)+windowLight*''' + _float(1 / math.pi) + r'''-baseDiffuse;
+}
+return Scene.rgb + Diffuse.rgb*MaterialAO.r*irradiance*View.OneOverPreExposure;
 '''
 
 
@@ -196,7 +201,7 @@ def build(data, mpc):
         }.items():
             mat.set_editor_property(name, value)
         custom = mel.create_material_expression(mat, u.MaterialExpressionCustom, 300, 0)
-        custom.set_editor_property('description', 'LundenWindowDaylightAmbientDiffuse')
+        custom.set_editor_property('description', 'LundenHemisphereAndWindowDiffuse')
         custom.set_editor_property('code', shader)
         custom.set_editor_property('output_type', u.CustomMaterialOutputType.CMOT_FLOAT3)
         inputs = []

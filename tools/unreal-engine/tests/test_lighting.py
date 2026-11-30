@@ -326,13 +326,25 @@ def sun_and_weather(game, sky):
                                   "rain": sky.get_editor_property("Rain"), "snow": sky.get_editor_property("Snow")})
     sky.call_method("ToggleSnow")
     result["flash"] = []
-    post = {c.get_name(): c for c in sky.get_components_by_class(u.PostProcessComponent)}["Ambient"]
+    post = {c.get_name(): c for c in sky.get_components_by_class(u.PostProcessComponent)}
+    ambient = post["Ambient"]
+    weather = post["Weather"].get_editor_property("settings")
     sky_light = sky.get_components_by_class(u.SkyLightComponent)[0]
+    sun = next(light for light in sky.get_components_by_class(u.DirectionalLightComponent) if light.get_name() == "Sun")
+    blends = weather.get_editor_property("weighted_blendables").array
+    diffuse_pass = [blend.weight for blend in blends if blend.object and blend.object.get_name() == "M_LundenWindowDaylight"]
+    if (diffuse_pass != [1.0] or ambient.get_editor_property("blend_weight") != 0.0
+            or ambient.get_editor_property("settings").get_editor_property("ambient_cubemap")
+            or not weather.get_editor_property("override_dynamic_global_illumination_method")
+            or weather.get_editor_property("dynamic_global_illumination_method") != u.DynamicGlobalIlluminationMethod.NONE
+            or not weather.get_editor_property("override_reflection_method")
+            or weather.get_editor_property("reflection_method") != u.ReflectionMethod.NONE
+            or sky_light.get_editor_property("real_time_capture")
+            or abs(sun.get_editor_property("specular_scale") - 0.53) > 1e-6):
+        raise RuntimeError("The live sky does not apply the shared diffuse lighting and environment reflection rule")
     flash_light = M["site"]["sourceAmbient"]["flashLight"]
-    raw_hemi = M["site"]["sky"]["light"]["hemiClear"]
     ratio = M["site"]["sky"]["light"]["exposureClear"] / M["site"]["sky"]["light"]["exposureOvercast"]
-    # SourceAmbient policy OFF does not disable these legacy components.
-    # MPC-only success cannot hide an inert or clamped light flash.
+    # WindowAmbientFill drives the actual bound diffuse pass, including its flash.
     if sky.get_editor_property("Rain") != 0 or sky.get_editor_property("Snow") != 0:
         raise RuntimeError("Weather toggle sequence did not return to dry before the flash control")
     for date in ((2026, 6, 21, 14.0), (2026, 11, 16, 18.25)):
@@ -340,10 +352,7 @@ def sun_and_weather(game, sky):
             sky.set_editor_property(key, value, u.PropertyAccessChangeNotifyMode.NEVER)
         sky.set_editor_property("FlashT", 9.0, u.PropertyAccessChangeNotifyMode.NEVER)
         sky.call_method("UpdateSky")
-        base_sky = sky_light.get_editor_property("intensity")
-        settings = post.get_editor_property("settings")
-        intensity = settings.get_editor_property("ambient_cubemap_intensity")
-        base_fill = intensity * post.get_editor_property("blend_weight")
+        base_fill = u.MaterialLibrary.get_scalar_parameter_value(game, mpc, "WindowAmbientFill")
         day = sky.get_editor_property("Daylight")
         expo = (1 + (ratio - 1) * day) / ratio
         factor = 0.4 + sky.get_editor_property("HemiShare") * (1 + (sky.get_editor_property("HemiNight") - 1) * (1 - day))
@@ -354,19 +363,16 @@ def sun_and_weather(game, sky):
             actual = sky.get_editor_property("Flash")
             stored = u.MaterialLibrary.get_scalar_parameter_value(game, mpc, "Flash")
             expected = 0.675 * fraction
-            weight = post.get_editor_property("blend_weight")
-            actual_fill = intensity * weight
+            actual_fill = u.MaterialLibrary.get_scalar_parameter_value(game, mpc, "WindowAmbientFill")
             expected_fill = base_fill + flash_light * factor * expo * expected
             actual_sky = sky_light.get_editor_property("intensity")
-            expected_sky = base_sky + sky.get_editor_property("SkyScale") * flash_light * expected / raw_hemi
             row = {"date": date, "age": age, "flash": actual, "mpc": stored, "expected": expected,
-                   "ambientWeight": weight, "ambientIntensity": intensity, "ambientFill": actual_fill,
-                   "expectedFill": expected_fill, "skyLightIntensity": actual_sky, "expectedSkyLightIntensity": expected_sky}
+                   "ambientFill": actual_fill, "expectedFill": expected_fill, "skyLightIntensity": actual_sky}
             result["flash"].append(row)
-            if max(abs(actual - expected), abs(stored - expected), abs(actual_fill - expected_fill), abs(actual_sky - expected_sky)) > 1e-4:
-                raise RuntimeError(f"Actual sky flash envelope/MPC/legacy lights differ: {row}")
-            if not 0 <= weight <= 1 or (expected > 0 and (actual_fill <= base_fill or actual_sky <= base_sky)):
-                raise RuntimeError(f"Flash light peak is clamped or inert: {row}")
+            if max(abs(actual - expected), abs(stored - expected), abs(actual_fill - expected_fill), abs(actual_sky)) > 1e-4:
+                raise RuntimeError(f"Actual sky flash envelope and shared diffuse lighting differ: {row}")
+            if not math.isfinite(actual_fill) or actual_fill < 0 or (expected > 0 and actual_fill <= base_fill):
+                raise RuntimeError(f"Flash diffuse peak is inert or invalid: {row}")
 
 
 # #2491: Slate callbacks can advance automation while the PIE world does not tick.

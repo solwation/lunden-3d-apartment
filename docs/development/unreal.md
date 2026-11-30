@@ -173,8 +173,9 @@ unreal/Lunden/Content/Lunden/Lighting/        BP_LundenSky, BP_LundenLamp, MPC_L
 
 The rendering values in `Config/DefaultEngine.ini` are **assumptions** modelled on what a UE 5.x Blank C++ template
 writes (Lumen global illumination and reflections, virtual shadow maps, DX12 with SM6, no static lighting). The
-5.8.4 editor and commandlets load them without errors or rewrites (phase B), but their visual effect is
-unreviewed. Look/lighting decisions belong to #2246 and packaging settings to #2248.
+5.8.4 editor and commandlets load them without errors or rewrites (phase B). The composed Lunden world's
+`BP_LundenSky` Weather component overrides the project defaults for global illumination and reflections
+as described under [lighting](#lighting-sky-and-weather-2283). Packaging settings belong to #2248.
 
 ## Requirements
 
@@ -1376,14 +1377,20 @@ sky's brightness and the locked exposure.
   × (1 − 0.3 overcast)) and its flat `ambient`, both unshadowed, so its rooms are almost as light as the street; Unreal's
   captured sky light reaches a room only through its windows. Three changes (and the lamps' candela, below), all *guesses* set by the
   [#2313 pairs](../verification/2313/README.md):
-  - **Fill.** The ambient cubemap `T_LundenHemisphere` (the web's hemisphere colours) gets the web's `ambient` plus
-    `HEMI_SHARE` (0.72) × the web's hemisphere value; its post-process weight is that fill ÷ `AmbientRef`, an upper bound
-    of the fill, which is also the component's intensity. The cubemap is not scaled by the exposure (UE adds it
-    outside the pre-exposure: a −1 EV trial left the night street, lit only by it, unchanged), so it behaves like the
-    web's flat light in display terms and carries the web's exposure itself (× web exposure ÷ 1.5) and the hemisphere's
-    night colour (`daycycle.js` blends its sky colour `0xeaf3ff` to `0x6b7da8` by 1 − daylight; the weight takes the
-    luminance ratio averaged over sky and ground, `HemiNight` 0.56). Without these two terms the 22:00 rooms were lit
-    mostly by a neutral fill and came out grey-white (R/B 1.11 against the web's 1.50).
+  - **Fill.** The web's `ambient` plus `HEMI_SHARE` (0.72) × the web's hemisphere value drives the hemisphere
+    cubemap `T_LundenHemisphere`. The amount carries the web's exposure (× web exposure ÷ 1.5) and the hemisphere's
+    night colour (the luminance ratio averaged over sky and ground is `HemiNight` 0.56). Without those two terms
+    the 22:00 rooms were lit mostly by neutral fill and came out grey-white (R/B 1.11 against the web's 1.50).
+    #2313 used Unreal's ambient cubemap post-process component. #2424 puts the same fill rule into
+    `M_LundenWindowDaylight` through the `WindowAmbientFill` weather parameter.
+  - **Shared diffuse environment (#2424).** The web has no environment map for specular lighting. In the composed
+    Lunden world `BP_LundenSky` disables the ambient cubemap blend and captured SkyLight, and its unbound Weather
+    component selects None for global illumination and reflections. `M_LundenWindowDaylight` samples the existing
+    linear cube at its diffuse-convolution mip and applies the GBuffer diffuse colour and ambient occlusion.
+    A gain of 1.12 is a *guess* calibrated against the saved image comparisons. The existing default-lit window
+    correction stays in the same pass and the weather parameter carries the storm flash. This is a GBuffer
+    approximation for special shading models. Direct sun specular uses 0.53, rounded from the median of the
+    [paired web and Unreal sun contribution measurements](../verification/2424/direct-sun-parity/).
   - **Sun against the fill (#2386).** The fill sits outside the exposure and the sun inside it, so at 8 lux a web unit of
     sun reached the screen about 11 × weaker than a web unit of fill: sunlit and shaded brick differed by 1.1–1.4 × where
     the web shows about 2 × (its December patio). `SUN_LUX` 20 and `CLEAR_FILL` 0.75 (× the web's clear `ambient` and
@@ -1396,8 +1403,7 @@ sky's brightness and the locked exposure.
     the web paints a brighter sky than a physical atmosphere next to its sun.
     Under rain the web's sky is a fixed light grey (`OVERCAST`) that does not dim with the sun; in Unreal that grey is
     the height fog's inscattering, `FOG_GREY` (now 10, for the locked exposure; #2283's 0.6) × overcast. A trial that
-    instead divided the sky factor by the sun's cut made the atmosphere show blue through the rain deck. The sky light's
-    intensity is `SkyScale` × (1 − 0.3 overcast), without #2283's division by the cut.
+    instead divided the sky factor by the sun's cut made the atmosphere show blue through the rain deck.
   - **Exposure, locked.** The web has no eye adaptation: its tone-mapping exposure follows the sky (`DayCycle`:
     overcast.exposure 1.0 → clear.exposure 1.5 by daylight × (1 − overcast); the window term `WINDOW_LIGHT.exposure`
     0.05 is left out). The `Weather` post process is manual at `EXPOSURE_BIAS` (−2.55 EV, the web's exposure 1.0) and a
@@ -1463,7 +1469,7 @@ sky's brightness and the locked exposure.
   (Open-Meteo), the seeded shower calendar, separate hail-particle visuals, snow cover and frost.
   Rain/hail/thunder sound is implemented by G09; the manual storm flash and source envelope are verified in#2439.
   Extra sky flash colour outside the complete Neutral inverse's finite domain retains the legacy sky;
-  the actual ambient/SkyLight flash remains active there. This is functional flash support, not complete skyRGB parity.
+  the diffuse environment flash remains active there through `WindowAmbientFill`.
 - **Lamps.** One `BP_LundenLamp` per `measurements.json` `lights` entry: 21 lamps on furniture and fittings and the 15
   ceiling and pendant light points of the rooms, named `Lamp_<id>` and tagged `lamp:<id>`, `kind:lamp|room`, `level:<n>`,
   `room:<room>`. The exporter now gives the lights without an exported object a stable id

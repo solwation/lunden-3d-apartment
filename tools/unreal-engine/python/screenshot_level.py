@@ -106,16 +106,20 @@ def render_view(world, out_dir, name, loc, rot, width, height, fov, exposure_bia
     pp.set_editor_property("auto_exposure_apply_physical_camera_exposure", False)
     pp.set_editor_property("override_auto_exposure_bias", True)
     pp.set_editor_property("auto_exposure_bias", exposure_bias)
-    # The import overview uses fast direct light; the pilot retains a Lumen view state across captures.
-    pp.set_editor_property("override_dynamic_global_illumination_method", True)
-    pp.set_editor_property("dynamic_global_illumination_method", unreal.DynamicGlobalIlluminationMethod.LUMEN if lumen else unreal.DynamicGlobalIlluminationMethod.NONE)
-    pp.set_editor_property("override_reflection_method", True)
-    pp.set_editor_property("reflection_method", unreal.ReflectionMethod.LUMEN if lumen else unreal.ReflectionMethod.NONE)
+    # World comparisons inherit the authored lighting. Import overviews and pilot views
+    # can still select a method explicitly.
+    if lumen is not None:
+        gi = unreal.DynamicGlobalIlluminationMethod.LUMEN if lumen else unreal.DynamicGlobalIlluminationMethod.NONE
+        reflections = unreal.ReflectionMethod.LUMEN if lumen else unreal.ReflectionMethod.NONE
+        pp.set_editor_property("override_dynamic_global_illumination_method", True)
+        pp.set_editor_property("dynamic_global_illumination_method", gi)
+        pp.set_editor_property("override_reflection_method", True)
+        pp.set_editor_property("reflection_method", reflections)
     comp.set_editor_property("post_process_settings", pp)
     comp.set_editor_property("post_process_blend_weight", 1.0)
     # meshes and material shaders compile asynchronously; a capture before they finish shows only the sky
     unreal.AutomationLibrary.finish_loading_before_screenshot()
-    for _ in range(24 if lumen else 4):  # a few captures so sky light and temporal effects settle
+    for _ in range(4 if lumen is False else 24):  # a few captures so temporal effects settle
         comp.capture_scene()
     export_png(unreal.RenderingLibrary.export_render_target, world, rt, out_dir, name, width, height)
     unreal.log(f"LUNDEN_SCREENSHOT {name}: {os.path.join(out_dir, name + '.png')}")

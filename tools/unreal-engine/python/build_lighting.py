@@ -89,20 +89,12 @@ STAMP = LEVEL_DIR / "build-stamp.json"
 # #2313 locked the exposure about 1.8 EV darker (EXPOSURE_BIAS) and took the web's night level out of the fill, so the lamps
 # carry the evening rooms again: 2.8, the middle of the 2.66 ... 2.98 that keeps the 22:00 living room and upper floor
 # within 0.8 ... 1.25 x the web's mean luminance (two-exposure trial, docs/verification/2313/), *guess*.
-# SKY_SCALE: the real-time sky light's intensity on a clear
-# day, x (1 - 0.3 overcast) as the web's hemisphere light (daycycle.js; #2283 also divided it by the sun's weather cut,
-# #2313 does not). FOG_GREY: the height fog's own inscattering under overcast, x overcast x (0.15 + 0.85 daylight): it is
-# what makes the rain sky the web's light grey (OVERCAST, which does not dim with the sun), *guess* 10 set by START's sky
-# crop under rain at 14:00 against the web (#2313; #2283's 0.6 was for its brighter exposure).
-SKY_SCALE = 2.0
+# FOG_GREY: the height fog's own inscattering under overcast, x overcast x
+# (0.15 + 0.85 daylight). This matches START's rain sky at 14:00 (#2313, guess).
 FOG_GREY = 10.0
-# The web's flat fill (LIGHTING.sky ambient, DAY.nightAmbient) becomes an ambient cubemap on a second post-process
-# component whose blend weight UpdateSky sets to the web's ambient / AMBIENT_REF and whose intensity is AMBIENT_REF, so
-# the cubemap's intensity follows the web's ambient value (the pilot lit its clear day with 0.25 =
-# LIGHTING.sky.clear.ambient). The cubemap, T_LundenHemisphere, is the web's hemisphere light: LIGHTING.sky.hemi sky
-# colour above, ground colour below (the pilot's blue T_PilotClearSky tinted floors blue).
-AMBIENT_REF = 0.6
+# #2424: the hemisphere texture is sampled only for diffuse lighting.
 AMBIENT_CUBE = DIR + "/T_LundenHemisphere"
+SUN_SPECULAR_SCALE = 0.53
 # #2386: the sun against the unshadowed fill. The fill (the ambient cubemap below) is added outside the exposure and the
 # sun inside it, so at #2313's 8 lux a web unit of sun reached the screen about 11 x weaker than a web unit of fill: by day
 # the fill carried the light and sun shadows on a wall vanished (lit/shaded brick 1.1 ... 1.4 against the web's about 2 at
@@ -223,7 +215,7 @@ def spec_of(m):
             "parasolController": hashlib.sha256(Path(parasol_control.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
             "windowShader": hashlib.sha256(Path(window_light.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
             "windowBuilder": hashlib.sha256(Path(build_window_light.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
-            "exposureBias": EXPOSURE_BIAS, "hemiShare": HEMI_SHARE, "hemiNightSky": HEMI_NIGHT_SKY, "skyLuminance": SKY_LUMINANCE, "skyOvercast": SKY_OVERCAST, "wet": WET_RATE, "skyScale": SKY_SCALE, "fogGrey": FOG_GREY, "ambientRef": AMBIENT_REF, "fog": FOG,
+            "exposureBias": EXPOSURE_BIAS, "hemiShare": HEMI_SHARE, "hemiNightSky": HEMI_NIGHT_SKY, "skyLuminance": SKY_LUMINANCE, "skyOvercast": SKY_OVERCAST, "wet": WET_RATE, "sunSpecularScale": SUN_SPECULAR_SCALE, "worldEnvironmentReflection": "none", "fogGrey": FOG_GREY, "fog": FOG,
             "snowOvercast": SNOW_OVERCAST, "cloudRange": CLOUD_RANGE,
             "stairBounds": m["stair"].get("lightBounds"),
             "skyShader": hashlib.sha256(Path(sky_clouds.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
@@ -528,7 +520,6 @@ moonLux = SunLux / SunClear * Moonlight * (MoonFloor + (1 - MoonFloor) * pow(ill
 sunOut = select(useMoon, 0, sunLux)
 moonOut = select(useMoon, moonLux, 0)
 fog = FogClear + (FogOvercast - FogClear) * oc
-skyI = SkyScale * (1 - 0.3 * oc) + SkyScale * FlashLight * flash / RawHemiClear
 skyLum = SkyLuminance + (SkyOvercast - SkyLuminance) * oc
 hemi = ((HemiOvercast + (HemiClear - HemiOvercast) * clear) * day + NightAmbient) * (1 - 0.3 * oc) + FlashLight * flash
 expo = (1 + (ExpRatio - 1) * clear) / ExpRatio
@@ -853,18 +844,6 @@ def clouds_match(mat, mpc):
     return any(src in coverage for e in exprs for src in MEL.get_inputs_for_material_expression(mat, e))
 
 
-def ambient_ref(spec):
-    """The ambient cubemap's full intensity: an upper bound of the unshadowed fill UpdateSky asks for (the larger web
-    ambient and hemisphere values at full exposure), so the post process's blend weight, fill / AmbientRef, stays within 0 ... 1."""
-    l = spec["sky"]["light"]
-    base = max(l["ambientOvercast"], l["ambientClear"]) + l["nightAmbient"] * 0.5 + HEMI_SHARE * (max(l["hemiOvercast"], l["hemiClear"]) + l["nightAmbient"])
-    # #2439: FlashK <= 1. Reserve its source ambient/hemi contribution so
-    # PostProcess BlendWeight does not clamp the peak. Intensity * weight still
-    # equals the same fill (including zero flash); this is normalization, not gain.
-    flash = spec["flashLight"] * (0.4 + HEMI_SHARE * max(1.0, hemi_night(spec)))
-    return base + flash
-
-
 def hemi_night(spec):
     """The hemisphere light's luminance at night ÷ by day, averaged over its sky and ground colours (see HEMI_NIGHT_SKY)."""
     light = spec["sky"]["light"]
@@ -1109,6 +1088,7 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
     # Volumetric fog uses the selected physical forward light, so retain the original
     # Sun scattering/shadow role; the visual proxy only supplies sky and ordinary height fog.
     comps["Sun"].set_editor_property("volumetric_scattering_intensity", 1.0)
+    comps["Sun"].set_editor_property("specular_scale", SUN_SPECULAR_SCALE)
     atmosphere_sun = comps["SunAtmosphere"]
     for prop, value in (("affects_world", True), ("diffuse_scale", 0.0), ("specular_scale", 0.0),
                         ("affect_translucent_lighting", False), ("affect_global_illumination", False),
@@ -1124,8 +1104,8 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
     comps["Moon"].set_editor_property("atmosphere_sun_disk_color_scale", u.LinearColor(0, 0, 0, 1))
     sky = comps["SkyLight"]
     sky.set_editor_property("mobility", u.ComponentMobility.MOVABLE)
-    sky.set_editor_property("real_time_capture", True)
-    sky.set_editor_property("source_type", u.SkyLightSourceType.SLS_CAPTURED_SCENE)
+    sky.set_editor_property("real_time_capture", False)
+    sky.set_editor_property("intensity", 0.0)
     fog = comps["Fog"]
     fog.set_editor_property("fog_density", FOG["clear"])
     comps["Clouds"].set_editor_property("material", clouds)
@@ -1142,6 +1122,10 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
         pp.set_editor_property(key, value)
     for key in ("auto_exposure_min_brightness", "auto_exposure_max_brightness"):  # (#2283's histogram range, unused now)
         pp.set_editor_property("override_" + key, False)
+    for key, mode in (("dynamic_global_illumination_method", u.DynamicGlobalIlluminationMethod.NONE),
+                      ("reflection_method", u.ReflectionMethod.NONE)):
+        pp.set_editor_property("override_" + key, True)
+        pp.set_editor_property(key, mode)
     weather.set_editor_property("settings", pp)
     light = spec["sky"]["light"]
     exposure = comps["Exposure"]  # the web's clear-sky exposure on top, weighted by UpdateSky
@@ -1154,10 +1138,11 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
     ambient = comps["Ambient"]
     ambient.set_editor_property("unbound", True)
     pp = ambient.get_editor_property("settings")
-    pp.set_editor_property("ambient_cubemap", hemisphere_cube(spec))
-    pp.set_editor_property("override_ambient_cubemap_intensity", True)
-    pp.set_editor_property("ambient_cubemap_intensity", ambient_ref(spec))
+    # Clear the legacy cubemap on warm Blueprints. Weather supplies the diffuse pass.
+    pp.set_editor_property("ambient_cubemap", None)
+    pp.set_editor_property("override_ambient_cubemap_intensity", False)
     ambient.set_editor_property("settings", pp)
+    ambient.set_editor_property("blend_weight", 0.0)
 
     sky_data, light = spec["sky"], spec["sky"]["light"]
     clouds = sky_data["clouds"]
@@ -1175,7 +1160,7 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
         "SunLux": ("real", spec["sunLux"]), "SunOvercast": ("real", light["sunOvercast"]), "SunClear": ("real", light["sunClear"]),
         "Moonlight": ("real", light["moonlight"]), "MoonFloor": ("real", light["moonFloor"]), "MoonExp": ("real", light["moonExp"]),
         "SunCut": ("real", light["sunCut"]), "FogClear": ("real", FOG["clear"]), "FogOvercast": ("real", FOG["overcast"]),
-        "SkyScale": ("real", SKY_SCALE), "FogGrey": ("real", FOG_GREY), "AmbientRef": ("real", ambient_ref(spec)),
+        "FogGrey": ("real", FOG_GREY),
         "HemiShare": ("real", HEMI_SHARE), "SkyLuminance": ("real", SKY_LUMINANCE), "SkyOvercast": ("real", SKY_OVERCAST),
         "HemiOvercast": ("real", light["hemiOvercast"]), "HemiClear": ("real", light["hemiClear"] * CLEAR_FILL), "HemiNight": ("real", hemi_night(spec)),
         "AmbientOvercast": ("real", light["ambientOvercast"]), "AmbientClear": ("real", light["ambientClear"] * CLEAR_FILL),
@@ -1192,7 +1177,7 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
     chain = Chain(start)
     getters = {n: (G.get(n), n) for n in ("Hour", "Month", "Latitude", "Longitude", "PlanNorth", "Rain", "Snow", "Wet", "WindSpeed",
                                           "WindFromDeg", "SunLux", "SunOvercast", "SunClear", "Moonlight", "MoonFloor",
-                                          "MoonExp", "SunCut", "FogClear", "FogOvercast", "SkyScale", "FogGrey", "AmbientRef", "AmbientOvercast", "AmbientClear", "NightAmbient",
+                                          "MoonExp", "SunCut", "FogClear", "FogOvercast", "FogGrey", "AmbientOvercast", "AmbientClear", "NightAmbient",
                                           "HemiShare", "SkyLuminance", "SkyOvercast", "HemiOvercast", "HemiClear", "HemiNight")}
     date = G.call("KismetMathLibrary:MakeDateTime", Hour=0, Minute=0, Second=0, Millisecond=0)
     for n in ("Year", "Month", "Day"):
@@ -1269,10 +1254,6 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
         connect(G.get(comp), comp, tint, "self")
         connect(sun_colour, "ReturnValue", tint, "NewLightColor")
         chain.then(tint)
-    weight = G.place(G.g.add_set_member_variable_node("BlendWeight", "/Script/Engine.PostProcessComponent"))
-    connect(G.get("Ambient"), "Ambient", weight, "self")
-    E.feed(weight, "BlendWeight", (E.k("Divide_DoubleDouble", A=env["fill"], B=env["AmbientRef"]), "ReturnValue"))
-    chain.then(weight)
     expo = G.place(G.g.add_set_member_variable_node("BlendWeight", "/Script/Engine.PostProcessComponent"))
     connect(G.get("Exposure"), "Exposure", expo, "self")
     E.feed(expo, "BlendWeight", env["expoW"])
@@ -1284,10 +1265,6 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
     connect(G.get("Atmosphere"), "Atmosphere", sky_lum, "self")
     connect(lum, "ReturnValue", sky_lum, "NewValue")
     chain.then(sky_lum)
-    sky_power = G.call("SkyLightComponent:SetIntensity")
-    connect(G.get("SkyLight"), "SkyLight", sky_power, "self")
-    E.feed(sky_power, "NewIntensity", env["skyI"])
-    chain.then(sky_power)
     tint = G.call("KismetMathLibrary:MakeColor", A=1.0)
     E.feed(tint, "R", env["grey"])
     E.feed(tint, "G", (E.k("Multiply_DoubleDouble", A=env["grey"], B=1.03), "ReturnValue"))
@@ -1529,20 +1506,34 @@ def file_hashes():
     return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in level_files()}
 
 
-def window_bound(bp, material):
-    """Read-only check of the actual Weather SCS template, never add a missing component."""
+def sky_lighting_matches(bp, material):
+    """Verify the saved diffuse pass and world lighting on the actual SCS templates."""
     if not bp or not material:
         return False
     subsystem = u.get_engine_subsystem(u.SubobjectDataSubsystem)
     lib = u.SubobjectDataBlueprintFunctionLibrary
+    templates = {}
     for handle in subsystem.k2_gather_subobject_data_for_blueprint(bp):
         data = subsystem.k2_find_subobject_data_from_handle(handle)
-        if data is not None and str(lib.get_variable_name(data)) == "Weather":
-            comp = lib.get_object(data)
-            blends = comp.get_editor_property("settings").get_editor_property("weighted_blendables").array
-            matches = [b for b in blends if b.object == material]
-            return len(matches) == 1 and abs(matches[0].weight - 1) < 1e-6
-    return False
+        if data is not None:
+            templates[str(lib.get_variable_name(data))] = lib.get_object(data)
+    if not all(templates.get(name) for name in ("Weather", "Ambient", "SkyLight", "Sun")):
+        return False
+    weather = templates["Weather"].get_editor_property("settings")
+    blends = weather.get_editor_property("weighted_blendables").array
+    matches = [b for b in blends if b.object == material]
+    ambient = templates["Ambient"]
+    sky = templates["SkyLight"]
+    sun = templates["Sun"]
+    return (len(matches) == 1 and abs(matches[0].weight - 1) < 1e-6
+            and weather.get_editor_property("override_dynamic_global_illumination_method")
+            and weather.get_editor_property("dynamic_global_illumination_method") == u.DynamicGlobalIlluminationMethod.NONE
+            and weather.get_editor_property("override_reflection_method")
+            and weather.get_editor_property("reflection_method") == u.ReflectionMethod.NONE
+            and ambient.get_editor_property("blend_weight") == 0.0
+            and not ambient.get_editor_property("settings").get_editor_property("ambient_cubemap")
+            and not sky.get_editor_property("real_time_capture") and sky.get_editor_property("intensity") == 0.0
+            and abs(sun.get_editor_property("specular_scale") - SUN_SPECULAR_SCALE) < 1e-6)
 
 
 def main(argv):
@@ -1565,7 +1556,7 @@ def main(argv):
     window_material = ASSETS.load_asset(build_window_light.PATH) if ASSETS.does_asset_exist(build_window_light.PATH) else None
     window_ok = bool(window_material and ASSETS.does_asset_exist(MPC)
                      and build_window_light.graph_matches(window_material, spec["windowDaylight"], ASSETS.load_asset(MPC))
-                     and ASSETS.does_asset_exist(SKY) and window_bound(ASSETS.load_asset(SKY), window_material))
+                     and ASSETS.does_asset_exist(SKY) and sky_lighting_matches(ASSETS.load_asset(SKY), window_material))
     tone_path = neutral_tonemap.MATERIAL
     tone = ASSETS.load_asset(tone_path) if ASSETS.does_asset_exist(tone_path) else None
     patio_ok = patio_glass_material.matches(tone, patio_site, movable)
@@ -1610,12 +1601,13 @@ def main(argv):
         lamp_bp = build_lamp(spec, mpc)
         clouds, clouds_built = build_clouds(mpc)
         tonemap = neutral_tonemap.build(patio_site=patio_site, movable=movable)
+        cube = hemisphere_cube(spec)
         window_material = build_window_light.build(spec["windowDaylight"], mpc)
         sky_bp = build_sky(spec, mpc, precip, clouds, tonemap, window_material)
-        if not window_bound(sky_bp, window_material):
+        if not sky_lighting_matches(sky_bp, window_material):
             raise RuntimeError("The built sky does not contain its source window daylight blendable")
         ASSETS.set_metadata_tag(sky_bp, SPEC_TAG, want)
-        saved = [mpc, precip, tonemap, window_material, lamp_bp, sky_bp, u.load_asset(AMBIENT_CUBE)] + ([clouds] if clouds_built else [])
+        saved = [mpc, precip, tonemap, window_material, lamp_bp, sky_bp, cube] + ([clouds] if clouds_built else [])
         for asset in saved:
             save(asset)
         u.log("LUNDEN_LIGHTING assets saved: " + ", ".join(a.get_path_name().split(".")[0] for a in saved))

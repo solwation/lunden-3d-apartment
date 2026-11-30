@@ -171,12 +171,12 @@ def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner):
         where = (u.Vector(*cam["xyz"]), u.Rotator(roll=0, pitch=cam["pitch"], yaw=cam["yaw"]), scene["width"], scene["height"], scene["horizontalFov"])
         if exposure == "game":
             bias = game_bias(sky) + bias_offset
-            obs = render_view(world, out_dir, name, *where, bias, shot_excluded, lumen=True)
+            obs = render_view(world, out_dir, name, *where, bias, shot_excluded, lumen=None)
         elif exposure == "histogram":
             bias = None
             obs = render_game(world, out_dir, name, *where, shot_excluded, (-4.0, 3.0, 0.0))
         else:
-            obs = render_view(world, out_dir, name, *where, bias, shot_excluded, lumen=True)
+            obs = render_view(world, out_dir, name, *where, bias, shot_excluded, lumen=None)
         forward = u.MathLibrary.get_forward_vector(sun.get_world_rotation())
         off = math.degrees(math.acos(max(-1, min(1, -(forward.x * direction.x + forward.y * direction.y + forward.z * direction.z)))))
         if math.dist(obs["xyz"], cam["xyz"]) > 0.01 or any(abs(obs[k] - cam[k]) > 0.001 for k in ("pitch", "yaw")) or off > 0.01:
