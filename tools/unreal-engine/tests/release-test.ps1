@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $unrealEngineTools = Split-Path $PSScriptRoot
 $temp = Join-Path ([IO.Path]::GetTempPath()) ('Lunden build test ' + [guid]::NewGuid().ToString('N'))
 $repo = Join-Path $temp 'source repo'
-$out = Join-Path $temp 'unsigned builds'
+$out = Join-Path $temp 'Windows unsigned builds'
 $fixture = Join-Path $repo 'tools\unreal-engine'
 $engine = Join-Path $temp 'fixture engine'
 $batDir = Join-Path $engine 'Engine\Build\BatchFiles'
@@ -80,7 +80,11 @@ $stage = ($args -like '-stagingdirectory=*').Substring(18)
 Write-Output "FIXTURE STAGE=$stage"
 New-Item -ItemType Directory -Path $stage | Out-Null
 $archive = ($args -like '-archivedirectory=*').Substring(18)
-$dir = Join-Path $archive 'Windows\Engine\Binaries\Win64'
+# UAT uses the requested path as-is when any segment starts with Windows or Win64.
+if ($archive -notmatch '[\\/](Windows|Win64)[^\\/]*([\\/]|$)') {
+    $archive = Join-Path $archive 'Windows'
+}
+$dir = Join-Path $archive 'Engine\Binaries\Win64'
 New-Item -ItemType Directory -Path $dir | Out-Null
 $game = Join-Path $dir 'UnrealGame-Win64-Shipping.exe'
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot '..\..\Binaries\Win64\UnrealGame-Win64-Shipping.exe') -Destination $game
@@ -104,6 +108,7 @@ exit 49
     $finished = @(Get-ChildItem -LiteralPath $out -Recurse -Filter build-info.json)
     Require ($finished.Count -eq 2) 'Expected two distinct completed archives'
     foreach ($file in $finished) {
+        Require ($file.Directory.Name -eq 'Windows' -and $file.Directory.Parent.Name -eq 'archive') 'Wrong archive platform directory'
         $info = Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
         Require ($info.commit -eq $sha -and $info.releaseScriptBlob -eq $blob -and $info.engineVersion -eq '5.8.4') 'Incorrect source provenance'
         Require ($info.appVersion -eq '0.1.0' -and $info.contentVersion -eq 12 -and $info.builtUtc -match 'Z$') 'Incorrect build metadata'
