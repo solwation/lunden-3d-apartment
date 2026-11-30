@@ -1,0 +1,254 @@
+[
+  {
+    "name": "patio-original-14",
+    "weatherParameters": {
+      "Daylight": 1.0,
+      "Overcast": 0.0,
+      "Flash": 0.0,
+      "SunDir": [
+        0.32902491092681885,
+        0.4451923966407776,
+        0.8327943086624146,
+        1.0
+      ],
+      "MoonDir": [
+        0.7190308570861816,
+        -0.6728973984718323,
+        0.17379231750965118,
+        1.0
+      ],
+      "MoonPh": [
+        0.9965457916259766,
+        -0.0830453485250473,
+        0.45847731828689575,
+        1.0
+      ]
+    },
+    "clearOriginalGlass": false,
+    "sourceCompositionMode": null
+  },
+  {
+    "name": "patio-post-composite-tv-dynamic-fixed-14",
+    "weatherParameters": {
+      "Daylight": 1.0,
+      "Overcast": 0.0,
+      "Flash": 0.0,
+      "SunDir": [
+        0.32902491092681885,
+        0.4451923966407776,
+        0.8327943086624146,
+        1.0
+      ],
+      "MoonDir": [
+        0.7190308570861816,
+        -0.6728973984718323,
+        0.17379231750965118,
+        1.0
+      ],
+      "MoonPh": [
+        0.9965457916259766,
+        -0.0830453485250473,
+        0.45847731828689575,
+        1.0
+      ]
+    },
+    "clearOriginalGlass": true,
+    "sourceCompositionMode": 4
+  },
+  {
+    "name": "patio-post-composite-tv-dynamic-live-14",
+    "weatherParameters": {
+      "Daylight": 1.0,
+      "Overcast": 0.0,
+      "Flash": 0.0,
+      "SunDir": [
+        0.32902491092681885,
+        0.4451923966407776,
+        0.8327943086624146,
+        1.0
+      ],
+      "MoonDir": [
+        0.7190308570861816,
+        -0.6728973984718323,
+        0.17379231750965118,
+        1.0
+      ],
+      "MoonPh": [
+        0.9965457916259766,
+        -0.0830453485250473,
+        0.45847731828689575,
+        1.0
+      ]
+    },
+    "clearOriginalGlass": true,
+    "sourceCompositionMode": 4
+  },
+  {
+    "name": "patio-original-18",
+    "weatherParameters": {
+      "Daylight": 1.0,
+      "Overcast": 0.0,
+      "Flash": 0.0,
+      "SunDir": [
+        -0.4644116163253784,
+        0.7432634830474854,
+        0.4815405309200287,
+        1.0
+      ],
+      "MoonDir": [
+        0.8150303959846497,
+        0.22699669003486633,
+        0.5331022143363953,
+        1.0
+      ],
+      "MoonPh": [
+        0.9988295435905457,
+        -0.04836905747652054,
+        0.47581547498703003,
+        1.0
+      ]
+    },
+    "clearOriginalGlass": false,
+    "sourceCompositionMode": null
+  },
+  {
+    "name": "patio-post-composite-tv-dynamic-fixed-18",
+    "weatherParameters": {
+      "Daylight": 1.0,
+      "Overcast": 0.0,
+      "Flash": 0.0,
+      "SunDir": [
+        -0.4644116163253784,
+        0.7432634830474854,
+        0.4815405309200287,
+        1.0
+      ],
+      "MoonDir": [
+        0.8150303959846497,
+        0.22699669003486633,
+        0.5331022143363953,
+        1.0
+      ],
+      "MoonPh": [
+        0.9988295435905457,
+        -0.04836905747652054,
+        0.47581547498703003,
+        1.0
+      ]
+    },
+    "clearOriginalGlass": true,
+    "sourceCompositionMode": 4
+  },
+  {
+    "name": "patio-post-composite-tv-dynamic-live-18",
+    "weatherParameters": {
+      "Daylight": 1.0,
+      "Overcast": 0.0,
+      "Flash": 0.0,
+      "SunDir": [
+        -0.4644116163253784,
+        0.7432634830474854,
+        0.4815405309200287,
+        1.0
+      ],
+      "MoonDir": [
+        0.8150303959846497,
+        0.22699669003486633,
+        0.5331022143363953,
+        1.0
+      ],
+      "MoonPh": [
+        0.9988295435905457,
+        -0.04836905747652054,
+        0.47581547498703003,
+        1.0
+      ]
+    },
+    "clearOriginalGlass": true,
+    "sourceCompositionMode": 4
+  },
+  {
+    "name": "patio-original-22",
+    "weatherParameters": {
+      "Daylight": 0.12452149391174316,
+      "Overcast": 0.0,
+      "Flash": 0.0,
+      "SunDir": [
+        -0.9835368990898132,
+        0.17928315699100494,
+        -0.022644218057394028,
+        1.0
+      ],
+      "MoonDir": [
+        0.1459229439496994,
+        0.9159964919090271,
+        0.37370699644088745,
+        1.0
+      ],
+      "MoonPh": [
+        0.9999042749404907,
+        -0.013836726546287537,
+        0.49308162927627563,
+        1.0
+      ]
+    },
+    "clearOriginalGlass": false,
+    "sourceCompositionMode": null
+  },
+  {
+    "name": "patio-post-composite-tv-dynamic-fixed-22",
+    "weatherParameters": {
+      "Daylight": 0.12452149391174316,
+      "Overcast": 0.0,
+      "Flash": 0.0,
+      "SunDir": [
+        -0.9835368990898132,
+        0.17928315699100494,
+        -0.022644218057394028,
+        1.0
+      ],
+      "MoonDir": [
+        0.1459229439496994,
+        0.9159964919090271,
+        0.37370699644088745,
+        1.0
+      ],
+      "MoonPh": [
+        0.9999042749404907,
+        -0.013836726546287537,
+        0.49308162927627563,
+        1.0
+      ]
+    },
+    "clearOriginalGlass": true,
+    "sourceCompositionMode": 4
+  },
+  {
+    "name": "patio-post-composite-tv-dynamic-live-22",
+    "weatherParameters": {
+      "Daylight": 0.12452149391174316,
+      "Overcast": 0.0,
+      "Flash": 0.0,
+      "SunDir": [
+        -0.9835368990898132,
+        0.17928315699100494,
+        -0.022644218057394028,
+        1.0
+      ],
+      "MoonDir": [
+        0.1459229439496994,
+        0.9159964919090271,
+        0.37370699644088745,
+        1.0
+      ],
+      "MoonPh": [
+        0.9999042749404907,
+        -0.013836726546287537,
+        0.49308162927627563,
+        1.0
+      ]
+    },
+    "clearOriginalGlass": true,
+    "sourceCompositionMode": 4
+  }
+]

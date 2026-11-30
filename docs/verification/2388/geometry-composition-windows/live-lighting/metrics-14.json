@@ -1,0 +1,88 @@
+{
+  "contractSha256": "e8a737d787a132776c48fb8051ac7eeb9df115a7e5354e428ace1a8b7fd54131",
+  "referenceSha256": "2809213185dca1b6aa17076983bc019514dbe27bd403b3b82fc0cba59f5f9851",
+  "captures": {
+    "patio-original-14.png": {
+      "sha256": "fe3a08f14e7dd13e4f7b138f72e5bb3fb45eb6a521c17cc804d037f6da21f232",
+      "regions": {
+        "door-interior": {
+          "ratios": {
+            "luminance": 1.0372245384157237,
+            "saturation": 0.83350502641645
+          },
+          "passed": false,
+          "diffToFirstCapture": {
+            "changed": 0,
+            "maxChannelDifference": 0,
+            "rgbAverageAbsolute": 0.0
+          }
+        },
+        "window-interior": {
+          "ratios": {
+            "luminance": 0.9464485771902308,
+            "saturation": 0.9712957333965648
+          },
+          "passed": true,
+          "diffToFirstCapture": {
+            "changed": 0,
+            "maxChannelDifference": 0,
+            "rgbAverageAbsolute": 0.0
+          }
+        },
+        "upper-glass-interior": {
+          "ratios": {
+            "luminance": 1.0156801808164995,
+            "saturation": 1.3002802787016878
+          },
+          "passed": false,
+          "diffToFirstCapture": {
+            "changed": 0,
+            "maxChannelDifference": 0,
+            "rgbAverageAbsolute": 0.0
+          }
+        }
+      }
+    },
+    "unreal-live-14.png": {
+      "sha256": "6437a029140c8e37978537b40c849d08f15e17fcab19ff9b7f65d870ec0bf5d1",
+      "regions": {
+        "door-interior": {
+          "ratios": {
+            "luminance": 1.0431804645622396,
+            "saturation": 0.8524714725810513
+          },
+          "passed": true,
+          "diffToFirstCapture": {
+            "changed": 3796,
+            "maxChannelDifference": 78,
+            "rgbAverageAbsolute": 8.51428073841867
+          }
+        },
+        "window-interior": {
+          "ratios": {
+            "luminance": 0.9856598700425724,
+            "saturation": 1.0376036621674405
+          },
+          "passed": true,
+          "diffToFirstCapture": {
+            "changed": 2478,
+            "maxChannelDifference": 60,
+            "rgbAverageAbsolute": 11.579640075208166
+          }
+        },
+        "upper-glass-interior": {
+          "ratios": {
+            "luminance": 0.9417996892216415,
+            "saturation": 1.0893067731539878
+          },
+          "passed": true,
+          "diffToFirstCapture": {
+            "changed": 3090,
+            "maxChannelDifference": 62,
+            "rgbAverageAbsolute": 9.35152885443583
+          }
+        }
+      }
+    }
+  }
+}
