@@ -2908,6 +2908,26 @@ match this checkout's LFS object. On a stale signature, the Windows Lighting own
 and commits the resulting changes under `unreal/Lunden/Content/Lunden/Lighting`. The generated level's local
 `build-stamp.json` is not a substitute for the Blueprint's tag.
 
+**Verify the saved Lighting packages in a fresh editor process (#2492).** Let the builder exit before running
+`--check` or Automation. Each of these Windows commands starts its own editor process:
+
+```powershell
+& tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_lighting.py
+if ($LASTEXITCODE -ne 0) { throw "Lighting build failed" }
+& tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_lighting.py --check
+if ($LASTEXITCODE -ne 0) { throw "Saved Lighting check failed" }
+```
+
+For a gameplay regression check, register the existing `test_lighting.py` and `save_isolation.py` from
+`tools/unreal-engine/tests` under `unreal/Lunden/Content/Python` as usual, then run
+`tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_lighting` in a separate process.
+A new process loads the serialized Blueprint classes and the generated Lighting level from disk.
+In Unreal 5.8.4, reloading the packages in the builder process can fail in
+`FFindInBlueprintSearchManager::OnAssetLoaded` when the search index still refers to the earlier Blueprint
+at the same asset path. The package reload can report success while the editor exits with code 1.
+Keep that run classified as a failure and retain its native log. A separate successful process verifies
+the files it actually loaded.
+
 **One producer per PC.** The same sources give the same nodes, triangles and `measurements.json` on every machine,
 but zones with canvas-drawn pictures (signs, name plate: `l1007`, `hus-l`, `kvarteret`) differ in their embedded image
 bytes between the workflow's Linux runner and a WSL or Windows export (fonts and browser build; first comparison on
