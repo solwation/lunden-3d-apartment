@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "source": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "launcherSource": "331c3c1a205aa79bf058a657d550735e436ddc34",
+  "appVersion": "0.3.4",
+  "contentVersion": 24,
+  "minLauncher": "0.3.0",
+  "launcher": {
+    "source": "Lunden",
+    "version": "0.3.3",
+    "size": 73853099,
+    "sha256": "0a65dc20411e02be4962ee0c1a4ca28e43dca10278991bb2eed8a44bdc689a87",
+    "url": "https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.3.3/Lunden-linux-x64",
+    "reused": true
+  },
+  "newUploads": 3,
+  "newBytes": 482667079,
+  "reusedMappings": 10,
+  "reusedMappedBytes": 366712952,
+  "fileCount": 13,
+  "mappedBytes": 849380031,
+  "testStablePayloadIdentical": true,
+  "testSHA256": "eabb9a4ea4c8e121ec0b9016f6ef78aea1eaca9d1cebd74ba56ae9ef3dafc4d9",
+  "stableSHA256": "4b3627c0edcf19482d692e3e444d96c9257375f835b4a856f14dfd75fe5dca75"
+}

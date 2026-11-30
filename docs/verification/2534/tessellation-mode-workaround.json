@@ -1,0 +1,14 @@
+{
+  "at": "2026-11-30T15:55:35.554249+00:00",
+  "path": "/mnt/d/UnrealEngine/5.8.4/Engine/Content/Renderer/TessellationTable.bin",
+  "sha256Before": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941",
+  "modeBefore": "0o555",
+  "reason": "Actual UAT SafeCopyFile permission-denied and 10-second retry on exact TessellationTable.bin; scoped workaround authorized by Root.",
+  "requestedTemporaryMode": "0o755",
+  "actualTemporaryMode": "0o777",
+  "sha256AfterModeChange": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941",
+  "restoredAt": "2026-11-30T15:56:12.232865+00:00",
+  "modeRestored": "0o555",
+  "sha256Restored": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941",
+  "stageSha256": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941"
+}

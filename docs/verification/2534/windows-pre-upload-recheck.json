@@ -1,0 +1,28 @@
+{
+  "at": "2026-11-30T15:56:14.667676+00:00",
+  "sourceTag": "app-v0.2.5",
+  "signatureVerified": true,
+  "files": [
+    {
+      "file": "lunden-manifest-test.json",
+      "sha256": "4efffdcbef995ac77377dde84bf8f218f73811ff0a7f8a651ca70a48b7e039c8",
+      "sameAsPreviouslyVerified": true
+    },
+    {
+      "file": "lunden-manifest-test.json.sig",
+      "sha256": "06d158a4bf23dadf50488e7f2d923f79d44b0fb8ae91cb4dd7bedd2feb83adbd",
+      "sameAsPreviouslyVerified": true
+    },
+    {
+      "file": "lunden-manifest.json",
+      "sha256": "a7e23835200d837d2398b0676b94ac21874fda048cb95f8746ce9b3d00e0052b",
+      "sameAsPreviouslyVerified": true
+    },
+    {
+      "file": "lunden-manifest.json.sig",
+      "sha256": "ce04858f16a05f01a5eb275435018c723225d6925b458db06facee4dd0056b50",
+      "sameAsPreviouslyVerified": true
+    }
+  ],
+  "passed": true
+}

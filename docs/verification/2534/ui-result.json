@@ -1,4 +1,7 @@
 {
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "planNorth": 58.0,
+  "baseLookDegrees": 0.07448451336700701,
   "start": {
     "startMenuWanted": false,
     "open": false,
@@ -25,7 +28,8 @@
     "occluded": "<SlateVisibility.COLLAPSED: 1>",
     "clearAgain": "<SlateVisibility.SELF_HIT_TEST_INVISIBLE: 4>",
     "paused": "<SlateVisibility.COLLAPSED: 1>",
-    "resumed": "<SlateVisibility.SELF_HIT_TEST_INVISIBLE: 4>"
+    "resumed": "<SlateVisibility.SELF_HIT_TEST_INVISIBLE: 4>",
+    "measuring": "<SlateVisibility.COLLAPSED: 1>"
   },
   "measure": {
     "planWidthMetres": 5.753,
@@ -190,6 +194,124 @@
       ]
     }
   ],
+  "hudTicked": {
+    "framesCounted": 0,
+    "fpsWindows": 0
+  },
+  "controls": {
+    "start": {
+      "shown": {
+        "open": true,
+        "paused": true,
+        "cursor": true,
+        "page": 3,
+        "visible": "<SlateVisibility.VISIBLE: 0>",
+        "title": "Välkommen till Lunden."
+      },
+      "rows": [
+        [
+          "W A S D",
+          "Gå"
+        ],
+        [
+          "Mus",
+          "Titta"
+        ],
+        [
+          "Vänster Shift",
+          "Spring"
+        ],
+        [
+          "Vänster Ctrl",
+          "Huka dig"
+        ],
+        [
+          "Mellanslag",
+          "Hoppa"
+        ],
+        [
+          "E eller vänsterklick",
+          "Använd det du tittar på"
+        ],
+        [
+          "Q",
+          "Mät avstånd med två klick"
+        ],
+        [
+          "K",
+          "Visa/dölj kartan tillfälligt"
+        ],
+        [
+          "Esc",
+          "Öppna pausmenyn"
+        ]
+      ],
+      "back": {
+        "open": true,
+        "paused": true,
+        "cursor": true,
+        "page": 0,
+        "visible": "<SlateVisibility.VISIBLE: 0>",
+        "title": "Välkommen till Lunden."
+      }
+    },
+    "pause": {
+      "shown": {
+        "open": true,
+        "paused": true,
+        "cursor": true,
+        "page": 3,
+        "visible": "<SlateVisibility.VISIBLE: 0>",
+        "title": "Paus"
+      },
+      "rows": [
+        [
+          "W A S D",
+          "Gå"
+        ],
+        [
+          "Mus",
+          "Titta"
+        ],
+        [
+          "Vänster Shift",
+          "Spring"
+        ],
+        [
+          "Vänster Ctrl",
+          "Huka dig"
+        ],
+        [
+          "Mellanslag",
+          "Hoppa"
+        ],
+        [
+          "E eller vänsterklick",
+          "Använd det du tittar på"
+        ],
+        [
+          "Q",
+          "Mät avstånd med två klick"
+        ],
+        [
+          "K",
+          "Visa/dölj kartan tillfälligt"
+        ],
+        [
+          "Esc",
+          "Öppna pausmenyn"
+        ]
+      ],
+      "back": {
+        "open": true,
+        "paused": true,
+        "cursor": true,
+        "page": 0,
+        "visible": "<SlateVisibility.VISIBLE: 0>",
+        "title": "Paus"
+      }
+    }
+  },
   "menu": {
     "open": {
       "open": true,

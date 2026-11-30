@@ -73,8 +73,17 @@ The grouped native UI/water run passed both tests in 215.63 seconds, with
 The [fresh resource gate](native-ui-water-preflight.json) preceded the single
 editor invocation; [its wrapper](run-native-ui-water.py) removed only its exact
 temporary fixture copies, then verified source cleanliness and all 258 protected
-authored files afterward. UI checks covered the K map shortcut, settings
+authored files afterward. The [exact Unreal Saved UI result](ui-result.json)
+records the K map shortcut, settings
 save/restart, current/older-launcher visitor states, compass and 5.753 m measurement.
+The earlier checkpoint held the [log-extracted representation](ui-result.log-extracted.json).
+Both are retained with their [provenance](ui-result-provenance.json): the final
+Saved result additionally records a later measuring-prompt state and metadata;
+every earlier logged value agrees. No test was rerun to obtain these records.
+The [raw Automation report](native-automation-index.json) records both tests as
+Success, with two HTTP timeout warnings in the water test for
+`https://www.google.com/generate_204` and zero errors. Those warnings remain
+part of the result; this is not an assertion that all external networking worked.
 The [water result](water-result.json) verified two spray meshes, four animated
 levers, six stream/splash pairs and six spatial looping audio bindings. All six
 sources produced exactly true/false change events and relative change counts
@@ -84,9 +93,44 @@ animation or audible sound. The
 assertions verbatim, recorded in its [provenance](water-fixture-provenance.json),
 and adds exact six-source transition/event checks.
 
-Ordinary Shipping cook, signed installed update, private-display captures,
-offline restart and stable promotion remain acceptance gates. No completed
-release is claimed here.
+The [normal Shipping plan](release-plan.log) passed its current import gate.
+Root authorized one ordinary Shipping cook with an initial 3,600-second limit,
+after its [fresh resource check](root-pre-cook-resources.json) and the worker's
+[launch preflight](pre-cook-resources.json) found no competing native processes
+or occupied slots, approximately 28 GiB WSL available and no swap. Diagnostic
+NullRHI/software-renderer/low graphics flags are absent from the product command.
+
+The [Shipping result](shipping-cook-result.json),
+[outer observation](shipping-cook-outer.json) and
+[postflight](cook-postflight.json) passed with UAT/outer exit 0 and no logged
+errors; the [raw BuildCookRun log](shipping-BuildCookRun.log) is retained.
+BuildCookRun took 292.46 seconds; the cook editor took 182.65 seconds,
+processed all 5,880 packages and compiled 72 shaders. The completed
+[build info](build-info-linux-x64.json) binds the archive to frozen source a04,
+the current import and the unchanged stock Epic 5.8.4 Shipping runtime hash.
+The [archive inventory](archive-files.json) records 16 files and 850,627,422
+bytes before the normal release scanner excludes build/staging metadata.
+All 258 authored files remained byte-identical/mode 444 and the source stayed clean.
+The [exact TessellationTable staging retry](tessellation-mode-workaround.json)
+temporarily changed only that vendor file after an actual copy failure; DrvFS
+reported mode 777 for the requested 755. Original mode 555 was restored, and
+vendor, stage and archive bytes all have the same original SHA-256. The same
+UAT attempt completed successfully; there was no cook restart.
+
+The [manifest draft review](manifest-draft-review.json) records three new blobs
+totalling 482,667,079 bytes and ten reused mappings totalling 366,712,952 bytes.
+The 13 installed game mappings total 849,380,031 bytes. Test/stable payloads are
+identical and the launcher is reused from its unchanged official 0.3.3 URL.
+The [exact generator arguments](manifest-draft-inputs.json) keep game and launcher
+source commits separate. The [fresh Windows recheck](windows-pre-upload-recheck.json)
+verified the carried 0.2.5 pairs again before upload.
+The [draft upload receipt](draft-upload-result.json) records the actual asset
+IDs, sizes and matching server SHA-256 digests on separate draft app-v0.3.4.
+No new launcher binary was uploaded; the signed manifests reference the unchanged
+official 0.3.3 binary in its original immutable release.
+
+Signed installed update, private-display captures, offline restart and stable
+promotion remain acceptance gates. No completed release is claimed here.
 The independent full interaction test's covering-tag assumption remains tracked
 in [#2532](https://github.com/solwation/lunden-3d-apartment/issues/2532);
 a focused water test does not establish that the full interaction suite passed.

@@ -1,0 +1,1481 @@
+
+Running AutomationTool...
+
+Setting up bundled DotNet SDK
+Start UAT Interactively: dotnet AutomationTool.dll BuildCookRun -project=/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Lunden.uproject -platform=Linux -clientconfig=Shipping -nocompileuat -nocompile -skipbuild -cook -stage -pak -iostore -package -nodebuginfo -nobootstrapexe -archive -stagingdirectory=/mnt/d/LundenBuilds/linux-0.3.4-2534/stage -archivedirectory=/mnt/d/LundenBuilds/linux-0.3.4-2534/archive/Linux -unattended -nop4 -utf8output
+/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/ThirdParty/DotNet/10.0/linux-x64/dotnet
+Starting AutomationTool...
+Parsing command line: BuildCookRun -project=/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Lunden.uproject -platform=Linux -clientconfig=Shipping -nocompileuat -nocompile -skipbuild -cook -stage -pak -iostore -package -nodebuginfo -nobootstrapexe -archive -stagingdirectory=/mnt/d/LundenBuilds/linux-0.3.4-2534/stage -archivedirectory=/mnt/d/LundenBuilds/linux-0.3.4-2534/archive/Linux -unattended -nop4 -utf8output
+Initializing script modules...
+Total script module initialization time: 2.34 s.
+Using /mnt/d/UnrealEngine/5.8.4/Engine/Binaries/ThirdParty/DotNet/10.0/linux-x64/dotnet
+Executing commands...
+Setting up ProjectParams for /home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Lunden.uproject
+********** COOK COMMAND STARTED **********
+Running UnrealEditor Cook for project /home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Lunden.uproject
+Commandlet log file is /mnt/d/UnrealEngine/5.8.4/Engine/Programs/AutomationTool/Saved/Cook-2026.11.30-16.51.06.txt
+Running: /mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor "/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Lunden.uproject" -run=Cook  -TargetPlatform=Linux  -unversioned -fileopenlog -abslog="/mnt/d/UnrealEngine/5.8.4/Engine/Programs/AutomationTool/Saved/Cook-2026.11.30-16.51.06.txt" -stdout -CrashForUAT -unattended -NoLogTimes
+Using musl
+Opening shared memory
+Shared memory doesn't exist, checking legacy lock file
+Checking for a '/tmp/UnrealTraceServer.pid' lock file
+Forking process
+Wait until we know the daemon has started.
+Parent received signal 10
+Daemon signalled successful start
+Forked complete (ret=0)
+- Existing per-process limit (soft=1048576, hard=1048576) is enough for us (need only 1048576)
+Increasing per-process limit of core file size to infinity.
+LogInit: Display: Running engine for game: Lunden
+LogCore: Display: Requested channels: 'cpu,gpu,frame,log,bookmark,screenshot,region'
+LogCsvProfiler: Display: Metadata set : platform="Linux"
+LogCsvProfiler: Display: Metadata set : config="Development"
+LogCsvProfiler: Display: Metadata set : buildversion="++UE5+Release-5.8-CL-58902052"
+LogCsvProfiler: Display: Metadata set : engineversion="5.8.4-58902052+++UE5+Release-5.8"
+LogCsvProfiler: Display: Metadata set : enginereleaseversion="5.8.4"
+LogCsvProfiler: Display: Metadata set : os="Ubuntu 24.04.5 LTS 6.6.87.1-microsoft-standard-WSL2"
+LogCsvProfiler: Display: Metadata set : cpu="GenuineIntel|Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz"
+LogCsvProfiler: Display: Metadata set : pgoenabled="0"
+LogCsvProfiler: Display: Metadata set : pgoprofilingenabled="0"
+LogCsvProfiler: Display: Metadata set : ltoenabled="0"
+Failed to find game directory: /mnt/d/UnrealEngine/5.8.4/Lunden/Binaries
+LogCsvProfiler: Display: Metadata set : asan="0"
+LogCsvProfiler: Display: Metadata set : mergedmodules="0"
+LogCsvProfiler: Display: Metadata set : compacttset="0"
+LogCsvProfiler: Display: Metadata set : commandline="" /home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Lunden.uproject -run=Cook -TargetPlatform=Linux -unversioned -fileopenlog -abslog=/mnt/d/UnrealEngine/5.8.4/Engine/Programs/AutomationTool/Saved/Cook-2026.11.30-16.51.06.txt -stdout -CrashForUAT -unattended -NoLogTimes""
+LogCsvProfiler: Display: Metadata set : loginid="04ffc83eb69a46bdb3ba8a32101458fe-000003e8"
+LogCsvProfiler: Display: Metadata set : llm="0"
+LogTrace: Display: Control listening on port 1985
+LogCsvProfiler: Display: Metadata set : zenstreaming="0"
+LogCsvProfiler: Display: Metadata set : systemresolution.resx="1280"
+LogCsvProfiler: Display: Metadata set : systemresolution.resy="720"
+LogAudio: Display: Audio Device Manager not initializing due to all audio being disabled. If this is not intentional, please check command line arguments for "-nosound".
+LogAssetRegistry: Display: FindShardedCacheFiles: 1 via .ref, 0 via migration fallback, 1 total
+Running command : dotnet Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll -Mode=ValidatePlatforms -OutputSDKs -AllPlatforms -project=/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Lunden.uproject -log=/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Logs/AutoSDKInfo.txt -verbose -timestamps -progress
+LogAssetRegistry: Display: CleanupOrphanedCacheFiles (PreLoad): 1 .ref files found, 1 referenced binaries
+LogAssetRegistry: Display: CleanupOrphanedCacheFiles: 1 total binaries, 1 referenced (kept), 0 old-style pre-migration (kept), 0 orphans deleted, 0 orphans locked (kept)
+LogAssetRegistry: Display: LoadCacheFiles: loading 1 cache files, memory-mapping=enabled
+LogAssetRegistry: Display: Asset registry cache read as 147.8 MiB from ../../../../../../../home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Intermediate/CachedAssetRegistry/CachedAssetRegistry_0_01A22D217794780BA0E810767190B9A9.bin (memory-mapped=no, platform unsupported)
+Log file: /home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Logs/AutoSDKInfo.txt
+##PlatformValidate: Win64 INVALID <UNKNOWN>
+##PlatformValidate: Mac INVALID <UNKNOWN>
+##PlatformValidate: IOS INVALID <UNKNOWN>
+##PlatformValidate: Android INVALID r27c
+##PlatformValidate: Linux INVALID v26_clang-20.1.8-rockylinux8
+##PlatformValidate: LinuxArm64 INVALID v26_clang-20.1.8-rockylinux8
+##PlatformValidate: TVOS INVALID <UNKNOWN>
+##PlatformValidate: VisionOS INVALID <UNKNOWN>
+Unable to find required SDK version 'MainVersion' for platform Win64. Check your SDK.json files
+Unable to find required SDK version 'MainVersion' for platform Mac. Check your SDK.json files
+Unable to find required SDK version 'MainVersion' for platform IOS. Check your SDK.json files
+Unable to find required SDK version 'MainVersion' for platform TVOS. Check your SDK.json files
+Unable to find required SDK version 'MainVersion' for platform VisionOS. Check your SDK.json files
+Trace written to file /home/devcontainers/.config/Epic/UnrealBuildTool/Trace.uba with size 338b
+LogConfig: Display: Loading VulkanPC ini files took 5.39 seconds
+LogConfig: Display: Loading IOS ini files took 6.28 seconds
+LogConfig: Display: Loading Mac ini files took 6.29 seconds
+LogConfig: Display: Loading Android ini files took 6.33 seconds
+LogConfig: Display: Loading Unix ini files took 8.06 seconds
+LogConfig: Display: Loading Windows ini files took 8.74 seconds
+LogConfig: Display: Loading TVOS ini files took 8.74 seconds
+LogConfig: Display: Loading VisionOS ini files took 8.75 seconds
+LogConfig: Display: Loading Linux ini files took 8.96 seconds
+LogConfig: Display: Loading LinuxArm64 ini files took 9.42 seconds
+LogAnalytics: Display: Provider StudioTelemetry.Provider.Log is disabled for this application
+LogAnalytics: Display: Provider StudioTelemetry.Provider.CSV is disabled for this application
+LogAnalytics: Display: Provider StudioTelemetry.Provider.Horde is disabled for this application
+LogAnalytics: Display: Provider StudioTelemetry.Provider.Log is disabled for this application
+LogAnalytics: Display: Provider StudioTelemetry.Provider.CSV is disabled for this application
+LogAnalytics: Display: Provider StudioTelemetry.Provider.Horde is disabled for this application
+LogAsyncCompilation: Display: MemorySharingInfo: UsedMemory=4828MiB, MaxMemoryAvailable=40288MiB
+Shutdown handler: initialize.
+RenderDocPlugin: Display: RenderDoc plugin will not be loaded. Use '-AttachRenderDoc' on the cmd line or enable 'renderdoc.AutoAttach' in the plugin settings.
+LogStreaming: Display: AsyncLoading2 - Created: Async Loading Thread: false, Async Post Load: false, Multithreaded: false
+LogHAL: Display: Platform has ~ 32 GB [33655300096 / 34359738368 / 32], which maps to Largest [LargestMinGB=32, LargerMinGB=12, DefaultMinGB=8, SmallerMinGB=6, SmallestMinGB=0)
+LogCsvProfiler: Display: Metadata set : extradevelopmentmemorymb="0"
+LogObj: Display: Attempting to load config data for Default__DownlinkBandwidthManagerConfig before the Class has been constructed/registered/linked (likely during module loading or early startup). This will result in the load silently failing and should be fixed.
+LogTextureFormatASTC: Display: ASTCEnc version 5.0.1 library loaded
+LogTextureFormatManager: Display: Loaded Base TextureFormat: TextureFormatASTC
+LogTextureFormatManager: Display: Loaded Base TextureFormat: TextureFormatDXT
+LogTextureFormatManager: Display: Loaded Base TextureFormat: TextureFormatETC2
+LogTextureFormatManager: Display: Loaded Base TextureFormat: TextureFormatIntelISPCTexComp
+LogTextureFormatOodle: Display: Oodle Texture TFO init; latest sdk version = 2.9.16
+LogTextureFormatOodle: Display: Oodle Texture loading DLL: liboo2texlinux64.2.9.16.so
+LogTextureFormatManager: Display: Loaded Base TextureFormat: TextureFormatOodle
+LogTextureFormatManager: Display: Loaded Base TextureFormat: TextureFormatUncompressed
+LogTargetPlatformManager: Display: Failed to SetupSDK for platform 'Android'
+LogTargetPlatformManager: Display: Loaded TargetPlatform 'Linux'
+LogTargetPlatformManager: Display: Loaded TargetPlatform 'LinuxEditor'
+LogTargetPlatformManager: Display: Loaded TargetPlatform 'LinuxServer'
+LogTargetPlatformManager: Display: Loaded TargetPlatform 'LinuxClient'
+LogTargetPlatformManager: Display: Failed to SetupSDK for platform 'LinuxArm64'
+LogTargetPlatformManager: Display: Building Assets For Linux
+LogObj: Display: Attempting to load config data for Default__SlateThemeManager before the Class has been constructed/registered/linked (likely during module loading or early startup). This will result in the load silently failing and should be fixed.
+LogCsvProfiler: Display: Metadata set : verbatimrhiname="Null"
+LogCsvProfiler: Display: Metadata set : rhiname="Null"
+LogCsvProfiler: Display: Metadata set : rhifeaturelevel="SM6"
+LogCsvProfiler: Display: Metadata set : shaderplatform="VULKAN_SM6"
+LogCsvProfiler: Display: Metadata set : gpu=""
+LogCsvProfiler: Display: Metadata set : gpudriver=""
+LogDerivedDataCache: Display: ../../../Engine/DerivedDataCache/Compressed.ddp: Opened pak cache for reading. (1081 MiB)
+LogZenServiceInstance: Display: Can't find file for plugin 'Engine/Source/Developer/Android/AndroidZenServerPlugin/Binaries/Win64/AndroidPortForwarder2.dll', tried '/mnt/d/UnrealEngine/5.8.4/Engine/Source/Developer/Android/AndroidZenServerPlugin/Binaries/Win64/AndroidPortForwarder2.dll'
+LogZenServiceInstance: Display: Launching zen utility '/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/zen service status'.
+LogZenServiceInstance: Display: Writing plugin version info to '/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zen_plugin_versions.json'
+LogZenServiceInstance: Display: Read zen version cache file from '/home/devcontainers/.config/Epic/UnrealEngine/5.8/Saved/Zen/zen.version', version: '5.8.13-202605190912-linux-x86_64-release-094f62c2'
+LogZenServiceInstance: Display: Read zen version cache file from '/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zen.version', version: '5.8.13-202605190912-linux-x86_64-release-094f62c2'
+LogZenServiceInstance: Display: Installed service at '/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver' is up to date
+LogZenServiceInstance: Display: Launching executable '/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver', working dir '/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install', data dir '/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Data', args '--port 8558 --data-dir /home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Data --http asio --gc-cache-duration-seconds 1209600 --gc-interval-seconds 21600 --gc-low-diskspace-threshold 2147483648 --cache-bucket-limit-overwrites --quiet --restrict-content-types --allow-external-oidctoken-exe=false --security-config-path "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/security-config.json" --owner-pid 2755611  --child-id Zen_2755611_Startup --detach'
+LogZenServiceInstance: Display: Unreal Zen Storage Server HTTP service at http://[::1]:8558 status: OK!.
+LogDerivedDataCache: Display: ZenLocal: Using ZenServer HTTP service at [::1] with namespace ue.ddc. Status: OK!.
+LogDerivedDataCache: Display: /home/devcontainers/.config/Epic/UnrealEngine/Common/DerivedDataCache: Performance: Latency=0.00ms. RandomReadSpeed=3032.26MBs, RandomWriteSpeed=384.65MBs. Assigned SpeedClass 'Local'
+LogUbaHorde: Display: UBA/Horde Configuration [Uba.Provider.Horde]: Not Enabled
+LogShaderCompilers: Display: No distributed shader compiler controller found
+LogShaderCompilers: Display: Using 13 local workers for shader compilation
+LogShaderCompilers: Display: Compiling shader autogen file: ../../../../../../../home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Intermediate/ShaderAutogen/VULKAN_SM6/AutogenShaderHeaders.ush
+LogShaderCompilers: Display: Autogen file is unchanged, skipping write.
+LogEditorDomain: Display: EditorDomain is Disabled
+LogAssetRegistry: Display: AssetDataGatherer spent 0.001s loading caches from ../../../../../../../home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Intermediate/CachedAssetRegistry.
+LogDeviceProfileManager: Display: Deviceprofile LinuxArm64Editor not found.
+LogDeviceProfileManager: Display: Deviceprofile LinuxArm64 not found.
+LogCsvProfiler: Display: Metadata set : deviceprofile="LinuxEditor"
+LogStreaming: Display: FlushAsyncLoading(1): 1 QueuedPackages, 0 AsyncPackages
+LogTextureEncodingSettings: Display: Texture Encode Speed: Final (cook).
+LogTextureEncodingSettings: Display: Oodle Texture Encode Speed settings: Fast: RDO Off Lambda=0, Effort=Normal Final: RDO Off Lambda=0, Effort=Normal
+LogTextureEncodingSettings: Display: Shared linear texture encoding: Disabled
+LogMeshReduction: Display: HLOD mesh reduction module (r.ProxyLODMeshReductionModule) set to "ProxyLODMeshReduction" which doesn't exist.
+LogMeshReduction: Display: Using QuadricMeshReduction for automatic static mesh reduction
+LogMeshReduction: Display: Using SkeletalMeshReduction for automatic skeletal mesh reduction
+LogMeshReduction: Display: No automatic mesh merging module available
+LogMeshReduction: Display: No distributed automatic mesh merging module available
+LogShaderCompilers: Display: Compiling shader autogen file: ../../../../../../../home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Intermediate/ShaderAutogen/VULKAN_SM5/AutogenShaderHeaders.ush
+LogShaderCompilers: Display: Shader autogen file written: ../../../../../../../home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Intermediate/ShaderAutogen/VULKAN_SM5/AutogenShaderHeaders.ush
+LogVirtualization: Display: VirtualizationSystem name found in ini file: None
+LogVirtualization: Display: FNullVirtualizationSystem mounted, virtualization will be disabled
+LogWorldPartition: Display: FWorldPartitionClassDescRegistry::Initialize started...
+LogWorldPartition: Display: FWorldPartitionClassDescRegistry::Initialize took 4.192 ms
+LogMetaSound: Display: MetaSound Page Target Initialized to 'Default'
+LogAudio: Display: Registering Engine Module Parameter Interfaces...
+LogSemanticSearch: Display: No codebook found, creating flat index
+LogAudioCaptureCore: Display: No Audio Capture implementations found. Audio input will be silent.
+LogAudioCaptureCore: Display: No Audio Capture implementations found. Audio input will be silent.
+LogToolsetRegistry: Display: Registering Toolset ToolsetRegistry.AgentSkillToolset
+LogGameFeatures: Display: Total built in plugin load time 0.0019s
+LogCsvProfiler: Display: Metadata set : largeworldcoordinates="1"
+LogCsvProfiler: Display: Metadata set : raytracing="0"
+LogToolsetRegistry: Display: Registering Toolset AutomationTestToolset.AutomationTestToolset
+LogToolsetRegistry: Display: Registering Toolset ConfigSettingsToolset.ConfigSettingsToolset
+LogToolsetRegistry: Display: Registering Toolset DataflowAgent.DataflowAgentToolset
+LogToolsetRegistry: Display: Registering Toolset DataRegistryToolset.DataRegistryTools
+LogToolsetRegistry: Display: Registering Toolset EditorToolset.EditorAppToolset
+LogToolsetRegistry: Display: Registering Toolset EditorToolset.LogsToolset
+LogToolsetRegistry: Display: Registering Toolset GameFeaturesToolset.GameFeaturesToolset
+LogToolsetRegistry: Display: Registering Toolset GameplayTagsToolset.GameplayTagsToolset
+LogToolsetRegistry: Display: Registering Toolset PCGToolset.PCGToolset
+LogToolsetRegistry: Display: Registering Toolset PCGToolset.PCGSpatialToolset
+LogToolsetRegistry: Display: Registering Toolset GASToolsets.GameplayCueToolset
+LogToolsetRegistry: Display: Registering Toolset GASToolsets.AttributeSetToolset
+LogToolsetRegistry: Display: Registering Toolset GASToolsets.AbilitySystemInspectorToolset
+LogToolsetRegistry: Display: Registering Toolset NiagaraToolsets.NiagaraToolset_Info
+LogToolsetRegistry: Display: Registering Toolset NiagaraToolsets.NiagaraToolset_Component
+LogToolsetRegistry: Display: Registering Toolset NiagaraToolsets.NiagaraToolset_Blueprint
+LogToolsetRegistry: Display: Registering Toolset NiagaraToolsets.NiagaraToolset_System
+LogToolsetRegistry: Display: Registering Toolset NiagaraToolsets.NiagaraToolset_Assets
+LogToolsetRegistry: Display: Registering Toolset PhysicsToolsets.PhysicsAssetToolset
+LogToolsetRegistry: Display: Registering Toolset PluginToolset.PluginToolset
+LogToolsetRegistry: Display: Registering Toolset SemanticSearchToolset.SemanticSearchToolset
+LogToolsetRegistry: Display: Registering Toolset SlateInspectorToolset.SlateInspectorToolset
+LogToolsetRegistry: Display: Registering Toolset WorldConditionsToolset.WorldConditionTools
+LogToolsetRegistry: Display: Registering Toolset UMGToolSet.UMGToolSet
+LogCook: Display: CookProcessCount=1. CookMultiprocess is disabled and the cooker is running as a single process.
+LogCook: Display: CookSettings for Memory:
+	MemoryMaxUsedVirtual 0MiB
+	MemoryMaxUsedPhysical 0MiB
+	MemoryMinFreeVirtual 2048MiB
+	MemoryMinFreePhysical 2048MiB
+	MemoryTriggerGCAtPressureLevel None
+	SoftGCMemoryUseTrigger disabled
+	SoftGCTimeBudgetTrigger enabled (0.05 budget, 30s min period)
+LogCook: Display: SkipOnlyEditorOnly is enabled, unsolicited packages will not be cooked unless they are referenced from the cooked version of the instigator package.
+LogCook: Display: ---- Pre Content Initialisation: End ----
+LogCook: Display: ---- Post Content Initialisation: Start ----
+LogEditorDomain: Display: Cycle detected in parents of class /Script/RigVMDeveloper.RigVMUnitNode. Allow flags for editordomain and incremental cooking will be invalid.
+LogZenStore: Display: Establishing oplog 'Lunden.89757d5a/EditorDomain'
+LogZenStore: Display: Zen project 'Lunden.89757d5a' created
+LogZenStore: Display: Zen oplog 'Lunden.89757d5a/EditorDomain' created
+LogCook: Display: Waiting for Asset Registry
+LogAssetRegistry: Display: Starting OnFilesLoaded.Broadcast
+LogAssetRegistry: Display: Completed OnFilesLoaded.Broadcast: 0.030s
+LogAssetRegistry: Display: Asset registry cache written as 147.8 MiB to ../../../../../../../home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Intermediate/CachedAssetRegistry/CachedAssetRegistry_*.ref
+LogAssetRegistry: Display: CleanupOrphanedCacheFiles (PostWrite): 1 .ref files found, 1 referenced binaries
+LogAssetRegistry: Display:   CachedAssetRegistry_0_01A22D217794780BA0E810767190B9A9.bin: deleted (orphaned, unreferenced by any .ref)
+LogAssetRegistry: Display: CleanupOrphanedCacheFiles: 2 total binaries, 1 referenced (kept), 0 old-style pre-migration (kept), 1 orphans deleted, 0 orphans locked (kept)
+LogAssetRegistry: Display: CleanupOrphanedCacheFiles (PostWrite): 1 .ref files found, 1 referenced binaries
+LogAssetRegistry: Display: CleanupOrphanedCacheFiles: 1 total binaries, 1 referenced (kept), 0 old-style pre-migration (kept), 0 orphans deleted, 0 orphans locked (kept)
+LogCook: Display: INCREMENTAL COOK DEPENDENCIES: Enabled. Incremental Cook Dependencies are enabled in Editor.ini:[CookSettings]:LegacyIterative=false.
+LogZenStore: Display: Establishing oplog 'Lunden.89757d5a/Linux'
+LogZenStore: Display: Zen project 'Lunden.89757d5a' already exists
+LogStorageServerPlatformFile: Display: Found '/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/ue.projectstore'
+LogStorageServerPlatformFile: Display: Using connection settings from ue.projectstore: HostAddrs='[::1]+10.10.51.114+172.17.0.1' and HostPort='8558'
+LogStorageServerPlatformFile: Display: Found '/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/ue.projectstore'
+LogStorageServerPlatformFile: Display: Using password authentication from ue.projectstore
+LogStorageServerPlatformFile: Display: Using settings from ue.projectstore: ServerProject='Lunden.89757d5a' and ServerPlatform='Linux'
+LogStorageServerConnection: Display: Creating zen store connection to [::1]:8558 ("::1").
+LogStorageServerConnection: Display: Storage server returned HTTP 404 for /prj/Lunden.89757d5a/oplog/Linux: oplog Linux not found in project Lunden.89757d5a
+LogStorageServerConnection: Display: Creating zen store connection to 10.10.51.114:8558 ("10.10.51.114").
+LogStorageServerConnection: Display: Storage server returned HTTP 404 for /prj/Lunden.89757d5a/oplog/Linux: oplog Linux not found in project Lunden.89757d5a
+LogStorageServerConnection: Display: Creating zen store connection to 172.17.0.1:8558 ("172.17.0.1").
+LogStorageServerConnection: Display: Storage server returned HTTP 404 for /prj/Lunden.89757d5a/oplog/Linux: oplog Linux not found in project Lunden.89757d5a
+LogStorageServerConnection: Display: Creating zen store connection to hostname://olw-win10.svep.se:8558 ("127.0.1.1").
+LogStorageServerConnection: Display: Storage server returned HTTP 404 for /prj/Lunden.89757d5a/oplog/Linux: oplog Linux not found in project Lunden.89757d5a
+LogStorageServerPlatformFile: Display: Failed to initialize connection to any of [ [::1], 10.10.51.114, 172.17.0.1, hostname://olw-win10.svep.se ]
+LogCook: Display: CalculateGlobalDependenciesHash(Linux):
+LogCook: Display: 	FGuid CookIncrementalVersion = ffa12fdc-c822-1fe2-7757-627a12f1d3a7
+LogCook: Display: 	[Editor]:CookSettings.ProjectCookIncrementalVersion = 00000000-0000-0000-0000-000000000000
+LogCook: Display: 	[Engine]:Core.System.CanStripEditorOnlyExportsAndImports = True
+LogCook: Display: 	[Engine]:Core.System.CanSkipEditorReferencedPackagesWhenCooking = False
+LogCook: Display: 	CanUseUnversionedPropertySerialization = True
+LogCook: Display: 	[Editor]:CookSettings.AutomaticOptionalInclusionAssetType = /Script/Niagara.NiagaraScript, /Script/Niagara.NiagaraEmitter, /Script/Niagara.NiagaraSystem, /Script/NiagaraEditor.NiagaraParameterDefinitions, /Script/Niagara.NiagaraEffectType, /Script/Niagara.NiagaraValidationRuleSet, /Script/OptimusCore.OptimusDeformer
+LogCook: Display: 	IsCookFlagSet(ECookInitializationFlags::Unversioned) = True
+LogCook: Display: 	FCoreRedirects::AppendHashOfGlobalRedirects = 3a21b7063e2c116b1b11dbb27705be9efe5c13a3fa6175281a2866c202782bcb
+LogCook: Display: 	GlobalDependenciesHash(Linux) = ff540dbb01ea25dc80ef22de27fb78fb8fd997a03aaff5d8455098bc40f5c059
+LogCook: Display: FULL COOK: Incremental Cooks are disabled by default in Editor.ini:[CookSettings]:CookIncrementalDefaultIncremental=false, and commandline did not specify -forcerecook=false. Deleting previously cooked packages for platform Linux and recooking all packages discovered in the current cook.
+LogZenStore: Display: Deleting oplog 'Lunden.89757d5a/Linux' if it exists
+LogZenStoreWriter: Display: Deleting /home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/...
+LogZenStore: Display: Zen oplog 'Lunden.89757d5a/Linux' created
+LogCook: Display: Sandbox cleanup took 0.037 seconds for platforms Linux
+LogCook: Display: Compiling global changed shaders for platform 'Linux'
+LogShaderLibrary: Display:
+LogShaderLibrary: Display: Shader Library 'Global' (SF_VULKAN_SM5-VULKAN_SM5) Stats:
+LogShaderLibrary: Display: =================
+LogShaderLibrary: Display: Assets: 1, Unique Shadermaps: 405 (40500.00%)
+LogShaderLibrary: Display: Total Shaders: 6451, Unique Shaders: 6434 (99.74%)
+LogShaderLibrary: Display: Total Shader Size: 43.36mb, Unique Shaders Size: 43.35mb (99.98%)
+LogShaderLibrary: Display: === Extended info:
+LogShaderLibrary: Display: Minimum number of shaders in shadermap: 1
+LogShaderLibrary: Display: Median number of shaders in shadermap: 3
+LogShaderLibrary: Display: Maximum number of shaders in shadermap: 530
+LogShaderLibrary: Display: Number of shadermaps referencing top 10 most shared shaders:
+LogShaderLibrary: Display:     5, 3, 3, 2, 2, 2, 2, 2, 2, 2
+LogShaderLibrary: Display: Unique shaders itemization (sorted by compressed size):
+LogShaderLibrary: Display: SF_Compute: 4495 shaders (69.86%), compressed size: 29.99 MB (6.83 KB avg per shader), uncompressed size: 113.25 MB (25.80 KB avg per shader)
+LogShaderLibrary: Display: SF_Pixel: 1805 shaders (28.05%), compressed size: 13.18 MB (7.48 KB avg per shader), uncompressed size: 50.77 MB (28.80 KB avg per shader)
+LogShaderLibrary: Display: SF_Vertex: 132 shaders (2.05%), compressed size: 0.18 MB (1.36 KB avg per shader), uncompressed size: 0.42 MB (3.29 KB avg per shader)
+LogShaderLibrary: Display: SF_Geometry: 2 shaders (0.03%), compressed size: 0.00 MB (0.72 KB avg per shader), uncompressed size: 0.00 MB (1.80 KB avg per shader)
+LogShaderLibrary: Display: Textual dump saved to '../../../../../../../home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Shaders/SF_VULKAN_SM5-VULKAN_SM5/ShaderDebug-Global-SF_VULKAN_SM5-VULKAN_SM5/Dump.txt'
+LogShaderLibrary: Display: =================
+LogShaderLibrary: Display:
+LogShaderLibrary: Display: Shader Library 'Global' (SF_VULKAN_SM6-VULKAN_SM6) Stats:
+LogShaderLibrary: Display: =================
+LogShaderLibrary: Display: Assets: 1, Unique Shadermaps: 469 (46900.00%)
+LogShaderLibrary: Display: Total Shaders: 8907, Unique Shaders: 8890 (99.81%)
+LogShaderLibrary: Display: Total Shader Size: 88.50mb, Unique Shaders Size: 88.49mb (99.99%)
+LogShaderLibrary: Display: === Extended info:
+LogShaderLibrary: Display: Minimum number of shaders in shadermap: 1
+LogShaderLibrary: Display: Median number of shaders in shadermap: 3
+LogShaderLibrary: Display: Maximum number of shaders in shadermap: 544
+LogShaderLibrary: Display: Number of shadermaps referencing top 10 most shared shaders:
+LogShaderLibrary: Display:     5, 3, 3, 2, 2, 2, 2, 2, 2, 2
+LogShaderLibrary: Display: Unique shaders itemization (sorted by compressed size):
+LogShaderLibrary: Display: SF_Compute: 6718 shaders (75.57%), compressed size: 68.89 MB (10.50 KB avg per shader), uncompressed size: 278.43 MB (42.44 KB avg per shader)
+LogShaderLibrary: Display: SF_Pixel: 2032 shaders (22.86%), compressed size: 19.40 MB (9.78 KB avg per shader), uncompressed size: 77.63 MB (39.12 KB avg per shader)
+LogShaderLibrary: Display: SF_Vertex: 137 shaders (1.54%), compressed size: 0.20 MB (1.46 KB avg per shader), uncompressed size: 0.47 MB (3.53 KB avg per shader)
+LogShaderLibrary: Display: SF_Geometry: 3 shaders (0.03%), compressed size: 0.00 MB (0.69 KB avg per shader), uncompressed size: 0.00 MB (1.58 KB avg per shader)
+LogShaderLibrary: Display: Textual dump saved to '../../../../../../../home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Shaders/SF_VULKAN_SM6-VULKAN_SM6/ShaderDebug-Global-SF_VULKAN_SM6-VULKAN_SM6/Dump.txt'
+LogShaderLibrary: Display: =================
+LogCook: Display: Discovering localized assets for cultures: en
+LogCook: Display: Found 0 localized assets
+LogCook: Display: ---- Post Content Initialisation: End ----
+LogCook: Display: Cooked packages 0 Packages Remain 447 Total 447
+LogCook: Display: Cook Diagnostics: OpenFileHandles=0, VirtualMemory=8579MiB, VirtualMemoryAvailable=53353MiB
+LogCook: Display: Cooked packages 0 Packages Remain 5880 Total 5880
+LogCook: Display: Garbage collection triggered (Soft). Triggered by conditions:
+  CookSettings.SoftGCTimeTrigger: Periodic triggering of SoftGC: No duration data.
+LogCookCommandlet: Display: GarbageCollection... (Periodic GC)
+LogCook: Display: Loading secondary levels for package 'L_Lunden'
+LogCook: Display: Cooked packages 16 Packages Remain 5864 Total 5880
+LogStaticMesh: Display: Building static mesh tap_koksblandaren_l0_x531_z208_lever (Required Memory Estimate: 1.384531 MB)...
+LogStaticMesh: Display: Building static mesh tap_blandaren_l0_x40_z555_stream (Required Memory Estimate: 0.038352 MB)...
+LogStaticMesh: Display: Building static mesh tap_blandaren_l0_x42_z468_stream (Required Memory Estimate: 0.038352 MB)...
+LogStaticMesh: Display: Building static mesh tap_blandaren_l1_x40_z655_stream (Required Memory Estimate: 0.038352 MB)...
+LogStaticMesh: Display: Building static mesh tap_koksblandaren_l0_x531_z208_stream (Required Memory Estimate: 0.038385 MB)...
+LogStaticMesh: Display: Building static mesh tap_duschen_l1_x42_z558_spray (Required Memory Estimate: 1.583321 MB)...
+LogStaticMesh: Display: Building static mesh tap_blandaren_l0_x42_z468_lever (Required Memory Estimate: 1.384498 MB)...
+LogStaticMesh: Display: Building static mesh tap_blandaren_l1_x40_z655_lever (Required Memory Estimate: 0.754603 MB)...
+LogStaticMesh: Display: Building static mesh tap_blandaren_l0_x40_z555_splash (Required Memory Estimate: 0.080062 MB)...
+LogStaticMesh: Display: Building static mesh tap_takduschen_l0_x62_z715_spray (Required Memory Estimate: 1.583341 MB)...
+LogStaticMesh: Display: Building static mesh tap_blandaren_l0_x40_z555_lever (Required Memory Estimate: 0.754603 MB)...
+LogStaticMesh: Display: Building static mesh tap_blandaren_l0_x42_z468_splash (Required Memory Estimate: 0.080062 MB)...
+LogStaticMesh: Display: Building static mesh tap_blandaren_l1_x40_z655_splash (Required Memory Estimate: 0.080062 MB)...
+LogStaticMesh: Display: Building static mesh tap_duschen_l1_x42_z558_splash (Required Memory Estimate: 0.080049 MB)...
+LogStaticMesh: Display: Building static mesh tap_koksblandaren_l0_x531_z208_splash (Required Memory Estimate: 0.080095 MB)...
+LogStaticMesh: Display: Building static mesh tap_takduschen_l0_x62_z715_splash (Required Memory Estimate: 0.080069 MB)...
+LogAudioDerivedData: Display: Building compressed audio format BINKA hash BINKA_SCVER_5028_R4DV_false_SR0_48000.000000_SR1_32000.000000_SR2_24000.000000_SR3_12000.000000_SR4_8000.000000_QMOD_1.000000_CQLT_-1_ASTH_0.000000_INLC_false_LCK1_0.000000_CSZE_65536_LCF_false_ZCS_256_MCSO_-1_END wave SW_LundenTap...
+LogAudioDerivedData: Display: SW_LundenTap compressed to 22.25% (from 187KB to 41KB) with BINKA at Quality 80 with Quality Modifier 1.00
+LogAudio: Display: Chunk stats for (SoundWave /Game/Lunden/Generated/TapAudio/SW_LundenTap.SW_LundenTap: Duration=2.00 secs, Channels=1), Settings(FirstChunkSize=4294967295 frames, InlineFirst=false, MaxChunkSize=262144), Chunks=2, Chunk0=28 bytes, Chunk1=42723 bytes, ChunkN=0)
+LogAudioDerivedData: Display: Building compressed audio format BINKA hash BINKA_SCVER_5028_R4DV_false_SR0_48000.000000_SR1_32000.000000_SR2_24000.000000_SR3_12000.000000_SR4_8000.000000_QMOD_1.000000_CQLT_-1_ASTH_0.000000_INLC_false_LCK1_0.000000_CSZE_65536_LCF_false_ZCS_256_MCSO_-1_END wave SW_LundenShower...
+LogAudioDerivedData: Display: SW_LundenShower compressed to 22.25% (from 187KB to 41KB) with BINKA at Quality 80 with Quality Modifier 1.00
+LogAudio: Display: Chunk stats for (SoundWave /Game/Lunden/Generated/TapAudio/SW_LundenShower.SW_LundenShower: Duration=2.00 secs, Channels=1), Settings(FirstChunkSize=4294967295 frames, InlineFirst=false, MaxChunkSize=262144), Chunks=2, Chunk0=28 bytes, Chunk1=42719 bytes, ChunkN=0)
+LogCook: Display: Cooked packages 64 Packages Remain 5816 Total 5880
+LogCook: Display: Cooked packages 333 Packages Remain 5547 Total 5880
+LogCook: Display: Cooked packages 1168 Packages Remain 4712 Total 5880
+LogCook: Display: Cooked packages 2272 Packages Remain 3608 Total 5880
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/l1007-showers/Materials/l1007-showers_material_0.l1007-showers_material_0 in VULKAN_SM5, Default, SM5, Game (DDC key hash: 742775efa70163d2234b5ab51313e0a5f36c6bdb), compiling.
+LogCook: Display: Cooked packages 2766 Packages Remain 3114 Total 5880
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/l1007-tap-water/Materials/lunden_tap_splash.lunden_tap_splash in VULKAN_SM5, Default, SM5, Game (DDC key hash: 77ac8194d1b092c357ad2bfcff1854b974d1e3ab), compiling.
+LogCook: Display: Cooked packages 3178 Packages Remain 2702 Total 5880
+LogStaticMesh: Display: Building static mesh SM_courtyardBollardBands (Required Memory Estimate: 0.618859 MB)...
+LogStaticMesh: Display: Building static mesh SM_courtyardPergola2_far (Required Memory Estimate: 1.514574 MB)...
+LogStaticMesh: Display: Building static mesh SM_courtyardBollardPools (Required Memory Estimate: 4.371489 MB)...
+LogStaticMesh: Display: Building static mesh SM_doorLampPools (Required Memory Estimate: 7.795092 MB)...
+LogStaticMesh: Display: Building static mesh SM_doorLampWash (Required Memory Estimate: 0.207889 MB)...
+LogStaticMesh: Display: Building static mesh SM_loggiaLampPools (Required Memory Estimate: 13.35586 MB)...
+LogStaticMesh: Display: Building static mesh SM_loggiaLampWash (Required Memory Estimate: 0.174116 MB)...
+LogStaticMesh: Display: Building static mesh SM_courtyardPergola1_far (Required Memory Estimate: 1.916426 MB)...
+LogStaticMesh: Display: Waiting for static meshes to be ready 3/8 (/Game/Lunden/Generated/FacadeLighting/SM_courtyardPergola2_far) ...
+LogStaticMesh: Display: Waiting for static meshes to be ready 6/8 (/Game/Lunden/Generated/FacadeLighting/SM_loggiaLampPools) ...
+LogCook: Display: Cooked packages 3424 Packages Remain 2456 Total 5880
+LogCook: Display: Cooked packages 3808 Packages Remain 2072 Total 5880
+LogStaticMesh: Display: Building static mesh SM_courtyardPergola2_near (Required Memory Estimate: 13.968264 MB)...
+LogStaticMesh: Display: Building static mesh SM_courtyardPergola1_near (Required Memory Estimate: 17.691099 MB)...
+LogCook: Display: Cooked packages 4560 Packages Remain 1320 Total 5880
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/ScreenWallMaterials/M_LundenScreenWall.M_LundenScreenWall in VULKAN_SM5, Default, SM5, Game (DDC key hash: 2b028cf47d308ca00f37771f08c570caa65473d2), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/ScreenWallMaterials/M_LundenScreenWall.M_LundenScreenWall in VULKAN_SM6, Default, SM6, Game (DDC key hash: f38790cc0a44c2bc7e8cd9f1ca6706e72a05badf), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/FacadeLighting/M_Facade_wash.M_Facade_wash in VULKAN_SM5, Default, SM5, Game (DDC key hash: 97f07bf062d68929019d72bf78bbe60d7f11a6aa), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/FacadeLighting/M_Facade_lens.M_Facade_lens in VULKAN_SM5, Default, SM5, Game (DDC key hash: 6b281f3aa15620e3bd3b60ef8adbb6e22cd70754), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/FacadeLighting/M_Facade_wash.M_Facade_wash in VULKAN_SM6, Default, SM6, Game (DDC key hash: 8e0ecc80b57cfde3cb836ef2e9c3f266dd496aa9), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/FacadeLighting/M_Facade_lens.M_Facade_lens in VULKAN_SM6, Default, SM6, Game (DDC key hash: 31960f3c8ba30e01bd6376cf7fe4e2d084894fa3), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/Interaction/M_LundenTapStream.M_LundenTapStream in VULKAN_SM5, Default, SM5, Game (DDC key hash: 2aa9b2961956acbcdbbf16ac364d1584bbd2256e), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/StairwellMaterials/M_LundenStairwellDaylight.M_LundenStairwellDaylight in VULKAN_SM5, Default, SM5, Game (DDC key hash: e7c2355ae5cb2c93507cd4a988765c5030af778b), compiling.
+LogCook: Display: Cooked packages 5017 Packages Remain 863 Total 5880
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/FacadeLighting/M_Facade_window.M_Facade_window in VULKAN_SM5, Default, SM5, Game (DDC key hash: 47416b73f0aef474056b732d334de176315f74f7), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/FacadeLighting/M_Facade_pergola.M_Facade_pergola in VULKAN_SM5, Default, SM5, Game (DDC key hash: efeebe61d756badc104df3b2b516003dd3affc7e), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/FacadeLighting/M_Facade_room.M_Facade_room in VULKAN_SM5, Default, SM5, Game (DDC key hash: 46dbc27335b50d36e9feee1964fa31141663a40d), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/FacadeLighting/M_Facade_band.M_Facade_band in VULKAN_SM5, Default, SM5, Game (DDC key hash: 22fb666afea04497e91c568699709fad39fa2681), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/StairwellMaterials/M_LundenStairwellDaylight.M_LundenStairwellDaylight in VULKAN_SM6, Default, SM6, Game (DDC key hash: de8fd8aa80e942e299932df88fbee4e7d85c2e25), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/FacadeLighting/M_Facade_window.M_Facade_window in VULKAN_SM6, Default, SM6, Game (DDC key hash: 352f682463a06b6f44542ef59fb9f902250a8483), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/FacadeLighting/M_Facade_pergola.M_Facade_pergola in VULKAN_SM6, Default, SM6, Game (DDC key hash: 7553ae4f619844f86b71056097eb4ddad763cfc5), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/FacadeLighting/M_Facade_room.M_Facade_room in VULKAN_SM6, Default, SM6, Game (DDC key hash: b7aa8f51e0b1ab26c296224c95f0f244b25f5ecd), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/FacadeLighting/M_Facade_band.M_Facade_band in VULKAN_SM6, Default, SM6, Game (DDC key hash: b7b78aba7581607373ec57b750e3a63e586d5a5d), compiling.
+LogCook: Display: Cooked packages 5053 Packages Remain 827 Total 5880
+LogCook: Display: Cook Diagnostics: OpenFileHandles=0, VirtualMemory=12879MiB, VirtualMemoryAvailable=52882MiB
+LogCook: Display: Garbage collection triggered (Soft). Triggered by conditions:
+  CookSettings.SoftGCTimeTrigger: Periodic triggering of SoftGC: SoftGCTimeFractionBudget == 0.050. TimeSinceLastGCSeconds == 30.696. CurrentTimeBudget == 1.616. ExpectedDuration == 0.055.
+LogCook: Display: Cooked packages 5114 Packages Remain 766 Total 5880
+LogCookCommandlet: Display: GarbageCollection... (Periodic GC)
+LogTexture: Display: Building texture TwoD: /Game/Lunden/Generated/l1007-showers/Textures/l1007-showers_texture_0.l1007-showers_texture_0 (TFO_AutoDXT, 8x128 x1x1x1) (Required Memory Estimate: 1.16142 MB), EncodeSpeed: Final
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/Interaction/LivingWallAO/M_WallAOClothDepth.M_WallAOClothDepth in VULKAN_SM5, Default, SM5, Game (DDC key hash: 35ad0a4825cd300a3da3fa90a92cb7f40c1a8c1c), compiling.
+LogTexture: Display: Building texture TwoD: /Game/Lunden/Generated/l1007-tap-water/Textures/l1007-tap-water_texture_0.l1007-tap-water_texture_0 (TFO_AutoDXT, 64x256 x1x1x1) (Required Memory Estimate: 3.583295 MB), EncodeSpeed: Final
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallCeilingAO.M_LivingWallCeilingAO in VULKAN_SM5, Default, SM5, Game (DDC key hash: cd56c27c627348ced5d5bcc1fe02e7495b55b72b), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/Interaction/LivingWallAO/M_WallAOClothDepth.M_WallAOClothDepth in VULKAN_SM6, Default, SM6, Game (DDC key hash: 4d2b26c9321b4ddfb29a06df0c53df5ba7985554), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/Interaction/M_LundenTapSplash.M_LundenTapSplash in VULKAN_SM5, Default, SM5, Game (DDC key hash: 388b8563370e6a2b043a282465343ab924e0b8aa), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallCeilingAO.M_LivingWallCeilingAO in VULKAN_SM6, Default, SM6, Game (DDC key hash: 5f2e1f3d8fc4b18544d9463805031935cf2d60e0), compiling.
+LogCook: Display: Cooked packages 5629 Packages Remain 251 Total 5880
+LogTextureFormatOodle: Display: Oodle Texture loading DLL: liboo2texlinux64.2.9.11.so
+LogTextureFormatOodle: Display: Oodle Texture loading DLL: liboo2texlinux64.2.9.12.so
+LogTextureFormatOodle: Display: Oodle Texture loading DLL: liboo2texlinux64.2.9.15.so
+LogCook: Display: Cooked packages 5794 Packages Remain 86 Total 5880
+LogCook: Display: Cooked packages 5822 Packages Remain 58 Total 5880
+LogTextureFormatOodle: Display: Oodle Texture loading DLL: liboo2texlinux64.2.9.13.so
+LogCook: Display: Cooked packages 5876 Packages Remain 4 Total 5880
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/l1007-showers/Materials/l1007-showers_material_0.l1007-showers_material_0 in VULKAN_SM6, Default, SM6, Game (DDC key hash: cf149b297d738a36f6229eacd625a85c734d1e68), compiling.
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/l1007-tap-water/Materials/lunden_tap_splash.lunden_tap_splash in VULKAN_SM6, Default, SM6, Game (DDC key hash: 32c78cf0f8bc4756b3eba6afaebec8d69c05008c), compiling.
+LogCook: Display: Cooked packages 5876 Packages Remain 4 Total 5880
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/Interaction/M_LundenTapSplash.M_LundenTapSplash in VULKAN_SM6, Default, SM6, Game (DDC key hash: 71c014eed25099f0a737388d821adf3d28e78f3d), compiling.
+LogCook: Display: Cooked packages 5877 Packages Remain 3 Total 5880
+LogMaterial: Display: Missing cached shadermap for /Game/Lunden/Generated/Interaction/M_LundenTapStream.M_LundenTapStream in VULKAN_SM6, Default, SM6, Game (DDC key hash: 543ef91dd72e060b7923f344f01da022cf601515), compiling.
+LogCook: Display: Cooked packages 5878 Packages Remain 2 Total 5880
+LogCook: Display: Cooked packages 5879 Packages Remain 1 Total 5880
+LogCook: Display: Cooked packages 5880 Packages Remain 0 Total 5880
+LogCook: Display: Cook Diagnostics: OpenFileHandles=0, VirtualMemory=14096MiB, VirtualMemoryAvailable=52723MiB
+LogCook: Display: ---- Finalisation: Start ----
+LogShaderCompilers: Display: ================================================
+LogShaderCompilers: Display: === FShaderJobCache stats ===
+LogShaderCompilers: Display: Total job queries 242, among them cache hits 7 (2.89%), DDC hits 158 (65.29%), Duplicates 5 (2.07%)
+LogShaderCompilers: Display: Tracking 230 distinct input hashes that result in 170 distinct outputs (73.91%)
+LogShaderCompilers: Display: RAM used: 960.57 KiB of 1.60 GiB budget. Usage: 0.06%
+LogShaderCompilers: Display: === Shader Compilation stats ===
+LogShaderCompilers: Display: Shaders Compiled: 72
+LogShaderCompilers: Display: Jobs assigned 72, completed 72 (100%)
+LogShaderCompilers: Display: Average time worker was idle: 0.52 s
+LogShaderCompilers: Display: Time job spent in pending queue: average 5.55 s, longest 25.27 s
+LogShaderCompilers: Display: Job execution time: average 6.67 s, max 29.11 s
+LogShaderCompilers: Display: Job life time (pending + execution): average 12.23 s, max 29.17
+LogShaderCompilers: Display: Shader code size: total 1.642578 MiB, numShaders 74, average 22.732422 KiB, min 1.055664 KiB, max 112.022461 KiB
+LogShaderCompilers: Display: Time at least one job was in flight (either pending or executed): 40.70 s
+LogShaderCompilers: Display: Jobs were issued in 63 batches (only local compilation was used), average 1.14 jobs/batch
+LogShaderCompilers: Display: Average processing rate: 1.77 jobs/sec
+LogShaderCompilers: Display: Total thread time: 100.177 s
+LogShaderCompilers: Display: Total thread preprocess time: 6.55 s
+LogShaderCompilers: Display: Percentage time preprocessing: 6.54%
+LogShaderCompilers: Display: Effective parallelization: 2.46 (times faster than compiling all shaders on one thread). Compare with number of workers: 12 - 0.205101
+LogShaderCompilers: Display: Top 5 most expensive shader types by average time:
+LogShaderCompilers: Display:                   TBasePassPSFSelfShadowedTranslucencyPolicy (compiled    6 times, average 2.78 sec, max 5.12 sec, min 1.80 sec)
+LogShaderCompilers: Display:                                 TBasePassPSFNoLightMapPolicy (compiled   12 times, average 1.85 sec, max 5.01 sec, min 0.89 sec)
+LogShaderCompilers: Display:                   TBasePassVSFSelfShadowedTranslucencyPolicy (compiled    1 times, average 1.35 sec, max 1.35 sec, min 1.35 sec)
+LogShaderCompilers: Display:                        FLumenTranslucencyRadianceCacheMarkPS (compiled   10 times, average 1.30 sec, max 1.50 sec, min 1.10 sec)
+LogShaderCompilers: Display:                                 TBasePassVSFNoLightMapPolicy (compiled    5 times, average 1.19 sec, max 1.34 sec, min 1.02 sec)
+LogShaderCompilers: Display: Top 5 shader types by total compile time:
+LogShaderCompilers: Display:                                 TBasePassPSFNoLightMapPolicy - 22.10% of total time (compiled   12 times, average 1.85 sec, max 5.01 sec, min 0.89 sec)
+LogShaderCompilers: Display:                   TBasePassPSFSelfShadowedTranslucencyPolicy - 16.65% of total time (compiled    6 times, average 2.78 sec, max 5.12 sec, min 1.80 sec)
+LogShaderCompilers: Display:                        FLumenTranslucencyRadianceCacheMarkPS - 12.96% of total time (compiled   10 times, average 1.30 sec, max 1.50 sec, min 1.10 sec)
+LogShaderCompilers: Display:                             FFrontLayerTranslucencyGBufferPS - 10.43% of total time (compiled   10 times, average 1.05 sec, max 1.18 sec, min 0.94 sec)
+LogShaderCompilers: Display:                                                 FLumenCardPS - 6.54% of total time (compiled    6 times, average 1.09 sec, max 1.22 sec, min 0.95 sec)
+LogShaderCompilers: Display: === Material stats ===
+LogShaderCompilers: Display: Materials Cooked:        1071
+LogShaderCompilers: Display: Materials Translated:    28
+LogShaderCompilers: Display: Material Total Translate Time: 0.05 s
+LogShaderCompilers: Display: Material Translation Only: 0.02 s (44%)
+LogShaderCompilers: Display: Material DDC Serialization Only: 0.00 s (0%)
+LogShaderCompilers: Display: Material Cache Hits: 0 (0%)
+LogShaderCompilers: Display: ================================================
+LogCook: Display: CookArtifact '/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/Lunden/Metadata/ValidationCookArtifact.json' saved.
+LogAssetRegistryGenerator: Display: Saving asset registry v24.
+LogAssetRegistryGenerator: Display: Generated development asset registry /home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/Lunden/Metadata/DevelopmentAssetRegistry.bin num assets 5927, size is 4619.14kb, XxHash64[LE] = 0xE55F891B4689F80F, waited on hash 0.00 seconds
+LogAssetRegistryGenerator: Display: Generated asset registry num assets 5920, size is 1931.05kb
+LogShaderLibrary: Display:
+LogShaderLibrary: Display: Shader Library 'Lunden' (SF_VULKAN_SM5-VULKAN_SM5) Stats:
+LogShaderLibrary: Display: =================
+LogShaderLibrary: Display: Assets: 980, Unique Shadermaps: 191 (19.49%)
+LogShaderLibrary: Display: Total Shaders: 3637, Unique Shaders: 2340 (64.34%)
+LogShaderLibrary: Display: Total Shader Size: 18.81mb, Unique Shaders Size: 13.49mb (71.73%)
+LogShaderLibrary: Display: === Extended info:
+LogShaderLibrary: Display: Minimum number of shaders in shadermap: 1
+LogShaderLibrary: Display: Median number of shaders in shadermap: 11
+LogShaderLibrary: Display: Maximum number of shaders in shadermap: 312
+LogShaderLibrary: Display: Number of shadermaps referencing top 10 most shared shaders:
+LogShaderLibrary: Display:     57, 44, 38, 31, 31, 31, 31, 31, 31, 31
+LogShaderLibrary: Display: Unique shaders itemization (sorted by compressed size):
+LogShaderLibrary: Display: SF_Compute: 774 shaders (33.08%), compressed size: 6.33 MB (8.37 KB avg per shader), uncompressed size: 21.79 MB (28.83 KB avg per shader)
+LogShaderLibrary: Display: SF_Pixel: 1106 shaders (47.26%), compressed size: 5.10 MB (4.72 KB avg per shader), uncompressed size: 16.92 MB (15.66 KB avg per shader)
+LogShaderLibrary: Display: SF_Vertex: 458 shaders (19.57%), compressed size: 2.06 MB (4.61 KB avg per shader), uncompressed size: 6.84 MB (15.30 KB avg per shader)
+LogShaderLibrary: Display: SF_Geometry: 2 shaders (0.09%), compressed size: 0.01 MB (2.79 KB avg per shader), uncompressed size: 0.02 MB (8.27 KB avg per shader)
+LogShaderLibrary: Display: Textual dump saved to '../../../../../../../home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Shaders/SF_VULKAN_SM5-VULKAN_SM5/ShaderDebug-Lunden-SF_VULKAN_SM5-VULKAN_SM5/Dump.txt'
+LogShaderLibrary: Display: =================
+LogShaderLibrary: Display:
+LogShaderLibrary: Display: Shader Library 'Lunden' (SF_VULKAN_SM6-VULKAN_SM6) Stats:
+LogShaderLibrary: Display: =================
+LogShaderLibrary: Display: Assets: 980, Unique Shadermaps: 192 (19.59%)
+LogShaderLibrary: Display: Total Shaders: 4676, Unique Shaders: 3128 (66.89%)
+LogShaderLibrary: Display: Total Shader Size: 35.43mb, Unique Shaders Size: 26.46mb (74.67%)
+LogShaderLibrary: Display: === Extended info:
+LogShaderLibrary: Display: Minimum number of shaders in shadermap: 1
+LogShaderLibrary: Display: Median number of shaders in shadermap: 11
+LogShaderLibrary: Display: Maximum number of shaders in shadermap: 689
+LogShaderLibrary: Display: Number of shadermaps referencing top 10 most shared shaders:
+LogShaderLibrary: Display:     57, 44, 39, 33, 31, 31, 31, 31, 31, 31
+LogShaderLibrary: Display: Unique shaders itemization (sorted by compressed size):
+LogShaderLibrary: Display: SF_Compute: 1073 shaders (34.30%), compressed size: 12.37 MB (11.81 KB avg per shader), uncompressed size: 49.00 MB (46.77 KB avg per shader)
+LogShaderLibrary: Display: SF_Pixel: 1421 shaders (45.43%), compressed size: 9.77 MB (7.04 KB avg per shader), uncompressed size: 36.40 MB (26.23 KB avg per shader)
+LogShaderLibrary: Display: SF_Vertex: 545 shaders (17.42%), compressed size: 3.26 MB (6.12 KB avg per shader), uncompressed size: 11.45 MB (21.51 KB avg per shader)
+LogShaderLibrary: Display: SF_Mesh: 87 shaders (2.78%), compressed size: 1.05 MB (12.39 KB avg per shader), uncompressed size: 4.32 MB (50.80 KB avg per shader)
+LogShaderLibrary: Display: SF_Geometry: 2 shaders (0.06%), compressed size: 0.01 MB (2.88 KB avg per shader), uncompressed size: 0.02 MB (8.71 KB avg per shader)
+LogShaderLibrary: Display: Textual dump saved to '../../../../../../../home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Shaders/SF_VULKAN_SM6-VULKAN_SM6/ShaderDebug-Lunden-SF_VULKAN_SM6-VULKAN_SM6/Dump.txt'
+LogShaderLibrary: Display: =================
+LogCook: Display: Dependent plugin "UAF" referenced by "IK Rig" wasn't found in enabled plugins list when creating cook metadata file... skipping
+LogCook: Display: Dependent plugin "UAFAnimGraph" referenced by "IK Rig" wasn't found in enabled plugins list when creating cook metadata file... skipping
+LogCook: Display: Dependent plugin "SteamShared" referenced by "EOS Shared" wasn't found in enabled plugins list when creating cook metadata file... skipping
+LogCook: Display: Finalize package store(s)...
+LogZenStoreWriter: Display: Flushing...
+LogZenStoreWriter: Display: Saving Zen filesystem manifest '/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/Lunden/Metadata/zenfs.manifest'
+LogZenStoreWriter: Display: Output:	50326 Public runtime script objects
+LogCook: Display: Cook by the book total time in tick 56.812536s total time 92.509209
+LogCook: Display: Peak Used virtual 14229 MiB Peak Used physical 5013 MiB
+LogCook: Display: Packages Cooked: 5873, Packages Incrementally Skipped: 0, Packages Skipped by Platform: 7, Total Packages: 5880
+LogCookStats: Display: Hierarchy Timer Information:
+LogCookStats: Display:   Root: 0.000s (0)
+LogCookStats: Display:     CleanSandbox: 0.037s (1)
+LogCookStats: Display:     CollectFilesToCook: 0.021s (1)
+LogCookStats: Display:       CookModificationDelegate: 0.000s (1)
+LogCookStats: Display:     GenerateLongPackageName: 0.000s (1)
+LogCookStats: Display:     TickMainCookLoop: 56.813s (3)
+LogCookStats: Display:       PumpPollables: 0.029s (12)
+LogCookStats: Display:       PumpRequests: 0.066s (184)
+LogCookStats: Display:       LoadPackageForCooking: 12.070s (14055)
+LogCookStats: Display:       ValidateSourcePackage: 0.001s (5880)
+LogCookStats: Display:       SavingPackages: 26.270s (2222)
+LogCookStats: Display:         PollPendingCookedPlatformDatas: 1.490s (18279)
+LogCookStats: Display:         PrepareSave: 3.234s (12803)
+LogCookStats: Display:         PrecachePlatformDataForNextPackage: 7.796s (5879)
+LogCookStats: Display:           PrepareSave: 7.794s (6915)
+LogCookStats: Display:         SaveCookedPackage: 13.382s (5880)
+LogCookStats: Display:           GEditorSavePackage: 10.633s (5880)
+LogCookStats: Display:             VerifyCanCookPackage: 0.035s (5873)
+LogCookStats: Display:           TargetDomainDependencies: 1.667s (5880)
+LogCookStats: Display:         ClearAllCachedCookedPlatformData: 0.096s (5880)
+LogCookStats: Display:       PostLoadPackageFixup: 0.000s (18)
+LogCookStats: Display:       WaitForAsync: 17.097s (1698)
+LogCookStats: Display:     CookByTheBookFinished: 2.572s (1)
+LogCookStats: Display:       SavingCurrentIniSettings: 0.236s (1)
+LogCookStats: Display:         ProcessingAccessedStrings: 0.002s (1)
+LogCookStats: Display:       ChunkGeneration: 0.067s (1)
+LogCookStats: Display:       FinishPopulateShaderLibrary: 0.001s (1)
+LogCookStats: Display:       CalculateReferencedSet: 0.000s (1)
+LogCookStats: Display:       CookArtifacts.UpdateOplogPackages: 0.006s (1)
+LogCookStats: Display:       PruneShaderLibrary: 0.002s (1)
+LogCookStats: Display:       GeneratorPreSave: 0.001s (1)
+LogCookStats: Display:       BuildChunkManifest: 0.088s (1)
+LogCookStats: Display:         FixupPackageDependenciesForChunks: 0.032s (1)
+LogCookStats: Display:       SaveManifests: 0.000s (1)
+LogCookStats: Display:       SaveAssetRegistry: 0.247s (1)
+LogCookStats: Display:       WriteCookerOpenOrder: 0.009s (1)
+LogCookStats: Display:       WriteCookMetadata: 0.001s (1)
+LogCookStats: Display:       WriteReferencedSet: 0.006s (1)
+LogCookStats: Display:       FinalizePackageStore: 1.727s (1)
+LogCookStats: Display: Misc Cook Stats
+LogCookStats: Display: ===============
+LogCookStats: Display: Niagara
+LogCookStats: Display:     NiagaraScriptTranslationCount=0
+LogCookStats: Display:     NiagaraCpuScriptCompileCount=0
+LogCookStats: Display:     NiagaraCpuScriptDdcCacheHitCount=0
+LogCookStats: Display:     NiagaraCpuScriptDdcCacheMissCount=0
+LogCookStats: Display:     NiagaraGpuScriptCompileCount=0
+LogCookStats: Display:     NiagaraGpuScriptDdcCacheHitCount=0
+LogCookStats: Display:     NiagaraGpuScriptDdcCacheMissCount=0
+LogCookStats: Display:     NiagaraSystemWaitForCompilationCompleteTime=0.000000
+LogCookStats: Display: Validation
+LogCookStats: Display:     Stats=[]
+LogCookStats: Display: ComputeKernelShader.Misc
+LogCookStats: Display:     ShadersCompiled=0
+LogCookStats: Display: NiagaraShader.Misc
+LogCookStats: Display:     ShadersCompiled=0
+LogCookStats: Display: ShaderCompiler
+LogCookStats: Display:     BlockingTimeSec=0.000280
+LogCookStats: Display:     AsyncCompileTimeSec=451.826964
+LogCookStats: Display:     GlobalBeginCompileShaderTimeSec=0.039219
+LogCookStats: Display:     GlobalBeginCompileShaderCalls=252
+LogCookStats: Display:     ProcessAsyncResultsTimeSec=0.081012
+LogCookStats: Display: GlobalShader.Misc
+LogCookStats: Display:     ShadersCompiled=0
+LogCookStats: Display: Material
+LogCookStats: Display:     FinishCacheShadersSec=1.722228
+LogCookStats: Display: Cook.Profile.Params
+LogCookStats: Display:     CookProject=Lunden
+LogCookStats: Display:     CookCultures=
+LogCookStats: Display:     CookLabel=
+LogCookStats: Display:     TargetPlatforms=Linux
+LogCookStats: Display:     IsCookAll=false
+LogCookStats: Display:     IsCookOnTheFly=false
+LogCookStats: Display:     IsIncrementalCook=false
+LogCookStats: Display:     IsIterativeCook=false
+LogCookStats: Display:     IsFastCook=false
+LogCookStats: Display:     IsUnversioned=true
+LogCookStats: Display: CookOnTheFlyServer.Package.Load
+LogCookStats: Display:     NumRequestedLoads=7451
+LogCookStats: Display:     NumPackagesLoaded=8696
+LogCookStats: Display:     NumInlineLoads=1245
+LogCookStats: Display: CookOnTheFlyServer.Package.Save
+LogCookStats: Display:     NumPackagesIncrementallySkipped=0
+LogCookStats: Display: CookOnTheFlyServer.QueueSize
+LogCookStats: Display:     PeakRequest=5880
+LogCookStats: Display:     PeakLoad=83
+LogCookStats: Display:     PeakSave=146
+LogCookStats: Display: Package.Load
+LogCookStats: Display:     LoadPackageTimeSec=12.677451
+LogCookStats: Display: Package.Save
+LogCookStats: Display:     NumPackagesSaved=5880
+LogCookStats: Display:     SavePackageTimeSec=9.797424
+LogCookStats: Display:     TagPackageExportsPresaveTimeSec=0.000000
+LogCookStats: Display:     TagPackageExportsTimeSec=0.000000
+LogCookStats: Display:     FullyLoadLoadersTimeSec=0.000000
+LogCookStats: Display:     ResetLoadersTimeSec=0.000000
+LogCookStats: Display:     TagPackageExportsGetObjectsWithOuter=0.000000
+LogCookStats: Display:     TagPackageExportsGetObjectsWithMarks=0.000000
+LogCookStats: Display:     SerializeImportsTimeSec=0.000000
+LogCookStats: Display:     SortExportsSeekfreeInnerTimeSec=0.000000
+LogCookStats: Display:     SerializeExportsTimeSec=0.000000
+LogCookStats: Display:     SerializeBulkDataTimeSec=0.200616
+LogCookStats: Display:     AsyncWriteTimeSec=0.000000
+LogCookStats: Display:     MBWritten=0.000000
+LogCookStats: Display: Package.DifferentPackagesSizeMBPerAsset
+LogCookStats: Display: Package.NumberOfDifferencesInPackagesPerAsset
+LogCookStats: Display: Package.PackageDifferencesSizeMBPerAsset
+LogCookStats: Display: Package.DiffTotal
+LogCookStats: Display:     NumberOfDifferentPackages=0
+LogCookStats: Display:     DifferentPackagesSizeMB=0.000000
+LogCookStats: Display:     NumberOfDifferencesInPackages=0
+LogCookStats: Display:     PackageDifferencesSizeMB=0.000000
+LogCookStats: Display: UnversionedProperties
+LogCookStats: Display:     SavedStructs=0
+LogCookStats: Display:     SavedMB=0
+LogCookStats: Display:     EquivalentTaggedMB=0
+LogCookStats: Display:     CompressionRatio=-nan
+LogCookStats: Display:     BitfieldWasteKB=0
+LogCookStats: Display:
+LogCookStats: Display: Cook Profile
+LogCookStats: Display: ============
+LogCookStats: Display:  0.CookWallTimeSec=176.159457
+LogCookStats: Display:  0. 0.StartupWallTimeSec=83.011083
+LogCookStats: Display:  0. 1.CookProcessingTime=93.148374
+LogCookStats: Display:  0. 1. 1.StartCookByTheBookTimeSec=33.179682
+LogCookStats: Display:  0. 1. 1. 0.BlockOnAssetRegistryTimeSec=1.497131
+LogCookStats: Display:  0. 1. 1. 1.GameCookModificationDelegateTimeSec=0.000023
+LogCookStats: Display:  0. 1. 2.TickCookOnTheSideTimeSec=34.010721
+LogCookStats: Display:  0. 1. 2. 0.TickCookOnTheSideLoadPackagesTimeSec=12.074240
+LogCookStats: Display:  0. 1. 2. 1.TickCookOnTheSideSaveCookedPackageTimeSec=13.383309
+LogCookStats: Display:  0. 1. 2. 1. 0.TickCookOnTheSideResolveRedirectorsTimeSec=0.000000
+LogCookStats: Display:  0. 1. 2. 2.TickCookOnTheSidePrepareSaveTimeSec=11.029580
+LogCookStats: Display:  0. 1. 3.TickLoopGCTimeSec=0.574446
+LogCookStats: Display:  0. 1. 4.TickLoopRecompileShaderRequestsTimeSec=0.000000
+LogCookStats: Display:  0. 1. 5.TickLoopShaderProcessAsyncResultsTimeSec=0.004285
+LogCookStats: Display:  0. 1. 6.TickLoopProcessDeferredCommandsTimeSec=0.000012
+LogCookStats: Display:  0. 1. 7.TickLoopTickCommandletStatsTimeSec=0.000004
+LogCookStats: Display:  0. 1. 8.TickLoopFlushRenderingCommandsTimeSec=0.024242
+LogCookStats: Display:  0. 1. 9.ShaderFlushTimeSec=0.000000
+LogCookStats: Display:  0. 1. 10.ValidationTimeSec=0.000950
+LogCookStats: Display:
+LogCookStats: Display: DDC Summary Stats
+LogCookStats: Display: =================
+LogCookStats: Display: BackEnd         = Installed
+LogCookStats: Display: HasLocalCache   =      true
+LogCookStats: Display: HasSharedCache  =     false
+LogCookStats: Display: HasCloudCache   =     false
+LogCookStats: Display: HasZenCache     =      true
+LogCookStats: Display: TotalGetHits    =     19035
+LogCookStats: Display: TotalGetMisses  =      4451
+LogCookStats: Display: TotalGets       =     23486
+LogCookStats: Display: TotalGetHitPct  =  0.810483
+LogCookStats: Display: GetMissPct      =  0.189517
+LogCookStats: Display: TotalPutHits    =      4460
+LogCookStats: Display: TotalPutMisses  =         0
+LogCookStats: Display: TotalPuts       =      4460
+LogCookStats: Display: TotalPutHitPct  =  1.000000
+LogCookStats: Display: PutMissPct      =  0.000000
+LogCookStats: Display: LocalGetHits    =     18024
+LogCookStats: Display: LocalGetMisses  =      4451
+LogCookStats: Display: LocalGetTotal   =     22475
+LogCookStats: Display: LocalGetHitPct  =  0.801958
+LogCookStats: Display: SharedGetHits   =         0
+LogCookStats: Display: SharedGetTotal  =         0
+LogCookStats: Display: SharedGetHitPct =  0.000000
+LogCookStats: Display: ZenLocalGetHits =     18024
+LogCookStats: Display: ZenLocalGetTotal=     22475
+LogCookStats: Display: ZenLocalGetHitPct=  0.801958
+LogCookStats: Display: ZenRemoteGetHits=         0
+LogCookStats: Display: ZenRemoteGetTotal=         0
+LogCookStats: Display: ZenRemoteGetHitPct=  0.000000
+LogCookStats: Display: ZenRemoteReadSpeed=  0.000000
+LogCookStats: Display: ZenRemoteWriteSpeed=  0.000000
+LogCookStats: Display: ZenRemoteLatency=  0.000000
+LogCookStats: Display: CloudGetHits    =         0
+LogCookStats: Display: CloudGetTotal   =         0
+LogCookStats: Display: CloudGetHitPct  =  0.000000
+LogCookStats: Display: LocalLatency    =  0.188852
+LogCookStats: Display: LocalReadSpeed  = 38.505276
+LogCookStats: Display: LocalWriteSpeed = 15.600975
+LogCookStats: Display: SharedLatency   =  0.000000
+LogCookStats: Display: SharedReadSpeed =  0.000000
+LogCookStats: Display: SharedWriteSpeed=  0.000000
+LogCookStats: Display: CloudLatency    =  0.000000
+LogCookStats: Display: CloudReadSpeed  =  0.000000
+LogCookStats: Display: CloudWriteSpeed =  0.000000
+LogCookStats: Display:
+LogCookStats: Display: DDC Resource Stats
+LogCookStats: Display: =======================================================================================================
+LogCookStats: Display: Asset Type                          Total Time (Sec)  GameThread Time (Sec)  Assets Built  MB Processed
+LogCookStats: Display: ----------------------------------  ----------------  ---------------------  ------------  ------------
+LogCookStats: Display: NavCollision                                  125.56                   0.00          4023          0.04
+LogCookStats: Display: BodySetup                                      43.36                   0.00            93          0.31
+LogCookStats: Display: StaticMesh                                     30.38                   0.00            26         79.73
+LogCookStats: Display: MaterialShader                                 18.10                  24.54            28        130.44
+LogCookStats: Display: BulkDataList                                   17.94                   0.00           138          0.59
+LogCookStats: Display: GlobalShader                                   14.48                  12.88             0        132.56
+LogCookStats: Display: Texture                                        13.53                   0.01             5         21.92
+LogCookStats: Display: DistanceField                                   7.72                   0.43            26         57.46
+LogCookStats: Display: CardRepresentation                              7.41                   0.03            26          0.79
+LogCookStats: Display: Shader                                          3.40                   0.00            72          0.72
+LogCookStats: Display: STREAMEDAUDIO                                   2.18                   0.00             6          0.09
+LogCookStats: Display: Audio                                           1.50                   0.00             2          0.08
+LogCookStats: Display: SkeletalMesh                                    0.53                   0.00             2          7.32
+LogCookStats: Display: MaterialTranslation                             0.20                   0.00            13          0.00
+LogCookStats: Display: AnimationSequence                               0.05                   0.00             0          0.11
+LogCookStats: Display: CKERSM                                          0.04                   0.03             0          0.23
+LogCookStats: Display:
+LogCookStats: Display: Accumulated DDC Resource Stats Per Asset Type
+LogCookStats: Display: =======================================================================================================
+LogCookStats: Display: AnimationSequence                               0.05                   0.00             0          0.11
+LogCookStats: Display: Audio                                           1.50                   0.00             2          0.08
+LogCookStats: Display: CardRepresentation                              7.41                   0.03            26          0.79
+LogCookStats: Display: DistanceField                                   7.72                   0.43            26         57.46
+LogCookStats: Display: MaterialShader                                 18.10                  24.54            28        130.44
+LogCookStats: Display: MaterialTranslation                             0.20                   0.00            13          0.00
+LogCookStats: Display: NiagaraScript                                   0.00                   0.00             0          0.00
+LogCookStats: Display: SkeletalMesh                                    0.53                   0.00             2          7.32
+LogCookStats: Display: StaticMesh                                     30.38                   0.00            26         79.73
+LogCookStats: Display: Texture                                        13.53                   0.01             5         21.92
+LogCookStats: Display: Other                                         206.96                  12.91          4332        134.52
+LogPackageBuildDependencyTracker: Display: Package Accesses (123 referencing packages with a total of 1111 unique accesses)
+LogConfigBuildDependencyTracker: Display: Config Accesses (5600 referencing packages with a total of 12333 unique accesses). 1697 unique accesses that were not associated with a package.
+LogCook: Display: ---- Finalisation: End ----
+LogCook: Display: Done!
+LogSavePackage: Display: Took 0.011270s to verify the EDL loading graph.
+LogInit: Display:
+LogInit: Display: Success - 0 error(s), 0 warning(s)
+LogInit: Display:
+Execution of commandlet took:  1m 33s (93.16 seconds), PeakPhysMemoryMB=5013 MB, PeakVirtMemoryMB=14229 MB
+LogToolsetRegistry: Display: Unregistering Toolset ToolsetRegistry.AgentSkillToolset
+LogToolsetRegistry: Display: Unregistering Toolset AutomationTestToolset.AutomationTestToolset
+LogToolsetRegistry: Display: Unregistering Toolset SlateInspectorToolset.SlateInspectorToolset
+LogAssetRegistry: Display: CleanupOrphanedCacheFiles (PostWrite): 1 .ref files found, 1 referenced binaries
+LogAssetRegistry: Display: CleanupOrphanedCacheFiles: 1 total binaries, 1 referenced (kept), 0 old-style pre-migration (kept), 0 orphans deleted, 0 orphans locked (kept)
+LogStreaming: Display: ============ Loader Stats ============
+LogStreaming: Display: Unique Partial Flushes: 0
+LogStreaming: Display: ============ Loader Stats End ============
+LogShaderCompilers: Display: Exiting ShaderCompilingThread
+Shutdown handler: cleanup.
+Opening shared memory
+Shared memory doesn't exist, checking legacy lock file
+Checking for a '/tmp/UnrealTraceServer.pid' lock file
+Forking process
+Opening shared memory
+Starting the store
+Reading settings from '/home/devcontainers/UnrealEngine/UnrealTrace/Settings.ini'
+
+Unable to open settings file /home/devcontainers/UnrealEngine/UnrealTrace/Settings.ini.
+
+Store settings (/home/devcontainers/UnrealEngine/UnrealTrace/Settings.ini):
+ - Store port: 1989
+ - Recorder port: 1981
+ - Thread count: 0
+ - Sponsored mode: 1
+ - Directory: '/home/devcontainers/UnrealEngine/UnrealTrace/Store/001'
+Signalling parent 2756187
+Terminating server, no sponsors or connections active.
+Received signal 15
+Daemon is exiting without errors.
+Listening cancelled, closing port...
+Listening cancelled, closing port...
+Took 182.65s to run UnrealEditor, ExitCode=0
+Cook command time: 182.72 s
+********** COOK COMMAND COMPLETED **********
+********** STAGE COMMAND STARTED **********
+Creating Staging Manifest...
+Staging all 1 build products
+ Product 0: UnrealGame
+Excluding config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/BaseEditorSettings.ini
+Excluding config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/Localization/Category.ini
+Excluding config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/Localization/WordCount.ini
+Excluding config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/ConsoleVariables.ini
+Excluding config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/Linux/LinuxEditorGameAgnostic.ini
+Excluding config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/BaseSourceControlSettings.ini
+Excluding config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/Localization/Engine.ini
+Excluding config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/Localization/Keywords.ini
+Excluding config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/Localization/PortableObjectImport.ini
+Excluding config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/BaseEditor.ini
+Excluding config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/Localization/Editor.ini
+Excluding config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/Localization/RepairData.ini
+Excluding config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/Localization/ToolTips.ini
+Excluding config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/Linux/LinuxEditorPerProjectUserSettings.ini
+Excluding config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/BaseUnrealInsightsSettings.ini
+Excluding config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/BaseLightmass.ini
+Excluding config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/Localization/PortableObjectExport.ini
+Excluding config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/Localization/PropertyNames.ini
+Excluding config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/BaseEditorKeyBindings.ini
+Excluding config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/BasePakFileRules.ini
+Excluding config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/BaseEditorPerProjectUserSettings.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/BaseScalability.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/BaseRuntimeOptions.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/ConfigRedirects.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/Linux/LinuxEngine.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/Layouts/DefaultLayout.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/PluginBase.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/BaseMaterialExpressions.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/BaseInstallBundle.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/BaseGame.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/BaseEngine.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/Linux/DataDrivenPlatformInfo.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/Linux/BaseLinuxEngine.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/Layouts/UE4ClassicLayout.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/Unix/DataDrivenPlatformInfo.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/BaseDeviceProfiles.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/BaseCompat.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/Base.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/VulkanPC/DataDrivenPlatformInfo.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/Unix/UnixEngine.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/BaseInput.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/BaseHardware.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/BaseGameUserSettings.ini
+Including config file /mnt/d/UnrealEngine/5.8.4/Engine/Config/Linux/LinuxGame.ini
+Excluding config file /home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Config/DefaultEditor.ini
+Including config file /home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Config/DefaultEngine.ini
+Including config file /home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Config/Linux/LinuxEngine.ini
+Including config file /home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Config/DefaultInput.ini
+Including config file /home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Config/DefaultGame.ini
+Reading oplog from Zen...
+Running UnrealPak with arguments: "/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Lunden.uproject" IoStore -StartZenServerForStage -SponsorProcessID=2751762 -ProjectStore="/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/ue.projectstore" -unattended
+Running: /mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealPak "/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Lunden.uproject" IoStore -StartZenServerForStage -SponsorProcessID=2751762 -ProjectStore="/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/ue.projectstore" -unattended
+LogInit: Running DelayedAutoRegister Phase StartOfEnginePreInit
+LogTrace: Initializing trace...
+LogTrace: Finished trace initialization.
+LogTrace: Display: Control listening on port 1985
+LogModuleManager: InternalLoadLibrary: 'PakFile' ('/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/libUnrealPak-PakFile.so')
+LogModuleManager: InternalLoadLibrary: 'RSA' ('/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/libUnrealPak-RSA.so')
+LogModuleManager: InternalLoadLibrary: 'SandboxFile' ('/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/libUnrealPak-SandboxFile.so')
+LogInit: Running DelayedAutoRegister Phase FileSystemReady
+LogInit: Running DelayedAutoRegister Phase TaskGraphSystemReady
+LogInit: Running DelayedAutoRegister Phase StatSystemReady
+LogModuleManager: InternalLoadLibrary: 'CoreUObject' ('/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/libUnrealPak-CoreUObject.so')
+LogInit: Session CrashGUID >====================================================
+         Session CrashGUID >   UECC-Linux-01A22D2A51537B9CBE95DD97EA925D60
+         Session CrashGUID >====================================================
+LogConfig: No local boot hotfix file found at: [../../../../../../../home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/PersistentDownloadDir/HotfixForNextBoot.txt]
+LogInit: Running DelayedAutoRegister Phase IniSystemReady
+LogPluginManager: Mounting Engine plugin TcpMessaging
+LogPluginManager: Mounting Engine plugin PlatformCrypto
+LogModuleManager: InternalLoadLibrary: 'PlatformCrypto' ('/mnt/d/UnrealEngine/5.8.4/Engine/Plugins/Experimental/PlatformCrypto/Binaries/Linux/libUnrealPak-PlatformCrypto.so')
+LogModuleManager: InternalLoadLibrary: 'PlatformCryptoTypes' ('/mnt/d/UnrealEngine/5.8.4/Engine/Plugins/Experimental/PlatformCrypto/Binaries/Linux/libUnrealPak-PlatformCryptoTypes.so')
+LogModuleManager: InternalLoadLibrary: 'PlatformCryptoContext' ('/mnt/d/UnrealEngine/5.8.4/Engine/Plugins/Experimental/PlatformCrypto/Binaries/Linux/libUnrealPak-PlatformCryptoContext.so')
+LogInit: Running DelayedAutoRegister Phase EarliestPossiblePluginsLoaded
+LogInit: ExecutableName: UnrealPak
+LogInit: Build: ++UE5+Release-5.8-CL-58902052
+LogInit: Platform=LinuxEditor
+LogInit: MachineId=04ffc83eb69a46bdb3ba8a32101458fe-000003e8
+LogInit: DeviceId=
+LogInit: Engine Version: 5.8.4-58902052+++UE5+Release-5.8
+LogInit: Compatible Engine Version: 5.8.0-55116800+++UE5+Release-5.8
+LogInit: Net CL: 55116800
+LogInit: OS: Ubuntu 24.04.5 LTS (6.6.87.1-microsoft-standard-WSL2), CPU: Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz, GPU: UnknownVendor
+LogInit: CPU Model ID: 6a55, microcode revision: ffffffff
+LogInit: Compiled (64-bit): Oct  6 2026 00:41:00
+LogInit: Architecture: x64
+LogInit: Compiled with Clang: 20.1.8 (github.com/llvm/llvm-project 87f0227cb60147a26a1eeb4fb06e3b505e9c7261)
+LogInit: Build Configuration: Development
+LogInit: Branch Name: ++UE5+Release-5.8
+LogInit: Command Line: IoStore -StartZenServerForStage -SponsorProcessID=2751762 -ProjectStore=/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/ue.projectstore -unattended -nopak
+LogInit: Base Directory: /mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/
+LogInit: Allocator: Mimalloc
+LogInit: Installed Engine Build: 1
+LogInit: This binary is optimized with LTO: no, PGO: no, instrumented for PGO data collection: no
+LogDevObjectVersion: Number of dev versions registered: 35
+LogDevObjectVersion:   Dev-Blueprints (B0D832E4-1F89-4F0D-ACCF-7EB736FD4AA2): 10
+LogDevObjectVersion:   Dev-Build (E1C64328-A22C-4D53-A36C-8E866417BD8C): 0
+LogDevObjectVersion:   Dev-Core (375EC13C-06E4-48FB-B500-84F0262A717E): 4
+LogDevObjectVersion:   Dev-Editor (E4B068ED-F494-42E9-A231-DA0B2E46BB41): 40
+LogDevObjectVersion:   Dev-Framework (CFFC743F-43B0-4480-9391-14DF171D2073): 37
+LogDevObjectVersion:   Dev-Mobile (B02B49B5-BB20-44E9-A304-32B752E40360): 3
+LogDevObjectVersion:   Dev-Networking (A4E4105C-59A1-49B5-A7C5-40C4547EDFEE): 0
+LogDevObjectVersion:   Dev-Online (39C831C9-5AE6-47DC-9A44-9C173E1C8E7C): 0
+LogDevObjectVersion:   Dev-Physics (78F01B33-EBEA-4F98-B9B4-84EACCB95AA2): 20
+LogDevObjectVersion:   Dev-Platform (6631380F-2D4D-43E0-8009-CF276956A95A): 0
+LogDevObjectVersion:   Dev-Rendering (12F88B9F-8875-4AFC-A67C-D90C383ABD29): 49
+LogDevObjectVersion:   Dev-Sequencer (7B5AE74C-D270-4C10-A958-57980B212A5A): 13
+LogDevObjectVersion:   Dev-VR (D7296918-1DD6-4BDD-9DE2-64A83CC13884): 3
+LogDevObjectVersion:   Dev-LoadTimes (C2A15278-BFE7-4AFE-6C17-90FF531DF755): 1
+LogDevObjectVersion:   Private-Geometry (6EACA3D4-40EC-4CC1-B786-8BED09428FC5): 3
+LogDevObjectVersion:   Dev-AnimPhys (29E575DD-E0A3-4627-9D10-D276232CDCEA): 17
+LogDevObjectVersion:   Dev-Anim (AF43A65D-7FD3-4947-9873-3E8ED9C1BB05): 15
+LogDevObjectVersion:   Dev-ReflectionCapture (6B266CEC-1EC7-4B8F-A30B-E4D90942FC07): 1
+LogDevObjectVersion:   Dev-Automation (0DF73D61-A23F-47EA-B727-89E90C41499A): 1
+LogDevObjectVersion:   FortniteMain (601D1886-AC64-4F84-AA16-D3DE0DEAC7D6): 268
+LogDevObjectVersion:   FortniteValkyrie (8DBC2C5B-54A7-43E0-A768-FCBB7DA29060): 8
+LogDevObjectVersion:   FortniteSeason (5B4C06B7-2463-4AF8-805B-BF70CDF5D0DD): 15
+LogDevObjectVersion:   FortniteRelease (E7086368-6B23-4C58-8439-1B7016265E91): 20
+LogDevObjectVersion:   Dev-Enterprise (9DFFBCD6-494F-0158-E221-12823C92A888): 11
+LogDevObjectVersion:   Dev-Niagara (F2AED0AC-9AFE-416F-8664-AA7FFA26D6FC): 1
+LogDevObjectVersion:   Dev-Destruction (174F1F0B-B4C6-45A5-B13F-2EE8D0FB917D): 10
+LogDevObjectVersion:   Dev-Physics-Ext (35F94A83-E258-406C-A318-09F59610247C): 41
+LogDevObjectVersion:   Dev-PhysicsMaterial-Chaos (B68FC16E-8B1B-42E2-B453-215C058844FE): 1
+LogDevObjectVersion:   Dev-CineCamera (B2E18506-4273-CFC2-A54E-F4BB758BBA07): 1
+LogDevObjectVersion:   Dev-VirtualProduction (64F58936-FD1B-42BA-BA96-7289D5D0FA4E): 1
+LogDevObjectVersion:   UE5-Main (697DD581-E64F-41AB-AA4A-51ECBEB7B628): 123
+LogDevObjectVersion:   UE5-Release (D89B5E42-24BD-4D46-8412-ACA8DF641779): 68
+LogDevObjectVersion:   UE5-SpecialProject (59DA5D52-1232-4948-B878-597870B8E98B): 9
+LogDevObjectVersion:   Dev-MediaFramework (6F0ED827-A609-4895-9C91-998D90180EA4): 2
+LogDevObjectVersion:   Dev-NaniteResearch (30D58BE3-95EA-4282-A6E3-B159D8EBB06A): 1
+LogInit: Presizing for max 100000 objects, including 0 objects not considered by GC.
+LogStreaming: Display: AsyncLoading2 - Created: Async Loading Thread: false, Async Post Load: false, Multithreaded: false
+LogInit: Object subsystem initialized
+LogConfig: Applying CVar settings from Section [Startup] File [../../../Engine/Config/ConsoleVariables.ini]
+LogConfig: CVar [[p.chaos.AllowCreatePhysxBodies:1]] deferred - dummy variable created
+LogConfig: CVar [[fx.SkipVectorVMBackendOptimizations:1]] deferred - dummy variable created
+LogConfig: Applying CVar settings from Section [Startup_Linux] File [../../../Engine/Config/ConsoleVariables.ini]
+LogConfig: Applying CVar settings from Section [ConsoleVariables] File [Engine]
+LogConfig: Set CVar [[g.TimeoutForBlockOnRenderFence:60000]]
+LogConfig: Set CVar [[memory.MemoryPressureCriticalThresholdPercent:10]]
+[2026.11.30-15.54.40:795][  0]LogInit: Unix hardware info:
+[2026.11.30-15.54.40:795][  0]LogInit:  - we are the first instance of this executable
+[2026.11.30-15.54.40:795][  0]LogInit:  - this process' id (pid) is 2826038, parent process' id (ppid) is 2751762
+[2026.11.30-15.54.40:795][  0]LogInit:  - we are not running under debugger
+[2026.11.30-15.54.40:795][  0]LogInit:  - machine network name is 'olw-win10'
+[2026.11.30-15.54.40:795][  0]LogInit:  - user name is 'devcontainers' (devcontainers)
+[2026.11.30-15.54.40:795][  0]LogInit:  - we're logged in locally
+[2026.11.30-15.54.40:795][  0]LogInit:  - we're running with rendering
+[2026.11.30-15.54.40:795][  0]LogInit:  - CPU: GenuineIntel 'Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz' (signature: 0xA0655)
+[2026.11.30-15.54.40:795][  0]LogInit:  - Number of physical cores available for the process: 8
+[2026.11.30-15.54.40:795][  0]LogInit:  - Number of logical cores available for the process: 16
+[2026.11.30-15.54.40:795][  0]LogInit:  - GPU Brand Info: UnknownVendor
+[2026.11.30-15.54.40:795][  0]LogInit:  - Memory allocator used: Mimalloc
+[2026.11.30-15.54.40:795][  0]LogInit:  - This is an internal build.
+[2026.11.30-15.54.40:795][  0]LogCore: Skipped benchmarking clocks because the engine is running in a standalone program mode - CLOCK_MONOTONIC will be used.
+[2026.11.30-15.54.40:795][  0]LogInit: Unix-specific commandline switches:
+[2026.11.30-15.54.40:795][  0]LogInit:  -ansimalloc - use malloc()/free() from libc (useful for tools like valgrind and electric fence)
+[2026.11.30-15.54.40:795][  0]LogInit:  -jemalloc - use jemalloc for all memory allocation
+[2026.11.30-15.54.40:795][  0]LogInit:  -binnedmalloc - use binned malloc  for all memory allocation
+[2026.11.30-15.54.40:795][  0]LogInit:  -filemapcachesize=NUMBER - set the size for case-sensitive file mapping cache
+[2026.11.30-15.54.40:795][  0]LogInit:  -useksm - uses kernel same-page mapping (KSM) for mapped memory (OFF)
+[2026.11.30-15.54.40:795][  0]LogInit:  -ksmmergeall - marks all mmap'd memory pages suitable for KSM (OFF)
+[2026.11.30-15.54.40:795][  0]LogInit:  -preloadmodulesymbols - Loads the main module symbols file into memory (OFF)
+[2026.11.30-15.54.40:795][  0]LogInit:  -sigdfl=SIGNAL - Allows a specific signal to be set to its default handler rather then ignoring the signal
+[2026.11.30-15.54.40:795][  0]LogInit:  -crashhandlerstacksize - Allows setting crash handler stack sizes (204800)
+[2026.11.30-15.54.40:795][  0]LogInit:  -noexclusivelockonwrite - disables marking files created by the engine as exclusive locked while the engine has them opened
+[2026.11.30-15.54.40:795][  0]LogInit:  -httpproxy=ADDRESS:PORT - redirects HTTP requests to a proxy (only supported if compiled with libcurl)
+[2026.11.30-15.54.40:795][  0]LogInit:  -reuseconn - allow libcurl to reuse HTTP connections (only matters if compiled with libcurl)
+[2026.11.30-15.54.40:795][  0]LogInit:  -virtmemkb=NUMBER - sets process virtual memory (address space) limit (overrides VirtualMemoryLimitInKB value from .ini)
+[2026.11.30-15.54.40:795][  0]LogInit:  -allowsyscallfilterfile=PATH_TO_FILE - sets up a system call filter allow list. any invalid syscall in this list *will* cause a crash
+[2026.11.30-15.54.40:806][  0]LogInit:  - Physical RAM available (not considering process quota): 32 GB (32096 MB, 32866504 KB, 33655300096 bytes)
+[2026.11.30-15.54.40:806][  0]LogInit:  - VirtualMemoryAllocator pools will grow at scale 1
+[2026.11.30-15.54.40:806][  0]LogInit:  - MemoryRangeDecommit() will be a no-op (re-run with -vmapoolevict to change)
+[2026.11.30-15.54.40:806][  0]LogInit:  - PageSize 4096
+[2026.11.30-15.54.40:806][  0]LogInit:  - BinnedPageSize 65536
+[2026.11.30-15.54.40:821][  0]LogAssetRegistry: ActiveMountsLoading is disabled.
+[2026.11.30-15.54.40:821][  0]LogAssetRegistry: FAssetRegistry took 0.0015 seconds to start up
+[2026.11.30-15.54.40:821][  0]LogModuleManager: InternalLoadLibrary: 'TelemetryUtils' ('/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/libUnrealPak-TelemetryUtils.so')
+[2026.11.30-15.54.40:822][  0]LogUObjectArray: 877 objects as part of root set at end of initial load.
+[2026.11.30-15.54.40:822][  0]LogUObjectArray: CloseDisregardForGC: 0/0 objects in disregard for GC pool
+[2026.11.30-15.54.40:823][  0]LogInit: Using OS detected language ().
+[2026.11.30-15.54.40:823][  0]LogInit: Using OS detected locale ().
+[2026.11.30-15.54.40:847][  0]LogTextLocalizationManager: No localization for '' exists, so 'en' will be used for the language.
+[2026.11.30-15.54.40:871][  0]LogTextLocalizationManager: No localization for '' exists, so 'en' will be used for the locale.
+[2026.11.30-15.54.40:894][  0]LogInit: Using OS detected language ().
+[2026.11.30-15.54.40:894][  0]LogInit: Using OS detected locale ().
+[2026.11.30-15.54.40:894][  0]LogTextLocalizationManager: No localization for '' exists, so 'en' will be used for the language.
+[2026.11.30-15.54.40:894][  0]LogTextLocalizationManager: No localization for '' exists, so 'en' will be used for the locale.
+[2026.11.30-15.54.40:894][  0]LogPakFile: Display: ProjectDir: ../../../../../../../home/devcontainers/wt/codex-2534-linux/unreal/Lunden/
+[2026.11.30-15.54.40:894][  0]LogIoStore: Display: ==================== IoStore Utils ====================
+[2026.11.30-15.54.40:895][  0]LogIoStore: Display: Using command line for crypto configuration
+[2026.11.30-15.54.41:122][  0]LogZenServiceInstance: Found Zen config default=/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Data
+[2026.11.30-15.54.41:128][  0]LogZenServiceInstance: Display: Can't find file for plugin 'Engine/Source/Developer/Android/AndroidZenServerPlugin/Binaries/Win64/AndroidPortForwarder2.dll', tried '/mnt/d/UnrealEngine/5.8.4/Engine/Source/Developer/Android/AndroidZenServerPlugin/Binaries/Win64/AndroidPortForwarder2.dll'
+[2026.11.30-15.54.41:129][  0]LogZenServiceInstance: Display: Launching zen utility '/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/zen service status'.
+[2026.11.30-15.54.41:221][  0]LogZenServiceInstance: Display: Writing plugin version info to '/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zen_plugin_versions.json'
+[2026.11.30-15.54.41:225][  0]LogZenServiceInstance: Display: Read zen version cache file from '/home/devcontainers/.config/Epic/UnrealEngine/5.8/Saved/Zen/zen.version', version: '5.8.13-202605190912-linux-x86_64-release-094f62c2'
+[2026.11.30-15.54.41:225][  0]LogZenServiceInstance: InTree version at '/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/zenserver' is '5.8.13-202605190912-linux-x86_64-release-094f62c2'
+[2026.11.30-15.54.41:225][  0]LogZenServiceInstance: Display: Read zen version cache file from '/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zen.version', version: '5.8.13-202605190912-linux-x86_64-release-094f62c2'
+[2026.11.30-15.54.41:225][  0]LogZenServiceInstance: Installed version at '/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver' is '5.8.13-202605190912-linux-x86_64-release-094f62c2'
+[2026.11.30-15.54.41:225][  0]LogZenServiceInstance: Display: Installed service at '/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver' is up to date
+[2026.11.30-15.54.41:240][  0]LogZenServiceInstance: No current process using the data dir found, launching a new instance
+[2026.11.30-15.54.41:240][  0]LogZenServiceInstance: Display: Launching executable '/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver', working dir '/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install', data dir '/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Data', args '--port 8558 --data-dir /home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Data --http asio --gc-cache-duration-seconds 1209600 --gc-interval-seconds 21600 --gc-low-diskspace-threshold 2147483648 --cache-bucket-limit-overwrites --quiet --restrict-content-types --allow-external-oidctoken-exe=false --security-config-path "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/security-config.json" --owner-pid 2826038  --child-id Zen_2826038_Startup --detach'
+[2026.11.30-15.54.41:347][  0]LogZenServiceInstance: Display: Unreal Zen Storage Server HTTP service at http://[::1]:8558 status: OK!.
+[2026.11.30-15.54.41:348][  0]LogZenServiceInstance: Local ZenServer AutoLaunch initialization completed in 0.128 seconds
+[2026.11.30-15.54.41:350][  0]LogZenServiceInstance: Display: Unreal Zen Storage Server HTTP service at http://[::1]:8558 status: OK!.
+[2026.11.30-15.54.42:357][  0]LogPakFile: Display: UnrealPak executed in 1.463639 seconds
+[2026.11.30-15.54.42:367][  0]LogCore: Engine exit requested (reason: UnrealPak Exiting)
+[2026.11.30-15.54.42:367][  0]LogExit: Preparing to exit.
+[2026.11.30-15.54.42:372][  0]LogExit: Object subsystem successfully closed.
+[2026.11.30-15.54.42:374][  0]LogPakFile: Destroying PakPlatformFile
+[2026.11.30-15.54.42:375][  0]LogExit: Exiting.
+Took 5.88s to run UnrealPak, ExitCode=0
+Reading oplog from http://[::1]:8558/prj/Lunden.89757d5a/oplog/Linux/entries?trim_by_referencedset=true
+Parsed 5875 package entries from oplog.
+Cleaning Stage Directory: /mnt/d/LundenBuilds/linux-0.3.4-2534/stage/Linux
+Creating pak using staging manifest.
+DumpManifest: /home/devcontainers/Library/Logs/Unreal Engine/LocalBuildLogs/PrePak_Linux_NonUFSFiles.txt, NumItems: 8
+DumpManifest: /home/devcontainers/Library/Logs/Unreal Engine/LocalBuildLogs/PrePak_Linux_NonUFSFilesDebug.txt, NumItems: 2
+DumpManifest: /home/devcontainers/Library/Logs/Unreal Engine/LocalBuildLogs/PrePak_Linux_UFSFiles.txt, NumItems: 11833
+No matching platform for PakFileRules for Section ExcludeContentForMobile : Linux
+Using 0 pak order files:
+Running UnrealPak with arguments: "/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Lunden.uproject"  -cryptokeys="/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/Lunden/Metadata/Crypto.json" -unattended -compressionformats=Oodle -compresslevel=4 -compressmethod=Kraken  -ProjectStore="/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/ue.projectstore" -platform=Linux  -CreateMultiple="/home/devcontainers/Library/Logs/Unreal Engine/LocalBuildLogs/PakCommands.txt"
+Running: /mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealPak "/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Lunden.uproject"  -cryptokeys="/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/Lunden/Metadata/Crypto.json" -unattended -compressionformats=Oodle -compresslevel=4 -compressmethod=Kraken  -ProjectStore="/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/ue.projectstore" -platform=Linux  -CreateMultiple="/home/devcontainers/Library/Logs/Unreal Engine/LocalBuildLogs/PakCommands.txt"
+LogInit: Running DelayedAutoRegister Phase StartOfEnginePreInit
+LogTrace: Initializing trace...
+LogTrace: Finished trace initialization.
+LogTrace: Display: Control listening on port 36423
+LogModuleManager: InternalLoadLibrary: 'PakFile' ('/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/libUnrealPak-PakFile.so')
+LogModuleManager: InternalLoadLibrary: 'RSA' ('/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/libUnrealPak-RSA.so')
+LogModuleManager: InternalLoadLibrary: 'SandboxFile' ('/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/libUnrealPak-SandboxFile.so')
+LogInit: Running DelayedAutoRegister Phase FileSystemReady
+LogInit: Running DelayedAutoRegister Phase TaskGraphSystemReady
+LogInit: Running DelayedAutoRegister Phase StatSystemReady
+LogModuleManager: InternalLoadLibrary: 'CoreUObject' ('/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/libUnrealPak-CoreUObject.so')
+OodleDataCompression: Display: Oodle v2.9.16 format for pak/iostore with method=Kraken, level=4=Normal
+LogInit: Session CrashGUID >====================================================
+         Session CrashGUID >   UECC-Linux-01A22D2A7014799EA6C23B4A29774928
+         Session CrashGUID >====================================================
+LogConfig: No local boot hotfix file found at: [../../../../../../../home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/PersistentDownloadDir/HotfixForNextBoot.txt]
+LogInit: Running DelayedAutoRegister Phase IniSystemReady
+LogPluginManager: Mounting Engine plugin TcpMessaging
+LogPluginManager: Mounting Engine plugin PlatformCrypto
+LogModuleManager: InternalLoadLibrary: 'PlatformCrypto' ('/mnt/d/UnrealEngine/5.8.4/Engine/Plugins/Experimental/PlatformCrypto/Binaries/Linux/libUnrealPak-PlatformCrypto.so')
+LogModuleManager: InternalLoadLibrary: 'PlatformCryptoTypes' ('/mnt/d/UnrealEngine/5.8.4/Engine/Plugins/Experimental/PlatformCrypto/Binaries/Linux/libUnrealPak-PlatformCryptoTypes.so')
+LogModuleManager: InternalLoadLibrary: 'PlatformCryptoContext' ('/mnt/d/UnrealEngine/5.8.4/Engine/Plugins/Experimental/PlatformCrypto/Binaries/Linux/libUnrealPak-PlatformCryptoContext.so')
+LogInit: Running DelayedAutoRegister Phase EarliestPossiblePluginsLoaded
+LogInit: ExecutableName: UnrealPak
+LogInit: Build: ++UE5+Release-5.8-CL-58902052
+LogInit: Platform=LinuxEditor
+LogInit: MachineId=04ffc83eb69a46bdb3ba8a32101458fe-000003e8
+LogInit: DeviceId=
+LogInit: Engine Version: 5.8.4-58902052+++UE5+Release-5.8
+LogInit: Compatible Engine Version: 5.8.0-55116800+++UE5+Release-5.8
+LogInit: Net CL: 55116800
+LogInit: OS: Ubuntu 24.04.5 LTS (6.6.87.1-microsoft-standard-WSL2), CPU: Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz, GPU: UnknownVendor
+LogInit: CPU Model ID: 6a55, microcode revision: ffffffff
+LogInit: Compiled (64-bit): Oct  6 2026 00:41:00
+LogInit: Architecture: x64
+LogInit: Compiled with Clang: 20.1.8 (github.com/llvm/llvm-project 87f0227cb60147a26a1eeb4fb06e3b505e9c7261)
+LogInit: Build Configuration: Development
+LogInit: Branch Name: ++UE5+Release-5.8
+LogInit: Command Line: -cryptokeys=/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/Lunden/Metadata/Crypto.json -unattended -compressionformats=Oodle -compresslevel=4 -compressmethod=Kraken -ProjectStore=/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/ue.projectstore -platform=Linux -CreateMultiple="/home/devcontainers/Library/Logs/Unreal Engine/LocalBuildLogs/PakCommands.txt" -nopak
+LogInit: Base Directory: /mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/
+LogInit: Allocator: Mimalloc
+LogInit: Installed Engine Build: 1
+LogInit: This binary is optimized with LTO: no, PGO: no, instrumented for PGO data collection: no
+LogDevObjectVersion: Number of dev versions registered: 35
+LogDevObjectVersion:   Dev-Blueprints (B0D832E4-1F89-4F0D-ACCF-7EB736FD4AA2): 10
+LogDevObjectVersion:   Dev-Build (E1C64328-A22C-4D53-A36C-8E866417BD8C): 0
+LogDevObjectVersion:   Dev-Core (375EC13C-06E4-48FB-B500-84F0262A717E): 4
+LogDevObjectVersion:   Dev-Editor (E4B068ED-F494-42E9-A231-DA0B2E46BB41): 40
+LogDevObjectVersion:   Dev-Framework (CFFC743F-43B0-4480-9391-14DF171D2073): 37
+LogDevObjectVersion:   Dev-Mobile (B02B49B5-BB20-44E9-A304-32B752E40360): 3
+LogDevObjectVersion:   Dev-Networking (A4E4105C-59A1-49B5-A7C5-40C4547EDFEE): 0
+LogDevObjectVersion:   Dev-Online (39C831C9-5AE6-47DC-9A44-9C173E1C8E7C): 0
+LogDevObjectVersion:   Dev-Physics (78F01B33-EBEA-4F98-B9B4-84EACCB95AA2): 20
+LogDevObjectVersion:   Dev-Platform (6631380F-2D4D-43E0-8009-CF276956A95A): 0
+LogDevObjectVersion:   Dev-Rendering (12F88B9F-8875-4AFC-A67C-D90C383ABD29): 49
+LogDevObjectVersion:   Dev-Sequencer (7B5AE74C-D270-4C10-A958-57980B212A5A): 13
+LogDevObjectVersion:   Dev-VR (D7296918-1DD6-4BDD-9DE2-64A83CC13884): 3
+LogDevObjectVersion:   Dev-LoadTimes (C2A15278-BFE7-4AFE-6C17-90FF531DF755): 1
+LogDevObjectVersion:   Private-Geometry (6EACA3D4-40EC-4CC1-B786-8BED09428FC5): 3
+LogDevObjectVersion:   Dev-AnimPhys (29E575DD-E0A3-4627-9D10-D276232CDCEA): 17
+LogDevObjectVersion:   Dev-Anim (AF43A65D-7FD3-4947-9873-3E8ED9C1BB05): 15
+LogDevObjectVersion:   Dev-ReflectionCapture (6B266CEC-1EC7-4B8F-A30B-E4D90942FC07): 1
+LogDevObjectVersion:   Dev-Automation (0DF73D61-A23F-47EA-B727-89E90C41499A): 1
+LogDevObjectVersion:   FortniteMain (601D1886-AC64-4F84-AA16-D3DE0DEAC7D6): 268
+LogDevObjectVersion:   FortniteValkyrie (8DBC2C5B-54A7-43E0-A768-FCBB7DA29060): 8
+LogDevObjectVersion:   FortniteSeason (5B4C06B7-2463-4AF8-805B-BF70CDF5D0DD): 15
+LogDevObjectVersion:   FortniteRelease (E7086368-6B23-4C58-8439-1B7016265E91): 20
+LogDevObjectVersion:   Dev-Enterprise (9DFFBCD6-494F-0158-E221-12823C92A888): 11
+LogDevObjectVersion:   Dev-Niagara (F2AED0AC-9AFE-416F-8664-AA7FFA26D6FC): 1
+LogDevObjectVersion:   Dev-Destruction (174F1F0B-B4C6-45A5-B13F-2EE8D0FB917D): 10
+LogDevObjectVersion:   Dev-Physics-Ext (35F94A83-E258-406C-A318-09F59610247C): 41
+LogDevObjectVersion:   Dev-PhysicsMaterial-Chaos (B68FC16E-8B1B-42E2-B453-215C058844FE): 1
+LogDevObjectVersion:   Dev-CineCamera (B2E18506-4273-CFC2-A54E-F4BB758BBA07): 1
+LogDevObjectVersion:   Dev-VirtualProduction (64F58936-FD1B-42BA-BA96-7289D5D0FA4E): 1
+LogDevObjectVersion:   UE5-Main (697DD581-E64F-41AB-AA4A-51ECBEB7B628): 123
+LogDevObjectVersion:   UE5-Release (D89B5E42-24BD-4D46-8412-ACA8DF641779): 68
+LogDevObjectVersion:   UE5-SpecialProject (59DA5D52-1232-4948-B878-597870B8E98B): 9
+LogDevObjectVersion:   Dev-MediaFramework (6F0ED827-A609-4895-9C91-998D90180EA4): 2
+LogDevObjectVersion:   Dev-NaniteResearch (30D58BE3-95EA-4282-A6E3-B159D8EBB06A): 1
+LogInit: Presizing for max 100000 objects, including 0 objects not considered by GC.
+LogStreaming: Display: AsyncLoading2 - Created: Async Loading Thread: false, Async Post Load: false, Multithreaded: false
+LogInit: Object subsystem initialized
+LogConfig: Applying CVar settings from Section [Startup] File [../../../Engine/Config/ConsoleVariables.ini]
+LogConfig: CVar [[p.chaos.AllowCreatePhysxBodies:1]] deferred - dummy variable created
+LogConfig: CVar [[fx.SkipVectorVMBackendOptimizations:1]] deferred - dummy variable created
+LogConfig: Applying CVar settings from Section [Startup_Linux] File [../../../Engine/Config/ConsoleVariables.ini]
+LogConfig: Applying CVar settings from Section [ConsoleVariables] File [Engine]
+LogConfig: Set CVar [[g.TimeoutForBlockOnRenderFence:60000]]
+LogConfig: Set CVar [[memory.MemoryPressureCriticalThresholdPercent:10]]
+[2026.11.30-15.54.48:669][  0]LogInit: Unix hardware info:
+[2026.11.30-15.54.48:669][  0]LogInit:  - we are the first instance of this executable
+[2026.11.30-15.54.48:669][  0]LogInit:  - this process' id (pid) is 2828480, parent process' id (ppid) is 2751762
+[2026.11.30-15.54.48:669][  0]LogInit:  - we are not running under debugger
+[2026.11.30-15.54.48:669][  0]LogInit:  - machine network name is 'olw-win10'
+[2026.11.30-15.54.48:669][  0]LogInit:  - user name is 'devcontainers' (devcontainers)
+[2026.11.30-15.54.48:669][  0]LogInit:  - we're logged in locally
+[2026.11.30-15.54.48:669][  0]LogInit:  - we're running with rendering
+[2026.11.30-15.54.48:669][  0]LogInit:  - CPU: GenuineIntel 'Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz' (signature: 0xA0655)
+[2026.11.30-15.54.48:669][  0]LogInit:  - Number of physical cores available for the process: 8
+[2026.11.30-15.54.48:669][  0]LogInit:  - Number of logical cores available for the process: 16
+[2026.11.30-15.54.48:669][  0]LogInit:  - GPU Brand Info: UnknownVendor
+[2026.11.30-15.54.48:669][  0]LogInit:  - Memory allocator used: Mimalloc
+[2026.11.30-15.54.48:669][  0]LogInit:  - This is an internal build.
+[2026.11.30-15.54.48:669][  0]LogCore: Skipped benchmarking clocks because the engine is running in a standalone program mode - CLOCK_MONOTONIC will be used.
+[2026.11.30-15.54.48:669][  0]LogInit: Unix-specific commandline switches:
+[2026.11.30-15.54.48:669][  0]LogInit:  -ansimalloc - use malloc()/free() from libc (useful for tools like valgrind and electric fence)
+[2026.11.30-15.54.48:669][  0]LogInit:  -jemalloc - use jemalloc for all memory allocation
+[2026.11.30-15.54.48:669][  0]LogInit:  -binnedmalloc - use binned malloc  for all memory allocation
+[2026.11.30-15.54.48:669][  0]LogInit:  -filemapcachesize=NUMBER - set the size for case-sensitive file mapping cache
+[2026.11.30-15.54.48:669][  0]LogInit:  -useksm - uses kernel same-page mapping (KSM) for mapped memory (OFF)
+[2026.11.30-15.54.48:669][  0]LogInit:  -ksmmergeall - marks all mmap'd memory pages suitable for KSM (OFF)
+[2026.11.30-15.54.48:669][  0]LogInit:  -preloadmodulesymbols - Loads the main module symbols file into memory (OFF)
+[2026.11.30-15.54.48:669][  0]LogInit:  -sigdfl=SIGNAL - Allows a specific signal to be set to its default handler rather then ignoring the signal
+[2026.11.30-15.54.48:669][  0]LogInit:  -crashhandlerstacksize - Allows setting crash handler stack sizes (204800)
+[2026.11.30-15.54.48:669][  0]LogInit:  -noexclusivelockonwrite - disables marking files created by the engine as exclusive locked while the engine has them opened
+[2026.11.30-15.54.48:669][  0]LogInit:  -httpproxy=ADDRESS:PORT - redirects HTTP requests to a proxy (only supported if compiled with libcurl)
+[2026.11.30-15.54.48:669][  0]LogInit:  -reuseconn - allow libcurl to reuse HTTP connections (only matters if compiled with libcurl)
+[2026.11.30-15.54.48:669][  0]LogInit:  -virtmemkb=NUMBER - sets process virtual memory (address space) limit (overrides VirtualMemoryLimitInKB value from .ini)
+[2026.11.30-15.54.48:669][  0]LogInit:  -allowsyscallfilterfile=PATH_TO_FILE - sets up a system call filter allow list. any invalid syscall in this list *will* cause a crash
+[2026.11.30-15.54.48:682][  0]LogInit:  - Physical RAM available (not considering process quota): 32 GB (32096 MB, 32866504 KB, 33655300096 bytes)
+[2026.11.30-15.54.48:682][  0]LogInit:  - VirtualMemoryAllocator pools will grow at scale 1
+[2026.11.30-15.54.48:682][  0]LogInit:  - MemoryRangeDecommit() will be a no-op (re-run with -vmapoolevict to change)
+[2026.11.30-15.54.48:682][  0]LogInit:  - PageSize 4096
+[2026.11.30-15.54.48:682][  0]LogInit:  - BinnedPageSize 65536
+[2026.11.30-15.54.48:699][  0]LogAssetRegistry: ActiveMountsLoading is disabled.
+[2026.11.30-15.54.48:699][  0]LogAssetRegistry: FAssetRegistry took 0.0019 seconds to start up
+[2026.11.30-15.54.48:700][  0]LogModuleManager: InternalLoadLibrary: 'TelemetryUtils' ('/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/libUnrealPak-TelemetryUtils.so')
+[2026.11.30-15.54.48:701][  0]LogUObjectArray: 877 objects as part of root set at end of initial load.
+[2026.11.30-15.54.48:701][  0]LogUObjectArray: CloseDisregardForGC: 0/0 objects in disregard for GC pool
+[2026.11.30-15.54.48:702][  0]LogInit: Using OS detected language ().
+[2026.11.30-15.54.48:702][  0]LogInit: Using OS detected locale ().
+[2026.11.30-15.54.48:729][  0]LogTextLocalizationManager: No localization for '' exists, so 'en' will be used for the language.
+[2026.11.30-15.54.48:756][  0]LogTextLocalizationManager: No localization for '' exists, so 'en' will be used for the locale.
+[2026.11.30-15.54.48:783][  0]LogInit: Using OS detected language ().
+[2026.11.30-15.54.48:783][  0]LogInit: Using OS detected locale ().
+[2026.11.30-15.54.48:783][  0]LogTextLocalizationManager: No localization for '' exists, so 'en' will be used for the language.
+[2026.11.30-15.54.48:783][  0]LogTextLocalizationManager: No localization for '' exists, so 'en' will be used for the locale.
+[2026.11.30-15.54.48:783][  0]LogPakFile: Display: ProjectDir: ../../../../../../../home/devcontainers/wt/codex-2534-linux/unreal/Lunden/
+[2026.11.30-15.54.48:784][  0]LogPakFile: Display: Parsing crypto keys from a crypto key cache file
+[2026.11.30-15.54.48:785][  0]LogPakFile: Engine only spawned 14 worker threads, bumping up to 15!
+[2026.11.30-15.54.48:788][  0]LogPakFile: Display: CompressionFormats in priority order: Oodle, Zlib
+[2026.11.30-15.54.49:018][  0]LogZenServiceInstance: Found Zen config default=/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Data
+[2026.11.30-15.54.49:024][  0]LogZenServiceInstance: Display: Can't find file for plugin 'Engine/Source/Developer/Android/AndroidZenServerPlugin/Binaries/Win64/AndroidPortForwarder2.dll', tried '/mnt/d/UnrealEngine/5.8.4/Engine/Source/Developer/Android/AndroidZenServerPlugin/Binaries/Win64/AndroidPortForwarder2.dll'
+[2026.11.30-15.54.49:024][  0]LogZenServiceInstance: Display: Launching zen utility '/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/zen service status'.
+[2026.11.30-15.54.49:114][  0]LogZenServiceInstance: Display: Writing plugin version info to '/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zen_plugin_versions.json'
+[2026.11.30-15.54.49:118][  0]LogZenServiceInstance: Display: Read zen version cache file from '/home/devcontainers/.config/Epic/UnrealEngine/5.8/Saved/Zen/zen.version', version: '5.8.13-202605190912-linux-x86_64-release-094f62c2'
+[2026.11.30-15.54.49:118][  0]LogZenServiceInstance: InTree version at '/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/zenserver' is '5.8.13-202605190912-linux-x86_64-release-094f62c2'
+[2026.11.30-15.54.49:118][  0]LogZenServiceInstance: Display: Read zen version cache file from '/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zen.version', version: '5.8.13-202605190912-linux-x86_64-release-094f62c2'
+[2026.11.30-15.54.49:118][  0]LogZenServiceInstance: Installed version at '/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver' is '5.8.13-202605190912-linux-x86_64-release-094f62c2'
+[2026.11.30-15.54.49:118][  0]LogZenServiceInstance: Display: Installed service at '/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver' is up to date
+[2026.11.30-15.54.49:134][  0]LogZenServiceInstance: Found existing instance running on port 8558 matching our settings, no actions needed
+[2026.11.30-15.54.49:398][  0]LogZenServiceInstance: Display: Unreal Zen Storage Server HTTP service at http://[::1]:8558 status: OK!.
+[2026.11.30-15.54.49:398][  0]LogZenServiceInstance: Local ZenServer AutoLaunch initialization completed in 0.285 seconds
+[2026.11.30-15.54.49:403][  0]LogModuleManager: InternalLoadLibrary: 'SSL' ('/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/libUnrealPak-SSL.so')
+[2026.11.30-15.54.49:451][  0]LogZenStore: Display: Opening oplog Lunden.89757d5a / Linux
+[2026.11.30-15.54.49:484][  0]LogIoStore: Display: Fetched 5876 oplog items from Zen in 0.70 seconds
+[2026.11.30-15.54.49:510][  0]LogIoStore: Display: Parsed 5876 oplog items 0.03 seconds, 12904 chunks
+[2026.11.30-15.54.49:525][  0]LogIoStore: Display: Loaded 10101 chunk hashes from Zen in 0.01 seconds, 10101 hashes updated in 0.00 seconds
+[2026.11.30-15.54.49:526][  0]LogPakFile: Display: Oodle enabled on 'NoPluginCompression' files
+[2026.11.30-15.54.49:530][  0]LogPakFile: Display: Loading response file /mnt/d/UnrealEngine/5.8.4/Engine/Programs/AutomationTool/Saved/ResponseFiles/PakList_Lunden-Linux.txt
+[2026.11.30-15.54.49:538][  0]LogPakFile: Display: Added 1728 entries to add to pak file.
+[2026.11.30-15.54.49:538][  0]LogPakFile: Display: Collecting files to add to pak file...
+[2026.11.30-15.54.49:544][  0]LogPakFile: Display: Collected 1728 files in 0.01s.
+[2026.11.30-15.54.49:559][  0]LogPakFile: Display: Creating pak /mnt/d/LundenBuilds/linux-0.3.4-2534/stage/Linux/Lunden/Content/Paks/Lunden-Linux.pak.
+[2026.11.30-15.54.51:562][  0]LogPakFile: Display: Writing entries (1358/1728)...
+[2026.11.30-15.54.52:140][  0]LogPakFile: Display: Created pak file: /mnt/d/LundenBuilds/linux-0.3.4-2534/stage/Linux/Lunden/Content/Paks/Lunden-Linux.pak
+[2026.11.30-15.54.52:151][  0]LogPakFile: Display: CompressionFormat 0 [Oodle] : 385 files, 31087990 -> 10255423 bytes
+[2026.11.30-15.54.52:151][  0]LogPakFile: Display: CompressionFormat 2 [None] : 1343 files, 788176 -> 788176 bytes
+[2026.11.30-15.54.52:151][  0]LogPakFile: Display: Added 1728 files, 11284484 bytes total
+[2026.11.30-15.54.52:151][  0]LogPakFile: Display: PrimaryIndex size: 24198 bytes
+[2026.11.30-15.54.52:151][  0]LogPakFile: Display: PathHashIndex size: 53582 bytes
+[2026.11.30-15.54.52:151][  0]LogPakFile: Display: FullDirectoryIndex size: 56960 bytes
+[2026.11.30-15.54.52:151][  0]LogPakFile: Display: Compression summary: 32.99% of original size. Compressed Size 10255423 bytes, Original Size 31087990 bytes.
+[2026.11.30-15.54.52:151][  0]LogPakFile: Display: Encryption - DISABLED
+[2026.11.30-15.54.52:151][  0]LogPakFile: Display:
+[2026.11.30-15.54.52:151][  0]LogPakFile: Display: Writer and Compression Threads exited.
+[2026.11.30-15.54.52:152][  0]LogPakFile: Display: UnrealPak executed in 3.369355 seconds
+[2026.11.30-15.54.52:162][  0]LogCore: Engine exit requested (reason: UnrealPak Exiting)
+[2026.11.30-15.54.52:162][  0]LogExit: Preparing to exit.
+[2026.11.30-15.54.52:165][  0]LogExit: Object subsystem successfully closed.
+[2026.11.30-15.54.52:166][  0]LogPakFile: Destroying PakPlatformFile
+[2026.11.30-15.54.52:167][  0]LogExit: Exiting.
+Took 7.80s to run UnrealPak, ExitCode=0
+Running UnrealPak with arguments: "/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Lunden.uproject" /home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Lunden.uproject -CreateGlobalContainer="/mnt/d/LundenBuilds/linux-0.3.4-2534/stage/Linux/Lunden/Content/Paks/global.utoc" -ProjectStore="/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/ue.projectstore" -CookedDirectory="/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux" -Commands="/home/devcontainers/Library/Logs/Unreal Engine/LocalBuildLogs/IoStoreCommands.txt" -compressionformats=Oodle -compresslevel=4 -compressmethod=Kraken   -cryptokeys="/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/Lunden/Metadata/Crypto.json" -compressionMinBytesSaved=1024 -compressionMinPercentSaved=5 -WriteBackMetadataToAssetRegistry=Disabled -platform=Linux  -unattended
+Running: /mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealPak "/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Lunden.uproject" /home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Lunden.uproject -CreateGlobalContainer="/mnt/d/LundenBuilds/linux-0.3.4-2534/stage/Linux/Lunden/Content/Paks/global.utoc" -ProjectStore="/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/ue.projectstore" -CookedDirectory="/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux" -Commands="/home/devcontainers/Library/Logs/Unreal Engine/LocalBuildLogs/IoStoreCommands.txt" -compressionformats=Oodle -compresslevel=4 -compressmethod=Kraken   -cryptokeys="/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/Lunden/Metadata/Crypto.json" -compressionMinBytesSaved=1024 -compressionMinPercentSaved=5 -WriteBackMetadataToAssetRegistry=Disabled -platform=Linux  -unattended
+LogInit: Running DelayedAutoRegister Phase StartOfEnginePreInit
+LogTrace: Initializing trace...
+LogTrace: Finished trace initialization.
+LogTrace: Display: Control listening on port 36303
+LogModuleManager: InternalLoadLibrary: 'PakFile' ('/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/libUnrealPak-PakFile.so')
+LogModuleManager: InternalLoadLibrary: 'RSA' ('/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/libUnrealPak-RSA.so')
+LogModuleManager: InternalLoadLibrary: 'SandboxFile' ('/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/libUnrealPak-SandboxFile.so')
+LogInit: Running DelayedAutoRegister Phase FileSystemReady
+LogInit: Running DelayedAutoRegister Phase TaskGraphSystemReady
+LogInit: Running DelayedAutoRegister Phase StatSystemReady
+LogModuleManager: InternalLoadLibrary: 'CoreUObject' ('/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/libUnrealPak-CoreUObject.so')
+OodleDataCompression: Display: Oodle v2.9.16 format for pak/iostore with method=Kraken, level=4=Normal
+LogInit: Session CrashGUID >====================================================
+         Session CrashGUID >   UECC-Linux-01A22D2A8E807BB283A5FE38B13428F1
+         Session CrashGUID >====================================================
+LogConfig: No local boot hotfix file found at: [../../../../../../../home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/PersistentDownloadDir/HotfixForNextBoot.txt]
+LogInit: Running DelayedAutoRegister Phase IniSystemReady
+LogPluginManager: Mounting Engine plugin PlatformCrypto
+LogPluginManager: Mounting Engine plugin TcpMessaging
+LogModuleManager: InternalLoadLibrary: 'PlatformCrypto' ('/mnt/d/UnrealEngine/5.8.4/Engine/Plugins/Experimental/PlatformCrypto/Binaries/Linux/libUnrealPak-PlatformCrypto.so')
+LogModuleManager: InternalLoadLibrary: 'PlatformCryptoTypes' ('/mnt/d/UnrealEngine/5.8.4/Engine/Plugins/Experimental/PlatformCrypto/Binaries/Linux/libUnrealPak-PlatformCryptoTypes.so')
+LogModuleManager: InternalLoadLibrary: 'PlatformCryptoContext' ('/mnt/d/UnrealEngine/5.8.4/Engine/Plugins/Experimental/PlatformCrypto/Binaries/Linux/libUnrealPak-PlatformCryptoContext.so')
+LogInit: Running DelayedAutoRegister Phase EarliestPossiblePluginsLoaded
+LogInit: ExecutableName: UnrealPak
+LogInit: Build: ++UE5+Release-5.8-CL-58902052
+LogInit: Platform=LinuxEditor
+LogInit: MachineId=04ffc83eb69a46bdb3ba8a32101458fe-000003e8
+LogInit: DeviceId=
+LogInit: Engine Version: 5.8.4-58902052+++UE5+Release-5.8
+LogInit: Compatible Engine Version: 5.8.0-55116800+++UE5+Release-5.8
+LogInit: Net CL: 55116800
+LogInit: OS: Ubuntu 24.04.5 LTS (6.6.87.1-microsoft-standard-WSL2), CPU: Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz, GPU: UnknownVendor
+LogInit: CPU Model ID: 6a55, microcode revision: ffffffff
+LogInit: Compiled (64-bit): Oct  6 2026 00:41:00
+LogInit: Architecture: x64
+LogInit: Compiled with Clang: 20.1.8 (github.com/llvm/llvm-project 87f0227cb60147a26a1eeb4fb06e3b505e9c7261)
+LogInit: Build Configuration: Development
+LogInit: Branch Name: ++UE5+Release-5.8
+LogInit: Command Line: /home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Lunden.uproject -CreateGlobalContainer=/mnt/d/LundenBuilds/linux-0.3.4-2534/stage/Linux/Lunden/Content/Paks/global.utoc -ProjectStore=/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/ue.projectstore -CookedDirectory=/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux -Commands="/home/devcontainers/Library/Logs/Unreal Engine/LocalBuildLogs/IoStoreCommands.txt" -compressionformats=Oodle -compresslevel=4 -compressmethod=Kraken -cryptokeys=/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/Lunden/Metadata/Crypto.json -compressionMinBytesSaved=1024 -compressionMinPercentSaved=5 -WriteBackMetadataToAssetRegistry=Disabled -platform=Linux -unattended -nopak
+LogInit: Base Directory: /mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/
+LogInit: Allocator: Mimalloc
+LogInit: Installed Engine Build: 1
+LogInit: This binary is optimized with LTO: no, PGO: no, instrumented for PGO data collection: no
+LogDevObjectVersion: Number of dev versions registered: 35
+LogDevObjectVersion:   Dev-Blueprints (B0D832E4-1F89-4F0D-ACCF-7EB736FD4AA2): 10
+LogDevObjectVersion:   Dev-Build (E1C64328-A22C-4D53-A36C-8E866417BD8C): 0
+LogDevObjectVersion:   Dev-Core (375EC13C-06E4-48FB-B500-84F0262A717E): 4
+LogDevObjectVersion:   Dev-Editor (E4B068ED-F494-42E9-A231-DA0B2E46BB41): 40
+LogDevObjectVersion:   Dev-Framework (CFFC743F-43B0-4480-9391-14DF171D2073): 37
+LogDevObjectVersion:   Dev-Mobile (B02B49B5-BB20-44E9-A304-32B752E40360): 3
+LogDevObjectVersion:   Dev-Networking (A4E4105C-59A1-49B5-A7C5-40C4547EDFEE): 0
+LogDevObjectVersion:   Dev-Online (39C831C9-5AE6-47DC-9A44-9C173E1C8E7C): 0
+LogDevObjectVersion:   Dev-Physics (78F01B33-EBEA-4F98-B9B4-84EACCB95AA2): 20
+LogDevObjectVersion:   Dev-Platform (6631380F-2D4D-43E0-8009-CF276956A95A): 0
+LogDevObjectVersion:   Dev-Rendering (12F88B9F-8875-4AFC-A67C-D90C383ABD29): 49
+LogDevObjectVersion:   Dev-Sequencer (7B5AE74C-D270-4C10-A958-57980B212A5A): 13
+LogDevObjectVersion:   Dev-VR (D7296918-1DD6-4BDD-9DE2-64A83CC13884): 3
+LogDevObjectVersion:   Dev-LoadTimes (C2A15278-BFE7-4AFE-6C17-90FF531DF755): 1
+LogDevObjectVersion:   Private-Geometry (6EACA3D4-40EC-4CC1-B786-8BED09428FC5): 3
+LogDevObjectVersion:   Dev-AnimPhys (29E575DD-E0A3-4627-9D10-D276232CDCEA): 17
+LogDevObjectVersion:   Dev-Anim (AF43A65D-7FD3-4947-9873-3E8ED9C1BB05): 15
+LogDevObjectVersion:   Dev-ReflectionCapture (6B266CEC-1EC7-4B8F-A30B-E4D90942FC07): 1
+LogDevObjectVersion:   Dev-Automation (0DF73D61-A23F-47EA-B727-89E90C41499A): 1
+LogDevObjectVersion:   FortniteMain (601D1886-AC64-4F84-AA16-D3DE0DEAC7D6): 268
+LogDevObjectVersion:   FortniteValkyrie (8DBC2C5B-54A7-43E0-A768-FCBB7DA29060): 8
+LogDevObjectVersion:   FortniteSeason (5B4C06B7-2463-4AF8-805B-BF70CDF5D0DD): 15
+LogDevObjectVersion:   FortniteRelease (E7086368-6B23-4C58-8439-1B7016265E91): 20
+LogDevObjectVersion:   Dev-Enterprise (9DFFBCD6-494F-0158-E221-12823C92A888): 11
+LogDevObjectVersion:   Dev-Niagara (F2AED0AC-9AFE-416F-8664-AA7FFA26D6FC): 1
+LogDevObjectVersion:   Dev-Destruction (174F1F0B-B4C6-45A5-B13F-2EE8D0FB917D): 10
+LogDevObjectVersion:   Dev-Physics-Ext (35F94A83-E258-406C-A318-09F59610247C): 41
+LogDevObjectVersion:   Dev-PhysicsMaterial-Chaos (B68FC16E-8B1B-42E2-B453-215C058844FE): 1
+LogDevObjectVersion:   Dev-CineCamera (B2E18506-4273-CFC2-A54E-F4BB758BBA07): 1
+LogDevObjectVersion:   Dev-VirtualProduction (64F58936-FD1B-42BA-BA96-7289D5D0FA4E): 1
+LogDevObjectVersion:   UE5-Main (697DD581-E64F-41AB-AA4A-51ECBEB7B628): 123
+LogDevObjectVersion:   UE5-Release (D89B5E42-24BD-4D46-8412-ACA8DF641779): 68
+LogDevObjectVersion:   UE5-SpecialProject (59DA5D52-1232-4948-B878-597870B8E98B): 9
+LogDevObjectVersion:   Dev-MediaFramework (6F0ED827-A609-4895-9C91-998D90180EA4): 2
+LogDevObjectVersion:   Dev-NaniteResearch (30D58BE3-95EA-4282-A6E3-B159D8EBB06A): 1
+LogInit: Presizing for max 100000 objects, including 0 objects not considered by GC.
+LogStreaming: Display: AsyncLoading2 - Created: Async Loading Thread: false, Async Post Load: false, Multithreaded: false
+LogInit: Object subsystem initialized
+LogConfig: Applying CVar settings from Section [Startup] File [../../../Engine/Config/ConsoleVariables.ini]
+LogConfig: CVar [[p.chaos.AllowCreatePhysxBodies:1]] deferred - dummy variable created
+LogConfig: CVar [[fx.SkipVectorVMBackendOptimizations:1]] deferred - dummy variable created
+LogConfig: Applying CVar settings from Section [Startup_Linux] File [../../../Engine/Config/ConsoleVariables.ini]
+LogConfig: Applying CVar settings from Section [ConsoleVariables] File [Engine]
+LogConfig: Set CVar [[g.TimeoutForBlockOnRenderFence:60000]]
+LogConfig: Set CVar [[memory.MemoryPressureCriticalThresholdPercent:10]]
+[2026.11.30-15.54.56:458][  0]LogInit: Unix hardware info:
+[2026.11.30-15.54.56:458][  0]LogInit:  - we are the first instance of this executable
+[2026.11.30-15.54.56:458][  0]LogInit:  - this process' id (pid) is 2830893, parent process' id (ppid) is 2751762
+[2026.11.30-15.54.56:458][  0]LogInit:  - we are not running under debugger
+[2026.11.30-15.54.56:458][  0]LogInit:  - machine network name is 'olw-win10'
+[2026.11.30-15.54.56:458][  0]LogInit:  - user name is 'devcontainers' (devcontainers)
+[2026.11.30-15.54.56:458][  0]LogInit:  - we're logged in locally
+[2026.11.30-15.54.56:458][  0]LogInit:  - we're running with rendering
+[2026.11.30-15.54.56:458][  0]LogInit:  - CPU: GenuineIntel 'Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz' (signature: 0xA0655)
+[2026.11.30-15.54.56:458][  0]LogInit:  - Number of physical cores available for the process: 8
+[2026.11.30-15.54.56:458][  0]LogInit:  - Number of logical cores available for the process: 16
+[2026.11.30-15.54.56:458][  0]LogInit:  - GPU Brand Info: UnknownVendor
+[2026.11.30-15.54.56:458][  0]LogInit:  - Memory allocator used: Mimalloc
+[2026.11.30-15.54.56:458][  0]LogInit:  - This is an internal build.
+[2026.11.30-15.54.56:458][  0]LogCore: Skipped benchmarking clocks because the engine is running in a standalone program mode - CLOCK_MONOTONIC will be used.
+[2026.11.30-15.54.56:458][  0]LogInit: Unix-specific commandline switches:
+[2026.11.30-15.54.56:458][  0]LogInit:  -ansimalloc - use malloc()/free() from libc (useful for tools like valgrind and electric fence)
+[2026.11.30-15.54.56:458][  0]LogInit:  -jemalloc - use jemalloc for all memory allocation
+[2026.11.30-15.54.56:458][  0]LogInit:  -binnedmalloc - use binned malloc  for all memory allocation
+[2026.11.30-15.54.56:458][  0]LogInit:  -filemapcachesize=NUMBER - set the size for case-sensitive file mapping cache
+[2026.11.30-15.54.56:458][  0]LogInit:  -useksm - uses kernel same-page mapping (KSM) for mapped memory (OFF)
+[2026.11.30-15.54.56:458][  0]LogInit:  -ksmmergeall - marks all mmap'd memory pages suitable for KSM (OFF)
+[2026.11.30-15.54.56:458][  0]LogInit:  -preloadmodulesymbols - Loads the main module symbols file into memory (OFF)
+[2026.11.30-15.54.56:458][  0]LogInit:  -sigdfl=SIGNAL - Allows a specific signal to be set to its default handler rather then ignoring the signal
+[2026.11.30-15.54.56:458][  0]LogInit:  -crashhandlerstacksize - Allows setting crash handler stack sizes (204800)
+[2026.11.30-15.54.56:458][  0]LogInit:  -noexclusivelockonwrite - disables marking files created by the engine as exclusive locked while the engine has them opened
+[2026.11.30-15.54.56:458][  0]LogInit:  -httpproxy=ADDRESS:PORT - redirects HTTP requests to a proxy (only supported if compiled with libcurl)
+[2026.11.30-15.54.56:458][  0]LogInit:  -reuseconn - allow libcurl to reuse HTTP connections (only matters if compiled with libcurl)
+[2026.11.30-15.54.56:458][  0]LogInit:  -virtmemkb=NUMBER - sets process virtual memory (address space) limit (overrides VirtualMemoryLimitInKB value from .ini)
+[2026.11.30-15.54.56:458][  0]LogInit:  -allowsyscallfilterfile=PATH_TO_FILE - sets up a system call filter allow list. any invalid syscall in this list *will* cause a crash
+[2026.11.30-15.54.56:469][  0]LogInit:  - Physical RAM available (not considering process quota): 32 GB (32096 MB, 32866504 KB, 33655300096 bytes)
+[2026.11.30-15.54.56:469][  0]LogInit:  - VirtualMemoryAllocator pools will grow at scale 1
+[2026.11.30-15.54.56:469][  0]LogInit:  - MemoryRangeDecommit() will be a no-op (re-run with -vmapoolevict to change)
+[2026.11.30-15.54.56:469][  0]LogInit:  - PageSize 4096
+[2026.11.30-15.54.56:469][  0]LogInit:  - BinnedPageSize 65536
+[2026.11.30-15.54.56:483][  0]LogAssetRegistry: ActiveMountsLoading is disabled.
+[2026.11.30-15.54.56:483][  0]LogAssetRegistry: FAssetRegistry took 0.0016 seconds to start up
+[2026.11.30-15.54.56:484][  0]LogModuleManager: InternalLoadLibrary: 'TelemetryUtils' ('/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/libUnrealPak-TelemetryUtils.so')
+[2026.11.30-15.54.56:485][  0]LogUObjectArray: 877 objects as part of root set at end of initial load.
+[2026.11.30-15.54.56:485][  0]LogUObjectArray: CloseDisregardForGC: 0/0 objects in disregard for GC pool
+[2026.11.30-15.54.56:485][  0]LogInit: Using OS detected language ().
+[2026.11.30-15.54.56:485][  0]LogInit: Using OS detected locale ().
+[2026.11.30-15.54.56:509][  0]LogTextLocalizationManager: No localization for '' exists, so 'en' will be used for the language.
+[2026.11.30-15.54.56:532][  0]LogTextLocalizationManager: No localization for '' exists, so 'en' will be used for the locale.
+[2026.11.30-15.54.56:555][  0]LogInit: Using OS detected language ().
+[2026.11.30-15.54.56:555][  0]LogInit: Using OS detected locale ().
+[2026.11.30-15.54.56:555][  0]LogTextLocalizationManager: No localization for '' exists, so 'en' will be used for the language.
+[2026.11.30-15.54.56:555][  0]LogTextLocalizationManager: No localization for '' exists, so 'en' will be used for the locale.
+[2026.11.30-15.54.56:556][  0]LogPakFile: Display: ProjectDir: ../../../../../../../home/devcontainers/wt/codex-2534-linux/unreal/Lunden/
+[2026.11.30-15.54.56:556][  0]LogIoStore: Display: ==================== IoStore Utils ====================
+[2026.11.30-15.54.56:557][  0]LogIoStore: Display: Parsing crypto keys from a crypto key cache file '/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/Lunden/Metadata/Crypto.json'
+[2026.11.30-15.54.56:557][  0]LogIoStore: Display: Container signing - DISABLED
+[2026.11.30-15.54.56:557][  0]LogIoStore: Display: Directory index - ENABLED
+[2026.11.30-15.54.56:558][  0]LogIoStore: Display: Using compression format 'Oodle'
+[2026.11.30-15.54.59:084][  0]LogConfig: Display: Read in platform Linux ini files took 2.53 seconds
+[2026.11.30-15.54.59:085][  0]LogIoStore: Display: Using memory mapping alignment '16384'
+[2026.11.30-15.54.59:085][  0]LogIoStore: Display: Using compression block size '65536'
+[2026.11.30-15.54.59:085][  0]LogIoStore: Display: Using compression block alignment '65536'
+[2026.11.30-15.54.59:085][  0]LogIoStore: Display: Using compression min bytes saved '1024'
+[2026.11.30-15.54.59:085][  0]LogIoStore: Display: Using compression min percent saved '5'
+[2026.11.30-15.54.59:085][  0]LogIoStore: Display: Using max partition size '0'
+[2026.11.30-15.54.59:085][  0]LogIoStore: Display: Not using DDC for compression
+[2026.11.30-15.54.59:085][  0]LogIoStore: Display: Container metadata disabled
+[2026.11.30-15.54.59:085][  0]LogIoStore: Display: Using command list file: '/home/devcontainers/Library/Logs/Unreal Engine/LocalBuildLogs/IoStoreCommands.txt'
+[2026.11.30-15.54.59:124][  0]LogIoStore: Display: Selected Oodle level 4 (Normal) from command line for shaders
+[2026.11.30-15.54.59:354][  0]LogZenServiceInstance: Found Zen config default=/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Data
+[2026.11.30-15.54.59:359][  0]LogZenServiceInstance: Display: Can't find file for plugin 'Engine/Source/Developer/Android/AndroidZenServerPlugin/Binaries/Win64/AndroidPortForwarder2.dll', tried '/mnt/d/UnrealEngine/5.8.4/Engine/Source/Developer/Android/AndroidZenServerPlugin/Binaries/Win64/AndroidPortForwarder2.dll'
+[2026.11.30-15.54.59:360][  0]LogZenServiceInstance: Display: Launching zen utility '/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/zen service status'.
+[2026.11.30-15.54.59:455][  0]LogZenServiceInstance: Display: Writing plugin version info to '/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zen_plugin_versions.json'
+[2026.11.30-15.54.59:459][  0]LogZenServiceInstance: Display: Read zen version cache file from '/home/devcontainers/.config/Epic/UnrealEngine/5.8/Saved/Zen/zen.version', version: '5.8.13-202605190912-linux-x86_64-release-094f62c2'
+[2026.11.30-15.54.59:459][  0]LogZenServiceInstance: InTree version at '/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/zenserver' is '5.8.13-202605190912-linux-x86_64-release-094f62c2'
+[2026.11.30-15.54.59:459][  0]LogZenServiceInstance: Display: Read zen version cache file from '/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zen.version', version: '5.8.13-202605190912-linux-x86_64-release-094f62c2'
+[2026.11.30-15.54.59:459][  0]LogZenServiceInstance: Installed version at '/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver' is '5.8.13-202605190912-linux-x86_64-release-094f62c2'
+[2026.11.30-15.54.59:459][  0]LogZenServiceInstance: Display: Installed service at '/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver' is up to date
+[2026.11.30-15.54.59:474][  0]LogZenServiceInstance: Found existing instance running on port 8558 matching our settings, no actions needed
+[2026.11.30-15.55.00:398][  0]LogZenServiceInstance: Display: Unreal Zen Storage Server HTTP service at http://[::1]:8558 status: OK!.
+[2026.11.30-15.55.00:398][  0]LogZenServiceInstance: Local ZenServer AutoLaunch initialization completed in 0.944 seconds
+[2026.11.30-15.55.00:399][  0]LogModuleManager: InternalLoadLibrary: 'SSL' ('/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/libUnrealPak-SSL.so')
+[2026.11.30-15.55.00:419][  0]LogZenStore: Display: Opening oplog Lunden.89757d5a / Linux
+[2026.11.30-15.55.00:440][  0]LogIoStore: Display: Fetched 5876 oplog items from Zen in 1.32 seconds
+[2026.11.30-15.55.00:464][  0]LogIoStore: Display: Parsed 5876 oplog items 0.02 seconds, 12904 chunks
+[2026.11.30-15.55.00:477][  0]LogIoStore: Display: Loaded 10101 chunk hashes from Zen in 0.01 seconds, 10101 hashes updated in 0.00 seconds
+[2026.11.30-15.55.00:484][  0]LogIoStore: Display: Searching for cooked assets in folder '/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux'
+[2026.11.30-15.55.00:485][  0]LogIoStore: Display: Found '8' files
+[2026.11.30-15.55.00:498][  0]LogIoStore: Display: Creating container targets...
+[2026.11.30-15.55.00:569][  0]LogIoStore: Display: Processing shader libraries, compressing with Oodle Mermaid, level 4 (Normal)
+[2026.11.30-15.55.00:799][  0]LogIoStore: Display: Shader library chunk override is disabled
+[2026.11.30-15.55.01:062][  0]LogShaderLibrary: Display: Created IoStoreShaderArchive header: shaders grouped in 537 groups (174 of them didn't need new indices), average uncompressed size 321096 bytes, min 401 bytes, max 1043400 bytes (r.ShaderCodeLibrary.MaxShaderGroupSize=1048576)
+[2026.11.30-15.55.01:856][  0]LogIoStore: Display: Global-SF_VULKAN_SM5(VULKAN_SM5): Recompressed 6434 shaders as 537 groups. Library size changed from 44388 KB (3.79 : 1 ratio) to 34394 KB (4.90 : 1 ratio), 77.48% of previous.
+[2026.11.30-15.55.01:856][  0]LogIoStore: Display: Save IoStoreShaderCodeArchive 'Global-SF_VULKAN_SM5-VULKAN_SM5' with ChunkId 'c78ab3308c9fd89100000008' for target file '/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/Lunden/Content/ShaderArchive-Global-SF_VULKAN_SM5-VULKAN_SM5.ushaderbytecode'
+[2026.11.30-15.55.02:128][  0]LogShaderLibrary: Display: Created IoStoreShaderArchive header: shaders grouped in 778 groups (179 of them didn't need new indices), average uncompressed size 480538 bytes, min 373 bytes, max 1113926 bytes (r.ShaderCodeLibrary.MaxShaderGroupSize=1048576)
+[2026.11.30-15.55.03:503][  0]LogIoStore: Display: Global-SF_VULKAN_SM6(VULKAN_SM6): Recompressed 8890 shaders as 778 groups. Library size changed from 90614 KB (4.03 : 1 ratio) to 74882 KB (4.88 : 1 ratio), 82.64% of previous.
+[2026.11.30-15.55.03:503][  0]LogIoStore: Display: Save IoStoreShaderCodeArchive 'Global-SF_VULKAN_SM6-VULKAN_SM6' with ChunkId 'b3936dac9476451600000008' for target file '/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/Lunden/Content/ShaderArchive-Global-SF_VULKAN_SM6-VULKAN_SM6.ushaderbytecode'
+[2026.11.30-15.55.03:741][  0]LogShaderLibrary: Display: Created IoStoreShaderArchive header: shaders grouped in 358 groups (84 of them didn't need new indices), average uncompressed size 296389 bytes, min 1139 bytes, max 1029510 bytes (r.ShaderCodeLibrary.MaxShaderGroupSize=1048576)
+[2026.11.30-15.55.04:106][  0]LogIoStore: Display: Lunden-SF_VULKAN_SM6(VULKAN_SM6): Recompressed 3128 shaders as 358 groups. Library size changed from 27090 KB (3.83 : 1 ratio) to 21705 KB (4.77 : 1 ratio), 80.13% of previous.
+[2026.11.30-15.55.04:106][  0]LogIoStore: Display: Save IoStoreShaderCodeArchive 'Lunden-SF_VULKAN_SM6-VULKAN_SM6' with ChunkId 'f09781a581a6a48d00000008' for target file '/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/Lunden/Content/ShaderArchive-Lunden-SF_VULKAN_SM6-VULKAN_SM6.ushaderbytecode'
+[2026.11.30-15.55.04:334][  0]LogShaderLibrary: Display: Created IoStoreShaderArchive header: shaders grouped in 295 groups (82 of them didn't need new indices), average uncompressed size 161957 bytes, min 1095 bytes, max 973996 bytes (r.ShaderCodeLibrary.MaxShaderGroupSize=1048576)
+[2026.11.30-15.55.04:467][  0]LogIoStore: Display: Lunden-SF_VULKAN_SM5(VULKAN_SM5): Recompressed 2340 shaders as 295 groups. Library size changed from 13815 KB (3.38 : 1 ratio) to 8691 KB (5.37 : 1 ratio), 62.91% of previous.
+[2026.11.30-15.55.04:467][  0]LogIoStore: Display: Save IoStoreShaderCodeArchive 'Lunden-SF_VULKAN_SM5-VULKAN_SM5' with ChunkId 'cd65cf0b5ba1332c00000008' for target file '/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Saved/Cooked/Linux/Lunden/Content/ShaderArchive-Lunden-SF_VULKAN_SM5-VULKAN_SM5.ushaderbytecode'
+[2026.11.30-15.55.04:931][  0]LogIoStore: Display: Shaders processed in 4.36 seconds
+[2026.11.30-15.55.04:931][  0]LogIoStore: Display: Initialized WriteRequestManager with MaxConcurrentSourceReads=8 (16 cores), MaxSourceBufferMemory=3072MiB
+[2026.11.30-15.55.04:938][  0]LogIoStore: Display: Processing redirects...
+[2026.11.30-15.55.04:940][  0]LogIoStore: Display: Creating disk layout...
+[2026.11.30-15.55.04:947][  0]LogIoStore: Display: Ordered 5873 packages using fallback bundle order
+[2026.11.30-15.55.04:969][  0]LogIoStore: Display: Disabled WriteRequestManager memory throttling, MaxConcurrentSourceReads=8 (16 cores)
+[2026.11.30-15.55.04:969][  0]LogIoStore: Display: Writing container(s)...
+[2026.11.30-15.55.06:971][  0]LogIoStore: Display: Writing chunks 2703/12075... [9265 compressed] [15 compression tasks] [Scheduled: 829 MiB] [Physical: 1034 MiB, Virtual: 6333 MiB]
+[2026.11.30-15.55.08:972][  0]LogIoStore: Display: Writing chunks 7948/12075... [10101 compressed] [Scheduled: 329 MiB] [Physical: 1111 MiB, Virtual: 6349 MiB]
+[2026.11.30-15.55.09:814][  0]LogIoStore: Display: Writing and compressing took 4.84 seconds, writes to disk took 4.79 seconds for 473,318,368 bytes @ 98,819,367 bytes per second.
+[2026.11.30-15.55.09:815][  0]LogIoStore: Display: global: Found perfect hashmap for 1 items.
+[2026.11.30-15.55.09:817][  0]LogIoStore: Display: Lunden-Linux: Found perfect hashmap for 12074 items.
+[2026.11.30-15.55.09:848][  0]LogIoStore: Display: Finalize took 0.0 seconds for 2 writers to write 1,383,417 bytes, 40,887,889 bytes per second
+[2026.11.30-15.55.09:848][  0]LogIoStore: Display: Writing tocs... [Physical: 1113 MiB, Virtual: 6348 MiB]
+[2026.11.30-15.55.09:848][  0]LogIoStore: Display: 10,101 / 12,075 hashes were loaded from the hash database, by type:
+[2026.11.30-15.55.09:848][  0]LogIoStore: Display:     ExportBundleData           5,873
+[2026.11.30-15.55.09:848][  0]LogIoStore: Display:     BulkData                   4,228
+[2026.11.30-15.55.09:848][  0]LogIoStore: Display: 10,101 / 12,075 chunks attempted to compress, by type:
+[2026.11.30-15.55.09:848][  0]LogIoStore: Display:     ExportBundleData           5,873 / 5,873
+[2026.11.30-15.55.09:848][  0]LogIoStore: Display:     BulkData                   4,228 / 4,228
+[2026.11.30-15.55.09:848][  0]LogIoStore: Display:     ScriptObjects              0 / 1
+[2026.11.30-15.55.09:848][  0]LogIoStore: Display:     ContainerHeader            0 / 1
+[2026.11.30-15.55.09:848][  0]LogIoStore: Display:     ShaderCodeLibrary          0 / 4
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:     ShaderCode                 0 / 1,968
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: Source bytes read:
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:     Zen:                        870,343,504
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:         ExportBundleData        521,328,557 bytes over 5,873 reads
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:         BulkData                349,014,947 bytes over 4,228 reads
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:     Loose File:                           0
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:     Memory:                     287,219,352
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:         ShaderCodeLibrary         1,166,632 bytes over 8 reads
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:         ShaderCode              286,052,720 bytes over 3,936 reads
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: Calculating stats...
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: Container Summary
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: ==================
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:            Container      Flags      Chunk(s) #       TOC (KiB)       Raw Size (MiB)           Size (MiB)
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: ---------------------------------------------------------------------------------------------------------
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:               global  -/-/-/-/-               1            0.79                 3.16                 3.16 -
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:         Lunden-Linux  C/-/-/I/-           12074         1350.21              1015.81               448.23 (55.87% Oodle)
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: ---------------------------------------------------------------------------------------------------------
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:                Total                      12075         1350.99              1018.97               451.39
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: ** Flags: (C)ompressed / (E)ncrypted / (S)igned) / (I)ndexed) / (O)nDemand **
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: Compression block padding:    48.60 MiB
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: Container Directory Index
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: ==========================
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:            Container      Size (KiB)
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: ------------------------------------
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:               global            0.00
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:         Lunden-Linux          490.90
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: Container Patch Report
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: ========================
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:            Container          Total #       Modified #          Added #   Modified (MiB)      Added (MiB)
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: ---------------------------------------------------------------------------------------------------------
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:               global                1                0                0             0.00             0.00
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:         Lunden-Linux            12074                0            12074             0.00           399.63
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: ---------------------------------------------------------------------------------------------------------
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: PackageStore
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: =============
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:            Container      Size (KiB)      Packages #     Localized #
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: --------------------------------------------------------------------
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:         Lunden-Linux             186            5873               0
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: --------------------------------------------------------------------
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:                Total             186            5873               0
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: Input:      5873 Packages
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: Input:         0   B UExp
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: Input:    497.18 MiB UAsset
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: Input:    332.85 MiB UBulk
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: Input:    106.72 MiB for 1315 Global shaders
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: Input:      3.90 MiB for 248 Shared shaders
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: Input:         0   B for 0 Unique shaders
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: Input:     25.78 MiB for 405 Inline shaders
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: Output:    10151 Imported package entries
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: Output:      818 Packages without imports
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: Output:        0 Public runtime script objects
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: Output:     3.16 MiB InitialLoadData
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display:
+[2026.11.30-15.55.09:850][  0]LogIoStore: Display: Success
+[2026.11.30-15.55.09:857][  0]LogPakFile: Display: UnrealPak executed in 13.301829 seconds
+[2026.11.30-15.55.09:860][  0]LogCore: Engine exit requested (reason: UnrealPak Exiting)
+[2026.11.30-15.55.09:860][  0]LogExit: Preparing to exit.
+[2026.11.30-15.55.09:863][  0]LogExit: Object subsystem successfully closed.
+[2026.11.30-15.55.09:864][  0]LogPakFile: Destroying PakPlatformFile
+[2026.11.30-15.55.09:866][  0]LogExit: Exiting.
+Took 17.74s to run UnrealPak, ExitCode=0
+DumpManifest: /home/devcontainers/Library/Logs/Unreal Engine/LocalBuildLogs/FinalCopyLinux_UFSFiles.txt, NumItems: 11834
+DumpManifest: /home/devcontainers/Library/Logs/Unreal Engine/LocalBuildLogs/FinalCopyLinux_NonUFSFiles.txt, NumItems: 8
+DumpManifest: /home/devcontainers/Library/Logs/Unreal Engine/LocalBuildLogs/FinalCopyLinux_NonUFSFilesDebug.txt, NumItems: 2
+Copying NonUFSFiles to staging directory: /mnt/d/LundenBuilds/linux-0.3.4-2534/stage/Linux
+SafeCopyFile Exception was Exception in System.Private.CoreLib: Access to the path '/mnt/d/LundenBuilds/linux-0.3.4-2534/stage/Linux/Engine/Content/Renderer/TessellationTable.bin' is denied.
+Stacktrace:    at Microsoft.Win32.SafeHandles.SafeFileHandle.Open(String fullPath, FileMode mode, FileAccess access, FileShare share, FileOptions options, Int64 preallocationSize, UnixFileMode openPermissions, Int64& fileLength, UnixFileMode& filePermissions, Boolean failForSymlink, Boolean& wasSymlink, Func`4 createOpenException)
+   at System.IO.FileSystem.CopyFile(String sourceFullPath, String destFullPath, Boolean overwrite)
+   at AutomationTool.InternalUtils.SafeCopyFile(String SourceName, String TargetName, Boolean bQuiet, OverrideCopyDelegate OverrideCopyHandler, List`1 IniKeyDenyList, List`1 IniSectionDenyList, List`1 IniSectionAllowList, Boolean bSafeCreateDirectory) in /mnt/horde/++UE5/Sync/Engine/Source/Programs/AutomationTool/AutomationUtils/Utils.cs:line 497InnerException in : Permission denied
+Stacktrace: 
+Failed to copy /mnt/d/UnrealEngine/5.8.4/Engine/Content/Renderer/TessellationTable.bin to /mnt/d/LundenBuilds/linux-0.3.4-2534/stage/Linux/Engine/Content/Renderer/TessellationTable.bin, deleting, waiting 10s and retrying.
+SafeCopyFile Exception was Exception in System.Private.CoreLib: Access to the path '/mnt/d/LundenBuilds/linux-0.3.4-2534/stage/Linux/Engine/Content/Renderer/TessellationTable.bin' is denied.
+Stacktrace:    at Microsoft.Win32.SafeHandles.SafeFileHandle.Open(String fullPath, FileMode mode, FileAccess access, FileShare share, FileOptions options, Int64 preallocationSize, UnixFileMode openPermissions, Int64& fileLength, UnixFileMode& filePermissions, Boolean failForSymlink, Boolean& wasSymlink, Func`4 createOpenException)
+   at System.IO.FileSystem.CopyFile(String sourceFullPath, String destFullPath, Boolean overwrite)
+   at AutomationTool.InternalUtils.SafeCopyFile(String SourceName, String TargetName, Boolean bQuiet, OverrideCopyDelegate OverrideCopyHandler, List`1 IniKeyDenyList, List`1 IniSectionDenyList, List`1 IniSectionAllowList, Boolean bSafeCreateDirectory) in /mnt/horde/++UE5/Sync/Engine/Source/Programs/AutomationTool/AutomationUtils/Utils.cs:line 497InnerException in : Permission denied
+Stacktrace: 
+Failed to copy /mnt/d/UnrealEngine/5.8.4/Engine/Content/Renderer/TessellationTable.bin to /mnt/d/LundenBuilds/linux-0.3.4-2534/stage/Linux/Engine/Content/Renderer/TessellationTable.bin, deleting, waiting 10s and retrying.
+SafeCopyFile Exception was Exception in System.Private.CoreLib: Access to the path '/mnt/d/LundenBuilds/linux-0.3.4-2534/stage/Linux/Engine/Content/Renderer/TessellationTable.bin' is denied.
+Stacktrace:    at Microsoft.Win32.SafeHandles.SafeFileHandle.Open(String fullPath, FileMode mode, FileAccess access, FileShare share, FileOptions options, Int64 preallocationSize, UnixFileMode openPermissions, Int64& fileLength, UnixFileMode& filePermissions, Boolean failForSymlink, Boolean& wasSymlink, Func`4 createOpenException)
+   at System.IO.FileSystem.CopyFile(String sourceFullPath, String destFullPath, Boolean overwrite)
+   at AutomationTool.InternalUtils.SafeCopyFile(String SourceName, String TargetName, Boolean bQuiet, OverrideCopyDelegate OverrideCopyHandler, List`1 IniKeyDenyList, List`1 IniSectionDenyList, List`1 IniSectionAllowList, Boolean bSafeCreateDirectory) in /mnt/horde/++UE5/Sync/Engine/Source/Programs/AutomationTool/AutomationUtils/Utils.cs:line 497InnerException in : Permission denied
+Stacktrace: 
+Failed to copy /mnt/d/UnrealEngine/5.8.4/Engine/Content/Renderer/TessellationTable.bin to /mnt/d/LundenBuilds/linux-0.3.4-2534/stage/Linux/Engine/Content/Renderer/TessellationTable.bin, deleting, waiting 10s and retrying.
+Stage command time: 98.36 s
+********** STAGE COMMAND COMPLETED **********
+********** PACKAGE COMMAND STARTED **********
+Package command time: 0.00 s
+********** PACKAGE COMMAND COMPLETED **********
+********** ARCHIVE COMMAND STARTED **********
+Archiving to /mnt/d/LundenBuilds/linux-0.3.4-2534/archive/Linux
+Archive command time: 10.69 s
+********** ARCHIVE COMMAND COMPLETED **********
+BuildCookRun time: 292.46 s
+BUILD SUCCESSFUL
+AutomationTool executed for 0h 5m 1s
+AutomationTool exiting with ExitCode=0 (Success)

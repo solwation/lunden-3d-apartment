@@ -1,0 +1,31 @@
+{
+  "platform": "linux-x64",
+  "commit": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "command": [
+    "/mnt/d/UnrealEngine/5.8.4/Engine/Build/BatchFiles/RunUAT.sh",
+    "BuildCookRun",
+    "-project=/home/devcontainers/wt/codex-2534-linux/unreal/Lunden/Lunden.uproject",
+    "-platform=Linux",
+    "-clientconfig=Shipping",
+    "-nocompileuat",
+    "-nocompile",
+    "-skipbuild",
+    "-cook",
+    "-stage",
+    "-pak",
+    "-iostore",
+    "-package",
+    "-nodebuginfo",
+    "-nobootstrapexe",
+    "-archive",
+    "-stagingdirectory=/mnt/d/LundenBuilds/linux-0.3.4-2534/stage",
+    "-archivedirectory=/mnt/d/LundenBuilds/linux-0.3.4-2534/archive/Linux",
+    "-unattended",
+    "-nop4",
+    "-utf8output"
+  ],
+  "passed": true,
+  "uatExitCode": 0,
+  "logErrors": [],
+  "archive": "/mnt/d/LundenBuilds/linux-0.3.4-2534/archive/Linux"
+}
