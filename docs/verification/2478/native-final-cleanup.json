@@ -1,0 +1,32 @@
+{
+  "at": "2026-11-30T18:20:22.922751+00:00",
+  "knownProcesses": {
+    "supervisor": {
+      "pid": 1274369,
+      "exists": false
+    },
+    "wrapper": {
+      "pid": 1274377,
+      "exists": false
+    },
+    "editor": {
+      "pid": 1275520,
+      "exists": false
+    },
+    "privateXvfb": {
+      "pid": 1274949,
+      "exists": false
+    },
+    "traceServer": {
+      "pid": 1276092,
+      "exists": false
+    },
+    "zenOwnerManaged": {
+      "pid": 1296034,
+      "exists": false
+    }
+  },
+  "slots": [],
+  "requiredNativeAndDisplayGone": true,
+  "sharedServicesNeverSignalled": true
+}

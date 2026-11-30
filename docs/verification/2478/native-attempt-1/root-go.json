@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-30T18:13:06.384495+00:00",
+  "authority": "Root new NATIVE-GO after exact185hash verification and258RO guard; only one actual engine invocation",
+  "preparedManifestSha256": "74af30095d578a54f205378c847405414f904b76a605f762dfef90187dd84a3e",
+  "wallSeconds": 900,
+  "finiteCleanupGraceSeconds": 30,
+  "priorAttempt": "preflight-attempt-1,0editorstarts,immutable"
+}

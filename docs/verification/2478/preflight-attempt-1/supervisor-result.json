@@ -1,0 +1,58 @@
+{
+  "startedUtc": "2026-11-30T18:10:35.878090+00:00",
+  "command": [
+    "/usr/bin/python3",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2478/run-comparison.py",
+    "--execute-after-root-go"
+  ],
+  "wallBudgetSeconds": 900,
+  "progressGateSeconds": 600,
+  "cleanupGraceSeconds": 30,
+  "killReapPollSeconds": 2,
+  "cancelReason": null,
+  "progressAt600": null,
+  "wrapperIdentity": {
+    "pid": 1226571,
+    "startTicks": "1653875",
+    "state": "R",
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2478/run-comparison.py",
+      "--execute-after-root-go"
+    ]
+  },
+  "rawWaitid": {
+    "si_pid": 1226571,
+    "si_code": 1,
+    "si_status": 1
+  },
+  "rawWaitpid": {
+    "pid": 1226571,
+    "status": 256,
+    "exitCode": 1,
+    "exitedNormally": true,
+    "signal": null
+  },
+  "outstandingUnreaped": false,
+  "preparedManifestSha256": "01d4e46cac1828a17fac6ca81548718cf358303ca4e0ba6dbb9889ace15484f1",
+  "latestResources": {
+    "at": "2026-11-30T18:10:35.879155+00:00",
+    "memAvailableGiB": 27.856674194335938,
+    "swapUsedKiB": 0
+  },
+  "recovery": {
+    "at": "2026-11-30T18:10:36.380670+00:00",
+    "wrapper": null,
+    "ownedRun": null,
+    "directChildrenNow": [],
+    "knownOwnedChildren": {},
+    "cleanupAuthority": "Only own wrapper signalled here; Root must verify exact identities before any recovery"
+  },
+  "finishedUtc": "2026-11-30T18:10:36.380727+00:00",
+  "seconds": 0.50265080799727,
+  "finalProgress": null,
+  "wrapperGone": true,
+  "receivedSignals": [],
+  "cleanupConfirmed": false
+}

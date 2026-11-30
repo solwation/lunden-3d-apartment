@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-30T18:12:33.568710+00:00",
+  "authoredPassed": true,
+  "authoredCount": 258,
+  "authoredReadOnly": true,
+  "cachePassed": true,
+  "cacheCount": 5315,
+  "preparedInputsPassed": true,
+  "noEditorStarted": true,
+  "preparedManifestSha256": "74af30095d578a54f205378c847405414f904b76a605f762dfef90187dd84a3e",
+  "cleanStatus": {
+    "source": "",
+    "frozenWorld": ""
+  },
+  "allTrackedClean": true
+}

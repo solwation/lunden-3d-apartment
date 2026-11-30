@@ -1,0 +1,60 @@
+{
+  "archive": "/mnt/d/UnrealDownloads/Linux_Unreal_Engine_5.8.4.zip",
+  "archiveBytes": 39819212076,
+  "engineVersion": "5.8.4",
+  "fullArchiveRehashPerformed": false,
+  "members": [
+    {
+      "suffix": "Runtime/Engine/Private/StaticMeshRender.cpp",
+      "matches": []
+    },
+    {
+      "member": "Engine/Source/Runtime/Engine/Private/Components/StaticMeshComponent.cpp",
+      "crc32": "6dafcdda",
+      "bytes": 132267,
+      "sha256": "06c554c492dd998a56811a3645055638e56a6f807a3e75975a6a63bd1a624646",
+      "privatePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/engine-source/StaticMeshComponent.cpp"
+    },
+    {
+      "member": "Engine/Source/Runtime/Engine/Private/StaticMesh.cpp",
+      "crc32": "d9e175e0",
+      "bytes": 370006,
+      "sha256": "c35cbcbb20510bf3471fddae2f0e8b92d6bf7a5f82ef4367cae4c0363b4e14fd",
+      "privatePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/engine-source/StaticMesh.cpp"
+    },
+    {
+      "member": "Engine/Source/Runtime/RenderCore/Private/RenderUtils.cpp",
+      "crc32": "2ca5daa0",
+      "bytes": 107426,
+      "sha256": "a6c9ac81ffd37d7414df7716141b5b8acb89edd7fb97905d2ebb691ca67f2ccd",
+      "privatePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/engine-source/RenderUtils.cpp"
+    },
+    {
+      "member": "Engine/Source/Runtime/Engine/Private/StaticMeshSceneProxy.cpp",
+      "crc32": "7a0e8366",
+      "bytes": 112827,
+      "sha256": "c8c23b737ae2a8256f34b8b10d309a8ca79d09a536916d5f6f02fb9f4f3c6952",
+      "privatePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/engine-source/StaticMeshSceneProxy.cpp"
+    },
+    {
+      "member": "Engine/Source/Runtime/Engine/Private/StaticMeshSceneProxyDesc.cpp",
+      "crc32": "f85b7b73",
+      "bytes": 8523,
+      "sha256": "f051ec24beaf560a7e21d625aa9a378887487b981dc3af5995e9f86d973143da",
+      "privatePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/engine-source/StaticMeshSceneProxyDesc.cpp"
+    },
+    {
+      "member": "Engine/Source/Runtime/Engine/Classes/Engine/EngineTypes.h",
+      "crc32": "abc2d95b",
+      "bytes": 159894,
+      "sha256": "697434025b0eba46d7f2005fed696d6cecfb9ec617a716c457e9644bdcda1ee6",
+      "privatePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/engine-source/EngineTypes.h",
+      "lines": [
+        3222,
+        3230,
+        3347,
+        3359
+      ]
+    }
+  ]
+}

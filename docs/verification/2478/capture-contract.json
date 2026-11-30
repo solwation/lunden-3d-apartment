@@ -1,0 +1,85 @@
+{
+  "sourceBase": "4a5d05b6c5c2b748a683483812b063397b29c300",
+  "worldSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "worldFreshnessClaim": "Frozen a04 historical world; not a current-main canonical import",
+  "projectRoot": "/home/devcontainers/wt/codex-2470-frozen/unreal/Lunden",
+  "sourceRoot": "/home/devcontainers/wt/codex-2478-linux",
+  "cacheManifest": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/cache-complete-inventory.json",
+  "authoredManifest": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/fixture-authored-before.json",
+  "date": [
+    2026,
+    6,
+    21
+  ],
+  "hour": 14,
+  "weather": {
+    "Rain": 0,
+    "Snow": 0,
+    "Wet": 0,
+    "CloudOffsetX": 0,
+    "CloudOffsetY": 0
+  },
+  "exposure": "Existing MapLight/game_bias manual lock, unchanged between phases",
+  "captureFunction": "tools/unreal-engine/python/screenshot_level.py::render_view",
+  "captureSource": "SceneCapture2D/SCS_FINAL_COLOR_LDR; RGBA8,target_gamma2.2; SeparateTranslucency true; lumen=False; existing 4-capture settle",
+  "profileSha256": "916d0f4ad7f099233dad8ef054dfa647bdac097df663e464ad7b024a5cde0536",
+  "shots": [
+    {
+      "id": "fruit-bowl",
+      "nativeLocationCm": [
+        332.0,
+        935.0,
+        162.0
+      ],
+      "yaw": 90.0,
+      "pitch": -38.00000000000001,
+      "roll": -4.036181824811567e-15,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "webControl": {
+        "id": "fruit-bowl",
+        "subject": "The fruit bowl on the living-room table",
+        "x": 3.32,
+        "z": 9.35,
+        "feetY": 0,
+        "yawDeg": 180,
+        "pitchDeg": -38,
+        "lighting": "day"
+      }
+    },
+    {
+      "id": "start",
+      "nativeLocationCm": [
+        287.5,
+        -1200.0,
+        162.0
+      ],
+      "yaw": 89.99999999999999,
+      "pitch": 8.000000000000002,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "webControl": {
+        "id": "start",
+        "subject": "L1007 street entrance from START",
+        "x": 2.875,
+        "z": -12,
+        "feetY": 0,
+        "yawDeg": 180,
+        "pitchDeg": 8,
+        "lighting": "day"
+      }
+    }
+  ],
+  "sequence": [
+    "A: ordinary map/load/render, two originals, no broad mesh preload or mutation",
+    "Inventory after A: load all Generated StaticMeshes; verify saved PERCENT_TRIANGLES, percent 1.0, record relative_error and positive LOD0 geometry",
+    "B: original all-Generated enabled-Nanite-off in-memory rebuild; identical two originals; compare LOD0 counts and scene assignments"
+  ],
+  "comparison": "Require complete world, unchanged source/package bytes, saved full fallbacks, before/after triangle/vertex/component inventories, exact camera/sky/exposure readbacks and four complete 640x360 native PNGs. Preserve any mismatch; no post-hoc assertion weakening or rescaling. Report pixel diffs and whole-image review.",
+  "fallbackContract": "Every enabled Generated StaticMesh must expose fallback_target=PERCENT_TRIANGLES, fallback_percent_triangles=1.0 and fallback_relative_error. Missing property, AUTO, reduced budget or empty LOD0 stops the run; relative_error is recorded, not used as a replacement budget.",
+  "geometryScope": "All Generated StaticMesh LOD0 vertex/triangle counts plus loaded scene mesh paths, component transforms and material assignments, and before/after package SHA256. This is not a readback of invisible global GPU geometry or a vertex-position equality claim.",
+  "performanceScope": "Matched warm single-process phase timings only. Broad inventory occurs after A and before B; B preparation is inventory-warmed. No cold-start speedup or historical four-camera benchmark claim."
+}

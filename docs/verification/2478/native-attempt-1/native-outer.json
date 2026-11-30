@@ -1,0 +1,31 @@
+{
+  "outerExitCode": 1,
+  "signal": null,
+  "error": null,
+  "cleanupErrors": [],
+  "beforeGuards": {
+    "at": "2026-11-30T18:13:08.601513+00:00",
+    "authoredPassed": true,
+    "authoredCount": 258,
+    "authoredReadOnly": true,
+    "cachePassed": true,
+    "cacheCount": 5315,
+    "preparedInputsPassed": true
+  },
+  "afterGuards": {
+    "at": "2026-11-30T18:18:21.119509+00:00",
+    "authoredPassed": true,
+    "authoredCount": 258,
+    "authoredReadOnly": true,
+    "cachePassed": true,
+    "cacheCount": 5315,
+    "preparedInputsPassed": true
+  },
+  "displayCleanup": {
+    "serverPidGone": true,
+    "authFileGone": true,
+    "authDirectoryGone": true
+  },
+  "runnerResult": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T181310834016-1274377/result.json",
+  "at": "2026-11-30T18:18:21.120433+00:00"
+}

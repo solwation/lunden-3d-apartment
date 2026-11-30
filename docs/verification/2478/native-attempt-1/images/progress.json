@@ -1,0 +1,51 @@
+{
+  "completed": false,
+  "contractSha256": "64ad344ec31b858500833fc8c5afc0562dfa118aee0d3b068cfe11ee301ce490",
+  "worldSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "sourceBase": "4a5d05b6c5c2b748a683483812b063397b29c300",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "pythonStartedUtc": "2026-11-30T18:17:36.818272+00:00",
+  "runnerStartToPythonSeconds": 266.00052192899966,
+  "currentPhase": "ordinary-scene-lighting",
+  "phases": [
+    {
+      "name": "map-load",
+      "startedUtc": "2026-11-30T18:17:36.819191+00:00",
+      "runnerElapsedStartSeconds": 266.0013063289989,
+      "finishedUtc": "2026-11-30T18:17:53.367817+00:00",
+      "seconds": 16.54795335200106
+    },
+    {
+      "name": "ordinary-scene-lighting",
+      "startedUtc": "2026-11-30T18:17:53.368441+00:00",
+      "runnerElapsedStartSeconds": 282.5505344789999,
+      "finishedUtc": "2026-11-30T18:17:53.768362+00:00",
+      "seconds": 0.39881469100146205
+    }
+  ],
+  "shots": [],
+  "completedOriginalPNGs": 0,
+  "legacySetNaniteCalls": 0,
+  "error": "RuntimeError(\"L_Lunden has unexpected lighting: {'directional': 3, 'sky': 1, 'owners': ['Lunden Sky.Sun', 'Lunden Sky.Moon', 'Lunden Sky.SunAtmosphere', 'Lunden Sky.SkyLight']}, extra components []\")",
+  "loadedLevels": [
+    "/Game/Lunden/Generated/Interaction/Level_l1007_interaction",
+    "/Game/Lunden/Generated/L1007World/Level_l1007_collision",
+    "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats",
+    "/Game/Lunden/Generated/l1007-entre/Level_l1007-entre",
+    "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction",
+    "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction",
+    "/Game/Lunden/Generated/ExteriorWorld/Level_exterior_collision",
+    "/Game/Lunden/Generated/gard/Level_gard",
+    "/Game/Lunden/Generated/omgivning/Level_omgivning",
+    "/Game/Lunden/Generated/SiteWorld/Level_site_collision",
+    "/Game/Lunden/Generated/Lighting/Level_lighting",
+    "/Game/Lunden/Generated/FacadeLighting/Level_facade_lighting",
+    "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage",
+    "/Game/Lunden/Generated/Interaction/Level_lift_buttons",
+    "/Game/Lunden/Avatar/Looks/Level_LundenMirror",
+    "/Game/Lunden/Generated/fond/Level_fond"
+  ],
+  "discardedInMemoryMap": true,
+  "finishedUtc": "2026-11-30T18:17:54.404659+00:00",
+  "runnerElapsedEndSeconds": 283.5867630899993
+}

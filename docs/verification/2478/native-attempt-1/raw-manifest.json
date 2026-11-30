@@ -1,0 +1,66 @@
+{
+  "image-comparison.json": {
+    "bytes": 222,
+    "sha256": "04008a78396eac70faea287ab9d61fa37f6897a75b2aff18402431593b7a4e4f"
+  },
+  "runner-result.json": {
+    "bytes": 4283,
+    "sha256": "771691a57668898a5fa52b5f41d73db78794d5b252d0f698aa5687be5beff600"
+  },
+  "runner-editor.log": {
+    "bytes": 340934,
+    "sha256": "385767dea497e5042369a0daa1525b8674940b7b4ca42612a771d758e484907c"
+  },
+  "native-private-display.json": {
+    "bytes": 505,
+    "sha256": "e9ea3dccdc8380477699e8f8d1a6a9a205b350439ea15eeeed99658ffc11fd94"
+  },
+  "native-outer.json": {
+    "bytes": 819,
+    "sha256": "c8660bbb30613dc642d8b7e6b4697aafc911d22b9ca61cdebf5ea3685d3428dd"
+  },
+  "native-start-identities.json": {
+    "bytes": 4870,
+    "sha256": "728526fd9c80425fbf7b98fdb5069961fd8408004b6ec087c35c71c7f64dd00e"
+  },
+  "runner-LowEngine.ini": {
+    "bytes": 4560,
+    "sha256": "41b6bc75ae7589fdbadc2809ad3d9cb4e415fc9df8d840e40460f89624e7c38d"
+  },
+  "native-final-cleanup.json": {
+    "bytes": 594,
+    "sha256": "1830e5806ed93c703ce1a9fcd2b454a775362e4b3b4a46531b6adce984d76ec5"
+  },
+  "owned-run-state.json": {
+    "bytes": 1538,
+    "sha256": "9039c45e03cba300069a8f4cfe0782b421eaa19f98ee49ff5a88e804eb14cc6c"
+  },
+  "root-go.json": {
+    "bytes": 384,
+    "sha256": "31c48842dde5ff45769070f5487a63e2dc6b59cc604adeab37afa9ff14ffaefc"
+  },
+  "native-console.log": {
+    "bytes": 346755,
+    "sha256": "86232a83e1ba37bb3875b5f5ef73f949ed1534488c5a71599783b1012b36b1a9"
+  },
+  "prepared-files.json": {
+    "bytes": 38302,
+    "sha256": "74af30095d578a54f205378c847405414f904b76a605f762dfef90187dd84a3e"
+  },
+  "native-start-gate.json": {
+    "bytes": 240,
+    "sha256": "880516ed2b2cba81e25481d861562b96798f3f0647b32d1fde9b29312484d2f6"
+  },
+  "supervisor-result.json": {
+    "bytes": 9201,
+    "sha256": "640e456ca8473d16f0f0eb4fe7b917b5d7bc3bec96cbb2ab850498e2d98ebbd8"
+  },
+  "images/comparison-result.json": {
+    "bytes": 2375,
+    "sha256": "f9a91a1e5757735f3dc27bbcdd75b0674be234b85fcac2db909d24883eeb7ed9"
+  },
+  "images/progress.json": {
+    "bytes": 2375,
+    "sha256": "f9a91a1e5757735f3dc27bbcdd75b0674be234b85fcac2db909d24883eeb7ed9"
+  }
+}

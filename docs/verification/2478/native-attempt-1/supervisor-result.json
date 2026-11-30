@@ -1,0 +1,233 @@
+{
+  "startedUtc": "2026-11-30T18:13:06.446386+00:00",
+  "command": [
+    "/usr/bin/python3",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2478/run-comparison.py",
+    "--execute-after-root-go"
+  ],
+  "wallBudgetSeconds": 900,
+  "progressGateSeconds": 600,
+  "cleanupGraceSeconds": 30,
+  "killReapPollSeconds": 2,
+  "cancelReason": null,
+  "progressAt600": null,
+  "wrapperIdentity": {
+    "pid": 1274377,
+    "startTicks": "1668932",
+    "state": "R",
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2478/run-comparison.py",
+      "--execute-after-root-go"
+    ]
+  },
+  "rawWaitid": {
+    "si_pid": 1274377,
+    "si_code": 1,
+    "si_status": 1
+  },
+  "rawWaitpid": {
+    "pid": 1274377,
+    "status": 256,
+    "exitCode": 1,
+    "exitedNormally": true,
+    "signal": null
+  },
+  "outstandingUnreaped": false,
+  "preparedManifestSha256": "74af30095d578a54f205378c847405414f904b76a605f762dfef90187dd84a3e",
+  "latestResources": {
+    "at": "2026-11-30T18:18:16.682604+00:00",
+    "memAvailableGiB": 23.034000396728516,
+    "swapUsedKiB": 0
+  },
+  "recovery": {
+    "at": "2026-11-30T18:18:21.189862+00:00",
+    "wrapper": null,
+    "ownedRun": {
+      "wrapperPID": 1274377,
+      "slots": [
+        {
+          "path": "/home/devcontainers/.local/state/lunden-editor-slots/slot-1",
+          "owner": "olw-win10-codex-20261130 #2478 matched Nanite comparison"
+        }
+      ],
+      "nativeCommand": [
+        "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+        "/home/devcontainers/wt/codex-2470-frozen/unreal/Lunden/Lunden.uproject",
+        "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T181310834016-1274377/LowEngine.ini",
+        "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+        "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+        "-unattended",
+        "-nosplash",
+        "-nosound",
+        "-nop4",
+        "-stdout",
+        "-FullStdOutLogOutput",
+        "-NoCrashDialog",
+        "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T181310834016-1274377/editor.log",
+        "-vulkan",
+        "-sm5",
+        "-AllowCommandletRendering",
+        "-RenderOffscreen",
+        "-ResX=640",
+        "-ResY=360",
+        "-windowed",
+        "-AllowCPUDevices",
+        "-run=pythonscript",
+        "-script=/home/devcontainers/.local/state/lunden-codex-20261130/2478/compare_nanite.py /home/devcontainers/.local/state/lunden-codex-20261130/2478/capture-contract.json /home/devcontainers/.local/state/lunden-codex-20261130/2478/images"
+      ],
+      "run": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T181310834016-1274377",
+      "result": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T181310834016-1274377/result.json",
+      "at": "2026-11-30T18:18:18.969019+00:00"
+    },
+    "directChildrenNow": [],
+    "knownOwnedChildren": {
+      "1274949:1669261": {
+        "pid": 1274949,
+        "startTicks": "1669261",
+        "state": "S",
+        "exe": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb",
+        "argv": [
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb",
+          ":1700",
+          "-screen",
+          "0",
+          "1920x1200x24",
+          "-nolisten",
+          "tcp",
+          "-noreset",
+          "-auth",
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-z6h7y9yz/private-x.auth"
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "1275520:1669373": {
+        "pid": 1275520,
+        "startTicks": "1669373",
+        "state": "S",
+        "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+        "argv": [
+          "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+          "/home/devcontainers/wt/codex-2470-frozen/unreal/Lunden/Lunden.uproject",
+          "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T181310834016-1274377/LowEngine.ini",
+          "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+          "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+          "-unattended",
+          "-nosplash",
+          "-nosound",
+          "-nop4",
+          "-stdout",
+          "-FullStdOutLogOutput",
+          "-NoCrashDialog",
+          "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T181310834016-1274377/editor.log",
+          "-vulkan",
+          "-sm5",
+          "-AllowCommandletRendering",
+          "-RenderOffscreen",
+          "-ResX=640",
+          "-ResY=360",
+          "-windowed",
+          "-AllowCPUDevices",
+          "-run=pythonscript",
+          "-script=/home/devcontainers/.local/state/lunden-codex-20261130/2478/compare_nanite.py /home/devcontainers/.local/state/lunden-codex-20261130/2478/capture-contract.json /home/devcontainers/.local/state/lunden-codex-20261130/2478/images"
+        ],
+        "exactNativeCommandMatch": true,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "1276092:1669621": {
+        "pid": 1276092,
+        "startTicks": "1669621",
+        "state": "S",
+        "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealTraceServer",
+        "argv": [
+          "../../../Engine/Binaries/Linux/UnrealTraceServer",
+          "fork",
+          "--sponsor=1275520"
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "1276093:1669621": {
+        "pid": 1276093,
+        "startTicks": "1669621",
+        "state": "Z",
+        "exe": null,
+        "argv": [
+          ""
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "1278433:1670375": {
+        "pid": 1278433,
+        "startTicks": "1670375",
+        "state": "Z",
+        "exe": null,
+        "argv": [
+          ""
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      }
+    },
+    "cleanupAuthority": "Only own wrapper signalled here; Root must verify exact identities before any recovery"
+  },
+  "finishedUtc": "2026-11-30T18:18:21.189944+00:00",
+  "seconds": 314.74357151599907,
+  "finalProgress": {
+    "completed": false,
+    "contractSha256": "64ad344ec31b858500833fc8c5afc0562dfa118aee0d3b068cfe11ee301ce490",
+    "worldSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+    "sourceBase": "4a5d05b6c5c2b748a683483812b063397b29c300",
+    "engine": "5.8.4-58902052+++UE5+Release-5.8",
+    "pythonStartedUtc": "2026-11-30T18:17:36.818272+00:00",
+    "runnerStartToPythonSeconds": 266.00052192899966,
+    "currentPhase": "ordinary-scene-lighting",
+    "phases": [
+      {
+        "name": "map-load",
+        "startedUtc": "2026-11-30T18:17:36.819191+00:00",
+        "runnerElapsedStartSeconds": 266.0013063289989,
+        "finishedUtc": "2026-11-30T18:17:53.367817+00:00",
+        "seconds": 16.54795335200106
+      },
+      {
+        "name": "ordinary-scene-lighting",
+        "startedUtc": "2026-11-30T18:17:53.368441+00:00",
+        "runnerElapsedStartSeconds": 282.5505344789999,
+        "finishedUtc": "2026-11-30T18:17:53.768362+00:00",
+        "seconds": 0.39881469100146205
+      }
+    ],
+    "shots": [],
+    "completedOriginalPNGs": 0,
+    "legacySetNaniteCalls": 0,
+    "error": "RuntimeError(\"L_Lunden has unexpected lighting: {'directional': 3, 'sky': 1, 'owners': ['Lunden Sky.Sun', 'Lunden Sky.Moon', 'Lunden Sky.SunAtmosphere', 'Lunden Sky.SkyLight']}, extra components []\")",
+    "loadedLevels": [
+      "/Game/Lunden/Generated/Interaction/Level_l1007_interaction",
+      "/Game/Lunden/Generated/L1007World/Level_l1007_collision",
+      "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats",
+      "/Game/Lunden/Generated/l1007-entre/Level_l1007-entre",
+      "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction",
+      "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction",
+      "/Game/Lunden/Generated/ExteriorWorld/Level_exterior_collision",
+      "/Game/Lunden/Generated/gard/Level_gard",
+      "/Game/Lunden/Generated/omgivning/Level_omgivning",
+      "/Game/Lunden/Generated/SiteWorld/Level_site_collision",
+      "/Game/Lunden/Generated/Lighting/Level_lighting",
+      "/Game/Lunden/Generated/FacadeLighting/Level_facade_lighting",
+      "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage",
+      "/Game/Lunden/Generated/Interaction/Level_lift_buttons",
+      "/Game/Lunden/Avatar/Looks/Level_LundenMirror",
+      "/Game/Lunden/Generated/fond/Level_fond"
+    ],
+    "discardedInMemoryMap": true,
+    "finishedUtc": "2026-11-30T18:17:54.404659+00:00",
+    "runnerElapsedEndSeconds": 283.5867630899993
+  },
+  "wrapperGone": true,
+  "receivedSignals": [],
+  "cleanupConfirmed": true
+}

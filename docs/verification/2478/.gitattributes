@@ -1,0 +1,3 @@
+# Preserve raw engine/console bytes, including CRLF and original trailing spaces.
+native-attempt-1/*.log -text -whitespace
+preflight-attempt-1/*.log -text -whitespace

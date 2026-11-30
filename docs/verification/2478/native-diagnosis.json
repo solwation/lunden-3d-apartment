@@ -1,0 +1,47 @@
+{
+  "at": "2026-11-30T18:21:00.497817+00:00",
+  "issue": 2478,
+  "sourceBase": "4a5d05b6c5c2b748a683483812b063397b29c300",
+  "worldSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "actualEngineStarts": 1,
+  "preflightAttempt1EngineStarts": 0,
+  "preparedManifestSha256": "74af30095d578a54f205378c847405414f904b76a605f762dfef90187dd84a3e",
+  "nativeExitCode": 255,
+  "runnerExitCode": 1,
+  "outerExitCode": 1,
+  "supervisorExitCode": 1,
+  "nativeSeconds": 308.12,
+  "runnerStartToPythonSeconds": 266.00052192899966,
+  "phases": [
+    {
+      "name": "map-load",
+      "startedUtc": "2026-11-30T18:17:36.819191+00:00",
+      "runnerElapsedStartSeconds": 266.0013063289989,
+      "finishedUtc": "2026-11-30T18:17:53.367817+00:00",
+      "seconds": 16.54795335200106
+    },
+    {
+      "name": "ordinary-scene-lighting",
+      "startedUtc": "2026-11-30T18:17:53.368441+00:00",
+      "runnerElapsedStartSeconds": 282.5505344789999,
+      "finishedUtc": "2026-11-30T18:17:53.768362+00:00",
+      "seconds": 0.39881469100146205
+    }
+  ],
+  "pngCount": 0,
+  "setNaniteSettingsCalls": 0,
+  "error": "RuntimeError(\"L_Lunden has unexpected lighting: {'directional': 3, 'sky': 1, 'owners': ['Lunden Sky.Sun', 'Lunden Sky.Moon', 'Lunden Sky.SunAtmosphere', 'Lunden Sky.SkyLight']}, extra components []\")",
+  "separateBug": 2542,
+  "knownCauseSource": {
+    "captureMaxTwoDirectionalCommit": "2ec7c8c43",
+    "addedSunAtmosphereCommit": "d60dc374d"
+  },
+  "sourceOrderingLimit": "Fixture checks count before day use; normal check_capture_light uses day first. UpdateSky source still powers Sun and SunAtmosphere together. No second native assertion about post-use state.",
+  "naniteHypothesisVerified": false,
+  "fallbackInventoryReached": false,
+  "geometryComparisonReached": false,
+  "imageComparisonPassed": false,
+  "allBytesAndAuthoredLocksPreserved": true,
+  "cleanupConfirmed": true,
+  "remainingAction": "Root review independent count_lights regression2542 before any changed fixture or additional native. No generic skip optimization established."
+}

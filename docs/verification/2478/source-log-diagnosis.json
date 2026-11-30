@@ -1,0 +1,58 @@
+{
+  "at": "2026-11-30T17:54:32.247683+00:00",
+  "sourceBase": "4a5d05b6c5c2b748a683483812b063397b29c300",
+  "unconditionalNaniteLoops": {
+    "capture_lighting.py": [
+      99,
+      108
+    ],
+    "capture_exterior.py": [
+      36,
+      47
+    ],
+    "capture_vegetation.py": [
+      49,
+      58
+    ],
+    "capture_entrances.py": [
+      34,
+      44
+    ]
+  },
+  "historicalRun": "20261127T125215231369-2454799",
+  "historicalNativeSeconds": 450.07,
+  "historicalOuterExit": 143,
+  "historicalProjectSwitchOffUtc": "2026-11-27T12:53:40.751Z",
+  "historicalPythonStartUtc": "2026-11-27T12:56:04.996Z",
+  "staticMeshWaitRecords": 197,
+  "firstStaticMeshWaitUtc": "2026-11-27T12:56:43.177Z",
+  "lastStaticMeshWaitUtc": "2026-11-27T12:58:23.890Z",
+  "firstToLastWaitSpanSeconds": 100.713,
+  "historicalNaniteDisabledMeshCount": 3508,
+  "preciseMapOrPrepareSplitAvailable": false,
+  "timingLimit": "The run-directory timestamp to Python start spans 229.765 seconds; it is not a direct kernel process-start measurement. 197 wait records span 100.713 seconds, not the whole preparation duration. Precise historical map/preparation boundaries are absent. The new run uses explicit phase markers.",
+  "enginePrimaryEvidence": [
+    {
+      "source": "RenderUtils.cpp",
+      "function": "DoesPlatformSupportNanite",
+      "lines": [
+        1274,
+        1295
+      ],
+      "finding": "Project switch0 rejects Nanite support."
+    },
+    {
+      "source": "RenderUtils.cpp",
+      "function": "UseNanite",
+      "lines": [
+        1478,
+        1482
+      ],
+      "finding": "r.Nanite0 also rejects Nanite rendering."
+    }
+  ],
+  "hypothesis": "SM5 with existing Nanite-disabled profile can use the saved full fallback without calling SetNaniteSettings. This is unverified until matched native geometry/images.",
+  "existing2470Limit": "Full L_Lunden PIE and one cage view passed without the loop; not the original four camera set, fallback inventory, or a benchmark.",
+  "historicalRunDirectoryTimestampUtc": "2026-11-27T12:52:15.231369Z",
+  "runDirectoryToPythonSeconds": 229.764631
+}

@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "criterion": "Exact decoded RGBA equality for each matched camera; no invented visual tolerance",
+  "images": [],
+  "pairs": [],
+  "error": "AssertionError()",
+  "nativeComparisonCompleted": false
+}

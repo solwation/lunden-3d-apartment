@@ -1,0 +1,26 @@
+{
+  "supervisor-result.json": {
+    "bytes": 1616,
+    "sha256": "eae5e235e7cd1f4206be0e223f6298436f5528e59e9c6ff593c02adf23e97341"
+  },
+  "native-console.log": {
+    "bytes": 19446,
+    "sha256": "d551e77f008a8022aa55e3862fc0b619af73185048f31e07b9bb920d43917796"
+  },
+  "native-outer.json": {
+    "bytes": 19215,
+    "sha256": "d4cd4f0c43ce5e6be74fe3e4093dc2470c07cdbb42548a35be6436ed75c3e20d"
+  },
+  "preflight-postflight.json": {
+    "bytes": 57922,
+    "sha256": "616e8a0f8f8d75851d87fa35a43b94b69b9f766ed0db74b1bbee55cb7ecfc72a"
+  },
+  "root-go.json": {
+    "bytes": 331,
+    "sha256": "41322dfff0963f28c7a8c3d2cdd1e5dd112dfc4d88cca70d27c70b261d60bf3b"
+  },
+  "prepared-files.json": {
+    "bytes": 37888,
+    "sha256": "01d4e46cac1828a17fac6ca81548718cf358303ca4e0ba6dbb9889ace15484f1"
+  }
+}
