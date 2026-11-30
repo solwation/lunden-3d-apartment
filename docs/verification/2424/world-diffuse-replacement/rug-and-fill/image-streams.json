@@ -1,0 +1,202 @@
+{
+  "living-room-day_stock-f192.png": {
+    "name": "living-room-day_stock-f192.png",
+    "chunks": 33,
+    "streamBytes": 252698,
+    "discardedTrailingBytes": 63211,
+    "streamSHA256": "56327c6dd6149230d1832689a097a17e123e2991993edcb8fea44cdf40ebba92",
+    "decodedRGBAUnchanged": true
+  },
+  "living-room-day_diffusenogi-f192.png": {
+    "name": "living-room-day_diffusenogi-f192.png",
+    "chunks": 34,
+    "streamBytes": 257448,
+    "discardedTrailingBytes": 58461,
+    "streamSHA256": "787797be06d552b041b67e396ab38c046b8cbb1352c2590e650b9413a926765c",
+    "decodedRGBAUnchanged": true
+  },
+  "living-room-day_fill-f192.png": {
+    "name": "living-room-day_fill-f192.png",
+    "chunks": 35,
+    "streamBytes": 267046,
+    "discardedTrailingBytes": 48863,
+    "streamSHA256": "49ad9d2379a6769176580f7964b666b35cf3aa5ea74be9aa3474612b54539d45",
+    "decodedRGBAUnchanged": true
+  },
+  "living-room-day_gain-f192.png": {
+    "name": "living-room-day_gain-f192.png",
+    "chunks": 35,
+    "streamBytes": 268473,
+    "discardedTrailingBytes": 47436,
+    "streamSHA256": "facdd6784f651070d24198ac42aedde252f17a7a4d0c4649abd9e561816117a5",
+    "decodedRGBAUnchanged": true
+  },
+  "living-room-day_fillgain-f192.png": {
+    "name": "living-room-day_fillgain-f192.png",
+    "chunks": 36,
+    "streamBytes": 277147,
+    "discardedTrailingBytes": 38762,
+    "streamSHA256": "44f593a3b86fbb5bdac6501af4d72ceb67ea37e371ce8a9bcf9a929361dadc8f",
+    "decodedRGBAUnchanged": true
+  },
+  "living-room-evening_stock-f192.png": {
+    "name": "living-room-evening_stock-f192.png",
+    "chunks": 51,
+    "streamBytes": 397608,
+    "discardedTrailingBytes": 42387,
+    "streamSHA256": "2c4c338d90d2f6fa933c964ba2150416b192384f5c15f1e2eecbcf96d062df08",
+    "decodedRGBAUnchanged": true
+  },
+  "living-room-evening_fill-f192.png": {
+    "name": "living-room-evening_fill-f192.png",
+    "chunks": 41,
+    "streamBytes": 311950,
+    "discardedTrailingBytes": 3959,
+    "streamSHA256": "9df89e75b695c5f13b68194cbfef2c3b0a0a326c37b8df8a9f1e9257d8ba70fb",
+    "decodedRGBAUnchanged": true
+  },
+  "living-room-evening_gain-f192.png": {
+    "name": "living-room-evening_gain-f192.png",
+    "chunks": 40,
+    "streamBytes": 309888,
+    "discardedTrailingBytes": 6021,
+    "streamSHA256": "afff6215f9896be2f9bc4458b543ae13fca076723ca19a7ba498a1c0b5f66b23",
+    "decodedRGBAUnchanged": true
+  },
+  "patio-christmas_stock-f192.png": {
+    "name": "patio-christmas_stock-f192.png",
+    "chunks": 53,
+    "streamBytes": 416790,
+    "discardedTrailingBytes": 23205,
+    "streamSHA256": "10bd603d17570e7805c740a74013a71fea4efbbbbd9a647547d1c9603c89bc1b",
+    "decodedRGBAUnchanged": true
+  },
+  "patio-christmas_fill-f192.png": {
+    "name": "patio-christmas_fill-f192.png",
+    "chunks": 55,
+    "streamBytes": 431575,
+    "discardedTrailingBytes": 8420,
+    "streamSHA256": "b1f4fe2a92ddf90e5fbe40a1ceec88c81da03c6e8591fbb1423732ddab787199",
+    "decodedRGBAUnchanged": true
+  },
+  "patio-christmas_gain-f192.png": {
+    "name": "patio-christmas_gain-f192.png",
+    "chunks": 55,
+    "streamBytes": 432291,
+    "discardedTrailingBytes": 7704,
+    "streamSHA256": "b2071b58a2fb7726d5b36687eff253bfa34681685cd268d8bc92ae43f526fcc6",
+    "decodedRGBAUnchanged": true
+  },
+  "palm-day_stock-f192.png": {
+    "name": "palm-day_stock-f192.png",
+    "chunks": 53,
+    "streamBytes": 411664,
+    "discardedTrailingBytes": 28331,
+    "streamSHA256": "efd33165742e82b857259bf2791909fa9255e3ccdef09cee6225e72a820a4d2e",
+    "decodedRGBAUnchanged": true
+  },
+  "palm-day_fill-f192.png": {
+    "name": "palm-day_fill-f192.png",
+    "chunks": 53,
+    "streamBytes": 416170,
+    "discardedTrailingBytes": 23825,
+    "streamSHA256": "ee1281512bc92596c431074ec9e4c9952efa5f099a46b3891eb2937b475b8d8d",
+    "decodedRGBAUnchanged": true
+  },
+  "palm-day_gain-f192.png": {
+    "name": "palm-day_gain-f192.png",
+    "chunks": 53,
+    "streamBytes": 417004,
+    "discardedTrailingBytes": 22991,
+    "streamSHA256": "71ca0aaebbbd23dacc6aac846bbf4439c323d151aba852f46b19fe665da93f25",
+    "decodedRGBAUnchanged": true
+  },
+  "hedge-day_stock-f192.png": {
+    "name": "hedge-day_stock-f192.png",
+    "chunks": 59,
+    "streamBytes": 464265,
+    "discardedTrailingBytes": 144937,
+    "streamSHA256": "4f4e1ff7b4fd01eef0cdf467d08fc78f8c4e1078ceb59e5e3be1e720a8b03bc9",
+    "decodedRGBAUnchanged": true
+  },
+  "hedge-day_fill-f192.png": {
+    "name": "hedge-day_fill-f192.png",
+    "chunks": 60,
+    "streamBytes": 472002,
+    "discardedTrailingBytes": 137200,
+    "streamSHA256": "9b8e4dca151fff2d1f5d89795444886f0dbaef1e8fdcf795c9086949fe6c8b96",
+    "decodedRGBAUnchanged": true
+  },
+  "hedge-day_gain-f192.png": {
+    "name": "hedge-day_gain-f192.png",
+    "chunks": 60,
+    "streamBytes": 472418,
+    "discardedTrailingBytes": 136784,
+    "streamSHA256": "5d0e0ef88600c45608363679fd461ec40e1d99a6a60fa95f3089ab8fe2c5defe",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-ordinary-measured_diffusenogi-f192.png": {
+    "name": "bridge-ordinary-measured_diffusenogi-f192.png",
+    "chunks": 47,
+    "streamBytes": 366501,
+    "discardedTrailingBytes": 73494,
+    "streamSHA256": "571d6c240b6dac914c10e8d16b6f2720104a684f77cee454beef68727046f6d4",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-neutral-measured_diffusenogi-f192.png": {
+    "name": "bridge-neutral-measured_diffusenogi-f192.png",
+    "chunks": 47,
+    "streamBytes": 366123,
+    "discardedTrailingBytes": 73872,
+    "streamSHA256": "7ded5ede70a5787f621d098694f33b35dca5d8067bd7f6ba51d7c0f3ac7bd4c9",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-ordinary-measured_fill-f192.png": {
+    "name": "bridge-ordinary-measured_fill-f192.png",
+    "chunks": 48,
+    "streamBytes": 369763,
+    "discardedTrailingBytes": 70232,
+    "streamSHA256": "4fe605417de1af8428a93efd31b9343416e9467da4a2747ae9f72b63e3dfb6ea",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-neutral-measured_fill-f192.png": {
+    "name": "bridge-neutral-measured_fill-f192.png",
+    "chunks": 48,
+    "streamBytes": 369669,
+    "discardedTrailingBytes": 70326,
+    "streamSHA256": "090f60ce79bd539c08d9332ad91e4f70a63749162f69a37ed182d61d1a4cc06f",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-ordinary-measured_gain-f192.png": {
+    "name": "bridge-ordinary-measured_gain-f192.png",
+    "chunks": 47,
+    "streamBytes": 368444,
+    "discardedTrailingBytes": 71551,
+    "streamSHA256": "7e3e0222d0270e04c1de0643e5336f18cabb65a69b53c939c324b316a3acd414",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-neutral-measured_gain-f192.png": {
+    "name": "bridge-neutral-measured_gain-f192.png",
+    "chunks": 47,
+    "streamBytes": 368833,
+    "discardedTrailingBytes": 71162,
+    "streamSHA256": "c58bdf30258c7035785212c83071b58d9e30ebca5a905bb9886c3b9493de7aec",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-ordinary-measured_fillgain-f192.png": {
+    "name": "bridge-ordinary-measured_fillgain-f192.png",
+    "chunks": 48,
+    "streamBytes": 369669,
+    "discardedTrailingBytes": 70326,
+    "streamSHA256": "35f7d0ffd323deb59200314e2d1f6fa5101f9abb16214aac42f1b2baeff40153",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-neutral-measured_fillgain-f192.png": {
+    "name": "bridge-neutral-measured_fillgain-f192.png",
+    "chunks": 47,
+    "streamBytes": 368754,
+    "discardedTrailingBytes": 71241,
+    "streamSHA256": "4d4775ab71fc4622feb4a9ad05b244438fb74661653817d9d30baab8cd135e59",
+    "decodedRGBAUnchanged": true
+  }
+}

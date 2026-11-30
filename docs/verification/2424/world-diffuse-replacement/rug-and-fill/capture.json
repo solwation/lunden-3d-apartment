@@ -1,0 +1,5099 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "loadedLevels": [
+    "/Game/Lunden/Generated/Interaction/Level_l1007_interaction",
+    "/Game/Lunden/Generated/L1007World/Level_l1007_collision",
+    "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats",
+    "/Game/Lunden/Generated/l1007-entre/Level_l1007-entre",
+    "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction",
+    "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction",
+    "/Game/Lunden/Generated/ExteriorWorld/Level_exterior_collision",
+    "/Game/Lunden/Generated/gard/Level_gard",
+    "/Game/Lunden/Generated/omgivning/Level_omgivning",
+    "/Game/Lunden/Generated/SiteWorld/Level_site_collision",
+    "/Game/Lunden/Generated/Lighting/Level_lighting",
+    "/Game/Lunden/Generated/FacadeLighting/Level_facade_lighting",
+    "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage",
+    "/Game/Lunden/Generated/Interaction/Level_lift_buttons",
+    "/Game/Lunden/Avatar/Looks/Level_LundenMirror",
+    "/Game/Lunden/Generated/fond/Level_fond"
+  ],
+  "exposure": "game",
+  "trial": null,
+  "biasOffset": 0.0,
+  "naniteOffInMemory": 3579,
+  "hiddenCollisionActors": 1033,
+  "lamps": 38,
+  "parasolInitial": {
+    "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+    "controller": {
+      "ParasolCanopy": null,
+      "ParasolOpen": 1.0,
+      "ParasolAuto": false,
+      "ParasolReady": false,
+      "ParasolManual": false,
+      "ParasolManualTarget": false,
+      "ParasolManualAuto": false
+    },
+    "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+    "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+    "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+    "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+    "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+    "relativeLocationCm": [
+      0.0,
+      0.0,
+      245.00000476837158
+    ],
+    "relativeScale": [
+      1.5,
+      1.5,
+      0.3799999952316284
+    ],
+    "relativeRotationRollPitchYaw": [
+      11.999999880335064,
+      -0.0,
+      0.0
+    ],
+    "mobility": "<ComponentMobility.STATIC: 0>"
+  },
+  "parasolRestorePolicy": "Require owned-map discard in finally; no live-UObject restore",
+  "shots": [
+    {
+      "xyz": [
+        250.0,
+        819.9999999999999,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "roll": -3.9854015897965574e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "Lumen",
+        "reflections": "Lumen",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "living-room-day_stock",
+      "camera": "living-room",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            11.999999880335064,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        250.0,
+        819.9999999999999,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "roll": -3.9854015897965574e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "living-room-day_diffusenogi",
+      "camera": "living-room",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            11.999999880335064,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        250.0,
+        819.9999999999999,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "roll": -3.9854015897965574e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "living-room-day_fill",
+      "camera": "living-room",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            11.999999880335064,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        250.0,
+        819.9999999999999,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "roll": -3.9854015897965574e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "living-room-day_gain",
+      "camera": "living-room",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            11.999999880335064,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        250.0,
+        819.9999999999999,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "roll": -3.9854015897965574e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "living-room-day_fillgain",
+      "camera": "living-room",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            11.999999880335064,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        250.0,
+        819.9999999999999,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "roll": -3.9854015897965574e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "Lumen",
+        "reflections": "Lumen",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "living-room-evening_stock",
+      "camera": "living-room",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 22.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "all",
+      "power": 1,
+      "lampsLit": 37,
+      "exposureBias": -2.462862008455037,
+      "sunElevation": -1.2975290578632654,
+      "sunLux": 0.0,
+      "daylight": 0.12452149711509822,
+      "duskLight": 0.12452149711509822,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 0.12452149391174316,
+          "sunHeight": -0.022644218057394028,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 0.0,
+            "ParasolAuto": false,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            0.09,
+            0.09,
+            1.15
+          ],
+          "relativeRotationRollPitchYaw": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.49308163660365234
+    },
+    {
+      "xyz": [
+        250.0,
+        819.9999999999999,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "roll": -3.9854015897965574e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "living-room-evening_diffusenogi",
+      "camera": "living-room",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 22.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "all",
+      "power": 1,
+      "lampsLit": 37,
+      "exposureBias": -2.462862008455037,
+      "sunElevation": -1.2975290578632654,
+      "sunLux": 0.0,
+      "daylight": 0.12452149711509822,
+      "duskLight": 0.12452149711509822,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 0.12452149391174316,
+          "sunHeight": -0.022644218057394028,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 0.0,
+            "ParasolAuto": false,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            0.09,
+            0.09,
+            1.15
+          ],
+          "relativeRotationRollPitchYaw": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.49308163660365234
+    },
+    {
+      "xyz": [
+        250.0,
+        819.9999999999999,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "roll": -3.9854015897965574e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "living-room-evening_fill",
+      "camera": "living-room",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 22.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "all",
+      "power": 1,
+      "lampsLit": 37,
+      "exposureBias": -2.462862008455037,
+      "sunElevation": -1.2975290578632654,
+      "sunLux": 0.0,
+      "daylight": 0.12452149711509822,
+      "duskLight": 0.12452149711509822,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 0.12452149391174316,
+          "sunHeight": -0.022644218057394028,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 0.0,
+            "ParasolAuto": false,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            0.09,
+            0.09,
+            1.15
+          ],
+          "relativeRotationRollPitchYaw": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.49308163660365234
+    },
+    {
+      "xyz": [
+        250.0,
+        819.9999999999999,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "roll": -3.9854015897965574e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "living-room-evening_gain",
+      "camera": "living-room",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 22.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "all",
+      "power": 1,
+      "lampsLit": 37,
+      "exposureBias": -2.462862008455037,
+      "sunElevation": -1.2975290578632654,
+      "sunLux": 0.0,
+      "daylight": 0.12452149711509822,
+      "duskLight": 0.12452149711509822,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 0.12452149391174316,
+          "sunHeight": -0.022644218057394028,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 0.0,
+            "ParasolAuto": false,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            0.09,
+            0.09,
+            1.15
+          ],
+          "relativeRotationRollPitchYaw": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.49308163660365234
+    },
+    {
+      "xyz": [
+        250.0,
+        819.9999999999999,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "roll": -3.9854015897965574e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "living-room-evening_fillgain",
+      "camera": "living-room",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 22.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "all",
+      "power": 1,
+      "lampsLit": 37,
+      "exposureBias": -2.462862008455037,
+      "sunElevation": -1.2975290578632654,
+      "sunLux": 0.0,
+      "daylight": 0.12452149711509822,
+      "duskLight": 0.12452149711509822,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 0.12452149391174316,
+          "sunHeight": -0.022644218057394028,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 0.0,
+            "ParasolAuto": false,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            0.09,
+            0.09,
+            1.15
+          ],
+          "relativeRotationRollPitchYaw": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.49308163660365234
+    },
+    {
+      "xyz": [
+        287.5,
+        -1200.0,
+        162.0
+      ],
+      "yaw": 89.99999999999999,
+      "pitch": 8.000000000000002,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "Lumen",
+        "reflections": "Lumen",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "start-day_stock",
+      "camera": "start",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        287.5,
+        -1200.0,
+        162.0
+      ],
+      "yaw": 89.99999999999999,
+      "pitch": 8.000000000000002,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "start-day_diffusenogi",
+      "camera": "start",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        287.5,
+        -1200.0,
+        162.0
+      ],
+      "yaw": 89.99999999999999,
+      "pitch": 8.000000000000002,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "start-day_fill",
+      "camera": "start",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        287.5,
+        -1200.0,
+        162.0
+      ],
+      "yaw": 89.99999999999999,
+      "pitch": 8.000000000000002,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "start-day_gain",
+      "camera": "start",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        287.5,
+        -1200.0,
+        162.0
+      ],
+      "yaw": 89.99999999999999,
+      "pitch": 8.000000000000002,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "start-day_fillgain",
+      "camera": "start",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        287.5,
+        -1200.0,
+        162.0
+      ],
+      "yaw": 89.99999999999999,
+      "pitch": 8.000000000000002,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "Lumen",
+        "reflections": "Lumen",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "start-night_stock",
+      "camera": "start",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 18.25,
+      "weather": "clear",
+      "hiddenSeasonalActors": 196,
+      "lamps": "dusk",
+      "power": 1,
+      "lampsLit": 21,
+      "exposureBias": -2.549999952316284,
+      "sunElevation": -18.99012878535478,
+      "sunLux": 0.0,
+      "daylight": 0.0,
+      "duskLight": 0.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 11.0,
+          "month": 11,
+          "daylight": 0.0,
+          "sunHeight": -0.3254052400588989,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 0.0,
+            "ParasolAuto": false,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            0.09,
+            0.09,
+            1.15
+          ],
+          "relativeRotationRollPitchYaw": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4257102935179921
+    },
+    {
+      "xyz": [
+        287.5,
+        -1200.0,
+        162.0
+      ],
+      "yaw": 89.99999999999999,
+      "pitch": 8.000000000000002,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "start-night_diffusenogi",
+      "camera": "start",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 18.25,
+      "weather": "clear",
+      "hiddenSeasonalActors": 196,
+      "lamps": "dusk",
+      "power": 1,
+      "lampsLit": 21,
+      "exposureBias": -2.549999952316284,
+      "sunElevation": -18.99012878535478,
+      "sunLux": 0.0,
+      "daylight": 0.0,
+      "duskLight": 0.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 11.0,
+          "month": 11,
+          "daylight": 0.0,
+          "sunHeight": -0.3254052400588989,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 0.0,
+            "ParasolAuto": false,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            0.09,
+            0.09,
+            1.15
+          ],
+          "relativeRotationRollPitchYaw": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4257102935179921
+    },
+    {
+      "xyz": [
+        287.5,
+        -1200.0,
+        162.0
+      ],
+      "yaw": 89.99999999999999,
+      "pitch": 8.000000000000002,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "start-night_fill",
+      "camera": "start",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 18.25,
+      "weather": "clear",
+      "hiddenSeasonalActors": 196,
+      "lamps": "dusk",
+      "power": 1,
+      "lampsLit": 21,
+      "exposureBias": -2.549999952316284,
+      "sunElevation": -18.99012878535478,
+      "sunLux": 0.0,
+      "daylight": 0.0,
+      "duskLight": 0.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 11.0,
+          "month": 11,
+          "daylight": 0.0,
+          "sunHeight": -0.3254052400588989,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 0.0,
+            "ParasolAuto": false,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            0.09,
+            0.09,
+            1.15
+          ],
+          "relativeRotationRollPitchYaw": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4257102935179921
+    },
+    {
+      "xyz": [
+        287.5,
+        -1200.0,
+        162.0
+      ],
+      "yaw": 89.99999999999999,
+      "pitch": 8.000000000000002,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "start-night_gain",
+      "camera": "start",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 18.25,
+      "weather": "clear",
+      "hiddenSeasonalActors": 196,
+      "lamps": "dusk",
+      "power": 1,
+      "lampsLit": 21,
+      "exposureBias": -2.549999952316284,
+      "sunElevation": -18.99012878535478,
+      "sunLux": 0.0,
+      "daylight": 0.0,
+      "duskLight": 0.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 11.0,
+          "month": 11,
+          "daylight": 0.0,
+          "sunHeight": -0.3254052400588989,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 0.0,
+            "ParasolAuto": false,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            0.09,
+            0.09,
+            1.15
+          ],
+          "relativeRotationRollPitchYaw": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4257102935179921
+    },
+    {
+      "xyz": [
+        287.5,
+        -1200.0,
+        162.0
+      ],
+      "yaw": 89.99999999999999,
+      "pitch": 8.000000000000002,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "start-night_fillgain",
+      "camera": "start",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 18.25,
+      "weather": "clear",
+      "hiddenSeasonalActors": 196,
+      "lamps": "dusk",
+      "power": 1,
+      "lampsLit": 21,
+      "exposureBias": -2.549999952316284,
+      "sunElevation": -18.99012878535478,
+      "sunLux": 0.0,
+      "daylight": 0.0,
+      "duskLight": 0.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 11.0,
+          "month": 11,
+          "daylight": 0.0,
+          "sunHeight": -0.3254052400588989,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 0.0,
+            "ParasolAuto": false,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            0.09,
+            0.09,
+            1.15
+          ],
+          "relativeRotationRollPitchYaw": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4257102935179921
+    },
+    {
+      "xyz": [
+        229.99999999999997,
+        1610.0000000000002,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "Lumen",
+        "reflections": "Lumen",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "patio-summer_stock",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        229.99999999999997,
+        1610.0000000000002,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "patio-summer_diffusenogi",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        229.99999999999997,
+        1610.0000000000002,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "patio-summer_fill",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        229.99999999999997,
+        1610.0000000000002,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "patio-summer_gain",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        229.99999999999997,
+        1610.0000000000002,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "patio-summer_fillgain",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        229.99999999999997,
+        1610.0000000000002,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "Lumen",
+        "reflections": "Lumen",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "patio-christmas_stock",
+      "camera": "patio",
+      "date": [
+        2026,
+        12,
+        24
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 35,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -2.0155957108427245,
+      "sunElevation": 7.3648135420125405,
+      "sunLux": 19.449003219604492,
+      "daylight": 0.8966879377385932,
+      "duskLight": 0.8966879377385932,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 12.0,
+          "month": 12,
+          "daylight": 0.896687924861908,
+          "sunHeight": 0.12818656861782074,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 0.0,
+            "ParasolAuto": false,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            0.09,
+            0.09,
+            1.15
+          ],
+          "relativeRotationRollPitchYaw": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.9956752602726403
+    },
+    {
+      "xyz": [
+        229.99999999999997,
+        1610.0000000000002,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "patio-christmas_diffusenogi",
+      "camera": "patio",
+      "date": [
+        2026,
+        12,
+        24
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 35,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -2.0155957108427245,
+      "sunElevation": 7.3648135420125405,
+      "sunLux": 19.449003219604492,
+      "daylight": 0.8966879377385932,
+      "duskLight": 0.8966879377385932,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 12.0,
+          "month": 12,
+          "daylight": 0.896687924861908,
+          "sunHeight": 0.12818656861782074,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 0.0,
+            "ParasolAuto": false,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            0.09,
+            0.09,
+            1.15
+          ],
+          "relativeRotationRollPitchYaw": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.9956752602726403
+    },
+    {
+      "xyz": [
+        229.99999999999997,
+        1610.0000000000002,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "patio-christmas_fill",
+      "camera": "patio",
+      "date": [
+        2026,
+        12,
+        24
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 35,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -2.0155957108427245,
+      "sunElevation": 7.3648135420125405,
+      "sunLux": 19.449003219604492,
+      "daylight": 0.8966879377385932,
+      "duskLight": 0.8966879377385932,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 12.0,
+          "month": 12,
+          "daylight": 0.896687924861908,
+          "sunHeight": 0.12818656861782074,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 0.0,
+            "ParasolAuto": false,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            0.09,
+            0.09,
+            1.15
+          ],
+          "relativeRotationRollPitchYaw": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.9956752602726403
+    },
+    {
+      "xyz": [
+        229.99999999999997,
+        1610.0000000000002,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "patio-christmas_gain",
+      "camera": "patio",
+      "date": [
+        2026,
+        12,
+        24
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 35,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -2.0155957108427245,
+      "sunElevation": 7.3648135420125405,
+      "sunLux": 19.449003219604492,
+      "daylight": 0.8966879377385932,
+      "duskLight": 0.8966879377385932,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 12.0,
+          "month": 12,
+          "daylight": 0.896687924861908,
+          "sunHeight": 0.12818656861782074,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 0.0,
+            "ParasolAuto": false,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            0.09,
+            0.09,
+            1.15
+          ],
+          "relativeRotationRollPitchYaw": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.9956752602726403
+    },
+    {
+      "xyz": [
+        229.99999999999997,
+        1610.0000000000002,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "patio-christmas_fillgain",
+      "camera": "patio",
+      "date": [
+        2026,
+        12,
+        24
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 35,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -2.0155957108427245,
+      "sunElevation": 7.3648135420125405,
+      "sunLux": 19.449003219604492,
+      "daylight": 0.8966879377385932,
+      "duskLight": 0.8966879377385932,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 12.0,
+          "month": 12,
+          "daylight": 0.896687924861908,
+          "sunHeight": 0.12818656861782074,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 0.0,
+            "ParasolAuto": false,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            0.09,
+            0.09,
+            1.15
+          ],
+          "relativeRotationRollPitchYaw": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.9956752602726403
+    },
+    {
+      "xyz": [
+        229.99999999999997,
+        1610.0000000000002,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "Lumen",
+        "reflections": "Lumen",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "palm-day_stock",
+      "camera": "palm",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        229.99999999999997,
+        1610.0000000000002,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "palm-day_diffusenogi",
+      "camera": "palm",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        229.99999999999997,
+        1610.0000000000002,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "palm-day_fill",
+      "camera": "palm",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        229.99999999999997,
+        1610.0000000000002,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "palm-day_gain",
+      "camera": "palm",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        229.99999999999997,
+        1610.0000000000002,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "palm-day_fillgain",
+      "camera": "palm",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        230.0,
+        1610.0,
+        162.0
+      ],
+      "yaw": 89.99999999999999,
+      "pitch": -10.0,
+      "roll": 1.614809932057922e-15,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "Lumen",
+        "reflections": "Lumen",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "hedge-day_stock",
+      "camera": "hedge",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        230.0,
+        1610.0,
+        162.0
+      ],
+      "yaw": 89.99999999999999,
+      "pitch": -10.0,
+      "roll": 1.614809932057922e-15,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "hedge-day_diffusenogi",
+      "camera": "hedge",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        230.0,
+        1610.0,
+        162.0
+      ],
+      "yaw": 89.99999999999999,
+      "pitch": -10.0,
+      "roll": 1.614809932057922e-15,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "hedge-day_fill",
+      "camera": "hedge",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        230.0,
+        1610.0,
+        162.0
+      ],
+      "yaw": 89.99999999999999,
+      "pitch": -10.0,
+      "roll": 1.614809932057922e-15,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "hedge-day_gain",
+      "camera": "hedge",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        230.0,
+        1610.0,
+        162.0
+      ],
+      "yaw": 89.99999999999999,
+      "pitch": -10.0,
+      "roll": 1.614809932057922e-15,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "hedge-day_fillgain",
+      "camera": "hedge",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        1800.0,
+        12350.0,
+        -118.0
+      ],
+      "yaw": 180.0,
+      "pitch": -17.999999999999996,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "Lumen",
+        "reflections": "Lumen",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "bridge-day_stock",
+      "camera": "bridge",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        1800.0,
+        12350.0,
+        -118.0
+      ],
+      "yaw": 180.0,
+      "pitch": -17.999999999999996,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "bridge-day_diffusenogi",
+      "camera": "bridge",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        1800.0,
+        12350.0,
+        -118.0
+      ],
+      "yaw": 180.0,
+      "pitch": -17.999999999999996,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "bridge-day_fill",
+      "camera": "bridge",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        1800.0,
+        12350.0,
+        -118.0
+      ],
+      "yaw": 180.0,
+      "pitch": -17.999999999999996,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "bridge-day_gain",
+      "camera": "bridge",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        1800.0,
+        12350.0,
+        -118.0
+      ],
+      "yaw": 180.0,
+      "pitch": -17.999999999999996,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "bridge-day_fillgain",
+      "camera": "bridge",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        1800.0,
+        12350.0,
+        -118.0
+      ],
+      "yaw": 180.0,
+      "pitch": -17.999999999999996,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "bridge-ordinary-measured_diffusenogi",
+      "camera": "bridge",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        1800.0,
+        12350.0,
+        -118.0
+      ],
+      "yaw": 180.0,
+      "pitch": -17.999999999999996,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "bridge-neutral-measured_diffusenogi",
+      "camera": "bridge",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        1800.0,
+        12350.0,
+        -118.0
+      ],
+      "yaw": 180.0,
+      "pitch": -17.999999999999996,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "bridge-ordinary-measured_fill",
+      "camera": "bridge",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        1800.0,
+        12350.0,
+        -118.0
+      ],
+      "yaw": 180.0,
+      "pitch": -17.999999999999996,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "bridge-neutral-measured_fill",
+      "camera": "bridge",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        1800.0,
+        12350.0,
+        -118.0
+      ],
+      "yaw": 180.0,
+      "pitch": -17.999999999999996,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "bridge-ordinary-measured_gain",
+      "camera": "bridge",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        1800.0,
+        12350.0,
+        -118.0
+      ],
+      "yaw": 180.0,
+      "pitch": -17.999999999999996,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "bridge-neutral-measured_gain",
+      "camera": "bridge",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        1800.0,
+        12350.0,
+        -118.0
+      ],
+      "yaw": 180.0,
+      "pitch": -17.999999999999996,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "bridge-ordinary-measured_fillgain",
+      "camera": "bridge",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    },
+    {
+      "xyz": [
+        1800.0,
+        12350.0,
+        -118.0
+      ],
+      "yaw": 180.0,
+      "pitch": -17.999999999999996,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360,
+      "renderer": {
+        "diffuseGI": "None",
+        "reflections": "None",
+        "cvars": {
+          "r.RayTracing": 0,
+          "r.Lumen.HardwareRayTracing": 1,
+          "r.Lumen.DiffuseIndirect.Allow": 1,
+          "r.Lumen.Reflections.Allow": 1,
+          "r.Lumen.Reflections.ScreenTraces": 1
+        }
+      },
+      "name": "bridge-neutral-measured_fillgain",
+      "camera": "bridge",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": "clear",
+      "hiddenSeasonalActors": 195,
+      "lamps": "none",
+      "power": 1,
+      "lampsLit": 0,
+      "exposureBias": -1.96503746509552,
+      "sunElevation": 56.38685825268361,
+      "sunLux": 20.0,
+      "daylight": 1.0,
+      "duskLight": 1.0,
+      "cloudOffset": [
+        0.0,
+        0.0
+      ],
+      "parasol": {
+        "inputs": {
+          "rawMonth": 6.0,
+          "month": 6,
+          "daylight": 1.0,
+          "sunHeight": 0.8327943086624146,
+          "overcast": 0.0
+        },
+        "call": {
+          "function": "AdvanceParasol",
+          "elapsed": 0.0,
+          "first": true
+        },
+        "actual": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "ParasolOpen": 1.0,
+            "ParasolAuto": true,
+            "ParasolReady": true,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.38
+          ],
+          "relativeRotationRollPitchYaw": [
+            12.000000000000005,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.MOVABLE: 2>"
+        }
+      },
+      "cloudCover": 0.0,
+      "moonIllumination": 0.4584773242846292
+    }
+  ]
+}
