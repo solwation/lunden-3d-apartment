@@ -1,0 +1,70 @@
+{
+  "archive": "/mnt/d/UnrealDownloads/Linux_Unreal_Engine_5.8.4.zip",
+  "members": [
+    {
+      "member": "Engine/Source/Developer/FunctionalTesting/Private/AutomationBlueprintFunctionLibrary.cpp",
+      "sha256": "eb6134859de877f5363f20a0f03c3facf370a8297e9006059450453fb03d28e2",
+      "bytes": 53709
+    },
+    {
+      "member": "Engine/Source/Runtime/Engine/Private/KismetRenderingLibrary.cpp",
+      "sha256": "052f6ce681e1f2fb92e6dd3c11864c34a7c10ea89b0212ae516b58268c082d71",
+      "bytes": 36463
+    },
+    {
+      "member": "Engine/Source/Runtime/Engine/Private/StaticMesh.cpp",
+      "sha256": "c35cbcbb20510bf3471fddae2f0e8b92d6bf7a5f82ef4367cae4c0363b4e14fd",
+      "bytes": 370006
+    },
+    {
+      "member": "Engine/Source/Runtime/Engine/Private/StaticMeshCompiler.cpp",
+      "sha256": "85033f4f8b1dcfe4fff0377d20cd54132a8fefb4bc72814beb7d3cf4a17b98fc",
+      "bytes": 34394
+    },
+    {
+      "member": "Engine/Source/Runtime/Renderer/Private/SceneCaptureRendering.cpp",
+      "sha256": "14a2d49a03c829ce335a3f04701ab6ef7ce280c2f471718add034171c05a3ae3",
+      "bytes": 89161
+    },
+    {
+      "member": "Engine/Source/Runtime/Engine/Private/Components/SceneCaptureComponent.cpp",
+      "sha256": "4ed96e9d97223dda2c9234d14982699bb9c86c88f397e498fba652cf475ad735",
+      "bytes": 46997
+    },
+    {
+      "member": "Engine/Source/Runtime/Engine/Private/Components/SkyLightComponent.cpp",
+      "sha256": "1c4b7edcdfd2c277e6dd9f5711e16d1a1cab7a5279b863824ee940ec5df85770",
+      "bytes": 45754
+    },
+    {
+      "member": "Engine/Source/Editor/UnrealEd/Private/EditorActor.cpp",
+      "sha256": "b0ca6b534edacc455b9056b6f3ef798bb3b7adca275d489ddd68d522a4c3dd13",
+      "bytes": 103439
+    },
+    {
+      "member": "Engine/Source/Editor/UnrealEd/Private/EditorEngine.cpp",
+      "sha256": "62a028fa42bb2b3131a90c25a5d9a46a2f81ac179e5b3c4f2a03678d1dd39f96",
+      "bytes": 248406
+    },
+    {
+      "member": "Engine/Source/Runtime/Engine/Private/ImageUtils.cpp",
+      "sha256": "444d11daa75f3f87fe41d01f5bc5a802bfbd4afcfb752f861c9c98d116506764",
+      "bytes": 43715
+    },
+    {
+      "member": "Engine/Source/Editor/UnrealEd/Private/Subsystems/EditorActorSubsystem.cpp",
+      "sha256": "9644f365f0f30f9c6ed90268cc0b9d42693be62d94a9dcd8b7375329ef4a8abe",
+      "bytes": 95365
+    },
+    {
+      "member": "Engine/Source/Editor/UnrealEd/Private/LevelEditorViewport.cpp",
+      "sha256": "93cfa881829cbdbf55d307c504e4b3afd6a7f5b39334c1bf7d614afbf287777b",
+      "bytes": 214491
+    },
+    {
+      "member": "Engine/Source/Runtime/Engine/Private/AsyncCompilationHelpers.cpp",
+      "sha256": "2d26f36f5dce0ff4ea98b48c0b76ab292863a7d6192b3003322d23693edfff9b",
+      "bytes": 15528
+    }
+  ]
+}

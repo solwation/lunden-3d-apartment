@@ -1,0 +1,7 @@
+test_error_identity_and_finally_restore (__main__.ObserverContracts.test_error_identity_and_finally_restore) ... ok
+test_normal_forwarding_and_restore (__main__.ObserverContracts.test_normal_forwarding_and_restore) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.003s
+
+OK

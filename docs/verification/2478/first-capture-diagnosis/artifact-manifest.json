@@ -1,0 +1,52 @@
+[
+  {
+    "path": ".gitattributes",
+    "bytes": 57,
+    "sha256": "3564af36979cd8aad4aafad4b92293baec29d4228877f0aecbc1f3f0df79c5d1"
+  },
+  {
+    "path": "README.md",
+    "bytes": 9831,
+    "sha256": "3bcb8ad8c57ef5ac042ea9a8130c0d6dc82ffaba7290b164ae17f82514ff2f9f"
+  },
+  {
+    "path": "analysis-manifest.json",
+    "bytes": 581,
+    "sha256": "e6c88874cc7201392c97aa51fc413a8baaa4b2af3f1594412c4b876cf392ef7c"
+  },
+  {
+    "path": "engine-source/source-manifest.json",
+    "bytes": 2712,
+    "sha256": "9002ef2478746cb073fad90197757f7793badd565d3eaf1fdf7b03f8157d9864"
+  },
+  {
+    "path": "log-comparison.json",
+    "bytes": 6890,
+    "sha256": "e5540fd5f7cc2998f7f13e8816520d7d08d6d301bd76bbd4b871ac6b40b3a7b6"
+  },
+  {
+    "path": "source-check.json",
+    "bytes": 222,
+    "sha256": "5946b1ae13bafbb3f05462f30ee2db9cdc2e18adfbe652ba0923d96d9ab2be62"
+  },
+  {
+    "path": "spawn-observer/README.md",
+    "bytes": 5150,
+    "sha256": "0a512c49a190d400ea7905ffd5202022db37fd62e7d9bd776c45d73e6d5ee1eb"
+  },
+  {
+    "path": "spawn-observer/cpu-contracts.log",
+    "bytes": 320,
+    "sha256": "e03a1386142d4a19f9a18af4ecb4eb140faacef326cb343eb1fd72f42ff36861"
+  },
+  {
+    "path": "spawn-observer/observe_spawn.py",
+    "bytes": 4553,
+    "sha256": "0a7b3ee051e06114db1eddb0113d80779e4917b79e99379c59ab5fa97f03b614"
+  },
+  {
+    "path": "spawn-observer/test_observe_spawn.py",
+    "bytes": 3798,
+    "sha256": "97ba728bbd3d53b259e0436b1a5015fa622ab25d1982938f26580abe896a6966"
+  }
+]
