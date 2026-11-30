@@ -1,0 +1,70 @@
+{
+  "at": "2026-11-30T19:27:07.217324+00:00",
+  "editorStarts": 0,
+  "canonicalRunnerCliExit": 2,
+  "privateWrapperExit": 1,
+  "supervisorChildWait": {
+    "pid": 2655163,
+    "status": 256,
+    "exitCode": 1,
+    "exitedNormally": true,
+    "signal": null
+  },
+  "recorderChildWait": {
+    "pid": 2655149,
+    "rawStatus": 256,
+    "exitedNormally": true,
+    "exitCode": 1,
+    "signalled": false,
+    "signal": null,
+    "coreDumped": false
+  },
+  "actualToolCompletion": {
+    "session": 98785,
+    "chunk": "ddbba9",
+    "exitCode": 1
+  },
+  "watch": {
+    "pid": 2655142,
+    "rawBytes": 240,
+    "recordTypes": [
+      1,
+      2,
+      4
+    ],
+    "observedRecorderWaitRaw": 256,
+    "incomingSignalRecords": 0,
+    "pidPathAbsent": true,
+    "startTicksNotCapturedBeforeShortExit": true
+  },
+  "exactIdentities": [
+    {
+      "pid": 2655148,
+      "expectedStartTicks": "2102476",
+      "pidPathAbsent": true,
+      "originalIdentityAbsent": true
+    },
+    {
+      "pid": 2655149,
+      "expectedStartTicks": "2102480",
+      "pidPathAbsent": true,
+      "originalIdentityAbsent": true
+    },
+    {
+      "pid": 2655163,
+      "expectedStartTicks": "2102536",
+      "pidPathAbsent": true,
+      "originalIdentityAbsent": true
+    }
+  ],
+  "noNativeRunResult": true,
+  "noSlotOrZenAcquired": true,
+  "authoredAfterGuard": {
+    "at": "2026-11-30T19:25:25.934173+00:00",
+    "authoredPassed": true,
+    "authoredCount": 258,
+    "authoredReadOnly": true,
+    "preparedInputsPassed": true
+  },
+  "cleanupErrors": []
+}

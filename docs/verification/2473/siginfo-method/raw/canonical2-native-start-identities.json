@@ -1,0 +1,430 @@
+{
+  "at": "2026-11-30T19:30:49.124164+00:00",
+  "watch": {
+    "pid": 2753672,
+    "startTicks": "2133758",
+    "state": "S",
+    "exe": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/watch",
+    "argv": [
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/watch",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-2/outer-siginfo.bin",
+      "--",
+      "/usr/bin/python3",
+      "/home/devcontainers/wt/codex-2544-linux/tools/unreal-engine/record-command.py",
+      "--cwd",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-2",
+      "--log",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-2/recorder-console.log",
+      "--result",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-2/recorder-result.json",
+      "--",
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-2/supervise.py",
+      "--execute-after-root-go"
+    ]
+  },
+  "watchRawBytes": 160,
+  "watchRecords": [
+    [
+      5500388575030424369,
+      1,
+      2753672,
+      0,
+      0,
+      0,
+      0,
+      0,
+      -1,
+      21337611563387
+    ],
+    [
+      5500388575030424369,
+      2,
+      2753672,
+      2753678,
+      0,
+      0,
+      0,
+      0,
+      -1,
+      21337618118679
+    ]
+  ],
+  "recorder-result.json": {
+    "schemaVersion": 1,
+    "command": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-2/supervise.py",
+      "--execute-after-root-go"
+    ],
+    "cwd": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-2",
+    "log": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-2/recorder-console.log",
+    "startedAt": "2026-11-30T19:30:34.784905+00:00",
+    "phase": "running",
+    "completed": false,
+    "wrapper": {
+      "pid": 2753678,
+      "startTicks": "2133761",
+      "parentPid": 2753672,
+      "processGroup": 2753672,
+      "session": 2753672,
+      "executable": "/usr/bin/python3.12",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/devcontainers/wt/codex-2544-linux/tools/unreal-engine/record-command.py",
+        "--cwd",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-2",
+        "--log",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-2/recorder-console.log",
+        "--result",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-2/recorder-result.json",
+        "--",
+        "/usr/bin/python3",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-2/supervise.py",
+        "--execute-after-root-go"
+      ]
+    },
+    "child": {
+      "pid": 2753679,
+      "startTicks": "2133767",
+      "parentPid": 2753678,
+      "processGroup": 2753672,
+      "session": 2753672,
+      "executable": "/usr/bin/python3.12",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-2/supervise.py",
+        "--execute-after-root-go"
+      ]
+    },
+    "waitid": null,
+    "waitpid": null,
+    "actualChildExitCode": null,
+    "wrapperIntendedExitCode": null,
+    "wrapperSignal": null,
+    "callerToolExitCode": null,
+    "error": null
+  },
+  "supervisor-result.json": {
+    "startedUtc": "2026-11-30T19:30:35.357809+00:00",
+    "command": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-2/run-canonical.py",
+      "--execute-after-root-go"
+    ],
+    "wallBudgetSeconds": 1500,
+    "reassessmentSeconds": 600,
+    "cleanupGraceSeconds": 30,
+    "killReapPollSeconds": 2,
+    "cancelReason": null,
+    "progressAt600": null,
+    "wrapperIdentity": {
+      "pid": 2754238,
+      "startTicks": "2133823",
+      "state": "R",
+      "exe": "/usr/bin/python3.12",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-2/run-canonical.py",
+        "--execute-after-root-go"
+      ]
+    },
+    "rawWaitid": null,
+    "rawWaitpid": null,
+    "outstandingUnreaped": false,
+    "preparedManifestSha256": "ff2a5d27b9151c4f9843732688cae4b9008d8eec72d0ba3b128b5b294c689d10",
+    "latestResources": {
+      "at": "2026-11-30T19:30:45.362543+00:00",
+      "memAvailableGiB": 27.61365509033203,
+      "swapUsedKiB": 0
+    },
+    "recovery": {
+      "at": "2026-11-30T19:30:45.365031+00:00",
+      "wrapper": {
+        "pid": 2754238,
+        "startTicks": "2133823",
+        "state": "S",
+        "exe": "/usr/bin/python3.12",
+        "argv": [
+          "/usr/bin/python3",
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-2/run-canonical.py",
+          "--execute-after-root-go"
+        ]
+      },
+      "ownedRun": {
+        "wrapperPID": 2754238,
+        "slots": [
+          {
+            "path": "/home/devcontainers/.local/state/lunden-editor-slots/slot-1",
+            "owner": "olw-win10-codex-20261130 #2544 canonical import attempt2"
+          }
+        ],
+        "nativeCommand": [
+          "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+          "/home/devcontainers/wt/codex-2544-linux/unreal/Lunden/Lunden.uproject",
+          "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T193038169038-2754238/LowEngine.ini",
+          "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+          "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+          "-unattended",
+          "-nosplash",
+          "-nosound",
+          "-nop4",
+          "-stdout",
+          "-FullStdOutLogOutput",
+          "-NoCrashDialog",
+          "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T193038169038-2754238/editor.log",
+          "-nullrhi",
+          "-run=pythonscript",
+          "-script=/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-sync.py"
+        ],
+        "run": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T193038169038-2754238",
+        "result": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T193038169038-2754238/result.json",
+        "zenGuard": {
+          "path": "/tmp/lunden-unreal-zen-8558.lock",
+          "port": 8558,
+          "owner": "olw-win10-codex-20261130 #2544 canonical import attempt2",
+          "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+          "acquired": true,
+          "released": false,
+          "cleanupConfirmed": true,
+          "wrapperPid": 2754238,
+          "wrapperStartTicks": "2133823"
+        },
+        "at": "2026-11-30T19:30:38.188900+00:00",
+        "canonicalZenOwnerAtSlot": {
+          "path": "/tmp/lunden-unreal-zen-8558.lock",
+          "port": 8558,
+          "owner": "olw-win10-codex-20261130 #2544 canonical import attempt2",
+          "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+          "acquired": true,
+          "released": false,
+          "cleanupConfirmed": true,
+          "wrapperPid": 2754238,
+          "wrapperStartTicks": "2133823"
+        },
+        "slotEnteredAt": "2026-11-30T19:30:38.643217+00:00"
+      },
+      "directChildrenNow": [
+        {
+          "pid": 2754841,
+          "startTicks": "2134152",
+          "state": "R",
+          "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+          "argv": [
+            "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+            "/home/devcontainers/wt/codex-2544-linux/unreal/Lunden/Lunden.uproject",
+            "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T193038169038-2754238/LowEngine.ini",
+            "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+            "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+            "-unattended",
+            "-nosplash",
+            "-nosound",
+            "-nop4",
+            "-stdout",
+            "-FullStdOutLogOutput",
+            "-NoCrashDialog",
+            "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T193038169038-2754238/editor.log",
+            "-nullrhi",
+            "-run=pythonscript",
+            "-script=/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-sync.py"
+          ],
+          "exactNativeCommandMatch": true,
+          "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+        },
+        {
+          "pid": 2755984,
+          "startTicks": "2134401",
+          "state": "S",
+          "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealTraceServer",
+          "argv": [
+            "../../../Engine/Binaries/Linux/UnrealTraceServer",
+            "fork",
+            "--sponsor=2754841"
+          ],
+          "exactNativeCommandMatch": false,
+          "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+        },
+        {
+          "pid": 2755985,
+          "startTicks": "2134401",
+          "state": "Z",
+          "exe": null,
+          "argv": [
+            ""
+          ],
+          "exactNativeCommandMatch": false,
+          "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+        }
+      ],
+      "knownOwnedChildren": {
+        "2754841:2134152": {
+          "pid": 2754841,
+          "startTicks": "2134152",
+          "state": "R",
+          "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+          "argv": [
+            "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+            "/home/devcontainers/wt/codex-2544-linux/unreal/Lunden/Lunden.uproject",
+            "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T193038169038-2754238/LowEngine.ini",
+            "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+            "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+            "-unattended",
+            "-nosplash",
+            "-nosound",
+            "-nop4",
+            "-stdout",
+            "-FullStdOutLogOutput",
+            "-NoCrashDialog",
+            "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T193038169038-2754238/editor.log",
+            "-nullrhi",
+            "-run=pythonscript",
+            "-script=/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-sync.py"
+          ],
+          "exactNativeCommandMatch": true,
+          "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+        },
+        "2755984:2134401": {
+          "pid": 2755984,
+          "startTicks": "2134401",
+          "state": "S",
+          "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealTraceServer",
+          "argv": [
+            "../../../Engine/Binaries/Linux/UnrealTraceServer",
+            "fork",
+            "--sponsor=2754841"
+          ],
+          "exactNativeCommandMatch": false,
+          "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+        },
+        "2755985:2134401": {
+          "pid": 2755985,
+          "startTicks": "2134401",
+          "state": "Z",
+          "exe": null,
+          "argv": [
+            ""
+          ],
+          "exactNativeCommandMatch": false,
+          "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+        }
+      },
+      "cleanupAuthority": "Only own wrapper signalled here; Root must verify exact identities before any recovery"
+    }
+  },
+  "native-start-gate.json": {
+    "at": "2026-11-30T19:30:38.154636+00:00",
+    "wslAvailableGiB": 27.718795776367188,
+    "swapUsedKiB": 0,
+    "windows": {
+      "freeKiB": 17955260,
+      "nativeProcesses": []
+    },
+    "nativeProcesses": [],
+    "slots": [],
+    "logicalCPUs": 16
+  },
+  "owned-run-state.json": {
+    "wrapperPID": 2754238,
+    "slots": [
+      {
+        "path": "/home/devcontainers/.local/state/lunden-editor-slots/slot-1",
+        "owner": "olw-win10-codex-20261130 #2544 canonical import attempt2"
+      }
+    ],
+    "nativeCommand": [
+      "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+      "/home/devcontainers/wt/codex-2544-linux/unreal/Lunden/Lunden.uproject",
+      "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T193038169038-2754238/LowEngine.ini",
+      "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+      "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+      "-unattended",
+      "-nosplash",
+      "-nosound",
+      "-nop4",
+      "-stdout",
+      "-FullStdOutLogOutput",
+      "-NoCrashDialog",
+      "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T193038169038-2754238/editor.log",
+      "-nullrhi",
+      "-run=pythonscript",
+      "-script=/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-sync.py"
+    ],
+    "run": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T193038169038-2754238",
+    "result": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T193038169038-2754238/result.json",
+    "zenGuard": {
+      "path": "/tmp/lunden-unreal-zen-8558.lock",
+      "port": 8558,
+      "owner": "olw-win10-codex-20261130 #2544 canonical import attempt2",
+      "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+      "acquired": true,
+      "released": false,
+      "cleanupConfirmed": true,
+      "wrapperPid": 2754238,
+      "wrapperStartTicks": "2133823"
+    },
+    "at": "2026-11-30T19:30:38.188900+00:00",
+    "canonicalZenOwnerAtSlot": {
+      "path": "/tmp/lunden-unreal-zen-8558.lock",
+      "port": 8558,
+      "owner": "olw-win10-codex-20261130 #2544 canonical import attempt2",
+      "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+      "acquired": true,
+      "released": false,
+      "cleanupConfirmed": true,
+      "wrapperPid": 2754238,
+      "wrapperStartTicks": "2133823"
+    },
+    "slotEnteredAt": "2026-11-30T19:30:38.643217+00:00"
+  },
+  "private-engine-config.json": {
+    "path": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T193038169038-2754238/LowEngine.ini",
+    "sha256": "41b6bc75ae7589fdbadc2809ad3d9cb4e415fc9df8d840e40460f89624e7c38d",
+    "privateConfigShaderReservedThreads": 13,
+    "exactPreparedBytesPassed": true,
+    "checkedBeforeNativePopen": true,
+    "at": "2026-11-30T19:30:38.646975+00:00"
+  },
+  "deadlines": {
+    "600": "2026-11-30T19:40:35.357809+00:00",
+    "1500": "2026-11-30T19:55:35.357809+00:00",
+    "1530": "2026-11-30T19:56:05.357809+00:00"
+  },
+  "directChildren": [
+    {
+      "pid": 2754841,
+      "startTicks": "2134152",
+      "state": "R",
+      "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+      "argv": [
+        "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+        "/home/devcontainers/wt/codex-2544-linux/unreal/Lunden/Lunden.uproject",
+        "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T193038169038-2754238/LowEngine.ini",
+        "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+        "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+        "-unattended",
+        "-nosplash",
+        "-nosound",
+        "-nop4",
+        "-stdout",
+        "-FullStdOutLogOutput",
+        "-NoCrashDialog",
+        "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T193038169038-2754238/editor.log",
+        "-nullrhi",
+        "-run=pythonscript",
+        "-script=/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-sync.py"
+      ]
+    },
+    {
+      "pid": 2755984,
+      "startTicks": "2134401",
+      "state": "S",
+      "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealTraceServer",
+      "argv": [
+        "../../../Engine/Binaries/Linux/UnrealTraceServer",
+        "fork",
+        "--sponsor=2754841"
+      ]
+    },
+    null
+  ]
+}

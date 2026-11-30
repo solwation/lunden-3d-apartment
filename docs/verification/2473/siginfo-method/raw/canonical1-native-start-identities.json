@@ -1,0 +1,188 @@
+{
+  "at": "2026-11-30T19:25:43.124962+00:00",
+  "watchRawBytes": 240,
+  "watchRecords": [
+    [
+      5500388575030424369,
+      1,
+      2655142,
+      0,
+      0,
+      0,
+      0,
+      0,
+      -1,
+      21024761984948
+    ],
+    [
+      5500388575030424369,
+      2,
+      2655142,
+      2655148,
+      0,
+      0,
+      0,
+      0,
+      -1,
+      21024767162442
+    ],
+    [
+      5500388575030424369,
+      4,
+      2655142,
+      2655148,
+      0,
+      0,
+      0,
+      0,
+      256,
+      21028915500474
+    ]
+  ],
+  "watch": null,
+  "recorder-result.json": {
+    "schemaVersion": 1,
+    "command": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-1/supervise.py",
+      "--execute-after-root-go"
+    ],
+    "cwd": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-1",
+    "log": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-1/recorder-console.log",
+    "startedAt": "2026-11-30T19:25:21.919696+00:00",
+    "phase": "finished",
+    "completed": true,
+    "wrapper": {
+      "pid": 2655148,
+      "startTicks": "2102476",
+      "parentPid": 2655142,
+      "processGroup": 2655142,
+      "session": 2655142,
+      "executable": "/usr/bin/python3.12",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/devcontainers/wt/codex-2544-linux/tools/unreal-engine/record-command.py",
+        "--cwd",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-1",
+        "--log",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-1/recorder-console.log",
+        "--result",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-1/recorder-result.json",
+        "--",
+        "/usr/bin/python3",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-1/supervise.py",
+        "--execute-after-root-go"
+      ]
+    },
+    "child": {
+      "pid": 2655149,
+      "startTicks": "2102480",
+      "parentPid": 2655148,
+      "processGroup": 2655142,
+      "session": 2655142,
+      "executable": "/usr/bin/python3.12",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-1/supervise.py",
+        "--execute-after-root-go"
+      ]
+    },
+    "waitid": {
+      "si_pid": 2655149,
+      "si_code": 1,
+      "si_status": 1
+    },
+    "waitpid": {
+      "pid": 2655149,
+      "rawStatus": 256,
+      "exitedNormally": true,
+      "exitCode": 1,
+      "signalled": false,
+      "signal": null,
+      "coreDumped": false
+    },
+    "actualChildExitCode": 1,
+    "wrapperIntendedExitCode": 1,
+    "wrapperSignal": null,
+    "callerToolExitCode": null,
+    "error": null,
+    "finishedAt": "2026-11-30T19:25:25.999994+00:00",
+    "seconds": 4.080322
+  },
+  "supervisor-result.json": {
+    "startedUtc": "2026-11-30T19:25:22.487907+00:00",
+    "command": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-1/run-canonical.py",
+      "--execute-after-root-go"
+    ],
+    "wallBudgetSeconds": 1500,
+    "reassessmentSeconds": 600,
+    "cleanupGraceSeconds": 30,
+    "killReapPollSeconds": 2,
+    "cancelReason": null,
+    "progressAt600": null,
+    "wrapperIdentity": {
+      "pid": 2655163,
+      "startTicks": "2102536",
+      "state": "R",
+      "exe": "/usr/bin/python3.12",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-1/run-canonical.py",
+        "--execute-after-root-go"
+      ]
+    },
+    "rawWaitid": {
+      "si_pid": 2655163,
+      "si_code": 1,
+      "si_status": 1
+    },
+    "rawWaitpid": {
+      "pid": 2655163,
+      "status": 256,
+      "exitCode": 1,
+      "exitedNormally": true,
+      "signal": null
+    },
+    "outstandingUnreaped": false,
+    "preparedManifestSha256": "8a1d3c42e19d0c87db4be244b8cb90e740a99f8ff8d0246c03321d7e4009158b",
+    "latestResources": {
+      "at": "2026-11-30T19:25:22.489023+00:00",
+      "memAvailableGiB": 27.765117645263672,
+      "swapUsedKiB": 0
+    },
+    "recovery": {
+      "at": "2026-11-30T19:25:25.991454+00:00",
+      "wrapper": null,
+      "ownedRun": null,
+      "directChildrenNow": [],
+      "knownOwnedChildren": {},
+      "cleanupAuthority": "Only own wrapper signalled here; Root must verify exact identities before any recovery"
+    },
+    "finishedUtc": "2026-11-30T19:25:25.991502+00:00",
+    "seconds": 3.5036087200023758,
+    "finalProgress": null,
+    "wrapperGone": true,
+    "receivedSignals": [],
+    "cleanupConfirmed": true
+  },
+  "native-start-gate.json": {
+    "at": "2026-11-30T19:25:25.241298+00:00",
+    "wslAvailableGiB": 27.724151611328125,
+    "swapUsedKiB": 0,
+    "windows": {
+      "freeKiB": 18273276,
+      "nativeProcesses": []
+    },
+    "nativeProcesses": [],
+    "slots": [],
+    "logicalCPUs": 16
+  },
+  "deadlines": {
+    "600": "2026-11-30T19:35:22.487907+00:00",
+    "1500": "2026-11-30T19:50:22.487907+00:00",
+    "1530": "2026-11-30T19:50:52.487907+00:00"
+  },
+  "privateWrapperDirectChildren": []
+}

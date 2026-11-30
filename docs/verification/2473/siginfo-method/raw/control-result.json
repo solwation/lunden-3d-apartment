@@ -1,0 +1,257 @@
+{
+  "at": "2026-11-30T19:22:26.405117+00:00",
+  "driver": {
+    "pid": 2599324,
+    "startTicks": "2084923",
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/control.py"
+    ]
+  },
+  "uid": 1000,
+  "cases": [
+    {
+      "kind": "normal0",
+      "wrapper": {
+        "pid": 2599446,
+        "startTicks": "2084928",
+        "exe": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/watch",
+        "argv": [
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/watch",
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/normal-0.bin",
+          "--",
+          "/usr/bin/python3",
+          "-c",
+          "raise SystemExit(0)"
+        ]
+      },
+      "events": [
+        {
+          "magic": 5500388575030424369,
+          "type": 1,
+          "pid": 2599446,
+          "childPid": 0,
+          "signal": 0,
+          "senderPid": 0,
+          "senderUid": 0,
+          "siCode": 0,
+          "rawChildWait": -1,
+          "monotonicNs": 20849283037663
+        },
+        {
+          "magic": 5500388575030424369,
+          "type": 2,
+          "pid": 2599446,
+          "childPid": 2599472,
+          "signal": 0,
+          "senderPid": 0,
+          "senderUid": 0,
+          "siCode": 0,
+          "rawChildWait": -1,
+          "monotonicNs": 20849285704258
+        },
+        {
+          "magic": 5500388575030424369,
+          "type": 4,
+          "pid": 2599446,
+          "childPid": 2599472,
+          "signal": 0,
+          "senderPid": 0,
+          "senderUid": 0,
+          "siCode": 0,
+          "rawChildWait": 0,
+          "monotonicNs": 20849300700330
+        }
+      ],
+      "wait": {
+        "waitid": {
+          "si_pid": 2599446,
+          "si_code": 1,
+          "si_status": 0
+        },
+        "rawWaitpid": 0,
+        "signedExit": 0
+      }
+    },
+    {
+      "kind": "normal7",
+      "wrapper": {
+        "pid": 2599680,
+        "startTicks": "2084931",
+        "exe": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/watch",
+        "argv": [
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/watch",
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/normal-7.bin",
+          "--",
+          "/usr/bin/python3",
+          "-c",
+          "raise SystemExit(7)"
+        ]
+      },
+      "events": [
+        {
+          "magic": 5500388575030424369,
+          "type": 1,
+          "pid": 2599680,
+          "childPid": 0,
+          "signal": 0,
+          "senderPid": 0,
+          "senderUid": 0,
+          "siCode": 0,
+          "rawChildWait": -1,
+          "monotonicNs": 20849313873806
+        },
+        {
+          "magic": 5500388575030424369,
+          "type": 2,
+          "pid": 2599680,
+          "childPid": 2599701,
+          "signal": 0,
+          "senderPid": 0,
+          "senderUid": 0,
+          "siCode": 0,
+          "rawChildWait": -1,
+          "monotonicNs": 20849316255501
+        },
+        {
+          "magic": 5500388575030424369,
+          "type": 4,
+          "pid": 2599680,
+          "childPid": 2599701,
+          "signal": 0,
+          "senderPid": 0,
+          "senderUid": 0,
+          "siCode": 0,
+          "rawChildWait": 1792,
+          "monotonicNs": 20849331123074
+        }
+      ],
+      "wait": {
+        "waitid": {
+          "si_pid": 2599680,
+          "si_code": 1,
+          "si_status": 7
+        },
+        "rawWaitpid": 1792,
+        "signedExit": 7
+      }
+    },
+    {
+      "kind": "known-parent-term",
+      "wrapper": {
+        "pid": 2599817,
+        "startTicks": "2084933",
+        "exe": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/watch",
+        "argv": [
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/watch",
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/known-parent-term.bin",
+          "--",
+          "/usr/bin/python3",
+          "-c",
+          "import os,time,pathlib,json; time.sleep(0.4); pathlib.Path('/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/short-child.json').write_text(json.dumps({\"pid\":os.getpid(),\"exit\":0}))"
+        ]
+      },
+      "selfFinishingChild": {
+        "pid": 2599824,
+        "startTicks": "2084933",
+        "exe": "/usr/bin/python3.12",
+        "argv": [
+          "/usr/bin/python3",
+          "-c",
+          "import os,time,pathlib,json; time.sleep(0.4); pathlib.Path('/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/short-child.json').write_text(json.dumps({\"pid\":os.getpid(),\"exit\":0}))"
+        ]
+      },
+      "events": [
+        {
+          "magic": 5500388575030424369,
+          "type": 1,
+          "pid": 2599817,
+          "childPid": 0,
+          "signal": 0,
+          "senderPid": 0,
+          "senderUid": 0,
+          "siCode": 0,
+          "rawChildWait": -1,
+          "monotonicNs": 20849334764767
+        },
+        {
+          "magic": 5500388575030424369,
+          "type": 2,
+          "pid": 2599817,
+          "childPid": 2599824,
+          "signal": 0,
+          "senderPid": 0,
+          "senderUid": 0,
+          "siCode": 0,
+          "rawChildWait": -1,
+          "monotonicNs": 20849337529962
+        },
+        {
+          "magic": 5500388575030424369,
+          "type": 3,
+          "pid": 2599817,
+          "childPid": 2599824,
+          "signal": 15,
+          "senderPid": 2599324,
+          "senderUid": 1000,
+          "siCode": 0,
+          "rawChildWait": -1,
+          "monotonicNs": 20849340163657
+        }
+      ],
+      "wait": {
+        "waitid": {
+          "si_pid": 2599817,
+          "si_code": 2,
+          "si_status": 15
+        },
+        "rawWaitpid": 15,
+        "signedExit": -15
+      },
+      "orphanWait": {
+        "waitid": {
+          "si_pid": 2599824,
+          "si_code": 1,
+          "si_status": 0
+        },
+        "rawWaitpid": 0,
+        "signedExit": 0
+      }
+    }
+  ],
+  "signalsSent": [
+    {
+      "sender": {
+        "pid": 2599324,
+        "startTicks": "2084923",
+        "exe": "/usr/bin/python3.12",
+        "argv": [
+          "python3",
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/control.py"
+        ]
+      },
+      "receiver": {
+        "pid": 2599817,
+        "startTicks": "2084933",
+        "exe": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/watch",
+        "argv": [
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/watch",
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/known-parent-term.bin",
+          "--",
+          "/usr/bin/python3",
+          "-c",
+          "import os,time,pathlib,json; time.sleep(0.4); pathlib.Path('/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/short-child.json').write_text(json.dumps({\"pid\":os.getpid(),\"exit\":0}))"
+        ]
+      },
+      "signal": 15
+    }
+  ],
+  "sourceSha256": "ff42cefe8940e424e2bc0995669d9f5af0f62402972c5990db8ef8f9eae7c860",
+  "binarySha256": "aeb4d884aab42a23be9d605718f2ed3560322ab341905634deac9f1c6a526231",
+  "passed": true,
+  "error": null,
+  "seconds": 0.48815270100021735,
+  "priorOwnSubreaper": 0,
+  "ownSubreaperRestored": true
+}

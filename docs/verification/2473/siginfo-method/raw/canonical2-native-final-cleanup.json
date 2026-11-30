@@ -1,0 +1,80 @@
+{
+  "at": "2026-11-30T19:37:17.117493+00:00",
+  "processes": [
+    {
+      "pid": 2753672,
+      "expectedStartTicks": "2133758",
+      "expectedExecutable": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/watch",
+      "originalIdentityAbsent": true,
+      "pidPathAbsent": true
+    },
+    {
+      "pid": 2753678,
+      "expectedStartTicks": "2133761",
+      "expectedExecutable": "/usr/bin/python3.12",
+      "originalIdentityAbsent": true,
+      "pidPathAbsent": true
+    },
+    {
+      "pid": 2753679,
+      "expectedStartTicks": "2133767",
+      "expectedExecutable": "/usr/bin/python3.12",
+      "originalIdentityAbsent": true,
+      "pidPathAbsent": true
+    },
+    {
+      "pid": 2754238,
+      "expectedStartTicks": "2133823",
+      "expectedExecutable": "/usr/bin/python3.12",
+      "originalIdentityAbsent": true,
+      "pidPathAbsent": true
+    },
+    {
+      "pid": 2754841,
+      "expectedStartTicks": "2134152",
+      "expectedExecutable": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+      "originalIdentityAbsent": true,
+      "pidPathAbsent": true
+    },
+    {
+      "pid": 2755984,
+      "expectedStartTicks": "2134401",
+      "expectedExecutable": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealTraceServer",
+      "originalIdentityAbsent": true,
+      "pidPathAbsent": true
+    },
+    {
+      "pid": 2755985,
+      "expectedStartTicks": "2134401",
+      "expectedExecutable": null,
+      "originalIdentityAbsent": true,
+      "pidPathAbsent": true
+    },
+    {
+      "pid": 2757760,
+      "expectedStartTicks": "2135151",
+      "expectedExecutable": null,
+      "originalIdentityAbsent": true,
+      "pidPathAbsent": true
+    },
+    {
+      "pid": 2774839,
+      "expectedStartTicks": "2140193",
+      "expectedExecutable": "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver",
+      "originalIdentityAbsent": true,
+      "pidPathAbsent": true
+    }
+  ],
+  "paths": [
+    {
+      "path": "/tmp/lunden-unreal-zen-8558.lock",
+      "absent": true
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-editor-slots/slot-1",
+      "absent": true
+    }
+  ],
+  "scope": "Read-only exact recorded identities and own paths; no signals or deletion",
+  "cleanupConfirmed": true
+}

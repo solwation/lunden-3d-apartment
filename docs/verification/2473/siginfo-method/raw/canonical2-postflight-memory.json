@@ -1,0 +1,6 @@
+{
+  "at": "2026-11-30T19:37:17.117493+00:00",
+  "availableGiB": 27.863868713378906,
+  "swapUsedKiB": 524,
+  "memoryPressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=76605\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=72083\n"
+}

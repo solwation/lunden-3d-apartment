@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-30T19:23:48.317335+00:00",
+  "rootGo": true,
+  "scope": "New own outer SA_SIGINFO wrapper only around separately necessary2544canonical, not an extra native run",
+  "controlPassed": true,
+  "sourceSha256": "ff42cefe8940e424e2bc0995669d9f5af0f62402972c5990db8ef8f9eae7c860",
+  "binarySha256": "aeb4d884aab42a23be9d605718f2ed3560322ab341905634deac9f1c6a526231"
+}

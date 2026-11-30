@@ -1,0 +1,58 @@
+{
+  "startedUtc": "2026-11-30T19:25:22.487907+00:00",
+  "command": [
+    "/usr/bin/python3",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-1/run-canonical.py",
+    "--execute-after-root-go"
+  ],
+  "wallBudgetSeconds": 1500,
+  "reassessmentSeconds": 600,
+  "cleanupGraceSeconds": 30,
+  "killReapPollSeconds": 2,
+  "cancelReason": null,
+  "progressAt600": null,
+  "wrapperIdentity": {
+    "pid": 2655163,
+    "startTicks": "2102536",
+    "state": "R",
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-1/run-canonical.py",
+      "--execute-after-root-go"
+    ]
+  },
+  "rawWaitid": {
+    "si_pid": 2655163,
+    "si_code": 1,
+    "si_status": 1
+  },
+  "rawWaitpid": {
+    "pid": 2655163,
+    "status": 256,
+    "exitCode": 1,
+    "exitedNormally": true,
+    "signal": null
+  },
+  "outstandingUnreaped": false,
+  "preparedManifestSha256": "8a1d3c42e19d0c87db4be244b8cb90e740a99f8ff8d0246c03321d7e4009158b",
+  "latestResources": {
+    "at": "2026-11-30T19:25:22.489023+00:00",
+    "memAvailableGiB": 27.765117645263672,
+    "swapUsedKiB": 0
+  },
+  "recovery": {
+    "at": "2026-11-30T19:25:25.991454+00:00",
+    "wrapper": null,
+    "ownedRun": null,
+    "directChildrenNow": [],
+    "knownOwnedChildren": {},
+    "cleanupAuthority": "Only own wrapper signalled here; Root must verify exact identities before any recovery"
+  },
+  "finishedUtc": "2026-11-30T19:25:25.991502+00:00",
+  "seconds": 3.5036087200023758,
+  "finalProgress": null,
+  "wrapperGone": true,
+  "receivedSignals": [],
+  "cleanupConfirmed": true
+}
