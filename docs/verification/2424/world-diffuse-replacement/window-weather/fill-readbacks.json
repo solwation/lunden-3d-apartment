@@ -1,0 +1,954 @@
+[
+  {
+    "name": "fruit-bowl_stock",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "fruit-bowl_diffusenogi",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "fruit-bowl_fill",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.0,
+    "added": {
+      "lux": 2.3333333333333335,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "linearColor": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "disabled": [
+        "atmosphere_sun_light",
+        "cast_shadows",
+        "cast_volumetric_shadow",
+        "cast_shadows_on_clouds",
+        "cast_shadows_on_atmosphere",
+        "affect_reflection",
+        "affect_global_illumination",
+        "affect_translucent_lighting"
+      ]
+    },
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "fruit-bowl_gain",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.12,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "fruit-bowl_fillgain",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.12,
+    "added": {
+      "lux": 2.3333333333333335,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "linearColor": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "disabled": [
+        "atmosphere_sun_light",
+        "cast_shadows",
+        "cast_volumetric_shadow",
+        "cast_shadows_on_clouds",
+        "cast_shadows_on_atmosphere",
+        "affect_reflection",
+        "affect_global_illumination",
+        "affect_translucent_lighting"
+      ]
+    },
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "basketball_stock",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "basketball_diffusenogi",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "basketball_fill",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.0,
+    "added": {
+      "lux": 2.3333333333333335,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "linearColor": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "disabled": [
+        "atmosphere_sun_light",
+        "cast_shadows",
+        "cast_volumetric_shadow",
+        "cast_shadows_on_clouds",
+        "cast_shadows_on_atmosphere",
+        "affect_reflection",
+        "affect_global_illumination",
+        "affect_translucent_lighting"
+      ]
+    },
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "basketball_gain",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.12,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "basketball_fillgain",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.12,
+    "added": {
+      "lux": 2.3333333333333335,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "linearColor": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "disabled": [
+        "atmosphere_sun_light",
+        "cast_shadows",
+        "cast_volumetric_shadow",
+        "cast_shadows_on_clouds",
+        "cast_shadows_on_atmosphere",
+        "affect_reflection",
+        "affect_global_illumination",
+        "affect_translucent_lighting"
+      ]
+    },
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "patio-christmas_stock",
+    "inputs": {
+      "day": 0.896687924861908,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.36479205334948206,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "patio-christmas_diffusenogi",
+    "inputs": {
+      "day": 0.896687924861908,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.36479205334948206,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "patio-christmas_fill",
+    "inputs": {
+      "day": 0.896687924861908,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.36479205334948206,
+    "diffuseGain": 1.0,
+    "added": {
+      "lux": 2.4319470223298807,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "linearColor": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "disabled": [
+        "atmosphere_sun_light",
+        "cast_shadows",
+        "cast_volumetric_shadow",
+        "cast_shadows_on_clouds",
+        "cast_shadows_on_atmosphere",
+        "affect_reflection",
+        "affect_global_illumination",
+        "affect_translucent_lighting"
+      ]
+    },
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "patio-christmas_gain",
+    "inputs": {
+      "day": 0.896687924861908,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.36479205334948206,
+    "diffuseGain": 1.12,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "patio-christmas_fillgain",
+    "inputs": {
+      "day": 0.896687924861908,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.36479205334948206,
+    "diffuseGain": 1.12,
+    "added": {
+      "lux": 2.4319470223298807,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "linearColor": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "disabled": [
+        "atmosphere_sun_light",
+        "cast_shadows",
+        "cast_volumetric_shadow",
+        "cast_shadows_on_clouds",
+        "cast_shadows_on_atmosphere",
+        "affect_reflection",
+        "affect_global_illumination",
+        "affect_translucent_lighting"
+      ]
+    },
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "start-overcast_stock",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 1.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.9,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "start-overcast_diffusenogi",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 1.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.9,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "start-overcast_fill",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 1.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.9,
+    "diffuseGain": 1.0,
+    "added": {
+      "lux": 6.0,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "linearColor": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "disabled": [
+        "atmosphere_sun_light",
+        "cast_shadows",
+        "cast_volumetric_shadow",
+        "cast_shadows_on_clouds",
+        "cast_shadows_on_atmosphere",
+        "affect_reflection",
+        "affect_global_illumination",
+        "affect_translucent_lighting"
+      ]
+    },
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "start-overcast_gain",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 1.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.9,
+    "diffuseGain": 1.12,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "start-overcast_fillgain",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 1.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.9,
+    "diffuseGain": 1.12,
+    "added": {
+      "lux": 6.0,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "linearColor": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "disabled": [
+        "atmosphere_sun_light",
+        "cast_shadows",
+        "cast_volumetric_shadow",
+        "cast_shadows_on_clouds",
+        "cast_shadows_on_atmosphere",
+        "affect_reflection",
+        "affect_global_illumination",
+        "affect_translucent_lighting"
+      ]
+    },
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "start-night_stock",
+    "inputs": {
+      "day": 0.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.0,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "start-night_diffusenogi",
+    "inputs": {
+      "day": 0.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.0,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "start-night_fill",
+    "inputs": {
+      "day": 0.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.0,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "start-night_gain",
+    "inputs": {
+      "day": 0.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.0,
+    "diffuseGain": 1.12,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "start-night_fillgain",
+    "inputs": {
+      "day": 0.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.0,
+    "diffuseGain": 1.12,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "start-overcast-flash_stock",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 1.0,
+      "flash": 0.675000011920929
+    },
+    "expectedFill": 0.9,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "start-overcast-flash_diffusenogi",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 1.0,
+      "flash": 0.675000011920929
+    },
+    "expectedFill": 0.9,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "start-overcast-flash_fill",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 1.0,
+      "flash": 0.675000011920929
+    },
+    "expectedFill": 0.9,
+    "diffuseGain": 1.0,
+    "added": {
+      "lux": 6.0,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "linearColor": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "disabled": [
+        "atmosphere_sun_light",
+        "cast_shadows",
+        "cast_volumetric_shadow",
+        "cast_shadows_on_clouds",
+        "cast_shadows_on_atmosphere",
+        "affect_reflection",
+        "affect_global_illumination",
+        "affect_translucent_lighting"
+      ]
+    },
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "start-overcast-flash_gain",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 1.0,
+      "flash": 0.675000011920929
+    },
+    "expectedFill": 0.9,
+    "diffuseGain": 1.12,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "start-overcast-flash_fillgain",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 1.0,
+      "flash": 0.675000011920929
+    },
+    "expectedFill": 0.9,
+    "diffuseGain": 1.12,
+    "added": {
+      "lux": 6.0,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "linearColor": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "disabled": [
+        "atmosphere_sun_light",
+        "cast_shadows",
+        "cast_volumetric_shadow",
+        "cast_shadows_on_clouds",
+        "cast_shadows_on_atmosphere",
+        "affect_reflection",
+        "affect_global_illumination",
+        "affect_translucent_lighting"
+      ]
+    },
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "start-night-flash_stock",
+    "inputs": {
+      "day": 0.0,
+      "overcast": 0.0,
+      "flash": 0.675000011920929
+    },
+    "expectedFill": 0.0,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "start-night-flash_diffusenogi",
+    "inputs": {
+      "day": 0.0,
+      "overcast": 0.0,
+      "flash": 0.675000011920929
+    },
+    "expectedFill": 0.0,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "start-night-flash_fill",
+    "inputs": {
+      "day": 0.0,
+      "overcast": 0.0,
+      "flash": 0.675000011920929
+    },
+    "expectedFill": 0.0,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "start-night-flash_gain",
+    "inputs": {
+      "day": 0.0,
+      "overcast": 0.0,
+      "flash": 0.675000011920929
+    },
+    "expectedFill": 0.0,
+    "diffuseGain": 1.12,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "start-night-flash_fillgain",
+    "inputs": {
+      "day": 0.0,
+      "overcast": 0.0,
+      "flash": 0.675000011920929
+    },
+    "expectedFill": 0.0,
+    "diffuseGain": 1.12,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "living-room-day_stock",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "living-room-day_diffusenogi",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "living-room-day_fill",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.0,
+    "added": {
+      "lux": 2.3333333333333335,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "linearColor": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "disabled": [
+        "atmosphere_sun_light",
+        "cast_shadows",
+        "cast_volumetric_shadow",
+        "cast_shadows_on_clouds",
+        "cast_shadows_on_atmosphere",
+        "affect_reflection",
+        "affect_global_illumination",
+        "affect_translucent_lighting"
+      ]
+    },
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "living-room-day_gain",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.12,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "living-room-day_fillgain",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.12,
+    "added": {
+      "lux": 2.3333333333333335,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "linearColor": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "disabled": [
+        "atmosphere_sun_light",
+        "cast_shadows",
+        "cast_volumetric_shadow",
+        "cast_shadows_on_clouds",
+        "cast_shadows_on_atmosphere",
+        "affect_reflection",
+        "affect_global_illumination",
+        "affect_translucent_lighting"
+      ]
+    },
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "palm-day_stock",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "palm-day_diffusenogi",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "palm-day_fill",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.0,
+    "added": {
+      "lux": 2.3333333333333335,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "linearColor": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "disabled": [
+        "atmosphere_sun_light",
+        "cast_shadows",
+        "cast_volumetric_shadow",
+        "cast_shadows_on_clouds",
+        "cast_shadows_on_atmosphere",
+        "affect_reflection",
+        "affect_global_illumination",
+        "affect_translucent_lighting"
+      ]
+    },
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "palm-day_gain",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.12,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "palm-day_fillgain",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.12,
+    "added": {
+      "lux": 2.3333333333333335,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "linearColor": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "disabled": [
+        "atmosphere_sun_light",
+        "cast_shadows",
+        "cast_volumetric_shadow",
+        "cast_shadows_on_clouds",
+        "cast_shadows_on_atmosphere",
+        "affect_reflection",
+        "affect_global_illumination",
+        "affect_translucent_lighting"
+      ]
+    },
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "hedge-day_stock",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "hedge-day_diffusenogi",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.0,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "hedge-day_fill",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.0,
+    "added": {
+      "lux": 2.3333333333333335,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "linearColor": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "disabled": [
+        "atmosphere_sun_light",
+        "cast_shadows",
+        "cast_volumetric_shadow",
+        "cast_shadows_on_clouds",
+        "cast_shadows_on_atmosphere",
+        "affect_reflection",
+        "affect_global_illumination",
+        "affect_translucent_lighting"
+      ]
+    },
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "hedge-day_gain",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.12,
+    "added": null,
+    "temporaryLightRestored": true
+  },
+  {
+    "name": "hedge-day_fillgain",
+    "inputs": {
+      "day": 1.0,
+      "overcast": 0.0,
+      "flash": 0.0
+    },
+    "expectedFill": 0.35,
+    "diffuseGain": 1.12,
+    "added": {
+      "lux": 2.3333333333333335,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "linearColor": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "disabled": [
+        "atmosphere_sun_light",
+        "cast_shadows",
+        "cast_volumetric_shadow",
+        "cast_shadows_on_clouds",
+        "cast_shadows_on_atmosphere",
+        "affect_reflection",
+        "affect_global_illumination",
+        "affect_translucent_lighting"
+      ]
+    },
+    "temporaryLightRestored": true
+  }
+]

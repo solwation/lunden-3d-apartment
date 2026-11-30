@@ -1,0 +1,194 @@
+{
+  "fruit-bowl_stock-f192.png": {
+    "name": "fruit-bowl_stock-f192.png",
+    "chunks": 46,
+    "streamBytes": 356926,
+    "discardedTrailingBytes": 83069,
+    "streamSHA256": "693d16dbc9c931126dd02ef0249452c2ad39ad7beec189e3efc7f72fa395c161",
+    "decodedRGBAUnchanged": true
+  },
+  "fruit-bowl_gain-f192.png": {
+    "name": "fruit-bowl_gain-f192.png",
+    "chunks": 48,
+    "streamBytes": 371132,
+    "discardedTrailingBytes": 68863,
+    "streamSHA256": "ae1b06d3bc88285f0754fd150cbe8fcf5c3dd29f4c019f40e58a2c4ccb9a6879",
+    "decodedRGBAUnchanged": true
+  },
+  "fruit-bowl_fillgain-f192.png": {
+    "name": "fruit-bowl_fillgain-f192.png",
+    "chunks": 48,
+    "streamBytes": 373908,
+    "discardedTrailingBytes": 66087,
+    "streamSHA256": "448d5aa4e81b64f5da1a2cd21c6ca526afdec8e05e29b342b13621c79ae4b449",
+    "decodedRGBAUnchanged": true
+  },
+  "basketball_stock-f192.png": {
+    "name": "basketball_stock-f192.png",
+    "chunks": 23,
+    "streamBytes": 166135,
+    "discardedTrailingBytes": 59530,
+    "streamSHA256": "13c95f642d3f97a31ef47872b1442f09539f35037c0bc29327a5c5504e672be6",
+    "decodedRGBAUnchanged": true
+  },
+  "basketball_gain-f192.png": {
+    "name": "basketball_gain-f192.png",
+    "chunks": 20,
+    "streamBytes": 145617,
+    "discardedTrailingBytes": 12365,
+    "streamSHA256": "2a622cf27d2ab99daef13e6c9ac5a1dd3c2a5d2ca95c4a139900d333215663a9",
+    "decodedRGBAUnchanged": true
+  },
+  "basketball_fill-f192.png": {
+    "name": "basketball_fill-f192.png",
+    "chunks": 20,
+    "streamBytes": 146376,
+    "discardedTrailingBytes": 11606,
+    "streamSHA256": "4faa0522a1d8ba7678b5cd6541b3998d9c5f330c754730132540e3b7b1540fb7",
+    "decodedRGBAUnchanged": true
+  },
+  "start-overcast_stock-f192.png": {
+    "name": "start-overcast_stock-f192.png",
+    "chunks": 45,
+    "streamBytes": 347684,
+    "discardedTrailingBytes": 92311,
+    "streamSHA256": "3b273640417e6e3596272be892e8fa68e96fb1042dce768facf11221c993f047",
+    "decodedRGBAUnchanged": true
+  },
+  "start-overcast_gain-f192.png": {
+    "name": "start-overcast_gain-f192.png",
+    "chunks": 48,
+    "streamBytes": 373023,
+    "discardedTrailingBytes": 66972,
+    "streamSHA256": "b8849715cb091344d111bf081543fe5997cd66c0d5cf651461a2ad49c5e7a678",
+    "decodedRGBAUnchanged": true
+  },
+  "start-overcast-flash_gain-f192.png": {
+    "name": "start-overcast-flash_gain-f192.png",
+    "chunks": 47,
+    "streamBytes": 366453,
+    "discardedTrailingBytes": 73542,
+    "streamSHA256": "c2a97ef0104e81914cf6f94fa81611b490b340e583b7e93ee6297f0b473397af",
+    "decodedRGBAUnchanged": true
+  },
+  "start-night_stock-f192.png": {
+    "name": "start-night_stock-f192.png",
+    "chunks": 22,
+    "streamBytes": 161552,
+    "discardedTrailingBytes": 60576,
+    "streamSHA256": "a50731d34deee3d9ac1f7029d1167717ad0c451aa76df94447233b077b739fd9",
+    "decodedRGBAUnchanged": true
+  },
+  "start-night_gain-f192.png": {
+    "name": "start-night_gain-f192.png",
+    "chunks": 21,
+    "streamBytes": 151694,
+    "discardedTrailingBytes": 6288,
+    "streamSHA256": "9c3f568273f05e2aebdcd719203587dacdfe5c9888e229f2a1d84c40311c9c2d",
+    "decodedRGBAUnchanged": true
+  },
+  "start-night-flash_gain-f192.png": {
+    "name": "start-night-flash_gain-f192.png",
+    "chunks": 43,
+    "streamBytes": 333489,
+    "discardedTrailingBytes": 106506,
+    "streamSHA256": "8e569619e0c55448872ff1008b948c9b9fd121ce8fbae8a17fbd5d761c8743b2",
+    "decodedRGBAUnchanged": true
+  },
+  "patio-christmas_stock-f192.png": {
+    "name": "patio-christmas_stock-f192.png",
+    "chunks": 53,
+    "streamBytes": 416816,
+    "discardedTrailingBytes": 23179,
+    "streamSHA256": "71a5968007d2476950c6705694c4e96384b086f367c958b2f3793c2854fa9d5b",
+    "decodedRGBAUnchanged": true
+  },
+  "patio-christmas_gain-f192.png": {
+    "name": "patio-christmas_gain-f192.png",
+    "chunks": 55,
+    "streamBytes": 432219,
+    "discardedTrailingBytes": 7776,
+    "streamSHA256": "354f6e4f72870869f58797e8ead87312ab9a2a301bff719389a70d7d589e7252",
+    "decodedRGBAUnchanged": true
+  },
+  "patio-christmas_fill-f192.png": {
+    "name": "patio-christmas_fill-f192.png",
+    "chunks": 55,
+    "streamBytes": 431300,
+    "discardedTrailingBytes": 8695,
+    "streamSHA256": "b07b6a51c48297f7dd0110871de125627a089ae0e9722df38c465511dbd26285",
+    "decodedRGBAUnchanged": true
+  },
+  "living-room-day_stock-f192.png": {
+    "name": "living-room-day_stock-f192.png",
+    "chunks": 36,
+    "streamBytes": 278936,
+    "discardedTrailingBytes": 36973,
+    "streamSHA256": "34fb7219ab779e3f14337e5bdf83dd40ea98b99b205a455406dcb91ed3b56165",
+    "decodedRGBAUnchanged": true
+  },
+  "living-room-day_gain-f192.png": {
+    "name": "living-room-day_gain-f192.png",
+    "chunks": 35,
+    "streamBytes": 268402,
+    "discardedTrailingBytes": 47507,
+    "streamSHA256": "dd967f7e513d544dab4a6e09cf3c53f8452215dd8435d3d7e11c01b19ecc6287",
+    "decodedRGBAUnchanged": true
+  },
+  "living-room-day_fill-f192.png": {
+    "name": "living-room-day_fill-f192.png",
+    "chunks": 35,
+    "streamBytes": 267137,
+    "discardedTrailingBytes": 48772,
+    "streamSHA256": "c5803145a051ca1a4681459a080a624178eef9631b44450a38ff923c0f642518",
+    "decodedRGBAUnchanged": true
+  },
+  "palm-day_stock-f192.png": {
+    "name": "palm-day_stock-f192.png",
+    "chunks": 53,
+    "streamBytes": 411974,
+    "discardedTrailingBytes": 28021,
+    "streamSHA256": "88f42f9d2354720b324df7a8eaa672920dd521678566970b778a949f96f869b5",
+    "decodedRGBAUnchanged": true
+  },
+  "palm-day_gain-f192.png": {
+    "name": "palm-day_gain-f192.png",
+    "chunks": 54,
+    "streamBytes": 418475,
+    "discardedTrailingBytes": 21520,
+    "streamSHA256": "f98203e44d451f7a29d6552a386c9baa8552805e3adac3b2c365a23de7c248df",
+    "decodedRGBAUnchanged": true
+  },
+  "palm-day_fill-f192.png": {
+    "name": "palm-day_fill-f192.png",
+    "chunks": 53,
+    "streamBytes": 416953,
+    "discardedTrailingBytes": 23042,
+    "streamSHA256": "b2a1060e43f83f517db2b10a56a662eec1ccb617b358aa3fda2a991eb3243360",
+    "decodedRGBAUnchanged": true
+  },
+  "hedge-day_stock-f192.png": {
+    "name": "hedge-day_stock-f192.png",
+    "chunks": 59,
+    "streamBytes": 464257,
+    "discardedTrailingBytes": 144945,
+    "streamSHA256": "ac93570cf04c4bc8d6011e81265f0a7f19b37032150cbf80a5e243783ab44ddc",
+    "decodedRGBAUnchanged": true
+  },
+  "hedge-day_gain-f192.png": {
+    "name": "hedge-day_gain-f192.png",
+    "chunks": 60,
+    "streamBytes": 473038,
+    "discardedTrailingBytes": 136164,
+    "streamSHA256": "884ca784a31d95778ead2df69b078c53820f966278a7f5347ea222d3d1566f4c",
+    "decodedRGBAUnchanged": true
+  },
+  "hedge-day_fill-f192.png": {
+    "name": "hedge-day_fill-f192.png",
+    "chunks": 60,
+    "streamBytes": 472790,
+    "discardedTrailingBytes": 136412,
+    "streamSHA256": "d97cd9baa1d98bc12dda0f30888c09d766c7818c4571b947ad6c8ff450c98bd9",
+    "decodedRGBAUnchanged": true
+  }
+}
