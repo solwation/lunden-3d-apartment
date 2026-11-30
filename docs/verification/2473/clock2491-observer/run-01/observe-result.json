@@ -1,0 +1,139 @@
+{
+  "startedUtc": "2026-11-30T18:03:02.157269+00:00",
+  "mode": "observe",
+  "own": {
+    "pid": 1080409,
+    "startTicks": "1608499",
+    "state": "R",
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/observe.py",
+      "observe",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/clock2491-observer/config.json",
+      "--execute-after-root-go"
+    ]
+  },
+  "configSha256": "207457249db6cda99dcc0520f9d99618c67f6783fe20c59fa022021d14404a11",
+  "instanceName": "lunden-2473-olw-20261130-0242907b2db74e50",
+  "targetSignalsSent": 0,
+  "groupSignalsSent": 0,
+  "actions": [
+    {
+      "at": "2026-11-30T18:03:02.161160+00:00",
+      "path": "tracing_on",
+      "before": "1\n",
+      "value": "0"
+    },
+    {
+      "at": "2026-11-30T18:03:02.161317+00:00",
+      "path": "events/enable",
+      "before": "0\n",
+      "value": "0"
+    },
+    {
+      "at": "2026-11-30T18:03:02.195131+00:00",
+      "path": "buffer_size_kb",
+      "before": "1410\n",
+      "value": "64"
+    },
+    {
+      "at": "2026-11-30T18:03:02.195523+00:00",
+      "path": "events/signal/signal_generate/filter",
+      "before": "none\n",
+      "value": "pid == 1080409 || pid == 1063655"
+    },
+    {
+      "at": "2026-11-30T18:03:02.195619+00:00",
+      "path": "events/signal/signal_deliver/filter",
+      "before": "none\n",
+      "value": "common_pid == 1080409 || common_pid == 1063655"
+    },
+    {
+      "at": "2026-11-30T18:03:02.227170+00:00",
+      "path": "trace",
+      "before": "Own buffer cleared without reading",
+      "value": ""
+    },
+    {
+      "at": "2026-11-30T18:03:02.230295+00:00",
+      "path": "events/signal/signal_generate/enable",
+      "before": "0\n",
+      "value": "1"
+    },
+    {
+      "at": "2026-11-30T18:03:02.231080+00:00",
+      "path": "events/signal/signal_deliver/enable",
+      "before": "0\n",
+      "value": "1"
+    },
+    {
+      "at": "2026-11-30T18:03:02.231147+00:00",
+      "path": "tracing_on",
+      "before": "0\n",
+      "value": "1"
+    }
+  ],
+  "error": null,
+  "traceOptionsReadOnly": "print-parent\nnosym-offset\nnosym-addr\nnoverbose\nnoraw\nnohex\nnobin\nnoblock\nnofields\ntrace_printk\nannotate\nnouserstacktrace\nnosym-userobj\nnoprintk-msg-only\ncontext-info\nnolatency-format\nrecord-cmd\nnorecord-tgid\noverwrite\nnodisable_on_free\nirq-info\nmarkers\nnoevent-fork\nnopause-on-trace\nhash-ptr\nfunction-trace\nnofunction-fork\nnodisplay-graph\nnostacktrace\nnotest_nop_accept\nnotest_nop_refuse\n",
+  "currentTracerReadOnly": "nop\n",
+  "filteredPids": [
+    1080409,
+    1063655
+  ],
+  "eventFilters": {
+    "signal_generate": "pid == 1080409 || pid == 1063655",
+    "signal_deliver": "common_pid == 1080409 || common_pid == 1063655"
+  },
+  "formats": {
+    "signal_generate": "name: signal_generate\nID: 182\nformat:\n\tfield:unsigned short common_type;\toffset:0;\tsize:2;\tsigned:0;\n\tfield:unsigned char common_flags;\toffset:2;\tsize:1;\tsigned:0;\n\tfield:unsigned char common_preempt_count;\toffset:3;\tsize:1;\tsigned:0;\n\tfield:int common_pid;\toffset:4;\tsize:4;\tsigned:1;\n\n\tfield:int sig;\toffset:8;\tsize:4;\tsigned:1;\n\tfield:int errno;\toffset:12;\tsize:4;\tsigned:1;\n\tfield:int code;\toffset:16;\tsize:4;\tsigned:1;\n\tfield:char comm[16];\toffset:20;\tsize:16;\tsigned:0;\n\tfield:pid_t pid;\toffset:36;\tsize:4;\tsigned:1;\n\tfield:int group;\toffset:40;\tsize:4;\tsigned:1;\n\tfield:int result;\toffset:44;\tsize:4;\tsigned:1;\n\nprint fmt: \"sig=%d errno=%d code=%d comm=%s pid=%d grp=%d res=%d\", REC->sig, REC->errno, REC->code, REC->comm, REC->pid, REC->group, REC->result\n",
+    "signal_deliver": "name: signal_deliver\nID: 181\nformat:\n\tfield:unsigned short common_type;\toffset:0;\tsize:2;\tsigned:0;\n\tfield:unsigned char common_flags;\toffset:2;\tsize:1;\tsigned:0;\n\tfield:unsigned char common_preempt_count;\toffset:3;\tsize:1;\tsigned:0;\n\tfield:int common_pid;\toffset:4;\tsize:4;\tsigned:1;\n\n\tfield:int sig;\toffset:8;\tsize:4;\tsigned:1;\n\tfield:int errno;\toffset:12;\tsize:4;\tsigned:1;\n\tfield:int code;\toffset:16;\tsize:4;\tsigned:1;\n\tfield:unsigned long sa_handler;\toffset:24;\tsize:8;\tsigned:0;\n\tfield:unsigned long sa_flags;\toffset:32;\tsize:8;\tsigned:0;\n\nprint fmt: \"sig=%d errno=%d code=%d sa_handler=%lx sa_flags=%lx\", REC->sig, REC->errno, REC->code, REC->sa_handler, REC->sa_flags\n"
+  },
+  "filterReadbacks": {
+    "signal_generate": "pid == 1080409 || pid == 1063655\n",
+    "signal_deliver": "common_pid == 1080409 || common_pid == 1063655\n"
+  },
+  "enabledUtc": "2026-11-30T18:03:02.231152+00:00",
+  "endReason": "target-ended-or-500-second-bound",
+  "cleanupActions": [
+    {
+      "at": "2026-11-30T18:06:38.525219+00:00",
+      "path": "tracing_on",
+      "value": "0"
+    },
+    {
+      "at": "2026-11-30T18:06:38.526181+00:00",
+      "path": "events/signal/signal_generate/enable",
+      "value": "0"
+    },
+    {
+      "at": "2026-11-30T18:06:38.528983+00:00",
+      "path": "events/signal/signal_deliver/enable",
+      "value": "0"
+    }
+  ],
+  "traceArtifact": "signal-events-observer.trace",
+  "traceBytes": 516,
+  "traceSha256": "203e7e198f976217232f7389feb8b94c9fed1c8123f9179dd304e7b622e90ed2",
+  "perCpuStats": {
+    "per_cpu/cpu15/stats": "entries: 0\noverrun: 0\ncommit overrun: 0\nbytes: 0\noldest event ts:     0.000000\nnow ts: 16301.535516\ndropped events: 0\nread events: 0\n",
+    "per_cpu/cpu14/stats": "entries: 0\noverrun: 0\ncommit overrun: 0\nbytes: 0\noldest event ts:     0.000000\nnow ts: 16301.535617\ndropped events: 0\nread events: 0\n",
+    "per_cpu/cpu13/stats": "entries: 0\noverrun: 0\ncommit overrun: 0\nbytes: 0\noldest event ts:     0.000000\nnow ts: 16301.535704\ndropped events: 0\nread events: 0\n",
+    "per_cpu/cpu12/stats": "entries: 0\noverrun: 0\ncommit overrun: 0\nbytes: 0\noldest event ts:     0.000000\nnow ts: 16301.535787\ndropped events: 0\nread events: 0\n",
+    "per_cpu/cpu11/stats": "entries: 0\noverrun: 0\ncommit overrun: 0\nbytes: 0\noldest event ts:     0.000000\nnow ts: 16301.535869\ndropped events: 0\nread events: 0\n",
+    "per_cpu/cpu10/stats": "entries: 0\noverrun: 0\ncommit overrun: 0\nbytes: 0\noldest event ts:     0.000000\nnow ts: 16301.536029\ndropped events: 0\nread events: 0\n",
+    "per_cpu/cpu9/stats": "entries: 0\noverrun: 0\ncommit overrun: 0\nbytes: 0\noldest event ts:     0.000000\nnow ts: 16301.536113\ndropped events: 0\nread events: 0\n",
+    "per_cpu/cpu8/stats": "entries: 0\noverrun: 0\ncommit overrun: 0\nbytes: 0\noldest event ts:     0.000000\nnow ts: 16301.536195\ndropped events: 0\nread events: 0\n",
+    "per_cpu/cpu7/stats": "entries: 0\noverrun: 0\ncommit overrun: 0\nbytes: 0\noldest event ts:     0.000000\nnow ts: 16301.536275\ndropped events: 0\nread events: 0\n",
+    "per_cpu/cpu6/stats": "entries: 0\noverrun: 0\ncommit overrun: 0\nbytes: 0\noldest event ts:     0.000000\nnow ts: 16301.536354\ndropped events: 0\nread events: 0\n",
+    "per_cpu/cpu5/stats": "entries: 0\noverrun: 0\ncommit overrun: 0\nbytes: 0\noldest event ts:     0.000000\nnow ts: 16301.536433\ndropped events: 0\nread events: 0\n",
+    "per_cpu/cpu4/stats": "entries: 0\noverrun: 0\ncommit overrun: 0\nbytes: 0\noldest event ts:     0.000000\nnow ts: 16301.536520\ndropped events: 0\nread events: 0\n",
+    "per_cpu/cpu3/stats": "entries: 0\noverrun: 0\ncommit overrun: 0\nbytes: 0\noldest event ts:     0.000000\nnow ts: 16301.536600\ndropped events: 0\nread events: 0\n",
+    "per_cpu/cpu2/stats": "entries: 0\noverrun: 0\ncommit overrun: 0\nbytes: 0\noldest event ts:     0.000000\nnow ts: 16301.536684\ndropped events: 0\nread events: 0\n",
+    "per_cpu/cpu1/stats": "entries: 0\noverrun: 0\ncommit overrun: 0\nbytes: 0\noldest event ts:     0.000000\nnow ts: 16301.536764\ndropped events: 0\nread events: 0\n",
+    "per_cpu/cpu0/stats": "entries: 0\noverrun: 0\ncommit overrun: 0\nbytes: 0\noldest event ts:     0.000000\nnow ts: 16301.536843\ndropped events: 0\nread events: 0\n"
+  },
+  "instanceRemoved": true,
+  "cancelSignals": [],
+  "finishedUtc": "2026-11-30T18:06:38.599969+00:00"
+}

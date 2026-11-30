@@ -1,0 +1,75 @@
+{
+  "at": "2026-11-30T18:10:54.939757+00:00",
+  "enabledUtc": "2026-11-30T18:03:02.231152+00:00",
+  "disabledUtc": "2026-11-30T18:06:38.525219+00:00",
+  "enabledSeconds": 216.294067,
+  "toolSession": 14212,
+  "toolOuterExit": 0,
+  "bridgeRawWait": {
+    "pid": 1080406,
+    "rawWaitpidStatus": 0,
+    "waitidCode": 1,
+    "waitidStatus": 0,
+    "WIFEXITED": true,
+    "WIFSIGNALED": false,
+    "exitCode": 0,
+    "signal": null,
+    "returncode": 0,
+    "at": "2026-11-30T18:06:38.657783+00:00"
+  },
+  "finalizerRawWait": {
+    "pid": 1152225,
+    "rawWaitpidStatus": 0,
+    "waitidCode": 1,
+    "waitidStatus": 0,
+    "WIFEXITED": true,
+    "WIFSIGNALED": false,
+    "exitCode": 0,
+    "signal": null,
+    "returncode": 0,
+    "at": "2026-11-30T18:06:38.810696+00:00"
+  },
+  "cancelSignals": [],
+  "eventRecords": 0,
+  "traceBytes": 516,
+  "traceSHA256": "203e7e198f976217232f7389feb8b94c9fed1c8123f9179dd304e7b622e90ed2",
+  "positiveEventSample": false,
+  "perCpuCount": 16,
+  "nonzeroLossCounters": [],
+  "exactInstanceAbsent": true,
+  "ownProcessChecks": [
+    {
+      "role": "user",
+      "pid": 1080405,
+      "startTicks": "1608488",
+      "absent": true
+    },
+    {
+      "role": "bridge",
+      "pid": 1080406,
+      "startTicks": "1608492",
+      "absent": true
+    },
+    {
+      "role": "root-observer",
+      "pid": 1080409,
+      "startTicks": "1608499",
+      "absent": true
+    },
+    {
+      "role": "finalizer-bridge",
+      "pid": 1152225,
+      "startTicks": "1630153",
+      "absent": true
+    },
+    {
+      "role": "root-finalizer",
+      "pid": 1152228,
+      "startTicks": "1630160",
+      "absent": true
+    }
+  ],
+  "scopeLimitation": "Only exact ownwrapper/observer main-thread receiver PIDs. Not the entire outer infrastructure. Empty buffer has no positive signal path validation and does not establish no signals occurred.",
+  "causeOrFixProven": false,
+  "noFurtherUnchangedMethodRunPlanned": true
+}

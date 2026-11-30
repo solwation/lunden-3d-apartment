@@ -1,0 +1,16 @@
+{
+  "startedUtc": "2026-11-30T18:24:04.013537+00:00",
+  "outerStartMonotonic": 17346.8904957,
+  "rootGoComment": 7287788908,
+  "actions": [],
+  "bridgePid": 1485553,
+  "rawWait": {
+    "pid": 1485553,
+    "waitidCode": 1,
+    "waitidStatus": 1,
+    "rawWaitpidStatus": 256,
+    "returncode": 1
+  },
+  "elapsedSeconds": 0.9072254189995874,
+  "finishedUtc": "2026-11-30T18:24:04.920770+00:00"
+}

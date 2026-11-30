@@ -1,0 +1,23 @@
+{
+  "at": "2026-11-30T18:03:02.004931+00:00",
+  "owner": "Root",
+  "scriptSHA256": "e564fea969af597c9b39e5e2b793360b522f3c8069dbf291180cd093e27c1a53",
+  "configSHA256": "207457249db6cda99dcc0520f9d99618c67f6783fe20c59fa022021d14404a11",
+  "instanceName": "lunden-2473-olw-20261130-0242907b2db74e50",
+  "target": {
+    "pid": 1063655,
+    "startTicks": "1603578",
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2491/run-clock-probe.py",
+      "--execute-after-root-go"
+    ]
+  },
+  "excludeEditorPid": 1064797,
+  "scope": "Only exact wrapper and new own root observer; no ptrace/children/editor/shaders/globaltracecontrols",
+  "nativeDeadlineUnchanged": "2026-11-30T18:12:17Z",
+  "outerMaximumSeconds": 600,
+  "observerMaximumSeconds": 500,
+  "retry": false
+}

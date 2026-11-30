@@ -1,0 +1,14 @@
+{
+  "at": "2026-11-30T18:01:22.543882+00:00",
+  "preparedOnly": true,
+  "script": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/observe.py",
+  "scriptSHA256": "e564fea969af597c9b39e5e2b793360b522f3c8069dbf291180cd093e27c1a53",
+  "method": "Unchanged reviewed175line per-instance observer, only own root supervisor + exact future2491wrapper. No ptrace, no editor/shaders, no other process or global trace controls. Bind exact target only after it exists, then enable one unique instance.",
+  "maximumOuterSeconds": 600,
+  "observerMaximumSeconds": 500,
+  "nativeStartsFor2473": 0,
+  "noRetry": true,
+  "positiveSampleNotYetObserved": true,
+  "priorEvidenceChanged": false,
+  "scopeLimitation": "Only two exact main-thread receiver PIDs, not the whole outer infrastructure. No historical cause or spontaneous143 conclusion from a clean/empty observation."
+}

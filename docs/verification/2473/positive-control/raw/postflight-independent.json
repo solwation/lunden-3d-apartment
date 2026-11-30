@@ -1,0 +1,85 @@
+{
+  "atUTC": "2026-11-30T18:25:31.739775+00:00",
+  "method": "Read-only exact own PID stat/startTicks and exact own instance existence, no broad process/trace scan",
+  "processes": [
+    {
+      "pid": 1080405,
+      "role": "clock-user",
+      "startTicks": "1608488",
+      "absent": true
+    },
+    {
+      "pid": 1080406,
+      "role": "clock-bridge",
+      "startTicks": "1608492",
+      "absent": true
+    },
+    {
+      "pid": 1080409,
+      "role": "clock-root-observer",
+      "startTicks": "1608499",
+      "absent": true
+    },
+    {
+      "pid": 1152225,
+      "role": "clock-finalizer-bridge",
+      "startTicks": "1630153",
+      "absent": true
+    },
+    {
+      "pid": 1152228,
+      "role": "clock-root-finalizer",
+      "startTicks": "1630160",
+      "absent": true
+    },
+    {
+      "pid": 1063655,
+      "role": "clock-own-wrapper",
+      "startTicks": "1603578",
+      "absent": true
+    },
+    {
+      "pid": 1485556,
+      "role": "positive-driver",
+      "startTicks": "1734696",
+      "absent": true
+    },
+    {
+      "pid": 1485557,
+      "role": "positive-target",
+      "startTicks": "1734699",
+      "absent": true
+    },
+    {
+      "pid": 1485558,
+      "role": "positive-observer",
+      "startTicks": "1734703",
+      "absent": true
+    },
+    {
+      "pid": 1485565,
+      "role": "positive-finalizer",
+      "startTicks": "1734767",
+      "absent": true
+    },
+    {
+      "pid": 1485553,
+      "role": "positive-own-outer-bridge",
+      "startTicks": null,
+      "rawWaitAlreadyReaped": true,
+      "absent": true
+    }
+  ],
+  "instances": [
+    {
+      "name": "lunden-2473-olw-20261130-0242907b2db74e50",
+      "absent": true
+    },
+    {
+      "name": "lunden-2473-olw-20261130-d03ab59f209c2bc4",
+      "absent": true
+    }
+  ],
+  "readerExitCode": 0,
+  "readerStderr": ""
+}

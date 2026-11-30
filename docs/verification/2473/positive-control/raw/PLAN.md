@@ -1,0 +1,9 @@
+# Proposed one positive data-path check, not executed
+
+Two separately necessary native contexts have finished0 with empty signal buffers; the per-instance signal path has no positive validation. This is a new, targeted method question, not another blind143 reproduction.
+
+Root proposes exactly one short Python target, owned by this control, with a SIGUSR1 handler and a20-second self-bound. After the unchanged reviewed e564fea9 observer confirms its new unique instance and exact receiver filters, the driver creates a release file. The target sends SIGUSR1 only to itself, writes its actual handler receipt and exits. No other target/process/group gets a signal. There is no editor, synthetic native failure, ptrace, global trace control, installation or broader event collection.
+
+The same old observer filters only the exact target main-thread PID and its own root observer. A new config/nonce is bound after the target exists, with PID/startTicks/exe/argv. Optional read-only inspection is confined to that newly owned instance's enable/filter/cpumask/PID-filter controls; no global filter is changed. Unknown senders contribute only already permitted matching-event metadata.
+
+The driver must retain raw target waitid/waitpid, target handler receipts, actual enable state, observer bridge/finalizer receipts and original trace. It must reap only its own children, use finite waits, and always finalize this exact own instance if necessary. One attempt, at most60 seconds wall budget including cleanup. No inference that the original143 is reproduced or fixed, even if the positive check passes. If a known delivered signal is absent from the raw trace, report the method unvalidated/limited rather than claiming historical signal absence. Root will review the concrete driver before execution.

@@ -1,0 +1,20 @@
+{
+  "instanceName": "lunden-2473-olw-20261130-d03ab59f209c2bc4",
+  "identity": {
+    "pid": 1485558,
+    "startTicks": "1734703",
+    "state": "R",
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/observe.py",
+      "observe",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/run-01/config.json",
+      "--execute-after-root-go"
+    ]
+  },
+  "configSha256": "ede76e0f10fecc2e9d66da5f8f08b88e589a8a69e4498c0fa7be5efd0bcd0d87",
+  "instanceAbsentBeforeCreation": true,
+  "intentUtc": "2026-11-30T18:24:04.202760+00:00",
+  "instanceInode": 2218939
+}

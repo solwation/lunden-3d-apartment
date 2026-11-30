@@ -1,0 +1,19 @@
+{
+  "pid": 1080406,
+  "startTicks": "1608492",
+  "state": "D",
+  "exe": "/init",
+  "argv": [
+    "/init",
+    "/mnt/c/Windows/System32/wsl.exe",
+    "/mnt/c/Windows/System32/wsl.exe",
+    "-u",
+    "root",
+    "--",
+    "/usr/bin/python3",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/observe.py",
+    "observe",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2473/clock2491-observer/config.json",
+    "--execute-after-root-go"
+  ]
+}

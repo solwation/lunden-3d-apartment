@@ -1,0 +1,5 @@
+*.trace -text -diff
+*.log -text -diff
+*.json -text -diff
+*.py -text -diff
+run-01/** -text -diff

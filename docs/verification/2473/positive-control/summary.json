@@ -1,0 +1,73 @@
+{
+  "knownSignal": [
+    {
+      "signal": 10,
+      "at": "2026-11-30T18:24:04.325255+00:00",
+      "selfPid": 1485557
+    }
+  ],
+  "knownSelfSignalDelivered": true,
+  "methodValidated": false,
+  "reason": "Known delivered self-SIGUSR1 absent from original trace; empty historical buffers cannot establish signal absence",
+  "nativeEditorOrPtraceUsed": false,
+  "retryPerformed": false,
+  "traceBytes": 516,
+  "traceSHA256": "203e7e198f976217232f7389feb8b94c9fed1c8123f9179dd304e7b622e90ed2",
+  "traceEventRecords": 0,
+  "actualPreSignalControls": {
+    "tracing_on": "1\n",
+    "tracing_cpumask": "ffff\n",
+    "set_event_pid": "",
+    "set_event_notrace_pid": "",
+    "events/signal/signal_generate/enable": "1\n",
+    "events/signal/signal_generate/filter": "pid == 1485558 || pid == 1485557\n",
+    "events/signal/signal_deliver/enable": "1\n",
+    "events/signal/signal_deliver/filter": "common_pid == 1485558 || common_pid == 1485557\n"
+  },
+  "observerEnabledUtc": "2026-11-30T18:24:04.301043+00:00",
+  "releaseUtc": "2026-11-30T18:24:04.311802+00:00",
+  "targetObserverFinalizerRawWaits": {
+    "target": {
+      "pid": 1485557,
+      "waitidCode": 1,
+      "waitidStatus": 0,
+      "rawWaitpidStatus": 0,
+      "WIFEXITED": true,
+      "WIFSIGNALED": false,
+      "returncode": 0,
+      "at": "2026-11-30T18:24:04.660310+00:00"
+    },
+    "observer": {
+      "pid": 1485558,
+      "waitidCode": 1,
+      "waitidStatus": 0,
+      "rawWaitpidStatus": 0,
+      "WIFEXITED": true,
+      "WIFSIGNALED": false,
+      "returncode": 0,
+      "at": "2026-11-30T18:24:04.802247+00:00"
+    },
+    "finalizer": {
+      "pid": 1485565,
+      "waitidCode": 1,
+      "waitidStatus": 0,
+      "rawWaitpidStatus": 0,
+      "WIFEXITED": true,
+      "WIFSIGNALED": false,
+      "returncode": 0,
+      "at": "2026-11-30T18:24:04.864153+00:00"
+    }
+  },
+  "outerBridgeRawWait": {
+    "pid": 1485553,
+    "waitidCode": 1,
+    "waitidStatus": 1,
+    "rawWaitpidStatus": 256,
+    "returncode": 1
+  },
+  "outerElapsedSeconds": 0.9072254189995874,
+  "cleanupSignals": [],
+  "unreapedChildren": [],
+  "ownInstanceAbsent": true,
+  "historical143Cause": "unknown"
+}

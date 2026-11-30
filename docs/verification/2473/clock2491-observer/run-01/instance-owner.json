@@ -1,0 +1,20 @@
+{
+  "instanceName": "lunden-2473-olw-20261130-0242907b2db74e50",
+  "identity": {
+    "pid": 1080409,
+    "startTicks": "1608499",
+    "state": "R",
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/observe.py",
+      "observe",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/clock2491-observer/config.json",
+      "--execute-after-root-go"
+    ]
+  },
+  "configSha256": "207457249db6cda99dcc0520f9d99618c67f6783fe20c59fa022021d14404a11",
+  "instanceAbsentBeforeCreation": true,
+  "intentUtc": "2026-11-30T18:03:02.157686+00:00",
+  "instanceInode": 2073213
+}

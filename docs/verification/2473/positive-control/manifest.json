@@ -1,0 +1,214 @@
+{
+  "issue": 2473,
+  "scope": "positive-control",
+  "methodValidated": false,
+  "historical143Cause": "unknown",
+  "emptyBufferProvesSignalAbsence": false,
+  "nativeOrControlRerunForThisPackaging": false,
+  "observerSHA256": "e564fea969af597c9b39e5e2b793360b522f3c8069dbf291180cd093e27c1a53",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 19,
+      "sha256": "de649f498d42f6721e54ec550c5c1583fa0cb41ccc31af24b54ddf35ce97318d",
+      "originalPath": null,
+      "kind": "documentation or previously generated copy metadata"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3214,
+      "sha256": "d659c421e33fd6d39204e712e34889a68d86c6afad270f22898020653e71c079",
+      "originalPath": null,
+      "kind": "documentation or previously generated copy metadata"
+    },
+    {
+      "path": "raw/DRIVER-REVIEW.md",
+      "bytes": 3836,
+      "sha256": "0ee0c7c54d12b5dc64b141a6da69186173be342f5b985f04dd937a10ccd70452",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/DRIVER-REVIEW.md",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/PLAN.md",
+      "bytes": 1801,
+      "sha256": "6c8d8f27633f8211c80ef0fc7a4c001db1770cc383793fb8647b5dad245cedae",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/PLAN.md",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/driver.py",
+      "bytes": 7651,
+      "sha256": "bd4523d8b33ab084db438f54ed0abc90fc89a22f154a790ccee34dc4f3780deb",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/driver.py",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/observe.py",
+      "bytes": 12069,
+      "sha256": "e564fea969af597c9b39e5e2b793360b522f3c8069dbf291180cd093e27c1a53",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/observe.py",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/outer-bridge.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/outer-bridge.log",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/outer-result.json",
+      "bytes": 393,
+      "sha256": "487f23cb8ff90b6c87470a9988f78a44c2be2eb5dfa19e99e4bf4c6814f4df3c",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/outer-result.json",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/postflight-independent.json",
+      "bytes": 1816,
+      "sha256": "e7509d13cb8167ba75b6ccd9ef92f905b0853a946022ba193688064b0d755bcb",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/postflight-independent.json",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/root-go-comment.md",
+      "bytes": 1014,
+      "sha256": "1f2e7bee4f9fa91ca26e6921d0c7e9004e3bcd842142c6993431af3b2c9ef2f2",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/root-go-comment.md",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/run-01/config.json",
+      "bytes": 561,
+      "sha256": "ede76e0f10fecc2e9d66da5f8f08b88e589a8a69e4498c0fa7be5efd0bcd0d87",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/run-01/config.json",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/run-01/driver-result.json",
+      "bytes": 3237,
+      "sha256": "ea0116a8c6f73a9c16c2bc838f7cb38a39a9690a070fd6cdc1cfed08bf9698ce",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/run-01/driver-result.json",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/run-01/finalizer.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/run-01/finalizer.log",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/run-01/handled.json",
+      "bytes": 99,
+      "sha256": "466417dfe7e3e09228a946ac8b758b48d49049b56c1ec6ff81b8fa700f62cdaf",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/run-01/handled.json",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/run-01/observer.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/run-01/observer.log",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/run-01/partial.json",
+      "bytes": 2659,
+      "sha256": "9d659a4325eb6f8312abaadc16a5a2b4db850432a90c7d8ad3443905febfaa8f",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/run-01/partial.json",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/run-01/pre-signal-readback.json",
+      "bytes": 1685,
+      "sha256": "769a645f33a79fc35942ff20307ba81fa1ad206ac0675c7ca01403591d5e854c",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/run-01/pre-signal-readback.json",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/run-01/send-approved",
+      "bytes": 33,
+      "sha256": "caa11e63bcb3a49f261484a43a2e218951e1a7c6958a22b0308e6a9d8574c369",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/run-01/send-approved",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/run-01/target-completed.json",
+      "bytes": 203,
+      "sha256": "a4a02f1973666a285dd198f425b87aa1a13d4a70e6febb527196b6872c4b213d",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/run-01/target-completed.json",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/run-01/target-ready.json",
+      "bytes": 73,
+      "sha256": "f85dffea4b8ba33e6959947c5dac5da51063cc61f2173ec5d8c7c19e99b3fd18",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/run-01/target-ready.json",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/run-01/target.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/run-01/target.log",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/run-01/trace/finalize-result.json",
+      "bytes": 847,
+      "sha256": "e9c2217c7e5d1b004728f12d1d3e79e9950535b10d8b030c7d87e996b70a7a99",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/run-01/trace/finalize-result.json",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/run-01/trace/instance-owner.json",
+      "bytes": 691,
+      "sha256": "a182f10bfb3554fefb637d8046f3855a5bcb6e2ed9ba0e421cbbf8a7a23286ff",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/run-01/trace/instance-owner.json",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/run-01/trace/observe-result.json",
+      "bytes": 8135,
+      "sha256": "348b5f1c90a93faa5cb924aa64ac6d5aa60d21ab1dbd2da80aafa5a53759b1c4",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/run-01/trace/observe-result.json",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/run-01/trace/observer-configured.json",
+      "bytes": 4162,
+      "sha256": "f0e77744bf2b0c0308570b9026ebabb8ca9865e469f625e618688bb5d6988b1c",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/run-01/trace/observer-configured.json",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/run-01/trace/observer-enabled.json",
+      "bytes": 4658,
+      "sha256": "14a5809fa38df7c9e0fc3ad04b20d607aded10abbb2d3338cfb3f5e8864b9e26",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/run-01/trace/observer-enabled.json",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/run-01/trace/signal-events-observer.trace",
+      "bytes": 516,
+      "sha256": "203e7e198f976217232f7389feb8b94c9fed1c8123f9179dd304e7b622e90ed2",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/run-01/trace/signal-events-observer.trace",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "raw/target.py",
+      "bytes": 949,
+      "sha256": "97eb0ae83cb3324ecce66c48558d21a7ad670955c5af607ccbfb8af4eb1f3cdf",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/target.py",
+      "kind": "byte-exact source copy"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 2148,
+      "sha256": "5200b67cf2f0ac09d38240174de4e2ac26f76652d792c34a5864f42794ebb344",
+      "originalPath": null,
+      "kind": "documentation or previously generated copy metadata"
+    }
+  ]
+}

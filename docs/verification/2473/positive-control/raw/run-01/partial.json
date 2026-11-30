@@ -1,0 +1,86 @@
+{
+  "startedUtc": "2026-11-30T18:24:04.120072+00:00",
+  "driver": {
+    "pid": 1485556,
+    "startTicks": "1734696",
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/driver.py",
+      "--execute-after-root-go",
+      "17346.8904957"
+    ]
+  },
+  "outerBudgetStartMonotonic": 17346.8904957,
+  "children": {
+    "target": {
+      "pid": 1485557,
+      "startTicks": "1734699",
+      "exe": "/usr/bin/python3.12",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/target.py",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/run-01"
+      ]
+    },
+    "observer": {
+      "pid": 1485558,
+      "startTicks": "1734703",
+      "exe": "/usr/bin/python3.12",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/observe.py",
+        "observe",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/run-01/config.json",
+        "--execute-after-root-go"
+      ]
+    },
+    "finalizer": {
+      "pid": 1485565,
+      "startTicks": "1734767",
+      "exe": "/usr/bin/python3.12",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/observe.py",
+        "finalize",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2473/positive-control/run-01/config.json",
+        "--execute-after-root-go"
+      ]
+    }
+  },
+  "rawWaits": {
+    "target": {
+      "pid": 1485557,
+      "waitidCode": 1,
+      "waitidStatus": 0,
+      "rawWaitpidStatus": 0,
+      "WIFEXITED": true,
+      "WIFSIGNALED": false,
+      "returncode": 0,
+      "at": "2026-11-30T18:24:04.660310+00:00"
+    },
+    "observer": {
+      "pid": 1485558,
+      "waitidCode": 1,
+      "waitidStatus": 0,
+      "rawWaitpidStatus": 0,
+      "WIFEXITED": true,
+      "WIFSIGNALED": false,
+      "returncode": 0,
+      "at": "2026-11-30T18:24:04.802247+00:00"
+    }
+  },
+  "actions": [],
+  "error": null,
+  "preSignalInstanceReadback": {
+    "tracing_on": "1\n",
+    "tracing_cpumask": "ffff\n",
+    "set_event_pid": "",
+    "set_event_notrace_pid": "",
+    "events/signal/signal_generate/enable": "1\n",
+    "events/signal/signal_generate/filter": "pid == 1485558 || pid == 1485557\n",
+    "events/signal/signal_deliver/enable": "1\n",
+    "events/signal/signal_deliver/filter": "common_pid == 1485558 || common_pid == 1485557\n"
+  },
+  "releaseUtc": "2026-11-30T18:24:04.311802+00:00"
+}
