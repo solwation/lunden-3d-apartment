@@ -84,13 +84,15 @@ if ($SkipImportGate) {
 
 $build = Join-Path $base ("{0}-{1}" -f $commit.Substring(0, 12), [guid]::NewGuid().ToString('N'))
 $archive = Join-Path $build 'archive'
+# UAT skips appending the platform if any path component starts with its name.
+$package = Join-Path $archive 'Windows'
 # UnrealPak seeds the pak's path-hash index with a CRC of the full output .pak path, so a per-build
 # staging directory gives every build a different Lunden-Windows.pak. Stage at one fixed path under
 # the output root instead; each build keeps its own log and archive.
 $stage = Join-Path $base 'stage'
 $uatArgs = @('BuildCookRun', "-project=$($project.UProject)", '-platform=Win64', '-clientconfig=Shipping',
     '-nocompileuat', '-nocompile', '-skipbuild', '-cook', '-stage', '-pak', '-iostore', '-package', '-nodebuginfo', '-nobootstrapexe', '-archive',
-    "-stagingdirectory=$stage", "-archivedirectory=$archive", '-unattended', '-nop4', '-utf8output')
+    "-stagingdirectory=$stage", "-archivedirectory=$package", '-unattended', '-nop4', '-utf8output')
 # The stock Shipping target is already built. UAT cooks content without compiling a game executable.
 $report = Resolve-UnrealForRun -EngineDir $EngineDir -What 'release' -SkipToolchain -Describe {
     param($root)
@@ -120,7 +122,6 @@ try {
 } finally { $lock.ReleaseMutex(); $lock.Dispose() }
 if ($code -ne 0) { throw "BuildCookRun failed (exit $code); see $log" }
 
-$package = Join-Path $archive 'Windows'
 $runtimePath = 'Engine/Binaries/Win64/UnrealGame-Win64-Shipping.exe'
 $game = Join-Path $package $runtimePath
 if (-not (Test-Path -LiteralPath $game -PathType Leaf) -or (Get-Item -LiteralPath $game).Length -eq 0) {

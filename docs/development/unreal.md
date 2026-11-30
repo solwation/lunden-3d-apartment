@@ -2146,7 +2146,9 @@ Editor. Shipping uses the plugins compiled into Epic's stock UnrealGame.
 Changing the runtime plugin set makes UAT generate a temporary native target.
 The script checks HEAD and worktree cleanliness again after UAT. Each invocation
 creates a separate directory under the output root containing `BuildCookRun.log`
-and `archive/Windows/`. All invocations stage at the one fixed path
+and `archive/Windows/`. The script passes that exact archive path to AutomationTool. UE can skip adding the
+platform directory when an earlier component of the output path starts with Windows or Win64.
+All invocations stage at the one fixed path
 `<OutputRoot>\stage`, which the script empties before UAT; a named mutex lets only
 one release build per PC run at a time (see [Pak repeatability](#pak-repeatability-2248)).
 UAT can also use the engine's ordinary ignored
