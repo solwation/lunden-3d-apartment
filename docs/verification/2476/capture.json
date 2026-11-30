@@ -1,0 +1,165 @@
+{
+  "scenes": 16,
+  "r.SeparateTranslucency": 1,
+  "camera": {
+    "id": "basketball",
+    "lighting": "day",
+    "xyz": [
+      155,
+      1108,
+      487
+    ],
+    "yaw": 180,
+    "pitch": -8
+  },
+  "actual": [
+    {
+      "xyz": [
+        155.0,
+        1108.0,
+        487.0
+      ],
+      "yaw": 180.0,
+      "pitch": -7.999999999999998,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360
+    },
+    {
+      "xyz": [
+        155.0,
+        1108.0,
+        487.0
+      ],
+      "yaw": 180.0,
+      "pitch": -7.999999999999998,
+      "roll": -0.0,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360
+    }
+  ],
+  "materials": {
+    "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r96_m0_a94_tex_ds_tb6389b2769.std_ffffff_r96_m0_a94_tex_ds_tb6389b2769": {
+      "curtain": "f-curtain-bedroom1",
+      "actor": "mesh_l1_x329_z60_y444",
+      "chain": [
+        {
+          "path": "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r96_m0_a94_tex_ds_tb6389b2769.std_ffffff_r96_m0_a94_tex_ds_tb6389b2769",
+          "overrideBlendMode": false,
+          "blendMode": "<BlendMode.BLEND_TRANSLUCENT: 2>"
+        },
+        {
+          "path": "/InterchangeAssets/gltf/MaterialInstances/MI_Default_Blend_DS.MI_Default_Blend_DS",
+          "overrideBlendMode": true,
+          "blendMode": "<BlendMode.BLEND_TRANSLUCENT: 2>"
+        }
+      ],
+      "parent": "/InterchangeAssets/gltf/M_Default.M_Default",
+      "parentBlendMode": "<BlendMode.BLEND_OPAQUE: 0>",
+      "effectiveBlendMode": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+      "translucencyPass": "<MaterialTranslucencyPass.MTP_AFTER_DOF: 1>"
+    },
+    "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r96_m0_a94_tex_ds_t13b8ac0894.std_ffffff_r96_m0_a94_tex_ds_t13b8ac0894": {
+      "curtain": "f-curtain-bedroom2",
+      "actor": "mesh_l1_x332_z1212_y464",
+      "chain": [
+        {
+          "path": "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r96_m0_a94_tex_ds_t13b8ac0894.std_ffffff_r96_m0_a94_tex_ds_t13b8ac0894",
+          "overrideBlendMode": false,
+          "blendMode": "<BlendMode.BLEND_TRANSLUCENT: 2>"
+        },
+        {
+          "path": "/InterchangeAssets/gltf/MaterialInstances/MI_Default_Blend_DS.MI_Default_Blend_DS",
+          "overrideBlendMode": true,
+          "blendMode": "<BlendMode.BLEND_TRANSLUCENT: 2>"
+        }
+      ],
+      "parent": "/InterchangeAssets/gltf/M_Default.M_Default",
+      "parentBlendMode": "<BlendMode.BLEND_OPAQUE: 0>",
+      "effectiveBlendMode": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+      "translucencyPass": "<MaterialTranslucencyPass.MTP_AFTER_DOF: 1>"
+    },
+    "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r96_m0_a94_tex_ds_ta6d64d81d5.std_ffffff_r96_m0_a94_tex_ds_ta6d64d81d5": {
+      "curtain": "f-curtain-bedroom3",
+      "actor": "mesh_l1_x136_z58_y444",
+      "chain": [
+        {
+          "path": "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r96_m0_a94_tex_ds_ta6d64d81d5.std_ffffff_r96_m0_a94_tex_ds_ta6d64d81d5",
+          "overrideBlendMode": false,
+          "blendMode": "<BlendMode.BLEND_TRANSLUCENT: 2>"
+        },
+        {
+          "path": "/InterchangeAssets/gltf/MaterialInstances/MI_Default_Blend_DS.MI_Default_Blend_DS",
+          "overrideBlendMode": true,
+          "blendMode": "<BlendMode.BLEND_TRANSLUCENT: 2>"
+        }
+      ],
+      "parent": "/InterchangeAssets/gltf/M_Default.M_Default",
+      "parentBlendMode": "<BlendMode.BLEND_OPAQUE: 0>",
+      "effectiveBlendMode": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+      "translucencyPass": "<MaterialTranslucencyPass.MTP_AFTER_DOF: 1>"
+    },
+    "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r96_m0_a94_tex_ds_t568b8e3ea6.std_ffffff_r96_m0_a94_tex_ds_t568b8e3ea6": {
+      "curtain": "f-curtain-bedroom4",
+      "actor": "mesh_l1_x84_z1212_y464",
+      "chain": [
+        {
+          "path": "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r96_m0_a94_tex_ds_t568b8e3ea6.std_ffffff_r96_m0_a94_tex_ds_t568b8e3ea6",
+          "overrideBlendMode": false,
+          "blendMode": "<BlendMode.BLEND_TRANSLUCENT: 2>"
+        },
+        {
+          "path": "/InterchangeAssets/gltf/MaterialInstances/MI_Default_Blend_DS.MI_Default_Blend_DS",
+          "overrideBlendMode": true,
+          "blendMode": "<BlendMode.BLEND_TRANSLUCENT: 2>"
+        }
+      ],
+      "parent": "/InterchangeAssets/gltf/M_Default.M_Default",
+      "parentBlendMode": "<BlendMode.BLEND_OPAQUE: 0>",
+      "effectiveBlendMode": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+      "translucencyPass": "<MaterialTranslucencyPass.MTP_AFTER_DOF: 1>"
+    },
+    "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r96_m0_a94_tex_ds_ta0d1e528aa.std_ffffff_r96_m0_a94_tex_ds_ta0d1e528aa": {
+      "curtain": "f-curtain-kitchen",
+      "actor": "mesh_l0_x385_z58_y271",
+      "chain": [
+        {
+          "path": "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r96_m0_a94_tex_ds_ta0d1e528aa.std_ffffff_r96_m0_a94_tex_ds_ta0d1e528aa",
+          "overrideBlendMode": false,
+          "blendMode": "<BlendMode.BLEND_TRANSLUCENT: 2>"
+        },
+        {
+          "path": "/InterchangeAssets/gltf/MaterialInstances/MI_Default_Blend_DS.MI_Default_Blend_DS",
+          "overrideBlendMode": true,
+          "blendMode": "<BlendMode.BLEND_TRANSLUCENT: 2>"
+        }
+      ],
+      "parent": "/InterchangeAssets/gltf/M_Default.M_Default",
+      "parentBlendMode": "<BlendMode.BLEND_OPAQUE: 0>",
+      "effectiveBlendMode": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+      "translucencyPass": "<MaterialTranslucencyPass.MTP_AFTER_DOF: 1>"
+    },
+    "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r96_m0_a94_tex_ds_t374a5bd27b.std_ffffff_r96_m0_a94_tex_ds_t374a5bd27b": {
+      "curtain": "f-curtain-living-room",
+      "actor": "mesh_l0_x118_z1210_y149",
+      "chain": [
+        {
+          "path": "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r96_m0_a94_tex_ds_t374a5bd27b.std_ffffff_r96_m0_a94_tex_ds_t374a5bd27b",
+          "overrideBlendMode": false,
+          "blendMode": "<BlendMode.BLEND_TRANSLUCENT: 2>"
+        },
+        {
+          "path": "/InterchangeAssets/gltf/MaterialInstances/MI_Default_Blend_DS.MI_Default_Blend_DS",
+          "overrideBlendMode": true,
+          "blendMode": "<BlendMode.BLEND_TRANSLUCENT: 2>"
+        }
+      ],
+      "parent": "/InterchangeAssets/gltf/M_Default.M_Default",
+      "parentBlendMode": "<BlendMode.BLEND_OPAQUE: 0>",
+      "effectiveBlendMode": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+      "translucencyPass": "<MaterialTranslucencyPass.MTP_AFTER_DOF: 1>"
+    }
+  }
+}
