@@ -66,7 +66,7 @@ def materials(spec):
         mat.set_editor_property("two_sided", True)
         mat.set_editor_property("shading_model", u.MaterialShadingModel.MSM_DEFAULT_LIT)
         mat.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
-        uv = node(u.MaterialExpressionPanner, -900, 160, speed_y=spec["streamScroll"], fraction=True)
+        uv = node(u.MaterialExpressionPanner, -900, 160, speed_y=spec["streamScroll"], fractional_part=True)
         sampler = (u.MaterialSamplerType.SAMPLERTYPE_COLOR if texture.get_editor_property("srgb")
                    else u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
         sample = node(u.MaterialExpressionTextureSample, -640, 160, texture=texture, sampler_type=sampler)
