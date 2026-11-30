@@ -1,0 +1,18 @@
+{
+  "at": "2026-11-30T19:58:48.427360+00:00",
+  "attempts": [
+    {
+      "phase": "canonical-1",
+      "manifestSha256": "c73e3bcb7ede1633efa9c2eafc9da16be54b11eff3957e488196060de1b07090",
+      "fileCount": 20,
+      "changedFiles": []
+    },
+    {
+      "phase": "canonical-2",
+      "manifestSha256": "122e4785d3097c7316eb1f35d715eee72323ff309739558ad61b09669cd21441",
+      "fileCount": 36,
+      "changedFiles": []
+    }
+  ],
+  "modificationsToPriorAttempts": false
+}

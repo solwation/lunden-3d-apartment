@@ -1,0 +1,60 @@
+--- canonical-2/supervise.py
++++ canonical-3/supervise.py
+@@ -1,6 +1,7 @@
+ """One canonical wrapper:600s reassessment,1500s wall,30s finite cleanup including KILL reap."""
+ from pathlib import Path
+ import datetime,hashlib,json,os,re,signal,subprocess,sys,time
++from memory_health import sample as memory_sample, Health
+ STATE=Path(__file__).resolve().parent
+ 
+ def utc():return datetime.datetime.now(datetime.timezone.utc).isoformat()
+@@ -17,7 +18,7 @@
+     except FileNotFoundError:argv=None
+     return {'pid':pid,'startTicks':fields[19],'state':fields[0],'exe':exe,'argv':argv}
+ def progress():
+-    try:return json.loads((STATE.parent/'canonical-sync-result.json').read_text())
++    try:return json.loads((STATE/'canonical-sync-result.json').read_text())
+     except FileNotFoundError:return None
+ 
+ def recovery(child):
+@@ -49,6 +50,8 @@
+ for sig in (signal.SIGINT,signal.SIGTERM):signal.signal(sig,lambda number,frame:received.append(number))
+ start=time.monotonic();r={'startedUtc':utc(),'command':[sys.executable,str(STATE/'run-canonical.py'),'--execute-after-root-go'],'wallBudgetSeconds':1500,'reassessmentSeconds':600,'cleanupGraceSeconds':30,'killReapPollSeconds':2,'cancelReason':None,'progressAt600':None,'wrapperIdentity':None,'rawWaitid':None,'rawWaitpid':None,'outstandingUnreaped':False,'preparedManifestSha256':hashlib.sha256((STATE/'prepared-files.json').read_bytes()).hexdigest()};write(r)
+ child=None;error=None;checked600=False;next_health=0
++health=Health()
++pinned_memory_baseline=None
+ try:
+     if received:raise RuntimeError('Cancelled before wrapper launch')
+     with (STATE/'native-console.log').open('xb') as log:
+@@ -60,8 +63,19 @@
+             elapsed=time.monotonic()-start
+             if elapsed>=next_health:
+                 next_health=elapsed+10
+-                mem={k:int(v.split()[0]) for k,v in (line.split(':',1) for line in Path('/proc/meminfo').read_text().splitlines())}
+-                r['latestResources']={'at':utc(),'memAvailableGiB':mem['MemAvailable']/2**20,'swapUsedKiB':mem['SwapTotal']-mem['SwapFree']}
++                current=memory_sample()
++                r['latestResources']=current
++                gate_path=STATE/'native-start-gate.json'
++                if gate_path.exists():
++                    observed_baseline=json.loads(gate_path.read_text())['memoryBaseline']
++                    if pinned_memory_baseline is None:pinned_memory_baseline=observed_baseline
++                    elif pinned_memory_baseline!=observed_baseline:raise RuntimeError('Pinned prelaunch memory baseline changed')
++                elif pinned_memory_baseline is not None:
++                    raise RuntimeError('Pinned prelaunch memory gate disappeared')
++                observation=health.observe(current,pinned_memory_baseline)
++                r['memoryHealth']=observation
++                if observation['cancelReason'] and not r['cancelReason']:
++                    r['cancelReason']=observation['cancelReason']
+                 r['recovery']=recovery(child);write(r)
+                 own=r['recovery'].get('ownedRun')
+                 if own and own.get('run'):
+@@ -71,8 +85,7 @@
+                         if counts:
+                             r['actualShaderWorkerCounts']=counts
+                             if max(counts)>3 and not r['cancelReason']:
+-                                r['cancelReason']='actual shader worker count exceeded reviewed maximum3'
+-                if (mem['MemAvailable']<6*2**20 or mem['SwapTotal']!=mem['SwapFree']) and not r['cancelReason']:r['cancelReason']='actual WSL memory pressure: below6GiB or swapused'
++                                r['cancelReason']='actual shader worker count exceeded reviewed maximum 3'
+             if not checked600 and elapsed>=600:
+                 checked600=True;r['progressAt600']=progress();r['resourcesAt600']=r.get('latestResources')
+                 # Read-only reassessment: no image gate applies to canonical import. Root reviews completed/active steps.

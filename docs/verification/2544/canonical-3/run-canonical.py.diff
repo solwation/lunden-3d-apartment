@@ -1,0 +1,35 @@
+--- canonical-2/run-canonical.py
++++ canonical-3/run-canonical.py
+@@ -1,6 +1,7 @@
+ """Private one-shot #2544 canonical invocation; authored files protected, Generated may rebuild."""
+ from pathlib import Path
+ import contextlib,datetime,hashlib,importlib.util,json,os,subprocess,sys,time,traceback
++from memory_health import sample as memory_sample, baseline_gate
+ STATE=Path(__file__).resolve().parent
+ C=json.loads((STATE/'config.json').read_text());SOURCE=Path(C['sourceRoot']);ROOT=SOURCE;PROJECT=ROOT/'unreal/Lunden'
+ 
+@@ -25,7 +26,12 @@
+     return {'at':utc(),'authoredPassed':True,'authoredCount':len(actual),'authoredReadOnly':True,'preparedInputsPassed':True}
+ 
+ def resources():
+-    mem={k:int(v.split()[0]) for k,v in (line.split(':',1) for line in Path('/proc/meminfo').read_text().splitlines())}
++    first=memory_sample()
++    time.sleep(10)
++    second=memory_sample()
++    write('memory-baseline-samples.json',{'first':first,'second':second})
++    baseline=baseline_gate(first,second)
++    write('memory-baseline.json',baseline)
+     native=[]
+     for executable in Path('/proc').glob('[0-9]*/exe'):
+         try:
+@@ -36,9 +42,8 @@
+     win=subprocess.run(['/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe','-NoProfile','-NonInteractive','-Command',
+         '$ErrorActionPreference="Stop"; $o=Get-CimInstance Win32_OperatingSystem; $p=@(Get-CimInstance Win32_Process | Where-Object {$_.Name -match "^(UnrealEditor|ShaderCompileWorker|Lunden-Win64-Shipping|UnrealGame)"} | ForEach-Object {[pscustomobject]@{pid=$_.ProcessId;name=$_.Name;exe=$_.ExecutablePath}}); [pscustomobject]@{freeKiB=$o.FreePhysicalMemory;nativeProcesses=$p}|ConvertTo-Json -Compress -Depth 4'],check=True,capture_output=True,text=True,timeout=30)
+     windows=json.loads(win.stdout)
+-    record={'at':utc(),'wslAvailableGiB':mem['MemAvailable']/2**20,'swapUsedKiB':mem['SwapTotal']-mem['SwapFree'],'windows':windows,'nativeProcesses':native,'slots':[str(p) for p in slots],'logicalCPUs':os.cpu_count()}
++    record={'at':utc(),'wslAvailableGiB':second['memAvailableGiB'],'swapUsedKiB':second['swapUsedKiB'],'memoryBaseline':second,'prelaunchMemoryGate':baseline,'windows':windows,'nativeProcesses':native,'slots':[str(p) for p in slots],'logicalCPUs':os.cpu_count()}
+     write('native-start-gate.json',record)
+-    if mem['MemAvailable']<18*2**20 or mem['SwapTotal']!=mem['SwapFree']:raise RuntimeError('WSL memory/swap gate failed')
+     if native or slots or windows['nativeProcesses']:raise RuntimeError('Serial native/PC slot gate failed')
+     if int(windows['freeKiB'])<10*2**20:raise RuntimeError('Windows memory gate failed')
+     if os.cpu_count()!=16:raise RuntimeError('Reservation13 requires the reviewed16-CPU host')

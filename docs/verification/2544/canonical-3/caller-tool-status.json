@@ -1,0 +1,12 @@
+{
+  "sessionId": 49097,
+  "completionChunkId": "84ad95",
+  "exitCode": 1,
+  "reportedBy": "functions write_stdin completed response",
+  "rawKernelWait": null,
+  "signal": null,
+  "limits": [
+    "Tool provides an integer exit status, not watch kernel wait status.",
+    "No watch-own kernel wait inferred from recorder child wait."
+  ]
+}

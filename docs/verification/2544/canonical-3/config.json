@@ -1,0 +1,15 @@
+{
+  "sourceRoot": "/home/devcontainers/wt/codex-2544-linux",
+  "sourceBase": "8e5e1bf0c870c92863d266215754706b8481c5c9",
+  "privateState": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3",
+  "authoredManifest": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/authored-before.json",
+  "seedManifest": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/before-generated-manifest.json",
+  "owner": "olw-win10-codex-20261130 #2544 canonical import attempt3",
+  "engineRoot": "/mnt/d/UnrealEngine/5.8.4",
+  "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+  "engineTimeoutSeconds": 1470,
+  "supervisorWallSeconds": 1500,
+  "cleanupGraceSeconds": 30,
+  "privateConfigShaderReservedThreads": 13,
+  "expectedEngineIniSha256": "41b6bc75ae7589fdbadc2809ad3d9cb4e415fc9df8d840e40460f89624e7c38d"
+}

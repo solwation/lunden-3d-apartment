@@ -1,0 +1,11 @@
+{
+  "at": "2026-11-30T19:43:00.908925+00:00",
+  "kind": "Pure policy boundary assertions, no processes or injected signals",
+  "sourceSha256": "1084c23ffd5583002cb4ea0776fcc7f9a9465b0416168405a476773c0999556a",
+  "groups": [
+    "unconditional RAM floor",
+    "64 MiB exact swap-growth boundary",
+    "16 MiB/s requires two actual-interval observations"
+  ],
+  "passed": true
+}

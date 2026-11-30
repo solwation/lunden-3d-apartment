@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/watch",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/outer-siginfo.bin",
+    "--",
+    "/usr/bin/python3",
+    "/home/devcontainers/wt/codex-2544-linux/tools/unreal-engine/record-command.py",
+    "--cwd",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3",
+    "--log",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/recorder-console.log",
+    "--result",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/recorder-result.json",
+    "--",
+    "/usr/bin/python3",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/supervise.py",
+    "--execute-after-root-go"
+  ],
+  "nativeBudgetSeconds": 1470,
+  "supervisorWallSeconds": 1500,
+  "finiteCleanupSeconds": 30,
+  "hardExpectedTotalSeconds": 1530,
+  "reassessmentSeconds": 600,
+  "source": "8e5e1bf0c870c92863d266215754706b8481c5c9",
+  "stages": "tool -> own-signal watch -> official recorder -> finite supervisor -> own wrapper -> canonical run-linux -> editor",
+  "noImplicitExtension": true,
+  "ownSignalObserver": "Only watch incoming TERM/INT; no target/child/group forwarding or ptrace/tracefs. Normal child exit is separate; no spontaneous143 inference."
+}

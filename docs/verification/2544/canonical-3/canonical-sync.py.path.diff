@@ -1,0 +1,11 @@
+--- earlier-root/canonical-sync.py
++++ canonical-3/canonical-sync.py
+@@ -11,7 +11,7 @@
+ import runpy
+ import unreal as u
+ 
+-STATE = Path('/home/devcontainers/.local/state/lunden-codex-20261130/2544')
++STATE = Path('/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3')
+ ROOT = Path('/home/devcontainers/wt/codex-2544-linux')
+ PROJECT = ROOT / 'unreal/Lunden'
+ TOOLS = ROOT / 'tools/unreal-engine'

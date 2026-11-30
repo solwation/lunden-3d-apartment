@@ -1,0 +1,52 @@
+{
+  "source": "8e5e1bf0c870c92863d266215754706b8481c5c9",
+  "project": "/home/devcontainers/wt/codex-2544-linux/unreal/Lunden",
+  "completed": false,
+  "passed": false,
+  "steps": [
+    {
+      "step": "export",
+      "passed": true,
+      "result": "Unreal export is current: 15 files, 9446 nodes (9446 ids, each in one zone), 328 sources (exported from 3ad6a999, HEAD 8e5e1bf0)\n",
+      "seconds": 1.178
+    },
+    {
+      "step": "seasons",
+      "passed": true,
+      "result": null,
+      "seconds": 0.224
+    },
+    {
+      "step": "import",
+      "passed": true,
+      "result": null,
+      "seconds": 138.55
+    },
+    {
+      "step": "build_l1007",
+      "passed": true,
+      "result": null,
+      "seconds": 31.546
+    },
+    {
+      "step": "build_exterior",
+      "passed": true,
+      "result": null,
+      "seconds": 0.999
+    },
+    {
+      "step": "build_site",
+      "passed": true,
+      "result": null,
+      "seconds": 61.546
+    },
+    {
+      "step": "build_lighting",
+      "passed": false,
+      "error": "Could not save /Game/Lunden/Lighting/MPC_LundenWeather.MPC_LundenWeather (is its .uasset locked with git lfs lock?)",
+      "seconds": 4.842
+    }
+  ],
+  "error": "Could not save /Game/Lunden/Lighting/MPC_LundenWeather.MPC_LundenWeather (is its .uasset locked with git lfs lock?)",
+  "traceback": "Traceback (most recent call last):\n  File \"/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/canonical-sync.py\", line 122, in <module>\n    step(name, lambda name=name: invoke(name))\n  File \"/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/canonical-sync.py\", line 102, in step\n    row['result'] = fn()\n                    ^^^^\n  File \"/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/canonical-sync.py\", line 122, in <lambda>\n    step(name, lambda name=name: invoke(name))\n                                 ^^^^^^^^^^^^\n  File \"/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/canonical-sync.py\", line 90, in invoke\n    m.main(args or [])\n  File \"/home/devcontainers/wt/codex-2544-linux/tools/unreal-engine/python/build_lighting.py\", line 1613, in main\n    save(asset)\n  File \"/home/devcontainers/wt/codex-2544-linux/tools/unreal-engine/python/build_lighting.py\", line 243, in save\n    raise RuntimeError(f\"Could not save {asset.get_path_name()} (is its .uasset locked with git lfs lock?)\")\nRuntimeError: Could not save /Game/Lunden/Lighting/MPC_LundenWeather.MPC_LundenWeather (is its .uasset locked with git lfs lock?)\n"
+}

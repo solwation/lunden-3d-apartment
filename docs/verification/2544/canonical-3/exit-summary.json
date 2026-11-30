@@ -1,0 +1,44 @@
+{
+  "source": "8e5e1bf0c870c92863d266215754706b8481c5c9",
+  "passed": false,
+  "completedCanonical": false,
+  "releaseGatePassed": false,
+  "failedStep": "build_lighting",
+  "failure": "Could not save /Game/Lunden/Lighting/MPC_LundenWeather.MPC_LundenWeather (is its .uasset locked with git lfs lock?)",
+  "dependencyIssue": 2548,
+  "nativeProcessExitCode": 255,
+  "nativeKernelRawWait": null,
+  "runnerReturnCode": 1,
+  "privateWrapper": {
+    "pid": 3071034,
+    "status": 256,
+    "exitCode": 1,
+    "exitedNormally": true,
+    "signal": null
+  },
+  "supervisorExitCode": 1,
+  "recorderObservedChildRawWait": 256,
+  "recorderIntendedExitCode": 1,
+  "watchObservedChildRawWait": 256,
+  "watchOwnKernelRawWait": null,
+  "callerToolExitCode": 1,
+  "callerToolReceipt": "caller-tool-status.json",
+  "cancelReason": null,
+  "timedOut": false,
+  "supervisorSeconds": 347.67861506199915,
+  "actualShaderWorkerCounts": [
+    3
+  ],
+  "postflight": "independent-postflight.json",
+  "rootCleanup": "root-independent-cleanup.json",
+  "authoredPreserved": true,
+  "preparedInputsPreserved": true,
+  "partialGeneratedFileCount": 5304,
+  "renderStarted": false,
+  "cookStarted": false,
+  "limits": [
+    "The exact lighting rebuild predicate is diagnosed separately in #2548.",
+    "No authored mutation, chmod, lock bypass, retry or success stamp.",
+    "The tool integer and watch child wait do not establish the watch own kernel wait."
+  ]
+}

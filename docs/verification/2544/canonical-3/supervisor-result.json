@@ -1,0 +1,299 @@
+{
+  "startedUtc": "2026-11-30T19:47:07.714926+00:00",
+  "command": [
+    "/usr/bin/python3",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/run-canonical.py",
+    "--execute-after-root-go"
+  ],
+  "wallBudgetSeconds": 1500,
+  "reassessmentSeconds": 600,
+  "cleanupGraceSeconds": 30,
+  "killReapPollSeconds": 2,
+  "cancelReason": null,
+  "progressAt600": null,
+  "wrapperIdentity": {
+    "pid": 3071034,
+    "startTicks": "2233059",
+    "state": "R",
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/run-canonical.py",
+      "--execute-after-root-go"
+    ]
+  },
+  "rawWaitid": {
+    "si_pid": 3071034,
+    "si_code": 1,
+    "si_status": 1
+  },
+  "rawWaitpid": {
+    "pid": 3071034,
+    "status": 256,
+    "exitCode": 1,
+    "exitedNormally": true,
+    "signal": null
+  },
+  "outstandingUnreaped": false,
+  "preparedManifestSha256": "224a5e1826c3acc37504456849d139cc07ac65eae7a9247606d9d71893e03020",
+  "latestResources": {
+    "at": "2026-11-30T19:52:48.356922+00:00",
+    "monotonic": 22671.233894575,
+    "memAvailableGiB": 23.18341827392578,
+    "swapUsedKiB": 524,
+    "pswpin": 0,
+    "pswpout": 8,
+    "pageSizeBytes": 4096,
+    "psi": {
+      "some": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 113922
+      },
+      "full": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 108722
+      }
+    }
+  },
+  "memoryHealth": {
+    "sample": {
+      "at": "2026-11-30T19:52:48.356922+00:00",
+      "monotonic": 22671.233894575,
+      "memAvailableGiB": 23.18341827392578,
+      "swapUsedKiB": 524,
+      "pswpin": 0,
+      "pswpout": 8,
+      "pageSizeBytes": 4096,
+      "psi": {
+        "some": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 113922
+        },
+        "full": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 108722
+        }
+      }
+    },
+    "baseline": {
+      "at": "2026-11-30T19:47:19.168660+00:00",
+      "monotonic": 22342.045650437,
+      "memAvailableGiB": 27.796234130859375,
+      "swapUsedKiB": 524,
+      "pswpin": 0,
+      "pswpout": 8,
+      "pageSizeBytes": 4096,
+      "psi": {
+        "some": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 76708
+        },
+        "full": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 72185
+        }
+      }
+    },
+    "swapGrowthKiB": 0,
+    "swapoutMiBPerSecond": 0.0,
+    "swapinMiBPerSecond": 0.0,
+    "consecutiveHighSwapoutIntervals": 0,
+    "cancelReason": null
+  },
+  "recovery": {
+    "at": "2026-11-30T19:52:55.393484+00:00",
+    "wrapper": null,
+    "ownedRun": {
+      "wrapperPID": 3071034,
+      "slots": [
+        {
+          "path": "/home/devcontainers/.local/state/lunden-editor-slots/slot-1",
+          "owner": "olw-win10-codex-20261130 #2544 canonical import attempt3"
+        }
+      ],
+      "nativeCommand": [
+        "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+        "/home/devcontainers/wt/codex-2544-linux/unreal/Lunden/Lunden.uproject",
+        "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T194719840646-3071034/LowEngine.ini",
+        "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+        "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+        "-unattended",
+        "-nosplash",
+        "-nosound",
+        "-nop4",
+        "-stdout",
+        "-FullStdOutLogOutput",
+        "-NoCrashDialog",
+        "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T194719840646-3071034/editor.log",
+        "-nullrhi",
+        "-run=pythonscript",
+        "-script=/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/canonical-sync.py"
+      ],
+      "run": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T194719840646-3071034",
+      "result": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T194719840646-3071034/result.json",
+      "zenGuard": {
+        "path": "/tmp/lunden-unreal-zen-8558.lock",
+        "port": 8558,
+        "owner": "olw-win10-codex-20261130 #2544 canonical import attempt3",
+        "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+        "acquired": true,
+        "released": true,
+        "cleanupConfirmed": true,
+        "wrapperPid": 3071034,
+        "wrapperStartTicks": "2233059"
+      },
+      "at": "2026-11-30T19:52:54.219192+00:00",
+      "canonicalZenOwnerAtSlot": {
+        "path": "/tmp/lunden-unreal-zen-8558.lock",
+        "port": 8558,
+        "owner": "olw-win10-codex-20261130 #2544 canonical import attempt3",
+        "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+        "acquired": true,
+        "released": false,
+        "cleanupConfirmed": true,
+        "wrapperPid": 3071034,
+        "wrapperStartTicks": "2233059"
+      },
+      "slotEnteredAt": "2026-11-30T19:47:20.372803+00:00",
+      "slotExitedAt": "2026-11-30T19:52:54.028854+00:00",
+      "recordedSlotPathsRemaining": []
+    },
+    "directChildrenNow": [],
+    "knownOwnedChildren": {
+      "3075026:2234325": {
+        "pid": 3075026,
+        "startTicks": "2234325",
+        "state": "R",
+        "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+        "argv": [
+          "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+          "/home/devcontainers/wt/codex-2544-linux/unreal/Lunden/Lunden.uproject",
+          "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T194719840646-3071034/LowEngine.ini",
+          "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+          "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+          "-unattended",
+          "-nosplash",
+          "-nosound",
+          "-nop4",
+          "-stdout",
+          "-FullStdOutLogOutput",
+          "-NoCrashDialog",
+          "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T194719840646-3071034/editor.log",
+          "-nullrhi",
+          "-run=pythonscript",
+          "-script=/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/canonical-sync.py"
+        ],
+        "exactNativeCommandMatch": true,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "3075626:2234575": {
+        "pid": 3075626,
+        "startTicks": "2234575",
+        "state": "S",
+        "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealTraceServer",
+        "argv": [
+          "../../../Engine/Binaries/Linux/UnrealTraceServer",
+          "fork",
+          "--sponsor=3075026"
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "3075627:2234575": {
+        "pid": 3075627,
+        "startTicks": "2234575",
+        "state": "Z",
+        "exe": null,
+        "argv": [
+          ""
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "3077985:2235334": {
+        "pid": 3077985,
+        "startTicks": "2235334",
+        "state": "Z",
+        "exe": null,
+        "argv": [
+          ""
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      }
+    },
+    "cleanupAuthority": "Only own wrapper signalled here; Root must verify exact identities before any recovery"
+  },
+  "actualShaderWorkerCounts": [
+    3
+  ],
+  "finishedUtc": "2026-11-30T19:52:55.393524+00:00",
+  "seconds": 347.67861506199915,
+  "finalProgress": {
+    "source": "8e5e1bf0c870c92863d266215754706b8481c5c9",
+    "project": "/home/devcontainers/wt/codex-2544-linux/unreal/Lunden",
+    "completed": false,
+    "passed": false,
+    "steps": [
+      {
+        "step": "export",
+        "passed": true,
+        "result": "Unreal export is current: 15 files, 9446 nodes (9446 ids, each in one zone), 328 sources (exported from 3ad6a999, HEAD 8e5e1bf0)\n",
+        "seconds": 1.178
+      },
+      {
+        "step": "seasons",
+        "passed": true,
+        "result": null,
+        "seconds": 0.224
+      },
+      {
+        "step": "import",
+        "passed": true,
+        "result": null,
+        "seconds": 138.55
+      },
+      {
+        "step": "build_l1007",
+        "passed": true,
+        "result": null,
+        "seconds": 31.546
+      },
+      {
+        "step": "build_exterior",
+        "passed": true,
+        "result": null,
+        "seconds": 0.999
+      },
+      {
+        "step": "build_site",
+        "passed": true,
+        "result": null,
+        "seconds": 61.546
+      },
+      {
+        "step": "build_lighting",
+        "passed": false,
+        "error": "Could not save /Game/Lunden/Lighting/MPC_LundenWeather.MPC_LundenWeather (is its .uasset locked with git lfs lock?)",
+        "seconds": 4.842
+      }
+    ],
+    "error": "Could not save /Game/Lunden/Lighting/MPC_LundenWeather.MPC_LundenWeather (is its .uasset locked with git lfs lock?)",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/canonical-sync.py\", line 122, in <module>\n    step(name, lambda name=name: invoke(name))\n  File \"/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/canonical-sync.py\", line 102, in step\n    row['result'] = fn()\n                    ^^^^\n  File \"/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/canonical-sync.py\", line 122, in <lambda>\n    step(name, lambda name=name: invoke(name))\n                                 ^^^^^^^^^^^^\n  File \"/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/canonical-sync.py\", line 90, in invoke\n    m.main(args or [])\n  File \"/home/devcontainers/wt/codex-2544-linux/tools/unreal-engine/python/build_lighting.py\", line 1613, in main\n    save(asset)\n  File \"/home/devcontainers/wt/codex-2544-linux/tools/unreal-engine/python/build_lighting.py\", line 243, in save\n    raise RuntimeError(f\"Could not save {asset.get_path_name()} (is its .uasset locked with git lfs lock?)\")\nRuntimeError: Could not save /Game/Lunden/Lighting/MPC_LundenWeather.MPC_LundenWeather (is its .uasset locked with git lfs lock?)\n"
+  },
+  "wrapperGone": true,
+  "receivedSignals": [],
+  "cleanupConfirmed": true
+}

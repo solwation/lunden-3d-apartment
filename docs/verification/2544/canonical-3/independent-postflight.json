@@ -1,0 +1,71 @@
+{
+  "at": "2026-11-30T19:58:03.121766+00:00",
+  "source": "8e5e1bf0c870c92863d266215754706b8481c5c9",
+  "sourceClean": true,
+  "authoredCount": 258,
+  "authoredBytesPassed": true,
+  "authoredReadOnly": true,
+  "authoredNlinkOne": true,
+  "preparedInputCount": 140,
+  "changedPreparedInputs": [],
+  "identities": [
+    {
+      "pid": "3071021",
+      "recordedTicks": "2232996",
+      "procExists": false
+    },
+    {
+      "pid": "3071027",
+      "recordedTicks": "2232999",
+      "procExists": false
+    },
+    {
+      "pid": "3071028",
+      "recordedTicks": "2233003",
+      "procExists": false
+    },
+    {
+      "pid": "3071034",
+      "recordedTicks": "2233059",
+      "procExists": false
+    },
+    {
+      "pid": "3075026",
+      "recordedTicks": "2234325",
+      "procExists": false
+    },
+    {
+      "pid": "3075626",
+      "recordedTicks": "2234575",
+      "procExists": false
+    },
+    {
+      "pid": "3075627",
+      "recordedTicks": "2234575",
+      "procExists": false
+    },
+    {
+      "pid": "3077985",
+      "recordedTicks": "2235334",
+      "procExists": false
+    },
+    {
+      "pid": "3095407",
+      "recordedTicks": "2240429",
+      "procExists": false
+    }
+  ],
+  "paths": [
+    {
+      "path": "/tmp/lunden-unreal-zen-8558.lock",
+      "exists": false
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-editor-slots/slot-1",
+      "exists": false
+    }
+  ],
+  "allOwnedIdentitiesAbsent": true,
+  "allOwnedPathsAbsent": true,
+  "actions": "Read-only; no signals or removal"
+}
