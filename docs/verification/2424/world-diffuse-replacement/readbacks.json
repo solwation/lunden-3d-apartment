@@ -1,0 +1,1082 @@
+[
+  {
+    "name": "living-room-day_stock",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.23187294602394104,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0585000118671672,
+    "nativeCubeShare": 1.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "living-room-day_noibl",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0585000118671672,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "living-room-day_diffuse",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "living-room-day_diffusenogi",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "living-room-day_diffuselow",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.011593647301197052,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.05,
+    "diffuseReplacementShare": 0.95,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "living-room-evening_stock",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.0339580699801445,
+    "cubemapWeightActive": 0.0339580699801445,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.155018591402456,
+    "nativeCubeShare": 1.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 0.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      0.9835368767087975,
+      -0.1792831601656564,
+      0.022644218576034714
+    ]
+  },
+  {
+    "name": "living-room-evening_noibl",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.0339580699801445,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.155018591402456,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 0.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      0.9835368767087975,
+      -0.1792831601656564,
+      0.022644218576034714
+    ]
+  },
+  {
+    "name": "living-room-evening_diffuse",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.0339580699801445,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.15501858294010162,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 0.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      0.9835368767087975,
+      -0.1792831601656564,
+      0.022644218576034714
+    ]
+  },
+  {
+    "name": "living-room-evening_diffusenogi",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.0339580699801445,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.15501858294010162,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 0.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      0.9835368767087975,
+      -0.1792831601656564,
+      0.022644218576034714
+    ]
+  },
+  {
+    "name": "living-room-evening_diffuselow",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.0339580699801445,
+    "cubemapWeightActive": 0.001697903499007225,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.15501858294010162,
+    "nativeCubeShare": 0.05,
+    "diffuseReplacementShare": 0.95,
+    "windowPassKept": true,
+    "sun": 0.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      0.9835368767087975,
+      -0.1792831601656564,
+      0.022644218576034714
+    ]
+  },
+  {
+    "name": "start-day_stock",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.23187294602394104,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0585000118671672,
+    "nativeCubeShare": 1.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "start-day_noibl",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0585000118671672,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "start-day_diffuse",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "start-day_diffusenogi",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "start-day_diffuselow",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.011593647301197052,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.05,
+    "diffuseReplacementShare": 0.95,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "start-overcast_stock",
+    "skylightBefore": 1.399999976158142,
+    "cubemapWeightBefore": 0.21934282779693604,
+    "cubemapWeightActive": 0.21934282779693604,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0013000214439103,
+    "nativeCubeShare": 1.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 2.200000047683716,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "start-overcast_noibl",
+    "skylightBefore": 1.399999976158142,
+    "cubemapWeightBefore": 0.21934282779693604,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0013000214439103,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 2.200000047683716,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "start-overcast_diffuse",
+    "skylightBefore": 1.399999976158142,
+    "cubemapWeightBefore": 0.21934282779693604,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0012999773025513,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 2.200000047683716,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "start-overcast_diffusenogi",
+    "skylightBefore": 1.399999976158142,
+    "cubemapWeightBefore": 0.21934282779693604,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0012999773025513,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 2.200000047683716,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "start-overcast_diffuselow",
+    "skylightBefore": 1.399999976158142,
+    "cubemapWeightBefore": 0.21934282779693604,
+    "cubemapWeightActive": 0.010967141017317772,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0012999773025513,
+    "nativeCubeShare": 0.05,
+    "diffuseReplacementShare": 0.95,
+    "windowPassKept": true,
+    "sun": 2.200000047683716,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "start-night_stock",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.006572228856384754,
+    "cubemapWeightActive": 0.006572228856384754,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.030002225105462355,
+    "nativeCubeShare": 1.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 0.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      0.4030038502011615,
+      -0.8553942479890855,
+      0.3254052507723656
+    ]
+  },
+  {
+    "name": "start-night_noibl",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.006572228856384754,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.030002225105462355,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 0.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      0.4030038502011615,
+      -0.8553942479890855,
+      0.3254052507723656
+    ]
+  },
+  {
+    "name": "start-night_diffuse",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.006572228856384754,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.030002223327755928,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 0.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      0.4030038502011615,
+      -0.8553942479890855,
+      0.3254052507723656
+    ]
+  },
+  {
+    "name": "start-night_diffusenogi",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.006572228856384754,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.030002223327755928,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 0.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      0.4030038502011615,
+      -0.8553942479890855,
+      0.3254052507723656
+    ]
+  },
+  {
+    "name": "start-night_diffuselow",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.006572228856384754,
+    "cubemapWeightActive": 0.0003286114369984716,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.030002223327755928,
+    "nativeCubeShare": 0.05,
+    "diffuseReplacementShare": 0.95,
+    "windowPassKept": true,
+    "sun": 0.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      0.4030038502011615,
+      -0.8553942479890855,
+      0.3254052507723656
+    ]
+  },
+  {
+    "name": "patio-summer_stock",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.23187294602394104,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0585000118671672,
+    "nativeCubeShare": 1.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "patio-summer_noibl",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0585000118671672,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "patio-summer_diffuse",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "patio-summer_diffusenogi",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "patio-summer_diffuselow",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.011593647301197052,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.05,
+    "diffuseReplacementShare": 0.95,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "patio-christmas_stock",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.21454890072345734,
+    "cubemapWeightActive": 0.21454890072345734,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.9794157440791693,
+    "nativeCubeShare": 1.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 19.449003219604492,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.5282331811850676,
+      -0.8393675655872228,
+      -0.12818656768664038
+    ]
+  },
+  {
+    "name": "patio-christmas_noibl",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.21454890072345734,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.9794157440791693,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 19.449003219604492,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.5282331811850676,
+      -0.8393675655872228,
+      -0.12818656768664038
+    ]
+  },
+  {
+    "name": "patio-christmas_diffuse",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.21454890072345734,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.979415774345398,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 19.449003219604492,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.5282331811850676,
+      -0.8393675655872228,
+      -0.12818656768664038
+    ]
+  },
+  {
+    "name": "patio-christmas_diffusenogi",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.21454890072345734,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.979415774345398,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 19.449003219604492,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.5282331811850676,
+      -0.8393675655872228,
+      -0.12818656768664038
+    ]
+  },
+  {
+    "name": "patio-christmas_diffuselow",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.21454890072345734,
+    "cubemapWeightActive": 0.010727444663643837,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.979415774345398,
+    "nativeCubeShare": 0.05,
+    "diffuseReplacementShare": 0.95,
+    "windowPassKept": true,
+    "sun": 19.449003219604492,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.5282331811850676,
+      -0.8393675655872228,
+      -0.12818656768664038
+    ]
+  },
+  {
+    "name": "palm-day_stock",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.23187294602394104,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0585000118671672,
+    "nativeCubeShare": 1.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "palm-day_noibl",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0585000118671672,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "palm-day_diffuse",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "palm-day_diffusenogi",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "palm-day_diffuselow",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.011593647301197052,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.05,
+    "diffuseReplacementShare": 0.95,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "hedge-day_stock",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.23187294602394104,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0585000118671672,
+    "nativeCubeShare": 1.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "hedge-day_noibl",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0585000118671672,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "hedge-day_diffuse",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "hedge-day_diffusenogi",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "hedge-day_diffuselow",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.011593647301197052,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.05,
+    "diffuseReplacementShare": 0.95,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-day_stock",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.23187294602394104,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0585000118671672,
+    "nativeCubeShare": 1.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-day_noibl",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0585000118671672,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-day_diffuse",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-day_diffusenogi",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-day_diffuselow",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.011593647301197052,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.05,
+    "diffuseReplacementShare": 0.95,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "upper-floor-evening_stock",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.0339580699801445,
+    "cubemapWeightActive": 0.0339580699801445,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.155018591402456,
+    "nativeCubeShare": 1.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 0.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      0.9835368767087975,
+      -0.1792831601656564,
+      0.022644218576034714
+    ]
+  },
+  {
+    "name": "upper-floor-evening_noibl",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.0339580699801445,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.155018591402456,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 0.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      0.9835368767087975,
+      -0.1792831601656564,
+      0.022644218576034714
+    ]
+  },
+  {
+    "name": "upper-floor-evening_diffuse",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.0339580699801445,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.15501858294010162,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 0.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      0.9835368767087975,
+      -0.1792831601656564,
+      0.022644218576034714
+    ]
+  },
+  {
+    "name": "upper-floor-evening_diffusenogi",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.0339580699801445,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.15501858294010162,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 0.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      0.9835368767087975,
+      -0.1792831601656564,
+      0.022644218576034714
+    ]
+  },
+  {
+    "name": "upper-floor-evening_diffuselow",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.0339580699801445,
+    "cubemapWeightActive": 0.001697903499007225,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.15501858294010162,
+    "nativeCubeShare": 0.05,
+    "diffuseReplacementShare": 0.95,
+    "windowPassKept": true,
+    "sun": 0.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      0.9835368767087975,
+      -0.1792831601656564,
+      0.022644218576034714
+    ]
+  },
+  {
+    "name": "stairs-evening_stock",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.0339580699801445,
+    "cubemapWeightActive": 0.0339580699801445,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.155018591402456,
+    "nativeCubeShare": 1.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 0.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      0.9835368767087975,
+      -0.1792831601656564,
+      0.022644218576034714
+    ]
+  },
+  {
+    "name": "stairs-evening_noibl",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.0339580699801445,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.155018591402456,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 0.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      0.9835368767087975,
+      -0.1792831601656564,
+      0.022644218576034714
+    ]
+  },
+  {
+    "name": "stairs-evening_diffuse",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.0339580699801445,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.15501858294010162,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 0.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      0.9835368767087975,
+      -0.1792831601656564,
+      0.022644218576034714
+    ]
+  },
+  {
+    "name": "stairs-evening_diffusenogi",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.0339580699801445,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.15501858294010162,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 0.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      0.9835368767087975,
+      -0.1792831601656564,
+      0.022644218576034714
+    ]
+  },
+  {
+    "name": "stairs-evening_diffuselow",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.0339580699801445,
+    "cubemapWeightActive": 0.001697903499007225,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 0.15501858294010162,
+    "nativeCubeShare": 0.05,
+    "diffuseReplacementShare": 0.95,
+    "windowPassKept": true,
+    "sun": 0.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      0.9835368767087975,
+      -0.1792831601656564,
+      0.022644218576034714
+    ]
+  }
+]
