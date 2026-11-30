@@ -30,18 +30,28 @@ actual occupied-guard boundary before PC slot/UAT launch with the holder's marke
 unchanged. Existing release prerequisite gates remain green.
 
 [Process/source receipt](process-checks.json) binds these exact logs and candidate
-source files. [Original plan](PLAN.md) is preserved, with its initial proposed
-native check still pending. The Shipping caller is included because its UAT child
+source files. [Original plan](PLAN.md) is preserved unchanged; its proposed
+native check has now been completed as documented below. The Shipping caller is included because its UAT child
 can also launch an editor using Zen; it uses the same guard without adding any
 development quality flag to the product.
 
-## Remaining acceptance
+## Completed native exclusion and cleanup
 
-**No Unreal editor was started for these process checks.** This is a useful code
-checkpoint, not completed native acceptance. Confirm the real engine's port/data
-path and the blocked second runner during the next independently required native
-run, keeping both result records. No extra editor is needed for a contention
-failure that must occur before launch. #2528 remains open until that check.
+[Actual live-editor contention and both final results](native-contention/README.md)
+record the engine port 8558, data directory and owner PID. The second canonical
+main failed on the guard in 0.084 s before slot/editor launch, while the first
+wrapper/editor/Zen and owner marker remained unchanged. No second editor started.
+
+The first invocation was later cancelled at its declared 600 s no-image gate.
+Its image comparison failed; it proves no Nanite image or speed acceptance.
+Handled cancellation cleaned up within the 30 s grace, released the guard and
+slot, and removed private Xvfb/auth. An independent Root check confirmed all nine
+recorded process identities and both ownership paths absent, without signals.
+All prepared/protected input guards passed. The linked manifest binds 15 byte-exact
+raw files. Existing short-process tests separately prove later reacquisition and
+retention after uncatchable kill or unknown cleanup.
+
+[Completion comment, posted before closure](https://github.com/solwation/lunden-3d-apartment/issues/2528#issuecomment-7288833829).
 
 This original-only process/cache tool change has no meaningful product image,
 player changelog, public web transfer or application release of its own. It
