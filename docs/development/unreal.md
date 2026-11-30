@@ -2069,7 +2069,8 @@ the listener event counts, both buttons through E, timeout, obstruction and the 
 ### Building a local Shipping archive
 
 Use Windows Git to check out the intended commit with all Unreal LFS objects. Verify
-`check-environment.ps1` on that checkout. From Windows PowerShell run
+`check-environment.ps1 -SkipToolchain` on that checkout. The stock Shipping cook uses the
+prebuilt Epic target and needs the locked engine version. From Windows PowerShell run
 
 ```powershell
 .\tools\unreal-engine\release.ps1 -Version 0.1.0 -Content 12 -OutputRoot D:\LundenBuilds

@@ -38,13 +38,10 @@ try {
         (Join-Path $unrealEngineTools 'json-schema.mjs') -Destination $fixture
     $source = Join-Path $unrealEngineTools '..\..\unreal\Lunden'
     Copy-Item (Join-Path $source 'Lunden.uproject'), (Join-Path $source 'ENGINE_VERSION') -Destination (Join-Path $repo 'unreal\Lunden')
-    # Only the disposable checkout substitutes discovery of installed VS/SDK. Real engine-lock checks stay active.
+    # A stock Shipping cook can run on an editor-only Windows PC. Keep the engine-lock checks real.
     Add-Content (Join-Path $fixture 'common.ps1') @'
-function Find-VisualStudio {
-    [pscustomobject]@{ Name='Fixture'; Version=[version]'17.14'; Path='test'; Msvc=@([version]'14.38')
-        Components=@('Microsoft.Net.Component.4.6.2.TargetingPack'); MissingComponents=@() }
-}
-function Find-WindowsSdk { [version]'10.0.22621.0' }
+function Find-VisualStudio { throw 'The stock Shipping release must not require Visual Studio.' }
+function Find-WindowsSdk { throw 'The stock Shipping release must not require the Windows SDK.' }
 # The fixture bytes only model UAT file placement. Production uses the Windows signature provider.
 function Get-AuthenticodeSignature([string]$LiteralPath) {
     $cert = [pscustomobject]@{}

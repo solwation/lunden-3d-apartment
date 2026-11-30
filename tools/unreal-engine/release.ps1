@@ -91,7 +91,8 @@ $stage = Join-Path $base 'stage'
 $uatArgs = @('BuildCookRun', "-project=$($project.UProject)", '-platform=Win64', '-clientconfig=Shipping',
     '-nocompileuat', '-nocompile', '-skipbuild', '-cook', '-stage', '-pak', '-iostore', '-package', '-nodebuginfo', '-nobootstrapexe', '-archive',
     "-stagingdirectory=$stage", "-archivedirectory=$archive", '-unattended', '-nop4', '-utf8output')
-$report = Resolve-UnrealForRun $EngineDir 'release' {
+# The stock Shipping target is already built. UAT cooks content without compiling a game executable.
+$report = Resolve-UnrealForRun -EngineDir $EngineDir -What 'release' -SkipToolchain -Describe {
     param($root)
     Format-UnrealCommand (Join-Path $root 'Engine\Build\BatchFiles\RunUAT.bat') (($uatArgs | ForEach-Object { ConvertTo-UnrealArg $_ }) -join ' ')
 }
