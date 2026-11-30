@@ -1579,10 +1579,13 @@ looping faucet and shower waves under `/Game/Lunden/Generated/TapAudio` using th
 The sources start silent and use the shared Effects sound class. Both showers reuse the web's 36-jet meshes
 from the companion `l1007-showers.glb`. Their translucent streams appear independently, begin at the
 individual nozzles and land on the shower floor. The gameplay map references the stream meshes with collision
-and shadows disabled. It does not stream in the companion source level.
+and shadows disabled. It does not stream in the companion source level. Four mixer levers share the web's
+closed meshes and pivot-relative open rotation through `l1007-tap-levers.glb`. They ease through 38 degrees in
+0.24 s with the same state that drives water and sound. The lever meshes are nonblocking. The existing E
+targets remain attached to their interactables.
 
 Further work in #2332 includes held intermediate movement and cover persistence, dynamic diffuse light through
-the cloth, tap levers, splash, storage and switch sounds and appliance-specific
+the cloth, splash, storage and switch sounds and appliance-specific
 and stored-item behaviour.
 
 **Lift buttons.** The lifts (Hus L's `src/core.js`, Hus A/B/C's `src/corehouse.js`) are not ported yet. Their button

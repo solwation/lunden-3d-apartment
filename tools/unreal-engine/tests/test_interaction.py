@@ -558,6 +558,45 @@ def run():
         for what, i in sample.items():
             if what in ("switch", "tap") and heard(i) != ([True, False, True, False] if what == "switch" and "rocker" in sw else [True, False]):
                 problems.append(f"{what} {i}: event {heard(i)} after on + repeated on + off (expected [True, False])")
+        lever_rows = {t["id"]: t for t in TAPS if t.get("lever")}
+        evidence["tapLevers"] = {}
+        if lever_rows:
+            yield from seconds(.3)  # the earlier water sample closes before we measure its lever's rest pose
+            rests = {}
+            for ident, row in lever_rows.items():
+                lever, = u.GameplayStatics.get_all_actors_with_tag(game, "tap-lever:" + ident)
+                water, = u.GameplayStatics.get_all_actors_with_tag(game, "water:" + ident)
+                at = xyz(lever.get_actor_location())
+                if (math.dist(at, row["pick"]["unreal"]) > 1 or lever.get_actor_enable_collision() or
+                        act[ident].get_editor_property("TapLever") != lever):
+                    problems.append(f"{ident}: incorrect mixer pivot, collision or interactable reference")
+                rests[ident] = (lever, water, at, lever.get_actor_rotation().quaternion(), count(act[ident]))
+                act[ident].call_method("OpenDoor")
+            yield from seconds(.09)
+            mid = {i: math.degrees(quat_angle(rest, lever.get_actor_rotation().quaternion()))
+                   for i, (lever, _, _, rest, _) in rests.items()}
+            yield from seconds(.3)
+            for ident, row in lever_rows.items():
+                lever, water, _, rest, _ = rests[ident]
+                delta = u.Quat(*row["lever"]["openRotationDelta"])
+                up = u.Vector(0, 0, 1)
+                opened = lever.get_actor_rotation().quaternion()
+                aim = delta.rotate_vector(rest.rotate_vector(up))
+                error = math.dist(xyz(aim), xyz(opened.rotate_vector(up)))
+                turned = math.degrees(quat_angle(rest, opened))
+                if water.get_editor_property("hidden") or error > .02 or not 0 < mid[ident] < turned:
+                    problems.append(f"{ident}: intermediate {mid[ident]:.2f}, open {turned:.2f}, direction error {error:.4f}")
+                evidence["tapLevers"][ident] = {"pivotCm": xyz(lever.get_actor_location()),
+                                               "midAngleDeg": mid[ident], "openAngleDeg": turned}
+                act[ident].call_method("CloseDoor")
+            yield from seconds(.3)
+            for ident, (lever, water, at, rest, before) in rests.items():
+                returned = math.degrees(quat_angle(rest, lever.get_actor_rotation().quaternion()))
+                if (not water.get_editor_property("hidden") or returned > 1 or
+                        math.dist(at, xyz(lever.get_actor_location())) > .1 or count(act[ident]) != before + 2):
+                    problems.append(f"{ident}: mixer failed to return after exactly two changes")
+                evidence["tapLevers"][ident]["returnErrorDeg"] = returned
+
         if GARAGE_BUTTONS:
             gate_id, row = next(iter(OVERHEAD.items()))
             gate = act[gate_id]
