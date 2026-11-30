@@ -1,0 +1,12 @@
+  Determining projects to restore...
+  Restored /home/devcontainers/.local/state/lunden-codex-20261130/2544/offline-completion-prep/Completion.csproj (in 85 ms).
+/home/devcontainers/.local/state/lunden-codex-20261130/2544/offline-completion-prep/Program.cs(107,43): warning CS8602: Dereference of a possibly null reference. [/home/devcontainers/.local/state/lunden-codex-20261130/2544/offline-completion-prep/Completion.csproj]
+  Completion -> /home/devcontainers/.local/state/lunden-codex-20261130/2544/offline-completion-prep/bin/Lunden.Launcher.Tests.dll
+
+Build succeeded.
+
+/home/devcontainers/.local/state/lunden-codex-20261130/2544/offline-completion-prep/Program.cs(107,43): warning CS8602: Dereference of a possibly null reference. [/home/devcontainers/.local/state/lunden-codex-20261130/2544/offline-completion-prep/Completion.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:03.91

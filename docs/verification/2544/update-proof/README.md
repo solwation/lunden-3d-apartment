@@ -14,7 +14,7 @@ The actual already-confirmed 0.3.5 installation started with pending=false. Nati
 
 ![Original actual offline window, with verifier still negative](offline-capture/shipping-window.png)
 
-The exact incoming signal and sender were not persisted. Source control-flow limits the incoming cancellation to SIGTERM/SIGINT; neither a sender nor equivalence to historical #2473 is claimed. Both attempts' raw artifacts and mtimes, state snapshots and hashes remain unchanged. No native retry or promotion has been performed. A separate local completion method is only being prepared for review and has no acceptance here.
+The exact incoming signal and sender were not persisted. Source control-flow limits the incoming cancellation to SIGTERM/SIGINT; neither a sender nor equivalence to historical #2473 is claimed. Both attempts' raw artifacts and mtimes, state snapshots and hashes remain unchanged. No native retry or promotion has been performed. [Subsequent separate CPU-only completion](../offline-completion/README.md) passed actual production0/HTTP0 with exactly this historical native proof and zero new native starts. Root accepted the combined evidence separately; this original negative record is unchanged.
 
 ## Provenance and limits
 
@@ -24,4 +24,4 @@ The frames use explicit software Vulkan/SM5, the preserved low stored profile an
 
 All documented process identities and exact own slot/auth/invocation paths were independently absent after each attempt; source, 259 authored package bytes/exact read-only modes/nlink1, 5,334 world files and 27+3 harness inputs were unchanged. The actual installation state still matches the candidate confirmation snapshot and both actual SaveGames retain pre-Apply hashes. [Byte-exact public subset](publishable-files.json) and original [candidate13](harness/candidate-preserved-files.json)/[offline14](harness/offline-preserved-files.json) manifests distinguish private input paths from public copies. Executables/DLLs, private SaveGame bytes, authentication cookies and private-x.log are excluded. The preparatory 27-file manifest retains its original false/pending fields and records hashes for private DLLs; it does not claim that they are public.
 
-This original-only Unreal release evidence has no applicable public-project port. Full release/offline acceptance and promotion remain pending.
+This original-only Unreal release evidence has no applicable public-project port. The subsequent composite offline acceptance is recorded separately above. Full release promotion remains pending.

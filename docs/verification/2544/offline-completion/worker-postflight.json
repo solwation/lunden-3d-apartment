@@ -1,0 +1,35 @@
+{
+  "at": "2026-11-30T23:15:33.318644+00:00",
+  "preparedInputs": 81,
+  "exactMtimeInodeDevicePassed": true,
+  "oldOfflineAccepted": false,
+  "oldOfflineHTTPAttempts": null,
+  "newNativeStarts": 0,
+  "fullAcceptance": false,
+  "oldOffline14AndCandidate13ArtifactsUnchanged": true,
+  "identities": [
+    {
+      "pid": 2702706,
+      "startTicks": "3469952",
+      "role": "recorder",
+      "pidExists": false,
+      "sameIdentityPresent": false
+    },
+    {
+      "pid": 2702712,
+      "startTicks": "3469961",
+      "role": "supervisor",
+      "pidExists": false,
+      "sameIdentityPresent": false
+    },
+    {
+      "pid": 2702713,
+      "startTicks": "3469973",
+      "role": "dotnet",
+      "pidExists": false,
+      "sameIdentityPresent": false
+    }
+  ],
+  "actualStateProfileAndAllSaveGamesUnchanged": true,
+  "postflightPassed": true
+}

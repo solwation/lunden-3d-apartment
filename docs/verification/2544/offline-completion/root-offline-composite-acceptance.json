@@ -1,0 +1,132 @@
+{
+  "at": "2026-11-30T23:15:33.064025+00:00",
+  "rootAcceptedOfflineComposite": true,
+  "historicalNativeProofReused": true,
+  "newNativeStarts": 0,
+  "rationale": "The real offline native capture already completed with game0 on this exact confirmed signed installation. The separate actual official VerifyInstalled/RunInstalled completion has now passed with an explicitly historical callback, exact production argv/cwd/payload/state bindings, denied and counted HTTP0, no state writes and no native repeat. These are conjunctive evidence, not a fresh native run or a rewritten old production result.",
+  "historical": {
+    "outerToolExitCode": 130,
+    "dotnetCleanupExitCode": -15,
+    "productionCompleted": false,
+    "updaterHTTPAttempts": null,
+    "actualNativeGameExitCode": 0,
+    "capturePassed": true,
+    "rootOriginalReceiptSHA256": "c3e4e309e435b7bea282f509ed6ffd696f97106be9a8a64cf9ba84d09cf2da42",
+    "originalImageSHA256": "9831a9f04867d5e4e232fe87fdec0d2be6982933aa9cf6c9c707512e63cf98a7",
+    "oldNegativePreserved": true,
+    "incomingSignalNumberAndSender": "unknown"
+  },
+  "newCompletion": {
+    "officialProductionRunInstalledExitCode": 0,
+    "updaterHTTPAttempts": 0,
+    "callbackCalls": 1,
+    "verifiedFiles": 13,
+    "verifiedBytes": 849911523,
+    "dotnetSeconds": 87.9029499,
+    "supervisorSeconds": 88.180047,
+    "recorderSeconds": 88.235503,
+    "supervisorRawWait": {
+      "pid": 2702713,
+      "rawStatus": 0,
+      "exitCode": 0,
+      "signalled": false,
+      "signal": null
+    },
+    "recorderRawWait": {
+      "pid": 2702712,
+      "rawStatus": 0,
+      "exitedNormally": true,
+      "exitCode": 0,
+      "signalled": false,
+      "signal": null,
+      "coreDumped": false
+    },
+    "actualToolSession": 88212,
+    "actualToolCompletionChunk": "f694db",
+    "actualToolExitCode": 0,
+    "toolKernelWaitStatus": null,
+    "signals": []
+  },
+  "rootIndependentAftercheck": {
+    "toolChunk": "1fa2c2",
+    "actualToolExitCode": 0,
+    "at": "2026-11-30T23:15:02.365868+00:00",
+    "all81PinsSHABytesMtimeNsInodeDevicePassed": true,
+    "allThreeOwnExactProcessIdentitiesAbsent": true,
+    "all259AuthoredExactReadOnlyModesNlinkOne": true,
+    "all5334WorldFilesUnchanged": true,
+    "shipping27InputsUnchanged": true,
+    "actualStateSettingsAllSavesUnchanged": true
+  },
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "launcherSource": "331c3c1a205aa79bf058a657d550735e436ddc34",
+  "manualConfirmation": false,
+  "newApply": false,
+  "oldPhaseRetry": false,
+  "hardwareOrWindowsOrAudibleAcceptance": false,
+  "fullReleasePublishedAsLatest": false,
+  "promotionAuthorizedByThisReceipt": false,
+  "requiresPublishedEvidenceFreshLatestAndOfficialPromotion": true,
+  "files": [
+    {
+      "name": "Program.cs",
+      "sha256": "8d62229489fc411665a325dce922e36efefee0762bc8348501ca90ad5cd11989",
+      "bytes": 12485
+    },
+    {
+      "name": "run-completion.py",
+      "sha256": "6dd1cdcd35dc90d04a9a17cfb445ff109ffd2fbec75499e86b48381f49ef1b3d",
+      "bytes": 5174
+    },
+    {
+      "name": "PLAN.md",
+      "sha256": "4e3dab0e6b4c22bdc3d0ddc71c23ad3e768a09df449b904f92de2c2f7df8dfed",
+      "bytes": 6310
+    },
+    {
+      "name": "Completion.csproj",
+      "sha256": "d5f83e6d31b325ae4af1780ad6c9da7ef668b87224732525715aae35d4567255",
+      "bytes": 454
+    },
+    {
+      "name": "config.json",
+      "sha256": "b48c7afefbeb00bdafcbd45c1b18a3e60cdcbc067335c423b585e75bc3fbf3b3",
+      "bytes": 22799
+    },
+    {
+      "name": "launch-command.json",
+      "sha256": "078063986939ecd120edbc7b59a6910f8ff49c4acf62ef3d0340ea45ba7cb851",
+      "bytes": 856
+    },
+    {
+      "name": "source-provenance.json",
+      "sha256": "284b7afedca18b81ea3cf53c47fd4e839fe7a3b2cd53d46fc78b46ffc149c873",
+      "bytes": 1595
+    },
+    {
+      "name": "prepared-files.json",
+      "sha256": "b710ba382a7197f3967b7adbcbf278b707e52850ec85cd3609fb4737f4b85892",
+      "bytes": 25719
+    },
+    {
+      "name": "root-go.json",
+      "sha256": "d01b285534162e160590cfd6f847aff1eea4f5dfe306921ddc834f27f20b8b39",
+      "bytes": 1359
+    },
+    {
+      "name": "completion-result.json",
+      "sha256": "6b1b4e1dfd76e791ce7bc499f1d460dbd6076077c21045160a8b5027d33160ee",
+      "bytes": 4010
+    },
+    {
+      "name": "supervisor-result.json",
+      "sha256": "16d2d8f61f54af13734bc6e1e34a7f2f998afff70cc33155dc2606e3e621968f",
+      "bytes": 981
+    },
+    {
+      "name": "command-result.json",
+      "sha256": "757400c37272a440584df9e9f1ac1b303ffc90bca11f4f5ddd3ee507fc10664b",
+      "bytes": 2074
+    }
+  ]
+}

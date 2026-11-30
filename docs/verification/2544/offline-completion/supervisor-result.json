@@ -1,0 +1,38 @@
+{
+  "startedAt": "2026-11-30T23:13:16.767494+00:00",
+  "completed": true,
+  "passed": true,
+  "newNativeStarts": 0,
+  "commandSeconds": 180,
+  "finiteOwnChildCleanupSeconds": 10,
+  "pid": 2702712,
+  "startTicks": "3469961",
+  "child": {
+    "pid": 2702713,
+    "startTicks": "3469973"
+  },
+  "waitid": {
+    "si_pid": 2702713,
+    "si_code": 1,
+    "si_status": 0
+  },
+  "waitpid": {
+    "pid": 2702713,
+    "rawStatus": 0,
+    "exitCode": 0,
+    "signalled": false,
+    "signal": null
+  },
+  "preflightBindingsPassed": true,
+  "command": [
+    "dotnet",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/offline-completion-prep/bin/Lunden.Launcher.Tests.dll",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/offline-completion-prep/config.json"
+  ],
+  "postflightBindingsPassed": true,
+  "ownChildReaped": true,
+  "outstandingOwnIdentity": null,
+  "receivedSignals": [],
+  "seconds": 88.180047,
+  "finishedAt": "2026-11-30T23:14:44.947530+00:00"
+}

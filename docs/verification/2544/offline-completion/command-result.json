@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "command": [
+    "python3",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/offline-completion-prep/run-completion.py"
+  ],
+  "cwd": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/offline-completion-prep",
+  "log": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/offline-completion-prep/command.log",
+  "startedAt": "2026-11-30T23:13:16.721472+00:00",
+  "phase": "finished",
+  "completed": true,
+  "wrapper": {
+    "pid": 2702706,
+    "startTicks": "3469952",
+    "parentPid": 6023,
+    "processGroup": 2702706,
+    "session": 2702706,
+    "executable": "/usr/bin/python3.12",
+    "argv": [
+      "python3",
+      "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/record-command.py",
+      "--log",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/offline-completion-prep/command.log",
+      "--result",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/offline-completion-prep/command-result.json",
+      "--cwd",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/offline-completion-prep",
+      "--",
+      "python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/offline-completion-prep/run-completion.py"
+    ]
+  },
+  "child": {
+    "pid": 2702712,
+    "startTicks": "3469961",
+    "parentPid": 2702706,
+    "processGroup": 2702706,
+    "session": 2702706,
+    "executable": "/usr/bin/python3.12",
+    "argv": [
+      "python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/offline-completion-prep/run-completion.py"
+    ]
+  },
+  "waitid": {
+    "si_pid": 2702712,
+    "si_code": 1,
+    "si_status": 0
+  },
+  "waitpid": {
+    "pid": 2702712,
+    "rawStatus": 0,
+    "exitedNormally": true,
+    "exitCode": 0,
+    "signalled": false,
+    "signal": null,
+    "coreDumped": false
+  },
+  "actualChildExitCode": 0,
+  "wrapperIntendedExitCode": 0,
+  "wrapperSignal": null,
+  "callerToolExitCode": null,
+  "error": null,
+  "finishedAt": "2026-11-30T23:14:44.956955+00:00",
+  "seconds": 88.235503
+}

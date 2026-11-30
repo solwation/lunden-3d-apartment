@@ -1,0 +1,56 @@
+{
+  "command": [
+    "python3",
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/record-command.py",
+    "--log",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/offline-completion-prep/command.log",
+    "--result",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/offline-completion-prep/command-result.json",
+    "--cwd",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/offline-completion-prep",
+    "--",
+    "python3",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/offline-completion-prep/run-completion.py"
+  ],
+  "toolSession": 88212,
+  "launchChunk": "a54f46",
+  "completionChunk": "f694db",
+  "toolExitCode": 0,
+  "toolKernelWaitStatus": null,
+  "toolWaitLimit": "Terminal API provides exit code only; no own recorder kernel wait inferred.",
+  "recorderIntendedExitCode": 0,
+  "supervisorWaitid": {
+    "si_pid": 2702712,
+    "si_code": 1,
+    "si_status": 0
+  },
+  "supervisorWaitpid": {
+    "pid": 2702712,
+    "rawStatus": 0,
+    "exitedNormally": true,
+    "exitCode": 0,
+    "signalled": false,
+    "signal": null,
+    "coreDumped": false
+  },
+  "dotnetWaitid": {
+    "si_pid": 2702713,
+    "si_code": 1,
+    "si_status": 0
+  },
+  "dotnetWaitpid": {
+    "pid": 2702713,
+    "rawStatus": 0,
+    "exitCode": 0,
+    "signalled": false,
+    "signal": null
+  },
+  "newProductionRunInstalledExitCode": 0,
+  "newUpdaterHTTPAttempts": 0,
+  "historicalNativeProofReused": true,
+  "newNativeStarts": 0,
+  "historicalOuter130Preserved": true,
+  "historicalProductionCompleted": false,
+  "historicalHTTPCount": null,
+  "promotion": false
+}

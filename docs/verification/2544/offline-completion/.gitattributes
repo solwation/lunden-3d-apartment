@@ -1,0 +1,6 @@
+*.json -text -diff
+*.log -text -diff
+*.cs -text -diff
+*.csproj -text -diff
+*.py -text -diff
+PLAN.md -text -diff

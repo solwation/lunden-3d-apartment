@@ -1,0 +1,43 @@
+{
+  "gameSource": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "launcherSource": "331c3c1a205aa79bf058a657d550735e436ddc34",
+  "officialDllSHA256": "0b28334e8ac323b77547ce9a657554c0a9b351d97426f93ba3a79ca6fa267feb",
+  "sourceFiles": [
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Launcher/Program.cs",
+      "sha256": "a18a6de51e10f2762321fe66ba2df256025e99a9c27526fbb0c6017b87a52287",
+      "members": "RunInstalled 181-211"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Launcher/UpdateStore.cs",
+      "sha256": "c369ff1ce45f773054211470237096db5fbe03c10ed74d268b466f7bb29607bc",
+      "members": "VerifyInstalled 111-135; Confirm 153; Prune 160-180"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Launcher/GameProcess.cs",
+      "sha256": "fd1d102f9af1e3c0f4dbe940d3049a56cb96867fbfd70219aea592de6d85ec68",
+      "members": "StartInfo 8-24"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/record-command.py",
+      "sha256": "1bef9f7b2a13339ad878310b7402dd437b91ce94c455c0674e9b03d2269107c6",
+      "members": "unchanged official opt-in recorder"
+    }
+  ],
+  "oldRawMutated": false,
+  "verifierExecuted": false,
+  "newNativeStarts": 0,
+  "build": {
+    "firstSession": 17812,
+    "firstCompletion": "e864ef",
+    "firstExitCode": 0,
+    "finalSession": 95902,
+    "finalCompletion": "f5321d",
+    "finalExitCode": 0,
+    "finalWarnings": 0,
+    "finalErrors": 0,
+    "finalSeconds": 4.02
+  },
+  "newPythonSyntaxCompiled": true,
+  "newTestsOrMethodRuns": 0
+}

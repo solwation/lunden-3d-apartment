@@ -1,0 +1,35 @@
+{
+  "at": "2026-11-30T23:12:52.855881+00:00",
+  "rootGo": true,
+  "newNativeStartsAllowed": 0,
+  "commandSeconds": 180,
+  "finiteCleanupSeconds": 10,
+  "preparedManifestSHA256": "b710ba382a7197f3967b7adbcbf278b707e52850ec85cd3609fb4737f4b85892",
+  "reviewedFullFiles": [
+    "Program.cs",
+    "run-completion.py",
+    "PLAN.md",
+    "Completion.csproj",
+    "launch-command.json",
+    "source-provenance.json",
+    "config.json"
+  ],
+  "all81InputsIndependentlyVerified": true,
+  "sourceGuard": {
+    "at": "2026-11-30T23:12:40.831744+00:00",
+    "actualToolExitCode": 0,
+    "toolChunk": "e1db3a",
+    "authored259ExactReadOnly": true,
+    "world5334Exact": true,
+    "shippingPrepared27Exact": true
+  },
+  "methodDecision": "Execute actual official VerifyInstalled and RunInstalled with denied/counting HTTP client. Sole historical callback may reuse only exact pinned actual offline native proof after StartInfo/payload/state/image checks. Acceptability remains subject to real results and Root aftercheck. No claim that original interrupted production returned 0 or original HTTP was measured.",
+  "oldOuterExitCode": 130,
+  "oldProductionCompleted": false,
+  "oldHTTPAttempts": null,
+  "newApplyAllowed": false,
+  "manualConfirmationAllowed": false,
+  "baselineOrOldPhaseRetryAllowed": false,
+  "promotionAuthorized": false,
+  "finalAcceptance": false
+}
