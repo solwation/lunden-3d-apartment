@@ -1,0 +1,213 @@
+﻿{
+	"devices": [
+		{
+			"deviceName": "olw-win10",
+			"instance": "01A21E5DA1AC72E28AEF7DB7CAB6443E",
+			"instanceName": "olw-win10-2734951",
+			"platform": "LinuxEditor",
+			"oSVersion": "Ubuntu 24.04.5 LTS 6.6.87.1-microsoft-standard-WSL2",
+			"model": "Default",
+			"gPU": "UnknownVendor",
+			"cPUModel": "Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz",
+			"rAMInGB": 32,
+			"renderMode": "SM5",
+			"rHI": "",
+			"appInstanceLog": ""
+		}
+	],
+	"reportCreatedOn": "2026.11.27-18.59.39",
+	"succeeded": 0,
+	"succeededWithWarnings": 0,
+	"failed": 1,
+	"notRun": 0,
+	"inProcess": 0,
+	"totalDuration": 15.707454681396484,
+	"comparisonExported": false,
+	"comparisonExportDirectory": "",
+	"tests": [
+		{
+			"testDisplayName": "test_lighting",
+			"fullTestPath": "Editor.Python.Lunden.test_lighting",
+			"tags": [],
+			"state": "Fail",
+			"deviceInstance": [
+				"01A21E5DA1AC72E28AEF7DB7CAB6443E"
+			],
+			"duration": 15.707454681396484,
+			"dateTime": "2026.11.27-18.59.24",
+			"entries": [
+				{
+					"event":
+					{
+						"type": "Info",
+						"message": "LogStreaming: FlushAsyncLoading(496): 1 QueuedPackages, 0 AsyncPackages",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-18.59.26"
+				},
+				{
+					"event":
+					{
+						"type": "Warning",
+						"message": "LogHttp: HTTP request timed out after 3.00 seconds URL=https://www.google.com/generate_204",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-18.59.27"
+				},
+				{
+					"event":
+					{
+						"type": "Info",
+						"message": "LogInterchangeEngine: Interchange start importing source [/home/devcontainers/lunden-linux/unreal/Lunden/Intermediate/T_LundenHemisphere.hdr]",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-18.59.30"
+				},
+				{
+					"event":
+					{
+						"type": "Info",
+						"message": "LogInterchangeEngine: Interchange import completed [/home/devcontainers/.../Lunden/Intermediate/T_LundenHemisphere.hdr]",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-18.59.30"
+				},
+				{
+					"event":
+					{
+						"type": "Info",
+						"message": "LogContentValidation: Starting to validate 8 assets (0 associated objects such as actors)",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-18.59.37"
+				},
+				{
+					"event":
+					{
+						"type": "Info",
+						"message": "LogPlayLevel: Shutting down PIE online subsystems",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-18.59.39"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython: Traceback (most recent call last):",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-18.59.39"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:   File \"/mnt/d/UnrealEngine/5.8.4/Engine/Plugins/Tests/PythonAutomationTest/Content/Python/unreal_pythonautomationtest.py\", line 67, in _callback",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-18.59.39"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:     task = next(self._current)",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-18.59.39"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:            ^^^^^^^^^^^^^^^^^^^",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-18.59.39"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:   File \"/home/devcontainers/lunden-linux/unreal/Lunden/Content/Python/test_lighting.py\", line 361, in clock_test",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-18.59.39"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:     raise RuntimeError(f\"Tick did not advance the clock: {result['clock']}\")",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-18.59.39"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython: RuntimeError: Tick did not advance the clock: {'pc': '2026-11-27T19:59:37', 'unreal': [2026, 11, 27, 19.99361111111111], 'minutesOff': 0.0, 'advancedGameMinutesIn2s': 0.0}",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-18.59.39"
+				},
+				{
+					"event":
+					{
+						"type": "Info",
+						"message": "LogPlayLevel: Destroying online subsystem :Context_1",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-18.59.39"
+				}
+			],
+			"warnings": 1,
+			"errors": 7,
+			"artifacts": []
+		}
+	]
+}

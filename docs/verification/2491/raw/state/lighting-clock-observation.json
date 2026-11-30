@@ -1,0 +1,64 @@
+[
+  {
+    "phase": "before-2s",
+    "wallMonotonic": 16274.533773642,
+    "world": "/Temp/UEDPIE_0_Untitled_2.Untitled",
+    "actor": "/Temp/UEDPIE_0_Untitled_2.Untitled:PersistentLevel.BP_LundenSky_C_0",
+    "gateLimitations": "No native throttle counters measured; reflected gate probes preserve actual read errors",
+    "worldTimeSeconds": 0.42181327007710934,
+    "worldUnpausedTimeSeconds": 0.42181327007710934,
+    "worldRealTimeSeconds": 0.8371050264686346,
+    "worldDeltaSeconds": 0.4000000059604645,
+    "gamePaused": false,
+    "globalTimeDilation": 1.0,
+    "actorTimeDilation": 1.0,
+    "actorTickEnabled": true,
+    "actorTickInterval": 0.0,
+    "timeScale": 600.0,
+    "hour": 19.173357767235075,
+    "slateAllowThrottling": 0,
+    "worldShouldTick": {
+      "readError": "'World' object has no attribute 'should_tick'"
+    },
+    "slateIsAllowingExpensiveTasks": {
+      "readError": "module 'unreal' has no attribute 'SlateThrottleManager'"
+    },
+    "primaryActorTick.can_ever_tick": {
+      "readError": "ActorTickFunction: Failed to find property 'can_ever_tick' for attribute 'can_ever_tick' on 'ActorTickFunction'"
+    },
+    "primaryActorTick.start_with_tick_enabled": true,
+    "primaryActorTick.tick_even_when_paused": false,
+    "primaryActorTick.tick_interval": 0.0
+  },
+  {
+    "phase": "after-2s",
+    "wallMonotonic": 16277.099412719,
+    "world": "/Temp/UEDPIE_0_Untitled_2.Untitled",
+    "actor": "/Temp/UEDPIE_0_Untitled_2.Untitled:PersistentLevel.BP_LundenSky_C_0",
+    "gateLimitations": "No native throttle counters measured; reflected gate probes preserve actual read errors",
+    "worldTimeSeconds": 1.4267810732126236,
+    "worldUnpausedTimeSeconds": 1.4267810732126236,
+    "worldRealTimeSeconds": 3.40678371489048,
+    "worldDeltaSeconds": 0.4000000059604645,
+    "gamePaused": false,
+    "globalTimeDilation": 1.0,
+    "actorTimeDilation": 1.0,
+    "actorTickEnabled": true,
+    "actorTickInterval": 0.0,
+    "timeScale": 600.0,
+    "hour": 19.340852401090988,
+    "slateAllowThrottling": 0,
+    "worldShouldTick": {
+      "readError": "'World' object has no attribute 'should_tick'"
+    },
+    "slateIsAllowingExpensiveTasks": {
+      "readError": "module 'unreal' has no attribute 'SlateThrottleManager'"
+    },
+    "primaryActorTick.can_ever_tick": {
+      "readError": "ActorTickFunction: Failed to find property 'can_ever_tick' for attribute 'can_ever_tick' on 'ActorTickFunction'"
+    },
+    "primaryActorTick.start_with_tick_enabled": true,
+    "primaryActorTick.tick_even_when_paused": false,
+    "primaryActorTick.tick_interval": 0.0
+  }
+]

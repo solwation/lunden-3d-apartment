@@ -1,0 +1,77 @@
+{
+  "body": "Lapp: Klockan stannar i renderad PIE\n\nDel av #2242. Typ: Bugg. Prioritet: l\u00e5g. Uppt\u00e4ckt under #2384, men ingen kausal koppling till lampf\u00e4rgs\u00e4ndringen \u00e4r belagd. Separat fr\u00e5n #2472:s FPS-grind f\u00f6re teststart: i denna k\u00f6rning startade PIE och klocktestet k\u00f6rdes faktiskt.\n\nDet befintliga `tools/unreal-engine/tests/test_lighting.py` s\u00e4tter Sky-instansens `TimeScale=600`, startar riktig PIE, v\u00e4ntar of\u00f6r\u00e4ndrat tv\u00e5 sekunders v\u00e4ggtid via AutomationScheduler och kr\u00e4ver minst fem spelminuters f\u00f6rflyttning. I den renderade Linux-k\u00f6rningen l\u00e4ste BeginPlay r\u00e4tt PC-tid, men Hour f\u00f6rblev exakt of\u00f6r\u00e4ndrad. Automation misslyckades \u00e4rligt; inga manuella ReceiveTick-anrop eller s\u00e4nkta assertions anv\u00e4ndes.\n\nRenderad reproduktion och r\u00e5bevis:\n- Source `4a4bc36ca4cc5661792c6a89827ce29b1bf58051`, UE5.8.4, CPU-Vulkan/SM5, Linux l\u00e5gprofil, `-RenderOffscreen`.\n- Run `/mnt/d/LundenLinux/runs/20261127T163725660683-3783147/`.\n- `editor.log:3071`: PIE-world brought up f\u00f6r play 2026-11-27 16:44:34.594 UTC, editorframe758.\n- `editor.log:3084`: clocktest 16:44:37.246 UTC, frame809. `minutesOff=0.0`, `advancedGameMinutesIn2s=0.0`.\n- `editor.log:3099`: verkligt RuntimeError \u201cTick did not advance the clock\u201d. `automation/index.json` visar Fail; `result.json` visar nativeexit255, completedtrue/passedfalse, 440.35s.\n- Den nya f\u00e4rgkontrollen passerade38 exporterade sparade/reconstructed/eventf\u00e4rger, och28 befintliga trappmasker var intakta. Fyra profilbilder togs f\u00f6re testet; de g\u00f6r inte den efterf\u00f6ljande funktionella k\u00f6rningen gr\u00f6n.\n\nKontrollerad j\u00e4mf\u00f6relse med riktig NullRHI-PIE:\n- Run `/mnt/d/LundenLinux/runs/20261127T170413569644-162403/`, revision `a693d6dc5d2e75e9c41b320c412f03aaf6317c3c`. Parent4a4, produktens Python byteidentisk. a693 sparar de sju verkligt korrigerade Lighting-paketen fr\u00e5n samma f\u00f6reg\u00e5ende renderade build.\n- Samma test assertions och ursprungliga2.0s-v\u00e4ntan, med ENBART additiva f\u00f6re/efteravl\u00e4sningar i en privat diagnostikkopia. Borttagning av dessa till\u00e4gg \u00e5terger canonical source bytef\u00f6rbyte (sourceSHA923a0031c952c0960382b9ff0f4d965e0803069d21e2cdad06ae58e83b69d2a2; observerSHA1879769efc515e3a02465a15016456a3f67481512ffc8473cf15b27f8b280e97).\n- `editor.log:1863\u20131865`:2.004579s v\u00e4ggtid,2.012597s faktisk simuleringstid,20.125966 spelminuters f\u00f6rflyttning; detta st\u00e4mmer med600\u00d7TimeScale. Paused=false, actorTickEnabled=true, interval0, global/actor dilation1 f\u00f6re/efter.\n- `editor.log:1889` LIGHTING_TEST_OK; `:1898` actualAutomationSuccess. Native och runner0,183.89s. Sparat resultat har10 solfall,8 duskfall,4 weatherfall,3 cloudDriftfall och38 sourcef\u00e4rger. Canonicalcheck-sun k\u00f6rdes en g\u00e5ng:104/104 sky/cloud/duskv\u00e4rden och20 riktningar PASS.\n- Of\u00f6rm\u00e5gan att l\u00e4sa `primaryActorTick.can_ever_tick` \u00e4r bevarad som faktisk reflectionreadError; ingen s\u00e5dan flagga har fabricerats.\n\nPrivata sourcebundna kopior f\u00f6r publicerings\u00e4garen finns i `S/2384/null-clock-first/`: `lighting-result.json`, `automation-index.json`, `native-result.json`, `lighting-log-excerpts.txt`, `verification-proof.json`, `clock-observe-provenance.json`, b\u00e5da testk\u00e4llorna samt `check-sun-proof.json`/stdout/stderr. S \u00e4r sessionens privata tillst\u00e5ndskatalog, inte en publik l\u00e4nk; l\u00e4nka relevanta sanerade bevis vid leverans.\n\nOrsak \u00e4r \u00e4nnu inte fastst\u00e4lld. AutomationScheduler stegar generatorn via Slate-posttick, vilket inte garanterar simv\u00e4rldens tick. Exakt5.8.4 EditorEngine.cpp2092/2099/2169 gatear PIE p\u00e5 Slate-expensive-task-tillst\u00e5nd och World.ShouldTick innan World.Tick. Den ursprungliga RHI-k\u00f6rningen saknade faktiska paus-/v\u00e4rldstids-/tickavl\u00e4sningar; cirka51 editorframes bevisar d\u00e4rf\u00f6r inte51 simuleringstick. NullRHI-pass visar fungerande faktisk SkyTick med samma produktkod, men f\u00f6rklarar inte det tidigare renderade stoppet.\n\nAcceptans:\n- Reproducera eller avgr\u00e4nsa stoppet med faktisk renderad PIE och observera v\u00e4rldstid, paus, akt\u00f6rstick, tickintervall, TimeScale/dilation och relevanta editor/Slate-gates f\u00f6re/efter samma v\u00e4ntan.\n- R\u00e4tta bevisad produkt- eller harnessorsak inom r\u00e4tt scope. Beh\u00e5ll assertions och skilj faktisk v\u00e4ntetid fr\u00e5n simuleringstid; manuellt ReceiveTick \u00e4r inte bevis f\u00f6r automatisk tick.\n- Spara sourcebundna Automation/resultat/loggar och visa faktisk renderad funktionell success innan detta gap f\u00f6rklaras l\u00f6st. NullRHI-pass och tidigare fyra bilder \u00e4r separata bevis och r\u00e4cker inte som renderad clockacceptans.\n\nIngen implementation, ny reservation eller claim f\u00f6rbereds h\u00e4r. Originalets Unreal-testfl\u00f6de; ingen publik webbport eller produktf\u00e4rg\u00e4ndring h\u00f6r till denna separata utredning.\n",
+  "comments": [
+    {
+      "id": "IC_kwDOU3X0Fs8AAAABrrXEjg",
+      "author": {
+        "login": "solwation"
+      },
+      "authorAssociation": "OWNER",
+      "body": "Ny faktisk observation under #2398: samma Tick-fel upptr\u00e4der \u00e4ven i NullRHI n\u00e4r ett kontrollerat build_lighting-prefix och det helt of\u00f6r\u00e4ndrade kanoniska testinneh\u00e5llet k\u00f6rs i samma editorprocess. Run `20261127T185620252757-2733336`, source83e8339d, native255/runner1: BeginPlay tar korrekt datum/tid men advancedGameMinutesIn2s=0.0 (kravet >=5 or\u00f6rt). Prefixet sparade faktiskt alla7 resurser och alla fil-/read-only-/Generated-/exportvakter passerade; \u00f6vergripande Automation FAIL bevaras. Detta \u00e4r inte bevis f\u00f6r att bara renderedRHI orsakar felet, och ingen ny rotorsak fastst\u00e4lls. Tidigare separat f\u00e4rsk NullRHI-test p\u00e5 e4c63b87 passerade klocka/full11case (run182431142522-2014936). N\u00e4sta steg \u00e4r separat f\u00e4rsk k\u00f6rning p\u00e5 de nya faktiskt sparade filerna, utan byggprefix; inga forcerade Tick eller \u00e4ndrade assertions.",
+      "createdAt": "2026-11-27T19:01:43Z",
+      "includesCreatedEdit": false,
+      "isMinimized": false,
+      "minimizedReason": "",
+      "reactionGroups": [],
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/2491#issuecomment-7226115214",
+      "viewerDidAuthor": true
+    },
+    {
+      "id": "IC_kwDOU3X0Fs8AAAABrrqIlA",
+      "author": {
+        "login": "solwation"
+      },
+      "authorAssociation": "OWNER",
+      "body": "Kompletterande avgr\u00e4nsning: en helt separat f\u00e4rsk NullRHI-process fr\u00e5n exakt sparad `fc87de55` passerade nu hela of\u00f6r\u00e4ndrade canonicalprovet. Faktisk k\u00f6rning `20261127T191602242125-3186787`, native/runner/yttre0,176,96s. Klockan avancerade20,08spelminuter under tv\u00e5sekundersv\u00e4ntan; alla11solfall inklusive faktiska Sun/SunAtmosphere-roller,8skymning,4v\u00e4der,3molndrift och38k\u00e4llf\u00e4rger passerade. CanonicalbyteSHA `71f5c78cb9e422907990e18fa0be1089a029818f2056a5439577db1c1132b1d8`; inga buildprefix/observers/assertions\u00e4ndringar. Alla247authored f\u00f6rblev byte-/modeexakta skrivskyddade, GeneratedLighting/k\u00e4llor exakta. Tidigare kombinerade build+testFAIL med delta0 kvarst\u00e5r; rotorsak inte fastst\u00e4lld, \u00e4rendet h\u00e5lls \u00f6ppet.",
+      "createdAt": "2026-11-27T19:20:19Z",
+      "includesCreatedEdit": false,
+      "isMinimized": false,
+      "minimizedReason": "",
+      "reactionGroups": [],
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/2491#issuecomment-7226427540",
+      "viewerDidAuthor": true
+    },
+    {
+      "id": "IC_kwDOU3X0Fs8AAAABslS3ug",
+      "author": {
+        "login": "solwation"
+      },
+      "authorAssociation": "OWNER",
+      "body": "P\u00e5b\u00f6rjar nu #2491 inom `orkester: olw-win10-codex-20261130`. Arbetare: `windows_acceptance`; Root \u00e4ger integration och publicering. F\u00f6rst billig k\u00e4ll-/r\u00e5bevisanalys av den verkliga simv\u00e4rldens tick, paus, TimeScale/dilation och editor/Slate-gates samt en avgr\u00e4nsad plan. Ingen native/editorstart f\u00f6re separat Root-granskning och go. Kravet minst fem spelminuter under of\u00f6r\u00e4ndrad tv\u00e5sekundersv\u00e4ntan beh\u00e5lls; inga manuella ReceiveTick/fakeDelta eller s\u00e4nkta assertions. Native parent #2242 saknar egen parent; den explicita #2242-kedjans low-ordning g\u00e4ller. Ingen syskonreservation.\n",
+      "createdAt": "2026-11-30T17:48:01Z",
+      "includesCreatedEdit": false,
+      "isMinimized": false,
+      "minimizedReason": "",
+      "reactionGroups": [],
+      "url": "https://github.com/solwation/lunden-3d-apartment/issues/2491#issuecomment-7286863802",
+      "viewerDidAuthor": true
+    }
+  ],
+  "labels": [
+    {
+      "id": "LA_kwDOU3X0Fs8AAAAC6M33JQ",
+      "name": "bug",
+      "description": "Something isn't working",
+      "color": "d73a4a"
+    },
+    {
+      "id": "LA_kwDOU3X0Fs8AAAAC6OKthw",
+      "name": "in-progress",
+      "description": "Being worked on right now",
+      "color": "fbca04"
+    },
+    {
+      "id": "LA_kwDOU3X0Fs8AAAAC6zRPbg",
+      "name": "priority: low",
+      "description": "",
+      "color": "ededed"
+    },
+    {
+      "id": "LA_kwDOU3X0Fs8AAAADF8mZfg",
+      "name": "orkester: olw-win10-codex-20261130",
+      "description": "Ownership for this orchestra session",
+      "color": "0E8A16"
+    }
+  ],
+  "state": "OPEN"
+}

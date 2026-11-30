@@ -1,0 +1,13 @@
+{
+  "integrationBase": "10c50391e0ae63948598bea2e90cee8e81a781ab",
+  "nativeWorldSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "manifestFilesByteVerified": 65,
+  "testCandidateExact": true,
+  "builder": "tools/unreal-engine/python/build_lighting.py",
+  "unchangedFunctionAST": {
+    "build_sky": true,
+    "build_lamp": true
+  },
+  "currentMainFullWorldFreshnessClaim": false,
+  "limits": "New patio builders/spec, neutral tonemap and BP_LundenSky binary differ on integration main. This harness proof uses frozen a04 packages, not rebuilt latest world."
+}

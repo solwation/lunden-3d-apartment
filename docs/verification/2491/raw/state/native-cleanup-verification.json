@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-30T18:07:12.266160+00:00",
+  "ownedPIDs": [
+    1063655,
+    1064797,
+    1064331
+  ],
+  "ownedPIDsAbsent": true,
+  "nativeLinuxProcesses": [],
+  "pcSlotOwners": [],
+  "xAuthorityAbsent": true,
+  "xAuthorityDirectoryAbsent": true,
+  "stagedFixtureAbsent": true,
+  "trackedGitStatus": "",
+  "isolatedSaveBackups": []
+}

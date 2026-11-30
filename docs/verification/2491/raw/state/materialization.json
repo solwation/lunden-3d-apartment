@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-30T17:58:52.898260+00:00",
+  "frozenSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "root": "/home/devcontainers/wt/codex-2491-frozen",
+  "copiedFrom": "/home/devcontainers/wt/codex-2470-frozen",
+  "authoredFiles": 258,
+  "authoredBytes": 59042916,
+  "actualAuthoredHashAndLFSPointerOIDMatch": true,
+  "cacheFiles": 5315,
+  "cacheBytes": 792953428,
+  "exactCacheFileSetAndHashesMatch": true,
+  "savedDataCopied": false,
+  "networkFetch": false,
+  "importCookEngineRun": false,
+  "currentMainFullWorldFreshnessClaim": false,
+  "nodeModulesSymlinkTarget": "/home/devcontainers/kvarteret-lunden/node_modules",
+  "trackedGitStatus": "",
+  "initialPreflightGitStatAssertion": "258 copied LFS paths initially looked modified; hash-object matched stored pointers; private index stat refreshed without changing index tree; see materialization-index-refresh.json"
+}

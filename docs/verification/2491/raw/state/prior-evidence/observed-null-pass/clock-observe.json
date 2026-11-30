@@ -1,0 +1,53 @@
+{
+  "classification": "instrumented diagnostic; original 2s wait and assertions unchanged",
+  "observations": [
+    {
+      "phase": "before-original-2s-wait",
+      "wallMonotonic": 104826.017870681,
+      "world": "/Temp/UEDPIE_0_Untitled_2.Untitled",
+      "actor": "/Temp/UEDPIE_0_Untitled_2.Untitled:PersistentLevel.BP_LundenSky_C_0",
+      "worldTimeSeconds": 0.5413147825747728,
+      "worldUnpausedTimeSeconds": 0.5413147825747728,
+      "worldRealTimeSeconds": 1.107177646830678,
+      "worldDeltaSeconds": 0.01805015839636326,
+      "gamePaused": false,
+      "globalTimeDilation": 1.0,
+      "actorTimeDilation": 1.0,
+      "actorTickEnabled": true,
+      "actorTickInterval": 0.0,
+      "timeScale": 600.0,
+      "hour": 18.21021913042913,
+      "slateAllowThrottling": 1,
+      "primaryActorTick.can_ever_tick": {
+        "readError": "ActorTickFunction: Failed to find property 'can_ever_tick' for attribute 'can_ever_tick' on 'ActorTickFunction'"
+      },
+      "primaryActorTick.start_with_tick_enabled": true,
+      "primaryActorTick.tick_even_when_paused": false,
+      "primaryActorTick.tick_interval": 0.0
+    },
+    {
+      "phase": "after-original-2s-wait",
+      "wallMonotonic": 104828.022449737,
+      "world": "/Temp/UEDPIE_0_Untitled_2.Untitled",
+      "actor": "/Temp/UEDPIE_0_Untitled_2.Untitled:PersistentLevel.BP_LundenSky_C_0",
+      "worldTimeSeconds": 2.553911409340799,
+      "worldUnpausedTimeSeconds": 2.553911409340799,
+      "worldRealTimeSeconds": 3.119774273596704,
+      "worldDeltaSeconds": 0.008333464153110981,
+      "gamePaused": false,
+      "globalTimeDilation": 1.0,
+      "actorTimeDilation": 1.0,
+      "actorTickEnabled": true,
+      "actorTickInterval": 0.0,
+      "timeScale": 600.0,
+      "hour": 18.5456519015567,
+      "slateAllowThrottling": 1,
+      "primaryActorTick.can_ever_tick": {
+        "readError": "ActorTickFunction: Failed to find property 'can_ever_tick' for attribute 'can_ever_tick' on 'ActorTickFunction'"
+      },
+      "primaryActorTick.start_with_tick_enabled": true,
+      "primaryActorTick.tick_even_when_paused": false,
+      "primaryActorTick.tick_interval": 0.0
+    }
+  ]
+}

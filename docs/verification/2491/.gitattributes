@@ -1,0 +1,2 @@
+# Preserve native/source receipts byte-exact across platforms.
+raw/** -text -diff

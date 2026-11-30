@@ -1,0 +1,10 @@
+{
+  "syntaxPass": true,
+  "diffCheckPass": true,
+  "original2sWaitUnchanged": true,
+  "minimum5GameMinutesUnchanged": true,
+  "timeScale600Unchanged": true,
+  "privateCandidateHashesMatch": true,
+  "nativeStarted": false,
+  "fixtureMaterialized": false
+}

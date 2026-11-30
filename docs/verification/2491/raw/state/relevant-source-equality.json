@@ -1,0 +1,85 @@
+{
+  "frozenSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "candidateBase": "4a5d05b6c5c2b748a683483812b063397b29c300",
+  "files": {
+    "tools/unreal-engine/tests/test_lighting.py": {
+      "sameGitBlobBytes": true,
+      "sha256": "09fbe5c8d5ea1805b3f471d0011de832bf818be1a95b01d4e134757930fb1185",
+      "bytes": 26860,
+      "lfsPointer": false
+    },
+    "tools/unreal-engine/python/build_lighting.py": {
+      "sameGitBlobBytes": true,
+      "sha256": "b1b3a0c445d245ec268303d0bdbf3b6312fe967d872172379c638cd3d70f692d",
+      "bytes": 96289,
+      "lfsPointer": false
+    },
+    "tools/unreal-engine/tests/save_isolation.py": {
+      "sameGitBlobBytes": true,
+      "sha256": "9802dc89eb191048e8e8404e1dc4fb07dcfdb93af6db7843604cbce660b450c3",
+      "bytes": 3612,
+      "lfsPointer": false
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/.gitkeep": {
+      "sameGitBlobBytes": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "lfsPointer": false
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/BP_LundenLamp.uasset": {
+      "sameGitBlobBytes": true,
+      "sha256": "ba727a67b8b7cde1740ab5abc6a315c3757370b66d117df3e1cb2852742f1922",
+      "bytes": 131,
+      "lfsPointer": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/BP_LundenSky.uasset": {
+      "sameGitBlobBytes": true,
+      "sha256": "5fcf6e09ee92aa17845632c38a914bbf1b3871461e4c25fa3e48b037bb606e10",
+      "bytes": 132,
+      "lfsPointer": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/MPC_LundenWeather.uasset": {
+      "sameGitBlobBytes": true,
+      "sha256": "b6174141aadc6e6d30e519b65c9ef7d0d5ee86817deb835574171a8b66db83fc",
+      "bytes": 129,
+      "lfsPointer": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/M_LundenClouds.uasset": {
+      "sameGitBlobBytes": true,
+      "sha256": "3ac96a2646a2b0c1b60451303d17f73248ae60e627d74e5cb3a1a25710c3b07d",
+      "bytes": 131,
+      "lfsPointer": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/M_LundenNeutralTonemap.uasset": {
+      "sameGitBlobBytes": true,
+      "sha256": "4f0ab841d68e10cefb8afa489ee6ea0edfbbe4d59b8ae25073e082100c95d483",
+      "bytes": 130,
+      "lfsPointer": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/M_LundenPrecipitation.uasset": {
+      "sameGitBlobBytes": true,
+      "sha256": "406038aab37206abd6030c5f17ff9616ba378d9b4f4f138f932e98e7e77d0615",
+      "bytes": 130,
+      "lfsPointer": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/M_LundenWindowDaylight.uasset": {
+      "sameGitBlobBytes": true,
+      "sha256": "eb9e6927cb551d38885d7bb48dc92c0d25c51879d51ff5421ef336c124732e05",
+      "bytes": 130,
+      "lfsPointer": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/T_LundenHemisphere.uasset": {
+      "sameGitBlobBytes": true,
+      "sha256": "bf80796d83ab0b844ae6987751ebffdda2affca6f1020e2a7d338355d0857759",
+      "bytes": 130,
+      "lfsPointer": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/T_PilotClearSky.uasset": {
+      "sameGitBlobBytes": true,
+      "sha256": "3d0790287eb0835ac66610750a8c99d6e40946797b49646fad13f0b341c8f2da",
+      "bytes": 130,
+      "lfsPointer": true
+    }
+  },
+  "fullWorldFreshnessClaim": false
+}

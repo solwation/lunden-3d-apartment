@@ -1,0 +1,51 @@
+{
+  "at": "2026-11-30T18:02:24.303261+00:00",
+  "wrappers": [
+    {
+      "pid": 1063655,
+      "startTicks": 1603578,
+      "exe": "/usr/bin/python3.12",
+      "argv": [
+        "python3",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2491/run-clock-probe.py",
+        "--execute-after-root-go"
+      ]
+    }
+  ],
+  "editors": [
+    {
+      "pid": 1064797,
+      "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+      "argv": [
+        "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+        "/home/devcontainers/wt/codex-2491-frozen/unreal/Lunden/Lunden.uproject",
+        "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T180217709459-1063655/LowEngine.ini",
+        "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+        "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+        "-unattended",
+        "-nosplash",
+        "-nosound",
+        "-nop4",
+        "-stdout",
+        "-FullStdOutLogOutput",
+        "-NoCrashDialog",
+        "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T180217709459-1063655/editor.log",
+        "-vulkan",
+        "-sm5",
+        "-AllowCommandletRendering",
+        "-RenderOffscreen",
+        "-ResX=640",
+        "-ResY=360",
+        "-windowed",
+        "-AllowCPUDevices",
+        "-EnablePlugins=PythonAutomationTest",
+        "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_lighting; Quit",
+        "-TestExit=Automation Test Queue Empty",
+        "-ReportExportPath=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T180217709459-1063655/automation"
+      ]
+    }
+  ],
+  "runs": [
+    "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T180217709459-1063655"
+  ]
+}

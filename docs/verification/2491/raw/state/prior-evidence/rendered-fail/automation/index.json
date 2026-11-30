@@ -1,0 +1,225 @@
+﻿{
+	"devices": [
+		{
+			"deviceName": "olw-win10",
+			"instance": "01A21DDE743E76F8ADB6821BA4CD1D7B",
+			"instanceName": "olw-win10-3783156",
+			"platform": "LinuxEditor",
+			"oSVersion": "Ubuntu 24.04.5 LTS 6.6.87.1-microsoft-standard-WSL2",
+			"model": "Default",
+			"gPU": "UnknownVendor",
+			"cPUModel": "Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz",
+			"rAMInGB": 32,
+			"renderMode": "Vulkan_SM5",
+			"rHI": "Vulkan (SM5)",
+			"appInstanceLog": ""
+		}
+	],
+	"reportCreatedOn": "2026.11.27-16.44.37",
+	"succeeded": 0,
+	"succeededWithWarnings": 0,
+	"failed": 1,
+	"notRun": 0,
+	"inProcess": 0,
+	"totalDuration": 30.910060882568359,
+	"comparisonExported": false,
+	"comparisonExportDirectory": "",
+	"tests": [
+		{
+			"testDisplayName": "test_lighting",
+			"fullTestPath": "Editor.Python.Lunden.test_lighting",
+			"tags": [],
+			"state": "Fail",
+			"deviceInstance": [
+				"01A21DDE743E76F8ADB6821BA4CD1D7B"
+			],
+			"duration": 30.910060882568359,
+			"dateTime": "2026.11.27-16.44.06",
+			"entries": [
+				{
+					"event":
+					{
+						"type": "Info",
+						"message": "LogStreaming: FlushAsyncLoading(573): 1 QueuedPackages, 0 AsyncPackages",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-16.44.07"
+				},
+				{
+					"event":
+					{
+						"type": "Warning",
+						"message": "LogHttp: HTTP request timed out after 3.00 seconds URL=https://www.google.com/generate_204",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-16.44.09"
+				},
+				{
+					"event":
+					{
+						"type": "Info",
+						"message": "LogSlate: Synchronously lazy loading font file '../../../Engine/Content/Slate/Fonts/Roboto-Regular.ttf' with subface index 0 in Render thread.",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-16.44.34"
+				},
+				{
+					"event":
+					{
+						"type": "Info",
+						"message": "LogSlate: Took 0.004063 seconds to synchronously load lazily loaded font '../../../Engine/Content/Slate/Fonts/Roboto-Regular.ttf' (155K) on Render thread.",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-16.44.34"
+				},
+				{
+					"event":
+					{
+						"type": "Info",
+						"message": "LogSlate: Freetype font face in memory successfully created with synchronously loaded raw font file '../../../Engine/Content/Slate/Fonts/Roboto-Regular.ttf' subface 0 in Render thread.",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-16.44.34"
+				},
+				{
+					"event":
+					{
+						"type": "Info",
+						"message": "LogSlate: Font face '../../../Engine/Content/Slate/Fonts/Roboto-Regular.ttf' subface index 0 successfully added to font face map in Render thread.",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-16.44.34"
+				},
+				{
+					"event":
+					{
+						"type": "Info",
+						"message": "LogPlayLevel: Shutting down PIE online subsystems",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-16.44.37"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython: Traceback (most recent call last):",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-16.44.37"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:   File \"/mnt/d/UnrealEngine/5.8.4/Engine/Plugins/Tests/PythonAutomationTest/Content/Python/unreal_pythonautomationtest.py\", line 67, in _callback",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-16.44.37"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:     task = next(self._current)",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-16.44.37"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:            ^^^^^^^^^^^^^^^^^^^",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-16.44.37"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:   File \"/home/devcontainers/lunden-linux/unreal/Lunden/Content/Python/test_lighting.py\", line 299, in clock_test",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-16.44.37"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:     raise RuntimeError(f\"Tick did not advance the clock: {result['clock']}\")",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-16.44.37"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython: RuntimeError: Tick did not advance the clock: {'pc': '2026-11-27T17:44:34', 'unreal': [2026, 11, 27, 17.74277777777778], 'minutesOff': 0.0, 'advancedGameMinutesIn2s': 0.0}",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-16.44.37"
+				},
+				{
+					"event":
+					{
+						"type": "Info",
+						"message": "LogPlayLevel: Destroying online subsystem :Context_2",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.27-16.44.37"
+				}
+			],
+			"warnings": 1,
+			"errors": 7,
+			"artifacts": []
+		}
+	]
+}

@@ -1,0 +1,59 @@
+{
+  "issue": 2491,
+  "nativeCandidateSHA256": "ccb6aa6380cd1c152a09331446e59c6c3f792945816a5325054e7aa5a83c295f",
+  "candidateSourceSHA256": "ef747121fd18a812562430423c9c90e09c8b37278ad6d6f623078ad70a3c3617",
+  "nativeWorldSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "nativeCandidateBase": "4a5d05b6c5c2b748a683483812b063397b29c300",
+  "integrationBase": "b3526d51dbbe7a18da8cc4bdaef530c545e2848b",
+  "nativeRun": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T180217709459-1063655",
+  "nativeSeconds": 258.46,
+  "nativeExitCode": 0,
+  "runnerExitCode": 0,
+  "outerExitCode": 0,
+  "checkerExitCode": 0,
+  "automationResult": "Success",
+  "clock": {
+    "pc": "2026-11-30T19:06:10",
+    "unreal": [
+      2026,
+      11,
+      30,
+      19.173357767235075
+    ],
+    "minutesOff": 4.235,
+    "advancedGameMinutesIn2s": 10.05
+  },
+  "measuredWallSecondsBetweenObservations": 2.5656390770000144,
+  "worldSimSeconds": 1.0049678031355143,
+  "worldUnpausedSeconds": 1.0049678031355143,
+  "worldRealSeconds": 2.5696786884218454,
+  "actualGameMinutesFromUnroundedHours": 10.049678031354787,
+  "originalWaitThresholdSeconds": 2.0,
+  "originalMinimumGameMinutes": 5,
+  "counts": {
+    "sun": 12,
+    "dusk": 8,
+    "weather": 4,
+    "cloudDrift": 3,
+    "sourceColours": 38,
+    "sourceCheckerValues": 150,
+    "sourceCheckerDirections": 24
+  },
+  "beforeGuards": {
+    "authoredPassed": true,
+    "authoredCount": 258,
+    "cachePassed": true,
+    "cacheCount": 5315
+  },
+  "afterGuards": {
+    "authoredPassed": true,
+    "authoredCount": 258,
+    "cachePassed": true,
+    "cacheCount": 5315
+  },
+  "cleanupReceiptSHA256": "0d7001b240f02a863ed3753e927f0f13bb60a8537518b1dfc9e4e88dd77736c1",
+  "oldInternalGateCauseObserved": false,
+  "currentMainFullWorldFreshnessClaim": false,
+  "noManualReceiveTickOrSyntheticDelta": true,
+  "noAppReleaseOrPublicPort": "Original test harness only; no cooked/client code/assets changed."
+}

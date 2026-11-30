@@ -1,0 +1,43 @@
+{
+  "issue": 2491,
+  "candidateBase": "4a5d05b6c5c2b748a683483812b063397b29c300",
+  "frozenSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "privateFiles": {
+    "run-clock-probe.py": "0e40cc2369cffd7165536b1bac8bde4569d03f7c0fcb65de9704a4a2c6b34ff9",
+    "test_lighting-candidate.py": "ef747121fd18a812562430423c9c90e09c8b37278ad6d6f623078ad70a3c3617",
+    "private-run-linux.py": "d1e17da39076a105d49a3ece5baacfc50776d050c24bd251d0f3803c67e5ea89",
+    "private-display.py": "0b0a1f2c894c94e370ed4cfa19dd677b42639a840abd7dc617638028f9a7fd23",
+    "linux-low.ini": "916d0f4ad7f099233dad8ef054dfa647bdac097df663e464ad7b024a5cde0536",
+    "fixture-authored-before.json": "9e112c01b4ba1c210d9925623d292e6bc52eca68ff6a04efc51dd70f6c82c8bb",
+    "cache-complete-inventory.json": "2f6a1d8786461a48e2e07642ef7d22503d1633454aa7bc710d1859c16d096d84"
+  },
+  "frozenSourceFiles": {
+    "tools/unreal-engine/tests/test_lighting.py": "09fbe5c8d5ea1805b3f471d0011de832bf818be1a95b01d4e134757930fb1185",
+    "tools/unreal-engine/python/build_lighting.py": "b1b3a0c445d245ec268303d0bdbf3b6312fe967d872172379c638cd3d70f692d",
+    "tools/unreal-engine/tests/save_isolation.py": "9802dc89eb191048e8e8404e1dc4fb07dcfdb93af6db7843604cbce660b450c3",
+    "unreal/Lunden/Content/Lunden/Lighting/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tools/unreal-engine/check-sun.mjs": "745c91de2a078a4306ffe84f0dee17a8d3489613a6d8388b99984161df5751dc",
+    "src/daycycle.js": "a1bab8007b2fafc6defebf3d09bb9188bd2183c07b6c9cbdb841db0210d6e51b",
+    "src/moon.js": "fb289cd59ce9db1580f585f62bb64b33a6dae59fa2c147d487e0a74a11b3879b",
+    "src/config.js": "c2e5ac22a46cb28eeea826aa586d9059a6946fc0f800dff276eb15d30da65ef6",
+    "src/cloudshadow.js": "803910ae6674fe6a5318a3f338b470df0fc3123094fb31662b9cba79ace9f838",
+    "tools/unreal-engine/coordinates.mjs": "d59d8b3a3af1ff3688e3723fcfd13cd9cc634f69a5297fff2bd65608e2c889d0"
+  },
+  "saveIsolationSHA256": "9802dc89eb191048e8e8404e1dc4fb07dcfdb93af6db7843604cbce660b450c3",
+  "nativeTimeoutSeconds": 600,
+  "originalWaitSeconds": 2.0,
+  "originalMinimumGameMinutes": 5,
+  "nativeInvocations": 1,
+  "scope": "Test harness Slate protection + additive real clock observation; no product/assets/geometry/material changes",
+  "currentMainFullWorldFreshnessClaim": false,
+  "materializedNativeFixtureYet": true,
+  "materializationSHA256": "e8e8fecbc5da7e7c53b2cae00d4c94c5a4c2527d41730ede7972c1c8650f7727",
+  "dependencyPreflightSHA256": "ae009641faa2d0af466dd98b95cf0f4e8c6a25960a707d7feb6f6b1120f3e298",
+  "nodeExecutable": "/home/devcontainers/.nvm/versions/node/v22.20.0/bin/node",
+  "nodeModulesTarget": "/home/devcontainers/kvarteret-lunden/node_modules",
+  "externalFiles": {
+    "/home/devcontainers/kvarteret-lunden/node_modules/three/package.json": "2caf5d31ca4368c7e39e7e598dd95774fe1bdaae7cfbc5b073c8dcb5ec7e25da",
+    "/home/devcontainers/kvarteret-lunden/node_modules/three/build/three.module.js": "ce1fa418de16a19495a9f72495580e3015d7745c296d3ce0485897f902ddedfb",
+    "/home/devcontainers/.nvm/versions/node/v22.20.0/bin/node": "b1cbec894e45a5814b6ab756e1e14f8a76516273197e67e0412b57c1e10d0d9f"
+  }
+}

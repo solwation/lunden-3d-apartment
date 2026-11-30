@@ -1,0 +1,67 @@
+{
+  "/mnt/d/LundenLinux/runs/20261127T163725660683-3783147/result.json": {
+    "copy": "prior-evidence/rendered-fail/result.json",
+    "sha256": "8ee2495aa7885c7492405819a1ede3d43fc26a2eb8117e1e2a12d3e4970e7921",
+    "bytes": 1518
+  },
+  "/mnt/d/LundenLinux/runs/20261127T163725660683-3783147/editor.log": {
+    "copy": "prior-evidence/rendered-fail/editor.log",
+    "sha256": "a8e8b183f7e55788ba80f3fae4f93691bfd6c445c61c37552a0a73447cd50105",
+    "bytes": 449466
+  },
+  "/mnt/d/LundenLinux/runs/20261127T163725660683-3783147/automation/index.json": {
+    "copy": "prior-evidence/rendered-fail/automation/index.json",
+    "sha256": "8e41889a1bd9fc9d7f6112d6113012a94c25ae2e3bf863a9f623ee43887a787f",
+    "bytes": 6336
+  },
+  "/mnt/d/LundenLinux/runs/20261127T185620252757-2733336/result.json": {
+    "copy": "prior-evidence/combined-null-fail/result.json",
+    "sha256": "ff39379ba53dbee7b11e489bc4265f31b835681a4c575a907a21534d0d0db5d0",
+    "bytes": 1291
+  },
+  "/mnt/d/LundenLinux/runs/20261127T185620252757-2733336/editor.log": {
+    "copy": "prior-evidence/combined-null-fail/editor.log",
+    "sha256": "aea310a9b58df979744a5e7d7c943d650ba0e25cb772be07537b8a0dd1e4a9c3",
+    "bytes": 290768
+  },
+  "/mnt/d/LundenLinux/runs/20261127T185620252757-2733336/automation/index.json": {
+    "copy": "prior-evidence/combined-null-fail/automation/index.json",
+    "sha256": "7921fb17ddcb335cd5c509de7693a9009863433ed2d2c34fa0b30d9036c8119e",
+    "bytes": 5794
+  },
+  "/mnt/d/LundenLinux/runs/20261127T191602242125-3186787/result.json": {
+    "copy": "prior-evidence/fresh-null-pass/result.json",
+    "sha256": "e66c1fef1d58895671b915fe57b6dad08a65ff05db457162db02370ee834e4e4",
+    "bytes": 1288
+  },
+  "/mnt/d/LundenLinux/runs/20261127T191602242125-3186787/editor.log": {
+    "copy": "prior-evidence/fresh-null-pass/editor.log",
+    "sha256": "c838b885eedfbfbe0f1394cc767a20b9c78f44a54ee678cfde5cb3143677f636",
+    "bytes": 284616
+  },
+  "/mnt/d/LundenLinux/runs/20261127T191602242125-3186787/automation/index.json": {
+    "copy": "prior-evidence/fresh-null-pass/automation/index.json",
+    "sha256": "a3c9980cf31f0f444303c6000bbb5096404878bafacb0fdf01d358c536d421e6",
+    "bytes": 1048
+  },
+  "/home/devcontainers/.local/state/lunden-codex-20261127/2384/null-clock-first/clock-observe.json": {
+    "copy": "prior-evidence/observed-null-pass/clock-observe.json",
+    "sha256": "3074e43b4e3b12cd6889513968938bfaae2579be451db8529ef58f7f44b019a9",
+    "bytes": 2156
+  },
+  "/home/devcontainers/.local/state/lunden-codex-20261127/2384/null-clock-first/clock-observe-provenance.json": {
+    "copy": "prior-evidence/observed-null-pass/clock-observe-provenance.json",
+    "sha256": "c38fe2eadea52ec2cf09f4e264f8fd27d87d8b1924973d2d819855a5a1e877dc",
+    "bytes": 528
+  },
+  "/home/devcontainers/.local/state/lunden-codex-20261127/2384/null-clock-first/native-result.json": {
+    "copy": "prior-evidence/observed-null-pass/native-result.json",
+    "sha256": "6ffb3609a9c0180de12470170635fead9eb35b40a0cafe1c7d5dceeb06d27c92",
+    "bytes": 1284
+  },
+  "/home/devcontainers/.local/state/lunden-codex-20261127/2384/null-clock-first/verification-proof.json": {
+    "copy": "prior-evidence/observed-null-pass/verification-proof.json",
+    "sha256": "9e3c86358c4b338c13d02026d276628f7043f095e14d85f43ae611b21dd7484a",
+    "bytes": 3800
+  }
+}

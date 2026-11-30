@@ -1,0 +1,9 @@
+{
+  "initialStatOnlyModifiedPaths": 258,
+  "actualHashObjectEqualToLFSPointerChecked": true,
+  "refreshMethod": "git add --renormalize on exactly the 258 verified authored paths, private index only",
+  "indexTreeBefore": "90f9f4b42a2c3633b8c0edc20d3aac07b47a3da4",
+  "indexTreeAfter": "90f9f4b42a2c3633b8c0edc20d3aac07b47a3da4",
+  "indexTreeUnchanged": true,
+  "trackedGitStatusAfter": ""
+}

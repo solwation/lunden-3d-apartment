@@ -1,0 +1,104 @@
+diff --git a/tools/unreal-engine/tests/test_lighting.py b/tools/unreal-engine/tests/test_lighting.py
+index 49b97a41..6b751f39 100644
+--- a/tools/unreal-engine/tests/test_lighting.py
++++ b/tools/unreal-engine/tests/test_lighting.py
+@@ -369,6 +369,41 @@ def sun_and_weather(game, sky):
+                 raise RuntimeError(f"Flash light peak is clamped or inert: {row}")
+ 
+ 
++# #2491: Slate callbacks can advance automation while the PIE world does not tick.
++def observe_clock(game, live, phase):
++    row = {"phase": phase, "wallMonotonic": time.monotonic(),
++           "world": game.get_path_name(), "actor": live.get_path_name(),
++           "gateLimitations": "No native throttle counters measured; reflected gate probes preserve actual read errors"}
++    def read(name, getter):
++        try:
++            row[name] = getter()
++        except Exception as error:
++            row[name] = {"readError": str(error)}
++    for name, getter in (
++        ("worldTimeSeconds", lambda: u.GameplayStatics.get_time_seconds(game)),
++        ("worldUnpausedTimeSeconds", lambda: u.GameplayStatics.get_unpaused_time_seconds(game)),
++        ("worldRealTimeSeconds", lambda: u.GameplayStatics.get_real_time_seconds(game)),
++        ("worldDeltaSeconds", lambda: u.GameplayStatics.get_world_delta_seconds(game)),
++        ("gamePaused", lambda: u.GameplayStatics.is_game_paused(game)),
++        ("globalTimeDilation", lambda: u.GameplayStatics.get_global_time_dilation(game)),
++        ("actorTimeDilation", lambda: live.get_editor_property("custom_time_dilation")),
++        ("actorTickEnabled", lambda: live.is_actor_tick_enabled()),
++        ("actorTickInterval", lambda: live.get_actor_tick_interval()),
++        ("timeScale", lambda: live.get_editor_property("TimeScale")),
++        ("hour", lambda: live.get_editor_property("Hour")),
++        ("slateAllowThrottling", lambda: u.SystemLibrary.get_console_variable_int_value("Slate.bAllowThrottling")),
++        ("worldShouldTick", lambda: game.should_tick()),
++        ("slateIsAllowingExpensiveTasks", lambda: u.SlateThrottleManager.get().is_allowing_expensive_tasks()),
++    ):
++        read(name, getter)
++    for field in ("can_ever_tick", "start_with_tick_enabled", "tick_even_when_paused", "tick_interval"):
++        read("primaryActorTick." + field, lambda field=field: live.get_editor_property("primary_actor_tick").get_editor_property(field))
++    result.setdefault("clockObservation", []).append(row)
++    (Path(u.Paths.project_saved_dir()) / "lighting-clock-observation.json").write_text(
++        json.dumps(result["clockObservation"], indent=2) + "\n")
++    log("clock observation " + json.dumps(row))
++
++
+ # 4. The clock in PIE (then 2./3.) ---------------------------------------------------------------------------------------------
+ u.EditorLoadingAndSavingUtils.new_blank_map(False)
+ clock_sky = actors.spawn_actor_from_class(u.load_class(None, SKY + ".BP_LundenSky_C"), u.Vector(0, 0, 0))
+@@ -378,14 +413,30 @@ for key, auto in (("A", True), ("B", False), ("C", True)):  # 5. the dusk lamps
+     lamp.tags = [u.Name("test:" + key)]
+     lamp.set_editor_property("Auto", auto)
+     lamp.set_editor_property("Candela", 10.0)
+-started = datetime.datetime.now()
+-saved_slot = save_isolation.isolate()
+-levels.editor_request_begin_play()
++# Match perennial_motion's scoped offscreen-PIE protection. Restore even on failure.
++previous_throttle = u.SystemLibrary.get_console_variable_int_value("Slate.bAllowThrottling")
++
++
++def restore_throttle():
++    u.SystemLibrary.execute_console_command(editor.get_editor_world(), f"Slate.bAllowThrottling {previous_throttle}")
++    actual = u.SystemLibrary.get_console_variable_int_value("Slate.bAllowThrottling")
++    log(f"clock throttle restore previous={previous_throttle} actual={actual}")
++    if actual != previous_throttle:
++        raise RuntimeError("Could not restore Slate.bAllowThrottling")
+ 
+ 
+ @u.AutomationScheduler.add_latent_command
+ def clock_test():
++    saved_slot = None
+     try:
++        u.SystemLibrary.execute_console_command(editor.get_editor_world(), "Slate.bAllowThrottling 0")
++        actual_throttle = u.SystemLibrary.get_console_variable_int_value("Slate.bAllowThrottling")
++        log(f"clock throttle setup previous={previous_throttle} actual={actual_throttle}")
++        if actual_throttle != 0:
++            raise RuntimeError("Offscreen clock test needs Slate throttling disabled")
++        started = datetime.datetime.now()
++        saved_slot = save_isolation.isolate()
++        levels.editor_request_begin_play()
+         deadline = time.monotonic() + 30
+         live = None
+         while not live:
+@@ -401,9 +452,11 @@ def clock_test():
+         same_day = (first[0], first[1], first[2]) in {(started.year, started.month, started.day),
+                                                       ((started + datetime.timedelta(minutes=5)).year, (started + datetime.timedelta(minutes=5)).month,
+                                                        (started + datetime.timedelta(minutes=5)).day)}
++        observe_clock(game, live, "before-2s")
+         t0 = time.monotonic()
+         while time.monotonic() - t0 < 2.0:
+             yield
++        observe_clock(game, live, "after-2s")
+         later = live.get_editor_property("Hour")
+         advanced = ((later - first[3]) % 24) * 60
+         result["clock"] = {"pc": started.isoformat(timespec="seconds"), "unreal": first, "minutesOff": round(delta, 3),
+@@ -420,5 +473,9 @@ def clock_test():
+         log("result " + str(Path(u.Paths.project_saved_dir()) / "lighting-result.json"))
+         u.log("LUNDEN_LIGHTING_TEST_OK")
+     finally:
+-        levels.editor_request_end_play()
+-        yield from save_isolation.restore_after_play(saved_slot, editor)
++        try:
++            levels.editor_request_end_play()
++            if saved_slot is not None:
++                yield from save_isolation.restore_after_play(saved_slot, editor)
++        finally:
++            restore_throttle()

@@ -1,0 +1,73 @@
+{
+  "nativeCandidateBase": "4a5d05b6c5c2b748a683483812b063397b29c300",
+  "integrationBase": "b3526d51dbbe7a18da8cc4bdaef530c545e2848b",
+  "rows": {
+    "tools/unreal-engine/tests/test_lighting.py": {
+      "candidateBaseSHA256": "09fbe5c8d5ea1805b3f471d0011de832bf818be1a95b01d4e134757930fb1185",
+      "integrationBaseSHA256": "09fbe5c8d5ea1805b3f471d0011de832bf818be1a95b01d4e134757930fb1185",
+      "sameGitBytes": true
+    },
+    "tools/unreal-engine/python/build_lighting.py": {
+      "candidateBaseSHA256": "b1b3a0c445d245ec268303d0bdbf3b6312fe967d872172379c638cd3d70f692d",
+      "integrationBaseSHA256": "5ada84c20ec3760fd4535dcea710c231c6e7b134c5564a67e6e0c01b05262be5",
+      "sameGitBytes": false
+    },
+    "tools/unreal-engine/tests/save_isolation.py": {
+      "candidateBaseSHA256": "9802dc89eb191048e8e8404e1dc4fb07dcfdb93af6db7843604cbce660b450c3",
+      "integrationBaseSHA256": "9802dc89eb191048e8e8404e1dc4fb07dcfdb93af6db7843604cbce660b450c3",
+      "sameGitBytes": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/.gitkeep": {
+      "candidateBaseSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "integrationBaseSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sameGitBytes": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/BP_LundenLamp.uasset": {
+      "candidateBaseSHA256": "ba727a67b8b7cde1740ab5abc6a315c3757370b66d117df3e1cb2852742f1922",
+      "integrationBaseSHA256": "ba727a67b8b7cde1740ab5abc6a315c3757370b66d117df3e1cb2852742f1922",
+      "sameGitBytes": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/BP_LundenSky.uasset": {
+      "candidateBaseSHA256": "5fcf6e09ee92aa17845632c38a914bbf1b3871461e4c25fa3e48b037bb606e10",
+      "integrationBaseSHA256": "5fcf6e09ee92aa17845632c38a914bbf1b3871461e4c25fa3e48b037bb606e10",
+      "sameGitBytes": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/MPC_LundenWeather.uasset": {
+      "candidateBaseSHA256": "b6174141aadc6e6d30e519b65c9ef7d0d5ee86817deb835574171a8b66db83fc",
+      "integrationBaseSHA256": "b6174141aadc6e6d30e519b65c9ef7d0d5ee86817deb835574171a8b66db83fc",
+      "sameGitBytes": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/M_LundenClouds.uasset": {
+      "candidateBaseSHA256": "3ac96a2646a2b0c1b60451303d17f73248ae60e627d74e5cb3a1a25710c3b07d",
+      "integrationBaseSHA256": "3ac96a2646a2b0c1b60451303d17f73248ae60e627d74e5cb3a1a25710c3b07d",
+      "sameGitBytes": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/M_LundenNeutralTonemap.uasset": {
+      "candidateBaseSHA256": "4f0ab841d68e10cefb8afa489ee6ea0edfbbe4d59b8ae25073e082100c95d483",
+      "integrationBaseSHA256": "cc2739b58b9b64c92fc36e11f50da854122b7d5188d41b09403bf4b19dc32d11",
+      "sameGitBytes": false
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/M_LundenPrecipitation.uasset": {
+      "candidateBaseSHA256": "406038aab37206abd6030c5f17ff9616ba378d9b4f4f138f932e98e7e77d0615",
+      "integrationBaseSHA256": "406038aab37206abd6030c5f17ff9616ba378d9b4f4f138f932e98e7e77d0615",
+      "sameGitBytes": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/M_LundenWindowDaylight.uasset": {
+      "candidateBaseSHA256": "eb9e6927cb551d38885d7bb48dc92c0d25c51879d51ff5421ef336c124732e05",
+      "integrationBaseSHA256": "eb9e6927cb551d38885d7bb48dc92c0d25c51879d51ff5421ef336c124732e05",
+      "sameGitBytes": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/T_LundenHemisphere.uasset": {
+      "candidateBaseSHA256": "bf80796d83ab0b844ae6987751ebffdda2affca6f1020e2a7d338355d0857759",
+      "integrationBaseSHA256": "bf80796d83ab0b844ae6987751ebffdda2affca6f1020e2a7d338355d0857759",
+      "sameGitBytes": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/T_PilotClearSky.uasset": {
+      "candidateBaseSHA256": "3d0790287eb0835ac66610750a8c99d6e40946797b49646fad13f0b341c8f2da",
+      "integrationBaseSHA256": "3d0790287eb0835ac66610750a8c99d6e40946797b49646fad13f0b341c8f2da",
+      "sameGitBytes": true
+    }
+  },
+  "fullWorldFreshnessClaim": false,
+  "note": "New #2388 main changes builder and neutral tonemapper after native. Clock sky/lamp/test/save helper unchanged; no new asset materialization or native performed."
+}

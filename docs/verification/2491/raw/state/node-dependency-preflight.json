@@ -1,0 +1,37 @@
+{
+  "at": "2026-11-30T17:59:36.174511+00:00",
+  "nodeVersion": "v22.20.0",
+  "threeVersion": "0.170.0",
+  "threeRevision": "170",
+  "nodeModulesSymlink": "/home/devcontainers/wt/codex-2491-frozen/node_modules",
+  "preservedDependencySource": "/home/devcontainers/kvarteret-lunden/node_modules",
+  "originalFrozenVersionPin": {
+    "path": "/home/devcontainers/wt/codex-2491-frozen/tools/unreal-engine/export.html",
+    "sha256": "4ffd4fcbd05c9a667fec55f35883f9a7dbefbd308f7f53816b398158928a435c",
+    "version": "0.170.0"
+  },
+  "preservedDependencyLockSource": {
+    "repository": "solwation/kvarteret-lunden",
+    "head": "b49e917a3cde44de131583530a72f2561822490c",
+    "path": "/home/devcontainers/kvarteret-lunden/package-lock.json",
+    "sha256": "7592e73bba4f5cc035060d139343f6fb2ed300113fddf4b54227ba1d0a3b692a",
+    "worktreeBytesMatchGitBlob": true,
+    "entry": {
+      "version": "0.170.0",
+      "resolved": "https://registry.npmjs.org/three/-/three-0.170.0.tgz",
+      "integrity": "sha512-FQK+LEpYc0fBD+J8g6oSEyyNzjp+Q7Ks1C568WWaoMRLW+TkNNWmenWeGgJjV105Gd+p/2ql1ZcjYvNiPZBhuQ==",
+      "license": "MIT"
+    }
+  },
+  "actualExternalFiles": {
+    "/home/devcontainers/kvarteret-lunden/node_modules/three/package.json": "2caf5d31ca4368c7e39e7e598dd95774fe1bdaae7cfbc5b073c8dcb5ec7e25da",
+    "/home/devcontainers/kvarteret-lunden/node_modules/three/build/three.module.js": "ce1fa418de16a19495a9f72495580e3015d7745c296d3ce0485897f902ddedfb",
+    "/home/devcontainers/.nvm/versions/node/v22.20.0/bin/node": "b1cbec894e45a5814b6ab756e1e14f8a76516273197e67e0412b57c1e10d0d9f"
+  },
+  "allCheckerStaticImportsResolved": true,
+  "probeExitCode": 0,
+  "probeStdout": "{\"threeRevision\":\"170\",\"day\":\"function\",\"moon\":\"function\",\"cloud\":\"function\",\"coordinate\":\"function\",\"node\":\"v22.20.0\",\"threeModule\":\"file:///home/devcontainers/kvarteret-lunden/node_modules/three/build/three.module.js\"}\n",
+  "probeStderr": "",
+  "installedOrFetched": false,
+  "limitation": "Preserved installed bytes match source version pins and captured hashes; no fresh npm tarball/integrity verification claimed. Original repo has no tracked package lock."
+}

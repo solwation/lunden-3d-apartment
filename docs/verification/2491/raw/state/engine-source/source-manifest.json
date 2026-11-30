@@ -1,0 +1,22 @@
+{
+  "Engine/Source/Editor/UnrealEd/Private/EditorEngine.cpp": {
+    "sha256": "62a028fa42bb2b3131a90c25a5d9a46a2f81ac179e5b3c4f2a03678d1dd39f96",
+    "bytes": 248406,
+    "CRC32": "13d24026"
+  },
+  "Engine/Source/Runtime/SlateCore/Private/Application/ThrottleManager.cpp": {
+    "sha256": "3b0b280746d0b196fce2afe4126b3e64fb0f354f28cde596e029fa46f7fc2cee",
+    "bytes": 2005,
+    "CRC32": "75bebeab"
+  },
+  "Engine/Source/Runtime/SlateCore/Public/Application/ThrottleManager.h": {
+    "sha256": "1ff73dfdf0df526ac16150dcd702b1fa051db84aba30e7e7f048791af8b63d92",
+    "bytes": 2398,
+    "CRC32": "f38d2f45"
+  },
+  "Engine/Plugins/Tests/PythonAutomationTest/Content/Python/unreal_pythonautomationtest.py": {
+    "sha256": "8415ccfc540e756d162339b8f629119a053f95b9f1ed938e6a65008dffdd323b",
+    "bytes": 4579,
+    "CRC32": "0bc977dd"
+  }
+}
