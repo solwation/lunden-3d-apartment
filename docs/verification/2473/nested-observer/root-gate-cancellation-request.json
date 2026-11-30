@@ -1,0 +1,17 @@
+{
+  "at": "2026-11-30T17:20:32.078168+00:00",
+  "verified": {
+    "pid": 249173,
+    "startTicks": "1346950",
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/nested-observer/root-gate.py",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/nested-observer/target-config.json",
+      "--execute-after-root-go"
+    ]
+  },
+  "signalSent": "SIGTERM to owned root-gate only",
+  "targetOrGroupSignalsSent": 0,
+  "senderPid": 272298
+}

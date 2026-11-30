@@ -1,0 +1,81 @@
+{
+  "at": "2026-11-30T17:22:20.442402+00:00",
+  "uid": 1000,
+  "tracefsOrDebugfsMounts": [
+    "135 111 0:7 / /sys/kernel/debug rw,nosuid,nodev,noexec,relatime shared:28 - debugfs debugfs rw",
+    "136 111 0:12 / /sys/kernel/tracing rw,nosuid,nodev,noexec,relatime shared:29 - tracefs tracefs rw"
+  ],
+  "tracefsListedInProcFilesystems": true,
+  "paths": [
+    {
+      "path": "/sys/kernel/tracing",
+      "readable": false,
+      "writable": false,
+      "searchable": false,
+      "exists": true,
+      "mode": "0o700",
+      "uid": 0,
+      "gid": 0
+    },
+    {
+      "path": "/sys/kernel/debug/tracing",
+      "readable": false,
+      "writable": false,
+      "searchable": false,
+      "exists": null,
+      "error": "PermissionError: [Errno 13] Permission denied: '/sys/kernel/debug/tracing'"
+    },
+    {
+      "path": "/sys/kernel/tracing/instances",
+      "readable": false,
+      "writable": false,
+      "searchable": false,
+      "exists": null,
+      "error": "PermissionError: [Errno 13] Permission denied: '/sys/kernel/tracing/instances'"
+    },
+    {
+      "path": "/sys/kernel/tracing/events/signal/signal_generate/format",
+      "readable": false,
+      "writable": false,
+      "searchable": false,
+      "exists": null,
+      "error": "PermissionError: [Errno 13] Permission denied: '/sys/kernel/tracing/events/signal/signal_generate/format'"
+    },
+    {
+      "path": "/sys/kernel/tracing/events/signal/signal_deliver/format",
+      "readable": false,
+      "writable": false,
+      "searchable": false,
+      "exists": null,
+      "error": "PermissionError: [Errno 13] Permission denied: '/sys/kernel/tracing/events/signal/signal_deliver/format'"
+    },
+    {
+      "path": "/sys/kernel/tracing/events/signal/signal_generate/filter",
+      "readable": false,
+      "writable": false,
+      "searchable": false,
+      "exists": null,
+      "error": "PermissionError: [Errno 13] Permission denied: '/sys/kernel/tracing/events/signal/signal_generate/filter'"
+    },
+    {
+      "path": "/sys/kernel/tracing/events/signal/signal_deliver/filter",
+      "readable": false,
+      "writable": false,
+      "searchable": false,
+      "exists": null,
+      "error": "PermissionError: [Errno 13] Permission denied: '/sys/kernel/tracing/events/signal/signal_deliver/filter'"
+    },
+    {
+      "path": "/sys/kernel/tracing/set_event_pid",
+      "readable": false,
+      "writable": false,
+      "searchable": false,
+      "exists": null,
+      "error": "PermissionError: [Errno 13] Permission denied: '/sys/kernel/tracing/set_event_pid'"
+    }
+  ],
+  "collectionEnabledByThisCheck": false,
+  "eventDataRead": false,
+  "existingFilterContentsRead": false,
+  "configurationWritten": false
+}

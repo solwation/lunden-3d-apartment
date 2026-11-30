@@ -1,0 +1,14 @@
+{
+  "uid": 0,
+  "capEff": "000001ffffffffff",
+  "capSysPtrace": true,
+  "targetPid": 3957620,
+  "targetPresent": true,
+  "targetStartTicks": "1195358",
+  "targetExe": "/usr/bin/python3.12",
+  "targetArgv": [
+    "python3",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/run-cage-probe.py",
+    "--execute-after-root-go"
+  ]
+}

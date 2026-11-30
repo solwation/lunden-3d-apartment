@@ -1,0 +1,222 @@
+{
+  "plan": {
+    "cases": [
+      {
+        "name": "normal-0",
+        "targetExitCode": 0
+      },
+      {
+        "name": "child-error-7",
+        "targetExitCode": 7
+      }
+    ],
+    "targetSleepSeconds": 8,
+    "rootObservationSeconds": 10,
+    "rootDetachGraceSeconds": 5,
+    "rootForcedTracerWaitSeconds": 5,
+    "caseOuterBudgetSeconds": 35,
+    "commonHardBudgetSeconds": 90,
+    "newNativeJobs": 0,
+    "targetSignalsInjected": 0,
+    "thirdCase": "Deferred unless these two demonstrate a specific WSL-bridge failure.",
+    "targetArgv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/target.py",
+      "<new-case-dir>",
+      "<0-or-7>"
+    ],
+    "observerArgv": [
+      "/mnt/c/Windows/System32/wsl.exe",
+      "-u",
+      "root",
+      "--",
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/observe.py",
+      "<new-case-config.json>",
+      "--execute-after-root-go"
+    ],
+    "driverArgv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/run.py",
+      "--execute-after-root-go"
+    ],
+    "rawWait": "waitid WEXITED|WNOWAIT followed by waitpid, retaining unnormalized Linux child status for target and wsl.exe bridge. This cannot itself reveal the raw status of Python inside Windows wsl.exe."
+  },
+  "startedUtc": "2026-11-30T17:08:59.157510+00:00",
+  "driverPid": 51348,
+  "cases": [
+    {
+      "name": "normal-0",
+      "startedUtc": "2026-11-30T17:08:59.157841+00:00",
+      "observerArgv": [
+        "/mnt/c/Windows/System32/wsl.exe",
+        "-u",
+        "root",
+        "--",
+        "/usr/bin/python3",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/observe.py",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/normal-0/config.json",
+        "--execute-after-root-go"
+      ],
+      "bridgePid": 51350,
+      "bridgeRawWait": {
+        "pid": 51350,
+        "rawWaitpidStatus": 0,
+        "waitidCode": 1,
+        "waitidStatus": 0,
+        "WIFEXITED": true,
+        "WIFSIGNALED": false,
+        "exitCode": 0,
+        "terminatingSignal": null,
+        "popenReturncode": 0,
+        "observedUtc": "2026-11-30T17:09:07.226354+00:00"
+      },
+      "targetRawWait": {
+        "pid": 51349,
+        "rawWaitpidStatus": 0,
+        "waitidCode": 1,
+        "waitidStatus": 0,
+        "WIFEXITED": true,
+        "WIFSIGNALED": false,
+        "exitCode": 0,
+        "terminatingSignal": null,
+        "popenReturncode": 0,
+        "observedUtc": "2026-11-30T17:09:07.226808+00:00"
+      },
+      "targetExitIntentExists": true,
+      "observerFinalReceiptExists": true,
+      "observerFinalReceipt": {
+        "command": [
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2473/strace-package/root/usr/bin/strace",
+          "-ttt",
+          "-e",
+          "trace=kill,tgkill,tkill,pidfd_send_signal",
+          "-e",
+          "signal=SIGTERM,SIGINT,SIGHUP,SIGUSR1",
+          "-o",
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/normal-0/owned-wrapper-signals.strace",
+          "-p",
+          "51349"
+        ],
+        "target": {
+          "pid": 51349,
+          "startTicks": "1284203",
+          "state": "S",
+          "exe": "/usr/bin/python3.12",
+          "argv": [
+            "/usr/bin/python3",
+            "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/target.py",
+            "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/normal-0",
+            "0"
+          ]
+        },
+        "maximumSeconds": 20,
+        "startedUtc": "2026-11-30T17:08:59.376284+00:00",
+        "activeObservationSeconds": 10,
+        "detachGraceSeconds": 5,
+        "forcedTracerWaitSeconds": 5,
+        "followsChildren": false,
+        "recordsIO": false,
+        "recordsEnvironment": false,
+        "targetSignalsSent": 0,
+        "attached": true,
+        "tracerExitCode": 0,
+        "error": null,
+        "tracerPid": 51432,
+        "stopReason": "target-or-tracer-exit",
+        "cancelSignal": null,
+        "finishedUtc": "2026-11-30T17:09:07.202840+00:00",
+        "sameTargetStillPresent": false
+      },
+      "finishedUtc": "2026-11-30T17:09:07.227119+00:00"
+    },
+    {
+      "name": "child-error-7",
+      "startedUtc": "2026-11-30T17:09:07.227985+00:00",
+      "observerArgv": [
+        "/mnt/c/Windows/System32/wsl.exe",
+        "-u",
+        "root",
+        "--",
+        "/usr/bin/python3",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/observe.py",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/child-error-7/config.json",
+        "--execute-after-root-go"
+      ],
+      "bridgePid": 54699,
+      "bridgeRawWait": {
+        "pid": 54699,
+        "rawWaitpidStatus": 0,
+        "waitidCode": 1,
+        "waitidStatus": 0,
+        "WIFEXITED": true,
+        "WIFSIGNALED": false,
+        "exitCode": 0,
+        "terminatingSignal": null,
+        "popenReturncode": 0,
+        "observedUtc": "2026-11-30T17:09:15.320730+00:00"
+      },
+      "targetRawWait": {
+        "pid": 54698,
+        "rawWaitpidStatus": 1792,
+        "waitidCode": 1,
+        "waitidStatus": 7,
+        "WIFEXITED": true,
+        "WIFSIGNALED": false,
+        "exitCode": 7,
+        "terminatingSignal": null,
+        "popenReturncode": 7,
+        "observedUtc": "2026-11-30T17:09:15.321108+00:00"
+      },
+      "targetExitIntentExists": true,
+      "observerFinalReceiptExists": true,
+      "observerFinalReceipt": {
+        "command": [
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2473/strace-package/root/usr/bin/strace",
+          "-ttt",
+          "-e",
+          "trace=kill,tgkill,tkill,pidfd_send_signal",
+          "-e",
+          "signal=SIGTERM,SIGINT,SIGHUP,SIGUSR1",
+          "-o",
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/child-error-7/owned-wrapper-signals.strace",
+          "-p",
+          "54698"
+        ],
+        "target": {
+          "pid": 54698,
+          "startTicks": "1285010",
+          "state": "S",
+          "exe": "/usr/bin/python3.12",
+          "argv": [
+            "/usr/bin/python3",
+            "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/target.py",
+            "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/child-error-7",
+            "7"
+          ]
+        },
+        "maximumSeconds": 20,
+        "startedUtc": "2026-11-30T17:09:07.378374+00:00",
+        "activeObservationSeconds": 10,
+        "detachGraceSeconds": 5,
+        "forcedTracerWaitSeconds": 5,
+        "followsChildren": false,
+        "recordsIO": false,
+        "recordsEnvironment": false,
+        "targetSignalsSent": 0,
+        "attached": true,
+        "tracerExitCode": 0,
+        "error": null,
+        "tracerPid": 54703,
+        "stopReason": "target-or-tracer-exit",
+        "cancelSignal": null,
+        "finishedUtc": "2026-11-30T17:09:15.304636+00:00",
+        "sameTargetStillPresent": false
+      },
+      "finishedUtc": "2026-11-30T17:09:15.321297+00:00"
+    }
+  ],
+  "error": null,
+  "finishedUtc": "2026-11-30T17:09:15.321524+00:00",
+  "elapsedSeconds": 16.164029807998304
+}

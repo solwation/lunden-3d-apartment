@@ -1,0 +1,98 @@
+{
+  "at": "2026-11-30T17:22:20.565108+00:00",
+  "uid": 0,
+  "tracefsOrDebugfsMounts": [
+    "135 111 0:7 / /sys/kernel/debug rw,nosuid,nodev,noexec,relatime shared:28 - debugfs debugfs rw",
+    "136 111 0:12 / /sys/kernel/tracing rw,nosuid,nodev,noexec,relatime shared:29 - tracefs tracefs rw"
+  ],
+  "tracefsListedInProcFilesystems": true,
+  "paths": [
+    {
+      "path": "/sys/kernel/tracing",
+      "readable": true,
+      "writable": true,
+      "searchable": true,
+      "exists": true,
+      "mode": "0o700",
+      "uid": 0,
+      "gid": 0
+    },
+    {
+      "path": "/sys/kernel/debug/tracing",
+      "readable": true,
+      "writable": true,
+      "searchable": true,
+      "exists": true,
+      "mode": "0o555",
+      "uid": 0,
+      "gid": 0
+    },
+    {
+      "path": "/sys/kernel/tracing/instances",
+      "readable": true,
+      "writable": true,
+      "searchable": true,
+      "exists": true,
+      "mode": "0o750",
+      "uid": 0,
+      "gid": 0,
+      "existingInstanceCount": 0
+    },
+    {
+      "path": "/sys/kernel/tracing/events/signal/signal_generate/format",
+      "readable": true,
+      "writable": true,
+      "searchable": false,
+      "exists": true,
+      "mode": "0o440",
+      "uid": 0,
+      "gid": 0,
+      "format": "name: signal_generate\nID: 182\nformat:\n\tfield:unsigned short common_type;\toffset:0;\tsize:2;\tsigned:0;\n\tfield:unsigned char common_flags;\toffset:2;\tsize:1;\tsigned:0;\n\tfield:unsigned char common_preempt_count;\toffset:3;\tsize:1;\tsigned:0;\n\tfield:int common_pid;\toffset:4;\tsize:4;\tsigned:1;\n\n\tfield:int sig;\toffset:8;\tsize:4;\tsigned:1;\n\tfield:int errno;\toffset:12;\tsize:4;\tsigned:1;\n\tfield:int code;\toffset:16;\tsize:4;\tsigned:1;\n\tfield:char comm[16];\toffset:20;\tsize:16;\tsigned:0;\n\tfield:pid_t pid;\toffset:36;\tsize:4;\tsigned:1;\n\tfield:int group;\toffset:40;\tsize:4;\tsigned:1;\n\tfield:int result;\toffset:44;\tsize:4;\tsigned:1;\n\nprint fmt: \"sig=%d errno=%d code=%d comm=%s pid=%d grp=%d res=%d\", REC->sig, REC->errno, REC->code, REC->comm, REC->pid, REC->group, REC->result\n"
+    },
+    {
+      "path": "/sys/kernel/tracing/events/signal/signal_deliver/format",
+      "readable": true,
+      "writable": true,
+      "searchable": false,
+      "exists": true,
+      "mode": "0o440",
+      "uid": 0,
+      "gid": 0,
+      "format": "name: signal_deliver\nID: 181\nformat:\n\tfield:unsigned short common_type;\toffset:0;\tsize:2;\tsigned:0;\n\tfield:unsigned char common_flags;\toffset:2;\tsize:1;\tsigned:0;\n\tfield:unsigned char common_preempt_count;\toffset:3;\tsize:1;\tsigned:0;\n\tfield:int common_pid;\toffset:4;\tsize:4;\tsigned:1;\n\n\tfield:int sig;\toffset:8;\tsize:4;\tsigned:1;\n\tfield:int errno;\toffset:12;\tsize:4;\tsigned:1;\n\tfield:int code;\toffset:16;\tsize:4;\tsigned:1;\n\tfield:unsigned long sa_handler;\toffset:24;\tsize:8;\tsigned:0;\n\tfield:unsigned long sa_flags;\toffset:32;\tsize:8;\tsigned:0;\n\nprint fmt: \"sig=%d errno=%d code=%d sa_handler=%lx sa_flags=%lx\", REC->sig, REC->errno, REC->code, REC->sa_handler, REC->sa_flags\n"
+    },
+    {
+      "path": "/sys/kernel/tracing/events/signal/signal_generate/filter",
+      "readable": true,
+      "writable": true,
+      "searchable": false,
+      "exists": true,
+      "mode": "0o640",
+      "uid": 0,
+      "gid": 0
+    },
+    {
+      "path": "/sys/kernel/tracing/events/signal/signal_deliver/filter",
+      "readable": true,
+      "writable": true,
+      "searchable": false,
+      "exists": true,
+      "mode": "0o640",
+      "uid": 0,
+      "gid": 0
+    },
+    {
+      "path": "/sys/kernel/tracing/set_event_pid",
+      "readable": true,
+      "writable": true,
+      "searchable": false,
+      "exists": true,
+      "mode": "0o640",
+      "uid": 0,
+      "gid": 0
+    }
+  ],
+  "collectionEnabledByThisCheck": false,
+  "eventDataRead": false,
+  "existingFilterContentsRead": false,
+  "configurationWritten": false
+}

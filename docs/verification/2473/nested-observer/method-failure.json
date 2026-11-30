@@ -1,0 +1,25 @@
+{
+  "at": "2026-11-30T17:20:03.013086+00:00",
+  "session": 1922,
+  "targetPid": 225625,
+  "innerTracerPid": 249197,
+  "positiveTargetTracerPid": 249197,
+  "outerTracerPid": 249174,
+  "observerPid": 249177,
+  "rootGatePid": 249173,
+  "rootGateStartTicks": "1346950",
+  "actualOuterFollowedPids": [
+    249177,
+    249197,
+    249204,
+    249206
+  ],
+  "unexpectedFollowedPids": [
+    249204,
+    249206
+  ],
+  "methodFailed": true,
+  "reason": "Inner strace spawned self-test children; extra PID scope fails the approved acceptance. No reinterpretation or retry.",
+  "targetOrGroupSignalsSent": 0,
+  "approvedSourcesChanged": false
+}

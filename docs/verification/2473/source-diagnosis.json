@@ -1,0 +1,65 @@
+{
+  "at": "2026-11-30T16:59:23.818044+00:00",
+  "sourceBase": "add4f260f5cfacd7f0ce61bb603183fa561ea496",
+  "comparisonSource": "53ad36797de7750ee9c71ffe95279fa944cf0b2c",
+  "functionComparisons": [
+    {
+      "function": "cancellation_signals",
+      "sameAsFirst2473Source": true,
+      "currentCanonicalAstSha256": "56f746a1ea325a78bc0562f9da59ef9a02f9325e6ee1c7e3791ecd43415edfd9"
+    },
+    {
+      "function": "write_result",
+      "sameAsFirst2473Source": true,
+      "currentCanonicalAstSha256": "6ca869cce2421b1bd84847773c20c3b8ca6abafc2b1f7a2b239ab6c308fda43e"
+    },
+    {
+      "function": "child_pids",
+      "sameAsFirst2473Source": true,
+      "currentCanonicalAstSha256": "e9a73ff3180077fd49bebf334a9c7a7d9e567d88f1f9111c424c5091fe385fa3"
+    },
+    {
+      "function": "owner_managed_service",
+      "sameAsFirst2473Source": true,
+      "currentCanonicalAstSha256": "feb2977391dafdb8ce3e1c21b6ccb9cc9999bd009ab659d25e208b3ab6dd6e6e"
+    },
+    {
+      "function": "stop_children",
+      "sameAsFirst2473Source": true,
+      "currentCanonicalAstSha256": "3a1a46ff2b7c1ee69c3cffa62e7db3366fb5e190913729ef2f2e726950cc7c16"
+    },
+    {
+      "function": "run_process",
+      "sameAsFirst2473Source": true,
+      "currentCanonicalAstSha256": "855d52e0f3024b9d2227b7a7858d179a65d3aea680e2ad8b393f8cc2daf436bc"
+    }
+  ],
+  "finding": "All six signal/result/supervision functions are unchanged since the first #2473 source observed after #2471. This identifies no new fix and proves no signal sender.",
+  "evidenceClasses": [
+    {
+      "case": "2428",
+      "native": 0,
+      "runner": 0,
+      "outer": 143,
+      "source": "docs/verification/2428/outer-status.json",
+      "senderProven": false
+    },
+    {
+      "case": "2409V6",
+      "native": 0,
+      "runner": "incomplete/unknown",
+      "outer": 143,
+      "source": "docs/verification/2409/{kernel-exit-observation-v6.json,runner-result-incomplete-v6.json}",
+      "senderProven": false
+    },
+    {
+      "case": "2494 Chromium",
+      "native": "not an Unreal run",
+      "runner": "unknown",
+      "outer": 143,
+      "source": "issue2473 comment7237653896",
+      "senderProven": false
+    }
+  ],
+  "interpretationLimit": "A normalized outer 143 alone does not provide kernel wait-status/siginfo or prove which PID received SIGTERM; direct exit 143 is also possible without the raw wait result. TraceServer Signalling parent was identified as SIGUSR1, not SIGTERM."
+}

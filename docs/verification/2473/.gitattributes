@@ -1,0 +1,4 @@
+*.log -text -diff
+*.stderr -text -diff
+*.strace -text -diff
+*.strace.* -text -diff

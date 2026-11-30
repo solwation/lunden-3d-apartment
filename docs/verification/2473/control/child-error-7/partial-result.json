@@ -1,0 +1,27 @@
+{
+  "name": "child-error-7",
+  "startedUtc": "2026-11-30T17:09:07.227985+00:00",
+  "observerArgv": [
+    "/mnt/c/Windows/System32/wsl.exe",
+    "-u",
+    "root",
+    "--",
+    "/usr/bin/python3",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/observe.py",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/child-error-7/config.json",
+    "--execute-after-root-go"
+  ],
+  "bridgePid": 54699,
+  "bridgeRawWait": {
+    "pid": 54699,
+    "rawWaitpidStatus": 0,
+    "waitidCode": 1,
+    "waitidStatus": 0,
+    "WIFEXITED": true,
+    "WIFSIGNALED": false,
+    "exitCode": 0,
+    "terminatingSignal": null,
+    "popenReturncode": 0,
+    "observedUtc": "2026-11-30T17:09:15.320730+00:00"
+  }
+}

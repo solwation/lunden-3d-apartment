@@ -1,0 +1,73 @@
+{
+  "observedUtc": "2026-11-30T17:05:49.784099+00:00",
+  "toolSession": 27393,
+  "outerExitCode": 143,
+  "targetPid": 3957620,
+  "targetNoLongerPresent": true,
+  "tracerPid": 4066004,
+  "tracerNoLongerPresent": true,
+  "finalReceiptExists": false,
+  "rawTrace": "1796058229.135625 kill(3958747, SIGTERM) = 0\n1796058237.637785 +++ exited with 0 +++\n",
+  "limit": "The target exited 0; the trace supervisor outer chain returned 143 before its final receipt. Signal receiver, sender and cause are not yet proven.",
+  "sourceBase": "add4f260f5cfacd7f0ce61bb603183fa561ea496",
+  "targetActualOutcomeReportedByOwner": {
+    "nativeExitCode": 0,
+    "runnerExitCode": 0,
+    "outerExitCode": 0,
+    "elapsedSeconds": 574.03,
+    "owner": "/root/windows_acceptance",
+    "nativeOuterFinishedUtc": "2026-11-30T17:03:57Z"
+  },
+  "ownedSupervisorExactCommandStillPresent": false,
+  "artifacts": [
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/trace-owned-wrapper.py",
+      "sha256": "37db450ee026613625cb3845d530837e38a58317eda319efbff527e2f949ccd6",
+      "bytes": 5195
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/trace-launch.json",
+      "sha256": "e0cc918f12e81ff853fa8c3a6dbc792659a3f6eee38be45232356ebf599a3979",
+      "bytes": 498
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/trace-attach-confirmed.json",
+      "sha256": "5279e015ccc9172c76e75e08e8787e96a255de385a32c84cb3624b4ad6ef9331",
+      "bytes": 128
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/owned-wrapper-signals.strace",
+      "sha256": "682e6d44d8729b0ddf94081718a2245c2e8050c2dd03be0f4fc43ed64474cffd",
+      "bytes": 85
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/owned-wrapper-tracer.stderr",
+      "sha256": "e5af6348e804e4190e65ca7e9e7dd6130f8f1289d6639f7d7204b763576311e6",
+      "bytes": 121
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/strace-package.json",
+      "sha256": "c770eda14ff43ff59c80c65f360f02d45dd0351aa410b22d1bb491bb6edfe73e",
+      "bytes": 389
+    }
+  ],
+  "limits": [
+    "The trace attached only to target main thread 3957620, not the observer, target parent, editor, children or other threads.",
+    "No incoming selected signal was recorded for the target during this attach window; this does not prove no signal elsewhere.",
+    "Tracer pauses on selected syscalls in the target outer thread are an instrumentation limitation. Editor was not attached.",
+    "The supervisor outer code 143 is normalized; it alone cannot distinguish SIGTERM from explicit exit 143 or identify sender/receiver.",
+    "The supervisor final receipt was not written. Do not fabricate tracer or supervisor raw exit codes from the target strace exit 0.",
+    "No spontaneous target-143 reproduction, diagnosis of sender, product fix, new native run or accepted closure has occurred."
+  ],
+  "targetOutboundSignal": {
+    "targetPid": 3958747,
+    "signal": "SIGTERM",
+    "unixTimestamp": "1796058229.135625",
+    "identifiedByOwnerAs": "Owned private Xvfb normal cleanup",
+    "identityReceipt": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/native-private-display.json",
+    "cleanupReceipt": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/native-cleanup-verification.json",
+    "ownerOuterReceipt": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/native-outer.json",
+    "ownerOuterSignal": null,
+    "ownerCleanupErrors": []
+  }
+}

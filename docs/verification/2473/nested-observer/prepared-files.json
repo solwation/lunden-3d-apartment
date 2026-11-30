@@ -1,0 +1,32 @@
+[
+  {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/nested-observer/common.py",
+    "sha256": "c50fd7d080266f77df7ef99c7209c24a4ca7db26d89ff9d52bb6587f698992a1",
+    "bytes": 3313
+  },
+  {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/nested-observer/observer.py",
+    "sha256": "a940681121b5656c01101c83b318626a74cdcd97ecc3b8068ac4e4d02cdda980",
+    "bytes": 2297
+  },
+  {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/nested-observer/root-gate.py",
+    "sha256": "2c7bfd23e19f8fb18010049287fade6d437e40ecc81534756e91b27b6be3dc7d",
+    "bytes": 5056
+  },
+  {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/nested-observer/launch.py",
+    "sha256": "68fba4860eff2b1f278322051649fb5ea6866d1a735e178e40a38d0c19149e43",
+    "bytes": 2128
+  },
+  {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/nested-observer/target-config.template.json",
+    "sha256": "0b008fe8585e9553c5991dc8f6656f6159ef1b5b6f6ed94120689e6247cd1dd3",
+    "bytes": 234
+  },
+  {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/nested-observer/PLAN.md",
+    "sha256": "03568215d0053d2b67dc53ee82bf1902ba9757a93272d4b355c862c5910fd5d3",
+    "bytes": 6335
+  }
+]

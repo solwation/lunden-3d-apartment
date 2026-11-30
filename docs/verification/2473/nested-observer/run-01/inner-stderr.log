@@ -1,0 +1,3 @@
+/home/devcontainers/.local/state/lunden-codex-20261130/2473/strace-package/root/usr/bin/strace: test_ptrace_get_syscall_info: PTRACE_TRACEME: Operation not permitted
+/home/devcontainers/.local/state/lunden-codex-20261130/2473/strace-package/root/usr/bin/strace: Process 225625 attached
+/home/devcontainers/.local/state/lunden-codex-20261130/2473/strace-package/root/usr/bin/strace: Process 225625 detached

@@ -1,0 +1,43 @@
+{
+  "command": [
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2473/strace-package/root/usr/bin/strace",
+    "-ttt",
+    "-e",
+    "trace=kill,tgkill,tkill,pidfd_send_signal",
+    "-e",
+    "signal=SIGTERM,SIGINT,SIGHUP,SIGUSR1",
+    "-o",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/normal-0/owned-wrapper-signals.strace",
+    "-p",
+    "51349"
+  ],
+  "target": {
+    "pid": 51349,
+    "startTicks": "1284203",
+    "state": "S",
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/target.py",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/normal-0",
+      "0"
+    ]
+  },
+  "maximumSeconds": 20,
+  "startedUtc": "2026-11-30T17:08:59.376284+00:00",
+  "activeObservationSeconds": 10,
+  "detachGraceSeconds": 5,
+  "forcedTracerWaitSeconds": 5,
+  "followsChildren": false,
+  "recordsIO": false,
+  "recordsEnvironment": false,
+  "targetSignalsSent": 0,
+  "attached": true,
+  "tracerExitCode": 0,
+  "error": null,
+  "tracerPid": 51432,
+  "stopReason": "target-or-tracer-exit",
+  "cancelSignal": null,
+  "finishedUtc": "2026-11-30T17:09:07.202840+00:00",
+  "sameTargetStillPresent": false
+}

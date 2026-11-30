@@ -1,0 +1,91 @@
+{
+  "observedUtc": "2026-11-30T17:09:35.802745+00:00",
+  "elapsedSeconds": 16.164029807998304,
+  "driverOuterExitCode": 0,
+  "cases": [
+    {
+      "case": "normal-0",
+      "expectedTargetExit": 0,
+      "actualTargetExit": 0,
+      "targetRawStatus": 0,
+      "targetWaitidCode": 1,
+      "targetTerminatingSignal": null,
+      "matchesExpectedTarget": true,
+      "bridgeActualExit": 0,
+      "bridgeRawStatus": 0,
+      "bridgeWaitidCode": 1,
+      "bridgeTerminatingSignal": null,
+      "observerFinalReceiptExists": true,
+      "tracerActualExit": 0,
+      "targetTrace": "1796058547.194838 +++ exited with 0 +++\n",
+      "observerCancelSignal": null,
+      "limit": "strace -p attaches and exits 0 after either target exit; tracer/bridge 0 does not assert target success."
+    },
+    {
+      "case": "child-error-7",
+      "expectedTargetExit": 7,
+      "actualTargetExit": 7,
+      "targetRawStatus": 1792,
+      "targetWaitidCode": 1,
+      "targetTerminatingSignal": null,
+      "matchesExpectedTarget": true,
+      "bridgeActualExit": 0,
+      "bridgeRawStatus": 0,
+      "bridgeWaitidCode": 1,
+      "bridgeTerminatingSignal": null,
+      "observerFinalReceiptExists": true,
+      "tracerActualExit": 0,
+      "targetTrace": "1796058555.272774 +++ exited with 7 +++\n",
+      "observerCancelSignal": null,
+      "limit": "strace -p attaches and exits 0 after either target exit; tracer/bridge 0 does not assert target success."
+    }
+  ],
+  "cleanup": [
+    {
+      "case": "normal-0",
+      "role": "target",
+      "pid": 51349,
+      "present": false
+    },
+    {
+      "case": "normal-0",
+      "role": "bridge",
+      "pid": 51350,
+      "present": false
+    },
+    {
+      "case": "normal-0",
+      "role": "tracer",
+      "pid": 51432,
+      "present": false
+    },
+    {
+      "case": "child-error-7",
+      "role": "target",
+      "pid": 54698,
+      "present": false
+    },
+    {
+      "case": "child-error-7",
+      "role": "bridge",
+      "pid": 54699,
+      "present": false
+    },
+    {
+      "case": "child-error-7",
+      "role": "tracer",
+      "pid": 54703,
+      "present": false
+    },
+    {
+      "role": "exact-own-observer-command",
+      "matchingPids": [],
+      "pgrepExit": 1
+    }
+  ],
+  "allPlannedTargetExitCodesMatched": true,
+  "noOwnedProcessesRemain": true,
+  "conclusion": "The two controlled target exits did not reproduce observer outer 143. The spontaneous observer event remains unexplained; this is not evidence that #2473 is fixed.",
+  "rawWindowsInternalPythonStatus": "Unknown; Linux wait status only covers Linux-side wsl.exe bridge.",
+  "originalRawTraceUnchanged": true
+}

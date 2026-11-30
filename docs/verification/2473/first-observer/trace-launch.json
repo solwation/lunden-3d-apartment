@@ -1,0 +1,14 @@
+{
+  "at": "2026-11-30T16:59:39.693283+00:00",
+  "rootAttachGo": true,
+  "wrapperPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/trace-owned-wrapper.py",
+  "wrapperSha256": "37db450ee026613625cb3845d530837e38a58317eda319efbff527e2f949ccd6",
+  "maximumSeconds": 900,
+  "activeObservationSeconds": 890,
+  "detachGraceSeconds": 5,
+  "forcedTracerWaitSeconds": 5,
+  "targetPid": 3957620,
+  "targetStartTicks": "1195358",
+  "productCandidateChanged": false,
+  "newNativeJob": false
+}

@@ -1,0 +1,21 @@
+{
+  "pid": 249197,
+  "startTicks": "1346971",
+  "state": "R",
+  "parentPid": 249177,
+  "processGroup": 249197,
+  "sessionId": 249197,
+  "exe": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/strace-package/root/usr/bin/strace",
+  "argv": [
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2473/strace-package/root/usr/bin/strace",
+    "-ttt",
+    "-e",
+    "trace=kill,tgkill,tkill,pidfd_send_signal",
+    "-e",
+    "signal=all",
+    "-o",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2473/nested-observer/run-01/target-signals.strace",
+    "-p",
+    "225625"
+  ]
+}

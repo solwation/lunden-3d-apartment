@@ -1,0 +1,22 @@
+{
+  "caseDir": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/normal-0",
+  "tracer": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/strace-package/root/usr/bin/strace",
+  "target": {
+    "pid": 51349,
+    "uid": 1000,
+    "startTicks": "1284203",
+    "parentPid": 51348,
+    "processGroup": 51349,
+    "sessionId": 51349,
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/target.py",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/normal-0",
+      "0"
+    ],
+    "startedUtc": "2026-11-30T17:08:59.177762+00:00",
+    "plannedExitCode": 0,
+    "sleepSeconds": 8
+  }
+}

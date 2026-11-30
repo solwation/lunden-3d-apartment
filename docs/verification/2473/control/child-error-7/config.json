@@ -1,0 +1,22 @@
+{
+  "caseDir": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/child-error-7",
+  "tracer": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/strace-package/root/usr/bin/strace",
+  "target": {
+    "pid": 54698,
+    "uid": 1000,
+    "startTicks": "1285010",
+    "parentPid": 51348,
+    "processGroup": 54698,
+    "sessionId": 54698,
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/target.py",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/child-error-7",
+      "7"
+    ],
+    "startedUtc": "2026-11-30T17:09:07.266399+00:00",
+    "plannedExitCode": 7,
+    "sleepSeconds": 8
+  }
+}

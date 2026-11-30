@@ -1,0 +1,27 @@
+{
+  "name": "normal-0",
+  "startedUtc": "2026-11-30T17:08:59.157841+00:00",
+  "observerArgv": [
+    "/mnt/c/Windows/System32/wsl.exe",
+    "-u",
+    "root",
+    "--",
+    "/usr/bin/python3",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/observe.py",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/normal-0/config.json",
+    "--execute-after-root-go"
+  ],
+  "bridgePid": 51350,
+  "bridgeRawWait": {
+    "pid": 51350,
+    "rawWaitpidStatus": 0,
+    "waitidCode": 1,
+    "waitidStatus": 0,
+    "WIFEXITED": true,
+    "WIFSIGNALED": false,
+    "exitCode": 0,
+    "terminatingSignal": null,
+    "popenReturncode": 0,
+    "observedUtc": "2026-11-30T17:09:07.226354+00:00"
+  }
+}

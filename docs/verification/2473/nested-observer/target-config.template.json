@@ -1,0 +1,10 @@
+{
+  "rootGo": false,
+  "target": {
+    "pid": null,
+    "startTicks": null,
+    "exe": "/usr/bin/python3.12",
+    "argv": null
+  },
+  "outputDir": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/nested-observer/run-01"
+}

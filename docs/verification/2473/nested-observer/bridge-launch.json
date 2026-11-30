@@ -1,0 +1,21 @@
+{
+  "pid": 249164,
+  "startTicks": "1346943",
+  "state": "D",
+  "parentPid": 249163,
+  "processGroup": 249162,
+  "sessionId": 249162,
+  "exe": "/init",
+  "argv": [
+    "/init",
+    "/mnt/c/Windows/System32/wsl.exe",
+    "/mnt/c/Windows/System32/wsl.exe",
+    "-u",
+    "root",
+    "--",
+    "/usr/bin/python3",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2473/nested-observer/root-gate.py",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2473/nested-observer/target-config.json",
+    "--execute-after-root-go"
+  ]
+}

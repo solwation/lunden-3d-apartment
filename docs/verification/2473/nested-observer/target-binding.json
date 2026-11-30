@@ -1,0 +1,21 @@
+{
+  "preparedAtUtc": "2026-11-30T17:18:53.879140+00:00",
+  "target": {
+    "pid": 225625,
+    "startTicks": "1339637",
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/run-cage-probe-v2.py",
+      "--execute-after-root-go"
+    ]
+  },
+  "editorStartedPidOnly": 226767,
+  "editorTraceForbidden": true,
+  "configPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/nested-observer/target-config.json",
+  "configSha256": "ccdb1829dfea64a7b5fc37529e5871b5d0142d5ffc0639fd428de84b31ce39ef",
+  "preparedFilesSha256": "a3b5084a31bd9373a08916163eab9bcb3253706e48549ca4ea799133b60cc268",
+  "identityReceiptFromOwner": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/native-start-identity.json",
+  "executionStarted": false,
+  "requiresSeparateFinalRootAttachGo": true
+}

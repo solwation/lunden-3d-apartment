@@ -1,0 +1,85 @@
+{
+  "name": "child-error-7",
+  "startedUtc": "2026-11-30T17:09:07.227985+00:00",
+  "observerArgv": [
+    "/mnt/c/Windows/System32/wsl.exe",
+    "-u",
+    "root",
+    "--",
+    "/usr/bin/python3",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/observe.py",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/child-error-7/config.json",
+    "--execute-after-root-go"
+  ],
+  "bridgePid": 54699,
+  "bridgeRawWait": {
+    "pid": 54699,
+    "rawWaitpidStatus": 0,
+    "waitidCode": 1,
+    "waitidStatus": 0,
+    "WIFEXITED": true,
+    "WIFSIGNALED": false,
+    "exitCode": 0,
+    "terminatingSignal": null,
+    "popenReturncode": 0,
+    "observedUtc": "2026-11-30T17:09:15.320730+00:00"
+  },
+  "targetRawWait": {
+    "pid": 54698,
+    "rawWaitpidStatus": 1792,
+    "waitidCode": 1,
+    "waitidStatus": 7,
+    "WIFEXITED": true,
+    "WIFSIGNALED": false,
+    "exitCode": 7,
+    "terminatingSignal": null,
+    "popenReturncode": 7,
+    "observedUtc": "2026-11-30T17:09:15.321108+00:00"
+  },
+  "targetExitIntentExists": true,
+  "observerFinalReceiptExists": true,
+  "observerFinalReceipt": {
+    "command": [
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/strace-package/root/usr/bin/strace",
+      "-ttt",
+      "-e",
+      "trace=kill,tgkill,tkill,pidfd_send_signal",
+      "-e",
+      "signal=SIGTERM,SIGINT,SIGHUP,SIGUSR1",
+      "-o",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/child-error-7/owned-wrapper-signals.strace",
+      "-p",
+      "54698"
+    ],
+    "target": {
+      "pid": 54698,
+      "startTicks": "1285010",
+      "state": "S",
+      "exe": "/usr/bin/python3.12",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/target.py",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2473/observer-control/child-error-7",
+        "7"
+      ]
+    },
+    "maximumSeconds": 20,
+    "startedUtc": "2026-11-30T17:09:07.378374+00:00",
+    "activeObservationSeconds": 10,
+    "detachGraceSeconds": 5,
+    "forcedTracerWaitSeconds": 5,
+    "followsChildren": false,
+    "recordsIO": false,
+    "recordsEnvironment": false,
+    "targetSignalsSent": 0,
+    "attached": true,
+    "tracerExitCode": 0,
+    "error": null,
+    "tracerPid": 54703,
+    "stopReason": "target-or-tracer-exit",
+    "cancelSignal": null,
+    "finishedUtc": "2026-11-30T17:09:15.304636+00:00",
+    "sameTargetStillPresent": false
+  },
+  "finishedUtc": "2026-11-30T17:09:15.321297+00:00"
+}

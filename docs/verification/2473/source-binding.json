@@ -1,0 +1,48 @@
+{
+  "sourcePath": "tools/unreal-engine/run-linux.py",
+  "historicalRevision": "53ad36797de7750ee9c71ffe95279fa944cf0b2c",
+  "currentRevision": "add4f260f5cfacd7f0ce61bb603183fa561ea496",
+  "historicalFileSha256": "06a6b34200084664402b849929c9771c447c08ada6d4b283b09fe68177b0c7e0",
+  "currentFileSha256": "d1e17da39076a105d49a3ece5baacfc50776d050c24bd251d0f3803c67e5ea89",
+  "canonicalForm": "ast.dump(function_node, include_attributes=False)",
+  "functions": [
+    {
+      "function": "cancellation_signals",
+      "same": true,
+      "historicalCanonicalAstSha256": "56f746a1ea325a78bc0562f9da59ef9a02f9325e6ee1c7e3791ecd43415edfd9",
+      "currentCanonicalAstSha256": "56f746a1ea325a78bc0562f9da59ef9a02f9325e6ee1c7e3791ecd43415edfd9"
+    },
+    {
+      "function": "write_result",
+      "same": true,
+      "historicalCanonicalAstSha256": "6ca869cce2421b1bd84847773c20c3b8ca6abafc2b1f7a2b239ab6c308fda43e",
+      "currentCanonicalAstSha256": "6ca869cce2421b1bd84847773c20c3b8ca6abafc2b1f7a2b239ab6c308fda43e"
+    },
+    {
+      "function": "child_pids",
+      "same": true,
+      "historicalCanonicalAstSha256": "e9a73ff3180077fd49bebf334a9c7a7d9e567d88f1f9111c424c5091fe385fa3",
+      "currentCanonicalAstSha256": "e9a73ff3180077fd49bebf334a9c7a7d9e567d88f1f9111c424c5091fe385fa3"
+    },
+    {
+      "function": "owner_managed_service",
+      "same": true,
+      "historicalCanonicalAstSha256": "feb2977391dafdb8ce3e1c21b6ccb9cc9999bd009ab659d25e208b3ab6dd6e6e",
+      "currentCanonicalAstSha256": "feb2977391dafdb8ce3e1c21b6ccb9cc9999bd009ab659d25e208b3ab6dd6e6e"
+    },
+    {
+      "function": "stop_children",
+      "same": true,
+      "historicalCanonicalAstSha256": "3a1a46ff2b7c1ee69c3cffa62e7db3366fb5e190913729ef2f2e726950cc7c16",
+      "currentCanonicalAstSha256": "3a1a46ff2b7c1ee69c3cffa62e7db3366fb5e190913729ef2f2e726950cc7c16"
+    },
+    {
+      "function": "run_process",
+      "same": true,
+      "historicalCanonicalAstSha256": "855d52e0f3024b9d2227b7a7858d179a65d3aea680e2ad8b393f8cc2daf436bc",
+      "currentCanonicalAstSha256": "855d52e0f3024b9d2227b7a7858d179a65d3aea680e2ad8b393f8cc2daf436bc"
+    }
+  ],
+  "allSixEqual": true,
+  "limit": "This shows no later change in these six functions. It proves neither a signal sender nor a fix for #2473."
+}

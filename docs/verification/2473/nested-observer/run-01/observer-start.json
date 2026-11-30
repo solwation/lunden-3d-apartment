@@ -1,0 +1,49 @@
+{
+  "startedUtc": "2026-11-30T17:19:26.824626+00:00",
+  "own": {
+    "pid": 249177,
+    "startTicks": "1346954",
+    "state": "R",
+    "parentPid": 249174,
+    "processGroup": 249174,
+    "sessionId": 249174,
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/nested-observer/observer.py",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/nested-observer/target-config.json",
+      "--execute-after-root-go"
+    ]
+  },
+  "target": {
+    "pid": 225625,
+    "startTicks": "1339637",
+    "state": "S",
+    "parentPid": 225619,
+    "processGroup": 225619,
+    "sessionId": 225619,
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/run-cage-probe-v2.py",
+      "--execute-after-root-go"
+    ]
+  },
+  "command": [
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2473/strace-package/root/usr/bin/strace",
+    "-ttt",
+    "-e",
+    "trace=kill,tgkill,tkill,pidfd_send_signal",
+    "-e",
+    "signal=all",
+    "-o",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2473/nested-observer/run-01/target-signals.strace",
+    "-p",
+    "225625"
+  ],
+  "targetSignalsSent": 0,
+  "followsChildren": false,
+  "attached": false,
+  "innerRawWait": null,
+  "error": null
+}

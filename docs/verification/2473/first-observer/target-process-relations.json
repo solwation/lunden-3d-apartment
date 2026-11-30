@@ -1,0 +1,10 @@
+{
+  "at": "2026-11-30T17:02:21.326602+00:00",
+  "targetPid": 3957620,
+  "startTicks": "1195358",
+  "state": "S",
+  "parentPid": 3957614,
+  "processGroup": 3957614,
+  "sessionId": 3957614,
+  "scope": "Numeric relationship fields of the one authorized target only; no parent/other-session cmdline or environment read."
+}
