@@ -1,0 +1,117 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "export": "17cd86202f531845473fc73d9f5df6704693a985",
+  "date": "2026-06-21",
+  "hour": 22,
+  "views": [
+    {
+      "id": "tap_takduschen_l0_x62_z715",
+      "lighting": "evening",
+      "shower": "takduschen",
+      "open": false,
+      "x": 1.52,
+      "z": 6.19,
+      "feetY": 0,
+      "yawDeg": 136.96942917832368,
+      "pitchDeg": -22.63687755049359,
+      "eyeCm": [
+        152.0,
+        619.0,
+        162.0
+      ],
+      "aimCm": [
+        62.0,
+        715.41,
+        107.0
+      ],
+      "horizontalFov": 104.50486444392199,
+      "capture": "takdusch-av",
+      "hidden": true,
+      "actorCollision": false,
+      "componentCollision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "materialBlend": "<BlendMode.BLEND_TRANSLUCENT: 2>"
+    },
+    {
+      "id": "tap_takduschen_l0_x62_z715",
+      "lighting": "evening",
+      "shower": "takduschen",
+      "open": true,
+      "x": 1.52,
+      "z": 6.19,
+      "feetY": 0,
+      "yawDeg": 136.96942917832368,
+      "pitchDeg": -22.63687755049359,
+      "eyeCm": [
+        152.0,
+        619.0,
+        162.0
+      ],
+      "aimCm": [
+        62.0,
+        715.41,
+        107.0
+      ],
+      "horizontalFov": 104.50486444392199,
+      "capture": "takdusch-pa",
+      "hidden": false,
+      "actorCollision": false,
+      "componentCollision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "materialBlend": "<BlendMode.BLEND_TRANSLUCENT: 2>"
+    },
+    {
+      "id": "tap_duschen_l1_x42_z558",
+      "lighting": "evening",
+      "shower": "duschen",
+      "open": false,
+      "x": 1.3,
+      "z": 6.36,
+      "feetY": 3.25,
+      "yawDeg": 35.83360645165921,
+      "pitchDeg": -36.19635318847678,
+      "eyeCm": [
+        130.0,
+        636.0,
+        487.0
+      ],
+      "aimCm": [
+        74.0,
+        558.45,
+        417.0
+      ],
+      "horizontalFov": 104.50486444392199,
+      "capture": "handdusch-av",
+      "hidden": true,
+      "actorCollision": false,
+      "componentCollision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "materialBlend": "<BlendMode.BLEND_TRANSLUCENT: 2>"
+    },
+    {
+      "id": "tap_duschen_l1_x42_z558",
+      "lighting": "evening",
+      "shower": "duschen",
+      "open": true,
+      "x": 1.3,
+      "z": 6.36,
+      "feetY": 3.25,
+      "yawDeg": 35.83360645165921,
+      "pitchDeg": -36.19635318847678,
+      "eyeCm": [
+        130.0,
+        636.0,
+        487.0
+      ],
+      "aimCm": [
+        74.0,
+        558.45,
+        417.0
+      ],
+      "horizontalFov": 104.50486444392199,
+      "capture": "handdusch-pa",
+      "hidden": false,
+      "actorCollision": false,
+      "componentCollision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "materialBlend": "<BlendMode.BLEND_TRANSLUCENT: 2>"
+    }
+  ]
+}

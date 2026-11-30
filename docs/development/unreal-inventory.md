@@ -266,7 +266,7 @@ The initial reconciliation covered the closing or latest comments for #2243–#2
 | Surface sensor, outdoor sprint, rest, death blackout and wake | G06 | D+O | #2300 `d078366b`. In PIE, two shared-room falls took lives from 10 to 5 and back to 10, with one blackout and wake. [Fall and recovery test](https://github.com/solwation/lunden-3d-apartment/blob/bf9718ae3e862bda6d484050e49fc5381d6c2b6b/docs/verification/2293/README.md) (#2293). | stand-up spot, lying down, landing feedback #2363 |
 | Swim, dive, climb, glide | G06/G19 | O | — | #2358 |
 | Doors, windows, light switches and taps in L1007 | G07 | D | #2285 `608edc25`, `84650a1d`; #2312 `27c6f83a` | |
-| Cupboards, drawers, curtains and blinds, running water, drains, switch movement | G07/G11 | O | — | #2332 |
+| Cupboards, drawers, curtains and blinds, running water, drains, switch movement | G07/G11 | D+O | [73 storage controls and 13 switch rockers](../verification/2332/README.md), [13 window coverings](../verification/2332/gardiner.md), [six spatial water sources](../verification/2332/water-audio-result.json), [both showers with 36 separate jets](../verification/2332/dusch.md). | #2332 tracks splash, drains, mixer handles, intermediate covering poses and other remaining behaviour. |
 | Start and pause menu, settings, compass, frame rate, quit | G08 | D | #2286 `c1a1140f` | |
 | Minimap, measuring, use prompts and in-game player count | G08 | D | #2333, [Windows checks](../verification/2333/README.md) | Auto graphics and frame target #2525 |
 | Gamepad | G08 | O | — | #2334 (owner's decision: Later) |
