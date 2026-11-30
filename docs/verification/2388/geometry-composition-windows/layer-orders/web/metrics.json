@@ -1,0 +1,248 @@
+{
+  "door-interior": {
+    "allOverlay": {
+      "changedPixels": 1826,
+      "meanRGBDifference": [
+        7.8861024033437825,
+        9.08594566353187,
+        9.64080459770115
+      ]
+    },
+    "othersOverlay": {
+      "changedPixels": 0,
+      "meanRGBDifference": [
+        0,
+        0,
+        0
+      ]
+    },
+    "overlay-0": {
+      "changedPixels": 1160,
+      "meanRGBDifference": [
+        2.5363113897596654,
+        2.9148380355276906,
+        3.1073667711598745
+      ]
+    },
+    "overlay-1": {
+      "changedPixels": 0,
+      "meanRGBDifference": [
+        0,
+        0,
+        0
+      ]
+    },
+    "overlay-2": {
+      "changedPixels": 691,
+      "meanRGBDifference": [
+        2.6836468129571576,
+        3.093260188087774,
+        3.2826541274817136
+      ]
+    },
+    "overlay-3": {
+      "changedPixels": 0,
+      "meanRGBDifference": [
+        0,
+        0,
+        0
+      ]
+    },
+    "overlay-4": {
+      "changedPixels": 0,
+      "meanRGBDifference": [
+        0,
+        0,
+        0
+      ]
+    },
+    "overlay-5": {
+      "changedPixels": 0,
+      "meanRGBDifference": [
+        0,
+        0,
+        0
+      ]
+    },
+    "overlay-6": {
+      "changedPixels": 230,
+      "meanRGBDifference": [
+        2.4320794148380354,
+        2.8027690700104495,
+        2.970480668756531
+      ]
+    },
+    "overlay-9": {
+      "changedPixels": 0,
+      "meanRGBDifference": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "window-interior": {
+    "allOverlay": {
+      "changedPixels": 365,
+      "meanRGBDifference": [
+        0.2671232876712329,
+        0.3178887993553586,
+        0.34125705076551166
+      ]
+    },
+    "othersOverlay": {
+      "changedPixels": 0,
+      "meanRGBDifference": [
+        0,
+        0,
+        0
+      ]
+    },
+    "overlay-0": {
+      "changedPixels": 0,
+      "meanRGBDifference": [
+        0,
+        0,
+        0
+      ]
+    },
+    "overlay-1": {
+      "changedPixels": 0,
+      "meanRGBDifference": [
+        0,
+        0,
+        0
+      ]
+    },
+    "overlay-2": {
+      "changedPixels": 365,
+      "meanRGBDifference": [
+        0.2671232876712329,
+        0.3178887993553586,
+        0.34125705076551166
+      ]
+    },
+    "overlay-3": {
+      "changedPixels": 0,
+      "meanRGBDifference": [
+        0,
+        0,
+        0
+      ]
+    },
+    "overlay-4": {
+      "changedPixels": 0,
+      "meanRGBDifference": [
+        0,
+        0,
+        0
+      ]
+    },
+    "overlay-5": {
+      "changedPixels": 0,
+      "meanRGBDifference": [
+        0,
+        0,
+        0
+      ]
+    },
+    "overlay-6": {
+      "changedPixels": 0,
+      "meanRGBDifference": [
+        0,
+        0,
+        0
+      ]
+    },
+    "overlay-9": {
+      "changedPixels": 0,
+      "meanRGBDifference": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "upper-glass-interior": {
+    "allOverlay": {
+      "changedPixels": 3052,
+      "meanRGBDifference": [
+        10.380490956072352,
+        11.974160206718347,
+        12.650516795865633
+      ]
+    },
+    "othersOverlay": {
+      "changedPixels": 0,
+      "meanRGBDifference": [
+        0,
+        0,
+        0
+      ]
+    },
+    "overlay-0": {
+      "changedPixels": 0,
+      "meanRGBDifference": [
+        0,
+        0,
+        0
+      ]
+    },
+    "overlay-1": {
+      "changedPixels": 0,
+      "meanRGBDifference": [
+        0,
+        0,
+        0
+      ]
+    },
+    "overlay-2": {
+      "changedPixels": 0,
+      "meanRGBDifference": [
+        0,
+        0,
+        0
+      ]
+    },
+    "overlay-3": {
+      "changedPixels": 0,
+      "meanRGBDifference": [
+        0,
+        0,
+        0
+      ]
+    },
+    "overlay-4": {
+      "changedPixels": 2973,
+      "meanRGBDifference": [
+        9.781330749354005,
+        11.285206718346254,
+        11.921511627906977
+      ]
+    },
+    "overlay-5": {
+      "changedPixels": 106,
+      "meanRGBDifference": [
+        0.5933462532299741,
+        0.6812015503875969,
+        0.7212532299741602
+      ]
+    },
+    "overlay-6": {
+      "changedPixels": 0,
+      "meanRGBDifference": [
+        0,
+        0,
+        0
+      ]
+    },
+    "overlay-9": {
+      "changedPixels": 0,
+      "meanRGBDifference": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}
