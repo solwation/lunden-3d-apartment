@@ -1,0 +1,72 @@
+{
+  "triangles": 126,
+  "mesh": "/Game/Lunden/Generated/FacadeLighting/SM_doorLampWash.SM_doorLampWash",
+  "material": "/Game/Lunden/Generated/FacadeLighting/M_Facade_wash.M_Facade_wash",
+  "levels": 16,
+  "cameras": [
+    {
+      "xyz": [
+        -3940.0,
+        -590.0,
+        180.0
+      ],
+      "yaw": 89.99999999999999,
+      "pitch": 0.0,
+      "roll": -0.0,
+      "horizontalFov": 63.0,
+      "width": 640,
+      "height": 360
+    },
+    {
+      "xyz": [
+        -3940.0,
+        -590.0,
+        180.0
+      ],
+      "yaw": 89.99999999999999,
+      "pitch": 0.0,
+      "roll": -0.0,
+      "horizontalFov": 63.0,
+      "width": 640,
+      "height": 360
+    }
+  ],
+  "engine": "Unreal 5.8.4 CL58902052",
+  "buildRhi": "NullRHI",
+  "renderRhi": "D3D12 RTX 3080",
+  "buildExit": 0,
+  "renderExit": 0,
+  "savedPackageHashesAfterBuildAndRender": {
+    "BP_LundenFacade.uasset": "15f99dc1a2e7c413f732ef4d240a0a533e17e18139d7b4755e08332b1678b3de",
+    "MPC_LundenFacade.uasset": "e505c0ca9dbeb9051c3949bb8f17843bfed414479ba5c8c878b650390f0cdcc7",
+    "M_Facade_band.uasset": "283290a8c77c6148ca7bd0c0e4474bebf83bffc4ac31bf47b25af0147c637a67",
+    "M_Facade_lens.uasset": "db65c2c4ce736ef0b99bbccbe279c772a43726f69f1d953dcb7e72780978cced",
+    "M_Facade_pergola.uasset": "96fc8f90c55f326a7adef7b8d1de08df8301316d79660407c05fc9a7d9fe2b4a",
+    "M_Facade_room.uasset": "e4c18a373761ef9552a623b824eea00c8d8e26a758b6c5d43bfc5a3d85bad30e",
+    "M_Facade_wash.uasset": "90b0a42130bfda99e0ac25dfe143e77d36bbd2ff4c8790ee0bf178d2f1149a7d",
+    "M_Facade_window.uasset": "c1851b22a4cb4eba0315b7da87ba83b076a8856603923eecfc0e7aa0ea92691d",
+    "SM_courtyardBollardBands.uasset": "1047ced104842c6950b191785c917116e8906ae3c457cb7bb61bc037bc612320",
+    "SM_courtyardBollardPools.uasset": "1901666e008154a40f43fc4caecbf0ff2357b8b32bc30132b30f18f483b85e29",
+    "SM_courtyardPergola1_far.uasset": "719240b89ccc76a5983cefb4c10cfab7bbdb78259d6d4b8f1a412733537dfc11",
+    "SM_courtyardPergola1_near.uasset": "fd833a0b8e54ec4c4d1f5966555fb943e418d9ac680e05d2da3ebd3bbca2fcf0",
+    "SM_courtyardPergola2_far.uasset": "3e887211842852abbc4715db18c3c9a17d5651876298279b1f33af69d1a6ec2b",
+    "SM_courtyardPergola2_near.uasset": "f269283bcf243692c3ee9462f2138c6184a7c59bf71828ecfc357bef57589756",
+    "SM_doorLampPools.uasset": "db8faa973fb75cc41178150787549b8ce982d3137c427d5624c5b4ba1612c437",
+    "SM_doorLampWash.uasset": "12e925613c783934e4dc2427b4036881209dd6c8f0968fd19020e216be7e04de",
+    "SM_loggiaLampPools.uasset": "f0f1bc35136b8e1f2be166adbde955c58cdbdb373595a331cf86291f5ed69d70",
+    "SM_loggiaLampWash.uasset": "f377defd506905ae6404c24e1e866cb49b1ed8ec2d2f47b114c70c3f4c23b58a",
+    "Level_facade_lighting.umap": "97bdfb3bb4f6943227a718cc39bbc9f16754e1f8da2a8a9aac3fde414c7b48bb"
+  },
+  "sourceGeometryCheck": {
+    "faces": 1497,
+    "washAndPoolMeshes": 5,
+    "pergolas": 2,
+    "tickSteps": 7
+  },
+  "scene": "L_Lunden, 2026-06-21 00:00, fixed exposure, FXAA, conventional shadows, Lumen disabled",
+  "hiddenControlRgbDifference": {
+    "meanAbsolute": 0.873,
+    "maximum": 77,
+    "pixelsAbove25": 5495
+  }
+}

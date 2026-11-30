@@ -3517,8 +3517,13 @@ The material and Blueprint share `MPC_LundenWeather.Night`, `Hour` and
 To compare the material code in WSL run `python3 tools/unreal-engine/tests/facade-shaders.py <export>/measurements.json`
 with `glslangValidator`, `vkrunner` and a Vulkan device, including Mesa lavapipe. Add `--dxc <path>` to compile
 the same functions as Direct3D SM6 pixel shaders.
-For native verification, rebuild the lighting and facade, compose the map under its asset lock, and use
-`run-python.ps1 tools/unreal-engine/tests/test_facade_lighting.py` to check serialized faces and the controller.
+For native verification, rebuild the lighting and facade with NullRHI (#2504). On Windows use
+`tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_facade.py`; on Linux use
+`python3 tools/unreal-engine/run-linux.py python tools/unreal-engine/python/build_facade.py`.
+Both commands default to NullRHI. Rebuilding existing glow meshes with RHI can crash Unreal 5.8.4
+while replacing `SM_doorLampWash` render resources. After the successful build, compose the map under
+its asset lock when needed. Run `test_facade_lighting.py` in a fresh editor to check the serialized
+faces, wash/pool meshes and controller. Use a separate render process to capture the saved map.
 Matched web/Unreal START images at 14:00 and November 18:15 and views of each house are the remaining visual checks.
 Inspect the courtyard panes for frame occlusion, the entrance/gallery lanterns for apparent brightness, and the
 clipped washes on walls and ground under the same exposure.
