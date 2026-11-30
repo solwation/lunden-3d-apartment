@@ -15,6 +15,7 @@ from pathlib import Path
 import re
 import shlex
 import signal
+import struct
 import subprocess
 import sys
 import time
@@ -85,6 +86,63 @@ def log_errors(content):
         r"|^\s*[^\r\n]*\.(?:ush|usf|hlsl|glsl)(?::\d+(?::\d+)?|\(\d+(?:,\d+)?\)):\s*(?:fatal\s+)?error:",
         re.IGNORECASE)
     return [line.strip() for line in content.splitlines() if failure.search(line)]
+
+
+def render_size(value):
+    match = re.fullmatch(r"([1-9]\d*)x([1-9]\d*)", value)
+    if not match or any(int(n) > 16384 for n in match.groups()):
+        raise argparse.ArgumentTypeError("render size must be WIDTHxHEIGHT, each between 1 and 16384")
+    return tuple(map(int, match.groups()))
+
+
+def screenshot_snapshot(roots):
+    # stat identity detects rewrites as well as new paths, without reading old images.
+    return {path.resolve(): (path.stat().st_size, path.stat().st_mtime_ns,
+                            path.stat().st_ctime_ns, path.stat().st_ino)
+            for root in roots if root.is_dir() for path in root.rglob("*.png") if path.is_file()}
+
+
+def native_screenshots(content, roots, before, expected):
+    targets = {}
+    for line in content.splitlines():
+        if "LUNDEN_VIEWPORT_TARGET " in line:
+            item = json.loads(line.split("LUNDEN_VIEWPORT_TARGET ", 1)[1])
+            targets[Path(item["path"]).resolve()] = tuple(item["size"])
+    current = screenshot_snapshot(roots)
+    changed = [path for path, identity in current.items() if before.get(path) != identity]
+    screenshots, errors = [], []
+    traces = re.findall(r'Tracing Screenshot "([^"\n]+)" taken with size: (\d+) x (\d+)', content)
+    for name, width, height in traces:
+        trace_path = Path(name)
+        if trace_path.is_absolute() or trace_path.parent != Path("."):
+            exact = trace_path if trace_path.suffix.lower() == ".png" else Path(str(trace_path) + ".png")
+            exact = exact.resolve() if exact.is_absolute() else (ROOT / exact).resolve()
+            matching = [p for p in changed if p == exact]
+        else:
+            matching = [p for p in changed if p.stem == trace_path.stem]
+        if not matching:
+            errors.append(f"Native screenshot {name!r}: no new or changed original PNG in screenshot directories")
+        elif len(matching) != 1:
+            errors.append(f"Native screenshot {name!r}: ambiguous original PNG paths: " + ", ".join(map(str, matching)))
+            continue
+        for path in matching:
+            wanted = targets.get(path, expected)
+            try:
+                with path.open("rb") as stream:
+                    header = stream.read(24)
+                if header[:8] != b"\x89PNG\r\n\x1a\n" or header[12:16] != b"IHDR" or len(header) != 24:
+                    raise ValueError("missing PNG IHDR")
+                actual = struct.unpack(">II", header[16:24])
+                record = {"path": str(path), "expected": list(wanted), "actual": list(actual),
+                          "traced": [int(width), int(height)],
+                          "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+                screenshots.append(record)
+                if actual != wanted or actual != (int(width), int(height)):
+                    errors.append(f"{path}: expected {wanted[0]}x{wanted[1]}, actual PNG {actual[0]}x{actual[1]} "
+                                  f"(native trace {width}x{height})")
+            except (OSError, ValueError) as error:
+                errors.append(f"{path}: {error}")
+    return screenshots, errors
 
 
 def write_result(run, result):
@@ -234,7 +292,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine-root", type=Path)
     parser.add_argument("--data-dir", type=Path)
-    parser.add_argument("--render", action="store_true", help="Vulkan SM5 offscreen, 640x360, low profile")
+    parser.add_argument("--render", action="store_true", help="Vulkan SM5 offscreen, low profile; explicit native screenshot size via viewport_capture helper")
+    parser.add_argument("--render-size", type=render_size, metavar="WIDTHxHEIGHT",
+                        help="Native viewport_capture screenshot size (default 640x360); does not resize the editor viewport")
+    parser.add_argument("--screenshot-dir", type=Path, action="append", default=[],
+                        help="Additional original screenshot directory to check for this rendered invocation")
     parser.add_argument("--vulkan-icd", type=Path, help="Override the private driver for this rendered run only")
     parser.add_argument("--allow-cpu-device", action="store_true", help="Explicitly permit a Vulkan software device (requires --render)")
     parser.add_argument("--cpu-automation-wait", type=int, metavar="SECONDS",
@@ -251,6 +313,9 @@ def main(argv=None):
     tests = commands.add_parser("tests")
     tests.add_argument("filter", nargs="?", default="Editor.Python.Lunden.test_fixture_material")
     args = parser.parse_args(argv)
+    if (args.render_size or args.screenshot_dir) and not args.render:
+        parser.error("--render-size/--screenshot-dir require --render")
+    size = args.render_size or (640, 360)
     if args.allow_cpu_device and not args.render:
         parser.error("--allow-cpu-device requires --render")
     settings = json.loads(SETTINGS.read_text()) if SETTINGS.exists() else {}
@@ -295,7 +360,7 @@ def main(argv=None):
                f"-ZenDataPath={data / 'Zen'}",
                "-unattended", "-nosplash", "-nosound", "-nop4", "-stdout", "-FullStdOutLogOutput",
                "-NoCrashDialog", f"-abslog={log}"]
-    command += (["-vulkan", "-sm5", "-AllowCommandletRendering", "-RenderOffscreen", "-ResX=640", "-ResY=360", "-windowed"]
+    command += (["-vulkan", "-sm5", "-AllowCommandletRendering", "-RenderOffscreen", f"-ResX={size[0]}", f"-ResY={size[1]}", "-windowed"]
                 if args.render else ["-nullrhi"])
     if args.render and allow_cpu_device:
         command.append("-AllowCPUDevices")
@@ -315,6 +380,10 @@ def main(argv=None):
         env["VK_DRIVER_FILES"] = str(args.vulkan_icd.resolve()) if args.vulkan_icd else settings["vulkanIcd"]
     if args.render and settings.get("libraryPath"):
         env["LD_LIBRARY_PATH"] = settings["libraryPath"] + ":" + env.get("LD_LIBRARY_PATH", "")
+    if args.render:
+        env["LUNDEN_VIEWPORT_SIZE"] = f"{size[0]}x{size[1]}"
+    screenshot_roots = [PROJECT / "Saved", *(p.expanduser().resolve() for p in args.screenshot_dir)]
+    before_screenshots = screenshot_snapshot(screenshot_roots) if args.render else {}
     print(shlex.join(command), flush=True)
     start = time.monotonic()
     result = {"engine": actual, "profile": "linux-low" if args.render else "nullrhi",
@@ -323,6 +392,9 @@ def main(argv=None):
               "engineIniSha256": hashlib.sha256(ini.read_bytes()).hexdigest(),
               "vulkanIcd": env.get("VK_DRIVER_FILES") if args.render else None,
               "revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()}
+    if args.render:
+        result.update(screenshotTargetSize=list(size), editorViewportSize="unverified; ResX/ResY are window hints",
+                      screenshots=[], screenshotErrors=[], screenshotCheck="not-run")
     if args.cpu_automation_wait is not None:
         result["cpuAutomationWaitSeconds"] = args.cpu_automation_wait
     if args.shader_reserved_threads is not None:
@@ -338,6 +410,11 @@ def main(argv=None):
             content = log.read_text(errors="replace") if log.is_file() else ""
             result["logErrors"] = log_errors(content)
             ok = code == 0 and bool(content) and not result["logErrors"]
+            if args.render:
+                shots, errors = native_screenshots(content, screenshot_roots, before_screenshots, size)
+                result.update(screenshots=shots, screenshotErrors=errors,
+                              screenshotCheck="failed" if errors else ("passed" if shots else "no-screenshots"))
+                ok = ok and not errors
             if args.mode == "tests":
                 ok = ok and automation_passed(run / "automation/index.json")
         except subprocess.TimeoutExpired:

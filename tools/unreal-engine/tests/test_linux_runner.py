@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import signal
+import struct
 import subprocess
 import sys
 import tempfile
@@ -57,6 +58,95 @@ class LinuxRunnerTests(unittest.TestCase):
         with patch.object(runner, "editor_slot", return_value=runner.contextlib.nullcontext()), \
                 patch.object(runner, "run_process", side_effect=engine_process):
             return runner.main(self.arguments + mode)
+
+    def test_capture_helper_keeps_windows_command_and_checks_original(self):
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock
+        spec = importlib.util.spec_from_file_location("viewport_capture", Path(__file__).with_name("viewport_capture.py"))
+        capture = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(capture)
+        fake = SimpleNamespace(log=MagicMock(), SystemLibrary=SimpleNamespace(execute_console_command=MagicMock()))
+        target = self.root / "native.png"
+        with patch.dict(sys.modules, {"unreal": fake}), patch.dict(os.environ, {}, clear=True):
+            self.assertIsNone(capture.request("game", target, "pc"))
+            self.assertEqual(fake.SystemLibrary.execute_console_command.call_args.args,
+                             ("game", f'shot filename="{target}" -nosuffix', "pc"))
+        with patch.dict(sys.modules, {"unreal": fake}), patch.dict(os.environ, {"LUNDEN_VIEWPORT_SIZE": "640x360"}):
+            self.assertEqual(capture.request("game", target, "pc"), (640, 360))
+            self.assertEqual(fake.SystemLibrary.execute_console_command.call_args.args,
+                             ("game", f'HighResShot 640x360 filename="{target}"', "pc"))
+        original = b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" + struct.pack(">II", 1526, 910)
+        target.write_bytes(original)
+        with self.assertRaisesRegex(RuntimeError, "expected 640x360, actual PNG 1526x910"):
+            capture.verify(target, (640, 360))
+        self.assertEqual(target.read_bytes(), original)
+
+    def test_native_png_dimensions_preserve_exit_and_original(self):
+        path = self.project / "Saved/Automation/control.png"
+        path.parent.mkdir(parents=True)
+        trace = 'LogCore: Display: Tracing Screenshot "control" taken with size: 1526 x 910'
+        def engine_process(command, env, timeout, **kwargs):
+            path.write_bytes(b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" + struct.pack(">II", 1526, 910))
+            Path(next(a.split("=", 1)[1] for a in command if a.startswith("-abslog="))).write_text(trace)
+            return 0
+        with patch.object(runner, "editor_slot", return_value=runner.contextlib.nullcontext()), \
+                patch.object(runner, "run_process", side_effect=engine_process):
+            self.assertEqual(runner.main(self.arguments + ["--render", "python", str(self.script)]), 1)
+        result = json.loads(next((self.root / "data/runs").glob("*/result.json")).read_text())
+        self.assertEqual(result["exitCode"], 0)
+        self.assertFalse(result["passed"])
+        self.assertIn(str(path), result["screenshotErrors"][0])
+        self.assertIn("expected 640x360, actual PNG 1526x910", result["screenshotErrors"][0])
+        self.assertEqual(result["screenshots"][0]["actual"], [1526, 910])
+        self.assertTrue(path.is_file())
+
+    def test_old_png_is_not_evidence_for_current_trace(self):
+        path = self.project / "Saved/Screenshots/old.png"
+        path.parent.mkdir(parents=True)
+        path.write_bytes(b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" + struct.pack(">II", 640, 360))
+        self.assertEqual(self.invoke(["--render", "python", str(self.script)]), 0)
+        result = json.loads(max((self.root / "data/runs").glob("*/result.json")).read_text())
+        self.assertEqual(result["screenshotCheck"], "no-screenshots")
+        self.assertFalse(result["screenshots"])
+        self.assertEqual(self.invoke(["--render", "python", str(self.script)],
+            log='Tracing Screenshot "old" taken with size: 640 x 360'), 1)
+        result = json.loads(max((self.root / "data/runs").glob("*/result.json")).read_text())
+        self.assertFalse(result["screenshots"])
+        self.assertIn("no new or changed original PNG", result["screenshotErrors"][0])
+
+    def test_duplicate_basenames_need_an_exact_native_path(self):
+        paths = [self.root / directory / "same.png" for directory in ("a", "b")]
+        for path, size in zip(paths, ((640, 360), (1526, 910))):
+            path.parent.mkdir()
+            path.write_bytes(b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" + struct.pack(">II", *size))
+        roots = [p.parent for p in paths]
+        shots, errors = runner.native_screenshots('Tracing Screenshot "same" taken with size: 640 x 360', roots, {}, (640, 360))
+        self.assertFalse(shots)
+        self.assertIn("ambiguous original PNG paths", errors[0])
+        for path in paths:
+            self.assertIn(str(path), errors[0])
+        # A full native path chooses only its exact original, including extensionless traces.
+        for name in (str(paths[0]), str(paths[0].with_suffix(""))):
+            shots, errors = runner.native_screenshots(f'Tracing Screenshot "{name}" taken with size: 640 x 360', roots, {}, (640, 360))
+            self.assertEqual(errors, [])
+            self.assertEqual([shot["path"] for shot in shots], [str(paths[0])])
+
+    def test_changed_native_png_uses_explicit_capture_target(self):
+        path = self.root / "custom-shots/small.png"
+        path.parent.mkdir()
+        path.write_bytes(b"old evidence")
+        before = runner.screenshot_snapshot([path.parent])
+        path.write_bytes(b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" + struct.pack(">II", 320, 200))
+        content = ('LUNDEN_VIEWPORT_TARGET ' + json.dumps({"path": str(path), "size": [320, 200]}) +
+                   '\nTracing Screenshot "small" taken with size: 320 x 200')
+        shots, errors = runner.native_screenshots(content, [path.parent], before, (640, 360))
+        self.assertEqual(errors, [])
+        self.assertEqual(shots[0]["expected"], [320, 200])
+        self.assertEqual(shots[0]["actual"], [320, 200])
+        self.assertEqual(runner.render_size("800x450"), (800, 450))
+        for invalid in ("0x360", "640x-1", "16385x360", "640,360"):
+            with self.assertRaises(runner.argparse.ArgumentTypeError):
+                runner.render_size(invalid)
 
     def test_wrong_engine_never_starts_editor(self):
         (self.project / "ENGINE_VERSION").write_text("5.8.3")

@@ -1,0 +1,76 @@
+{
+  "at": "2026-11-30T16:33:37.220380+00:00",
+  "archive": "/mnt/d/UnrealDownloads/Linux_Unreal_Engine_5.8.4.zip",
+  "version": "5.8.4 CL58902052",
+  "sourceFiles": [
+    {
+      "archiveMember": "Engine/Source/Editor/LevelEditor/Private/LevelEditorSubsystem.cpp",
+      "privateExtractSha256": "055443cb6188e1d45d8641b020fd61226480a09dda89114b6477976d453b22de",
+      "evidence": "EditorRequestBeginPlay, lines265\u2013276",
+      "zipMemberCRC32": "34c81865",
+      "zipMemberBytes": 34006
+    },
+    {
+      "archiveMember": "Engine/Source/Editor/UnrealEd/Private/PlayLevel.cpp",
+      "privateExtractSha256": "fc2b73162016375fd3e4ee1a25173c70a306b82aa13603f99a022dc34224755e",
+      "evidence": "CreateInnerProcessPIEGameInstance, lines3100\u20133148",
+      "zipMemberCRC32": "1b26430e",
+      "zipMemberBytes": 143172
+    },
+    {
+      "archiveMember": "Engine/Source/Runtime/Engine/Private/UnrealClient.cpp",
+      "privateExtractSha256": "7039772fd95146755a06907cc24a3a26275b190f438086647c86f68fa2d6ffe2",
+      "evidence": "FViewport::HighResScreenshot, lines1624\u20131710",
+      "zipMemberCRC32": "b8890dbf",
+      "zipMemberBytes": 92262
+    },
+    {
+      "archiveMember": "Engine/Source/Runtime/Engine/Private/GameViewportClient.cpp",
+      "privateExtractSha256": "0a40e1dad8b045298bf9f8d1bc9845c59e21bf3e5acc8a93b64f19f4956a2a2b",
+      "evidence": "ProcessScreenshotData, lines2270\u20132365",
+      "zipMemberCRC32": "4301423c",
+      "zipMemberBytes": 157094
+    }
+  ],
+  "candidateFiles": [
+    {
+      "path": "tools/unreal-engine/run-linux.py",
+      "sha256": "d1e17da39076a105d49a3ece5baacfc50776d050c24bd251d0f3803c67e5ea89"
+    },
+    {
+      "path": "tools/unreal-engine/tests/viewport_capture.py",
+      "sha256": "1588f8782e3e4398ceac083092e51132661c065c70a61a266ebd18aba6c6fc74"
+    },
+    {
+      "path": "tools/unreal-engine/tests/test_viewport_resolution.py",
+      "sha256": "7c2d8d0c9ee2998199bb4465b3e8fe456473950900be8e29d99655352f16db2b"
+    },
+    {
+      "path": "tools/unreal-engine/tests/capture_door_groups.py",
+      "sha256": "1d113f095c3f4aa9605310d1b090b00a5b6dc071ff27cf3dc3a27bce6455f3dc"
+    },
+    {
+      "path": "tools/unreal-engine/tests/capture_flat_signs.py",
+      "sha256": "e038c334ce15da9d3acc873c5f222735072c58d97ca0e7a988c43fa473222f47"
+    },
+    {
+      "path": "tools/unreal-engine/tests/test_linux_runner.py",
+      "sha256": "39ac91b552e2d367976d6e2e07d84b3b955622f92878bb31ef5d2c130f164137"
+    },
+    {
+      "path": "docs/development/unreal.md",
+      "sha256": "3440fb4ea50fbdba3316f4571d473a9fa7a67dad7bc18c61d3dd94c2450d4b93"
+    }
+  ],
+  "unitTests": {
+    "count": 23,
+    "exitCode": 0,
+    "log": "runner-unit.log"
+  },
+  "sourceBase": "50771900f58d75a979199b2206edfba9b25a1d69",
+  "containsUncommittedFix": true,
+  "testedTrackedDiffSha256": "34e0211dae04848b85942feacae5b6dcee2c90caa34d6b1427769eec166d793f",
+  "wrapperSha256": "151acc0f29b84aad0d25182d95f7ffc746816790da7ce917e9b545eeb1cc9043",
+  "archiveBytes": 39819212076,
+  "engineSourceEvidence": "Exact installer member CRC32 and extracted SHA256; no full 39.8 GB archive rehash performed."
+}

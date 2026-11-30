@@ -21,6 +21,7 @@ import unreal as u
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0, str(PROJECT.parents[1] / "tools/unreal-engine/tests"))
 import save_isolation  # noqa: E402
+import viewport_capture  # noqa: E402
 
 MAP = "/Game/Lunden/Maps/L_Lunden"
 VIEWS = json.loads((PROJECT / "Saved/sign-views.json").read_text(encoding="utf-8"))
@@ -92,14 +93,15 @@ def capture():
             yield from tick(.5, 12)  # the viewport, Lumen and exposure settle after moving the camera
             name = v["id"] + (f"-{shot['name']}" if shot["name"] else "")
             target = OUTPUT / (name + ".png")
-            u.SystemLibrary.execute_console_command(game, f'shot filename="{target.as_posix()}" -nosuffix', pc)
-            limit = time.monotonic() + 30
+            expected = viewport_capture.request(game, target, pc)
+            limit = time.monotonic() + (90 if expected else 30)  # Linux native redraw may compile shaders first.
             while time.monotonic() < limit:
                 yield
                 if target.is_file() and target.stat().st_size > 32:
                     break
             else:
                 raise RuntimeError("No game-viewport picture for " + name)
+            viewport_capture.verify(target, expected)
             rot = camera.get_actor_rotation()
             result["views"][name] = {"label": v["label"], "eyeCm": v["unreal"]["eyeCm"], "hour": shot["hour"],
                                      "power": shot.get("power", 1), "yaw": round(rot.yaw, 4), "pitch": round(rot.pitch, 4)}

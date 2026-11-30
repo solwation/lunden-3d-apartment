@@ -16,6 +16,7 @@ import unreal as u
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0, str(PROJECT.parents[1] / "tools/unreal-engine/tests"))
 import save_isolation  # noqa: E402
+import viewport_capture  # noqa: E402
 
 # Cold CPU rendering can spend most of the plugin's default 300 s compiling
 # materials. Keep the pose/input assertions unchanged and opt in to more time.
@@ -126,14 +127,15 @@ def capture():
         def photo(name, view, obj):
             yield from tick(.5, 12)  # the viewport, Lumen and exposure settle after moving the camera
             target = OUTPUT / (name + ".png")
-            u.SystemLibrary.execute_console_command(game, f'shot filename="{target.as_posix()}" -nosuffix', pc)
-            limit = time.monotonic() + 30
+            expected = viewport_capture.request(game, target, pc)
+            limit = time.monotonic() + (90 if expected else 30)  # Linux native redraw may compile shaders first.
             while time.monotonic() < limit:
                 yield
                 if target.is_file() and target.stat().st_size > 32:
                     break
             else:
                 raise RuntimeError("No game-viewport picture for " + name)
+            viewport_capture.verify(target, expected)
             result["views"][name] = dict(view, id=str(obj.get_editor_property("Id")),
                                          targetOpen=obj.get_editor_property("TargetOpen"),
                                          changeCount=obj.get_editor_property("ChangeCount"))

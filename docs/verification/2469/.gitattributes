@@ -1,0 +1,2 @@
+# Preserve exact native log bytes, including CRLF and engine whitespace.
+*.log -text -diff

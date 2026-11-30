@@ -1,0 +1,42 @@
+{
+  "at": "2026-11-30T16:42:58.373223+00:00",
+  "sourceBase": "50771900f58d75a979199b2206edfba9b25a1d69",
+  "testedCandidateFilesUnchanged": true,
+  "nativeExitCode": 0,
+  "runnerExitCode": 0,
+  "outerExitCode": 0,
+  "outerToolSession": 64489,
+  "seconds": 401.54,
+  "screenshotCheck": "passed",
+  "uniquePngFiles": 2,
+  "nativeScreenshotTraceRecords": 3,
+  "ongoingViewport": [
+    705,
+    464
+  ],
+  "screenshots": {
+    "native-default.png": {
+      "dimensions": [
+        640,
+        360
+      ],
+      "sha256": "c55dea761ece5cac444f22fbaff6decff35d56c9c308544aa82a837ce4a357b4"
+    },
+    "native-320x200.png": {
+      "dimensions": [
+        320,
+        200
+      ],
+      "sha256": "ba0d674629416a370fa2eb56a0ba74dbf31bd0aaa18dd4041b7683d5c33090c0"
+    }
+  },
+  "stagedFixtureRemoved": true,
+  "privateXvfbStopped": true,
+  "privateXauthorityAndDirectoryRemoved": true,
+  "nativeProcesses": [],
+  "slots": [],
+  "wslAvailableGiB": 27.956,
+  "swapUsedKiB": 0,
+  "unusedLfsAssetRegistryScanErrorCount": 258,
+  "limits": "Engine-only transient PIE fixture; no full L_Lunden, no product materials or Windows defaults; no ongoing PIE CPU reduction or #2470 fix claim."
+}

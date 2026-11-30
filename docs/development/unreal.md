@@ -373,10 +373,28 @@ python3 tools/unreal-engine/run-linux.py --render --allow-cpu-device --shader-re
 
 Python and Automation use NullRHI by default, so functional checks need no GPU.
 `--render` explicitly allows commandlet rendering and selects offscreen Vulkan SM5
-with a 640×360 viewport and the low profile: no Lumen,
+with a 640×360 window-size hint and the low profile: no Lumen,
 Nanite, ray tracing, virtual shadows, volumetric fog/clouds or expensive post effects.
 These quality values are **guesses for local development**, not equivalent image
-acceptance settings. Capture scripts that create their own render targets must also
+acceptance settings. The hint does not resize the embedded live PIE viewport:
+`LevelEditorSubsystem.editor_request_begin_play()` uses the active editor viewport,
+regardless of the floating-window PIE settings. Use `tests/viewport_capture.py` for
+native captures from that same live view: the Linux runner supplies the explicit
+`--render-size WIDTHxHEIGHT` (default 640×360), and the helper asks Unreal's
+`HighResShot` to redraw it at that size. It does not use SceneCapture or resample a
+saved image. The running editor viewport may remain larger; this does not establish
+lower ongoing PIE/CPU cost. The Windows `shot` path is unchanged without the Linux
+runner's process-local environment opt-in.
+
+The runner reads original PNG IHDR dimensions for native screenshot traces from
+this invocation and fails on a mismatch, preserving the native exit code, original
+file, actual/expected dimensions and path in `result.json`. Old unchanged PNGs cannot
+supply evidence. Runs that produce no screenshots record `no-screenshots` and can
+still pass their functional checks. Additional screenshot locations outside the
+project's `Saved` tree require `--screenshot-dir PATH`; arbitrary render-target
+exports are separate from native viewport screenshots.
+
+Capture scripts that create their own render targets must also
 choose a reduced target size; the viewport flags cannot change those targets. The
 runner appends `linux-low.ini` to a per-run copy of the
 current `DefaultEngine.ini` and selects it with `-DefEngineIni`; it does not edit the

@@ -1,0 +1,10 @@
+{
+  "outerExitCode": 0,
+  "error": null,
+  "cleanupErrors": [],
+  "signal": null,
+  "sourceBase": "50771900f58d75a979199b2206edfba9b25a1d69",
+  "candidateProvenanceSha256": "114ee655cc9a38f7ebba1d27f99386361c1fcfcbf8a3acdd0ba15581e3edfc01",
+  "fixtureSha256": "7c2d8d0c9ee2998199bb4465b3e8fe456473950900be8e29d99655352f16db2b",
+  "at": "2026-11-30T16:41:58.439377+00:00"
+}

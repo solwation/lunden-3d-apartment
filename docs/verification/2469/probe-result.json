@@ -1,0 +1,58 @@
+{
+  "passed": true,
+  "method": "real PIE GameWorld; shot and HighResShot; original native PNG bytes",
+  "shots": [
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2469/probe-images/native-default.png",
+      "requested": [
+        640,
+        360
+      ],
+      "pngSize": [
+        640,
+        360
+      ],
+      "viewportBefore": [
+        705,
+        464
+      ],
+      "viewportAfter": [
+        705,
+        464
+      ]
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2469/probe-images/native-320x200.png",
+      "requested": [
+        320,
+        200
+      ],
+      "pngSize": [
+        320,
+        200
+      ],
+      "viewportBefore": [
+        705,
+        464
+      ],
+      "viewportAfter": [
+        705,
+        464
+      ]
+    }
+  ],
+  "gameWorld": "/Temp/UEDPIE_0_Untitled_1.Untitled",
+  "camera": "/Temp/UEDPIE_0_Untitled_1.Untitled:PersistentLevel.CameraActor_0",
+  "pawn": "/Temp/UEDPIE_0_Untitled_1.Untitled:PersistentLevel.DefaultPawn_0",
+  "initialViewportSize": [
+    705,
+    464
+  ],
+  "cameraAspectRatio": 1.7777780294418335,
+  "cameraConstrainAspectRatio": true,
+  "cvars": {
+    "r.ScreenPercentage": 75.0,
+    "r.Upscale.Quality": 3,
+    "r.AntiAliasingMethod": 1
+  }
+}

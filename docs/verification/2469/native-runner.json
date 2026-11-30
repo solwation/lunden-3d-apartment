@@ -1,0 +1,102 @@
+{
+  "engine": "5.8.4",
+  "profile": "linux-low",
+  "exitCode": 0,
+  "timedOut": false,
+  "passed": true,
+  "completed": true,
+  "log": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T163516877713-3592679/editor.log",
+  "logErrors": [],
+  "command": [
+    "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+    "/home/devcontainers/wt/codex-2469-linux/unreal/Lunden/Lunden.uproject",
+    "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T163516877713-3592679/LowEngine.ini",
+    "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+    "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+    "-unattended",
+    "-nosplash",
+    "-nosound",
+    "-nop4",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-NoCrashDialog",
+    "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T163516877713-3592679/editor.log",
+    "-vulkan",
+    "-sm5",
+    "-AllowCommandletRendering",
+    "-RenderOffscreen",
+    "-ResX=640",
+    "-ResY=360",
+    "-windowed",
+    "-AllowCPUDevices",
+    "-EnablePlugins=PythonAutomationTest",
+    "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_viewport_resolution; Quit",
+    "-TestExit=Automation Test Queue Empty",
+    "-ReportExportPath=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T163516877713-3592679/automation"
+  ],
+  "engineIniSha256": "5a6a2f62818ab73788e056f57a62eba3d7b4c01543e9c13f8c452eb7664031ba",
+  "vulkanIcd": "/usr/share/vulkan/icd.d/lvp_icd.json",
+  "revision": "50771900f58d75a979199b2206edfba9b25a1d69",
+  "screenshotTargetSize": [
+    640,
+    360
+  ],
+  "editorViewportSize": "unverified; ResX/ResY are window hints",
+  "screenshots": [
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2469/probe-images/native-default.png",
+      "expected": [
+        640,
+        360
+      ],
+      "actual": [
+        640,
+        360
+      ],
+      "traced": [
+        640,
+        360
+      ],
+      "sha256": "c55dea761ece5cac444f22fbaff6decff35d56c9c308544aa82a837ce4a357b4"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2469/probe-images/native-default.png",
+      "expected": [
+        640,
+        360
+      ],
+      "actual": [
+        640,
+        360
+      ],
+      "traced": [
+        640,
+        360
+      ],
+      "sha256": "c55dea761ece5cac444f22fbaff6decff35d56c9c308544aa82a837ce4a357b4"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2469/probe-images/native-320x200.png",
+      "expected": [
+        320,
+        200
+      ],
+      "actual": [
+        320,
+        200
+      ],
+      "traced": [
+        320,
+        200
+      ],
+      "sha256": "ba0d674629416a370fa2eb56a0ba74dbf31bd0aaa18dd4041b7683d5c33090c0"
+    }
+  ],
+  "screenshotErrors": [],
+  "screenshotCheck": "passed",
+  "cpuAutomationWaitSeconds": 30,
+  "shaderReservedThreads": 13,
+  "signal": null,
+  "error": null,
+  "seconds": 401.54
+}

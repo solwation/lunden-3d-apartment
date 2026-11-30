@@ -1,0 +1,20 @@
+{
+  "display": ":1700",
+  "serverPID": 3593078,
+  "serverCommand": [
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb",
+    ":1700",
+    "-screen",
+    "0",
+    "640x360x24",
+    "-nolisten",
+    "tcp",
+    "-noreset",
+    "-auth",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-upcbdfcf/private-x.auth"
+  ],
+  "privateVirtualDisplay": true,
+  "visibleUserDesktop": false,
+  "tcpListening": false,
+  "waylandInherited": false
+}

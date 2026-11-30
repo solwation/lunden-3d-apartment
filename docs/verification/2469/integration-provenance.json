@@ -1,0 +1,58 @@
+{
+  "at": "2026-11-30T16:44:14.325124+00:00",
+  "nativeTestedProvenanceSha256": "114ee655cc9a38f7ebba1d27f99386361c1fcfcbf8a3acdd0ba15581e3edfc01",
+  "sourceBase": "50771900f58d75a979199b2206edfba9b25a1d69",
+  "nativeRun": "20261130T163516877713-3592679",
+  "nativeRequestRenderCodeUnchanged": true,
+  "postNativeAdjustment": "Only capture_door_groups.py and capture_flat_signs.py Linux expected-size wait increased from30 to90seconds; Windows remains30. First native request took54.821seconds to its first screenshot trace. No assertion changes or new native run.",
+  "unitTests": {
+    "count": 23,
+    "exitCode": 0,
+    "log": "runner-unit-final.log"
+  },
+  "implementationDiffSha256": "b817dcc3e26ac6b5baf1bdb7a1a0cccbb57821b0c547ac1250129b5fe57ab989",
+  "candidateFiles": [
+    {
+      "path": "tools/unreal-engine/run-linux.py",
+      "nativeTestedSha256": "d1e17da39076a105d49a3ece5baacfc50776d050c24bd251d0f3803c67e5ea89",
+      "integrationSha256": "d1e17da39076a105d49a3ece5baacfc50776d050c24bd251d0f3803c67e5ea89",
+      "changedAfterNative": false
+    },
+    {
+      "path": "tools/unreal-engine/tests/viewport_capture.py",
+      "nativeTestedSha256": "1588f8782e3e4398ceac083092e51132661c065c70a61a266ebd18aba6c6fc74",
+      "integrationSha256": "1588f8782e3e4398ceac083092e51132661c065c70a61a266ebd18aba6c6fc74",
+      "changedAfterNative": false
+    },
+    {
+      "path": "tools/unreal-engine/tests/test_viewport_resolution.py",
+      "nativeTestedSha256": "7c2d8d0c9ee2998199bb4465b3e8fe456473950900be8e29d99655352f16db2b",
+      "integrationSha256": "7c2d8d0c9ee2998199bb4465b3e8fe456473950900be8e29d99655352f16db2b",
+      "changedAfterNative": false
+    },
+    {
+      "path": "tools/unreal-engine/tests/capture_door_groups.py",
+      "nativeTestedSha256": "1d113f095c3f4aa9605310d1b090b00a5b6dc071ff27cf3dc3a27bce6455f3dc",
+      "integrationSha256": "67b280d1909155eac4b1ca228fafbf10c73ce97a1e0b8d8c44305e4383e4653e",
+      "changedAfterNative": true
+    },
+    {
+      "path": "tools/unreal-engine/tests/capture_flat_signs.py",
+      "nativeTestedSha256": "e038c334ce15da9d3acc873c5f222735072c58d97ca0e7a988c43fa473222f47",
+      "integrationSha256": "3027750fdaa054f0e29e902cd9a1cd44d34cc2f458e8b7dd749c2d3f270e1c7a",
+      "changedAfterNative": true
+    },
+    {
+      "path": "tools/unreal-engine/tests/test_linux_runner.py",
+      "nativeTestedSha256": "39ac91b552e2d367976d6e2e07d84b3b955622f92878bb31ef5d2c130f164137",
+      "integrationSha256": "39ac91b552e2d367976d6e2e07d84b3b955622f92878bb31ef5d2c130f164137",
+      "changedAfterNative": false
+    },
+    {
+      "path": "docs/development/unreal.md",
+      "nativeTestedSha256": "3440fb4ea50fbdba3316f4571d473a9fa7a67dad7bc18c61d3dd94c2450d4b93",
+      "integrationSha256": "3440fb4ea50fbdba3316f4571d473a9fa7a67dad7bc18c61d3dd94c2450d4b93",
+      "changedAfterNative": false
+    }
+  ]
+}

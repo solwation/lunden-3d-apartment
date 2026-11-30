@@ -1,0 +1,26 @@
+[
+  {
+    "path": "editor.log",
+    "originalBytes": 378866,
+    "sha256": "839720712dd864780762d20240c8d63565f57c9c3b4eaf4d69d1c397c89640bf",
+    "stagedByteIdentical": true
+  },
+  {
+    "path": "native-console.log",
+    "originalBytes": 391467,
+    "sha256": "b67e639c173e41de8cdaec489ff02c7a7a547ae67fc467e871cafe717d96a960",
+    "stagedByteIdentical": true
+  },
+  {
+    "path": "native-640x360.png",
+    "originalBytes": 24932,
+    "sha256": "c55dea761ece5cac444f22fbaff6decff35d56c9c308544aa82a837ce4a357b4",
+    "stagedByteIdentical": true
+  },
+  {
+    "path": "native-320x200.png",
+    "originalBytes": 8463,
+    "sha256": "ba0d674629416a370fa2eb56a0ba74dbf31bd0aaa18dd4041b7683d5c33090c0",
+    "stagedByteIdentical": true
+  }
+]
