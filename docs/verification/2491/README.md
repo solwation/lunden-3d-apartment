@@ -109,7 +109,8 @@ performed**. This is a limitation of file protection, not a change to the green
 clock result or the passed byte guards. No asset-save/product mutation was part
 of the test, and no binary or mode has been changed for this review. The
 [post-native mode inventory](raw/metadata/post-native-mode-inventory.json) is an
-additive review of the [original proof commit](https://github.com/solwation/lunden-3d-apartment/commit/d247855137ff805785da84954b09520d86e690e5),
+additive review of the locally prepared proof `d2478551`, whose exact original
+receipts are in the [first published proof](https://github.com/solwation/lunden-3d-apartment/commit/5dd99fd666fed0957a51f1a735e1b10dbaa494d6),
 not a historical native-time mode measurement. All original native receipts and
 [the original evidence manifest](manifest.json) remain unchanged; no rerun occurred.
 
