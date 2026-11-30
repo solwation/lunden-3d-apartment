@@ -75,7 +75,10 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   [local intake mode](.orchestra/project.md#scope-queue-and-ownership).
 - **Shared orchestra (user, 2026-10-23).** `/orkester` follows the versioned
   [.orchestra/project.md](.orchestra/project.md) and its model-independent shared core.
-  That policy retains both repositories, global priority, ownership, 300-second polling,
+  An explicit `/orkester` runs on the current computer even while other computers have
+  active conductors. It picks eligible unclaimed work from the shared queues using
+  local capacity, including available Unreal and GPU support.
+  The policy retains both repositories, global priority, ownership, 300-second polling,
   60-minute idle watch, [autonomous load-based capacity](.orchestra/project.md#dynamic-active-capacity),
   heartbeats and original report intake. The conductor counts its active work and all helpers/reviewers,
   evaluates actual runtime slots, CPU/memory/swap and review/browser queues, and scales up or down

@@ -78,13 +78,21 @@ The public instruction counterpart is tracked in
 `/orkester` in this project, with or without an argument, starts an explicit queue
 session with the polling, idle watch and heartbeat above; the core's bounded pass
 (no polling or watch) applies only when the user explicitly asks for a single pass.
+Resume the current computer's applicable run if it is already active or has a
+checkpoint to resume. Otherwise start a conductor on this computer, including
+when conductors on other computers are active. Each conductor reads the shared
+queues and selects the highest-ranked eligible unclaimed issue it can work on
+with local capacity. Consider local tools and hardware, including Unreal and GPU
+availability, when assessing whether work can start. Keep existing claims and
+integration handoffs with their owners.
+
 The same queue-session mode applies when the agent creates/adds a work issue and
 no orchestra is active (user, 2026-11-12), including before the first run or after a
 completed idle watch. No separate `/orkester` is needed. "Create an issue" alone
-does not mean "register only; do not start work". Reuse an active conductor rather
-than starting a competing run; the issue joins ordinary selection, not an immediate
-priority bypass. An existing queue session keeps its scope/selection and
-idle-deadline rules; adding an issue alone does not reset its deadline.
+does not mean "register only; do not start work". Route automatic intake to an
+active conductor if one exists; the issue joins ordinary selection. The explicit
+command follows the local startup rule above. An existing queue session keeps its scope,
+selection and idle-deadline rules; adding an issue alone does not reset its deadline.
 
 Explicit scope bounds the queue; an explicit single scoped task, bounded pass,
 registration-only/no-execution instruction, deferral, discussion-only request or

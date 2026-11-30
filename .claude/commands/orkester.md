@@ -10,15 +10,17 @@ Läs därefter den versionslåsta [kärnan](../../.orchestra/shared/ORCHESTRA.md
 [Issueflow-instruktionerna](../../.orchestra/shared/ISSUE-WORKFLOW.md) och
 [kösamordningen](../../.orchestra/shared/COORDINATION.md).
 Använd [arbetsagentens korta uppdrag](../../.orchestra/shared/WORKER.md) vid delegering.
-Ta ett ärende först när dess agent börjar arbeta. Kontrollera övriga öppna ärenden
-var för sig enligt [projektets ägarregel](../../.orchestra/project.md#claim-only-work-starting-now).
+Starta eller återuppta körningen på den här datorn även när andra datorer kör samma
+köer. Välj nästa startbara lediga ärende enligt köordningen och den här datorns
+kapacitet. Ta ett ärende först när dess agent börjar arbeta. Kontrollera övriga
+öppna ärenden var för sig enligt [projektets ägarregel](../../.orchestra/project.md#claim-only-work-starting-now).
 För färdiga överlämningar, följ [projektets integrationskö](../../.orchestra/project.md#integration-handoffs).
 
 Svara på svenska. Projektpolicyn anger båda köerna, behörigheter, ansvar och tidsgränser.
 Ändringsönskemål i chatten följer även [chattintaget](../../.orchestra/shared/ORCHESTRA.md#turn-chat-requests-into-work):
 skapa/återanvänd ärenden. När agenten skapar/lägger till ett arbetsärende och ingen
 orkester är aktiv startas samma kösession som detta kommando, även efter avslutad
-tomgångsvakt. Återanvänd annars den aktiva dirigenten. Uttryckligt scope, enbart ett
-avgränsat uppdrag/pass, uppskov eller stopp går före; ”skapa issue” ensam betyder
+tomgångsvakt. Vid sådant chattintag återanvänds en aktiv dirigent. Uttryckligt scope,
+enbart ett avgränsat uppdrag/pass, uppskov eller stopp går före. ”Skapa issue” ensam betyder
 inte ”registrera bara, börja inte arbeta”. Följ projektpolicyns körläge och timers.
 Regeln hanteras inom en aktiv agentsession och installerar ingen extern daemon.
