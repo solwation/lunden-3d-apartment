@@ -23,7 +23,7 @@
 2. Builds /Game/Lunden/Generated/Interaction/Level_l1007_interaction: a copy of the importer's Level_l1007 (as the
    pilot's door builder did) where each door leaf and window sash hangs on an interactable at its hinge / pivot with a
    blocking box for the use trace, each room switch and tap gets an interactable with a small use box, and each tap a
-   hidden water stream (an engine cylinder from outlet to landing, src/water.js).
+   hidden water stream (an engine cylinder from outlet to landing, src/water.js) with a spatial sound at the outlet.
 3. (#2314) Builds /Game/Lunden/Generated/Interaction/Level_hus-l_interaction and Level_kvarteret_interaction: copies of
    the imported Level_hus-l and Level_kvarteret where the doors of measurements.json outside L1007 hang on interactables
    (Hus L's stairwell doors from the portik and the loftgång and its portik's small room, the entrances of Hus A, B and
@@ -45,6 +45,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import garage_control
+import tap_audio
 
 ASSETS = u.EditorAssetLibrary
 BP = u.BlueprintEditorLibrary
@@ -74,7 +75,8 @@ BUTTON_BOX = 4.0    # cm, half size of a lift button's use box (LIFT_PANEL.radiu
 BUTTON_SECONDS = 0.22  # LIFT_PANEL.pressMs
 SPEC_TAG = "Lunden.SpecHash"
 # the class depends only on this script (line endings normalised, so a CRLF checkout does not rebuild it)
-SPEC = hashlib.sha256((Path(__file__).read_bytes() + Path(garage_control.__file__).read_bytes()).replace(b"\r\n", b"\n")).hexdigest()
+SPEC = hashlib.sha256((Path(__file__).read_bytes() + Path(garage_control.__file__).read_bytes()
+                       + Path(tap_audio.__file__).read_bytes()).replace(b"\r\n", b"\n")).hexdigest()
 
 
 # ---------------------------------------------------------------------------------------------- graph helpers ----
@@ -307,6 +309,7 @@ def build_class(listener):
                    "ChangeCount": BP.get_basic_type_by_name("int"), "Id": BP.get_basic_type_by_name("string"),
                    "GarageGate": BP.get_object_reference_type(u.Actor), "LinearTravel": BP.get_basic_type_by_name("bool"),
                    "LampTags": names, "PartnerTags": names, "Water": BP.get_object_reference_type(u.Actor),
+                   "WaterVoice": BP.get_object_reference_type(u.AudioComponent),
                    "SwitchRocker": BP.get_object_reference_type(u.Actor), "RockerOn": rot, "RockerOff": rot})
     lamp = ASSETS.load_asset(LAMP)
     if not lamp:
@@ -412,6 +415,21 @@ def build_class(listener):
     off = gr.call("KismetMathLibrary:Not_PreBool")
     connect(gr.get("TargetOpen"), "TargetOpen", off, "A")
     connect(off, "ReturnValue", hide, "bNewHidden")
+
+    voice = gr.get("WaterVoice")
+    valid = gr.call("KismetSystemLibrary:IsValid")
+    connect(voice, "WaterVoice", valid, "Object")
+    with_audio = gr.branch()
+    connect(hide, "then", with_audio, "execute")
+    connect(valid, "ReturnValue", with_audio, "Condition")
+    playing = gr.branch()
+    connect(with_audio, "then", playing, "execute")
+    connect(gr.get("TargetOpen"), "TargetOpen", playing, "Condition")
+    fade_in = gr.call("AudioComponent:FadeIn", FadeInDuration=tap_audio.FADE_SECONDS, FadeVolumeLevel=1)
+    fade_out = gr.call("AudioComponent:FadeOut", FadeOutDuration=tap_audio.FADE_SECONDS, FadeVolumeLevel=0)
+    for output, node in (("then", fade_in), ("else", fade_out)):
+        connect(playing, output, node, "execute")
+        connect(voice, "WaterVoice", node, "self")
 
     # door or window: a wardrobe panel that opens closes its partner first, then the root moves
     gr.row()
@@ -709,7 +727,9 @@ def build_level(cls, m):
         box(actors, a, sid + " use", "switch-use:" + sid, [p + 1.0 * k for p, k in zip(xyz, n)], (USE_BOX, USE_BOX, USE_BOX))
         counts["switch"] += 1
     mesh = u.load_asset(CYLINDER)
-    for t in extra.get("taps", []):
+    taps = extra.get("taps", [])
+    sounds = {shower: tap_audio.sound(PROJECT, shower) for shower in sorted({bool(t.get("shower")) for t in taps})}
+    for t in taps:
         out, land = t["outlet"]["unreal"], t["landing"]["unreal"]
         length = math.dist(out, land)
         water = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(*[(a + b) / 2 for a, b in zip(out, land)]), yaw(0))
@@ -726,7 +746,10 @@ def build_level(cls, m):
         diameter = 200 * t["radius"]
         water.set_actor_scale3d(u.Vector(diameter / 100, diameter / 100, length / 100))
         water.set_actor_hidden_in_game(True)
-        tap = interactable(actors, cls, t["id"], KIND_TAP, t["pick"]["unreal"], yaw(0), TargetOpen=False, Water=water)
+        shower = bool(t.get("shower"))
+        sound = tap_audio.voice(actors, u.Vector(*out), sounds[shower], shower, t["id"])
+        tap = interactable(actors, cls, t["id"], KIND_TAP, t["pick"]["unreal"], yaw(0),
+                           TargetOpen=False, Water=water, WaterVoice=sound)
         box(actors, tap, t["id"] + " use", "tap-use:" + t["id"], t["pick"]["unreal"], (USE_BOX, USE_BOX, USE_BOX))
         counts["tap"] += 1
     if not levels.save_map(world, TARGET):

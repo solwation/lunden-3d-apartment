@@ -1,0 +1,192 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "referenceVolumeMultiplier": 0.0005,
+  "taps": [
+    {
+      "id": "tap_koksblandaren_l0_x531_z208",
+      "shower": false,
+      "sound": "SW_LundenTap",
+      "on": {
+        "channels": 2,
+        "sampleRateHz": 48000,
+        "durationSeconds": 0.6827,
+        "rmsFullScale": 0.0403186,
+        "peakFullScale": 0.1544189
+      },
+      "off": {
+        "channels": 2,
+        "sampleRateHz": 48000,
+        "durationSeconds": 0.704,
+        "rmsFullScale": 0.0001154,
+        "peakFullScale": 0.0004578
+      },
+      "closedAgain": true
+    },
+    {
+      "id": "tap_blandaren_l0_x42_z468",
+      "shower": false,
+      "sound": "SW_LundenTap",
+      "on": {
+        "channels": 2,
+        "sampleRateHz": 48000,
+        "durationSeconds": 0.704,
+        "rmsFullScale": 0.0403546,
+        "peakFullScale": 0.1542969
+      },
+      "off": {
+        "channels": 2,
+        "sampleRateHz": 48000,
+        "durationSeconds": 0.704,
+        "rmsFullScale": 0.0001146,
+        "peakFullScale": 0.0004578
+      },
+      "closedAgain": true
+    },
+    {
+      "id": "tap_blandaren_l0_x40_z555",
+      "shower": false,
+      "sound": "SW_LundenTap",
+      "on": {
+        "channels": 2,
+        "sampleRateHz": 48000,
+        "durationSeconds": 0.704,
+        "rmsFullScale": 0.0403554,
+        "peakFullScale": 0.1545105
+      },
+      "off": {
+        "channels": 2,
+        "sampleRateHz": 48000,
+        "durationSeconds": 0.7253,
+        "rmsFullScale": 0.000117,
+        "peakFullScale": 0.0004578
+      },
+      "closedAgain": true
+    },
+    {
+      "id": "tap_takduschen_l0_x62_z715",
+      "shower": true,
+      "sound": "SW_LundenShower",
+      "on": {
+        "channels": 2,
+        "sampleRateHz": 48000,
+        "durationSeconds": 0.704,
+        "rmsFullScale": 0.098504,
+        "peakFullScale": 0.3432007
+      },
+      "off": {
+        "channels": 2,
+        "sampleRateHz": 48000,
+        "durationSeconds": 0.6827,
+        "rmsFullScale": 0.0001141,
+        "peakFullScale": 0.0004578
+      },
+      "closedAgain": true
+    },
+    {
+      "id": "tap_blandaren_l1_x40_z655",
+      "shower": false,
+      "sound": "SW_LundenTap",
+      "on": {
+        "channels": 2,
+        "sampleRateHz": 48000,
+        "durationSeconds": 0.704,
+        "rmsFullScale": 0.0403568,
+        "peakFullScale": 0.1543884
+      },
+      "off": {
+        "channels": 2,
+        "sampleRateHz": 48000,
+        "durationSeconds": 0.704,
+        "rmsFullScale": 0.0001165,
+        "peakFullScale": 0.0004578
+      },
+      "closedAgain": true
+    },
+    {
+      "id": "tap_duschen_l1_x42_z558",
+      "shower": true,
+      "sound": "SW_LundenShower",
+      "on": {
+        "channels": 2,
+        "sampleRateHz": 48000,
+        "durationSeconds": 0.704,
+        "rmsFullScale": 0.0979957,
+        "peakFullScale": 0.3435364
+      },
+      "off": {
+        "channels": 2,
+        "sampleRateHz": 48000,
+        "durationSeconds": 0.6827,
+        "rmsFullScale": 0.0001143,
+        "peakFullScale": 0.0004272
+      },
+      "closedAgain": true
+    }
+  ],
+  "source": "Windows Unreal output from the master submix, recorded before the muted speaker output",
+  "exportRevision": "be040839",
+  "map": "/Game/Lunden/Generated/Interaction/Level_l1007_interaction",
+  "audioListenerOffsetCm": [
+    100,
+    0,
+    0
+  ],
+  "tapInput": "ToggleDoor on the generated instance",
+  "minimumOnToOffDb": 50.8,
+  "interactionRegression": {
+    "map": "/Game/Lunden/Maps/L_Lunden",
+    "changeEvents": 605,
+    "problems": [],
+    "sources": {
+      "tap_koksblandaren_l0_x531_z208": {
+        "sound": "SW_LundenTap",
+        "locationCm": [
+          531.12,
+          207.67,
+          115.5
+        ]
+      },
+      "tap_blandaren_l0_x42_z468": {
+        "sound": "SW_LundenTap",
+        "locationCm": [
+          42.18,
+          467.92,
+          111.5
+        ]
+      },
+      "tap_blandaren_l0_x40_z555": {
+        "sound": "SW_LundenTap",
+        "locationCm": [
+          39.5,
+          555.16,
+          96.6
+        ]
+      },
+      "tap_takduschen_l0_x62_z715": {
+        "sound": "SW_LundenShower",
+        "locationCm": [
+          62.0,
+          715.41,
+          202.0
+        ]
+      },
+      "tap_blandaren_l1_x40_z655": {
+        "sound": "SW_LundenTap",
+        "locationCm": [
+          39.5,
+          655.29,
+          421.6
+        ]
+      },
+      "tap_duschen_l1_x42_z558": {
+        "sound": "SW_LundenShower",
+        "locationCm": [
+          42.0,
+          558.45,
+          502.0
+        ]
+      }
+    },
+    "scope": "Interaction and lighting levels populated. The fixture lacks some unrelated outdoor and collision levels."
+  }
+}

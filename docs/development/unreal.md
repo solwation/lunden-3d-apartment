@@ -1568,8 +1568,13 @@ of L1007 retains its original nodes, prints and light profiles. `build_curtains.
 and Visibility-only grips in the existing interaction map. Both printed poses follow the same room-lamp and
 weather glow. The state starts at the exported pose on a level reload.
 
+**Running water (#2332).** Each faucet or shower has a spatial sound source at its outlet. The same tap state
+that controls the visible stream fades the sound in and out over 0.25 seconds. `tap_audio.py` generates separate
+looping faucet and shower waves under `/Game/Lunden/Generated/TapAudio` using the web sound's filter settings.
+The sources start silent and use the shared Effects sound class.
+
 Further work in #2332 includes held intermediate movement and cover persistence, dynamic diffuse light through
-the cloth, tap levers, shower jets, splash and water sound, storage and switch sounds and appliance-specific
+the cloth, tap levers, separate shower jets, splash, storage and switch sounds and appliance-specific
 and stored-item behaviour.
 
 **Lift buttons.** The lifts (Hus L's `src/core.js`, Hus A/B/C's `src/corehouse.js`) are not ported yet. Their button

@@ -488,6 +488,23 @@ def run():
         evidence["tap"] = {"id": tap["id"], "hiddenBefore": hidden0, "hiddenOn": hidden1, "hiddenOff": hidden2}
         if not (hidden0 and not hidden1 and hidden2):
             problems.append(f"tap {tap['id']}: hidden {hidden0} -> {hidden1} -> {hidden2}")
+        evidence["tapAudio"] = {}
+        for row in TAPS:
+            ident = row["id"]
+            voice = act[ident].get_editor_property("WaterVoice")
+            if not voice:
+                problems.append(f"{ident}: missing tap audio component")
+                continue
+            source = voice.get_owner()
+            sound = voice.get_editor_property("sound")
+            expected = "SW_LundenShower" if row.get("shower") else "SW_LundenTap"
+            if (("water-audio:" + ident) not in {str(tag) for tag in source.tags} or
+                    math.dist(xyz(source.get_actor_location()), row["outlet"]["unreal"]) > 0.1 or
+                    voice.get_editor_property("auto_activate") or not voice.get_editor_property("override_attenuation") or
+                    not sound or sound.get_name() != expected or not sound.get_editor_property("looping")):
+                problems.append(f"{ident}: incomplete spatial setup for {expected}")
+            evidence["tapAudio"][ident] = {"sound": sound.get_name() if sound else None,
+                                            "locationCm": xyz(source.get_actor_location())}
         # 5. the lifts' buttons: each sets its state and counts exactly once per change (the lifts are not ported yet)
         for b in LIFT_BUTTONS:
             a = act[b["id"]]
