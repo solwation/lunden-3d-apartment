@@ -315,9 +315,11 @@ def run():
             evidence["drawerWithE"] = {"id": drawer, **with_e}
 
         if COVERINGS:
-            def tagged(tag):
-                found, = u.GameplayStatics.get_all_actors_with_tag(game, tag)
-                return found
+            def tagged_panel(tag):
+                # The wall AO depth helper deliberately shares the panel's tag.
+                panel, = (actor for actor in u.GameplayStatics.get_all_actors_with_tag(game, tag)
+                          if isinstance(actor, u.StaticMeshActor))
+                return panel
 
             def check_covering(ident, drawn):
                 row = COVERINGS[ident]
@@ -325,8 +327,8 @@ def run():
                 parts = []
                 for part in row["parts"]:
                     for key, pose, active in (("original", "rest", initial), ("alternate", "change", not initial)):
-                        panel = tagged(part[key])
-                        pick = tagged("window-covering-use:" + part[key])
+                        panel = tagged_panel(part[key])
+                        pick, = u.GameplayStatics.get_all_actors_with_tag(game, "window-covering-use:" + part[key])
                         box = pick.get_component_by_class(u.BoxComponent)
                         bounds = part[pose]
                         pick_bounds = part.get(pose + "Pick", bounds)
@@ -353,8 +355,8 @@ def run():
                 initial = row["drawn"]
                 state = {"initial": check_covering(ident, initial), "rasterParts": []}
                 for part in row["parts"]:
-                    source = tagged(part["original"]).static_mesh_component
-                    pose = tagged(part["alternate"]).static_mesh_component
+                    source = tagged_panel(part["original"]).static_mesh_component
+                    pose = tagged_panel(part["alternate"]).static_mesh_component
                     raster = (source.get_editor_property("disallow_nanite")
                               or not source.static_mesh.get_editor_property("nanite_settings").enabled)
                     if pose.get_editor_property("disallow_nanite") != raster:
