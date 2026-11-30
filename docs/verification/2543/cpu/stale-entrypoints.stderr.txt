@@ -1,0 +1,29 @@
+test_all_composed_capture_entry_points_reject_stale_vegetation (__main__.CaptureWorldTest.test_all_composed_capture_entry_points_reject_stale_vegetation) ... 
+  test_all_composed_capture_entry_points_reject_stale_vegetation (__main__.CaptureWorldTest.test_all_composed_capture_entry_points_reject_stale_vegetation) (script='capture_lighting') ... FAIL
+
+======================================================================
+FAIL: test_all_composed_capture_entry_points_reject_stale_vegetation (__main__.CaptureWorldTest.test_all_composed_capture_entry_points_reject_stale_vegetation) (script='capture_lighting')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/devcontainers/wt/codex-2543-linux/tools/unreal-engine/tests/capture_lighting.py", line 203, in run
+    count = _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/devcontainers/wt/codex-2543-linux/tools/unreal-engine/tests/capture_lighting.py", line 99, in _capture
+    raise RuntimeError("Capture did not acquire the loaded editor world")
+RuntimeError: Capture did not acquire the loaded editor world
+
+During handling of the above exception, another exception occurred:
+
+RuntimeError: Capture no longer owns the current editor world; refusing to discard another map
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/devcontainers/wt/codex-2543-linux/tools/unreal-engine/tests/capture-world.test.py", line 81, in test_all_composed_capture_entry_points_reject_stale_vegetation
+    with self.assertRaisesRegex(RuntimeError, self.vegetation):
+AssertionError: "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage" does not match "Capture no longer owns the current editor world; refusing to discard another map"
+
+----------------------------------------------------------------------
+Ran 1 test in 0.025s
+
+FAILED (failures=1)

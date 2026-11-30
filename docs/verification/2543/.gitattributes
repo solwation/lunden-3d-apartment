@@ -1,0 +1,3 @@
+# Preserve raw CPU stdout/stderr and the original bug image bytes.
+cpu/* -text -diff
+before/* -text -diff

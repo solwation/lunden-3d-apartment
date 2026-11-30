@@ -28,6 +28,7 @@ from prepare_nanite_materials import static_mesh_editor  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from capture_light import game_bias, settle_furnishing_lights, update_sky_for_capture  # noqa: E402
 from capture_world import CaptureSeasons  # noqa: E402
+from capture_parasol import CaptureParasol  # noqa: E402
 
 MAP = "/Game/Lunden/Maps/L_Lunden"
 VIEWS = json.loads((Path(__file__).resolve().parents[3] / "unreal/Lunden/Tests/views.json").read_text(encoding="utf-8"))
@@ -82,7 +83,7 @@ def render_game(world, out_dir, name, loc, rot, width, height, fov, excluded, hi
     return observed
 
 
-def run(scene_path, out_dir, names=None, exposure="game", trial=None, bias_offset=0.0):
+def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner):
     scene = json.loads(Path(scene_path).read_text(encoding="utf-8"))
     cams = {c["id"]: c for c in scene["cameras"]}
     shots = scene.get("shots", SHOTS)
@@ -90,9 +91,12 @@ def run(scene_path, out_dir, names=None, exposure="game", trial=None, bias_offse
     selected = [s for s in shots if s["name"] in wanted]
     if not selected:
         raise ValueError("No matching capture shots")
-    if not u.EditorLoadingAndSavingUtils.load_map(MAP):
+    world = u.EditorLoadingAndSavingUtils.load_map(MAP)
+    if not world:
         raise RuntimeError(f"Cannot load {MAP}: run compose_world.py first")
-    world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
+    owner["world"] = world
+    if u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world() != world:
+        raise RuntimeError("Capture did not acquire the loaded editor world")
     seasons = CaptureSeasons(world)
     season_date = selected[0]["date"]
     hidden = seasons.apply(season_date)
@@ -127,6 +131,9 @@ def run(scene_path, out_dir, names=None, exposure="game", trial=None, bias_offse
         if facade_collection is None:
             raise RuntimeError("The composed world needs its facade lighting collection")
     weather_collection = u.load_asset("/Game/Lunden/Lighting/MPC_LundenWeather")
+    project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+    parasols = json.loads((project / "Import/measurements.json").read_text())["furnishing"]["parasols"]
+    parasol = CaptureParasol(world, weather_collection, parasols)
     dusk_mid = (lamps[0].get_editor_property("DuskOn") + lamps[0].get_editor_property("DuskOff")) / 2
     for shot in selected:
         name, cam, weather = shot["name"], cams[shot["camera"]], shot["weather"]
@@ -154,6 +161,7 @@ def run(scene_path, out_dir, names=None, exposure="game", trial=None, bias_offse
             hidden = seasons.apply(date)
             season_date = date
         settle_furnishing_lights(world)
+        parasol_state = parasol.snap()
         lit = sum(not lamp.get_editor_property("hidden") for lamp in enabled)
         shot_excluded = excluded + hidden
         skylight.recapture_sky()
@@ -180,12 +188,30 @@ def run(scene_path, out_dir, names=None, exposure="game", trial=None, bias_offse
                          "sunElevation": sky.get_editor_property("SunElevation"), "sunLux": sun.intensity,
                          "daylight": sky.get_editor_property("Daylight"), "duskLight": sky.get_editor_property("DuskLight"),
                          "cloudOffset": [sky.get_editor_property(n) for n in ("CloudOffsetX", "CloudOffsetY")],
+                         "parasol": parasol_state,
                          "cloudCover": sky.get_editor_property("CloudCover"), "moonIllumination": sky.get_editor_property("MoonIllumination")})
         u.log(f"LUNDEN_LIGHTING_CAPTURE {name}: sun elevation {sky.get_editor_property('SunElevation'):.3f}°, sun {sun.intensity:.3f} lux")
     (Path(out_dir) / "capture.json").write_text(json.dumps({"engine": u.SystemLibrary.get_engine_version(), "map": MAP, "loadedLevels": seasons.loaded_levels,
-        "exposure": exposure, "trial": trial, "biasOffset": bias_offset, "naniteOffInMemory": fallback, "hiddenCollisionActors": len(excluded), "lamps": len(lamps), "shots": observed}, indent=2) + "\n")
-    u.EditorLoadingAndSavingUtils.new_blank_map(False)  # discard every in-memory change
-    u.log(f"LUNDEN_LIGHTING_CAPTURE_OK {len(observed)} views")
+        "exposure": exposure, "trial": trial, "biasOffset": bias_offset, "naniteOffInMemory": fallback, "hiddenCollisionActors": len(excluded), "lamps": len(lamps),
+        "parasolInitial": parasol.initial, "parasolRestorePolicy": "Require owned-map discard in finally; no live-UObject restore", "shots": observed}, indent=2) + "\n")
+    return len(observed)
+
+
+def run(scene_path, out_dir, names=None, exposure="game", trial=None, bias_offset=0.0):
+    owner = {"world": None}
+    try:
+        count = _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner)
+    finally:
+        # Only a successfully loaded map owned by this invocation may be discarded.
+        # AdvanceParasol's private fields and actual canopy pose return on the next package reload.
+        if owner["world"] is not None:
+            if u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world() != owner["world"]:
+                raise RuntimeError("Capture no longer owns the current editor world; refusing to discard another map")
+            owned_path = owner["world"].get_path_name()
+            if not u.EditorLoadingAndSavingUtils.new_blank_map(False):
+                raise RuntimeError("Cannot discard the capture's own unsaved map")
+            u.log(f"LUNDEN_CAPTURE_WORLD_DISCARDED {owned_path}")
+    u.log(f"LUNDEN_LIGHTING_CAPTURE_OK {count} views")
 
 
 # --exposure=game (default: the game's locked exposure, game_bias), manual (#2283's fixed bias) or histogram (#2283's auto

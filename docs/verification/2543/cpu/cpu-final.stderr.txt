@@ -1,0 +1,12 @@
+test_capture_failure_still_discards_only_its_loaded_world_and_never_logs_success (__main__.PipelineTest.test_capture_failure_still_discards_only_its_loaded_world_and_never_logs_success) ... ok
+test_changed_world_and_failed_discard_are_explicit_errors (__main__.PipelineTest.test_changed_world_and_failed_discard_are_explicit_errors) ... ok
+test_failed_map_load_never_discards_a_preexisting_world (__main__.PipelineTest.test_failed_map_load_never_discards_a_preexisting_world) ... ok
+test_real_capture_orders_sky_season_snap_recapture_render_for_all_three_snapshots (__main__.PipelineTest.test_real_capture_orders_sky_season_snap_recapture_render_for_all_three_snapshots) ... ok
+test_manual_uninitialized_inputs_and_wrong_resolved_canopy_fail (__main__.SnapshotTest.test_manual_uninitialized_inputs_and_wrong_resolved_canopy_fail) ... ok
+test_missing_duplicate_parent_and_mesh_bindings_are_rejected (__main__.SnapshotTest.test_missing_duplicate_parent_and_mesh_bindings_are_rejected) ... ok
+test_winter_summer_return_forwards_real_mpc_to_production_first_snap (__main__.SnapshotTest.test_winter_summer_return_forwards_real_mpc_to_production_first_snap) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.041s
+
+OK

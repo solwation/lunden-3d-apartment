@@ -1,0 +1,135 @@
+{
+  "sourceBase": "912bf2b9f4b0ccc179e7d9a68278d82d93c7a48c",
+  "nativeStarted": false,
+  "nativeAcceptance": "pending",
+  "scopedChecks": [
+    {
+      "argv": [
+        "python3",
+        "tools/unreal-engine/tests/capture-parasol.test.py",
+        "-v"
+      ],
+      "exitCode": 0,
+      "passed": 7,
+      "seconds": 0.046,
+      "stderr": "cpu/cpu-green.stderr.txt"
+    },
+    {
+      "argv": [
+        "python3",
+        "tools/unreal-engine/tests/capture-world.test.py",
+        "-v"
+      ],
+      "exitCode": 0,
+      "passed": 3,
+      "seconds": 0.087,
+      "stderr": "cpu/capture-world-green.stderr.txt"
+    }
+  ],
+  "syntaxCompile": {
+    "files": [
+      "tools/unreal-engine/tests/capture_parasol.py",
+      "tools/unreal-engine/tests/capture_lighting.py",
+      "tools/unreal-engine/tests/capture-parasol.test.py",
+      "tools/unreal-engine/tests/capture-world.test.py"
+    ],
+    "executed": false,
+    "passed": true
+  },
+  "unchangedContracts": [
+    {
+      "path": "src/patio.js",
+      "sha256": "021da4ada519ffa2980a7749e2f26279cbfd72ae78d5fa3f1e2f74054ddcb991",
+      "byteIdenticalToBase": true
+    },
+    {
+      "path": "tools/unreal-engine/export-parasols.js",
+      "sha256": "36be652e5c6dc1b435d063c90ab848dd2e3ac0943a22ec93848d96f7401a1d7f",
+      "byteIdenticalToBase": true
+    },
+    {
+      "path": "tools/unreal-engine/python/parasol_control.py",
+      "sha256": "76e87a22bf6356bbaba8d65026e4aafdb83abcd9253a11aca22910a52db7171a",
+      "byteIdenticalToBase": true
+    },
+    {
+      "path": "tools/unreal-engine/python/build_lighting.py",
+      "sha256": "0e9a25de3d503e0018059ede3a8f1a2c1f93a4e7755211a33dcc83f497770b66",
+      "byteIdenticalToBase": true
+    },
+    {
+      "path": "tools/unreal-engine/tests/capture_light.py",
+      "sha256": "d9456ada0190443782f81cb563344cc93273da7cd925d17756eb3811eb503996",
+      "byteIdenticalToBase": true
+    },
+    {
+      "path": "tools/unreal-engine/tests/capture_world.py",
+      "sha256": "c14642ef7e4294e006b9e9cd0a1e970389abf56dcbfe8aefea61c1a9eb969588",
+      "byteIdenticalToBase": true
+    },
+    {
+      "path": "unreal/Lunden/Tests/views.json",
+      "sha256": "fcab088f461390d06f2634e85415d3b32e5793877a0ed316f72d516224e29d10",
+      "byteIdenticalToBase": true
+    }
+  ],
+  "candidateFiles": [
+    {
+      "path": "tools/unreal-engine/tests/capture_parasol.py",
+      "sha256": "6f4df36146f4fa52b03ca8812d796ddf911cf5a5f6ee64a2745a846b5d5be6e3",
+      "bytes": 4795
+    },
+    {
+      "path": "tools/unreal-engine/tests/capture_lighting.py",
+      "sha256": "810e3f84878865fdb20efed90adee0d89bbafec49eecdeeadfe7f79eabe9f60a",
+      "bytes": 15621
+    },
+    {
+      "path": "tools/unreal-engine/tests/capture-parasol.test.py",
+      "sha256": "6767669626d8125bfff9074b9d64aa51cf9e99ffad9657bef926c2e955dd987b",
+      "bytes": 12729
+    },
+    {
+      "path": "tools/unreal-engine/tests/capture-world.test.py",
+      "sha256": "a840030677e7e0bd03bfc6ae654e4f6126db93dd78ab59e379ffec02724ef265",
+      "bytes": 9644
+    }
+  ],
+  "engineSourceMembers": [
+    {
+      "archive": "/mnt/d/UnrealDownloads/Linux_Unreal_Engine_5.8.4.zip",
+      "member": "Engine/Source/Runtime/CoreUObject/Private/UObject/PropertyAccessUtil.cpp",
+      "sha256": "d2ab98d3a914faddb537ca0ed728e1b67cfbc61417f64c22ada2aee517636884",
+      "relevantLines": [
+        739
+      ]
+    },
+    {
+      "archive": "/mnt/d/UnrealDownloads/Linux_Unreal_Engine_5.8.4.zip",
+      "member": "Engine/Source/Editor/UnrealEd/Public/FileHelpers.h",
+      "sha256": "71416a7c4b63b6feaddc35a18b032bb1430f7778ca661f0151fd187dd2eb9dcd",
+      "relevantLines": [
+        45,
+        64
+      ]
+    },
+    {
+      "archive": "/mnt/d/UnrealDownloads/Linux_Unreal_Engine_5.8.4.zip",
+      "member": "Engine/Source/Editor/UnrealEd/Private/FileHelpers.cpp",
+      "sha256": "6ffe8efa6a45cd2f51ecefe7baebe816e9a28019563ea5ae006e717ef165936e",
+      "relevantLines": [
+        5829,
+        5857
+      ]
+    }
+  ],
+  "testBaseNote": "Relevant tested file bytes unchanged when rebased to 912bf2b9; Root seasonal fixture from 0d51aba6 retained plus one LoadMap-UWorld return line.",
+  "beforeImage": {
+    "path": "before/unreal-patio-christmas.png",
+    "sourceRevision": "72b680c299fb78a8c7f7ea5e8c6dc158a4e1a8a1",
+    "sourcePath": "docs/verification/2398/windows-stock-solar/unreal-patio-christmas.png",
+    "sha256": "d0b64dacc91c1d5cc8c60ad7f1871d63162c9e2c64fb35f47cfcf7143dec63c0",
+    "byteIdentical": true,
+    "wholeOriginalViewed": true
+  }
+}

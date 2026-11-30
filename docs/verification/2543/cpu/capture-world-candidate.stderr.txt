@@ -1,0 +1,42 @@
+test_all_composed_capture_entry_points_reject_stale_vegetation (__main__.CaptureWorldTest.test_all_composed_capture_entry_points_reject_stale_vegetation) ... 
+  test_all_composed_capture_entry_points_reject_stale_vegetation (__main__.CaptureWorldTest.test_all_composed_capture_entry_points_reject_stale_vegetation) (script='capture_lighting') ... ERROR
+test_applies_each_date_and_preserves_other_lamp_visibility (__main__.CaptureWorldTest.test_applies_each_date_and_preserves_other_lamp_visibility) ... ok
+test_requires_visible_loaded_objects_in_the_capture_world (__main__.CaptureWorldTest.test_requires_visible_loaded_objects_in_the_capture_world) ... ok
+
+======================================================================
+ERROR: test_all_composed_capture_entry_points_reject_stale_vegetation (__main__.CaptureWorldTest.test_all_composed_capture_entry_points_reject_stale_vegetation) (script='capture_lighting')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/devcontainers/wt/codex-2543-linux/tools/unreal-engine/tests/capture_lighting.py", line 203, in run
+    count = _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/devcontainers/wt/codex-2543-linux/tools/unreal-engine/tests/capture_lighting.py", line 100, in _capture
+    seasons = CaptureSeasons(world)
+              ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/devcontainers/wt/codex-2543-linux/tools/unreal-engine/tests/capture_world.py", line 42, in __init__
+    self.loaded_levels = loaded_capture_levels(world)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/devcontainers/wt/codex-2543-linux/tools/unreal-engine/tests/capture_world.py", line 34, in loaded_capture_levels
+    raise RuntimeError("Capture requires the composed world. Build the missing levels and run compose_world.py:\n"
+RuntimeError: Capture requires the composed world. Build the missing levels and run compose_world.py:
+/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage: level is not loaded in this world (builder: build_vegetation.py (after import_world.py --zones vegetation,l1007-uteplats))
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/devcontainers/wt/codex-2543-linux/tools/unreal-engine/tests/capture-world.test.py", line 83, in test_all_composed_capture_entry_points_reject_stale_vegetation
+    runpy.run_path(str(path))
+  File "<frozen runpy>", line 286, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/devcontainers/wt/codex-2543-linux/tools/unreal-engine/tests/capture_lighting.py", line 223, in <module>
+    run(*[a for a in _args if not a.startswith("--")], exposure=_opt.get("exposure", "game"),
+  File "/home/devcontainers/wt/codex-2543-linux/tools/unreal-engine/tests/capture_lighting.py", line 213, in run
+    u.log("LUNDEN_CAPTURE_WORLD_DISCARDED " + owned_path)
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~
+TypeError: can only concatenate str (not "Mock") to str
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.072s
+
+FAILED (errors=1)

@@ -1541,6 +1541,14 @@ clear and overcast day, a night with the moon; #2326's patio pair on 21 June and
 Christmas tree through the hall only at Christmas) are rendered by both capture scripts with the shared cameras;
 `crop-stats.cjs` gives the mean luminance and warmth of matching crops.
 
+For static editor captures, `capture_lighting.py` uses `capture_parasol.CaptureParasol` to snap the actual exported
+canopy with the existing #2403 `AdvanceParasol` function. It reads Month, SunDir.B and Overcast from the weather
+collection after UpdateSky, then uses the production first-arrival snap with zero elapsed time before sky recapture.
+Controller fields and actual component pose are logged and recorded; this is a snapshot, not simulated game Tick.
+The private controller fields are not instance-editable, so restoration is an owned unsaved-map discard in `finally`
+and the next package reload, not a promise to restore live UObjects. The cleanup refuses to discard another current
+editor world. [#2543 source checks and pending winter/summer/return-winter native plan](../verification/2543/README.md).
+
 Results: [docs/verification/2283/](../verification/2283/README.md), [docs/verification/2307/](../verification/2307/README.md), [docs/verification/2313/](../verification/2313/README.md).
 
 ## Doors, windows, switches and taps (#2285)

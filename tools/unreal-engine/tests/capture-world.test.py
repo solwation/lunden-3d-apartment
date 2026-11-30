@@ -65,6 +65,7 @@ class CaptureWorldTest(unittest.TestCase):
         sky = Mock(tags=["lunden:sky"])
         subsystem = self.unreal.get_editor_subsystem.return_value
         subsystem.get_editor_world.return_value = self.world
+        self.unreal.EditorLoadingAndSavingUtils.load_map.return_value = self.world
         subsystem.get_all_level_actors.return_value = [sky]
         render = Mock()
         stubs = {"unreal": self.unreal, "capture_world": capture, "capture_pilot": Mock(),

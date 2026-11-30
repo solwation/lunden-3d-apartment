@@ -1,0 +1,101 @@
+{
+  "sourceBase": "912bf2b9f4b0ccc179e7d9a68278d82d93c7a48c",
+  "nativeAcceptance": "pending",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 106,
+      "sha256": "417860acff81e56f8e9825479e4ddc98e8f226b9c7ad140b345829b0273b7a36"
+    },
+    {
+      "path": "README.md",
+      "bytes": 9389,
+      "sha256": "b31cea7453d42bde3194f93779c22fafd217d83dba9c6d38d41a980087b40c06"
+    },
+    {
+      "path": "before/unreal-patio-christmas.png",
+      "bytes": 439995,
+      "sha256": "d0b64dacc91c1d5cc8c60ad7f1871d63162c9e2c64fb35f47cfcf7143dec63c0"
+    },
+    {
+      "path": "checks.json",
+      "bytes": 4497,
+      "sha256": "0cd2d15a59830ac8ee0bfb3783330c152fb3d7da5a7a0054cdf030f34f93ba22"
+    },
+    {
+      "path": "cpu/capture-world-candidate.stderr.txt",
+      "bytes": 3318,
+      "sha256": "e5a4d069d6779531d663b4bf07e2e1740d66bb33b74643493ad8490729f48d7a"
+    },
+    {
+      "path": "cpu/capture-world-candidate.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "cpu/capture-world-green.stderr.txt",
+      "bytes": 563,
+      "sha256": "8f36d42d48e9055525a8357122c202c488c0cf28794f6f5066e9be9e39fa4e0e"
+    },
+    {
+      "path": "cpu/capture-world-green.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "cpu/cpu-candidate.stderr.txt",
+      "bytes": 1257,
+      "sha256": "8b206f6fd7683b5ea95d4953d65d28dd458f6eb8ac2206de6d8e2ea624b3b6dc"
+    },
+    {
+      "path": "cpu/cpu-candidate.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "cpu/cpu-final.stderr.txt",
+      "bytes": 1257,
+      "sha256": "0ca1a1d21c81f96d8abbd2a9d97b3dc6642edebf384791d1cd421f5f66cce3b1"
+    },
+    {
+      "path": "cpu/cpu-final.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "cpu/cpu-green.stderr.txt",
+      "bytes": 1257,
+      "sha256": "5c737243c525b01dba881600c5ed1c929f49430272576abb43c4dfe35854c15c"
+    },
+    {
+      "path": "cpu/cpu-green.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "cpu/cpu.stderr.txt",
+      "bytes": 1257,
+      "sha256": "681735ecc51a9b453d771bcce5803a71d447c92efa821f698aa72fcdc72cfdb2"
+    },
+    {
+      "path": "cpu/cpu.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "cpu/stale-entrypoints.stderr.txt",
+      "bytes": 2057,
+      "sha256": "d5d1aa81b74457d047f4afe31a7330dc155d4a7539d07da9b8ce14a7411ffb72"
+    },
+    {
+      "path": "cpu/stale-entrypoints.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "native-plan-scene.json",
+      "bytes": 610,
+      "sha256": "8abc0d37f0b9b29d5278167cae5cd4b959ec0cc9e1b0c43d5c5202112bedcd53"
+    }
+  ]
+}
