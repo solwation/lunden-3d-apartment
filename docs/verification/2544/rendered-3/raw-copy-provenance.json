@@ -1,0 +1,29 @@
+{
+  "copies": [
+    {
+      "source": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T215427667359-1212199/editor.log",
+      "copy": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/runner-editor.log",
+      "sha256": "3bd813368ed07b37cb84b2db22c256f377e3d67669f41aa67a95095851141b9c",
+      "originalMtimeNs": 1796076131119494000
+    },
+    {
+      "source": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T215427667359-1212199/result.json",
+      "copy": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/runner-result.json",
+      "sha256": "62942cab5e2e97170396b2818c84819654da8197968c28dd65e7cbf35ac70c60",
+      "originalMtimeNs": 1796076132128919400
+    },
+    {
+      "source": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T215427667359-1212199/LowEngine.ini",
+      "copy": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/actual-LowEngine.ini",
+      "sha256": "ab68ed4ca5346b3592bd4fc18c92a90211a763df3553f0dedd9bf9e5d07f26ac",
+      "originalMtimeNs": 1796075667670813300
+    },
+    {
+      "source": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T215427667359-1212199/automation/index.json",
+      "copy": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/automation-index.json",
+      "sha256": "2535c3d3f1623c326141b60b6c451006e44ede2c6f854ce58ad7b2823c41fab9",
+      "originalMtimeNs": 1796076131099790400
+    }
+  ],
+  "limits": "Byte-preserving archival copies. Historical rendered-2 UI/water receipts remain untouched at their original paths."
+}

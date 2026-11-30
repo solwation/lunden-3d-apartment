@@ -1,0 +1,201 @@
+{
+  "metadataPassed": true,
+  "error": null,
+  "releaseSource": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "captureToolSource": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "inputs": [
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/tests/capture_parasol.py",
+      "bytes": 4795,
+      "sha256": "6f4df36146f4fa52b03ca8812d796ddf911cf5a5f6ee64a2745a846b5d5be6e3"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/tests/capture_lighting.py",
+      "bytes": 15621,
+      "sha256": "810e3f84878865fdb20efed90adee0d89bbafec49eecdeeadfe7f79eabe9f60a"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/parasol_control.py",
+      "bytes": 9897,
+      "sha256": "76e87a22bf6356bbaba8d65026e4aafdb83abcd9253a11aca22910a52db7171a"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/docs/verification/2403/parasol-contract.json",
+      "bytes": 3561,
+      "sha256": "0807e7f92ce15eadee1e3f2d8c1086599f40ac19268d701e94c1858b21fcac6d"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/measurements.json",
+      "bytes": 14070741,
+      "sha256": "5c8da1947e943a3337b47900ffe78ea04877b11c87b51c5f033444ef4b4d4871"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/measurements.json",
+      "bytes": 14070741,
+      "sha256": "5c8da1947e943a3337b47900ffe78ea04877b11c87b51c5f033444ef4b4d4871"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/patio-scene.json",
+      "bytes": 610,
+      "sha256": "8abc0d37f0b9b29d5278167cae5cd4b959ec0cc9e1b0c43d5c5202112bedcd53"
+    }
+  ],
+  "poses": [
+    {
+      "name": "patio-winter",
+      "expectedFraction": 0.0,
+      "actual": {
+        "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+        "controller": {
+          "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "ParasolOpen": 0.0,
+          "ParasolAuto": false,
+          "ParasolReady": true,
+          "ParasolManual": false,
+          "ParasolManualTarget": false,
+          "ParasolManualAuto": false
+        },
+        "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+        "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+        "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+        "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+        "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+        "relativeLocationCm": [
+          0.0,
+          0.0,
+          245.00000476837158
+        ],
+        "relativeScale": [
+          0.09,
+          0.09,
+          1.15
+        ],
+        "relativeRotationRollPitchYaw": [
+          -0.0,
+          0.0,
+          0.0
+        ],
+        "mobility": "<ComponentMobility.MOVABLE: 2>"
+      },
+      "mpc": {
+        "rawMonth": 12.0,
+        "month": 12,
+        "daylight": 0.896687924861908,
+        "sunHeight": 0.12818656861782074,
+        "overcast": 0.0
+      }
+    },
+    {
+      "name": "patio-summer",
+      "expectedFraction": 1.0,
+      "actual": {
+        "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+        "controller": {
+          "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "ParasolOpen": 1.0,
+          "ParasolAuto": true,
+          "ParasolReady": true,
+          "ParasolManual": false,
+          "ParasolManualTarget": false,
+          "ParasolManualAuto": false
+        },
+        "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+        "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+        "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+        "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+        "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+        "relativeLocationCm": [
+          0.0,
+          0.0,
+          245.00000476837158
+        ],
+        "relativeScale": [
+          1.5,
+          1.5,
+          0.38
+        ],
+        "relativeRotationRollPitchYaw": [
+          12.000000000000005,
+          -0.0,
+          0.0
+        ],
+        "mobility": "<ComponentMobility.MOVABLE: 2>"
+      },
+      "mpc": {
+        "rawMonth": 6.0,
+        "month": 6,
+        "daylight": 1.0,
+        "sunHeight": 0.8327943086624146,
+        "overcast": 0.0
+      }
+    },
+    {
+      "name": "patio-winter-return",
+      "expectedFraction": 0.0,
+      "actual": {
+        "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+        "controller": {
+          "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "ParasolOpen": 0.0,
+          "ParasolAuto": false,
+          "ParasolReady": true,
+          "ParasolManual": false,
+          "ParasolManualTarget": false,
+          "ParasolManualAuto": false
+        },
+        "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+        "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+        "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+        "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+        "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+        "relativeLocationCm": [
+          0.0,
+          0.0,
+          245.00000476837158
+        ],
+        "relativeScale": [
+          0.09,
+          0.09,
+          1.15
+        ],
+        "relativeRotationRollPitchYaw": [
+          -0.0,
+          0.0,
+          0.0
+        ],
+        "mobility": "<ComponentMobility.MOVABLE: 2>"
+      },
+      "mpc": {
+        "rawMonth": 12.0,
+        "month": 12,
+        "daylight": 0.896687924861908,
+        "sunHeight": 0.12818656861782074,
+        "overcast": 0.0
+      }
+    }
+  ],
+  "discardedWorldMarkerVerified": false,
+  "pngIntegrity": "pending existing offline checker",
+  "wholeOriginalReview": "pending",
+  "sourceRevisionBinding": "Root outer manifest; file hashes checked here",
+  "runtimeImports": {
+    "capture_parasol": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/tests/capture_parasol.py",
+    "parasol_control": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/parasol_control.py"
+  },
+  "captureMetadata": {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/images/capture.json",
+    "bytes": 11410,
+    "sha256": "0384516220cad1e41e7c4bf142a7bedeac99e1778e403db778436802b069e605"
+  },
+  "postDiscardWorld": "/Temp/Untitled_3.Untitled",
+  "postDiscardPackage": "/Temp/Untitled_3",
+  "expectedPNGs": [
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/images/patio-winter.png",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/images/patio-summer.png",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/images/patio-winter-return.png"
+  ],
+  "requiredRawMarkers": [
+    "LUNDEN_CAPTURE_WORLD_DISCARDED /Game/Lunden/Maps/L_Lunden.L_Lunden",
+    "LUNDEN_LIGHTING_CAPTURE_OK 3 views"
+  ]
+}

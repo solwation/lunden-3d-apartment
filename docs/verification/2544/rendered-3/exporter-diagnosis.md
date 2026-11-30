@@ -1,0 +1,11 @@
+# PNG export diagnosis — private originals, no repair
+
+Actual engine is the installed official Unreal 5.8.4 CL58902052. Private installer extracts are bound by member path, CRC/size and SHA in engine-export-source-provenance*.json; no full 39.8 GB archive rehash or public Epic source copy.
+
+KismetRenderingLibrary.cpp ExportRenderTarget (231–285) creates a fresh file writer and buffer; for RGBA8 it calls FImageUtils::ExportRenderTarget2DAsPNG, then writes Buffer.Num. ImageUtils.cpp ExportRenderTarget2DAsPNG (1266–1283) compresses to TArray64<uint8> and serializes CompressedData.GetAllocatedSize at line1280. Array.h1303–1305 defines allocated size using ArrayMax and element size, whereas compressed content length is Num. This source path writes capacity/slack beyond the completed PNG. Exact runtime array Num/Max was not instrumented; observed valid PNG prefix plus non-PNG allocation-looking suffix is consistent with the identified serialization defect.
+
+This is not evidence of an appended previous image. Every output name was new under an exclusively created image directory. CreateFileWriter defaults WriteFlags to0 (FileManager.h96), FileManagerGeneric.cpp110 forwards bAppend=false; UnixPlatformFile.cpp1245–1319 truncates to0 after acquiring its lock and seeks to end only in append mode. The code therefore overwrites/truncates rather than retaining stale on-disk bytes.
+
+The strict unchanged reader correctly rejected all3 originals. Every parsed chunk CRC, IHDR640x360 and Pillow decode passes, but the complete files have respectively117640,1271,113731 non-image bytes after IEND (winter, summer, return). png-structure-diagnosis.json records whole-file/prefix/suffix/decoded hashes and lengths only, without reproducing suffix contents. The original files remain private and byte-identical. No trim, recode, resave, tolerance, assertion relaxation or extra image/native operation occurred.
+
+Root separately viewed all3 full frames and observed the real fold/open/fold sequence, with black polygons in the first winter upper right absent from the returned winter. That is a distinct unresolved visual finding; this capacity-serialization diagnosis establishes no rendering-artifact cause. Native/Automation/status0 does not override either failed image integrity or unresolved visual review.

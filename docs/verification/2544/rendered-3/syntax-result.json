@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "compiledWithoutExecution": [
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/reuse_prerequisites.py",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/run-rendered.py",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/memory_health.py",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/private-display.py",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/supervise.py",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/test_zz_release_capture.py",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/test_pilot_contract.py",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/pilot_guard.py",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/observe_spawn.py",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/accept_capture.py"
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "passed": false,
+  "nativePassed": true,
+  "nativeExitCode": 0,
+  "nativeSeconds": 464.46,
+  "runnerReturnCode": 0,
+  "privateWrapperExitCode": 0,
+  "supervisorExitCode": 0,
+  "recorderIntendedExitCode": 0,
+  "toolExitCode": 0,
+  "toolSession": 45235,
+  "completionChunk": "0d2eaa",
+  "wrapperRawWaitpid": {
+    "pid": 1212199,
+    "status": 0,
+    "exitCode": 0,
+    "exitedNormally": true,
+    "signal": null
+  },
+  "supervisorRawWaitpid": {
+    "pid": 1212191,
+    "rawStatus": 0,
+    "exitedNormally": true,
+    "exitCode": 0,
+    "signalled": false,
+    "signal": null,
+    "coreDumped": false
+  },
+  "watchDirectChildRawWait": 0,
+  "watchOwnKernelWait": null,
+  "incomingOwnSignalRecords": [],
+  "cancelReason": null,
+  "timedOut": false,
+  "supervisorSeconds": 482.39918600999954,
+  "actualShaderWorkerCounts": [
+    3
+  ],
+  "tests": [
+    {
+      "name": "Editor.Python.Lunden.test_zz_release_capture",
+      "state": "Success",
+      "seconds": 256.0904846191406,
+      "warnings": 0
+    }
+  ],
+  "historicalUiWater": "Exact successful rendered-2 scopes reused; historical whole attempt native255/ZZFail retained",
+  "newOriginalPNGs": 3,
+  "metadataPassed": true,
+  "pilotPassed": true,
+  "positiveObserverPassed": true,
+  "offlineValidatorExitCode": 1,
+  "offlineChecksPassed": false,
+  "failedOfflineGates": {
+    "originalPNGIntegrity": {
+      "passed": false,
+      "error": "AssertionError()"
+    }
+  },
+  "fullAcceptance": false,
+  "cleanupPassed": true,
+  "preparedInputGuard": {
+    "at": "2026-11-30T22:03:24.775828+00:00",
+    "authoredPassed": true,
+    "authoredCount": 259,
+    "authoredReadOnly": true,
+    "authoredExactModesPassed": true,
+    "authoredNlinkOne": true,
+    "materializedWorldPassed": true,
+    "materializedFileCount": 5334,
+    "preparedInputsPassed": true
+  },
+  "publicImagePublicationAllowed": false,
+  "rootWholeFrameObservation": "Root viewed all three: fold/open/fold, first winter has black polygons at upper right absent from winter return; separate visual finding, cause unknown",
+  "limits": "Source proves export serializes allocated compressed-buffer capacity rather than logical Num; exact runtime array Num/Max not instrumented. No original trimming/resave/assert relaxation/native retry/cook. Raw PNG tails and full Epic source PRIVATE."
+}

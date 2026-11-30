@@ -1,0 +1,14 @@
+{
+  "reusedPrerequisites": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/successful-prerequisites.json",
+  "reusedPrerequisitesSha256": "e3be7244d79db883d4671e1a24df5431e08f47e4d32116bcf70b6145ab488dc7",
+  "historicalUiResult": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Saved/ui-result.json",
+  "originalTestStartNs": 1796074184809115466,
+  "historicalSucceededTests": [
+    "Editor.Python.Lunden.test_release_water",
+    "Editor.Python.Lunden.test_ui"
+  ],
+  "originalCaptureFailed": true,
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "worldManifestSHA": "e513a39d182c741fbbeed6a1ad8ceff1935dba1eecf05561e9261e232511350c",
+  "scope": "Historical rendered-2 water/UI results; no fresh execution or capture success claim"
+}

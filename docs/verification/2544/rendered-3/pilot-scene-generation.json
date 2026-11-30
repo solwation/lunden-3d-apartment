@@ -1,0 +1,73 @@
+{
+  "at": "2026-11-30T21:47:26.779211+00:00",
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "command": [
+    "node",
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/pilot-scene.mjs",
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/measurements.json",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/pilot-scene.json"
+  ],
+  "cwd": "/home/devcontainers/wt/codex-2544-ea-linux",
+  "removedEnvironmentNames": [
+    "LUNDEN_CAPTURE_SHOTS",
+    "LUNDEN_CAPTURE_VIEWS"
+  ],
+  "otherEnvironmentPreserved": true,
+  "temporaryThreeResolution": {
+    "package": "/home/devcontainers/kvarteret-lunden/node_modules/three",
+    "version": "0.170.0",
+    "ownSymlinkRemoved": true
+  },
+  "exitCode": 0,
+  "stdout": "",
+  "stderr": "",
+  "inputs": {
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/pilot-scene.mjs": {
+      "bytes": 2860,
+      "sha256": "a6b1609d65caf8a2fd706dba5435d01be1bbf086e13b7493da25967508be48e2"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/src/daycycle.js": {
+      "bytes": 32260,
+      "sha256": "a1bab8007b2fafc6defebf3d09bb9188bd2183c07b6c9cbdb841db0210d6e51b"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/coordinates.mjs": {
+      "bytes": 4339,
+      "sha256": "d59d8b3a3af1ff3688e3723fcfd13cd9cc634f69a5297fff2bd65608e2c889d0"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Tests/views.json": {
+      "bytes": 1106,
+      "sha256": "fcab088f461390d06f2634e85415d3b32e5793877a0ed316f72d516224e29d10"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/measurements.json": {
+      "bytes": 14070741,
+      "sha256": "5c8da1947e943a3337b47900ffe78ea04877b11c87b51c5f033444ef4b4d4871"
+    },
+    "/home/devcontainers/kvarteret-lunden/node_modules/three/package.json": {
+      "bytes": 4373,
+      "sha256": "2caf5d31ca4368c7e39e7e598dd95774fe1bdaae7cfbc5b073c8dcb5ec7e25da"
+    },
+    "/home/devcontainers/kvarteret-lunden/node_modules/three/build/three.module.js": {
+      "bytes": 1314681,
+      "sha256": "ce1fa418de16a19495a9f72495580e3015d7745c296d3ce0485897f902ddedfb"
+    }
+  },
+  "output": {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/pilot-scene.json",
+    "bytes": 4136,
+    "sha256": "e8fd208d7044a35b63cc0b28b3842fc4e3b853affcfb92129d6a84ab6e97e39f"
+  },
+  "lighting": {
+    "day": {
+      "hour": 14,
+      "lampsOn": false,
+      "sunPitch": -56.386858252683616,
+      "sunYaw": -126.46670802879976
+    },
+    "evening": {
+      "hour": 22,
+      "lampsOn": true,
+      "sunPitch": 1.2975290578632654,
+      "sunYaw": -10.330686702355466
+    }
+  }
+}

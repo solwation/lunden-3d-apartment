@@ -1,0 +1,96 @@
+{
+  "at": "2026-11-30T22:03:24.776448+00:00",
+  "guards": {
+    "at": "2026-11-30T22:03:24.775828+00:00",
+    "authoredPassed": true,
+    "authoredCount": 259,
+    "authoredReadOnly": true,
+    "authoredExactModesPassed": true,
+    "authoredNlinkOne": true,
+    "materializedWorldPassed": true,
+    "materializedFileCount": 5334,
+    "preparedInputsPassed": true
+  },
+  "identities": [
+    {
+      "pid": 1212189,
+      "expectedStartTicks": "2995504",
+      "exists": false,
+      "sameIdentityAlive": false
+    },
+    {
+      "pid": 1212190,
+      "expectedStartTicks": "2995506",
+      "exists": false,
+      "sameIdentityAlive": false
+    },
+    {
+      "pid": 1212191,
+      "expectedStartTicks": "2995510",
+      "exists": false,
+      "sameIdentityAlive": false
+    },
+    {
+      "pid": 1212199,
+      "expectedStartTicks": "2995566",
+      "exists": false,
+      "sameIdentityAlive": false
+    },
+    {
+      "pid": 1216232,
+      "expectedStartTicks": "2996947",
+      "exists": false,
+      "sameIdentityAlive": false
+    },
+    {
+      "pid": 1216809,
+      "expectedStartTicks": "2997106",
+      "exists": false,
+      "sameIdentityAlive": false
+    },
+    {
+      "pid": 1217392,
+      "expectedStartTicks": "2997342",
+      "exists": false,
+      "sameIdentityAlive": false
+    },
+    {
+      "pid": 1217393,
+      "expectedStartTicks": "2997342",
+      "exists": false,
+      "sameIdentityAlive": false
+    },
+    {
+      "pid": 1220704,
+      "expectedStartTicks": "2998143",
+      "exists": false,
+      "sameIdentityAlive": false
+    },
+    {
+      "pid": 1241015,
+      "expectedStartTicks": "3004191",
+      "exists": false,
+      "sameIdentityAlive": false
+    }
+  ],
+  "ownedPaths": [
+    {
+      "path": "/tmp/lunden-unreal-zen-8558.lock",
+      "absent": true
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-editor-slots/slot-1",
+      "absent": true
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-l7s3golf/private-x.auth",
+      "absent": true
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-l7s3golf",
+      "absent": true
+    }
+  ],
+  "cleanupPassed": true,
+  "limits": "Only recorded own identities and exact own paths; no signal or OS changes."
+}

@@ -1,0 +1,44 @@
+﻿{
+	"devices": [
+		{
+			"deviceName": "olw-win10",
+			"instance": "01A22E73C8F17594A8CCE436B195E2AD",
+			"instanceName": "olw-win10-1216809",
+			"platform": "LinuxEditor",
+			"oSVersion": "Ubuntu 24.04.5 LTS 6.6.87.1-microsoft-standard-WSL2",
+			"model": "Default",
+			"gPU": "UnknownVendor",
+			"cPUModel": "Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz",
+			"rAMInGB": 32,
+			"renderMode": "Vulkan_SM5",
+			"rHI": "Vulkan (SM5)",
+			"appInstanceLog": ""
+		}
+	],
+	"reportCreatedOn": "2026.11.30-22.02.11",
+	"succeeded": 1,
+	"succeededWithWarnings": 0,
+	"failed": 0,
+	"notRun": 0,
+	"inProcess": 0,
+	"totalDuration": 256.09048461914062,
+	"comparisonExported": false,
+	"comparisonExportDirectory": "",
+	"tests": [
+		{
+			"testDisplayName": "test_zz_release_capture",
+			"fullTestPath": "Editor.Python.Lunden.test_zz_release_capture",
+			"tags": [],
+			"state": "Success",
+			"deviceInstance": [
+				"01A22E73C8F17594A8CCE436B195E2AD"
+			],
+			"duration": 256.09048461914062,
+			"dateTime": "2026.11.30-21.57.54",
+			"entries": [],
+			"warnings": 0,
+			"errors": 0,
+			"artifacts": []
+		}
+	]
+}

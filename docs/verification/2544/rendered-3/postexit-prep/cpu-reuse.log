@@ -1,0 +1,7 @@
+test_exact_historical_success_and_single_new_zz (__main__.ReuseContracts.test_exact_historical_success_and_single_new_zz) ... ok
+test_invalid_reuse_or_new_automation_fails_closed (__main__.ReuseContracts.test_invalid_reuse_or_new_automation_fails_closed) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.591s
+
+OK

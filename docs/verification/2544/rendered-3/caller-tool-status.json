@@ -1,0 +1,10 @@
+{
+  "toolSession": 45235,
+  "launchChunk": "f37b43",
+  "completionChunk": "0d2eaa",
+  "exitCode": 0,
+  "observedAt": "2026-11-30T22:03:21.981678+00:00",
+  "output": "",
+  "watchOwnKernelWait": null,
+  "limits": "Tool integer exit is distinct from a raw kernel wait of the C watch."
+}

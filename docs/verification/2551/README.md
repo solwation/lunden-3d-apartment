@@ -65,7 +65,9 @@ SHA, stream SHA/length, suffix SHA/length, each complete chunk's SHA and exact
 byte equality, and exact decoded RGBA equality. All 42/41/42 chunks retain every
 original byte. The decoded RGBA hashes match the prior read-only diagnosis.
 The original raw files retain their original SHA/inode/mtime, and the previous
-negative postexit receipt remains unchanged/private.
+negative postexit receipt remains unchanged and is published with the
+[rendered-3 evidence](../2544/rendered-3/postexit-result.json). The original
+whole raw exports remain private.
 
 The unchanged existing `inspect()` function, selected without importing its
 old four-image analyzer entrypoint, passes CRC, IEND-at-EOF, Pillow decode and

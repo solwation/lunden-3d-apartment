@@ -1,0 +1,11 @@
+{
+  "executedGroups": 2,
+  "rawLog": "cpu-reuse.log",
+  "testedFunctionSHA256": {
+    "new_automation": "3b8932279592fb377aeeca2b68e408aa3408d333f8687c72f4074b48ade79625",
+    "validate_history": "dc64687d1e19af3c20e5014c91f368239ec61ede3e84424353dd3cc610f367e3"
+  },
+  "unchangedAfterCPUCheck": true,
+  "nativeOrImagesExecuted": false,
+  "scope": "New reuse checks only; preserved PNG/observer/discard suites were not rerun."
+}

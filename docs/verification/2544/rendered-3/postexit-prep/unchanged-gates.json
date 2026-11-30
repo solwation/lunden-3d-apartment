@@ -1,0 +1,13 @@
+{
+  "oldValidatorSHA256": "130d15251e0aef95cda1e491629dff588f417734bc741d400bd37600fb4a402d",
+  "functionsByteIdentical": {
+    "capture_log": true,
+    "observation": true,
+    "images": true,
+    "functions": true,
+    "read": true,
+    "document": true,
+    "gate": true
+  },
+  "oldPNGReaderEntrypointImported": false
+}

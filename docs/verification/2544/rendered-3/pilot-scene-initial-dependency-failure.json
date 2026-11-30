@@ -1,0 +1,12 @@
+{
+  "exitCode": 1,
+  "command": [
+    "node",
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/pilot-scene.mjs",
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/measurements.json",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/pilot-scene.json"
+  ],
+  "outputProduced": false,
+  "nativeStarts": 0,
+  "limit": "Initial subprocess raised CalledProcessError before stderr was persisted. Source checkout has no node_modules; its imported daycycle.js requires bare three. No claim is made about the missing original stderr."
+}

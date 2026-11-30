@@ -1,0 +1,67 @@
+--- /home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/preparation/pilot_guard.py
++++ /home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/pilot_guard.py
+@@ -2,6 +2,7 @@
+ import hashlib
+ import importlib
+ import json
++import math
+ from pathlib import Path
+ import time
+ import unreal as u
+@@ -9,9 +10,28 @@
+ GUARD_SHA = 'd9456ada0190443782f81cb563344cc93273da7cd925d17756eb3811eb503996'
+ 
+ 
+-def run(source, output, source_pin):
++def validated_scene(source, scene_path, expected_sha, inputs):
++    """Validate the complete two-preset contract before any world load or Unreal operation."""
++    source, scene_path = Path(source).resolve(), Path(scene_path).resolve()
++    for name, binding in inputs.items():
++        path = Path(name).resolve()
++        assert hashlib.sha256(path.read_bytes()).hexdigest() == binding['sha256'], 'Pilot input drift: ' + str(path)
++    raw = scene_path.read_bytes()
++    assert hashlib.sha256(raw).hexdigest() == expected_sha, 'Pilot scene hash differs'
++    scene = json.loads(raw)
++    for name in ('day', 'evening'):
++        preset = scene['lighting'][name]
++        for field in ('sunPitch', 'sunYaw'):
++            value = preset[field]
++            assert type(value) in (int, float) and math.isfinite(value), 'Invalid Pilot angle: ' + name + '/' + field
++        assert type(preset['lampsOn']) is bool, 'Pilot lampsOn must be bool: ' + name
++    return scene
++
++
++def run(source, output, source_pin, scene_path, scene_sha, generator_inputs):
+     source, output = Path(source).resolve(), Path(output)
+     assert output.parent.is_dir() and not output.exists(), 'Never overwrite a prior Pilot acceptance'
++    scene = validated_scene(source, scene_path, scene_sha, generator_inputs)
+     capture = importlib.import_module('capture_light')
+     path = Path(capture.__file__).resolve()
+     assert path == source / 'tools/unreal-engine/tests/capture_light.py', path
+@@ -19,7 +39,8 @@
+     result = {'issue': 2542, 'pilotOnly': True, 'completed': False, 'checksCompleted': False, 'source': source_pin,
+               'guardSource': str(path), 'guardSha256': GUARD_SHA,
+               'helperSha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+-              'states': [], 'ownMapDiscarded': False}
++              'states': [], 'ownMapDiscarded': False, 'sceneSource': str(Path(scene_path).resolve()),
++              'sceneSha256': scene_sha, 'generatorInputs': generator_inputs}
+     started = time.monotonic()
+     owned = None
+ 
+@@ -41,14 +62,14 @@
+         light = capture.light_for(owned)
+         assert isinstance(light, capture.PilotRig), type(light)
+         for preset in ('day', 'evening'):
+-            light.use(preset, capture.VIEWS['lighting'][preset])
++            light.use(preset, scene['lighting'][preset])
+             counts = capture.count_lights(owned, light)
+             bindings, _ = capture.light_roles(light)
+             counts['componentReadbacks'] = [
+                 {'role': role, 'owner': owner.get_path_name(), 'component': component.get_path_name(),
+                  'actualOwner': component.get_owner().get_path_name(), 'visible': bool(component.is_visible()),
+                  'intensity': float(component.intensity)} for role, owner, component in bindings]
+-            result['states'].append({'preset': preset, 'counts': counts})
++            result['states'].append({'preset': preset, 'values': scene['lighting'][preset], 'counts': counts})
+             persist()
+             assert (counts['directional'], counts['surfaceDirectional'],
+                     counts['atmosphereDirectional'], counts['sky']) == (1, 1, 0, 1)

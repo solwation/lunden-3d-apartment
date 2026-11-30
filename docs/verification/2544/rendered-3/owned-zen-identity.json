@@ -1,0 +1,100 @@
+{
+  "at": "2026-11-30T21:56:00.618952+00:00",
+  "identities": [
+    {
+      "pid": 1216232,
+      "startTicks": "2996947",
+      "state": "S",
+      "exe": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb",
+      "argv": [
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb",
+        ":1700",
+        "-screen",
+        "0",
+        "1920x1200x24",
+        "-nolisten",
+        "tcp",
+        "-noreset",
+        "-auth",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-l7s3golf/private-x.auth"
+      ]
+    },
+    {
+      "pid": 1216809,
+      "startTicks": "2997106",
+      "state": "D",
+      "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+      "argv": [
+        "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+        "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject",
+        "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T215427667359-1212199/LowEngine.ini",
+        "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+        "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+        "-unattended",
+        "-nosplash",
+        "-nosound",
+        "-nop4",
+        "-stdout",
+        "-FullStdOutLogOutput",
+        "-NoCrashDialog",
+        "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T215427667359-1212199/editor.log",
+        "-vulkan",
+        "-sm5",
+        "-AllowCommandletRendering",
+        "-RenderOffscreen",
+        "-ResX=640",
+        "-ResY=360",
+        "-windowed",
+        "-AllowCPUDevices",
+        "-EnablePlugins=PythonAutomationTest",
+        "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_zz_release_capture; Quit",
+        "-TestExit=Automation Test Queue Empty",
+        "-ReportExportPath=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T215427667359-1212199/automation"
+      ]
+    },
+    {
+      "pid": 1217392,
+      "startTicks": "2997342",
+      "state": "S",
+      "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealTraceServer",
+      "argv": [
+        "../../../Engine/Binaries/Linux/UnrealTraceServer",
+        "fork",
+        "--sponsor=1216809"
+      ]
+    },
+    {
+      "pid": 1217393,
+      "startTicks": "2997342",
+      "state": "Z",
+      "exe": null,
+      "argv": [
+        ""
+      ]
+    },
+    {
+      "pid": 1220704,
+      "startTicks": "2998143",
+      "state": "Z",
+      "exe": null,
+      "argv": [
+        ""
+      ]
+    }
+  ],
+  "supervisor": {
+    "pid": 1212191,
+    "startTicks": "2995510",
+    "parentPid": 1212190,
+    "processGroup": 1212183,
+    "session": 1212183,
+    "executable": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/supervise.py",
+      "--execute-after-root-go"
+    ]
+  },
+  "expectedZenOwnerPid": 1216809,
+  "scope": "Only direct children of our recorded own wrapper, including sponsored Zen and own zombie identities; no other process reads."
+}

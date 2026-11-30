@@ -1,0 +1,20 @@
+{
+  "at": "2026-11-30T21:53:56.974092+00:00",
+  "rootGo": true,
+  "comment": "https://github.com/solwation/lunden-3d-apartment/issues/2544#issuecomment-7293056312",
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "preparedManifestSHA256": "05b6be93cab607553930a778f06ae90e2b1cfe4d28a23056bca00c50cd9292bb",
+  "planSHA256": "b34dbe8c0f426a0b25044ffe2470b876ec8c12b2e2491dcb1795455b44c89f1c",
+  "launchSHA256": "ab91c9d174c2f9c5c211efd95f67156b65f8bfabf1a5f53b6b5cbe5fbf4f134d",
+  "scope": "exact one new ZZ only: corrected Pilot + unchanged three captures; water/UI historical reuse",
+  "engineSeconds": 1170,
+  "supervisorSeconds": 1200,
+  "cleanupSeconds": 30,
+  "reviewAtSeconds": 600,
+  "freshActualGatesRequired": true,
+  "maxShaderWorkers": 3,
+  "automaticRetry": false,
+  "shippingAuthorized": false,
+  "installedNativeAuthorized": false,
+  "promotionAuthorized": false
+}

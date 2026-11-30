@@ -1,0 +1,571 @@
+{
+  "offlineChecksPassed": false,
+  "gates": {
+    "bindings": {
+      "passed": true,
+      "detail": {
+        "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+        "testStartNs": 1796075667652867048
+      }
+    },
+    "historicalPrerequisites": {
+      "passed": true,
+      "detail": {
+        "historical": true,
+        "newInvocationResults": false,
+        "inputs": [
+          {
+            "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/successful-prerequisites.json",
+            "sha256": "e3be7244d79db883d4671e1a24df5431e08f47e4d32116bcf70b6145ab488dc7",
+            "mtimeNs": 1796074801439997564,
+            "historical": true
+          },
+          {
+            "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/automation-index.json",
+            "sha256": "12ea4b85fa5ca4d50b0f0a52208422d908d33e67a9adfe91c6b450e26a3609f4",
+            "mtimeNs": 1796074651223371400,
+            "historical": true
+          },
+          {
+            "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/water-result.json",
+            "sha256": "9b9ac9cbb3990c4af2bedea230f849659a269dfbddba1657c81ff341927d2ed4",
+            "mtimeNs": 1796074610848222437,
+            "historical": true
+          },
+          {
+            "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/ui-result.json",
+            "sha256": "7d8b232ca7dc4cde5adc152a714704bfa988199cc82d0677c226b93bc77be203",
+            "mtimeNs": 1796074648880180671,
+            "historical": true
+          },
+          {
+            "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/test-start-receipt.json",
+            "sha256": "36b58d6c11b2af66c39f7c261db851bc93c83a0b643b4da4a8116ccb856c1a29",
+            "mtimeNs": 1796074184804573966,
+            "historical": true
+          },
+          {
+            "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/config.json",
+            "sha256": "52c39fe921847f89f813666a7e4678e6be81435761e8165e4718eac0974adf01",
+            "mtimeNs": 1796072862265936011,
+            "historical": true
+          },
+          {
+            "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/prepared-files.json",
+            "sha256": "a7951b0a1ab4061f93d5b2fdd41f908726c01b9d93c99e0cb2260e8c99dbfae4",
+            "mtimeNs": 1796074039168748637,
+            "historical": true
+          },
+          {
+            "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/current-world-manifest.json",
+            "sha256": "e513a39d182c741fbbeed6a1ad8ceff1935dba1eecf05561e9261e232511350c",
+            "mtimeNs": 1796073881408874276,
+            "historical": true
+          },
+          {
+            "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/independent-postflight.json",
+            "sha256": "92d39a57e82c0aca8663078b6ccf787fb88e92805b1321d118140ad04a5030f2",
+            "mtimeNs": 1796074749892047716,
+            "historical": true
+          },
+          {
+            "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/runner-editor.log",
+            "sha256": "68a38af8c2d9bec8cf4f5c06a94a1597c9b0e671e2ef6af995c1ae489cbec1b7",
+            "mtimeNs": 1796074651253082600,
+            "historical": true
+          },
+          {
+            "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Saved/ui-result.json",
+            "sha256": "7d8b232ca7dc4cde5adc152a714704bfa988199cc82d0677c226b93bc77be203",
+            "mtimeNs": 1796074648880180671,
+            "historical": true
+          },
+          {
+            "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/exit-summary.json",
+            "sha256": "2513bce7bf4bb7dca0fb21256cf48bade261fecd7e71d93a8f28b23a7bf88bdc",
+            "mtimeNs": 1796074801435997566,
+            "historical": true
+          }
+        ],
+        "historicalTestedInputsChecked": 263,
+        "passed": true,
+        "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+        "worldSHA256": "e513a39d182c741fbbeed6a1ad8ceff1935dba1eecf05561e9261e232511350c",
+        "originalTestStartNs": 1796074184809115466,
+        "newTestStartNs": 1796075667652867048,
+        "tests": [
+          {
+            "name": "Editor.Python.Lunden.test_release_water",
+            "state": "Success",
+            "seconds": 223.04660034179688,
+            "warnings": 10
+          },
+          {
+            "name": "Editor.Python.Lunden.test_ui",
+            "state": "Success",
+            "seconds": 34.68285369873047,
+            "warnings": 0
+          }
+        ],
+        "actualUi": {
+          "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Saved/ui-result.json",
+          "sha256": "7d8b232ca7dc4cde5adc152a714704bfa988199cc82d0677c226b93bc77be203",
+          "mtimeNs": 1796074648880180671
+        },
+        "originalNativeExitCode": 255,
+        "originalZZState": "Fail",
+        "originalWholeAttemptPassed": false,
+        "originalCaptureError": "KeyError('sunPitch')",
+        "originalWarnings": [
+          {
+            "name": "Editor.Python.Lunden.test_release_water",
+            "warnings": 10
+          },
+          {
+            "name": "Editor.Python.Lunden.test_ui",
+            "warnings": 0
+          }
+        ],
+        "limits": "Historical water/UI only; old native 255 and ZZ Fail are retained. New native/source/world/process guards remain separately mandatory."
+      }
+    },
+    "automation": {
+      "passed": true,
+      "detail": [
+        {
+          "name": "Editor.Python.Lunden.test_zz_release_capture",
+          "state": "Success",
+          "historical": false
+        }
+      ]
+    },
+    "freshReceipts": {
+      "passed": true,
+      "detail": {
+        "historicalUiAndWater": true,
+        "pilotCompletedAndDiscarded": true,
+        "fixtureCompleted": true
+      }
+    },
+    "captureLogAndDiscard": {
+      "passed": true,
+      "detail": {
+        "logAndListPassed": true,
+        "error": null,
+        "pngIntegrity": "pending existing offline checker",
+        "metadataReceipt": {
+          "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/capture-metadata-2543.json",
+          "bytes": 8725,
+          "sha256": "46a0113c7b2e66d1606a1f2c2262f64386d12b42d1c5069d020092eb9746abb7"
+        },
+        "rawLogReceipt": {
+          "path": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T215427667359-1212199/editor.log",
+          "bytes": 2008356,
+          "sha256": "3bd813368ed07b37cb84b2db22c256f377e3d67669f41aa67a95095851141b9c"
+        },
+        "actualRawMarkers": [
+          [
+            12514,
+            "LUNDEN_LIGHTING_CAPTURE patio-winter: sun elevation 7.365\u00b0, sun 19.449 lux"
+          ],
+          [
+            12518,
+            "LUNDEN_LIGHTING_CAPTURE patio-summer: sun elevation 56.387\u00b0, sun 20.000 lux"
+          ],
+          [
+            12522,
+            "LUNDEN_LIGHTING_CAPTURE patio-winter-return: sun elevation 7.365\u00b0, sun 19.449 lux"
+          ],
+          [
+            12559,
+            "LUNDEN_CAPTURE_WORLD_DISCARDED /Game/Lunden/Maps/L_Lunden.L_Lunden"
+          ],
+          [
+            12560,
+            "LUNDEN_LIGHTING_CAPTURE_OK 3 views"
+          ]
+        ],
+        "discardedWorldMarkerVerified": true,
+        "originalList": [
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/images/patio-winter.png",
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/images/patio-summer.png",
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/images/patio-winter-return.png"
+        ]
+      }
+    },
+    "positiveObserver": {
+      "passed": true,
+      "detail": {
+        "positiveGroups": 3,
+        "callablesRestored": true
+      }
+    },
+    "originalPNGIntegrity": {
+      "passed": false,
+      "error": "AssertionError()"
+    }
+  },
+  "inputs": [
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/config.json",
+      "bytes": 5738,
+      "sha256": "49777378e070c99faf3f658c9ade9d1b5d4138bf3f87758775bdd934e99b6c3f",
+      "mtimeNs": 1796075384911460933
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/test-start-receipt.json",
+      "bytes": 141,
+      "sha256": "7674feaee5c8067cb05c4871664459a7c35ed804fe44e14448ae38777194a629",
+      "mtimeNs": 1796075667647233650
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/current-world-manifest.json",
+      "bytes": 982336,
+      "sha256": "e513a39d182c741fbbeed6a1ad8ceff1935dba1eecf05561e9261e232511350c",
+      "mtimeNs": 1796073881408874276
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/accept_capture.py",
+      "bytes": 11033,
+      "sha256": "22a194b38ed3cadf3fa6805e6680dd010049702ef5dca093c45723962802d83f",
+      "mtimeNs": 1796072862265936011
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/analyze-images.py",
+      "bytes": 2316,
+      "sha256": "4182a97219bb224281024993aa783d56941cf885f25231cf8cb6ce34f4071130",
+      "mtimeNs": 1796061907147632461
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/observe_spawn.py",
+      "bytes": 4553,
+      "sha256": "0a7b3ee051e06114db1eddb0113d80779e4917b79e99379c59ab5fa97f03b614",
+      "mtimeNs": 1796072862265936011
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/screenshot_level.py",
+      "bytes": 8595,
+      "sha256": "c6bff945132b71cdc85031ffe7f5efc8ab7afe538ed700a6109735ed5fda5631",
+      "mtimeNs": 1796072308058520278
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T215427667359-1212199/automation/index.json",
+      "bytes": 1087,
+      "sha256": "2535c3d3f1623c326141b60b6c451006e44ede2c6f854ce58ad7b2823c41fab9",
+      "mtimeNs": 1796076131099790400
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/capture-fixture-result.json",
+      "bytes": 10724,
+      "sha256": "2324ce08f0fbe402dea6b52627b77848700e864846333592ae2dc6b7042ab197",
+      "mtimeNs": 1796076130958502879
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/pilot-guard-2542.json",
+      "bytes": 7500,
+      "sha256": "14cdc2bc263f663fc6da449df9c5d559ef505c6c758160ab4b766966204cfcd2",
+      "mtimeNs": 1796075879791037209
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/pilot-scene.json",
+      "bytes": 4136,
+      "sha256": "e8fd208d7044a35b63cc0b28b3842fc4e3b853affcfb92129d6a84ab6e97e39f",
+      "mtimeNs": 1796075246727586103
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/pilot-scene.mjs",
+      "bytes": 2860,
+      "sha256": "a6b1609d65caf8a2fd706dba5435d01be1bbf086e13b7493da25967508be48e2",
+      "mtimeNs": 1796072308050520260
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/src/daycycle.js",
+      "bytes": 32260,
+      "sha256": "a1bab8007b2fafc6defebf3d09bb9188bd2183c07b6c9cbdb841db0210d6e51b",
+      "mtimeNs": 1796072307894519915
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/coordinates.mjs",
+      "bytes": 4339,
+      "sha256": "d59d8b3a3af1ff3688e3723fcfd13cd9cc634f69a5297fff2bd65608e2c889d0",
+      "mtimeNs": 1796072308046520250
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Tests/views.json",
+      "bytes": 1106,
+      "sha256": "fcab088f461390d06f2634e85415d3b32e5793877a0ed316f72d516224e29d10",
+      "mtimeNs": 1796072308146520482
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/measurements.json",
+      "bytes": 14070741,
+      "sha256": "5c8da1947e943a3337b47900ffe78ea04877b11c87b51c5f033444ef4b4d4871",
+      "mtimeNs": 1796072382134524258
+    },
+    {
+      "path": "/home/devcontainers/kvarteret-lunden/node_modules/three/package.json",
+      "bytes": 4373,
+      "sha256": "2caf5d31ca4368c7e39e7e598dd95774fe1bdaae7cfbc5b073c8dcb5ec7e25da",
+      "mtimeNs": 1792140204621874016
+    },
+    {
+      "path": "/home/devcontainers/kvarteret-lunden/node_modules/three/build/three.module.js",
+      "bytes": 1314681,
+      "sha256": "ce1fa418de16a19495a9f72495580e3015d7745c296d3ce0485897f902ddedfb",
+      "mtimeNs": 1792140204453874466
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/src/moon.js",
+      "bytes": 3988,
+      "sha256": "fb289cd59ce9db1580f585f62bb64b33a6dae59fa2c147d487e0a74a11b3879b",
+      "mtimeNs": 1796072307910519950
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/src/santatvconfig.js",
+      "bytes": 986,
+      "sha256": "0389031dcd7a67562488a38b6eaff87ce26e241fc938adf5a350b1f1cb596ab1",
+      "mtimeNs": 1796072307922519976
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/src/config.js",
+      "bytes": 1203024,
+      "sha256": "c2e5ac22a46cb28eeea826aa586d9059a6946fc0f800dff276eb15d30da65ef6",
+      "mtimeNs": 1796072307890519906
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/src/valleymist.js",
+      "bytes": 7390,
+      "sha256": "f4287d2f94245ad79e0404d31ef43e81ac62478687258f80fb9b014b1ff5c0f0",
+      "mtimeNs": 1796072307934520002
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/src/santagiftconfig.js",
+      "bytes": 456,
+      "sha256": "fddbc3b88451bee8e6fa4d40714c049354dd981c08879b4810d398d979e8e57c",
+      "mtimeNs": 1796072307922519976
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/src/santaconfig.js",
+      "bytes": 5434,
+      "sha256": "21b0908ee6d40153ca8900d6e117e4dd69c91c59de24481d4fb879c7eb052768",
+      "mtimeNs": 1796072307922519976
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/src/cloudshadow.js",
+      "bytes": 9970,
+      "sha256": "803910ae6674fe6a5318a3f338b470df0fc3123094fb31662b9cba79ace9f838",
+      "mtimeNs": 1796072307886519898
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/src/aerialhaze.js",
+      "bytes": 8092,
+      "sha256": "a29a80bef599b94771c4877a7006185d275653fc55520d4ede68e4270a421dac",
+      "mtimeNs": 1796072307870519863
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/tests/capture_light.py",
+      "bytes": 10208,
+      "sha256": "d9456ada0190443782f81cb563344cc93273da7cd925d17756eb3811eb503996",
+      "mtimeNs": 1796072308062520287
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/capture-metadata-2543.json",
+      "bytes": 8725,
+      "sha256": "46a0113c7b2e66d1606a1f2c2262f64386d12b42d1c5069d020092eb9746abb7",
+      "mtimeNs": 1796076130718504276
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T215427667359-1212199/editor.log",
+      "bytes": 2008356,
+      "sha256": "3bd813368ed07b37cb84b2db22c256f377e3d67669f41aa67a95095851141b9c",
+      "mtimeNs": 1796076131119494000
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/render-observation.jsonl",
+      "bytes": 2390,
+      "sha256": "17b7ad9291c46bef01434cc9c1d8327ee92db401ad5a005dcb49235ae731a0b2",
+      "mtimeNs": 1796076130546505277
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/images/patio-winter.png",
+      "bytes": 439995,
+      "sha256": "77edf164630733b0a1fe01c9e0407aba3fdfbb9849619164506c726f8e847cb5",
+      "mtimeNs": 1796076090618841565
+    }
+  ],
+  "wholeFrameReview": "pending Root",
+  "fullAcceptance": false,
+  "requiredExternalGates": [
+    "new native/outer status",
+    "new source/authored/world guards",
+    "new process/slot/Zen/auth cleanup",
+    "Root whole-frame review"
+  ],
+  "limits": "Native/raw outer statuses, cleanup, package/world guards and Root whole-frame review are separate mandatory gates",
+  "historicalPrerequisites": {
+    "historical": true,
+    "newInvocationResults": false,
+    "inputs": [
+      {
+        "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/successful-prerequisites.json",
+        "sha256": "e3be7244d79db883d4671e1a24df5431e08f47e4d32116bcf70b6145ab488dc7",
+        "mtimeNs": 1796074801439997564,
+        "historical": true
+      },
+      {
+        "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/automation-index.json",
+        "sha256": "12ea4b85fa5ca4d50b0f0a52208422d908d33e67a9adfe91c6b450e26a3609f4",
+        "mtimeNs": 1796074651223371400,
+        "historical": true
+      },
+      {
+        "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/water-result.json",
+        "sha256": "9b9ac9cbb3990c4af2bedea230f849659a269dfbddba1657c81ff341927d2ed4",
+        "mtimeNs": 1796074610848222437,
+        "historical": true
+      },
+      {
+        "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/ui-result.json",
+        "sha256": "7d8b232ca7dc4cde5adc152a714704bfa988199cc82d0677c226b93bc77be203",
+        "mtimeNs": 1796074648880180671,
+        "historical": true
+      },
+      {
+        "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/test-start-receipt.json",
+        "sha256": "36b58d6c11b2af66c39f7c261db851bc93c83a0b643b4da4a8116ccb856c1a29",
+        "mtimeNs": 1796074184804573966,
+        "historical": true
+      },
+      {
+        "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/config.json",
+        "sha256": "52c39fe921847f89f813666a7e4678e6be81435761e8165e4718eac0974adf01",
+        "mtimeNs": 1796072862265936011,
+        "historical": true
+      },
+      {
+        "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/prepared-files.json",
+        "sha256": "a7951b0a1ab4061f93d5b2fdd41f908726c01b9d93c99e0cb2260e8c99dbfae4",
+        "mtimeNs": 1796074039168748637,
+        "historical": true
+      },
+      {
+        "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/current-world-manifest.json",
+        "sha256": "e513a39d182c741fbbeed6a1ad8ceff1935dba1eecf05561e9261e232511350c",
+        "mtimeNs": 1796073881408874276,
+        "historical": true
+      },
+      {
+        "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/independent-postflight.json",
+        "sha256": "92d39a57e82c0aca8663078b6ccf787fb88e92805b1321d118140ad04a5030f2",
+        "mtimeNs": 1796074749892047716,
+        "historical": true
+      },
+      {
+        "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/runner-editor.log",
+        "sha256": "68a38af8c2d9bec8cf4f5c06a94a1597c9b0e671e2ef6af995c1ae489cbec1b7",
+        "mtimeNs": 1796074651253082600,
+        "historical": true
+      },
+      {
+        "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Saved/ui-result.json",
+        "sha256": "7d8b232ca7dc4cde5adc152a714704bfa988199cc82d0677c226b93bc77be203",
+        "mtimeNs": 1796074648880180671,
+        "historical": true
+      },
+      {
+        "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/exit-summary.json",
+        "sha256": "2513bce7bf4bb7dca0fb21256cf48bade261fecd7e71d93a8f28b23a7bf88bdc",
+        "mtimeNs": 1796074801435997566,
+        "historical": true
+      }
+    ],
+    "historicalTestedInputsChecked": 263,
+    "passed": true,
+    "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+    "worldSHA256": "e513a39d182c741fbbeed6a1ad8ceff1935dba1eecf05561e9261e232511350c",
+    "originalTestStartNs": 1796074184809115466,
+    "newTestStartNs": 1796075667652867048,
+    "tests": [
+      {
+        "name": "Editor.Python.Lunden.test_release_water",
+        "state": "Success",
+        "seconds": 223.04660034179688,
+        "warnings": 10
+      },
+      {
+        "name": "Editor.Python.Lunden.test_ui",
+        "state": "Success",
+        "seconds": 34.68285369873047,
+        "warnings": 0
+      }
+    ],
+    "actualUi": {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Saved/ui-result.json",
+      "sha256": "7d8b232ca7dc4cde5adc152a714704bfa988199cc82d0677c226b93bc77be203",
+      "mtimeNs": 1796074648880180671
+    },
+    "originalNativeExitCode": 255,
+    "originalZZState": "Fail",
+    "originalWholeAttemptPassed": false,
+    "originalCaptureError": "KeyError('sunPitch')",
+    "originalWarnings": [
+      {
+        "name": "Editor.Python.Lunden.test_release_water",
+        "warnings": 10
+      },
+      {
+        "name": "Editor.Python.Lunden.test_ui",
+        "warnings": 0
+      }
+    ],
+    "limits": "Historical water/UI only; old native 255 and ZZ Fail are retained. New native/source/world/process guards remain separately mandatory."
+  },
+  "verifyAfterExit": {
+    "logAndListPassed": true,
+    "error": null,
+    "pngIntegrity": "pending existing offline checker",
+    "metadataReceipt": {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/capture-metadata-2543.json",
+      "bytes": 8725,
+      "sha256": "46a0113c7b2e66d1606a1f2c2262f64386d12b42d1c5069d020092eb9746abb7"
+    },
+    "rawLogReceipt": {
+      "path": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T215427667359-1212199/editor.log",
+      "bytes": 2008356,
+      "sha256": "3bd813368ed07b37cb84b2db22c256f377e3d67669f41aa67a95095851141b9c"
+    },
+    "actualRawMarkers": [
+      [
+        12514,
+        "LUNDEN_LIGHTING_CAPTURE patio-winter: sun elevation 7.365\u00b0, sun 19.449 lux"
+      ],
+      [
+        12518,
+        "LUNDEN_LIGHTING_CAPTURE patio-summer: sun elevation 56.387\u00b0, sun 20.000 lux"
+      ],
+      [
+        12522,
+        "LUNDEN_LIGHTING_CAPTURE patio-winter-return: sun elevation 7.365\u00b0, sun 19.449 lux"
+      ],
+      [
+        12559,
+        "LUNDEN_CAPTURE_WORLD_DISCARDED /Game/Lunden/Maps/L_Lunden.L_Lunden"
+      ],
+      [
+        12560,
+        "LUNDEN_LIGHTING_CAPTURE_OK 3 views"
+      ]
+    ],
+    "discardedWorldMarkerVerified": true,
+    "originalList": [
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/images/patio-winter.png",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/images/patio-summer.png",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/images/patio-winter-return.png"
+    ]
+  },
+  "originalImages": [],
+  "contractReceipt": {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/postexit-contract.actual.json",
+    "sha256": "e5617b7d9a6d7c9144f4ab0957d0c11da3bdceada4b6bf2d345ec908b74b0a66"
+  }
+}

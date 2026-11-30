@@ -1,0 +1,108 @@
+{
+  "at": "2026-11-30T21:54:26.590875+00:00",
+  "wslAvailableGiB": 27.767642974853516,
+  "swapUsedKiB": 780,
+  "memoryBaseline": {
+    "at": "2026-11-30T21:54:26.010075+00:00",
+    "monotonic": 29968.887048636,
+    "memAvailableGiB": 27.767642974853516,
+    "swapUsedKiB": 780,
+    "pswpin": 1,
+    "pswpout": 9,
+    "pageSizeBytes": 4096,
+    "psi": {
+      "some": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 372930
+      },
+      "full": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 363362
+      }
+    }
+  },
+  "prelaunchMemoryGate": {
+    "first": {
+      "at": "2026-11-30T21:54:16.009408+00:00",
+      "monotonic": 29958.886380363,
+      "memAvailableGiB": 27.74597930908203,
+      "swapUsedKiB": 780,
+      "pswpin": 1,
+      "pswpout": 9,
+      "pageSizeBytes": 4096,
+      "psi": {
+        "some": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 372930
+        },
+        "full": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 363362
+        }
+      }
+    },
+    "second": {
+      "at": "2026-11-30T21:54:26.010075+00:00",
+      "monotonic": 29968.887048636,
+      "memAvailableGiB": 27.767642974853516,
+      "swapUsedKiB": 780,
+      "pswpin": 1,
+      "pswpout": 9,
+      "pageSizeBytes": 4096,
+      "psi": {
+        "some": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 372930
+        },
+        "full": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 363362
+        }
+      }
+    },
+    "seconds": 10.000668272998155,
+    "baseline": {
+      "at": "2026-11-30T21:54:26.010075+00:00",
+      "monotonic": 29968.887048636,
+      "memAvailableGiB": 27.767642974853516,
+      "swapUsedKiB": 780,
+      "pswpin": 1,
+      "pswpout": 9,
+      "pageSizeBytes": 4096,
+      "psi": {
+        "some": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 372930
+        },
+        "full": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 363362
+        }
+      }
+    },
+    "passed": true
+  },
+  "windows": {
+    "freeKiB": 20950868,
+    "nativeProcesses": []
+  },
+  "nativeProcesses": [],
+  "slots": [],
+  "logicalCPUs": 16
+}

@@ -1,0 +1,15 @@
+{
+  "at": "2026-11-30T21:52:54.710184+00:00",
+  "allNewFilesDependenciesAnd17OldInputsPassed": true,
+  "manifestSHA256": "cd7f959206fdb5e2180ca9af1241b9ea89a7f71bc5d47c9624a40e4e17c7caec",
+  "validatorSHA256": "2884557bb40937dcccd4fd9967007b4a27696b1303c7c02343c70ab52ce76682",
+  "fullSourceAndTemplateReviewed": true,
+  "focusedCPUGroups": 2,
+  "unchangedCPUEvidenceReused": true,
+  "nativeAuthorized": false,
+  "remaining": [
+    "actual new run/start/results",
+    "new source/world/process/native guards",
+    "Root whole images"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "archive": "/mnt/d/UnrealDownloads/Linux_Unreal_Engine_5.8.4.zip",
+  "members": [
+    {
+      "archiveMember": "Engine/Source/Runtime/Core/Private/Unix/UnixPlatformFile.cpp",
+      "privatePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/private-engine-source/UnixPlatformFile.cpp",
+      "bytes": 46761,
+      "crc32": "622e6d06",
+      "sha256": "d93f66632ab482a83778153160a8068942fd3d9d3bfded6945ddf7e624b13957"
+    },
+    {
+      "archiveMember": "Engine/Source/Runtime/Core/Public/Containers/Array.h",
+      "privatePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/private-engine-source/Array.h",
+      "bytes": 145856,
+      "crc32": "57c3bac5",
+      "sha256": "a5c173f3048e387efee4d2d43c52ba43811c9a5c6916c7892b72a817a72e5109"
+    },
+    {
+      "archiveMember": "Engine/Source/Runtime/Core/Public/HAL/FileManager.h",
+      "privatePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/private-engine-source/FileManager.h",
+      "bytes": 12826,
+      "crc32": "f20d3247",
+      "sha256": "95188bf36d3e4133aff7cb6ba39418f9e4643aa298693afeb775d6022dae8c55"
+    }
+  ],
+  "limit": "Private installer extracts only; no full Epic source publication."
+}

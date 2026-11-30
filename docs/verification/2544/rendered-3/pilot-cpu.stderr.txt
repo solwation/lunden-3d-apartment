@@ -1,0 +1,8 @@
+test_invalid_angles_and_non_bool_lamps_are_rejected_before_world_load (__main__.PilotContract.test_invalid_angles_and_non_bool_lamps_are_rejected_before_world_load) ... ok
+test_map_light_views_are_rejected_before_world_load (__main__.PilotContract.test_map_light_views_are_rejected_before_world_load) ... ok
+test_real_generated_presets_flow_through_actual_pilot_methods (__main__.PilotContract.test_real_generated_presets_flow_through_actual_pilot_methods) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.047s
+
+OK

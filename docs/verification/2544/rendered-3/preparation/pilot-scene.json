@@ -1,0 +1,260 @@
+{
+  "width": 1440,
+  "height": 810,
+  "spawnZ": 92.5,
+  "verticalFov": 72,
+  "horizontalFov": 104.50486444392199,
+  "cameras": [
+    {
+      "id": "start",
+      "lighting": "day",
+      "xyz": [
+        287.5,
+        -1200,
+        162
+      ],
+      "yaw": 90,
+      "pitch": 8
+    },
+    {
+      "id": "living-room",
+      "lighting": "day",
+      "xyz": [
+        250,
+        819.9999999999999,
+        162
+      ],
+      "yaw": 97,
+      "pitch": -4
+    },
+    {
+      "id": "stairs",
+      "lighting": "evening",
+      "xyz": [
+        215,
+        738,
+        162
+      ],
+      "yaw": -7,
+      "pitch": 8
+    },
+    {
+      "id": "upper-floor",
+      "lighting": "evening",
+      "xyz": [
+        175,
+        795,
+        487
+      ],
+      "yaw": 100,
+      "pitch": -3
+    },
+    {
+      "id": "patio",
+      "lighting": "day",
+      "xyz": [
+        229.99999999999997,
+        1610.0000000000002,
+        162
+      ],
+      "yaw": -82,
+      "pitch": 12
+    }
+  ],
+  "lighting": {
+    "day": {
+      "hour": 14,
+      "lampsOn": false,
+      "sunPitch": -56.386858252683616,
+      "sunYaw": -126.46670802879976
+    },
+    "evening": {
+      "hour": 22,
+      "lampsOn": true,
+      "sunPitch": 1.2975290578632654,
+      "sunYaw": -10.330686702355466
+    }
+  },
+  "lamps": [
+    {
+      "id": 0,
+      "room": "Hall",
+      "level": 0,
+      "xyz": [
+        116.64,
+        175.14,
+        275
+      ],
+      "color": "#ffe2b8",
+      "candela": 16.8
+    },
+    {
+      "id": 1,
+      "room": "Hall",
+      "level": 0,
+      "xyz": [
+        287.66,
+        634.3,
+        275
+      ],
+      "color": "#ffe2b8",
+      "candela": 16.8
+    },
+    {
+      "id": 2,
+      "room": "Tvätt",
+      "level": 0,
+      "xyz": [
+        115,
+        397.5,
+        225
+      ],
+      "color": "#ffe2b8",
+      "candela": 16.8
+    },
+    {
+      "id": 3,
+      "room": "Badrum",
+      "level": 0,
+      "xyz": [
+        116.7,
+        631.48,
+        225
+      ],
+      "color": "#fff0dc",
+      "candela": 14
+    },
+    {
+      "id": 4,
+      "room": "Kök / matplats",
+      "level": 0,
+      "xyz": [
+        391.81,
+        287.02,
+        275
+      ],
+      "color": "#ffe2b8",
+      "candela": 16.8
+    },
+    {
+      "id": 5,
+      "room": "Kök / matplats",
+      "level": 0,
+      "xyz": [
+        350,
+        141,
+        147.5
+      ],
+      "color": "#ffd9a8",
+      "candela": 15.400000000000002
+    },
+    {
+      "id": 6,
+      "room": "Klk",
+      "level": 0,
+      "xyz": [
+        396,
+        587,
+        251.69
+      ],
+      "color": "#ffe2b8",
+      "candela": 16.8
+    },
+    {
+      "id": 7,
+      "room": "Vardagsrum",
+      "level": 0,
+      "xyz": [
+        364,
+        1056,
+        182.55
+      ],
+      "color": "#ffd9a8",
+      "candela": 15.400000000000002
+    },
+    {
+      "id": 8,
+      "room": "Sovrum 3",
+      "level": 1,
+      "xyz": [
+        143.15,
+        272.26,
+        580
+      ],
+      "color": "#ffe2b8",
+      "candela": 16.8
+    },
+    {
+      "id": 9,
+      "room": "Sovrum 1",
+      "level": 1,
+      "xyz": [
+        355,
+        290,
+        577.2
+      ],
+      "color": "#ffd9a8",
+      "candela": 15.400000000000002
+    },
+    {
+      "id": 10,
+      "room": "Klk",
+      "level": 1,
+      "xyz": [
+        472.5,
+        487.5,
+        580
+      ],
+      "color": "#ffe2b8",
+      "candela": 16.8
+    },
+    {
+      "id": 11,
+      "room": "Hall",
+      "level": 1,
+      "xyz": [
+        341.75,
+        648.44,
+        580
+      ],
+      "color": "#ffe2b8",
+      "candela": 16.8
+    },
+    {
+      "id": 12,
+      "room": "Sovrum 4",
+      "level": 1,
+      "xyz": [
+        142.83,
+        1001.38,
+        580
+      ],
+      "color": "#ffe2b8",
+      "candela": 16.8
+    },
+    {
+      "id": 13,
+      "room": "Sovrum 2",
+      "level": 1,
+      "xyz": [
+        370,
+        960,
+        549
+      ],
+      "color": "#ffd9a8",
+      "candela": 15.400000000000002
+    },
+    {
+      "id": 14,
+      "room": "WC/dusch",
+      "level": 1,
+      "xyz": [
+        85.43,
+        630.53,
+        550
+      ],
+      "color": "#fff0dc",
+      "candela": 14
+    }
+  ]
+}

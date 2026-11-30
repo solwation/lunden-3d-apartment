@@ -1,0 +1,50 @@
+--- /home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/test_zz_release_capture.py
++++ /home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/test_zz_release_capture.py
+@@ -8,7 +8,7 @@
+ import time
+ import unreal as u
+ 
+-STATE = Path('/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2')
++STATE = Path('/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3')
+ C = json.loads((STATE / 'config.json').read_text())
+ SOURCE, SNAPSHOT, PREP = (Path(C[k]) for k in ('sourceRoot', 'captureRoot', 'preparationRoot'))
+ PROJECT = SOURCE / 'unreal/Lunden'
+@@ -44,17 +44,18 @@
+     old_path, old_argv = list(sys.path), sys.argv
+     started = time.monotonic()
+     try:
+-        # Prior tests are separately required Success in the final Automation report.
+-        # These fresh outputs and no live PIE are hard prerequisites before any own map load.
+-        water = json.loads((STATE / 'water-result.json').read_text())
+-        ui_path = PROJECT / 'Saved/ui-result.json'
+-        ui_data = json.loads(ui_path.read_text())
+-        assert water['passed'] and water['source'] == C['source']
+-        assert ui_data and ui_path.stat().st_mtime_ns >= int(__import__('os').environ['LUNDEN_2544_TEST_START_NS'])
++        # Exact historical successes are bound without copying, refreshing or rerunning them.
++        reuse = bind_module('reuse_2544_native', Path(C['reuseModule']), C['reuseModuleSha256'])
++        historical = reuse.verify(C)
+         editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+-        assert editor.get_game_world() is None, 'UI/water PIE must be completely ended'
+-        result['prerequisites'] = {'waterPassed': True, 'freshUiResult': str(ui_path), 'gameWorldAbsent': True,
+-                                   'finalUiAndWaterAutomationSuccess': 'Required separately by outer report'}
++        assert editor.get_game_world() is None, 'No PIE may be live before our own map load'
++        actual_start = json.loads((STATE / 'test-start-receipt.json').read_text())
++        assert actual_start['source'] == C['source']
++        assert actual_start['testStartNs'] == int(__import__('os').environ['LUNDEN_2544_TEST_START_NS'])
++        assert actual_start['testStartNs'] > historical['originalTestStartNs'], 'New capture needs a new actual start'
++        result['prerequisites'] = {'reusedPrerequisites': C['reusedPrerequisites'],
++                                  'reusedPrerequisitesSha256': C['reusedPrerequisitesSha256'],
++                                  'historicalUiResult': historical['historicalUiResult'], 'gameWorldAbsent': True}
+         persist()
+         sys.path[:0] = [str(SOURCE / 'tools/unreal-engine/tests'),
+                         str(SOURCE / 'tools/unreal-engine/python'), str(PREP)]
+@@ -65,7 +66,8 @@
+         pilot = bind_module('pilot_guard_2544', pilot_path, C['pilotGuardSha256'])
+         result['phases'].append({'name': 'Pilot-only', 'startedMonotonic': time.monotonic()})
+         persist()
+-        result['pilot'] = pilot.run(SOURCE, STATE / 'pilot-guard-2542.json', C['source'])
++        result['pilot'] = pilot.run(SOURCE, STATE / 'pilot-guard-2542.json', C['source'],
++                                    C['pilotScene'], C['pilotSceneSha256'], C['pilotSceneInputs'])
+         result['phases'][-1]['finishedMonotonic'] = time.monotonic()
+         assert editor.get_game_world() is None
+         # All prior UWorld references are finished/discarded. The ordinary capture owns its next map.

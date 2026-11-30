@@ -1,0 +1,65 @@
+{
+  "at": "2026-11-30T22:04:42.709605+00:00",
+  "strictIntegrityPassed": false,
+  "originalsModified": false,
+  "images": [
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/images/patio-summer.png",
+      "fileBytes": 315909,
+      "sha256": "42ee74c3ae973368dbd12218e0c65696a7ec44dd76a5f7b94002b9374334463f",
+      "size": [
+        640,
+        360
+      ],
+      "allParsedChunkCRCsPassed": true,
+      "chunkCount": 41,
+      "firstChunk": "IHDR",
+      "lastChunk": "IEND",
+      "endOfIendOffset": 314638,
+      "trailingBytes": 1271,
+      "trailingSha256": "a0d55e2062294c8d9865ca0b896419563067b37bdfdbc0121d25d7756f7df71c",
+      "validPngPrefixSha256": "f441650b1635524053ef84fd1a3c260734b658f777c771945267070867a7e41e",
+      "decodedRGBAsha256": "9dd337d2d434c231035153a46499d91fd03eda91e567f865bf68f2b79b80ce76",
+      "strictNoTrailingBytesPassed": false
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/images/patio-winter-return.png",
+      "fileBytes": 439995,
+      "sha256": "e965548c8a3493d0602ed50909d4924d2b528155122510f2b0c57a4c8d23146e",
+      "size": [
+        640,
+        360
+      ],
+      "allParsedChunkCRCsPassed": true,
+      "chunkCount": 42,
+      "firstChunk": "IHDR",
+      "lastChunk": "IEND",
+      "endOfIendOffset": 326264,
+      "trailingBytes": 113731,
+      "trailingSha256": "8f5b458f35615c3609274091e2fb699f11a36da2ecfe31fc0a52f0be7e3b8e58",
+      "validPngPrefixSha256": "3427cce6b0bd4e2263efa7585d9b483c7a8a9ac75967c0b56797cd1d0dc19f43",
+      "decodedRGBAsha256": "ddb0143abcaeb41ab247f9a3e0eb35889d138a97a257b0a306ec1b44cfd82093",
+      "strictNoTrailingBytesPassed": false
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/images/patio-winter.png",
+      "fileBytes": 439995,
+      "sha256": "77edf164630733b0a1fe01c9e0407aba3fdfbb9849619164506c726f8e847cb5",
+      "size": [
+        640,
+        360
+      ],
+      "allParsedChunkCRCsPassed": true,
+      "chunkCount": 42,
+      "firstChunk": "IHDR",
+      "lastChunk": "IEND",
+      "endOfIendOffset": 322355,
+      "trailingBytes": 117640,
+      "trailingSha256": "b3d6da4d11506148037861fe332fedf4526bec297b89e8b2f86d2b8cb4dad026",
+      "validPngPrefixSha256": "22258e405cffe84d8e79d4020ae43b932df0eb1182c64df72353fc7df1fd6845",
+      "decodedRGBAsha256": "1f21bd0fdca37d34f5f87b75500215acfa75de34546b7e0db51eb8e098c8bc3a",
+      "strictNoTrailingBytesPassed": false
+    }
+  ],
+  "scope": "Read-only diagnosis of strict unchanged PNG reader failure; trailing data is hashed, not reproduced. No image repair/resave or tolerance change."
+}

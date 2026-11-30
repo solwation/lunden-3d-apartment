@@ -1,0 +1,543 @@
+{
+  "startedUtc": "2026-11-30T21:54:12.787050+00:00",
+  "command": [
+    "/usr/bin/python3",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/run-rendered.py",
+    "--execute-after-root-go"
+  ],
+  "wallBudgetSeconds": 1200,
+  "reassessmentSeconds": 600,
+  "cleanupGraceSeconds": 30,
+  "killReapPollSeconds": 2,
+  "cancelReason": null,
+  "progressAt600": null,
+  "wrapperIdentity": {
+    "pid": 1212199,
+    "startTicks": "2995566",
+    "state": "R",
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/run-rendered.py",
+      "--execute-after-root-go"
+    ]
+  },
+  "rawWaitid": {
+    "si_pid": 1212199,
+    "si_code": 1,
+    "si_status": 0
+  },
+  "rawWaitpid": {
+    "pid": 1212199,
+    "status": 0,
+    "exitCode": 0,
+    "exitedNormally": true,
+    "signal": null
+  },
+  "outstandingUnreaped": false,
+  "preparedManifestSha256": "05b6be93cab607553930a778f06ae90e2b1cfe4d28a23056bca00c50cd9292bb",
+  "latestResources": {
+    "at": "2026-11-30T22:02:13.665539+00:00",
+    "monotonic": 30436.542509625,
+    "memAvailableGiB": 27.749549865722656,
+    "swapUsedKiB": 780,
+    "pswpin": 1,
+    "pswpout": 9,
+    "pageSizeBytes": 4096,
+    "psi": {
+      "some": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 372930
+      },
+      "full": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 363362
+      }
+    }
+  },
+  "memoryHealth": {
+    "sample": {
+      "at": "2026-11-30T22:02:13.665539+00:00",
+      "monotonic": 30436.542509625,
+      "memAvailableGiB": 27.749549865722656,
+      "swapUsedKiB": 780,
+      "pswpin": 1,
+      "pswpout": 9,
+      "pageSizeBytes": 4096,
+      "psi": {
+        "some": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 372930
+        },
+        "full": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 363362
+        }
+      }
+    },
+    "baseline": {
+      "at": "2026-11-30T21:54:26.010075+00:00",
+      "monotonic": 29968.887048636,
+      "memAvailableGiB": 27.767642974853516,
+      "swapUsedKiB": 780,
+      "pswpin": 1,
+      "pswpout": 9,
+      "pageSizeBytes": 4096,
+      "psi": {
+        "some": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 372930
+        },
+        "full": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 363362
+        }
+      }
+    },
+    "swapGrowthKiB": 0,
+    "swapoutMiBPerSecond": 0.0,
+    "swapinMiBPerSecond": 0.0,
+    "consecutiveHighSwapoutIntervals": 0,
+    "cancelReason": null
+  },
+  "recovery": {
+    "at": "2026-11-30T22:02:15.186174+00:00",
+    "wrapper": null,
+    "ownedRun": {
+      "wrapperPID": 1212199,
+      "slots": [
+        {
+          "path": "/home/devcontainers/.local/state/lunden-editor-slots/slot-1",
+          "owner": "olw-win10-codex-20261130 #2544 Pilot patio only"
+        }
+      ],
+      "nativeCommand": [
+        "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+        "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject",
+        "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T215427667359-1212199/LowEngine.ini",
+        "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+        "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+        "-unattended",
+        "-nosplash",
+        "-nosound",
+        "-nop4",
+        "-stdout",
+        "-FullStdOutLogOutput",
+        "-NoCrashDialog",
+        "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T215427667359-1212199/editor.log",
+        "-vulkan",
+        "-sm5",
+        "-AllowCommandletRendering",
+        "-RenderOffscreen",
+        "-ResX=640",
+        "-ResY=360",
+        "-windowed",
+        "-AllowCPUDevices",
+        "-EnablePlugins=PythonAutomationTest",
+        "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_zz_release_capture; Quit",
+        "-TestExit=Automation Test Queue Empty",
+        "-ReportExportPath=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T215427667359-1212199/automation"
+      ],
+      "run": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T215427667359-1212199",
+      "result": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T215427667359-1212199/result.json",
+      "zenGuard": {
+        "path": "/tmp/lunden-unreal-zen-8558.lock",
+        "port": 8558,
+        "owner": "olw-win10-codex-20261130 #2544 Pilot patio only",
+        "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+        "acquired": true,
+        "released": true,
+        "cleanupConfirmed": true,
+        "wrapperPid": 1212199,
+        "wrapperStartTicks": "2995566"
+      },
+      "at": "2026-11-30T22:02:12.132182+00:00",
+      "canonicalZenOwnerAtSlot": {
+        "path": "/tmp/lunden-unreal-zen-8558.lock",
+        "port": 8558,
+        "owner": "olw-win10-codex-20261130 #2544 Pilot patio only",
+        "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+        "acquired": true,
+        "released": false,
+        "cleanupConfirmed": true,
+        "wrapperPid": 1212199,
+        "wrapperStartTicks": "2995566"
+      },
+      "slotEnteredAt": "2026-11-30T21:54:28.186704+00:00",
+      "slotExitedAt": "2026-11-30T22:02:12.044795+00:00",
+      "recordedSlotPathsRemaining": []
+    },
+    "directChildrenNow": [],
+    "knownOwnedChildren": {
+      "1216232:2996947": {
+        "pid": 1216232,
+        "startTicks": "2996947",
+        "state": "S",
+        "exe": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb",
+        "argv": [
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb",
+          ":1700",
+          "-screen",
+          "0",
+          "1920x1200x24",
+          "-nolisten",
+          "tcp",
+          "-noreset",
+          "-auth",
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-l7s3golf/private-x.auth"
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "1216809:2997106": {
+        "pid": 1216809,
+        "startTicks": "2997106",
+        "state": "R",
+        "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+        "argv": [
+          "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+          "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject",
+          "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T215427667359-1212199/LowEngine.ini",
+          "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+          "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+          "-unattended",
+          "-nosplash",
+          "-nosound",
+          "-nop4",
+          "-stdout",
+          "-FullStdOutLogOutput",
+          "-NoCrashDialog",
+          "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T215427667359-1212199/editor.log",
+          "-vulkan",
+          "-sm5",
+          "-AllowCommandletRendering",
+          "-RenderOffscreen",
+          "-ResX=640",
+          "-ResY=360",
+          "-windowed",
+          "-AllowCPUDevices",
+          "-EnablePlugins=PythonAutomationTest",
+          "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_zz_release_capture; Quit",
+          "-TestExit=Automation Test Queue Empty",
+          "-ReportExportPath=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T215427667359-1212199/automation"
+        ],
+        "exactNativeCommandMatch": true,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "1217392:2997342": {
+        "pid": 1217392,
+        "startTicks": "2997342",
+        "state": "S",
+        "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealTraceServer",
+        "argv": [
+          "../../../Engine/Binaries/Linux/UnrealTraceServer",
+          "fork",
+          "--sponsor=1216809"
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "1217393:2997342": {
+        "pid": 1217393,
+        "startTicks": "2997342",
+        "state": "Z",
+        "exe": null,
+        "argv": [
+          ""
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "1220704:2998143": {
+        "pid": 1220704,
+        "startTicks": "2998143",
+        "state": "Z",
+        "exe": null,
+        "argv": [
+          ""
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "1241015:3004191": {
+        "pid": 1241015,
+        "startTicks": "3004191",
+        "state": "Z",
+        "exe": null,
+        "argv": [
+          ""
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      }
+    },
+    "cleanupAuthority": "Only own wrapper signalled here; Root must verify exact identities before any recovery"
+  },
+  "actualShaderWorkerCounts": [
+    3
+  ],
+  "finishedUtc": "2026-11-30T22:02:15.186213+00:00",
+  "seconds": 482.39918600999954,
+  "finalProgress": {
+    "water": null,
+    "capture": {
+      "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+      "completed": true,
+      "phases": [
+        {
+          "name": "Pilot-only",
+          "startedMonotonic": 30178.6277829,
+          "finishedMonotonic": 30182.669933708
+        },
+        {
+          "name": "ordinary-Nanite-preparation-and-three-patio-images",
+          "startedMonotonic": 30182.674200005,
+          "finishedMonotonic": 30433.42651606
+        }
+      ],
+      "moduleBindings": [
+        {
+          "module": "reuse_2544_native",
+          "file": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/reuse_prerequisites.py",
+          "sha256": "53e44e1d5cd8bf7f12236919e063026ded56b4d49ec185bda48e95e48fec09e2",
+          "reusedExactExistingModule": false
+        },
+        {
+          "module": "screenshot_level",
+          "file": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/screenshot_level.py",
+          "sha256": "c6bff945132b71cdc85031ffe7f5efc8ab7afe538ed700a6109735ed5fda5631",
+          "reusedExactExistingModule": false
+        },
+        {
+          "module": "pilot_guard_2544",
+          "file": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/pilot_guard.py",
+          "sha256": "95f4f4a01f6d76f013eb6659ae5f0e6d3041ee95f68d6b07de8e958379b23f26",
+          "reusedExactExistingModule": false
+        },
+        {
+          "module": "parasol_control",
+          "file": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/parasol_control.py",
+          "sha256": "76e87a22bf6356bbaba8d65026e4aafdb83abcd9253a11aca22910a52db7171a",
+          "reusedExactExistingModule": false
+        },
+        {
+          "module": "capture_parasol",
+          "file": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/tests/capture_parasol.py",
+          "sha256": "6f4df36146f4fa52b03ca8812d796ddf911cf5a5f6ee64a2745a846b5d5be6e3",
+          "reusedExactExistingModule": false
+        },
+        {
+          "module": "render_observer_2544",
+          "file": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/observe_spawn.py",
+          "sha256": "0a7b3ee051e06114db1eddb0113d80779e4917b79e99379c59ab5fa97f03b614",
+          "reusedExactExistingModule": false
+        },
+        {
+          "module": "capture_acceptance_2544",
+          "file": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/accept_capture.py",
+          "sha256": "22a194b38ed3cadf3fa6805e6680dd010049702ef5dca093c45723962802d83f",
+          "reusedExactExistingModule": false
+        }
+      ],
+      "error": null,
+      "prerequisites": {
+        "reusedPrerequisites": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/successful-prerequisites.json",
+        "reusedPrerequisitesSha256": "e3be7244d79db883d4671e1a24df5431e08f47e4d32116bcf70b6145ab488dc7",
+        "historicalUiResult": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Saved/ui-result.json",
+        "gameWorldAbsent": true
+      },
+      "pilot": {
+        "issue": 2542,
+        "pilotOnly": true,
+        "completed": true,
+        "checksCompleted": true,
+        "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+        "guardSource": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/tests/capture_light.py",
+        "guardSha256": "d9456ada0190443782f81cb563344cc93273da7cd925d17756eb3811eb503996",
+        "helperSha256": "95f4f4a01f6d76f013eb6659ae5f0e6d3041ee95f68d6b07de8e958379b23f26",
+        "states": [
+          {
+            "preset": "day",
+            "values": {
+              "hour": 14,
+              "lampsOn": false,
+              "sunPitch": -56.386858252683616,
+              "sunYaw": -126.46670802879976
+            },
+            "counts": {
+              "directional": 1,
+              "sky": 1,
+              "surfaceDirectional": 1,
+              "atmosphereDirectional": 0,
+              "owners": [
+                "Lunden Pilot Sun.LightComponent0",
+                "Lunden Pilot Sky.SkyLightComponent0"
+              ],
+              "roles": {
+                "Sun": {
+                  "owner": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007:PersistentLevel.DirectionalLight_0",
+                  "component": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007:PersistentLevel.DirectionalLight_0.LightComponent0"
+                },
+                "SkyLight": {
+                  "owner": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007:PersistentLevel.SkyLight_0",
+                  "component": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007:PersistentLevel.SkyLight_0.SkyLightComponent0"
+                }
+              },
+              "componentReadbacks": [
+                {
+                  "role": "Sun",
+                  "owner": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007:PersistentLevel.DirectionalLight_0",
+                  "component": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007:PersistentLevel.DirectionalLight_0.LightComponent0",
+                  "actualOwner": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007:PersistentLevel.DirectionalLight_0",
+                  "visible": true,
+                  "intensity": 8.0
+                },
+                {
+                  "role": "SkyLight",
+                  "owner": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007:PersistentLevel.SkyLight_0",
+                  "component": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007:PersistentLevel.SkyLight_0.SkyLightComponent0",
+                  "actualOwner": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007:PersistentLevel.SkyLight_0",
+                  "visible": true,
+                  "intensity": 0.800000011920929
+                }
+              ]
+            }
+          },
+          {
+            "preset": "evening",
+            "values": {
+              "hour": 22,
+              "lampsOn": true,
+              "sunPitch": 1.2975290578632654,
+              "sunYaw": -10.330686702355466
+            },
+            "counts": {
+              "directional": 1,
+              "sky": 1,
+              "surfaceDirectional": 1,
+              "atmosphereDirectional": 0,
+              "owners": [
+                "Lunden Pilot Sun.LightComponent0",
+                "Lunden Pilot Sky.SkyLightComponent0"
+              ],
+              "roles": {
+                "Sun": {
+                  "owner": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007:PersistentLevel.DirectionalLight_0",
+                  "component": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007:PersistentLevel.DirectionalLight_0.LightComponent0"
+                },
+                "SkyLight": {
+                  "owner": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007:PersistentLevel.SkyLight_0",
+                  "component": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007:PersistentLevel.SkyLight_0.SkyLightComponent0"
+                }
+              },
+              "componentReadbacks": [
+                {
+                  "role": "Sun",
+                  "owner": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007:PersistentLevel.DirectionalLight_0",
+                  "component": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007:PersistentLevel.DirectionalLight_0.LightComponent0",
+                  "actualOwner": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007:PersistentLevel.DirectionalLight_0",
+                  "visible": true,
+                  "intensity": 0.25
+                },
+                {
+                  "role": "SkyLight",
+                  "owner": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007:PersistentLevel.SkyLight_0",
+                  "component": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007:PersistentLevel.SkyLight_0.SkyLightComponent0",
+                  "actualOwner": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007:PersistentLevel.SkyLight_0",
+                  "visible": true,
+                  "intensity": 0.05999999865889549
+                }
+              ]
+            }
+          }
+        ],
+        "ownMapDiscarded": true,
+        "sceneSource": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/pilot-scene.json",
+        "sceneSha256": "e8fd208d7044a35b63cc0b28b3842fc4e3b853affcfb92129d6a84ab6e97e39f",
+        "generatorInputs": {
+          "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/pilot-scene.mjs": {
+            "bytes": 2860,
+            "sha256": "a6b1609d65caf8a2fd706dba5435d01be1bbf086e13b7493da25967508be48e2"
+          },
+          "/home/devcontainers/wt/codex-2544-ea-linux/src/daycycle.js": {
+            "bytes": 32260,
+            "sha256": "a1bab8007b2fafc6defebf3d09bb9188bd2183c07b6c9cbdb841db0210d6e51b"
+          },
+          "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/coordinates.mjs": {
+            "bytes": 4339,
+            "sha256": "d59d8b3a3af1ff3688e3723fcfd13cd9cc634f69a5297fff2bd65608e2c889d0"
+          },
+          "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Tests/views.json": {
+            "bytes": 1106,
+            "sha256": "fcab088f461390d06f2634e85415d3b32e5793877a0ed316f72d516224e29d10"
+          },
+          "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/measurements.json": {
+            "bytes": 14070741,
+            "sha256": "5c8da1947e943a3337b47900ffe78ea04877b11c87b51c5f033444ef4b4d4871"
+          },
+          "/home/devcontainers/kvarteret-lunden/node_modules/three/package.json": {
+            "bytes": 4373,
+            "sha256": "2caf5d31ca4368c7e39e7e598dd95774fe1bdaae7cfbc5b073c8dcb5ec7e25da"
+          },
+          "/home/devcontainers/kvarteret-lunden/node_modules/three/build/three.module.js": {
+            "bytes": 1314681,
+            "sha256": "ce1fa418de16a19495a9f72495580e3015d7745c296d3ce0485897f902ddedfb"
+          },
+          "/home/devcontainers/wt/codex-2544-ea-linux/src/moon.js": {
+            "bytes": 3988,
+            "sha256": "fb289cd59ce9db1580f585f62bb64b33a6dae59fa2c147d487e0a74a11b3879b"
+          },
+          "/home/devcontainers/wt/codex-2544-ea-linux/src/santatvconfig.js": {
+            "bytes": 986,
+            "sha256": "0389031dcd7a67562488a38b6eaff87ce26e241fc938adf5a350b1f1cb596ab1"
+          },
+          "/home/devcontainers/wt/codex-2544-ea-linux/src/config.js": {
+            "bytes": 1203024,
+            "sha256": "c2e5ac22a46cb28eeea826aa586d9059a6946fc0f800dff276eb15d30da65ef6"
+          },
+          "/home/devcontainers/wt/codex-2544-ea-linux/src/valleymist.js": {
+            "bytes": 7390,
+            "sha256": "f4287d2f94245ad79e0404d31ef43e81ac62478687258f80fb9b014b1ff5c0f0"
+          },
+          "/home/devcontainers/wt/codex-2544-ea-linux/src/santagiftconfig.js": {
+            "bytes": 456,
+            "sha256": "fddbc3b88451bee8e6fa4d40714c049354dd981c08879b4810d398d979e8e57c"
+          },
+          "/home/devcontainers/wt/codex-2544-ea-linux/src/santaconfig.js": {
+            "bytes": 5434,
+            "sha256": "21b0908ee6d40153ca8900d6e117e4dd69c91c59de24481d4fb879c7eb052768"
+          },
+          "/home/devcontainers/wt/codex-2544-ea-linux/src/cloudshadow.js": {
+            "bytes": 9970,
+            "sha256": "803910ae6674fe6a5318a3f338b470df0fc3123094fb31662b9cba79ace9f838"
+          },
+          "/home/devcontainers/wt/codex-2544-ea-linux/src/aerialhaze.js": {
+            "bytes": 8092,
+            "sha256": "a29a80bef599b94771c4877a7006185d275653fc55520d4ede68e4270a421dac"
+          }
+        },
+        "ownedWorld": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007",
+        "postDiscardWorld": "/Temp/Untitled_2.Untitled",
+        "postDiscardPackage": "/Temp/Untitled_2",
+        "seconds": 4.00265203500021
+      },
+      "seconds": 255.9253057829992
+    },
+    "completedOriginalPNGs": 3
+  },
+  "wrapperGone": true,
+  "receivedSignals": [],
+  "cleanupConfirmed": true
+}

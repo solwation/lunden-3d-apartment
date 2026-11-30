@@ -1,0 +1,118 @@
+{
+  "preparationOnly": true,
+  "rootGo": false,
+  "nativeExecuted": false,
+  "updaterExecuted": false,
+  "appSourceChanged": false,
+  "writeScope": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/postexit-prep",
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "worldManifestSHA": "e513a39d182c741fbbeed6a1ad8ceff1935dba1eecf05561e9261e232511350c",
+  "files": [
+    {
+      "file": "README.md",
+      "bytes": 5763,
+      "sha256": "c044d2c68af52e831b0f825dae93f282c6354aadba52a9f48c12eef680a5641c"
+    },
+    {
+      "file": "contract.template.json",
+      "bytes": 1514,
+      "sha256": "afe8b64a0f2625782a73ead636b8be53c079b45cc69a7a9e1d6bf7d718225a28"
+    },
+    {
+      "file": "cpu-contract-scope.json",
+      "bytes": 429,
+      "sha256": "6f69aff7679a8045ccb9bd911ed0ad72ba16c23fcf726d779be49156e95c44eb"
+    },
+    {
+      "file": "cpu-reuse.log",
+      "bytes": 360,
+      "sha256": "9963761e5d9b9ea4be281c0ea269672326208aa3f9f30059e69bc112daa7bae8"
+    },
+    {
+      "file": "preserved-old-inputs.json",
+      "bytes": 5714,
+      "sha256": "cfd718e21ea05be5e3a63650fb9b5a2488476b83b9ad9223187777dcb7cf35f4"
+    },
+    {
+      "file": "review.diff",
+      "bytes": 15827,
+      "sha256": "54eb3129c7feec6576f9f74f5c69cc621b145d38789ff608f7d21791395ca1ff"
+    },
+    {
+      "file": "test_reuse.py",
+      "bytes": 5885,
+      "sha256": "12bab7e5e569cdb1098bb7b4fed620edcc00ef1b3f16e56ae6a440ee8660f43b"
+    },
+    {
+      "file": "unchanged-gates.json",
+      "bytes": 323,
+      "sha256": "10909690f0c4eb23ac465ed2c4a4f6dc5cd38f1545a4d281f336585b8c977722"
+    },
+    {
+      "file": "validate_postexit.py",
+      "bytes": 19842,
+      "sha256": "2884557bb40937dcccd4fd9967007b4a27696b1303c7c02343c70ab52ce76682"
+    }
+  ],
+  "readDependencies": [
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/config.json",
+      "bytes": 5738,
+      "sha256": "49777378e070c99faf3f658c9ade9d1b5d4138bf3f87758775bdd934e99b6c3f",
+      "mtimeNs": 1796075384911460933
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/successful-prerequisites.json",
+      "bytes": 3349,
+      "sha256": "e3be7244d79db883d4671e1a24df5431e08f47e4d32116bcf70b6145ab488dc7",
+      "mtimeNs": 1796074801439997564
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/exit-summary.json",
+      "bytes": 4263,
+      "sha256": "2513bce7bf4bb7dca0fb21256cf48bade261fecd7e71d93a8f28b23a7bf88bdc",
+      "mtimeNs": 1796074801435997566
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/accept_capture.py",
+      "bytes": 11033,
+      "sha256": "22a194b38ed3cadf3fa6805e6680dd010049702ef5dca093c45723962802d83f",
+      "mtimeNs": 1796072862265936011
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/analyze-images.py",
+      "bytes": 2316,
+      "sha256": "4182a97219bb224281024993aa783d56941cf885f25231cf8cb6ce34f4071130",
+      "mtimeNs": 1796061907147632461
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/pilot-scene.json",
+      "bytes": 4136,
+      "sha256": "e8fd208d7044a35b63cc0b28b3842fc4e3b853affcfb92129d6a84ab6e97e39f",
+      "mtimeNs": 1796075246727586103
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/pilot_guard.py",
+      "bytes": 5702,
+      "sha256": "95f4f4a01f6d76f013eb6659ae5f0e6d3041ee95f68d6b07de8e958379b23f26",
+      "mtimeNs": 1796075305111520185
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-1/postexit-prep/validate_postexit.py",
+      "bytes": 11531,
+      "sha256": "130d15251e0aef95cda1e491629dff588f417734bc741d400bd37600fb4a402d",
+      "mtimeNs": 1796072670898135121
+    }
+  ],
+  "cpuGroups": 2,
+  "cpuResult": "2 passed in 1.591 seconds, new reuse contracts only",
+  "preservedOldFiles": 17,
+  "pending": [
+    "actual new run directory and durable start receipt",
+    "Root final pin/go",
+    "actual new ZZ/Pilot/capture/observer/three PNG after exit",
+    "separate new native/outer/source/world/process cleanup gates",
+    "Root full-frame review"
+  ],
+  "fullAcceptance": false
+}

@@ -1,0 +1,101 @@
+{
+  "sourceRoot": "/home/devcontainers/wt/codex-2544-ea-linux",
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "preparationRoot": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation",
+  "captureRoot": "/home/devcontainers/wt/codex-2544-ea-linux",
+  "scene": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/patio-scene.json",
+  "imageDir": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/images",
+  "expectedNames": [
+    "patio-winter",
+    "patio-summer",
+    "patio-winter-return"
+  ],
+  "screenshotLevelSha256": "c6bff945132b71cdc85031ffe7f5efc8ab7afe538ed700a6109735ed5fda5631",
+  "captureParasolSha256": "6f4df36146f4fa52b03ca8812d796ddf911cf5a5f6ee64a2745a846b5d5be6e3",
+  "parasolControlSha256": "76e87a22bf6356bbaba8d65026e4aafdb83abcd9253a11aca22910a52db7171a",
+  "observerModulePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/observe_spawn.py",
+  "observerSha256": "0a7b3ee051e06114db1eddb0113d80779e4917b79e99379c59ab5fa97f03b614",
+  "pilotGuardSha256": "95f4f4a01f6d76f013eb6659ae5f0e6d3041ee95f68d6b07de8e958379b23f26",
+  "acceptanceSha256": "22a194b38ed3cadf3fa6805e6680dd010049702ef5dca093c45723962802d83f",
+  "owner": "olw-win10-codex-20261130 #2544 Pilot patio only",
+  "sourceBase": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "authoredManifest": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/authored-before.json",
+  "cacheManifest": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/current-world-manifest.json",
+  "canonicalResult": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/canonical-sync-result.json",
+  "engineRoot": "/mnt/d/UnrealEngine/5.8.4",
+  "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+  "engineTimeoutSeconds": 1170,
+  "supervisorWallSeconds": 1200,
+  "cleanupGraceSeconds": 30,
+  "expectedEngineIniSha256": "ab68ed4ca5346b3592bd4fc18c92a90211a763df3553f0dedd9bf9e5d07f26ac",
+  "authoredModes": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/authored-modes.json",
+  "reusedPrerequisites": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/successful-prerequisites.json",
+  "reusedPrerequisitesSha256": "e3be7244d79db883d4671e1a24df5431e08f47e4d32116bcf70b6145ab488dc7",
+  "worldManifestSHA": "e513a39d182c741fbbeed6a1ad8ceff1935dba1eecf05561e9261e232511350c",
+  "pilotScene": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/pilot-scene.json",
+  "pilotSceneSha256": "e8fd208d7044a35b63cc0b28b3842fc4e3b853affcfb92129d6a84ab6e97e39f",
+  "pilotSceneInputs": {
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/pilot-scene.mjs": {
+      "bytes": 2860,
+      "sha256": "a6b1609d65caf8a2fd706dba5435d01be1bbf086e13b7493da25967508be48e2"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/src/daycycle.js": {
+      "bytes": 32260,
+      "sha256": "a1bab8007b2fafc6defebf3d09bb9188bd2183c07b6c9cbdb841db0210d6e51b"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/coordinates.mjs": {
+      "bytes": 4339,
+      "sha256": "d59d8b3a3af1ff3688e3723fcfd13cd9cc634f69a5297fff2bd65608e2c889d0"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Tests/views.json": {
+      "bytes": 1106,
+      "sha256": "fcab088f461390d06f2634e85415d3b32e5793877a0ed316f72d516224e29d10"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/measurements.json": {
+      "bytes": 14070741,
+      "sha256": "5c8da1947e943a3337b47900ffe78ea04877b11c87b51c5f033444ef4b4d4871"
+    },
+    "/home/devcontainers/kvarteret-lunden/node_modules/three/package.json": {
+      "bytes": 4373,
+      "sha256": "2caf5d31ca4368c7e39e7e598dd95774fe1bdaae7cfbc5b073c8dcb5ec7e25da"
+    },
+    "/home/devcontainers/kvarteret-lunden/node_modules/three/build/three.module.js": {
+      "bytes": 1314681,
+      "sha256": "ce1fa418de16a19495a9f72495580e3015d7745c296d3ce0485897f902ddedfb"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/src/moon.js": {
+      "bytes": 3988,
+      "sha256": "fb289cd59ce9db1580f585f62bb64b33a6dae59fa2c147d487e0a74a11b3879b"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/src/santatvconfig.js": {
+      "bytes": 986,
+      "sha256": "0389031dcd7a67562488a38b6eaff87ce26e241fc938adf5a350b1f1cb596ab1"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/src/config.js": {
+      "bytes": 1203024,
+      "sha256": "c2e5ac22a46cb28eeea826aa586d9059a6946fc0f800dff276eb15d30da65ef6"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/src/valleymist.js": {
+      "bytes": 7390,
+      "sha256": "f4287d2f94245ad79e0404d31ef43e81ac62478687258f80fb9b014b1ff5c0f0"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/src/santagiftconfig.js": {
+      "bytes": 456,
+      "sha256": "fddbc3b88451bee8e6fa4d40714c049354dd981c08879b4810d398d979e8e57c"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/src/santaconfig.js": {
+      "bytes": 5434,
+      "sha256": "21b0908ee6d40153ca8900d6e117e4dd69c91c59de24481d4fb879c7eb052768"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/src/cloudshadow.js": {
+      "bytes": 9970,
+      "sha256": "803910ae6674fe6a5318a3f338b470df0fc3123094fb31662b9cba79ace9f838"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/src/aerialhaze.js": {
+      "bytes": 8092,
+      "sha256": "a29a80bef599b94771c4877a7006185d275653fc55520d4ede68e4270a421dac"
+    }
+  },
+  "reuseModule": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/reuse_prerequisites.py",
+  "reuseModuleSha256": "53e44e1d5cd8bf7f12236919e063026ded56b4d49ec185bda48e95e48fec09e2"
+}

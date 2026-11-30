@@ -1,0 +1,32 @@
+--- /home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/run-rendered.py
++++ /home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/run-rendered.py
+@@ -109,14 +109,15 @@
+         canonical=json.loads(Path(C['canonicalResult']).read_text())
+         if not (canonical['completed'] and canonical['passed']):raise RuntimeError('Current canonical chain has not passed')
+         before=guard()
+-        if (STATE/'capture-fixture-result.json').exists() or (STATE/'water-result.json').exists():raise RuntimeError('Never overwrite previous fixture results')
+-        if (PROJECT/'Saved/ui-result.json').exists():raise RuntimeError('Expected fresh owned UI result path')
++        if (STATE/'capture-fixture-result.json').exists():raise RuntimeError('Never overwrite previous fixture results')
++        reuse_path=Path(C['reuseModule'])
++        if digest(reuse_path)!=C['reuseModuleSha256']:raise RuntimeError('Reuse helper drift')
++        reused=load('reuse_2544_outer',reuse_path).verify(C)
++        write('reused-prerequisites-verification.json',reused)
+         resources()  # Read-only preflight; actual Zen/PC-slot/memory gates stay in canonical main.
+         if cancelled:raise runner.RunCancelled()
+         try:
+-            for source,target in [(SOURCE/'tools/unreal-engine/tests/test_ui.py',PROJECT/'Content/Python/test_ui.py'),
+-                                  (STATE/'test_release_water.py',PROJECT/'Content/Python/test_release_water.py'),
+-                                  (STATE/'test_zz_release_capture.py',PROJECT/'Content/Python/test_zz_release_capture.py')]:
++            for source,target in [(STATE/'test_zz_release_capture.py',PROJECT/'Content/Python/test_zz_release_capture.py')]:
+                 if target.exists():raise RuntimeError('Refusing to overwrite staged script: '+str(target))
+                 target.parent.mkdir(parents=True,exist_ok=True)
+                 content=source.read_bytes()
+@@ -135,7 +136,7 @@
+                 code=runner.main(['--engine-root',C['engineRoot'],'--data-dir',C['dataDir'],
+                     '--owner',C['owner'],'--render','--allow-cpu-device','--cpu-automation-wait','30',
+                     '--shader-reserved-threads','13','--timeout',str(C['engineTimeoutSeconds']),
+-                    'tests','Editor.Python.Lunden.test_release_water+Editor.Python.Lunden.test_ui+Editor.Python.Lunden.test_zz_release_capture'])
++                    'tests','Editor.Python.Lunden.test_zz_release_capture'])
+                 runner_return=code
+                 if runner_result is None:raise RuntimeError('Missing canonical runner result')
+                 write('runner-result-location.json',{'result':runner_result})

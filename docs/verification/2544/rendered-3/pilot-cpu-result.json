@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "testsRun": 3,
+  "failures": 0,
+  "errors": 0,
+  "seconds": 0.0470002759975614,
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "pilotSceneSha256": "e8fd208d7044a35b63cc0b28b3842fc4e3b853affcfb92129d6a84ab6e97e39f",
+  "scope": "Actual generated presets through AST-extracted unchanged PilotRig.use and capture_pilot.set_time with recording CPU objects; wrong MapLight and invalid values rejected by private run before map load. No editor/process/native control."
+}

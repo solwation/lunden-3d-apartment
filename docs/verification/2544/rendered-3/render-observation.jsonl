@@ -1,0 +1,14 @@
+{"event": "observer-enter", "expectedNames": ["patio-winter", "patio-summer", "patio-winter-return"], "limitation": "Python boundary/file I/O only; no native stack or internal render stage observation", "moduleFile": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/screenshot_level.py", "moduleSha256": "c6bff945132b71cdc85031ffe7f5efc8ab7afe538ed700a6109735ed5fda5631", "monotonic": 30182.674979005, "observerFile": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/preparation/observe_spawn.py", "observerSha256": "0a7b3ee051e06114db1eddb0113d80779e4917b79e99379c59ab5fa97f03b614", "utc": "2026-11-30T21:57:59.797953+00:00"}
+{"event": "render-begin", "monotonic": 30333.29909861, "shot": "patio-winter", "utc": "2026-11-30T22:00:30.422071+00:00"}
+{"event": "spawn-before", "monotonic": 30333.302624407, "shot": "patio-winter", "utc": "2026-11-30T22:00:30.425655+00:00"}
+{"event": "spawn-after", "monotonic": 30333.808100329, "shot": "patio-winter", "utc": "2026-11-30T22:00:30.931122+00:00"}
+{"event": "render-end", "monotonic": 30393.498078562, "shot": "patio-winter", "utc": "2026-11-30T22:01:30.621104+00:00"}
+{"event": "render-begin", "monotonic": 30393.543686092, "shot": "patio-summer", "utc": "2026-11-30T22:01:30.666714+00:00"}
+{"event": "spawn-before", "monotonic": 30393.544317591, "shot": "patio-summer", "utc": "2026-11-30T22:01:30.667349+00:00"}
+{"event": "spawn-after", "monotonic": 30393.554083776, "shot": "patio-summer", "utc": "2026-11-30T22:01:30.677107+00:00"}
+{"event": "render-end", "monotonic": 30413.719954055, "shot": "patio-summer", "utc": "2026-11-30T22:01:50.842980+00:00"}
+{"event": "render-begin", "monotonic": 30413.765625263, "shot": "patio-winter-return", "utc": "2026-11-30T22:01:50.888654+00:00"}
+{"event": "spawn-before", "monotonic": 30413.76643906, "shot": "patio-winter-return", "utc": "2026-11-30T22:01:50.889471+00:00"}
+{"event": "spawn-after", "monotonic": 30413.776280518, "shot": "patio-winter-return", "utc": "2026-11-30T22:01:50.899309+00:00"}
+{"event": "render-end", "monotonic": 30432.951295626, "shot": "patio-winter-return", "utc": "2026-11-30T22:02:10.074322+00:00"}
+{"completedNames": ["patio-winter", "patio-summer", "patio-winter-return"], "event": "observer-restored", "monotonic": 30433.42644936, "renderRestored": true, "spawnRestored": true, "utc": "2026-11-30T22:02:10.549475+00:00"}
