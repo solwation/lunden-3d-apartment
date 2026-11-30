@@ -1,0 +1,35 @@
+{
+  "revision": "82c9fa352c4e10d716bf74e89c82fb44e20d64df",
+  "checked": {
+    "unreal/Lunden/Content/Lunden/Lighting/BP_LundenLamp.uasset": {
+      "bytes": 798476,
+      "sha256": "2e01c2b4a4a9556426dfe08dc21a86316c1309e3c6758d7f7e10bb2cbce05ef8",
+      "equal": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/BP_LundenSky.uasset": {
+      "bytes": 1551149,
+      "sha256": "5774901c037b5a31226a70e0bf684e0954f9ed70607ba3b80d45c14fa9a22a0f",
+      "equal": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/M_LundenNeutralTonemap.uasset": {
+      "bytes": 403903,
+      "sha256": "6147fd5610799824de6866d4ed17e66eb382983e8949733e35fea747b62e89b1",
+      "equal": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/M_LundenPrecipitation.uasset": {
+      "bytes": 63143,
+      "sha256": "1d502b585bacfbead6f08cc8f91f7b3e2d7957f18789b89dd0169f313230ec87",
+      "equal": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/M_LundenWindowDaylight.uasset": {
+      "bytes": 28901,
+      "sha256": "72ff842f7b5c1d739348cba48cc3ac961c6f7577a01eff4928edac1ed41c7234",
+      "equal": true
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/T_LundenHemisphere.uasset": {
+      "bytes": 10843,
+      "sha256": "f2846f927ad0cc9d6d408d05aeaa9c5de539ce70fe2f454e5d68c84faf0c7852",
+      "equal": true
+    }
+  }
+}

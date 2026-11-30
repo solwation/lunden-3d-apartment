@@ -1,0 +1,58 @@
+{
+  "windowsWorkingRevision": "635b7b183e2f6a999604fa6c2989c751030c3cfa",
+  "windowsIntegratedRevision": "b685d9bedcaa41af161ebc1f3dfb2e00d1f9186c",
+  "sourceExportRevision": "ef18464fe69762fb2b9e1474b266c35dc5cabe99",
+  "skyLundenSpecHash": "03d66b3446ae9ede0f9c5a83ec65048cc1d4a023f8bf4057a15dfd158acae225",
+  "independentBuilderCheckStairFunctions": 28,
+  "canonical": {
+    "exit": 0,
+    "zones": 14,
+    "steps": 15,
+    "retainedNativeLightingBytes": true
+  },
+  "capture": {
+    "source": "saved composed world",
+    "frameNumbers": [
+      24,
+      192
+    ],
+    "nativeAndRunnerExit": [
+      0,
+      0
+    ],
+    "views": 17,
+    "sanitisedFrames": 19,
+    "cameraOverridesGIAndReflections": false,
+    "beforeAfterExactFiles": 5545
+  },
+  "authored": {
+    "unchangedBytes": 253,
+    "newBytes": 6,
+    "afterCommitWritePermissionResetBeforePIE": true,
+    "readOnlyAfterReseal": 259
+  },
+  "pie": {
+    "exit": 0,
+    "passed": 1,
+    "withWarnings": 0,
+    "failed": 0,
+    "firstInvocationMissingUntrackedTest": true,
+    "webValuesPassed": 150,
+    "sunAndMoonDirectionsPassed": 24,
+    "worstDirectionDegreesAtPrintedPrecision": 0,
+    "flashEnvelopeRows": 10,
+    "beforeAfterExactFiles": 5545
+  },
+  "publishedProductionRevision": "82c9fa352c4e10d716bf74e89c82fb44e20d64df",
+  "publishedLfsObjectsVerifiedByteForByte": 6,
+  "dusk": {
+    "nativeAndRunnerExit": [
+      0,
+      0
+    ],
+    "frameNumber": 24,
+    "roomLuminanceOverWeb": 1.1369606003752346,
+    "lockedCropStatsGateExit": 0,
+    "beforeAfterExactFiles": 5545
+  }
+}

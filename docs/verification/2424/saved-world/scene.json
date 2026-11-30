@@ -1,0 +1,320 @@
+{
+  "width": 640,
+  "height": 360,
+  "horizontalFov": 104.50486444392199,
+  "cameras": [
+    {
+      "id": "fruit-bowl",
+      "lighting": "day",
+      "xyz": [
+        332,
+        935,
+        162
+      ],
+      "yaw": 90,
+      "pitch": -38
+    },
+    {
+      "id": "basketball",
+      "lighting": "day",
+      "xyz": [
+        155,
+        1108,
+        487
+      ],
+      "yaw": 180,
+      "pitch": -8
+    },
+    {
+      "id": "patio",
+      "lighting": "day",
+      "xyz": [
+        229.99999999999997,
+        1610.0000000000002,
+        162
+      ],
+      "yaw": -82,
+      "pitch": 12
+    },
+    {
+      "id": "start",
+      "lighting": "day",
+      "xyz": [
+        287.5,
+        -1200,
+        162
+      ],
+      "yaw": 90,
+      "pitch": 8
+    },
+    {
+      "id": "living-room",
+      "lighting": "day",
+      "xyz": [
+        250,
+        819.9999999999999,
+        162
+      ],
+      "yaw": 97,
+      "pitch": -4
+    },
+    {
+      "id": "palm",
+      "xyz": [
+        229.99999999999997,
+        1610.0000000000002,
+        162.0
+      ],
+      "yaw": -82,
+      "pitch": 12
+    },
+    {
+      "id": "hedge",
+      "xyz": [
+        230,
+        1610,
+        162
+      ],
+      "yaw": 90,
+      "pitch": -10
+    },
+    {
+      "id": "upper-floor",
+      "lighting": "evening",
+      "xyz": [
+        175,
+        795,
+        487
+      ],
+      "yaw": 100,
+      "pitch": -3
+    },
+    {
+      "id": "stairs",
+      "lighting": "evening",
+      "xyz": [
+        215,
+        738,
+        162
+      ],
+      "yaw": -7,
+      "pitch": 8
+    },
+    {
+      "id": "bridge",
+      "xyz": [
+        1800,
+        12350,
+        -118
+      ],
+      "yaw": 180,
+      "pitch": -18
+    }
+  ],
+  "shots": [
+    {
+      "name": "fruit-bowl",
+      "camera": "fruit-bowl",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "basketball",
+      "camera": "basketball",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "patio-christmas",
+      "camera": "patio",
+      "date": [
+        2026,
+        12,
+        24
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "start-overcast",
+      "camera": "start",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "rain"
+    },
+    {
+      "name": "start-night",
+      "camera": "start",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 18.25,
+      "lamps": "dusk",
+      "weather": "clear"
+    },
+    {
+      "name": "start-overcast-flash",
+      "camera": "start",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "rain"
+    },
+    {
+      "name": "start-night-flash",
+      "camera": "start",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 18.25,
+      "lamps": "dusk",
+      "weather": "clear"
+    },
+    {
+      "name": "living-room-day",
+      "camera": "living-room",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "palm-day",
+      "camera": "palm",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "hedge-day",
+      "camera": "hedge",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "living-room-evening",
+      "camera": "living-room",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 22,
+      "lamps": "all",
+      "weather": "clear"
+    },
+    {
+      "name": "start-day",
+      "camera": "start",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "patio-summer",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "upper-floor-evening",
+      "camera": "upper-floor",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 22,
+      "lamps": "all",
+      "weather": "clear"
+    },
+    {
+      "name": "stairs-evening",
+      "camera": "stairs",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 22,
+      "lamps": "all",
+      "weather": "clear"
+    },
+    {
+      "name": "bridge-ordinary",
+      "camera": "bridge",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "bridge-neutral",
+      "camera": "bridge",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    }
+  ]
+}

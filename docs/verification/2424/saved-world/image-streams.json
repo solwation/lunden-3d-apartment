@@ -1,0 +1,162 @@
+{
+  "fruit-bowl-f192.png": {
+    "streamSHA256": "04b81fee64d96c4fab04eaed52328804072da902b2bf36baa3d5a3433e0a369b",
+    "bytes": 370989,
+    "width": 640,
+    "height": 360,
+    "validatedBy": "png_export.py and independent Windows PNG stream check",
+    "rgbaSHA256": "8fbe0747c978a2dd0c9045f04faffff677c0690165045433d3534e0892f25597"
+  },
+  "basketball-f192.png": {
+    "streamSHA256": "a7fbd909cccd7974b95e1b4418ac45c7a74c2bfe1e2db56133bde908eb46b5a1",
+    "bytes": 145468,
+    "width": 640,
+    "height": 360,
+    "validatedBy": "png_export.py and independent Windows PNG stream check",
+    "rgbaSHA256": "591da0bd4c576a9fd948b84a3553acc02fde3f9ae890320c07f77d4afcb54c32"
+  },
+  "patio-christmas-f192.png": {
+    "streamSHA256": "fa7526cd6f051ddb8b910cb5aeb447618f4a079821e68f99f2fd45814542a7c8",
+    "bytes": 432251,
+    "width": 640,
+    "height": 360,
+    "validatedBy": "png_export.py and independent Windows PNG stream check",
+    "rgbaSHA256": "0286b3b121191a1951f840b4ad08878339087408ed020607951cf63b37a6e0d1"
+  },
+  "start-overcast-f192.png": {
+    "streamSHA256": "b6e5c7f7ff15f88fa3c146ebbf2aac063e42979e1496ae6db3bda3cd09210222",
+    "bytes": 373039,
+    "width": 640,
+    "height": 360,
+    "validatedBy": "png_export.py and independent Windows PNG stream check",
+    "rgbaSHA256": "9d2da348904901e99434340a2318e7fb9a8f3ab6a50987261059c28131e442ae"
+  },
+  "start-night-f192.png": {
+    "streamSHA256": "50bf6115dbd7008556c227e67ffa6d3a008f606a87b4f42474615c510f84e20b",
+    "bytes": 151074,
+    "width": 640,
+    "height": 360,
+    "validatedBy": "png_export.py and independent Windows PNG stream check",
+    "rgbaSHA256": "10599fd8bce7f503aceeaf0ed80a70ed0275b41a2448c948627a8f9209cf9b76"
+  },
+  "start-overcast-flash-f192.png": {
+    "streamSHA256": "cc9b2ed91cbcd479ba829814f97b1659905cef6bf396a2ebc29ce399b4485af2",
+    "bytes": 366444,
+    "width": 640,
+    "height": 360,
+    "validatedBy": "png_export.py and independent Windows PNG stream check",
+    "rgbaSHA256": "2dccfb8ad6f74e23005bdfff2c9b8d1b2b9a312e7bd47e0420bd1220382eb3e7"
+  },
+  "start-night-flash-f192.png": {
+    "streamSHA256": "fc9e9fe36f13f6346a035536ebee8a8939efc23af96074533afc1383bc0c0de4",
+    "bytes": 333505,
+    "width": 640,
+    "height": 360,
+    "validatedBy": "png_export.py and independent Windows PNG stream check",
+    "rgbaSHA256": "b9cae304dad27f70313f08d5e3cbf69419b947e9dbf9e67c5b3a13e99c74c8ce"
+  },
+  "living-room-day-f192.png": {
+    "streamSHA256": "0704c68c390e0cb2fb3fc9fc4ff849609126f5c1a906beee242a6577423db72c",
+    "bytes": 268248,
+    "width": 640,
+    "height": 360,
+    "validatedBy": "png_export.py and independent Windows PNG stream check",
+    "rgbaSHA256": "be97219678ecf9ca1c2583893daa37da180e28e37d96a0ee2f6e17aa01483eed"
+  },
+  "palm-day-f192.png": {
+    "streamSHA256": "0a69bee8741ef276b35eb7ec3e9f979e129fc46802a5b41f13cb6ad300894ae2",
+    "bytes": 418382,
+    "width": 640,
+    "height": 360,
+    "validatedBy": "png_export.py and independent Windows PNG stream check",
+    "rgbaSHA256": "07f2c516accd8022d4b06715da1243a366bacd985512bc6fdc2850fed847127d"
+  },
+  "hedge-day-f192.png": {
+    "streamSHA256": "884ca784a31d95778ead2df69b078c53820f966278a7f5347ea222d3d1566f4c",
+    "bytes": 473038,
+    "width": 640,
+    "height": 360,
+    "validatedBy": "png_export.py and independent Windows PNG stream check",
+    "rgbaSHA256": "bf72df0c293fdafbe40c7b4c8a4f66458ab455910c546deeb19dedbc8ee80d69"
+  },
+  "living-room-evening-f192.png": {
+    "streamSHA256": "db4d299ae3d9ed52376cf044e58da6bae81b59a79bca5eececf68b9cdba7a28e",
+    "bytes": 310103,
+    "width": 640,
+    "height": 360,
+    "validatedBy": "png_export.py and independent Windows PNG stream check",
+    "rgbaSHA256": "27117dfd564b061752b75e2a3d9afc5af76bcbd3b35dd51d062b990a7730473e"
+  },
+  "start-day-f192.png": {
+    "streamSHA256": "07285f00cb83667085ed0741c09f5f469637d01d604cc4b573ed53dfd156feb6",
+    "bytes": 339981,
+    "width": 640,
+    "height": 360,
+    "validatedBy": "png_export.py and independent Windows PNG stream check",
+    "rgbaSHA256": "472661a7d8664c278cf6402389d148868bd03c6949954303784c4d3a1f9bfbe6"
+  },
+  "patio-summer-f192.png": {
+    "streamSHA256": "0a69bee8741ef276b35eb7ec3e9f979e129fc46802a5b41f13cb6ad300894ae2",
+    "bytes": 418382,
+    "width": 640,
+    "height": 360,
+    "validatedBy": "png_export.py and independent Windows PNG stream check",
+    "rgbaSHA256": "07f2c516accd8022d4b06715da1243a366bacd985512bc6fdc2850fed847127d"
+  },
+  "upper-floor-evening-f192.png": {
+    "streamSHA256": "198db665bd1fe3b63cfa4a40deed1f444ba2972cfba05a79f0db3623f4b047ef",
+    "bytes": 182146,
+    "width": 640,
+    "height": 360,
+    "validatedBy": "png_export.py and independent Windows PNG stream check",
+    "rgbaSHA256": "df60f68495ec560bfc160ad43c6e87c14ce196da5f4369f8b4c3d6f25e0e5ca4"
+  },
+  "stairs-evening-f192.png": {
+    "streamSHA256": "76b8e1470e22e3c01152dd2c248cfb11cbed67d96479ed9494a3adff1bceaa2f",
+    "bytes": 122366,
+    "width": 640,
+    "height": 360,
+    "validatedBy": "png_export.py and independent Windows PNG stream check",
+    "rgbaSHA256": "11ca51ddef4de847deeabbb50587502b2de48dea59806a442f7b20dcf5511aea"
+  },
+  "bridge-ordinary-f192.png": {
+    "streamSHA256": "7e3e0222d0270e04c1de0643e5336f18cabb65a69b53c939c324b316a3acd414",
+    "bytes": 368444,
+    "width": 640,
+    "height": 360,
+    "validatedBy": "png_export.py and independent Windows PNG stream check",
+    "rgbaSHA256": "a86f9d302b385db151b682a0c7cb39a39c280f42988425551cdab60e2980d6e8"
+  },
+  "bridge-neutral-f192.png": {
+    "streamSHA256": "c58bdf30258c7035785212c83071b58d9e30ebca5a905bb9886c3b9493de7aec",
+    "bytes": 368833,
+    "width": 640,
+    "height": 360,
+    "validatedBy": "png_export.py and independent Windows PNG stream check",
+    "rgbaSHA256": "c8b874dd9c9fc4e4e8c405d3e9d03281ed61c216b8880ef03f671fe484ad65a2"
+  },
+  "bridge-ordinary-f024.png": {
+    "streamSHA256": "7e3e0222d0270e04c1de0643e5336f18cabb65a69b53c939c324b316a3acd414",
+    "bytes": 368444,
+    "width": 640,
+    "height": 360,
+    "validatedBy": "png_export.py and independent Windows PNG stream check",
+    "rgbaSHA256": "a86f9d302b385db151b682a0c7cb39a39c280f42988425551cdab60e2980d6e8"
+  },
+  "bridge-neutral-f024.png": {
+    "streamSHA256": "c58bdf30258c7035785212c83071b58d9e30ebca5a905bb9886c3b9493de7aec",
+    "bytes": 368833,
+    "width": 640,
+    "height": 360,
+    "validatedBy": "png_export.py and independent Windows PNG stream check",
+    "rgbaSHA256": "c8b874dd9c9fc4e4e8c405d3e9d03281ed61c216b8880ef03f671fe484ad65a2"
+  },
+  "living-room-dusk-f024.png": {
+    "streamSHA256": "b007b407c9d2812c33a95b0ed909c88a81743d45adea9fcb82fc91e6f66e609d",
+    "bytes": 299100,
+    "width": 640,
+    "height": 360,
+    "validatedBy": "png_export.py and independent Windows PNG stream check",
+    "rgbaSHA256": "521b96608d86759520358c59b91e0813eacb87168b11d3deea71d2e17c2536ee"
+  }
+}

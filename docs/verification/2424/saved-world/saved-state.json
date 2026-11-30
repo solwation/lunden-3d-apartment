@@ -1,0 +1,471 @@
+[
+  {
+    "name": "fruit-bowl",
+    "gi": "None",
+    "reflections": "None",
+    "ambientCube": false,
+    "skyLightLux": 0.0,
+    "sunSpecularScale": 0.5299999713897705,
+    "windowBlend": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+    "weatherBlends": [
+      [
+        "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenPrecipitation.M_LundenPrecipitation",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenNeutralTonemap.M_LundenNeutralTonemap",
+        1.0
+      ]
+    ],
+    "flash": 0.0,
+    "windowAmbientFill": 1.058500051498413,
+    "rail": null,
+    "railMaterialRestored": false
+  },
+  {
+    "name": "basketball",
+    "gi": "None",
+    "reflections": "None",
+    "ambientCube": false,
+    "skyLightLux": 0.0,
+    "sunSpecularScale": 0.5299999713897705,
+    "windowBlend": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+    "weatherBlends": [
+      [
+        "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenPrecipitation.M_LundenPrecipitation",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenNeutralTonemap.M_LundenNeutralTonemap",
+        1.0
+      ]
+    ],
+    "flash": 0.0,
+    "windowAmbientFill": 1.058500051498413,
+    "rail": null,
+    "railMaterialRestored": false
+  },
+  {
+    "name": "patio-christmas",
+    "gi": "None",
+    "reflections": "None",
+    "ambientCube": false,
+    "skyLightLux": 0.0,
+    "sunSpecularScale": 0.5299999713897705,
+    "windowBlend": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+    "weatherBlends": [
+      [
+        "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenPrecipitation.M_LundenPrecipitation",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenNeutralTonemap.M_LundenNeutralTonemap",
+        1.0
+      ]
+    ],
+    "flash": 0.0,
+    "windowAmbientFill": 0.979415774345398,
+    "rail": null,
+    "railMaterialRestored": false
+  },
+  {
+    "name": "start-overcast",
+    "gi": "None",
+    "reflections": "None",
+    "ambientCube": false,
+    "skyLightLux": 0.0,
+    "sunSpecularScale": 0.5299999713897705,
+    "windowBlend": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+    "weatherBlends": [
+      [
+        "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenPrecipitation.M_LundenPrecipitation",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenNeutralTonemap.M_LundenNeutralTonemap",
+        1.0
+      ]
+    ],
+    "flash": 0.0,
+    "windowAmbientFill": 1.0012999773025513,
+    "rail": null,
+    "railMaterialRestored": false
+  },
+  {
+    "name": "start-night",
+    "gi": "None",
+    "reflections": "None",
+    "ambientCube": false,
+    "skyLightLux": 0.0,
+    "sunSpecularScale": 0.5299999713897705,
+    "windowBlend": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+    "weatherBlends": [
+      [
+        "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenPrecipitation.M_LundenPrecipitation",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenNeutralTonemap.M_LundenNeutralTonemap",
+        1.0
+      ]
+    ],
+    "flash": 0.0,
+    "windowAmbientFill": 0.030002223327755928,
+    "rail": null,
+    "railMaterialRestored": false
+  },
+  {
+    "name": "start-overcast-flash",
+    "gi": "None",
+    "reflections": "None",
+    "ambientCube": false,
+    "skyLightLux": 0.0,
+    "sunSpecularScale": 0.5299999713897705,
+    "windowBlend": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+    "weatherBlends": [
+      [
+        "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenPrecipitation.M_LundenPrecipitation",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenNeutralTonemap.M_LundenNeutralTonemap",
+        1.0
+      ]
+    ],
+    "flash": 0.675000011920929,
+    "windowAmbientFill": 2.110100030899048,
+    "rail": null,
+    "railMaterialRestored": false
+  },
+  {
+    "name": "start-night-flash",
+    "gi": "None",
+    "reflections": "None",
+    "ambientCube": false,
+    "skyLightLux": 0.0,
+    "sunSpecularScale": 0.5299999713897705,
+    "windowBlend": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+    "weatherBlends": [
+      [
+        "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenPrecipitation.M_LundenPrecipitation",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenNeutralTonemap.M_LundenNeutralTonemap",
+        1.0
+      ]
+    ],
+    "flash": 0.675000011920929,
+    "windowAmbientFill": 0.8220682740211487,
+    "rail": null,
+    "railMaterialRestored": false
+  },
+  {
+    "name": "living-room-day",
+    "gi": "None",
+    "reflections": "None",
+    "ambientCube": false,
+    "skyLightLux": 0.0,
+    "sunSpecularScale": 0.5299999713897705,
+    "windowBlend": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+    "weatherBlends": [
+      [
+        "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenPrecipitation.M_LundenPrecipitation",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenNeutralTonemap.M_LundenNeutralTonemap",
+        1.0
+      ]
+    ],
+    "flash": 0.0,
+    "windowAmbientFill": 1.058500051498413,
+    "rail": null,
+    "railMaterialRestored": false
+  },
+  {
+    "name": "palm-day",
+    "gi": "None",
+    "reflections": "None",
+    "ambientCube": false,
+    "skyLightLux": 0.0,
+    "sunSpecularScale": 0.5299999713897705,
+    "windowBlend": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+    "weatherBlends": [
+      [
+        "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenPrecipitation.M_LundenPrecipitation",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenNeutralTonemap.M_LundenNeutralTonemap",
+        1.0
+      ]
+    ],
+    "flash": 0.0,
+    "windowAmbientFill": 1.058500051498413,
+    "rail": null,
+    "railMaterialRestored": false
+  },
+  {
+    "name": "hedge-day",
+    "gi": "None",
+    "reflections": "None",
+    "ambientCube": false,
+    "skyLightLux": 0.0,
+    "sunSpecularScale": 0.5299999713897705,
+    "windowBlend": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+    "weatherBlends": [
+      [
+        "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenPrecipitation.M_LundenPrecipitation",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenNeutralTonemap.M_LundenNeutralTonemap",
+        1.0
+      ]
+    ],
+    "flash": 0.0,
+    "windowAmbientFill": 1.058500051498413,
+    "rail": null,
+    "railMaterialRestored": false
+  },
+  {
+    "name": "living-room-evening",
+    "gi": "None",
+    "reflections": "None",
+    "ambientCube": false,
+    "skyLightLux": 0.0,
+    "sunSpecularScale": 0.5299999713897705,
+    "windowBlend": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+    "weatherBlends": [
+      [
+        "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenPrecipitation.M_LundenPrecipitation",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenNeutralTonemap.M_LundenNeutralTonemap",
+        1.0
+      ]
+    ],
+    "flash": 0.0,
+    "windowAmbientFill": 0.15501858294010162,
+    "rail": null,
+    "railMaterialRestored": false
+  },
+  {
+    "name": "start-day",
+    "gi": "None",
+    "reflections": "None",
+    "ambientCube": false,
+    "skyLightLux": 0.0,
+    "sunSpecularScale": 0.5299999713897705,
+    "windowBlend": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+    "weatherBlends": [
+      [
+        "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenPrecipitation.M_LundenPrecipitation",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenNeutralTonemap.M_LundenNeutralTonemap",
+        1.0
+      ]
+    ],
+    "flash": 0.0,
+    "windowAmbientFill": 1.058500051498413,
+    "rail": null,
+    "railMaterialRestored": false
+  },
+  {
+    "name": "patio-summer",
+    "gi": "None",
+    "reflections": "None",
+    "ambientCube": false,
+    "skyLightLux": 0.0,
+    "sunSpecularScale": 0.5299999713897705,
+    "windowBlend": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+    "weatherBlends": [
+      [
+        "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenPrecipitation.M_LundenPrecipitation",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenNeutralTonemap.M_LundenNeutralTonemap",
+        1.0
+      ]
+    ],
+    "flash": 0.0,
+    "windowAmbientFill": 1.058500051498413,
+    "rail": null,
+    "railMaterialRestored": false
+  },
+  {
+    "name": "upper-floor-evening",
+    "gi": "None",
+    "reflections": "None",
+    "ambientCube": false,
+    "skyLightLux": 0.0,
+    "sunSpecularScale": 0.5299999713897705,
+    "windowBlend": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+    "weatherBlends": [
+      [
+        "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenPrecipitation.M_LundenPrecipitation",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenNeutralTonemap.M_LundenNeutralTonemap",
+        1.0
+      ]
+    ],
+    "flash": 0.0,
+    "windowAmbientFill": 0.15501858294010162,
+    "rail": null,
+    "railMaterialRestored": false
+  },
+  {
+    "name": "stairs-evening",
+    "gi": "None",
+    "reflections": "None",
+    "ambientCube": false,
+    "skyLightLux": 0.0,
+    "sunSpecularScale": 0.5299999713897705,
+    "windowBlend": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+    "weatherBlends": [
+      [
+        "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenPrecipitation.M_LundenPrecipitation",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenNeutralTonemap.M_LundenNeutralTonemap",
+        1.0
+      ]
+    ],
+    "flash": 0.0,
+    "windowAmbientFill": 0.15501858294010162,
+    "rail": null,
+    "railMaterialRestored": false
+  },
+  {
+    "name": "bridge-ordinary",
+    "gi": "None",
+    "reflections": "None",
+    "ambientCube": false,
+    "skyLightLux": 0.0,
+    "sunSpecularScale": 0.5299999713897705,
+    "windowBlend": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+    "weatherBlends": [
+      [
+        "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenPrecipitation.M_LundenPrecipitation",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenNeutralTonemap.M_LundenNeutralTonemap",
+        1.0
+      ]
+    ],
+    "flash": 0.0,
+    "windowAmbientFill": 1.058500051498413,
+    "rail": {
+      "material": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+      "neutralLinearRGB": null
+    },
+    "railMaterialRestored": true
+  },
+  {
+    "name": "bridge-neutral",
+    "gi": "None",
+    "reflections": "None",
+    "ambientCube": false,
+    "skyLightLux": 0.0,
+    "sunSpecularScale": 0.5299999713897705,
+    "windowBlend": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+    "weatherBlends": [
+      [
+        "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenPrecipitation.M_LundenPrecipitation",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenNeutralTonemap.M_LundenNeutralTonemap",
+        1.0
+      ]
+    ],
+    "flash": 0.0,
+    "windowAmbientFill": 1.058500051498413,
+    "rail": {
+      "material": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+      "neutralLinearRGB": [
+        0.040000001259768325,
+        0.04000000109604551,
+        0.03999999885805705
+      ]
+    },
+    "railMaterialRestored": true
+  }
+]
