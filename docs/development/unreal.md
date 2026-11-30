@@ -3408,12 +3408,11 @@ Where it applies:
   lighting spec hash, which CI recomputes without Unreal);
 - `build_vegetation.py`: GUIDs in the master's spec hash since #2383.
 
-The #2548 source candidate moves the patio compositor's GUID-bearing collection to
-`Lighting/MPC_LundenPatioGlass`, versioned with the neutral tonemap. Its atlas/AO textures remain
-Generated and are prepared before import/Lighting first load their authored dependencies. A recreated
-Generated collection is not a substitute for the saved parameter IDs. The new collection and rebound
-Lighting assets still require the Windows Lighting owner's LFS build and separate fresh-process check
-(#2492); source/CPU checks alone do not complete this migration. See [the scoped checkpoint](../verification/2548/README.md).
+The patio compositor's GUID-bearing collection lives in `Lighting/MPC_LundenPatioGlass`, versioned
+with the neutral tonemap (#2548). The atlas and AO textures are generated before import or Lighting
+first loads its authored dependencies. The saved pose controller includes the collection path in
+its build signature so existing generated copies rebuild when that binding changes. Changes to
+authored Lighting assets use the Windows LFS build and separate fresh-process check (#2492).
 
 Blueprints read collections by parameter name and are not affected. Verification:
 [#2408](../verification/2408/README.md).

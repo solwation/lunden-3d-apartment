@@ -154,7 +154,8 @@ def controller(panes, coll):
     factory = u.BlueprintFactory()
     factory.set_editor_property('parent_class', u.Actor)
     bp = asset(CONTROLLER, u.Blueprint, factory)
-    payload = [(i, [[p.x, p.y, p.z] for p in points]) for i, _, points in panes]
+    payload = {'collection': coll.get_path_name(),
+               'panes': [(i, [[p.x, p.y, p.z] for p in points]) for i, _, points in panes]}
     stamp = sha256(json.dumps(payload).encode() + Path(__file__).read_bytes().replace(b'\r\n', b'\n')).hexdigest()
     if ASSETS.get_metadata_tag(bp, material.STAMP) == stamp:
         return bp.generated_class()

@@ -49,6 +49,30 @@ class TextureRead(Properties):
 
 
 class BootstrapContracts(unittest.TestCase):
+    def test_controller_cache_depends_on_actual_collection(self):
+        stamps = []
+
+        def remember_stamp(data):
+            digest = hashlib.sha256(data)
+            stamps.append(digest.hexdigest())
+            return digest
+
+        blueprint = types.SimpleNamespace(generated_class=lambda: 'saved controller')
+        factory = types.SimpleNamespace(set_editor_property=lambda *args: None)
+        assets = types.SimpleNamespace(get_metadata_tag=lambda *args: stamps[-1])
+        ns = dict(u=types.SimpleNamespace(BlueprintFactory=lambda: factory, Actor=object, Blueprint=object),
+                  CONTROLLER='controller', asset=lambda *args: blueprint,
+                  ASSETS=assets, material=types.SimpleNamespace(STAMP='stamp'),
+                  json=json, Path=Path, sha256=remember_stamp, __file__=PYTHON/'patio_glass_runtime.py')
+        functions('patio_glass_runtime.py', {'controller'}, ns)
+        points = [(1, None, [types.SimpleNamespace(x=1, y=2, z=3)])]
+        old = Collection('/Game/Lunden/Generated/PatioGlass/MPC_PatioGlass.MPC_PatioGlass')
+        new = Collection('/Game/Lunden/Lighting/MPC_LundenPatioGlass.MPC_LundenPatioGlass')
+        for collection in (old, new, new):
+            self.assertEqual(ns['controller'](points, collection), 'saved controller')
+        self.assertNotEqual(stamps[0], stamps[1])
+        self.assertEqual(stamps[1], stamps[2])
+
     def test_prepare_precedes_first_authored_dependency_in_both_entrypoints(self):
         class FirstAuthoredBoundary(Exception):
             pass
