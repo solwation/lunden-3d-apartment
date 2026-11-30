@@ -1,0 +1,12 @@
+{
+  "rootGo": false,
+  "instanceName": "lunden-2473-olw-20261130-211447ad6acd4453",
+  "outputDir": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/run-01",
+  "includeWrapperSignals": false,
+  "target": {
+    "pid": null,
+    "startTicks": null,
+    "exe": "/usr/bin/python3.12",
+    "argv": null
+  }
+}

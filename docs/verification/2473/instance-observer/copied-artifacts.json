@@ -1,0 +1,114 @@
+{
+  "previousDiagnosticCommit": "dc8593a279374eab1cf239dc8f62a15e8e014452",
+  "previousFilesModified": false,
+  "artifacts": [
+    {
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/PLAN.md",
+      "publishedPath": "PLAN.md",
+      "bytes": 8090,
+      "sha256": "a901629f4ad8310d574aa2772364af81fdbf7836c224544d58fbe9c348738166"
+    },
+    {
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/config.json",
+      "publishedPath": "config.json",
+      "bytes": 492,
+      "sha256": "57bf9a8659e424032b3139376ecdcde651438a2870072d6e9f866ba70cb4a577"
+    },
+    {
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/config.template.json",
+      "publishedPath": "config.template.json",
+      "bytes": 333,
+      "sha256": "bc8e8ad0ffa431302bff3be2645ff0801dbea4a5cbd5407229a026254c4225b6"
+    },
+    {
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/observe.py",
+      "publishedPath": "observe.py",
+      "bytes": 12069,
+      "sha256": "e564fea969af597c9b39e5e2b793360b522f3c8069dbf291180cd093e27c1a53"
+    },
+    {
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/postflight.json",
+      "publishedPath": "postflight.json",
+      "bytes": 6723,
+      "sha256": "95e17674eb6b8a9ef5b5f61ef6ca3aa1324f6bc15f710c5a5826c7183fdfb9f4"
+    },
+    {
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/prepared-files.json",
+      "publishedPath": "prepared-files.json",
+      "bytes": 649,
+      "sha256": "6988e27da859dcfe1fc4b186d748fa8d6412b9323761f4cafc40c04c2516806c"
+    },
+    {
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/root-go.json",
+      "publishedPath": "root-go.json",
+      "bytes": 912,
+      "sha256": "704eb57d19d5d77468aacd014cf5b92985b8cf7e01a7a3af9e254be8ec5613f0"
+    },
+    {
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/run-01/bridge-launch.json",
+      "publishedPath": "run-01/bridge-launch.json",
+      "bytes": 483,
+      "sha256": "5b80c94feb272853dc622acfc6402f09ffa0fff9d402f6f8933ee3e44353abf9"
+    },
+    {
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/run-01/bridge-output.log",
+      "publishedPath": "run-01/bridge-output.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/run-01/finalize-result.json",
+      "publishedPath": "run-01/finalize-result.json",
+      "bytes": 840,
+      "sha256": "c4b180f55b96c5eaf0a1b67ade5a75e47c37bcbd1341184f6c72873c4ebef3d9"
+    },
+    {
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/run-01/finalizer-output.log",
+      "publishedPath": "run-01/finalizer-output.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/run-01/instance-owner.json",
+      "publishedPath": "run-01/instance-owner.json",
+      "bytes": 684,
+      "sha256": "83a101084c910fb52527697655dd809936c6819aa8b42b2d2ff33ce177c277bf"
+    },
+    {
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/run-01/observe-result.json",
+      "publishedPath": "run-01/observe-result.json",
+      "bytes": 8114,
+      "sha256": "fd0ef4ba8d96cad6cd2d667a2bae909ea117f2d98e7929cbe516eaa123d8a24a"
+    },
+    {
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/run-01/observer-configured.json",
+      "publishedPath": "run-01/observer-configured.json",
+      "bytes": 4141,
+      "sha256": "e4fa36486e3745299204867c9081468eeeaa580d3b08258f67d908be82ea64c5"
+    },
+    {
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/run-01/observer-enabled.json",
+      "publishedPath": "run-01/observer-enabled.json",
+      "bytes": 4637,
+      "sha256": "899f3e921f28e8e511f8916bfef50765139ee30e9ce59816ff2cdfd902f6bfe1"
+    },
+    {
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/run-01/signal-events-observer.trace",
+      "publishedPath": "run-01/signal-events-observer.trace",
+      "bytes": 516,
+      "sha256": "203e7e198f976217232f7389feb8b94c9fed1c8123f9179dd304e7b622e90ed2"
+    },
+    {
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/run-01/user-result.json",
+      "publishedPath": "run-01/user-result.json",
+      "bytes": 2419,
+      "sha256": "13a3a870cdccd499ec05a280d6a18a8f4d1035cb0e21cfb9b070068e83bb6ff9"
+    },
+    {
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/run-01/user-start.json",
+      "publishedPath": "run-01/user-start.json",
+      "bytes": 716,
+      "sha256": "c221f2bbc4dd71c1ca5d7ff8757706dc12c8c2e215c6dc4a40b1020b74bf64b3"
+    }
+  ]
+}

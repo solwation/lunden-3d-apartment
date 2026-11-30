@@ -1,0 +1,17 @@
+[
+  {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/observe.py",
+    "sha256": "e564fea969af597c9b39e5e2b793360b522f3c8069dbf291180cd093e27c1a53",
+    "bytes": 12069
+  },
+  {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/config.template.json",
+    "sha256": "bc8e8ad0ffa431302bff3be2645ff0801dbea4a5cbd5407229a026254c4225b6",
+    "bytes": 333
+  },
+  {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/PLAN.md",
+    "sha256": "a901629f4ad8310d574aa2772364af81fdbf7836c224544d58fbe9c348738166",
+    "bytes": 8090
+  }
+]

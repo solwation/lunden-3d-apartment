@@ -1,0 +1,9 @@
+{
+  "at": "2026-11-30T17:38:50.429108+00:00",
+  "uid": 0,
+  "exactInstancePath": "/sys/kernel/tracing/instances/lunden-2473-olw-20261130-211447ad6acd4453",
+  "exists": false,
+  "readOnlyCheck": true,
+  "configurationWritten": false,
+  "source": "Persisted transcription of the independent wsl.exe root read-only tool output after the run; no event collection occurred in that check."
+}

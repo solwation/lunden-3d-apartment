@@ -1,0 +1,78 @@
+{
+  "startedUtc": "2026-11-30T17:36:39.714700+00:00",
+  "mode": "observe",
+  "own": {
+    "pid": 579656,
+    "startTicks": "1450254",
+    "state": "R",
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/observe.py",
+      "observe",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/config.json",
+      "--execute-after-root-go"
+    ]
+  },
+  "configSha256": "57bf9a8659e424032b3139376ecdcde651438a2870072d6e9f866ba70cb4a577",
+  "instanceName": "lunden-2473-olw-20261130-211447ad6acd4453",
+  "targetSignalsSent": 0,
+  "groupSignalsSent": 0,
+  "actions": [
+    {
+      "at": "2026-11-30T17:36:39.719624+00:00",
+      "path": "tracing_on",
+      "before": "1\n",
+      "value": "0"
+    },
+    {
+      "at": "2026-11-30T17:36:39.771291+00:00",
+      "path": "events/enable",
+      "before": "0\n",
+      "value": "0"
+    },
+    {
+      "at": "2026-11-30T17:36:39.807114+00:00",
+      "path": "buffer_size_kb",
+      "before": "1410\n",
+      "value": "64"
+    },
+    {
+      "at": "2026-11-30T17:36:39.807555+00:00",
+      "path": "events/signal/signal_generate/filter",
+      "before": "none\n",
+      "value": "pid == 579656 || pid == 493067"
+    },
+    {
+      "at": "2026-11-30T17:36:39.807743+00:00",
+      "path": "events/signal/signal_deliver/filter",
+      "before": "none\n",
+      "value": "common_pid == 579656 || common_pid == 493067"
+    },
+    {
+      "at": "2026-11-30T17:36:39.883170+00:00",
+      "path": "trace",
+      "before": "Own buffer cleared without reading",
+      "value": ""
+    }
+  ],
+  "error": null,
+  "traceOptionsReadOnly": "print-parent\nnosym-offset\nnosym-addr\nnoverbose\nnoraw\nnohex\nnobin\nnoblock\nnofields\ntrace_printk\nannotate\nnouserstacktrace\nnosym-userobj\nnoprintk-msg-only\ncontext-info\nnolatency-format\nrecord-cmd\nnorecord-tgid\noverwrite\nnodisable_on_free\nirq-info\nmarkers\nnoevent-fork\nnopause-on-trace\nhash-ptr\nfunction-trace\nnofunction-fork\nnodisplay-graph\nnostacktrace\nnotest_nop_accept\nnotest_nop_refuse\n",
+  "currentTracerReadOnly": "nop\n",
+  "filteredPids": [
+    579656,
+    493067
+  ],
+  "eventFilters": {
+    "signal_generate": "pid == 579656 || pid == 493067",
+    "signal_deliver": "common_pid == 579656 || common_pid == 493067"
+  },
+  "formats": {
+    "signal_generate": "name: signal_generate\nID: 182\nformat:\n\tfield:unsigned short common_type;\toffset:0;\tsize:2;\tsigned:0;\n\tfield:unsigned char common_flags;\toffset:2;\tsize:1;\tsigned:0;\n\tfield:unsigned char common_preempt_count;\toffset:3;\tsize:1;\tsigned:0;\n\tfield:int common_pid;\toffset:4;\tsize:4;\tsigned:1;\n\n\tfield:int sig;\toffset:8;\tsize:4;\tsigned:1;\n\tfield:int errno;\toffset:12;\tsize:4;\tsigned:1;\n\tfield:int code;\toffset:16;\tsize:4;\tsigned:1;\n\tfield:char comm[16];\toffset:20;\tsize:16;\tsigned:0;\n\tfield:pid_t pid;\toffset:36;\tsize:4;\tsigned:1;\n\tfield:int group;\toffset:40;\tsize:4;\tsigned:1;\n\tfield:int result;\toffset:44;\tsize:4;\tsigned:1;\n\nprint fmt: \"sig=%d errno=%d code=%d comm=%s pid=%d grp=%d res=%d\", REC->sig, REC->errno, REC->code, REC->comm, REC->pid, REC->group, REC->result\n",
+    "signal_deliver": "name: signal_deliver\nID: 181\nformat:\n\tfield:unsigned short common_type;\toffset:0;\tsize:2;\tsigned:0;\n\tfield:unsigned char common_flags;\toffset:2;\tsize:1;\tsigned:0;\n\tfield:unsigned char common_preempt_count;\toffset:3;\tsize:1;\tsigned:0;\n\tfield:int common_pid;\toffset:4;\tsize:4;\tsigned:1;\n\n\tfield:int sig;\toffset:8;\tsize:4;\tsigned:1;\n\tfield:int errno;\toffset:12;\tsize:4;\tsigned:1;\n\tfield:int code;\toffset:16;\tsize:4;\tsigned:1;\n\tfield:unsigned long sa_handler;\toffset:24;\tsize:8;\tsigned:0;\n\tfield:unsigned long sa_flags;\toffset:32;\tsize:8;\tsigned:0;\n\nprint fmt: \"sig=%d errno=%d code=%d sa_handler=%lx sa_flags=%lx\", REC->sig, REC->errno, REC->code, REC->sa_handler, REC->sa_flags\n"
+  },
+  "filterReadbacks": {
+    "signal_generate": "pid == 579656 || pid == 493067\n",
+    "signal_deliver": "common_pid == 579656 || common_pid == 493067\n"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "startedUtc": "2026-11-30T17:36:46.911618+00:00",
+  "mode": "finalize",
+  "own": {
+    "pid": 582065,
+    "startTicks": "1450974",
+    "state": "R",
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/observe.py",
+      "finalize",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2473/instance-observer/config.json",
+      "--execute-after-root-go"
+    ]
+  },
+  "configSha256": "57bf9a8659e424032b3139376ecdcde651438a2870072d6e9f866ba70cb4a577",
+  "instanceName": "lunden-2473-olw-20261130-211447ad6acd4453",
+  "targetSignalsSent": 0,
+  "groupSignalsSent": 0,
+  "actions": [],
+  "error": null,
+  "cleanup": "Own instance already absent",
+  "cancelSignals": [],
+  "finishedUtc": "2026-11-30T17:36:46.911929+00:00"
+}
