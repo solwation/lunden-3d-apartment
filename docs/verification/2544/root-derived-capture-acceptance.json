@@ -1,0 +1,57 @@
+{
+  "at": "2026-11-30T22:26:08.187005+00:00",
+  "gameRenderSource": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "pngHelperCommit": "6cd4faa07ffb2745313ea78d05883585be511b96",
+  "publishedEvidenceCommit": "1f08af0425f553ae55b4831f9e1f55bc3a21d691",
+  "imageComment": "https://github.com/solwation/lunden-3d-apartment/issues/2551#issuecomment-7293819576",
+  "originalRawPNGIntegrity": false,
+  "originalNegativeReceiptPreserved": true,
+  "acceptedEvidenceDerivedPNGIntegrity": true,
+  "exactOriginalChunkAndRGBABytes": true,
+  "strictIENDAtEOF": true,
+  "fullOriginalFramesViewedByRoot": 3,
+  "noRecaptureOrPixelEdit": true,
+  "nonPNGAfterexitGatesPassed": 6,
+  "sourceWorldAndProcessGuardsPassed": true,
+  "nativeExit": 0,
+  "nativeSeconds": 464.46,
+  "zz": "Success",
+  "parasolPose": [
+    0,
+    1,
+    0
+  ],
+  "pilotDayEveningAndOwnedWorldDiscardPassed": true,
+  "historicalWaterUIReusedWithOriginalTimesAndOriginalNativeFailurePreserved": true,
+  "scopeAccepted": "Pilot lighting guard and three parasol capture fixtures; sufficient rendered prerequisite for separately gated Shipping",
+  "visualFollowup": 2553,
+  "generalLightingColorOrHardwareParityAccepted": false,
+  "shippingOrInstalledUpdateAccepted": false,
+  "full2544Acceptance": false,
+  "inputs": [
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/postexit-result.json",
+      "sha256": "76428ca8dc85608dbc03311a17c868f129b130bb272779728b220d477f805e5b"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/root-independent-aftercheck.json",
+      "sha256": "00b86896a457c26ee85e80a4ccd273f943922df530deb6fac4558440fb9cde9e"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/root-whole-frame-review-pending.json",
+      "sha256": "56c103f682dce15dc93e4864f43b2a5be3dcc5a30aec7cdce26f7e5b89315b65"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2551/derivation-result.json",
+      "sha256": "0180dc11d3b50006c5407a0ad378475a8d88cabe6919e6e5fa26c3a1ded8ef1d"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2551/root-preparation-review.json",
+      "sha256": "9f4d9c9b463ed8547b33ddb1bf94dfb251728e9221f6864795f2cc3444435fb3"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2551/published-http-proof.json",
+      "sha256": "75030d1b6bb6d5698b1f9885a9a4c9ffb068086d7c0c1e6a67540d8cae69a43d"
+    }
+  ]
+}
