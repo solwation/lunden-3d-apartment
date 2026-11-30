@@ -926,7 +926,7 @@ function buildLaundry(B, group, floor, room, y0, handled, taps, appliances) {
   const globe = new THREE.SphereGeometry(0.075, 16, 12);
   globe.translate(cx, yc - 0.12, cz);
   B.add(globe, lampMat(0, room.name));
-  floorDrain(B, ...laundryDrainAt(run, room, 'e'), y0 + 0.004, M.steel, M.black); // in front of the machines (#1072)
+  floorDrain(B, ...laundryDrainAt(run, room, 'e'), y0 + FINISH.floorTileTop, M.steel, M.black); // in front of the machines (#1072)
   return [run];
 }
 
@@ -1555,7 +1555,7 @@ function buildBathroom(B, group, floor, room, y0, handled, taps, appliances) {
       glassPanel(B, [s.x1, s.z0], [s.x1, s.z1], y0);
     }
     taps.push(...showerSet(B, room.x0, (s.z0 + s.z1) / 2, y0, !upstairs).map((t) => ({ ...t, room: [room.x0, room.z0, room.x1, room.z1] }))); // #2189: the bathroom's rectangle (showermoisture.js)
-    floorDrain(B, ...showerDrainAt(s), y0 + 0.004, M.steel, M.black); // on the room's tiles (buildInterior)
+    floorDrain(B, ...showerDrainAt(s), y0 + FINISH.floorTileTop, M.steel, M.black); // on the room's tiles (buildInterior)
     if (!upstairs) segs.push(havback(B, group, appliances, room, y0)); // not in WC/dusch: no room beside its shower (HAVBACK)
   }
   spots(B, room, yc - 0.004, 2, lampMat(room.level, room.name));
@@ -1700,7 +1700,7 @@ export function buildInterior(group, floor, li, y0, yC, wallBoxes, handled, taps
   const rects = [];
   if (li === K.level) rects.push(...buildKitchen(B, group, floor, y0, yC, handled, taps, appliances));
   for (const room of TILED_ROOMS.filter((r) => r.level === li)) {
-    B.box(room.x0, room.x1, room.z0, room.z1, y0 + 0.001, y0 + 0.004, M[room.floor]);
+    B.box(room.x0, room.x1, room.z0, room.z1, y0 + 0.001, y0 + FINISH.floorTileTop, M[room.floor]);
     if (room.wallTile) {
       tileWalls(B, room, wallBoxes, y0, room.wallTile, M.wallTile);
       rects.push(...buildBathroom(B, group, floor, room, y0, handled, taps, appliances));

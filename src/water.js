@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { sfx } from './audio.js';
 import { showerStream, showerSprayMaterial } from './shower-stream.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TAP_LEVER as P, SHOWER_SPRAY as S } from './config.js';
+import { TAP_LEVER as P, SHOWER_SPRAY as S, FINISH } from './config.js';
 
 // Running water: every tap and shower outlet (world.taps, from interior.js) can be turned on
 // with E. A tap pours a thin stream into its basin, a shower sprays separate nozzle jets onto the floor,
@@ -91,7 +91,8 @@ export function tapSplashRing(spec) {
   const splash = new THREE.Mesh(new THREE.RingGeometry(0.01, spec.shower ? 0.2 : 0.03, 24).rotateX(-Math.PI / 2), splashMat);
   const len = waterLength(spec), [dx, dy, dz] = spec.dir;
   const k = len / Math.max(0.2, -dy);
-  splash.position.set(dx * k, -len + 0.003, dz * k);
+  const tileHeight = spec.shower ? FINISH.floorTileTop : 0;
+  splash.position.set(dx * k, -len + tileHeight + 0.003, dz * k);
   return splash;
 }
 

@@ -5782,6 +5782,7 @@ export const PARQUET_SURFACE = {
 // Fixed interior from our material choices in Peab's option portal (screenshots in
 // material/, 2026-10-01). Colours are picked from the product photos / Peab's render.
 export const FINISH = {
+  floorTileTop: 0.004, // raised tile finish above the room floor
   // Parkettgolv Ek Chalk: white-stained oak. Colour from the swatch (avg 177/159/145, lifted
   // a little for the indoor lighting); 1-stav planks 18 × 200 cm (typical size — guess).
   parquet: { base: [204, 186, 170], width: 0.18, length: 2.0 },

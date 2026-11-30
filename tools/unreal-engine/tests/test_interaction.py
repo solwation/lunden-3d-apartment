@@ -572,8 +572,7 @@ def run():
             row = splash_rows[ident]
             water, = u.GameplayStatics.get_all_actors_with_tag(game, "water:" + ident)
             comp = ring.static_mesh_component
-            landing = list(row["landing"]["unreal"])
-            landing[2] += .3  # the ring sits 3 mm above the basin or floor in the web source
+            landing = row["splashCentre"]["unreal"]
             at = xyz(ring.get_actor_location())
             material = comp.get_material(0)
             stream_material = water.static_mesh_component.get_material(0)

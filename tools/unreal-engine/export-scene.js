@@ -1255,6 +1255,10 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
         mesh.name = id;
         mesh.userData = { id, zone: TAP_WATER_ZONE, kind: 'interactive', castShadow: false };
         mesh.position.add(new THREE.Vector3().fromArray(spec.pos));
+        if (role === 'splash') {
+          const centre = mesh.position.toArray();
+          row.splashCentre = { web: centre.map(r4), unreal: webToUnrealRounded(centre) };
+        }
         root.add(mesh);
         triangles += mesh.geometry.index.count / 3;
       }

@@ -293,6 +293,7 @@
           "properties": { "id": { "type": "string" }, "shower": { "type": "boolean" },
             "stream": { "type": "string", "minLength": 1, "description": "Water mesh node ID in the l1007-showers or l1007-tap-water companion zone." },
             "splash": { "type": "string", "minLength": 1, "description": "Splash ring node ID in the l1007-tap-water companion zone." },
+            "splashCentre": { "$ref": "#/$defs/point" },
             "lever": { "type": "object", "required": ["id", "seconds", "openRotationDelta"], "additionalProperties": false,
               "properties": { "id": { "type": "string" }, "seconds": { "type": "number", "exclusiveMinimum": 0 },
                 "openRotationDelta": { "$ref": "#/$defs/quat" } } }, "outlet": { "$ref": "#/$defs/point" }, "landing": { "$ref": "#/$defs/point" }, "pick": { "$ref": "#/$defs/point" } } } },
