@@ -1,0 +1,127 @@
+{
+  "width": 640,
+  "height": 360,
+  "horizontalFov": 104.50486755371094,
+  "cameras": [
+    {
+      "id": "patio",
+      "xyz": [
+        230,
+        1610,
+        162
+      ],
+      "yaw": -82,
+      "pitch": 12
+    }
+  ],
+  "shots": [
+    {
+      "name": "patio-clear-baseline",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "patio-post-identity",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "patio-post-composite-tv-specular-zero",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "patio-post-composite-tv-wall-after",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "patio-post-composite-tv-surface-layer",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "patio-post-composite-tv-surface-after",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "patio-post-composite-tv-surface-mixed",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "patio-post-composite-tv-surface-coverage",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "patio-original-after",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    }
+  ]
+}
