@@ -1,0 +1,261 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "spec": {
+    "cabinet": "int_elskapet_l0_x80_z66",
+    "leds": "mesh_l0_x39_z58_y194",
+    "normal": [
+      1,
+      0,
+      0
+    ],
+    "pick": {
+      "centre": {
+        "web": [
+          0.3048,
+          1.45,
+          0.6649
+        ],
+        "unreal": [
+          30.48,
+          66.49,
+          145
+        ]
+      },
+      "halfCm": [
+        9.5,
+        15.004999999999995,
+        30.000000000000004
+      ]
+    },
+    "spark": {
+      "position": {
+        "web": [
+          0.3698,
+          1.45,
+          0.6649
+        ],
+        "unreal": [
+          36.98,
+          66.49,
+          145
+        ]
+      },
+      "size": 0.55,
+      "time": 0.45,
+      "color": 13624063
+    },
+    "buzz": 2.6,
+    "flicker": 14,
+    "repair": 30,
+    "tinker": 1.3,
+    "bang": 1,
+    "source": "src/power.js, src/interior.js buildElCabinet, src/config.js POWER"
+  },
+  "audio": [
+    "Buzz",
+    "Bang",
+    "Restore",
+    "Tinker"
+  ],
+  "initial": {
+    "phase": 0,
+    "supply": 1.0,
+    "elapsed": 0.0,
+    "progress": 0.0,
+    "holding": false,
+    "cabinetOpen": false,
+    "pickEnabled": false,
+    "ledHidden": false,
+    "flash": 0.0,
+    "sparkHidden": true,
+    "lampCandela": 6.71999979019165,
+    "lampVisible": true,
+    "lampSupply": 1.0,
+    "lampOn": true
+  },
+  "opened": {
+    "phase": 0,
+    "supply": 1.0,
+    "elapsed": 0.0,
+    "progress": 0.0,
+    "holding": false,
+    "cabinetOpen": true,
+    "pickEnabled": true,
+    "ledHidden": false,
+    "flash": 0.0,
+    "sparkHidden": true,
+    "lampCandela": 6.71999979019165,
+    "lampVisible": true,
+    "lampSupply": 1.0,
+    "lampOn": true
+  },
+  "bang": {
+    "phase": 2,
+    "supply": 0.0,
+    "elapsed": 2.607304599136114,
+    "progress": 0.0,
+    "holding": false,
+    "cabinetOpen": true,
+    "pickEnabled": true,
+    "ledHidden": true,
+    "flash": 0.9814808865388235,
+    "sparkHidden": false,
+    "lampCandela": 0.0,
+    "lampVisible": false,
+    "lampSupply": 0.0,
+    "lampOn": true
+  },
+  "flicker": [
+    0.05767,
+    0.06026,
+    0.06082,
+    0.06139,
+    0.07137,
+    0.07591,
+    0.08982,
+    0.09554,
+    0.10823,
+    0.16671,
+    0.17671,
+    0.19897,
+    0.21446,
+    0.22017,
+    0.22708,
+    0.24768,
+    0.6,
+    1.0
+  ],
+  "outage": {
+    "phase": 2,
+    "supply": 0.0,
+    "elapsed": 2.607304599136114,
+    "progress": 0.0,
+    "holding": false,
+    "cabinetOpen": true,
+    "pickEnabled": true,
+    "ledHidden": true,
+    "flash": 0.0,
+    "sparkHidden": true,
+    "lampCandela": 0.0,
+    "lampVisible": false,
+    "lampSupply": 0.0,
+    "lampOn": true
+  },
+  "partial": {
+    "phase": 2,
+    "supply": 0.0,
+    "elapsed": 2.607304599136114,
+    "progress": 2.9925067983567715,
+    "holding": true,
+    "cabinetOpen": true,
+    "pickEnabled": true,
+    "ledHidden": true,
+    "flash": 0.0,
+    "sparkHidden": true,
+    "lampCandela": 0.0,
+    "lampVisible": false,
+    "lampSupply": 0.0,
+    "lampOn": true
+  },
+  "away": {
+    "phase": 2,
+    "supply": 0.0,
+    "elapsed": 2.607304599136114,
+    "progress": 3.000840198248625,
+    "holding": true,
+    "cabinetOpen": true,
+    "pickEnabled": true,
+    "ledHidden": true,
+    "flash": 0.0,
+    "sparkHidden": true,
+    "lampCandela": 0.0,
+    "lampVisible": false,
+    "lampSupply": 0.0,
+    "lampOn": true
+  },
+  "released": {
+    "phase": 2,
+    "supply": 0.0,
+    "elapsed": 2.607304599136114,
+    "progress": 3.000840198248625,
+    "holding": false,
+    "cabinetOpen": true,
+    "pickEnabled": true,
+    "ledHidden": true,
+    "flash": 0.0,
+    "sparkHidden": true,
+    "lampCandela": 0.0,
+    "lampVisible": false,
+    "lampSupply": 0.0,
+    "lampOn": true
+  },
+  "resumed": {
+    "phase": 2,
+    "supply": 0.0,
+    "elapsed": 2.607304599136114,
+    "progress": 3.9943556003272533,
+    "holding": true,
+    "cabinetOpen": true,
+    "pickEnabled": true,
+    "ledHidden": true,
+    "flash": 0.0,
+    "sparkHidden": true,
+    "lampCandela": 0.0,
+    "lampVisible": false,
+    "lampSupply": 0.0,
+    "lampOn": true
+  },
+  "almost": {
+    "phase": 2,
+    "supply": 0.0,
+    "elapsed": 2.607304599136114,
+    "progress": 29.85329470038414,
+    "holding": true,
+    "cabinetOpen": true,
+    "pickEnabled": true,
+    "ledHidden": true,
+    "flash": 0.0,
+    "sparkHidden": true,
+    "lampCandela": 0.0,
+    "lampVisible": false,
+    "lampSupply": 0.0,
+    "lampOn": true
+  },
+  "repaired": {
+    "phase": 0,
+    "supply": 1.0,
+    "elapsed": 0.0,
+    "progress": 0.0,
+    "holding": false,
+    "cabinetOpen": true,
+    "pickEnabled": true,
+    "ledHidden": false,
+    "flash": 0.0,
+    "sparkHidden": true,
+    "lampCandela": 6.71999979019165,
+    "lampVisible": true,
+    "lampSupply": 1.0,
+    "lampOn": true
+  },
+  "beforeReload": {
+    "phase": 2,
+    "supply": 0.0,
+    "elapsed": 2.6079190000891685,
+    "progress": 0.0,
+    "holding": false,
+    "cabinetOpen": true,
+    "pickEnabled": true,
+    "ledHidden": true,
+    "flash": 0.0,
+    "sparkHidden": true,
+    "lampCandela": 0.0,
+    "lampVisible": false,
+    "lampSupply": 0.0,
+    "lampOn": true
+  },
+  "reload": {
+    "phase": 0,
+    "progress": 0.0,
+    "supply": 1.0
+  }
+}

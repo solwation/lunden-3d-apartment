@@ -1,0 +1,122 @@
+{
+  "devices": [
+    {
+      "deviceName": "SOLWATION-W11",
+      "instance": "1A62E10D4C6378DB66C9F3AFF9DFC66B",
+      "instanceName": "SOLWATION-W11-25872",
+      "platform": "WindowsEditor",
+      "oSVersion": "Windows 11 (26H2) [10.0.26300.9974] ",
+      "model": "Default",
+      "gPU": "NVIDIA GeForce RTX 3080",
+      "cPUModel": "Intel(R) Core(TM) i9-10900K CPU @ 3.70GHz",
+      "rAMInGB": 32,
+      "renderMode": "D3D12_SM6",
+      "rHI": "D3D12 (SM6)",
+      "appInstanceLog": ""
+    }
+  ],
+  "reportCreatedOn": "2026.11.30-18.46.40",
+  "succeeded": 0,
+  "succeededWithWarnings": 1,
+  "failed": 0,
+  "notRun": 0,
+  "inProcess": 0,
+  "totalDuration": 63.93121337890625,
+  "comparisonExported": false,
+  "comparisonExportDirectory": "",
+  "tests": [
+    {
+      "testDisplayName": "test_power",
+      "fullTestPath": "Editor.Python.Lunden.test_power",
+      "tags": [],
+      "state": "Success",
+      "deviceInstance": [
+        "1A62E10D4C6378DB66C9F3AFF9DFC66B"
+      ],
+      "duration": 63.93121337890625,
+      "dateTime": "2026.11.30-18.45.36",
+      "entries": [
+        {
+          "event": {
+            "type": "Warning",
+            "message": "LogAudioMixerWasapi: InitializeHardware failed SetClientProperties AUDCLNT_E_RAW_MODE_UNSUPPORTED",
+            "context": "log",
+            "artifact": "00000000000000000000000000000000"
+          },
+          "filename": "",
+          "lineNumber": -1,
+          "timestamp": "2026.11.30-18.45.45"
+        },
+        {
+          "event": {
+            "type": "Warning",
+            "message": "LogAudioMixerWasapi: Sample rate mismatch. Engine sample rate: 48000 Device sample rate: 96000",
+            "context": "log",
+            "artifact": "00000000000000000000000000000000"
+          },
+          "filename": "",
+          "lineNumber": -1,
+          "timestamp": "2026.11.30-18.45.45"
+        },
+        {
+          "event": {
+            "type": "Warning",
+            "message": "LogAudioMixerWasapi: Device level sample rate conversion will be used.",
+            "context": "log",
+            "artifact": "00000000000000000000000000000000"
+          },
+          "filename": "",
+          "lineNumber": -1,
+          "timestamp": "2026.11.30-18.45.45"
+        },
+        {
+          "event": {
+            "type": "Warning",
+            "message": "LogHttp: HTTP request timed out after 3.00 seconds URL=https://www.google.com/generate_204",
+            "context": "log",
+            "artifact": "00000000000000000000000000000000"
+          },
+          "filename": "",
+          "lineNumber": -1,
+          "timestamp": "2026.11.30-18.45.46"
+        },
+        {
+          "event": {
+            "type": "Warning",
+            "message": "LogAudioMixerWasapi: InitializeHardware failed SetClientProperties AUDCLNT_E_RAW_MODE_UNSUPPORTED",
+            "context": "log",
+            "artifact": "00000000000000000000000000000000"
+          },
+          "filename": "",
+          "lineNumber": -1,
+          "timestamp": "2026.11.30-18.46.37"
+        },
+        {
+          "event": {
+            "type": "Warning",
+            "message": "LogAudioMixerWasapi: Sample rate mismatch. Engine sample rate: 48000 Device sample rate: 96000",
+            "context": "log",
+            "artifact": "00000000000000000000000000000000"
+          },
+          "filename": "",
+          "lineNumber": -1,
+          "timestamp": "2026.11.30-18.46.37"
+        },
+        {
+          "event": {
+            "type": "Warning",
+            "message": "LogAudioMixerWasapi: Device level sample rate conversion will be used.",
+            "context": "log",
+            "artifact": "00000000000000000000000000000000"
+          },
+          "filename": "",
+          "lineNumber": -1,
+          "timestamp": "2026.11.30-18.46.37"
+        }
+      ],
+      "warnings": 7,
+      "errors": 0,
+      "artifacts": []
+    }
+  ]
+}

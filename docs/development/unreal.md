@@ -1603,6 +1603,15 @@ the composed map, including the real E input for a kitchen drawer and the return
 The storage and switch states use the existing interaction events and level defaults. The storage uses the
 existing Unreal travel curve with the web's endpoints and nominal time.
 
+**L1007 fuse box (#2531).** The stock E / left-click trace opens the storage front and reaches the breakers
+while the cabinet is open. The export stores the fuse pickup bounds, spark position, LED mesh and game timings
+under `interaction.power`. `build_interaction.py` adds a generated listener to the existing L1007 interaction
+map. The listener publishes flicker and outage through `MPC_LundenWeather.PowerAvailable`, which the room
+lamps and stairwell materials already read. The generated positional sounds use the shared Effects class.
+Repair takes 30 accumulated seconds while holding use and facing the breakers. Release or a change of aim
+pauses progress. The active level owns the state and starts powered on every load. `test_power.py` drives
+the shipped input mappings in PIE and saves its screenshots and timings under `Saved/Power2531`.
+
 **L1007 curtains and pleated blinds (#2332).** E or left-click swaps seven pleated blinds and six curtain
 groups between their source endpoint meshes, including the kitchen valance that starts drawn. The alternate
 cloth and top rails come from `Blind.set` and `Curtain.set` in a companion `l1007-window-coverings.glb`. The body

@@ -1,0 +1,12 @@
+{
+  "buzz-and-bang": {
+    "seconds": 3.2853333333333334,
+    "rawChannels": 8,
+    "frontPeakPCM16": 578
+  },
+  "restore": {
+    "seconds": 0.512,
+    "rawChannels": 8,
+    "frontPeakPCM16": 462
+  }
+}

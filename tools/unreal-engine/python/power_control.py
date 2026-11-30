@@ -1,0 +1,340 @@
+"""Generate the apartment's fuse box listener and effects from the exported EL/C cabinet."""
+import hashlib
+import json
+import math
+from pathlib import Path
+
+import unreal as u
+
+import player_parts as pp
+import power_audio
+from build_pilot_doors import interaction_target
+
+DIR = "/Game/Lunden/Generated/Interaction/Power"
+PATH = DIR + "/BP_LundenPower"
+MPC = "/Game/Lunden/Lighting/MPC_LundenWeather.MPC_LundenWeather"
+EVENT = "OnInteractableChanged"
+ID = "fusebox_l1007"
+ON, BUZZ, OFF = range(3)
+FLASH_GAIN = "FlashGain"
+FUNCTIONS = ("UpdateSpark", "UpdateBuzz", "UpdateInput", "UpdateRepair", "UpdateFeedback")
+
+
+def component(g, name, class_name):
+    return g.pure("Actor:GetComponentByClass", target=g.get(name), ComponentClass="/Script/Engine." + class_name)
+
+
+def supply(g, value):
+    g.run("KismetMaterialLibrary:SetScalarParameterValue", Collection=MPC, ParameterName="PowerAvailable",
+          ParameterValue=value)
+
+
+def sound(g, wave):
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=wave.get_path_name(),
+          Location=g.pure("Actor:K2_GetActorLocation", target=g.get("Spark")))
+
+
+def is_phase(g, state):
+    return g.op("EqualEqual_IntInt", A=g.get("Phase"), B=state)
+
+
+def cabinet_open(g, door):
+    return g.get("TargetOpen", door.get_path_name(), g.get("Cabinet"))
+
+
+def flicker_step(step, spec):
+    def hash_(index):
+        value = math.sin(index * 127.1 + 311.7) * 43758.5453
+        return value - math.floor(value)
+
+    late = (step / spec["flicker"]) / spec["buzz"]
+    roll = hash_(step)
+    supply = 0.05 + 0.2 * hash_(step + 7) if roll < 0.25 + 0.35 * late else (1 if roll < 0.75 else 0.6)
+    return supply, 0.35 + 0.4 * late if hash_(step + 3) > 0.8 else 0
+
+
+def update_spark(bp, door, spec):
+    g, pins = pp.function(bp, "UpdateSpark", [("Delta", pp.REAL)])
+    g.branch(g.op("Greater_DoubleDouble", A=g.get("Flash"), B=0))
+    faded = g.op("Subtract_DoubleDouble", A=g.get("Flash"),
+                 B=g.op("Divide_DoubleDouble", A=pins["Delta"], B=spec["spark"]["time"]))
+    g.set("Flash", g.op("FMax", A=0, B=faded))
+    gain = g.get("Flash")
+    above_zero = g.op("Greater_DoubleDouble", A=gain, B=0)
+    show = g.op("BooleanAND", A=above_zero, B=cabinet_open(g, door))
+    g.run("Actor:SetActorHiddenInGame", target=g.get("Spark"), bNewHidden=g.op("Not_PreBool", A=show))
+    mesh = component(g, "Spark", "StaticMeshComponent")
+    g.run("MeshComponent:SetScalarParameterValueOnMaterials", target=mesh, ParameterName=FLASH_GAIN, ParameterValue=gain)
+    light = component(g, "SparkLight", "PointLightComponent")
+    g.run("LightComponent:SetIntensity", target=light, NewIntensity=g.op("Multiply_DoubleDouble", A=gain, B=140))
+    g.branch(show)
+    camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    location = g.pure("Actor:K2_GetActorLocation", target=g.get("Spark"))
+    eye = g.pure("PlayerCameraManager:GetCameraLocation", target=camera)
+    facing = g.op("MakeRotFromZ", Z=g.op("Subtract_VectorVector", A=eye, B=location))
+    g.run("Actor:K2_SetActorRotation", target=g.get("Spark"), NewRotation=facing, bTeleportPhysics=False)
+
+
+def update_feedback(bp, door, spec):
+    g, _ = pp.function(bp, "UpdateFeedback")
+    show = g.op("BooleanAND", A=cabinet_open(g, door), B=is_phase(g, OFF))
+    g.run("Actor:SetActorHiddenInGame", target=g.get("Feedback"), bNewHidden=g.op("Not_PreBool", A=show))
+    g.branch(show)
+    percent = g.op("FFloor", A=g.op("Multiply_DoubleDouble", A=g.get("Progress"), B=100 / spec["repair"]))
+    number = g.pure("KismetStringLibrary:Conv_IntToString", InInt=percent)
+    message = g.pure("KismetStringLibrary:Concat_StrStr", A="Håll E för att laga · ", B=number)
+    message = g.pure("KismetStringLibrary:Concat_StrStr", A=message, B="%")
+    g.run("TextRenderComponent:K2_SetText", target=component(g, "Feedback", "TextRenderComponent"),
+          Value=g.pure("KismetTextLibrary:Conv_StringToText", InString=message))
+
+
+def update_buzz(bp, spec, sounds):
+    g, pins = pp.function(bp, "UpdateBuzz", [("Delta", pp.REAL)])
+    g.branch(is_phase(g, BUZZ))
+    g.set("Elapsed", g.op("Add_DoubleDouble", A=g.get("Elapsed"), B=pins["Delta"]))
+    continue_buzz = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("Elapsed"), B=spec["buzz"]))
+    g.set("Phase", OFF)
+    g.set("Holding", False)
+    g.set("Progress", 0)
+    g.set("NextClick", 0)
+    g.set("Flash", 1)
+    supply(g, 0)
+    sound(g, sounds["Bang"])
+    g.run("Actor:SetActorHiddenInGame", target=g.get("Leds"), bNewHidden=True)
+    g.run(pp.class_path(PATH) + ":UpdateFeedback")
+    g = g.fork(continue_buzz, 650)
+    hz = g.op("Multiply_DoubleDouble", A=g.get("Elapsed"), B=spec["flicker"])
+    step = g.op("FFloor", A=hz)
+    g.branch(g.op("NotEqual_IntInt", A=g.get("LastFlickerStep"), B=step))
+    g.set("LastFlickerStep", step)
+    supply(g, g.item(g.get("FlickerSteps"), step))
+    g.set("Flash", g.op("FMax", A=g.get("Flash"), B=g.item(g.get("CrackleSteps"), step)))
+
+
+def update_input(bp):
+    g, _ = pp.function(bp, "UpdateInput", ())
+    g.branch(g.get("UseLatched"))
+    player = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    e = g.pure("PlayerController:IsInputKeyDown", target=player, Key="E")
+    mouse = g.pure("PlayerController:IsInputKeyDown", target=player, Key="LeftMouseButton")
+    g.branch(g.op("Not_PreBool", A=g.op("BooleanOR", A=e, B=mouse)))
+    g.set("UseLatched", False)
+    g.set("Holding", False)
+
+
+def update_repair(bp, door, spec, sounds):
+    g, pins = pp.function(bp, "UpdateRepair", [("Delta", pp.REAL)])
+    g.branch(g.op("BooleanAND", A=is_phase(g, OFF), B=g.get("Holding")))
+    player = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    g.branch(cabinet_open(g, door))
+    checked, _ = interaction_target(g.g, g.exec, door, player)
+    g.exec = pp.out(checked, "then")
+    g.branch(g.op("EqualEqual_ObjectObject", A=pp.cast_out(checked), B=g.get("Fuse")))
+    g.set("Progress", g.op("Add_DoubleDouble", A=g.get("Progress"), B=pins["Delta"]))
+    g.set("NextClick", g.op("Subtract_DoubleDouble", A=g.get("NextClick"), B=pins["Delta"]))
+    g.run(pp.class_path(PATH) + ":UpdateFeedback")
+    still_repairing = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("Progress"), B=spec["repair"]))
+    g.set("Phase", ON)
+    g.set("Elapsed", 0)
+    g.set("Progress", 0)
+    g.set("Holding", False)
+    supply(g, 1)
+    sound(g, sounds["Restore"])
+    g.run("Actor:SetActorHiddenInGame", target=g.get("Leds"), bNewHidden=False)
+    g.run(pp.class_path(PATH) + ":UpdateFeedback")
+    g = g.fork(still_repairing, 1300)
+    g.branch(g.op("LessEqual_DoubleDouble", A=g.get("NextClick"), B=0))
+    g.set("NextClick", spec["tinker"])
+    sound(g, sounds["Tinker"])
+
+
+def use_event(bp, door, sounds):
+    editor = pp.GRAPH.get_graph_editor(pp.BP.add_function_override(bp, EVENT))
+    entry = next(node for node in editor.list_all_nodes() if node.get_class().get_name() == "K2Node_FunctionEntry")
+    editor.remove_nodes([node for node in editor.list_all_nodes() if node != entry])
+    g = pp.Graph(editor, pp.out(entry, "then"), bp)
+    source = pp.out(entry, "Source")
+    fuse_check = g.branch(g.op("EqualEqual_ObjectObject", A=source, B=g.get("Cabinet")))
+    g.run("Actor:SetActorEnableCollision", target=g.get("Pick"), bNewActorEnableCollision=pp.out(entry, "IsOpen"))
+    g.run(pp.class_path(PATH) + ":UpdateFeedback")
+    g = g.fork(fuse_check, 600)
+    g.branch(g.op("EqualEqual_ObjectObject", A=source, B=g.get("Fuse")))
+    g.branch(cabinet_open(g, door))
+    g.branch(g.op("Not_PreBool", A=g.get("UseLatched")))
+    g.set("UseLatched", True)
+    maybe_repair = g.branch(is_phase(g, ON))
+    g.set("Phase", BUZZ)
+    g.set("Elapsed", 0)
+    g.set("LastFlickerStep", -1)
+    sound(g, sounds["Buzz"])
+    g = g.fork(maybe_repair, 1160)
+    g.branch(is_phase(g, OFF))
+    g.set("Holding", True)
+
+
+def controller(door, listener, spec, sounds, signature):
+    assets, bp_lib = pp.ASSETS, pp.BP
+    if assets.does_asset_exist(PATH):
+        bp = assets.load_asset(PATH)
+        if assets.get_metadata_tag(bp, "Lunden.SpecHash") == signature:
+            return bp.generated_class()
+        pp.events(bp)
+        for name in (EVENT, *FUNCTIONS):
+            if bp_lib.find_graph(bp, name):
+                bp_lib.remove_function_graph(bp, name)
+    else:
+        bp = bp_lib.create_blueprint_asset_with_parent(PATH, listener)
+    obj = bp_lib.get_object_reference_type
+    pp.variables(bp, {"Phase": pp.INT, "Elapsed": pp.REAL, "Progress": pp.REAL, "Flash": pp.REAL,
+                      "NextClick": pp.REAL, "LastFlickerStep": pp.INT, "Holding": pp.BOOL, "UseLatched": pp.BOOL,
+                      "FlickerSteps": pp.array(pp.REAL), "CrackleSteps": pp.array(pp.REAL),
+                      "Cabinet": obj(door), "Fuse": obj(door), "Pick": obj(u.Actor),
+                      "Leds": obj(u.Actor), "Spark": obj(u.Actor), "SparkLight": obj(u.Actor),
+                      "Feedback": obj(u.Actor)})
+    for field in ("Cabinet", "Fuse", "Pick", "Leds", "Spark", "SparkLight", "Feedback", "FlickerSteps", "CrackleSteps"):
+        bp_lib.set_blueprint_variable_instance_editable(bp, field, True)
+    update_spark(bp, door, spec)
+    update_feedback(bp, door, spec)
+    update_buzz(bp, spec, sounds)
+    update_input(bp)
+    update_repair(bp, door, spec, sounds)
+    use_event(bp, door, sounds)
+    g = pp.events(bp)
+    pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
+    supply(g, 1)
+    g.run("Actor:SetActorEnableCollision", target=g.get("Pick"), bNewActorEnableCollision=cabinet_open(g, door))
+    g.run(pp.class_path(PATH) + ":UpdateFeedback")
+    tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 620)
+    g.run(pp.class_path(PATH) + ":UpdateInput")
+    for update in ("UpdateBuzz", "UpdateRepair", "UpdateSpark"):
+        g.run(pp.class_path(PATH) + ":" + update, Delta=pp.out(tick, "DeltaSeconds"))
+    pp.compiled(bp)
+    assets.set_metadata_tag(bp, "Lunden.SpecHash", signature)
+    if not assets.save_loaded_asset(bp, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + PATH)
+    return bp.generated_class()
+
+
+def spark_material(spec, signature):
+    path = DIR + "/M_LundenFuseSpark"
+    assets, edit = pp.ASSETS, u.MaterialEditingLibrary
+    if assets.does_asset_exist(path):
+        material = assets.load_asset(path)
+        if assets.get_metadata_tag(material, "Lunden.SpecHash") == signature:
+            return material
+        edit.delete_all_material_expressions(material)
+    else:
+        material = u.AssetToolsHelpers.get_asset_tools().create_asset(
+            "M_LundenFuseSpark", DIR, u.Material, u.MaterialFactoryNew())
+    material.set_editor_property("blend_mode", u.BlendMode.BLEND_ADDITIVE)
+    material.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
+    material.set_editor_property("two_sided", True)
+    uv = edit.create_material_expression(material, u.MaterialExpressionTextureCoordinate, -540, 0)
+    gain = edit.create_material_expression(material, u.MaterialExpressionScalarParameter, -540, 200)
+    gain.set_editor_property("parameter_name", FLASH_GAIN)
+    glow = edit.create_material_expression(material, u.MaterialExpressionCustom, -250, 0)
+    inputs = []
+    for name in ("UV", "Gain"):
+        item = u.CustomInput()
+        item.set_editor_property("input_name", name)
+        inputs.append(item)
+    glow.set_editor_property("inputs", inputs)
+    glow.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
+    channels = [(spec["spark"]["color"] >> shift & 255) / 255 for shift in (16, 8, 0)]
+    linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    rgb = "float3({:.6f}, {:.6f}, {:.6f})".format(*linear)
+    glow.set_editor_property("code", "float r = length(UV - 0.5) * 2;\n"
+                             "float halo = pow(saturate(1 - r), 2.4);\n"
+                             "float core = pow(saturate(1 - r), 15);\n"
+                             f"return ({rgb} * halo * 1.8 + core * 12) * Gain;")
+    if not (edit.connect_material_expressions(uv, "", glow, "UV")
+            and edit.connect_material_expressions(gain, "", glow, "Gain")
+            and edit.connect_material_property(glow, "", u.MaterialProperty.MP_EMISSIVE_COLOR)):
+        raise RuntimeError("Could not wire the fuse spark material")
+    edit.recompile_material(material)
+    assets.set_metadata_tag(material, "Lunden.SpecHash", signature)
+    if not assets.save_loaded_asset(material, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + path)
+    return material
+
+
+def feedback_material(signature):
+    path = DIR + "/M_LundenFuseFeedback"
+    assets, edit = pp.ASSETS, u.MaterialEditingLibrary
+    if assets.does_asset_exist(path):
+        material = assets.load_asset(path)
+        if assets.get_metadata_tag(material, "Lunden.SpecHash") == signature:
+            return material
+    else:
+        material = assets.duplicate_asset("/Engine/EngineMaterials/DefaultTextMaterialOpaque", path)
+        if material is None:
+            raise RuntimeError("Could not duplicate the engine text material")
+    # Keep the engine font mask and add emissive lettering for the unlit hallway.
+    material.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
+    color = edit.get_material_property_input_node(material, u.MaterialProperty.MP_EMISSIVE_COLOR)
+    if not isinstance(color, u.MaterialExpressionConstant3Vector):
+        color = edit.create_material_expression(material, u.MaterialExpressionConstant3Vector, -350, -300)
+    color.set_editor_property("constant", u.LinearColor(2.8, 2.2, 1.25, 1))
+    if not edit.connect_material_property(color, "", u.MaterialProperty.MP_EMISSIVE_COLOR):
+        raise RuntimeError("Could not wire the repair feedback colour")
+    edit.recompile_material(material)
+    assets.set_metadata_tag(material, "Lunden.SpecHash", signature)
+    if not assets.save_loaded_asset(material, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + path)
+    return material
+
+
+def build(actors, door, listener, project, spec, cabinet, leds, add_target, add_pick):
+    signature = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")
+                               + json.dumps(spec, sort_keys=True).encode()).hexdigest()
+    sounds = power_audio.build(project, spec)
+    controller_class = controller(door, listener, spec, sounds, signature)
+    material = spark_material(spec, signature)
+    centre = spec["pick"]["centre"]["unreal"]
+    pivot = u.Vector(*centre)
+    fuse = add_target(actors, door, ID, 3, centre, u.Rotator(), TargetOpen=False,
+                      ClosedLocation=pivot, OpenLocation=pivot, Seconds=0)
+    fuse.set_actor_label("Elcentralen")
+    fuse.tags = [u.Name("interact:" + ID), u.Name("kind:fusebox")]
+    pick = add_pick(actors, fuse, "Elcentralens reglage", "fusebox-use", centre, spec["pick"]["halfCm"], u.Rotator())
+    pick.set_actor_enable_collision(cabinet.get_editor_property("TargetOpen"))
+    place = u.Vector(*spec["spark"]["position"]["unreal"])
+    spark = actors.spawn_actor_from_class(u.StaticMeshActor, place)
+    spark.set_actor_label("Elcentralens gnista")
+    mesh = spark.static_mesh_component
+    mesh.set_mobility(u.ComponentMobility.MOVABLE)
+    mesh.set_static_mesh(pp.ASSETS.load_asset("/Engine/BasicShapes/Plane.Plane"))
+    mesh.set_material(0, material)
+    mesh.set_collision_profile_name("NoCollision")
+    mesh.set_editor_property("cast_shadow", False)
+    spark.set_actor_scale3d(u.Vector(*[spec["spark"]["size"]] * 3))
+    spark.set_actor_hidden_in_game(True)
+    lamp = actors.spawn_actor_from_class(u.PointLight, place)
+    lamp.set_actor_label("Elcentralens blixtljus")
+    light = lamp.get_component_by_class(u.PointLightComponent)
+    light.set_mobility(u.ComponentMobility.MOVABLE)
+    rgb = [spec["spark"]["color"] >> shift & 255 for shift in (16, 8, 0)]
+    light.set_editor_property("light_color", u.Color(*rgb, 255))
+    light.set_editor_property("attenuation_radius", 135)
+    light.set_intensity(0)
+    normal = u.Vector(*spec["normal"])
+    feedback = actors.spawn_actor_from_class(u.TextRenderActor, place + normal * 7 + u.Vector(0, 0, 32),
+                                             u.MathLibrary.make_rot_from_x(normal))
+    feedback.set_actor_label("Elcentralens reparationsstatus")
+    feedback.set_actor_hidden_in_game(True)
+    feedback.set_actor_enable_collision(False)
+    text = feedback.get_component_by_class(u.TextRenderComponent)
+    text.set_text_material(feedback_material(signature))
+    text.set_editor_property("world_size", 3.5)
+    text.set_editor_property("horizontal_alignment", u.HorizTextAligment.EHTA_CENTER)
+    text.set_editor_property("text", u.Text(""))
+
+    actor = actors.spawn_actor_from_class(controller_class, place)
+    actor.set_actor_label("Elcentralens strömstyrning")
+    actor.tags = [u.Name("lunden:power")]
+    flicker, crackles = zip(*(flicker_step(i, spec) for i in range(math.ceil(spec["buzz"] * spec["flicker"]))))
+    values = {"Cabinet": cabinet, "Fuse": fuse, "Pick": pick, "Leds": leds, "Spark": spark,
+              "SparkLight": lamp, "Feedback": feedback, "FlickerSteps": list(flicker), "CrackleSteps": list(crackles)}
+    for name, value in values.items():
+        actor.set_editor_property(name, value)
+    u.log(f"LUNDEN_POWER_OK {spec['cabinet']}: {spec['buzz']}s buzz, {spec['repair']}s repair")

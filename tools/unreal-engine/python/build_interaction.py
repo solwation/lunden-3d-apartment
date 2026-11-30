@@ -46,6 +46,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import garage_control
+import power_control
 import tap_audio
 import storage_audio
 import tap_visuals
@@ -664,6 +665,7 @@ def interactable(actors, cls, row_id, kind, location, rotation, **props):
 
 
 def build_storage(actors, cls, by_id, rows):
+    pivots = {}
     sounds = storage_audio.build(PROJECT) if rows else {}
     for row in rows:
         ident = row["id"]
@@ -685,6 +687,7 @@ def build_storage(actors, cls, by_id, rows):
                              OpenRotation=open_rotation, TargetOpen=row["initiallyOpen"], Seconds=row["seconds"],
                              OpenSound=sounds["Drawer" if row["mode"] == "drawer" else "CupboardOpen"],
                              CloseSound=sounds["Drawer" if row["mode"] == "drawer" else "CupboardClose"])
+        pivots[ident] = pivot
         if original_parent:
             attach(pivot, original_parent)
         movable(leaf, visibility_only=True)
@@ -692,7 +695,7 @@ def build_storage(actors, cls, by_id, rows):
         pick = row["pick"]
         visibility_pick(actors, pivot, ident + " use", "storage-use:" + ident, pick["centre"]["unreal"],
                         pick["halfCm"], u.Quat(*pick["rotation"]).rotator())
-    return len(rows)
+    return pivots
 
 
 def imported_water_meshes(zone, ids, levels, actors):
@@ -759,7 +762,7 @@ def build_tap_lever(actors, row, meshes):
     return dict(TapLever=lever, Seconds=detail["seconds"], ClosedRotation=closed, OpenRotation=opened)
 
 
-def build_level(cls, m):
+def build_level(cls, m, listener):
     levels = u.EditorLoadingAndSavingUtils
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     extra = m.get("interaction") or {}
@@ -843,7 +846,11 @@ def build_level(cls, m):
             extent = (width / 2 - 5, LEAF_HALF, half_h) if w["facade"] in ("north", "south") else (LEAF_HALF, width / 2 - 5, half_h)
             box(actors, hinge, s["id"] + " collision", "sash:" + s["id"], [(p + c) / 2 for p, c in zip(pivot, check)], extent)
             counts["sash"] += 1
-    counts["storage"] = build_storage(actors, cls, by_id, extra.get("storage", []))
+    storage = build_storage(actors, cls, by_id, extra.get("storage", []))
+    counts["storage"] = len(storage)
+    if spec := extra.get("power"):
+        power_control.build(actors, cls, listener, PROJECT, spec, storage[spec["cabinet"]],
+                            by_id[spec["leds"]], interactable, visibility_pick)
     for i, sw in enumerate(extra.get("switches", [])):
         sid = sw["id"] or f"switch_{i}"
         xyz = sw["position"]["unreal"]
@@ -1014,8 +1021,9 @@ def main(argv):
     for package in generated:
         if ASSETS.does_asset_exist(package) and not ASSETS.delete_asset(package):
             raise RuntimeError("Could not delete the previous " + package)
-    cls = build_class(build_listener())
-    build_level(cls, m)
+    listener = build_listener()
+    cls = build_class(listener)
+    build_level(cls, m, listener.generated_class())
     control = garage_control.controller(cls, SPEC) if any(d.get("control") for d in m["doors"]) else None
     build_entrances(cls, m, control)
     build_lift_level(cls, m)

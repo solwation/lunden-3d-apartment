@@ -1043,19 +1043,15 @@ moving = (kNew - K) * (kNew - K) > 0.0000000001
     for branch, cond in ((b_valid, v["valid"]), (b_changed, v["changed"]), (b_first, v["first"]), (b_moving, fade["moving"])):
         E.feed(branch, "Condition", cond)
     connect(G.get("Auto"), "Auto", b_auto, "Condition")
-    patio = G.place(G.g.add_branch_node())
-    connect(G.get("PatioDusk"), "PatioDusk", patio, "Condition")
+    previous = tick
     if spec["parasols"]:
         parasol = G.call(LAMP + ".BP_LundenLamp_C:UpdatePatioParasol")
         connect(tick, "DeltaSeconds", parasol, "Elapsed")
         connect(tick, "then", parasol, "execute")
-        connect(parasol, "then", patio, "execute")
-    else:
-        connect(tick, "then", patio, "execute")
-    connect(patio, "else", daylight, "execute")
+        previous = parasol
     grid = G.call("KismetMaterialLibrary:GetScalarParameterValue", ParameterName="PowerAvailable")
     constant(grid, "Collection", mpc.get_path_name())
-    connect(patio, "then", grid, "execute")
+    connect(previous, "then", grid, "execute")
     supply = Expr(G, {"grid": (grid, "ReturnValue"), "previous": (G.get("Supply"), "Supply")})
     changed = G.place(G.g.add_branch_node())
     supply.feed(changed, "Condition", supply.run("changed = (grid - previous) * (grid - previous) > 0.00000001")["changed"])

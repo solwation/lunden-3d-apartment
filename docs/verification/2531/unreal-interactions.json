@@ -1,0 +1,50 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "event": {
+    "listener": "/Game/Lunden/Interaction/BP_LundenInteractionListener.BP_LundenInteractionListener_C",
+    "calls": 629,
+    "changes": 629,
+    "interactables": 313,
+    "mismatched": 0,
+    "samples": {
+      "door": [
+        "door_l0_x80_z0",
+        [
+          true,
+          false,
+          true
+        ]
+      ],
+      "sash": [
+        "window_l0_x385_z7",
+        [
+          true,
+          false
+        ]
+      ],
+      "switch": [
+        "light_fixture_l0_x195_z48",
+        [
+          true,
+          false,
+          true,
+          false
+        ]
+      ],
+      "tap": [
+        "tap_koksblandaren_l0_x531_z208",
+        [
+          true,
+          false,
+          true,
+          false,
+          true,
+          false
+        ]
+      ]
+    },
+    "lastSource": "BP_LundenSwingDoor_C_128"
+  },
+  "problems": []
+}

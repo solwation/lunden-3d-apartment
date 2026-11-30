@@ -128,6 +128,8 @@ def run():
         # 1. coverage
         every = list(DOORS) + list(SASHES) + [s["id"] for s in SWITCHES] + [t["id"] for t in TAPS] + [b["id"] for b in LIFT_BUTTONS + GARAGE_BUTTONS]
         every += list(STORAGE) + list(COVERINGS)
+        if M["interaction"].get("power"):
+            every.append("fusebox_l1007")
         if len(every) != len(set(every)):
             raise RuntimeError("The export reuses an interactable id")
         act = {i: by_id(i) for i in every}

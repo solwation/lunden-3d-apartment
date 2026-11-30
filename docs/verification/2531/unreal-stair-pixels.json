@@ -1,0 +1,41 @@
+[
+  {
+    "region": {
+      "left": 451,
+      "right": 507,
+      "bottom": 435,
+      "name": "stair",
+      "top": 255
+    },
+    "pixels": 10080,
+    "powered": 131.874,
+    "outage": 22.242,
+    "changedAbove8": 9987
+  },
+  {
+    "region": {
+      "left": 533,
+      "right": 547,
+      "bottom": 430,
+      "name": "fixedDoorPane",
+      "top": 300
+    },
+    "pixels": 1820,
+    "powered": 215.475,
+    "outage": 133.939,
+    "changedAbove8": 1820
+  },
+  {
+    "region": {
+      "left": 677,
+      "right": 723,
+      "bottom": 177,
+      "name": "passageCeiling",
+      "top": 147
+    },
+    "pixels": 1380,
+    "powered": 126.171,
+    "outage": 102.148,
+    "changedAbove8": 1087
+  }
+]

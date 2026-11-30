@@ -1,0 +1,100 @@
+{
+  "initial": {
+    "state": "on",
+    "supply": 1,
+    "progress": 0,
+    "reachable": true,
+    "flash": 0,
+    "leds": 1.5,
+    "prompt": "Klicka för att pilla på elcentralen"
+  },
+  "flicker": [
+    0.6,
+    0.21446187990659382,
+    1,
+    0.08981840401829687,
+    0.07136829654846225,
+    0.2201747137747589,
+    0.09553771337668877,
+    0.16671020137109738,
+    0.06081678345826731,
+    0.061391171833383856,
+    0.17671466420433718,
+    0.19896627391135552,
+    0.05766582027790719,
+    0.24768033071304674,
+    0.06026159786852077
+  ],
+  "beforeCut": {
+    "state": "buzz",
+    "supply": 0.227078464859369,
+    "progress": 0,
+    "reachable": true,
+    "flash": 0,
+    "leds": 1.5,
+    "prompt": "Det sprakar i elcentralen …"
+  },
+  "spark": {
+    "state": "off",
+    "supply": 0,
+    "progress": 0,
+    "reachable": true,
+    "flash": 0.9539999999995861,
+    "leds": 0,
+    "prompt": "Håll inne E eller musknappen för att laga elcentralen · 0 %"
+  },
+  "outage": {
+    "state": "off",
+    "supply": 0,
+    "progress": 0,
+    "reachable": true,
+    "flash": 0,
+    "leds": 0,
+    "prompt": "Håll inne E eller musknappen för att laga elcentralen · 0 %"
+  },
+  "partial": {
+    "state": "off",
+    "supply": 0,
+    "progress": 3.0647000000001805,
+    "reachable": true,
+    "flash": 0,
+    "leds": 0,
+    "prompt": "Håll inne E eller musknappen för att laga elcentralen · 10 %"
+  },
+  "away": {
+    "state": "off",
+    "supply": 0,
+    "progress": 3.0824999999999942,
+    "reachable": true,
+    "flash": 0,
+    "leds": 0,
+    "prompt": "Håll inne E eller musknappen för att laga elcentralen · 10 %"
+  },
+  "released": {
+    "state": "off",
+    "supply": 0,
+    "progress": 3.0824999999999942,
+    "reachable": true,
+    "flash": 0,
+    "leds": 0,
+    "prompt": "Håll inne E eller musknappen för att laga elcentralen · 10 %"
+  },
+  "repaired": {
+    "state": "on",
+    "supply": 1,
+    "progress": 0,
+    "reachable": true,
+    "flash": 0,
+    "leds": 1.5,
+    "prompt": "Klicka för att pilla på elcentralen"
+  },
+  "reload": {
+    "state": "on",
+    "supply": 1,
+    "progress": 0,
+    "reachable": true,
+    "flash": 0,
+    "leds": 1.5,
+    "prompt": ""
+  }
+}

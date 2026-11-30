@@ -7,7 +7,7 @@
 // Determinism: the caller fixes Date and seeds Math.random before any module loads; this module builds and collects
 // synchronously (nothing loaded later can slip in), walks the scene in its child order, and writes no time stamps.
 import { curtainProfiles, curtainRows } from './export-curtains.js';
-import { storageTargets, storageMotion, switchMotion } from './export-interaction-motion.js';
+import { storageTargets, storageMotion, switchMotion, powerMeasurement } from './export-interaction-motion.js';
 import { COVERINGS_ZONE, windowCoveringParts, windowCoveringPoses } from './export-window-coverings.js';
 import { rugPoolProfile, rugPoolRow } from './export-rug-pool.js';
 import { displayPoolProfile, displayPoolRows } from './export-display-pools.js';
@@ -969,9 +969,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   for (const { control } of lightsInfo.switches ?? []) interactionNodes.set(control.rocker, null);
   const coverings = wanted.includes('l1007') ? [...world.blinds.list, ...world.blinds.curtains] : [];
   for (const covering of coverings) for (const part of windowCoveringParts(covering)) interactionNodes.set(part, null);
+  const fuseCabinet = wanted.includes('l1007') ? world.lids.find((lid) => lid.fuse) : null;
+  if (fuseCabinet) interactionNodes.set(fuseCabinet.fuse.leds, null);
   const apartmentIds = new Set((byZone.get('l1007') ?? []).map((a) => a.id));
   const noteInteractionNode = (o, id, atomId) => {
-    if (apartmentIds.has(atomId) && interactionNodes.has(o)) interactionNodes.set(o, id);
+    if (!apartmentIds.has(atomId)) return;
+    if (interactionNodes.has(o)) interactionNodes.set(o, id);
+    if (fuseCabinet && o.material === fuseCabinet.fuse.leds) interactionNodes.set(o.material, id);
   };
   const stats = {};
   // #2426: the web mesh casts no sun shadow (three's castShadow false, its default). Unreal casts from every imported
@@ -1991,7 +1995,9 @@ function interactionExtras({ world, atomOf, lightsInfo, lights, lifts, P, storag
         name: t.name ?? null, position: P(p.x, p.y, p.z) });
     }
   }
-  return { switches, taps, liftButtons, ...(storageRows && { storage: storageRows }),
+  const cabinet = storageRows && world.lids.find((lid) => lid.fuse);
+  const power = cabinet && powerMeasurement(cabinet, interactionNodes, storageRows, P);
+  return { switches, taps, liftButtons, ...(storageRows && { storage: storageRows }), ...(power && { power }),
     source: 'src/lights.js Switch/switchSpots (room lamps and rocker poses), src/water.js Tap + world.taps (taps), '
       + 'src/doors.js, src/liftpanel.js (lift buttons) (#2285), src/openables.js Openable with src/interior.js and src/furniture.js (storage poses, #2332)' };
 }

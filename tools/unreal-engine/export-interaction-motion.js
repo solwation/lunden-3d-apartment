@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { POWER } from '../../src/config.js';
 import { Openable } from '../../src/openables.js';
 import { webToUnreal } from './coordinates.mjs';
 
@@ -65,4 +66,20 @@ export function switchMotion(control, id) {
   } finally {
     pose(original);
   }
+}
+
+/** Port the fuse box's pick and spark bounds from src/power.js using the actual EL/C cabinet. */
+export function powerMeasurement(cabinet, nodes, storage, point) {
+  const { back: [bx, bz], front: [fx, fz], y0, y1, normal, leds } = cabinet.fuse;
+  const cabinetId = nodes.get(cabinet.object), ledId = nodes.get(leds);
+  if (!storage.some((row) => row.id === cabinetId) || !ledId) throw Error('Missing EL/C cabinet motion or router LEDs');
+  const x = fx + normal.x * POWER.pick.out, z = fz + normal.z * POWER.pick.out, y = (y0 + y1) / 2;
+  const sparkX = (normal.x ? fx : (bx + fx) / 2) + normal.x * 0.02;
+  const sparkZ = (normal.z ? fz : (bz + fz) / 2) + normal.z * 0.02;
+  return { cabinet: cabinetId, leds: ledId, normal: [normal.x, normal.z, normal.y],
+    pick: { centre: point((bx + x) / 2, y, (bz + z) / 2),
+      halfCm: webToUnreal([Math.abs(bx - x) / 2, (y1 - y0) / 2, Math.abs(bz - z) / 2]).map(Math.abs) },
+    spark: { position: point(sparkX, y, sparkZ), ...POWER.spark },
+    buzz: POWER.buzz, flicker: POWER.flicker, repair: POWER.repair, tinker: POWER.tinker, bang: POWER.bang,
+    source: 'src/power.js, src/interior.js buildElCabinet, src/config.js POWER' };
 }

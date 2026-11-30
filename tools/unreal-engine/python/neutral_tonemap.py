@@ -17,6 +17,7 @@ Cost: one full-screen pass with a few ALU per pixel, in place of the tonemapper'
 """
 import unreal as u
 
+import collection_ids
 import patio_tone
 
 MATERIAL = "/Game/Lunden/Lighting/M_LundenNeutralTonemap"
@@ -68,7 +69,7 @@ def build(path=MATERIAL, encode=True, patio_site=None, movable=()):
     assets, mel = u.EditorAssetLibrary, u.MaterialEditingLibrary
     if assets.does_asset_exist(path):
         mat = assets.load_asset(path)
-        mel.delete_all_material_expressions(mat)
+        collection_ids.clear_graph(mat)
     else:
         folder, name = path.rsplit("/", 1)
         mat = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
