@@ -1194,8 +1194,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const nameInteractionMaterial = (material, key) => {
     if (Object.hasOwn(materialTable, key)) throw new Error(`Duplicate interaction material key: ${key}`);
     const { info } = materialInfo(material);
-    const sourceAmbient = sourceAmbientMaterial(material);
-    materialTable[key] = { ...info, sourceAmbient, ...(sourceAmbient.unlit ? { unlit: true, powerCut: 1 } : {}) };
+    // Powered displays use the top-level unlit flag. Water effects use the nested source descriptor.
+    materialTable[key] = { ...info, sourceAmbient: sourceAmbientMaterial(material) };
     material.name = key;
     return material;
   };
