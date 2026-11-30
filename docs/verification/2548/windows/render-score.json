@@ -1,0 +1,193 @@
+{
+  "lockedDaytimePass": false,
+  "eveningAdditionalDiagnosticPass": false,
+  "glassCount": 8,
+  "movingCount": 4,
+  "doorClosed": {
+    "Center": [
+      1.4566500186920166,
+      1.0635000467300415,
+      12.698599815368652
+    ],
+    "X": [
+      0.43195000290870667,
+      0.0,
+      0.0
+    ],
+    "Y": [
+      0.0,
+      0.9635000228881836,
+      0.0
+    ],
+    "Z": [
+      0.0,
+      0.0,
+      0.006000000052154064
+    ]
+  },
+  "doorOpen": {
+    "Center": [
+      0.9546999931335449,
+      1.0635000467300415,
+      13.200550079345703
+    ],
+    "X": [
+      0.0,
+      0.0,
+      0.43195000290870667
+    ],
+    "Y": [
+      0.0,
+      0.9635000228881836,
+      0.0
+    ],
+    "Z": [
+      -0.006000000052154064,
+      0.0,
+      0.0
+    ]
+  },
+  "reports": {
+    "14": {
+      "contractSha256": "e8a737d787a132776c48fb8051ac7eeb9df115a7e5354e428ace1a8b7fd54131",
+      "referenceSha256": "2809213185dca1b6aa17076983bc019514dbe27bd403b3b82fc0cba59f5f9851",
+      "captures": {
+        "patio-persistent-14.png": {
+          "sha256": "a5575200e6b1c98b28cff62661ef2544c93992439dad8a7b1ca865e3b7a447d4",
+          "regions": {
+            "door-interior": {
+              "ratios": {
+                "luminance": 1.0637284097677189,
+                "saturation": 0.8495657955396121
+              },
+              "passed": false,
+              "diffToFirstCapture": {
+                "changed": 0,
+                "maxChannelDifference": 0,
+                "rgbAverageAbsolute": 0.0
+              }
+            },
+            "window-interior": {
+              "ratios": {
+                "luminance": 0.9858839345731572,
+                "saturation": 1.0382319210287632
+              },
+              "passed": true,
+              "diffToFirstCapture": {
+                "changed": 0,
+                "maxChannelDifference": 0,
+                "rgbAverageAbsolute": 0.0
+              }
+            },
+            "upper-glass-interior": {
+              "ratios": {
+                "luminance": 0.9343127560389886,
+                "saturation": 1.0911277955841223
+              },
+              "passed": true,
+              "diffToFirstCapture": {
+                "changed": 0,
+                "maxChannelDifference": 0,
+                "rgbAverageAbsolute": 0.0
+              }
+            }
+          }
+        }
+      }
+    },
+    "18": {
+      "contractSha256": "e8a737d787a132776c48fb8051ac7eeb9df115a7e5354e428ace1a8b7fd54131",
+      "referenceSha256": "778ae7ad049d0204d7e633973bfe58c2b91d04c836c942a948747fb6bd9bb17b",
+      "captures": {
+        "patio-persistent-18.png": {
+          "sha256": "f68bd1ef3fd4a229d9b086a558302df1881251278289c94d85d283450b5db4a3",
+          "regions": {
+            "door-interior": {
+              "ratios": {
+                "luminance": 1.0756707868555924,
+                "saturation": 0.8597134891101551
+              },
+              "passed": true,
+              "diffToFirstCapture": {
+                "changed": 0,
+                "maxChannelDifference": 0,
+                "rgbAverageAbsolute": 0.0
+              }
+            },
+            "window-interior": {
+              "ratios": {
+                "luminance": 0.9438083121289228,
+                "saturation": 0.9393291822657256
+              },
+              "passed": true,
+              "diffToFirstCapture": {
+                "changed": 0,
+                "maxChannelDifference": 0,
+                "rgbAverageAbsolute": 0.0
+              }
+            },
+            "upper-glass-interior": {
+              "ratios": {
+                "luminance": 0.923759864712514,
+                "saturation": 1.0955772679950138
+              },
+              "passed": true,
+              "diffToFirstCapture": {
+                "changed": 0,
+                "maxChannelDifference": 0,
+                "rgbAverageAbsolute": 0.0
+              }
+            }
+          }
+        }
+      }
+    },
+    "22": {
+      "contractSha256": "e8a737d787a132776c48fb8051ac7eeb9df115a7e5354e428ace1a8b7fd54131",
+      "referenceSha256": "975f50360a22f83a9eae72ad117ac73d49a95a99c49f730e523982e9b018caf1",
+      "captures": {
+        "patio-persistent-22.png": {
+          "sha256": "017f297fc7bb9c18ae04711fb5844cbb52733aa4341905dcbca7507f6f5ebd46",
+          "regions": {
+            "door-interior": {
+              "ratios": {
+                "luminance": 1.7317073170731707,
+                "saturation": 0.9704245319329935
+              },
+              "passed": false,
+              "diffToFirstCapture": {
+                "changed": 0,
+                "maxChannelDifference": 0,
+                "rgbAverageAbsolute": 0.0
+              }
+            },
+            "window-interior": {
+              "ratios": {
+                "luminance": 1.559493670886076,
+                "saturation": 1.0396605742684937
+              },
+              "passed": false,
+              "diffToFirstCapture": {
+                "changed": 0,
+                "maxChannelDifference": 0,
+                "rgbAverageAbsolute": 0.0
+              }
+            },
+            "upper-glass-interior": {
+              "ratios": {
+                "luminance": 1.0168067226890756,
+                "saturation": 1.1791554601540888
+              },
+              "passed": false,
+              "diffToFirstCapture": {
+                "changed": 0,
+                "maxChannelDifference": 0,
+                "rgbAverageAbsolute": 0.0
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

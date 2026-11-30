@@ -1,0 +1,542 @@
+{
+  "contractSha256": "e8a737d787a132776c48fb8051ac7eeb9df115a7e5354e428ace1a8b7fd54131",
+  "referenceSha256": "2809213185dca1b6aa17076983bc019514dbe27bd403b3b82fc0cba59f5f9851",
+  "captures": {
+    "patio-previous-lighting-14.png": {
+      "sha256": "0e0416881aa5bc5a65b876bbad65e43d3e9d5ae1490ab1c2b19b1222057b6a68",
+      "regions": {
+        "door-interior": {
+          "ratios": {
+            "luminance": 1.0637284097677189,
+            "saturation": 0.8495326761885372
+          },
+          "passed": false,
+          "diffToFirstCapture": {
+            "changed": 0,
+            "maxChannelDifference": 0,
+            "rgbAverageAbsolute": 0.0
+          }
+        },
+        "window-interior": {
+          "ratios": {
+            "luminance": 0.9861079991037419,
+            "saturation": 1.038277031998519
+          },
+          "passed": true,
+          "diffToFirstCapture": {
+            "changed": 0,
+            "maxChannelDifference": 0,
+            "rgbAverageAbsolute": 0.0
+          }
+        },
+        "upper-glass-interior": {
+          "ratios": {
+            "luminance": 0.9343127560389886,
+            "saturation": 1.0916802832928316
+          },
+          "passed": true,
+          "diffToFirstCapture": {
+            "changed": 0,
+            "maxChannelDifference": 0,
+            "rgbAverageAbsolute": 0.0
+          }
+        }
+      }
+    },
+    "patio-persistent-14.png": {
+      "sha256": "a5575200e6b1c98b28cff62661ef2544c93992439dad8a7b1ca865e3b7a447d4",
+      "regions": {
+        "door-interior": {
+          "ratios": {
+            "luminance": 1.0637284097677189,
+            "saturation": 0.8495657955396121
+          },
+          "passed": false,
+          "diffToFirstCapture": {
+            "changed": 40,
+            "maxChannelDifference": 4,
+            "rgbAverageAbsolute": 0.008359456635318705
+          }
+        },
+        "window-interior": {
+          "ratios": {
+            "luminance": 0.9858839345731572,
+            "saturation": 1.0382319210287632
+          },
+          "passed": true,
+          "diffToFirstCapture": {
+            "changed": 10,
+            "maxChannelDifference": 20,
+            "rgbAverageAbsolute": 0.0155788342734354
+          }
+        },
+        "upper-glass-interior": {
+          "ratios": {
+            "luminance": 0.9343127560389886,
+            "saturation": 1.0911277955841223
+          },
+          "passed": true,
+          "diffToFirstCapture": {
+            "changed": 46,
+            "maxChannelDifference": 8,
+            "rgbAverageAbsolute": 0.016580534022394487
+          }
+        }
+      }
+    }
+  },
+  "native": {
+    "LundenPatio2548BaselineControl-20261130": {
+      "map": "/Game/Lunden/Maps/L_Lunden",
+      "engine": "5.8.4-58902052+++UE5+Release-5.8",
+      "camera": {
+        "xyz": [
+          230.0,
+          1610.0,
+          162.0
+        ],
+        "yaw": -81.99999999999997,
+        "pitch": 12.000000000000007,
+        "roll": -8.129025412620414e-16,
+        "horizontalFov": 104.50486755371094,
+        "width": 640,
+        "height": 360,
+        "name": "patio-persistent-14",
+        "camera": "patio",
+        "date": [
+          2026,
+          6,
+          21
+        ],
+        "hour": 14.0,
+        "weather": "clear",
+        "hiddenSeasonalActors": 195,
+        "lamps": "none",
+        "power": 1,
+        "lampsLit": 0,
+        "exposureBias": -1.96503746509552,
+        "sunElevation": 56.38685825268361,
+        "sunLux": 20.0,
+        "daylight": 1.0,
+        "duskLight": 1.0,
+        "cloudOffset": [
+          0.0,
+          0.0
+        ],
+        "parasol": {
+          "inputs": {
+            "rawMonth": 6.0,
+            "month": 6,
+            "daylight": 1.0,
+            "sunHeight": 0.8327943086624146,
+            "overcast": 0.0
+          },
+          "call": {
+            "function": "AdvanceParasol",
+            "elapsed": 0.0,
+            "first": true
+          },
+          "actual": {
+            "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+            "controller": {
+              "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+              "ParasolOpen": 1.0,
+              "ParasolAuto": true,
+              "ParasolReady": true,
+              "ParasolManual": false,
+              "ParasolManualTarget": false,
+              "ParasolManualAuto": false
+            },
+            "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+            "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+            "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+            "relativeLocationCm": [
+              0.0,
+              0.0,
+              245.00000476837158
+            ],
+            "relativeScale": [
+              1.5,
+              1.5,
+              0.38
+            ],
+            "relativeRotationRollPitchYaw": [
+              11.999999880335064,
+              -0.0,
+              0.0
+            ],
+            "mobility": "<ComponentMobility.MOVABLE: 2>"
+          }
+        },
+        "cloudCover": 0.0,
+        "moonIllumination": 0.4584773242846292
+      },
+      "pose": {
+        "window_l0_x318_z1263__2": {
+          "Center": [
+            3.1757149696350098,
+            1.3899999856948853,
+            12.628600120544434
+          ],
+          "X": [
+            0.279215008020401,
+            0.0,
+            0.0
+          ],
+          "Y": [
+            0.0,
+            0.6850000023841858,
+            0.0
+          ],
+          "Z": [
+            0.0,
+            0.0,
+            0.006000000052154064
+          ]
+        },
+        "door_l0_x95_z1270__1": {
+          "Center": [
+            1.4566500186920166,
+            1.0635000467300415,
+            12.698599815368652
+          ],
+          "X": [
+            0.43195000290870667,
+            0.0,
+            0.0
+          ],
+          "Y": [
+            0.0,
+            0.9635000228881836,
+            0.0
+          ],
+          "Z": [
+            0.0,
+            0.0,
+            0.006000000052154064
+          ]
+        },
+        "window_l1_x146_z1263__2": {
+          "Center": [
+            1.4567999839782715,
+            4.614999771118164,
+            12.628600120544434
+          ],
+          "X": [
+            0.6998999714851379,
+            0.0,
+            0.0
+          ],
+          "Y": [
+            0.0,
+            0.5600000023841858,
+            0.0
+          ],
+          "Z": [
+            0.0,
+            0.0,
+            0.006000000052154064
+          ]
+        },
+        "window_l1_x385_z1263__2": {
+          "Center": [
+            3.84660005569458,
+            4.724999904632568,
+            12.628600120544434
+          ],
+          "X": [
+            0.5999000072479248,
+            0.0,
+            0.0
+          ],
+          "Y": [
+            0.0,
+            0.6700000166893005,
+            0.0
+          ],
+          "Z": [
+            0.0,
+            0.0,
+            0.006000000052154064
+          ]
+        }
+      },
+      "logSHA256": "556c44e2298079c98302ed1fef5059e1b3c1cb81191e9949f728172cb1b88083"
+    },
+    "LundenPatio2548Control-20261130": {
+      "map": "/Game/Lunden/Maps/L_Lunden",
+      "engine": "5.8.4-58902052+++UE5+Release-5.8",
+      "camera": {
+        "xyz": [
+          230.0,
+          1610.0,
+          162.0
+        ],
+        "yaw": -81.99999999999997,
+        "pitch": 12.000000000000007,
+        "roll": -8.129025412620414e-16,
+        "horizontalFov": 104.50486755371094,
+        "width": 640,
+        "height": 360,
+        "name": "patio-persistent-14",
+        "camera": "patio",
+        "date": [
+          2026,
+          6,
+          21
+        ],
+        "hour": 14.0,
+        "weather": "clear",
+        "hiddenSeasonalActors": 195,
+        "lamps": "none",
+        "power": 1,
+        "lampsLit": 0,
+        "exposureBias": -1.96503746509552,
+        "sunElevation": 56.38685825268361,
+        "sunLux": 20.0,
+        "daylight": 1.0,
+        "duskLight": 1.0,
+        "cloudOffset": [
+          0.0,
+          0.0
+        ],
+        "parasol": {
+          "inputs": {
+            "rawMonth": 6.0,
+            "month": 6,
+            "daylight": 1.0,
+            "sunHeight": 0.8327943086624146,
+            "overcast": 0.0
+          },
+          "call": {
+            "function": "AdvanceParasol",
+            "elapsed": 0.0,
+            "first": true
+          },
+          "actual": {
+            "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+            "controller": {
+              "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+              "ParasolOpen": 1.0,
+              "ParasolAuto": true,
+              "ParasolReady": true,
+              "ParasolManual": false,
+              "ParasolManualTarget": false,
+              "ParasolManualAuto": false
+            },
+            "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+            "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+            "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+            "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+            "relativeLocationCm": [
+              0.0,
+              0.0,
+              245.00000476837158
+            ],
+            "relativeScale": [
+              1.5,
+              1.5,
+              0.38
+            ],
+            "relativeRotationRollPitchYaw": [
+              11.999999880335064,
+              -0.0,
+              0.0
+            ],
+            "mobility": "<ComponentMobility.MOVABLE: 2>"
+          }
+        },
+        "cloudCover": 0.0,
+        "moonIllumination": 0.4584773242846292
+      },
+      "pose": {
+        "window_l0_x318_z1263__2": {
+          "Center": [
+            3.1757149696350098,
+            1.3899999856948853,
+            12.628600120544434
+          ],
+          "X": [
+            0.279215008020401,
+            0.0,
+            0.0
+          ],
+          "Y": [
+            0.0,
+            0.6850000023841858,
+            0.0
+          ],
+          "Z": [
+            0.0,
+            0.0,
+            0.006000000052154064
+          ]
+        },
+        "door_l0_x95_z1270__1": {
+          "Center": [
+            1.4566500186920166,
+            1.0635000467300415,
+            12.698599815368652
+          ],
+          "X": [
+            0.43195000290870667,
+            0.0,
+            0.0
+          ],
+          "Y": [
+            0.0,
+            0.9635000228881836,
+            0.0
+          ],
+          "Z": [
+            0.0,
+            0.0,
+            0.006000000052154064
+          ]
+        },
+        "window_l1_x146_z1263__2": {
+          "Center": [
+            1.4567999839782715,
+            4.614999771118164,
+            12.628600120544434
+          ],
+          "X": [
+            0.6998999714851379,
+            0.0,
+            0.0
+          ],
+          "Y": [
+            0.0,
+            0.5600000023841858,
+            0.0
+          ],
+          "Z": [
+            0.0,
+            0.0,
+            0.006000000052154064
+          ]
+        },
+        "window_l1_x385_z1263__2": {
+          "Center": [
+            3.84660005569458,
+            4.724999904632568,
+            12.628600120544434
+          ],
+          "X": [
+            0.5999000072479248,
+            0.0,
+            0.0
+          ],
+          "Y": [
+            0.0,
+            0.6700000166893005,
+            0.0
+          ],
+          "Z": [
+            0.0,
+            0.0,
+            0.006000000052154064
+          ]
+        }
+      },
+      "logSHA256": "181966fc3debc36475991e2b4aa6c94fd4db9a870dda9189d62f0698a1a9f309"
+    }
+  },
+  "wholeImageDiff": {
+    "changed": 71580,
+    "maxChannelDifference": 68,
+    "rgbAverageAbsolute": 0.37255642361111113
+  },
+  "differentInputs": {
+    "Content/Lunden/Generated/PatioGlass/BP_PatioGlass.uasset": {
+      "previous": "b0e930b1a5fc81bcb0aa6cbfe070e311b60e367d9ed493ca598a23db269822a6",
+      "production": "3d26be7434be18a1d87fecf624b9c6714ddbd5fc4540810c83e4ee3ab41f625e"
+    },
+    "Content/Lunden/Generated/PatioGlass/MI_PatioGlass.uasset": {
+      "previous": "0f74e497bb884eeb7596d64879e3ba83fbb9e35b66b05bd1ce41f70ba14b71f0",
+      "production": "b9c72622a825002cad3148115e89a0b6d58c1a2087196c97f1371a24f7f1719e"
+    },
+    "Content/Lunden/Generated/PatioGlass/MI_PatioScreen.uasset": {
+      "previous": "aa3bd0aebbc5b18d3d24d7756598265d3bc4c1d745751b7b890addb017991659",
+      "production": "723ef1e2812c81db48e29f84ee504c9441f90a014f142945eb2c3cc4b9ae0219"
+    },
+    "Content/Lunden/Generated/PatioGlass/MPC_PatioGlass.uasset": {
+      "previous": "bc23d4e0a6fb7853ff1b87a2a247d881f4fe6b237d14ac1d0b732ca6981c5ce6",
+      "production": null
+    },
+    "Content/Lunden/Generated/PatioGlass/M_PatioGlass.uasset": {
+      "previous": "768b7d8b7d3ac99a013f850167c48e4257c815992bc4b16be41c72bff51f5dc9",
+      "production": "b08c3e74709a5aed9212a69e6bc12bff16bef10bc4c960e150b79bb1767977ef"
+    },
+    "Content/Lunden/Generated/PatioGlass/T_PaintedCubeUV.uasset": {
+      "previous": "f683551de7d2df476f1f6fb701f25d6e8629a4fa02e0a9b7dccc192f956e4366",
+      "production": "ae7355f218dcc547034ee24cd3b0ddcf4bd38988bbf7d0b164f00efb52203e6f"
+    },
+    "Content/Lunden/Generated/PatioGlass/T_PatioAO0.uasset": {
+      "previous": "48fe50fe0234475c6dfd1c15a6240224b68fdf8460dda3d601a4206ca9103ed2",
+      "production": "8347a7964061716654474f6197566a220a816ef4f6c9867e7628ac7e6b7f49eb"
+    },
+    "Content/Lunden/Generated/PatioGlass/T_PatioAO1.uasset": {
+      "previous": "f8a9d436b145669ea386502d1fd54d2d8b50c7fbdce0600e37de878fd1ee6fcd",
+      "production": "1fba8bd17fa22ea380887f4b02d5f719c06cf1e74ea258f70641305e75ddaab5"
+    },
+    "Content/Lunden/Generated/PatioGlass/T_PatioAO2.uasset": {
+      "previous": "32ff1bc6e31cc2b5546b6416096b7f0873a29eb52bb05e5676edd76d9ff86e36",
+      "production": "cc0acc6a6f25da64793154e29c18ba333e84949622dbfa3584781da0a992b01c"
+    },
+    "Content/Lunden/Generated/PatioGlass/T_PatioAO3.uasset": {
+      "previous": "8d2b67475ebc031c18918e2206e1a11f7b58e3cb87d554d947b0cdb3b58be912",
+      "production": "787d0ff6e388ee191e0a899c41d59b09747305c4b0c71637cbc9d547ff86cc67"
+    },
+    "Content/Lunden/Lighting/BP_LundenLamp.uasset": {
+      "previous": "a5d77c57dcc19fc2058b2310439987bbfaf54b0afd0360b1216faf5f1e0e2f82",
+      "production": "6f3a30e3b57860e11831f1513f19f87738d896d6b53e75d2f14c342a240e62b0"
+    },
+    "Content/Lunden/Lighting/BP_LundenSky.uasset": {
+      "previous": "418cb544a47a47e4004f057be12d5a4aae1d250b1bd37036e430d2601ca03a81",
+      "production": "5266344317c63b836b14f43a9fa6d3b628a92082a67c9bea79f7c79997f5c511"
+    },
+    "Content/Lunden/Lighting/MPC_LundenPatioGlass.uasset": {
+      "previous": null,
+      "production": "341019b62ac9c14d0b2068fb88ace950089c2f23292caf30b12c990f993481af"
+    },
+    "Content/Lunden/Lighting/M_LundenNeutralTonemap.uasset": {
+      "previous": "8ef1b994f09cbb6d17b581bd0641e345cd08a82cdd07309a28c8e74d63683a4a",
+      "production": "4bcd6ccdbe8f25a038b412efd2262811073353766d951d4e4096afdac7357e38"
+    },
+    "Content/Lunden/Lighting/M_LundenPrecipitation.uasset": {
+      "previous": "12ac43f7ee02c776ae3f4da65b657ad9b0e4a1de398709b304660a2f9ddb6a44",
+      "production": "a3ef3ea328ac0b6d98a22157429e1b23b40d1b5a3d9d89ef4f7ef97a58afc995"
+    },
+    "Content/Lunden/Lighting/M_LundenWindowDaylight.uasset": {
+      "previous": "c224bca96a3acd94f2fc8d1a33cb0245c133a67139fba9fe238d9f9db8baadea",
+      "production": "8aefa659671f916f8137aa16d02c636ad9049f2a90e6d9cc9ef644fd70e4da0a"
+    },
+    "Content/Lunden/Lighting/T_LundenHemisphere.uasset": {
+      "previous": "4eca1d5a0c36890cd8d1149b7a3fb68bc6f719d809afe1a481aa4518f4f136b7",
+      "production": "adc2309d1740d8f94ee194370456c25263e5861754e22c8974931f8d29b8597a"
+    }
+  },
+  "identicalSceneAndInputs": 5529,
+  "identicalSerializedPatioSourceSHA256": "a3015fcd5765ac9d5809280f73fd1d992e75c5f0f4c1fa909cfcbc255beb1437",
+  "matchingRendererImplementation": {
+    "python/patio_glass_runtime.py:sync_capture": "130c71386a93534580ed8361c027807515c5e8d34b0eccb0de2d752604cb3407",
+    "python/patio_glass_geometry.py": "a2d7eadd8eee346be3a64607d866d71c88433586af7433d1aa73305e575b9311",
+    "python/patio_glass_lighting.py": "a0ead3901707d3c4d8f2db901a3d60861d4c98299b72e76a24de1f8aef7517da",
+    "tests/capture_lighting.py": "810e3f84878865fdb20efed90adee0d89bbafec49eecdeeadfe7f79eabe9f60a",
+    "python/screenshot_level.py": "c6bff945132b71cdc85031ffe7f5efc8ab7afe538ed700a6109735ed5fda5631",
+    "common.ps1": "5e9a5edf07f864977a3e72dc6aba4d15958ca9501acd0bd6c6083157dda88de9"
+  },
+  "olderWorkingAuthoredReadOnlyCount": 258,
+  "firstBaselineAttempt": {
+    "authored": "exact previous tracked LFS bytes",
+    "nativeExit": -1,
+    "runnerExit": 1,
+    "outerReceipt": 1,
+    "failure": "old tonemap graph and asset imports guard rejected the seeded old generated cache",
+    "logSHA256": "22f875d2aaca756422069e23893f301b235eabdf6a7a20a2a6bc550473774f4e"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "existingPackages": 258,
+  "updates": {
+    "unreal/Lunden/Content/Lunden/Lighting/BP_LundenLamp.uasset": {
+      "beforeSHA256": "635fed9d79f143f099cd385aada745d9d059779d63b0ae0b6e8b4e6c0dba0615",
+      "afterSHA256": "6f3a30e3b57860e11831f1513f19f87738d896d6b53e75d2f14c342a240e62b0",
+      "bytes": 798476
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/BP_LundenSky.uasset": {
+      "beforeSHA256": "2637a8541f3704aa47fe1d6e2be055ee5196684f16edf43b4e6466ec4460ff2c",
+      "afterSHA256": "5266344317c63b836b14f43a9fa6d3b628a92082a67c9bea79f7c79997f5c511",
+      "bytes": 1588318
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/M_LundenNeutralTonemap.uasset": {
+      "beforeSHA256": "376ee874c32eaa21d70350a95d469bdd4d940eea59142ac77471cc289cf1a133",
+      "afterSHA256": "4bcd6ccdbe8f25a038b412efd2262811073353766d951d4e4096afdac7357e38",
+      "bytes": 403903
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/M_LundenPrecipitation.uasset": {
+      "beforeSHA256": "1e055789ac90db9647bc34f0680fb523e339dff8a5454b91f0eb7714c1e21acc",
+      "afterSHA256": "a3ef3ea328ac0b6d98a22157429e1b23b40d1b5a3d9d89ef4f7ef97a58afc995",
+      "bytes": 63143
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/M_LundenWindowDaylight.uasset": {
+      "beforeSHA256": "9434a3fe9078922eae7e7fb2e707f6872a53663a2f97e20e9302d3d84f756337",
+      "afterSHA256": "8aefa659671f916f8137aa16d02c636ad9049f2a90e6d9cc9ef644fd70e4da0a",
+      "bytes": 29090
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/T_LundenHemisphere.uasset": {
+      "beforeSHA256": "b112d591edf7f660d9d46e1bce92c12ccc9d841eca460703b2f8c257ad3d982a",
+      "afterSHA256": "adc2309d1740d8f94ee194370456c25263e5861754e22c8974931f8d29b8597a",
+      "bytes": 10935
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/MPC_LundenPatioGlass.uasset": {
+      "beforeSHA256": null,
+      "afterSHA256": "341019b62ac9c14d0b2068fb88ace950089c2f23292caf30b12c990f993481af",
+      "bytes": 4762
+    }
+  }
+}

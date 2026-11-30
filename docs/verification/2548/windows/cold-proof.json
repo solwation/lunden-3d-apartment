@@ -1,0 +1,98 @@
+{
+  "sourceCommitAtColdRun": "4eb91ea58e42bca556ef61bb61586a360669631d",
+  "coldPreparation": "2026-11-30T20:25:57Z initial Generated, Saved and Intermediate absent, with 259 authored packages verified read-only",
+  "syncExit": 0,
+  "nativeProcesses": 15,
+  "allNativeExitCodes": [
+    0
+  ],
+  "allPythonErrorCounts": [
+    0
+  ],
+  "validatedZoneFingerprints": {
+    "fixture": "70a3715f2b59d0eb",
+    "fond": "10efc8d0e76f91a2",
+    "gard": "e225605b07fd176f",
+    "hus-l": "8f3f0ebb0bd53d67",
+    "kvarteret": "b364eac6a31264ce",
+    "l1007-entre": "8c444ade9d6f73d6",
+    "l1007-showers": "5693f00f8def1f39",
+    "l1007-tap-levers": "da006205f249a4a7",
+    "l1007-tap-water": "c16fed6d88ad3bdf",
+    "l1007-uteplats": "86c3b102f7e87a33",
+    "l1007-window-coverings": "cb8bc0df890d9f6d",
+    "l1007": "77d6e3ba11af1632",
+    "omgivning": "a283053f3de1f119",
+    "vegetation": "426adc088dcaea6a"
+  },
+  "lightingReuse": {
+    "checkOnly": false,
+    "cloudUnresolved": [],
+    "complete": true,
+    "force": false,
+    "have": true,
+    "levelMatch": false,
+    "patioMatch": true,
+    "precipMatch": true,
+    "windowMatch": true
+  },
+  "savedAnyAuthoredLighting": false,
+  "oldGeneratedCollectionPresent": false,
+  "generatedPatioPackages": [
+    "BP_PatioGlass.uasset",
+    "MI_PatioGlass.uasset",
+    "MI_PatioScreen.uasset",
+    "M_PatioGlass.uasset",
+    "T_PaintedCubeUV.uasset",
+    "T_PatioAO0.uasset",
+    "T_PatioAO1.uasset",
+    "T_PatioAO2.uasset",
+    "T_PatioAO3.uasset"
+  ],
+  "syncStamp": {
+    "formatVersion": 1,
+    "writer": "tools/unreal-engine/sync-import.ps1",
+    "exportManifestSha256": "5d8b0b65b76fe9ea64880cb2cd43ca01ae60cee1f5eea612390edeb2dcccf709",
+    "sourceHash": "12d8b9cbebd27d8cf75d9e97ed4b2ab714f02e593629a338ba1acfd600f75d6d",
+    "sourceCommit": "3ad6a9999c2cb59b653d6b54fdc367fea07f1cb1",
+    "sourceDirty": false,
+    "zones": [
+      "fixture",
+      "fond",
+      "gard",
+      "hus-l",
+      "kvarteret",
+      "l1007-entre",
+      "l1007-showers",
+      "l1007-tap-levers",
+      "l1007-tap-water",
+      "l1007-uteplats",
+      "l1007-window-coverings",
+      "l1007",
+      "omgivning",
+      "vegetation"
+    ],
+    "steps": [
+      "export",
+      "seasons",
+      "import",
+      "build_l1007",
+      "build_exterior",
+      "build_site",
+      "build_lighting",
+      "build_facade",
+      "build_vegetation",
+      "build_interaction",
+      "build_curtains",
+      "build_cabinet_washes",
+      "build_rug_pool",
+      "build_patio_glass",
+      "compose-check",
+      "import-check"
+    ],
+    "complete": true,
+    "builderInputs": "b800101e3a9b45bb541d8f06a783e64ead26151f0f9f2e956db925dcc8bfc0c8",
+    "completedUtc": "2026-11-30T20:42:05.509Z"
+  },
+  "stdoutSHA256": "311622cec7312cea3751ae58139c71f94101dc541062989f8a252b2a51f738b8"
+}

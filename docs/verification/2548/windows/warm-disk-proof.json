@@ -1,0 +1,17 @@
+{
+  "unchanged": 5542,
+  "updatedGenerated": {
+    "Content/Lunden/Generated/PatioGlass/BP_PatioGlass.uasset": {
+      "old": "98b2604ada50e8f49044aada45f304fd1ed3fec65a1733fdfe628b36e63e51ca",
+      "new": "3d26be7434be18a1d87fecf624b9c6714ddbd5fc4540810c83e4ee3ab41f625e"
+    },
+    "Content/Lunden/Generated/PatioGlass/MI_PatioGlass.uasset": {
+      "old": "df8bddb9ecdada4015a40fa796f163193ce89523e866720ec4e20345a5ed3846",
+      "new": "b9c72622a825002cad3148115e89a0b6d58c1a2087196c97f1371a24f7f1719e"
+    },
+    "Content/Lunden/Generated/PatioGlass/M_PatioGlass.uasset": {
+      "old": "402b8a2792e1b57cbe18907abad9ad973489ced277edfa0dee58a9d75007c643",
+      "new": "b08c3e74709a5aed9212a69e6bc12bff16bef10bc4c960e150b79bb1767977ef"
+    }
+  }
+}
