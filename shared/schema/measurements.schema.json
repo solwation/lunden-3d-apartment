@@ -279,7 +279,8 @@
                 "restPick": { "$ref": "#/$defs/pickBounds" }, "changePick": { "$ref": "#/$defs/pickBounds" } } } }
           } } },
         "taps": { "type": "array", "items": { "type": "object", "required": ["id", "name", "level", "shower", "outlet", "landing", "radius", "pick"],
-          "properties": { "id": { "type": "string" }, "shower": { "type": "boolean" }, "outlet": { "$ref": "#/$defs/point" }, "landing": { "$ref": "#/$defs/point" }, "pick": { "$ref": "#/$defs/point" } } } },
+          "properties": { "id": { "type": "string" }, "shower": { "type": "boolean" },
+            "stream": { "type": "string", "minLength": 1, "description": "Shower mesh node ID in the l1007-showers companion zone." }, "outlet": { "$ref": "#/$defs/point" }, "landing": { "$ref": "#/$defs/point" }, "pick": { "$ref": "#/$defs/point" } } } },
         "liftButtons": { "type": "array", "description": "the lifts' car buttons (one per stop) and landing call buttons, src/liftpanel.js; house l/a/b/c", "items": { "type": "object", "required": ["id", "house", "kind", "stop", "position"],
           "properties": { "id": { "type": "string" }, "house": { "type": "string" }, "kind": { "enum": ["car", "call"] }, "stop": { "type": "integer" }, "position": { "$ref": "#/$defs/point" } } } },
         "source": { "type": "string" }
