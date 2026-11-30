@@ -1,0 +1,66 @@
+{
+  "patio-day": {
+    "pose": {
+      "hinge": [
+        0.9547,
+        12.6986
+      ],
+      "closedAngle": 1.5707963267948966,
+      "openAngle": 0,
+      "target": 0,
+      "displayedAngle": 1.5707963267948966,
+      "segment": [
+        0.9547,
+        12.6986,
+        1.9585999999999997,
+        12.6986
+      ]
+    },
+    "directRaySamples": {
+      "door": 25,
+      "lower": 25,
+      "upper": 25
+    },
+    "singleDoorGlassPixelDeltaThreshold": 3,
+    "fullyChangedPixels": 11568,
+    "changedPixelBounds": [
+      168,
+      200,
+      253,
+      359
+    ],
+    "changedPixelsInClosedDoorRect": 3826
+  },
+  "patio-open": {
+    "pose": {
+      "hinge": [
+        0.9547,
+        12.6986
+      ],
+      "closedAngle": 1.5707963267948966,
+      "openAngle": 0,
+      "target": 1,
+      "displayedAngle": 0,
+      "segment": [
+        0.9547,
+        12.6986,
+        0.9547,
+        13.7025
+      ]
+    },
+    "directRaySamples": {
+      "door": 0,
+      "lower": 25,
+      "upper": 25
+    },
+    "singleDoorGlassPixelDeltaThreshold": 3,
+    "fullyChangedPixels": 6649,
+    "changedPixelBounds": [
+      115,
+      188,
+      177,
+      359
+    ],
+    "changedPixelsInClosedDoorRect": 0
+  }
+}

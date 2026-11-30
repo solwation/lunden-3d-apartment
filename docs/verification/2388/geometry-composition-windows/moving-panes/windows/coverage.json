@@ -1,0 +1,14 @@
+{
+  "closed": {
+    "actualMaskImageSHA256": "11f6b7bd4c948d58c57707244b00cfc4bebfb0621823fa8dc381e70949568fd0",
+    "allPanePixels": 34610,
+    "closedDoorRectPixels": 3825,
+    "openDoorWebBoundsPixels": 392
+  },
+  "open": {
+    "actualMaskImageSHA256": "81ea1363b7be0116ec1f0b936c5f3b79307847833e6a0a8c15f6aa184595c50a",
+    "allPanePixels": 29624,
+    "closedDoorRectPixels": 0,
+    "openDoorWebBoundsPixels": 6232
+  }
+}

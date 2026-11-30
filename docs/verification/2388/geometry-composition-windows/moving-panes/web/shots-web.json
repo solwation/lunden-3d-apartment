@@ -1,0 +1,30 @@
+{
+  "views": [],
+  "shots": [
+    {
+      "name": "patio-day",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "patio-open",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear",
+      "openPatio": true
+    }
+  ]
+}
