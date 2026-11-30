@@ -1,0 +1,39 @@
+{
+  "at": "2026-11-30T23:13:44.557818+00:00",
+  "latest": "app-v0.2.6",
+  "pairs": [
+    {
+      "name": "lunden-manifest.json",
+      "sha256": "fb382fb2817964abf88158a358d35ca74aa1be88fe5a0dc2d26ea0f55f4985cf",
+      "bytes": 9707,
+      "anonymousHTTPStatus": 200,
+      "equalsFreshVerifiedLatestPair": true,
+      "equals2236Pair": true
+    },
+    {
+      "name": "lunden-manifest.json.sig",
+      "sha256": "09541e58b462bfddafcc71b4a31963437304f5f421407754f494e51b8f5f6ee1",
+      "bytes": 64,
+      "anonymousHTTPStatus": 200,
+      "equalsFreshVerifiedLatestPair": true,
+      "equals2236Pair": true
+    },
+    {
+      "name": "lunden-manifest-test.json",
+      "sha256": "658fc40793929e4fe9a8ae1ac80e58997764d4b32b7e2d104e2af7d583d7948b",
+      "bytes": 9705,
+      "anonymousHTTPStatus": 200,
+      "equalsFreshVerifiedLatestPair": true,
+      "equals2236Pair": true
+    },
+    {
+      "name": "lunden-manifest-test.json.sig",
+      "sha256": "a46a65bb79f5588b9ebc90130b755579696f15158c022aec4046feaf659db79e",
+      "bytes": 64,
+      "anonymousHTTPStatus": 200,
+      "equalsFreshVerifiedLatestPair": true,
+      "equals2236Pair": true
+    }
+  ],
+  "promotionAuthorized": false
+}

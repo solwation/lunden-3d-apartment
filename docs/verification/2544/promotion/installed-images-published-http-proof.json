@@ -1,0 +1,25 @@
+{
+  "at": "2026-11-30T23:05:30.082317+00:00",
+  "revision": "8e80f0a22f39fd7138880875e217bd23d01335b5",
+  "anonymous": true,
+  "images": [
+    {
+      "phase": "candidate",
+      "url": "https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8e80f0a22f39fd7138880875e217bd23d01335b5/docs/verification/2544/update-proof/candidate-capture/shipping-window.png",
+      "http": 200,
+      "bytes": 59932,
+      "sha256": "06d0c54386ce455c4dc0d4f6f2785b9a3620aba0e7f76581ea187e1f6068ca58",
+      "unchangedWholeOriginal": true
+    },
+    {
+      "phase": "offline",
+      "url": "https://raw.githubusercontent.com/solwation/lunden-3d-apartment/8e80f0a22f39fd7138880875e217bd23d01335b5/docs/verification/2544/update-proof/offline-capture/shipping-window.png",
+      "http": 200,
+      "bytes": 58594,
+      "sha256": "9831a9f04867d5e4e232fe87fdec0d2be6982933aa9cf6c9c707512e63cf98a7",
+      "unchangedWholeOriginal": true
+    }
+  ],
+  "offlineAccepted": false,
+  "promotionAuthorized": false
+}

@@ -1,0 +1,117 @@
+{
+  "conclusion": "success",
+  "createdAt": "2026-11-30T23:18:32Z",
+  "databaseId": 46535431974,
+  "headSha": "6755574814f686c10ddb678946ca761348b06bd6",
+  "jobs": [
+    {
+      "completedAt": "2026-11-30T23:20:38Z",
+      "conclusion": "success",
+      "databaseId": 142259996868,
+      "name": "verify",
+      "startedAt": "2026-11-30T23:18:35Z",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "number": 2,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+          "number": 3,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Verify the tagged release and every channel payload anonymously",
+          "number": 4,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+          "number": 7,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "number": 8,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 9,
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/solwation/lunden-3d-apartment/actions/runs/46535431974/job/142259996868"
+    },
+    {
+      "completedAt": "2026-11-30T23:21:28Z",
+      "conclusion": "success",
+      "databaseId": 142261099055,
+      "name": "promote",
+      "startedAt": "2026-11-30T23:20:40Z",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "number": 2,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+          "number": 3,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Recheck the release ID and mark the verified release as latest",
+          "number": 4,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+          "number": 7,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "number": 8,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 9,
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/solwation/lunden-3d-apartment/actions/runs/46535431974/job/142261099055"
+    }
+  ],
+  "status": "completed",
+  "updatedAt": "2026-11-30T23:21:29Z",
+  "url": "https://github.com/solwation/lunden-3d-apartment/actions/runs/46535431974"
+}

@@ -1,0 +1,30 @@
+{
+  "at": "2026-11-30T23:17:18.963371+00:00",
+  "commit": "6755574814f686c10ddb678946ca761348b06bd6",
+  "files": [
+    {
+      "path": "docs/verification/2544/offline-completion/README.md",
+      "anonymousHTTPStatus": 200,
+      "bytes": 3230,
+      "sha256": "8d7428272757c19d03222fb7b4aa0ce96efd8fedcb2e710bdddbd79799861435"
+    },
+    {
+      "path": "docs/verification/2544/offline-completion/root-offline-composite-acceptance.json",
+      "anonymousHTTPStatus": 200,
+      "bytes": 4555,
+      "sha256": "d388374f841b54ce13794bee6e45d2d1917858d8848e116d5705bcd9f5268af3"
+    },
+    {
+      "path": "docs/verification/2544/offline-completion/completion-result.json",
+      "anonymousHTTPStatus": 200,
+      "bytes": 4010,
+      "sha256": "6b1b4e1dfd76e791ce7bc499f1d460dbd6076077c21045160a8b5027d33160ee"
+    },
+    {
+      "path": "docs/verification/2544/offline-completion/tool-status.json",
+      "anonymousHTTPStatus": 200,
+      "bytes": 1629,
+      "sha256": "5f3420374e9bf78d8fab8443e366666cd7c0048b1573f89ca30eab7b48041835"
+    }
+  ]
+}

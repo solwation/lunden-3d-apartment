@@ -1,0 +1,84 @@
+{
+  "at": "2026-11-30T23:18:06.570931+00:00",
+  "latestTag": "app-v0.2.6",
+  "latestID": 463824385,
+  "candidateID": 464035047,
+  "candidatePublished": true,
+  "candidateAssets": [
+    {
+      "name": "lunden-manifest-linux-x64-test.json",
+      "size": 5908,
+      "digest": "sha256:a36ddda4f879366e64d7f24156f121053a395085f680483d1c7de222019738fe"
+    },
+    {
+      "name": "lunden-manifest-linux-x64-test.json.sig",
+      "size": 64,
+      "digest": "sha256:30b991bbce9d291e1eb567c325e3e42c414ef0745f79ca14b690d4f424231274"
+    },
+    {
+      "name": "lunden-manifest-linux-x64.json",
+      "size": 5910,
+      "digest": "sha256:0444c05038eac88a8acd10ce8eb8cb289bf1f8d9fa1d433b3076f1e4a6c9ac51"
+    },
+    {
+      "name": "lunden-manifest-linux-x64.json.sig",
+      "size": 64,
+      "digest": "sha256:23568c78aa28487a4775660f2958adeb47f7ae64ac58463b5b2f3a4627388562"
+    },
+    {
+      "name": "lunden-manifest-test.json",
+      "size": 9705,
+      "digest": "sha256:658fc40793929e4fe9a8ae1ac80e58997764d4b32b7e2d104e2af7d583d7948b"
+    },
+    {
+      "name": "lunden-manifest-test.json.sig",
+      "size": 64,
+      "digest": "sha256:a46a65bb79f5588b9ebc90130b755579696f15158c022aec4046feaf659db79e"
+    },
+    {
+      "name": "lunden-manifest.json",
+      "size": 9707,
+      "digest": "sha256:fb382fb2817964abf88158a358d35ca74aa1be88fe5a0dc2d26ea0f55f4985cf"
+    },
+    {
+      "name": "lunden-manifest.json.sig",
+      "size": 64,
+      "digest": "sha256:09541e58b462bfddafcc71b4a31963437304f5f421407754f494e51b8f5f6ee1"
+    },
+    {
+      "name": "sha256-42c939b5973ae0585e04290f0251c000bbfa92be989b7969495342420ed62c0a.blob",
+      "size": 470525136,
+      "digest": "sha256:42c939b5973ae0585e04290f0251c000bbfa92be989b7969495342420ed62c0a"
+    },
+    {
+      "name": "sha256-4b31277a42d85a02b05bb8b4e53ae04461f832f3814861a81c5ce0926cbcd5ff.blob",
+      "size": 11287478,
+      "digest": "sha256:4b31277a42d85a02b05bb8b4e53ae04461f832f3814861a81c5ce0926cbcd5ff"
+    },
+    {
+      "name": "sha256-931b357e3d09b149f086742270c697ad017d90c45078c490383c8feb16fe72c1.blob",
+      "size": 1385957,
+      "digest": "sha256:931b357e3d09b149f086742270c697ad017d90c45078c490383c8feb16fe72c1"
+    }
+  ],
+  "freshVerifiedWindowsPairsUnchanged": [
+    {
+      "name": "lunden-manifest-test.json",
+      "sha256": "658fc40793929e4fe9a8ae1ac80e58997764d4b32b7e2d104e2af7d583d7948b"
+    },
+    {
+      "name": "lunden-manifest-test.json.sig",
+      "sha256": "a46a65bb79f5588b9ebc90130b755579696f15158c022aec4046feaf659db79e"
+    },
+    {
+      "name": "lunden-manifest.json",
+      "sha256": "fb382fb2817964abf88158a358d35ca74aa1be88fe5a0dc2d26ea0f55f4985cf"
+    },
+    {
+      "name": "lunden-manifest.json.sig",
+      "sha256": "09541e58b462bfddafcc71b4a31963437304f5f421407754f494e51b8f5f6ee1"
+    }
+  ],
+  "rootCompositeAcceptance": "d388374f841b54ce13794bee6e45d2d1917858d8848e116d5705bcd9f5268af3",
+  "requiresOfficialAnonymousFullPayloadVerification": true
+}

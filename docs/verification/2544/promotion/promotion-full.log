@@ -1,0 +1,509 @@
+verify	Set up job	﻿2026-11-30T23:18:36.7162620Z Current runner version: '2.338.2'
+verify	Set up job	2026-11-30T23:18:36.7187086Z ##[group]Runner Image Provisioner
+verify	Set up job	2026-11-30T23:18:36.7188001Z Hosted Compute Agent
+verify	Set up job	2026-11-30T23:18:36.7188561Z Version: 20261111.635
+verify	Set up job	2026-11-30T23:18:36.7189094Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+verify	Set up job	2026-11-30T23:18:36.7189687Z Build Date: 2026-11-11T01:49:01Z
+verify	Set up job	2026-11-30T23:18:36.7190342Z Worker ID: {d0704fd8-7d5a-4544-b8ef-05e0876aa2f5}
+verify	Set up job	2026-11-30T23:18:36.7190957Z Region: westus2
+verify	Set up job	2026-11-30T23:18:36.7191452Z Cloud: Azure
+verify	Set up job	2026-11-30T23:18:36.7191920Z ##[endgroup]
+verify	Set up job	2026-11-30T23:18:36.7193370Z ##[group]Operating System
+verify	Set up job	2026-11-30T23:18:36.7194062Z Ubuntu
+verify	Set up job	2026-11-30T23:18:36.7194507Z 26.04.1
+verify	Set up job	2026-11-30T23:18:36.7194972Z LTS
+verify	Set up job	2026-11-30T23:18:36.7195426Z ##[endgroup]
+verify	Set up job	2026-11-30T23:18:36.7195888Z ##[group]Runner Image
+verify	Set up job	2026-11-30T23:18:36.7196429Z Image: ubuntu-26.04
+verify	Set up job	2026-11-30T23:18:36.7196928Z Version: 20261122.9.1
+verify	Set up job	2026-11-30T23:18:36.7197763Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+verify	Set up job	2026-11-30T23:18:36.7199222Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+verify	Set up job	2026-11-30T23:18:36.7200076Z ##[endgroup]
+verify	Set up job	2026-11-30T23:18:36.7201006Z ##[group]GITHUB_TOKEN Permissions
+verify	Set up job	2026-11-30T23:18:36.7202901Z Contents: read
+verify	Set up job	2026-11-30T23:18:36.7203414Z Metadata: read
+verify	Set up job	2026-11-30T23:18:36.7204308Z ##[endgroup]
+verify	Set up job	2026-11-30T23:18:36.7206165Z Secret source: Actions
+verify	Set up job	2026-11-30T23:18:36.7207005Z Cache mode: write
+verify	Set up job	2026-11-30T23:18:36.7207606Z Prepare workflow directory
+verify	Set up job	2026-11-30T23:18:36.7485175Z Prepare all required actions
+verify	Set up job	2026-11-30T23:18:36.7526431Z Getting action download info
+verify	Set up job	2026-11-30T23:18:37.1172500Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+verify	Set up job	2026-11-30T23:18:37.4456124Z Download action repository 'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+verify	Set up job	2026-11-30T23:18:37.6285795Z Complete job name: verify
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	﻿2026-11-30T23:18:37.7019471Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.7020303Z with:
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.7020681Z   ref: 6755574814f686c10ddb678946ca761348b06bd6
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.7021165Z   persist-credentials: false
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.7021609Z   repository: solwation/lunden-3d-apartment
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.7024818Z   token: ***
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.7025196Z   ssh-strict: true
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.7025560Z   ssh-user: git
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.7025911Z   clean: true
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.7026283Z   sparse-checkout-cone-mode: true
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.7026714Z   fetch-depth: 1
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.7027071Z   fetch-tags: false
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.7027449Z   show-progress: true
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.7027821Z   lfs: false
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.7028161Z   submodules: false
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.7028531Z   set-safe-directory: true
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.7028943Z   allow-unsafe-pr-checkout: false
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.7029522Z ##[endgroup]
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9614033Z Syncing repository: solwation/lunden-3d-apartment
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9615818Z ##[group]Getting Git version info
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9616490Z Working directory is '/home/runner/work/lunden-3d-apartment/lunden-3d-apartment'
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9617388Z [command]/usr/bin/git version
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9671469Z git version 2.56.1
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9689774Z ##[endgroup]
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9703195Z Temporarily overriding HOME='/home/runner/work/_temp/ada0b20d-2251-4e09-a2d3-404c77815231' before making global git config changes
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9704385Z Adding repository directory to the temporary git global config as a safe directory
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9707491Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/lunden-3d-apartment/lunden-3d-apartment
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9789373Z Deleting the contents of '/home/runner/work/lunden-3d-apartment/lunden-3d-apartment'
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9793857Z ##[group]Initializing the repository
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9798363Z [command]/usr/bin/git init /home/runner/work/lunden-3d-apartment/lunden-3d-apartment
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9898422Z hint: Using 'master' as the name for the initial branch. This default branch name
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9899867Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9901017Z hint: to use in all of your new repositories, which will suppress this warning,
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9901919Z hint: call:
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9902592Z hint:
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9903276Z hint: 	git config --global init.defaultBranch <name>
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9904031Z hint:
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9904769Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9905989Z hint: 'development'. The just-created branch can be renamed via this command:
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9906956Z hint:
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9907482Z hint: 	git branch -m <name>
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9908092Z hint:
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9908919Z hint: Disable this message with "git config set advice.defaultBranchName false"
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9910413Z Initialized empty Git repository in /home/runner/work/lunden-3d-apartment/lunden-3d-apartment/.git/
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9921258Z [command]/usr/bin/git remote add origin https://github.com/solwation/lunden-3d-apartment
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9986930Z ##[endgroup]
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9987907Z ##[group]Disabling automatic garbage collection
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:37.9990645Z [command]/usr/bin/git config --local gc.auto 0
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:38.0027996Z ##[endgroup]
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:38.0029185Z ##[group]Setting up auth
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:38.0036064Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:38.0080440Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:38.0557056Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:38.0589215Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:38.0844835Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:38.0875983Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:38.1156466Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:38.1195752Z ##[endgroup]
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:38.1196470Z ##[group]Fetching the repository
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:18:38.1203604Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 6755574814f686c10ddb678946ca761348b06bd6
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:36.5099803Z From https://github.com/solwation/lunden-3d-apartment
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:36.5100699Z  * branch            6755574814f686c10ddb678946ca761348b06bd6 -> FETCH_HEAD
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:36.5112958Z ##[endgroup]
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:36.5113470Z ##[group]Determining the checkout info
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:36.5113975Z ##[endgroup]
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:36.5114234Z [command]/usr/bin/git sparse-checkout disable
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:36.5593230Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:36.5627171Z ##[group]Checking out the ref
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:36.5627783Z [command]/usr/bin/git checkout --progress --force 6755574814f686c10ddb678946ca761348b06bd6
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:37.6513178Z Updating files:  28% (3055/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:37.7429153Z Updating files:  29% (3130/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:37.8037195Z Updating files:  30% (3238/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:37.8534152Z Updating files:  31% (3346/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:37.8980486Z Updating files:  32% (3454/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:37.9464178Z Updating files:  33% (3562/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:37.9900864Z Updating files:  34% (3669/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.0234609Z Updating files:  35% (3777/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.0420452Z Updating files:  36% (3885/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.0654446Z Updating files:  37% (3993/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.0938361Z Updating files:  38% (4101/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.1218667Z Updating files:  39% (4209/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.1621362Z Updating files:  40% (4317/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.1991126Z Updating files:  41% (4425/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.2542041Z Updating files:  42% (4533/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.2844809Z Updating files:  43% (4641/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.3100188Z Updating files:  44% (4749/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.3328754Z Updating files:  45% (4856/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.3549607Z Updating files:  46% (4964/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.3787522Z Updating files:  47% (5072/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.4151174Z Updating files:  48% (5180/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.4450374Z Updating files:  49% (5288/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.4627072Z Updating files:  50% (5396/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.4838632Z Updating files:  51% (5504/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.5004626Z Updating files:  52% (5612/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.5195911Z Updating files:  53% (5720/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.5462696Z Updating files:  54% (5828/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.5725219Z Updating files:  55% (5936/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.5754806Z Updating files:  56% (6043/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.5975058Z Updating files:  56% (6062/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.6325380Z Updating files:  57% (6151/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.6858534Z Updating files:  58% (6259/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.7045950Z Updating files:  59% (6367/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.7473071Z Updating files:  60% (6475/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.7684063Z Updating files:  61% (6583/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.7736840Z Updating files:  62% (6691/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.7867118Z Updating files:  63% (6799/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.8040366Z Updating files:  64% (6907/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.8144259Z Updating files:  65% (7015/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.8230868Z Updating files:  66% (7123/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.8382881Z Updating files:  67% (7230/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.8605219Z Updating files:  68% (7338/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.8916901Z Updating files:  69% (7446/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.9021366Z Updating files:  70% (7554/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.9096908Z Updating files:  71% (7662/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:38.9176110Z Updating files:  72% (7770/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.2016020Z Updating files:  73% (7878/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.2080782Z Updating files:  74% (7986/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.2206861Z Updating files:  75% (8094/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.2302065Z Updating files:  76% (8202/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.2393094Z Updating files:  77% (8310/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.2460474Z Updating files:  78% (8417/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.2555107Z Updating files:  79% (8525/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.2655566Z Updating files:  80% (8633/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.2709054Z Updating files:  81% (8741/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.2768875Z Updating files:  82% (8849/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.2827853Z Updating files:  83% (8957/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.2890392Z Updating files:  84% (9065/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.2959932Z Updating files:  85% (9173/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.3016025Z Updating files:  86% (9281/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.3083006Z Updating files:  87% (9389/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.3148607Z Updating files:  88% (9497/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.3236110Z Updating files:  89% (9604/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.3311062Z Updating files:  90% (9712/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.3367582Z Updating files:  91% (9820/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.3439991Z Updating files:  92% (9928/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.3530639Z Updating files:  93% (10036/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.3591770Z Updating files:  94% (10144/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.3655722Z Updating files:  95% (10252/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.3720218Z Updating files:  96% (10360/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5600782Z Updating files:  97% (10468/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5753698Z Updating files:  98% (10576/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5767520Z Updating files:  98% (10674/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5907574Z Updating files:  99% (10684/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5908067Z Updating files: 100% (10791/10791)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5908472Z Updating files: 100% (10791/10791), done.
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5992479Z Note: switching to '6755574814f686c10ddb678946ca761348b06bd6'.
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5992863Z 
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5993110Z You are in 'detached HEAD' state. You can look around, make experimental
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5993546Z changes and commit them, and you can discard any commits you make in this
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5993906Z state without impacting any branches by switching back to a branch.
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5994258Z 
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5994485Z If you want to create a new branch to retain commits you create, you may
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5995015Z do so (now or later) by using -c with the switch command. Example:
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5995326Z 
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5995451Z   git switch -c <new-branch-name>
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5995683Z 
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5995996Z Or undo this operation with:
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5996206Z 
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5996317Z   git switch -
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5996461Z 
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5996714Z Turn off this advice by setting config variable advice.detachedHead to false
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5997062Z 
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.5997356Z HEAD is now at 6755574 Record bounded offline completion and composite Linux acceptance (#2544)
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.6807698Z ##[endgroup]
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.6857079Z [command]/usr/bin/git log -1 --format=%H
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.6890735Z 6755574814f686c10ddb678946ca761348b06bd6
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.6900596Z ##[group]Removing auth
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.6904048Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.6934219Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.7204891Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.7229426Z http.https://github.com/.extraheader
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.7237801Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.7273513Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.7543830Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.7577506Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+verify	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:19:39.7848163Z ##[endgroup]
+verify	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	﻿2026-11-30T23:19:39.8157485Z ##[group]Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+verify	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:19:39.8157831Z with:
+verify	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:19:39.8158012Z   node-version: 22
+verify	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:19:39.8158213Z   always-auth: false
+verify	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:19:39.8158398Z   check-latest: false
+verify	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:19:39.8160324Z   token: ***
+verify	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:19:39.8160504Z ##[endgroup]
+verify	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:19:39.9367401Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+verify	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:19:39.9370927Z (node:2342) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+verify	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:19:39.9371482Z (Use `node --trace-deprecation ...` to show where the warning was created)
+verify	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:19:39.9373835Z ##[group]Environment details
+verify	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:19:40.5598230Z node: v22.23.5
+verify	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:19:40.5598596Z npm: 10.9.9
+verify	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:19:40.5598847Z yarn: 1.22.22
+verify	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:19:40.5599601Z ##[endgroup]
+verify	Verify the tagged release and every channel payload anonymously	﻿2026-11-30T23:19:40.5748825Z ##[group]Run node tools/unreal-engine/promote-release.mjs check
+verify	Verify the tagged release and every channel payload anonymously	2026-11-30T23:19:40.5749333Z [36;1mnode tools/unreal-engine/promote-release.mjs check[0m
+verify	Verify the tagged release and every channel payload anonymously	2026-11-30T23:19:40.5789638Z shell: /usr/bin/bash -e {0}
+verify	Verify the tagged release and every channel payload anonymously	2026-11-30T23:19:40.5789876Z env:
+verify	Verify the tagged release and every channel payload anonymously	2026-11-30T23:19:40.5790249Z   RELEASE_TAG: app-v0.3.5
+verify	Verify the tagged release and every channel payload anonymously	2026-11-30T23:19:40.5790962Z   LUNDEN_MANIFEST_PUBLIC_KEY: -----BEGIN PUBLIC KEY-----
+verify	Verify the tagged release and every channel payload anonymously	MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEEsfMmw931Jj48MD7AS9RvgC16FYd
+verify	Verify the tagged release and every channel payload anonymously	emthFRLw5G3viO08w/347Z0KY0IwvX/e8miUNdg8IhaR4Pm2YRpCdGtX3A==
+verify	Verify the tagged release and every channel payload anonymously	-----END PUBLIC KEY-----
+verify	Verify the tagged release and every channel payload anonymously	2026-11-30T23:19:40.5791654Z ##[endgroup]
+verify	Verify the tagged release and every channel payload anonymously	2026-11-30T23:20:36.1728936Z Verified app-v0.3.5 (stable, test, linux-stable, linux-test): 37 unique objects, 1592639457 bytes.
+verify	Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	﻿2026-11-30T23:20:36.1956631Z Post job cleanup.
+verify	Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:20:36.3020250Z (node:2402) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+verify	Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:20:36.3020979Z (Use `node --trace-deprecation ...` to show where the warning was created)
+verify	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	﻿2026-11-30T23:20:36.3169494Z Post job cleanup.
+verify	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:36.3962972Z [command]/usr/bin/git version
+verify	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:36.4002722Z git version 2.56.1
+verify	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:36.4036592Z Temporarily overriding HOME='/home/runner/work/_temp/74ead2ae-ac12-439c-9b06-4340c99bdb84' before making global git config changes
+verify	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:36.4037928Z Adding repository directory to the temporary git global config as a safe directory
+verify	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:36.4041194Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/lunden-3d-apartment/lunden-3d-apartment
+verify	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:36.4082573Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+verify	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:36.4116720Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+verify	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:36.4458393Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+verify	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:36.4520357Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+verify	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:36.4864161Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+verify	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:36.4915155Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+verify	Complete job	﻿2026-11-30T23:20:36.5367880Z Evaluate and set job outputs
+verify	Complete job	2026-11-30T23:20:36.5374157Z Set output 'id'
+verify	Complete job	2026-11-30T23:20:36.5375677Z Set output 'digest'
+verify	Complete job	2026-11-30T23:20:36.5376615Z Cleaning up orphan processes
+verify	Complete job	2026-11-30T23:20:36.5703081Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+promote	Set up job	﻿2026-11-30T23:20:41.4713538Z Current runner version: '2.338.2'
+promote	Set up job	2026-11-30T23:20:41.4746985Z ##[group]Runner Image Provisioner
+promote	Set up job	2026-11-30T23:20:41.4748279Z Hosted Compute Agent
+promote	Set up job	2026-11-30T23:20:41.4749106Z Version: 20261111.635
+promote	Set up job	2026-11-30T23:20:41.4749993Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+promote	Set up job	2026-11-30T23:20:41.4751101Z Build Date: 2026-11-11T01:49:01Z
+promote	Set up job	2026-11-30T23:20:41.4752117Z Worker ID: {1df99912-bd3a-4dfa-8a5e-3162f7c435d5}
+promote	Set up job	2026-11-30T23:20:41.4753214Z Region: eastus3
+promote	Set up job	2026-11-30T23:20:41.4753970Z Cloud: Azure
+promote	Set up job	2026-11-30T23:20:41.4754670Z ##[endgroup]
+promote	Set up job	2026-11-30T23:20:41.4757157Z ##[group]Operating System
+promote	Set up job	2026-11-30T23:20:41.4758147Z Ubuntu
+promote	Set up job	2026-11-30T23:20:41.4758922Z 26.04.1
+promote	Set up job	2026-11-30T23:20:41.4759678Z LTS
+promote	Set up job	2026-11-30T23:20:41.4760383Z ##[endgroup]
+promote	Set up job	2026-11-30T23:20:41.4761174Z ##[group]Runner Image
+promote	Set up job	2026-11-30T23:20:41.4762086Z Image: ubuntu-26.04
+promote	Set up job	2026-11-30T23:20:41.4762900Z Version: 20261122.9.1
+promote	Set up job	2026-11-30T23:20:41.4764414Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+promote	Set up job	2026-11-30T23:20:41.4767165Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+promote	Set up job	2026-11-30T23:20:41.4768616Z ##[endgroup]
+promote	Set up job	2026-11-30T23:20:41.4770106Z ##[group]GITHUB_TOKEN Permissions
+promote	Set up job	2026-11-30T23:20:41.4773879Z Contents: write
+promote	Set up job	2026-11-30T23:20:41.4774756Z Metadata: read
+promote	Set up job	2026-11-30T23:20:41.4775820Z ##[endgroup]
+promote	Set up job	2026-11-30T23:20:41.4778441Z Secret source: Actions
+promote	Set up job	2026-11-30T23:20:41.4779919Z Cache mode: write
+promote	Set up job	2026-11-30T23:20:41.4781248Z Prepare workflow directory
+promote	Set up job	2026-11-30T23:20:41.5160089Z Prepare all required actions
+promote	Set up job	2026-11-30T23:20:41.5230217Z Getting action download info
+promote	Set up job	2026-11-30T23:20:41.7835345Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+promote	Set up job	2026-11-30T23:20:41.8773394Z Download action repository 'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+promote	Set up job	2026-11-30T23:20:42.0569838Z Complete job name: promote
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	﻿2026-11-30T23:20:42.1336653Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.1337758Z with:
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.1338285Z   ref: 6755574814f686c10ddb678946ca761348b06bd6
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.1338941Z   persist-credentials: false
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.1339556Z   repository: solwation/lunden-3d-apartment
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.1343625Z   token: ***
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.1344141Z   ssh-strict: true
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.1344630Z   ssh-user: git
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.1345110Z   clean: true
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.1345797Z   sparse-checkout-cone-mode: true
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.1346413Z   fetch-depth: 1
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.1346919Z   fetch-tags: false
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.1347460Z   show-progress: true
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.1347962Z   lfs: false
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.1348641Z   submodules: false
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.1349173Z   set-safe-directory: true
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.1349745Z   allow-unsafe-pr-checkout: false
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.1350492Z ##[endgroup]
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4159129Z Syncing repository: solwation/lunden-3d-apartment
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4162698Z ##[group]Getting Git version info
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4164225Z Working directory is '/home/runner/work/lunden-3d-apartment/lunden-3d-apartment'
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4166678Z [command]/usr/bin/git version
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4167621Z git version 2.56.1
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4170588Z ##[endgroup]
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4178120Z Temporarily overriding HOME='/home/runner/work/_temp/261ba577-22cf-4ece-a73f-8e5077e42f3e' before making global git config changes
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4180394Z Adding repository directory to the temporary git global config as a safe directory
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4182584Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/lunden-3d-apartment/lunden-3d-apartment
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4216804Z Deleting the contents of '/home/runner/work/lunden-3d-apartment/lunden-3d-apartment'
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4219057Z ##[group]Initializing the repository
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4226927Z [command]/usr/bin/git init /home/runner/work/lunden-3d-apartment/lunden-3d-apartment
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4330759Z hint: Using 'master' as the name for the initial branch. This default branch name
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4332897Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4334185Z hint: to use in all of your new repositories, which will suppress this warning,
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4335102Z hint: call:
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4336105Z hint:
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4337228Z hint: 	git config --global init.defaultBranch <name>
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4337969Z hint:
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4338684Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4340094Z hint: 'development'. The just-created branch can be renamed via this command:
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4341007Z hint:
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4341600Z hint: 	git branch -m <name>
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4342455Z hint:
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4343592Z hint: Disable this message with "git config set advice.defaultBranchName false"
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4346457Z Initialized empty Git repository in /home/runner/work/lunden-3d-apartment/lunden-3d-apartment/.git/
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4362787Z [command]/usr/bin/git remote add origin https://github.com/solwation/lunden-3d-apartment
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4419662Z ##[endgroup]
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4421444Z ##[group]Disabling automatic garbage collection
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4424460Z [command]/usr/bin/git config --local gc.auto 0
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4486349Z ##[endgroup]
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4488016Z ##[group]Setting up auth
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4489379Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4525845Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.4992312Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.5040446Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.5294048Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.5321932Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.5555664Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.5595738Z ##[endgroup]
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.5597568Z ##[group]Fetching the repository
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:20:42.5604906Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 6755574814f686c10ddb678946ca761348b06bd6
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:20.6360508Z From https://github.com/solwation/lunden-3d-apartment
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:20.6361649Z  * branch            6755574814f686c10ddb678946ca761348b06bd6 -> FETCH_HEAD
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:20.6364160Z ##[endgroup]
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:20.6364787Z ##[group]Determining the checkout info
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:20.6368315Z ##[endgroup]
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:20.6374139Z [command]/usr/bin/git sparse-checkout disable
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:20.6473347Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:20.6502921Z ##[group]Checking out the ref
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:20.6507008Z [command]/usr/bin/git checkout --progress --force 6755574814f686c10ddb678946ca761348b06bd6
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:21.6918860Z Updating files:  24% (2656/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:21.7377000Z Updating files:  25% (2698/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:21.8022238Z Updating files:  26% (2806/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:21.9207252Z Updating files:  27% (2914/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:22.0857344Z Updating files:  28% (3022/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:22.2171639Z Updating files:  29% (3130/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:22.3032709Z Updating files:  30% (3238/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:22.3696722Z Updating files:  31% (3346/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:22.4317768Z Updating files:  32% (3454/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:22.4954381Z Updating files:  33% (3562/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:22.5536237Z Updating files:  34% (3669/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:22.5938403Z Updating files:  35% (3777/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:22.6161091Z Updating files:  36% (3885/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:22.6468934Z Updating files:  37% (3993/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:22.6631871Z Updating files:  38% (4101/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:22.6820769Z Updating files:  38% (4165/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:22.7174102Z Updating files:  39% (4209/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:22.7691685Z Updating files:  40% (4317/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:22.8149659Z Updating files:  41% (4425/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:22.8884838Z Updating files:  42% (4533/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:22.9233363Z Updating files:  43% (4641/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:22.9542211Z Updating files:  44% (4749/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:22.9741101Z Updating files:  45% (4856/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:22.9976108Z Updating files:  46% (4964/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.0225448Z Updating files:  47% (5072/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.0693204Z Updating files:  48% (5180/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.1018432Z Updating files:  49% (5288/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.1231216Z Updating files:  50% (5396/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.1536420Z Updating files:  51% (5504/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.1743892Z Updating files:  52% (5612/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.1974469Z Updating files:  53% (5720/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.2269216Z Updating files:  54% (5828/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.2561238Z Updating files:  55% (5936/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.2806791Z Updating files:  56% (6043/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.3224483Z Updating files:  57% (6151/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.3901110Z Updating files:  58% (6259/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.4106812Z Updating files:  59% (6367/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.4656407Z Updating files:  60% (6475/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.4910770Z Updating files:  61% (6583/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.4957686Z Updating files:  62% (6691/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.5092185Z Updating files:  63% (6799/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.5294942Z Updating files:  64% (6907/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.5411555Z Updating files:  65% (7015/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.5497977Z Updating files:  66% (7123/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.5679226Z Updating files:  67% (7230/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.5946537Z Updating files:  68% (7338/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.6288734Z Updating files:  69% (7446/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.6404081Z Updating files:  70% (7554/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.6478567Z Updating files:  71% (7662/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.6552809Z Updating files:  72% (7770/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:23.6629759Z Updating files:  73% (7878/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.0551236Z Updating files:  73% (7888/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.0614444Z Updating files:  74% (7986/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.0759068Z Updating files:  75% (8094/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.0858600Z Updating files:  76% (8202/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.0957861Z Updating files:  77% (8310/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.1022936Z Updating files:  78% (8417/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.1117168Z Updating files:  79% (8525/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.1220326Z Updating files:  80% (8633/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.1271676Z Updating files:  81% (8741/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.1325931Z Updating files:  82% (8849/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.1382600Z Updating files:  83% (8957/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.1442494Z Updating files:  84% (9065/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.1510656Z Updating files:  85% (9173/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.1564238Z Updating files:  86% (9281/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.1631090Z Updating files:  87% (9389/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.1694618Z Updating files:  88% (9497/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.1762159Z Updating files:  89% (9604/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.1834283Z Updating files:  90% (9712/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.1886065Z Updating files:  91% (9820/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.1955729Z Updating files:  92% (9928/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.2052229Z Updating files:  93% (10036/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.2111480Z Updating files:  94% (10144/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.2173441Z Updating files:  95% (10252/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.2248100Z Updating files:  96% (10360/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3114141Z Updating files:  97% (10468/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3251886Z Updating files:  98% (10576/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3433617Z Updating files:  99% (10684/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3434439Z Updating files: 100% (10791/10791)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3435393Z Updating files: 100% (10791/10791), done.
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3573949Z Note: switching to '6755574814f686c10ddb678946ca761348b06bd6'.
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3574756Z 
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3575872Z You are in 'detached HEAD' state. You can look around, make experimental
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3577048Z changes and commit them, and you can discard any commits you make in this
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3577935Z state without impacting any branches by switching back to a branch.
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3578469Z 
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3578868Z If you want to create a new branch to retain commits you create, you may
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3579803Z do so (now or later) by using -c with the switch command. Example:
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3580355Z 
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3580573Z   git switch -c <new-branch-name>
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3580962Z 
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3581225Z Or undo this operation with:
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3581578Z 
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3581895Z   git switch -
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3582137Z 
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3582574Z Turn off this advice by setting config variable advice.detachedHead to false
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3583086Z 
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.3583550Z HEAD is now at 6755574 Record bounded offline completion and composite Linux acceptance (#2544)
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.4387390Z ##[endgroup]
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.4446874Z [command]/usr/bin/git log -1 --format=%H
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.4458663Z 6755574814f686c10ddb678946ca761348b06bd6
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.4467942Z ##[group]Removing auth
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.4468680Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.4493942Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.4736507Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.4758870Z http.https://github.com/.extraheader
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.4767524Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.4799954Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.5037769Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.5067331Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+promote	Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:24.5286039Z ##[endgroup]
+promote	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	﻿2026-11-30T23:21:24.5536636Z ##[group]Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+promote	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:21:24.5537103Z with:
+promote	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:21:24.5537416Z   node-version: 22
+promote	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:21:24.5537845Z   always-auth: false
+promote	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:21:24.5538169Z   check-latest: false
+promote	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:21:24.5540884Z   token: ***
+promote	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:21:24.5541167Z ##[endgroup]
+promote	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:21:24.6971534Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+promote	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:21:24.6975552Z (node:2614) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+promote	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:21:24.6976404Z (Use `node --trace-deprecation ...` to show where the warning was created)
+promote	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:21:24.6978317Z ##[group]Environment details
+promote	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:21:25.1124271Z node: v22.23.5
+promote	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:21:25.1125592Z npm: 10.9.9
+promote	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:21:25.1126631Z yarn: 1.22.22
+promote	Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:21:25.1127860Z ##[endgroup]
+promote	Recheck the release ID and mark the verified release as latest	﻿2026-11-30T23:21:25.1272910Z ##[group]Run node tools/unreal-engine/promote-release.mjs promote
+promote	Recheck the release ID and mark the verified release as latest	2026-11-30T23:21:25.1273652Z [36;1mnode tools/unreal-engine/promote-release.mjs promote[0m
+promote	Recheck the release ID and mark the verified release as latest	2026-11-30T23:21:25.1307034Z shell: /usr/bin/bash -e {0}
+promote	Recheck the release ID and mark the verified release as latest	2026-11-30T23:21:25.1307405Z env:
+promote	Recheck the release ID and mark the verified release as latest	2026-11-30T23:21:25.1310206Z   GH_TOKEN: ***
+promote	Recheck the release ID and mark the verified release as latest	2026-11-30T23:21:25.1310528Z   RELEASE_TAG: app-v0.3.5
+promote	Recheck the release ID and mark the verified release as latest	2026-11-30T23:21:25.1310844Z   CHECKED_ID: 464035047
+promote	Recheck the release ID and mark the verified release as latest	2026-11-30T23:21:25.1311314Z   CHECKED_DIGEST: d39cc17df898ae58f23cf0710e8735520e5ba7c6ed1ddaa7aff3e564e13ebb0c
+promote	Recheck the release ID and mark the verified release as latest	2026-11-30T23:21:25.1311791Z ##[endgroup]
+promote	Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	﻿2026-11-30T23:21:26.3113606Z Post job cleanup.
+promote	Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:21:26.4330599Z (node:2659) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+promote	Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020	2026-11-30T23:21:26.4332044Z (Use `node --trace-deprecation ...` to show where the warning was created)
+promote	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	﻿2026-11-30T23:21:26.4592633Z Post job cleanup.
+promote	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:26.5435356Z [command]/usr/bin/git version
+promote	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:26.5481934Z git version 2.56.1
+promote	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:26.5522273Z Temporarily overriding HOME='/home/runner/work/_temp/e2102a88-0abf-4a5e-b398-d984f0b489c0' before making global git config changes
+promote	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:26.5523352Z Adding repository directory to the temporary git global config as a safe directory
+promote	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:26.5528344Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/lunden-3d-apartment/lunden-3d-apartment
+promote	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:26.5570548Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+promote	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:26.5603968Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+promote	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:26.5902002Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+promote	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:26.5920730Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+promote	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:26.6251533Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+promote	Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262	2026-11-30T23:21:26.6296431Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+promote	Complete job	﻿2026-11-30T23:21:26.6726281Z Cleaning up orphan processes
+promote	Complete job	2026-11-30T23:21:26.7062484Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

@@ -1,0 +1,81 @@
+{
+  "at": "2026-11-30T23:22:33.711307+00:00",
+  "latestTag": "app-v0.3.5",
+  "latestID": 464035047,
+  "candidateOriginallyPublishedAt": "2026-11-30T22:47:42Z",
+  "officialPromotionRun": 46535431974,
+  "promotionRunConclusion": "success",
+  "promotionJobCompletedAt": "2026-11-30T23:21:28Z",
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "launcher": "0.3.3",
+  "allEightAnonymousPairsExact": [
+    {
+      "name": "lunden-manifest-linux-x64-test.json",
+      "anonymousHTTPStatus": 200,
+      "bytes": 5908,
+      "sha256": "a36ddda4f879366e64d7f24156f121053a395085f680483d1c7de222019738fe",
+      "unchangedFromVerifiedPair": true,
+      "appVersion": "0.3.5",
+      "contentVersion": 25
+    },
+    {
+      "name": "lunden-manifest-linux-x64-test.json.sig",
+      "anonymousHTTPStatus": 200,
+      "bytes": 64,
+      "sha256": "30b991bbce9d291e1eb567c325e3e42c414ef0745f79ca14b690d4f424231274",
+      "unchangedFromVerifiedPair": true
+    },
+    {
+      "name": "lunden-manifest-linux-x64.json",
+      "anonymousHTTPStatus": 200,
+      "bytes": 5910,
+      "sha256": "0444c05038eac88a8acd10ce8eb8cb289bf1f8d9fa1d433b3076f1e4a6c9ac51",
+      "unchangedFromVerifiedPair": true,
+      "appVersion": "0.3.5",
+      "contentVersion": 25
+    },
+    {
+      "name": "lunden-manifest-linux-x64.json.sig",
+      "anonymousHTTPStatus": 200,
+      "bytes": 64,
+      "sha256": "23568c78aa28487a4775660f2958adeb47f7ae64ac58463b5b2f3a4627388562",
+      "unchangedFromVerifiedPair": true
+    },
+    {
+      "name": "lunden-manifest-test.json",
+      "anonymousHTTPStatus": 200,
+      "bytes": 9705,
+      "sha256": "658fc40793929e4fe9a8ae1ac80e58997764d4b32b7e2d104e2af7d583d7948b",
+      "unchangedFromVerifiedPair": true,
+      "appVersion": "0.2.6",
+      "contentVersion": 8
+    },
+    {
+      "name": "lunden-manifest-test.json.sig",
+      "anonymousHTTPStatus": 200,
+      "bytes": 64,
+      "sha256": "a46a65bb79f5588b9ebc90130b755579696f15158c022aec4046feaf659db79e",
+      "unchangedFromVerifiedPair": true
+    },
+    {
+      "name": "lunden-manifest.json",
+      "anonymousHTTPStatus": 200,
+      "bytes": 9707,
+      "sha256": "fb382fb2817964abf88158a358d35ca74aa1be88fe5a0dc2d26ea0f55f4985cf",
+      "unchangedFromVerifiedPair": true,
+      "appVersion": "0.2.6",
+      "contentVersion": 8
+    },
+    {
+      "name": "lunden-manifest.json.sig",
+      "anonymousHTTPStatus": 200,
+      "bytes": 64,
+      "sha256": "09541e58b462bfddafcc71b4a31963437304f5f421407754f494e51b8f5f6ee1",
+      "unchangedFromVerifiedPair": true
+    }
+  ],
+  "oldOfflineNegativeUnchanged": true,
+  "compositeOfflineAccepted": true,
+  "newNativeStartsAfterOriginalOffline": 0,
+  "fullReleaseAccepted": true
+}
