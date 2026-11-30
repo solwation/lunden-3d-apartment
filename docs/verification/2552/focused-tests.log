@@ -1,0 +1,8 @@
+test_process_stop_read_handles_reaping_but_rejects_live_or_unreadable (test_linux_runner.LinuxRunnerTests.test_process_stop_read_handles_reaping_but_rejects_live_or_unreadable) ... ok
+test_killed_supervisor_leaves_guard_and_blocks_stale_recovery (test_linux_runner.LinuxRunnerTests.test_killed_supervisor_leaves_guard_and_blocks_stale_recovery) ... ok
+test_exited_editor_does_not_leave_resistant_worker (test_linux_runner.LinuxRunnerTests.test_exited_editor_does_not_leave_resistant_worker) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.443s
+
+OK

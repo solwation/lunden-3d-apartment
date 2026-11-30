@@ -17,6 +17,15 @@ runner = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(runner)
 
 
+def process_has_stopped(pid):
+    # Reaping can remove /proc entries during open/read, not just before exists().
+    try:
+        state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+    except (FileNotFoundError, ProcessLookupError):
+        return True
+    return state == "Z"
+
+
 @unittest.skipUnless(sys.platform == "linux", "Linux-only runner and process supervision")
 class LinuxRunnerTests(unittest.TestCase):
     def setUp(self):
@@ -182,9 +191,8 @@ class LinuxRunnerTests(unittest.TestCase):
                 self.assertEqual(runner.run_process([sys.executable, "-c", parent], os.environ.copy(), 5), 0)
             pid = int(pid_file.read_text())
             # An orphan can remain briefly as a zombie until PID1 reaps it, but must not run.
-            state = Path(f"/proc/{pid}/stat")
             for _ in range(100):
-                if not state.exists() or state.read_text().split(")", 1)[1].split()[0] == "Z":
+                if process_has_stopped(pid):
                     break
                 runner.time.sleep(0.01)
             else:
@@ -296,8 +304,18 @@ class LinuxRunnerTests(unittest.TestCase):
                 first.kill()
             first.communicate(timeout=6)
         pid = int(ready.read_text())
-        stat = Path(f"/proc/{pid}/stat")
-        self.assertTrue(not stat.exists() or stat.read_text().rsplit(')', 1)[1].split()[0] == 'Z')
+        self.assertTrue(process_has_stopped(pid))
+
+    def test_process_stop_read_handles_reaping_but_rejects_live_or_unreadable(self):
+        for error in (FileNotFoundError(), ProcessLookupError()):
+            with self.subTest(error=type(error).__name__), patch.object(Path, "read_text", side_effect=error):
+                self.assertTrue(process_has_stopped(123))
+        for state in ("Z", "R", "S"):
+            with self.subTest(state=state), patch.object(Path, "read_text", return_value=f"123 (own child) {state} 0"):
+                self.assertEqual(process_has_stopped(123), state == "Z")
+        with patch.object(Path, "read_text", side_effect=PermissionError("unreadable")):
+            with self.assertRaises(PermissionError):
+                process_has_stopped(123)
 
     def test_real_zero_exit_shader_failure_is_rejected_in_both_modes(self):
         # Actual UE5.8.4 diagnostics from #2421, 20261127T215602997730-2566723.

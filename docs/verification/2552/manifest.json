@@ -1,0 +1,45 @@
+{
+  "issue": 2552,
+  "files": {
+    "docs/verification/2552/.gitattributes": {
+      "bytes": 37,
+      "sha256": "1c2fdfa11f279d34e4d6da100f6b8eea029f98b773f777ffde54c73c789e501d"
+    },
+    "docs/verification/2552/README.md": {
+      "bytes": 2376,
+      "sha256": "93f8867d2a63ada04db0016e061819304a21a35eb253c6b7b09f8ca4d93aeeec"
+    },
+    "docs/verification/2552/ci-attempt-1-jobs.json": {
+      "bytes": 4744,
+      "sha256": "947b384b5499d47e4207b1337d89a01f2fbcc5573fd0ddf8231d9b82487e34f4"
+    },
+    "docs/verification/2552/ci-attempt-1.json": {
+      "bytes": 13080,
+      "sha256": "c8098b62c03e0d3c136bdfaa4799aee8c6782d39d1bbe9a67bca4416b6c3bec7"
+    },
+    "docs/verification/2552/ci-attempt-1.log": {
+      "bytes": 110499,
+      "sha256": "203c61b912088f71b70603c6f757998be9339f58ef7dd25ab6335dc613a823d4"
+    },
+    "docs/verification/2552/ci-attempt-2-jobs.json": {
+      "bytes": 2625,
+      "sha256": "6576a3be64bddcc1609145d05559bd6f71c7d1930827b3b7ff9f1ffd0d4971d8"
+    },
+    "docs/verification/2552/ci-attempt-2.json": {
+      "bytes": 13150,
+      "sha256": "d504acadb548d137528bd241fd0f9bd55f136fa498d7030a4d0bc73e04eb8632"
+    },
+    "docs/verification/2552/ci-attempt-2.log": {
+      "bytes": 117805,
+      "sha256": "e7126b6cb9ba9ead3ad7b097c7969b6fbca72ec479510a58ce460a30da75740f"
+    },
+    "docs/verification/2552/focused-tests.log": {
+      "bytes": 596,
+      "sha256": "fffb22443046360a13b631502a06fa1a2daa44a5121efbb55771f3ac4f0f03db"
+    },
+    "docs/verification/2552/source-binding.json": {
+      "bytes": 1672,
+      "sha256": "4749e2185cdda9a6d3c07e7cc84d60308d43aeb012af27a682cf552c3fe12330"
+    }
+  }
+}

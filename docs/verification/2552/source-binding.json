@@ -1,0 +1,31 @@
+{
+  "ciSource": "f124c937f18da7749c88f8d2180af44fd41393a3",
+  "reviewedMain": "62efb44bb9cdcc65378e1a86a1fbf86e7e9fd465",
+  "files": {
+    "tools/unreal-engine/tests/test_linux_runner.py": {
+      "ciSourceSha256": "971744509eb7f2b7c71a78fed5c1149d7f3ec0c4a8bd7921cc848cef9b3c2c59",
+      "latestMainByteIdentical": true,
+      "candidateSha256": "b23e843245eff2de129a684d3242558ed81b88a857686f8e1269b8078e63b895"
+    },
+    "tools/unreal-engine/run-linux.py": {
+      "ciSourceSha256": "71ba2197c3f6a334788cc6deb46939d97e9c63571850f20bdc73f5f900290c3f",
+      "latestMainByteIdentical": true,
+      "candidateSha256": "71ba2197c3f6a334788cc6deb46939d97e9c63571850f20bdc73f5f900290c3f"
+    },
+    ".github/workflows/unreal-export.yml": {
+      "ciSourceSha256": "52556b295782378ffc0aa82b3ac2217796d5041d31335b68fc5de3341edf14ab",
+      "latestMainByteIdentical": true,
+      "candidateSha256": "52556b295782378ffc0aa82b3ac2217796d5041d31335b68fc5de3341edf14ab"
+    },
+    "tools/unreal-engine/export-ci.mjs": {
+      "ciSourceSha256": "b304707aa22bba92e71b69a6b9f6a8e8281289400ad7c94f9337e2a9cb092c20",
+      "latestMainByteIdentical": true,
+      "candidateSha256": "b304707aa22bba92e71b69a6b9f6a8e8281289400ad7c94f9337e2a9cb092c20"
+    }
+  },
+  "localCommand": "python3 -m unittest -v test_linux_runner.LinuxRunnerTests.test_process_stop_read_handles_reaping_but_rejects_live_or_unreadable test_linux_runner.LinuxRunnerTests.test_killed_supervisor_leaves_guard_and_blocks_stale_recovery test_linux_runner.LinuxRunnerTests.test_exited_editor_does_not_leave_resistant_worker",
+  "localCwd": "tools/unreal-engine/tests",
+  "exitCode": 0,
+  "tests": 3,
+  "seconds": 0.443
+}

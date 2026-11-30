@@ -1,0 +1,1248 @@
+export	Set up job	﻿2026-11-30T22:17:28.5105063Z Current runner version: '2.338.2'
+export	Set up job	2026-11-30T22:17:28.5125129Z ##[group]Runner Image Provisioner
+export	Set up job	2026-11-30T22:17:28.5125817Z Hosted Compute Agent
+export	Set up job	2026-11-30T22:17:28.5126292Z Version: 20261111.635
+export	Set up job	2026-11-30T22:17:28.5126783Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+export	Set up job	2026-11-30T22:17:28.5127349Z Build Date: 2026-11-11T01:49:01Z
+export	Set up job	2026-11-30T22:17:28.5127866Z Worker ID: {04161d72-a2a5-47ae-9afd-a15eb0931d53}
+export	Set up job	2026-11-30T22:17:28.5128417Z Region: us-east-1
+export	Set up job	2026-11-30T22:17:28.5128837Z Cloud: AWS
+export	Set up job	2026-11-30T22:17:28.5129264Z ##[endgroup]
+export	Set up job	2026-11-30T22:17:28.5130174Z ##[group]Operating System
+export	Set up job	2026-11-30T22:17:28.5130897Z Ubuntu
+export	Set up job	2026-11-30T22:17:28.5131300Z 24.04.5
+export	Set up job	2026-11-30T22:17:28.5131696Z LTS
+export	Set up job	2026-11-30T22:17:28.5132083Z ##[endgroup]
+export	Set up job	2026-11-30T22:17:28.5132504Z ##[group]Runner Image
+export	Set up job	2026-11-30T22:17:28.5132941Z Image: ubuntu-24.04
+export	Set up job	2026-11-30T22:17:28.5133350Z Version: 20261122.23.1
+export	Set up job	2026-11-30T22:17:28.5134189Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+export	Set up job	2026-11-30T22:17:28.5135669Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+export	Set up job	2026-11-30T22:17:28.5136435Z ##[endgroup]
+export	Set up job	2026-11-30T22:17:28.5137423Z ##[group]GITHUB_TOKEN Permissions
+export	Set up job	2026-11-30T22:17:28.5139224Z Actions: read
+export	Set up job	2026-11-30T22:17:28.5139700Z Contents: read
+export	Set up job	2026-11-30T22:17:28.5140106Z Issues: write
+export	Set up job	2026-11-30T22:17:28.5140702Z Metadata: read
+export	Set up job	2026-11-30T22:17:28.5141144Z ##[endgroup]
+export	Set up job	2026-11-30T22:17:28.5142729Z Secret source: Actions
+export	Set up job	2026-11-30T22:17:28.5143415Z Cache mode: write
+export	Set up job	2026-11-30T22:17:28.5143904Z Prepare workflow directory
+export	Set up job	2026-11-30T22:17:28.5488999Z Prepare all required actions
+export	Set up job	2026-11-30T22:17:28.5527385Z Getting action download info
+export	Set up job	2026-11-30T22:17:28.8080856Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+export	Set up job	2026-11-30T22:17:30.2954698Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+export	Set up job	2026-11-30T22:17:30.5025630Z Download action repository 'actions/cache@v4' (SHA:0057852bfaa89a56745cba8c7296529d2fc39830)
+export	Set up job	2026-11-30T22:17:30.7890939Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+export	Set up job	2026-11-30T22:17:31.1631982Z Complete job name: export
+export	Run actions/checkout@v4	﻿2026-11-30T22:17:31.2246375Z ##[group]Run actions/checkout@v4
+export	Run actions/checkout@v4	2026-11-30T22:17:31.2246922Z with:
+export	Run actions/checkout@v4	2026-11-30T22:17:31.2247272Z   persist-credentials: false
+export	Run actions/checkout@v4	2026-11-30T22:17:31.2247674Z   repository: solwation/lunden-3d-apartment
+export	Run actions/checkout@v4	2026-11-30T22:17:31.2249789Z   token: ***
+export	Run actions/checkout@v4	2026-11-30T22:17:31.2250089Z   ssh-strict: true
+export	Run actions/checkout@v4	2026-11-30T22:17:31.2250380Z   ssh-user: git
+export	Run actions/checkout@v4	2026-11-30T22:17:31.2250917Z   clean: true
+export	Run actions/checkout@v4	2026-11-30T22:17:31.2251251Z   sparse-checkout-cone-mode: true
+export	Run actions/checkout@v4	2026-11-30T22:17:31.2251590Z   fetch-depth: 1
+export	Run actions/checkout@v4	2026-11-30T22:17:31.2251885Z   fetch-tags: false
+export	Run actions/checkout@v4	2026-11-30T22:17:31.2252188Z   show-progress: true
+export	Run actions/checkout@v4	2026-11-30T22:17:31.2252509Z   lfs: false
+export	Run actions/checkout@v4	2026-11-30T22:17:31.2252804Z   submodules: false
+export	Run actions/checkout@v4	2026-11-30T22:17:31.2253102Z   set-safe-directory: true
+export	Run actions/checkout@v4	2026-11-30T22:17:31.2253479Z   allow-unsafe-pr-checkout: false
+export	Run actions/checkout@v4	2026-11-30T22:17:31.2253948Z env:
+export	Run actions/checkout@v4	2026-11-30T22:17:31.2254218Z   PLAYWRIGHT_VERSION: 1.58.2
+export	Run actions/checkout@v4	2026-11-30T22:17:31.2254575Z   THREE_VERSION: 0.170.0
+export	Run actions/checkout@v4	2026-11-30T22:17:31.2256642Z   GH_TOKEN: ***
+export	Run actions/checkout@v4	2026-11-30T22:17:31.2256923Z ##[endgroup]
+export	Run actions/checkout@v4	2026-11-30T22:17:34.7722678Z Syncing repository: solwation/lunden-3d-apartment
+export	Run actions/checkout@v4	2026-11-30T22:17:34.7723963Z ##[group]Getting Git version info
+export	Run actions/checkout@v4	2026-11-30T22:17:34.7724431Z Working directory is '/home/runner/work/lunden-3d-apartment/lunden-3d-apartment'
+export	Run actions/checkout@v4	2026-11-30T22:17:34.7724992Z [command]/usr/bin/git version
+export	Run actions/checkout@v4	2026-11-30T22:17:35.1085627Z git version 2.56.1
+export	Run actions/checkout@v4	2026-11-30T22:17:35.1105596Z ##[endgroup]
+export	Run actions/checkout@v4	2026-11-30T22:17:35.1117594Z Temporarily overriding HOME='/home/runner/work/_temp/f5193c9a-b468-46df-ac15-07a3e2b3f177' before making global git config changes
+export	Run actions/checkout@v4	2026-11-30T22:17:35.1118737Z Adding repository directory to the temporary git global config as a safe directory
+export	Run actions/checkout@v4	2026-11-30T22:17:35.1122478Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/lunden-3d-apartment/lunden-3d-apartment
+export	Run actions/checkout@v4	2026-11-30T22:17:35.1609950Z Deleting the contents of '/home/runner/work/lunden-3d-apartment/lunden-3d-apartment'
+export	Run actions/checkout@v4	2026-11-30T22:17:35.1613458Z ##[group]Initializing the repository
+export	Run actions/checkout@v4	2026-11-30T22:17:35.1617005Z [command]/usr/bin/git init /home/runner/work/lunden-3d-apartment/lunden-3d-apartment
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2070122Z hint: Using 'master' as the name for the initial branch. This default branch name
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2070935Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2071474Z hint: to use in all of your new repositories, which will suppress this warning,
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2071938Z hint: call:
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2072183Z hint:
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2072578Z hint: 	git config --global init.defaultBranch <name>
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2072967Z hint:
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2073291Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2073902Z hint: 'development'. The just-created branch can be renamed via this command:
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2074323Z hint:
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2074595Z hint: 	git branch -m <name>
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2074964Z hint:
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2075358Z hint: Disable this message with "git config set advice.defaultBranchName false"
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2076063Z Initialized empty Git repository in /home/runner/work/lunden-3d-apartment/lunden-3d-apartment/.git/
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2083995Z [command]/usr/bin/git remote add origin https://github.com/solwation/lunden-3d-apartment
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2124108Z ##[endgroup]
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2124674Z ##[group]Disabling automatic garbage collection
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2127235Z [command]/usr/bin/git config --local gc.auto 0
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2153535Z ##[endgroup]
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2154212Z ##[group]Setting up auth
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2159508Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+export	Run actions/checkout@v4	2026-11-30T22:17:35.2187063Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+export	Run actions/checkout@v4	2026-11-30T22:17:35.6931552Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+export	Run actions/checkout@v4	2026-11-30T22:17:35.6953033Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+export	Run actions/checkout@v4	2026-11-30T22:17:35.7105811Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+export	Run actions/checkout@v4	2026-11-30T22:17:35.7129587Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+export	Run actions/checkout@v4	2026-11-30T22:17:35.7282584Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+export	Run actions/checkout@v4	2026-11-30T22:17:35.7308761Z ##[endgroup]
+export	Run actions/checkout@v4	2026-11-30T22:17:35.7309256Z ##[group]Fetching the repository
+export	Run actions/checkout@v4	2026-11-30T22:17:35.7321016Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +f124c937f18da7749c88f8d2180af44fd41393a3:refs/remotes/origin/main
+export	Run actions/checkout@v4	2026-11-30T22:18:14.1126022Z From https://github.com/solwation/lunden-3d-apartment
+export	Run actions/checkout@v4	2026-11-30T22:18:14.1126628Z  * [new ref]         f124c937f18da7749c88f8d2180af44fd41393a3 -> origin/main
+export	Run actions/checkout@v4	2026-11-30T22:18:14.1129784Z ##[endgroup]
+export	Run actions/checkout@v4	2026-11-30T22:18:14.1130254Z ##[group]Determining the checkout info
+export	Run actions/checkout@v4	2026-11-30T22:18:14.1132638Z ##[endgroup]
+export	Run actions/checkout@v4	2026-11-30T22:18:14.1137552Z [command]/usr/bin/git sparse-checkout disable
+export	Run actions/checkout@v4	2026-11-30T22:18:14.1203673Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+export	Run actions/checkout@v4	2026-11-30T22:18:14.1229748Z ##[group]Checking out the ref
+export	Run actions/checkout@v4	2026-11-30T22:18:14.1233587Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+export	Run actions/checkout@v4	2026-11-30T22:18:15.2578052Z Updating files:  29% (2998/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:15.3761204Z Updating files:  30% (3101/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:15.4569208Z Updating files:  31% (3204/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:15.5123506Z Updating files:  32% (3307/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:15.5656464Z Updating files:  33% (3411/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:15.6082255Z Updating files:  34% (3514/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:15.6661498Z Updating files:  35% (3617/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:15.7049397Z Updating files:  36% (3721/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:15.7302676Z Updating files:  37% (3824/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:15.7501240Z Updating files:  38% (3927/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:15.7669221Z Updating files:  39% (4031/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:15.8022448Z Updating files:  40% (4134/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:15.8333959Z Updating files:  41% (4237/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:15.8680203Z Updating files:  42% (4341/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:15.9102686Z Updating files:  43% (4444/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:15.9693076Z Updating files:  44% (4547/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:15.9956852Z Updating files:  45% (4651/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.0186434Z Updating files:  46% (4754/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.0343160Z Updating files:  47% (4857/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.0524642Z Updating files:  48% (4961/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.0688502Z Updating files:  49% (5064/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.1059454Z Updating files:  50% (5167/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.1338752Z Updating files:  51% (5271/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.1493474Z Updating files:  52% (5374/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.1721666Z Updating files:  53% (5478/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.1871401Z Updating files:  54% (5581/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.1987920Z Updating files:  55% (5684/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.2243520Z Updating files:  56% (5788/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.2482394Z Updating files:  57% (5891/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.2904964Z Updating files:  58% (5994/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.3360319Z Updating files:  59% (6098/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.3502086Z Updating files:  60% (6201/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.3979499Z Updating files:  61% (6304/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.4145439Z Updating files:  62% (6408/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.4172146Z Updating files:  63% (6511/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.4282977Z Updating files:  64% (6614/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.4452377Z Updating files:  65% (6718/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.4545268Z Updating files:  66% (6821/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.4616434Z Updating files:  67% (6924/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.4743981Z Updating files:  68% (7028/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.4978355Z Updating files:  69% (7131/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.5253056Z Updating files:  70% (7234/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.5588248Z Updating files:  71% (7338/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.8630073Z Updating files:  72% (7441/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.8682334Z Updating files:  73% (7544/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.8794687Z Updating files:  74% (7648/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.8869158Z Updating files:  75% (7751/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.8943617Z Updating files:  76% (7854/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.8996780Z Updating files:  77% (7958/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.9062146Z Updating files:  78% (8061/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.9149833Z Updating files:  79% (8164/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.9189647Z Updating files:  80% (8268/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.9225208Z Updating files:  81% (8371/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.9275085Z Updating files:  82% (8474/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.9316890Z Updating files:  83% (8578/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.9366581Z Updating files:  84% (8681/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.9412511Z Updating files:  85% (8784/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.9456729Z Updating files:  86% (8888/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.9508303Z Updating files:  87% (8991/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.9559298Z Updating files:  88% (9094/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.9613832Z Updating files:  89% (9198/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.9656849Z Updating files:  90% (9301/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.9701865Z Updating files:  91% (9404/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.9758907Z Updating files:  92% (9508/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.9827164Z Updating files:  93% (9611/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.9868607Z Updating files:  94% (9714/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.9919891Z Updating files:  95% (9818/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:16.9964564Z Updating files:  96% (9921/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:17.9892258Z Updating files:  97% (10024/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:17.9968969Z Updating files:  97% (10065/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:18.0071360Z Updating files:  98% (10128/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:18.0160246Z Updating files:  99% (10231/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:18.0160992Z Updating files: 100% (10334/10334)
+export	Run actions/checkout@v4	2026-11-30T22:18:18.0161332Z Updating files: 100% (10334/10334), done.
+export	Run actions/checkout@v4	2026-11-30T22:18:18.0248080Z Switched to a new branch 'main'
+export	Run actions/checkout@v4	2026-11-30T22:18:18.0254331Z branch 'main' set up to track 'origin/main'.
+export	Run actions/checkout@v4	2026-11-30T22:18:18.0818423Z ##[endgroup]
+export	Run actions/checkout@v4	2026-11-30T22:18:18.0857990Z [command]/usr/bin/git log -1 --format=%H
+export	Run actions/checkout@v4	2026-11-30T22:18:18.0878594Z f124c937f18da7749c88f8d2180af44fd41393a3
+export	Run actions/checkout@v4	2026-11-30T22:18:18.0887057Z ##[group]Removing auth
+export	Run actions/checkout@v4	2026-11-30T22:18:18.0890088Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+export	Run actions/checkout@v4	2026-11-30T22:18:18.0913552Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+export	Run actions/checkout@v4	2026-11-30T22:18:18.1075450Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+export	Run actions/checkout@v4	2026-11-30T22:18:18.1096373Z http.https://github.com/.extraheader
+export	Run actions/checkout@v4	2026-11-30T22:18:18.1103272Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+export	Run actions/checkout@v4	2026-11-30T22:18:18.1126962Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+export	Run actions/checkout@v4	2026-11-30T22:18:18.1291396Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+export	Run actions/checkout@v4	2026-11-30T22:18:18.1313829Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+export	Run actions/checkout@v4	2026-11-30T22:18:18.1470728Z ##[endgroup]
+export	Run actions/setup-node@v4	﻿2026-11-30T22:18:18.1661693Z ##[group]Run actions/setup-node@v4
+export	Run actions/setup-node@v4	2026-11-30T22:18:18.1661989Z with:
+export	Run actions/setup-node@v4	2026-11-30T22:18:18.1662200Z   node-version: 22
+export	Run actions/setup-node@v4	2026-11-30T22:18:18.1662409Z   always-auth: false
+export	Run actions/setup-node@v4	2026-11-30T22:18:18.1662671Z   check-latest: false
+export	Run actions/setup-node@v4	2026-11-30T22:18:18.1664525Z   token: ***
+export	Run actions/setup-node@v4	2026-11-30T22:18:18.1664740Z env:
+export	Run actions/setup-node@v4	2026-11-30T22:18:18.1664947Z   PLAYWRIGHT_VERSION: 1.58.2
+export	Run actions/setup-node@v4	2026-11-30T22:18:18.1665182Z   THREE_VERSION: 0.170.0
+export	Run actions/setup-node@v4	2026-11-30T22:18:18.1667000Z   GH_TOKEN: ***
+export	Run actions/setup-node@v4	2026-11-30T22:18:18.1667202Z ##[endgroup]
+export	Run actions/setup-node@v4	2026-11-30T22:18:18.3981665Z (node:2295) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+export	Run actions/setup-node@v4	2026-11-30T22:18:18.3982514Z (Use `node --trace-deprecation ...` to show where the warning was created)
+export	Run actions/setup-node@v4	2026-11-30T22:18:18.3983249Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+export	Run actions/setup-node@v4	2026-11-30T22:18:18.3983732Z ##[group]Environment details
+export	Run actions/setup-node@v4	2026-11-30T22:18:22.8631118Z node: v22.23.5
+export	Run actions/setup-node@v4	2026-11-30T22:18:22.8631773Z npm: 10.9.9
+export	Run actions/setup-node@v4	2026-11-30T22:18:22.8632083Z yarn: 1.22.22
+export	Run actions/setup-node@v4	2026-11-30T22:18:22.8632829Z ##[endgroup]
+export	Tool tests	﻿2026-11-30T22:18:22.8734294Z ##[group]Run node --test tools/unreal-engine/tests/export-ci.test.mjs tools/unreal-engine/tests/check-import.test.mjs
+export	Tool tests	2026-11-30T22:18:22.8735059Z [36;1mnode --test tools/unreal-engine/tests/export-ci.test.mjs tools/unreal-engine/tests/check-import.test.mjs[0m
+export	Tool tests	2026-11-30T22:18:22.8735664Z [36;1mpython3 -m unittest discover -s tools/unreal-engine/tests -p test_linux_runner.py[0m
+export	Tool tests	2026-11-30T22:18:23.4085912Z shell: /usr/bin/bash -e {0}
+export	Tool tests	2026-11-30T22:18:23.4086321Z env:
+export	Tool tests	2026-11-30T22:18:23.4086565Z   PLAYWRIGHT_VERSION: 1.58.2
+export	Tool tests	2026-11-30T22:18:23.4086846Z   THREE_VERSION: 0.170.0
+export	Tool tests	2026-11-30T22:18:23.4088939Z   GH_TOKEN: ***
+export	Tool tests	2026-11-30T22:18:23.4089235Z ##[endgroup]
+export	Tool tests	2026-11-30T22:18:23.5286593Z TAP version 13
+export	Tool tests	2026-11-30T22:18:23.5688232Z # Subtest: a zone is current only for the same GLB, importer, material map, engine and untouched package files
+export	Tool tests	2026-11-30T22:18:23.5691567Z ok 1 - a zone is current only for the same GLB, importer, material map, engine and untouched package files
+export	Tool tests	2026-11-30T22:18:23.5692593Z   ---
+export	Tool tests	2026-11-30T22:18:23.5693277Z   duration_ms: 5.137464
+export	Tool tests	2026-11-30T22:18:23.5693718Z   type: 'test'
+export	Tool tests	2026-11-30T22:18:23.5694080Z   ...
+export	Tool tests	2026-11-30T22:18:23.5694733Z # Subtest: the sync stamp must cover this export manifest, completely, with the current builder scripts
+export	Tool tests	2026-11-30T22:18:23.5695756Z ok 2 - the sync stamp must cover this export manifest, completely, with the current builder scripts
+export	Tool tests	2026-11-30T22:18:23.5696358Z   ---
+export	Tool tests	2026-11-30T22:18:23.5697447Z   duration_ms: 1.539371
+export	Tool tests	2026-11-30T22:18:23.5698169Z   type: 'test'
+export	Tool tests	2026-11-30T22:18:23.5698569Z   ...
+export	Tool tests	2026-11-30T22:18:23.5700342Z # Subtest: the checkout facts and builder-input hash are read from the repository
+export	Tool tests	2026-11-30T22:18:23.5701838Z ok 3 - the checkout facts and builder-input hash are read from the repository
+export	Tool tests	2026-11-30T22:18:23.5702406Z   ---
+export	Tool tests	2026-11-30T22:18:23.5702820Z   duration_ms: 4.547511
+export	Tool tests	2026-11-30T22:18:23.5703186Z   type: 'test'
+export	Tool tests	2026-11-30T22:18:23.5703567Z   ...
+export	Tool tests	2026-11-30T22:18:23.8307077Z # Subtest: a measurement change: changed zones re-import, unchanged ones are listed as skipped, no deviation
+export	Tool tests	2026-11-30T22:18:23.8322682Z ok 4 - a measurement change: changed zones re-import, unchanged ones are listed as skipped, no deviation
+export	Tool tests	2026-11-30T22:18:23.8323346Z   ---
+export	Tool tests	2026-11-30T22:18:23.8323632Z   duration_ms: 268.314818
+export	Tool tests	2026-11-30T22:18:23.8324041Z   type: 'test'
+export	Tool tests	2026-11-30T22:18:23.8324313Z   ...
+export	Tool tests	2026-11-30T22:18:23.8333736Z # Subtest: deviations: a zone gone, a zone emptied or more than halved, other bytes from the same sources
+export	Tool tests	2026-11-30T22:18:23.8352250Z ok 5 - deviations: a zone gone, a zone emptied or more than halved, other bytes from the same sources
+export	Tool tests	2026-11-30T22:18:23.8352852Z   ---
+export	Tool tests	2026-11-30T22:18:23.8353339Z   duration_ms: 0.506902
+export	Tool tests	2026-11-30T22:18:23.8353674Z   type: 'test'
+export	Tool tests	2026-11-30T22:18:23.8353931Z   ...
+export	Tool tests	2026-11-30T22:18:23.8354343Z # Subtest: first export: nothing to compare, no deviation
+export	Tool tests	2026-11-30T22:18:23.8354822Z ok 6 - first export: nothing to compare, no deviation
+export	Tool tests	2026-11-30T22:18:23.8355220Z   ---
+export	Tool tests	2026-11-30T22:18:23.8355518Z   duration_ms: 0.233213
+export	Tool tests	2026-11-30T22:18:23.8355806Z   type: 'test'
+export	Tool tests	2026-11-30T22:18:23.8356093Z   ...
+export	Tool tests	2026-11-30T22:18:23.8356492Z # Subtest: artifact name is the first 16 hex of the source hash
+export	Tool tests	2026-11-30T22:18:23.8357046Z ok 7 - artifact name is the first 16 hex of the source hash
+export	Tool tests	2026-11-30T22:18:23.8357435Z   ---
+export	Tool tests	2026-11-30T22:18:23.8357693Z   duration_ms: 0.107199
+export	Tool tests	2026-11-30T22:18:23.8357989Z   type: 'test'
+export	Tool tests	2026-11-30T22:18:23.8358301Z   ...
+export	Tool tests	2026-11-30T22:18:23.8358761Z # Subtest: a failure opens one issue with Lapp, marker, labels and the failed step
+export	Tool tests	2026-11-30T22:18:23.8359437Z ok 8 - a failure opens one issue with Lapp, marker, labels and the failed step
+export	Tool tests	2026-11-30T22:18:23.8359895Z   ---
+export	Tool tests	2026-11-30T22:18:23.8360192Z   duration_ms: 0.454805
+export	Tool tests	2026-11-30T22:18:23.8360758Z   type: 'test'
+export	Tool tests	2026-11-30T22:18:23.8361184Z   ...
+export	Tool tests	2026-11-30T22:18:23.8362068Z # Subtest: a deviation on an already open issue comments instead of opening a second one
+export	Tool tests	2026-11-30T22:18:23.8362896Z ok 9 - a deviation on an already open issue comments instead of opening a second one
+export	Tool tests	2026-11-30T22:18:23.8363771Z   ---
+export	Tool tests	2026-11-30T22:18:23.8364244Z   duration_ms: 0.183623
+export	Tool tests	2026-11-30T22:18:23.8364565Z   type: 'test'
+export	Tool tests	2026-11-30T22:18:23.8364835Z   ...
+export	Tool tests	2026-11-30T22:18:23.8365273Z # Subtest: green with an open issue notes it once; green without an issue does nothing
+export	Tool tests	2026-11-30T22:18:23.8365949Z ok 10 - green with an open issue notes it once; green without an issue does nothing
+export	Tool tests	2026-11-30T22:18:23.8366627Z   ---
+export	Tool tests	2026-11-30T22:18:23.8366921Z   duration_ms: 1.082626
+export	Tool tests	2026-11-30T22:18:23.8367243Z   type: 'test'
+export	Tool tests	2026-11-30T22:18:23.8367516Z   ...
+export	Tool tests	2026-11-30T22:18:23.8367913Z # Subtest: --dry-run prints the gh commands and runs nothing
+export	Tool tests	2026-11-30T22:18:23.8368389Z ok 11 - --dry-run prints the gh commands and runs nothing
+export	Tool tests	2026-11-30T22:18:23.8368800Z   ---
+export	Tool tests	2026-11-30T22:18:23.8369064Z   duration_ms: 0.36938
+export	Tool tests	2026-11-30T22:18:23.8369351Z   type: 'test'
+export	Tool tests	2026-11-30T22:18:23.8369796Z   ...
+export	Tool tests	2026-11-30T22:18:23.8395770Z 1..11
+export	Tool tests	2026-11-30T22:18:23.8396091Z # tests 11
+export	Tool tests	2026-11-30T22:18:23.8396473Z # suites 0
+export	Tool tests	2026-11-30T22:18:23.8396749Z # pass 11
+export	Tool tests	2026-11-30T22:18:23.8397015Z # fail 0
+export	Tool tests	2026-11-30T22:18:23.8397239Z # cancelled 0
+export	Tool tests	2026-11-30T22:18:23.8397456Z # skipped 0
+export	Tool tests	2026-11-30T22:18:23.8397687Z # todo 0
+export	Tool tests	2026-11-30T22:18:23.8397929Z # duration_ms 396.46798
+export	Tool tests	2026-11-30T22:18:24.3784709Z Engine 5.8.4; project /tmp/tmpnzy5qhx6/project; data /tmp/tmpnzy5qhx6/data
+export	Tool tests	2026-11-30T22:18:24.3786783Z /tmp/tmpnzy5qhx6/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmpnzy5qhx6/project/Lunden.uproject -DefEngineIni=/tmp/tmpnzy5qhx6/data/runs/20261130T221824377971-2347/LowEngine.ini -LocalDataCachePath=/tmp/tmpnzy5qhx6/data/DerivedDataCache -ZenDataPath=/tmp/tmpnzy5qhx6/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmpnzy5qhx6/data/runs/20261130T221824377971-2347/editor.log -nullrhi -run=pythonscript -script=/tmp/tmpnzy5qhx6/check.py
+export	Tool tests	2026-11-30T22:18:26.1760947Z {
+export	Tool tests	2026-11-30T22:18:26.1761457Z   "engine": "5.8.4",
+export	Tool tests	2026-11-30T22:18:26.1762394Z   "profile": "nullrhi",
+export	Tool tests	2026-11-30T22:18:26.1762700Z   "exitCode": 1,
+export	Tool tests	2026-11-30T22:18:26.1762975Z   "timedOut": false,
+export	Tool tests	2026-11-30T22:18:26.1763292Z   "passed": false,
+export	Tool tests	2026-11-30T22:18:26.1763592Z   "completed": true,
+export	Tool tests	2026-11-30T22:18:26.1764021Z   "log": "/tmp/tmpnzy5qhx6/data/runs/20261130T221824377971-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.1764456Z   "logErrors": [],
+export	Tool tests	2026-11-30T22:18:26.1764763Z   "command": [
+export	Tool tests	2026-11-30T22:18:26.1765170Z     "/tmp/tmpnzy5qhx6/engine/Engine/Binaries/Linux/UnrealEditor",
+export	Tool tests	2026-11-30T22:18:26.1765655Z     "/tmp/tmpnzy5qhx6/project/Lunden.uproject",
+export	Tool tests	2026-11-30T22:18:26.1766169Z     "-DefEngineIni=/tmp/tmpnzy5qhx6/data/runs/20261130T221824377971-2347/LowEngine.ini",
+export	Tool tests	2026-11-30T22:18:26.1766703Z     "-LocalDataCachePath=/tmp/tmpnzy5qhx6/data/DerivedDataCache",
+export	Tool tests	2026-11-30T22:18:26.1767105Z     "-ZenDataPath=/tmp/tmpnzy5qhx6/data/Zen",
+export	Tool tests	2026-11-30T22:18:26.1767473Z     "-unattended",
+export	Tool tests	2026-11-30T22:18:26.1767711Z     "-nosplash",
+export	Tool tests	2026-11-30T22:18:26.1767916Z     "-nosound",
+export	Tool tests	2026-11-30T22:18:26.1768141Z     "-nop4",
+export	Tool tests	2026-11-30T22:18:26.1768338Z     "-stdout",
+export	Tool tests	2026-11-30T22:18:26.1768583Z     "-FullStdOutLogOutput",
+export	Tool tests	2026-11-30T22:18:26.1768822Z     "-NoCrashDialog",
+export	Tool tests	2026-11-30T22:18:26.1769178Z     "-abslog=/tmp/tmpnzy5qhx6/data/runs/20261130T221824377971-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.1769511Z     "-nullrhi",
+export	Tool tests	2026-11-30T22:18:26.1769747Z     "-run=pythonscript",
+export	Tool tests	2026-11-30T22:18:26.1770016Z     "-script=/tmp/tmpnzy5qhx6/check.py"
+export	Tool tests	2026-11-30T22:18:26.1770261Z   ],
+export	Tool tests	2026-11-30T22:18:26.1771699Z   "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+export	Tool tests	2026-11-30T22:18:26.1772225Z   "vulkanIcd": null,
+export	Tool tests	2026-11-30T22:18:26.1772540Z   "revision": "f124c937f18da7749c88f8d2180af44fd41393a3",
+export	Tool tests	2026-11-30T22:18:26.1772856Z   "zenGuard": {
+export	Tool tests	2026-11-30T22:18:26.1773117Z     "path": "/tmp/tmpnzy5qhx6/zen.lock",
+export	Tool tests	2026-11-30T22:18:26.1773391Z     "port": 8558,
+export	Tool tests	2026-11-30T22:18:26.1773711Z     "owner": "local-linux #2467",
+export	Tool tests	2026-11-30T22:18:26.1774228Z     "dataDir": "/tmp/tmpnzy5qhx6/data",
+export	Tool tests	2026-11-30T22:18:26.1774507Z     "acquired": true,
+export	Tool tests	2026-11-30T22:18:26.1774762Z     "released": true,
+export	Tool tests	2026-11-30T22:18:26.1774994Z     "cleanupConfirmed": true,
+export	Tool tests	2026-11-30T22:18:26.1775304Z     "wrapperPid": 2347,
+export	Tool tests	2026-11-30T22:18:26.1775567Z     "wrapperStartTicks": "10876"
+export	Tool tests	2026-11-30T22:18:26.1775824Z   },
+export	Tool tests	2026-11-30T22:18:26.1776048Z   "signal": null,
+export	Tool tests	2026-11-30T22:18:26.1776270Z   "error": "cleanup failed",
+export	Tool tests	2026-11-30T22:18:26.1776527Z   "seconds": 0.0
+export	Tool tests	2026-11-30T22:18:26.1776767Z }
+export	Tool tests	2026-11-30T22:18:26.1777116Z Engine 5.8.4; project /tmp/tmpo7efu24f/project; data /tmp/tmpo7efu24f/data
+export	Tool tests	2026-11-30T22:18:26.1778895Z /tmp/tmpo7efu24f/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmpo7efu24f/project/Lunden.uproject -DefEngineIni=/tmp/tmpo7efu24f/data/runs/20261130T221826175586-2347/LowEngine.ini -LocalDataCachePath=/tmp/tmpo7efu24f/data/DerivedDataCache -ZenDataPath=/tmp/tmpo7efu24f/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmpo7efu24f/data/runs/20261130T221826175586-2347/editor.log -nullrhi -run=pythonscript -script=/tmp/tmpo7efu24f/check.py
+export	Tool tests	2026-11-30T22:18:26.1806713Z {
+export	Tool tests	2026-11-30T22:18:26.1807022Z   "engine": "5.8.4",
+export	Tool tests	2026-11-30T22:18:26.1807264Z   "profile": "nullrhi",
+export	Tool tests	2026-11-30T22:18:26.1807530Z   "exitCode": 0,
+export	Tool tests	2026-11-30T22:18:26.1807786Z   "timedOut": false,
+export	Tool tests	2026-11-30T22:18:26.1808012Z   "passed": false,
+export	Tool tests	2026-11-30T22:18:26.1808242Z   "completed": true,
+export	Tool tests	2026-11-30T22:18:26.1808614Z   "log": "/tmp/tmpo7efu24f/data/runs/20261130T221826175586-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.1808964Z   "logErrors": [],
+export	Tool tests	2026-11-30T22:18:26.1809195Z   "command": [
+export	Tool tests	2026-11-30T22:18:26.1809490Z     "/tmp/tmpo7efu24f/engine/Engine/Binaries/Linux/UnrealEditor",
+export	Tool tests	2026-11-30T22:18:26.1809854Z     "/tmp/tmpo7efu24f/project/Lunden.uproject",
+export	Tool tests	2026-11-30T22:18:26.1810275Z     "-DefEngineIni=/tmp/tmpo7efu24f/data/runs/20261130T221826175586-2347/LowEngine.ini",
+export	Tool tests	2026-11-30T22:18:26.1810907Z     "-LocalDataCachePath=/tmp/tmpo7efu24f/data/DerivedDataCache",
+export	Tool tests	2026-11-30T22:18:26.1811275Z     "-ZenDataPath=/tmp/tmpo7efu24f/data/Zen",
+export	Tool tests	2026-11-30T22:18:26.1811541Z     "-unattended",
+export	Tool tests	2026-11-30T22:18:26.1811762Z     "-nosplash",
+export	Tool tests	2026-11-30T22:18:26.1811980Z     "-nosound",
+export	Tool tests	2026-11-30T22:18:26.1812250Z     "-nop4",
+export	Tool tests	2026-11-30T22:18:26.1812470Z     "-stdout",
+export	Tool tests	2026-11-30T22:18:26.1812681Z     "-FullStdOutLogOutput",
+export	Tool tests	2026-11-30T22:18:26.1812925Z     "-NoCrashDialog",
+export	Tool tests	2026-11-30T22:18:26.1813267Z     "-abslog=/tmp/tmpo7efu24f/data/runs/20261130T221826175586-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.1813613Z     "-nullrhi",
+export	Tool tests	2026-11-30T22:18:26.1813845Z     "-run=pythonscript",
+export	Tool tests	2026-11-30T22:18:26.1814097Z     "-script=/tmp/tmpo7efu24f/check.py"
+export	Tool tests	2026-11-30T22:18:26.1814354Z   ],
+export	Tool tests	2026-11-30T22:18:26.1814734Z   "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+export	Tool tests	2026-11-30T22:18:26.1815141Z   "vulkanIcd": null,
+export	Tool tests	2026-11-30T22:18:26.1815424Z   "revision": "f124c937f18da7749c88f8d2180af44fd41393a3",
+export	Tool tests	2026-11-30T22:18:26.1815707Z   "zenGuard": {
+export	Tool tests	2026-11-30T22:18:26.1815955Z     "path": "/tmp/tmpo7efu24f/zen.lock",
+export	Tool tests	2026-11-30T22:18:26.1816223Z     "port": 8558,
+export	Tool tests	2026-11-30T22:18:26.1816493Z     "owner": "local-linux #2467",
+export	Tool tests	2026-11-30T22:18:26.1816759Z     "dataDir": "/tmp/tmpo7efu24f/data",
+export	Tool tests	2026-11-30T22:18:26.1817020Z     "acquired": true,
+export	Tool tests	2026-11-30T22:18:26.1817250Z     "released": true,
+export	Tool tests	2026-11-30T22:18:26.1817483Z     "cleanupConfirmed": true,
+export	Tool tests	2026-11-30T22:18:26.1817772Z     "wrapperPid": 2347,
+export	Tool tests	2026-11-30T22:18:26.1818016Z     "wrapperStartTicks": "10876"
+export	Tool tests	2026-11-30T22:18:26.1818248Z   },
+export	Tool tests	2026-11-30T22:18:26.1818446Z   "signal": null,
+export	Tool tests	2026-11-30T22:18:26.1818652Z   "error": null,
+export	Tool tests	2026-11-30T22:18:26.1818906Z   "seconds": 0.0
+export	Tool tests	2026-11-30T22:18:26.1819098Z }
+export	Tool tests	2026-11-30T22:18:26.1819421Z Engine 5.8.4; project /tmp/tmpo7efu24f/project; data /tmp/tmpo7efu24f/data
+export	Tool tests	2026-11-30T22:18:26.1821392Z /tmp/tmpo7efu24f/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmpo7efu24f/project/Lunden.uproject -DefEngineIni=/tmp/tmpo7efu24f/data/runs/20261130T221826180281-2347/LowEngine.ini -LocalDataCachePath=/tmp/tmpo7efu24f/data/DerivedDataCache -ZenDataPath=/tmp/tmpo7efu24f/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmpo7efu24f/data/runs/20261130T221826180281-2347/editor.log -nullrhi -run=pythonscript -script=/tmp/tmpo7efu24f/check.py
+export	Tool tests	2026-11-30T22:18:26.1845328Z {
+export	Tool tests	2026-11-30T22:18:26.1845623Z   "engine": "5.8.4",
+export	Tool tests	2026-11-30T22:18:26.1845850Z   "profile": "nullrhi",
+export	Tool tests	2026-11-30T22:18:26.1846081Z   "exitCode": 1,
+export	Tool tests	2026-11-30T22:18:26.1846315Z   "timedOut": false,
+export	Tool tests	2026-11-30T22:18:26.1846643Z   "passed": false,
+export	Tool tests	2026-11-30T22:18:26.1846919Z   "completed": true,
+export	Tool tests	2026-11-30T22:18:26.1847323Z   "log": "/tmp/tmpo7efu24f/data/runs/20261130T221826180281-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.1847724Z   "logErrors": [],
+export	Tool tests	2026-11-30T22:18:26.1847982Z   "command": [
+export	Tool tests	2026-11-30T22:18:26.1848363Z     "/tmp/tmpo7efu24f/engine/Engine/Binaries/Linux/UnrealEditor",
+export	Tool tests	2026-11-30T22:18:26.1849081Z     "/tmp/tmpo7efu24f/project/Lunden.uproject",
+export	Tool tests	2026-11-30T22:18:26.1849613Z     "-DefEngineIni=/tmp/tmpo7efu24f/data/runs/20261130T221826180281-2347/LowEngine.ini",
+export	Tool tests	2026-11-30T22:18:26.1850221Z     "-LocalDataCachePath=/tmp/tmpo7efu24f/data/DerivedDataCache",
+export	Tool tests	2026-11-30T22:18:26.1850865Z     "-ZenDataPath=/tmp/tmpo7efu24f/data/Zen",
+export	Tool tests	2026-11-30T22:18:26.1851242Z     "-unattended",
+export	Tool tests	2026-11-30T22:18:26.1851581Z     "-nosplash",
+export	Tool tests	2026-11-30T22:18:26.1851865Z     "-nosound",
+export	Tool tests	2026-11-30T22:18:26.1852184Z     "-nop4",
+export	Tool tests	2026-11-30T22:18:26.1852461Z     "-stdout",
+export	Tool tests	2026-11-30T22:18:26.1852772Z     "-FullStdOutLogOutput",
+export	Tool tests	2026-11-30T22:18:26.1853113Z     "-NoCrashDialog",
+export	Tool tests	2026-11-30T22:18:26.1853569Z     "-abslog=/tmp/tmpo7efu24f/data/runs/20261130T221826180281-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.1854017Z     "-nullrhi",
+export	Tool tests	2026-11-30T22:18:26.1854309Z     "-run=pythonscript",
+export	Tool tests	2026-11-30T22:18:26.1854658Z     "-script=/tmp/tmpo7efu24f/check.py"
+export	Tool tests	2026-11-30T22:18:26.1855008Z   ],
+export	Tool tests	2026-11-30T22:18:26.1855500Z   "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+export	Tool tests	2026-11-30T22:18:26.1856015Z   "vulkanIcd": null,
+export	Tool tests	2026-11-30T22:18:26.1856426Z   "revision": "f124c937f18da7749c88f8d2180af44fd41393a3",
+export	Tool tests	2026-11-30T22:18:26.1856779Z   "zenGuard": {
+export	Tool tests	2026-11-30T22:18:26.1857127Z     "path": "/tmp/tmpo7efu24f/zen.lock",
+export	Tool tests	2026-11-30T22:18:26.1857506Z     "port": 8558,
+export	Tool tests	2026-11-30T22:18:26.1857825Z     "owner": "local-linux #2467",
+export	Tool tests	2026-11-30T22:18:26.1858185Z     "dataDir": "/tmp/tmpo7efu24f/data",
+export	Tool tests	2026-11-30T22:18:26.1858457Z     "acquired": true,
+export	Tool tests	2026-11-30T22:18:26.1858690Z     "released": true,
+export	Tool tests	2026-11-30T22:18:26.1858917Z     "cleanupConfirmed": true,
+export	Tool tests	2026-11-30T22:18:26.1859192Z     "wrapperPid": 2347,
+export	Tool tests	2026-11-30T22:18:26.1859460Z     "wrapperStartTicks": "10876"
+export	Tool tests	2026-11-30T22:18:26.1859682Z   },
+export	Tool tests	2026-11-30T22:18:26.1859894Z   "signal": null,
+export	Tool tests	2026-11-30T22:18:26.1860097Z   "error": null,
+export	Tool tests	2026-11-30T22:18:26.1860333Z   "seconds": 0.0
+export	Tool tests	2026-11-30T22:18:26.1860764Z }
+export	Tool tests	2026-11-30T22:18:26.1861086Z Engine 5.8.4; project /tmp/tmp09k7j7ui/project; data /tmp/tmp09k7j7ui/data
+export	Tool tests	2026-11-30T22:18:26.1863127Z /tmp/tmp09k7j7ui/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmp09k7j7ui/project/Lunden.uproject -DefEngineIni=/tmp/tmp09k7j7ui/data/runs/20261130T221826184155-2347/LowEngine.ini -LocalDataCachePath=/tmp/tmp09k7j7ui/data/DerivedDataCache -ZenDataPath=/tmp/tmp09k7j7ui/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmp09k7j7ui/data/runs/20261130T221826184155-2347/editor.log -vulkan -sm5 -AllowCommandletRendering -RenderOffscreen -ResX=640 -ResY=360 -windowed -run=pythonscript -script=/tmp/tmp09k7j7ui/check.py
+export	Tool tests	2026-11-30T22:18:26.1891397Z {
+export	Tool tests	2026-11-30T22:18:26.1891695Z   "engine": "5.8.4",
+export	Tool tests	2026-11-30T22:18:26.1891976Z   "profile": "linux-low",
+export	Tool tests	2026-11-30T22:18:26.1892223Z   "exitCode": 0,
+export	Tool tests	2026-11-30T22:18:26.1892436Z   "timedOut": false,
+export	Tool tests	2026-11-30T22:18:26.1892685Z   "passed": false,
+export	Tool tests	2026-11-30T22:18:26.1892917Z   "completed": true,
+export	Tool tests	2026-11-30T22:18:26.1893260Z   "log": "/tmp/tmp09k7j7ui/data/runs/20261130T221826184155-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.1893727Z   "logErrors": [],
+export	Tool tests	2026-11-30T22:18:26.1893940Z   "command": [
+export	Tool tests	2026-11-30T22:18:26.1894216Z     "/tmp/tmp09k7j7ui/engine/Engine/Binaries/Linux/UnrealEditor",
+export	Tool tests	2026-11-30T22:18:26.1894648Z     "/tmp/tmp09k7j7ui/project/Lunden.uproject",
+export	Tool tests	2026-11-30T22:18:26.1895058Z     "-DefEngineIni=/tmp/tmp09k7j7ui/data/runs/20261130T221826184155-2347/LowEngine.ini",
+export	Tool tests	2026-11-30T22:18:26.1895519Z     "-LocalDataCachePath=/tmp/tmp09k7j7ui/data/DerivedDataCache",
+export	Tool tests	2026-11-30T22:18:26.1895871Z     "-ZenDataPath=/tmp/tmp09k7j7ui/data/Zen",
+export	Tool tests	2026-11-30T22:18:26.1896163Z     "-unattended",
+export	Tool tests	2026-11-30T22:18:26.1896402Z     "-nosplash",
+export	Tool tests	2026-11-30T22:18:26.1896615Z     "-nosound",
+export	Tool tests	2026-11-30T22:18:26.1896830Z     "-nop4",
+export	Tool tests	2026-11-30T22:18:26.1897032Z     "-stdout",
+export	Tool tests	2026-11-30T22:18:26.1897313Z     "-FullStdOutLogOutput",
+export	Tool tests	2026-11-30T22:18:26.1897696Z     "-NoCrashDialog",
+export	Tool tests	2026-11-30T22:18:26.1898038Z     "-abslog=/tmp/tmp09k7j7ui/data/runs/20261130T221826184155-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.1898375Z     "-vulkan",
+export	Tool tests	2026-11-30T22:18:26.1898574Z     "-sm5",
+export	Tool tests	2026-11-30T22:18:26.1898793Z     "-AllowCommandletRendering",
+export	Tool tests	2026-11-30T22:18:26.1899109Z     "-RenderOffscreen",
+export	Tool tests	2026-11-30T22:18:26.1899330Z     "-ResX=640",
+export	Tool tests	2026-11-30T22:18:26.1899541Z     "-ResY=360",
+export	Tool tests	2026-11-30T22:18:26.1899741Z     "-windowed",
+export	Tool tests	2026-11-30T22:18:26.1899941Z     "-run=pythonscript",
+export	Tool tests	2026-11-30T22:18:26.1900235Z     "-script=/tmp/tmp09k7j7ui/check.py"
+export	Tool tests	2026-11-30T22:18:26.1900644Z   ],
+export	Tool tests	2026-11-30T22:18:26.1901047Z   "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+export	Tool tests	2026-11-30T22:18:26.1901424Z   "vulkanIcd": null,
+export	Tool tests	2026-11-30T22:18:26.1901697Z   "revision": "f124c937f18da7749c88f8d2180af44fd41393a3",
+export	Tool tests	2026-11-30T22:18:26.1902032Z   "screenshotTargetSize": [
+export	Tool tests	2026-11-30T22:18:26.1902295Z     640,
+export	Tool tests	2026-11-30T22:18:26.1902500Z     360
+export	Tool tests	2026-11-30T22:18:26.1902700Z   ],
+export	Tool tests	2026-11-30T22:18:26.1902986Z   "editorViewportSize": "unverified; ResX/ResY are window hints",
+export	Tool tests	2026-11-30T22:18:26.1903318Z   "screenshots": [
+export	Tool tests	2026-11-30T22:18:26.1903521Z     {
+export	Tool tests	2026-11-30T22:18:26.1903850Z       "path": "/tmp/tmp09k7j7ui/project/Saved/Automation/control.png",
+export	Tool tests	2026-11-30T22:18:26.1904159Z       "expected": [
+export	Tool tests	2026-11-30T22:18:26.1904383Z         640,
+export	Tool tests	2026-11-30T22:18:26.1904600Z         360
+export	Tool tests	2026-11-30T22:18:26.1904795Z       ],
+export	Tool tests	2026-11-30T22:18:26.1904994Z       "actual": [
+export	Tool tests	2026-11-30T22:18:26.1905241Z         1526,
+export	Tool tests	2026-11-30T22:18:26.1905447Z         910
+export	Tool tests	2026-11-30T22:18:26.1905661Z       ],
+export	Tool tests	2026-11-30T22:18:26.1905928Z       "traced": [
+export	Tool tests	2026-11-30T22:18:26.1906150Z         1526,
+export	Tool tests	2026-11-30T22:18:26.1906352Z         910
+export	Tool tests	2026-11-30T22:18:26.1906556Z       ],
+export	Tool tests	2026-11-30T22:18:26.1906913Z       "sha256": "4bc4906928ba8bd66787e6dee062da6993063f288ad83d99176e8c7b78daa9f2"
+export	Tool tests	2026-11-30T22:18:26.1907291Z     }
+export	Tool tests	2026-11-30T22:18:26.1907496Z   ],
+export	Tool tests	2026-11-30T22:18:26.1907703Z   "screenshotErrors": [
+export	Tool tests	2026-11-30T22:18:26.1908189Z     "/tmp/tmp09k7j7ui/project/Saved/Automation/control.png: expected 640x360, actual PNG 1526x910 (native trace 1526x910)"
+export	Tool tests	2026-11-30T22:18:26.1908693Z   ],
+export	Tool tests	2026-11-30T22:18:26.1909034Z   "screenshotCheck": "failed",
+export	Tool tests	2026-11-30T22:18:26.1909326Z   "zenGuard": {
+export	Tool tests	2026-11-30T22:18:26.1909595Z     "path": "/tmp/tmp09k7j7ui/zen.lock",
+export	Tool tests	2026-11-30T22:18:26.1909848Z     "port": 8558,
+export	Tool tests	2026-11-30T22:18:26.1910113Z     "owner": "local-linux #2467",
+export	Tool tests	2026-11-30T22:18:26.1910388Z     "dataDir": "/tmp/tmp09k7j7ui/data",
+export	Tool tests	2026-11-30T22:18:26.1910904Z     "acquired": true,
+export	Tool tests	2026-11-30T22:18:26.1911155Z     "released": true,
+export	Tool tests	2026-11-30T22:18:26.1911380Z     "cleanupConfirmed": true,
+export	Tool tests	2026-11-30T22:18:26.1911654Z     "wrapperPid": 2347,
+export	Tool tests	2026-11-30T22:18:26.1911907Z     "wrapperStartTicks": "10876"
+export	Tool tests	2026-11-30T22:18:26.1912144Z   },
+export	Tool tests	2026-11-30T22:18:26.1912396Z   "signal": null,
+export	Tool tests	2026-11-30T22:18:26.1912594Z   "error": null,
+export	Tool tests	2026-11-30T22:18:26.1912827Z   "seconds": 0.0
+export	Tool tests	2026-11-30T22:18:26.1913038Z }
+export	Tool tests	2026-11-30T22:18:26.1913376Z Engine 5.8.4; project /tmp/tmptr4b7hij/project; data /tmp/tmptr4b7hij/data
+export	Tool tests	2026-11-30T22:18:26.1915587Z /tmp/tmptr4b7hij/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmptr4b7hij/project/Lunden.uproject -DefEngineIni=/tmp/tmptr4b7hij/data/runs/20261130T221826188717-2347/LowEngine.ini -LocalDataCachePath=/tmp/tmptr4b7hij/data/DerivedDataCache -ZenDataPath=/tmp/tmptr4b7hij/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmptr4b7hij/data/runs/20261130T221826188717-2347/editor.log -vulkan -sm5 -AllowCommandletRendering -RenderOffscreen -ResX=640 -ResY=360 -windowed -run=pythonscript -script=/tmp/tmptr4b7hij/check.py
+export	Tool tests	2026-11-30T22:18:26.1923754Z {
+export	Tool tests	2026-11-30T22:18:26.1924056Z   "engine": "5.8.4",
+export	Tool tests	2026-11-30T22:18:26.1924323Z   "profile": "linux-low",
+export	Tool tests	2026-11-30T22:18:26.1924621Z   "exitCode": 0,
+export	Tool tests	2026-11-30T22:18:26.1924884Z   "timedOut": false,
+export	Tool tests	2026-11-30T22:18:26.1925168Z   "passed": true,
+export	Tool tests	2026-11-30T22:18:26.1925554Z   "completed": true,
+export	Tool tests	2026-11-30T22:18:26.1925897Z   "log": "/tmp/tmptr4b7hij/data/runs/20261130T221826188717-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.1926283Z   "logErrors": [],
+export	Tool tests	2026-11-30T22:18:26.1926587Z   "command": [
+export	Tool tests	2026-11-30T22:18:26.1926950Z     "/tmp/tmptr4b7hij/engine/Engine/Binaries/Linux/UnrealEditor",
+export	Tool tests	2026-11-30T22:18:26.1927329Z     "/tmp/tmptr4b7hij/project/Lunden.uproject",
+export	Tool tests	2026-11-30T22:18:26.1927751Z     "-DefEngineIni=/tmp/tmptr4b7hij/data/runs/20261130T221826188717-2347/LowEngine.ini",
+export	Tool tests	2026-11-30T22:18:26.1928229Z     "-LocalDataCachePath=/tmp/tmptr4b7hij/data/DerivedDataCache",
+export	Tool tests	2026-11-30T22:18:26.1928620Z     "-ZenDataPath=/tmp/tmptr4b7hij/data/Zen",
+export	Tool tests	2026-11-30T22:18:26.1928890Z     "-unattended",
+export	Tool tests	2026-11-30T22:18:26.1929114Z     "-nosplash",
+export	Tool tests	2026-11-30T22:18:26.1929326Z     "-nosound",
+export	Tool tests	2026-11-30T22:18:26.1929568Z     "-nop4",
+export	Tool tests	2026-11-30T22:18:26.1929797Z     "-stdout",
+export	Tool tests	2026-11-30T22:18:26.1930027Z     "-FullStdOutLogOutput",
+export	Tool tests	2026-11-30T22:18:26.1930289Z     "-NoCrashDialog",
+export	Tool tests	2026-11-30T22:18:26.1930822Z     "-abslog=/tmp/tmptr4b7hij/data/runs/20261130T221826188717-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.1931216Z     "-vulkan",
+export	Tool tests	2026-11-30T22:18:26.1931436Z     "-sm5",
+export	Tool tests	2026-11-30T22:18:26.1931734Z     "-AllowCommandletRendering",
+export	Tool tests	2026-11-30T22:18:26.1932009Z     "-RenderOffscreen",
+export	Tool tests	2026-11-30T22:18:26.1932241Z     "-ResX=640",
+export	Tool tests	2026-11-30T22:18:26.1932480Z     "-ResY=360",
+export	Tool tests	2026-11-30T22:18:26.1932692Z     "-windowed",
+export	Tool tests	2026-11-30T22:18:26.1932945Z     "-run=pythonscript",
+export	Tool tests	2026-11-30T22:18:26.1933238Z     "-script=/tmp/tmptr4b7hij/check.py"
+export	Tool tests	2026-11-30T22:18:26.1933514Z   ],
+export	Tool tests	2026-11-30T22:18:26.1933937Z   "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+export	Tool tests	2026-11-30T22:18:26.1934435Z   "vulkanIcd": null,
+export	Tool tests	2026-11-30T22:18:26.1934859Z   "revision": "f124c937f18da7749c88f8d2180af44fd41393a3",
+export	Tool tests	2026-11-30T22:18:26.1935258Z   "screenshotTargetSize": [
+export	Tool tests	2026-11-30T22:18:26.1935585Z     640,
+export	Tool tests	2026-11-30T22:18:26.1935873Z     360
+export	Tool tests	2026-11-30T22:18:26.1936125Z   ],
+export	Tool tests	2026-11-30T22:18:26.1936523Z   "editorViewportSize": "unverified; ResX/ResY are window hints",
+export	Tool tests	2026-11-30T22:18:26.1937034Z   "screenshots": [],
+export	Tool tests	2026-11-30T22:18:26.1937379Z   "screenshotErrors": [],
+export	Tool tests	2026-11-30T22:18:26.1937776Z   "screenshotCheck": "no-screenshots",
+export	Tool tests	2026-11-30T22:18:26.1938143Z   "zenGuard": {
+export	Tool tests	2026-11-30T22:18:26.1938474Z     "path": "/tmp/tmptr4b7hij/zen.lock",
+export	Tool tests	2026-11-30T22:18:26.1938871Z     "port": 8558,
+export	Tool tests	2026-11-30T22:18:26.1939230Z     "owner": "local-linux #2467",
+export	Tool tests	2026-11-30T22:18:26.1939621Z     "dataDir": "/tmp/tmptr4b7hij/data",
+export	Tool tests	2026-11-30T22:18:26.1939970Z     "acquired": true,
+export	Tool tests	2026-11-30T22:18:26.1940255Z     "released": true,
+export	Tool tests	2026-11-30T22:18:26.1940809Z     "cleanupConfirmed": true,
+export	Tool tests	2026-11-30T22:18:26.1941198Z     "wrapperPid": 2347,
+export	Tool tests	2026-11-30T22:18:26.1941571Z     "wrapperStartTicks": "10876"
+export	Tool tests	2026-11-30T22:18:26.1941901Z   },
+export	Tool tests	2026-11-30T22:18:26.1942156Z   "signal": null,
+export	Tool tests	2026-11-30T22:18:26.1942563Z   "error": null,
+export	Tool tests	2026-11-30T22:18:26.1942866Z   "seconds": 0.0
+export	Tool tests	2026-11-30T22:18:26.1943204Z }
+export	Tool tests	2026-11-30T22:18:26.1943659Z Engine 5.8.4; project /tmp/tmptr4b7hij/project; data /tmp/tmptr4b7hij/data
+export	Tool tests	2026-11-30T22:18:26.1945888Z /tmp/tmptr4b7hij/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmptr4b7hij/project/Lunden.uproject -DefEngineIni=/tmp/tmptr4b7hij/data/runs/20261130T221826191999-2347/LowEngine.ini -LocalDataCachePath=/tmp/tmptr4b7hij/data/DerivedDataCache -ZenDataPath=/tmp/tmptr4b7hij/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmptr4b7hij/data/runs/20261130T221826191999-2347/editor.log -vulkan -sm5 -AllowCommandletRendering -RenderOffscreen -ResX=640 -ResY=360 -windowed -run=pythonscript -script=/tmp/tmptr4b7hij/check.py
+export	Tool tests	2026-11-30T22:18:26.2623197Z {
+export	Tool tests	2026-11-30T22:18:26.2623605Z   "engine": "5.8.4",
+export	Tool tests	2026-11-30T22:18:26.2624036Z   "profile": "linux-low",
+export	Tool tests	2026-11-30T22:18:26.2624291Z   "exitCode": 0,
+export	Tool tests	2026-11-30T22:18:26.2624519Z   "timedOut": false,
+export	Tool tests	2026-11-30T22:18:26.2624744Z   "passed": false,
+export	Tool tests	2026-11-30T22:18:26.2625269Z   "completed": true,
+export	Tool tests	2026-11-30T22:18:26.2625655Z   "log": "/tmp/tmptr4b7hij/data/runs/20261130T221826191999-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.2626033Z   "logErrors": [],
+export	Tool tests	2026-11-30T22:18:26.2626255Z   "command": [
+export	Tool tests	2026-11-30T22:18:26.2626586Z     "/tmp/tmptr4b7hij/engine/Engine/Binaries/Linux/UnrealEditor",
+export	Tool tests	2026-11-30T22:18:26.2626963Z     "/tmp/tmptr4b7hij/project/Lunden.uproject",
+export	Tool tests	2026-11-30T22:18:26.2627404Z     "-DefEngineIni=/tmp/tmptr4b7hij/data/runs/20261130T221826191999-2347/LowEngine.ini",
+export	Tool tests	2026-11-30T22:18:26.2627857Z     "-LocalDataCachePath=/tmp/tmptr4b7hij/data/DerivedDataCache",
+export	Tool tests	2026-11-30T22:18:26.2628215Z     "-ZenDataPath=/tmp/tmptr4b7hij/data/Zen",
+export	Tool tests	2026-11-30T22:18:26.2628509Z     "-unattended",
+export	Tool tests	2026-11-30T22:18:26.2628848Z     "-nosplash",
+export	Tool tests	2026-11-30T22:18:26.2629117Z     "-nosound",
+export	Tool tests	2026-11-30T22:18:26.2629339Z     "-nop4",
+export	Tool tests	2026-11-30T22:18:26.2629545Z     "-stdout",
+export	Tool tests	2026-11-30T22:18:26.2629801Z     "-FullStdOutLogOutput",
+export	Tool tests	2026-11-30T22:18:26.2630047Z     "-NoCrashDialog",
+export	Tool tests	2026-11-30T22:18:26.2630421Z     "-abslog=/tmp/tmptr4b7hij/data/runs/20261130T221826191999-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.2630940Z     "-vulkan",
+export	Tool tests	2026-11-30T22:18:26.2631157Z     "-sm5",
+export	Tool tests	2026-11-30T22:18:26.2631422Z     "-AllowCommandletRendering",
+export	Tool tests	2026-11-30T22:18:26.2631686Z     "-RenderOffscreen",
+export	Tool tests	2026-11-30T22:18:26.2631966Z     "-ResX=640",
+export	Tool tests	2026-11-30T22:18:26.2632177Z     "-ResY=360",
+export	Tool tests	2026-11-30T22:18:26.2632385Z     "-windowed",
+export	Tool tests	2026-11-30T22:18:26.2632634Z     "-run=pythonscript",
+export	Tool tests	2026-11-30T22:18:26.2632900Z     "-script=/tmp/tmptr4b7hij/check.py"
+export	Tool tests	2026-11-30T22:18:26.2633172Z   ],
+export	Tool tests	2026-11-30T22:18:26.2633568Z   "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+export	Tool tests	2026-11-30T22:18:26.2633942Z   "vulkanIcd": null,
+export	Tool tests	2026-11-30T22:18:26.2634256Z   "revision": "f124c937f18da7749c88f8d2180af44fd41393a3",
+export	Tool tests	2026-11-30T22:18:26.2634558Z   "screenshotTargetSize": [
+export	Tool tests	2026-11-30T22:18:26.2634804Z     640,
+export	Tool tests	2026-11-30T22:18:26.2635020Z     360
+export	Tool tests	2026-11-30T22:18:26.2635373Z   ],
+export	Tool tests	2026-11-30T22:18:26.2635677Z   "editorViewportSize": "unverified; ResX/ResY are window hints",
+export	Tool tests	2026-11-30T22:18:26.2635992Z   "screenshots": [],
+export	Tool tests	2026-11-30T22:18:26.2636224Z   "screenshotErrors": [
+export	Tool tests	2026-11-30T22:18:26.2636587Z     "Native screenshot 'old': no new or changed original PNG in screenshot directories"
+export	Tool tests	2026-11-30T22:18:26.2636980Z   ],
+export	Tool tests	2026-11-30T22:18:26.2637213Z   "screenshotCheck": "failed",
+export	Tool tests	2026-11-30T22:18:26.2637459Z   "zenGuard": {
+export	Tool tests	2026-11-30T22:18:26.2637724Z     "path": "/tmp/tmptr4b7hij/zen.lock",
+export	Tool tests	2026-11-30T22:18:26.2637983Z     "port": 8558,
+export	Tool tests	2026-11-30T22:18:26.2638279Z     "owner": "local-linux #2467",
+export	Tool tests	2026-11-30T22:18:26.2638568Z     "dataDir": "/tmp/tmptr4b7hij/data",
+export	Tool tests	2026-11-30T22:18:26.2638831Z     "acquired": true,
+export	Tool tests	2026-11-30T22:18:26.2639068Z     "released": true,
+export	Tool tests	2026-11-30T22:18:26.2639295Z     "cleanupConfirmed": true,
+export	Tool tests	2026-11-30T22:18:26.2639549Z     "wrapperPid": 2347,
+export	Tool tests	2026-11-30T22:18:26.2639850Z     "wrapperStartTicks": "10876"
+export	Tool tests	2026-11-30T22:18:26.2640083Z   },
+export	Tool tests	2026-11-30T22:18:26.2640294Z   "signal": null,
+export	Tool tests	2026-11-30T22:18:26.2640641Z   "error": null,
+export	Tool tests	2026-11-30T22:18:26.2640873Z   "seconds": 0.0
+export	Tool tests	2026-11-30T22:18:26.2641238Z }
+export	Tool tests	2026-11-30T22:18:26.2641585Z Leaving owner/sponsor-managed service 2388 to its own lifetime
+export	Tool tests	2026-11-30T22:18:26.5866728Z Engine 5.8.4; project /tmp/tmp91vt5chv/project; data /tmp/tmp91vt5chv/data
+export	Tool tests	2026-11-30T22:18:26.5868716Z /tmp/tmp91vt5chv/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmp91vt5chv/project/Lunden.uproject -DefEngineIni=/tmp/tmp91vt5chv/data/runs/20261130T221826586203-2347/LowEngine.ini -LocalDataCachePath=/tmp/tmp91vt5chv/data/DerivedDataCache -ZenDataPath=/tmp/tmp91vt5chv/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmp91vt5chv/data/runs/20261130T221826586203-2347/editor.log -nullrhi -run=pythonscript -script=/tmp/tmp91vt5chv/check.py
+export	Tool tests	2026-11-30T22:18:26.5903159Z {
+export	Tool tests	2026-11-30T22:18:26.5903552Z   "engine": "5.8.4",
+export	Tool tests	2026-11-30T22:18:26.5903836Z   "profile": "nullrhi",
+export	Tool tests	2026-11-30T22:18:26.5904565Z   "exitCode": 0,
+export	Tool tests	2026-11-30T22:18:26.5904810Z   "timedOut": false,
+export	Tool tests	2026-11-30T22:18:26.5905076Z   "passed": true,
+export	Tool tests	2026-11-30T22:18:26.5905335Z   "completed": true,
+export	Tool tests	2026-11-30T22:18:26.5905698Z   "log": "/tmp/tmp91vt5chv/data/runs/20261130T221826586203-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.5906052Z   "logErrors": [],
+export	Tool tests	2026-11-30T22:18:26.5906298Z   "command": [
+export	Tool tests	2026-11-30T22:18:26.5906617Z     "/tmp/tmp91vt5chv/engine/Engine/Binaries/Linux/UnrealEditor",
+export	Tool tests	2026-11-30T22:18:26.5907014Z     "/tmp/tmp91vt5chv/project/Lunden.uproject",
+export	Tool tests	2026-11-30T22:18:26.5907426Z     "-DefEngineIni=/tmp/tmp91vt5chv/data/runs/20261130T221826586203-2347/LowEngine.ini",
+export	Tool tests	2026-11-30T22:18:26.5907874Z     "-LocalDataCachePath=/tmp/tmp91vt5chv/data/DerivedDataCache",
+export	Tool tests	2026-11-30T22:18:26.5908248Z     "-ZenDataPath=/tmp/tmp91vt5chv/data/Zen",
+export	Tool tests	2026-11-30T22:18:26.5908517Z     "-unattended",
+export	Tool tests	2026-11-30T22:18:26.5908894Z     "-nosplash",
+export	Tool tests	2026-11-30T22:18:26.5909135Z     "-nosound",
+export	Tool tests	2026-11-30T22:18:26.5909354Z     "-nop4",
+export	Tool tests	2026-11-30T22:18:26.5909605Z     "-stdout",
+export	Tool tests	2026-11-30T22:18:26.5909834Z     "-FullStdOutLogOutput",
+export	Tool tests	2026-11-30T22:18:26.5910117Z     "-NoCrashDialog",
+export	Tool tests	2026-11-30T22:18:26.5910467Z     "-abslog=/tmp/tmp91vt5chv/data/runs/20261130T221826586203-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.5910983Z     "-nullrhi",
+export	Tool tests	2026-11-30T22:18:26.5911242Z     "-run=pythonscript",
+export	Tool tests	2026-11-30T22:18:26.5911508Z     "-script=/tmp/tmp91vt5chv/check.py"
+export	Tool tests	2026-11-30T22:18:26.5911750Z   ],
+export	Tool tests	2026-11-30T22:18:26.5912157Z   "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+export	Tool tests	2026-11-30T22:18:26.5912528Z   "vulkanIcd": null,
+export	Tool tests	2026-11-30T22:18:26.5912862Z   "revision": "f124c937f18da7749c88f8d2180af44fd41393a3",
+export	Tool tests	2026-11-30T22:18:26.5913157Z   "zenGuard": {
+export	Tool tests	2026-11-30T22:18:26.5913401Z     "path": "/tmp/tmp91vt5chv/zen.lock",
+export	Tool tests	2026-11-30T22:18:26.5913718Z     "port": 8558,
+export	Tool tests	2026-11-30T22:18:26.5913977Z     "owner": "local-linux #2467",
+export	Tool tests	2026-11-30T22:18:26.5914279Z     "dataDir": "/tmp/tmp91vt5chv/data",
+export	Tool tests	2026-11-30T22:18:26.5914543Z     "acquired": true,
+export	Tool tests	2026-11-30T22:18:26.5914753Z     "released": true,
+export	Tool tests	2026-11-30T22:18:26.5915015Z     "cleanupConfirmed": true,
+export	Tool tests	2026-11-30T22:18:26.5915311Z     "wrapperPid": 2347,
+export	Tool tests	2026-11-30T22:18:26.5915567Z     "wrapperStartTicks": "10876"
+export	Tool tests	2026-11-30T22:18:26.5915805Z   },
+export	Tool tests	2026-11-30T22:18:26.5915989Z   "signal": null,
+export	Tool tests	2026-11-30T22:18:26.5916218Z   "error": null,
+export	Tool tests	2026-11-30T22:18:26.5916427Z   "seconds": 0.0
+export	Tool tests	2026-11-30T22:18:26.5916686Z }
+export	Tool tests	2026-11-30T22:18:26.5917011Z Engine 5.8.4; project /tmp/tmp91vt5chv/project; data /tmp/tmp91vt5chv/data
+export	Tool tests	2026-11-30T22:18:26.5919325Z /tmp/tmp91vt5chv/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmp91vt5chv/project/Lunden.uproject -DefEngineIni=/tmp/tmp91vt5chv/data/runs/20261130T221826589922-2347/LowEngine.ini -LocalDataCachePath=/tmp/tmp91vt5chv/data/DerivedDataCache -ZenDataPath=/tmp/tmp91vt5chv/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmp91vt5chv/data/runs/20261130T221826589922-2347/editor.log -nullrhi -EnablePlugins=PythonAutomationTest '-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit' '-TestExit=Automation Test Queue Empty' -ReportExportPath=/tmp/tmp91vt5chv/data/runs/20261130T221826589922-2347/automation
+export	Tool tests	2026-11-30T22:18:26.5951331Z {
+export	Tool tests	2026-11-30T22:18:26.5951675Z   "engine": "5.8.4",
+export	Tool tests	2026-11-30T22:18:26.5951939Z   "profile": "nullrhi",
+export	Tool tests	2026-11-30T22:18:26.5952187Z   "exitCode": 0,
+export	Tool tests	2026-11-30T22:18:26.5952481Z   "timedOut": false,
+export	Tool tests	2026-11-30T22:18:26.5952760Z   "passed": true,
+export	Tool tests	2026-11-30T22:18:26.5953107Z   "completed": true,
+export	Tool tests	2026-11-30T22:18:26.5953515Z   "log": "/tmp/tmp91vt5chv/data/runs/20261130T221826589922-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.5953850Z   "logErrors": [],
+export	Tool tests	2026-11-30T22:18:26.5954093Z   "command": [
+export	Tool tests	2026-11-30T22:18:26.5954446Z     "/tmp/tmp91vt5chv/engine/Engine/Binaries/Linux/UnrealEditor",
+export	Tool tests	2026-11-30T22:18:26.5954800Z     "/tmp/tmp91vt5chv/project/Lunden.uproject",
+export	Tool tests	2026-11-30T22:18:26.5955224Z     "-DefEngineIni=/tmp/tmp91vt5chv/data/runs/20261130T221826589922-2347/LowEngine.ini",
+export	Tool tests	2026-11-30T22:18:26.5955787Z     "-LocalDataCachePath=/tmp/tmp91vt5chv/data/DerivedDataCache",
+export	Tool tests	2026-11-30T22:18:26.5956155Z     "-ZenDataPath=/tmp/tmp91vt5chv/data/Zen",
+export	Tool tests	2026-11-30T22:18:26.5956464Z     "-unattended",
+export	Tool tests	2026-11-30T22:18:26.5956682Z     "-nosplash",
+export	Tool tests	2026-11-30T22:18:26.5956900Z     "-nosound",
+export	Tool tests	2026-11-30T22:18:26.5957107Z     "-nop4",
+export	Tool tests	2026-11-30T22:18:26.5957326Z     "-stdout",
+export	Tool tests	2026-11-30T22:18:26.5957566Z     "-FullStdOutLogOutput",
+export	Tool tests	2026-11-30T22:18:26.5957840Z     "-NoCrashDialog",
+export	Tool tests	2026-11-30T22:18:26.5958174Z     "-abslog=/tmp/tmp91vt5chv/data/runs/20261130T221826589922-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.5958494Z     "-nullrhi",
+export	Tool tests	2026-11-30T22:18:26.5958752Z     "-EnablePlugins=PythonAutomationTest",
+export	Tool tests	2026-11-30T22:18:26.5959169Z     "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit",
+export	Tool tests	2026-11-30T22:18:26.5959589Z     "-TestExit=Automation Test Queue Empty",
+export	Tool tests	2026-11-30T22:18:26.5959986Z     "-ReportExportPath=/tmp/tmp91vt5chv/data/runs/20261130T221826589922-2347/automation"
+export	Tool tests	2026-11-30T22:18:26.5960334Z   ],
+export	Tool tests	2026-11-30T22:18:26.5960911Z   "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+export	Tool tests	2026-11-30T22:18:26.5961300Z   "vulkanIcd": null,
+export	Tool tests	2026-11-30T22:18:26.5961623Z   "revision": "f124c937f18da7749c88f8d2180af44fd41393a3",
+export	Tool tests	2026-11-30T22:18:26.5961918Z   "zenGuard": {
+export	Tool tests	2026-11-30T22:18:26.5962159Z     "path": "/tmp/tmp91vt5chv/zen.lock",
+export	Tool tests	2026-11-30T22:18:26.5962444Z     "port": 8558,
+export	Tool tests	2026-11-30T22:18:26.5962681Z     "owner": "local-linux #2467",
+export	Tool tests	2026-11-30T22:18:26.5962981Z     "dataDir": "/tmp/tmp91vt5chv/data",
+export	Tool tests	2026-11-30T22:18:26.5963239Z     "acquired": true,
+export	Tool tests	2026-11-30T22:18:26.5963457Z     "released": true,
+export	Tool tests	2026-11-30T22:18:26.5963710Z     "cleanupConfirmed": true,
+export	Tool tests	2026-11-30T22:18:26.5963950Z     "wrapperPid": 2347,
+export	Tool tests	2026-11-30T22:18:26.5964187Z     "wrapperStartTicks": "10876"
+export	Tool tests	2026-11-30T22:18:26.5964476Z   },
+export	Tool tests	2026-11-30T22:18:26.5964682Z   "signal": null,
+export	Tool tests	2026-11-30T22:18:26.5964918Z   "error": null,
+export	Tool tests	2026-11-30T22:18:26.5965131Z   "seconds": 0.0
+export	Tool tests	2026-11-30T22:18:26.5965324Z }
+export	Tool tests	2026-11-30T22:18:26.5965678Z Engine 5.8.4; project /tmp/tmpdddp6jk8/project; data /tmp/tmpdddp6jk8/data
+export	Tool tests	2026-11-30T22:18:26.5967711Z /tmp/tmpdddp6jk8/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmpdddp6jk8/project/Lunden.uproject -DefEngineIni=/tmp/tmpdddp6jk8/data/runs/20261130T221826594750-2347/LowEngine.ini -LocalDataCachePath=/tmp/tmpdddp6jk8/data/DerivedDataCache -ZenDataPath=/tmp/tmpdddp6jk8/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmpdddp6jk8/data/runs/20261130T221826594750-2347/editor.log -vulkan -sm5 -AllowCommandletRendering -RenderOffscreen -ResX=640 -ResY=360 -windowed -run=pythonscript -script=/tmp/tmpdddp6jk8/check.py
+export	Tool tests	2026-11-30T22:18:26.5988408Z {
+export	Tool tests	2026-11-30T22:18:26.5988676Z   "engine": "5.8.4",
+export	Tool tests	2026-11-30T22:18:26.5989105Z   "profile": "linux-low",
+export	Tool tests	2026-11-30T22:18:26.5989365Z   "exitCode": 0,
+export	Tool tests	2026-11-30T22:18:26.5989637Z   "timedOut": false,
+export	Tool tests	2026-11-30T22:18:26.5989991Z   "passed": false,
+export	Tool tests	2026-11-30T22:18:26.5990267Z   "completed": true,
+export	Tool tests	2026-11-30T22:18:26.5990965Z   "log": "/tmp/tmpdddp6jk8/data/runs/20261130T221826594750-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.5991358Z   "logErrors": [
+export	Tool tests	2026-11-30T22:18:26.5991783Z     "LogMaterial: Warning: Failed to compile Material '/Fixture'"
+export	Tool tests	2026-11-30T22:18:26.5992122Z   ],
+export	Tool tests	2026-11-30T22:18:26.5992327Z   "command": [
+export	Tool tests	2026-11-30T22:18:26.5992638Z     "/tmp/tmpdddp6jk8/engine/Engine/Binaries/Linux/UnrealEditor",
+export	Tool tests	2026-11-30T22:18:26.5993051Z     "/tmp/tmpdddp6jk8/project/Lunden.uproject",
+export	Tool tests	2026-11-30T22:18:26.5993482Z     "-DefEngineIni=/tmp/tmpdddp6jk8/data/runs/20261130T221826594750-2347/LowEngine.ini",
+export	Tool tests	2026-11-30T22:18:26.5993958Z     "-LocalDataCachePath=/tmp/tmpdddp6jk8/data/DerivedDataCache",
+export	Tool tests	2026-11-30T22:18:26.5994319Z     "-ZenDataPath=/tmp/tmpdddp6jk8/data/Zen",
+export	Tool tests	2026-11-30T22:18:26.5994595Z     "-unattended",
+export	Tool tests	2026-11-30T22:18:26.5994865Z     "-nosplash",
+export	Tool tests	2026-11-30T22:18:26.5995098Z     "-nosound",
+export	Tool tests	2026-11-30T22:18:26.5995421Z     "-nop4",
+export	Tool tests	2026-11-30T22:18:26.5995635Z     "-stdout",
+export	Tool tests	2026-11-30T22:18:26.5995873Z     "-FullStdOutLogOutput",
+export	Tool tests	2026-11-30T22:18:26.5996133Z     "-NoCrashDialog",
+export	Tool tests	2026-11-30T22:18:26.5996508Z     "-abslog=/tmp/tmpdddp6jk8/data/runs/20261130T221826594750-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.5996873Z     "-vulkan",
+export	Tool tests	2026-11-30T22:18:26.5997091Z     "-sm5",
+export	Tool tests	2026-11-30T22:18:26.5997337Z     "-AllowCommandletRendering",
+export	Tool tests	2026-11-30T22:18:26.5997607Z     "-RenderOffscreen",
+export	Tool tests	2026-11-30T22:18:26.5997891Z     "-ResX=640",
+export	Tool tests	2026-11-30T22:18:26.5998127Z     "-ResY=360",
+export	Tool tests	2026-11-30T22:18:26.5998362Z     "-windowed",
+export	Tool tests	2026-11-30T22:18:26.5998942Z     "-run=pythonscript",
+export	Tool tests	2026-11-30T22:18:26.5999345Z     "-script=/tmp/tmpdddp6jk8/check.py"
+export	Tool tests	2026-11-30T22:18:26.5999706Z   ],
+export	Tool tests	2026-11-30T22:18:26.6000245Z   "engineIniSha256": "827f064f7f8e4c28157993448a31a9542b1615c7821590c17faa00323b339b7c",
+export	Tool tests	2026-11-30T22:18:26.6001057Z   "vulkanIcd": null,
+export	Tool tests	2026-11-30T22:18:26.6001496Z   "revision": "f124c937f18da7749c88f8d2180af44fd41393a3",
+export	Tool tests	2026-11-30T22:18:26.6001985Z   "screenshotTargetSize": [
+export	Tool tests	2026-11-30T22:18:26.6002391Z     640,
+export	Tool tests	2026-11-30T22:18:26.6002709Z     360
+export	Tool tests	2026-11-30T22:18:26.6002975Z   ],
+export	Tool tests	2026-11-30T22:18:26.6003424Z   "editorViewportSize": "unverified; ResX/ResY are window hints",
+export	Tool tests	2026-11-30T22:18:26.6003934Z   "screenshots": [],
+export	Tool tests	2026-11-30T22:18:26.6004270Z   "screenshotErrors": [],
+export	Tool tests	2026-11-30T22:18:26.6004734Z   "screenshotCheck": "no-screenshots",
+export	Tool tests	2026-11-30T22:18:26.6005144Z   "shaderReservedThreads": 17,
+export	Tool tests	2026-11-30T22:18:26.6005473Z   "zenGuard": {
+export	Tool tests	2026-11-30T22:18:26.6005849Z     "path": "/tmp/tmpdddp6jk8/zen.lock",
+export	Tool tests	2026-11-30T22:18:26.6006229Z     "port": 8558,
+export	Tool tests	2026-11-30T22:18:26.6006613Z     "owner": "local-linux #2467",
+export	Tool tests	2026-11-30T22:18:26.6007050Z     "dataDir": "/tmp/tmpdddp6jk8/data",
+export	Tool tests	2026-11-30T22:18:26.6007432Z     "acquired": true,
+export	Tool tests	2026-11-30T22:18:26.6007799Z     "released": true,
+export	Tool tests	2026-11-30T22:18:26.6008126Z     "cleanupConfirmed": true,
+export	Tool tests	2026-11-30T22:18:26.6008499Z     "wrapperPid": 2347,
+export	Tool tests	2026-11-30T22:18:26.6008900Z     "wrapperStartTicks": "10876"
+export	Tool tests	2026-11-30T22:18:26.6009295Z   },
+export	Tool tests	2026-11-30T22:18:26.6009597Z   "signal": null,
+export	Tool tests	2026-11-30T22:18:26.6009866Z   "error": null,
+export	Tool tests	2026-11-30T22:18:26.6010109Z   "seconds": 0.0
+export	Tool tests	2026-11-30T22:18:26.6010327Z }
+export	Tool tests	2026-11-30T22:18:26.6010847Z Engine 5.8.4; project /tmp/tmpgxk2gj03/project; data /tmp/tmpgxk2gj03/data
+export	Tool tests	2026-11-30T22:18:26.6013263Z /tmp/tmpgxk2gj03/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmpgxk2gj03/project/Lunden.uproject -DefEngineIni=/tmp/tmpgxk2gj03/data/runs/20261130T221826598546-2347/LowEngine.ini -LocalDataCachePath=/tmp/tmpgxk2gj03/data/DerivedDataCache -ZenDataPath=/tmp/tmpgxk2gj03/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmpgxk2gj03/data/runs/20261130T221826598546-2347/editor.log -nullrhi -EnablePlugins=PythonAutomationTest '-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit' '-TestExit=Automation Test Queue Empty' -ReportExportPath=/tmp/tmpgxk2gj03/data/runs/20261130T221826598546-2347/automation
+export	Tool tests	2026-11-30T22:18:26.6022520Z {
+export	Tool tests	2026-11-30T22:18:26.6022947Z   "engine": "5.8.4",
+export	Tool tests	2026-11-30T22:18:26.6023170Z   "profile": "nullrhi",
+export	Tool tests	2026-11-30T22:18:26.6023427Z   "exitCode": 0,
+export	Tool tests	2026-11-30T22:18:26.6023644Z   "timedOut": false,
+export	Tool tests	2026-11-30T22:18:26.6023855Z   "passed": false,
+export	Tool tests	2026-11-30T22:18:26.6024096Z   "completed": true,
+export	Tool tests	2026-11-30T22:18:26.6024449Z   "log": "/tmp/tmpgxk2gj03/data/runs/20261130T221826598546-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.6024806Z   "logErrors": [],
+export	Tool tests	2026-11-30T22:18:26.6025012Z   "command": [
+export	Tool tests	2026-11-30T22:18:26.6025295Z     "/tmp/tmpgxk2gj03/engine/Engine/Binaries/Linux/UnrealEditor",
+export	Tool tests	2026-11-30T22:18:26.6025672Z     "/tmp/tmpgxk2gj03/project/Lunden.uproject",
+export	Tool tests	2026-11-30T22:18:26.6026106Z     "-DefEngineIni=/tmp/tmpgxk2gj03/data/runs/20261130T221826598546-2347/LowEngine.ini",
+export	Tool tests	2026-11-30T22:18:26.6026570Z     "-LocalDataCachePath=/tmp/tmpgxk2gj03/data/DerivedDataCache",
+export	Tool tests	2026-11-30T22:18:26.6026914Z     "-ZenDataPath=/tmp/tmpgxk2gj03/data/Zen",
+export	Tool tests	2026-11-30T22:18:26.6027234Z     "-unattended",
+export	Tool tests	2026-11-30T22:18:26.6027473Z     "-nosplash",
+export	Tool tests	2026-11-30T22:18:26.6027727Z     "-nosound",
+export	Tool tests	2026-11-30T22:18:26.6027947Z     "-nop4",
+export	Tool tests	2026-11-30T22:18:26.6028152Z     "-stdout",
+export	Tool tests	2026-11-30T22:18:26.6028364Z     "-FullStdOutLogOutput",
+export	Tool tests	2026-11-30T22:18:26.6028629Z     "-NoCrashDialog",
+export	Tool tests	2026-11-30T22:18:26.6029088Z     "-abslog=/tmp/tmpgxk2gj03/data/runs/20261130T221826598546-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.6029464Z     "-nullrhi",
+export	Tool tests	2026-11-30T22:18:26.6029718Z     "-EnablePlugins=PythonAutomationTest",
+export	Tool tests	2026-11-30T22:18:26.6030124Z     "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit",
+export	Tool tests	2026-11-30T22:18:26.6030745Z     "-TestExit=Automation Test Queue Empty",
+export	Tool tests	2026-11-30T22:18:26.6031187Z     "-ReportExportPath=/tmp/tmpgxk2gj03/data/runs/20261130T221826598546-2347/automation"
+export	Tool tests	2026-11-30T22:18:26.6031588Z   ],
+export	Tool tests	2026-11-30T22:18:26.6031963Z   "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+export	Tool tests	2026-11-30T22:18:26.6032380Z   "vulkanIcd": null,
+export	Tool tests	2026-11-30T22:18:26.6032689Z   "revision": "f124c937f18da7749c88f8d2180af44fd41393a3",
+export	Tool tests	2026-11-30T22:18:26.6033030Z   "zenGuard": {
+export	Tool tests	2026-11-30T22:18:26.6033294Z     "path": "/tmp/tmpgxk2gj03/zen.lock",
+export	Tool tests	2026-11-30T22:18:26.6033557Z     "port": 8558,
+export	Tool tests	2026-11-30T22:18:26.6033791Z     "owner": "local-linux #2467",
+export	Tool tests	2026-11-30T22:18:26.6034083Z     "dataDir": "/tmp/tmpgxk2gj03/data",
+export	Tool tests	2026-11-30T22:18:26.6034358Z     "acquired": true,
+export	Tool tests	2026-11-30T22:18:26.6034613Z     "released": true,
+export	Tool tests	2026-11-30T22:18:26.6034850Z     "cleanupConfirmed": true,
+export	Tool tests	2026-11-30T22:18:26.6035098Z     "wrapperPid": 2347,
+export	Tool tests	2026-11-30T22:18:26.6035388Z     "wrapperStartTicks": "10876"
+export	Tool tests	2026-11-30T22:18:26.6035660Z   },
+export	Tool tests	2026-11-30T22:18:26.6035863Z   "signal": null,
+export	Tool tests	2026-11-30T22:18:26.6036122Z   "error": null,
+export	Tool tests	2026-11-30T22:18:26.6036329Z   "seconds": 0.0
+export	Tool tests	2026-11-30T22:18:26.6036591Z }
+export	Tool tests	2026-11-30T22:18:26.6036933Z Engine 5.8.4; project /tmp/tmpgxk2gj03/project; data /tmp/tmpgxk2gj03/data
+export	Tool tests	2026-11-30T22:18:26.6039353Z /tmp/tmpgxk2gj03/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmpgxk2gj03/project/Lunden.uproject -DefEngineIni=/tmp/tmpgxk2gj03/data/runs/20261130T221826601953-2347/LowEngine.ini -LocalDataCachePath=/tmp/tmpgxk2gj03/data/DerivedDataCache -ZenDataPath=/tmp/tmpgxk2gj03/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmpgxk2gj03/data/runs/20261130T221826601953-2347/editor.log -nullrhi -EnablePlugins=PythonAutomationTest '-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit' '-TestExit=Automation Test Queue Empty' -ReportExportPath=/tmp/tmpgxk2gj03/data/runs/20261130T221826601953-2347/automation
+export	Tool tests	2026-11-30T22:18:26.6052911Z {
+export	Tool tests	2026-11-30T22:18:26.6053244Z   "engine": "5.8.4",
+export	Tool tests	2026-11-30T22:18:26.6053510Z   "profile": "nullrhi",
+export	Tool tests	2026-11-30T22:18:26.6053758Z   "exitCode": 0,
+export	Tool tests	2026-11-30T22:18:26.6054001Z   "timedOut": false,
+export	Tool tests	2026-11-30T22:18:26.6054226Z   "passed": false,
+export	Tool tests	2026-11-30T22:18:26.6054452Z   "completed": true,
+export	Tool tests	2026-11-30T22:18:26.6054807Z   "log": "/tmp/tmpgxk2gj03/data/runs/20261130T221826601953-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.6055249Z   "logErrors": [],
+export	Tool tests	2026-11-30T22:18:26.6055507Z   "command": [
+export	Tool tests	2026-11-30T22:18:26.6055807Z     "/tmp/tmpgxk2gj03/engine/Engine/Binaries/Linux/UnrealEditor",
+export	Tool tests	2026-11-30T22:18:26.6056163Z     "/tmp/tmpgxk2gj03/project/Lunden.uproject",
+export	Tool tests	2026-11-30T22:18:26.6056600Z     "-DefEngineIni=/tmp/tmpgxk2gj03/data/runs/20261130T221826601953-2347/LowEngine.ini",
+export	Tool tests	2026-11-30T22:18:26.6057042Z     "-LocalDataCachePath=/tmp/tmpgxk2gj03/data/DerivedDataCache",
+export	Tool tests	2026-11-30T22:18:26.6057434Z     "-ZenDataPath=/tmp/tmpgxk2gj03/data/Zen",
+export	Tool tests	2026-11-30T22:18:26.6057704Z     "-unattended",
+export	Tool tests	2026-11-30T22:18:26.6057922Z     "-nosplash",
+export	Tool tests	2026-11-30T22:18:26.6058163Z     "-nosound",
+export	Tool tests	2026-11-30T22:18:26.6058379Z     "-nop4",
+export	Tool tests	2026-11-30T22:18:26.6058631Z     "-stdout",
+export	Tool tests	2026-11-30T22:18:26.6058851Z     "-FullStdOutLogOutput",
+export	Tool tests	2026-11-30T22:18:26.6059120Z     "-NoCrashDialog",
+export	Tool tests	2026-11-30T22:18:26.6059523Z     "-abslog=/tmp/tmpgxk2gj03/data/runs/20261130T221826601953-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.6059872Z     "-nullrhi",
+export	Tool tests	2026-11-30T22:18:26.6060161Z     "-EnablePlugins=PythonAutomationTest",
+export	Tool tests	2026-11-30T22:18:26.6060709Z     "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit",
+export	Tool tests	2026-11-30T22:18:26.6061150Z     "-TestExit=Automation Test Queue Empty",
+export	Tool tests	2026-11-30T22:18:26.6061563Z     "-ReportExportPath=/tmp/tmpgxk2gj03/data/runs/20261130T221826601953-2347/automation"
+export	Tool tests	2026-11-30T22:18:26.6061918Z   ],
+export	Tool tests	2026-11-30T22:18:26.6062314Z   "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+export	Tool tests	2026-11-30T22:18:26.6062679Z   "vulkanIcd": null,
+export	Tool tests	2026-11-30T22:18:26.6062984Z   "revision": "f124c937f18da7749c88f8d2180af44fd41393a3",
+export	Tool tests	2026-11-30T22:18:26.6063277Z   "zenGuard": {
+export	Tool tests	2026-11-30T22:18:26.6063530Z     "path": "/tmp/tmpgxk2gj03/zen.lock",
+export	Tool tests	2026-11-30T22:18:26.6063805Z     "port": 8558,
+export	Tool tests	2026-11-30T22:18:26.6064141Z     "owner": "local-linux #2467",
+export	Tool tests	2026-11-30T22:18:26.6064422Z     "dataDir": "/tmp/tmpgxk2gj03/data",
+export	Tool tests	2026-11-30T22:18:26.6064695Z     "acquired": true,
+export	Tool tests	2026-11-30T22:18:26.6064916Z     "released": true,
+export	Tool tests	2026-11-30T22:18:26.6065162Z     "cleanupConfirmed": true,
+export	Tool tests	2026-11-30T22:18:26.6065458Z     "wrapperPid": 2347,
+export	Tool tests	2026-11-30T22:18:26.6065717Z     "wrapperStartTicks": "10876"
+export	Tool tests	2026-11-30T22:18:26.6065969Z   },
+export	Tool tests	2026-11-30T22:18:26.6066172Z   "signal": null,
+export	Tool tests	2026-11-30T22:18:26.6066400Z   "error": null,
+export	Tool tests	2026-11-30T22:18:26.6066624Z   "seconds": 0.0
+export	Tool tests	2026-11-30T22:18:26.6066989Z }
+export	Tool tests	2026-11-30T22:18:26.6067325Z Engine 5.8.4; project /tmp/tmpgxk2gj03/project; data /tmp/tmpgxk2gj03/data
+export	Tool tests	2026-11-30T22:18:26.6069877Z /tmp/tmpgxk2gj03/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmpgxk2gj03/project/Lunden.uproject -DefEngineIni=/tmp/tmpgxk2gj03/data/runs/20261130T221826604991-2347/LowEngine.ini -LocalDataCachePath=/tmp/tmpgxk2gj03/data/DerivedDataCache -ZenDataPath=/tmp/tmpgxk2gj03/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmpgxk2gj03/data/runs/20261130T221826604991-2347/editor.log -nullrhi -EnablePlugins=PythonAutomationTest '-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit' '-TestExit=Automation Test Queue Empty' -ReportExportPath=/tmp/tmpgxk2gj03/data/runs/20261130T221826604991-2347/automation
+export	Tool tests	2026-11-30T22:18:26.6081245Z {
+export	Tool tests	2026-11-30T22:18:26.6081511Z   "engine": "5.8.4",
+export	Tool tests	2026-11-30T22:18:26.6081782Z   "profile": "nullrhi",
+export	Tool tests	2026-11-30T22:18:26.6082013Z   "exitCode": 0,
+export	Tool tests	2026-11-30T22:18:26.6082236Z   "timedOut": false,
+export	Tool tests	2026-11-30T22:18:26.6082521Z   "passed": false,
+export	Tool tests	2026-11-30T22:18:26.6082732Z   "completed": true,
+export	Tool tests	2026-11-30T22:18:26.6083088Z   "log": "/tmp/tmpgxk2gj03/data/runs/20261130T221826604991-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.6083426Z   "logErrors": [],
+export	Tool tests	2026-11-30T22:18:26.6083647Z   "command": [
+export	Tool tests	2026-11-30T22:18:26.6083962Z     "/tmp/tmpgxk2gj03/engine/Engine/Binaries/Linux/UnrealEditor",
+export	Tool tests	2026-11-30T22:18:26.6084357Z     "/tmp/tmpgxk2gj03/project/Lunden.uproject",
+export	Tool tests	2026-11-30T22:18:26.6084791Z     "-DefEngineIni=/tmp/tmpgxk2gj03/data/runs/20261130T221826604991-2347/LowEngine.ini",
+export	Tool tests	2026-11-30T22:18:26.6085389Z     "-LocalDataCachePath=/tmp/tmpgxk2gj03/data/DerivedDataCache",
+export	Tool tests	2026-11-30T22:18:26.6085753Z     "-ZenDataPath=/tmp/tmpgxk2gj03/data/Zen",
+export	Tool tests	2026-11-30T22:18:26.6086065Z     "-unattended",
+export	Tool tests	2026-11-30T22:18:26.6086310Z     "-nosplash",
+export	Tool tests	2026-11-30T22:18:26.6086549Z     "-nosound",
+export	Tool tests	2026-11-30T22:18:26.6086771Z     "-nop4",
+export	Tool tests	2026-11-30T22:18:26.6086986Z     "-stdout",
+export	Tool tests	2026-11-30T22:18:26.6087245Z     "-FullStdOutLogOutput",
+export	Tool tests	2026-11-30T22:18:26.6087514Z     "-NoCrashDialog",
+export	Tool tests	2026-11-30T22:18:26.6087873Z     "-abslog=/tmp/tmpgxk2gj03/data/runs/20261130T221826604991-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.6088210Z     "-nullrhi",
+export	Tool tests	2026-11-30T22:18:26.6088471Z     "-EnablePlugins=PythonAutomationTest",
+export	Tool tests	2026-11-30T22:18:26.6088914Z     "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit",
+export	Tool tests	2026-11-30T22:18:26.6089398Z     "-TestExit=Automation Test Queue Empty",
+export	Tool tests	2026-11-30T22:18:26.6089834Z     "-ReportExportPath=/tmp/tmpgxk2gj03/data/runs/20261130T221826604991-2347/automation"
+export	Tool tests	2026-11-30T22:18:26.6090197Z   ],
+export	Tool tests	2026-11-30T22:18:26.6090843Z   "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+export	Tool tests	2026-11-30T22:18:26.6091262Z   "vulkanIcd": null,
+export	Tool tests	2026-11-30T22:18:26.6091585Z   "revision": "f124c937f18da7749c88f8d2180af44fd41393a3",
+export	Tool tests	2026-11-30T22:18:26.6091899Z   "zenGuard": {
+export	Tool tests	2026-11-30T22:18:26.6092148Z     "path": "/tmp/tmpgxk2gj03/zen.lock",
+export	Tool tests	2026-11-30T22:18:26.6092420Z     "port": 8558,
+export	Tool tests	2026-11-30T22:18:26.6092672Z     "owner": "local-linux #2467",
+export	Tool tests	2026-11-30T22:18:26.6092965Z     "dataDir": "/tmp/tmpgxk2gj03/data",
+export	Tool tests	2026-11-30T22:18:26.6093244Z     "acquired": true,
+export	Tool tests	2026-11-30T22:18:26.6093468Z     "released": true,
+export	Tool tests	2026-11-30T22:18:26.6093721Z     "cleanupConfirmed": true,
+export	Tool tests	2026-11-30T22:18:26.6093983Z     "wrapperPid": 2347,
+export	Tool tests	2026-11-30T22:18:26.6094246Z     "wrapperStartTicks": "10876"
+export	Tool tests	2026-11-30T22:18:26.6094529Z   },
+export	Tool tests	2026-11-30T22:18:26.6094733Z   "signal": null,
+export	Tool tests	2026-11-30T22:18:26.6094966Z   "error": null,
+export	Tool tests	2026-11-30T22:18:26.6095188Z   "seconds": 0.0
+export	Tool tests	2026-11-30T22:18:26.6095399Z }
+export	Tool tests	2026-11-30T22:18:26.6095782Z Engine 5.8.4; project /tmp/tmpgxk2gj03/project; data /tmp/tmpgxk2gj03/data
+export	Tool tests	2026-11-30T22:18:26.6098206Z /tmp/tmpgxk2gj03/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmpgxk2gj03/project/Lunden.uproject -DefEngineIni=/tmp/tmpgxk2gj03/data/runs/20261130T221826607834-2347/LowEngine.ini -LocalDataCachePath=/tmp/tmpgxk2gj03/data/DerivedDataCache -ZenDataPath=/tmp/tmpgxk2gj03/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmpgxk2gj03/data/runs/20261130T221826607834-2347/editor.log -nullrhi -EnablePlugins=PythonAutomationTest '-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit' '-TestExit=Automation Test Queue Empty' -ReportExportPath=/tmp/tmpgxk2gj03/data/runs/20261130T221826607834-2347/automation
+export	Tool tests	2026-11-30T22:18:26.6109962Z {
+export	Tool tests	2026-11-30T22:18:26.6110217Z   "engine": "5.8.4",
+export	Tool tests	2026-11-30T22:18:26.6110617Z   "profile": "nullrhi",
+export	Tool tests	2026-11-30T22:18:26.6110889Z   "exitCode": 0,
+export	Tool tests	2026-11-30T22:18:26.6111134Z   "timedOut": false,
+export	Tool tests	2026-11-30T22:18:26.6111383Z   "passed": false,
+export	Tool tests	2026-11-30T22:18:26.6111613Z   "completed": true,
+export	Tool tests	2026-11-30T22:18:26.6112016Z   "log": "/tmp/tmpgxk2gj03/data/runs/20261130T221826607834-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.6112352Z   "logErrors": [],
+export	Tool tests	2026-11-30T22:18:26.6112583Z   "command": [
+export	Tool tests	2026-11-30T22:18:26.6112902Z     "/tmp/tmpgxk2gj03/engine/Engine/Binaries/Linux/UnrealEditor",
+export	Tool tests	2026-11-30T22:18:26.6113266Z     "/tmp/tmpgxk2gj03/project/Lunden.uproject",
+export	Tool tests	2026-11-30T22:18:26.6113701Z     "-DefEngineIni=/tmp/tmpgxk2gj03/data/runs/20261130T221826607834-2347/LowEngine.ini",
+export	Tool tests	2026-11-30T22:18:26.6114158Z     "-LocalDataCachePath=/tmp/tmpgxk2gj03/data/DerivedDataCache",
+export	Tool tests	2026-11-30T22:18:26.6114527Z     "-ZenDataPath=/tmp/tmpgxk2gj03/data/Zen",
+export	Tool tests	2026-11-30T22:18:26.6114812Z     "-unattended",
+export	Tool tests	2026-11-30T22:18:26.6115040Z     "-nosplash",
+export	Tool tests	2026-11-30T22:18:26.6115288Z     "-nosound",
+export	Tool tests	2026-11-30T22:18:26.6115619Z     "-nop4",
+export	Tool tests	2026-11-30T22:18:26.6115838Z     "-stdout",
+export	Tool tests	2026-11-30T22:18:26.6116072Z     "-FullStdOutLogOutput",
+export	Tool tests	2026-11-30T22:18:26.6116329Z     "-NoCrashDialog",
+export	Tool tests	2026-11-30T22:18:26.6116693Z     "-abslog=/tmp/tmpgxk2gj03/data/runs/20261130T221826607834-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.6117088Z     "-nullrhi",
+export	Tool tests	2026-11-30T22:18:26.6117338Z     "-EnablePlugins=PythonAutomationTest",
+export	Tool tests	2026-11-30T22:18:26.6117749Z     "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit",
+export	Tool tests	2026-11-30T22:18:26.6118145Z     "-TestExit=Automation Test Queue Empty",
+export	Tool tests	2026-11-30T22:18:26.6118562Z     "-ReportExportPath=/tmp/tmpgxk2gj03/data/runs/20261130T221826607834-2347/automation"
+export	Tool tests	2026-11-30T22:18:26.6118932Z   ],
+export	Tool tests	2026-11-30T22:18:26.6119273Z   "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+export	Tool tests	2026-11-30T22:18:26.6119648Z   "vulkanIcd": null,
+export	Tool tests	2026-11-30T22:18:26.6119987Z   "revision": "f124c937f18da7749c88f8d2180af44fd41393a3",
+export	Tool tests	2026-11-30T22:18:26.6120261Z   "zenGuard": {
+export	Tool tests	2026-11-30T22:18:26.6120705Z     "path": "/tmp/tmpgxk2gj03/zen.lock",
+export	Tool tests	2026-11-30T22:18:26.6120975Z     "port": 8558,
+export	Tool tests	2026-11-30T22:18:26.6121230Z     "owner": "local-linux #2467",
+export	Tool tests	2026-11-30T22:18:26.6121511Z     "dataDir": "/tmp/tmpgxk2gj03/data",
+export	Tool tests	2026-11-30T22:18:26.6121760Z     "acquired": true,
+export	Tool tests	2026-11-30T22:18:26.6122051Z     "released": true,
+export	Tool tests	2026-11-30T22:18:26.6122294Z     "cleanupConfirmed": true,
+export	Tool tests	2026-11-30T22:18:26.6122551Z     "wrapperPid": 2347,
+export	Tool tests	2026-11-30T22:18:26.6122812Z     "wrapperStartTicks": "10876"
+export	Tool tests	2026-11-30T22:18:26.6123038Z   },
+export	Tool tests	2026-11-30T22:18:26.6123279Z   "signal": null,
+export	Tool tests	2026-11-30T22:18:26.6123528Z   "error": null,
+export	Tool tests	2026-11-30T22:18:26.6123749Z   "seconds": 0.0
+export	Tool tests	2026-11-30T22:18:26.6123974Z }
+export	Tool tests	2026-11-30T22:18:26.6124309Z Engine 5.8.4; project /tmp/tmpgxk2gj03/project; data /tmp/tmpgxk2gj03/data
+export	Tool tests	2026-11-30T22:18:26.6126708Z /tmp/tmpgxk2gj03/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmpgxk2gj03/project/Lunden.uproject -DefEngineIni=/tmp/tmpgxk2gj03/data/runs/20261130T221826610722-2347/LowEngine.ini -LocalDataCachePath=/tmp/tmpgxk2gj03/data/DerivedDataCache -ZenDataPath=/tmp/tmpgxk2gj03/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmpgxk2gj03/data/runs/20261130T221826610722-2347/editor.log -nullrhi -EnablePlugins=PythonAutomationTest '-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit' '-TestExit=Automation Test Queue Empty' -ReportExportPath=/tmp/tmpgxk2gj03/data/runs/20261130T221826610722-2347/automation
+export	Tool tests	2026-11-30T22:18:26.6146896Z {
+export	Tool tests	2026-11-30T22:18:26.6147171Z   "engine": "5.8.4",
+export	Tool tests	2026-11-30T22:18:26.6147399Z   "profile": "nullrhi",
+export	Tool tests	2026-11-30T22:18:26.6147703Z   "exitCode": 0,
+export	Tool tests	2026-11-30T22:18:26.6147918Z   "timedOut": false,
+export	Tool tests	2026-11-30T22:18:26.6148137Z   "passed": true,
+export	Tool tests	2026-11-30T22:18:26.6148361Z   "completed": true,
+export	Tool tests	2026-11-30T22:18:26.6148814Z   "log": "/tmp/tmpgxk2gj03/data/runs/20261130T221826610722-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.6149246Z   "logErrors": [],
+export	Tool tests	2026-11-30T22:18:26.6149476Z   "command": [
+export	Tool tests	2026-11-30T22:18:26.6149801Z     "/tmp/tmpgxk2gj03/engine/Engine/Binaries/Linux/UnrealEditor",
+export	Tool tests	2026-11-30T22:18:26.6150174Z     "/tmp/tmpgxk2gj03/project/Lunden.uproject",
+export	Tool tests	2026-11-30T22:18:26.6150700Z     "-DefEngineIni=/tmp/tmpgxk2gj03/data/runs/20261130T221826610722-2347/LowEngine.ini",
+export	Tool tests	2026-11-30T22:18:26.6151238Z     "-LocalDataCachePath=/tmp/tmpgxk2gj03/data/DerivedDataCache",
+export	Tool tests	2026-11-30T22:18:26.6151592Z     "-ZenDataPath=/tmp/tmpgxk2gj03/data/Zen",
+export	Tool tests	2026-11-30T22:18:26.6151861Z     "-unattended",
+export	Tool tests	2026-11-30T22:18:26.6152126Z     "-nosplash",
+export	Tool tests	2026-11-30T22:18:26.6152340Z     "-nosound",
+export	Tool tests	2026-11-30T22:18:26.6152574Z     "-nop4",
+export	Tool tests	2026-11-30T22:18:26.6152811Z     "-stdout",
+export	Tool tests	2026-11-30T22:18:26.6153034Z     "-FullStdOutLogOutput",
+export	Tool tests	2026-11-30T22:18:26.6153287Z     "-NoCrashDialog",
+export	Tool tests	2026-11-30T22:18:26.6153628Z     "-abslog=/tmp/tmpgxk2gj03/data/runs/20261130T221826610722-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.6153984Z     "-nullrhi",
+export	Tool tests	2026-11-30T22:18:26.6154327Z     "-EnablePlugins=PythonAutomationTest",
+export	Tool tests	2026-11-30T22:18:26.6154754Z     "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit",
+export	Tool tests	2026-11-30T22:18:26.6155161Z     "-TestExit=Automation Test Queue Empty",
+export	Tool tests	2026-11-30T22:18:26.6155579Z     "-ReportExportPath=/tmp/tmpgxk2gj03/data/runs/20261130T221826610722-2347/automation"
+export	Tool tests	2026-11-30T22:18:26.6155938Z   ],
+export	Tool tests	2026-11-30T22:18:26.6156306Z   "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+export	Tool tests	2026-11-30T22:18:26.6156669Z   "vulkanIcd": null,
+export	Tool tests	2026-11-30T22:18:26.6156963Z   "revision": "f124c937f18da7749c88f8d2180af44fd41393a3",
+export	Tool tests	2026-11-30T22:18:26.6157263Z   "zenGuard": {
+export	Tool tests	2026-11-30T22:18:26.6157515Z     "path": "/tmp/tmpgxk2gj03/zen.lock",
+export	Tool tests	2026-11-30T22:18:26.6157768Z     "port": 8558,
+export	Tool tests	2026-11-30T22:18:26.6158032Z     "owner": "local-linux #2467",
+export	Tool tests	2026-11-30T22:18:26.6158384Z     "dataDir": "/tmp/tmpgxk2gj03/data",
+export	Tool tests	2026-11-30T22:18:26.6158738Z     "acquired": true,
+export	Tool tests	2026-11-30T22:18:26.6158969Z     "released": true,
+export	Tool tests	2026-11-30T22:18:26.6159212Z     "cleanupConfirmed": true,
+export	Tool tests	2026-11-30T22:18:26.6159491Z     "wrapperPid": 2347,
+export	Tool tests	2026-11-30T22:18:26.6159772Z     "wrapperStartTicks": "10876"
+export	Tool tests	2026-11-30T22:18:26.6160013Z   },
+export	Tool tests	2026-11-30T22:18:26.6160216Z   "signal": null,
+export	Tool tests	2026-11-30T22:18:26.6160424Z   "error": null,
+export	Tool tests	2026-11-30T22:18:26.6160778Z   "seconds": 0.0
+export	Tool tests	2026-11-30T22:18:26.6161060Z }
+export	Tool tests	2026-11-30T22:18:26.6161394Z Engine 5.8.4; project /tmp/tmpqufotir0/project; data /tmp/tmpqufotir0/data
+export	Tool tests	2026-11-30T22:18:26.6163226Z /tmp/tmpqufotir0/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmpqufotir0/project/Lunden.uproject -DefEngineIni=/tmp/tmpqufotir0/data/runs/20261130T221826614401-2347/LowEngine.ini -LocalDataCachePath=/tmp/tmpqufotir0/data/DerivedDataCache -ZenDataPath=/tmp/tmpqufotir0/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmpqufotir0/data/runs/20261130T221826614401-2347/editor.log -nullrhi -run=pythonscript -script=/tmp/tmpqufotir0/check.py
+export	Tool tests	2026-11-30T22:18:26.6170790Z ........................Editor cleanup unconfirmed; retaining Zen guard /tmp/tmpek0zq7yy/zen.lock
+export	Tool tests	2026-11-30T22:18:26.6185037Z .ERROR: Engine 5.8.4; project requires 5.8.3
+export	Tool tests	2026-11-30T22:18:26.6203389Z {
+export	Tool tests	2026-11-30T22:18:26.6203651Z   "engine": "5.8.4",
+export	Tool tests	2026-11-30T22:18:26.6204042Z   "profile": "nullrhi",
+export	Tool tests	2026-11-30T22:18:26.6204336Z   "exitCode": 124,
+export	Tool tests	2026-11-30T22:18:26.6204632Z   "timedOut": true,
+export	Tool tests	2026-11-30T22:18:26.6204856Z   "passed": false,
+export	Tool tests	2026-11-30T22:18:26.6205076Z   "completed": true,
+export	Tool tests	2026-11-30T22:18:26.6205412Z   "log": "/tmp/tmpqufotir0/data/runs/20261130T221826614401-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.6205735Z   "logErrors": [],
+export	Tool tests	2026-11-30T22:18:26.6206001Z   "command": [
+export	Tool tests	2026-11-30T22:18:26.6206300Z     "/tmp/tmpqufotir0/engine/Engine/Binaries/Linux/UnrealEditor",
+export	Tool tests	2026-11-30T22:18:26.6206664Z     "/tmp/tmpqufotir0/project/Lunden.uproject",
+export	Tool tests	2026-11-30T22:18:26.6207091Z     "-DefEngineIni=/tmp/tmpqufotir0/data/runs/20261130T221826614401-2347/LowEngine.ini",
+export	Tool tests	2026-11-30T22:18:26.6207550Z     "-LocalDataCachePath=/tmp/tmpqufotir0/data/DerivedDataCache",
+export	Tool tests	2026-11-30T22:18:26.6207962Z     "-ZenDataPath=/tmp/tmpqufotir0/data/Zen",
+export	Tool tests	2026-11-30T22:18:26.6208239Z     "-unattended",
+export	Tool tests	2026-11-30T22:18:26.6208459Z     "-nosplash",
+export	Tool tests	2026-11-30T22:18:26.6208681Z     "-nosound",
+export	Tool tests	2026-11-30T22:18:26.6208889Z     "-nop4",
+export	Tool tests	2026-11-30T22:18:26.6209130Z     "-stdout",
+export	Tool tests	2026-11-30T22:18:26.6209378Z     "-FullStdOutLogOutput",
+export	Tool tests	2026-11-30T22:18:26.6209622Z     "-NoCrashDialog",
+export	Tool tests	2026-11-30T22:18:26.6209965Z     "-abslog=/tmp/tmpqufotir0/data/runs/20261130T221826614401-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.6210295Z     "-nullrhi",
+export	Tool tests	2026-11-30T22:18:26.6210860Z     "-run=pythonscript",
+export	Tool tests	2026-11-30T22:18:26.6211160Z     "-script=/tmp/tmpqufotir0/check.py"
+export	Tool tests	2026-11-30T22:18:26.6211417Z   ],
+export	Tool tests	2026-11-30T22:18:26.6211780Z   "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+export	Tool tests	2026-11-30T22:18:26.6212201Z   "vulkanIcd": null,
+export	Tool tests	2026-11-30T22:18:26.6212514Z   "revision": "f124c937f18da7749c88f8d2180af44fd41393a3",
+export	Tool tests	2026-11-30T22:18:26.6212906Z   "zenGuard": {
+export	Tool tests	2026-11-30T22:18:26.6213183Z     "path": "/tmp/tmpqufotir0/zen.lock",
+export	Tool tests	2026-11-30T22:18:26.6213454Z     "port": 8558,
+export	Tool tests	2026-11-30T22:18:26.6213710Z     "owner": "local-linux #2467",
+export	Tool tests	2026-11-30T22:18:26.6213992Z     "dataDir": "/tmp/tmpqufotir0/data",
+export	Tool tests	2026-11-30T22:18:26.6214250Z     "acquired": true,
+export	Tool tests	2026-11-30T22:18:26.6214497Z     "released": true,
+export	Tool tests	2026-11-30T22:18:26.6214739Z     "cleanupConfirmed": true,
+export	Tool tests	2026-11-30T22:18:26.6215001Z     "wrapperPid": 2347,
+export	Tool tests	2026-11-30T22:18:26.6215321Z     "wrapperStartTicks": "10876"
+export	Tool tests	2026-11-30T22:18:26.6215562Z   },
+export	Tool tests	2026-11-30T22:18:26.6215749Z   "signal": null,
+export	Tool tests	2026-11-30T22:18:26.6216009Z   "error": null,
+export	Tool tests	2026-11-30T22:18:26.6216239Z   "seconds": 0.0
+export	Tool tests	2026-11-30T22:18:26.6216457Z }
+export	Tool tests	2026-11-30T22:18:26.6216791Z Engine 5.8.4; project /tmp/tmpyk7ad8_j/project; data /tmp/tmpyk7ad8_j/data
+export	Tool tests	2026-11-30T22:18:26.6218581Z /tmp/tmpyk7ad8_j/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmpyk7ad8_j/project/Lunden.uproject -DefEngineIni=/tmp/tmpyk7ad8_j/data/runs/20261130T221826620005-2347/LowEngine.ini -LocalDataCachePath=/tmp/tmpyk7ad8_j/data/DerivedDataCache -ZenDataPath=/tmp/tmpyk7ad8_j/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmpyk7ad8_j/data/runs/20261130T221826620005-2347/editor.log -nullrhi -run=pythonscript -script=/tmp/tmpyk7ad8_j/check.py
+export	Tool tests	2026-11-30T22:18:26.6223131Z ..
+export	Tool tests	2026-11-30T22:18:26.6223557Z ----------------------------------------------------------------------
+export	Tool tests	2026-11-30T22:18:26.6223972Z Ran 27 tests in 2.546s
+export	Tool tests	2026-11-30T22:18:26.6224123Z 
+export	Tool tests	2026-11-30T22:18:26.6224205Z OK
+export	Tool tests	2026-11-30T22:18:26.6224456Z {
+export	Tool tests	2026-11-30T22:18:26.6224672Z   "engine": "5.8.4",
+export	Tool tests	2026-11-30T22:18:26.6224889Z   "profile": "nullrhi",
+export	Tool tests	2026-11-30T22:18:26.6225134Z   "exitCode": 0,
+export	Tool tests	2026-11-30T22:18:26.6225350Z   "timedOut": false,
+export	Tool tests	2026-11-30T22:18:26.6225606Z   "passed": false,
+export	Tool tests	2026-11-30T22:18:26.6225842Z   "completed": true,
+export	Tool tests	2026-11-30T22:18:26.6226154Z   "log": "/tmp/tmpyk7ad8_j/data/runs/20261130T221826620005-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.6226499Z   "logErrors": [
+export	Tool tests	2026-11-30T22:18:26.6226742Z     "LogPython: Error: script failed"
+export	Tool tests	2026-11-30T22:18:26.6227028Z   ],
+export	Tool tests	2026-11-30T22:18:26.6227239Z   "command": [
+export	Tool tests	2026-11-30T22:18:26.6227526Z     "/tmp/tmpyk7ad8_j/engine/Engine/Binaries/Linux/UnrealEditor",
+export	Tool tests	2026-11-30T22:18:26.6227901Z     "/tmp/tmpyk7ad8_j/project/Lunden.uproject",
+export	Tool tests	2026-11-30T22:18:26.6228301Z     "-DefEngineIni=/tmp/tmpyk7ad8_j/data/runs/20261130T221826620005-2347/LowEngine.ini",
+export	Tool tests	2026-11-30T22:18:26.6228735Z     "-LocalDataCachePath=/tmp/tmpyk7ad8_j/data/DerivedDataCache",
+export	Tool tests	2026-11-30T22:18:26.6229246Z     "-ZenDataPath=/tmp/tmpyk7ad8_j/data/Zen",
+export	Tool tests	2026-11-30T22:18:26.6229517Z     "-unattended",
+export	Tool tests	2026-11-30T22:18:26.6229773Z     "-nosplash",
+export	Tool tests	2026-11-30T22:18:26.6229993Z     "-nosound",
+export	Tool tests	2026-11-30T22:18:26.6230209Z     "-nop4",
+export	Tool tests	2026-11-30T22:18:26.6230479Z     "-stdout",
+export	Tool tests	2026-11-30T22:18:26.6230839Z     "-FullStdOutLogOutput",
+export	Tool tests	2026-11-30T22:18:26.6231125Z     "-NoCrashDialog",
+export	Tool tests	2026-11-30T22:18:26.6231475Z     "-abslog=/tmp/tmpyk7ad8_j/data/runs/20261130T221826620005-2347/editor.log",
+export	Tool tests	2026-11-30T22:18:26.6231813Z     "-nullrhi",
+export	Tool tests	2026-11-30T22:18:26.6232069Z     "-run=pythonscript",
+export	Tool tests	2026-11-30T22:18:26.6232355Z     "-script=/tmp/tmpyk7ad8_j/check.py"
+export	Tool tests	2026-11-30T22:18:26.6232632Z   ],
+export	Tool tests	2026-11-30T22:18:26.6233046Z   "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+export	Tool tests	2026-11-30T22:18:26.6233425Z   "vulkanIcd": null,
+export	Tool tests	2026-11-30T22:18:26.6233745Z   "revision": "f124c937f18da7749c88f8d2180af44fd41393a3",
+export	Tool tests	2026-11-30T22:18:26.6234049Z   "zenGuard": {
+export	Tool tests	2026-11-30T22:18:26.6234323Z     "path": "/tmp/tmpyk7ad8_j/zen.lock",
+export	Tool tests	2026-11-30T22:18:26.6234584Z     "port": 8558,
+export	Tool tests	2026-11-30T22:18:26.6234833Z     "owner": "local-linux #2467",
+export	Tool tests	2026-11-30T22:18:26.6235142Z     "dataDir": "/tmp/tmpyk7ad8_j/data",
+export	Tool tests	2026-11-30T22:18:26.6235414Z     "acquired": true,
+export	Tool tests	2026-11-30T22:18:26.6235682Z     "released": true,
+export	Tool tests	2026-11-30T22:18:26.6235926Z     "cleanupConfirmed": true,
+export	Tool tests	2026-11-30T22:18:26.6236303Z     "wrapperPid": 2347,
+export	Tool tests	2026-11-30T22:18:26.6236584Z     "wrapperStartTicks": "10876"
+export	Tool tests	2026-11-30T22:18:26.6236831Z   },
+export	Tool tests	2026-11-30T22:18:26.6237078Z   "signal": null,
+export	Tool tests	2026-11-30T22:18:26.6237300Z   "error": null,
+export	Tool tests	2026-11-30T22:18:26.6237537Z   "seconds": 0.0
+export	Tool tests	2026-11-30T22:18:26.6237756Z }
+export	Export key	﻿2026-11-30T22:18:26.6407025Z ##[group]Run node tools/unreal-engine/export-ci.mjs key
+export	Export key	2026-11-30T22:18:26.6407423Z [36;1mnode tools/unreal-engine/export-ci.mjs key[0m
+export	Export key	2026-11-30T22:18:26.6430938Z shell: /usr/bin/bash -e {0}
+export	Export key	2026-11-30T22:18:26.6431338Z env:
+export	Export key	2026-11-30T22:18:26.6431577Z   PLAYWRIGHT_VERSION: 1.58.2
+export	Export key	2026-11-30T22:18:26.6431829Z   THREE_VERSION: 0.170.0
+export	Export key	2026-11-30T22:18:26.6433904Z   GH_TOKEN: ***
+export	Export key	2026-11-30T22:18:26.6434128Z ##[endgroup]
+export	Export key	2026-11-30T22:18:26.7167418Z {"sourceHash":"ba9eb6c1beab4af145f679e279780059fc6ef55725b9e010893e1c6e87ffe523","artifact":"unreal-export-ba9eb6c1beab4af1"}
+export	Look for an export of the same sources	﻿2026-11-30T22:18:26.7256411Z ##[group]Run record=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=unreal-export-ba9eb6c1beab4af1&per_page=20" \
+export	Look for an export of the same sources	2026-11-30T22:18:26.7257134Z [36;1mrecord=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=unreal-export-ba9eb6c1beab4af1&per_page=20" \[0m
+export	Look for an export of the same sources	2026-11-30T22:18:26.7257756Z [36;1m  --jq '[.artifacts[] | select(.expired | not)][0] | select(.) | [.id, .workflow_run.id] | @tsv')[0m
+export	Look for an export of the same sources	2026-11-30T22:18:26.7258177Z [36;1mif [ -n "$record" ] && [ "" != "true" ]; then[0m
+export	Look for an export of the same sources	2026-11-30T22:18:26.7258477Z [36;1m  read -r id run_id <<< "$record"[0m
+export	Look for an export of the same sources	2026-11-30T22:18:26.7258766Z [36;1m  echo "artifact-id=$id" >> "$GITHUB_OUTPUT"[0m
+export	Look for an export of the same sources	2026-11-30T22:18:26.7259091Z [36;1m  echo "found=true" >> "$GITHUB_OUTPUT"[0m
+export	Look for an export of the same sources	2026-11-30T22:18:26.7259436Z [36;1m  echo "### Unreal export: sources unchanged" >> "$GITHUB_STEP_SUMMARY"[0m
+export	Look for an export of the same sources	2026-11-30T22:18:26.7260438Z [36;1m  echo "Source hash \`ba9eb6c1beab4af145f679e279780059fc6ef55725b9e010893e1c6e87ffe523\` already has artifact [\`unreal-export-ba9eb6c1beab4af1\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts/$id). Checking Lighting against its measurements." >> "$GITHUB_STEP_SUMMARY"[0m
+export	Look for an export of the same sources	2026-11-30T22:18:26.7261584Z [36;1melse[0m
+export	Look for an export of the same sources	2026-11-30T22:18:26.7261868Z [36;1m  echo "found=false" >> "$GITHUB_OUTPUT"[0m
+export	Look for an export of the same sources	2026-11-30T22:18:26.7262136Z [36;1mfi[0m
+export	Look for an export of the same sources	2026-11-30T22:18:26.7285690Z shell: /usr/bin/bash -e {0}
+export	Look for an export of the same sources	2026-11-30T22:18:26.7285958Z env:
+export	Look for an export of the same sources	2026-11-30T22:18:26.7286243Z   PLAYWRIGHT_VERSION: 1.58.2
+export	Look for an export of the same sources	2026-11-30T22:18:26.7286497Z   THREE_VERSION: 0.170.0
+export	Look for an export of the same sources	2026-11-30T22:18:26.7288483Z   GH_TOKEN: ***
+export	Look for an export of the same sources	2026-11-30T22:18:26.7288713Z ##[endgroup]
+export	Restore lighting measurements for an unchanged export	﻿2026-11-30T22:18:29.7043592Z ##[group]Run actions/cache/restore@v4
+export	Restore lighting measurements for an unchanged export	2026-11-30T22:18:29.7043887Z with:
+export	Restore lighting measurements for an unchanged export	2026-11-30T22:18:29.7044159Z   path: /home/runner/work/_temp/export/measurements.json
+export	Restore lighting measurements for an unchanged export	2026-11-30T22:18:29.7044692Z   key: unreal-lighting-measurements-v1-ba9eb6c1beab4af145f679e279780059fc6ef55725b9e010893e1c6e87ffe523
+export	Restore lighting measurements for an unchanged export	2026-11-30T22:18:29.7045183Z   enableCrossOsArchive: false
+export	Restore lighting measurements for an unchanged export	2026-11-30T22:18:29.7157785Z   fail-on-cache-miss: false
+export	Restore lighting measurements for an unchanged export	2026-11-30T22:18:29.7158060Z   lookup-only: false
+export	Restore lighting measurements for an unchanged export	2026-11-30T22:18:29.7158221Z env:
+export	Restore lighting measurements for an unchanged export	2026-11-30T22:18:29.7158374Z   PLAYWRIGHT_VERSION: 1.58.2
+export	Restore lighting measurements for an unchanged export	2026-11-30T22:18:29.7158580Z   THREE_VERSION: 0.170.0
+export	Restore lighting measurements for an unchanged export	2026-11-30T22:18:29.7160894Z   GH_TOKEN: ***
+export	Restore lighting measurements for an unchanged export	2026-11-30T22:18:29.7161059Z ##[endgroup]
+export	Restore lighting measurements for an unchanged export	2026-11-30T22:18:29.7973497Z (node:2426) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+export	Restore lighting measurements for an unchanged export	2026-11-30T22:18:29.7974114Z (Use `node --trace-deprecation ...` to show where the warning was created)
+export	Restore lighting measurements for an unchanged export	2026-11-30T22:18:29.9452408Z Cache hit for: unreal-lighting-measurements-v1-ba9eb6c1beab4af145f679e279780059fc6ef55725b9e010893e1c6e87ffe523
+export	Restore lighting measurements for an unchanged export	2026-11-30T22:18:29.9568119Z (node:2426) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+export	Restore lighting measurements for an unchanged export	2026-11-30T22:18:30.0791024Z Received 2672228 of 2672228 (100.0%), 27.4 MBs/sec
+export	Restore lighting measurements for an unchanged export	2026-11-30T22:18:30.0791376Z Cache Size: ~3 MB (2672228 B)
+export	Restore lighting measurements for an unchanged export	2026-11-30T22:18:30.0810153Z [command]/usr/bin/tar -xf /home/runner/work/_temp/365c111b-61c2-4760-a507-129a60df358f/cache.tzst -P -C /home/runner/work/lunden-3d-apartment/lunden-3d-apartment --use-compress-program unzstd
+export	Restore lighting measurements for an unchanged export	2026-11-30T22:18:30.0957207Z Cache restored successfully
+export	Restore lighting measurements for an unchanged export	2026-11-30T22:18:30.4453277Z Cache restored from key: unreal-lighting-measurements-v1-ba9eb6c1beab4af145f679e279780059fc6ef55725b9e010893e1c6e87ffe523
+export	Check the versioned Lighting assets against the export	﻿2026-11-30T22:18:30.4532364Z ##[group]Run git -c credential.helper= -c 'credential.helper=!gh auth git-credential' lfs pull \
+export	Check the versioned Lighting assets against the export	2026-11-30T22:18:30.4532884Z [36;1mgit -c credential.helper= -c 'credential.helper=!gh auth git-credential' lfs pull \[0m
+export	Check the versioned Lighting assets against the export	2026-11-30T22:18:30.4533339Z [36;1m  --include='unreal/Lunden/Content/Lunden/Lighting/BP_LundenSky.uasset' --exclude='' origin[0m
+export	Check the versioned Lighting assets against the export	2026-11-30T22:18:30.4533808Z [36;1mpython3 tools/unreal-engine/check-lighting.py "$RUNNER_TEMP/export/measurements.json"[0m
+export	Check the versioned Lighting assets against the export	2026-11-30T22:18:30.4534452Z [36;1mpython3 tools/unreal-engine/tests/lighting-freshness.py "$RUNNER_TEMP/export/measurements.json"[0m
+export	Check the versioned Lighting assets against the export	2026-11-30T22:18:30.4558826Z shell: /usr/bin/bash -e {0}
+export	Check the versioned Lighting assets against the export	2026-11-30T22:18:30.4559050Z env:
+export	Check the versioned Lighting assets against the export	2026-11-30T22:18:30.4559218Z   PLAYWRIGHT_VERSION: 1.58.2
+export	Check the versioned Lighting assets against the export	2026-11-30T22:18:30.4559420Z   THREE_VERSION: 0.170.0
+export	Check the versioned Lighting assets against the export	2026-11-30T22:18:30.4561545Z   GH_TOKEN: ***
+export	Check the versioned Lighting assets against the export	2026-11-30T22:18:30.4561722Z ##[endgroup]
+export	Check the versioned Lighting assets against the export	2026-11-30T22:18:31.0361338Z BP_LundenSky Lunden.SpecHash matches current lighting inputs: 7739ed6d13a5fffb5d0576d29b809ce48e89a7c40eb23ac1b15e7e20f2f134b6
+export	Check the versioned Lighting assets against the export	2026-11-30T22:18:32.6660457Z Lighting regressions OK: unrelated changes, cloud, night palette, window colours, parasol rule, lamp position, tag and Blueprint owner
+export	Report a failure or deviation in the tracking issue	﻿2026-11-30T22:18:32.6771769Z ##[group]Run outcome=success
+export	Report a failure or deviation in the tracking issue	2026-11-30T22:18:32.6772034Z [36;1moutcome=success[0m
+export	Report a failure or deviation in the tracking issue	2026-11-30T22:18:32.6772234Z [36;1m[ -n "$FAILED" ] && outcome=failure[0m
+export	Report a failure or deviation in the tracking issue	2026-11-30T22:18:32.6772497Z [36;1m[ "success" = "failure" ] && outcome=failure[0m
+export	Report a failure or deviation in the tracking issue	2026-11-30T22:18:32.6772951Z [36;1mnode tools/unreal-engine/export-ci.mjs report --outcome "$outcome" --failed "$FAILED" --diff "$RUNNER_TEMP/export-diff.json" \[0m
+export	Report a failure or deviation in the tracking issue	2026-11-30T22:18:32.6773586Z [36;1m  --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --commit "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY"[0m
+export	Report a failure or deviation in the tracking issue	2026-11-30T22:18:32.6798283Z shell: /usr/bin/bash -e {0}
+export	Report a failure or deviation in the tracking issue	2026-11-30T22:18:32.6798538Z env:
+export	Report a failure or deviation in the tracking issue	2026-11-30T22:18:32.6798711Z   PLAYWRIGHT_VERSION: 1.58.2
+export	Report a failure or deviation in the tracking issue	2026-11-30T22:18:32.6798903Z   THREE_VERSION: 0.170.0
+export	Report a failure or deviation in the tracking issue	2026-11-30T22:18:32.6800945Z   GH_TOKEN: ***
+export	Report a failure or deviation in the tracking issue	2026-11-30T22:18:32.6801127Z   FAILED: 
+export	Report a failure or deviation in the tracking issue	2026-11-30T22:18:32.6801280Z ##[endgroup]
+export	Report a failure or deviation in the tracking issue	2026-11-30T22:18:36.0842665Z issue action: green #2552
+export	Post Run actions/setup-node@v4	﻿2026-11-30T22:18:36.0932152Z Post job cleanup.
+export	Post Run actions/setup-node@v4	2026-11-30T22:18:36.1830825Z (node:2549) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+export	Post Run actions/setup-node@v4	2026-11-30T22:18:36.1831469Z (Use `node --trace-deprecation ...` to show where the warning was created)
+export	Post Run actions/checkout@v4	﻿2026-11-30T22:18:36.1953650Z Post job cleanup.
+export	Post Run actions/checkout@v4	2026-11-30T22:18:36.2596932Z [command]/usr/bin/git version
+export	Post Run actions/checkout@v4	2026-11-30T22:18:36.2625875Z git version 2.56.1
+export	Post Run actions/checkout@v4	2026-11-30T22:18:36.2651361Z Temporarily overriding HOME='/home/runner/work/_temp/b3b3ad4f-966e-4e55-8301-99dbf16333b4' before making global git config changes
+export	Post Run actions/checkout@v4	2026-11-30T22:18:36.2652309Z Adding repository directory to the temporary git global config as a safe directory
+export	Post Run actions/checkout@v4	2026-11-30T22:18:36.2655839Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/lunden-3d-apartment/lunden-3d-apartment
+export	Post Run actions/checkout@v4	2026-11-30T22:18:36.2689571Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+export	Post Run actions/checkout@v4	2026-11-30T22:18:36.2712692Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+export	Post Run actions/checkout@v4	2026-11-30T22:18:36.2892569Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+export	Post Run actions/checkout@v4	2026-11-30T22:18:36.2915193Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+export	Post Run actions/checkout@v4	2026-11-30T22:18:36.3094106Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+export	Post Run actions/checkout@v4	2026-11-30T22:18:36.3123756Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+export	Complete job	﻿2026-11-30T22:18:36.3442363Z Cleaning up orphan processes
+export	Complete job	2026-11-30T22:18:36.3697470Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache/restore@v4, actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
