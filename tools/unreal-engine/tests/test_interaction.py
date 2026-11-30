@@ -499,13 +499,17 @@ def run():
             material = comp.get_material(0)
             centre, extent = spray.get_actor_bounds(False)
             bounds_z = (centre.z - extent.z, centre.z + extent.z)
-            if (not mesh or "/l1007-showers/" not in mesh.get_path_name() or
-                    not material or material.get_blend_mode() != u.BlendMode.BLEND_TRANSLUCENT or
-                    comp.get_editor_property("cast_shadow") or
-                    comp.get_collision_enabled() != u.CollisionEnabled.NO_COLLISION or
+            material_blend = material.get_blend_mode() if material else None
+            blocks = spray.get_actor_enable_collision()
+            collision = comp.get_collision_enabled()
+            casts_shadow = comp.get_editor_property("cast_shadow")
+            mesh_path = mesh.get_path_name() if mesh else ""
+            if ("/l1007-showers/" not in mesh_path or material_blend != u.BlendMode.BLEND_TRANSLUCENT or
+                    casts_shadow or blocks or collision != u.CollisionEnabled.NO_COLLISION or
                     abs(bounds_z[0] - row["landing"]["unreal"][2]) > 1 or
-                    abs(bounds_z[1] - row["outlet"]["unreal"][2]) > 10):
-                problems.append(f"{ident}: wrong spray mesh, material, collision, shadow or Z bounds {bounds_z}")
+                    abs(bounds_z[1] - row["outlet"]["unreal"][2]) > 2):
+                problems.append(f"{ident}: mesh {mesh_path}, blend {material_blend}, actor collision {blocks}, "
+                                f"component collision {collision}, shadow {casts_shadow}, Z bounds {bounds_z}")
             before = hidden_states()
             act[ident].call_method("ToggleDoor")
             after_on = hidden_states()
@@ -513,7 +517,9 @@ def run():
             after_off = hidden_states()
             if not all(before.values()) or after_on != {i: i != ident for i in showers} or not all(after_off.values()):
                 problems.append(f"{ident}: spray visibility {before} -> {after_on} -> {after_off}")
-            evidence["showerSprays"][ident] = {"mesh": mesh.get_path_name(), "boundsZCm": bounds_z,
+            evidence["showerSprays"][ident] = {"mesh": mesh_path, "boundsZCm": bounds_z,
+                                               "blend": str(material_blend), "collision": str(collision),
+                                               "actorCollision": blocks, "castShadow": casts_shadow,
                                                "hidden": [before, after_on, after_off]}
 
         evidence["tapAudio"] = {}

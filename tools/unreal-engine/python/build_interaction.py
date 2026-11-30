@@ -670,7 +670,9 @@ def build_water(actors, row, sprays):
         water.set_actor_location(u.Vector(*[(a + b) / 2 for a, b in zip(out, land)]), False, False)
         water.set_actor_rotation(u.Rotator(roll=0, pitch=pitch, yaw=math.degrees(math.atan2(d[1], d[0]))), False)
         water.set_actor_scale3d(u.Vector(diameter / 100, diameter / 100, length / 100))
-    comp.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+    # Keep water nonblocking after serializing the level and reloading it in play.
+    comp.set_collision_profile_name("NoCollision")
+    water.set_actor_enable_collision(False)
     water.set_actor_hidden_in_game(True)
     return water
 
