@@ -1,6 +1,7 @@
 # Hedge and entrance letter — current baseline for #2411
 
-Det senare [Windowsprovet av omgivningsljuset](windows-source-diffuse/README.md)\nåterställer färgen på den isolerade häcken och lämnar fullkartan till #2424.
+Det senare [Windowsprovet av omgivningsljuset](windows-source-diffuse/README.md)
+återställer färgen på den isolerade häcken och lämnar fullkartan till #2424.
 
 **#2411 remains OPEN: the letter passes, but hedge colour still FAILS.** This is reusable evidence from the current public source, not a product fix or finished handoff. No source, material, exposure, acceptance or RGB gain was changed; no new #2424 dependency or root cause is inferred.
 
