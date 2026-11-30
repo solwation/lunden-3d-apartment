@@ -1,0 +1,96 @@
+{
+  "phase": "candidate",
+  "at": "2026-11-30T22:55:55.861281+00:00",
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "toolExitCode": 0,
+  "fullReleaseAccepted": false,
+  "offlineRun": false,
+  "promotion": false,
+  "rawKernelWaitStatusKnown": false,
+  "excluded": [
+    "private-x.log",
+    "private authentication files",
+    "executables",
+    "private SaveGame bytes"
+  ],
+  "files": [
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/root-candidate-go.json",
+      "bytes": 1868,
+      "mtimeNs": 1796078890591849166,
+      "sha256": "f991d86a0dd435662364d349badf2c74fec592b9f3d8570bd5e9126d7042fb93"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/manifest.json",
+      "bytes": 6613,
+      "mtimeNs": 1796074556440258938,
+      "sha256": "70a9ab5fcec8ce8a2433a71253b2138f3b43fbd5f22b4f4e28eb67caa8022ac7"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/candidate-tool-status.json",
+      "bytes": 646,
+      "mtimeNs": 1796079326497907382,
+      "sha256": "9c3b1f98b0333756571b00a136e8fd7a67841808e8fbf8c95f2e20d52b74f95b"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/candidate-postflight.json",
+      "bytes": 2283,
+      "mtimeNs": 1796079326497907382,
+      "sha256": "12614222fecd6a1ea3e5147137f4c11761c37c85b3cc22afb45417460718fcef"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/candidate-state-snapshot.json",
+      "bytes": 494,
+      "mtimeNs": 1796079269931642800,
+      "sha256": "22b5b9d00223707f6e3fdf9dd6fcdd6ae441d8c1e031dedec81e1e751304ce25"
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/baseline-result.json",
+      "bytes": 2573,
+      "mtimeNs": 1796075657714168800,
+      "sha256": "4b9c18dac282da2ca44f6be518da83dfcca53af32f988e1a854139ebf047d2ba"
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/candidate-outer.json",
+      "bytes": 1181,
+      "mtimeNs": 1796079270070396000,
+      "sha256": "6fac67a3bb5601c3cdc489ee8b7a97a2965bddf4f29d7c733a4461fbe303f76f"
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/candidate-result.json",
+      "bytes": 14219,
+      "mtimeNs": 1796079269980985300,
+      "sha256": "8d23f39116b4d931dbd3384dd1d31317dbe96648a7ae9478829a50f64ac9073f"
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/candidate-console.log",
+      "bytes": 219,
+      "mtimeNs": 1796079159160928700,
+      "sha256": "ffa9475999535300088e408b31acea938f1c87f5b7d543808fd5ba243222ae58"
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/candidate-capture/execution.json",
+      "bytes": 754,
+      "mtimeNs": 1796079221400307600,
+      "sha256": "3f9bbc563f3094eaad2e7c94b9db5e2ec5373494dde4094570c6c3f7dd5198a2"
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/candidate-capture/outcome.json",
+      "bytes": 10145,
+      "mtimeNs": 1796079269906398300,
+      "sha256": "3ba14596aaa57ac2510d5ae5d9f8de82195b2dcad2f78b69018dcb01b68bde24"
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/candidate-capture/console.log",
+      "bytes": 56,
+      "mtimeNs": 1796079235840367200,
+      "sha256": "3365f2211496b77a14b8bcc6267709b8d563d69886c07812be06d72fd5ea22c6"
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/candidate-capture/shipping-window.png",
+      "bytes": 59932,
+      "mtimeNs": 1796079268388148800,
+      "sha256": "06d0c54386ce455c4dc0d4f6f2785b9a3620aba0e7f76581ea187e1f6068ca58"
+    }
+  ]
+}

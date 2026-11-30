@@ -1,0 +1,14 @@
+{
+  "runner": {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/source-reference/run-linux.py",
+    "sha256": "71ba2197c3f6a334788cc6deb46939d97e9c63571850f20bdc73f5f900290c3f"
+  },
+  "window": {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/source-reference/window-helper.py",
+    "sha256": "c603702edb65f7aca1e6ce941517929f994c1698ed673b8b943c72e34a50fb29"
+  },
+  "memory": {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/source-reference/memory_health.py",
+    "sha256": "1084c23ffd5583002cb4ea0776fcc7f9a9465b0416168405a476773c0999556a"
+  }
+}

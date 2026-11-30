@@ -1,0 +1,44 @@
+{
+  "at": "2026-11-30T22:36:33.918783+00:00",
+  "sourceTag": "app-v0.2.6",
+  "signatureChannelAndPlatformVerifiedByUnchangedCarryHelper": true,
+  "files": [
+    {
+      "file": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/latest-windows-pairs-2236/lunden-manifest-test.json",
+      "sha256": "658fc40793929e4fe9a8ae1ac80e58997764d4b32b7e2d104e2af7d583d7948b",
+      "signatureSHA256": "a46a65bb79f5588b9ebc90130b755579696f15158c022aec4046feaf659db79e",
+      "channel": "test",
+      "platform": "win-x64",
+      "appVersion": "0.2.6",
+      "contentVersion": 8
+    },
+    {
+      "file": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/latest-windows-pairs-2236/lunden-manifest.json",
+      "sha256": "fb382fb2817964abf88158a358d35ca74aa1be88fe5a0dc2d26ea0f55f4985cf",
+      "signatureSHA256": "09541e58b462bfddafcc71b4a31963437304f5f421407754f494e51b8f5f6ee1",
+      "channel": "stable",
+      "platform": "win-x64",
+      "appVersion": "0.2.6",
+      "contentVersion": 8
+    },
+    {
+      "file": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/latest-linux-pairs-2236/lunden-manifest-linux-x64-test.json",
+      "sha256": "eabb9a4ea4c8e121ec0b9016f6ef78aea1eaca9d1cebd74ba56ae9ef3dafc4d9",
+      "signatureSHA256": "a293662c570bd4c3fb463c016c2bc011e8e585d9f3f41f3fabdad31b02e2ffe0",
+      "channel": "test",
+      "platform": "linux-x64",
+      "appVersion": "0.3.4",
+      "contentVersion": 24
+    },
+    {
+      "file": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/latest-linux-pairs-2236/lunden-manifest-linux-x64.json",
+      "sha256": "4b3627c0edcf19482d692e3e444d96c9257375f835b4a856f14dfd75fe5dca75",
+      "signatureSHA256": "b6a779a48e15b56e6071227e820aec26dbc084619766ff2735cab40397ef238d",
+      "channel": "stable",
+      "platform": "linux-x64",
+      "appVersion": "0.3.4",
+      "contentVersion": 24
+    }
+  ],
+  "notAPromotionReservation": true
+}

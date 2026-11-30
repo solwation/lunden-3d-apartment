@@ -1,0 +1,48 @@
+{
+  "passed": true,
+  "tests": [
+    {
+      "case": "own-child-finite-stop-and-release",
+      "passed": true,
+      "cleanup": {
+        "pid": 781337,
+        "cleanupConfirmed": true,
+        "signals": [
+          15
+        ],
+        "exitCode": -15
+      },
+      "lease": {
+        "path": "/tmp/lunden-2544-lifecycle-zqugla10/clean",
+        "acquired": true,
+        "released": true,
+        "cleanupConfirmed": true,
+        "ownerPID": 781013,
+        "startTicks": "2855918"
+      }
+    },
+    {
+      "case": "own-child-uncertain-reap-retains-lease",
+      "passed": true,
+      "cleanup": {
+        "pid": 781350,
+        "cleanupConfirmed": false,
+        "signals": [
+          15,
+          9
+        ]
+      },
+      "lease": {
+        "path": "/tmp/lunden-2544-lifecycle-zqugla10/uncertain",
+        "acquired": true,
+        "released": false,
+        "cleanupConfirmed": false,
+        "ownerPID": 781013,
+        "startTicks": "2855918"
+      },
+      "faultInjection": "poll/wait unavailable, not an actual unkillable child"
+    }
+  ],
+  "seconds": 0.0034169979990110733,
+  "limits": "Only private ownership/finite cleanup contracts. No launcher protocol, native, X11 or HTTP executed."
+}

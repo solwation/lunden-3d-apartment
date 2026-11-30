@@ -1,0 +1,200 @@
+{
+  "preparationOnly": true,
+  "nativeAuthorized": false,
+  "baselineCopied": false,
+  "candidateApplied": false,
+  "gameStarted": false,
+  "offlineExecuted": false,
+  "payloadHTTPFetched": false,
+  "gameSourceCommit": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "launcherSourceCommit": "331c3c1a205aa79bf058a657d550735e436ddc34",
+  "baselineProofCommit": "f9641d4dc56a6c0346fecc45d8beea3b31140708",
+  "baseline": "0.3.4/content24 actual previously confirmed",
+  "candidate": "0.3.5/content25 requires actual cook/signing inputs and Root go",
+  "files": [
+    {
+      "file": "Program.cs",
+      "bytes": 9956,
+      "sha256": "8df000cdce0ed40a24a94df447fd1c8152b4c2a88ebd0233adda655bf516d763"
+    },
+    {
+      "file": "capture-installed.py",
+      "bytes": 9815,
+      "sha256": "5e2f54c84e43fc13af68da83af93917a5bccb95396880fb4181485f7aba25468"
+    },
+    {
+      "file": "virtual_display.py",
+      "bytes": 3293,
+      "sha256": "ff41f0766591c8298e27529bb4540bc37b4480616d285e1c6b10d0456c6c1490"
+    },
+    {
+      "file": "run-phase.py",
+      "bytes": 3916,
+      "sha256": "283eb2d80e07c984317ee734eac73c2c525e9337ef4ae9e50ff43132e20b6d67"
+    },
+    {
+      "file": "lifecycle.py",
+      "bytes": 6914,
+      "sha256": "d179931f4ab4841f34fcfb97cea3f56f5c38ecba30321519fa52eadf7765bbd7"
+    },
+    {
+      "file": "copy-baseline.py",
+      "bytes": 2936,
+      "sha256": "614bfd4b11207884aa825817206e3a840604b3226f0158bfd874bfb7c92947ff"
+    },
+    {
+      "file": "Harness.csproj",
+      "bytes": 447,
+      "sha256": "7fcf008fb5f76bff9c95f4d0c16bdcd49831eada185f0da783b2c3e3fc0fb201"
+    },
+    {
+      "file": "config.json",
+      "bytes": 1109,
+      "sha256": "8d43462b82f57d2f2401f07527aca58be16caf087853ebe06c9241dabb15e726"
+    },
+    {
+      "file": "helper-pins.json",
+      "bytes": 671,
+      "sha256": "b851919f550beb2bc3c8924b3720318e317dfce32ba2c2a3985bb1e3a6432944"
+    },
+    {
+      "file": "check-lifecycle.py",
+      "bytes": 3782,
+      "sha256": "7fddadb5a4fa09c9fa5f5f374e07d565a0a3c5fa3d603a662e02d936db885623"
+    },
+    {
+      "file": "PLAN.md",
+      "bytes": 8135,
+      "sha256": "4f128553f04892254946993aa0ece37f67ee0b6225c523e79e53ca445be892eb"
+    },
+    {
+      "file": "review.diff",
+      "bytes": 26765,
+      "sha256": "3b8e7f7081e667c1474ab403ed47c1c697fcf72d398719ccbcb55866fc1f66d8"
+    },
+    {
+      "file": "baseline-copy-cost.json",
+      "bytes": 217,
+      "sha256": "3b41e089446b66098dcba096c703584259978bf84234bb85c7d578c1349341eb"
+    },
+    {
+      "file": "lifecycle-check.json",
+      "bytes": 1215,
+      "sha256": "d0f241c44dc81847dce35fccb813ad054780bab92d93cacb9449ba2001081d64"
+    },
+    {
+      "file": "lifecycle-check-final.json",
+      "bytes": 1642,
+      "sha256": "8407f270dc73fed57f2b3e3c6ba95f95e441bfa9d445933e77682f6c681fa339"
+    },
+    {
+      "file": "build.log",
+      "bytes": 344,
+      "sha256": "aec059f3aff77b9a129a90b8862ba0f678c0dc375d31f1e09addebd6b59eb2b2"
+    },
+    {
+      "file": "build-final.log",
+      "bytes": 194,
+      "sha256": "5a750b6268cc0ec6156094c7a2a4155036e9e3902016fd869f5583c0fbe65253"
+    },
+    {
+      "file": "bin/Lunden.Launcher.Tests.dll",
+      "bytes": 28672,
+      "sha256": "6c357c6ed426525492663cec3d557380339e09455bc00aca2c5200209a6a41c4"
+    },
+    {
+      "file": "bin/Lunden.dll",
+      "bytes": 201728,
+      "sha256": "0b28334e8ac323b77547ce9a657554c0a9b351d97426f93ba3a79ca6fa267feb"
+    },
+    {
+      "file": "bin/Lunden.Launcher.Tests.runtimeconfig.json",
+      "bytes": 330,
+      "sha256": "9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f"
+    },
+    {
+      "file": "bin/Lunden.Launcher.Tests.deps.json",
+      "bytes": 790,
+      "sha256": "d06cd27fb701a3017cf1d7e8e79664f5c045632ad73d46d3b8dcf4a0eb025b7b"
+    },
+    {
+      "file": "source-reference/Lunden.dll",
+      "bytes": 201728,
+      "sha256": "0b28334e8ac323b77547ce9a657554c0a9b351d97426f93ba3a79ca6fa267feb"
+    },
+    {
+      "file": "source-reference/run-linux.py",
+      "bytes": 25351,
+      "sha256": "71ba2197c3f6a334788cc6deb46939d97e9c63571850f20bdc73f5f900290c3f"
+    },
+    {
+      "file": "source-reference/window-helper.py",
+      "bytes": 16208,
+      "sha256": "c603702edb65f7aca1e6ce941517929f994c1698ed673b8b943c72e34a50fb29"
+    },
+    {
+      "file": "source-reference/memory_health.py",
+      "bytes": 4302,
+      "sha256": "1084c23ffd5583002cb4ea0776fcc7f9a9465b0416168405a476773c0999556a"
+    },
+    {
+      "file": "source-reference/accepted-034-offline-result.json",
+      "bytes": 4817,
+      "sha256": "e645eac23ef1ab0927b6430fb8580f7873f37b3958ee4a340ebf258b1b7d6532"
+    },
+    {
+      "file": "fixture-postflight.json",
+      "bytes": 235,
+      "sha256": "59c1e1beff930c836346586d9ee3915f1888a2296561f4cbb1bdf783bdde3187"
+    }
+  ],
+  "externalInputs": [
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261127/2422/official-manifest-public.pem",
+      "sha256": "2d03f1dc6fb5c7365dab1a5ece1738dfca2a408d6cbbb5b82be22ae09b4271ba",
+      "bytes": 178
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2534/signed-candidate/lunden-manifest-linux-x64-test.json",
+      "sha256": "eabb9a4ea4c8e121ec0b9016f6ef78aea1eaca9d1cebd74ba56ae9ef3dafc4d9",
+      "bytes": 5908
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2534/signed-candidate/lunden-manifest-linux-x64-test.json.sig",
+      "sha256": "a293662c570bd4c3fb463c016c2bc011e8e585d9f3f41f3fabdad31b02e2ffe0",
+      "bytes": 64
+    }
+  ],
+  "pendingBindings": [
+    "actual 0.3.5 signed manifest/signature SHA and payload mapping/build-info",
+    "actual by-value clone receipt",
+    "Root final diff review and separate execution go",
+    "future candidate and offline native/outer/cleanup results and full-frame review"
+  ],
+  "oldInputsUnchanged": [
+    {
+      "file": "Program.cs",
+      "sha256": "4b24423bec8f6c1a9e77cbe32d2be3d63e57a56386cf786fff1247e785a4d66f"
+    },
+    {
+      "file": "capture-installed.py",
+      "sha256": "3991b6f9d8609c19946535d445cc2c450bf6c302192aad660b63a444571f2931"
+    },
+    {
+      "file": "run-phase.py",
+      "sha256": "8fecac1a1acd158b5722b9252585b57559a5bdc37b47aaf0ef191759e9c5b655"
+    },
+    {
+      "file": "virtual_display.py",
+      "sha256": "6ce9272a41cfb1a5a2feefa504e275e73f0b398391364e308539aa562845ce09"
+    },
+    {
+      "file": "Harness.csproj",
+      "sha256": "fb3b4ce6b2129f55215d281d6adb5a0754d003833848582eced4dd225dcc39bc"
+    },
+    {
+      "file": "config.json",
+      "sha256": "cc0a6e0f6b4b01cdcc661838ade02b4c915011a79ed6aac19ad2cd5a067044f2"
+    }
+  ]
+}

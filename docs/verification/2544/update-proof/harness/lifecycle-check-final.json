@@ -1,0 +1,66 @@
+{
+  "passed": true,
+  "tests": [
+    {
+      "case": "own-child-finite-stop-and-release",
+      "passed": true,
+      "cleanup": {
+        "pid": 869474,
+        "cleanupConfirmed": true,
+        "signals": [
+          15
+        ],
+        "exitCode": -15
+      },
+      "lease": {
+        "device": 2096,
+        "inode": 2012285,
+        "path": "/tmp/lunden-2544-lifecycle-ck106wq9/clean",
+        "acquired": true,
+        "released": true,
+        "cleanupConfirmed": true,
+        "ownerPID": 869472,
+        "startTicks": "2884825"
+      }
+    },
+    {
+      "case": "own-child-uncertain-reap-retains-lease",
+      "passed": true,
+      "cleanup": {
+        "pid": 869475,
+        "cleanupConfirmed": false,
+        "signals": [
+          15,
+          9
+        ]
+      },
+      "lease": {
+        "device": 2096,
+        "inode": 2012285,
+        "path": "/tmp/lunden-2544-lifecycle-ck106wq9/uncertain",
+        "acquired": true,
+        "released": false,
+        "cleanupConfirmed": false,
+        "ownerPID": 869472,
+        "startTicks": "2884825"
+      },
+      "faultInjection": "poll/wait unavailable, not an actual unkillable child"
+    },
+    {
+      "case": "post-Popen-identity-failure-still-reaps-own-child",
+      "passed": true,
+      "cleanup": {
+        "cleanupConfirmed": true,
+        "pid": 869476,
+        "command": [
+          "/usr/bin/python3",
+          "-c",
+          "import time; time.sleep(30)"
+        ],
+        "exitCode": -15
+      }
+    }
+  ],
+  "seconds": 0.026808741000422742,
+  "limits": "Only private ownership/finite cleanup contracts. No launcher protocol, native, X11 or HTTP executed."
+}

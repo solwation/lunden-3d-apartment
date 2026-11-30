@@ -1,0 +1,39 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "Lunden.Launcher.Tests/1.0.0": {
+        "dependencies": {
+          "Lunden": "0.3.3.0"
+        },
+        "runtime": {
+          "Lunden.Launcher.Tests.dll": {}
+        }
+      },
+      "Lunden/0.3.3.0": {
+        "runtime": {
+          "Lunden.dll": {
+            "assemblyVersion": "0.3.3.0",
+            "fileVersion": "0.3.3.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "Lunden.Launcher.Tests/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Lunden/0.3.3.0": {
+      "type": "reference",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

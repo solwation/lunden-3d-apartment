@@ -1,0 +1,123 @@
+{
+  "phase": "offline",
+  "completed": true,
+  "passed": true,
+  "gameSourceCommit": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "launcherSourceCommit": "331c3c1a205aa79bf058a657d550735e436ddc34",
+  "before": {
+    "Channel": "test",
+    "Active": {
+      "Directory": "22be5eacc94c491b9351f1f6ebef6d6f",
+      "ManifestHash": "EABB9A4EA4C8E121EC0B9016F6EF78AEA1EACA9D1CEBD74BA56AE9EF3DAFC4D9",
+      "AppVersion": "0.3.4",
+      "ContentVersion": 24,
+      "Published": "2026-11-30T15:56:46+00:00"
+    },
+    "Previous": {
+      "Directory": "fa06cb7dff20468b9953ade73fb83a09",
+      "ManifestHash": "05F9E8D4B9BFA7D94B877B93DA8650E5ED22B193202CE72E261FEC02E085B6E5",
+      "AppVersion": "0.3.3",
+      "ContentVersion": 23,
+      "Published": "2026-11-30T14:43:26+00:00"
+    },
+    "Rejected": null,
+    "Pending": false
+  },
+  "settingsSHA256Before": "be762e449015d99e810cc29c7675928edee89172ba8bb17549ea190007478bd8",
+  "saveFilesBefore": {
+    "Saved/SaveGames/LundenSave.sav": "0f1c72f3036d96a23491322143fbc2c6a6ba53c6d3ef4863a8292c71eb06b625",
+    "Saved/SaveGames/release-2527-preserve.sav": "4a69a7117a9248d754c9ba09f24662de38ef01e598f59d7dc2378f7f82f58677"
+  },
+  "sourceDllSHA256": "0b28334e8ac323b77547ce9a657554c0a9b351d97426f93ba3a79ca6fa267feb",
+  "harnessDllSHA256": "ba1468a2eeafd3ab8645d684a021a1ae6362c898c57d09cf3ecad2b64c05470c",
+  "capture": {
+    "completed": true,
+    "passed": true,
+    "command": [
+      "/mnt/d/LundenLinux/release-2534-20261130/update-proof/install/versions/22be5eacc94c491b9351f1f6ebef6d6f/game/Engine/Binaries/Linux/UnrealGame-Linux-Shipping",
+      "../../../Lunden/Lunden.uproject",
+      "-UserDir=/mnt/d/LundenLinux/release-2534-20261130/update-proof/UserData",
+      "-unattended",
+      "-vulkan",
+      "-sm5",
+      "-AllowCPUDevices",
+      "-windowed",
+      "-nohighdpi",
+      "-ResX=640",
+      "-ResY=360",
+      "-nosplash",
+      "-nosound",
+      "-stdout",
+      "-FullStdOutLogOutput",
+      "-abslog=/mnt/d/LundenLinux/release-2534-20261130/update-proof/offline-capture/game.log"
+    ],
+    "sourceCommit": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+    "pendingAtStart": false,
+    "binarySHA256": "ae5b2fff8fabced405515b5f905532525e1ceecfa2176c37bb13877c7c530f38",
+    "profileSHA256Before": "be762e449015d99e810cc29c7675928edee89172ba8bb17549ea190007478bd8",
+    "qualityLimit": "Explicit software Vulkan/SM5, low stored graphics, 640x360 window, sound disabled; no ordinary GPU/Windows/audio parity claim",
+    "offlineLimit": "Production updater HTTP is denied by the parent; this does not claim an OS-wide network firewall",
+    "virtualDisplay": {
+      "display": ":1700",
+      "serverPID": 3038440,
+      "serverCommand": [
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb",
+        ":1700",
+        "-screen",
+        "0",
+        "640x360x24",
+        "-nolisten",
+        "tcp",
+        "-noreset",
+        "-auth",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-ra83ocbm/private-x.auth"
+      ],
+      "privateVirtualDisplay": true,
+      "visibleUserDesktop": false,
+      "tcpListening": false,
+      "waylandInherited": false
+    },
+    "pid": 3039010,
+    "image": {
+      "window": 4194395,
+      "ownerPID": 3039010,
+      "width": 640,
+      "height": 360,
+      "sha256": "4da5225fc113017dbd4ab114b87a833d06afd87a99f2f77b6b8b97b5a168bb1c",
+      "distinctRGB": 1181,
+      "privacy": "Only exact child PID window drawable captured; no desktop/window-title capture"
+    },
+    "aliveSecondsAfterWindow": 30.481,
+    "wmDeleteSent": true,
+    "gameExitCode": 0,
+    "x11Errors": [],
+    "profileSHA256After": "be762e449015d99e810cc29c7675928edee89172ba8bb17549ea190007478bd8",
+    "seconds": 35.656
+  },
+  "productionRunInstalledExitCode": 0,
+  "gameStarted": true,
+  "actualUserDataSaveMarkerPreserved": true,
+  "saveLimit": "Byte preservation of named marker files, not a marker loaded as a valid SaveGame; native UI separately tests real settings save/restart",
+  "settingsSHA256After": "be762e449015d99e810cc29c7675928edee89172ba8bb17549ea190007478bd8",
+  "after": {
+    "Channel": "test",
+    "Active": {
+      "Directory": "22be5eacc94c491b9351f1f6ebef6d6f",
+      "ManifestHash": "EABB9A4EA4C8E121EC0B9016F6EF78AEA1EACA9D1CEBD74BA56AE9EF3DAFC4D9",
+      "AppVersion": "0.3.4",
+      "ContentVersion": 24,
+      "Published": "2026-11-30T15:56:46+00:00"
+    },
+    "Previous": {
+      "Directory": "fa06cb7dff20468b9953ade73fb83a09",
+      "ManifestHash": "05F9E8D4B9BFA7D94B877B93DA8650E5ED22B193202CE72E261FEC02E085B6E5",
+      "AppVersion": "0.3.3",
+      "ContentVersion": 23,
+      "Published": "2026-11-30T14:43:26+00:00"
+    },
+    "Rejected": null,
+    "Pending": false
+  },
+  "httpRequests": [],
+  "elapsedSeconds": 68.3868883
+}

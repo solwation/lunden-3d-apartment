@@ -1,0 +1,111 @@
+{
+  "phase": "offline",
+  "at": "2026-11-30T23:00:04.040788+00:00",
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "toolExitCode": 130,
+  "outerExitCode": 130,
+  "dotnetCleanupExitCode": -15,
+  "nativeExitCode": 0,
+  "capturePassed": true,
+  "productionResultCompleted": false,
+  "updaterHttpRequestCount": null,
+  "offlineAccepted": false,
+  "fullReleaseAccepted": false,
+  "promotion": false,
+  "retry": false,
+  "actualCurrentSettingsSHA256": "be762e449015d99e810cc29c7675928edee89172ba8bb17549ea190007478bd8",
+  "consoleLimit": "Raw native console retains Project file not found: ../../../Lunden/Lunden.uproject. Actual welcome menu, native exit0 and candidate confirmation prove startup; native log is not claimed error-free. Offline production total remains incomplete.",
+  "signalLimit": "Cancellation list was memory-only and is unavailable. Specific incoming signal and sender unknown; no same-cause claim for issue2473.",
+  "excluded": [
+    "private-x.log",
+    "private authentication files",
+    "executables",
+    "private SaveGame bytes"
+  ],
+  "files": [
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/root-offline-go.json",
+      "bytes": 1746,
+      "mtimeNs": 1796079365133734872,
+      "sha256": "5164f32ed0060140534930ed035efc74e70db96d818f2587b310e3633bf9d594"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/manifest.json",
+      "bytes": 6613,
+      "mtimeNs": 1796074556440258938,
+      "sha256": "70a9ab5fcec8ce8a2433a71253b2138f3b43fbd5f22b4f4e28eb67caa8022ac7"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/offline-tool-status.json",
+      "bytes": 966,
+      "mtimeNs": 1796079533236993317,
+      "sha256": "474b9aad21622cfbb1ab2440182534d9c81227558d4f987a5ead4c81e9a42f96"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/offline-initial-raw-preservation.json",
+      "bytes": 2129,
+      "mtimeNs": 1796079533280993119,
+      "sha256": "8f394842137db43258dc7ad8e0f67c7cc8029efe18a38d759b13ba15a6e3b9e6"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/offline-postflight.json",
+      "bytes": 2399,
+      "mtimeNs": 1796079573512822240,
+      "sha256": "6a2d5a9c5d8456c73b3f94d70a85c0173317c0396b1fe0337e4014a4179d8de2"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/offline-cancellation-read-review.json",
+      "bytes": 1027,
+      "mtimeNs": 1796079573520822209,
+      "sha256": "c5e8c0edb51bc0ad7db574c09f349574b2a3f9e9f364dba175d2b12211d1059f"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/offline-state-snapshot.json",
+      "bytes": 494,
+      "mtimeNs": 1796079269931642800,
+      "sha256": "22b5b9d00223707f6e3fdf9dd6fcdd6ae441d8c1e031dedec81e1e751304ce25"
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/offline-outer.json",
+      "bytes": 1202,
+      "mtimeNs": 1796079487677399900,
+      "sha256": "aa15038733dc622a630ed8652be2f79e8e2fcdd016c9427a30edf1cf2ea94ada"
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/offline-result.json",
+      "bytes": 202,
+      "mtimeNs": 1796079408130276600,
+      "sha256": "ba3cc3569d1f53e731cdb5c569e5f4aae96e3e50de88d55d00c02990dff8878e"
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/offline-console.log",
+      "bytes": 0,
+      "mtimeNs": 1796079408054717300,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/offline-capture/execution.json",
+      "bytes": 753,
+      "mtimeNs": 1796079439261832200,
+      "sha256": "bdd1165e863a8bf47ef116fec09aabac48ee23d9ca5b15c7170150e628b1a140"
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/offline-capture/outcome.json",
+      "bytes": 10153,
+      "mtimeNs": 1796079487619501700,
+      "sha256": "9c3c69ddbe8fd713230116c1d0e17c8fbc0a10edcb4ef2192dc8f36132a4f5ec"
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/offline-capture/console.log",
+      "bytes": 56,
+      "mtimeNs": 1796079453526927600,
+      "sha256": "3365f2211496b77a14b8bcc6267709b8d563d69886c07812be06d72fd5ea22c6"
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/offline-capture/shipping-window.png",
+      "bytes": 58594,
+      "mtimeNs": 1796079486055009600,
+      "sha256": "9831a9f04867d5e4e232fe87fdec0d2be6982933aa9cf6c9c707512e63cf98a7"
+    }
+  ]
+}

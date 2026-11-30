@@ -1,0 +1,41 @@
+{
+  "phase": "baseline",
+  "startedUtc": "2026-11-30T21:53:46.797804+00:00",
+  "completed": true,
+  "passed": true,
+  "outerTimeoutSeconds": 1200,
+  "outerChildCleanupBudgetSeconds": 21,
+  "captureCleanupBudgetSeconds": 53,
+  "wrapperPID": 1203987,
+  "wrapperStartTicks": "2992961",
+  "retainedOwnSlots": [],
+  "outerExitCode": 0,
+  "elapsedSeconds": 30.95,
+  "cleanup": {
+    "cleanupConfirmed": true,
+    "pid": 1203993,
+    "command": [
+      "bash",
+      "-c",
+      "exec \"$@\" > \"$LUNDEN_UPDATE_LOG\" 2>&1",
+      "update-proof",
+      "dotnet",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/bin/Lunden.Launcher.Tests.dll",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/config.json",
+      "baseline"
+    ],
+    "startTicks": "2992968",
+    "deadlineMonotonic": 31129.684420801,
+    "exitCode": 0
+  },
+  "guard": {
+    "device": 2096,
+    "inode": 2012973,
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/invocation.lock",
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "ownerPID": 1203987,
+    "startTicks": "2992961"
+  }
+}

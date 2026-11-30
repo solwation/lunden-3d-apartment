@@ -1,0 +1,54 @@
+{
+  "at": "2026-11-30T22:58:53.239777+00:00",
+  "negativeOuterPreserved": true,
+  "files": [
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/offline-outer.json",
+      "bytes": 1202,
+      "mtimeNs": 1796079487677399900,
+      "sha256": "aa15038733dc622a630ed8652be2f79e8e2fcdd016c9427a30edf1cf2ea94ada"
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/offline-result.json",
+      "bytes": 202,
+      "mtimeNs": 1796079408130276600,
+      "sha256": "ba3cc3569d1f53e731cdb5c569e5f4aae96e3e50de88d55d00c02990dff8878e"
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/offline-console.log",
+      "bytes": 0,
+      "mtimeNs": 1796079408054717300,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/offline-capture/execution.json",
+      "bytes": 753,
+      "mtimeNs": 1796079439261832200,
+      "sha256": "bdd1165e863a8bf47ef116fec09aabac48ee23d9ca5b15c7170150e628b1a140"
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/offline-capture/outcome.json",
+      "bytes": 10153,
+      "mtimeNs": 1796079487619501700,
+      "sha256": "9c3c69ddbe8fd713230116c1d0e17c8fbc0a10edcb4ef2192dc8f36132a4f5ec"
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/offline-capture/console.log",
+      "bytes": 56,
+      "mtimeNs": 1796079453526927600,
+      "sha256": "3365f2211496b77a14b8bcc6267709b8d563d69886c07812be06d72fd5ea22c6"
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/offline-capture/shipping-window.png",
+      "bytes": 58594,
+      "mtimeNs": 1796079486055009600,
+      "sha256": "9831a9f04867d5e4e232fe87fdec0d2be6982933aa9cf6c9c707512e63cf98a7"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/offline-tool-status.json",
+      "bytes": 966,
+      "mtimeNs": 1796079533236993317,
+      "sha256": "474b9aad21622cfbb1ab2440182534d9c81227558d4f987a5ead4c81e9a42f96"
+    }
+  ]
+}

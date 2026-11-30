@@ -1,0 +1,4 @@
+*.log -text -diff
+*.json -text -diff
+*.sig -text -diff
+*.png -text -diff

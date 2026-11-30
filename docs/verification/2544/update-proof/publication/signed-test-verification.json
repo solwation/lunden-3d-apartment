@@ -1,0 +1,14 @@
+{
+  "at": "2026-11-30T22:45:05.182Z",
+  "manifestSHA256": "a36ddda4f879366e64d7f24156f121053a395085f680483d1c7de222019738fe",
+  "signatureSHA256": "30b991bbce9d291e1eb567c325e3e42c414ef0745f79ca14b690d4f424231274",
+  "officialPublicKeyVerified": true,
+  "channel": "test",
+  "platform": "linux-x64",
+  "appVersion": "0.3.5",
+  "contentVersion": 25,
+  "launcherVersion": "0.3.3",
+  "payloadMappingMatchesReviewedDraft": true,
+  "signedTestRun": 46529807962,
+  "installedUpdateAuthorized": false
+}

@@ -1,0 +1,29 @@
+{
+  "at": "2026-11-30T22:58:53.239777+00:00",
+  "phase": "offline",
+  "command": [
+    "python3",
+    "run-phase.py",
+    "offline"
+  ],
+  "cwd": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness",
+  "toolSession": 28345,
+  "launchChunk": "31c91f",
+  "completionChunk": "1811d5",
+  "toolExitCode": 130,
+  "rawKernelWaitStatus": null,
+  "rawKernelWaitLimit": "Terminal API returned integer exit code, not waitid/waitpid raw status.",
+  "outerExitCode": 130,
+  "outerSeconds": 79.626,
+  "dotnetCleanupExitCode": -15,
+  "nativeExitCode": 0,
+  "capturePassed": true,
+  "productionOfflineResultCompleted": false,
+  "updaterHttpRequestCount": null,
+  "noHttpAccepted": false,
+  "receivedCancellationSignals": null,
+  "signalSender": null,
+  "cancellationLimit": "Only outer cancelled=true persisted; cancellation_signals received list was not serialized. No sender or specific incoming signal captured.",
+  "retry": false,
+  "promotion": false
+}

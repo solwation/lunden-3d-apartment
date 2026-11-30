@@ -1,0 +1,71 @@
+{
+  "at": "2026-11-30T23:02:05.190595+00:00",
+  "phase": "offline-original",
+  "originalStrictImageReceipt": {
+    "path": "/mnt/d/LundenLinux/release-2544-20261130/update-proof/offline-capture/shipping-window.png",
+    "bytes": 58594,
+    "sha256": "9831a9f04867d5e4e232fe87fdec0d2be6982933aa9cf6c9c707512e63cf98a7",
+    "size": [
+      640,
+      360
+    ],
+    "crcAndIendPassed": true,
+    "originalUnmodified": true
+  },
+  "originalImageSHA256": "9831a9f04867d5e4e232fe87fdec0d2be6982933aa9cf6c9c707512e63cf98a7",
+  "originalInodeMtimeBytesUnchanged": true,
+  "wholeOriginalFrameViewed": true,
+  "visualObservation": "Readable complete welcome menu over winter/night Lunden scene; actual own installed game window only, no visible desktop content. 8 FPS software profile is not hardware evidence.",
+  "actualNativeGameExit0": true,
+  "actualCapturePassed": true,
+  "pendingAtNativeStart": false,
+  "actualOuterExitCode": 130,
+  "actualDotnetCleanupExit": -15,
+  "actualProductionCompleted": false,
+  "actualOriginalHTTPCount": null,
+  "outerIncomingSignalAndSenderUnknown": true,
+  "originalNegativeReceiptsPreserved": true,
+  "exactIdentities": [
+    {
+      "pid": 2395691,
+      "startTicks": "3371085",
+      "actualStartTicks": null,
+      "exactIdentityAbsent": true
+    },
+    {
+      "pid": 2395697,
+      "startTicks": "3371092",
+      "actualStartTicks": null,
+      "exactIdentityAbsent": true
+    },
+    {
+      "pid": 2405530,
+      "startTicks": "3374214",
+      "actualStartTicks": null,
+      "exactIdentityAbsent": true
+    },
+    {
+      "pid": 2406095,
+      "startTicks": "3374409",
+      "actualStartTicks": null,
+      "exactIdentityAbsent": true
+    },
+    {
+      "pid": 2409002,
+      "startTicks": "3375587",
+      "actualStartTicks": null,
+      "exactIdentityAbsent": true
+    }
+  ],
+  "ownedPathsAbsent": [
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-xhji2u8a/private-x.auth",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-xhji2u8a",
+    "/home/devcontainers/.local/state/lunden-editor-slots/slot-1",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/invocation.lock",
+    "/tmp/lunden-unreal-zen-8558.lock"
+  ],
+  "offlineAccepted": false,
+  "promotionAuthorized": false,
+  "newNativeStartAuthorized": false,
+  "limits": "A real successful offline native capture is preserved, but does not turn the incomplete cancelled production verifier or missing HTTP counter into success. Separate method review and completion evidence required."
+}

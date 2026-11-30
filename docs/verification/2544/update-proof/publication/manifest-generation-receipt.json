@@ -1,0 +1,11 @@
+{
+  "published": "2026-11-30T22:39:31Z",
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "stockShippingAccepted": true,
+  "outputs": [
+    "manifest-test",
+    "manifest-stable"
+  ],
+  "signed": false,
+  "gameStarted": false
+}

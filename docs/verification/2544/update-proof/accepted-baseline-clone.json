@@ -1,0 +1,176 @@
+{
+  "completed": true,
+  "passed": true,
+  "source": "/mnt/d/LundenLinux/release-2534-20261130/update-proof",
+  "target": "/mnt/d/LundenLinux/release-2544-20261130/update-proof",
+  "acceptedBaselineProof": "https://github.com/solwation/lunden-3d-apartment/blob/f9641d4dc56a6c0346fecc45d8beea3b31140708/docs/verification/2534/update-proof/offline-result.json",
+  "proofSHA256": "e645eac23ef1ab0927b6430fb8580f7873f37b3958ee4a340ebf258b1b7d6532",
+  "confirmationSeeded": false,
+  "gameStarted": false,
+  "httpPayloadFetched": false,
+  "files": {
+    "install/.update.lock": {
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "install/Saved/release-2527-preserve.sav": {
+      "size": 46,
+      "sha256": "4a69a7117a9248d754c9ba09f24662de38ef01e598f59d7dc2378f7f82f58677"
+    },
+    "install/state.json": {
+      "size": 494,
+      "sha256": "2e1c6410292dceb3e9d9de20b1ae2d52f5c593904829a904dcb2bffd3bec9ede"
+    },
+    "install/versions/22be5eacc94c491b9351f1f6ebef6d6f/game/Engine/Binaries/Linux/UnrealGame-Linux-Shipping": {
+      "size": 304914000,
+      "sha256": "ae5b2fff8fabced405515b5f905532525e1ceecfa2176c37bb13877c7c530f38"
+    },
+    "install/versions/22be5eacc94c491b9351f1f6ebef6d6f/game/Engine/Binaries/ThirdParty/MsQuic/v220/linux/libmsquic.so": {
+      "size": 23,
+      "sha256": "51aec15c714c5d96969f6a7608cdefc5c163e7fec0b2e0974ec1382380d11c5e"
+    },
+    "install/versions/22be5eacc94c491b9351f1f6ebef6d6f/game/Engine/Binaries/ThirdParty/MsQuic/v220/linux/libmsquic.so.2": {
+      "size": 9715408,
+      "sha256": "ed3698c20005885c61a20f04ba772e329f67855713f5fecb26152a8f949ad280"
+    },
+    "install/versions/22be5eacc94c491b9351f1f6ebef6d6f/game/Engine/Binaries/ThirdParty/Vulkan/Linux/libvulkan.so": {
+      "size": 4210872,
+      "sha256": "d59b6a2b184887fb6eddea3dd754bd2f5b59abc647577c3cd71bb530213ebbb0"
+    },
+    "install/versions/22be5eacc94c491b9351f1f6ebef6d6f/game/Engine/Config/StagedBuild_Lunden.ini": {
+      "size": 3,
+      "sha256": "f1945cd6c19e56b3c1c78943ef5ec18116907a4ca1efc40a57d48ab1db7adfc5"
+    },
+    "install/versions/22be5eacc94c491b9351f1f6ebef6d6f/game/Engine/Content/Renderer/TessellationTable.bin": {
+      "size": 259568,
+      "sha256": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941"
+    },
+    "install/versions/22be5eacc94c491b9351f1f6ebef6d6f/game/Engine/Plugins/NNE/NNERuntimeORT/Binaries/ThirdParty/Onnxruntime/Linux/libonnxruntime.so": {
+      "size": 22146944,
+      "sha256": "bc33abfd6154771fe4cb4268d8a8323ce86ab5ee3e110f87f36d26eb1126079c"
+    },
+    "install/versions/22be5eacc94c491b9351f1f6ebef6d6f/game/Engine/Plugins/NNE/NNERuntimeORT/Binaries/ThirdParty/Onnxruntime/Linux/libonnxruntime.so.1.24": {
+      "size": 22146944,
+      "sha256": "bc33abfd6154771fe4cb4268d8a8323ce86ab5ee3e110f87f36d26eb1126079c"
+    },
+    "install/versions/22be5eacc94c491b9351f1f6ebef6d6f/game/Lunden/Content/Paks/Lunden-Linux.pak": {
+      "size": 11284484,
+      "sha256": "0984ec8d06e5f7f00560f444321e9dc6d5761dd5ffc440924f77ec82aba80349"
+    },
+    "install/versions/22be5eacc94c491b9351f1f6ebef6d6f/game/Lunden/Content/Paks/Lunden-Linux.ucas": {
+      "size": 469999984,
+      "sha256": "3573a697a4709a50b303f5a1c82c9d0acf8797282127eaac562b2e5fd71960aa"
+    },
+    "install/versions/22be5eacc94c491b9351f1f6ebef6d6f/game/Lunden/Content/Paks/Lunden-Linux.utoc": {
+      "size": 1382611,
+      "sha256": "d21cafca722fbd34cf2677449dcd32c3f567133d4f7c72a2025531e8ad4d7684"
+    },
+    "install/versions/22be5eacc94c491b9351f1f6ebef6d6f/game/Lunden/Content/Paks/global.ucas": {
+      "size": 3318384,
+      "sha256": "117d70e349a1be6aafc1e8bc242539e7411f9f9b3a2de141ca1f7aa8bbd5cfcd"
+    },
+    "install/versions/22be5eacc94c491b9351f1f6ebef6d6f/game/Lunden/Content/Paks/global.utoc": {
+      "size": 806,
+      "sha256": "3332b661522555af510fa79e6de5b1149c8b9a735e43d6989fe60a774e22ce9a"
+    },
+    "install/versions/22be5eacc94c491b9351f1f6ebef6d6f/manifest.json": {
+      "size": 5908,
+      "sha256": "eabb9a4ea4c8e121ec0b9016f6ef78aea1eaca9d1cebd74ba56ae9ef3dafc4d9"
+    },
+    "install/versions/22be5eacc94c491b9351f1f6ebef6d6f/manifest.sig": {
+      "size": 64,
+      "sha256": "a293662c570bd4c3fb463c016c2bc011e8e585d9f3f41f3fabdad31b02e2ffe0"
+    },
+    "install/versions/fa06cb7dff20468b9953ade73fb83a09/game/Engine/Binaries/Linux/UnrealGame-Linux-Shipping": {
+      "size": 304914000,
+      "sha256": "ae5b2fff8fabced405515b5f905532525e1ceecfa2176c37bb13877c7c530f38"
+    },
+    "install/versions/fa06cb7dff20468b9953ade73fb83a09/game/Engine/Binaries/ThirdParty/MsQuic/v220/linux/libmsquic.so": {
+      "size": 23,
+      "sha256": "51aec15c714c5d96969f6a7608cdefc5c163e7fec0b2e0974ec1382380d11c5e"
+    },
+    "install/versions/fa06cb7dff20468b9953ade73fb83a09/game/Engine/Binaries/ThirdParty/MsQuic/v220/linux/libmsquic.so.2": {
+      "size": 9715408,
+      "sha256": "ed3698c20005885c61a20f04ba772e329f67855713f5fecb26152a8f949ad280"
+    },
+    "install/versions/fa06cb7dff20468b9953ade73fb83a09/game/Engine/Binaries/ThirdParty/Vulkan/Linux/libvulkan.so": {
+      "size": 4210872,
+      "sha256": "d59b6a2b184887fb6eddea3dd754bd2f5b59abc647577c3cd71bb530213ebbb0"
+    },
+    "install/versions/fa06cb7dff20468b9953ade73fb83a09/game/Engine/Config/StagedBuild_Lunden.ini": {
+      "size": 3,
+      "sha256": "f1945cd6c19e56b3c1c78943ef5ec18116907a4ca1efc40a57d48ab1db7adfc5"
+    },
+    "install/versions/fa06cb7dff20468b9953ade73fb83a09/game/Engine/Content/Renderer/TessellationTable.bin": {
+      "size": 259568,
+      "sha256": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941"
+    },
+    "install/versions/fa06cb7dff20468b9953ade73fb83a09/game/Engine/Plugins/NNE/NNERuntimeORT/Binaries/ThirdParty/Onnxruntime/Linux/libonnxruntime.so": {
+      "size": 22146944,
+      "sha256": "bc33abfd6154771fe4cb4268d8a8323ce86ab5ee3e110f87f36d26eb1126079c"
+    },
+    "install/versions/fa06cb7dff20468b9953ade73fb83a09/game/Engine/Plugins/NNE/NNERuntimeORT/Binaries/ThirdParty/Onnxruntime/Linux/libonnxruntime.so.1.24": {
+      "size": 22146944,
+      "sha256": "bc33abfd6154771fe4cb4268d8a8323ce86ab5ee3e110f87f36d26eb1126079c"
+    },
+    "install/versions/fa06cb7dff20468b9953ade73fb83a09/game/Lunden/Content/Paks/Lunden-Linux.pak": {
+      "size": 11283809,
+      "sha256": "32ebccd86f7520cdcffa28f6ef886c48f775858e2fbfac83bd1d31d29c5919dd"
+    },
+    "install/versions/fa06cb7dff20468b9953ade73fb83a09/game/Lunden/Content/Paks/Lunden-Linux.ucas": {
+      "size": 469605728,
+      "sha256": "c2427c5ee7267b9437d3070cd8ddea6e4dcd9ef434d19c53c7bde5883a9ef7eb"
+    },
+    "install/versions/fa06cb7dff20468b9953ade73fb83a09/game/Lunden/Content/Paks/Lunden-Linux.utoc": {
+      "size": 1376914,
+      "sha256": "ccb005dd3edf85fb3fc98e27547c5fe0f23ab6d53a097970e8d8e8b4d07fdf2d"
+    },
+    "install/versions/fa06cb7dff20468b9953ade73fb83a09/game/Lunden/Content/Paks/global.ucas": {
+      "size": 3318384,
+      "sha256": "117d70e349a1be6aafc1e8bc242539e7411f9f9b3a2de141ca1f7aa8bbd5cfcd"
+    },
+    "install/versions/fa06cb7dff20468b9953ade73fb83a09/game/Lunden/Content/Paks/global.utoc": {
+      "size": 806,
+      "sha256": "3332b661522555af510fa79e6de5b1149c8b9a735e43d6989fe60a774e22ce9a"
+    },
+    "install/versions/fa06cb7dff20468b9953ade73fb83a09/manifest.json": {
+      "size": 5908,
+      "sha256": "05f9e8d4b9bfa7d94b877b93da8650e5ed22b193202ce72e261fec02e085b6e5"
+    },
+    "install/versions/fa06cb7dff20468b9953ade73fb83a09/manifest.sig": {
+      "size": 64,
+      "sha256": "61da98e647eb53206d8610cb1aa223f351e213ea811de06ed6d14ba705adb467"
+    },
+    "UserData/Saved/Config/CrashReportClient/UECC-Linux-01A22CF2210672DC85BE59935AFB7B87/CrashReportClient.ini": {
+      "size": 256,
+      "sha256": "b85bb31b225042d5175a8b4240162c29c5dfc294686e1926528fd0ab00346ac4"
+    },
+    "UserData/Saved/Config/CrashReportClient/UECC-Linux-01A22CF47B2F7EA7B2927B6A608A4856/CrashReportClient.ini": {
+      "size": 256,
+      "sha256": "b85bb31b225042d5175a8b4240162c29c5dfc294686e1926528fd0ab00346ac4"
+    },
+    "UserData/Saved/Config/CrashReportClient/UECC-Linux-01A22D333D0170E9BA4F7E2AC936373E/CrashReportClient.ini": {
+      "size": 256,
+      "sha256": "b85bb31b225042d5175a8b4240162c29c5dfc294686e1926528fd0ab00346ac4"
+    },
+    "UserData/Saved/Config/CrashReportClient/UECC-Linux-01A22D3497267F3E83696617A40A1101/CrashReportClient.ini": {
+      "size": 256,
+      "sha256": "b85bb31b225042d5175a8b4240162c29c5dfc294686e1926528fd0ab00346ac4"
+    },
+    "UserData/Saved/Config/Linux/GameUserSettings.ini": {
+      "size": 1326,
+      "sha256": "be762e449015d99e810cc29c7675928edee89172ba8bb17549ea190007478bd8"
+    },
+    "UserData/Saved/SaveGames/LundenSave.sav": {
+      "size": 2182,
+      "sha256": "0f1c72f3036d96a23491322143fbc2c6a6ba53c6d3ef4863a8292c71eb06b625"
+    },
+    "UserData/Saved/SaveGames/release-2527-preserve.sav": {
+      "size": 46,
+      "sha256": "4a69a7117a9248d754c9ba09f24662de38ef01e598f59d7dc2378f7f82f58677"
+    }
+  },
+  "fileCount": 40,
+  "totalBytes": 1698376496,
+  "byValue": true
+}

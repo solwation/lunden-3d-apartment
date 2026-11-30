@@ -1,0 +1,387 @@
+{
+  "completed": true,
+  "passed": true,
+  "command": [
+    "/mnt/d/LundenLinux/release-2544-20261130/update-proof/install/versions/15a905dbb17f40db8a349f4fb2da754a/game/Engine/Binaries/Linux/UnrealGame-Linux-Shipping",
+    "../../../Lunden/Lunden.uproject",
+    "-UserDir=/mnt/d/LundenLinux/release-2544-20261130/update-proof/UserData",
+    "-unattended",
+    "-vulkan",
+    "-sm5",
+    "-AllowCPUDevices",
+    "-windowed",
+    "-nohighdpi",
+    "-ResX=640",
+    "-ResY=360",
+    "-nosplash",
+    "-nosound",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-abslog=/mnt/d/LundenLinux/release-2544-20261130/update-proof/offline-capture/game.log"
+  ],
+  "sourceCommit": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "pendingAtStart": false,
+  "binarySHA256": "ae5b2fff8fabced405515b5f905532525e1ceecfa2176c37bb13877c7c530f38",
+  "profileSHA256Before": "be762e449015d99e810cc29c7675928edee89172ba8bb17549ea190007478bd8",
+  "qualityLimit": "Explicit software Vulkan/SM5, low stored graphics, 640x360 window, sound disabled; no ordinary GPU/Windows/audio parity claim",
+  "offlineLimit": "Production updater HTTP is denied by the parent; this does not claim an OS-wide network firewall",
+  "slot": {
+    "device": 2096,
+    "inode": 2055997,
+    "path": "/home/devcontainers/.local/state/lunden-editor-slots/slot-1",
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "ownerPID": 2405530,
+    "startTicks": "3374214"
+  },
+  "virtualDisplay": {
+    "display": ":1700",
+    "serverPID": 2406095,
+    "serverCommand": [
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb",
+      ":1700",
+      "-screen",
+      "0",
+      "640x360x24",
+      "-nolisten",
+      "tcp",
+      "-noreset",
+      "-auth",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-xhji2u8a/private-x.auth"
+    ],
+    "privateVirtualDisplay": true,
+    "visibleUserDesktop": false,
+    "tcpListening": false,
+    "waylandInherited": false
+  },
+  "preflight": {
+    "memoryPressure": {
+      "first": {
+        "at": "2026-11-30T22:57:22.262470+00:00",
+        "monotonic": 33745.139444868,
+        "memAvailableGiB": 27.832618713378906,
+        "swapUsedKiB": 780,
+        "pswpin": 1,
+        "pswpout": 9,
+        "pageSizeBytes": 4096,
+        "psi": {
+          "some": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 373565
+          },
+          "full": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 363997
+          }
+        }
+      },
+      "second": {
+        "at": "2026-11-30T22:57:32.263951+00:00",
+        "monotonic": 33755.140938253,
+        "memAvailableGiB": 27.824851989746094,
+        "swapUsedKiB": 780,
+        "pswpin": 1,
+        "pswpout": 9,
+        "pageSizeBytes": 4096,
+        "psi": {
+          "some": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 373565
+          },
+          "full": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 363997
+          }
+        }
+      },
+      "seconds": 10.001493384996138,
+      "baseline": {
+        "at": "2026-11-30T22:57:32.263951+00:00",
+        "monotonic": 33755.140938253,
+        "memAvailableGiB": 27.824851989746094,
+        "swapUsedKiB": 780,
+        "pswpin": 1,
+        "pswpout": 9,
+        "pageSizeBytes": 4096,
+        "psi": {
+          "some": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 373565
+          },
+          "full": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 363997
+          }
+        }
+      },
+      "passed": true
+    },
+    "windows": {
+      "native": [],
+      "free": 20298108
+    },
+    "linuxNative": [],
+    "checkedNs": 1796079452994375303
+  },
+  "memoryHealth": [
+    {
+      "sample": {
+        "at": "2026-11-30T22:57:32.994626+00:00",
+        "monotonic": 33755.871596202,
+        "memAvailableGiB": 27.820743560791016,
+        "swapUsedKiB": 780,
+        "pswpin": 1,
+        "pswpout": 9,
+        "pageSizeBytes": 4096,
+        "psi": {
+          "some": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 373565
+          },
+          "full": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 363997
+          }
+        }
+      },
+      "baseline": {
+        "at": "2026-11-30T22:57:32.263951+00:00",
+        "monotonic": 33755.140938253,
+        "memAvailableGiB": 27.824851989746094,
+        "swapUsedKiB": 780,
+        "pswpin": 1,
+        "pswpout": 9,
+        "pageSizeBytes": 4096,
+        "psi": {
+          "some": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 373565
+          },
+          "full": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 363997
+          }
+        }
+      },
+      "swapGrowthKiB": 0,
+      "swapoutMiBPerSecond": null,
+      "swapinMiBPerSecond": null,
+      "consecutiveHighSwapoutIntervals": 0,
+      "cancelReason": null
+    },
+    {
+      "sample": {
+        "at": "2026-11-30T22:57:43.015858+00:00",
+        "monotonic": 33765.892830204,
+        "memAvailableGiB": 22.442970275878906,
+        "swapUsedKiB": 780,
+        "pswpin": 1,
+        "pswpout": 9,
+        "pageSizeBytes": 4096,
+        "psi": {
+          "some": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 373565
+          },
+          "full": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 363997
+          }
+        }
+      },
+      "baseline": {
+        "at": "2026-11-30T22:57:32.263951+00:00",
+        "monotonic": 33755.140938253,
+        "memAvailableGiB": 27.824851989746094,
+        "swapUsedKiB": 780,
+        "pswpin": 1,
+        "pswpout": 9,
+        "pageSizeBytes": 4096,
+        "psi": {
+          "some": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 373565
+          },
+          "full": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 363997
+          }
+        }
+      },
+      "swapGrowthKiB": 0,
+      "swapoutMiBPerSecond": 0.0,
+      "swapinMiBPerSecond": 0.0,
+      "consecutiveHighSwapoutIntervals": 0,
+      "cancelReason": null
+    },
+    {
+      "sample": {
+        "at": "2026-11-30T22:57:53.031980+00:00",
+        "monotonic": 33775.908966389,
+        "memAvailableGiB": 22.00680923461914,
+        "swapUsedKiB": 780,
+        "pswpin": 1,
+        "pswpout": 9,
+        "pageSizeBytes": 4096,
+        "psi": {
+          "some": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 373565
+          },
+          "full": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 363997
+          }
+        }
+      },
+      "baseline": {
+        "at": "2026-11-30T22:57:32.263951+00:00",
+        "monotonic": 33755.140938253,
+        "memAvailableGiB": 27.824851989746094,
+        "swapUsedKiB": 780,
+        "pswpin": 1,
+        "pswpout": 9,
+        "pageSizeBytes": 4096,
+        "psi": {
+          "some": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 373565
+          },
+          "full": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 363997
+          }
+        }
+      },
+      "swapGrowthKiB": 0,
+      "swapoutMiBPerSecond": 0.0,
+      "swapinMiBPerSecond": 0.0,
+      "consecutiveHighSwapoutIntervals": 0,
+      "cancelReason": null
+    },
+    {
+      "sample": {
+        "at": "2026-11-30T22:58:03.051645+00:00",
+        "monotonic": 33785.928616787,
+        "memAvailableGiB": 22.008651733398438,
+        "swapUsedKiB": 780,
+        "pswpin": 1,
+        "pswpout": 9,
+        "pageSizeBytes": 4096,
+        "psi": {
+          "some": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 373565
+          },
+          "full": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 363997
+          }
+        }
+      },
+      "baseline": {
+        "at": "2026-11-30T22:57:32.263951+00:00",
+        "monotonic": 33755.140938253,
+        "memAvailableGiB": 27.824851989746094,
+        "swapUsedKiB": 780,
+        "pswpin": 1,
+        "pswpout": 9,
+        "pageSizeBytes": 4096,
+        "psi": {
+          "some": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 373565
+          },
+          "full": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 363997
+          }
+        }
+      },
+      "swapGrowthKiB": 0,
+      "swapoutMiBPerSecond": 0.0,
+      "swapinMiBPerSecond": 0.0,
+      "consecutiveHighSwapoutIntervals": 0,
+      "cancelReason": null
+    }
+  ],
+  "pid": 2409002,
+  "startTicks": "3375587",
+  "image": {
+    "window": 4194395,
+    "ownerPID": 2409002,
+    "width": 640,
+    "height": 360,
+    "sha256": "9831a9f04867d5e4e232fe87fdec0d2be6982933aa9cf6c9c707512e63cf98a7",
+    "distinctRGB": 1118,
+    "privacy": "Only exact child PID window drawable captured; no desktop/window-title capture"
+  },
+  "aliveSecondsAfterWindow": 30.618,
+  "wmDeleteSent": true,
+  "gameExitCode": 0,
+  "x11Errors": [],
+  "cleanup": {
+    "nativeCleanupConfirmed": true,
+    "displayReleased": true,
+    "gameCleanup": {
+      "pid": 2409002,
+      "cleanupConfirmed": true,
+      "exitCode": 0
+    },
+    "displayCleanup": {
+      "pid": 2406095,
+      "cleanupConfirmed": true,
+      "signals": [
+        15
+      ],
+      "exitCode": 0
+    }
+  },
+  "profileSHA256After": "be762e449015d99e810cc29c7675928edee89172ba8bb17549ea190007478bd8",
+  "seconds": 46.407
+}

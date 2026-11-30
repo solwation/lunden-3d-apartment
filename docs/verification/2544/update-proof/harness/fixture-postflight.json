@@ -1,0 +1,15 @@
+{
+  "onlyFixturePIDsChecked": [
+    869474,
+    869475,
+    869476
+  ],
+  "pidStillPresent": {
+    "869474": false,
+    "869475": false,
+    "869476": false
+  },
+  "passed": true,
+  "nativeStarted": false,
+  "updaterExecuted": false
+}

@@ -1,0 +1,24 @@
+{
+  "phase": "candidate",
+  "command": [
+    "python3",
+    "run-phase.py",
+    "candidate"
+  ],
+  "cwd": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness",
+  "toolSession": 14547,
+  "launchChunk": "fc3099",
+  "completionChunk": "38c4e1",
+  "toolExitCode": 0,
+  "rawKernelWaitStatus": null,
+  "rawKernelWaitLimit": "Terminal API returned integer exit code, not waitid/waitpid raw status.",
+  "outerExitCode": 0,
+  "outerSeconds": 202.171,
+  "productionRunInstalledExitCode": 0,
+  "nativeExitCode": 0,
+  "capturePassed": true,
+  "retry": false,
+  "baselineRepeated": false,
+  "offlineRun": false,
+  "promotion": false
+}

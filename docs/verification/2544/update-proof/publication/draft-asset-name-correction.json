@@ -1,0 +1,29 @@
+{
+  "at": "2026-11-30T22:42:43.483003+00:00",
+  "releaseID": 464035047,
+  "reason": "gh upload PATH#TEXT sets asset label, not filename; own draft assets renamed before signing/publication",
+  "sameUploadedBytes": true,
+  "renames": [
+    {
+      "id": 814763449,
+      "oldName": "Lunden-Linux.ucas",
+      "name": "sha256-42c939b5973ae0585e04290f0251c000bbfa92be989b7969495342420ed62c0a.blob",
+      "digest": "sha256:42c939b5973ae0585e04290f0251c000bbfa92be989b7969495342420ed62c0a",
+      "bytes": 470525136
+    },
+    {
+      "id": 814763447,
+      "oldName": "Lunden-Linux.pak",
+      "name": "sha256-4b31277a42d85a02b05bb8b4e53ae04461f832f3814861a81c5ce0926cbcd5ff.blob",
+      "digest": "sha256:4b31277a42d85a02b05bb8b4e53ae04461f832f3814861a81c5ce0926cbcd5ff",
+      "bytes": 11287478
+    },
+    {
+      "id": 814763446,
+      "oldName": "Lunden-Linux.utoc",
+      "name": "sha256-931b357e3d09b149f086742270c697ad017d90c45078c490383c8feb16fe72c1.blob",
+      "digest": "sha256:931b357e3d09b149f086742270c697ad017d90c45078c490383c8feb16fe72c1",
+      "bytes": 1385957
+    }
+  ]
+}

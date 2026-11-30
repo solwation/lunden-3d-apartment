@@ -1,0 +1,431 @@
+--- 2534/Program.cs
++++ 2544/Program.cs
+@@ -27,9 +27,14 @@
+     using var http=new HttpClient(handler){Timeout=TimeSpan.FromMinutes(5)};
+     var store=new UpdateStore(root,http,(_,_,_)=>throw new Exception("Windows publisher verification on Linux"),"linux-x64");
+     using var lease=store.Lock();
++    Require(Hash(c["baselineProofFile"])==c["baselineProofSHA256"],"Wrong published baseline proof bytes");
++    using(var accepted=JsonDocument.Parse(File.ReadAllText(c["baselineProofFile"])))
++        Require(accepted.RootElement.GetProperty("passed").GetBoolean() && !accepted.RootElement.GetProperty("after").GetProperty("Pending").GetBoolean() && accepted.RootElement.GetProperty("after").GetProperty("Active").GetProperty("AppVersion").GetString()=="0.3.4","Baseline proof is not an actual confirmed 0.3.4 run");
++    using(var clone=JsonDocument.Parse(File.ReadAllText(Path.Combine(work,"accepted-baseline-clone.json"))))
++        Require(clone.RootElement.GetProperty("passed").GetBoolean() && clone.RootElement.GetProperty("byValue").GetBoolean() && !clone.RootElement.GetProperty("confirmationSeeded").GetBoolean() && clone.RootElement.GetProperty("proofSHA256").GetString()==c["baselineProofSHA256"],"Verified by-value accepted baseline copy missing");
+     var before=store.Load("test");r["before"]=before;
+     Require(!before.Pending,"Proof must start from an already confirmed real installation");
+-    Require(before.Active?.AppVersion==(phase=="offline"?"0.3.4":"0.3.3"),"Unexpected existing active version");
++    Require(before.Active?.AppVersion==(phase=="offline"?"0.3.5":"0.3.4"),"Unexpected existing active version");
+     Require(Hash(saved)=="4a69a7117a9248d754c9ba09f24662de38ef01e598f59d7dc2378f7f82f58677","Actual baseline SaveGames marker changed");
+     string profileBefore=Hash(settings);var savesBefore=SaveFiles();
+     r["settingsSHA256Before"]=profileBefore;r["saveFilesBefore"]=savesBefore;
+@@ -37,7 +42,7 @@
+     if(phase=="baseline"){
+         byte[] bytes=File.ReadAllBytes(c["baseline"]),sig=File.ReadAllBytes(c["baseline"]+".sig");
+         var m=ReleaseManifest.Read(bytes,sig,key,"test","linux-x64");
+-        Require(m.App.Version=="0.3.3"&&m.Content.Version==23,"Wrong official accepted baseline");
++        Require(m.App.Version=="0.3.4"&&m.Content.Version==24,"Wrong official accepted baseline");
+         Require(string.Equals(before.Active!.ManifestHash,Hash(c["baseline"]),StringComparison.OrdinalIgnoreCase),"Installed manifest differs from official baseline");
+         await store.VerifyInstalled(before.Active,key,"test",CancellationToken.None);
+         r["alreadyAcceptedBaselineFrom"]=c["baselineProof"];r["gameStarted"]=false;r["confirmationSeeded"]=false;
+@@ -48,10 +53,10 @@
+             Require(baseline.RootElement.GetProperty("passed").GetBoolean(),"Baseline inspection failed");
+         byte[] bytes=File.ReadAllBytes(c["candidate"]),sig=File.ReadAllBytes(c["candidate"]+".sig");
+         var m=ReleaseManifest.Read(bytes,sig,key,"test","linux-x64");
+-        Require(m.App.Version=="0.3.4"&&m.Content.Version==24,"Wrong signed candidate");
++        Require(m.App.Version=="0.3.5"&&m.Content.Version==25,"Wrong signed candidate");
+         await store.Apply(m,bytes,sig,before,false,CancellationToken.None);
+         var installed=store.Load("test");
+-        Require(installed.Pending&&installed.Active?.AppVersion=="0.3.4"&&installed.Previous?.Directory==before.Active!.Directory,"Wrong pending update/previous version");
++        Require(installed.Pending&&installed.Active?.AppVersion=="0.3.5"&&installed.Previous?.Directory==before.Active!.Directory,"Wrong pending update/previous version");
+         await store.VerifyInstalled(installed.Active!,key,"test",CancellationToken.None);
+         Require(Hash(settings)==profileBefore,"Existing real settings changed during Apply");
+         var after=SaveFiles();Require(after.Count==savesBefore.Count&&savesBefore.All(x=>after.TryGetValue(x.Key,out var h)&&h==x.Value),"Existing SaveGames files changed during Apply");
+@@ -59,18 +64,25 @@
+         r["manifestSHA256"]=Hash(c["candidate"]);r["manifestFiles"]=m.Files.Count();r["manifestMappedBytes"]=m.Files.Sum(f=>f.Size);
+     }
+     if(phase is "candidate" or "offline"){
++        int captureCalls=0;
+         int code=await Lunden.Launcher.Program.RunInstalled(store,store.Load("test"),key,userData,async(info,install,pending)=>{
++            if(++captureCalls!=1)throw new ProofCaptureFailure("A second native callback is forbidden");
++          try {
++            Require(install.AppVersion=="0.3.5" && install.ContentVersion==25 && string.Equals(install.ManifestHash,Hash(c["candidate"]),StringComparison.OrdinalIgnoreCase) && pending==(phase=="candidate"),"Refuse any fallback/wrong-version or wrong-pending native start");
+             string capture=Path.Combine(work,phase+"-capture");Directory.CreateDirectory(capture);
+             var command=new List<string>{info.FileName};command.AddRange(info.ArgumentList);
+             string spec=Path.Combine(capture,"execution.json");
+             File.WriteAllText(spec,JsonSerializer.Serialize(new{command,cwd=info.WorkingDirectory,userData,installRoot=root,output=capture,sourceCommit=c["gameSourceCommit"],pending},new JsonSerializerOptions{WriteIndented=true}));
+             var start=new ProcessStartInfo("python3"){UseShellExecute=false};start.ArgumentList.Add(c["captureScript"]);start.ArgumentList.Add(spec);
+-            using var child=Process.Start(start)??throw new Exception("Private capture did not start");await child.WaitForExitAsync();
++            using var child=Process.Start(start)??throw new Exception("Private capture did not start");
++            using var captureDeadline=new CancellationTokenSource(TimeSpan.FromSeconds(850));
++            await child.WaitForExitAsync(captureDeadline.Token);
+             string receipt=Path.Combine(capture,"outcome.json");Require(child.ExitCode==0&&File.Exists(receipt),"Actual installed Shipping capture failed");
+             using var outcome=JsonDocument.Parse(File.ReadAllText(receipt));Require(outcome.RootElement.GetProperty("passed").GetBoolean(),"Installed capture receipt failed");
+             r["capture"]=JsonSerializer.Deserialize<object>(File.ReadAllText(receipt));return true;
++          } catch(Exception error) { throw new ProofCaptureFailure("Capture failed; outer supervisor owns finite cleanup, no rollback launch",error); }
+         });
+-        var confirmed=store.Load("test");Require(code==0&&!confirmed.Pending&&confirmed.Active?.AppVersion=="0.3.4"&&confirmed.Previous?.AppVersion=="0.3.3","Production RunInstalled did not confirm correct version/previous");
++        var confirmed=store.Load("test");Require(code==0&&!confirmed.Pending&&confirmed.Active?.AppVersion=="0.3.5"&&confirmed.Previous?.AppVersion=="0.3.4","Production RunInstalled did not confirm correct version/previous");
+         r["productionRunInstalledExitCode"]=code;r["gameStarted"]=true;
+         if(phase=="offline")Require(handler.Rows.Count==0,"Offline updater attempted HTTP");
+     }
+@@ -89,3 +101,6 @@
+         var response=await base.SendAsync(request,ct);Rows.Add(new{url=request.RequestUri!.GetLeftPart(UriPartial.Path),status=(int)response.StatusCode,length=response.Content.Headers.ContentLength});return response;
+     }
+ }
++
++// Intentionally outside production ExpectedFailure: a failed bounded probe must not launch a fallback game.
++sealed class ProofCaptureFailure(string message,Exception? inner=null):Exception(message,inner);
+--- 2534/capture-installed.py
++++ 2544/capture-installed.py
+@@ -1,4 +1,5 @@
+ """Capture only the exact installed Shipping child's X11 drawable; never the desktop."""
++import ctypes
+ import hashlib
+ import importlib.util
+ import json
+@@ -8,6 +9,7 @@
+ import subprocess
+ import sys
+ import time
++from lifecycle import load, native_gate, slot, stop_own
+ 
+ 
+ def module(name, path):
+@@ -27,7 +29,7 @@
+ def main():
+     spec = json.loads(Path(sys.argv[1]).read_text())
+     out = Path(spec['output']).resolve()
+-    allowed = Path('/mnt/d/LundenLinux/release-2534-20261130/update-proof').resolve()
++    allowed = Path('/mnt/d/LundenLinux/release-2544-20261130/update-proof').resolve()
+     if not out.is_relative_to(allowed) or out.name not in ('candidate-capture', 'offline-capture'):
+         raise RuntimeError('Unexpected private proof output')
+     command = spec['command']
+@@ -36,10 +38,13 @@
+         raise RuntimeError('Game must come from the verified private installation')
+     if binary.name != 'UnrealGame-Linux-Shipping':
+         raise RuntimeError('Unexpected installed entry point')
+-    helpers = module('lunden_prior_own_window_capture',
+-        '/home/devcontainers/.local/state/lunden-codex-20261127/2422/packaged-smoke/smoke-windowed-v3.py')
+-    runner = module('lunden_release_slot',
+-        '/home/devcontainers/wt/codex-orchestra-20261130/tools/unreal-engine/run-linux.py')
++    pins = json.loads(Path(__file__).with_name('helper-pins.json').read_text())
++    helpers = load('lunden_prior_own_window_capture', pins['window']['path'], pins['window']['sha256'])
++    runner = load('lunden_capture_ownership', pins['runner']['path'], pins['runner']['sha256'])
++    memory = load('lunden_capture_memory', pins['memory']['path'], pins['memory']['sha256'])
++    health = memory.Health()
++    baseline = None
++    next_health = 0
+     profile = Path(spec['userData']) / 'Saved/Config/Linux/GameUserSettings.ini'
+     if not profile.is_file():
+         raise RuntimeError('Installed proof must reuse actual UserData settings seeded before Apply')
+@@ -58,36 +63,67 @@
+     receipt = out / 'outcome.json'
+     write(receipt, result)
+     process = None
++    protected = []
++    libc = ctypes.CDLL(None, use_errno=True)
++    previous_subreaper = ctypes.c_int()
++    if libc.prctl(37, ctypes.byref(previous_subreaper), 0, 0, 0) or libc.prctl(36, 1, 0, 0, 0):
++        raise OSError(ctypes.get_errno(), 'Cannot supervise capture descendants')
+     x = None
+     display = None
+     display_entered = False
+     start = time.monotonic()
+-    slot = runner.editor_slot('olw-win10-codex-20261130 #2534 installed-proof')
++    cleanup = {'nativeCleanupConfirmed': True, 'displayReleased': True}
++    slot_state = {}
++    native_slot = slot(slot_state)
+     slot_entered = False
+     previous_signals = {}
++    cancelled_signals = []
+     def cancelled(signum, frame):
+         result['signal'] = signum
+-        raise RuntimeError(f'Installed capture cancelled by signal {signum}')
++        cancelled_signals.append(signum)
++    def check_cancelled():
++        nonlocal next_health
++        if baseline is not None and time.monotonic() >= next_health:
++            record = health.observe(memory.sample(), baseline)
++            result.setdefault('memoryHealth', []).append(record)
++            next_health = time.monotonic() + 10
++            write(receipt, result)
++            if record['cancelReason']:
++                raise RuntimeError(record['cancelReason'])
++        if cancelled_signals:
++            raise RuntimeError(f'Installed capture cancelled by signals {cancelled_signals}')
+     try:
+         for signum in (signal.SIGTERM, signal.SIGINT):
+             previous_signals[signum] = signal.signal(signum, cancelled)
+-        slot.__enter__()
++        native_slot.__enter__()
+         slot_entered = True
++        result['slot'] = slot_state
++        write(receipt, result)
+         virtual = module('lunden_private_display', str(Path(__file__).with_name('virtual_display.py')))
+-        display = virtual.private_display(out)
++        display = virtual.private_display(out, cleanup)
++        cleanup['displayReleased'] = False
+         result['virtualDisplay'] = display.__enter__()
+         display_entered = True
++        write(receipt, result)
+         env.update(DISPLAY=os.environ['DISPLAY'], XAUTHORITY=os.environ['XAUTHORITY'])
+         env.pop('WAYLAND_DISPLAY', None)
+         x = helpers.X11()
+         with (out / 'console.log').open('wb') as log:
++            result['preflight'] = native_gate(memory)
++            baseline = result['preflight']['memoryPressure']['baseline']
++            check_cancelled()
++            protected = runner.child_pids()  # Includes our separately owned Xvfb.
+             process = subprocess.Popen(command, cwd=spec['cwd'], env=env,
+                 stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
++            cleanup['nativeCleanupConfirmed'] = False
++            slot_state['cleanupConfirmed'] = False
+             result['pid'] = process.pid
++            result['startTicks'] = Path(f'/proc/{process.pid}/stat').read_text().rsplit(')', 1)[1].split()[19]
+             write(receipt, result)
+             deadline = time.monotonic() + 600
+             owned = []
+             while time.monotonic() < deadline and process.poll() is None:
++                check_cancelled()
+                 owned = x.owned(process.pid)
+                 if owned:
+                     break
+@@ -96,9 +132,11 @@
+                 raise RuntimeError('No exact-child mapped Shipping window')
+             alive = time.monotonic()
+             while time.monotonic() - alive < 30:
++                check_cancelled()
+                 if process.poll() is not None:
+                     raise RuntimeError('Installed Shipping exited before liveness observation')
+                 time.sleep(.5)
++            check_cancelled()
+             owned = x.owned(process.pid)
+             if not owned:
+                 raise RuntimeError('Installed Shipping window disappeared')
+@@ -123,28 +161,38 @@
+         for signum in previous_signals:
+             signal.signal(signum, signal.SIG_IGN)
+         try:
+-            if process is not None and process.poll() is None:
+-                result['forcedCleanup'] = True
+-                try:
+-                    os.killpg(process.pid, signal.SIGTERM)
+-                    process.wait(timeout=10)
+-                except subprocess.TimeoutExpired:
+-                    os.killpg(process.pid, signal.SIGKILL)
+-                    process.wait(timeout=10)
+-                except ProcessLookupError:
+-                    process.wait()
+             if process is not None:
++                stop_own(process, cleanup.setdefault('gameCleanup', {}))
++                cleanup['nativeCleanupConfirmed'] = False
++                runner.stop_children(process, protected)
++                process.wait(timeout=1)
+                 result['gameExitCode'] = process.returncode
++            cleanup['nativeCleanupConfirmed'] = True
++        except BaseException as error:
++            result['cleanupError'] = repr(error)
++            result['passed'] = False
++        try:
+             if x is not None:
+                 result['x11Errors'] = x.errors
+                 x.close()
++            if display_entered:
++                display.__exit__(None, None, None)
++        except BaseException as error:
++            result['resourceCleanupError'] = repr(error)
++            result['passed'] = False
+         finally:
++            slot_state['cleanupConfirmed'] = cleanup['nativeCleanupConfirmed'] and cleanup.get('displayReleased', not display_entered)
+             try:
+-                if display_entered:
+-                    display.__exit__(None, None, None)
+-            finally:
+                 if slot_entered:
+-                    slot.__exit__(None, None, None)
++                    native_slot.__exit__(None, None, None)
++            except BaseException as error:
++                result['slotCleanupError'] = repr(error)
++                result['passed'] = False
++            result['cleanup'] = cleanup
++            result['slot'] = slot_state
++            if libc.prctl(36, previous_subreaper.value, 0, 0, 0):
++                result['subreaperRestoreError'] = ctypes.get_errno()
++                result['passed'] = False
+         result['profileSHA256After'] = hashlib.sha256(profile.read_bytes()).hexdigest() if profile.is_file() else None
+         for signum, handler in previous_signals.items():
+             signal.signal(signum, handler)
+--- 2534/virtual_display.py
++++ 2544/virtual_display.py
+@@ -6,11 +6,12 @@
+ import subprocess
+ import time
+ import tempfile
++from lifecycle import stop_own
+ 
+ ROOT = Path('/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root')
+ 
+ @contextmanager
+-def private_display(output):
++def private_display(output, cleanup):
+     output = Path(output)
+     auth_base = ROOT.parent / 'auth'
+     auth_base.mkdir(mode=0o700, exist_ok=True)
+@@ -47,19 +48,17 @@
+                'privateVirtualDisplay': True, 'visibleUserDesktop': False,
+                'tcpListening': False, 'waylandInherited': False}
+     finally:
+-        try:
+-            if process is not None and process.poll() is None:
+-                process.terminate()
+-                try:
+-                    process.wait(timeout=5)
+-                except subprocess.TimeoutExpired:
+-                    process.kill()
+-                    process.wait(timeout=5)
+-        finally:
++        cleanup['displayReleased'] = False
++        if cleanup.get('nativeCleanupConfirmed', False):
++            if process is not None:
++                stop_own(process, cleanup.setdefault('displayCleanup', {}), grace=5)
+             auth.unlink(missing_ok=True)
+             auth_dir.rmdir()
+-            for key, value in previous.items():
+-                if value is None:
+-                    os.environ.pop(key, None)
+-                else:
+-                    os.environ[key] = value
++            cleanup['displayReleased'] = True
++        else:
++            cleanup['retainedAuth'] = str(auth)
++        for key, value in previous.items():
++            if value is None:
++                os.environ.pop(key, None)
++            else:
++                os.environ[key] = value
+--- 2534/run-phase.py
++++ 2544/run-phase.py
+@@ -1,33 +1,72 @@
+-"""Supervise one isolated real updater/Shipping proof, including detached descendants."""
+-import datetime,importlib.util,json,os,subprocess,sys,time
++"""One fixed-1200-second updater phase; own resources remain locked if cleanup is uncertain."""
++import datetime
++import json
++import os
+ from pathlib import Path
+-P=Path(__file__).parent
+-phase=sys.argv[1]
+-assert phase in ('baseline','candidate','offline')
+-s=importlib.util.spec_from_file_location('proof_supervisor','/home/devcontainers/wt/codex-orchestra-20261130/tools/unreal-engine/run-linux.py');runner=importlib.util.module_from_spec(s);sys.modules[s.name]=runner;s.loader.exec_module(runner)
+-config=json.loads((P/'config.json').read_text());work=Path(config['work']);owner='olw-win10-codex-20261130 #2534 installed-proof\n';slots=Path.home()/'.local/state/lunden-editor-slots'
+-assert not any(f.read_text()==owner for f in slots.glob('slot-*/owner'))
+-receipt={'phase':phase,'startedUtc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'completed':False,'passed':False}
+-output=work/(phase+'-outer.json');output.write_text(json.dumps(receipt,indent=2)+'\n');start=time.monotonic();code=1
++import signal
++import subprocess
++import sys
++import time
++from lifecycle import OWNER, P, lease, load, supervise, write
++
++phase = sys.argv[1]
++assert phase in ('baseline', 'candidate', 'offline')
++pins = json.loads((P / 'helper-pins.json').read_text())
++runner = load('proof_supervisor', pins['runner']['path'], pins['runner']['sha256'])
++config = json.loads((P / 'config.json').read_text())
++work = Path(config['work'])
++receipt = {'phase': phase, 'startedUtc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
++           'completed': False, 'passed': False, 'outerTimeoutSeconds': 1200,
++           'outerChildCleanupBudgetSeconds': 21, 'captureCleanupBudgetSeconds': 53, 'wrapperPID': os.getpid(),
++           'wrapperStartTicks': Path('/proc/self/stat').read_text().rsplit(')', 1)[1].split()[19]}
++output = work / (phase + '-outer.json')
++assert not output.exists() and not (work/(phase+'-result.json')).exists(), 'Preserve prior phase evidence; no in-place retry'
++write(output, receipt)
++start = time.monotonic()
++code = 1
++cleanup = {'cleanupConfirmed': True}
++guard = {}
+ try:
+- with runner.cancellation_signals() as cancelled:
+-  env=dict(os.environ,LUNDEN_UPDATE_LOG=str(work/(phase+'-console.log')))
+-  command=['dotnet',str(P/'bin/Lunden.Launcher.Tests.dll'),str(P/'config.json'),phase]
+-  code=runner.run_process(['bash','-c','exec "$@" > "$LUNDEN_UPDATE_LOG" 2>&1','update-proof',*command],env,1200,cancelled)
++    with runner.cancellation_signals() as cancelled:
++        with lease(P / 'invocation.lock', guard):
++            guard['cleanupConfirmed'] = False
++            try:
++                env = dict(os.environ, LUNDEN_UPDATE_LOG=str(work / (phase + '-console.log')))
++                command = ['dotnet', str(P / 'bin/Lunden.Launcher.Tests.dll'), str(P / 'config.json'), phase]
++                code = supervise(runner, ['bash', '-c', 'exec "$@" > "$LUNDEN_UPDATE_LOG" 2>&1',
++                                         'update-proof', *command], env, 1200, cancelled, cleanup,
++                                 lambda: write(output, dict(receipt, cleanup=cleanup, guard=guard)))
++            finally:
++                # A child may have deliberately retained its display/slot; never infer
++                # safe cleanup merely from an exit code or stale owner label.
++                capture = work / (phase + '-capture/outcome.json')
++                child_safe = phase == 'baseline'
++                if capture.is_file():
++                    value = json.loads(capture.read_text())
++                    child_safe = (value.get('cleanup', {}).get('nativeCleanupConfirmed') is True
++                                  and value.get('cleanup', {}).get('displayReleased') is True
++                                  and value.get('slot', {}).get('released') is True)
++                # No capture path is also safe if no native slot was ever acquired.
++                owned_slots = [str(f.parent) for f in (Path.home()/'.local/state/lunden-editor-slots').glob('slot-*/owner')
++                               if f.read_text() == OWNER + '\n']
++                guard['cleanupConfirmed'] = cleanup['cleanupConfirmed'] and (child_safe if capture.is_file() else not owned_slots)
++                receipt['retainedOwnSlots'] = owned_slots
+ except subprocess.TimeoutExpired:
+- code=124;receipt['timedOut']=True
++    code = 124
++    receipt['timedOut'] = True
+ except runner.RunCancelled:
+- code=130;receipt['cancelled']=True
+-except Exception as error:
+- receipt['error']=repr(error)
++    code = 130
++    receipt['cancelled'] = True
++except BaseException as error:
++    receipt['error'] = repr(error)
+ finally:
+- # run_process has reaped this invocation's descendants; release only its exact stale lock if hard cleanup was needed.
+- for f in slots.glob('slot-*/owner'):
+-  if f.read_text()==owner:
+-   f.unlink();f.parent.rmdir();receipt['forcedSlotCleanup']=True;code=code or 1
+- result=work/(phase+'-result.json')
+- receipt.update(completed=True,outerExitCode=code,elapsedSeconds=round(time.monotonic()-start,3))
+- receipt['passed']=code==0 and result.exists() and json.loads(result.read_text()).get('passed') is True
+- output.write_text(json.dumps(receipt,indent=2)+'\n')
+-print(json.dumps(receipt),flush=True)
++    # No forced stale-slot cleanup. Neither an unconfirmed child nor another
++    # invocation's lock is ever removed here.
++    result = work / (phase + '-result.json')
++    receipt.update(completed=True, outerExitCode=code, elapsedSeconds=round(time.monotonic()-start, 3),
++                   cleanup=cleanup, guard=guard)
++    receipt['passed'] = (code == 0 and cleanup['cleanupConfirmed'] and guard.get('released') is True
++                         and result.exists() and json.loads(result.read_text()).get('passed') is True)
++    write(output, receipt)
++print(json.dumps(receipt), flush=True)
+ raise SystemExit(0 if receipt['passed'] else code or 1)
+--- 2534/Harness.csproj
++++ 2544/Harness.csproj
+@@ -1 +1 @@
+-<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><AssemblyName>Lunden.Launcher.Tests</AssemblyName></PropertyGroup><ItemGroup><Reference Include="Lunden"><HintPath>/home/devcontainers/.local/state/lunden-codex-20261130/2534/update-harness/source-reference/Lunden.dll</HintPath></Reference></ItemGroup></Project>
++<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><AssemblyName>Lunden.Launcher.Tests</AssemblyName></PropertyGroup><ItemGroup><Reference Include="Lunden"><HintPath>/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/source-reference/Lunden.dll</HintPath></Reference></ItemGroup></Project>
+--- 2534/config.json
++++ 2544/config.json
+@@ -1,10 +1,12 @@
+ {
+-  "work": "/mnt/d/LundenLinux/release-2534-20261130/update-proof",
+-  "gameSourceCommit": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
++  "work": "/mnt/d/LundenLinux/release-2544-20261130/update-proof",
++  "gameSourceCommit": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+   "launcherSourceCommit": "331c3c1a205aa79bf058a657d550735e436ddc34",
+   "publicKey": "/home/devcontainers/.local/state/lunden-codex-20261127/2422/official-manifest-public.pem",
+-  "baseline": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/signed-candidate/lunden-manifest-linux-x64-test.json",
+-  "candidate": "/home/devcontainers/.local/state/lunden-codex-20261130/2534/signed-candidate/lunden-manifest-linux-x64-test.json",
+-  "captureScript": "/home/devcontainers/.local/state/lunden-codex-20261130/2534/update-harness/capture-installed.py",
+-  "baselineProof": "https://github.com/solwation/lunden-3d-apartment/blob/b6e0e3afd2e541d8047663878da571544285a6de/docs/verification/2527/update-proof/offline-result.json"
++  "baseline": "/home/devcontainers/.local/state/lunden-codex-20261130/2534/signed-candidate/lunden-manifest-linux-x64-test.json",
++  "candidate": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/signed-candidate/lunden-manifest-linux-x64-test.json",
++  "captureScript": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/capture-installed.py",
++  "baselineProof": "https://github.com/solwation/lunden-3d-apartment/blob/f9641d4dc56a6c0346fecc45d8beea3b31140708/docs/verification/2534/update-proof/offline-result.json",
++  "baselineProofFile": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/source-reference/accepted-034-offline-result.json",
++  "baselineProofSHA256": "e645eac23ef1ab0927b6430fb8580f7873f37b3958ee4a340ebf258b1b7d6532"
+ }

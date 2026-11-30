@@ -1,0 +1,12 @@
+{
+  "work": "/mnt/d/LundenLinux/release-2544-20261130/update-proof",
+  "gameSourceCommit": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "launcherSourceCommit": "331c3c1a205aa79bf058a657d550735e436ddc34",
+  "publicKey": "/home/devcontainers/.local/state/lunden-codex-20261127/2422/official-manifest-public.pem",
+  "baseline": "/home/devcontainers/.local/state/lunden-codex-20261130/2534/signed-candidate/lunden-manifest-linux-x64-test.json",
+  "candidate": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/signed-candidate/lunden-manifest-linux-x64-test.json",
+  "captureScript": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/capture-installed.py",
+  "baselineProof": "https://github.com/solwation/lunden-3d-apartment/blob/f9641d4dc56a6c0346fecc45d8beea3b31140708/docs/verification/2534/update-proof/offline-result.json",
+  "baselineProofFile": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/update-harness/source-reference/accepted-034-offline-result.json",
+  "baselineProofSHA256": "e645eac23ef1ab0927b6430fb8580f7873f37b3958ee4a340ebf258b1b7d6532"
+}

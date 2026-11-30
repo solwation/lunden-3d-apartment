@@ -1,0 +1,118 @@
+{
+  "formatVersion": 1,
+  "channel": "stable",
+  "published": "2026-11-30T22:39:31Z",
+  "app": {
+    "version": "0.3.5",
+    "contentAbi": "sha256-v1-62aba66e22b31f6966d11864cdb9e0f9f4383395aef6e5da30f86ccedc759d98",
+    "minLauncher": "0.3.0",
+    "files": [
+      {
+        "path": "Engine/Binaries/Linux/UnrealGame-Linux-Shipping",
+        "url": "https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.3.0/sha256-ae5b2fff8fabced405515b5f905532525e1ceecfa2176c37bb13877c7c530f38.blob",
+        "size": 304914000,
+        "sha256": "ae5b2fff8fabced405515b5f905532525e1ceecfa2176c37bb13877c7c530f38",
+        "executable": true
+      },
+      {
+        "path": "Engine/Binaries/ThirdParty/MsQuic/v220/linux/libmsquic.so",
+        "url": "https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.3.0/sha256-51aec15c714c5d96969f6a7608cdefc5c163e7fec0b2e0974ec1382380d11c5e.blob",
+        "size": 23,
+        "sha256": "51aec15c714c5d96969f6a7608cdefc5c163e7fec0b2e0974ec1382380d11c5e"
+      },
+      {
+        "path": "Engine/Binaries/ThirdParty/MsQuic/v220/linux/libmsquic.so.2",
+        "url": "https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.3.0/sha256-ed3698c20005885c61a20f04ba772e329f67855713f5fecb26152a8f949ad280.blob",
+        "size": 9715408,
+        "sha256": "ed3698c20005885c61a20f04ba772e329f67855713f5fecb26152a8f949ad280",
+        "executable": true
+      },
+      {
+        "path": "Engine/Binaries/ThirdParty/Vulkan/Linux/libvulkan.so",
+        "url": "https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.3.0/sha256-d59b6a2b184887fb6eddea3dd754bd2f5b59abc647577c3cd71bb530213ebbb0.blob",
+        "size": 4210872,
+        "sha256": "d59b6a2b184887fb6eddea3dd754bd2f5b59abc647577c3cd71bb530213ebbb0",
+        "executable": true
+      },
+      {
+        "path": "Engine/Config/StagedBuild_Lunden.ini",
+        "url": "https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.3.0/sha256-f1945cd6c19e56b3c1c78943ef5ec18116907a4ca1efc40a57d48ab1db7adfc5.blob",
+        "size": 3,
+        "sha256": "f1945cd6c19e56b3c1c78943ef5ec18116907a4ca1efc40a57d48ab1db7adfc5"
+      },
+      {
+        "path": "Engine/Content/Renderer/TessellationTable.bin",
+        "url": "https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.3.0/sha256-edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941.blob",
+        "size": 259568,
+        "sha256": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941"
+      },
+      {
+        "path": "Engine/Plugins/NNE/NNERuntimeORT/Binaries/ThirdParty/Onnxruntime/Linux/libonnxruntime.so",
+        "url": "https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.3.0/sha256-bc33abfd6154771fe4cb4268d8a8323ce86ab5ee3e110f87f36d26eb1126079c.blob",
+        "size": 22146944,
+        "sha256": "bc33abfd6154771fe4cb4268d8a8323ce86ab5ee3e110f87f36d26eb1126079c",
+        "executable": true
+      },
+      {
+        "path": "Engine/Plugins/NNE/NNERuntimeORT/Binaries/ThirdParty/Onnxruntime/Linux/libonnxruntime.so.1.24",
+        "url": "https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.3.0/sha256-bc33abfd6154771fe4cb4268d8a8323ce86ab5ee3e110f87f36d26eb1126079c.blob",
+        "size": 22146944,
+        "sha256": "bc33abfd6154771fe4cb4268d8a8323ce86ab5ee3e110f87f36d26eb1126079c",
+        "executable": true
+      }
+    ]
+  },
+  "content": {
+    "version": 25,
+    "requiresAbi": "sha256-v1-62aba66e22b31f6966d11864cdb9e0f9f4383395aef6e5da30f86ccedc759d98",
+    "packages": [
+      {
+        "id": "base",
+        "files": [
+          {
+            "path": "Lunden/Content/Paks/Lunden-Linux.pak",
+            "url": "https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.3.5/sha256-4b31277a42d85a02b05bb8b4e53ae04461f832f3814861a81c5ce0926cbcd5ff.blob",
+            "size": 11287478,
+            "sha256": "4b31277a42d85a02b05bb8b4e53ae04461f832f3814861a81c5ce0926cbcd5ff"
+          },
+          {
+            "path": "Lunden/Content/Paks/Lunden-Linux.ucas",
+            "url": "https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.3.5/sha256-42c939b5973ae0585e04290f0251c000bbfa92be989b7969495342420ed62c0a.blob",
+            "size": 470525136,
+            "sha256": "42c939b5973ae0585e04290f0251c000bbfa92be989b7969495342420ed62c0a"
+          },
+          {
+            "path": "Lunden/Content/Paks/Lunden-Linux.utoc",
+            "url": "https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.3.5/sha256-931b357e3d09b149f086742270c697ad017d90c45078c490383c8feb16fe72c1.blob",
+            "size": 1385957,
+            "sha256": "931b357e3d09b149f086742270c697ad017d90c45078c490383c8feb16fe72c1"
+          }
+        ]
+      },
+      {
+        "id": "global",
+        "files": [
+          {
+            "path": "Lunden/Content/Paks/global.ucas",
+            "url": "https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.3.0/sha256-117d70e349a1be6aafc1e8bc242539e7411f9f9b3a2de141ca1f7aa8bbd5cfcd.blob",
+            "size": 3318384,
+            "sha256": "117d70e349a1be6aafc1e8bc242539e7411f9f9b3a2de141ca1f7aa8bbd5cfcd"
+          },
+          {
+            "path": "Lunden/Content/Paks/global.utoc",
+            "url": "https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.3.0/sha256-3332b661522555af510fa79e6de5b1149c8b9a735e43d6989fe60a774e22ce9a.blob",
+            "size": 806,
+            "sha256": "3332b661522555af510fa79e6de5b1149c8b9a735e43d6989fe60a774e22ce9a"
+          }
+        ]
+      }
+    ]
+  },
+  "launcher": {
+    "version": "0.3.3",
+    "size": 73853099,
+    "sha256": "0a65dc20411e02be4962ee0c1a4ca28e43dca10278991bb2eed8a44bdc689a87",
+    "url": "https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.3.3/Lunden-linux-x64"
+  },
+  "platform": "linux-x64"
+}

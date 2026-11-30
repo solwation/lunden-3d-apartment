@@ -1,0 +1,13 @@
+{
+  "kind": "read-only source-bound cancellation path assessment",
+  "directEvidence": "offline-outer.json cancelled=true; child had started and startTicks/command/deadline persisted; outer exit130, child cleanup -15.",
+  "inferredControlFlow": "Given reviewed exact lifecycle.py, execution passed pre-Popen check and reached polling check at lifecycle.py:144-145, then run-phase.py:57-59 caught RunCancelled. This is a source-bound inference, not a captured traceback.",
+  "signalRecording": "Pinned runner cancellation_signals at source-reference/run-linux.py:35-46 appends only SIGTERM/SIGINT to an in-memory list. The outer receipt serializes only cancelled=true, not the list.",
+  "actualCancellationList": null,
+  "actualIncomingSignal": null,
+  "actualSenderPID": null,
+  "signalCause": "unknown",
+  "prior2473CauseProvenSame": false,
+  "childCleanupSIGTERMLimit": "dotnet exit -15 is observed cleanup outcome; it does not identify the incoming wrapper signal or its sender.",
+  "noAdditionalObservationOrRetry": true
+}

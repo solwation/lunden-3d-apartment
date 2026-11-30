@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-30T22:47:22.934Z",
+  "manifestSHA256": "0444c05038eac88a8acd10ce8eb8cb289bf1f8d9fa1d433b3076f1e4a6c9ac51",
+  "signatureSHA256": "23568c78aa28487a4775660f2958adeb47f7ae64ac58463b5b2f3a4627388562",
+  "officialPublicKeyVerified": true,
+  "appVersion": "0.3.5",
+  "contentVersion": 25,
+  "channel": "stable",
+  "platform": "linux-x64",
+  "signedStableRun": 46529812127,
+  "promotionAuthorized": false
+}
