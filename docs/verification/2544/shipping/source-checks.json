@@ -1,0 +1,18 @@
+{
+  "preparationOnly": true,
+  "astParsePassed": true,
+  "copiedFunctionsByteIdentical": {
+    "digest": true,
+    "utc": true,
+    "write": true,
+    "load": true,
+    "guard": true,
+    "resources": true
+  },
+  "memoryHelperByteIdentical": true,
+  "displayHelperByteIdentical": true,
+  "nativeExecuted": false,
+  "uatExecuted": false,
+  "testSuiteExecuted": false,
+  "planRepeated": false
+}

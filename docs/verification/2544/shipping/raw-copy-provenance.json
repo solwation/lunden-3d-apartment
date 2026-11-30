@@ -1,0 +1,33 @@
+{
+  "copies": [
+    {
+      "source": "/mnt/d/LundenBuilds/linux-0.3.5-2544/BuildCookRun.log",
+      "copy": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/actual-BuildCookRun.log",
+      "bytes": 231983,
+      "sha256": "26cc02d984250bbc22b4465540b0a60cd14755041d91439d37431477a1911386",
+      "originalMtimeNs": 1796078024328661000
+    },
+    {
+      "source": "/mnt/d/LundenBuilds/linux-0.3.5-2544/result.json",
+      "copy": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/stock-release-result.json",
+      "bytes": 1198,
+      "sha256": "1584c4e17002b85a8fa8cdc7ec0a71b9388692275c5dddd4f9444479119b0a41",
+      "originalMtimeNs": 1796078032092575400
+    },
+    {
+      "source": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/build-info.json",
+      "copy": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/archive-build-info.json",
+      "bytes": 730,
+      "sha256": "5dc49da0fff76c46a3a35efd326bcf6559b1a6dd00a347d478b91e347755d5a6",
+      "originalMtimeNs": 1796078032088576300
+    },
+    {
+      "source": "/home/devcontainers/Library/Logs/Unreal Engine/LocalBuildLogs/Log.txt",
+      "copy": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/actual-uat-full.log",
+      "bytes": 1089343,
+      "sha256": "d84185f5abcae26f600a5cab208e67f50ae8907bc9273bce9215a17b146703d1",
+      "originalMtimeNs": 1796078024323993859
+    }
+  ],
+  "limits": "Byte-preserving archival copies after completion, originals unchanged."
+}

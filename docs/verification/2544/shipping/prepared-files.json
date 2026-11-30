@@ -1,0 +1,115 @@
+{
+  "preparationOnly": true,
+  "rootGo": false,
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "files": {
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/config.json": {
+      "sha256": "e3ad8f364725668009eb20e24ea48fac02e51da5522ff582b7dd4006a555b75f",
+      "bytes": 1249
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/run-shipping.py": {
+      "sha256": "7cd899f7b399833b958b22947f4ff4904271c1e2a920b4658a4495d460f1a7c7",
+      "bytes": 9481
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/memory_health.py": {
+      "sha256": "1084c23ffd5583002cb4ea0776fcc7f9a9465b0416168405a476773c0999556a",
+      "bytes": 4302
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/supervise.diff": {
+      "sha256": "959d856789581671704ba7cc8dc586598c1efa20d6ebb89ba71e089af5fb0f94",
+      "bytes": 4735
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/PLAN.md": {
+      "sha256": "861c5d7259bf84653624efcfa3d9f9934179154b6078fe611f0eefc6b6297330",
+      "bytes": 8797
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/engine-source-references.json": {
+      "sha256": "b028d0191054cb7efb7a03db6677df635088c057ef9ea198be170aa29606a351",
+      "bytes": 4284
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/private-display.py": {
+      "sha256": "0b0a1f2c894c94e370ed4cfa19dd677b42639a840abd7dc617638028f9a7fd23",
+      "bytes": 3269
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/preflight.py": {
+      "sha256": "8f859d19ae09dad45be8bc3dc0ddf1aee38cc2f565a2380d041e39fe9d956e02",
+      "bytes": 4872
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/source-checks.json": {
+      "sha256": "87cac78c1913700af6cece0ee955402574bf04bbb598b320ed1437eba7da9e35",
+      "bytes": 393
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/supervise.py": {
+      "sha256": "a4b4f7cc1465bd69712ad455252ee23f34c909c55c4f1f15df68fd8a97ee635f",
+      "bytes": 9541
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/release-linux.py": {
+      "sha256": "c348840d49f8d1c4793d67ac98910048c3a2225fe74cdc3543ec8500c7f636f4",
+      "bytes": 7031
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/run-linux.py": {
+      "sha256": "71ba2197c3f6a334788cc6deb46939d97e9c63571850f20bdc73f5f900290c3f",
+      "bytes": 25351
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/record-command.py": {
+      "sha256": "1bef9f7b2a13339ad878310b7402dd437b91ce94c455c0674e9b03d2269107c6",
+      "bytes": 7271
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/run-rendered.py": {
+      "sha256": "6f38612b133f41f2407d9833a566f6a0a2f66d983567cf0b32141e98f8223554",
+      "bytes": 12538
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/supervise.py": {
+      "sha256": "90a65a2a4834f8581843d96ea7d041efe32b30d558a46f2b1547bbfa99eeab47",
+      "bytes": 8915
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-plan-receipt.json": {
+      "sha256": "adedebfe41f3f6aab52ba03f910041365887f261bcc57518037f26277606ac38",
+      "bytes": 680
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/canonical-sync-result.json": {
+      "sha256": "3c5cbce08abc37338c1c685f2e17f0a607ff63cba77c87fc8d60ee78c6f541b7",
+      "bytes": 3139
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/authored-before.json": {
+      "sha256": "d7994ecafd9be264132c162a097a2ee657a521b0f3d3ebe3266388c01432d569",
+      "bytes": 37147
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/authored-modes.json": {
+      "sha256": "5b1376e314f82ce5569b554828a644891222b54669ebb71d5b423f942e892860",
+      "bytes": 51510
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/current-world-manifest.json": {
+      "sha256": "e513a39d182c741fbbeed6a1ad8ceff1935dba1eecf05561e9261e232511350c",
+      "bytes": 982336
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2534/cook-postflight.json": {
+      "sha256": "83d636c4352aada1a66e94f19894e3f28c4e00f2463beeaa614d3628662fd3a5",
+      "bytes": 1416
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2534/tessellation-mode-workaround.json": {
+      "sha256": "4e7e24306f13b196f9faa92a41bcc23300de1c1d6f80a6850be823cf8417d0db",
+      "bytes": 808
+    },
+    "/mnt/d/UnrealEngine/5.8.4/Engine/Content/Renderer/TessellationTable.bin": {
+      "sha256": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941",
+      "bytes": 259568
+    },
+    "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/DotNET/AutomationTool/AutomationUtils/net10.0/AutomationUtils.Automation.dll": {
+      "sha256": "441be7fa83bdcf84e192345e4b1f5cec99fe45f40dcf8907200ce77a1cf18d1b",
+      "bytes": 510464
+    },
+    "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/DotNET/AutomationTool/AutomationScripts/Scripts/net10.0/AutomationScripts.Automation.dll": {
+      "sha256": "01a2730794685e151297043b35c288d8cf3db657a9574fe2cefe13d99510006f",
+      "bytes": 804352
+    },
+    "/mnt/d/UnrealEngine/5.8.4/Engine/Build/Build.version": {
+      "sha256": "80a6af0f427f373b43a1c373082acf2b3de07305d215a67c27f18272e6dff24f",
+      "bytes": 215
+    },
+    "/mnt/d/UnrealEngine/5.8.4/Engine/Build/BatchFiles/RunUAT.sh": {
+      "sha256": "bd2de2987858b349d6501b8b8a261f9fc79ebb44185ce36b00dc66c5cfa2641b",
+      "bytes": 4198
+    }
+  }
+}

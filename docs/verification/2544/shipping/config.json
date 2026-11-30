@@ -1,0 +1,22 @@
+{
+  "sourceRoot": "/home/devcontainers/wt/codex-2544-ea-linux",
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "sourceBase": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "authoredManifest": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/authored-before.json",
+  "authoredModes": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/authored-modes.json",
+  "cacheManifest": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/current-world-manifest.json",
+  "canonicalResult": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/canonical-sync-result.json",
+  "engineRoot": "/mnt/d/UnrealEngine/5.8.4",
+  "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+  "output": "/mnt/d/LundenBuilds/linux-0.3.5-2544",
+  "appVersion": "0.3.5",
+  "contentVersion": 25,
+  "uatTimeoutSeconds": 1170,
+  "supervisorWallSeconds": 1200,
+  "cleanupGraceSeconds": 30,
+  "additionalCookerOptions": "-corelimit=4",
+  "owner": "olw-win10-codex-20261130 #2544 Shipping",
+  "tessellation": "Engine/Content/Renderer/TessellationTable.bin",
+  "tessellationSHA256": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941",
+  "tessellationTemporaryMode": "0o755"
+}

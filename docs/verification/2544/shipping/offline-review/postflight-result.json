@@ -1,0 +1,761 @@
+{
+  "at": "2026-11-30T22:37:59.628137+00:00",
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "accepted": false,
+  "requiresRootReview": true,
+  "evidenceComplete": true,
+  "gates": {
+    "sourceAuthoredWorldPrepared": {
+      "passed": true,
+      "detail": {
+        "at": "2026-11-30T22:38:01.879276+00:00",
+        "authoredPassed": true,
+        "authoredCount": 259,
+        "authoredReadOnly": true,
+        "authoredExactModesPassed": true,
+        "authoredNlinkOne": true,
+        "materializedWorldPassed": true,
+        "materializedFileCount": 5334,
+        "preparedInputsPassed": true
+      }
+    },
+    "unchangedRawStatusChain": {
+      "passed": true,
+      "detail": {
+        "stockReleasePassed": true,
+        "stockUatExit": 0,
+        "privateWrapperExit": 1,
+        "supervisorExit": 1,
+        "recorderExit": 1,
+        "actualToolExit": 1,
+        "normalRawWaits": [
+          256,
+          256
+        ],
+        "originalFailureRetained": true,
+        "toolSession": 83452,
+        "toolCompletionChunk": "0c69f6"
+      }
+    },
+    "actualCookOnlyCap": {
+      "passed": true,
+      "detail": {
+        "actualCookLogicalCores": [
+          4
+        ],
+        "actualCookShaderWorkerCounts": [
+          3
+        ],
+        "actualCookLog": {
+          "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/actual-cook.log",
+          "bytes": 592367,
+          "sha256": "ab608b768c4f6008fb26bd81dc8641668fff804383ccd82f6526a03998c57216",
+          "mtimeNs": 1796077937956327400
+        },
+        "cookEditorIdentity": {
+          "pid": 1872141,
+          "startTicks": "3205305",
+          "state": "S",
+          "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor",
+          "argv": [
+            "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor",
+            "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject",
+            "-run=Cook",
+            "-TargetPlatform=Linux",
+            "-unversioned",
+            "-corelimit=4",
+            "-fileopenlog",
+            "-abslog=/mnt/d/UnrealEngine/5.8.4/Engine/Programs/AutomationTool/Saved/Cook-2026.11.30-23.29.10.txt",
+            "-stdout",
+            "-CrashForUAT",
+            "-unattended",
+            "-NoLogTimes"
+          ]
+        },
+        "archivalMoveEvents": [
+          "SafeCopyFile /mnt/d/UnrealEngine/5.8.4/Engine/Programs/AutomationTool/Saved/Cook-2026.11.30-23.29.10.txt /home/devcontainers/Library/Logs/Unreal Engine/LocalBuildLogs/Cook-2026.11.30-23.32.22.txt",
+          "SafeDeleteFile /mnt/d/UnrealEngine/5.8.4/Engine/Programs/AutomationTool/Saved/Cook-2026.11.30-23.29.10.txt"
+        ],
+        "otherAggregateCoreLines": [
+          {
+            "command": "Running: /mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealPak \"/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject\" IoStore -StartZenServerForStage -SponsorProcessID=1866564 -ProjectStore=\"/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Saved/Cooked/Linux/ue.projectstore\" -unattended",
+            "line": "[2026.11.30-22.32.54:712][  0]LogInit:  - Number of logical cores available for the process: 16"
+          },
+          {
+            "command": "Running: /mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealPak \"/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject\"  -cryptokeys=\"/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Saved/Cooked/Linux/Lunden/Metadata/Crypto.json\" -unattended -compressionformats=Oodle -compresslevel=4 -compressmethod=Kraken  -ProjectStore=\"/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Saved/Cooked/Linux/ue.projectstore\" -platform=Linux  -CreateMultiple=\"/home/devcontainers/Library/Logs/Unreal Engine/LocalBuildLogs/PakCommands.txt\"",
+            "line": "[2026.11.30-22.33.02:831][  0]LogInit:  - Number of logical cores available for the process: 16"
+          },
+          {
+            "command": "Running: /mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealPak \"/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject\" /home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject -CreateGlobalContainer=\"/mnt/d/LundenBuilds/linux-0.3.5-2544/stage/Linux/Lunden/Content/Paks/global.utoc\" -ProjectStore=\"/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Saved/Cooked/Linux/ue.projectstore\" -CookedDirectory=\"/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Saved/Cooked/Linux\" -Commands=\"/home/devcontainers/Library/Logs/Unreal Engine/LocalBuildLogs/IoStoreCommands.txt\" -compressionformats=Oodle -compresslevel=4 -compressmethod=Kraken   -cryptokeys=\"/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Saved/Cooked/Linux/Lunden/Metadata/Crypto.json\" -compressionMinBytesSaved=1024 -compressionMinPercentSaved=5 -WriteBackMetadataToAssetRegistry=Disabled -platform=Linux  -unattended",
+            "line": "[2026.11.30-22.33.11:495][  0]LogInit:  - Number of logical cores available for the process: 16"
+          }
+        ],
+        "reasonPrivateCheckerFailed": "It used all-process UAT aggregate, including UnrealPak16; actual cook-only raw log has4."
+      }
+    },
+    "vendorStageArchiveRuntime": {
+      "passed": true,
+      "detail": {
+        "tessellation": {
+          "vendor": {
+            "path": "/mnt/d/UnrealEngine/5.8.4/Engine/Content/Renderer/TessellationTable.bin",
+            "bytes": 259568,
+            "sha256": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941",
+            "mtimeNs": 1790735424000000000,
+            "mode": "0o555"
+          },
+          "stage": {
+            "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/stage/Linux/Engine/Content/Renderer/TessellationTable.bin",
+            "bytes": 259568,
+            "sha256": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941",
+            "mtimeNs": 1790735424000000000,
+            "mode": "0o777"
+          },
+          "archive": {
+            "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Engine/Content/Renderer/TessellationTable.bin",
+            "bytes": 259568,
+            "sha256": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941",
+            "mtimeNs": 1790735424000000000,
+            "mode": "0o777"
+          }
+        },
+        "buildInfo": {
+          "platform": "linux-x64",
+          "appVersion": "0.3.5",
+          "contentVersion": 25,
+          "commit": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+          "engineVersion": "5.8.4",
+          "releaseScriptBlob": "ecfc60cb536af4a2efc909d9745e2c9cb45a4e92",
+          "runtime": {
+            "path": "Engine/Binaries/Linux/UnrealGame-Linux-Shipping",
+            "sha256": "ae5b2fff8fabced405515b5f905532525e1ceecfa2176c37bb13877c7c530f38"
+          },
+          "import": {
+            "gate": "passed",
+            "exportCommit": "3ad6a9999c2cb59b653d6b54fdc367fea07f1cb1",
+            "sourceHash": "12d8b9cbebd27d8cf75d9e97ed4b2ab714f02e593629a338ba1acfd600f75d6d",
+            "exportManifestSha256": "5d8b0b65b76fe9ea64880cb2cd43ca01ae60cee1f5eea612390edeb2dcccf709"
+          },
+          "builtUtc": "2026-11-30T22:33:52.086920+00:00"
+        },
+        "runtimeBytesMatchStock": true,
+        "archiveFiles": {
+          "Engine/Binaries/Linux/UnrealGame-Linux-Shipping": {
+            "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Engine/Binaries/Linux/UnrealGame-Linux-Shipping",
+            "bytes": 304914000,
+            "sha256": "ae5b2fff8fabced405515b5f905532525e1ceecfa2176c37bb13877c7c530f38",
+            "mtimeNs": 1791239932000000000
+          },
+          "Engine/Binaries/ThirdParty/MsQuic/v220/linux/libmsquic.so": {
+            "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Engine/Binaries/ThirdParty/MsQuic/v220/linux/libmsquic.so",
+            "bytes": 23,
+            "sha256": "51aec15c714c5d96969f6a7608cdefc5c163e7fec0b2e0974ec1382380d11c5e",
+            "mtimeNs": 1790735636000000000
+          },
+          "Engine/Binaries/ThirdParty/MsQuic/v220/linux/libmsquic.so.2": {
+            "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Engine/Binaries/ThirdParty/MsQuic/v220/linux/libmsquic.so.2",
+            "bytes": 9715408,
+            "sha256": "ed3698c20005885c61a20f04ba772e329f67855713f5fecb26152a8f949ad280",
+            "mtimeNs": 1790735636000000000
+          },
+          "Engine/Binaries/ThirdParty/Vulkan/Linux/libvulkan.so": {
+            "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Engine/Binaries/ThirdParty/Vulkan/Linux/libvulkan.so",
+            "bytes": 4210872,
+            "sha256": "d59b6a2b184887fb6eddea3dd754bd2f5b59abc647577c3cd71bb530213ebbb0",
+            "mtimeNs": 1790735490000000000
+          },
+          "Engine/Config/StagedBuild_Lunden.ini": {
+            "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Engine/Config/StagedBuild_Lunden.ini",
+            "bytes": 3,
+            "sha256": "f1945cd6c19e56b3c1c78943ef5ec18116907a4ca1efc40a57d48ab1db7adfc5",
+            "mtimeNs": 1796077943000000000
+          },
+          "Engine/Content/Renderer/TessellationTable.bin": {
+            "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Engine/Content/Renderer/TessellationTable.bin",
+            "bytes": 259568,
+            "sha256": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941",
+            "mtimeNs": 1790735424000000000
+          },
+          "Engine/Plugins/NNE/NNERuntimeORT/Binaries/ThirdParty/Onnxruntime/Linux/libonnxruntime.so": {
+            "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Engine/Plugins/NNE/NNERuntimeORT/Binaries/ThirdParty/Onnxruntime/Linux/libonnxruntime.so",
+            "bytes": 22146944,
+            "sha256": "bc33abfd6154771fe4cb4268d8a8323ce86ab5ee3e110f87f36d26eb1126079c",
+            "mtimeNs": 1790737370000000000
+          },
+          "Engine/Plugins/NNE/NNERuntimeORT/Binaries/ThirdParty/Onnxruntime/Linux/libonnxruntime.so.1.24": {
+            "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Engine/Plugins/NNE/NNERuntimeORT/Binaries/ThirdParty/Onnxruntime/Linux/libonnxruntime.so.1.24",
+            "bytes": 22146944,
+            "sha256": "bc33abfd6154771fe4cb4268d8a8323ce86ab5ee3e110f87f36d26eb1126079c",
+            "mtimeNs": 1790737370000000000
+          },
+          "Lunden/Content/Paks/Lunden-Linux.pak": {
+            "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Lunden/Content/Paks/Lunden-Linux.pak",
+            "bytes": 11287478,
+            "sha256": "4b31277a42d85a02b05bb8b4e53ae04461f832f3814861a81c5ce0926cbcd5ff",
+            "mtimeNs": 1796077986000000000
+          },
+          "Lunden/Content/Paks/Lunden-Linux.ucas": {
+            "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Lunden/Content/Paks/Lunden-Linux.ucas",
+            "bytes": 470525136,
+            "sha256": "42c939b5973ae0585e04290f0251c000bbfa92be989b7969495342420ed62c0a",
+            "mtimeNs": 1796078004000000000
+          },
+          "Lunden/Content/Paks/Lunden-Linux.utoc": {
+            "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Lunden/Content/Paks/Lunden-Linux.utoc",
+            "bytes": 1385957,
+            "sha256": "931b357e3d09b149f086742270c697ad017d90c45078c490383c8feb16fe72c1",
+            "mtimeNs": 1796078004000000000
+          },
+          "Lunden/Content/Paks/global.ucas": {
+            "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Lunden/Content/Paks/global.ucas",
+            "bytes": 3318384,
+            "sha256": "117d70e349a1be6aafc1e8bc242539e7411f9f9b3a2de141ca1f7aa8bbd5cfcd",
+            "mtimeNs": 1796078000000000000
+          },
+          "Lunden/Content/Paks/global.utoc": {
+            "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Lunden/Content/Paks/global.utoc",
+            "bytes": 806,
+            "sha256": "3332b661522555af510fa79e6de5b1149c8b9a735e43d6989fe60a774e22ce9a",
+            "mtimeNs": 1796078004000000000
+          },
+          "Manifest_NonUFSFiles_Linux.txt": {
+            "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Manifest_NonUFSFiles_Linux.txt",
+            "bytes": 685,
+            "sha256": "0389d482a5eef820bff11ecff07decb6f133f4194f15eec5654fb09ff8a756af",
+            "mtimeNs": 1796078010000000000
+          },
+          "Manifest_UFSFiles_Linux.txt": {
+            "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Manifest_UFSFiles_Linux.txt",
+            "bytes": 1248482,
+            "sha256": "86dfda939078869e893337e35292eb2a74a6e1949e0afb8fdfe25957dbd924b5",
+            "mtimeNs": 1796078013000000000
+          },
+          "build-info.json": {
+            "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/build-info.json",
+            "bytes": 730,
+            "sha256": "5dc49da0fff76c46a3a35efd326bcf6559b1a6dd00a347d478b91e347755d5a6",
+            "mtimeNs": 1796078032088576300
+          }
+        },
+        "archiveFileCount": 16,
+        "archiveBytes": 851161420
+      }
+    },
+    "independentCleanup": {
+      "passed": true,
+      "detail": {
+        "recordedOwnedIdentities": [
+          {
+            "pid": 1861276,
+            "expectedStartTicks": "3201916",
+            "actualStartTicks": null,
+            "sameIdentityAlive": false
+          },
+          {
+            "pid": 1861601,
+            "expectedStartTicks": "3201922",
+            "actualStartTicks": null,
+            "sameIdentityAlive": false
+          },
+          {
+            "pid": 1861662,
+            "expectedStartTicks": "3201929",
+            "actualStartTicks": null,
+            "sameIdentityAlive": false
+          },
+          {
+            "pid": 1865371,
+            "expectedStartTicks": "3203228",
+            "actualStartTicks": null,
+            "sameIdentityAlive": false
+          },
+          {
+            "pid": 1866549,
+            "expectedStartTicks": "3203598",
+            "actualStartTicks": null,
+            "sameIdentityAlive": false
+          },
+          {
+            "pid": 1866564,
+            "expectedStartTicks": "3203606",
+            "actualStartTicks": null,
+            "sameIdentityAlive": false
+          },
+          {
+            "pid": 1872141,
+            "expectedStartTicks": "3205305",
+            "actualStartTicks": null,
+            "sameIdentityAlive": false
+          },
+          {
+            "pid": 1873279,
+            "expectedStartTicks": "3205576",
+            "actualStartTicks": null,
+            "sameIdentityAlive": false
+          },
+          {
+            "pid": 1873280,
+            "expectedStartTicks": "3205576",
+            "actualStartTicks": null,
+            "sameIdentityAlive": false
+          },
+          {
+            "pid": 1875045,
+            "expectedStartTicks": "3206256",
+            "actualStartTicks": null,
+            "sameIdentityAlive": false
+          },
+          {
+            "pid": 1892419,
+            "expectedStartTicks": "3211341",
+            "actualStartTicks": null,
+            "sameIdentityAlive": false
+          },
+          {
+            "pid": 1946040,
+            "expectedStartTicks": "3227803",
+            "actualStartTicks": null,
+            "sameIdentityAlive": false
+          }
+        ],
+        "ownedPaths": [
+          {
+            "path": "/tmp/lunden-unreal-zen-8558.lock",
+            "absent": true
+          },
+          {
+            "path": "/home/devcontainers/.local/state/lunden-editor-slots/slot-1",
+            "absent": true
+          },
+          {
+            "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-dbf749yh/private-x.auth",
+            "absent": true
+          },
+          {
+            "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-dbf749yh",
+            "absent": true
+          }
+        ],
+        "noLiveLinuxNative": true,
+        "scope": "Recorded own identities plus read-only executable-name check; no process signals or OS changes."
+      }
+    }
+  },
+  "inputs": [
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/prepared-files.json",
+      "bytes": 5760,
+      "sha256": "0434772b7893629f7310dafaa3c6fd93ecadb6028505a526ca19e1657284f12b",
+      "mtimeNs": 1796076278357588875
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/config.json",
+      "bytes": 1249,
+      "sha256": "e3ad8f364725668009eb20e24ea48fac02e51da5522ff582b7dd4006a555b75f",
+      "mtimeNs": 1796075985618943489
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/run-shipping.py",
+      "bytes": 9481,
+      "sha256": "7cd899f7b399833b958b22947f4ff4904271c1e2a920b4658a4495d460f1a7c7",
+      "mtimeNs": 1796076278273589404
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/memory_health.py",
+      "bytes": 4302,
+      "sha256": "1084c23ffd5583002cb4ea0776fcc7f9a9465b0416168405a476773c0999556a",
+      "mtimeNs": 1796075985618943489
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/supervise.diff",
+      "bytes": 4735,
+      "sha256": "959d856789581671704ba7cc8dc586598c1efa20d6ebb89ba71e089af5fb0f94",
+      "mtimeNs": 1796076278273589404
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/PLAN.md",
+      "bytes": 8797,
+      "sha256": "861c5d7259bf84653624efcfa3d9f9934179154b6078fe611f0eefc6b6297330",
+      "mtimeNs": 1796076186314105436
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/engine-source-references.json",
+      "bytes": 4284,
+      "sha256": "b028d0191054cb7efb7a03db6677df635088c057ef9ea198be170aa29606a351",
+      "mtimeNs": 1796075988374941606
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/private-display.py",
+      "bytes": 3269,
+      "sha256": "0b0a1f2c894c94e370ed4cfa19dd677b42639a840abd7dc617638028f9a7fd23",
+      "mtimeNs": 1796075985618943489
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/preflight.py",
+      "bytes": 4872,
+      "sha256": "8f859d19ae09dad45be8bc3dc0ddf1aee38cc2f565a2380d041e39fe9d956e02",
+      "mtimeNs": 1796075985626943482
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/source-checks.json",
+      "bytes": 393,
+      "sha256": "87cac78c1913700af6cece0ee955402574bf04bbb598b320ed1437eba7da9e35",
+      "mtimeNs": 1796076186362105109
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/supervise.py",
+      "bytes": 9541,
+      "sha256": "a4b4f7cc1465bd69712ad455252ee23f34c909c55c4f1f15df68fd8a97ee635f",
+      "mtimeNs": 1796076108726685770
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/release-linux.py",
+      "bytes": 7031,
+      "sha256": "c348840d49f8d1c4793d67ac98910048c3a2225fe74cdc3543ec8500c7f636f4",
+      "mtimeNs": 1796072308058520278
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/run-linux.py",
+      "bytes": 25351,
+      "sha256": "71ba2197c3f6a334788cc6deb46939d97e9c63571850f20bdc73f5f900290c3f",
+      "mtimeNs": 1796072308062520287
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/record-command.py",
+      "bytes": 7271,
+      "sha256": "1bef9f7b2a13339ad878310b7402dd437b91ce94c455c0674e9b03d2269107c6",
+      "mtimeNs": 1796072308058520278
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/run-rendered.py",
+      "bytes": 12538,
+      "sha256": "6f38612b133f41f2407d9833a566f6a0a2f66d983567cf0b32141e98f8223554",
+      "mtimeNs": 1796075305111520185
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/supervise.py",
+      "bytes": 8915,
+      "sha256": "90a65a2a4834f8581843d96ea7d041efe32b30d558a46f2b1547bbfa99eeab47",
+      "mtimeNs": 1796072862265936011
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-plan-receipt.json",
+      "bytes": 680,
+      "sha256": "adedebfe41f3f6aab52ba03f910041365887f261bcc57518037f26277606ac38",
+      "mtimeNs": 1796075458031436969
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/canonical-sync-result.json",
+      "bytes": 3139,
+      "sha256": "3c5cbce08abc37338c1c685f2e17f0a607ff63cba77c87fc8d60ee78c6f541b7",
+      "mtimeNs": 1796073816456964461
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/authored-before.json",
+      "bytes": 37147,
+      "sha256": "d7994ecafd9be264132c162a097a2ee657a521b0f3d3ebe3266388c01432d569",
+      "mtimeNs": 1796072376334497487
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/authored-modes.json",
+      "bytes": 51510,
+      "sha256": "5b1376e314f82ce5569b554828a644891222b54669ebb71d5b423f942e892860",
+      "mtimeNs": 1796072474870328863
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/current-world-manifest.json",
+      "bytes": 982336,
+      "sha256": "e513a39d182c741fbbeed6a1ad8ceff1935dba1eecf05561e9261e232511350c",
+      "mtimeNs": 1796073881408874276
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2534/cook-postflight.json",
+      "bytes": 1416,
+      "sha256": "83d636c4352aada1a66e94f19894e3f28c4e00f2463beeaa614d3628662fd3a5",
+      "mtimeNs": 1796054233740915755
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2534/tessellation-mode-workaround.json",
+      "bytes": 808,
+      "sha256": "4e7e24306f13b196f9faa92a41bcc23300de1c1d6f80a6850be823cf8417d0db",
+      "mtimeNs": 1796054172241123182
+    },
+    {
+      "path": "/mnt/d/UnrealEngine/5.8.4/Engine/Content/Renderer/TessellationTable.bin",
+      "bytes": 259568,
+      "sha256": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941",
+      "mtimeNs": 1790735424000000000
+    },
+    {
+      "path": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/DotNET/AutomationTool/AutomationUtils/net10.0/AutomationUtils.Automation.dll",
+      "bytes": 510464,
+      "sha256": "441be7fa83bdcf84e192345e4b1f5cec99fe45f40dcf8907200ce77a1cf18d1b",
+      "mtimeNs": 1791240036000000000
+    },
+    {
+      "path": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/DotNET/AutomationTool/AutomationScripts/Scripts/net10.0/AutomationScripts.Automation.dll",
+      "bytes": 804352,
+      "sha256": "01a2730794685e151297043b35c288d8cf3db657a9574fe2cefe13d99510006f",
+      "mtimeNs": 1791240216000000000
+    },
+    {
+      "path": "/mnt/d/UnrealEngine/5.8.4/Engine/Build/Build.version",
+      "bytes": 215,
+      "sha256": "80a6af0f427f373b43a1c373082acf2b3de07305d215a67c27f18272e6dff24f",
+      "mtimeNs": 1791239528000000000
+    },
+    {
+      "path": "/mnt/d/UnrealEngine/5.8.4/Engine/Build/BatchFiles/RunUAT.sh",
+      "bytes": 4198,
+      "sha256": "bd2de2987858b349d6501b8b8a261f9fc79ebb44185ce36b00dc66c5cfa2641b",
+      "mtimeNs": 1790735422000000000
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/result.json",
+      "bytes": 1198,
+      "sha256": "1584c4e17002b85a8fa8cdc7ec0a71b9388692275c5dddd4f9444479119b0a41",
+      "mtimeNs": 1796078032092575400
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/native-outer.json",
+      "bytes": 1416,
+      "sha256": "c9e91e7e777aaee6de0dd44cda986c66f01de7b6086a9f08733255288c62bc11",
+      "mtimeNs": 1796078034271940839
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/supervisor-result.json",
+      "bytes": 9974,
+      "sha256": "96142a6c6434a526f560d30350069c0dee4433ec303f8eb9cb43c50e2da90975",
+      "mtimeNs": 1796078034355940449
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/recorder-result.json",
+      "bytes": 2098,
+      "sha256": "b60fe28b07b363875b6b34c8b2ad9637773ce784736d4a729bccebe16c59f358",
+      "mtimeNs": 1796078034359940430
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/caller-tool-status.json",
+      "bytes": 272,
+      "sha256": "6999800b5cb86ed2c5d03a6eeea1e42ccf8535ce52dcde0f47b318d96cdc6d19",
+      "mtimeNs": 1796078147111365674
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/BuildCookRun.log",
+      "bytes": 231983,
+      "sha256": "26cc02d984250bbc22b4465540b0a60cd14755041d91439d37431477a1911386",
+      "mtimeNs": 1796078024328661000
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/actual-cook-log-provenance.json",
+      "bytes": 3173,
+      "sha256": "59685233979fe8933c07c4dffac3bd2a699e790cb9f752ca8ca24aa0b4dd3d90",
+      "mtimeNs": 1796078039243917845
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/actual-cook.log",
+      "bytes": 592367,
+      "sha256": "ab608b768c4f6008fb26bd81dc8641668fff804383ccd82f6526a03998c57216",
+      "mtimeNs": 1796077937956327400
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/actual-cook.log",
+      "bytes": 592367,
+      "sha256": "ab608b768c4f6008fb26bd81dc8641668fff804383ccd82f6526a03998c57216",
+      "mtimeNs": 1796077937956327400
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/BuildCookRun.log",
+      "bytes": 231983,
+      "sha256": "26cc02d984250bbc22b4465540b0a60cd14755041d91439d37431477a1911386",
+      "mtimeNs": 1796078024328661000
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/actual-uat-full.log",
+      "bytes": 1089343,
+      "sha256": "d84185f5abcae26f600a5cab208e67f50ae8907bc9273bce9215a17b146703d1",
+      "mtimeNs": 1796078024323993859
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/shader-workers.json",
+      "bytes": 514,
+      "sha256": "9da68b88933b9853607c88cf9f2f2e78b07b4f279292a21ee6666a057ace0bf2",
+      "mtimeNs": 1796078032103956092
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/tessellation-mode.json",
+      "bytes": 572,
+      "sha256": "2e7bf61edfcf083b011610e0c2046d0951d02afaef724752eb92a2e3a8e5d573",
+      "mtimeNs": 1796078026367984339
+    },
+    {
+      "path": "/mnt/d/UnrealEngine/5.8.4/Engine/Content/Renderer/TessellationTable.bin",
+      "bytes": 259568,
+      "sha256": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941",
+      "mtimeNs": 1790735424000000000
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/stage/Linux/Engine/Content/Renderer/TessellationTable.bin",
+      "bytes": 259568,
+      "sha256": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941",
+      "mtimeNs": 1790735424000000000
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Engine/Content/Renderer/TessellationTable.bin",
+      "bytes": 259568,
+      "sha256": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941",
+      "mtimeNs": 1790735424000000000
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/build-info.json",
+      "bytes": 730,
+      "sha256": "5dc49da0fff76c46a3a35efd326bcf6559b1a6dd00a347d478b91e347755d5a6",
+      "mtimeNs": 1796078032088576300
+    },
+    {
+      "path": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealGame-Linux-Shipping",
+      "bytes": 304914000,
+      "sha256": "ae5b2fff8fabced405515b5f905532525e1ceecfa2176c37bb13877c7c530f38",
+      "mtimeNs": 1791239932000000000
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Engine/Binaries/Linux/UnrealGame-Linux-Shipping",
+      "bytes": 304914000,
+      "sha256": "ae5b2fff8fabced405515b5f905532525e1ceecfa2176c37bb13877c7c530f38",
+      "mtimeNs": 1791239932000000000
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Engine/Binaries/Linux/UnrealGame-Linux-Shipping",
+      "bytes": 304914000,
+      "sha256": "ae5b2fff8fabced405515b5f905532525e1ceecfa2176c37bb13877c7c530f38",
+      "mtimeNs": 1791239932000000000
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Engine/Binaries/ThirdParty/MsQuic/v220/linux/libmsquic.so",
+      "bytes": 23,
+      "sha256": "51aec15c714c5d96969f6a7608cdefc5c163e7fec0b2e0974ec1382380d11c5e",
+      "mtimeNs": 1790735636000000000
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Engine/Binaries/ThirdParty/MsQuic/v220/linux/libmsquic.so.2",
+      "bytes": 9715408,
+      "sha256": "ed3698c20005885c61a20f04ba772e329f67855713f5fecb26152a8f949ad280",
+      "mtimeNs": 1790735636000000000
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Engine/Binaries/ThirdParty/Vulkan/Linux/libvulkan.so",
+      "bytes": 4210872,
+      "sha256": "d59b6a2b184887fb6eddea3dd754bd2f5b59abc647577c3cd71bb530213ebbb0",
+      "mtimeNs": 1790735490000000000
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Engine/Config/StagedBuild_Lunden.ini",
+      "bytes": 3,
+      "sha256": "f1945cd6c19e56b3c1c78943ef5ec18116907a4ca1efc40a57d48ab1db7adfc5",
+      "mtimeNs": 1796077943000000000
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Engine/Content/Renderer/TessellationTable.bin",
+      "bytes": 259568,
+      "sha256": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941",
+      "mtimeNs": 1790735424000000000
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Engine/Plugins/NNE/NNERuntimeORT/Binaries/ThirdParty/Onnxruntime/Linux/libonnxruntime.so",
+      "bytes": 22146944,
+      "sha256": "bc33abfd6154771fe4cb4268d8a8323ce86ab5ee3e110f87f36d26eb1126079c",
+      "mtimeNs": 1790737370000000000
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Engine/Plugins/NNE/NNERuntimeORT/Binaries/ThirdParty/Onnxruntime/Linux/libonnxruntime.so.1.24",
+      "bytes": 22146944,
+      "sha256": "bc33abfd6154771fe4cb4268d8a8323ce86ab5ee3e110f87f36d26eb1126079c",
+      "mtimeNs": 1790737370000000000
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Lunden/Content/Paks/Lunden-Linux.pak",
+      "bytes": 11287478,
+      "sha256": "4b31277a42d85a02b05bb8b4e53ae04461f832f3814861a81c5ce0926cbcd5ff",
+      "mtimeNs": 1796077986000000000
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Lunden/Content/Paks/Lunden-Linux.ucas",
+      "bytes": 470525136,
+      "sha256": "42c939b5973ae0585e04290f0251c000bbfa92be989b7969495342420ed62c0a",
+      "mtimeNs": 1796078004000000000
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Lunden/Content/Paks/Lunden-Linux.utoc",
+      "bytes": 1385957,
+      "sha256": "931b357e3d09b149f086742270c697ad017d90c45078c490383c8feb16fe72c1",
+      "mtimeNs": 1796078004000000000
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Lunden/Content/Paks/global.ucas",
+      "bytes": 3318384,
+      "sha256": "117d70e349a1be6aafc1e8bc242539e7411f9f9b3a2de141ca1f7aa8bbd5cfcd",
+      "mtimeNs": 1796078000000000000
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Lunden/Content/Paks/global.utoc",
+      "bytes": 806,
+      "sha256": "3332b661522555af510fa79e6de5b1149c8b9a735e43d6989fe60a774e22ce9a",
+      "mtimeNs": 1796078004000000000
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Manifest_NonUFSFiles_Linux.txt",
+      "bytes": 685,
+      "sha256": "0389d482a5eef820bff11ecff07decb6f133f4194f15eec5654fb09ff8a756af",
+      "mtimeNs": 1796078010000000000
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/Manifest_UFSFiles_Linux.txt",
+      "bytes": 1248482,
+      "sha256": "86dfda939078869e893337e35292eb2a74a6e1949e0afb8fdfe25957dbd924b5",
+      "mtimeNs": 1796078013000000000
+    },
+    {
+      "path": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux/build-info.json",
+      "bytes": 730,
+      "sha256": "5dc49da0fff76c46a3a35efd326bcf6559b1a6dd00a347d478b91e347755d5a6",
+      "mtimeNs": 1796078032088576300
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/launch-start-receipt.json",
+      "bytes": 1906,
+      "sha256": "35eac49c81fdf68dc5d95b9f7dfb365e6a2eb546f9c5cf01ac3cd568a3a8bc5f",
+      "mtimeNs": 1796077726569474431
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/native-start-identities.json",
+      "bytes": 8113,
+      "sha256": "c43a4d874dab7644c73394ba7aaaed12627d62ba51403a55460089d39c01d8c4",
+      "mtimeNs": 1796077777877246392
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/cook-native-identities.json",
+      "bytes": 6160,
+      "sha256": "247df46347fc16c172ae2282273a58c6d635ac7394111bb6178d8c800087deca",
+      "mtimeNs": 1796077887148674385
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/supervisor-result.json",
+      "bytes": 9974,
+      "sha256": "96142a6c6434a526f560d30350069c0dee4433ec303f8eb9cb43c50e2da90975",
+      "mtimeNs": 1796078034355940449
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/recorder-result.json",
+      "bytes": 2098,
+      "sha256": "b60fe28b07b363875b6b34c8b2ad9637773ce784736d4a729bccebe16c59f358",
+      "mtimeNs": 1796078034359940430
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/native-private-display.json",
+      "bytes": 505,
+      "sha256": "be5140d0cf364fc405c31586bb2ccc575b1c4659db96b5842a274f336c62de3a",
+      "mtimeNs": 1796077730433454934
+    }
+  ],
+  "limits": "Existing negative private wrapper/supervisor/recorder/tool1 remain unchanged. Actual stock UAT0 and exact cook-only raw core4/worker3 are distinct. No new native, script change, mode change or status rewrite."
+}

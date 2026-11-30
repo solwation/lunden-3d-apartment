@@ -1,0 +1,225 @@
+{
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "count": 53,
+  "files": {
+    "PLAN.md": {
+      "bytes": 8797,
+      "sha256": "861c5d7259bf84653624efcfa3d9f9934179154b6078fe611f0eefc6b6297330"
+    },
+    "RESULT.md": {
+      "bytes": 4467,
+      "sha256": "7cbc7c9785baea2856830a4caebbfa63be048a49bd7b33e6f2d0ece79298e060"
+    },
+    "actual-BuildCookRun.log": {
+      "bytes": 231983,
+      "sha256": "26cc02d984250bbc22b4465540b0a60cd14755041d91439d37431477a1911386"
+    },
+    "actual-cook-log-provenance.json": {
+      "bytes": 3173,
+      "sha256": "59685233979fe8933c07c4dffac3bd2a699e790cb9f752ca8ca24aa0b4dd3d90"
+    },
+    "actual-cook.log": {
+      "bytes": 592367,
+      "sha256": "ab608b768c4f6008fb26bd81dc8641668fff804383ccd82f6526a03998c57216"
+    },
+    "actual-uat-full.log": {
+      "bytes": 1089343,
+      "sha256": "d84185f5abcae26f600a5cab208e67f50ae8907bc9273bce9215a17b146703d1"
+    },
+    "actual-uat-move-log.snapshot.txt": {
+      "bytes": 1089343,
+      "sha256": "d84185f5abcae26f600a5cab208e67f50ae8907bc9273bce9215a17b146703d1"
+    },
+    "archive-build-info.json": {
+      "bytes": 730,
+      "sha256": "5dc49da0fff76c46a3a35efd326bcf6559b1a6dd00a347d478b91e347755d5a6"
+    },
+    "caller-tool-status.json": {
+      "bytes": 272,
+      "sha256": "6999800b5cb86ed2c5d03a6eeea1e42ccf8535ce52dcde0f47b318d96cdc6d19"
+    },
+    "config.json": {
+      "bytes": 1249,
+      "sha256": "e3ad8f364725668009eb20e24ea48fac02e51da5522ff582b7dd4006a555b75f"
+    },
+    "cook-log-archive-initial-attempt.json": {
+      "bytes": 559,
+      "sha256": "187749b4adac01e43f5b5d6b5f27a83c207a40a2aa4bf999080f496f3976f093"
+    },
+    "cook-native-identities.json": {
+      "bytes": 6160,
+      "sha256": "247df46347fc16c172ae2282273a58c6d635ac7394111bb6178d8c800087deca"
+    },
+    "engine-source-references.json": {
+      "bytes": 4284,
+      "sha256": "b028d0191054cb7efb7a03db6677df635088c057ef9ea198be170aa29606a351"
+    },
+    "exit-summary.json": {
+      "bytes": 4059,
+      "sha256": "bf466bc22150f2b636c58c9d92951f36de53404186fb6a3d8182be08de20002a"
+    },
+    "launch-start-receipt.json": {
+      "bytes": 1906,
+      "sha256": "35eac49c81fdf68dc5d95b9f7dfb365e6a2eb546f9c5cf01ac3cd568a3a8bc5f"
+    },
+    "manifest.json": {
+      "bytes": 2201,
+      "sha256": "f6407cdb61d2fa353f9c267585fc5069fb634ec7ed3751c4845acbdac4e4f61c"
+    },
+    "memory-baseline-samples.json": {
+      "bytes": 955,
+      "sha256": "af2674f096f39c7d0ed3739f123b592064d5ac8ca012e1fa7f0af3dce3de7ee7"
+    },
+    "memory-baseline.json": {
+      "bytes": 1482,
+      "sha256": "8167d1dac6319fe7609d2368db347286cf0f509f28c8889a3439ebba853faf63"
+    },
+    "memory_health.py": {
+      "bytes": 4302,
+      "sha256": "1084c23ffd5583002cb4ea0776fcc7f9a9465b0416168405a476773c0999556a"
+    },
+    "native-console.log": {
+      "bytes": 767,
+      "sha256": "eb2328b3c3bb9d525115a8a3eab8d1de182f348543143fb4489981f9bc8a8156"
+    },
+    "native-outer.json": {
+      "bytes": 1416,
+      "sha256": "c9e91e7e777aaee6de0dd44cda986c66f01de7b6086a9f08733255288c62bc11"
+    },
+    "native-private-display.json": {
+      "bytes": 505,
+      "sha256": "be5140d0cf364fc405c31586bb2ccc575b1c4659db96b5842a274f336c62de3a"
+    },
+    "native-start-gate.json": {
+      "bytes": 2374,
+      "sha256": "bd05e27f9dfcce96560b94be3982cfbdea7744b3c263a0691d2d835db4140f5f"
+    },
+    "native-start-identities.json": {
+      "bytes": 8113,
+      "sha256": "c43a4d874dab7644c73394ba7aaaed12627d62ba51403a55460089d39c01d8c4"
+    },
+    "offline-review/caller-tool-status.json": {
+      "bytes": 331,
+      "sha256": "b9d93257c5f45eb1f9394aee30d85beaa019489455c5327a338398e13d5a42a2"
+    },
+    "offline-review/postflight-result.json": {
+      "bytes": 34544,
+      "sha256": "447a92ce8d7eb002254948052db25fab678431bc406eea57e5e2ce94243661e3"
+    },
+    "offline-review/postflight_aggregate.py": {
+      "bytes": 12450,
+      "sha256": "26dc52ea4c96f7a4c725f7c7e6682902ce393bfe589c679d9f0d083307920a10"
+    },
+    "offline-review/root-method-review.json": {
+      "bytes": 617,
+      "sha256": "126eeb9c9f21e0fe026c478ed1006af72e8f1daacc9064754de75fa6e9580cf2"
+    },
+    "owned-run-state.json": {
+      "bytes": 1386,
+      "sha256": "b1f5bb2f41794d7d5485561dc412495d3bf9f1fb3f8d0680f155dc2e57616d22"
+    },
+    "positive-start-core-workers.json": {
+      "bytes": 935,
+      "sha256": "917e09d83004a74a04b5aa15b131f74acf54cb09d73e674d348d52488c44a816"
+    },
+    "preflight.py": {
+      "bytes": 4872,
+      "sha256": "8f859d19ae09dad45be8bc3dc0ddf1aee38cc2f565a2380d041e39fe9d956e02"
+    },
+    "prepared-files.json": {
+      "bytes": 5760,
+      "sha256": "0434772b7893629f7310dafaa3c6fd93ecadb6028505a526ca19e1657284f12b"
+    },
+    "private-display.py": {
+      "bytes": 3269,
+      "sha256": "0b0a1f2c894c94e370ed4cfa19dd677b42639a840abd7dc617638028f9a7fd23"
+    },
+    "raw-copy-provenance.json": {
+      "bytes": 1537,
+      "sha256": "d48964e77de1c781b55cf186a1e3866c76ea00c742ccd37c932a1c595ecbecf7"
+    },
+    "recorder-console.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "recorder-result.json": {
+      "bytes": 2098,
+      "sha256": "b60fe28b07b363875b6b34c8b2ad9637773ce784736d4a729bccebe16c59f358"
+    },
+    "root-go.json": {
+      "bytes": 1779,
+      "sha256": "3727177c2bed185b2acaf21826227d3ecdd4153f3bad2a3d5770130e5a028b80"
+    },
+    "root-independent-aftercheck.json": {
+      "bytes": 3115,
+      "sha256": "100329ea6a273f4eec0d9df664e62d9104a62d9ef2159eaf6c9e1b0fabcea4e2"
+    },
+    "root-preflight-archive/memory-baseline-samples.json": {
+      "bytes": 957,
+      "sha256": "11f841caaa79ddaef0b77ace4477b68e3cf6fa7673053dae946795c04cda0e8d"
+    },
+    "root-preflight-archive/memory-baseline.json": {
+      "bytes": 1488,
+      "sha256": "16df877e45e91f9ae9e7813f3dbe738a585fe00e36a98450d021c7e27a9b7fad"
+    },
+    "root-preflight-archive/native-start-gate.json": {
+      "bytes": 2386,
+      "sha256": "8f2a9c082b495912eeede370ba6c54b9b174d1331ab71b9d0879ef57c81a374f"
+    },
+    "root-preflight-archive/receipt.json": {
+      "bytes": 1586,
+      "sha256": "0ba8e1d777b64fbaee5ed87b569b43dd02a5801d67286a00793bc1006a737f1c"
+    },
+    "root-preparation-review.json": {
+      "bytes": 1037,
+      "sha256": "b3bcae7f42688f7bb9be8df7591f2bd013ea18df4641151f21d7b9a6fdd52c8d"
+    },
+    "root-stock-shipping-acceptance.json": {
+      "bytes": 1366,
+      "sha256": "7d1d3fe5cdb594bb1864d050aa9dd1d9c71bd4707f1a2754003b12786fe31c62"
+    },
+    "run-shipping.py": {
+      "bytes": 9481,
+      "sha256": "7cd899f7b399833b958b22947f4ff4904271c1e2a920b4658a4495d460f1a7c7"
+    },
+    "shader-workers.json": {
+      "bytes": 514,
+      "sha256": "9da68b88933b9853607c88cf9f2f2e78b07b4f279292a21ee6666a057ace0bf2"
+    },
+    "source-checks.json": {
+      "bytes": 393,
+      "sha256": "87cac78c1913700af6cece0ee955402574bf04bbb598b320ed1437eba7da9e35"
+    },
+    "stock-release-result.json": {
+      "bytes": 1198,
+      "sha256": "1584c4e17002b85a8fa8cdc7ec0a71b9388692275c5dddd4f9444479119b0a41"
+    },
+    "supervise.diff": {
+      "bytes": 4735,
+      "sha256": "959d856789581671704ba7cc8dc586598c1efa20d6ebb89ba71e089af5fb0f94"
+    },
+    "supervise.py": {
+      "bytes": 9541,
+      "sha256": "a4b4f7cc1465bd69712ad455252ee23f34c909c55c4f1f15df68fd8a97ee635f"
+    },
+    "supervisor-result.json": {
+      "bytes": 9974,
+      "sha256": "96142a6c6434a526f560d30350069c0dee4433ec303f8eb9cb43c50e2da90975"
+    },
+    "tessellation-mode.json": {
+      "bytes": 572,
+      "sha256": "2e7bf61edfcf083b011610e0c2046d0951d02afaef724752eb92a2e3a8e5d573"
+    },
+    "uat-arguments.json": {
+      "bytes": 1346,
+      "sha256": "d6bc42fe46c43c565f65d4589638c6fdf0bf01d58ced8740ca49cf9159a5fa38"
+    }
+  },
+  "scope": "Publicable own scripts and byte-preserving raw receipts after Root review. No Epic source, binaries, PNG tails or auth cookies. Existing negative private outcomes retained; accepted=false pending Root.",
+  "excluded": [
+    "__pycache__/*",
+    "private-x.log",
+    "binary files",
+    "auth cookies"
+  ]
+}

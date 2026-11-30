@@ -1,0 +1,210 @@
+{
+  "at": "2026-11-30T22:31:27.119647+00:00",
+  "identities": [
+    {
+      "pid": 1861662,
+      "startTicks": "3201929",
+      "state": "S",
+      "exe": "/usr/bin/python3.12",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/run-shipping.py",
+        "--execute-after-root-go"
+      ]
+    },
+    {
+      "pid": 1875045,
+      "startTicks": "3206256",
+      "state": "Z",
+      "exe": null,
+      "argv": [
+        ""
+      ]
+    },
+    {
+      "pid": 1873280,
+      "startTicks": "3205576",
+      "state": "Z",
+      "exe": null,
+      "argv": [
+        ""
+      ]
+    },
+    {
+      "pid": 1873279,
+      "startTicks": "3205576",
+      "state": "S",
+      "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealTraceServer",
+      "argv": [
+        "../../../Engine/Binaries/Linux/UnrealTraceServer",
+        "fork",
+        "--sponsor=1872141"
+      ]
+    },
+    {
+      "pid": 1866549,
+      "startTicks": "3203598",
+      "state": "S",
+      "exe": "/usr/bin/bash",
+      "argv": [
+        "/bin/bash",
+        "/mnt/d/UnrealEngine/5.8.4/Engine/Build/BatchFiles/RunUAT.sh",
+        "BuildCookRun",
+        "-project=/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject",
+        "-platform=Linux",
+        "-clientconfig=Shipping",
+        "-nocompileuat",
+        "-nocompile",
+        "-skipbuild",
+        "-cook",
+        "-stage",
+        "-pak",
+        "-iostore",
+        "-package",
+        "-nodebuginfo",
+        "-nobootstrapexe",
+        "-archive",
+        "-stagingdirectory=/mnt/d/LundenBuilds/linux-0.3.5-2544/stage",
+        "-archivedirectory=/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux",
+        "-unattended",
+        "-nop4",
+        "-utf8output",
+        "-AdditionalCookerOptions=-corelimit=4"
+      ]
+    },
+    {
+      "pid": 1866564,
+      "startTicks": "3203606",
+      "state": "S",
+      "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/ThirdParty/DotNet/10.0/linux-x64/dotnet",
+      "argv": [
+        "dotnet",
+        "AutomationTool.dll",
+        "BuildCookRun",
+        "-project=/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject",
+        "-platform=Linux",
+        "-clientconfig=Shipping",
+        "-nocompileuat",
+        "-nocompile",
+        "-skipbuild",
+        "-cook",
+        "-stage",
+        "-pak",
+        "-iostore",
+        "-package",
+        "-nodebuginfo",
+        "-nobootstrapexe",
+        "-archive",
+        "-stagingdirectory=/mnt/d/LundenBuilds/linux-0.3.5-2544/stage",
+        "-archivedirectory=/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux",
+        "-unattended",
+        "-nop4",
+        "-utf8output",
+        "-AdditionalCookerOptions=-corelimit=4"
+      ]
+    },
+    {
+      "pid": 1872141,
+      "startTicks": "3205305",
+      "state": "S",
+      "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor",
+      "argv": [
+        "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor",
+        "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject",
+        "-run=Cook",
+        "-TargetPlatform=Linux",
+        "-unversioned",
+        "-corelimit=4",
+        "-fileopenlog",
+        "-abslog=/mnt/d/UnrealEngine/5.8.4/Engine/Programs/AutomationTool/Saved/Cook-2026.11.30-23.29.10.txt",
+        "-stdout",
+        "-CrashForUAT",
+        "-unattended",
+        "-NoLogTimes"
+      ]
+    },
+    {
+      "pid": 1892419,
+      "startTicks": "3211341",
+      "state": "S",
+      "exe": "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver",
+      "argv": [
+        "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver",
+        "--port",
+        "8558",
+        "--data-dir",
+        "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Data",
+        "--http",
+        "asio",
+        "--gc-cache-duration-seconds",
+        "1209600",
+        "--gc-interval-seconds",
+        "21600",
+        "--gc-low-diskspace-threshold",
+        "2147483648",
+        "--cache-bucket-limit-overwrites",
+        "--quiet",
+        "--restrict-content-types",
+        "--allow-external-oidctoken-exe=false",
+        "--security-config-path",
+        "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/security-config.json",
+        "--owner-pid",
+        "1872141",
+        "--child-id",
+        "Zen_1872141_Startup",
+        "--detach"
+      ]
+    },
+    {
+      "pid": 1865371,
+      "startTicks": "3203228",
+      "state": "S",
+      "exe": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb",
+      "argv": [
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb",
+        ":1700",
+        "-screen",
+        "0",
+        "1920x1200x24",
+        "-nolisten",
+        "tcp",
+        "-noreset",
+        "-auth",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-dbf749yh/private-x.auth"
+      ]
+    },
+    {
+      "pid": 1892419,
+      "startTicks": "3211341",
+      "state": "S",
+      "exe": "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver",
+      "argv": [
+        "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver",
+        "--port",
+        "8558",
+        "--data-dir",
+        "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Data",
+        "--http",
+        "asio",
+        "--gc-cache-duration-seconds",
+        "1209600",
+        "--gc-interval-seconds",
+        "21600",
+        "--gc-low-diskspace-threshold",
+        "2147483648",
+        "--cache-bucket-limit-overwrites",
+        "--quiet",
+        "--restrict-content-types",
+        "--allow-external-oidctoken-exe=false",
+        "--security-config-path",
+        "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/security-config.json",
+        "--owner-pid",
+        "1872141",
+        "--child-id",
+        "Zen_1872141_Startup",
+        "--detach"
+      ]
+    }
+  ],
+  "scope": "Own wrapper descendant processes across their task children and exact Zen owner-pid1872141 only; no signals."
+}

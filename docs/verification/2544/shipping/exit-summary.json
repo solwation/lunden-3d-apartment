@@ -1,0 +1,152 @@
+{
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "stockUatExitCode": 0,
+  "stockBuildCookRunSeconds": 274.91,
+  "stockCookEditorExitCode": 0,
+  "stockCookEditorSeconds": 192.78,
+  "stockReleasePassed": true,
+  "privateWrapperExitCode": 1,
+  "supervisorExitCode": 1,
+  "recorderIntendedExitCode": 1,
+  "actualCallerToolExitCode": 1,
+  "privateWrapperRawWaitpid": {
+    "pid": 1861662,
+    "status": 256,
+    "exitCode": 1,
+    "exitedNormally": true,
+    "signal": null
+  },
+  "supervisorRawWaitpid": {
+    "pid": 1861601,
+    "rawStatus": 256,
+    "exitedNormally": true,
+    "exitCode": 1,
+    "signalled": false,
+    "signal": null,
+    "coreDumped": false
+  },
+  "recorderOwnKernelWait": null,
+  "nativeToolSession": 83452,
+  "nativeCompletionChunk": "0c69f6",
+  "supervisorSeconds": 317.93602707699756,
+  "cancelReason": null,
+  "receivedSignals": [],
+  "originalPrivateFailure": "RuntimeError('Actual cooker command/core/worker cap not positively verified')",
+  "originalAggregateCoreCounts": [
+    16,
+    16,
+    16
+  ],
+  "actualCookLogicalCoreCounts": [
+    4
+  ],
+  "actualCookShaderWorkerCounts": [
+    3
+  ],
+  "privateNegativeReceiptsUnchanged": true,
+  "readOnlyAggregateToolSession": 12652,
+  "readOnlyAggregateCompletionChunk": "e1faa1",
+  "readOnlyAggregateExitCode": 0,
+  "readOnlyEvidenceComplete": true,
+  "accepted": false,
+  "requiresRootAcceptance": true,
+  "archiveFileCount": 16,
+  "archiveBytes": 851161420,
+  "stockRuntimeSha256": "ae5b2fff8fabced405515b5f905532525e1ceecfa2176c37bb13877c7c530f38",
+  "vendorTessellationMode": "0o555",
+  "vendorStageArchiveTessellationSha256": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941",
+  "recordedOwnIdentityCount": 12,
+  "recordedOwnIdentities": [
+    {
+      "pid": 1861276,
+      "expectedStartTicks": "3201916",
+      "actualStartTicks": null,
+      "sameIdentityAlive": false
+    },
+    {
+      "pid": 1861601,
+      "expectedStartTicks": "3201922",
+      "actualStartTicks": null,
+      "sameIdentityAlive": false
+    },
+    {
+      "pid": 1861662,
+      "expectedStartTicks": "3201929",
+      "actualStartTicks": null,
+      "sameIdentityAlive": false
+    },
+    {
+      "pid": 1865371,
+      "expectedStartTicks": "3203228",
+      "actualStartTicks": null,
+      "sameIdentityAlive": false
+    },
+    {
+      "pid": 1866549,
+      "expectedStartTicks": "3203598",
+      "actualStartTicks": null,
+      "sameIdentityAlive": false
+    },
+    {
+      "pid": 1866564,
+      "expectedStartTicks": "3203606",
+      "actualStartTicks": null,
+      "sameIdentityAlive": false
+    },
+    {
+      "pid": 1872141,
+      "expectedStartTicks": "3205305",
+      "actualStartTicks": null,
+      "sameIdentityAlive": false
+    },
+    {
+      "pid": 1873279,
+      "expectedStartTicks": "3205576",
+      "actualStartTicks": null,
+      "sameIdentityAlive": false
+    },
+    {
+      "pid": 1873280,
+      "expectedStartTicks": "3205576",
+      "actualStartTicks": null,
+      "sameIdentityAlive": false
+    },
+    {
+      "pid": 1875045,
+      "expectedStartTicks": "3206256",
+      "actualStartTicks": null,
+      "sameIdentityAlive": false
+    },
+    {
+      "pid": 1892419,
+      "expectedStartTicks": "3211341",
+      "actualStartTicks": null,
+      "sameIdentityAlive": false
+    },
+    {
+      "pid": 1946040,
+      "expectedStartTicks": "3227803",
+      "actualStartTicks": null,
+      "sameIdentityAlive": false
+    }
+  ],
+  "ownPaths": [
+    {
+      "path": "/tmp/lunden-unreal-zen-8558.lock",
+      "absent": true
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-editor-slots/slot-1",
+      "absent": true
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-dbf749yh/private-x.auth",
+      "absent": true
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-dbf749yh",
+      "absent": true
+    }
+  ],
+  "pending": "Root review/acceptance, later signed candidate installation/update/offline; no such action performed by this worker."
+}

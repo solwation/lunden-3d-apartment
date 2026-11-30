@@ -1,0 +1,43 @@
+{
+  "platform": "linux-x64",
+  "commit": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "command": [
+    "/mnt/d/UnrealEngine/5.8.4/Engine/Build/BatchFiles/RunUAT.sh",
+    "BuildCookRun",
+    "-project=/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject",
+    "-platform=Linux",
+    "-clientconfig=Shipping",
+    "-nocompileuat",
+    "-nocompile",
+    "-skipbuild",
+    "-cook",
+    "-stage",
+    "-pak",
+    "-iostore",
+    "-package",
+    "-nodebuginfo",
+    "-nobootstrapexe",
+    "-archive",
+    "-stagingdirectory=/mnt/d/LundenBuilds/linux-0.3.5-2544/stage",
+    "-archivedirectory=/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux",
+    "-unattended",
+    "-nop4",
+    "-utf8output",
+    "-AdditionalCookerOptions=-corelimit=4"
+  ],
+  "passed": true,
+  "zenGuard": {
+    "path": "/tmp/lunden-unreal-zen-8558.lock",
+    "port": 8558,
+    "owner": "release-linux #2422 5d599511ba354def9a8186fa0f648926",
+    "dataDir": null,
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "wrapperPid": 1861662,
+    "wrapperStartTicks": "3201929"
+  },
+  "uatExitCode": 0,
+  "logErrors": [],
+  "archive": "/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux"
+}

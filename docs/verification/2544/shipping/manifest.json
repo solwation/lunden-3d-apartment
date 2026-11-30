@@ -1,0 +1,74 @@
+{
+  "preparationOnly": true,
+  "rootGo": false,
+  "nativeExecuted": false,
+  "uatExecuted": false,
+  "testSuiteExecuted": false,
+  "productSourceChanged": false,
+  "epicSourceCopied": false,
+  "outputCreated": false,
+  "files": [
+    {
+      "file": "config.json",
+      "sha256": "e3ad8f364725668009eb20e24ea48fac02e51da5522ff582b7dd4006a555b75f",
+      "bytes": 1249
+    },
+    {
+      "file": "run-shipping.py",
+      "sha256": "7cd899f7b399833b958b22947f4ff4904271c1e2a920b4658a4495d460f1a7c7",
+      "bytes": 9481
+    },
+    {
+      "file": "memory_health.py",
+      "sha256": "1084c23ffd5583002cb4ea0776fcc7f9a9465b0416168405a476773c0999556a",
+      "bytes": 4302
+    },
+    {
+      "file": "supervise.diff",
+      "sha256": "959d856789581671704ba7cc8dc586598c1efa20d6ebb89ba71e089af5fb0f94",
+      "bytes": 4735
+    },
+    {
+      "file": "PLAN.md",
+      "sha256": "861c5d7259bf84653624efcfa3d9f9934179154b6078fe611f0eefc6b6297330",
+      "bytes": 8797
+    },
+    {
+      "file": "engine-source-references.json",
+      "sha256": "b028d0191054cb7efb7a03db6677df635088c057ef9ea198be170aa29606a351",
+      "bytes": 4284
+    },
+    {
+      "file": "private-display.py",
+      "sha256": "0b0a1f2c894c94e370ed4cfa19dd677b42639a840abd7dc617638028f9a7fd23",
+      "bytes": 3269
+    },
+    {
+      "file": "preflight.py",
+      "sha256": "8f859d19ae09dad45be8bc3dc0ddf1aee38cc2f565a2380d041e39fe9d956e02",
+      "bytes": 4872
+    },
+    {
+      "file": "source-checks.json",
+      "sha256": "87cac78c1913700af6cece0ee955402574bf04bbb598b320ed1437eba7da9e35",
+      "bytes": 393
+    },
+    {
+      "file": "supervise.py",
+      "sha256": "a4b4f7cc1465bd69712ad455252ee23f34c909c55c4f1f15df68fd8a97ee635f",
+      "bytes": 9541
+    },
+    {
+      "file": "prepared-files.json",
+      "sha256": "0434772b7893629f7310dafaa3c6fd93ecadb6028505a526ca19e1657284f12b",
+      "bytes": 5760
+    }
+  ],
+  "inputCount": 27,
+  "pending": [
+    "Root rendered-image acceptance and new guards",
+    "Root full wrapper/limit/mode review and separate go",
+    "one actual Shipping invocation and actual worker/core readbacks",
+    "stock archive/build-info and final independent cleanup/source/world/vendor checks"
+  ]
+}

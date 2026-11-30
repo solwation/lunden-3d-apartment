@@ -1,0 +1,9 @@
+{
+  "originalPath": "/mnt/d/UnrealEngine/5.8.4/Engine/Programs/AutomationTool/Saved/Cook-2026.11.30-23.29.10.txt",
+  "initialCopyFailed": "FileNotFoundError: UAT had already archived and deleted its temporary commandlet log",
+  "nativeRetry": false,
+  "recoveredThroughExactUatCopyDeleteEvents": true,
+  "moveSnapshotPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/actual-uat-move-log.snapshot.txt",
+  "moveSnapshotBytes": 1089343,
+  "moveSnapshotSha256": "d84185f5abcae26f600a5cab208e67f50ae8907bc9273bce9215a17b146703d1"
+}

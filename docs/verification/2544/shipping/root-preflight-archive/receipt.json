@@ -1,0 +1,28 @@
+{
+  "at": "2026-11-30T22:28:19.018452+00:00",
+  "reason": "Root preflight dynamic baseline must be preserved before actual supervisor starts and pins only its new actual gate. No native has started; no code or 27 prepared input changed.",
+  "files": [
+    {
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/memory-baseline-samples.json",
+      "archivedPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/root-preflight-archive/memory-baseline-samples.json",
+      "sha256": "11f841caaa79ddaef0b77ace4477b68e3cf6fa7673053dae946795c04cda0e8d",
+      "originalMtimeNs": 1796077592334209631,
+      "bytes": 957
+    },
+    {
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/memory-baseline.json",
+      "archivedPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/root-preflight-archive/memory-baseline.json",
+      "sha256": "16df877e45e91f9ae9e7813f3dbe738a585fe00e36a98450d021c7e27a9b7fad",
+      "originalMtimeNs": 1796077592334209631,
+      "bytes": 1488
+    },
+    {
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/native-start-gate.json",
+      "archivedPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/root-preflight-archive/native-start-gate.json",
+      "sha256": "8f2a9c082b495912eeede370ba6c54b9b174d1331ab71b9d0879ef57c81a374f",
+      "originalMtimeNs": 1796077593054206282,
+      "bytes": 2386
+    }
+  ],
+  "all27InputsUnchanged": true
+}

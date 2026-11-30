@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-30T22:37:44.522038+00:00",
+  "fullScriptRead": true,
+  "methodSHA256": "26dc52ea4c96f7a4c725f7c7e6682902ce393bfe589c679d9f0d083307920a10",
+  "executionAuthorized": true,
+  "readOnlyEvidenceValidationOnly": true,
+  "existingNegativeReceiptRewriteAuthorized": false,
+  "nativeAuthorized": false,
+  "rootIndependentGuardsAlreadyPassed": true,
+  "rootOwnIdentitiesAbsent": 12,
+  "notes": "Process attribution is based on actual cook argv/owned editor identity and exact UAT archival copy/delete chain. UnrealPak16 is kept distinct from actual cook4/worker3. No assert relaxation or rendering retry."
+}

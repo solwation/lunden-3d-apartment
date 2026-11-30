@@ -1,0 +1,150 @@
+{
+  "archive": "/mnt/d/UnrealDownloads/Linux_Unreal_Engine_5.8.4.zip",
+  "archiveBytes": 39819212076,
+  "members": [
+    {
+      "member": "Engine/Source/Programs/AutomationTool/AutomationUtils/ProjectParams.cs",
+      "sha256": "18503d50c19a46350803e7b18d8afafaec1f3ecc4dac6e5469b5eaf63f99fb4e",
+      "bytes": 149938,
+      "lineRangesReviewed": [
+        [
+          24,
+          27
+        ],
+        [
+          750,
+          758
+        ]
+      ]
+    },
+    {
+      "member": "Engine/Source/Programs/AutomationTool/Scripts/CookCommand.Automation.cs",
+      "sha256": "abd08f3ece7b28bf18ba6bdb5e8d61af6bd823331e71531a3d860bb4fe376a65",
+      "bytes": 27447,
+      "lineRangesReviewed": [
+        [
+          30,
+          108
+        ],
+        [
+          190,
+          195
+        ],
+        [
+          340,
+          347
+        ]
+      ]
+    },
+    {
+      "member": "Engine/Source/Programs/AutomationTool/AutomationUtils/CommandletUtils.cs",
+      "sha256": "7542c74435c44abe185b59683056cd3bb2a9e1fcae41f1ec01e7f36847ce5bc1",
+      "bytes": 26047,
+      "lineRangesReviewed": [
+        [
+          60,
+          110
+        ],
+        [
+          310,
+          329
+        ]
+      ]
+    },
+    {
+      "member": "Engine/Source/Runtime/Core/Public/Linux/LinuxPlatformMisc.h",
+      "sha256": "793c127c0938aecf85ea35af6f197812cf5033056d8c82f8abe3c103a39b9dc9",
+      "bytes": 1218,
+      "lineRangesReviewed": [
+        [
+          15,
+          39
+        ]
+      ]
+    },
+    {
+      "member": "Engine/Source/Runtime/Core/Public/Unix/UnixPlatformMisc.h",
+      "sha256": "c4a513c63cbb3320b716f1e9f65e391befda30cab53e22d6aa73c7d0bdb23931",
+      "bytes": 5059,
+      "lineRangesReviewed": [
+        [
+          60,
+          64
+        ]
+      ]
+    },
+    {
+      "member": "Engine/Source/Runtime/Core/Private/Unix/UnixPlatformMisc.cpp",
+      "sha256": "47c8db4fabe10f084acb41d15e516721fa66b800faab009983745542f22bce4c",
+      "bytes": 58517,
+      "lineRangesReviewed": [
+        [
+          606,
+          746
+        ]
+      ]
+    },
+    {
+      "member": "Engine/Source/Runtime/Engine/Private/ShaderCompiler/ShaderCompiler.cpp",
+      "sha256": "5319dd99c453727c050fbac258443345e6879a083508a148e526c099b97f9ec4",
+      "bytes": 238264,
+      "lineRangesReviewed": [
+        [
+          366,
+          371
+        ],
+        [
+          874,
+          876
+        ],
+        [
+          1220,
+          1326
+        ]
+      ]
+    },
+    {
+      "member": "Engine/Source/Runtime/Launch/Private/Linux/LaunchLinux.cpp",
+      "sha256": "3f261b13969ca4c3b1c8f8a13b1dfcc922794229231f85b884260e2d184a8cb3",
+      "bytes": 478,
+      "lineRangesReviewed": [
+        [
+          14,
+          17
+        ]
+      ]
+    },
+    {
+      "member": "Engine/Source/Runtime/Unix/UnixCommonStartup/Private/UnixCommonStartup.cpp",
+      "sha256": "53e89a54d15eda5cbb8dfacc11f77bad4ed5f9d228790fb5309be940df3e1084",
+      "bytes": 10821,
+      "lineRangesReviewed": [
+        [
+          242,
+          340
+        ]
+      ]
+    },
+    {
+      "member": "Engine/Binaries/DotNET/AutomationTool/AutomationUtils/net10.0/AutomationUtils.Automation.dll",
+      "sha256": "441be7fa83bdcf84e192345e4b1f5cec99fe45f40dcf8907200ce77a1cf18d1b",
+      "installedFile": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/DotNET/AutomationTool/AutomationUtils/net10.0/AutomationUtils.Automation.dll",
+      "installedBytesMatchArchive": true
+    },
+    {
+      "member": "Engine/Binaries/DotNET/AutomationTool/AutomationScripts/Scripts/net10.0/AutomationScripts.Automation.dll",
+      "sha256": "01a2730794685e151297043b35c288d8cf3db657a9574fe2cefe13d99510006f",
+      "installedFile": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/DotNET/AutomationTool/AutomationScripts/Scripts/net10.0/AutomationScripts.Automation.dll",
+      "installedBytesMatchArchive": true
+    },
+    {
+      "member": "Engine/Build/Build.version",
+      "sha256": "80a6af0f427f373b43a1c373082acf2b3de07305d215a67c27f18272e6dff24f",
+      "installedFile": "/mnt/d/UnrealEngine/5.8.4/Engine/Build/Build.version",
+      "installedBytesMatchArchive": true
+    }
+  ],
+  "epicSourceCopied": false,
+  "publicEpicSourceExcerpts": false,
+  "method": "Only source member hashes and line references retained; no Epic source files are copied."
+}

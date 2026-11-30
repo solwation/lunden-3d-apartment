@@ -1,0 +1,334 @@
+{
+  "startedUtc": "2026-11-30T22:28:36.413990+00:00",
+  "command": [
+    "/usr/bin/python3",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/run-shipping.py",
+    "--execute-after-root-go"
+  ],
+  "wallBudgetSeconds": 1200,
+  "reassessmentSeconds": 600,
+  "cleanupGraceSeconds": 30,
+  "killReapPollSeconds": 2,
+  "cancelReason": null,
+  "progressAt600": null,
+  "wrapperIdentity": {
+    "pid": 1861662,
+    "startTicks": "3201929",
+    "state": "R",
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/run-shipping.py",
+      "--execute-after-root-go"
+    ]
+  },
+  "rawWaitid": {
+    "si_pid": 1861662,
+    "si_code": 1,
+    "si_status": 1
+  },
+  "rawWaitpid": {
+    "pid": 1861662,
+    "status": 256,
+    "exitCode": 1,
+    "exitedNormally": true,
+    "signal": null
+  },
+  "outstandingUnreaped": false,
+  "preparedManifestSha256": "0434772b7893629f7310dafaa3c6fd93ecadb6028505a526ca19e1657284f12b",
+  "latestResources": {
+    "at": "2026-11-30T22:33:47.326240+00:00",
+    "monotonic": 32330.203213586,
+    "memAvailableGiB": 27.748348236083984,
+    "swapUsedKiB": 780,
+    "pswpin": 1,
+    "pswpout": 9,
+    "pageSizeBytes": 4096,
+    "psi": {
+      "some": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 373124
+      },
+      "full": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 363556
+      }
+    }
+  },
+  "memoryHealth": {
+    "sample": {
+      "at": "2026-11-30T22:33:47.326240+00:00",
+      "monotonic": 32330.203213586,
+      "memAvailableGiB": 27.748348236083984,
+      "swapUsedKiB": 780,
+      "pswpin": 1,
+      "pswpout": 9,
+      "pageSizeBytes": 4096,
+      "psi": {
+        "some": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 373124
+        },
+        "full": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 363556
+        }
+      }
+    },
+    "baseline": {
+      "at": "2026-11-30T22:28:48.764356+00:00",
+      "monotonic": 32031.641350427,
+      "memAvailableGiB": 27.778564453125,
+      "swapUsedKiB": 780,
+      "pswpin": 1,
+      "pswpout": 9,
+      "pageSizeBytes": 4096,
+      "psi": {
+        "some": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 373124
+        },
+        "full": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 363556
+        }
+      }
+    },
+    "swapGrowthKiB": 0,
+    "swapoutMiBPerSecond": 0.0,
+    "swapinMiBPerSecond": 0.0,
+    "consecutiveHighSwapoutIntervals": 0,
+    "cancelReason": null
+  },
+  "recovery": {
+    "at": "2026-11-30T22:33:54.349933+00:00",
+    "wrapper": null,
+    "ownedRun": {
+      "wrapperPID": 1861662,
+      "slots": [
+        {
+          "path": "/home/devcontainers/.local/state/lunden-editor-slots/slot-1",
+          "owner": "release-linux #2422 5d599511ba354def9a8186fa0f648926"
+        }
+      ],
+      "nativeCommand": [
+        "bash",
+        "-c",
+        "exec \"$@\" > \"$LUNDEN_RELEASE_LOG\" 2>&1",
+        "release-linux",
+        "/mnt/d/UnrealEngine/5.8.4/Engine/Build/BatchFiles/RunUAT.sh",
+        "BuildCookRun",
+        "-project=/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject",
+        "-platform=Linux",
+        "-clientconfig=Shipping",
+        "-nocompileuat",
+        "-nocompile",
+        "-skipbuild",
+        "-cook",
+        "-stage",
+        "-pak",
+        "-iostore",
+        "-package",
+        "-nodebuginfo",
+        "-nobootstrapexe",
+        "-archive",
+        "-stagingdirectory=/mnt/d/LundenBuilds/linux-0.3.5-2544/stage",
+        "-archivedirectory=/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux",
+        "-unattended",
+        "-nop4",
+        "-utf8output",
+        "-AdditionalCookerOptions=-corelimit=4"
+      ],
+      "run": "/mnt/d/LundenBuilds/linux-0.3.5-2544",
+      "zenGuard": {
+        "path": "/tmp/lunden-unreal-zen-8558.lock",
+        "port": 8558,
+        "owner": "release-linux #2422 5d599511ba354def9a8186fa0f648926",
+        "dataDir": null,
+        "acquired": true,
+        "released": false,
+        "cleanupConfirmed": true,
+        "wrapperPid": 1861662,
+        "wrapperStartTicks": "3201929"
+      },
+      "at": "2026-11-30T22:28:53.085221+00:00"
+    },
+    "directChildrenNow": [],
+    "knownOwnedChildren": {
+      "1865371:3203228": {
+        "pid": 1865371,
+        "startTicks": "3203228",
+        "state": "S",
+        "exe": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb",
+        "argv": [
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb",
+          ":1700",
+          "-screen",
+          "0",
+          "1920x1200x24",
+          "-nolisten",
+          "tcp",
+          "-noreset",
+          "-auth",
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-dbf749yh/private-x.auth"
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "1866549:3203598": {
+        "pid": 1866549,
+        "startTicks": "3203598",
+        "state": "S",
+        "exe": "/usr/bin/bash",
+        "argv": [
+          "/bin/bash",
+          "/mnt/d/UnrealEngine/5.8.4/Engine/Build/BatchFiles/RunUAT.sh",
+          "BuildCookRun",
+          "-project=/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject",
+          "-platform=Linux",
+          "-clientconfig=Shipping",
+          "-nocompileuat",
+          "-nocompile",
+          "-skipbuild",
+          "-cook",
+          "-stage",
+          "-pak",
+          "-iostore",
+          "-package",
+          "-nodebuginfo",
+          "-nobootstrapexe",
+          "-archive",
+          "-stagingdirectory=/mnt/d/LundenBuilds/linux-0.3.5-2544/stage",
+          "-archivedirectory=/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux",
+          "-unattended",
+          "-nop4",
+          "-utf8output",
+          "-AdditionalCookerOptions=-corelimit=4"
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "1873279:3205576": {
+        "pid": 1873279,
+        "startTicks": "3205576",
+        "state": "Z",
+        "exe": null,
+        "argv": [
+          ""
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "1873280:3205576": {
+        "pid": 1873280,
+        "startTicks": "3205576",
+        "state": "Z",
+        "exe": null,
+        "argv": [
+          ""
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "1875045:3206256": {
+        "pid": 1875045,
+        "startTicks": "3206256",
+        "state": "Z",
+        "exe": null,
+        "argv": [
+          ""
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "1892419:3211341": {
+        "pid": 1892419,
+        "startTicks": "3211341",
+        "state": "Z",
+        "exe": null,
+        "argv": [
+          ""
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "1946040:3227803": {
+        "pid": 1946040,
+        "startTicks": "3227803",
+        "state": "S",
+        "exe": "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver",
+        "argv": [
+          "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver",
+          "--port",
+          "8558",
+          "--data-dir",
+          "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Data",
+          "--http",
+          "asio",
+          "--gc-cache-duration-seconds",
+          "1209600",
+          "--gc-interval-seconds",
+          "21600",
+          "--gc-low-diskspace-threshold",
+          "2147483648",
+          "--cache-bucket-limit-overwrites",
+          "--quiet",
+          "--restrict-content-types",
+          "--allow-external-oidctoken-exe=false",
+          "--security-config-path",
+          "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/security-config.json",
+          "--owner-pid",
+          "1944827",
+          "--child-id",
+          "Zen_1944827_Startup",
+          "--detach"
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      }
+    },
+    "cleanupAuthority": "Only own wrapper signalled here; Root must verify exact identities before any recovery"
+  },
+  "actualShaderWorkerPIDs": [],
+  "actualShaderWorkerCounts": [
+    3
+  ],
+  "finishedUtc": "2026-11-30T22:33:54.350002+00:00",
+  "seconds": 317.93602707699756,
+  "finalProgress": {
+    "outputExists": true,
+    "cookLogBytes": 231983,
+    "lastLines": [
+      "********** STAGE COMMAND COMPLETED **********",
+      "********** PACKAGE COMMAND STARTED **********",
+      "Package command time: 0.00 s",
+      "********** PACKAGE COMMAND COMPLETED **********",
+      "********** ARCHIVE COMMAND STARTED **********",
+      "Archiving to /mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux",
+      "Archive command time: 10.85 s",
+      "********** ARCHIVE COMMAND COMPLETED **********",
+      "BuildCookRun time: 274.91 s",
+      "BUILD SUCCESSFUL",
+      "AutomationTool executed for 0h 4m 50s",
+      "AutomationTool exiting with ExitCode=0 (Success)"
+    ],
+    "actualShaderWorkerCounts": [
+      3
+    ]
+  },
+  "wrapperGone": true,
+  "receivedSignals": [],
+  "cleanupConfirmed": true
+}

@@ -1,0 +1,306 @@
+{
+  "at": "2026-11-30T22:29:37.882354+00:00",
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "toolSession": 83452,
+  "launchChunk": "570539",
+  "identities": [
+    {
+      "pid": 1861662,
+      "startTicks": "3201929",
+      "state": "S",
+      "exe": "/usr/bin/python3.12",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/shipping-prep/run-shipping.py",
+        "--execute-after-root-go"
+      ]
+    },
+    {
+      "pid": 1875045,
+      "startTicks": "3206256",
+      "state": "Z",
+      "exe": null,
+      "argv": [
+        ""
+      ]
+    },
+    {
+      "pid": 1873280,
+      "startTicks": "3205576",
+      "state": "Z",
+      "exe": null,
+      "argv": [
+        ""
+      ]
+    },
+    {
+      "pid": 1873279,
+      "startTicks": "3205576",
+      "state": "S",
+      "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealTraceServer",
+      "argv": [
+        "../../../Engine/Binaries/Linux/UnrealTraceServer",
+        "fork",
+        "--sponsor=1872141"
+      ]
+    },
+    {
+      "pid": 1866549,
+      "startTicks": "3203598",
+      "state": "S",
+      "exe": "/usr/bin/bash",
+      "argv": [
+        "/bin/bash",
+        "/mnt/d/UnrealEngine/5.8.4/Engine/Build/BatchFiles/RunUAT.sh",
+        "BuildCookRun",
+        "-project=/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject",
+        "-platform=Linux",
+        "-clientconfig=Shipping",
+        "-nocompileuat",
+        "-nocompile",
+        "-skipbuild",
+        "-cook",
+        "-stage",
+        "-pak",
+        "-iostore",
+        "-package",
+        "-nodebuginfo",
+        "-nobootstrapexe",
+        "-archive",
+        "-stagingdirectory=/mnt/d/LundenBuilds/linux-0.3.5-2544/stage",
+        "-archivedirectory=/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux",
+        "-unattended",
+        "-nop4",
+        "-utf8output",
+        "-AdditionalCookerOptions=-corelimit=4"
+      ]
+    },
+    {
+      "pid": 1866564,
+      "startTicks": "3203606",
+      "state": "S",
+      "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/ThirdParty/DotNet/10.0/linux-x64/dotnet",
+      "argv": [
+        "dotnet",
+        "AutomationTool.dll",
+        "BuildCookRun",
+        "-project=/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject",
+        "-platform=Linux",
+        "-clientconfig=Shipping",
+        "-nocompileuat",
+        "-nocompile",
+        "-skipbuild",
+        "-cook",
+        "-stage",
+        "-pak",
+        "-iostore",
+        "-package",
+        "-nodebuginfo",
+        "-nobootstrapexe",
+        "-archive",
+        "-stagingdirectory=/mnt/d/LundenBuilds/linux-0.3.5-2544/stage",
+        "-archivedirectory=/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux",
+        "-unattended",
+        "-nop4",
+        "-utf8output",
+        "-AdditionalCookerOptions=-corelimit=4"
+      ]
+    },
+    {
+      "pid": 1865371,
+      "startTicks": "3203228",
+      "state": "S",
+      "exe": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb",
+      "argv": [
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb",
+        ":1700",
+        "-screen",
+        "0",
+        "1920x1200x24",
+        "-nolisten",
+        "tcp",
+        "-noreset",
+        "-auth",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-dbf749yh/private-x.auth"
+      ]
+    }
+  ],
+  "ownRun": {
+    "wrapperPID": 1861662,
+    "slots": [
+      {
+        "path": "/home/devcontainers/.local/state/lunden-editor-slots/slot-1",
+        "owner": "release-linux #2422 5d599511ba354def9a8186fa0f648926"
+      }
+    ],
+    "nativeCommand": [
+      "bash",
+      "-c",
+      "exec \"$@\" > \"$LUNDEN_RELEASE_LOG\" 2>&1",
+      "release-linux",
+      "/mnt/d/UnrealEngine/5.8.4/Engine/Build/BatchFiles/RunUAT.sh",
+      "BuildCookRun",
+      "-project=/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject",
+      "-platform=Linux",
+      "-clientconfig=Shipping",
+      "-nocompileuat",
+      "-nocompile",
+      "-skipbuild",
+      "-cook",
+      "-stage",
+      "-pak",
+      "-iostore",
+      "-package",
+      "-nodebuginfo",
+      "-nobootstrapexe",
+      "-archive",
+      "-stagingdirectory=/mnt/d/LundenBuilds/linux-0.3.5-2544/stage",
+      "-archivedirectory=/mnt/d/LundenBuilds/linux-0.3.5-2544/archive/Linux",
+      "-unattended",
+      "-nop4",
+      "-utf8output",
+      "-AdditionalCookerOptions=-corelimit=4"
+    ],
+    "run": "/mnt/d/LundenBuilds/linux-0.3.5-2544",
+    "zenGuard": {
+      "path": "/tmp/lunden-unreal-zen-8558.lock",
+      "port": 8558,
+      "owner": "release-linux #2422 5d599511ba354def9a8186fa0f648926",
+      "dataDir": null,
+      "acquired": true,
+      "released": false,
+      "cleanupConfirmed": true,
+      "wrapperPid": 1861662,
+      "wrapperStartTicks": "3201929"
+    },
+    "at": "2026-11-30T22:28:53.085221+00:00"
+  },
+  "actualGate": {
+    "at": "2026-11-30T22:28:49.395426+00:00",
+    "wslAvailableGiB": 27.778564453125,
+    "swapUsedKiB": 780,
+    "memoryBaseline": {
+      "at": "2026-11-30T22:28:48.764356+00:00",
+      "monotonic": 32031.641350427,
+      "memAvailableGiB": 27.778564453125,
+      "swapUsedKiB": 780,
+      "pswpin": 1,
+      "pswpout": 9,
+      "pageSizeBytes": 4096,
+      "psi": {
+        "some": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 373124
+        },
+        "full": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 363556
+        }
+      }
+    },
+    "prelaunchMemoryGate": {
+      "first": {
+        "at": "2026-11-30T22:28:38.762392+00:00",
+        "monotonic": 32021.639360794,
+        "memAvailableGiB": 27.551422119140625,
+        "swapUsedKiB": 780,
+        "pswpin": 1,
+        "pswpout": 9,
+        "pageSizeBytes": 4096,
+        "psi": {
+          "some": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 373124
+          },
+          "full": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 363556
+          }
+        }
+      },
+      "second": {
+        "at": "2026-11-30T22:28:48.764356+00:00",
+        "monotonic": 32031.641350427,
+        "memAvailableGiB": 27.778564453125,
+        "swapUsedKiB": 780,
+        "pswpin": 1,
+        "pswpout": 9,
+        "pageSizeBytes": 4096,
+        "psi": {
+          "some": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 373124
+          },
+          "full": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 363556
+          }
+        }
+      },
+      "seconds": 10.00198963299772,
+      "baseline": {
+        "at": "2026-11-30T22:28:48.764356+00:00",
+        "monotonic": 32031.641350427,
+        "memAvailableGiB": 27.778564453125,
+        "swapUsedKiB": 780,
+        "pswpin": 1,
+        "pswpout": 9,
+        "pageSizeBytes": 4096,
+        "psi": {
+          "some": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 373124
+          },
+          "full": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 363556
+          }
+        }
+      },
+      "passed": true
+    },
+    "windows": {
+      "freeKiB": 21397172,
+      "nativeProcesses": []
+    },
+    "nativeProcesses": [],
+    "slots": [],
+    "logicalCPUs": 16
+  },
+  "display": {
+    "display": ":1700",
+    "serverPID": 1865371,
+    "serverCommand": [
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb",
+      ":1700",
+      "-screen",
+      "0",
+      "1920x1200x24",
+      "-nolisten",
+      "tcp",
+      "-noreset",
+      "-auth",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-dbf749yh/private-x.auth"
+    ],
+    "privateVirtualDisplay": true,
+    "visibleUserDesktop": false,
+    "tcpListening": false,
+    "waylandInherited": false
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "at": "2026-11-30T22:39:18.033128+00:00",
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "stockShippingAccepted": true,
+  "stockUATExitCode": 0,
+  "stockUATSeconds": 274.91,
+  "privateWrapperSupervisorRecorderToolExitCode": 1,
+  "privateRawWaitStatus": 256,
+  "privateNegativeReceiptsPreserved": true,
+  "actualCookLogicalCores": [
+    4
+  ],
+  "actualCookShaderWorkers": [
+    3
+  ],
+  "unrealPak16CoreRecordsAttributedToOtherProcesses": true,
+  "reviewedMethodSHA256": "26dc52ea4c96f7a4c725f7c7e6682902ce393bfe589c679d9f0d083307920a10",
+  "aggregateSHA256": "447a92ce8d7eb002254948052db25fab678431bc406eea57e5e2ce94243661e3",
+  "all69RecordedInputBytesAndMtimesIndependentlyVerified": true,
+  "rootIndependentAftercheck": "root-independent-aftercheck.json",
+  "rootIndependentIdentitiesAbsent": 12,
+  "vendorMode555Restored": true,
+  "noNativeRepeat": true,
+  "candidateManifestGenerationAndOfficialSigningPreparationAuthorized": true,
+  "installedUpdateOrGameStartAuthorized": false,
+  "promotionAuthorized": false,
+  "full2544Acceptance": false,
+  "limits": "Accepts actual stock package and narrowly attributed resource readbacks, after independent guard/identity/runtime/vendor checks. Does not turn private wrapper1 or old raw PNG failure into success. Actual signed test-channel update/offline acceptance and image review remain mandatory."
+}

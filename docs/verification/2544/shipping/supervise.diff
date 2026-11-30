@@ -1,0 +1,66 @@
+--- reviewed-rendered-3/supervise.py
++++ shipping-prep/supervise.py
+@@ -1,4 +1,4 @@
+-"""One canonical wrapper:600s reassessment,1200s wall,30s finite cleanup including KILL reap."""
++"""One Shipping wrapper: 600s progress review, 1200s wall, 30s finite cleanup."""
+ from pathlib import Path
+ import datetime,hashlib,json,os,re,signal,subprocess,sys,time
+ from memory_health import sample as memory_sample, Health
+@@ -18,12 +18,13 @@
+     except FileNotFoundError:argv=None
+     return {'pid':pid,'startTicks':fields[19],'state':fields[0],'exe':exe,'argv':argv}
+ def progress():
+-    result={}
+-    for key,path in [('water',STATE/'water-result.json'),('capture',STATE/'capture-fixture-result.json')]:
+-        try:result[key]=json.loads(path.read_text())
+-        except FileNotFoundError:result[key]=None
+-        except json.JSONDecodeError:result[key]={'incompleteWrite':True}
+-    result['completedOriginalPNGs']=len(list((STATE/'images').glob('*.png')))
++    output=Path(json.loads((STATE/'config.json').read_text())['output'])
++    log=output/'BuildCookRun.log'
++    result={'outputExists':output.exists(),'cookLogBytes':log.stat().st_size if log.exists() else 0}
++    if log.exists():
++        content=log.read_text(errors='replace')
++        result['lastLines']=content.splitlines()[-12:]
++        result['actualShaderWorkerCounts']=[int(n) for n in re.findall(r'Using (\d+) local workers for shader compilation',content)]
+     return result
+ 
+ def recovery(child):
+@@ -53,7 +54,7 @@
+     if hashlib.sha256(Path(path).read_bytes()).hexdigest()!=item['sha256']:raise SystemExit('Prepared input drift: '+path)
+ received=[]
+ for sig in (signal.SIGINT,signal.SIGTERM):signal.signal(sig,lambda number,frame:received.append(number))
+-start=time.monotonic();r={'startedUtc':utc(),'command':[sys.executable,str(STATE/'run-rendered.py'),'--execute-after-root-go'],'wallBudgetSeconds':1200,'reassessmentSeconds':600,'cleanupGraceSeconds':30,'killReapPollSeconds':2,'cancelReason':None,'progressAt600':None,'wrapperIdentity':None,'rawWaitid':None,'rawWaitpid':None,'outstandingUnreaped':False,'preparedManifestSha256':hashlib.sha256((STATE/'prepared-files.json').read_bytes()).hexdigest()};write(r)
++start=time.monotonic();r={'startedUtc':utc(),'command':[sys.executable,str(STATE/'run-shipping.py'),'--execute-after-root-go'],'wallBudgetSeconds':1200,'reassessmentSeconds':600,'cleanupGraceSeconds':30,'killReapPollSeconds':2,'cancelReason':None,'progressAt600':None,'wrapperIdentity':None,'rawWaitid':None,'rawWaitpid':None,'outstandingUnreaped':False,'preparedManifestSha256':hashlib.sha256((STATE/'prepared-files.json').read_bytes()).hexdigest()};write(r)
+ child=None;error=None;checked600=False;next_health=0
+ health=Health()
+ pinned_memory_baseline=None
+@@ -82,9 +83,18 @@
+                 if observation['cancelReason'] and not r['cancelReason']:
+                     r['cancelReason']=observation['cancelReason']
+                 r['recovery']=recovery(child);write(r)
++                actual_workers=[]
++                for executable in Path('/proc').glob('[0-9]*/exe'):
++                    try:
++                        if executable.resolve(strict=True).name=='ShaderCompileWorker':
++                            actual_workers.append(int(executable.parent.name))
++                    except OSError:pass
++                r['actualShaderWorkerPIDs']=actual_workers
++                if len(actual_workers)>3 and not r['cancelReason']:
++                    r['cancelReason']='actual live shader worker processes exceeded reviewed maximum 3'
+                 own=r['recovery'].get('ownedRun')
+                 if own and own.get('run'):
+-                    log=Path(own['run'])/'editor.log'
++                    log=Path(own['run'])/'BuildCookRun.log'
+                     if log.exists():
+                         counts=[int(n) for n in re.findall(r'Using (\d+) local workers for shader compilation',log.read_text(errors='replace'))]
+                         if counts:
+@@ -93,7 +103,7 @@
+                                 r['cancelReason']='actual shader worker count exceeded reviewed maximum 3'
+             if not checked600 and elapsed>=600:
+                 checked600=True;r['progressAt600']=progress();r['resourcesAt600']=r.get('latestResources')
+-                # Read-only reassessment: no image gate applies to canonical import. Root reviews completed/active steps.
++                # Read-only review at 600 s; no extension, restart or image gate for a Shipping cook.
+                 write(r)
+             if received and not r['cancelReason']:r['cancelReason']='supervisor received signal '+str(received[0])
+             if elapsed>=1200 and not r['cancelReason']:r['cancelReason']='declared1200s wall deadline'

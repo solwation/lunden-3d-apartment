@@ -1,0 +1,48 @@
+{
+  "first": {
+    "at": "2026-11-30T22:26:22.337379+00:00",
+    "monotonic": 31885.214347036,
+    "memAvailableGiB": 27.81078338623047,
+    "swapUsedKiB": 780,
+    "pswpin": 1,
+    "pswpout": 9,
+    "pageSizeBytes": 4096,
+    "psi": {
+      "some": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 373124
+      },
+      "full": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 363556
+      }
+    }
+  },
+  "second": {
+    "at": "2026-11-30T22:26:32.337806+00:00",
+    "monotonic": 31895.214776514,
+    "memAvailableGiB": 27.799983978271484,
+    "swapUsedKiB": 780,
+    "pswpin": 1,
+    "pswpout": 9,
+    "pageSizeBytes": 4096,
+    "psi": {
+      "some": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 373124
+      },
+      "full": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 363556
+      }
+    }
+  }
+}

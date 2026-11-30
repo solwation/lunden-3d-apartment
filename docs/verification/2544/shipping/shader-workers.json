@@ -1,0 +1,14 @@
+{
+  "actualWorkerCounts": [
+    3
+  ],
+  "actualLogicalCores": [
+    16,
+    16,
+    16
+  ],
+  "actualCookCommands": [
+    "Running: /mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor \"/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject\" -run=Cook  -TargetPlatform=Linux  -unversioned -corelimit=4 -fileopenlog -abslog=\"/mnt/d/UnrealEngine/5.8.4/Engine/Programs/AutomationTool/Saved/Cook-2026.11.30-23.29.10.txt\" -stdout -CrashForUAT -unattended -NoLogTimes"
+  ],
+  "limit": 3
+}
