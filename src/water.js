@@ -72,27 +72,35 @@ export function tapLeverRotation(t) {
   return -THREE.MathUtils.degToRad(P.angle) * eased;
 }
 
+export function tapWaterMeshes(spec) {
+  const len = Math.max(0.05, spec.pos[1] - spec.basin);
+  const [dx, dy, dz] = spec.dir;
+  let stream;
+  if (spec.shower) {
+    stream = showerStream(spec, sprayMat);
+  } else {
+    const radius = Math.max(spec.r, 0.009);
+    const geo = new THREE.CylinderGeometry(radius, radius * 0.75, len, 10, 1, true);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(dx, dy, dz).normalize());
+    geo.translate(0, -len / 2, 0).applyQuaternion(q);
+    stream = new THREE.Mesh(geo, waterMat);
+  }
+  stream.renderOrder = 2;
+  const splash = new THREE.Mesh(new THREE.RingGeometry(0.01, spec.shower ? 0.2 : 0.03, 24).rotateX(-Math.PI / 2), splashMat);
+  // where the stream lands
+  const k = len / Math.max(0.2, -dy);
+  splash.position.set(dx * k, -len + 0.003, dz * k);
+  return { stream, splash };
+}
+
 export class Tap {
   constructor(spec) {
     Object.assign(this, { name: spec.name, kind: 'tap', isOpen: false, spec });
-    const [x, y, z] = spec.pos, len = Math.max(0.05, y - spec.basin);
     this.object = new THREE.Group();
-    this.object.position.set(x, y, z);
-    const [dx, dy, dz] = spec.dir;
-    if (spec.shower) {
-      this.stream = showerStream(spec, sprayMat);
-    } else {
-      const radius = Math.max(spec.r, 0.009);
-      const geo = new THREE.CylinderGeometry(radius, radius * 0.75, len, 10, 1, true);
-      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(dx, dy, dz).normalize());
-      geo.translate(0, -len / 2, 0).applyQuaternion(q);
-      this.stream = new THREE.Mesh(geo, waterMat);
-    }
-    this.stream.renderOrder = 2;
-    this.splash = new THREE.Mesh(new THREE.RingGeometry(0.01, spec.shower ? 0.2 : 0.03, 24).rotateX(-Math.PI / 2), splashMat);
-    // where the stream lands
-    const k = len / Math.max(0.2, -dy);
-    this.splash.position.set(dx * k, -len + 0.003, dz * k);
+    this.object.position.fromArray(spec.pos);
+    const { stream, splash } = tapWaterMeshes(spec);
+    this.stream = stream;
+    this.splash = splash;
     this.stream.visible = this.splash.visible = false;
     this.object.add(this.stream, this.splash);
     // Basin controls live at the lever; shower thermostats keep their existing targets.
@@ -113,6 +121,7 @@ export class Tap {
       this.leverProgress=0;
     } else {
       const [px,py,pz]=spec.pick??spec.pos;
+      const [x, y, z] = spec.pos;
       pick.position.set(px-x,py-y+(spec.pick?0:0.05),pz-z);
       this.object.add(pick);
     }

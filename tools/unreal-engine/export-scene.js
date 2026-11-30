@@ -48,6 +48,7 @@ import { webToUnrealRounded, webYawToUnrealYaw, webPitchToUnrealPitch, webRotati
 export const FORMAT_VERSION = 1;
 const SHOWER_ZONE = 'l1007-showers';
 const TAP_LEVER_ZONE = 'l1007-tap-levers';
+const TAP_WATER_ZONE = 'l1007-tap-water';
 
 /** Export zones (plan metres; `y` absolute). An exported object (an atom: a mesh, a door, a piece of furniture …) belongs
  *  to the first zone whose box holds the centre of its world bounding box and whose `from` accepts the builder it comes
@@ -1234,6 +1235,35 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     glbs[`${TAP_LEVER_ZONE}.glb`] = glbBase64(buf);
     zoneReport.push({ zone: TAP_LEVER_ZONE, nodes: root.children.length + 1, triangles, bytes: buf.byteLength });
     measurements.zones.push({ id: TAP_LEVER_ZONE, what: 'L1007 mixer levers for the interaction level', status: 'exported', box: null });
+  }
+  if (wanted.includes('l1007') && measurements.interaction.taps.length) {
+    const { tapWaterMeshes } = await import('../../src/water.js');
+    const root = new THREE.Group();
+    root.name = TAP_WATER_ZONE;
+    root.userData = { id: TAP_WATER_ZONE, zone: TAP_WATER_ZONE, kind: 'zone', formatVersion: FORMAT_VERSION };
+    const materials = {};
+    let triangles = 0;
+    measurements.interaction.taps.forEach((row, i) => {
+      const spec = world.taps[i], { stream, splash } = tapWaterMeshes(spec);
+      const pieces = spec.shower ? { splash } : { stream, splash };
+      if (spec.shower) stream.geometry.dispose();
+      for (const [role, mesh] of Object.entries(pieces)) {
+        const id = `${row.id}_${role}`;
+        row[role] = id;
+        materials[role] ??= mesh.material.clone();
+        mesh.material = materials[role];
+        mesh.material.name = `lunden_tap_${role}`;
+        mesh.name = id;
+        mesh.userData = { id, zone: TAP_WATER_ZONE, kind: 'interactive', castShadow: false };
+        mesh.position.add(new THREE.Vector3().fromArray(spec.pos));
+        root.add(mesh);
+        triangles += mesh.geometry.index.count / 3;
+      }
+    });
+    const buf = canonicalImages(await exporter.parseAsync(root, { binary: true, onlyVisible: true, trs: true }));
+    glbs[`${TAP_WATER_ZONE}.glb`] = glbBase64(buf);
+    zoneReport.push({ zone: TAP_WATER_ZONE, nodes: root.children.length + 1, triangles, bytes: buf.byteLength });
+    measurements.zones.push({ id: TAP_WATER_ZONE, what: 'L1007 basin streams and splash rings for the interaction level', status: 'exported', box: null });
   }
   if (lightsInfo.stairLight) measurements.stair.lightBounds = lightsInfo.stairLight.bounds;
   if (wanted.includes('l1007')) measurements.site.livingWallLight = livingWallLight(world);
