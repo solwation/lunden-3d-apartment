@@ -1,4 +1,5 @@
 [
+  {"id": 1789, "date": "2026-11-30", "text": "I Unreal hörs skåp, lådor och tippluckor när du öppnar och stänger dem i L1007.", "issues": [2530]},
   {"id": 1788, "date": "2026-11-30", "text": "En liten siktprick i mitten av spelvyn hjälper dig att sikta i Unreal-versionen.", "issues": [2537]},
   {"id": 1787, "date": "2026-11-30", "text": "Tryck K för att tillfälligt visa eller dölja minikartan i Unreal-versionen.", "issues": [2333]},
   {"id": 1786, "date": "2026-11-29", "text": "Unreal-versionen visar hur många spelare som är online när du spelar.", "issues": [2333]},

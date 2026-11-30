@@ -47,6 +47,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import garage_control
 import tap_audio
+import storage_audio
 import tap_visuals
 
 ASSETS = u.EditorAssetLibrary
@@ -314,6 +315,8 @@ def build_class(listener):
                    "GarageGate": BP.get_object_reference_type(u.Actor), "LinearTravel": BP.get_basic_type_by_name("bool"),
                    "LampTags": names, "PartnerTags": names, "Water": BP.get_object_reference_type(u.Actor),
                    "WaterVoice": BP.get_object_reference_type(u.AudioComponent),
+                   "OpenSound": BP.get_object_reference_type(u.SoundBase),
+                   "CloseSound": BP.get_object_reference_type(u.SoundBase),
                    "WaterSplash": BP.get_object_reference_type(u.Actor),
                    "TapLever": BP.get_object_reference_type(u.Actor),
                    "SwitchRocker": BP.get_object_reference_type(u.Actor), "RockerOn": rot, "RockerOff": rot})
@@ -481,7 +484,19 @@ def build_class(listener):
     move = gr.call("KismetSystemLibrary:MoveComponentTo")
     gr.row()
     b_partner = gr.branch()
-    connect(b_tap, "else", b_partner, "execute")
+    motion_effects = gr.named("Utilities|FlowControl|Sequence")
+    connect(b_tap, "else", motion_effects, "execute")
+    # Only storage pivots carry sounds. The existing Apply guard skips repeated requests for the same state.
+    storage_sound = gr.branch()
+    connect(motion_effects, "then_0", storage_sound, "execute")
+    connect(gr.get("TargetOpen"), "TargetOpen", storage_sound, "Condition")
+    location = gr.call("Actor:K2_GetActorLocation")
+    for pin, name in (("then", "OpenSound"), ("else", "CloseSound")):
+        play = gr.call("GameplayStatics:PlaySoundAtLocation")
+        connect(storage_sound, pin, play, "execute")
+        connect(gr.get(name), name, play, "Sound")
+        connect(location, "ReturnValue", play, "Location")
+    connect(motion_effects, "then_1", b_partner, "execute")
     connect(gr.get("TargetOpen"), "TargetOpen", b_partner, "Condition")
 
     def partner_body(cast, typed):
@@ -649,6 +664,7 @@ def interactable(actors, cls, row_id, kind, location, rotation, **props):
 
 
 def build_storage(actors, cls, by_id, rows):
+    sounds = storage_audio.build(PROJECT) if rows else {}
     for row in rows:
         ident = row["id"]
         leaf = by_id[ident]
@@ -666,7 +682,9 @@ def build_storage(actors, cls, by_id, rows):
                                               for r in (closed_rotation, open_rotation))
         pivot = interactable(actors, cls, ident, KIND_MOVE, [current.x, current.y, current.z], leaf.get_actor_rotation(),
                              ClosedLocation=closed, OpenLocation=opened, ClosedRotation=closed_rotation,
-                             OpenRotation=open_rotation, TargetOpen=row["initiallyOpen"], Seconds=row["seconds"])
+                             OpenRotation=open_rotation, TargetOpen=row["initiallyOpen"], Seconds=row["seconds"],
+                             OpenSound=sounds["Drawer" if row["mode"] == "drawer" else "CupboardOpen"],
+                             CloseSound=sounds["Drawer" if row["mode"] == "drawer" else "CupboardClose"])
         if original_parent:
             attach(pivot, original_parent)
         movable(leaf, visibility_only=True)

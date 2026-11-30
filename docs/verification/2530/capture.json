@@ -1,0 +1,425 @@
+{
+  "targets": 73,
+  "cases": [
+    {
+      "case": "hinge-near-open",
+      "cm": 60,
+      "changeCount": 1,
+      "soundOrigin": [
+        495.1200008392334,
+        46.48999869823456,
+        43.99999976158142
+      ]
+    },
+    {
+      "case": "hinge-repeated-open",
+      "cm": 60,
+      "changeCount": 0,
+      "soundOrigin": [
+        495.1200008392334,
+        46.48999869823456,
+        43.99999976158142
+      ]
+    },
+    {
+      "case": "hinge-near-close",
+      "cm": 60,
+      "changeCount": 1,
+      "soundOrigin": [
+        495.1200008392334,
+        46.48999869823456,
+        43.99999976158142
+      ]
+    },
+    {
+      "case": "hinge-far-open",
+      "cm": 360,
+      "changeCount": 1,
+      "soundOrigin": [
+        495.1200008392334,
+        46.48999869823456,
+        43.99999976158142
+      ]
+    },
+    {
+      "case": "hinge-far-close",
+      "cm": 360,
+      "changeCount": 1,
+      "soundOrigin": [
+        495.1200008392334,
+        46.48999869823456,
+        43.99999976158142
+      ]
+    },
+    {
+      "case": "hinge-muted",
+      "cm": 60,
+      "changeCount": 1,
+      "soundOrigin": [
+        495.1200008392334,
+        46.48999869823456,
+        43.99999976158142
+      ]
+    },
+    {
+      "case": "hinge-muted-close",
+      "cm": 60,
+      "changeCount": 1,
+      "soundOrigin": [
+        495.1200008392334,
+        46.48999869823456,
+        43.99999976158142
+      ]
+    },
+    {
+      "case": "drawer-near-open",
+      "cm": 60,
+      "changeCount": 1,
+      "soundOrigin": [
+        495.1200008392334,
+        298.7299919128418,
+        74.00000095367432
+      ]
+    },
+    {
+      "case": "drawer-repeated-open",
+      "cm": 60,
+      "changeCount": 0,
+      "soundOrigin": [
+        453.52,
+        298.73,
+        74.0
+      ]
+    },
+    {
+      "case": "drawer-near-close",
+      "cm": 60,
+      "changeCount": 1,
+      "soundOrigin": [
+        453.52,
+        298.73,
+        74.0
+      ]
+    },
+    {
+      "case": "drawer-far-open",
+      "cm": 360,
+      "changeCount": 1,
+      "soundOrigin": [
+        495.12,
+        298.73,
+        74.0
+      ]
+    },
+    {
+      "case": "drawer-far-close",
+      "cm": 360,
+      "changeCount": 1,
+      "soundOrigin": [
+        453.52,
+        298.73,
+        74.0
+      ]
+    },
+    {
+      "case": "drawer-quiet",
+      "cm": 60,
+      "changeCount": 1,
+      "soundOrigin": [
+        495.12,
+        298.73,
+        74.0
+      ]
+    },
+    {
+      "case": "drawer-muted",
+      "cm": 60,
+      "changeCount": 1,
+      "soundOrigin": [
+        495.12,
+        298.73,
+        74.0
+      ]
+    },
+    {
+      "case": "drawer-muted-close",
+      "cm": 60,
+      "changeCount": 1,
+      "soundOrigin": [
+        453.52,
+        298.73,
+        74.0
+      ]
+    },
+    {
+      "case": "flap-near-open",
+      "cm": 60,
+      "changeCount": 1,
+      "soundOrigin": [
+        374.6299982070923,
+        488.4399890899658,
+        225.0
+      ]
+    },
+    {
+      "case": "flap-repeated-open",
+      "cm": 60,
+      "changeCount": 0,
+      "soundOrigin": [
+        374.6299982070923,
+        488.4399890899658,
+        225.0
+      ]
+    },
+    {
+      "case": "flap-near-close",
+      "cm": 60,
+      "changeCount": 1,
+      "soundOrigin": [
+        374.6299982070923,
+        488.4399890899658,
+        225.0
+      ]
+    },
+    {
+      "case": "flap-far-open",
+      "cm": 360,
+      "changeCount": 1,
+      "soundOrigin": [
+        374.6299982070923,
+        488.4399890899658,
+        225.0
+      ]
+    },
+    {
+      "case": "flap-far-close",
+      "cm": 360,
+      "changeCount": 1,
+      "soundOrigin": [
+        374.6299982070923,
+        488.4399890899658,
+        225.0
+      ]
+    },
+    {
+      "case": "flap-muted",
+      "cm": 60,
+      "changeCount": 1,
+      "soundOrigin": [
+        374.6299982070923,
+        488.4399890899658,
+        225.0
+      ]
+    },
+    {
+      "case": "flap-muted-close",
+      "cm": 60,
+      "changeCount": 1,
+      "soundOrigin": [
+        374.6299982070923,
+        488.4399890899658,
+        225.0
+      ]
+    }
+  ],
+  "hinge": "int_skapet_l0_x495_z78",
+  "drawer": "int_ladan_l0_x521_z299",
+  "flap": "int_skapet_l0_x375_z488",
+  "engine": "Windows Unreal 5.8.4 CL58902052 D3D12 RTX 3080, hidden PIE",
+  "projectBase": "6e6546cec6f6aeba482c971b9c47f7cd3bcc189f",
+  "profile": "actual engine listener checked to within 1 cm before each measured interaction; only the requested SoundWave was soloed",
+  "nativeExit": 0,
+  "automation": {
+    "succeededWithWarnings": 1,
+    "failed": 0,
+    "notRun": 0
+  },
+  "recordings": {
+    "hinge-near-open": {
+      "sha256": "cbc85af654bc712b02486c1e2b7fc521ac30186399c0734797984b64b9426901",
+      "frames": 36864,
+      "peak": 503,
+      "rms": 10.872
+    },
+    "hinge-repeated-open": {
+      "sha256": "b77b8ebed8026da3eaa77d7338e7f4dddf3b4646f99f41ee692db19fd3928aa6",
+      "frames": 36864,
+      "peak": 0,
+      "rms": 0.0
+    },
+    "hinge-near-close": {
+      "sha256": "3f595fce4779563ee91b0eb8a33ffc603451919494583bcb37f162fa9c45f280",
+      "frames": 36864,
+      "peak": 1579,
+      "rms": 51.564
+    },
+    "hinge-far-open": {
+      "sha256": "aae98093cb3d3babafd4c8b9268fd615bc7e956f6377dc978d389829d2d5a623",
+      "frames": 36864,
+      "peak": 209,
+      "rms": 4.505,
+      "changeVersusNearDb": -7.63
+    },
+    "hinge-far-close": {
+      "sha256": "f45b00cad16fd852d1c3d59f4d78d985557dc114e4f573ee26a1ed3a8ee65724",
+      "frames": 35840,
+      "peak": 658,
+      "rms": 21.76,
+      "changeVersusNearDb": -7.6
+    },
+    "hinge-muted": {
+      "recording": "mixer returned no audio data at Effects=0"
+    },
+    "hinge-muted-close": {
+      "recording": "mixer returned no audio data at Effects=0"
+    },
+    "drawer-near-open": {
+      "sha256": "0ea260ab73080f3d38d8bb34ae58abfb959a7889e322abf4a36a54e614c65d7c",
+      "frames": 36864,
+      "peak": 8938,
+      "rms": 200.901
+    },
+    "drawer-repeated-open": {
+      "sha256": "b77b8ebed8026da3eaa77d7338e7f4dddf3b4646f99f41ee692db19fd3928aa6",
+      "frames": 36864,
+      "peak": 0,
+      "rms": 0.0
+    },
+    "drawer-near-close": {
+      "sha256": "e2f72c8cc302cb42ff623271d7dc5e6a24e63601db88df5ab435492af5df4f80",
+      "frames": 35840,
+      "peak": 8938,
+      "rms": 203.75
+    },
+    "drawer-far-open": {
+      "sha256": "de9d1e6f405b7dd5e7bcd99e69387215ab923e8df77beb511feaec03171bc755",
+      "frames": 35840,
+      "peak": 3724,
+      "rms": 84.865,
+      "changeVersusNearDb": -7.6
+    },
+    "drawer-far-close": {
+      "sha256": "66bff5d8b65ca2a815c457fa46b619807a96483c53781e3009649b42f2f091d6",
+      "frames": 36864,
+      "peak": 3724,
+      "rms": 83.678,
+      "changeVersusNearDb": -7.6
+    },
+    "drawer-quiet": {
+      "sha256": "3c0b1426a7498f085b2814ce263f121ffc5a432795c6c8b6c047fa150dd772da",
+      "frames": 37888,
+      "peak": 893,
+      "rms": 19.772
+    },
+    "drawer-muted": {
+      "recording": "mixer returned no audio data at Effects=0"
+    },
+    "drawer-muted-close": {
+      "recording": "mixer returned no audio data at Effects=0"
+    },
+    "flap-near-open": {
+      "sha256": "2ecff146a09c027d2fa40fde2ed633f93a8db45881dabdf0acb7d266962d4768",
+      "frames": 36864,
+      "peak": 503,
+      "rms": 10.872
+    },
+    "flap-repeated-open": {
+      "sha256": "b77b8ebed8026da3eaa77d7338e7f4dddf3b4646f99f41ee692db19fd3928aa6",
+      "frames": 36864,
+      "peak": 0,
+      "rms": 0.0
+    },
+    "flap-near-close": {
+      "sha256": "a81846066899141eb0f3304f9bf056692845b30a8d4940a6699855bd86dddec9",
+      "frames": 36864,
+      "peak": 1579,
+      "rms": 51.564
+    },
+    "flap-far-open": {
+      "sha256": "aae98093cb3d3babafd4c8b9268fd615bc7e956f6377dc978d389829d2d5a623",
+      "frames": 36864,
+      "peak": 209,
+      "rms": 4.505,
+      "changeVersusNearDb": -7.63
+    },
+    "flap-far-close": {
+      "sha256": "221cc737c8487c5a064a060db658532365769f24df4dcf2afb85a23373206d38",
+      "frames": 37888,
+      "peak": 658,
+      "rms": 21.164,
+      "changeVersusNearDb": -7.6
+    },
+    "flap-muted": {
+      "recording": "mixer returned no audio data at Effects=0"
+    },
+    "flap-muted-close": {
+      "recording": "mixer returned no audio data at Effects=0"
+    }
+  },
+  "playback": [
+    {
+      "case": "hinge-near-open",
+      "startsSeconds": 0.0
+    },
+    {
+      "case": "hinge-repeated-open",
+      "startsSeconds": 1.018
+    },
+    {
+      "case": "hinge-near-close",
+      "startsSeconds": 2.036
+    },
+    {
+      "case": "hinge-far-open",
+      "startsSeconds": 3.054
+    },
+    {
+      "case": "hinge-far-close",
+      "startsSeconds": 4.072
+    },
+    {
+      "case": "drawer-near-open",
+      "startsSeconds": 5.069
+    },
+    {
+      "case": "drawer-repeated-open",
+      "startsSeconds": 6.087
+    },
+    {
+      "case": "drawer-near-close",
+      "startsSeconds": 7.105
+    },
+    {
+      "case": "drawer-far-open",
+      "startsSeconds": 8.101
+    },
+    {
+      "case": "drawer-far-close",
+      "startsSeconds": 9.098
+    },
+    {
+      "case": "drawer-quiet",
+      "startsSeconds": 10.116
+    },
+    {
+      "case": "flap-near-open",
+      "startsSeconds": 11.155
+    },
+    {
+      "case": "flap-repeated-open",
+      "startsSeconds": 12.173
+    },
+    {
+      "case": "flap-near-close",
+      "startsSeconds": 13.191
+    },
+    {
+      "case": "flap-far-open",
+      "startsSeconds": 14.209
+    },
+    {
+      "case": "flap-far-close",
+      "startsSeconds": 15.227
+    }
+  ]
+}

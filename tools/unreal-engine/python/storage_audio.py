@@ -1,0 +1,125 @@
+"""Bake the Openable slide/cupboard effects from src/audio.js into mono one-shots."""
+import hashlib
+import math
+from pathlib import Path
+import random
+import struct
+import wave
+
+from tap_audio import EFFECTS, SAMPLE_RATE
+
+FOLDER = "/Game/Lunden/Generated/Interaction/StorageAudio"
+SPEC_TAG = "Lunden.StorageAudioSpec"
+SPEC = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def bake(effect):
+    """The source uses attack/exp decay and filtered white noise over short sweeps."""
+    samples = [0.0] * round(SAMPLE_RATE * 0.43)
+    rng = random.Random(2530)
+
+    def envelope(t, duration, gain, attack=0):
+        if t < attack:
+            return gain * t / attack
+        return gain * (0.0001 / gain) ** ((t - attack) / (duration - attack))
+
+    def noise(start, duration, frequency, gain, *, attack=0.005, kind="bandpass", quality=1, end_hz=None):
+        x1 = x2 = y1 = y2 = 0.0
+        offset = round(SAMPLE_RATE * start)
+        for index in range(round(SAMPLE_RATE * duration)):
+            t = index / SAMPLE_RATE
+            hz = frequency if end_hz is None else frequency + (end_hz - frequency) * t / duration
+            angle = math.tau * hz / SAMPLE_RATE
+            cosine = math.cos(angle)
+            alpha = math.sin(angle) / (2 * quality)
+            if kind == "lowpass":
+                b0 = b2 = (1 - cosine) / 2
+                b1 = 2 * b0
+            elif kind == "highpass":
+                b0 = b2 = (1 + cosine) / 2
+                b1 = -2 * b0
+            else:
+                b0, b1, b2 = alpha, 0, -alpha
+            source = rng.uniform(-1, 1)
+            filtered = (b0 * source + b1 * x1 + b2 * x2 + 2 * cosine * y1 - (1 - alpha) * y2) / (1 + alpha)
+            x2, x1, y2, y1 = x1, source, y1, filtered
+            samples[offset + index] += filtered * envelope(t, duration, gain)
+
+    def tone(start, duration, from_hz, to_hz, gain):
+        phase = 0.0
+        offset = round(SAMPLE_RATE * start)
+        for index in range(round(SAMPLE_RATE * duration)):
+            t = index / SAMPLE_RATE
+            samples[offset + index] += math.sin(phase) * envelope(t, duration, gain)
+            phase += math.tau * from_hz * (to_hz / from_hz) ** (t / duration) / SAMPLE_RATE
+
+    if effect == "Drawer":
+        noise(0, 0.22, 900, 0.25, attack=0.08, quality=0.9, end_hz=650)
+        noise(0.19, 0.06, 1800, 0.25, kind="highpass")
+        tone(0.19, 0.08, 160, 90, 0.25)
+        duration, gain = 0.32, 1
+    else:
+        opening = effect == "CupboardOpen"
+        noise(0, 0.12, 1400 if opening else 900, 0.06, attack=0.03, quality=0.8)
+        if not opening:
+            noise(0.32, 0.05, 600, 0.25, kind="lowpass")
+            tone(0.32, 0.06, 160, 90, 0.12)
+        duration, gain = (0.17 if opening else 0.43), 0.8
+    return [round(sample * gain * 32767) for sample in samples[:round(SAMPLE_RATE * duration)]]
+
+
+def build(project):
+    import unreal as u
+
+    assets = u.EditorAssetLibrary
+    tools = u.AssetToolsHelpers.get_asset_tools()
+    attenuation_path = FOLDER + "/ATT_LundenStorage"
+    attenuation = assets.load_asset(attenuation_path) if assets.does_asset_exist(attenuation_path) else None
+    if not attenuation:
+        attenuation = tools.create_asset("ATT_LundenStorage", FOLDER, u.SoundAttenuation, u.SoundAttenuationFactory())
+    if not attenuation:
+        raise RuntimeError(f"Could not create {attenuation_path}")
+    if assets.get_metadata_tag(attenuation, SPEC_TAG) != SPEC:
+        settings = attenuation.get_editor_property("attenuation")
+        settings.set_editor_property("distance_algorithm", u.AttenuationDistanceModel.INVERSE)
+        settings.set_editor_property("attenuation_shape_extents", u.Vector(120, 0, 0))
+        settings.set_editor_property("falloff_distance", 5000.0)
+        attenuation.set_editor_property("attenuation", settings)
+        save(assets, attenuation)
+
+    effects = assets.load_asset(EFFECTS)
+    if not effects:
+        raise RuntimeError(f"Missing sound class {EFFECTS}")
+    staging = project / "Saved" / "LundenStorageAudio"
+    staging.mkdir(parents=True, exist_ok=True)
+    sounds = {}
+    for effect in ("Drawer", "CupboardOpen", "CupboardClose"):
+        name = "SW_Lunden" + effect
+        asset_path = FOLDER + "/" + name
+        asset = assets.load_asset(asset_path) if assets.does_asset_exist(asset_path) else None
+        if not asset or assets.get_metadata_tag(asset, SPEC_TAG) != SPEC:
+            path = staging / (name + ".wav")
+            samples = bake(effect)
+            with wave.open(str(path), "wb") as output:
+                output.setparams((1, 2, SAMPLE_RATE, 0, "NONE", "not compressed"))
+                output.writeframes(struct.pack(f"<{len(samples)}h", *samples))
+            task = u.AssetImportTask()
+            for key, value in {"filename": str(path), "destination_path": FOLDER, "destination_name": name,
+                               "automated": True, "replace_existing": True}.items():
+                task.set_editor_property(key, value)
+            tools.import_asset_tasks([task])
+            asset = assets.load_asset(asset_path)
+            if not isinstance(asset, u.SoundWave):
+                raise RuntimeError(f"Could not import {path}")
+            asset.set_editor_property("looping", False)
+            asset.set_editor_property("sound_class_object", effects)
+            asset.set_editor_property("attenuation_settings", attenuation)
+            save(assets, asset)
+        sounds[effect] = asset
+    return sounds
+
+
+def save(assets, asset):
+    assets.set_metadata_tag(asset, SPEC_TAG, SPEC)
+    if not assets.save_loaded_asset(asset, only_if_is_dirty=False):
+        raise RuntimeError(f"Could not save {asset.get_path_name()}")
