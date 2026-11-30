@@ -15,11 +15,13 @@
 #               --min-age (a fresh worker checkout); or references an open issue
 #               (a number ending the branch name, or #N in unmerged commit subjects,
 #               looked up with gh): never removed
-#   unproven    uncommitted changes, commits whose patch is not on main, or (in a
-#               clone) stash entries, with no open issue: removed with --apply only
-#               together with --archive DIR, which first writes DIR/<name>.bundle (all
-#               local refs beyond main, each stash entry as refs/orchestra-stash/<n>)
-#               and DIR/<name>.patch (tracked and untracked changes)
+#   unproven    uncommitted changes, commits whose patch is not on main, or stash
+#               entries (in a clone or a nested repository), with no open issue:
+#               removed with --apply only together with --archive DIR, which first
+#               writes DIR/<name>.bundle (local refs beyond main, each stash entry as
+#               refs/orchestra-stash/<n>) and DIR/<name>.patch (tracked and untracked
+#               changes), plus DIR/<name>__<subpath>.{bundle,patch} for any nested
+#               git repository with unpublished work
 #   protected   backs other worktrees or other clones' object stores (alternates), is
 #               listed with --protect, or could not be checked (no remote main, failed
 #               fetch): never removed
@@ -81,6 +83,71 @@ lookup_issue() { # slug number -> state
     issue_state[$key]=$s
   fi
   printf '%s' "${issue_state[$key]}"
+}
+
+issue_nums() { # dir base head_branch refs -> sorted unique issue numbers
+  local dir=$1 rbase=$2 hbr=$3 rrefs=$4 r
+  {
+    printf '%s\n' "$hbr" | grep -oE '[0-9]{1,6}$'
+    for r in $rrefs; do
+      case "$r" in refs/heads/*) printf '%s\n' "${r#refs/heads/}" | grep -oE '[0-9]{1,6}$' ;; esac
+      if [ -n "$rbase" ]; then
+        git -C "$dir" log --format=%s "$rbase..$r" 2>/dev/null
+      else
+        git -C "$dir" log --format=%s "$r" 2>/dev/null
+      fi | grep -oE '#[0-9]+' | tr -d '#'
+    done
+  } | sort -un
+}
+
+nested_repos() { # dir -> nested git checkouts belonging to dir (submodules, nested clones)
+  local dir=$1 dir_common=${common_of[$1]:-} g s s_common skip o
+  [ -z "$dir_common" ] && dir_common=$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+  while IFS= read -r g; do
+    s=$(dirname "$g")
+    s_common=$(git -C "$s" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || continue
+    [ "$s_common" = "$dir_common" ] && continue
+    skip=0
+    for o in "${candidates[@]}"; do
+      if [ "$o" != "$dir" ] && [ "${o#"$dir"/}" != "$o" ] && { [ "$s" = "$o" ] || [ "${s#"$o"/}" != "$s" ]; }; then skip=1; break; fi
+    done
+    [ $skip -eq 0 ] && printf '%s\n' "$s"
+  done < <(find "$dir" -mindepth 2 -name .git \( -type d -o -type f \) 2>/dev/null | sort)
+}
+
+archive_patch() { # dir out [untracked_nested_rel...] -> writes binary patch via temp index
+  local dir=$1 out=$2 gd tmpidx tree rc=0
+  shift 2
+  gd=$(git -C "$dir" rev-parse --absolute-git-dir 2>/dev/null) || return 1
+  tmpidx=$(mktemp "${TMPDIR:-/tmp}/orchestra-idx.XXXXXX") || return 1
+  if [ -f "$gd/index" ]; then cp -p "$gd/index" "$tmpidx" || { rm -f "$tmpidx"; return 1; }; else rm -f "$tmpidx"; fi
+  tree=$(git -C "$dir" rev-parse -q --verify HEAD 2>/dev/null || git -C "$dir" hash-object -t tree /dev/null)
+  local specs=(.)
+  for ex in "$@"; do specs+=(":(exclude)$ex"); done
+  GIT_INDEX_FILE="$tmpidx" git -C "$dir" add -A -- "${specs[@]}" >/dev/null 2>&1 &&
+    GIT_INDEX_FILE="$tmpidx" git -C "$dir" diff --cached --binary "$tree" > "$out" 2>/dev/null || rc=1
+  rm -f "$tmpidx"
+  [ $rc -eq 0 ] && [ ! -s "$out" ] && rm -f "$out"
+  return $rc
+}
+
+archive_repo_bundle() { # dir out base refs stashes -> writes bundle, cleans temp stash refs
+  local dir=$1 out=$2 rbase=$3 rrefs=$4 rstashes=$5 i=0 rc=0 srefs=""
+  while [ "$i" -lt "$rstashes" ]; do
+    if git -C "$dir" update-ref "refs/orchestra-stash/$i" "stash@{$i}" 2>/dev/null; then
+      srefs="$srefs refs/orchestra-stash/$i"
+    else rc=1; break; fi
+    i=$((i + 1))
+  done
+  if [ $rc -eq 0 ]; then
+    if [ -n "$rbase" ]; then
+      git -C "$dir" bundle create "$out" $rrefs $srefs "^$rbase" >/dev/null 2>&1 || rc=1
+    else
+      git -C "$dir" bundle create "$out" $rrefs $srefs >/dev/null 2>&1 || rc=1
+    fi
+  fi
+  for sr in $srefs; do git -C "$dir" update-ref -d "$sr" 2>/dev/null || true; done
+  return $rc
 }
 
 # collect candidate checkouts: ROOT itself, ROOT/*, ROOT/*/*
@@ -148,20 +215,25 @@ for d in "${candidates[@]}"; do
   if [ -z "$class" ] && [ -z "$base" ]; then class=protected; note="${note:-no remote main}"; fi
 
   dirty=0; ahead=0; new=0; stashes=0; issues=""
+  top_dirty=0; top_ahead=0; top_stashes=0
+  sub_dirs=(); sub_dirty=(); sub_ahead=(); sub_stashes=(); sub_base=(); sub_refs=()
   if [ -z "$class" ]; then
-    dirty=$(git -C "$d" status --porcelain 2>/dev/null | wc -l)
+    top_dirty=$(git -C "$d" status --porcelain 2>/dev/null | wc -l)
+    dirty=$top_dirty
     # a clone's stash is lost with it; a worktree's lives in the shared git dir
     if [ $kind = repo ]; then
-      stashes=$(git -C "$d" stash list 2>/dev/null | wc -l)
-      [ "$stashes" -gt 0 ] && note="${note:+$note; }$stashes stash entries"
+      top_stashes=$(git -C "$d" stash list 2>/dev/null | wc -l)
+      stashes=$top_stashes
+      [ "$top_stashes" -gt 0 ] && note="${note:+$note; }$top_stashes stash entries"
     fi
     # a clone owns every local branch; a worktree only its own HEAD
     refs=HEAD; [ $kind = repo ] && refs="$(git -C "$d" for-each-ref --format='%(refname)' refs/heads)$( [ "$branch" = "(detached)" ] && echo " HEAD")"
     for ref in $refs; do
-      ahead=$((ahead + $(git -C "$d" rev-list --count "$base..$ref" 2>/dev/null || echo 0)))
+      top_ahead=$((top_ahead + $(git -C "$d" rev-list --count "$base..$ref" 2>/dev/null || echo 0)))
       new=$((new + $(git -C "$d" cherry "$base" "$ref" 2>/dev/null | grep -c '^+')))
     done
-    nums=$( { printf '%s\n' "$branch" | grep -oE '[0-9]{1,6}$'; git -C "$d" log --format=%s "$base..HEAD" 2>/dev/null | grep -oE '#[0-9]+' | tr -d '#'; } | sort -un)
+    ahead=$top_ahead
+    nums=$(issue_nums "$d" "$base" "$branch" "$refs")
     open=0
     for n in $nums; do
       st=unknown
@@ -169,9 +241,59 @@ for d in "${candidates[@]}"; do
       issues="$issues#$n:${st:0:1} "
       [ "$st" = open ] && open=1
     done
-    if [ $open -eq 1 ]; then class=active
-    elif [ "$dirty" -eq 0 ] && [ "$new" -eq 0 ] && [ "$stashes" -eq 0 ]; then class=integrated
-    else class=unproven; fi
+
+    # nested git repositories (submodules, nested clones) are removed with $d, so inspect them too
+    mapfile -t sub_dirs < <(nested_repos "$d")
+    for idx in "${!sub_dirs[@]}"; do
+      s=${sub_dirs[$idx]}; rel=${s#"$d"/}
+      s_remote=$(git -C "$s" remote 2>/dev/null | grep -m1 -x origin || git -C "$s" remote 2>/dev/null | head -1)
+      s_url=$(git -C "$s" remote get-url "$s_remote" 2>/dev/null); s_slug=$(github_slug "$s_url"); [ -z "$s_slug" ] && s_slug=$slug
+      s_common=$(git -C "$s" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+      if [ -n "$s_remote" ] && [ $nofetch -eq 0 ] && [ -n "$s_common" ] && [ -z "${fetched[$s_common]+x}" ]; then
+        git -C "$s" fetch -q "$s_remote" 2>/dev/null || note="${note:+$note; }nested $rel fetch failed"; fetched[$s_common]=1
+      fi
+      s_b=""
+      if [ -n "$s_remote" ]; then
+        for b in main master; do git -C "$s" rev-parse -q --verify "refs/remotes/$s_remote/$b" >/dev/null 2>&1 && { s_b="$s_remote/$b"; break; }; done
+      fi
+      gitlink=$(git -C "$d" rev-parse -q --verify "$base:$rel" 2>/dev/null || true)
+      if [ -n "$gitlink" ] && ! git -C "$s" cat-file -e "$gitlink^{commit}" 2>/dev/null; then gitlink=""; fi
+      [ -z "$s_b" ] && [ -n "$gitlink" ] && s_b=$gitlink
+      if [ -n "$s_remote" ] && [ -z "$s_b" ]; then
+        class=protected; note="${note:+$note; }nested $rel no remote main"; break
+      fi
+      s_d=$(git -C "$s" status --porcelain 2>/dev/null | wc -l)
+      s_st=$(git -C "$s" stash list 2>/dev/null | wc -l)
+      [ "$s_st" -gt 0 ] && note="${note:+$note; }$rel: $s_st stash entries"
+      s_br=$(git -C "$s" symbolic-ref --short -q HEAD 2>/dev/null || echo "(detached)")
+      s_rf="$(git -C "$s" for-each-ref --format='%(refname)' refs/heads)$( [ "$s_br" = "(detached)" ] && git -C "$s" rev-parse -q --verify HEAD >/dev/null 2>&1 && echo " HEAD")"
+      s_ah=0; s_nw=0
+      if [ -n "$s_b" ]; then
+        for s_ref in $s_rf; do
+          if [ -n "$gitlink" ] && git -C "$s" merge-base --is-ancestor "$s_ref" "$gitlink" 2>/dev/null; then continue; fi
+          s_ah=$((s_ah + $(git -C "$s" rev-list --count "$s_b..$s_ref" 2>/dev/null || echo 0)))
+          s_nw=$((s_nw + $(git -C "$s" cherry "$s_b" "$s_ref" 2>/dev/null | grep -c '^+')))
+        done
+      elif [ -n "$s_rf" ]; then
+        s_ah=$(git -C "$s" rev-list --count $s_rf 2>/dev/null || echo 0)
+        s_nw=$s_ah
+      fi
+      s_nums=$(issue_nums "$s" "$s_b" "$s_br" "$s_rf")
+      for n in $s_nums; do
+        st=unknown
+        if [ $noissues -eq 0 ] && [ -n "$s_slug" ]; then st=$(lookup_issue "$s_slug" "$n"); fi
+        issues="$issues$rel#$n:${st:0:1} "
+        [ "$st" = open ] && open=1
+      done
+      dirty=$((dirty + s_d)); ahead=$((ahead + s_ah)); new=$((new + s_nw)); stashes=$((stashes + s_st))
+      sub_dirty[$idx]=$s_d; sub_ahead[$idx]=$s_ah; sub_stashes[$idx]=$s_st; sub_base[$idx]=$s_b; sub_refs[$idx]=$s_rf
+    done
+
+    if [ -z "$class" ]; then
+      if [ $open -eq 1 ]; then class=active
+      elif [ "$dirty" -eq 0 ] && [ "$new" -eq 0 ] && [ "$stashes" -eq 0 ]; then class=integrated
+      else class=unproven; fi
+    fi
 
     # in use without evidence in git yet: a claim marker, or a fresh checkout
     gitdir=$(git -C "$d" rev-parse --absolute-git-dir 2>/dev/null)
@@ -205,18 +327,37 @@ for d in "${candidates[@]}"; do
     stem="$archive/${parent}__${name}"
     ok=1
     refs=HEAD; [ $kind = repo ] && refs="$(git -C "$d" for-each-ref --format='%(refname)' refs/heads)$( [ "$branch" = "(detached)" ] && echo " HEAD")"
-    i=0
-    while [ "$i" -lt "$stashes" ]; do
-      git -C "$d" update-ref "refs/orchestra-stash/$i" "stash@{$i}" && refs="$refs refs/orchestra-stash/$i" || ok=0
-      i=$((i + 1))
+    if [ "$top_ahead" -gt 0 ] || [ "$top_stashes" -gt 0 ]; then
+      archive_repo_bundle "$d" "$stem.bundle" "$base" "$refs" "$top_stashes" || ok=0
+    fi
+    if [ "$top_dirty" -gt 0 ]; then
+      top_ex=()
+      for s in ${sub_dirs[@]+"${sub_dirs[@]}"}; do
+        rel=${s#"$d"/}
+        git -C "$d" ls-files --error-unmatch -- "$rel" >/dev/null 2>&1 || top_ex+=("$rel")
+      done
+      archive_patch "$d" "$stem.patch" ${top_ex[@]+"${top_ex[@]}"} || ok=0
+    fi
+    for idx in "${!sub_dirs[@]}"; do
+      s=${sub_dirs[$idx]}; rel=${s#"$d"/}
+      sub_stem="${stem}__${rel//\//__}"
+      if [ "${sub_ahead[$idx]:-0}" -gt 0 ] || [ "${sub_stashes[$idx]:-0}" -gt 0 ]; then
+        archive_repo_bundle "$s" "$sub_stem.bundle" "${sub_base[$idx]}" "${sub_refs[$idx]}" "${sub_stashes[$idx]}" || ok=0
+      fi
+      if [ "${sub_dirty[$idx]:-0}" -gt 0 ]; then
+        s_ex=()
+        for s2 in ${sub_dirs[@]+"${sub_dirs[@]}"}; do
+          if [ "$s2" != "$s" ] && [ "${s2#"$s"/}" != "$s2" ]; then
+            rel2=${s2#"$s"/}
+            git -C "$s" ls-files --error-unmatch -- "$rel2" >/dev/null 2>&1 || s_ex+=("$rel2")
+          fi
+        done
+        archive_patch "$s" "$sub_stem.patch" ${s_ex[@]+"${s_ex[@]}"} || ok=0
+      fi
     done
-    if [ "$ahead" -gt 0 ] || [ "$stashes" -gt 0 ]; then
-      git -C "$d" bundle create "$stem.bundle" $refs "^$base" >/dev/null 2>&1 || ok=0
-    fi
-    if [ "$dirty" -gt 0 ]; then
-      git -C "$d" add -A >/dev/null 2>&1 && git -C "$d" diff --cached --binary HEAD > "$stem.patch" 2>/dev/null || ok=0
-    fi
-    if [ $ok -eq 1 ]; then remove=1; echo "           archived -> $(ls "$stem".bundle "$stem".patch 2>/dev/null | tr '\n' ' ')"; else echo "           ARCHIVE FAILED, kept"; fi
+    archived_files=$(ls "$stem".bundle "$stem".patch "${stem}__"*.bundle "${stem}__"*.patch 2>/dev/null | tr '\n' ' ')
+    [ -z "$archived_files" ] && ok=0
+    if [ $ok -eq 1 ]; then remove=1; echo "           archived -> $archived_files"; else echo "           ARCHIVE FAILED, kept"; fi
   fi
   [ $remove -eq 1 ] || continue
   if [ $kind = wt ]; then

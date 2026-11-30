@@ -116,6 +116,43 @@ class PruneWorktreesTests(unittest.TestCase):
         self.assertFalse(paths["issue-8"].exists())
         self.assertTrue((archive / "root__issue-8.patch").exists())
 
+    def test_clone_with_open_issue_on_non_head_branch_is_active(self):
+        bindir = self.tmp / "bin"
+        bindir.mkdir()
+        gh = bindir / "gh"  # issues 57 (branch name) and 58 (commit subject) are open
+        gh.write_text('#!/bin/sh\ncase "$2" in */issues/57|*/issues/58) echo open ;;'
+                      ' *) echo closed ;; esac\n')
+        gh.chmod(0o755)
+        env = dict(ENV, PATH=f"{bindir}{os.pathsep}{ENV['PATH']}")
+
+        def make_clone(name, branch_name, msg):
+            c = self.root / name
+            git("clone", "-q", str(self.tmp / "origin.git"), str(c), cwd=self.tmp)
+            git("remote", "set-url", "origin", "https://github.com/example/demo.git", cwd=c)
+            git("checkout", "-q", "-b", branch_name, cwd=c)
+            (c / "work.txt").write_text("in progress\n")
+            git("add", "work.txt", cwd=c)
+            git("commit", "-q", "-m", msg, cwd=c)
+            git("checkout", "-q", "main", cwd=c)
+            return c
+
+        c_branch = make_clone("clone-branch", "issue-57", "wip")
+        c_commit = make_clone("clone-commit", "feature", "fix (#58)")
+        c_closed = make_clone("clone-closed", "issue-8", "done (#8)")
+
+        args = ("--no-fetch", "--min-age", "0")
+        rows, _ = self.run_script(*args, issues=True, env=env)
+        self.assertEqual(rows["clone-branch"][0], "active")
+        self.assertEqual(rows["clone-commit"][0], "active")
+        self.assertEqual(rows["clone-closed"][0], "unproven")
+
+        archive = self.tmp / "archive"
+        self.run_script(*args, "--apply", "--archive", str(archive), issues=True, env=env)
+        self.assertTrue(c_branch.exists())
+        self.assertTrue(c_commit.exists())
+        self.assertFalse(c_closed.exists())
+        self.assertTrue((archive / "root__clone-closed.bundle").exists())
+
     def test_apply_deletes_branch_delivered_as_cherry_pick(self):
         path = self.root / "issue-5"
         git("worktree", "add", "-q", "-b", "issue-5", str(path), "origin/main", cwd=self.main)
@@ -179,6 +216,83 @@ class PruneWorktreesTests(unittest.TestCase):
             git("stash", "apply", "-q", ref, cwd=restored)
             self.assertEqual((restored / f"stashed{n}.txt").read_text(), f"work {n}\n")
             git("reset", "-q", "--hard", cwd=restored)
+
+    def test_submodule_unpublished_work_is_kept_and_archived_and_clean_integrated(self):
+        git("init", "-q", "--bare", "-b", "main", "lib.git", cwd=self.tmp)
+        git("clone", "-q", "lib.git", "lib-src", cwd=self.tmp)
+        (self.tmp / "lib-src" / "f.txt").write_text("base\n")
+        git("add", "f.txt", cwd=self.tmp / "lib-src")
+        git("commit", "-q", "-m", "lib init", cwd=self.tmp / "lib-src")
+        git("push", "-q", "origin", "main", cwd=self.tmp / "lib-src")
+        allow = ("-c", "protocol.file.allow=always")
+        git(*allow, "submodule", "add", "-q", str(self.tmp / "lib.git"), "lib", cwd=self.main)
+        git("commit", "-q", "-m", "add lib", cwd=self.main)
+        git("push", "-q", "origin", "main", cwd=self.main)
+
+        def make_wt(name):
+            wt = self.worktree(name, age_hours=3)
+            git(*allow, "submodule", "update", "-q", "--init", cwd=wt)
+            return wt
+
+        wt_clean = make_wt("sub-clean")
+        wt_dirty = make_wt("sub-dirty")
+        (wt_dirty / "lib" / "f.txt").write_text("edited in submodule\n")
+        (wt_dirty / "lib" / "new.txt").write_text("untracked in submodule\n")
+
+        wt_commit = make_wt("sub-commit")
+        (wt_commit / "lib" / "f.txt").write_text("committed in submodule\n")
+        git("add", "f.txt", cwd=wt_commit / "lib")
+        git("commit", "-q", "-m", "submodule commit", cwd=wt_commit / "lib")
+        sub_sha = git("rev-parse", "HEAD", cwd=wt_commit / "lib")
+
+        wt_stash = make_wt("sub-stash")
+        (wt_stash / "lib" / "stashed.txt").write_text("stashed in submodule\n")
+        git("add", "stashed.txt", cwd=wt_stash / "lib")
+        git("stash", "-q", cwd=wt_stash / "lib")
+        self.assertEqual(git("status", "--porcelain", cwd=wt_stash), "")
+
+        args = ("--min-age", "0")
+        rows, _ = self.run_script(*args)
+        self.assertEqual(rows["sub-clean"][0], "integrated")
+        self.assertEqual(rows["sub-dirty"][0], "unproven")
+        self.assertEqual(rows["sub-commit"][0], "unproven")
+        self.assertEqual(rows["sub-stash"][0], "unproven")
+
+        # --apply without --archive removes only sub-clean and preserves all three unproven ones
+        self.run_script(*args, "--apply")
+        self.assertFalse(wt_clean.exists())
+        self.assertTrue(wt_dirty.exists())
+        self.assertTrue(wt_commit.exists())
+        self.assertTrue(wt_stash.exists())
+
+        # --apply --archive preserves patches and bundles for nested submodule work
+        archive = self.tmp / "archive"
+        self.run_script(*args, "--apply", "--archive", str(archive))
+        self.assertFalse(wt_dirty.exists())
+        self.assertFalse(wt_commit.exists())
+        self.assertFalse(wt_stash.exists())
+
+        dirty_patch = archive / "root__sub-dirty__lib.patch"
+        self.assertTrue(dirty_patch.exists() and dirty_patch.stat().st_size > 0)
+        restored_lib = self.tmp / "restored-lib"
+        git("clone", "-q", str(self.tmp / "lib.git"), str(restored_lib), cwd=self.tmp)
+        git("apply", str(dirty_patch), cwd=restored_lib)
+        self.assertEqual((restored_lib / "f.txt").read_text(), "edited in submodule\n")
+        self.assertEqual((restored_lib / "new.txt").read_text(), "untracked in submodule\n")
+
+        commit_bundle = archive / "root__sub-commit__lib.bundle"
+        self.assertTrue(commit_bundle.exists())
+        git("reset", "-q", "--hard", cwd=restored_lib)
+        git("clean", "-q", "-fd", cwd=restored_lib)
+        git("fetch", "-q", str(commit_bundle), "HEAD:refs/heads/recovered", cwd=restored_lib)
+        self.assertEqual(git("rev-parse", "recovered", cwd=restored_lib), sub_sha)
+
+        stash_bundle = archive / "root__sub-stash__lib.bundle"
+        self.assertTrue(stash_bundle.exists())
+        git("fetch", "-q", str(stash_bundle),
+            "refs/orchestra-stash/*:refs/orchestra-stash/*", cwd=restored_lib)
+        git("stash", "apply", "-q", "refs/orchestra-stash/0", cwd=restored_lib)
+        self.assertEqual((restored_lib / "stashed.txt").read_text(), "stashed in submodule\n")
 
 
 if __name__ == "__main__":

@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+## 0.15.5 — 2026-11-30
+
+- `scripts/prune-worktrees.sh` now checks every local branch name and unmerged commit
+  subject in a standalone clone (and in nested repositories) for open-issue references,
+  not only `HEAD`. A clone checked out on `main` while holding an unmerged branch or
+  commit for an open issue was classified as `unproven` and removed by
+  `--apply --archive`; worktrees still inspect only their own branch and `HEAD`. A
+  regression test covers non-`HEAD` open-issue branches and commits (#89).
+
+- `scripts/prune-worktrees.sh` now inspects and archives nested git repositories
+  (submodules and nested clones) inside each candidate checkout instead of losing their
+  unpublished work. Uncommitted or untracked submodule files previously produced a
+  0-byte superproject patch under `--apply --archive`, unpushed submodule commits and
+  nested clones were not bundled, and a submodule holding only a stash classified the
+  enclosing checkout as `integrated`. Nested dirty files, stashes, unmerged commits and
+  open-issue references now contribute to classification, `--archive` writes
+  `__<subpath>.{bundle,patch}` via a temporary index without mutating live checkouts on
+  failure, and clean initialized submodules still classify as `integrated`. Regression
+  tests cover dirty/untracked submodule edits, unpushed commits, stashes and clean
+  submodules (#88).
+
+- Link checker: `scripts/check-links.py` now ignores headings and links inside
+  fenced code blocks (`` ``` `` and `~~~`) indented 4+ spaces within list items or
+  nested inside blockquotes (including GitHub alerts), closing blockquoted fences
+  when the enclosing blockquote ends while preserving nested-fence length/marker and
+  info-string rules. Wrapped links in list items and blockquotes outside fenced code
+  blocks—including destinations wrapping across `> ` continuation lines—continue to be
+  checked, with regression tests covering list-item, blockquote, combined, and wrapped
+  cases (#90).
+
+- Link checker: `slug()` in `scripts/check-links.py` now protects inline code spans
+  from HTML-tag, link and emphasis stripping (so headings like `` ## Avoid raw `<img>`
+  tags `` and `` ## Syntax `[alt](url)` `` keep `img` and `alturl`), strips links and
+  linked images in headings using the full `LINK` pattern (bracketed link text,
+  angle-bracket destinations with spaces and balanced parentheses), and removes paired
+  non-intraword underscore emphasis (`_word_`, `__word__`) while keeping intraword
+  `foo_bar` and inline-code underscores, matching GitHub. Regression tests cover all
+  three (#91).
+
 ## 0.15.4 — 2026-11-28
 
 - Link checker: a destination in angle brackets may now contain spaces,
