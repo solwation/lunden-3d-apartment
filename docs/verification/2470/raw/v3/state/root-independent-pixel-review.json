@@ -1,0 +1,153 @@
+{
+  "independentReader": "Pillow cropping, no pixel_probe import",
+  "allFourBoundaryCountsMatch": true,
+  "AA0StartupRestoredByteIdentical": true,
+  "AA1MatchesV1AndV2BaselineSHA": true,
+  "images": [
+    {
+      "file": "cage-AA0-config-startup.png",
+      "sha256": "497aa1334898bc34932fd0cb716870f84b04546e1cbed937ff76f2a67db94029",
+      "size": [
+        842,
+        430
+      ],
+      "rect": [
+        39,
+        0,
+        803,
+        430
+      ],
+      "boundaries": {
+        "top": {
+          "gZeroOtherAbove40": 0,
+          "magentaDeviationAbove40": 0,
+          "absoluteGreenDeviationAbove40": 0
+        },
+        "bottom": {
+          "gZeroOtherAbove40": 0,
+          "magentaDeviationAbove40": 0,
+          "absoluteGreenDeviationAbove40": 0
+        },
+        "left": {
+          "gZeroOtherAbove40": 0,
+          "magentaDeviationAbove40": 0,
+          "absoluteGreenDeviationAbove40": 7
+        },
+        "right": {
+          "gZeroOtherAbove40": 0,
+          "magentaDeviationAbove40": 0,
+          "absoluteGreenDeviationAbove40": 0
+        }
+      }
+    },
+    {
+      "file": "cage-AA1-forced.png",
+      "sha256": "dc8eccd94208a34dfd3c74038b3f3f77e4d824bde6eff95e524767105c325fd9",
+      "size": [
+        842,
+        430
+      ],
+      "rect": [
+        39,
+        0,
+        803,
+        430
+      ],
+      "boundaries": {
+        "top": {
+          "gZeroOtherAbove40": 0,
+          "magentaDeviationAbove40": 0,
+          "absoluteGreenDeviationAbove40": 0
+        },
+        "bottom": {
+          "gZeroOtherAbove40": 86,
+          "magentaDeviationAbove40": 86,
+          "absoluteGreenDeviationAbove40": 86
+        },
+        "left": {
+          "gZeroOtherAbove40": 0,
+          "magentaDeviationAbove40": 0,
+          "absoluteGreenDeviationAbove40": 7
+        },
+        "right": {
+          "gZeroOtherAbove40": 0,
+          "magentaDeviationAbove40": 0,
+          "absoluteGreenDeviationAbove40": 0
+        }
+      }
+    },
+    {
+      "file": "cage-AA0-restored.png",
+      "sha256": "497aa1334898bc34932fd0cb716870f84b04546e1cbed937ff76f2a67db94029",
+      "size": [
+        842,
+        430
+      ],
+      "rect": [
+        39,
+        0,
+        803,
+        430
+      ],
+      "boundaries": {
+        "top": {
+          "gZeroOtherAbove40": 0,
+          "magentaDeviationAbove40": 0,
+          "absoluteGreenDeviationAbove40": 0
+        },
+        "bottom": {
+          "gZeroOtherAbove40": 0,
+          "magentaDeviationAbove40": 0,
+          "absoluteGreenDeviationAbove40": 0
+        },
+        "left": {
+          "gZeroOtherAbove40": 0,
+          "magentaDeviationAbove40": 0,
+          "absoluteGreenDeviationAbove40": 7
+        },
+        "right": {
+          "gZeroOtherAbove40": 0,
+          "magentaDeviationAbove40": 0,
+          "absoluteGreenDeviationAbove40": 0
+        }
+      }
+    },
+    {
+      "file": "cage-helper-640x360-AA0.png",
+      "sha256": "734196879a12f1edb93179d04195f8aed4623b1bbaa2359c5f37df577b3d2c7f",
+      "size": [
+        640,
+        360
+      ],
+      "rect": [
+        0,
+        0,
+        640,
+        360
+      ],
+      "boundaries": {
+        "top": {
+          "gZeroOtherAbove40": 0,
+          "magentaDeviationAbove40": 0,
+          "absoluteGreenDeviationAbove40": 0
+        },
+        "bottom": {
+          "gZeroOtherAbove40": 0,
+          "magentaDeviationAbove40": 0,
+          "absoluteGreenDeviationAbove40": 0
+        },
+        "left": {
+          "gZeroOtherAbove40": 0,
+          "magentaDeviationAbove40": 0,
+          "absoluteGreenDeviationAbove40": 9
+        },
+        "right": {
+          "gZeroOtherAbove40": 0,
+          "magentaDeviationAbove40": 0,
+          "absoluteGreenDeviationAbove40": 0
+        }
+      }
+    }
+  ],
+  "limitation": "Metrics include absolute G deviation, also flagging genuine bicycle colors; Root viewed every original."
+}

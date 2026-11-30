@@ -1,0 +1,234 @@
+{
+  "analysisBase": "1840aad893be0a1d1e71b64bfd6b7198ae8041d4",
+  "original": {
+    "file": "docs/verification/2470/before/cage-closed.png",
+    "sha256": "2a39672d4d0a1f1b0ae0a3af5217f48d69ddba4bdf44d7f5483353944540c36a",
+    "bytes": 1475712,
+    "size": [
+      1526,
+      910
+    ],
+    "originalCommit": "7a137273801528d9d02723733664e174ab62c02a",
+    "byteIdenticalToOriginalCommit": true,
+    "blackRowRunsInclusive": [
+      [
+        0,
+        25
+      ],
+      [
+        884,
+        909
+      ]
+    ],
+    "coordinatePolicy": "Original PNG zero-based coordinates; no crop/resample/mask/retouch applied"
+  },
+  "inferredVisibleNonBlackRectExclusive": [
+    0,
+    26,
+    1526,
+    884
+  ],
+  "inferredVisibleHeight": 858,
+  "runtimeRectReadbackAvailable": false,
+  "channelRows": [
+    {
+      "y": 875,
+      "GZero": 0,
+      "G255": 0,
+      "adjacentRowChannelJumpsAbove40": [
+        19,
+        18,
+        17
+      ],
+      "GDeviationFromRBMeanAbove40": 0
+    },
+    {
+      "y": 876,
+      "GZero": 0,
+      "G255": 0,
+      "adjacentRowChannelJumpsAbove40": [
+        9,
+        9,
+        9
+      ],
+      "GDeviationFromRBMeanAbove40": 0
+    },
+    {
+      "y": 877,
+      "GZero": 0,
+      "G255": 0,
+      "adjacentRowChannelJumpsAbove40": [
+        16,
+        16,
+        16
+      ],
+      "GDeviationFromRBMeanAbove40": 0
+    },
+    {
+      "y": 878,
+      "GZero": 0,
+      "G255": 0,
+      "adjacentRowChannelJumpsAbove40": [
+        25,
+        25,
+        25
+      ],
+      "GDeviationFromRBMeanAbove40": 0
+    },
+    {
+      "y": 879,
+      "GZero": 68,
+      "G255": 0,
+      "adjacentRowChannelJumpsAbove40": [
+        17,
+        69,
+        16
+      ],
+      "GDeviationFromRBMeanAbove40": 53
+    },
+    {
+      "y": 880,
+      "GZero": 68,
+      "G255": 0,
+      "adjacentRowChannelJumpsAbove40": [
+        12,
+        11,
+        11
+      ],
+      "GDeviationFromRBMeanAbove40": 49
+    },
+    {
+      "y": 881,
+      "GZero": 72,
+      "G255": 0,
+      "adjacentRowChannelJumpsAbove40": [
+        15,
+        24,
+        15
+      ],
+      "GDeviationFromRBMeanAbove40": 54
+    },
+    {
+      "y": 882,
+      "GZero": 136,
+      "G255": 6,
+      "adjacentRowChannelJumpsAbove40": [
+        27,
+        156,
+        16
+      ],
+      "GDeviationFromRBMeanAbove40": 188
+    },
+    {
+      "y": 883,
+      "GZero": 138,
+      "G255": 56,
+      "adjacentRowChannelJumpsAbove40": [
+        13,
+        129,
+        5
+      ],
+      "GDeviationFromRBMeanAbove40": 263
+    }
+  ],
+  "pixelSamples": {
+    "878": [
+      40,
+      43,
+      47
+    ],
+    "879": [
+      40,
+      44,
+      48
+    ],
+    "880": [
+      40,
+      44,
+      49
+    ],
+    "881": [
+      40,
+      25,
+      49
+    ],
+    "882": [
+      40,
+      132,
+      48
+    ],
+    "883": [
+      40,
+      255,
+      48
+    ],
+    "884": [
+      0,
+      0,
+      0
+    ]
+  },
+  "originalLogCVarSettings": {
+    "r.ScreenPercentage": 75,
+    "r.AntiAliasingMethod": 1
+  },
+  "actualResolutionFractionKnown": false,
+  "cameraFromSuccessfulRetryReceipt": {
+    "eyeCm": [
+      -983.0,
+      465.0,
+      -146.0
+    ],
+    "aimCm": [
+      -1018.0,
+      330.0,
+      -193.0
+    ],
+    "horizontalFov": 86,
+    "id": "door_garage_cage_xm1063_z320",
+    "targetOpen": false,
+    "changeCount": 0
+  },
+  "publishedRetryIsByteIdenticalToBefore": true,
+  "attemptImageRecords": [
+    {
+      "sourceRevision": "19f6083016a36defd7973bca84296fed7b84bac6",
+      "passed": false,
+      "file": {
+        "name": "cage-closed.png",
+        "width": 1526,
+        "height": 910,
+        "bytes": 1475712,
+        "sha256": "2a39672d4d0a1f1b0ae0a3af5217f48d69ddba4bdf44d7f5483353944540c36a"
+      }
+    },
+    {
+      "sourceRevision": null,
+      "passed": true,
+      "file": {
+        "name": "cage-closed.png",
+        "width": 1526,
+        "height": 910,
+        "bytes": 1475712,
+        "sha256": "2a39672d4d0a1f1b0ae0a3af5217f48d69ddba4bdf44d7f5483353944540c36a"
+      }
+    }
+  ],
+  "rawFiles": [
+    {
+      "path": "/home/devcontainers/lunden-linux/unreal/Lunden/Saved/Automation/door-pictures-6adbe902124a4a719bbdd4fd6fae4ce4/cage-closed.png",
+      "sha256": "2a39672d4d0a1f1b0ae0a3af5217f48d69ddba4bdf44d7f5483353944540c36a",
+      "bytes": 1475712,
+      "captureJSONExists": true
+    },
+    {
+      "path": "/home/devcontainers/lunden-linux/unreal/Lunden/Saved/Automation/door-pictures-30a568fb0422424aa9b4d89a761d744c/cage-closed.png",
+      "sha256": "2a39672d4d0a1f1b0ae0a3af5217f48d69ddba4bdf44d7f5483353944540c36a",
+      "bytes": 1475712,
+      "captureJSONExists": false
+    }
+  ],
+  "nativeRunsPerformed": 0,
+  "runnerChangesMade": false,
+  "sourceCodeOrMaterialChangesMade": false
+}

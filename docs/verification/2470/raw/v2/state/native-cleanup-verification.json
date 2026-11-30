@@ -1,0 +1,17 @@
+{
+  "at": "2026-11-30T17:24:32.191037+00:00",
+  "ownedPIDs": [
+    225625,
+    226767,
+    226755
+  ],
+  "ownedPIDsAbsent": true,
+  "remainingLinuxNativeProcesses": [],
+  "pcSlotOwners": [],
+  "privateXAuthorityAbsent": true,
+  "privateXAuthorityDirectoryAbsent": true,
+  "stagedFixtureAbsent": true,
+  "firstAttemptFilesUnchanged": 22,
+  "firstAttemptMismatches": [],
+  "trackedGitStatusFrozen": ""
+}

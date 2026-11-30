@@ -1,0 +1,21 @@
+{
+  "readSourceHead": "add4f260f5cfacd7f0ce61bb603183fa561ea496",
+  "helperPublication": "60e339aec36286ecdcebfcecff74db8eba2419dc",
+  "files": {
+    "tools/unreal-engine/tests/viewport_capture.py": "1588f8782e3e4398ceac083092e51132661c065c70a61a266ebd18aba6c6fc74",
+    "tools/unreal-engine/tests/capture_door_groups.py": "67b280d1909155eac4b1ca228fafbf10c73ce97a1e0b8d8c44305e4383e4653e",
+    "tools/unreal-engine/tests/capture_flat_signs.py": "3027750fdaa054f0e29e902cd9a1cd44d34cc2f458e8b7dd749c2d3f270e1c7a",
+    "tools/unreal-engine/tests/test_viewport_resolution.py": "7c2d8d0c9ee2998199bb4465b3e8fe456473950900be8e29d99655352f16db2b"
+  },
+  "helperByteIdenticalToPublishedCommit": true,
+  "ordinaryLiveCallers": [
+    "capture_door_groups.py",
+    "capture_flat_signs.py"
+  ],
+  "explicitShowUICallers": [
+    "capture_ui.py",
+    "live_shared_room.py",
+    "test_ui.py"
+  ],
+  "sceneCapturePathsAreSeparate": true
+}

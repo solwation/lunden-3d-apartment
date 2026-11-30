@@ -1,0 +1,7563 @@
+{
+  "coordinatePolicy": "Unmodified original PNG, zero-based coordinates. Unlit different fixture, diagnostic only.",
+  "images": [
+    {
+      "file": "/home/devcontainers/.local/state/lunden-codex-20261130/2469/probe-images/native-default.png",
+      "sha256": "c55dea761ece5cac444f22fbaff6decff35d56c9c308544aa82a837ce4a357b4",
+      "size": [
+        640,
+        360
+      ],
+      "blackRowRunsInclusive": [
+        [
+          0,
+          113
+        ]
+      ],
+      "edgeRows": [
+        {
+          "y": 114,
+          "nonBlack": 17,
+          "g0": 623,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 9
+        },
+        {
+          "y": 115,
+          "nonBlack": 31,
+          "g0": 609,
+          "g255": 0,
+          "channelJumpAbove40": [
+            16,
+            16,
+            16
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 16
+        },
+        {
+          "y": 116,
+          "nonBlack": 32,
+          "g0": 608,
+          "g255": 0,
+          "channelJumpAbove40": [
+            15,
+            15,
+            15
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 117,
+          "nonBlack": 49,
+          "g0": 591,
+          "g255": 0,
+          "channelJumpAbove40": [
+            17,
+            17,
+            17
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 20
+        },
+        {
+          "y": 118,
+          "nonBlack": 64,
+          "g0": 576,
+          "g255": 0,
+          "channelJumpAbove40": [
+            8,
+            8,
+            8
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 25
+        },
+        {
+          "y": 119,
+          "nonBlack": 81,
+          "g0": 559,
+          "g255": 0,
+          "channelJumpAbove40": [
+            16,
+            16,
+            16
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 21
+        }
+      ],
+      "rows": [
+        {
+          "y": 0,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 1,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 2,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 3,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 4,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 5,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 6,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 7,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 8,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 9,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 10,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 11,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 12,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 13,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 14,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 15,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 16,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 17,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 18,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 19,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 20,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 21,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 22,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 23,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 24,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 25,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 26,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 27,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 28,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 29,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 30,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 31,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 32,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 33,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 34,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 35,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 36,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 37,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 38,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 39,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 40,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 41,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 42,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 43,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 44,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 45,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 46,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 47,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 48,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 49,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 50,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 51,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 52,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 53,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 54,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 55,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 56,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 57,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 58,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 59,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 60,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 61,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 62,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 63,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 64,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 65,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 66,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 67,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 68,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 69,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 70,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 71,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 72,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 73,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 74,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 75,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 76,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 77,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 78,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 79,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 80,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 81,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 82,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 83,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 84,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 85,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 86,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 87,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 88,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 89,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 90,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 91,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 92,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 93,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 94,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 95,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 96,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 97,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 98,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 99,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 100,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 101,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 102,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 103,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 104,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 105,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 106,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 107,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 108,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 109,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 110,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 111,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 112,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 113,
+          "nonBlack": 0,
+          "g0": 640,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 114,
+          "nonBlack": 17,
+          "g0": 623,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 9
+        },
+        {
+          "y": 115,
+          "nonBlack": 31,
+          "g0": 609,
+          "g255": 0,
+          "channelJumpAbove40": [
+            16,
+            16,
+            16
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 16
+        },
+        {
+          "y": 116,
+          "nonBlack": 32,
+          "g0": 608,
+          "g255": 0,
+          "channelJumpAbove40": [
+            15,
+            15,
+            15
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 117,
+          "nonBlack": 49,
+          "g0": 591,
+          "g255": 0,
+          "channelJumpAbove40": [
+            17,
+            17,
+            17
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 20
+        },
+        {
+          "y": 118,
+          "nonBlack": 64,
+          "g0": 576,
+          "g255": 0,
+          "channelJumpAbove40": [
+            8,
+            8,
+            8
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 25
+        },
+        {
+          "y": 119,
+          "nonBlack": 81,
+          "g0": 559,
+          "g255": 0,
+          "channelJumpAbove40": [
+            16,
+            16,
+            16
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 21
+        },
+        {
+          "y": 120,
+          "nonBlack": 81,
+          "g0": 559,
+          "g255": 0,
+          "channelJumpAbove40": [
+            16,
+            16,
+            16
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 17
+        },
+        {
+          "y": 121,
+          "nonBlack": 84,
+          "g0": 556,
+          "g255": 0,
+          "channelJumpAbove40": [
+            3,
+            3,
+            3
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 20
+        },
+        {
+          "y": 122,
+          "nonBlack": 82,
+          "g0": 558,
+          "g255": 0,
+          "channelJumpAbove40": [
+            3,
+            3,
+            3
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 123,
+          "nonBlack": 83,
+          "g0": 557,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 124,
+          "nonBlack": 83,
+          "g0": 557,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 16
+        },
+        {
+          "y": 125,
+          "nonBlack": 83,
+          "g0": 557,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 126,
+          "nonBlack": 83,
+          "g0": 557,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 16
+        },
+        {
+          "y": 127,
+          "nonBlack": 83,
+          "g0": 557,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 16
+        },
+        {
+          "y": 128,
+          "nonBlack": 83,
+          "g0": 557,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 129,
+          "nonBlack": 83,
+          "g0": 557,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 130,
+          "nonBlack": 83,
+          "g0": 557,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 131,
+          "nonBlack": 83,
+          "g0": 557,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 132,
+          "nonBlack": 83,
+          "g0": 557,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 133,
+          "nonBlack": 83,
+          "g0": 557,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 134,
+          "nonBlack": 83,
+          "g0": 557,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 135,
+          "nonBlack": 83,
+          "g0": 557,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 136,
+          "nonBlack": 82,
+          "g0": 558,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 137,
+          "nonBlack": 81,
+          "g0": 559,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 138,
+          "nonBlack": 81,
+          "g0": 559,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 139,
+          "nonBlack": 81,
+          "g0": 559,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 140,
+          "nonBlack": 81,
+          "g0": 559,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 141,
+          "nonBlack": 81,
+          "g0": 559,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 142,
+          "nonBlack": 81,
+          "g0": 559,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 143,
+          "nonBlack": 81,
+          "g0": 559,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 144,
+          "nonBlack": 81,
+          "g0": 559,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 145,
+          "nonBlack": 81,
+          "g0": 559,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 146,
+          "nonBlack": 81,
+          "g0": 559,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 147,
+          "nonBlack": 83,
+          "g0": 557,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 148,
+          "nonBlack": 83,
+          "g0": 557,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 149,
+          "nonBlack": 93,
+          "g0": 547,
+          "g255": 0,
+          "channelJumpAbove40": [
+            10,
+            10,
+            10
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 19
+        },
+        {
+          "y": 150,
+          "nonBlack": 105,
+          "g0": 535,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 22
+        },
+        {
+          "y": 151,
+          "nonBlack": 111,
+          "g0": 529,
+          "g255": 0,
+          "channelJumpAbove40": [
+            12,
+            12,
+            12
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 18
+        },
+        {
+          "y": 152,
+          "nonBlack": 113,
+          "g0": 527,
+          "g255": 0,
+          "channelJumpAbove40": [
+            10,
+            10,
+            10
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 17
+        },
+        {
+          "y": 153,
+          "nonBlack": 123,
+          "g0": 517,
+          "g255": 0,
+          "channelJumpAbove40": [
+            11,
+            11,
+            11
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 25
+        },
+        {
+          "y": 154,
+          "nonBlack": 134,
+          "g0": 506,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 26
+        },
+        {
+          "y": 155,
+          "nonBlack": 140,
+          "g0": 500,
+          "g255": 0,
+          "channelJumpAbove40": [
+            10,
+            10,
+            10
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 21
+        },
+        {
+          "y": 156,
+          "nonBlack": 140,
+          "g0": 500,
+          "g255": 0,
+          "channelJumpAbove40": [
+            7,
+            7,
+            7
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 157,
+          "nonBlack": 143,
+          "g0": 497,
+          "g255": 0,
+          "channelJumpAbove40": [
+            3,
+            3,
+            3
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 16
+        },
+        {
+          "y": 158,
+          "nonBlack": 143,
+          "g0": 497,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 159,
+          "nonBlack": 143,
+          "g0": 497,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 160,
+          "nonBlack": 143,
+          "g0": 497,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 161,
+          "nonBlack": 143,
+          "g0": 497,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 162,
+          "nonBlack": 143,
+          "g0": 497,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 163,
+          "nonBlack": 143,
+          "g0": 497,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 17
+        },
+        {
+          "y": 164,
+          "nonBlack": 143,
+          "g0": 497,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 17
+        },
+        {
+          "y": 165,
+          "nonBlack": 143,
+          "g0": 497,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 17
+        },
+        {
+          "y": 166,
+          "nonBlack": 143,
+          "g0": 497,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 16
+        },
+        {
+          "y": 167,
+          "nonBlack": 142,
+          "g0": 498,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 168,
+          "nonBlack": 142,
+          "g0": 498,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 16
+        },
+        {
+          "y": 169,
+          "nonBlack": 142,
+          "g0": 498,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 170,
+          "nonBlack": 142,
+          "g0": 498,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 17
+        },
+        {
+          "y": 171,
+          "nonBlack": 140,
+          "g0": 500,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 172,
+          "nonBlack": 140,
+          "g0": 500,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 173,
+          "nonBlack": 140,
+          "g0": 500,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 174,
+          "nonBlack": 140,
+          "g0": 500,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 175,
+          "nonBlack": 140,
+          "g0": 500,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 176,
+          "nonBlack": 140,
+          "g0": 500,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 177,
+          "nonBlack": 140,
+          "g0": 500,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 178,
+          "nonBlack": 140,
+          "g0": 500,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 179,
+          "nonBlack": 140,
+          "g0": 500,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 180,
+          "nonBlack": 140,
+          "g0": 500,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 181,
+          "nonBlack": 140,
+          "g0": 500,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 182,
+          "nonBlack": 138,
+          "g0": 502,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 183,
+          "nonBlack": 138,
+          "g0": 502,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 184,
+          "nonBlack": 138,
+          "g0": 502,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 185,
+          "nonBlack": 138,
+          "g0": 502,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 186,
+          "nonBlack": 138,
+          "g0": 502,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 187,
+          "nonBlack": 138,
+          "g0": 502,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 188,
+          "nonBlack": 138,
+          "g0": 502,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 189,
+          "nonBlack": 138,
+          "g0": 502,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 190,
+          "nonBlack": 137,
+          "g0": 503,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 191,
+          "nonBlack": 137,
+          "g0": 503,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 192,
+          "nonBlack": 137,
+          "g0": 503,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 193,
+          "nonBlack": 137,
+          "g0": 503,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 194,
+          "nonBlack": 137,
+          "g0": 503,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 195,
+          "nonBlack": 137,
+          "g0": 503,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 196,
+          "nonBlack": 136,
+          "g0": 504,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 197,
+          "nonBlack": 136,
+          "g0": 504,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 198,
+          "nonBlack": 136,
+          "g0": 504,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 199,
+          "nonBlack": 136,
+          "g0": 504,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 200,
+          "nonBlack": 135,
+          "g0": 505,
+          "g255": 0,
+          "channelJumpAbove40": [
+            3,
+            3,
+            3
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 17
+        },
+        {
+          "y": 201,
+          "nonBlack": 134,
+          "g0": 506,
+          "g255": 0,
+          "channelJumpAbove40": [
+            4,
+            4,
+            4
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 21
+        },
+        {
+          "y": 202,
+          "nonBlack": 129,
+          "g0": 511,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 21
+        },
+        {
+          "y": 203,
+          "nonBlack": 124,
+          "g0": 516,
+          "g255": 0,
+          "channelJumpAbove40": [
+            5,
+            5,
+            5
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 20
+        },
+        {
+          "y": 204,
+          "nonBlack": 123,
+          "g0": 517,
+          "g255": 0,
+          "channelJumpAbove40": [
+            8,
+            8,
+            8
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 24
+        },
+        {
+          "y": 205,
+          "nonBlack": 115,
+          "g0": 525,
+          "g255": 0,
+          "channelJumpAbove40": [
+            6,
+            6,
+            6
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 21
+        },
+        {
+          "y": 206,
+          "nonBlack": 110,
+          "g0": 530,
+          "g255": 0,
+          "channelJumpAbove40": [
+            4,
+            4,
+            4
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 23
+        },
+        {
+          "y": 207,
+          "nonBlack": 105,
+          "g0": 535,
+          "g255": 0,
+          "channelJumpAbove40": [
+            5,
+            5,
+            5
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 20
+        },
+        {
+          "y": 208,
+          "nonBlack": 105,
+          "g0": 535,
+          "g255": 0,
+          "channelJumpAbove40": [
+            7,
+            7,
+            7
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 21
+        },
+        {
+          "y": 209,
+          "nonBlack": 98,
+          "g0": 542,
+          "g255": 0,
+          "channelJumpAbove40": [
+            4,
+            4,
+            4
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 23
+        },
+        {
+          "y": 210,
+          "nonBlack": 93,
+          "g0": 547,
+          "g255": 0,
+          "channelJumpAbove40": [
+            4,
+            4,
+            4
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 20
+        },
+        {
+          "y": 211,
+          "nonBlack": 87,
+          "g0": 553,
+          "g255": 0,
+          "channelJumpAbove40": [
+            5,
+            5,
+            5
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 16
+        },
+        {
+          "y": 212,
+          "nonBlack": 86,
+          "g0": 554,
+          "g255": 0,
+          "channelJumpAbove40": [
+            6,
+            6,
+            6
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 21
+        },
+        {
+          "y": 213,
+          "nonBlack": 81,
+          "g0": 559,
+          "g255": 0,
+          "channelJumpAbove40": [
+            5,
+            5,
+            5
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 17
+        },
+        {
+          "y": 214,
+          "nonBlack": 75,
+          "g0": 565,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 215,
+          "nonBlack": 75,
+          "g0": 565,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 216,
+          "nonBlack": 75,
+          "g0": 565,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 217,
+          "nonBlack": 75,
+          "g0": 565,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 218,
+          "nonBlack": 75,
+          "g0": 565,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 219,
+          "nonBlack": 75,
+          "g0": 565,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 220,
+          "nonBlack": 75,
+          "g0": 565,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 11
+        },
+        {
+          "y": 221,
+          "nonBlack": 75,
+          "g0": 565,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 222,
+          "nonBlack": 75,
+          "g0": 565,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 223,
+          "nonBlack": 75,
+          "g0": 565,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 224,
+          "nonBlack": 74,
+          "g0": 566,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 225,
+          "nonBlack": 73,
+          "g0": 567,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 16
+        },
+        {
+          "y": 226,
+          "nonBlack": 84,
+          "g0": 556,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 21
+        },
+        {
+          "y": 227,
+          "nonBlack": 87,
+          "g0": 553,
+          "g255": 0,
+          "channelJumpAbove40": [
+            13,
+            13,
+            13
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 22
+        },
+        {
+          "y": 228,
+          "nonBlack": 87,
+          "g0": 553,
+          "g255": 0,
+          "channelJumpAbove40": [
+            10,
+            10,
+            10
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 18
+        },
+        {
+          "y": 229,
+          "nonBlack": 88,
+          "g0": 552,
+          "g255": 0,
+          "channelJumpAbove40": [
+            7,
+            7,
+            7
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 25
+        },
+        {
+          "y": 230,
+          "nonBlack": 90,
+          "g0": 550,
+          "g255": 0,
+          "channelJumpAbove40": [
+            8,
+            8,
+            8
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 24
+        },
+        {
+          "y": 231,
+          "nonBlack": 90,
+          "g0": 550,
+          "g255": 0,
+          "channelJumpAbove40": [
+            6,
+            6,
+            6
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 20
+        },
+        {
+          "y": 232,
+          "nonBlack": 90,
+          "g0": 550,
+          "g255": 0,
+          "channelJumpAbove40": [
+            7,
+            7,
+            7
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 23
+        },
+        {
+          "y": 233,
+          "nonBlack": 89,
+          "g0": 551,
+          "g255": 0,
+          "channelJumpAbove40": [
+            5,
+            5,
+            5
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 23
+        },
+        {
+          "y": 234,
+          "nonBlack": 88,
+          "g0": 552,
+          "g255": 0,
+          "channelJumpAbove40": [
+            5,
+            5,
+            5
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 22
+        },
+        {
+          "y": 235,
+          "nonBlack": 89,
+          "g0": 551,
+          "g255": 0,
+          "channelJumpAbove40": [
+            6,
+            6,
+            6
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 20
+        },
+        {
+          "y": 236,
+          "nonBlack": 89,
+          "g0": 551,
+          "g255": 0,
+          "channelJumpAbove40": [
+            5,
+            5,
+            5
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 16
+        },
+        {
+          "y": 237,
+          "nonBlack": 87,
+          "g0": 553,
+          "g255": 0,
+          "channelJumpAbove40": [
+            4,
+            4,
+            4
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 238,
+          "nonBlack": 88,
+          "g0": 552,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 17
+        },
+        {
+          "y": 239,
+          "nonBlack": 92,
+          "g0": 548,
+          "g255": 0,
+          "channelJumpAbove40": [
+            5,
+            5,
+            5
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 17
+        },
+        {
+          "y": 240,
+          "nonBlack": 94,
+          "g0": 546,
+          "g255": 0,
+          "channelJumpAbove40": [
+            4,
+            4,
+            4
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 241,
+          "nonBlack": 97,
+          "g0": 543,
+          "g255": 0,
+          "channelJumpAbove40": [
+            4,
+            4,
+            4
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 16
+        },
+        {
+          "y": 242,
+          "nonBlack": 99,
+          "g0": 541,
+          "g255": 0,
+          "channelJumpAbove40": [
+            3,
+            3,
+            3
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 16
+        },
+        {
+          "y": 243,
+          "nonBlack": 103,
+          "g0": 537,
+          "g255": 0,
+          "channelJumpAbove40": [
+            3,
+            3,
+            3
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 244,
+          "nonBlack": 104,
+          "g0": 536,
+          "g255": 0,
+          "channelJumpAbove40": [
+            4,
+            4,
+            4
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 245,
+          "nonBlack": 106,
+          "g0": 534,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 246,
+          "nonBlack": 110,
+          "g0": 530,
+          "g255": 0,
+          "channelJumpAbove40": [
+            3,
+            3,
+            3
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 16
+        },
+        {
+          "y": 247,
+          "nonBlack": 112,
+          "g0": 528,
+          "g255": 0,
+          "channelJumpAbove40": [
+            5,
+            5,
+            5
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 248,
+          "nonBlack": 114,
+          "g0": 526,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 11
+        },
+        {
+          "y": 249,
+          "nonBlack": 116,
+          "g0": 524,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 250,
+          "nonBlack": 118,
+          "g0": 522,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 251,
+          "nonBlack": 120,
+          "g0": 520,
+          "g255": 0,
+          "channelJumpAbove40": [
+            4,
+            4,
+            4
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 252,
+          "nonBlack": 122,
+          "g0": 518,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 253,
+          "nonBlack": 125,
+          "g0": 515,
+          "g255": 0,
+          "channelJumpAbove40": [
+            4,
+            4,
+            4
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 254,
+          "nonBlack": 128,
+          "g0": 512,
+          "g255": 0,
+          "channelJumpAbove40": [
+            3,
+            3,
+            3
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 16
+        },
+        {
+          "y": 255,
+          "nonBlack": 129,
+          "g0": 511,
+          "g255": 0,
+          "channelJumpAbove40": [
+            3,
+            3,
+            3
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 256,
+          "nonBlack": 130,
+          "g0": 510,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 257,
+          "nonBlack": 132,
+          "g0": 508,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 258,
+          "nonBlack": 133,
+          "g0": 507,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 259,
+          "nonBlack": 134,
+          "g0": 506,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 260,
+          "nonBlack": 136,
+          "g0": 504,
+          "g255": 0,
+          "channelJumpAbove40": [
+            3,
+            3,
+            3
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 261,
+          "nonBlack": 138,
+          "g0": 502,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 262,
+          "nonBlack": 139,
+          "g0": 501,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 263,
+          "nonBlack": 139,
+          "g0": 501,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 264,
+          "nonBlack": 141,
+          "g0": 499,
+          "g255": 0,
+          "channelJumpAbove40": [
+            3,
+            3,
+            3
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 11
+        },
+        {
+          "y": 265,
+          "nonBlack": 143,
+          "g0": 497,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 266,
+          "nonBlack": 144,
+          "g0": 496,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 267,
+          "nonBlack": 144,
+          "g0": 496,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 268,
+          "nonBlack": 145,
+          "g0": 495,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 269,
+          "nonBlack": 148,
+          "g0": 492,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 270,
+          "nonBlack": 150,
+          "g0": 490,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 271,
+          "nonBlack": 150,
+          "g0": 490,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 272,
+          "nonBlack": 151,
+          "g0": 489,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 273,
+          "nonBlack": 152,
+          "g0": 488,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 274,
+          "nonBlack": 153,
+          "g0": 487,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 275,
+          "nonBlack": 153,
+          "g0": 487,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 276,
+          "nonBlack": 154,
+          "g0": 486,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 277,
+          "nonBlack": 156,
+          "g0": 484,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 278,
+          "nonBlack": 157,
+          "g0": 483,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 279,
+          "nonBlack": 158,
+          "g0": 482,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 280,
+          "nonBlack": 160,
+          "g0": 480,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 281,
+          "nonBlack": 160,
+          "g0": 480,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 282,
+          "nonBlack": 161,
+          "g0": 479,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 283,
+          "nonBlack": 161,
+          "g0": 479,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 284,
+          "nonBlack": 161,
+          "g0": 479,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 285,
+          "nonBlack": 164,
+          "g0": 476,
+          "g255": 0,
+          "channelJumpAbove40": [
+            3,
+            3,
+            3
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 286,
+          "nonBlack": 164,
+          "g0": 476,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 287,
+          "nonBlack": 164,
+          "g0": 476,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 288,
+          "nonBlack": 164,
+          "g0": 476,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 289,
+          "nonBlack": 164,
+          "g0": 476,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 290,
+          "nonBlack": 165,
+          "g0": 475,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 291,
+          "nonBlack": 165,
+          "g0": 475,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 292,
+          "nonBlack": 165,
+          "g0": 475,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 293,
+          "nonBlack": 165,
+          "g0": 475,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 294,
+          "nonBlack": 168,
+          "g0": 472,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 295,
+          "nonBlack": 168,
+          "g0": 472,
+          "g255": 0,
+          "channelJumpAbove40": [
+            3,
+            3,
+            3
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 296,
+          "nonBlack": 168,
+          "g0": 472,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 297,
+          "nonBlack": 168,
+          "g0": 472,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 298,
+          "nonBlack": 170,
+          "g0": 470,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 299,
+          "nonBlack": 170,
+          "g0": 470,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 300,
+          "nonBlack": 170,
+          "g0": 470,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 301,
+          "nonBlack": 169,
+          "g0": 471,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 302,
+          "nonBlack": 171,
+          "g0": 469,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 16
+        },
+        {
+          "y": 303,
+          "nonBlack": 171,
+          "g0": 469,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 304,
+          "nonBlack": 172,
+          "g0": 468,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 11
+        },
+        {
+          "y": 305,
+          "nonBlack": 172,
+          "g0": 468,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 306,
+          "nonBlack": 172,
+          "g0": 468,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 307,
+          "nonBlack": 172,
+          "g0": 468,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 11
+        },
+        {
+          "y": 308,
+          "nonBlack": 172,
+          "g0": 468,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 309,
+          "nonBlack": 172,
+          "g0": 468,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 310,
+          "nonBlack": 173,
+          "g0": 467,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 311,
+          "nonBlack": 173,
+          "g0": 467,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 312,
+          "nonBlack": 173,
+          "g0": 467,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 313,
+          "nonBlack": 173,
+          "g0": 467,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 314,
+          "nonBlack": 173,
+          "g0": 467,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 315,
+          "nonBlack": 173,
+          "g0": 467,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 316,
+          "nonBlack": 173,
+          "g0": 467,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 317,
+          "nonBlack": 173,
+          "g0": 467,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 318,
+          "nonBlack": 173,
+          "g0": 467,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 319,
+          "nonBlack": 172,
+          "g0": 468,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 320,
+          "nonBlack": 172,
+          "g0": 468,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 321,
+          "nonBlack": 172,
+          "g0": 468,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 322,
+          "nonBlack": 172,
+          "g0": 468,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 323,
+          "nonBlack": 172,
+          "g0": 468,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 324,
+          "nonBlack": 172,
+          "g0": 468,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 325,
+          "nonBlack": 172,
+          "g0": 468,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 326,
+          "nonBlack": 172,
+          "g0": 468,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 327,
+          "nonBlack": 170,
+          "g0": 470,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 328,
+          "nonBlack": 170,
+          "g0": 470,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 329,
+          "nonBlack": 170,
+          "g0": 470,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 11
+        },
+        {
+          "y": 330,
+          "nonBlack": 170,
+          "g0": 470,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 331,
+          "nonBlack": 170,
+          "g0": 470,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 332,
+          "nonBlack": 170,
+          "g0": 470,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 333,
+          "nonBlack": 170,
+          "g0": 470,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 334,
+          "nonBlack": 169,
+          "g0": 471,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 335,
+          "nonBlack": 169,
+          "g0": 471,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 336,
+          "nonBlack": 169,
+          "g0": 471,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 337,
+          "nonBlack": 169,
+          "g0": 471,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 338,
+          "nonBlack": 169,
+          "g0": 471,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 339,
+          "nonBlack": 169,
+          "g0": 471,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 340,
+          "nonBlack": 167,
+          "g0": 473,
+          "g255": 0,
+          "channelJumpAbove40": [
+            3,
+            3,
+            3
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 341,
+          "nonBlack": 167,
+          "g0": 473,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 342,
+          "nonBlack": 167,
+          "g0": 473,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 343,
+          "nonBlack": 167,
+          "g0": 473,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 344,
+          "nonBlack": 167,
+          "g0": 473,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 345,
+          "nonBlack": 167,
+          "g0": 473,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 16
+        },
+        {
+          "y": 346,
+          "nonBlack": 164,
+          "g0": 476,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 347,
+          "nonBlack": 164,
+          "g0": 476,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 348,
+          "nonBlack": 163,
+          "g0": 477,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 349,
+          "nonBlack": 163,
+          "g0": 477,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 350,
+          "nonBlack": 163,
+          "g0": 477,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 351,
+          "nonBlack": 160,
+          "g0": 480,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 352,
+          "nonBlack": 160,
+          "g0": 480,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 353,
+          "nonBlack": 160,
+          "g0": 480,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 354,
+          "nonBlack": 158,
+          "g0": 482,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 355,
+          "nonBlack": 158,
+          "g0": 482,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 356,
+          "nonBlack": 156,
+          "g0": 484,
+          "g255": 0,
+          "channelJumpAbove40": [
+            4,
+            4,
+            4
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 357,
+          "nonBlack": 156,
+          "g0": 484,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 358,
+          "nonBlack": 155,
+          "g0": 485,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 359,
+          "nonBlack": 154,
+          "g0": 486,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        }
+      ],
+      "rgbUnequalPixels": 0,
+      "channelDeviationMax": 0
+    },
+    {
+      "file": "/home/devcontainers/.local/state/lunden-codex-20261130/2469/probe-images/native-320x200.png",
+      "sha256": "ba0d674629416a370fa2eb56a0ba74dbf31bd0aaa18dd4041b7683d5c33090c0",
+      "size": [
+        320,
+        200
+      ],
+      "blackRowRunsInclusive": [
+        [
+          0,
+          66
+        ],
+        [
+          190,
+          199
+        ]
+      ],
+      "edgeRows": [
+        {
+          "y": 67,
+          "nonBlack": 12,
+          "g0": 308,
+          "g255": 0,
+          "channelJumpAbove40": [
+            12,
+            12,
+            12
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 8
+        },
+        {
+          "y": 68,
+          "nonBlack": 29,
+          "g0": 291,
+          "g255": 0,
+          "channelJumpAbove40": [
+            7,
+            7,
+            7
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 20
+        },
+        {
+          "y": 69,
+          "nonBlack": 42,
+          "g0": 278,
+          "g255": 0,
+          "channelJumpAbove40": [
+            16,
+            16,
+            16
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 19
+        },
+        {
+          "y": 70,
+          "nonBlack": 43,
+          "g0": 277,
+          "g255": 0,
+          "channelJumpAbove40": [
+            13,
+            13,
+            13
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 71,
+          "nonBlack": 43,
+          "g0": 277,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 72,
+          "nonBlack": 43,
+          "g0": 277,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 184,
+          "nonBlack": 82,
+          "g0": 238,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 185,
+          "nonBlack": 81,
+          "g0": 239,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 186,
+          "nonBlack": 80,
+          "g0": 240,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 187,
+          "nonBlack": 80,
+          "g0": 240,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 188,
+          "nonBlack": 80,
+          "g0": 240,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 189,
+          "nonBlack": 78,
+          "g0": 242,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        }
+      ],
+      "rows": [
+        {
+          "y": 0,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 1,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 2,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 3,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 4,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 5,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 6,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 7,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 8,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 9,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 10,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 11,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 12,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 13,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 14,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 15,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 16,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 17,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 18,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 19,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 20,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 21,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 22,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 23,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 24,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 25,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 26,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 27,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 28,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 29,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 30,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 31,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 32,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 33,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 34,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 35,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 36,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 37,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 38,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 39,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 40,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 41,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 42,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 43,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 44,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 45,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 46,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 47,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 48,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 49,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 50,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 51,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 52,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 53,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 54,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 55,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 56,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 57,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 58,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 59,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 60,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 61,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 62,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 63,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 64,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 65,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 66,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 67,
+          "nonBlack": 12,
+          "g0": 308,
+          "g255": 0,
+          "channelJumpAbove40": [
+            12,
+            12,
+            12
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 8
+        },
+        {
+          "y": 68,
+          "nonBlack": 29,
+          "g0": 291,
+          "g255": 0,
+          "channelJumpAbove40": [
+            7,
+            7,
+            7
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 20
+        },
+        {
+          "y": 69,
+          "nonBlack": 42,
+          "g0": 278,
+          "g255": 0,
+          "channelJumpAbove40": [
+            16,
+            16,
+            16
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 19
+        },
+        {
+          "y": 70,
+          "nonBlack": 43,
+          "g0": 277,
+          "g255": 0,
+          "channelJumpAbove40": [
+            13,
+            13,
+            13
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 71,
+          "nonBlack": 43,
+          "g0": 277,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 72,
+          "nonBlack": 43,
+          "g0": 277,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 73,
+          "nonBlack": 43,
+          "g0": 277,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 74,
+          "nonBlack": 43,
+          "g0": 277,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 75,
+          "nonBlack": 43,
+          "g0": 277,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 76,
+          "nonBlack": 43,
+          "g0": 277,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 77,
+          "nonBlack": 43,
+          "g0": 277,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 78,
+          "nonBlack": 43,
+          "g0": 277,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 79,
+          "nonBlack": 43,
+          "g0": 277,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 80,
+          "nonBlack": 43,
+          "g0": 277,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 81,
+          "nonBlack": 43,
+          "g0": 277,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 82,
+          "nonBlack": 42,
+          "g0": 278,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 83,
+          "nonBlack": 41,
+          "g0": 279,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 84,
+          "nonBlack": 50,
+          "g0": 270,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 17
+        },
+        {
+          "y": 85,
+          "nonBlack": 60,
+          "g0": 260,
+          "g255": 0,
+          "channelJumpAbove40": [
+            8,
+            8,
+            8
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 21
+        },
+        {
+          "y": 86,
+          "nonBlack": 61,
+          "g0": 259,
+          "g255": 0,
+          "channelJumpAbove40": [
+            11,
+            11,
+            11
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 19
+        },
+        {
+          "y": 87,
+          "nonBlack": 69,
+          "g0": 251,
+          "g255": 0,
+          "channelJumpAbove40": [
+            9,
+            9,
+            9
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 23
+        },
+        {
+          "y": 88,
+          "nonBlack": 72,
+          "g0": 248,
+          "g255": 0,
+          "channelJumpAbove40": [
+            5,
+            5,
+            5
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 20
+        },
+        {
+          "y": 89,
+          "nonBlack": 72,
+          "g0": 248,
+          "g255": 0,
+          "channelJumpAbove40": [
+            3,
+            3,
+            3
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 90,
+          "nonBlack": 72,
+          "g0": 248,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 91,
+          "nonBlack": 72,
+          "g0": 248,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 92,
+          "nonBlack": 72,
+          "g0": 248,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 93,
+          "nonBlack": 72,
+          "g0": 248,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 94,
+          "nonBlack": 72,
+          "g0": 248,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 95,
+          "nonBlack": 72,
+          "g0": 248,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 96,
+          "nonBlack": 72,
+          "g0": 248,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 97,
+          "nonBlack": 71,
+          "g0": 249,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 11
+        },
+        {
+          "y": 98,
+          "nonBlack": 71,
+          "g0": 249,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 99,
+          "nonBlack": 71,
+          "g0": 249,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 100,
+          "nonBlack": 69,
+          "g0": 251,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 101,
+          "nonBlack": 69,
+          "g0": 251,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 102,
+          "nonBlack": 69,
+          "g0": 251,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 103,
+          "nonBlack": 69,
+          "g0": 251,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 11
+        },
+        {
+          "y": 104,
+          "nonBlack": 69,
+          "g0": 251,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 105,
+          "nonBlack": 69,
+          "g0": 251,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 106,
+          "nonBlack": 69,
+          "g0": 251,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 107,
+          "nonBlack": 69,
+          "g0": 251,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 108,
+          "nonBlack": 69,
+          "g0": 251,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 109,
+          "nonBlack": 69,
+          "g0": 251,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 110,
+          "nonBlack": 68,
+          "g0": 252,
+          "g255": 0,
+          "channelJumpAbove40": [
+            4,
+            4,
+            4
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 18
+        },
+        {
+          "y": 111,
+          "nonBlack": 67,
+          "g0": 253,
+          "g255": 0,
+          "channelJumpAbove40": [
+            5,
+            5,
+            5
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 24
+        },
+        {
+          "y": 112,
+          "nonBlack": 60,
+          "g0": 260,
+          "g255": 0,
+          "channelJumpAbove40": [
+            4,
+            4,
+            4
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 20
+        },
+        {
+          "y": 113,
+          "nonBlack": 55,
+          "g0": 265,
+          "g255": 0,
+          "channelJumpAbove40": [
+            6,
+            6,
+            6
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 18
+        },
+        {
+          "y": 114,
+          "nonBlack": 54,
+          "g0": 266,
+          "g255": 0,
+          "channelJumpAbove40": [
+            6,
+            6,
+            6
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 22
+        },
+        {
+          "y": 115,
+          "nonBlack": 49,
+          "g0": 271,
+          "g255": 0,
+          "channelJumpAbove40": [
+            4,
+            4,
+            4
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 22
+        },
+        {
+          "y": 116,
+          "nonBlack": 44,
+          "g0": 276,
+          "g255": 0,
+          "channelJumpAbove40": [
+            3,
+            3,
+            3
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 17
+        },
+        {
+          "y": 117,
+          "nonBlack": 39,
+          "g0": 281,
+          "g255": 0,
+          "channelJumpAbove40": [
+            4,
+            4,
+            4
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 118,
+          "nonBlack": 39,
+          "g0": 281,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 119,
+          "nonBlack": 39,
+          "g0": 281,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 120,
+          "nonBlack": 39,
+          "g0": 281,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 121,
+          "nonBlack": 39,
+          "g0": 281,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 122,
+          "nonBlack": 37,
+          "g0": 283,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 11
+        },
+        {
+          "y": 123,
+          "nonBlack": 45,
+          "g0": 275,
+          "g255": 0,
+          "channelJumpAbove40": [
+            9,
+            9,
+            9
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 22
+        },
+        {
+          "y": 124,
+          "nonBlack": 46,
+          "g0": 274,
+          "g255": 0,
+          "channelJumpAbove40": [
+            9,
+            9,
+            9
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 26
+        },
+        {
+          "y": 125,
+          "nonBlack": 48,
+          "g0": 272,
+          "g255": 0,
+          "channelJumpAbove40": [
+            6,
+            6,
+            6
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 23
+        },
+        {
+          "y": 126,
+          "nonBlack": 47,
+          "g0": 273,
+          "g255": 0,
+          "channelJumpAbove40": [
+            7,
+            7,
+            7
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 22
+        },
+        {
+          "y": 127,
+          "nonBlack": 46,
+          "g0": 274,
+          "g255": 0,
+          "channelJumpAbove40": [
+            4,
+            4,
+            4
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 20
+        },
+        {
+          "y": 128,
+          "nonBlack": 45,
+          "g0": 275,
+          "g255": 0,
+          "channelJumpAbove40": [
+            3,
+            3,
+            3
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 20
+        },
+        {
+          "y": 129,
+          "nonBlack": 49,
+          "g0": 271,
+          "g255": 0,
+          "channelJumpAbove40": [
+            4,
+            4,
+            4
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 19
+        },
+        {
+          "y": 130,
+          "nonBlack": 49,
+          "g0": 271,
+          "g255": 0,
+          "channelJumpAbove40": [
+            5,
+            5,
+            5
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 131,
+          "nonBlack": 51,
+          "g0": 269,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 17
+        },
+        {
+          "y": 132,
+          "nonBlack": 56,
+          "g0": 264,
+          "g255": 0,
+          "channelJumpAbove40": [
+            3,
+            3,
+            3
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 17
+        },
+        {
+          "y": 133,
+          "nonBlack": 56,
+          "g0": 264,
+          "g255": 0,
+          "channelJumpAbove40": [
+            3,
+            3,
+            3
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 134,
+          "nonBlack": 58,
+          "g0": 262,
+          "g255": 0,
+          "channelJumpAbove40": [
+            4,
+            4,
+            4
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 11
+        },
+        {
+          "y": 135,
+          "nonBlack": 60,
+          "g0": 260,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 136,
+          "nonBlack": 64,
+          "g0": 256,
+          "g255": 0,
+          "channelJumpAbove40": [
+            4,
+            4,
+            4
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 137,
+          "nonBlack": 64,
+          "g0": 256,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 138,
+          "nonBlack": 66,
+          "g0": 254,
+          "g255": 0,
+          "channelJumpAbove40": [
+            4,
+            4,
+            4
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 10
+        },
+        {
+          "y": 139,
+          "nonBlack": 68,
+          "g0": 252,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 140,
+          "nonBlack": 69,
+          "g0": 251,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 141,
+          "nonBlack": 70,
+          "g0": 250,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 142,
+          "nonBlack": 72,
+          "g0": 248,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 11
+        },
+        {
+          "y": 143,
+          "nonBlack": 73,
+          "g0": 247,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 144,
+          "nonBlack": 76,
+          "g0": 244,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 145,
+          "nonBlack": 76,
+          "g0": 244,
+          "g255": 0,
+          "channelJumpAbove40": [
+            3,
+            3,
+            3
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 146,
+          "nonBlack": 76,
+          "g0": 244,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 147,
+          "nonBlack": 79,
+          "g0": 241,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 148,
+          "nonBlack": 79,
+          "g0": 241,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 149,
+          "nonBlack": 79,
+          "g0": 241,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 150,
+          "nonBlack": 81,
+          "g0": 239,
+          "g255": 0,
+          "channelJumpAbove40": [
+            3,
+            3,
+            3
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 151,
+          "nonBlack": 81,
+          "g0": 239,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 152,
+          "nonBlack": 83,
+          "g0": 237,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 153,
+          "nonBlack": 83,
+          "g0": 237,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 154,
+          "nonBlack": 83,
+          "g0": 237,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 155,
+          "nonBlack": 83,
+          "g0": 237,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 156,
+          "nonBlack": 84,
+          "g0": 236,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 157,
+          "nonBlack": 84,
+          "g0": 236,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 11
+        },
+        {
+          "y": 158,
+          "nonBlack": 84,
+          "g0": 236,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 159,
+          "nonBlack": 85,
+          "g0": 235,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 160,
+          "nonBlack": 86,
+          "g0": 234,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 161,
+          "nonBlack": 86,
+          "g0": 234,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 162,
+          "nonBlack": 86,
+          "g0": 234,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 163,
+          "nonBlack": 86,
+          "g0": 234,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 164,
+          "nonBlack": 86,
+          "g0": 234,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 165,
+          "nonBlack": 86,
+          "g0": 234,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 166,
+          "nonBlack": 86,
+          "g0": 234,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 167,
+          "nonBlack": 88,
+          "g0": 232,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 168,
+          "nonBlack": 88,
+          "g0": 232,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 169,
+          "nonBlack": 88,
+          "g0": 232,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 170,
+          "nonBlack": 88,
+          "g0": 232,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 171,
+          "nonBlack": 88,
+          "g0": 232,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 172,
+          "nonBlack": 87,
+          "g0": 233,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 173,
+          "nonBlack": 87,
+          "g0": 233,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 174,
+          "nonBlack": 87,
+          "g0": 233,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 175,
+          "nonBlack": 87,
+          "g0": 233,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 11
+        },
+        {
+          "y": 176,
+          "nonBlack": 87,
+          "g0": 233,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 177,
+          "nonBlack": 85,
+          "g0": 235,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 178,
+          "nonBlack": 84,
+          "g0": 236,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 179,
+          "nonBlack": 84,
+          "g0": 236,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 180,
+          "nonBlack": 84,
+          "g0": 236,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 181,
+          "nonBlack": 84,
+          "g0": 236,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 182,
+          "nonBlack": 84,
+          "g0": 236,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 183,
+          "nonBlack": 84,
+          "g0": 236,
+          "g255": 0,
+          "channelJumpAbove40": [
+            1,
+            1,
+            1
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 15
+        },
+        {
+          "y": 184,
+          "nonBlack": 82,
+          "g0": 238,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 185,
+          "nonBlack": 81,
+          "g0": 239,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 186,
+          "nonBlack": 80,
+          "g0": 240,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 187,
+          "nonBlack": 80,
+          "g0": 240,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 12
+        },
+        {
+          "y": 188,
+          "nonBlack": 80,
+          "g0": 240,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 13
+        },
+        {
+          "y": 189,
+          "nonBlack": 78,
+          "g0": 242,
+          "g255": 0,
+          "channelJumpAbove40": [
+            2,
+            2,
+            2
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 14
+        },
+        {
+          "y": 190,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            76,
+            76,
+            76
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 191,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 192,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 193,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 194,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 195,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 196,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 197,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 198,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        },
+        {
+          "y": 199,
+          "nonBlack": 0,
+          "g0": 320,
+          "g255": 0,
+          "channelJumpAbove40": [
+            0,
+            0,
+            0
+          ],
+          "absGreenVsRedBlueAbove40": 0,
+          "distinctRGB": 1
+        }
+      ],
+      "rgbUnequalPixels": 0,
+      "channelDeviationMax": 0
+    }
+  ]
+}

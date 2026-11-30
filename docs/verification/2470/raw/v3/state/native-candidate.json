@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "frozenSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "diagnosticOnlyUntilImagesProveCandidate": true,
+  "privateFiles": {
+    "run-cage-probe-v3.py": "24d007c7d0c5bf983dc6e718e3002743d3280387f795c69066da7c3ea5de2875",
+    "test_cage_edge_probe_v3.py": "982f1bd2cef028adb54c58a2b01829a73d31c300b640ad00c37a1f5e6cb084ad",
+    "private-display.py": "0b0a1f2c894c94e370ed4cfa19dd677b42639a840abd7dc617638028f9a7fd23",
+    "private-run-linux.py": "d1e17da39076a105d49a3ece5baacfc50776d050c24bd251d0f3803c67e5ea89",
+    "pixel_probe.py": "66077b127bea7e16b67845b45de66e19b939f04b0018b8581536e3ad30d74997",
+    "viewport_capture.py": "1588f8782e3e4398ceac083092e51132661c065c70a61a266ebd18aba6c6fc74",
+    "linux-low.ini": "916d0f4ad7f099233dad8ef054dfa647bdac097df663e464ad7b024a5cde0536"
+  },
+  "saveIsolationSHA256": "9802dc89eb191048e8e8404e1dc4fb07dcfdb93af6db7843604cbce660b450c3",
+  "firstAttemptManifestSHA256": "bb649c59768ceccc07aad411c039bec5025aa70af1aee32b77e8be4419a0199a",
+  "v2ResultManifestSHA256": "83dd167db87f728363281eae14ecc4a4a6abc78e551284f25d48eede2e450b11",
+  "publishedHelperCommit": "60e339aec36286ecdcebfcecff74db8eba2419dc",
+  "publishedHelperSHA256": "1588f8782e3e4398ceac083092e51132661c065c70a61a266ebd18aba6c6fc74",
+  "nativeTimeoutSeconds": 600,
+  "latentTimeoutSeconds": 480,
+  "maxOriginalPNGs": 4,
+  "sequence": [
+    "AA0-config-startup",
+    "AA1-forced",
+    "AA0-restored",
+    "helper640-AA0-config-cvars"
+  ],
+  "profileOnlyDelta": "r.AntiAliasingMethod=1 -> 0",
+  "fixedControls": "r.ScreenPercentage75/r.Upscale.Quality3; never set via console in v3",
+  "allFourBoundariesMeasured": true,
+  "firstImageRequiresActualINIAndAA0BeforeAnyConsoleSetter": true,
+  "extraCvarMetadataPolicy": "Getter success separate from runtime existence; missing numeric CVar may return0; string exceptions preserved"
+}

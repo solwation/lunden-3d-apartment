@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-30T16:46:11.827923+00:00",
+  "source": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "root": "/home/devcontainers/wt/codex-2470-frozen",
+  "authoredFiles": 258,
+  "authoredBytes": 59042916,
+  "cacheFiles": 5315,
+  "cacheBytes": 792953428,
+  "allCopiedHashesMatch": true,
+  "networkFetch": false,
+  "currentMainFreshnessClaim": false
+}

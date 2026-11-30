@@ -1,0 +1,31 @@
+{
+  "noNativeLaunch": true,
+  "allPrivatePythonSyntaxValid": true,
+  "profileHasOnlyAA1ToAA0Delta": true,
+  "firstAttemptFilesVerified": 22,
+  "v2ResultFilesVerified": 34,
+  "authoredCount": 258,
+  "cacheCount": 5315,
+  "fourBoundaryReaderChecks": [
+    {
+      "file": "cage-A75-Q1.png",
+      "allFourBoundariesMatchIndependentPILReport": true
+    },
+    {
+      "file": "cage-A75-Q3.png",
+      "allFourBoundariesMatchIndependentPILReport": true
+    },
+    {
+      "file": "cage-A75-restored-Q3.png",
+      "allFourBoundariesMatchIndependentPILReport": true
+    },
+    {
+      "file": "cage-B100-Q3.png",
+      "allFourBoundariesMatchIndependentPILReport": true
+    },
+    {
+      "file": "cage-helper-640x360.png",
+      "allFourBoundariesMatchIndependentPILReport": true
+    }
+  ]
+}

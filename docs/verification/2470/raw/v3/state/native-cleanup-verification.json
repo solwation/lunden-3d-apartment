@@ -1,0 +1,40 @@
+{
+  "at": "2026-11-30T17:40:50.897193+00:00",
+  "ownedPIDs": [
+    493067,
+    494209,
+    494197
+  ],
+  "ownedPIDsAbsent": true,
+  "remainingLinuxNativeProcesses": [],
+  "pcSlotOwners": [],
+  "privateXAuthorityAbsent": true,
+  "privateXAuthorityDirectoryAbsent": true,
+  "stagedFixtureAbsent": true,
+  "priorManifestsUnchanged": {
+    "v1": {
+      "files": 22,
+      "mismatches": []
+    },
+    "v2": {
+      "files": 34,
+      "mismatches": []
+    }
+  },
+  "trackedGitStatusFrozen": "",
+  "separateObserver": {
+    "method": "private tracefs signal-only; wrapper 493067 and own supervisor 579656; no ptrace/editor/shaders",
+    "startUTC": "2026-11-30T17:36:39.884584+00:00",
+    "endUTC": "2026-11-30T17:36:46.703447+00:00",
+    "durationSeconds": 6.818863,
+    "events": 0,
+    "lostEvents": 0,
+    "ownExitCodes": [
+      0,
+      0,
+      0
+    ],
+    "instanceRemoved": true,
+    "limitation": "No positive event sample, no 143 diagnosis; separately owned #2473 evidence."
+  }
+}

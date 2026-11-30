@@ -1,0 +1,4 @@
+# Preserve native evidence bytes across Windows and Linux checkouts.
+raw/** -text -diff
+before/*.png -text -diff
+after/*.png -text -diff

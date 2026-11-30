@@ -1,0 +1,1124 @@
+{
+  "passed": true,
+  "diagnosticOnly": true,
+  "frozenSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "originalSource": "19f6083016a36defd7973bca84296fed7b84bac6",
+  "sameOriginalMaterialsClaim": false,
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "door": "door_garage_cage_xm1063_z320",
+  "shots": [
+    {
+      "name": "cage-A75-Q3",
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/probe-images/cage-A75-Q3.png",
+      "command": "shot filename=\"/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/probe-images/cage-A75-Q3.png\" -nosuffix",
+      "viewportBefore": [
+        842,
+        430
+      ],
+      "viewportAfter": [
+        842,
+        430
+      ],
+      "expectedSize": [
+        842,
+        430
+      ],
+      "cvars": {
+        "r.ScreenPercentage": {
+          "getterSucceeded": true,
+          "value": 75.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.Upscale.Quality": {
+          "getterSucceeded": true,
+          "value": 3.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.AntiAliasingMethod": {
+          "getterSucceeded": true,
+          "value": 1.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "sg.PostProcessQuality": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.ScreenPercentage.MinResolution": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.ScreenPercentage.MaxResolution": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.SecondaryScreenPercentage.GameViewport": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DynamicRes.OperationMode": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DynamicRes.TestScreenPercentage": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.HighResScreenshotDelay": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.SceneColorFormat": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.PostProcessingColorFormat": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.HighResScreenshot.AdditionalCmds": {
+          "getterSucceeded": true,
+          "value": "",
+          "supportLimitation": "Getter succeeded; runtime existence/support not independently verified; no invented fallback value"
+        }
+      },
+      "pixels": {
+        "sha256": "dc8eccd94208a34dfd3c74038b3f3f77e4d824bde6eff95e524767105c325fd9",
+        "size": [
+          842,
+          430
+        ],
+        "nonBlackBoundsYInclusive": [
+          0,
+          429
+        ],
+        "topAllBlackRows": 0,
+        "bottomAllBlackRows": 0,
+        "edgeRows": [
+          {
+            "y": 424,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "y": 425,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              8,
+              10,
+              18
+            ]
+          },
+          {
+            "y": 426,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              12,
+              15,
+              17
+            ]
+          },
+          {
+            "y": 427,
+            "g0": 99,
+            "g255": 0,
+            "greenDeviationAbove40": 21,
+            "channelJumpsAbove40": [
+              5,
+              28,
+              12
+            ]
+          },
+          {
+            "y": 428,
+            "g0": 99,
+            "g255": 0,
+            "greenDeviationAbove40": 21,
+            "channelJumpsAbove40": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "y": 429,
+            "g0": 122,
+            "g255": 0,
+            "greenDeviationAbove40": 44,
+            "channelJumpsAbove40": [
+              9,
+              42,
+              21
+            ]
+          }
+        ],
+        "originalLikeGreenEdgeTrigger": false,
+        "triggerMeaning": "At least 32 green-deviation pixels and 32 excess green row-jumps in a final scene row; diagnostic only"
+      },
+      "binaryTriggerIsNotAcceptance": true
+    },
+    {
+      "name": "cage-B100-Q3",
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/probe-images/cage-B100-Q3.png",
+      "command": "shot filename=\"/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/probe-images/cage-B100-Q3.png\" -nosuffix",
+      "viewportBefore": [
+        842,
+        430
+      ],
+      "viewportAfter": [
+        842,
+        430
+      ],
+      "expectedSize": [
+        842,
+        430
+      ],
+      "cvars": {
+        "r.ScreenPercentage": {
+          "getterSucceeded": true,
+          "value": 100.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.Upscale.Quality": {
+          "getterSucceeded": true,
+          "value": 3.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.AntiAliasingMethod": {
+          "getterSucceeded": true,
+          "value": 1.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "sg.PostProcessQuality": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.ScreenPercentage.MinResolution": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.ScreenPercentage.MaxResolution": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.SecondaryScreenPercentage.GameViewport": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DynamicRes.OperationMode": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DynamicRes.TestScreenPercentage": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.HighResScreenshotDelay": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.SceneColorFormat": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.PostProcessingColorFormat": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.HighResScreenshot.AdditionalCmds": {
+          "getterSucceeded": true,
+          "value": "",
+          "supportLimitation": "Getter succeeded; runtime existence/support not independently verified; no invented fallback value"
+        }
+      },
+      "pixels": {
+        "sha256": "1e1d1573b037a1be1bc7076b607b9cb8fbc058f199e6b876bd25a6d7ce66cd3c",
+        "size": [
+          842,
+          430
+        ],
+        "nonBlackBoundsYInclusive": [
+          0,
+          429
+        ],
+        "topAllBlackRows": 0,
+        "bottomAllBlackRows": 0,
+        "edgeRows": [
+          {
+            "y": 424,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              32,
+              34,
+              35
+            ]
+          },
+          {
+            "y": 425,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              27,
+              31,
+              33
+            ]
+          },
+          {
+            "y": 426,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              31,
+              36,
+              35
+            ]
+          },
+          {
+            "y": 427,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              28,
+              29,
+              29
+            ]
+          },
+          {
+            "y": 428,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              36,
+              39,
+              42
+            ]
+          },
+          {
+            "y": 429,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              30,
+              32,
+              31
+            ]
+          }
+        ],
+        "originalLikeGreenEdgeTrigger": false,
+        "triggerMeaning": "At least 32 green-deviation pixels and 32 excess green row-jumps in a final scene row; diagnostic only"
+      },
+      "binaryTriggerIsNotAcceptance": true
+    },
+    {
+      "name": "cage-A75-restored-Q3",
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/probe-images/cage-A75-restored-Q3.png",
+      "command": "shot filename=\"/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/probe-images/cage-A75-restored-Q3.png\" -nosuffix",
+      "viewportBefore": [
+        842,
+        430
+      ],
+      "viewportAfter": [
+        842,
+        430
+      ],
+      "expectedSize": [
+        842,
+        430
+      ],
+      "cvars": {
+        "r.ScreenPercentage": {
+          "getterSucceeded": true,
+          "value": 75.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.Upscale.Quality": {
+          "getterSucceeded": true,
+          "value": 3.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.AntiAliasingMethod": {
+          "getterSucceeded": true,
+          "value": 1.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "sg.PostProcessQuality": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.ScreenPercentage.MinResolution": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.ScreenPercentage.MaxResolution": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.SecondaryScreenPercentage.GameViewport": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DynamicRes.OperationMode": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DynamicRes.TestScreenPercentage": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.HighResScreenshotDelay": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.SceneColorFormat": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.PostProcessingColorFormat": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.HighResScreenshot.AdditionalCmds": {
+          "getterSucceeded": true,
+          "value": "",
+          "supportLimitation": "Getter succeeded; runtime existence/support not independently verified; no invented fallback value"
+        }
+      },
+      "pixels": {
+        "sha256": "db23d76281bb64593ed227b0ca61151af32e0abb50f59353975cb125b9006536",
+        "size": [
+          842,
+          430
+        ],
+        "nonBlackBoundsYInclusive": [
+          0,
+          429
+        ],
+        "topAllBlackRows": 0,
+        "bottomAllBlackRows": 0,
+        "edgeRows": [
+          {
+            "y": 424,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "y": 425,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              8,
+              10,
+              18
+            ]
+          },
+          {
+            "y": 426,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              12,
+              14,
+              16
+            ]
+          },
+          {
+            "y": 427,
+            "g0": 96,
+            "g255": 0,
+            "greenDeviationAbove40": 18,
+            "channelJumpsAbove40": [
+              5,
+              25,
+              11
+            ]
+          },
+          {
+            "y": 428,
+            "g0": 96,
+            "g255": 0,
+            "greenDeviationAbove40": 18,
+            "channelJumpsAbove40": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "y": 429,
+            "g0": 118,
+            "g255": 0,
+            "greenDeviationAbove40": 40,
+            "channelJumpsAbove40": [
+              11,
+              41,
+              21
+            ]
+          }
+        ],
+        "originalLikeGreenEdgeTrigger": false,
+        "triggerMeaning": "At least 32 green-deviation pixels and 32 excess green row-jumps in a final scene row; diagnostic only"
+      },
+      "binaryTriggerIsNotAcceptance": true
+    },
+    {
+      "name": "cage-A75-Q1",
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/probe-images/cage-A75-Q1.png",
+      "command": "shot filename=\"/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/probe-images/cage-A75-Q1.png\" -nosuffix",
+      "viewportBefore": [
+        842,
+        430
+      ],
+      "viewportAfter": [
+        842,
+        430
+      ],
+      "expectedSize": [
+        842,
+        430
+      ],
+      "cvars": {
+        "r.ScreenPercentage": {
+          "getterSucceeded": true,
+          "value": 75.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.Upscale.Quality": {
+          "getterSucceeded": true,
+          "value": 1.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.AntiAliasingMethod": {
+          "getterSucceeded": true,
+          "value": 1.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "sg.PostProcessQuality": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.ScreenPercentage.MinResolution": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.ScreenPercentage.MaxResolution": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.SecondaryScreenPercentage.GameViewport": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DynamicRes.OperationMode": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DynamicRes.TestScreenPercentage": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.HighResScreenshotDelay": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.SceneColorFormat": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.PostProcessingColorFormat": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.HighResScreenshot.AdditionalCmds": {
+          "getterSucceeded": true,
+          "value": "",
+          "supportLimitation": "Getter succeeded; runtime existence/support not independently verified; no invented fallback value"
+        }
+      },
+      "pixels": {
+        "sha256": "d0c221666a6ea8ce7ab04b2e32a1a9af39dc8414db67c8920853e8054cd7c95a",
+        "size": [
+          842,
+          430
+        ],
+        "nonBlackBoundsYInclusive": [
+          0,
+          429
+        ],
+        "topAllBlackRows": 0,
+        "bottomAllBlackRows": 0,
+        "edgeRows": [
+          {
+            "y": 424,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "y": 425,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              0,
+              3,
+              8
+            ]
+          },
+          {
+            "y": 426,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              6,
+              8,
+              10
+            ]
+          },
+          {
+            "y": 427,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              0,
+              1,
+              3
+            ]
+          },
+          {
+            "y": 428,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "y": 429,
+            "g0": 96,
+            "g255": 0,
+            "greenDeviationAbove40": 18,
+            "channelJumpsAbove40": [
+              3,
+              21,
+              7
+            ]
+          }
+        ],
+        "originalLikeGreenEdgeTrigger": false,
+        "triggerMeaning": "At least 32 green-deviation pixels and 32 excess green row-jumps in a final scene row; diagnostic only"
+      },
+      "binaryTriggerIsNotAcceptance": true
+    },
+    {
+      "name": "cage-helper-640x360",
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/probe-images/cage-helper-640x360.png",
+      "command": "published viewport_capture.request(game,target,pc,size=(640,360))",
+      "viewportBefore": [
+        842,
+        430
+      ],
+      "viewportAfter": [
+        842,
+        430
+      ],
+      "expectedSize": [
+        640,
+        360
+      ],
+      "cvars": {
+        "r.ScreenPercentage": {
+          "getterSucceeded": true,
+          "value": 75.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.Upscale.Quality": {
+          "getterSucceeded": true,
+          "value": 3.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.AntiAliasingMethod": {
+          "getterSucceeded": true,
+          "value": 1.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "sg.PostProcessQuality": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.ScreenPercentage.MinResolution": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.ScreenPercentage.MaxResolution": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.SecondaryScreenPercentage.GameViewport": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DynamicRes.OperationMode": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DynamicRes.TestScreenPercentage": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.HighResScreenshotDelay": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.SceneColorFormat": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.PostProcessingColorFormat": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.HighResScreenshot.AdditionalCmds": {
+          "getterSucceeded": true,
+          "value": "",
+          "supportLimitation": "Getter succeeded; runtime existence/support not independently verified; no invented fallback value"
+        }
+      },
+      "pixels": {
+        "sha256": "dcdf8a0f03d94b0ad1c0d95ba46ad616c7a4f12cfee2a3215984e420fd348800",
+        "size": [
+          640,
+          360
+        ],
+        "nonBlackBoundsYInclusive": [
+          0,
+          359
+        ],
+        "topAllBlackRows": 0,
+        "bottomAllBlackRows": 0,
+        "edgeRows": [
+          {
+            "y": 354,
+            "g0": 0,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "y": 355,
+            "g0": 0,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              0,
+              1,
+              2
+            ]
+          },
+          {
+            "y": 356,
+            "g0": 0,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              1,
+              2,
+              5
+            ]
+          },
+          {
+            "y": 357,
+            "g0": 19,
+            "g255": 0,
+            "greenDeviationAbove40": 27,
+            "channelJumpsAbove40": [
+              8,
+              19,
+              0
+            ]
+          },
+          {
+            "y": 358,
+            "g0": 19,
+            "g255": 0,
+            "greenDeviationAbove40": 27,
+            "channelJumpsAbove40": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "y": 359,
+            "g0": 36,
+            "g255": 0,
+            "greenDeviationAbove40": 56,
+            "channelJumpsAbove40": [
+              14,
+              21,
+              4
+            ]
+          }
+        ],
+        "originalLikeGreenEdgeTrigger": false,
+        "triggerMeaning": "At least 32 green-deviation pixels and 32 excess green row-jumps in a final scene row; diagnostic only"
+      },
+      "binaryTriggerIsNotAcceptance": true
+    }
+  ],
+  "controls": [
+    {
+      "label": "A75-Q3",
+      "command": "r.ScreenPercentage 75",
+      "requested": 75,
+      "readback": 75.0,
+      "passed": true,
+      "viewport": [
+        842,
+        430
+      ]
+    },
+    {
+      "label": "A75-Q3",
+      "command": "r.Upscale.Quality 3",
+      "requested": 3,
+      "readback": 3.0,
+      "passed": true,
+      "viewport": [
+        842,
+        430
+      ]
+    },
+    {
+      "label": "B100-Q3",
+      "command": "r.ScreenPercentage 100",
+      "requested": 100,
+      "readback": 100.0,
+      "passed": true,
+      "viewport": [
+        842,
+        430
+      ]
+    },
+    {
+      "label": "B100-Q3",
+      "command": "r.Upscale.Quality 3",
+      "requested": 3,
+      "readback": 3.0,
+      "passed": true,
+      "viewport": [
+        842,
+        430
+      ]
+    },
+    {
+      "label": "A75-restored-Q3",
+      "command": "r.ScreenPercentage 75",
+      "requested": 75,
+      "readback": 75.0,
+      "passed": true,
+      "viewport": [
+        842,
+        430
+      ]
+    },
+    {
+      "label": "A75-restored-Q3",
+      "command": "r.Upscale.Quality 3",
+      "requested": 3,
+      "readback": 3.0,
+      "passed": true,
+      "viewport": [
+        842,
+        430
+      ]
+    },
+    {
+      "label": "A75-Q1",
+      "command": "r.ScreenPercentage 75",
+      "requested": 75,
+      "readback": 75.0,
+      "passed": true,
+      "viewport": [
+        842,
+        430
+      ]
+    },
+    {
+      "label": "A75-Q1",
+      "command": "r.Upscale.Quality 1",
+      "requested": 1,
+      "readback": 1.0,
+      "passed": true,
+      "viewport": [
+        842,
+        430
+      ]
+    },
+    {
+      "label": "restore-original-before-helper",
+      "command": "r.ScreenPercentage 75.0",
+      "requested": 75.0,
+      "readback": 75.0,
+      "passed": true,
+      "viewport": [
+        842,
+        430
+      ]
+    },
+    {
+      "label": "restore-original-before-helper",
+      "command": "r.Upscale.Quality 3.0",
+      "requested": 3.0,
+      "readback": 3.0,
+      "passed": true,
+      "viewport": [
+        842,
+        430
+      ]
+    },
+    {
+      "label": "finally-restore-original",
+      "command": "r.ScreenPercentage 75.0",
+      "requested": 75.0,
+      "readback": 75.0,
+      "passed": true,
+      "viewport": [
+        842,
+        430
+      ]
+    },
+    {
+      "label": "finally-restore-original",
+      "command": "r.Upscale.Quality 3.0",
+      "requested": 3.0,
+      "readback": 3.0,
+      "passed": true,
+      "viewport": [
+        842,
+        430
+      ]
+    }
+  ],
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "fixedSequence": [
+    "A75-Q3",
+    "B100-Q3",
+    "A75-restored-Q3",
+    "A75-Q1",
+    "helper640-original-cvars"
+  ],
+  "firstAttemptNotOverwritten": true,
+  "gameWorld": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden",
+  "camera": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.CameraActor_0",
+  "eyeCm": [
+    -983,
+    465,
+    -146
+  ],
+  "aimCm": [
+    -1018,
+    330,
+    -193
+  ],
+  "horizontalFov": 86,
+  "cameraAspectRatio": 1.7777780294418335,
+  "cameraConstrainAspectRatio": true,
+  "viewportAtStart": [
+    842,
+    430
+  ],
+  "viewportMatchesFirstAttempt": true,
+  "viewportDifferencePolicy": "Keep this actual size fixed; no embedded PIE resize and no cross-run fix acceptance",
+  "cvars": {
+    "r.ScreenPercentage": {
+      "getterSucceeded": true,
+      "value": 75.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.Upscale.Quality": {
+      "getterSucceeded": true,
+      "value": 3.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.AntiAliasingMethod": {
+      "getterSucceeded": true,
+      "value": 1.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "sg.PostProcessQuality": {
+      "getterSucceeded": true,
+      "value": 0.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.ScreenPercentage.MinResolution": {
+      "getterSucceeded": true,
+      "value": 0.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.ScreenPercentage.MaxResolution": {
+      "getterSucceeded": true,
+      "value": 0.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.SecondaryScreenPercentage.GameViewport": {
+      "getterSucceeded": true,
+      "value": 0.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.DynamicRes.OperationMode": {
+      "getterSucceeded": true,
+      "value": 0.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.DynamicRes.TestScreenPercentage": {
+      "getterSucceeded": true,
+      "value": 0.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.HighResScreenshotDelay": {
+      "getterSucceeded": true,
+      "value": 4.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.SceneColorFormat": {
+      "getterSucceeded": true,
+      "value": 4.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.PostProcessingColorFormat": {
+      "getterSucceeded": true,
+      "value": 0.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.HighResScreenshot.AdditionalCmds": {
+      "getterSucceeded": true,
+      "value": "",
+      "supportLimitation": "Getter succeeded; runtime existence/support not independently verified; no invented fallback value"
+    }
+  },
+  "doorTargetOpen": false,
+  "sky": {
+    "date": "2026-11-15",
+    "hour": 14,
+    "rain": 0,
+    "snow": 0,
+    "wet": 0
+  },
+  "primaryResolutionFraction": "Not exposed/observed: ScreenPercentage is a CVar, not proof of runtime fraction",
+  "leafMeshMaterials": [
+    {
+      "partTag": "mesh_l0_xm1018_z320_ym195",
+      "actor": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l0_xm1018_z320_ym195",
+      "attachParent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.BP_LundenSwingDoor_C_59",
+      "component": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l0_xm1018_z320_ym195.StaticMeshComponent0",
+      "mesh": {
+        "loadedPath": "/Game/Lunden/Generated/kvarteret/StaticMeshes/mesh_l0_xm1018_z320_ym195.mesh_l0_xm1018_z320_ym195",
+        "cachePath": "Generated/kvarteret/StaticMeshes/mesh_l0_xm1018_z320_ym195.uasset",
+        "sha256": "ef4218e9a89c579166bcd64ee5d5298d0ffb37b73fd267b867bfdc39ff903560",
+        "matchesFrozenInventory": true
+      },
+      "materials": [
+        {
+          "slot": 0,
+          "material": {
+            "loadedPath": "/Game/Lunden/Generated/kvarteret/Materials/bas_7e8386_r100_m0_tex_ds_garage_cage_mesh_garage_baked_p1000000.bas_7e8386_r100_m0_tex_ds_garage_cage_mesh_garage_baked_p1000000",
+            "cachePath": "Generated/kvarteret/Materials/bas_7e8386_r100_m0_tex_ds_garage_cage_mesh_garage_baked_p1000000.uasset",
+            "sha256": "d2f39794590aabc786d72f73c062de5a428896bde89b9d90d94d59d67947ffe4",
+            "matchesFrozenInventory": true
+          },
+          "baseMaterial": {
+            "loadedPath": "/Game/Lunden/Generated/LabelMaterials/M_LundenGltfUnlitLabel.M_LundenGltfUnlitLabel",
+            "cachePath": "Generated/LabelMaterials/M_LundenGltfUnlitLabel.uasset",
+            "sha256": "50c71c1d2ccabf551f44f2744610382438965372e2edb81b0e2df3968b2fc4cc",
+            "matchesFrozenInventory": true
+          }
+        }
+      ]
+    }
+  ],
+  "beforeHelperOriginalCvarsRestored": true,
+  "finallyOriginalCvarsRestored": true
+}

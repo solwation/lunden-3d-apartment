@@ -1,0 +1,22 @@
+{
+  "files": [
+    {
+      "file": "/home/devcontainers/wt/codex-2470-analysis/docs/verification/2470/before/cage-closed.png",
+      "decodedBytes": 4165980,
+      "matchesIndependentPILDecode": true,
+      "trigger": true
+    },
+    {
+      "file": "/home/devcontainers/.local/state/lunden-codex-20261130/2469/probe-images/native-default.png",
+      "decodedBytes": 691200,
+      "matchesIndependentPILDecode": true,
+      "trigger": false
+    },
+    {
+      "file": "/home/devcontainers/.local/state/lunden-codex-20261130/2469/probe-images/native-320x200.png",
+      "decodedBytes": 192000,
+      "matchesIndependentPILDecode": true,
+      "trigger": false
+    }
+  ]
+}

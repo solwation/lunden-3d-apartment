@@ -1,0 +1,124 @@
+{
+  "sourceBoundTo": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "exportManifestSHA256": "aacfb1a94defaee0247ca4abeaa1b87c46760a84d6e011f240ac773659ef87f5",
+  "syncStampSHA256": "6dff6094111d6e2b792d6d3ff205d68925a5db0d1f11c2453e508bb986f1fe62",
+  "exportFilesVerified": 15,
+  "exportBad": [],
+  "importedZoneFilesVerified": 4778,
+  "zones": [
+    {
+      "zone": "fixture",
+      "fileCount": 8,
+      "bad": [],
+      "glbSHA256": "4636b1948a94ae9ead1697597026fb784135703be441a97ddd400a0c1446e649",
+      "materialMap": "b330639b8be9c8753c52db1d7fcc2fc8d1ad37dff6c1c88d43278981ea60728f",
+      "importerVersion": 8
+    },
+    {
+      "zone": "fond",
+      "fileCount": 57,
+      "bad": [],
+      "glbSHA256": "89000e6a61e35444704d52b8c855222c0a31880639f3e8ff93b2cd6706903574",
+      "materialMap": "b330639b8be9c8753c52db1d7fcc2fc8d1ad37dff6c1c88d43278981ea60728f",
+      "importerVersion": 8
+    },
+    {
+      "zone": "gard",
+      "fileCount": 46,
+      "bad": [],
+      "glbSHA256": "0a069a8446bbdbcc8e0a09e46f9499a88c8c43404981eec503f0e08136fc72e6",
+      "materialMap": "b330639b8be9c8753c52db1d7fcc2fc8d1ad37dff6c1c88d43278981ea60728f",
+      "importerVersion": 8
+    },
+    {
+      "zone": "hus-l",
+      "fileCount": 1225,
+      "bad": [],
+      "glbSHA256": "5cad2809188c70710cdc9247a0f19ff60603c68ac79535493d6235b6177f5282",
+      "materialMap": "b330639b8be9c8753c52db1d7fcc2fc8d1ad37dff6c1c88d43278981ea60728f",
+      "importerVersion": 8
+    },
+    {
+      "zone": "kvarteret",
+      "fileCount": 466,
+      "bad": [],
+      "glbSHA256": "bf2d1ed0a8965d8d102b60ebcd75c75837e9eaaa99b8a1a7c9509497fa3b5fbd",
+      "materialMap": "b330639b8be9c8753c52db1d7fcc2fc8d1ad37dff6c1c88d43278981ea60728f",
+      "importerVersion": 8
+    },
+    {
+      "zone": "l1007",
+      "fileCount": 2595,
+      "bad": [],
+      "glbSHA256": "34c15ab5df38cfac63838364df708c1dc157662193e576f44a13c896e7602e24",
+      "materialMap": "b330639b8be9c8753c52db1d7fcc2fc8d1ad37dff6c1c88d43278981ea60728f",
+      "importerVersion": 8
+    },
+    {
+      "zone": "l1007-entre",
+      "fileCount": 10,
+      "bad": [],
+      "glbSHA256": "4738e1b53b2c981cdb5e68f27da6eec734c5db294de770929e3dc15cc4b320c3",
+      "materialMap": "b330639b8be9c8753c52db1d7fcc2fc8d1ad37dff6c1c88d43278981ea60728f",
+      "importerVersion": 8
+    },
+    {
+      "zone": "l1007-showers",
+      "fileCount": 6,
+      "bad": [],
+      "glbSHA256": "0220f235dab4594a651d1c3d219985ed560353ac36359dd29502b305effb8424",
+      "materialMap": "b330639b8be9c8753c52db1d7fcc2fc8d1ad37dff6c1c88d43278981ea60728f",
+      "importerVersion": 8
+    },
+    {
+      "zone": "l1007-tap-levers",
+      "fileCount": 8,
+      "bad": [],
+      "glbSHA256": "33783dc198191b34f539f47bc6572c88f921da3d08a276881faa90d03ebf9d2b",
+      "materialMap": "b330639b8be9c8753c52db1d7fcc2fc8d1ad37dff6c1c88d43278981ea60728f",
+      "importerVersion": 8
+    },
+    {
+      "zone": "l1007-tap-water",
+      "fileCount": 15,
+      "bad": [],
+      "glbSHA256": "b5cb1ba3134caacda35651951f564123eac9b274a0a0fef4b961efea2201b7e6",
+      "materialMap": "b330639b8be9c8753c52db1d7fcc2fc8d1ad37dff6c1c88d43278981ea60728f",
+      "importerVersion": 8
+    },
+    {
+      "zone": "l1007-uteplats",
+      "fileCount": 101,
+      "bad": [],
+      "glbSHA256": "163ce0bc28191a075ec67161e77f2ccac3699d5f01666e7624899762d0fc3941",
+      "materialMap": "b330639b8be9c8753c52db1d7fcc2fc8d1ad37dff6c1c88d43278981ea60728f",
+      "importerVersion": 8
+    },
+    {
+      "zone": "l1007-window-coverings",
+      "fileCount": 29,
+      "bad": [],
+      "glbSHA256": "4b8028e85a034657ce67cf97b50cb26af9c5b4d81c0a87b362d8681d67bc3c67",
+      "materialMap": "b330639b8be9c8753c52db1d7fcc2fc8d1ad37dff6c1c88d43278981ea60728f",
+      "importerVersion": 8
+    },
+    {
+      "zone": "omgivning",
+      "fileCount": 191,
+      "bad": [],
+      "glbSHA256": "7c5274687f38e277a2a34a67e429551c1a8dc4c787c2bc039034088f73c04d67",
+      "materialMap": "b330639b8be9c8753c52db1d7fcc2fc8d1ad37dff6c1c88d43278981ea60728f",
+      "importerVersion": 8
+    },
+    {
+      "zone": "vegetation",
+      "fileCount": 21,
+      "bad": [],
+      "glbSHA256": "e01b8c3c721b54531468165e986a0223b5cb875080fb16e6003579c8a2c48433",
+      "materialMap": "b330639b8be9c8753c52db1d7fcc2fc8d1ad37dff6c1c88d43278981ea60728f",
+      "importerVersion": 8
+    }
+  ],
+  "seconds": 1.99,
+  "limit": "Hashes validate listed import outputs, not every derived Generated package. Frozen builder/source/authored checks follow; current-main freshness not claimed."
+}

@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-30T17:32:16.843195+00:00",
+  "wslAvailableGiB": 27.826183319091797,
+  "swapUsedKiB": 0,
+  "windows": {
+    "caption": "Microsoft Windows 11 Pro",
+    "freeKiB": 23692524,
+    "nativeProcesses": []
+  },
+  "native": [],
+  "slots": []
+}

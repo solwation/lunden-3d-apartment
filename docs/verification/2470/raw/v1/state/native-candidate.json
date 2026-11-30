@@ -1,0 +1,16 @@
+{
+  "frozenSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "diagnosticOnly": true,
+  "privateFiles": {
+    "run-cage-probe.py": "f269fd0ff86d610fb397b6a583157533bfe8dc48bff1878840de8de1f6895b0f",
+    "test_cage_edge_probe.py": "0b1975af47aa2fc221e03b8dbcc528d26b0a6e32cdfe64d5f849750a6354d7f7",
+    "private-display.py": "0b0a1f2c894c94e370ed4cfa19dd677b42639a840abd7dc617638028f9a7fd23",
+    "private-run-linux.py": "d1e17da39076a105d49a3ece5baacfc50776d050c24bd251d0f3803c67e5ea89",
+    "pixel_probe.py": "ec2f7586c6e2fdc6f7d83e077eb845b8b35717c7fffa7857567c5d9497df0461",
+    "linux-low.ini": "4e36a182a2ab58e92c116747d5a99915f5136db1a9391db19a8d3d65fa0c1cf5"
+  },
+  "saveIsolationSHA256": "9802dc89eb191048e8e8404e1dc4fb07dcfdb93af6db7843604cbce660b450c3",
+  "runnerSource": "2469 candidate, byteidentical private copy; ROOT/PROJECT rebound only in private wrapper",
+  "runnerSourceSHA256": "d1e17da39076a105d49a3ece5baacfc50776d050c24bd251d0f3803c67e5ea89",
+  "displayChange": "Only private screen size 640x360x24 -> 1920x1200x24"
+}

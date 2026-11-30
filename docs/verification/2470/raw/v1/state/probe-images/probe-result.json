@@ -1,0 +1,257 @@
+{
+  "passed": true,
+  "diagnosticOnly": true,
+  "frozenSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "originalSource": "19f6083016a36defd7973bca84296fed7b84bac6",
+  "sameOriginalMaterialsClaim": false,
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "door": "door_garage_cage_xm1063_z320",
+  "shots": [
+    {
+      "name": "cage-baseline",
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/probe-images/cage-baseline.png",
+      "command": "shot filename=\"/home/devcontainers/.local/state/lunden-codex-20261130/2470/probe-images/cage-baseline.png\" -nosuffix",
+      "viewportBefore": [
+        842,
+        430
+      ],
+      "viewportAfter": [
+        842,
+        430
+      ],
+      "expectedSize": [
+        842,
+        430
+      ],
+      "cvars": {
+        "r.ScreenPercentage": 75.0,
+        "r.Upscale.Quality": 3.0,
+        "r.AntiAliasingMethod": 1.0
+      },
+      "pixels": {
+        "sha256": "dc8eccd94208a34dfd3c74038b3f3f77e4d824bde6eff95e524767105c325fd9",
+        "size": [
+          842,
+          430
+        ],
+        "nonBlackBoundsYInclusive": [
+          0,
+          429
+        ],
+        "topAllBlackRows": 0,
+        "bottomAllBlackRows": 0,
+        "edgeRows": [
+          {
+            "y": 424,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "y": 425,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              8,
+              10,
+              18
+            ]
+          },
+          {
+            "y": 426,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              12,
+              15,
+              17
+            ]
+          },
+          {
+            "y": 427,
+            "g0": 99,
+            "g255": 0,
+            "greenDeviationAbove40": 21,
+            "channelJumpsAbove40": [
+              5,
+              28,
+              12
+            ]
+          },
+          {
+            "y": 428,
+            "g0": 99,
+            "g255": 0,
+            "greenDeviationAbove40": 21,
+            "channelJumpsAbove40": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "y": 429,
+            "g0": 122,
+            "g255": 0,
+            "greenDeviationAbove40": 44,
+            "channelJumpsAbove40": [
+              9,
+              42,
+              21
+            ]
+          }
+        ],
+        "originalLikeGreenEdgeTrigger": false,
+        "triggerMeaning": "At least 32 green-deviation pixels and 32 excess green row-jumps in a final scene row; diagnostic only"
+      }
+    },
+    {
+      "name": "cage-highres-1526x910",
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/probe-images/cage-highres-1526x910.png",
+      "command": "HighResShot 1526x910 filename=\"/home/devcontainers/.local/state/lunden-codex-20261130/2470/probe-images/cage-highres-1526x910.png\"",
+      "viewportBefore": [
+        842,
+        430
+      ],
+      "viewportAfter": [
+        842,
+        430
+      ],
+      "expectedSize": [
+        1526,
+        910
+      ],
+      "cvars": {
+        "r.ScreenPercentage": 75.0,
+        "r.Upscale.Quality": 3.0,
+        "r.AntiAliasingMethod": 1.0
+      },
+      "pixels": {
+        "sha256": "35cf4d7c182847cddc132724446f5c2f6571643795c8e47762defd14e6ed5b95",
+        "size": [
+          1526,
+          910
+        ],
+        "nonBlackBoundsYInclusive": [
+          26,
+          883
+        ],
+        "topAllBlackRows": 26,
+        "bottomAllBlackRows": 26,
+        "edgeRows": [
+          {
+            "y": 878,
+            "g0": 0,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "y": 879,
+            "g0": 0,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              6,
+              16,
+              24
+            ]
+          },
+          {
+            "y": 880,
+            "g0": 0,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              28,
+              37,
+              41
+            ]
+          },
+          {
+            "y": 881,
+            "g0": 0,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              6,
+              12,
+              22
+            ]
+          },
+          {
+            "y": 882,
+            "g0": 0,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "y": 883,
+            "g0": 0,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              13,
+              12,
+              16
+            ]
+          }
+        ],
+        "originalLikeGreenEdgeTrigger": false,
+        "triggerMeaning": "At least 32 green-deviation pixels and 32 excess green row-jumps in a final scene row; diagnostic only"
+      }
+    }
+  ],
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "gameWorld": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden",
+  "camera": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.CameraActor_0",
+  "eyeCm": [
+    -983,
+    465,
+    -146
+  ],
+  "aimCm": [
+    -1018,
+    330,
+    -193
+  ],
+  "horizontalFov": 86,
+  "cameraAspectRatio": 1.7777780294418335,
+  "cameraConstrainAspectRatio": true,
+  "viewportAtStart": [
+    842,
+    430
+  ],
+  "cvars": {
+    "r.ScreenPercentage": 75.0,
+    "r.Upscale.Quality": 3.0,
+    "r.AntiAliasingMethod": 1.0
+  },
+  "doorTargetOpen": false,
+  "sky": {
+    "date": "2026-11-15",
+    "hour": 14,
+    "rain": 0,
+    "snow": 0,
+    "wet": 0
+  },
+  "primaryResolutionFraction": "Not exposed/observed: ScreenPercentage is a CVar, not proof of runtime fraction",
+  "leafMeshMaterials": [],
+  "percentage100Skipped": "Baseline original-like edge trigger absent or configured percentage already at least 100"
+}

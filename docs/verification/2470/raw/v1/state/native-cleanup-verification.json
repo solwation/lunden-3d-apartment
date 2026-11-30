@@ -1,0 +1,17 @@
+{
+  "at": "2026-11-30T17:05:10.845177+00:00",
+  "ownedPIDsAbsent": true,
+  "ownedPIDs": [
+    3957620,
+    3958761,
+    3958747,
+    4034276,
+    4034277,
+    4034278
+  ],
+  "pcSlotOwners": [],
+  "privateXAuthorityAbsent": true,
+  "privateXAuthorityDirectoryAbsent": true,
+  "stagedFixtureAbsent": true,
+  "trackedGitStatusFrozen": ""
+}

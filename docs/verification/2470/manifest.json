@@ -1,0 +1,530 @@
+{
+  "issue": 2470,
+  "implementationBase": "f9bdc44284ecafa8d4aef960a416685766a1b8b9",
+  "nativeWorldSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "currentMainWorldFreshnessClaim": false,
+  "profileSHA256": "916d0f4ad7f099233dad8ef054dfa647bdac097df663e464ad7b024a5cde0536",
+  "originalImage": {
+    "path": "before/cage-closed.png",
+    "sha256": "2a39672d4d0a1f1b0ae0a3af5217f48d69ddba4bdf44d7f5483353944540c36a",
+    "bytes": 1475712
+  },
+  "evidencePolicy": "All source receipts/logs/manifests and PNGs copied byte-exact; absolute source paths in raw manifests are historical. Mapping below resolves each preserved file. Preparation plans retain their pre-go wording. No Epic source code redistributed.",
+  "files": {
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/first-attempt-manifest.json": {
+      "path": "raw/v1/result-manifest.json",
+      "sha256": "bb649c59768ceccc07aad411c039bec5025aa70af1aee32b77e8be4419a0199a",
+      "bytes": 4834
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/native-candidate.json": {
+      "path": "raw/v1/state/native-candidate.json",
+      "sha256": "bd43554f05079d00d281d8e5d6f256d1fc1380122cdf3e4641eecf5528b62d92",
+      "bytes": 1045
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/run-cage-probe.py": {
+      "path": "raw/v1/state/run-cage-probe.py",
+      "sha256": "f269fd0ff86d610fb397b6a583157533bfe8dc48bff1878840de8de1f6895b0f",
+      "bytes": 8760
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/test_cage_edge_probe.py": {
+      "path": "raw/v1/state/test_cage_edge_probe.py",
+      "sha256": "0b1975af47aa2fc221e03b8dbcc528d26b0a6e32cdfe64d5f849750a6354d7f7",
+      "bytes": 7606
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/pixel_probe.py": {
+      "path": "raw/v1/state/pixel_probe.py",
+      "sha256": "ec2f7586c6e2fdc6f7d83e077eb845b8b35717c7fffa7857567c5d9497df0461",
+      "bytes": 3548
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/private-run-linux.py": {
+      "path": "raw/v1/state/private-run-linux.py",
+      "sha256": "d1e17da39076a105d49a3ece5baacfc50776d050c24bd251d0f3803c67e5ea89",
+      "bytes": 22594
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/private-display.py": {
+      "path": "raw/v1/state/private-display.py",
+      "sha256": "0b0a1f2c894c94e370ed4cfa19dd677b42639a840abd7dc617638028f9a7fd23",
+      "bytes": 3269
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/linux-low.ini": {
+      "path": "raw/v1/state/linux-low.ini",
+      "sha256": "4e36a182a2ab58e92c116747d5a99915f5136db1a9391db19a8d3d65fa0c1cf5",
+      "bytes": 1134
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/native-console.log": {
+      "path": "raw/v1/state/native-console.log",
+      "sha256": "b2644e1338038b2269a03aa263100bd41b1eaf9d416eae4614c11fb9a206e9f7",
+      "bytes": 363888
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/native-outer.json": {
+      "path": "raw/v1/state/native-outer.json",
+      "sha256": "caa1224b2754c5deadd3d2d1c3f1877e0a8f2809e6ef7de758eed1193359a705",
+      "bytes": 657
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/native-start-gate.json": {
+      "path": "raw/v1/state/native-start-gate.json",
+      "sha256": "c6029b4926d8df8094427b472eec74fad42c471178feadcd1d5e39ad74de7445",
+      "bytes": 253
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/native-private-display.json": {
+      "path": "raw/v1/state/native-private-display.json",
+      "sha256": "257c332feeb954b67b2824b001deec1a4b2b2f111c0fce8418427b719716c50c",
+      "bytes": 505
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/native-cleanup-verification.json": {
+      "path": "raw/v1/state/native-cleanup-verification.json",
+      "sha256": "646ab6a3275fa685c9a8f2e69abb410308f538a13a6f0fae58dabed095f03f6b",
+      "bytes": 337
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/native-pixel-report.json": {
+      "path": "raw/v1/state/native-pixel-report.json",
+      "sha256": "ab67c8337e27b39080f16ecd2ad97fda154a90429969bf7a37f94761302438b6",
+      "bytes": 509282
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/fixture-authored-before.json": {
+      "path": "raw/v1/state/fixture-authored-before.json",
+      "sha256": "9e112c01b4ba1c210d9925623d292e6bc52eca68ff6a04efc51dd70f6c82c8bb",
+      "bytes": 37008
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/cache-complete-inventory.json": {
+      "path": "raw/v1/state/cache-complete-inventory.json",
+      "sha256": "2f6a1d8786461a48e2e07642ef7d22503d1633454aa7bc710d1859c16d096d84",
+      "bytes": 978863
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/probe-images/probe-result.json": {
+      "path": "raw/v1/state/probe-images/probe-result.json",
+      "sha256": "d0d3a7222473f7994d1940700daab21881c276572f91fc93f49bba32cceb5946",
+      "bytes": 6338
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/probe-images/cage-highres-1526x910.png": {
+      "path": "before/v1-cage-highres-1526x910.png",
+      "sha256": "35cf4d7c182847cddc132724446f5c2f6571643795c8e47762defd14e6ed5b95",
+      "bytes": 1367971
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/probe-images/cage-baseline.png": {
+      "path": "before/v1-cage-baseline.png",
+      "sha256": "dc8eccd94208a34dfd3c74038b3f3f77e4d824bde6eff95e524767105c325fd9",
+      "bytes": 519246
+    },
+    "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T165415093603-3957620/editor.log": {
+      "path": "raw/v1/run/editor.log",
+      "sha256": "6a0b929c418c77c63e50be2e98d12a4105a9d9b718caf8e2a890e9108e22a3bd",
+      "bytes": 354259
+    },
+    "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T165415093603-3957620/result.json": {
+      "path": "raw/v1/run/result.json",
+      "sha256": "e920346e9e4e1239a8fd9066039157f03ac6711251fe812e26a6c343082a1288",
+      "bytes": 2607
+    },
+    "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T165415093603-3957620/LowEngine.ini": {
+      "path": "raw/v1/run/LowEngine.ini",
+      "sha256": "1e77ea27d82447f57f37516d54c9f3c1512c08563e1e7399c9b7e82fdf943404",
+      "bytes": 4640
+    },
+    "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T165415093603-3957620/automation/index.json": {
+      "path": "raw/v1/run/automation/index.json",
+      "sha256": "bfd4361b4fa0ab39b5b720cfca973127a5ae28857dfbbf0e10af2db7f02535ed",
+      "bytes": 1421
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/result-manifest.json": {
+      "path": "raw/v2/result-manifest.json",
+      "sha256": "83dd167db87f728363281eae14ecc4a4a6abc78e551284f25d48eede2e450b11",
+      "bytes": 7686
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/linux-low.ini": {
+      "path": "raw/v2/state/linux-low.ini",
+      "sha256": "4e36a182a2ab58e92c116747d5a99915f5136db1a9391db19a8d3d65fa0c1cf5",
+      "bytes": 1134
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/all-row-pixel-report.json": {
+      "path": "raw/v2/state/all-row-pixel-report.json",
+      "sha256": "8d1411369d0988fea605ca6fb02c94062888d2ee5ba6995e8d6c42d37bb39205",
+      "bytes": 500353
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/native-private-display.json": {
+      "path": "raw/v2/state/native-private-display.json",
+      "sha256": "2c0bbb7949512e559ebdc7e0c47a6ae1291054764580e28a1ef88df9429c5a31",
+      "bytes": 504
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/private-x.log": {
+      "path": "raw/v2/state/private-x.log",
+      "sha256": "0d31ee1117dcd1cc365129587aeb71d822053333c7e986ded1e01b99995423b2",
+      "bytes": 1438
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/native-outer.json": {
+      "path": "raw/v2/state/native-outer.json",
+      "sha256": "cb42de1ccf5e4c4205cf2f238910452ae8b52756c6b47fc1b1e975762defecae",
+      "bytes": 657
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/preparation-verification.json": {
+      "path": "raw/v2/state/preparation-verification.json",
+      "sha256": "6e13552587221d0b64d328721ab62b46fcfc3aa6899a2713a3f6ef322d065154",
+      "bytes": 383
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/native-candidate.json": {
+      "path": "raw/v2/state/native-candidate.json",
+      "sha256": "a977dd82187d11b58c7367852bb3cfcbffbaac15b852f7dddc26eacad61beca0",
+      "bytes": 1915
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/native-start-identity.json": {
+      "path": "raw/v2/state/native-start-identity.json",
+      "sha256": "be655bbe14d2919e774363bdd130710f8594875761cd83be616ebdec3766a135",
+      "bytes": 387
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/wrapper-v1-to-v2.diff": {
+      "path": "raw/v2/state/wrapper-v1-to-v2.diff",
+      "sha256": "4c828a8f31b553d1715eef361c6864461ddad2027abcb2d92f706a2f705c1556",
+      "bytes": 5631
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/issue-before-native.json": {
+      "path": "raw/v2/state/issue-before-native.json",
+      "sha256": "4cc41c45212a97dd144b3ff6af409f886c1bd09ce64fb098c5c3c9eb5335685f",
+      "bytes": 5211
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/viewport_capture.py": {
+      "path": "raw/v2/state/viewport_capture.py",
+      "sha256": "1588f8782e3e4398ceac083092e51132661c065c70a61a266ebd18aba6c6fc74",
+      "bytes": 1998
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/native-cleanup-verification.json": {
+      "path": "raw/v2/state/native-cleanup-verification.json",
+      "sha256": "f90488199e36718ffc17a9f68b0fcaba6bb917728acbeac2a1f6bf4a26448c16",
+      "bytes": 402
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/pixel_probe.py": {
+      "path": "raw/v2/state/pixel_probe.py",
+      "sha256": "ec2f7586c6e2fdc6f7d83e077eb845b8b35717c7fffa7857567c5d9497df0461",
+      "bytes": 3548
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/all-boundary-pixel-report.json": {
+      "path": "raw/v2/state/all-boundary-pixel-report.json",
+      "sha256": "b5a53e870c87f51938466ffbbcff47f8ed510f37888a3b1b9b941d73b5c31630",
+      "bytes": 114274
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/plan.md": {
+      "path": "raw/v2/state/plan.md",
+      "sha256": "1f5db7df5c17fde4c4a22cd186b7256ed8e048e32eac5aeb1ebfe39ecaafa1d7",
+      "bytes": 6485
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/private-display.py": {
+      "path": "raw/v2/state/private-display.py",
+      "sha256": "0b0a1f2c894c94e370ed4cfa19dd677b42639a840abd7dc617638028f9a7fd23",
+      "bytes": 3269
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/queue-original-before-native.json": {
+      "path": "raw/v2/state/queue-original-before-native.json",
+      "sha256": "6e100100c215a1d4d9551486a45984c0b193e14e8179d622044fff21f38a0a25",
+      "bytes": 443959
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/native-console.log": {
+      "path": "raw/v2/state/native-console.log",
+      "sha256": "e0fb2e7ace759f22fed610b6d2af63649d21f6070732131edd7f09901a5a1f34",
+      "bytes": 341973
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/start-comment.md": {
+      "path": "raw/v2/state/start-comment.md",
+      "sha256": "d74cbfc025ca83c937f370a3af2dc7e82c591f42f1b24188895cd249a9032b27",
+      "bytes": 1178
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/run-cage-probe-v2.py": {
+      "path": "raw/v2/state/run-cage-probe-v2.py",
+      "sha256": "a7d4e7ff46151e5550921bb638b2ec24dc421f033b7220d7e748a32bb59ba866",
+      "bytes": 9201
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/native-start-gate.json": {
+      "path": "raw/v2/state/native-start-gate.json",
+      "sha256": "21e3b1b24d8e163e0ae2499c394df633dbfff5c1e284771384ded7dbc14b101c",
+      "bytes": 253
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/private-run-linux.py": {
+      "path": "raw/v2/state/private-run-linux.py",
+      "sha256": "d1e17da39076a105d49a3ece5baacfc50776d050c24bd251d0f3803c67e5ea89",
+      "bytes": 22594
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/queue-public-before-native.json": {
+      "path": "raw/v2/state/queue-public-before-native.json",
+      "sha256": "c8d87a2a8e131f15df5ecff3cd1676829e1e7bc3366c7c6496cbba32815fcb72",
+      "bytes": 10331
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/test_cage_edge_probe_v2.py": {
+      "path": "raw/v2/state/test_cage_edge_probe_v2.py",
+      "sha256": "930b3c1bb316d4375b6fbcb568e499dd82241b026583aa948c8da61d5f5fb219",
+      "bytes": 13707
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/probe-images/cage-A75-Q1.png": {
+      "path": "before/v2-cage-A75-Q1.png",
+      "sha256": "d0c221666a6ea8ce7ab04b2e32a1a9af39dc8414db67c8920853e8054cd7c95a",
+      "bytes": 459805
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/probe-images/cage-B100-Q3.png": {
+      "path": "before/v2-cage-B100-Q3.png",
+      "sha256": "1e1d1573b037a1be1bc7076b607b9cb8fbc058f199e6b876bd25a6d7ce66cd3c",
+      "bytes": 380239
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/probe-images/probe-result.json": {
+      "path": "raw/v2/state/probe-images/probe-result.json",
+      "sha256": "1de65f1162ccf311776056ba3b49293a19629572305691c7fda5f60a73560985",
+      "bytes": 36606
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/probe-images/cage-A75-Q3.png": {
+      "path": "before/v2-cage-A75-Q3.png",
+      "sha256": "dc8eccd94208a34dfd3c74038b3f3f77e4d824bde6eff95e524767105c325fd9",
+      "bytes": 519246
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/probe-images/cage-A75-restored-Q3.png": {
+      "path": "before/v2-cage-A75-restored-Q3.png",
+      "sha256": "db23d76281bb64593ed227b0ca61151af32e0abb50f59353975cb125b9006536",
+      "bytes": 520089
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/probe-images/cage-helper-640x360.png": {
+      "path": "before/v2-cage-helper-640x360.png",
+      "sha256": "dcdf8a0f03d94b0ad1c0d95ba46ad616c7a4f12cfee2a3215984e420fd348800",
+      "bytes": 381320
+    },
+    "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T171817902022-225625/editor.log": {
+      "path": "raw/v2/run/editor.log",
+      "sha256": "940e9b76d58d05652991c0f7999c0d53563200aaaa4a001405b7e3046611f289",
+      "bytes": 336626
+    },
+    "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T171817902022-225625/result.json": {
+      "path": "raw/v2/run/result.json",
+      "sha256": "70a3ba1225d224f6bb248213736273d8c398aea6aa2a54c7502074ec8836fd7f",
+      "bytes": 3748
+    },
+    "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T171817902022-225625/LowEngine.ini": {
+      "path": "raw/v2/run/LowEngine.ini",
+      "sha256": "1e77ea27d82447f57f37516d54c9f3c1512c08563e1e7399c9b7e82fdf943404",
+      "bytes": 4640
+    },
+    "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T171817902022-225625/automation/index.json": {
+      "path": "raw/v2/run/automation/index.json",
+      "sha256": "dab9753a6cfa45da1171769668a601d3fa82df7734469cf30fe132414cc29645",
+      "bytes": 1428
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/result-manifest.json": {
+      "path": "raw/v3/result-manifest.json",
+      "sha256": "022ff2cc84e2ab7fe4de885e500b6a7983934ab3594f169ed009a2adf255af73",
+      "bytes": 7192
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/all-boundary-pixel-report.json": {
+      "path": "raw/v3/state/all-boundary-pixel-report.json",
+      "sha256": "77755e34016c79f276500202230477fffaf72de983ff7155da418ad6de7a40c4",
+      "bytes": 18889
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/linux-low.ini": {
+      "path": "raw/provenance/accepted-linux-low.ini",
+      "sha256": "916d0f4ad7f099233dad8ef054dfa647bdac097df663e464ad7b024a5cde0536",
+      "bytes": 1134
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/native-candidate.json": {
+      "path": "raw/v3/state/native-candidate.json",
+      "sha256": "ecb0183c86f98e8ea3024a6d7aa1e2ccfa13c124a3e0d7b2505585b9a1c3951f",
+      "bytes": 1867
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/native-cleanup-verification.json": {
+      "path": "raw/v3/state/native-cleanup-verification.json",
+      "sha256": "d5825d93a768412bf838c56c02b33d656273d7f4c38ee4ac6a9fc0240a9a2131",
+      "bytes": 987
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/native-console.log": {
+      "path": "raw/v3/state/native-console.log",
+      "sha256": "667f6583707879f82a7b81372558081c4cabab15d15ffac8210881e955c19d91",
+      "bytes": 343953
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/native-outer.json": {
+      "path": "raw/v3/state/native-outer.json",
+      "sha256": "6d2cf82446486364eec793f2eab5c31cac97ae4ca8cd48f0656e93b21c89f262",
+      "bytes": 657
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/native-private-display.json": {
+      "path": "raw/v3/state/native-private-display.json",
+      "sha256": "591e34d25f342d06aff2f5cc9191c3586d6b71025f09499057669c9830cf16d6",
+      "bytes": 504
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/native-start-gate.json": {
+      "path": "raw/v3/state/native-start-gate.json",
+      "sha256": "d29a9f3c8fdb116fe2ca4191278a8aac158e3ae6b9f49d3c57bc97ad7927b6fa",
+      "bytes": 253
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/native-start-identity.json": {
+      "path": "raw/v3/state/native-start-identity.json",
+      "sha256": "83455dd4820241096f96c6dd290894a68b62d38f226f6bf74f073af90605d73f",
+      "bytes": 387
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/pixel_probe.py": {
+      "path": "raw/v3/state/pixel_probe.py",
+      "sha256": "66077b127bea7e16b67845b45de66e19b939f04b0018b8581536e3ad30d74997",
+      "bytes": 5114
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/plan.md": {
+      "path": "raw/v3/state/plan.md",
+      "sha256": "b6b030397078030a206aea497f173f21879684ee728ec1920e61b97111fa157d",
+      "bytes": 8070
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/preparation-verification.json": {
+      "path": "raw/v3/state/preparation-verification.json",
+      "sha256": "e58a3c9f253d9d29ba649480268a260b7bed6bcc1145b571438dfd6befa63cf5",
+      "bytes": 788
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/private-display.py": {
+      "path": "raw/v3/state/private-display.py",
+      "sha256": "0b0a1f2c894c94e370ed4cfa19dd677b42639a840abd7dc617638028f9a7fd23",
+      "bytes": 3269
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/private-run-linux.py": {
+      "path": "raw/v3/state/private-run-linux.py",
+      "sha256": "d1e17da39076a105d49a3ece5baacfc50776d050c24bd251d0f3803c67e5ea89",
+      "bytes": 22594
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/private-x.log": {
+      "path": "raw/v3/state/private-x.log",
+      "sha256": "0d31ee1117dcd1cc365129587aeb71d822053333c7e986ded1e01b99995423b2",
+      "bytes": 1438
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/probe-images/cage-AA0-config-startup.png": {
+      "path": "after/v3-cage-AA0-config-startup.png",
+      "sha256": "497aa1334898bc34932fd0cb716870f84b04546e1cbed937ff76f2a67db94029",
+      "bytes": 508333
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/probe-images/cage-AA0-restored.png": {
+      "path": "after/v3-cage-AA0-restored.png",
+      "sha256": "497aa1334898bc34932fd0cb716870f84b04546e1cbed937ff76f2a67db94029",
+      "bytes": 508333
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/probe-images/cage-AA1-forced.png": {
+      "path": "before/v3-cage-AA1-forced.png",
+      "sha256": "dc8eccd94208a34dfd3c74038b3f3f77e4d824bde6eff95e524767105c325fd9",
+      "bytes": 519246
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/probe-images/cage-helper-640x360-AA0.png": {
+      "path": "after/v3-cage-helper-640x360-AA0.png",
+      "sha256": "734196879a12f1edb93179d04195f8aed4623b1bbaa2359c5f37df577b3d2c7f",
+      "bytes": 377261
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/probe-images/probe-result.json": {
+      "path": "raw/v3/state/probe-images/probe-result.json",
+      "sha256": "6380f408b60885453c2411c344357ce785bbf91d99e9502b9b60a5b6eed97a35",
+      "bytes": 48181
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/profile-only.diff": {
+      "path": "raw/v3/state/profile-only.diff",
+      "sha256": "36ddbb3c301620cef3982b0060794992ddb410972d7258408901e768345b3041",
+      "bytes": 446
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/root-independent-pixel-review.json": {
+      "path": "raw/v3/state/root-independent-pixel-review.json",
+      "sha256": "604dcf5a4fa734a1ebed12d9f78ab7b706b704d3dcb438e94e95090071331434",
+      "bytes": 3870
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/run-cage-probe-v3.py": {
+      "path": "raw/v3/state/run-cage-probe-v3.py",
+      "sha256": "24d007c7d0c5bf983dc6e718e3002743d3280387f795c69066da7c3ea5de2875",
+      "bytes": 9513
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/start-comment.md": {
+      "path": "raw/v3/state/start-comment.md",
+      "sha256": "2ef77fcc5464205b8d49463984ef64beee861aab827ea0f4e6cbe41123acd17d",
+      "bytes": 993
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/test_cage_edge_probe_v3.py": {
+      "path": "raw/v3/state/test_cage_edge_probe_v3.py",
+      "sha256": "982f1bd2cef028adb54c58a2b01829a73d31c300b640ad00c37a1f5e6cb084ad",
+      "bytes": 15326
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/viewport_capture.py": {
+      "path": "raw/v3/state/viewport_capture.py",
+      "sha256": "1588f8782e3e4398ceac083092e51132661c065c70a61a266ebd18aba6c6fc74",
+      "bytes": 1998
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/wrapper-v2-to-v3.diff": {
+      "path": "raw/v3/state/wrapper-v2-to-v3.diff",
+      "sha256": "c03a441798ddbffc556c6efa7c8e3ee4b1d853c11005926216434dde3bab5b0b",
+      "bytes": 4545
+    },
+    "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T173218411523-493067/LowEngine.ini": {
+      "path": "raw/v3/run/LowEngine.ini",
+      "sha256": "ab68ed4ca5346b3592bd4fc18c92a90211a763df3553f0dedd9bf9e5d07f26ac",
+      "bytes": 4640
+    },
+    "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T173218411523-493067/automation/index.json": {
+      "path": "raw/v3/run/automation/index.json",
+      "sha256": "d8ce204078fab67738655b157c06828a614eefe5c3216d199f68e055682de51a",
+      "bytes": 3078
+    },
+    "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T173218411523-493067/editor.log": {
+      "path": "raw/v3/run/editor.log",
+      "sha256": "b2933749b6d320e85304c833f8613e93273c8e1a1571b8745cec7f4cc7acacd4",
+      "bytes": 338946
+    },
+    "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T173218411523-493067/result.json": {
+      "path": "raw/v3/run/result.json",
+      "sha256": "4dbb6c141f3140517cc1e944369ee0887b16600d4742615f405f92ae9ad4a94c",
+      "bytes": 3393
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/summary.json": {
+      "path": "raw/provenance/summary.json",
+      "sha256": "713b383fc078f557a955a83d3fadbecc4cb70926131b90bc0d233256fdb2ca2e",
+      "bytes": 4699
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/original-pixel-report.json": {
+      "path": "raw/provenance/original-pixel-report.json",
+      "sha256": "09bd264deddcf72c1f9b1b9da8f76ca329ce6b81670c23b61fce882902331bf1",
+      "bytes": 719665
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/analyse-original.py": {
+      "path": "raw/provenance/analyse-original.py",
+      "sha256": "1e92781411b6139b6bd79d5c9da2de12aa9d0b1bb8e142453054925e98f57d86",
+      "bytes": 3018
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/pixel-decoder-verification.json": {
+      "path": "raw/provenance/pixel-decoder-verification.json",
+      "sha256": "c49ccb3f0773528e209daffaa641b3f457242b8f5eddd73abd95f7e457a63d36",
+      "bytes": 671
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/frozen-source-verification.json": {
+      "path": "raw/provenance/frozen-source-verification.json",
+      "sha256": "ae1de568e739c8654517f6e2ca901a041cbcb861caa78fa64fc09502a257792a",
+      "bytes": 202880
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/cache-file-verification.json": {
+      "path": "raw/provenance/cache-file-verification.json",
+      "sha256": "d39cc5f58c989b80334d68b540e604af38821af0e7f27caac115b647d6ee10f2",
+      "bytes": 4526
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/cache-derived-verification.json": {
+      "path": "raw/provenance/cache-derived-verification.json",
+      "sha256": "2015f12869ae49228e213d46576fa9c281aa0144aa8f1e01ae9d348770dd2a1d",
+      "bytes": 598163
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/fixture-materialization.json": {
+      "path": "raw/provenance/fixture-materialization.json",
+      "sha256": "23ec9dcd1a2efcad6c6c59951545892e2d59d79f5a5d55335e9d8561ce61bed9",
+      "bytes": 354
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/published-helper-audit.json": {
+      "path": "raw/provenance/published-helper-audit.json",
+      "sha256": "dfc6a67f541a526cd57416f427ec8f83c814f4189850598c9dd914a04d8343ae",
+      "bytes": 925
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/2469-original-pixel-report.json": {
+      "path": "raw/provenance/2469-original-pixel-report.json",
+      "sha256": "d96518dc0dbeb3d4dc427955c3a81b61ba0e66021e110406d171fbad37101c58",
+      "bytes": 156218
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/first-native-result.md": {
+      "path": "raw/provenance/first-native-result.md",
+      "sha256": "9233a4b0522037a2169d193e09059674d21674af7c2f11bd3d5276664b6f6770",
+      "bytes": 4494
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/v2-result.md": {
+      "path": "raw/provenance/v2-result.md",
+      "sha256": "d19d75588a62f8126214ae54ac57e487485214ff247498a32b1c2e01985f6741",
+      "bytes": 2876
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/source-manifest.json": {
+      "path": "raw/provenance/engine-source-manifest.json",
+      "sha256": "a60d91ab64676edcb70e6cde50130f343d0951da21f9e5373018ed46e7c014c0",
+      "bytes": 9510
+    }
+  }
+}

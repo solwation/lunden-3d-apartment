@@ -1,0 +1,17 @@
+{
+  "allPrivatePythonSyntaxValid": true,
+  "noNativeLaunch": true,
+  "firstAttemptFilesUnchanged": 22,
+  "authoredCount": 258,
+  "cacheCount": 5315,
+  "restoreFaultInjection": {
+    "bothSettersAttempted": true,
+    "failurePreserved": true,
+    "perSetterPassed": [
+      false,
+      true
+    ]
+  },
+  "firstAttempt900SecondClaim": false,
+  "firstAttemptMeasuredSeconds": 574.03
+}

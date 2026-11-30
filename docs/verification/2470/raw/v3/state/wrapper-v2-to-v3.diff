@@ -1,0 +1,64 @@
+--- /home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/run-cage-probe-v2.py	2026-11-30 18:14:19.817218165 +0100
++++ /home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/run-cage-probe-v3.py	2026-11-30 18:26:38.227765098 +0100
+@@ -11,7 +11,7 @@
+ import sys
+ import traceback
+ 
+-STATE=Path('/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2')
++STATE=Path('/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3')
+ EVIDENCE=STATE.parent
+ ROOT=Path('/home/devcontainers/wt/codex-2470-frozen')
+ PROJECT=ROOT/'unreal/Lunden'
+@@ -46,7 +46,7 @@
+ 
+ if sys.argv[1:] != ['--execute-after-root-go']:
+     raise SystemExit('Prepared only. Root must approve before --execute-after-root-go.')
+-runner=load('private_runner_2470_v2',STATE/'private-run-linux.py')
++runner=load('private_runner_2470_v3',STATE/'private-run-linux.py')
+ runner.ROOT=ROOT;runner.PROJECT=PROJECT
+ code=1;error=None;cleanup=[];staged=None;owned=None;before_count=None;candidate_hash=None
+ before_cache_count=after_count=after_cache_count=None
+@@ -63,6 +63,10 @@
+             raise RuntimeError('First-attempt manifest changed')
+         for p,item in json.loads((EVIDENCE/'first-attempt-manifest.json').read_text())['files'].items():
+             if digest(Path(p))!=item['sha256']:raise RuntimeError('First attempt evidence changed: '+p)
++        v2=EVIDENCE/'followup-v2/result-manifest.json'
++        if digest(v2)!=provenance['v2ResultManifestSHA256']:raise RuntimeError('V2 result manifest changed')
++        for p,item in json.loads(v2.read_text())['files'].items():
++            if digest(Path(p))!=item['sha256']:raise RuntimeError('V2 evidence changed: '+p)
+         before_count=guard();before_authored_ok=True
+         before_cache_count=cache_guard();before_cache_ok=True
+         if (STATE/'probe-images').exists():raise RuntimeError('Single-shot output directory already exists')
+@@ -90,24 +94,24 @@
+         if windows['nativeProcesses']:raise RuntimeError('Existing Windows native processes: '+repr(windows['nativeProcesses']))
+         if int(windows['freeKiB'])<10*2**20:raise RuntimeError('Windows has less than 10 GiB free')
+         if cancelled:raise runner.RunCancelled()
+-        display=load('private_display_2470_v2',STATE/'private-display.py')
++        display=load('private_display_2470_v3',STATE/'private-display.py')
+         acquire_slot=runner.editor_slot
+         # Hold the PC slot through X11 and fixture cleanup, not only editor lifetime.
+-        with acquire_slot('olw-win10-codex-20261130 #2470 frozen cage v2 renderer diagnostic'):
++        with acquire_slot('olw-win10-codex-20261130 #2470 frozen cage v3 AA diagnostic'):
+             runner.editor_slot=lambda owner:contextlib.nullcontext()
+             try:
+-                staged=PROJECT/'Content/Python/test_cage_edge_probe_v2.py'
++                staged=PROJECT/'Content/Python/test_cage_edge_probe_v3.py'
+                 if staged.exists():raise RuntimeError('Unexpected staged test')
+-                owned=digest(STATE/'test_cage_edge_probe_v2.py');shutil.copy2(STATE/'test_cage_edge_probe_v2.py',staged)
+-                os.environ['LUNDEN_2470_V2_STATE']=str(STATE)
++                owned=digest(STATE/'test_cage_edge_probe_v3.py');shutil.copy2(STATE/'test_cage_edge_probe_v3.py',staged)
++                os.environ['LUNDEN_2470_V3_STATE']=str(STATE)
+                 with display.private_display(STATE) as private:
+                     (STATE/'native-private-display.json').write_text(json.dumps(private,indent=2)+'\n')
+                     if cancelled:raise runner.RunCancelled()
+                     code=runner.main(['--engine-root','/mnt/d/UnrealEngine/5.8.4','--data-dir',DATA,
+-                        '--owner','olw-win10-codex-20261130 #2470 frozen cage v2 renderer diagnostic',
++                        '--owner','olw-win10-codex-20261130 #2470 frozen cage v3 AA diagnostic',
+                         '--render','--render-size','1526x910','--allow-cpu-device','--cpu-automation-wait','30',
+-                        '--shader-reserved-threads','13','--timeout','900','--screenshot-dir',str(STATE/'probe-images'),
+-                        'tests','Editor.Python.Lunden.test_cage_edge_probe_v2'])
++                        '--shader-reserved-threads','13','--timeout','600','--screenshot-dir',str(STATE/'probe-images'),
++                        'tests','Editor.Python.Lunden.test_cage_edge_probe_v3'])
+             finally:
+                 try:
+                     if owned and staged.is_file():

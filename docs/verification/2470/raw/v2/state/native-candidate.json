@@ -1,0 +1,31 @@
+{
+  "version": 2,
+  "frozenSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "diagnosticOnly": true,
+  "privateFiles": {
+    "run-cage-probe-v2.py": "a7d4e7ff46151e5550921bb638b2ec24dc421f033b7220d7e748a32bb59ba866",
+    "test_cage_edge_probe_v2.py": "930b3c1bb316d4375b6fbcb568e499dd82241b026583aa948c8da61d5f5fb219",
+    "private-display.py": "0b0a1f2c894c94e370ed4cfa19dd677b42639a840abd7dc617638028f9a7fd23",
+    "private-run-linux.py": "d1e17da39076a105d49a3ece5baacfc50776d050c24bd251d0f3803c67e5ea89",
+    "pixel_probe.py": "ec2f7586c6e2fdc6f7d83e077eb845b8b35717c7fffa7857567c5d9497df0461",
+    "viewport_capture.py": "1588f8782e3e4398ceac083092e51132661c065c70a61a266ebd18aba6c6fc74",
+    "linux-low.ini": "4e36a182a2ab58e92c116747d5a99915f5136db1a9391db19a8d3d65fa0c1cf5"
+  },
+  "saveIsolationSHA256": "9802dc89eb191048e8e8404e1dc4fb07dcfdb93af6db7843604cbce660b450c3",
+  "firstAttemptManifestSHA256": "bb649c59768ceccc07aad411c039bec5025aa70af1aee32b77e8be4419a0199a",
+  "publishedHelperCommit": "60e339aec36286ecdcebfcecff74db8eba2419dc",
+  "publishedHelperSHA256": "1588f8782e3e4398ceac083092e51132661c065c70a61a266ebd18aba6c6fc74",
+  "nativeTimeoutSeconds": 900,
+  "maxOriginalPNGs": 5,
+  "sequence": [
+    "A75-Q3",
+    "B100-Q3",
+    "A75-restored-Q3",
+    "A75-Q1",
+    "helper640-original-cvars"
+  ],
+  "sourcePolicy": "Frozen a04 product, no current-main acceptance; private helper from published 2469 commit; unchanged reviewed private runner",
+  "initialViewportPolicy": "Record actual and comparison with842x430; require constant within v2, never resize embeddedPIE",
+  "controls": "Readback every change; both original controls attempted during finally even if one setter fails",
+  "extraCvarMetadataPolicy": "Getter success is recorded separately; existence/support not independently verified, missing numeric CVar may return zero; string getter exceptions retained without fallback"
+}

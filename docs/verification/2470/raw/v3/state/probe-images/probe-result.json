@@ -1,0 +1,1566 @@
+{
+  "passed": true,
+  "diagnosticOnly": true,
+  "frozenSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "originalSource": "19f6083016a36defd7973bca84296fed7b84bac6",
+  "sameOriginalMaterialsClaim": false,
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "door": "door_garage_cage_xm1063_z320",
+  "shots": [
+    {
+      "name": "cage-AA0-config-startup",
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/probe-images/cage-AA0-config-startup.png",
+      "command": "shot filename=\"/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/probe-images/cage-AA0-config-startup.png\" -nosuffix",
+      "viewportBefore": [
+        842,
+        430
+      ],
+      "viewportAfter": [
+        842,
+        430
+      ],
+      "expectedSize": [
+        842,
+        430
+      ],
+      "cvars": {
+        "r.ScreenPercentage": {
+          "getterSucceeded": true,
+          "value": 75.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.Upscale.Quality": {
+          "getterSucceeded": true,
+          "value": 3.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.AntiAliasingMethod": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "sg.PostProcessQuality": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.PostProcessAAQuality": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.FXAA.Quality": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.ScreenPercentage.MinResolution": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.ScreenPercentage.MaxResolution": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.SecondaryScreenPercentage.GameViewport": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DynamicRes.OperationMode": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DynamicRes.TestScreenPercentage": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.HighResScreenshotDelay": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.SceneColorFormat": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.PostProcessingColorFormat": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DefaultBackBufferPixelFormat": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.HighResScreenshot.AdditionalCmds": {
+          "getterSucceeded": true,
+          "value": "",
+          "supportLimitation": "Getter succeeded; runtime existence/support not independently verified; no invented fallback value"
+        }
+      },
+      "pixels": {
+        "sha256": "497aa1334898bc34932fd0cb716870f84b04546e1cbed937ff76f2a67db94029",
+        "size": [
+          842,
+          430
+        ],
+        "nonBlackBoundsYInclusive": [
+          0,
+          429
+        ],
+        "topAllBlackRows": 0,
+        "bottomAllBlackRows": 0,
+        "edgeRows": [
+          {
+            "y": 424,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "y": 425,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              35,
+              36,
+              37
+            ]
+          },
+          {
+            "y": 426,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              38,
+              44,
+              44
+            ]
+          },
+          {
+            "y": 427,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              32,
+              35,
+              39
+            ]
+          },
+          {
+            "y": 428,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "y": 429,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              31,
+              34,
+              34
+            ]
+          }
+        ],
+        "inferredNonBlackRectExclusive": [
+          39,
+          0,
+          803,
+          430
+        ],
+        "allFourBoundaries": {
+          "top": {
+            "pixelsExamined": 4584,
+            "zeroChannelOtherTwoAbove40": [
+              0,
+              0,
+              0
+            ],
+            "magentaDeviationAbove40": 0,
+            "greenDeviationAbove40": 0,
+            "examples": []
+          },
+          "bottom": {
+            "pixelsExamined": 4584,
+            "zeroChannelOtherTwoAbove40": [
+              0,
+              0,
+              0
+            ],
+            "magentaDeviationAbove40": 0,
+            "greenDeviationAbove40": 0,
+            "examples": []
+          },
+          "left": {
+            "pixelsExamined": 2580,
+            "zeroChannelOtherTwoAbove40": [
+              10,
+              0,
+              0
+            ],
+            "magentaDeviationAbove40": 0,
+            "greenDeviationAbove40": 7,
+            "examples": [
+              {
+                "x": 39,
+                "y": 152,
+                "rgb": [
+                  0,
+                  41,
+                  87
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 39,
+                "y": 188,
+                "rgb": [
+                  0,
+                  42,
+                  88
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 39,
+                "y": 191,
+                "rgb": [
+                  0,
+                  41,
+                  89
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 40,
+                "y": 152,
+                "rgb": [
+                  0,
+                  41,
+                  87
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 41,
+                "y": 152,
+                "rgb": [
+                  0,
+                  41,
+                  87
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 42,
+                "y": 203,
+                "rgb": [
+                  0,
+                  41,
+                  89
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 43,
+                "y": 187,
+                "rgb": [
+                  0,
+                  42,
+                  88
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 43,
+                "y": 190,
+                "rgb": [
+                  0,
+                  41,
+                  86
+                ],
+                "zeroChannel": 0
+              }
+            ]
+          },
+          "right": {
+            "pixelsExamined": 2580,
+            "zeroChannelOtherTwoAbove40": [
+              1,
+              0,
+              0
+            ],
+            "magentaDeviationAbove40": 0,
+            "greenDeviationAbove40": 0,
+            "examples": [
+              {
+                "x": 800,
+                "y": 174,
+                "rgb": [
+                  0,
+                  76,
+                  161
+                ],
+                "zeroChannel": 0
+              }
+            ]
+          }
+        },
+        "boundaryMetricLimitation": "Six original rows/columns per inferred boundary; metrics are diagnostic, not an automatic artifact classifier",
+        "originalLikeGreenEdgeTrigger": false,
+        "triggerMeaning": "At least 32 green-deviation pixels and 32 excess green row-jumps in a final scene row; diagnostic only"
+      },
+      "binaryTriggerIsNotAcceptance": true
+    },
+    {
+      "name": "cage-AA1-forced",
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/probe-images/cage-AA1-forced.png",
+      "command": "shot filename=\"/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/probe-images/cage-AA1-forced.png\" -nosuffix",
+      "viewportBefore": [
+        842,
+        430
+      ],
+      "viewportAfter": [
+        842,
+        430
+      ],
+      "expectedSize": [
+        842,
+        430
+      ],
+      "cvars": {
+        "r.ScreenPercentage": {
+          "getterSucceeded": true,
+          "value": 75.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.Upscale.Quality": {
+          "getterSucceeded": true,
+          "value": 3.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.AntiAliasingMethod": {
+          "getterSucceeded": true,
+          "value": 1.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "sg.PostProcessQuality": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.PostProcessAAQuality": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.FXAA.Quality": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.ScreenPercentage.MinResolution": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.ScreenPercentage.MaxResolution": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.SecondaryScreenPercentage.GameViewport": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DynamicRes.OperationMode": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DynamicRes.TestScreenPercentage": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.HighResScreenshotDelay": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.SceneColorFormat": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.PostProcessingColorFormat": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DefaultBackBufferPixelFormat": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.HighResScreenshot.AdditionalCmds": {
+          "getterSucceeded": true,
+          "value": "",
+          "supportLimitation": "Getter succeeded; runtime existence/support not independently verified; no invented fallback value"
+        }
+      },
+      "pixels": {
+        "sha256": "dc8eccd94208a34dfd3c74038b3f3f77e4d824bde6eff95e524767105c325fd9",
+        "size": [
+          842,
+          430
+        ],
+        "nonBlackBoundsYInclusive": [
+          0,
+          429
+        ],
+        "topAllBlackRows": 0,
+        "bottomAllBlackRows": 0,
+        "edgeRows": [
+          {
+            "y": 424,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "y": 425,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              8,
+              10,
+              18
+            ]
+          },
+          {
+            "y": 426,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              12,
+              15,
+              17
+            ]
+          },
+          {
+            "y": 427,
+            "g0": 99,
+            "g255": 0,
+            "greenDeviationAbove40": 21,
+            "channelJumpsAbove40": [
+              5,
+              28,
+              12
+            ]
+          },
+          {
+            "y": 428,
+            "g0": 99,
+            "g255": 0,
+            "greenDeviationAbove40": 21,
+            "channelJumpsAbove40": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "y": 429,
+            "g0": 122,
+            "g255": 0,
+            "greenDeviationAbove40": 44,
+            "channelJumpsAbove40": [
+              9,
+              42,
+              21
+            ]
+          }
+        ],
+        "inferredNonBlackRectExclusive": [
+          39,
+          0,
+          803,
+          430
+        ],
+        "allFourBoundaries": {
+          "top": {
+            "pixelsExamined": 4584,
+            "zeroChannelOtherTwoAbove40": [
+              0,
+              0,
+              0
+            ],
+            "magentaDeviationAbove40": 0,
+            "greenDeviationAbove40": 0,
+            "examples": []
+          },
+          "bottom": {
+            "pixelsExamined": 4584,
+            "zeroChannelOtherTwoAbove40": [
+              0,
+              86,
+              0
+            ],
+            "magentaDeviationAbove40": 86,
+            "greenDeviationAbove40": 86,
+            "examples": [
+              {
+                "x": 97,
+                "y": 427,
+                "rgb": [
+                  121,
+                  0,
+                  120
+                ],
+                "zeroChannel": 1
+              },
+              {
+                "x": 98,
+                "y": 427,
+                "rgb": [
+                  121,
+                  0,
+                  120
+                ],
+                "zeroChannel": 1
+              },
+              {
+                "x": 99,
+                "y": 427,
+                "rgb": [
+                  122,
+                  0,
+                  120
+                ],
+                "zeroChannel": 1
+              },
+              {
+                "x": 129,
+                "y": 427,
+                "rgb": [
+                  126,
+                  0,
+                  124
+                ],
+                "zeroChannel": 1
+              },
+              {
+                "x": 130,
+                "y": 427,
+                "rgb": [
+                  126,
+                  0,
+                  124
+                ],
+                "zeroChannel": 1
+              },
+              {
+                "x": 131,
+                "y": 427,
+                "rgb": [
+                  126,
+                  0,
+                  124
+                ],
+                "zeroChannel": 1
+              },
+              {
+                "x": 252,
+                "y": 427,
+                "rgb": [
+                  135,
+                  0,
+                  131
+                ],
+                "zeroChannel": 1
+              },
+              {
+                "x": 253,
+                "y": 427,
+                "rgb": [
+                  135,
+                  0,
+                  131
+                ],
+                "zeroChannel": 1
+              }
+            ]
+          },
+          "left": {
+            "pixelsExamined": 2580,
+            "zeroChannelOtherTwoAbove40": [
+              9,
+              0,
+              0
+            ],
+            "magentaDeviationAbove40": 0,
+            "greenDeviationAbove40": 7,
+            "examples": [
+              {
+                "x": 39,
+                "y": 188,
+                "rgb": [
+                  0,
+                  42,
+                  87
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 39,
+                "y": 189,
+                "rgb": [
+                  0,
+                  41,
+                  87
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 39,
+                "y": 191,
+                "rgb": [
+                  0,
+                  41,
+                  89
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 40,
+                "y": 191,
+                "rgb": [
+                  0,
+                  41,
+                  89
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 41,
+                "y": 153,
+                "rgb": [
+                  0,
+                  41,
+                  87
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 41,
+                "y": 191,
+                "rgb": [
+                  0,
+                  41,
+                  88
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 42,
+                "y": 192,
+                "rgb": [
+                  0,
+                  42,
+                  88
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 42,
+                "y": 205,
+                "rgb": [
+                  0,
+                  41,
+                  86
+                ],
+                "zeroChannel": 0
+              }
+            ]
+          },
+          "right": {
+            "pixelsExamined": 2580,
+            "zeroChannelOtherTwoAbove40": [
+              0,
+              0,
+              0
+            ],
+            "magentaDeviationAbove40": 0,
+            "greenDeviationAbove40": 0,
+            "examples": []
+          }
+        },
+        "boundaryMetricLimitation": "Six original rows/columns per inferred boundary; metrics are diagnostic, not an automatic artifact classifier",
+        "originalLikeGreenEdgeTrigger": false,
+        "triggerMeaning": "At least 32 green-deviation pixels and 32 excess green row-jumps in a final scene row; diagnostic only"
+      },
+      "binaryTriggerIsNotAcceptance": true
+    },
+    {
+      "name": "cage-AA0-restored",
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/probe-images/cage-AA0-restored.png",
+      "command": "shot filename=\"/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/probe-images/cage-AA0-restored.png\" -nosuffix",
+      "viewportBefore": [
+        842,
+        430
+      ],
+      "viewportAfter": [
+        842,
+        430
+      ],
+      "expectedSize": [
+        842,
+        430
+      ],
+      "cvars": {
+        "r.ScreenPercentage": {
+          "getterSucceeded": true,
+          "value": 75.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.Upscale.Quality": {
+          "getterSucceeded": true,
+          "value": 3.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.AntiAliasingMethod": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "sg.PostProcessQuality": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.PostProcessAAQuality": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.FXAA.Quality": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.ScreenPercentage.MinResolution": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.ScreenPercentage.MaxResolution": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.SecondaryScreenPercentage.GameViewport": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DynamicRes.OperationMode": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DynamicRes.TestScreenPercentage": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.HighResScreenshotDelay": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.SceneColorFormat": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.PostProcessingColorFormat": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DefaultBackBufferPixelFormat": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.HighResScreenshot.AdditionalCmds": {
+          "getterSucceeded": true,
+          "value": "",
+          "supportLimitation": "Getter succeeded; runtime existence/support not independently verified; no invented fallback value"
+        }
+      },
+      "pixels": {
+        "sha256": "497aa1334898bc34932fd0cb716870f84b04546e1cbed937ff76f2a67db94029",
+        "size": [
+          842,
+          430
+        ],
+        "nonBlackBoundsYInclusive": [
+          0,
+          429
+        ],
+        "topAllBlackRows": 0,
+        "bottomAllBlackRows": 0,
+        "edgeRows": [
+          {
+            "y": 424,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "y": 425,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              35,
+              36,
+              37
+            ]
+          },
+          {
+            "y": 426,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              38,
+              44,
+              44
+            ]
+          },
+          {
+            "y": 427,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              32,
+              35,
+              39
+            ]
+          },
+          {
+            "y": 428,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "y": 429,
+            "g0": 78,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              31,
+              34,
+              34
+            ]
+          }
+        ],
+        "inferredNonBlackRectExclusive": [
+          39,
+          0,
+          803,
+          430
+        ],
+        "allFourBoundaries": {
+          "top": {
+            "pixelsExamined": 4584,
+            "zeroChannelOtherTwoAbove40": [
+              0,
+              0,
+              0
+            ],
+            "magentaDeviationAbove40": 0,
+            "greenDeviationAbove40": 0,
+            "examples": []
+          },
+          "bottom": {
+            "pixelsExamined": 4584,
+            "zeroChannelOtherTwoAbove40": [
+              0,
+              0,
+              0
+            ],
+            "magentaDeviationAbove40": 0,
+            "greenDeviationAbove40": 0,
+            "examples": []
+          },
+          "left": {
+            "pixelsExamined": 2580,
+            "zeroChannelOtherTwoAbove40": [
+              10,
+              0,
+              0
+            ],
+            "magentaDeviationAbove40": 0,
+            "greenDeviationAbove40": 7,
+            "examples": [
+              {
+                "x": 39,
+                "y": 152,
+                "rgb": [
+                  0,
+                  41,
+                  87
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 39,
+                "y": 188,
+                "rgb": [
+                  0,
+                  42,
+                  88
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 39,
+                "y": 191,
+                "rgb": [
+                  0,
+                  41,
+                  89
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 40,
+                "y": 152,
+                "rgb": [
+                  0,
+                  41,
+                  87
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 41,
+                "y": 152,
+                "rgb": [
+                  0,
+                  41,
+                  87
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 42,
+                "y": 203,
+                "rgb": [
+                  0,
+                  41,
+                  89
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 43,
+                "y": 187,
+                "rgb": [
+                  0,
+                  42,
+                  88
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 43,
+                "y": 190,
+                "rgb": [
+                  0,
+                  41,
+                  86
+                ],
+                "zeroChannel": 0
+              }
+            ]
+          },
+          "right": {
+            "pixelsExamined": 2580,
+            "zeroChannelOtherTwoAbove40": [
+              1,
+              0,
+              0
+            ],
+            "magentaDeviationAbove40": 0,
+            "greenDeviationAbove40": 0,
+            "examples": [
+              {
+                "x": 800,
+                "y": 174,
+                "rgb": [
+                  0,
+                  76,
+                  161
+                ],
+                "zeroChannel": 0
+              }
+            ]
+          }
+        },
+        "boundaryMetricLimitation": "Six original rows/columns per inferred boundary; metrics are diagnostic, not an automatic artifact classifier",
+        "originalLikeGreenEdgeTrigger": false,
+        "triggerMeaning": "At least 32 green-deviation pixels and 32 excess green row-jumps in a final scene row; diagnostic only"
+      },
+      "binaryTriggerIsNotAcceptance": true
+    },
+    {
+      "name": "cage-helper-640x360-AA0",
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v3/probe-images/cage-helper-640x360-AA0.png",
+      "command": "published viewport_capture.request(game,target,pc,size=(640,360))",
+      "viewportBefore": [
+        842,
+        430
+      ],
+      "viewportAfter": [
+        842,
+        430
+      ],
+      "expectedSize": [
+        640,
+        360
+      ],
+      "cvars": {
+        "r.ScreenPercentage": {
+          "getterSucceeded": true,
+          "value": 75.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.Upscale.Quality": {
+          "getterSucceeded": true,
+          "value": 3.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.AntiAliasingMethod": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "sg.PostProcessQuality": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.PostProcessAAQuality": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.FXAA.Quality": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.ScreenPercentage.MinResolution": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.ScreenPercentage.MaxResolution": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.SecondaryScreenPercentage.GameViewport": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DynamicRes.OperationMode": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DynamicRes.TestScreenPercentage": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.HighResScreenshotDelay": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.SceneColorFormat": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.PostProcessingColorFormat": {
+          "getterSucceeded": true,
+          "value": 0.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.DefaultBackBufferPixelFormat": {
+          "getterSucceeded": true,
+          "value": 4.0,
+          "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+        },
+        "r.HighResScreenshot.AdditionalCmds": {
+          "getterSucceeded": true,
+          "value": "",
+          "supportLimitation": "Getter succeeded; runtime existence/support not independently verified; no invented fallback value"
+        }
+      },
+      "pixels": {
+        "sha256": "734196879a12f1edb93179d04195f8aed4623b1bbaa2359c5f37df577b3d2c7f",
+        "size": [
+          640,
+          360
+        ],
+        "nonBlackBoundsYInclusive": [
+          0,
+          359
+        ],
+        "topAllBlackRows": 0,
+        "bottomAllBlackRows": 0,
+        "edgeRows": [
+          {
+            "y": 354,
+            "g0": 0,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "y": 355,
+            "g0": 0,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              8,
+              19,
+              23
+            ]
+          },
+          {
+            "y": 356,
+            "g0": 0,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              21,
+              31,
+              31
+            ]
+          },
+          {
+            "y": 357,
+            "g0": 0,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              9,
+              14,
+              17
+            ]
+          },
+          {
+            "y": 358,
+            "g0": 0,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "y": 359,
+            "g0": 0,
+            "g255": 0,
+            "greenDeviationAbove40": 0,
+            "channelJumpsAbove40": [
+              11,
+              24,
+              24
+            ]
+          }
+        ],
+        "inferredNonBlackRectExclusive": [
+          0,
+          0,
+          640,
+          360
+        ],
+        "allFourBoundaries": {
+          "top": {
+            "pixelsExamined": 3840,
+            "zeroChannelOtherTwoAbove40": [
+              0,
+              0,
+              0
+            ],
+            "magentaDeviationAbove40": 0,
+            "greenDeviationAbove40": 0,
+            "examples": []
+          },
+          "bottom": {
+            "pixelsExamined": 3840,
+            "zeroChannelOtherTwoAbove40": [
+              0,
+              0,
+              0
+            ],
+            "magentaDeviationAbove40": 0,
+            "greenDeviationAbove40": 0,
+            "examples": []
+          },
+          "left": {
+            "pixelsExamined": 2160,
+            "zeroChannelOtherTwoAbove40": [
+              6,
+              0,
+              0
+            ],
+            "magentaDeviationAbove40": 0,
+            "greenDeviationAbove40": 9,
+            "examples": [
+              {
+                "x": 0,
+                "y": 158,
+                "rgb": [
+                  0,
+                  42,
+                  88
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 0,
+                "y": 159,
+                "rgb": [
+                  0,
+                  41,
+                  90
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 2,
+                "y": 161,
+                "rgb": [
+                  0,
+                  41,
+                  89
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 3,
+                "y": 160,
+                "rgb": [
+                  0,
+                  42,
+                  87
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 4,
+                "y": 158,
+                "rgb": [
+                  0,
+                  41,
+                  85
+                ],
+                "zeroChannel": 0
+              },
+              {
+                "x": 4,
+                "y": 159,
+                "rgb": [
+                  0,
+                  42,
+                  88
+                ],
+                "zeroChannel": 0
+              }
+            ]
+          },
+          "right": {
+            "pixelsExamined": 2160,
+            "zeroChannelOtherTwoAbove40": [
+              0,
+              0,
+              0
+            ],
+            "magentaDeviationAbove40": 0,
+            "greenDeviationAbove40": 0,
+            "examples": []
+          }
+        },
+        "boundaryMetricLimitation": "Six original rows/columns per inferred boundary; metrics are diagnostic, not an automatic artifact classifier",
+        "originalLikeGreenEdgeTrigger": false,
+        "triggerMeaning": "At least 32 green-deviation pixels and 32 excess green row-jumps in a final scene row; diagnostic only"
+      },
+      "binaryTriggerIsNotAcceptance": true
+    }
+  ],
+  "controls": [
+    {
+      "label": "force-AA1",
+      "command": "r.AntiAliasingMethod 1",
+      "requested": 1,
+      "readback": 1.0,
+      "passed": true,
+      "viewport": [
+        842,
+        430
+      ],
+      "r.ScreenPercentage": 75.0,
+      "r.Upscale.Quality": 3.0
+    },
+    {
+      "label": "restore-AA0",
+      "command": "r.AntiAliasingMethod 0.0",
+      "requested": 0.0,
+      "readback": 0.0,
+      "passed": true,
+      "viewport": [
+        842,
+        430
+      ],
+      "r.ScreenPercentage": 75.0,
+      "r.Upscale.Quality": 3.0
+    },
+    {
+      "label": "finally-restore-AA0",
+      "command": "r.AntiAliasingMethod 0.0",
+      "requested": 0.0,
+      "readback": 0.0,
+      "passed": true,
+      "viewport": [
+        842,
+        430
+      ],
+      "r.ScreenPercentage": 75.0,
+      "r.Upscale.Quality": 3.0
+    }
+  ],
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "fixedSequence": [
+    "AA0-config-startup",
+    "AA1-forced",
+    "AA0-restored",
+    "helper640-AA0-config-cvars"
+  ],
+  "firstAttemptNotOverwritten": true,
+  "configStartupProof": {
+    "ini": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T173218411523-493067/LowEngine.ini",
+    "iniSHA256": "ab68ed4ca5346b3592bd4fc18c92a90211a763df3553f0dedd9bf9e5d07f26ac",
+    "candidateProfileSHA256": "916d0f4ad7f099233dad8ef054dfa647bdac097df663e464ad7b024a5cde0536",
+    "antiAliasingLines": [
+      "r.AntiAliasingMethod=0"
+    ],
+    "startupAAReadback": 0.0,
+    "consoleControlsBeforeFirstShot": 0
+  },
+  "gameWorld": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden",
+  "camera": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.CameraActor_0",
+  "eyeCm": [
+    -983,
+    465,
+    -146
+  ],
+  "aimCm": [
+    -1018,
+    330,
+    -193
+  ],
+  "horizontalFov": 86,
+  "cameraAspectRatio": 1.7777780294418335,
+  "cameraConstrainAspectRatio": true,
+  "viewportAtStart": [
+    842,
+    430
+  ],
+  "viewportMatchesFirstAttempt": true,
+  "viewportDifferencePolicy": "Keep this actual size fixed; no embedded PIE resize and no cross-run fix acceptance",
+  "cvars": {
+    "r.ScreenPercentage": {
+      "getterSucceeded": true,
+      "value": 75.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.Upscale.Quality": {
+      "getterSucceeded": true,
+      "value": 3.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.AntiAliasingMethod": {
+      "getterSucceeded": true,
+      "value": 0.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "sg.PostProcessQuality": {
+      "getterSucceeded": true,
+      "value": 0.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.PostProcessAAQuality": {
+      "getterSucceeded": true,
+      "value": 0.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.FXAA.Quality": {
+      "getterSucceeded": true,
+      "value": 4.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.ScreenPercentage.MinResolution": {
+      "getterSucceeded": true,
+      "value": 0.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.ScreenPercentage.MaxResolution": {
+      "getterSucceeded": true,
+      "value": 0.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.SecondaryScreenPercentage.GameViewport": {
+      "getterSucceeded": true,
+      "value": 0.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.DynamicRes.OperationMode": {
+      "getterSucceeded": true,
+      "value": 0.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.DynamicRes.TestScreenPercentage": {
+      "getterSucceeded": true,
+      "value": 0.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.HighResScreenshotDelay": {
+      "getterSucceeded": true,
+      "value": 4.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.SceneColorFormat": {
+      "getterSucceeded": true,
+      "value": 4.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.PostProcessingColorFormat": {
+      "getterSucceeded": true,
+      "value": 0.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.DefaultBackBufferPixelFormat": {
+      "getterSucceeded": true,
+      "value": 4.0,
+      "supportLimitation": "Getter succeeded; existence/support not independently verified; a missing CVar may return zero"
+    },
+    "r.HighResScreenshot.AdditionalCmds": {
+      "getterSucceeded": true,
+      "value": "",
+      "supportLimitation": "Getter succeeded; runtime existence/support not independently verified; no invented fallback value"
+    }
+  },
+  "doorTargetOpen": false,
+  "sky": {
+    "date": "2026-11-15",
+    "hour": 14,
+    "rain": 0,
+    "snow": 0,
+    "wet": 0
+  },
+  "primaryResolutionFraction": "Not exposed/observed: ScreenPercentage is a CVar, not proof of runtime fraction",
+  "leafMeshMaterials": [
+    {
+      "partTag": "mesh_l0_xm1018_z320_ym195",
+      "actor": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l0_xm1018_z320_ym195",
+      "attachParent": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.BP_LundenSwingDoor_C_59",
+      "component": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l0_xm1018_z320_ym195.StaticMeshComponent0",
+      "mesh": {
+        "loadedPath": "/Game/Lunden/Generated/kvarteret/StaticMeshes/mesh_l0_xm1018_z320_ym195.mesh_l0_xm1018_z320_ym195",
+        "cachePath": "Generated/kvarteret/StaticMeshes/mesh_l0_xm1018_z320_ym195.uasset",
+        "sha256": "ef4218e9a89c579166bcd64ee5d5298d0ffb37b73fd267b867bfdc39ff903560",
+        "matchesFrozenInventory": true
+      },
+      "materials": [
+        {
+          "slot": 0,
+          "material": {
+            "loadedPath": "/Game/Lunden/Generated/kvarteret/Materials/bas_7e8386_r100_m0_tex_ds_garage_cage_mesh_garage_baked_p1000000.bas_7e8386_r100_m0_tex_ds_garage_cage_mesh_garage_baked_p1000000",
+            "cachePath": "Generated/kvarteret/Materials/bas_7e8386_r100_m0_tex_ds_garage_cage_mesh_garage_baked_p1000000.uasset",
+            "sha256": "d2f39794590aabc786d72f73c062de5a428896bde89b9d90d94d59d67947ffe4",
+            "matchesFrozenInventory": true
+          },
+          "baseMaterial": {
+            "loadedPath": "/Game/Lunden/Generated/LabelMaterials/M_LundenGltfUnlitLabel.M_LundenGltfUnlitLabel",
+            "cachePath": "Generated/LabelMaterials/M_LundenGltfUnlitLabel.uasset",
+            "sha256": "50c71c1d2ccabf551f44f2744610382438965372e2edb81b0e2df3968b2fc4cc",
+            "matchesFrozenInventory": true
+          }
+        }
+      ]
+    }
+  ],
+  "beforeHelperOriginalCvarsRestored": true,
+  "finallyOriginalCvarsRestored": true
+}

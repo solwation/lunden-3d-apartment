@@ -1,0 +1,195 @@
+{
+  "archive": "/mnt/d/UnrealDownloads/Linux_Unreal_Engine_5.8.4.zip",
+  "engine": "5.8.4 CL58902052",
+  "entries": [
+    {
+      "archiveEntry": "Engine/Config/BaseScalability.ini",
+      "entryCRC32": "c8c9340e",
+      "sha256": "9853f9fe1a4cdaf6b0c72f0d7321f2cdb97ac5eb28060a1320901249ab3334a8",
+      "bytes": 39162,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/BaseScalability.ini"
+    },
+    {
+      "archiveEntry": "Engine/Build/Build.version",
+      "entryCRC32": "abbbbcdd",
+      "sha256": "80a6af0f427f373b43a1c373082acf2b3de07305d215a67c27f18272e6dff24f",
+      "bytes": 215,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/Build.version"
+    },
+    {
+      "archiveEntry": "Engine/Shaders/Private/Fxaa3_11.ush",
+      "entryCRC32": "8badff56",
+      "sha256": "8ea55bf2daaecd56fba30e7cb4d49386327ce709c34d09708766966a65147d58",
+      "bytes": 86529,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/Fxaa3_11.ush"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/Engine/Private/GameViewportClient.cpp",
+      "entryCRC32": "4301423c",
+      "sha256": "0a40e1dad8b045298bf9f8d1bc9845c59e21bf3e5acc8a93b64f19f4956a2a2b",
+      "bytes": 157094,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/GameViewportClient.cpp"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessUpscale.cpp",
+      "entryCRC32": "8211eac9",
+      "sha256": "5d13b19884d3bb88c51e6d0142e2617afbca21c0d342e6a332351de25f5cf976",
+      "bytes": 20293,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/PostProcessUpscale.cpp"
+    },
+    {
+      "archiveEntry": "Engine/Shaders/Private/PostProcessUpscale.usf",
+      "entryCRC32": "b94a8998",
+      "sha256": "ffe880ba3956e0f60f72f54d97c68b7164fefd84011029e043cca5f099175934",
+      "bytes": 23317,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/PostProcessUpscale.usf"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessing.cpp",
+      "entryCRC32": "3bae824d",
+      "sha256": "f56600784d9485423b9d2ef5ace82cbed2349faa287f2e2ec85fbe326984b480",
+      "bytes": 192863,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/PostProcessing.cpp"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/Renderer/Private/SceneRendering.cpp",
+      "entryCRC32": "98054a18",
+      "sha256": "2eb88532f231849cfeda84d690b62bb8aa996570accfb95068696753870b7aa8",
+      "bytes": 282284,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/SceneRendering.cpp"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/Engine/Private/Slate/SceneViewport.cpp",
+      "entryCRC32": "4aa9432e",
+      "sha256": "6f6656db4f8b6c561d712c8cd2b148d4fe99e2603a61a8be7fb8028f7f02011e",
+      "bytes": 87246,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/SceneViewport.cpp"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/Renderer/Private/ScreenPass.cpp",
+      "entryCRC32": "9dd354bb",
+      "sha256": "877afc97805e1027fd794f3341206acbee82dddadd2036ed4f544623c2c33d4f",
+      "bytes": 20843,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/ScreenPass.cpp"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/Engine/Private/UnrealClient.cpp",
+      "entryCRC32": "b8890dbf",
+      "sha256": "7039772fd95146755a06907cc24a3a26275b190f438086647c86f68fa2d6ffe2",
+      "bytes": 92262,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/UnrealClient.cpp"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/VulkanRHI/Private/VulkanRenderTarget.cpp",
+      "entryCRC32": "2dc8e06f",
+      "sha256": "7e53798a9ab33572e5e087687c5b023850640969ee3df964f8a4d7c2644bf9ac",
+      "bytes": 27109,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/VulkanRenderTarget.cpp"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/Engine/Private/LegacyScreenPercentageDriver.cpp",
+      "entryCRC32": "6e5c4bcc",
+      "sha256": "e6e03af284b11d47aac373f2672f89103587ac11603b84daaeea8c7708124a0f",
+      "bytes": 18411,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/LegacyScreenPercentageDriver.cpp"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/Engine/Public/LegacyScreenPercentageDriver.h",
+      "entryCRC32": "f07e30f4",
+      "sha256": "f12e4cf8d8ab0810a443793d97089380397d1b0be20fc228d1392581ea97e129",
+      "bytes": 4719,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/LegacyScreenPercentageDriver.h"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/Engine/Private/HighResScreenshot.cpp",
+      "entryCRC32": "6f5a347b",
+      "sha256": "b0a945cce10e2ff364c2e4deb489c0d62d5cc2bb47c743453821883dc1f5df38",
+      "bytes": 8454,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/HighResScreenshot.cpp"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/Engine/Private/ShowFlags.cpp",
+      "entryCRC32": "e792a0ed",
+      "sha256": "36a6dcb498f6be133fa5fce60d2891b1b15e6304029830ab3b41732a838f54ff",
+      "bytes": 37219,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/ShowFlags.cpp"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/Engine/Private/SceneView.cpp",
+      "entryCRC32": "92812d0b",
+      "sha256": "93c64b3ea812b4ab3c673dfb9c0deadc3e30e150508e31b2295eff7b47926b9d",
+      "bytes": 127633,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/SceneView.cpp"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/Engine/Public/SceneView.h",
+      "entryCRC32": "3dde7653",
+      "sha256": "60c49099e222c1cd5415795213e3df03f4f2888513216f034f292e5800b06ddc",
+      "bytes": 120930,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/SceneView.h"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/Engine/Private/LocalPlayer.cpp",
+      "entryCRC32": "fa4600c8",
+      "sha256": "1b226ccec75a9822fc2b9266bf268b390ee3f54d93c6a079f24bca620fd8c5f7",
+      "bytes": 57365,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/LocalPlayer.cpp"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/Engine/Private/DynamicResolution.cpp",
+      "entryCRC32": "6e5e9bde",
+      "sha256": "172d7d2c9161c9278b9b747eaa310693757dc68ea2f6ce3d50070cd82ddde9fc",
+      "bytes": 31381,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/DynamicResolution.cpp"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/Engine/Classes/Kismet/KismetSystemLibrary.h",
+      "entryCRC32": "f2a99e85",
+      "sha256": "408a211bb7b38932df3cc99c9f8ad9ec631e08effe36060c9489a6a401eddeea",
+      "bytes": 147956,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/KismetSystemLibrary.h"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/Engine/Classes/GameFramework/Actor.h",
+      "entryCRC32": "1733657f",
+      "sha256": "255c6a18c75d860e38282c7ec1561a72c9f2d4b19b41043a0df5ba668659dba9",
+      "bytes": 255898,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/Actor.h"
+    },
+    {
+      "archiveEntry": "Engine/Shaders/Private/FXAAShader.usf",
+      "entryCRC32": "82b26cca",
+      "sha256": "0a6ec1676d4c3b4a1faf28f8b8d096675af4df220123b90c7bbeb912f798f19b",
+      "bytes": 2747,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/FXAAShader.usf"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessAA.cpp",
+      "entryCRC32": "ff4c23d5",
+      "sha256": "d0104a56d8b01dee5b862efe557231d982b5b65630a876f2363940deda3bf5cb",
+      "bytes": 4884,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/PostProcessAA.cpp"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/Renderer/Internal/PostProcess/PostProcessAA.h",
+      "entryCRC32": "cbb4e547",
+      "sha256": "2e7f0dbe1215ed95b3cd553ff454abe7c7e9601bee802d411867104c13980692",
+      "bytes": 720,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/PostProcessAA.h"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/Engine/Public/DummyViewport.h",
+      "entryCRC32": "c9caad46",
+      "sha256": "289a127266cecb3527fd8836a4b0458e8580ba845781572064a11adc209e1038",
+      "bytes": 3088,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/DummyViewport.h"
+    },
+    {
+      "archiveEntry": "Engine/Source/Runtime/Engine/Private/SceneTexturesConfig.cpp",
+      "entryCRC32": "d9fc79e8",
+      "sha256": "09d82c0c61f9bc075c88e2ab1f015beae7a93401a27342515cac8958e4777826",
+      "bytes": 15950,
+      "extractedTo": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/engine-source/SceneTexturesConfig.cpp"
+    }
+  ]
+}

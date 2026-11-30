@@ -1,0 +1,15 @@
+{
+  "at": "2026-11-30T17:43:56.619909+00:00",
+  "implementationBase": "f9bdc44284ecafa8d4aef960a416685766a1b8b9",
+  "productChange": "Exactly r.AntiAliasingMethod=1 -> 0 in opt-in Linux editor profile",
+  "profileSHA256": "916d0f4ad7f099233dad8ef054dfa647bdac097df663e464ad7b024a5cde0536",
+  "profileByteIdenticalToNativeStartupCandidate": true,
+  "evidenceFilesChecked": 103,
+  "v1v2v3ManifestChainsValid": true,
+  "documentLocalLinksExist": true,
+  "diffCheckPassed": true,
+  "nativeRuns": "Existing bounded v1/v2/v3 only; final v3 native/runner/outer 0/0/0, real config startup AA0 and same-camera AA0/AA1/AA0/helper proof",
+  "nativeSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "noCurrentMainFullWorldClaim": true,
+  "testSelection": "Unchanged 23 runner tests not repeated; no mirroring INI test or extra native. Approved by Root; source profile exactly equals tested candidate."
+}

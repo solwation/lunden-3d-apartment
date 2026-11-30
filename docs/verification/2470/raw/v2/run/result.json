@@ -1,0 +1,134 @@
+{
+  "engine": "5.8.4",
+  "profile": "linux-low",
+  "exitCode": 0,
+  "timedOut": false,
+  "passed": true,
+  "completed": true,
+  "log": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T171817902022-225625/editor.log",
+  "logErrors": [],
+  "command": [
+    "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+    "/home/devcontainers/wt/codex-2470-frozen/unreal/Lunden/Lunden.uproject",
+    "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T171817902022-225625/LowEngine.ini",
+    "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+    "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+    "-unattended",
+    "-nosplash",
+    "-nosound",
+    "-nop4",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-NoCrashDialog",
+    "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T171817902022-225625/editor.log",
+    "-vulkan",
+    "-sm5",
+    "-AllowCommandletRendering",
+    "-RenderOffscreen",
+    "-ResX=1526",
+    "-ResY=910",
+    "-windowed",
+    "-AllowCPUDevices",
+    "-EnablePlugins=PythonAutomationTest",
+    "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_cage_edge_probe_v2; Quit",
+    "-TestExit=Automation Test Queue Empty",
+    "-ReportExportPath=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T171817902022-225625/automation"
+  ],
+  "engineIniSha256": "1e77ea27d82447f57f37516d54c9f3c1512c08563e1e7399c9b7e82fdf943404",
+  "vulkanIcd": "/usr/share/vulkan/icd.d/lvp_icd.json",
+  "revision": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "screenshotTargetSize": [
+    1526,
+    910
+  ],
+  "editorViewportSize": "unverified; ResX/ResY are window hints",
+  "screenshots": [
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/probe-images/cage-A75-Q3.png",
+      "expected": [
+        842,
+        430
+      ],
+      "actual": [
+        842,
+        430
+      ],
+      "traced": [
+        842,
+        430
+      ],
+      "sha256": "dc8eccd94208a34dfd3c74038b3f3f77e4d824bde6eff95e524767105c325fd9"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/probe-images/cage-B100-Q3.png",
+      "expected": [
+        842,
+        430
+      ],
+      "actual": [
+        842,
+        430
+      ],
+      "traced": [
+        842,
+        430
+      ],
+      "sha256": "1e1d1573b037a1be1bc7076b607b9cb8fbc058f199e6b876bd25a6d7ce66cd3c"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/probe-images/cage-A75-restored-Q3.png",
+      "expected": [
+        842,
+        430
+      ],
+      "actual": [
+        842,
+        430
+      ],
+      "traced": [
+        842,
+        430
+      ],
+      "sha256": "db23d76281bb64593ed227b0ca61151af32e0abb50f59353975cb125b9006536"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/probe-images/cage-A75-Q1.png",
+      "expected": [
+        842,
+        430
+      ],
+      "actual": [
+        842,
+        430
+      ],
+      "traced": [
+        842,
+        430
+      ],
+      "sha256": "d0c221666a6ea8ce7ab04b2e32a1a9af39dc8414db67c8920853e8054cd7c95a"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/probe-images/cage-helper-640x360.png",
+      "expected": [
+        640,
+        360
+      ],
+      "actual": [
+        640,
+        360
+      ],
+      "traced": [
+        640,
+        360
+      ],
+      "sha256": "dcdf8a0f03d94b0ad1c0d95ba46ad616c7a4f12cfee2a3215984e420fd348800"
+    }
+  ],
+  "screenshotErrors": [],
+  "screenshotCheck": "passed",
+  "cpuAutomationWaitSeconds": 30,
+  "shaderReservedThreads": 13,
+  "signal": null,
+  "error": null,
+  "seconds": 272.2
+}

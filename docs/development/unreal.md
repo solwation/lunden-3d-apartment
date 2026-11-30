@@ -398,7 +398,13 @@ Capture scripts that create their own render targets must also
 choose a reduced target size; the viewport flags cannot change those targets. The
 runner appends `linux-low.ini` to a per-run copy of the
 current `DefaultEngine.ini` and selects it with `-DefEngineIni`; it does not edit the
-project's defaults. This preserves the base config hierarchy and supports the RHI
+project's defaults. The opt-in Linux profile disables anti-aliasing
+(`r.AntiAliasingMethod=0`): FXAA produced colored pixels at the constrained scene
+boundary on the tested CPU Vulkan device. Disabling it removes that observed
+artifact at the cost of more jagged geometry edges; this is a development quality
+tradeoff, not a Windows profile change. The configuration-startup and AA0/AA1/AA0
+proof, original images and device/source limits are in [#2470 verification](../verification/2470/README.md).
+This preserves the base config hierarchy and supports the RHI
 array, unlike individual command-line property overrides
 ([Epic's configuration rules](https://dev.epicgames.com/documentation/unreal-engine/configuration-files-in-unreal-engine)).
 For rendered Automation tests with the CPU device explicitly allowed,

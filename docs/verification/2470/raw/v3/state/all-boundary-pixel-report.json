@@ -1,0 +1,953 @@
+{
+  "cage-AA0-config-startup.png": {
+    "sha256": "497aa1334898bc34932fd0cb716870f84b04546e1cbed937ff76f2a67db94029",
+    "size": [
+      842,
+      430
+    ],
+    "nonBlackBoundsYInclusive": [
+      0,
+      429
+    ],
+    "topAllBlackRows": 0,
+    "bottomAllBlackRows": 0,
+    "edgeRows": [
+      {
+        "y": 424,
+        "g0": 78,
+        "g255": 0,
+        "greenDeviationAbove40": 0,
+        "channelJumpsAbove40": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "y": 425,
+        "g0": 78,
+        "g255": 0,
+        "greenDeviationAbove40": 0,
+        "channelJumpsAbove40": [
+          35,
+          36,
+          37
+        ]
+      },
+      {
+        "y": 426,
+        "g0": 78,
+        "g255": 0,
+        "greenDeviationAbove40": 0,
+        "channelJumpsAbove40": [
+          38,
+          44,
+          44
+        ]
+      },
+      {
+        "y": 427,
+        "g0": 78,
+        "g255": 0,
+        "greenDeviationAbove40": 0,
+        "channelJumpsAbove40": [
+          32,
+          35,
+          39
+        ]
+      },
+      {
+        "y": 428,
+        "g0": 78,
+        "g255": 0,
+        "greenDeviationAbove40": 0,
+        "channelJumpsAbove40": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "y": 429,
+        "g0": 78,
+        "g255": 0,
+        "greenDeviationAbove40": 0,
+        "channelJumpsAbove40": [
+          31,
+          34,
+          34
+        ]
+      }
+    ],
+    "inferredNonBlackRectExclusive": [
+      39,
+      0,
+      803,
+      430
+    ],
+    "allFourBoundaries": {
+      "top": {
+        "pixelsExamined": 4584,
+        "zeroChannelOtherTwoAbove40": [
+          0,
+          0,
+          0
+        ],
+        "magentaDeviationAbove40": 0,
+        "greenDeviationAbove40": 0,
+        "examples": []
+      },
+      "bottom": {
+        "pixelsExamined": 4584,
+        "zeroChannelOtherTwoAbove40": [
+          0,
+          0,
+          0
+        ],
+        "magentaDeviationAbove40": 0,
+        "greenDeviationAbove40": 0,
+        "examples": []
+      },
+      "left": {
+        "pixelsExamined": 2580,
+        "zeroChannelOtherTwoAbove40": [
+          10,
+          0,
+          0
+        ],
+        "magentaDeviationAbove40": 0,
+        "greenDeviationAbove40": 7,
+        "examples": [
+          {
+            "x": 39,
+            "y": 152,
+            "rgb": [
+              0,
+              41,
+              87
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 39,
+            "y": 188,
+            "rgb": [
+              0,
+              42,
+              88
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 39,
+            "y": 191,
+            "rgb": [
+              0,
+              41,
+              89
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 40,
+            "y": 152,
+            "rgb": [
+              0,
+              41,
+              87
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 41,
+            "y": 152,
+            "rgb": [
+              0,
+              41,
+              87
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 42,
+            "y": 203,
+            "rgb": [
+              0,
+              41,
+              89
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 43,
+            "y": 187,
+            "rgb": [
+              0,
+              42,
+              88
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 43,
+            "y": 190,
+            "rgb": [
+              0,
+              41,
+              86
+            ],
+            "zeroChannel": 0
+          }
+        ]
+      },
+      "right": {
+        "pixelsExamined": 2580,
+        "zeroChannelOtherTwoAbove40": [
+          1,
+          0,
+          0
+        ],
+        "magentaDeviationAbove40": 0,
+        "greenDeviationAbove40": 0,
+        "examples": [
+          {
+            "x": 800,
+            "y": 174,
+            "rgb": [
+              0,
+              76,
+              161
+            ],
+            "zeroChannel": 0
+          }
+        ]
+      }
+    },
+    "boundaryMetricLimitation": "Six original rows/columns per inferred boundary; metrics are diagnostic, not an automatic artifact classifier",
+    "originalLikeGreenEdgeTrigger": false,
+    "triggerMeaning": "At least 32 green-deviation pixels and 32 excess green row-jumps in a final scene row; diagnostic only"
+  },
+  "cage-AA0-restored.png": {
+    "sha256": "497aa1334898bc34932fd0cb716870f84b04546e1cbed937ff76f2a67db94029",
+    "size": [
+      842,
+      430
+    ],
+    "nonBlackBoundsYInclusive": [
+      0,
+      429
+    ],
+    "topAllBlackRows": 0,
+    "bottomAllBlackRows": 0,
+    "edgeRows": [
+      {
+        "y": 424,
+        "g0": 78,
+        "g255": 0,
+        "greenDeviationAbove40": 0,
+        "channelJumpsAbove40": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "y": 425,
+        "g0": 78,
+        "g255": 0,
+        "greenDeviationAbove40": 0,
+        "channelJumpsAbove40": [
+          35,
+          36,
+          37
+        ]
+      },
+      {
+        "y": 426,
+        "g0": 78,
+        "g255": 0,
+        "greenDeviationAbove40": 0,
+        "channelJumpsAbove40": [
+          38,
+          44,
+          44
+        ]
+      },
+      {
+        "y": 427,
+        "g0": 78,
+        "g255": 0,
+        "greenDeviationAbove40": 0,
+        "channelJumpsAbove40": [
+          32,
+          35,
+          39
+        ]
+      },
+      {
+        "y": 428,
+        "g0": 78,
+        "g255": 0,
+        "greenDeviationAbove40": 0,
+        "channelJumpsAbove40": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "y": 429,
+        "g0": 78,
+        "g255": 0,
+        "greenDeviationAbove40": 0,
+        "channelJumpsAbove40": [
+          31,
+          34,
+          34
+        ]
+      }
+    ],
+    "inferredNonBlackRectExclusive": [
+      39,
+      0,
+      803,
+      430
+    ],
+    "allFourBoundaries": {
+      "top": {
+        "pixelsExamined": 4584,
+        "zeroChannelOtherTwoAbove40": [
+          0,
+          0,
+          0
+        ],
+        "magentaDeviationAbove40": 0,
+        "greenDeviationAbove40": 0,
+        "examples": []
+      },
+      "bottom": {
+        "pixelsExamined": 4584,
+        "zeroChannelOtherTwoAbove40": [
+          0,
+          0,
+          0
+        ],
+        "magentaDeviationAbove40": 0,
+        "greenDeviationAbove40": 0,
+        "examples": []
+      },
+      "left": {
+        "pixelsExamined": 2580,
+        "zeroChannelOtherTwoAbove40": [
+          10,
+          0,
+          0
+        ],
+        "magentaDeviationAbove40": 0,
+        "greenDeviationAbove40": 7,
+        "examples": [
+          {
+            "x": 39,
+            "y": 152,
+            "rgb": [
+              0,
+              41,
+              87
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 39,
+            "y": 188,
+            "rgb": [
+              0,
+              42,
+              88
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 39,
+            "y": 191,
+            "rgb": [
+              0,
+              41,
+              89
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 40,
+            "y": 152,
+            "rgb": [
+              0,
+              41,
+              87
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 41,
+            "y": 152,
+            "rgb": [
+              0,
+              41,
+              87
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 42,
+            "y": 203,
+            "rgb": [
+              0,
+              41,
+              89
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 43,
+            "y": 187,
+            "rgb": [
+              0,
+              42,
+              88
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 43,
+            "y": 190,
+            "rgb": [
+              0,
+              41,
+              86
+            ],
+            "zeroChannel": 0
+          }
+        ]
+      },
+      "right": {
+        "pixelsExamined": 2580,
+        "zeroChannelOtherTwoAbove40": [
+          1,
+          0,
+          0
+        ],
+        "magentaDeviationAbove40": 0,
+        "greenDeviationAbove40": 0,
+        "examples": [
+          {
+            "x": 800,
+            "y": 174,
+            "rgb": [
+              0,
+              76,
+              161
+            ],
+            "zeroChannel": 0
+          }
+        ]
+      }
+    },
+    "boundaryMetricLimitation": "Six original rows/columns per inferred boundary; metrics are diagnostic, not an automatic artifact classifier",
+    "originalLikeGreenEdgeTrigger": false,
+    "triggerMeaning": "At least 32 green-deviation pixels and 32 excess green row-jumps in a final scene row; diagnostic only"
+  },
+  "cage-AA1-forced.png": {
+    "sha256": "dc8eccd94208a34dfd3c74038b3f3f77e4d824bde6eff95e524767105c325fd9",
+    "size": [
+      842,
+      430
+    ],
+    "nonBlackBoundsYInclusive": [
+      0,
+      429
+    ],
+    "topAllBlackRows": 0,
+    "bottomAllBlackRows": 0,
+    "edgeRows": [
+      {
+        "y": 424,
+        "g0": 78,
+        "g255": 0,
+        "greenDeviationAbove40": 0,
+        "channelJumpsAbove40": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "y": 425,
+        "g0": 78,
+        "g255": 0,
+        "greenDeviationAbove40": 0,
+        "channelJumpsAbove40": [
+          8,
+          10,
+          18
+        ]
+      },
+      {
+        "y": 426,
+        "g0": 78,
+        "g255": 0,
+        "greenDeviationAbove40": 0,
+        "channelJumpsAbove40": [
+          12,
+          15,
+          17
+        ]
+      },
+      {
+        "y": 427,
+        "g0": 99,
+        "g255": 0,
+        "greenDeviationAbove40": 21,
+        "channelJumpsAbove40": [
+          5,
+          28,
+          12
+        ]
+      },
+      {
+        "y": 428,
+        "g0": 99,
+        "g255": 0,
+        "greenDeviationAbove40": 21,
+        "channelJumpsAbove40": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "y": 429,
+        "g0": 122,
+        "g255": 0,
+        "greenDeviationAbove40": 44,
+        "channelJumpsAbove40": [
+          9,
+          42,
+          21
+        ]
+      }
+    ],
+    "inferredNonBlackRectExclusive": [
+      39,
+      0,
+      803,
+      430
+    ],
+    "allFourBoundaries": {
+      "top": {
+        "pixelsExamined": 4584,
+        "zeroChannelOtherTwoAbove40": [
+          0,
+          0,
+          0
+        ],
+        "magentaDeviationAbove40": 0,
+        "greenDeviationAbove40": 0,
+        "examples": []
+      },
+      "bottom": {
+        "pixelsExamined": 4584,
+        "zeroChannelOtherTwoAbove40": [
+          0,
+          86,
+          0
+        ],
+        "magentaDeviationAbove40": 86,
+        "greenDeviationAbove40": 86,
+        "examples": [
+          {
+            "x": 97,
+            "y": 427,
+            "rgb": [
+              121,
+              0,
+              120
+            ],
+            "zeroChannel": 1
+          },
+          {
+            "x": 98,
+            "y": 427,
+            "rgb": [
+              121,
+              0,
+              120
+            ],
+            "zeroChannel": 1
+          },
+          {
+            "x": 99,
+            "y": 427,
+            "rgb": [
+              122,
+              0,
+              120
+            ],
+            "zeroChannel": 1
+          },
+          {
+            "x": 129,
+            "y": 427,
+            "rgb": [
+              126,
+              0,
+              124
+            ],
+            "zeroChannel": 1
+          },
+          {
+            "x": 130,
+            "y": 427,
+            "rgb": [
+              126,
+              0,
+              124
+            ],
+            "zeroChannel": 1
+          },
+          {
+            "x": 131,
+            "y": 427,
+            "rgb": [
+              126,
+              0,
+              124
+            ],
+            "zeroChannel": 1
+          },
+          {
+            "x": 252,
+            "y": 427,
+            "rgb": [
+              135,
+              0,
+              131
+            ],
+            "zeroChannel": 1
+          },
+          {
+            "x": 253,
+            "y": 427,
+            "rgb": [
+              135,
+              0,
+              131
+            ],
+            "zeroChannel": 1
+          }
+        ]
+      },
+      "left": {
+        "pixelsExamined": 2580,
+        "zeroChannelOtherTwoAbove40": [
+          9,
+          0,
+          0
+        ],
+        "magentaDeviationAbove40": 0,
+        "greenDeviationAbove40": 7,
+        "examples": [
+          {
+            "x": 39,
+            "y": 188,
+            "rgb": [
+              0,
+              42,
+              87
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 39,
+            "y": 189,
+            "rgb": [
+              0,
+              41,
+              87
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 39,
+            "y": 191,
+            "rgb": [
+              0,
+              41,
+              89
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 40,
+            "y": 191,
+            "rgb": [
+              0,
+              41,
+              89
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 41,
+            "y": 153,
+            "rgb": [
+              0,
+              41,
+              87
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 41,
+            "y": 191,
+            "rgb": [
+              0,
+              41,
+              88
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 42,
+            "y": 192,
+            "rgb": [
+              0,
+              42,
+              88
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 42,
+            "y": 205,
+            "rgb": [
+              0,
+              41,
+              86
+            ],
+            "zeroChannel": 0
+          }
+        ]
+      },
+      "right": {
+        "pixelsExamined": 2580,
+        "zeroChannelOtherTwoAbove40": [
+          0,
+          0,
+          0
+        ],
+        "magentaDeviationAbove40": 0,
+        "greenDeviationAbove40": 0,
+        "examples": []
+      }
+    },
+    "boundaryMetricLimitation": "Six original rows/columns per inferred boundary; metrics are diagnostic, not an automatic artifact classifier",
+    "originalLikeGreenEdgeTrigger": false,
+    "triggerMeaning": "At least 32 green-deviation pixels and 32 excess green row-jumps in a final scene row; diagnostic only"
+  },
+  "cage-helper-640x360-AA0.png": {
+    "sha256": "734196879a12f1edb93179d04195f8aed4623b1bbaa2359c5f37df577b3d2c7f",
+    "size": [
+      640,
+      360
+    ],
+    "nonBlackBoundsYInclusive": [
+      0,
+      359
+    ],
+    "topAllBlackRows": 0,
+    "bottomAllBlackRows": 0,
+    "edgeRows": [
+      {
+        "y": 354,
+        "g0": 0,
+        "g255": 0,
+        "greenDeviationAbove40": 0,
+        "channelJumpsAbove40": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "y": 355,
+        "g0": 0,
+        "g255": 0,
+        "greenDeviationAbove40": 0,
+        "channelJumpsAbove40": [
+          8,
+          19,
+          23
+        ]
+      },
+      {
+        "y": 356,
+        "g0": 0,
+        "g255": 0,
+        "greenDeviationAbove40": 0,
+        "channelJumpsAbove40": [
+          21,
+          31,
+          31
+        ]
+      },
+      {
+        "y": 357,
+        "g0": 0,
+        "g255": 0,
+        "greenDeviationAbove40": 0,
+        "channelJumpsAbove40": [
+          9,
+          14,
+          17
+        ]
+      },
+      {
+        "y": 358,
+        "g0": 0,
+        "g255": 0,
+        "greenDeviationAbove40": 0,
+        "channelJumpsAbove40": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "y": 359,
+        "g0": 0,
+        "g255": 0,
+        "greenDeviationAbove40": 0,
+        "channelJumpsAbove40": [
+          11,
+          24,
+          24
+        ]
+      }
+    ],
+    "inferredNonBlackRectExclusive": [
+      0,
+      0,
+      640,
+      360
+    ],
+    "allFourBoundaries": {
+      "top": {
+        "pixelsExamined": 3840,
+        "zeroChannelOtherTwoAbove40": [
+          0,
+          0,
+          0
+        ],
+        "magentaDeviationAbove40": 0,
+        "greenDeviationAbove40": 0,
+        "examples": []
+      },
+      "bottom": {
+        "pixelsExamined": 3840,
+        "zeroChannelOtherTwoAbove40": [
+          0,
+          0,
+          0
+        ],
+        "magentaDeviationAbove40": 0,
+        "greenDeviationAbove40": 0,
+        "examples": []
+      },
+      "left": {
+        "pixelsExamined": 2160,
+        "zeroChannelOtherTwoAbove40": [
+          6,
+          0,
+          0
+        ],
+        "magentaDeviationAbove40": 0,
+        "greenDeviationAbove40": 9,
+        "examples": [
+          {
+            "x": 0,
+            "y": 158,
+            "rgb": [
+              0,
+              42,
+              88
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 0,
+            "y": 159,
+            "rgb": [
+              0,
+              41,
+              90
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 2,
+            "y": 161,
+            "rgb": [
+              0,
+              41,
+              89
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 3,
+            "y": 160,
+            "rgb": [
+              0,
+              42,
+              87
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 4,
+            "y": 158,
+            "rgb": [
+              0,
+              41,
+              85
+            ],
+            "zeroChannel": 0
+          },
+          {
+            "x": 4,
+            "y": 159,
+            "rgb": [
+              0,
+              42,
+              88
+            ],
+            "zeroChannel": 0
+          }
+        ]
+      },
+      "right": {
+        "pixelsExamined": 2160,
+        "zeroChannelOtherTwoAbove40": [
+          0,
+          0,
+          0
+        ],
+        "magentaDeviationAbove40": 0,
+        "greenDeviationAbove40": 0,
+        "examples": []
+      }
+    },
+    "boundaryMetricLimitation": "Six original rows/columns per inferred boundary; metrics are diagnostic, not an automatic artifact classifier",
+    "originalLikeGreenEdgeTrigger": false,
+    "triggerMeaning": "At least 32 green-deviation pixels and 32 excess green row-jumps in a final scene row; diagnostic only"
+  }
+}

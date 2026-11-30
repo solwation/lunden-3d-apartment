@@ -1,0 +1,23 @@
+{
+  "outerExitCode": 0,
+  "error": null,
+  "cleanupErrors": [],
+  "signal": null,
+  "frozenSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "protectedAuthoredCount": 258,
+  "nativeCandidateSHA256": "a977dd82187d11b58c7367852bb3cfcbffbaac15b852f7dddc26eacad61beca0",
+  "beforeGuards": {
+    "authoredPassed": true,
+    "authoredCount": 258,
+    "cachePassed": true,
+    "cacheCount": 5315
+  },
+  "afterGuards": {
+    "authoredPassed": true,
+    "authoredCount": 258,
+    "cachePassed": true,
+    "cacheCount": 5315
+  },
+  "fixtureSha256": "930b3c1bb316d4375b6fbcb568e499dd82241b026583aa948c8da61d5f5fb219",
+  "at": "2026-11-30T17:22:52.276800+00:00"
+}

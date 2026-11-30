@@ -1,0 +1,83 @@
+--- /home/devcontainers/.local/state/lunden-codex-20261130/2470/run-cage-probe.py	2026-11-30 17:52:29.840096316 +0100
++++ /home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2/run-cage-probe-v2.py	2026-11-30 18:14:19.817218165 +0100
+@@ -11,7 +11,8 @@
+ import sys
+ import traceback
+ 
+-STATE=Path('/home/devcontainers/.local/state/lunden-codex-20261130/2470')
++STATE=Path('/home/devcontainers/.local/state/lunden-codex-20261130/2470/followup-v2')
++EVIDENCE=STATE.parent
+ ROOT=Path('/home/devcontainers/wt/codex-2470-frozen')
+ PROJECT=ROOT/'unreal/Lunden'
+ SOURCE='a04d9cdefd9ca370f8314a712ffed885f82189c4'
+@@ -23,7 +24,7 @@
+     sys.modules[name]=module;spec.loader.exec_module(module);return module
+ 
+ def guard():
+-    expected=json.loads((STATE/'fixture-authored-before.json').read_text())
++    expected=json.loads((EVIDENCE/'fixture-authored-before.json').read_text())
+     actual={str(p.relative_to(ROOT)):digest(p) for p in (PROJECT/'Content').rglob('*')
+             if p.suffix in ('.uasset','.umap') and 'Generated' not in p.parts}
+     if actual!=expected:raise RuntimeError('Authored snapshot changed: '+repr([p for p in set(actual)|set(expected) if actual.get(p)!=expected.get(p)]))
+@@ -31,7 +32,7 @@
+     return len(actual)
+ 
+ def cache_guard():
+-    expected=json.loads((STATE/'cache-complete-inventory.json').read_text())['files']
++    expected=json.loads((EVIDENCE/'cache-complete-inventory.json').read_text())['files']
+     actual={prefix+'/'+str(p.relative_to(base))
+             for prefix,base in [('Generated',PROJECT/'Content/Lunden/Generated'),('Import',PROJECT/'Import')]
+             for p in base.rglob('*') if p.is_file()}
+@@ -45,7 +46,7 @@
+ 
+ if sys.argv[1:] != ['--execute-after-root-go']:
+     raise SystemExit('Prepared only. Root must approve before --execute-after-root-go.')
+-runner=load('private_runner_2470',STATE/'private-run-linux.py')
++runner=load('private_runner_2470_v2',STATE/'private-run-linux.py')
+ runner.ROOT=ROOT;runner.PROJECT=PROJECT
+ code=1;error=None;cleanup=[];staged=None;owned=None;before_count=None;candidate_hash=None
+ before_cache_count=after_count=after_cache_count=None
+@@ -58,6 +59,10 @@
+             if digest(STATE/name)!=sha:raise RuntimeError('Private harness drift: '+name)
+         if digest(ROOT/'tools/unreal-engine/tests/save_isolation.py')!=provenance['saveIsolationSHA256']:
+             raise RuntimeError('Frozen save helper drift')
++        if digest(EVIDENCE/'first-attempt-manifest.json')!=provenance['firstAttemptManifestSHA256']:
++            raise RuntimeError('First-attempt manifest changed')
++        for p,item in json.loads((EVIDENCE/'first-attempt-manifest.json').read_text())['files'].items():
++            if digest(Path(p))!=item['sha256']:raise RuntimeError('First attempt evidence changed: '+p)
+         before_count=guard();before_authored_ok=True
+         before_cache_count=cache_guard();before_cache_ok=True
+         if (STATE/'probe-images').exists():raise RuntimeError('Single-shot output directory already exists')
+@@ -85,24 +90,24 @@
+         if windows['nativeProcesses']:raise RuntimeError('Existing Windows native processes: '+repr(windows['nativeProcesses']))
+         if int(windows['freeKiB'])<10*2**20:raise RuntimeError('Windows has less than 10 GiB free')
+         if cancelled:raise runner.RunCancelled()
+-        display=load('private_display_2470',STATE/'private-display.py')
++        display=load('private_display_2470_v2',STATE/'private-display.py')
+         acquire_slot=runner.editor_slot
+         # Hold the PC slot through X11 and fixture cleanup, not only editor lifetime.
+-        with acquire_slot('olw-win10-codex-20261130 #2470 frozen cage renderer diagnostic'):
++        with acquire_slot('olw-win10-codex-20261130 #2470 frozen cage v2 renderer diagnostic'):
+             runner.editor_slot=lambda owner:contextlib.nullcontext()
+             try:
+-                staged=PROJECT/'Content/Python/test_cage_edge_probe.py'
++                staged=PROJECT/'Content/Python/test_cage_edge_probe_v2.py'
+                 if staged.exists():raise RuntimeError('Unexpected staged test')
+-                owned=digest(STATE/'test_cage_edge_probe.py');shutil.copy2(STATE/'test_cage_edge_probe.py',staged)
+-                os.environ['LUNDEN_2470_STATE']=str(STATE)
++                owned=digest(STATE/'test_cage_edge_probe_v2.py');shutil.copy2(STATE/'test_cage_edge_probe_v2.py',staged)
++                os.environ['LUNDEN_2470_V2_STATE']=str(STATE)
+                 with display.private_display(STATE) as private:
+                     (STATE/'native-private-display.json').write_text(json.dumps(private,indent=2)+'\n')
+                     if cancelled:raise runner.RunCancelled()
+                     code=runner.main(['--engine-root','/mnt/d/UnrealEngine/5.8.4','--data-dir',DATA,
+-                        '--owner','olw-win10-codex-20261130 #2470 frozen cage renderer diagnostic',
++                        '--owner','olw-win10-codex-20261130 #2470 frozen cage v2 renderer diagnostic',
+                         '--render','--render-size','1526x910','--allow-cpu-device','--cpu-automation-wait','30',
+-                        '--shader-reserved-threads','13','--timeout','1200','--screenshot-dir',str(STATE/'probe-images'),
+-                        'tests','Editor.Python.Lunden.test_cage_edge_probe'])
++                        '--shader-reserved-threads','13','--timeout','900','--screenshot-dir',str(STATE/'probe-images'),
++                        'tests','Editor.Python.Lunden.test_cage_edge_probe_v2'])
+             finally:
+                 try:
+                     if owned and staged.is_file():
