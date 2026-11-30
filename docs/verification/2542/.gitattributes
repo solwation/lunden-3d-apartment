@@ -1,2 +1,4 @@
 # Preserve exact raw CPU stdout/stderr bytes.
 cpu/* -text -diff
+# Preserve shared-attempt originals, including raw JSON/scripts/logs.
+native-prefix-attempt-2/* -text -diff

@@ -1,16 +1,17 @@
 {
   "sourceBase": "43f0438e06a47af91bc6cf7d548c1d74aa467d5c",
-  "nativeStarted": false,
+  "nativeSourceBase": "b20f794017bf68f7fd866572ed0cc7bb39cee275",
+  "nativeAcceptance": "Map prefix passed; Pilot pending; enclosing #2478 render cancelled by declared no-image gate",
   "files": [
     {
       "path": ".gitattributes",
-      "bytes": 64,
-      "sha256": "f1b622ac28eb7bd485ce48d4950ff08e66e55dffa930e3cb86a94596543c6aa1"
+      "bytes": 172,
+      "sha256": "bdb1371728cdf0dca8446ed67dbcc95dedfedba5b08047d36aa0ff10158ca5f7"
     },
     {
       "path": "README.md",
-      "bytes": 6397,
-      "sha256": "6fc63e4e2e336c067e10b49f3aa422c00be5935f260d9909850fa09b0c0b13e9"
+      "bytes": 12451,
+      "sha256": "d7d745e81af38a8da4c01b5003456c971566776cd37eb2b598ec0a327c443471"
     },
     {
       "path": "checks.json",
@@ -36,6 +37,91 @@
       "path": "cpu/capture-world-tests.stdout.txt",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "native-prefix-attempt-2/capture-contract.json",
+      "bytes": 4153,
+      "sha256": "e86e0cd7164e580f3f11570f44359a6d58d47f8747d9d0137b928e8fd7e8443d"
+    },
+    {
+      "path": "native-prefix-attempt-2/compare_nanite.py",
+      "bytes": 10254,
+      "sha256": "54106bbef2d3fbe568586e12cc5f48661b270d6784dac7db75d3866c60f93fdf"
+    },
+    {
+      "path": "native-prefix-attempt-2/exit-summary.json",
+      "bytes": 3195,
+      "sha256": "5dc698daf4a3cadbe0a0b343f33349b65814dcd87de757d09a47e8b3a5ae3206"
+    },
+    {
+      "path": "native-prefix-attempt-2/guard-acceptance-2542.json",
+      "bytes": 22940,
+      "sha256": "544606d1f6a0ae05209875b98542bccc65d3d4c5db6946982e05090579e0f8b3"
+    },
+    {
+      "path": "native-prefix-attempt-2/guard_acceptance.py",
+      "bytes": 9508,
+      "sha256": "341f68f56c33853b3aa0d6ee77387e7126423049266459e060f2e943e044e352"
+    },
+    {
+      "path": "native-prefix-attempt-2/native-console.log",
+      "bytes": 333727,
+      "sha256": "e95feda9484cdd2397e9610ae5dedbe6ad7c20cf86c0fa0c134e8e5b3229ea37"
+    },
+    {
+      "path": "native-prefix-attempt-2/native-outer.json",
+      "bytes": 1260,
+      "sha256": "a3edef96bf1da6e4a9856e183d562d421cd3bac395c5dc35b36bc170712ef079"
+    },
+    {
+      "path": "native-prefix-attempt-2/native-start-gate.json",
+      "bytes": 239,
+      "sha256": "88c0afc8cabc143ec7af7e040512ceaba455b0de1dd32be2a423893edece40a6"
+    },
+    {
+      "path": "native-prefix-attempt-2/native-start-identities.json",
+      "bytes": 8221,
+      "sha256": "458f09d2774431c4bde6923bca840c3c1ad9c8ed786196e69e52197402f15d0a"
+    },
+    {
+      "path": "native-prefix-attempt-2/preflight-guard.json",
+      "bytes": 447,
+      "sha256": "a46f119047de023c52b6b6ac98e1438c9b9a40ec40d3f6418108b7c07afec163"
+    },
+    {
+      "path": "native-prefix-attempt-2/prepared-files.json",
+      "bytes": 42665,
+      "sha256": "9674d9ff2030006b4634c8b1e0d40944d01f338c1118231c2854b54195dbfe29"
+    },
+    {
+      "path": "native-prefix-attempt-2/progress.json",
+      "bytes": 4709,
+      "sha256": "8951cdcc66a2b0a98429a48221140fd868338536372cda97c1acfce2609fc8e8"
+    },
+    {
+      "path": "native-prefix-attempt-2/raw-manifest.json",
+      "bytes": 4993,
+      "sha256": "102696f2f60e21a0bb0fe589ee3fb31da87865e161ae4e634c4525a2ba692ecd"
+    },
+    {
+      "path": "native-prefix-attempt-2/recorder-result.json",
+      "bytes": 2108,
+      "sha256": "37bac1a4948f38d03f9124c4c2257071332a2b2dcce616073212e3b728685d30"
+    },
+    {
+      "path": "native-prefix-attempt-2/root-go.json",
+      "bytes": 848,
+      "sha256": "b646d8855c44382d3762b8ae8d976988e304f33ebebcd24f588fc09dfe2f5d5c"
+    },
+    {
+      "path": "native-prefix-attempt-2/runner-result.json",
+      "bytes": 2222,
+      "sha256": "ffefa4ce3c4b116f51a91426329d051923679032ac3bd7bf4995cfa928f177b1"
+    },
+    {
+      "path": "native-prefix-attempt-2/supervisor-result.json",
+      "bytes": 17945,
+      "sha256": "8859e2272c80acd518780127511ba228a3bab8f4956aa8bcddee6564fdca0ac7"
     }
   ]
 }

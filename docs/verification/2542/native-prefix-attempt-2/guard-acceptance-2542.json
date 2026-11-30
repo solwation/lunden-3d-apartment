@@ -1,0 +1,473 @@
+{
+  "issue": 2542,
+  "completed": false,
+  "beforeACompleted": true,
+  "afterBCompleted": false,
+  "sourceBase": "b20f794017bf68f7fd866572ed0cc7bb39cee275",
+  "worldSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "worldFreshnessClaim": "Frozen historical a04 world; not current-main canonical import",
+  "imports": [
+    {
+      "path": "/home/devcontainers/wt/codex-2478-attempt2-linux/tools/unreal-engine/tests/capture_light.py",
+      "sha256": "d9456ada0190443782f81cb563344cc93273da7cd925d17756eb3811eb503996"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2478-attempt2-linux/tools/unreal-engine/python/capture_pilot.py",
+      "sha256": "26538f43b91535bb2aaf2dc3859ccf3176c2470cd96c8b64ffcd6951d859d14d"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2478-attempt2-linux/tools/unreal-engine/tests/capture_world.py",
+      "sha256": "c14642ef7e4294e006b9e9cd0a1e970389abf56dcbfe8aefea61c1a9eb969588"
+    }
+  ],
+  "helperSha256": "341f68f56c33853b3aa0d6ee77387e7126423049266459e060f2e943e044e352",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "phases": [
+    {
+      "name": "map-before-A",
+      "startedUtc": "2026-11-30T18:54:51.894477+00:00",
+      "seconds": 1.3813919120002538,
+      "finishedUtc": "2026-11-30T18:54:53.275883+00:00"
+    }
+  ],
+  "negativeControls": [
+    {
+      "requestedClass": "DirectionalLight",
+      "rejected": true,
+      "destroyed": true,
+      "actor": "/Game/Lunden/Maps/L_Lunden.L_Lunden:PersistentLevel.DirectionalLight_0",
+      "actualClass": "/Script/Engine.DirectionalLight",
+      "label": "Lunden Sky",
+      "component": "/Game/Lunden/Maps/L_Lunden.L_Lunden:PersistentLevel.DirectionalLight_0.LightComponent0",
+      "owner": "/Game/Lunden/Maps/L_Lunden.L_Lunden:PersistentLevel.DirectionalLight_0",
+      "visible": true,
+      "intensity": 1.0,
+      "guardError": "L_Lunden has unexpected lighting: {'directional': 3, 'sky': 1, 'surfaceDirectional': 1, 'atmosphereDirectional': 1, 'owners': ['Lunden Sky.LightComponent0', 'Lunden Sky.Sun', 'Lunden Sky.SunAtmosphere', 'Lunden Sky.SkyLight'], 'roles': {'Sun': {'owner': '/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0', 'component': '/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.Sun'}, 'Moon': {'owner': '/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0', 'component': '/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.Moon'}, 'SunAtmosphere': {'owner': '/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0', 'component': '/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.SunAtmosphere'}, 'SkyLight': {'owner': '/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0', 'component': '/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.SkyLight'}}, 'atmosphereRole': {'atmosphere_sun_light': True, 'atmosphere_sun_light_index': 0, 'affects_world': True, 'diffuse_scale': 0.0, 'specular_scale': 0.0, 'affect_translucent_lighting': False, 'affect_global_illumination': False, 'affect_reflection': False, 'indirect_lighting_intensity': 0.0, 'volumetric_scattering_intensity': 0.0, 'cast_shadows': False, 'cast_volumetric_shadow': False, 'cast_shadows_on_clouds': False, 'cast_shadows_on_atmosphere': False, 'cast_cloud_shadows': False, 'lightingChannels': [False, False, False]}}, extra components ['Lunden Sky.LightComponent0']",
+      "destroyReturned": true,
+      "absentFromWorld": true
+    },
+    {
+      "requestedClass": "SkyLight",
+      "rejected": true,
+      "destroyed": true,
+      "actor": "/Game/Lunden/Maps/L_Lunden.L_Lunden:PersistentLevel.SkyLight_0",
+      "actualClass": "/Script/Engine.SkyLight",
+      "label": "Lunden Sky",
+      "component": "/Game/Lunden/Maps/L_Lunden.L_Lunden:PersistentLevel.SkyLight_0.SkyLightComponent0",
+      "owner": "/Game/Lunden/Maps/L_Lunden.L_Lunden:PersistentLevel.SkyLight_0",
+      "visible": true,
+      "intensity": 1.0,
+      "guardError": "L_Lunden has unexpected lighting: {'directional': 2, 'sky': 2, 'surfaceDirectional': 1, 'atmosphereDirectional': 1, 'owners': ['Lunden Sky.SkyLightComponent0', 'Lunden Sky.Sun', 'Lunden Sky.SunAtmosphere', 'Lunden Sky.SkyLight'], 'roles': {'Sun': {'owner': '/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0', 'component': '/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.Sun'}, 'Moon': {'owner': '/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0', 'component': '/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.Moon'}, 'SunAtmosphere': {'owner': '/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0', 'component': '/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.SunAtmosphere'}, 'SkyLight': {'owner': '/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0', 'component': '/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.SkyLight'}}, 'atmosphereRole': {'atmosphere_sun_light': True, 'atmosphere_sun_light_index': 0, 'affects_world': True, 'diffuse_scale': 0.0, 'specular_scale': 0.0, 'affect_translucent_lighting': False, 'affect_global_illumination': False, 'affect_reflection': False, 'indirect_lighting_intensity': 0.0, 'volumetric_scattering_intensity': 0.0, 'cast_shadows': False, 'cast_volumetric_shadow': False, 'cast_shadows_on_clouds': False, 'cast_shadows_on_atmosphere': False, 'cast_cloud_shadows': False, 'lightingChannels': [False, False, False]}}, extra components ['Lunden Sky.SkyLightComponent0']",
+      "destroyReturned": true,
+      "absentFromWorld": true
+    }
+  ],
+  "vegetationNegative": "Skipped: unrelated to #2542; avoid extra world mutation",
+  "budget": "Included in the same 900 s total; no extension or retry",
+  "mapDayRestored": true,
+  "mapPreUse": {
+    "directional": 3,
+    "sky": 1,
+    "surfaceDirectional": 2,
+    "atmosphereDirectional": 1,
+    "owners": [
+      "Lunden Sky.Sun",
+      "Lunden Sky.Moon",
+      "Lunden Sky.SunAtmosphere",
+      "Lunden Sky.SkyLight"
+    ],
+    "roles": {
+      "Sun": {
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.Sun"
+      },
+      "Moon": {
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.Moon"
+      },
+      "SunAtmosphere": {
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.SunAtmosphere"
+      },
+      "SkyLight": {
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.SkyLight"
+      }
+    },
+    "atmosphereRole": {
+      "atmosphere_sun_light": true,
+      "atmosphere_sun_light_index": 0,
+      "affects_world": true,
+      "diffuse_scale": 0.0,
+      "specular_scale": 0.0,
+      "affect_translucent_lighting": false,
+      "affect_global_illumination": false,
+      "affect_reflection": false,
+      "indirect_lighting_intensity": 0.0,
+      "volumetric_scattering_intensity": 0.0,
+      "cast_shadows": false,
+      "cast_volumetric_shadow": false,
+      "cast_shadows_on_clouds": false,
+      "cast_shadows_on_atmosphere": false,
+      "cast_cloud_shadows": false,
+      "lightingChannels": [
+        false,
+        false,
+        false
+      ]
+    },
+    "componentReadbacks": [
+      {
+        "role": "Sun",
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.Sun",
+        "actualOwner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "visible": true,
+        "intensity": 10.0
+      },
+      {
+        "role": "Moon",
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.Moon",
+        "actualOwner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "visible": true,
+        "intensity": 10.0
+      },
+      {
+        "role": "SunAtmosphere",
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.SunAtmosphere",
+        "actualOwner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "visible": true,
+        "intensity": 10.0
+      },
+      {
+        "role": "SkyLight",
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.SkyLight",
+        "actualOwner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "visible": true,
+        "intensity": 1.0
+      }
+    ],
+    "mapSettings": {
+      "UseClock": true,
+      "TimeScale": 1.0,
+      "Year": 2026,
+      "Month": 6,
+      "Day": 21,
+      "Hour": 14.0,
+      "Rain": 0.0,
+      "Snow": 0.0,
+      "Wet": 0.0,
+      "CloudOffsetX": 0.0,
+      "CloudOffsetY": 0.0
+    }
+  },
+  "mapDay": {
+    "directional": 2,
+    "sky": 1,
+    "surfaceDirectional": 1,
+    "atmosphereDirectional": 1,
+    "owners": [
+      "Lunden Sky.Sun",
+      "Lunden Sky.SunAtmosphere",
+      "Lunden Sky.SkyLight"
+    ],
+    "roles": {
+      "Sun": {
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.Sun"
+      },
+      "Moon": {
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.Moon"
+      },
+      "SunAtmosphere": {
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.SunAtmosphere"
+      },
+      "SkyLight": {
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.SkyLight"
+      }
+    },
+    "atmosphereRole": {
+      "atmosphere_sun_light": true,
+      "atmosphere_sun_light_index": 0,
+      "affects_world": true,
+      "diffuse_scale": 0.0,
+      "specular_scale": 0.0,
+      "affect_translucent_lighting": false,
+      "affect_global_illumination": false,
+      "affect_reflection": false,
+      "indirect_lighting_intensity": 0.0,
+      "volumetric_scattering_intensity": 0.0,
+      "cast_shadows": false,
+      "cast_volumetric_shadow": false,
+      "cast_shadows_on_clouds": false,
+      "cast_shadows_on_atmosphere": false,
+      "cast_cloud_shadows": false,
+      "lightingChannels": [
+        false,
+        false,
+        false
+      ]
+    },
+    "componentReadbacks": [
+      {
+        "role": "Sun",
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.Sun",
+        "actualOwner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "visible": true,
+        "intensity": 20.0
+      },
+      {
+        "role": "Moon",
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.Moon",
+        "actualOwner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "visible": true,
+        "intensity": 0.0
+      },
+      {
+        "role": "SunAtmosphere",
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.SunAtmosphere",
+        "actualOwner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "visible": true,
+        "intensity": 20.0
+      },
+      {
+        "role": "SkyLight",
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.SkyLight",
+        "actualOwner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "visible": true,
+        "intensity": 2.0
+      }
+    ],
+    "mapSettings": {
+      "UseClock": false,
+      "TimeScale": 0.0,
+      "Year": 2026,
+      "Month": 6,
+      "Day": 21,
+      "Hour": 14.0,
+      "Rain": 0.0,
+      "Snow": 0.0,
+      "Wet": 0.0,
+      "CloudOffsetX": 0.0,
+      "CloudOffsetY": 0.0
+    }
+  },
+  "mapEvening": {
+    "directional": 1,
+    "sky": 1,
+    "surfaceDirectional": 1,
+    "atmosphereDirectional": 0,
+    "owners": [
+      "Lunden Sky.Moon",
+      "Lunden Sky.SkyLight"
+    ],
+    "roles": {
+      "Sun": {
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.Sun"
+      },
+      "Moon": {
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.Moon"
+      },
+      "SunAtmosphere": {
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.SunAtmosphere"
+      },
+      "SkyLight": {
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.SkyLight"
+      }
+    },
+    "atmosphereRole": {
+      "atmosphere_sun_light": true,
+      "atmosphere_sun_light_index": 0,
+      "affects_world": true,
+      "diffuse_scale": 0.0,
+      "specular_scale": 0.0,
+      "affect_translucent_lighting": false,
+      "affect_global_illumination": false,
+      "affect_reflection": false,
+      "indirect_lighting_intensity": 0.0,
+      "volumetric_scattering_intensity": 0.0,
+      "cast_shadows": false,
+      "cast_volumetric_shadow": false,
+      "cast_shadows_on_clouds": false,
+      "cast_shadows_on_atmosphere": false,
+      "cast_cloud_shadows": false,
+      "lightingChannels": [
+        false,
+        false,
+        false
+      ]
+    },
+    "componentReadbacks": [
+      {
+        "role": "Sun",
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.Sun",
+        "actualOwner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "visible": true,
+        "intensity": 0.0
+      },
+      {
+        "role": "Moon",
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.Moon",
+        "actualOwner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "visible": true,
+        "intensity": 0.9909477829933167
+      },
+      {
+        "role": "SunAtmosphere",
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.SunAtmosphere",
+        "actualOwner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "visible": true,
+        "intensity": 0.0
+      },
+      {
+        "role": "SkyLight",
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.SkyLight",
+        "actualOwner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "visible": true,
+        "intensity": 2.0
+      }
+    ],
+    "mapSettings": {
+      "UseClock": false,
+      "TimeScale": 0.0,
+      "Year": 2026,
+      "Month": 6,
+      "Day": 21,
+      "Hour": 22.0,
+      "Rain": 0.0,
+      "Snow": 0.0,
+      "Wet": 0.0,
+      "CloudOffsetX": 0.0,
+      "CloudOffsetY": 0.0
+    }
+  },
+  "restoredMapSettings": {
+    "UseClock": false,
+    "TimeScale": 0.0,
+    "Year": 2026,
+    "Month": 6,
+    "Day": 21,
+    "Hour": 14.0,
+    "Rain": 0.0,
+    "Snow": 0.0,
+    "Wet": 0.0,
+    "CloudOffsetX": 0.0,
+    "CloudOffsetY": 0.0
+  },
+  "restoredMapCounts": {
+    "directional": 2,
+    "sky": 1,
+    "surfaceDirectional": 1,
+    "atmosphereDirectional": 1,
+    "owners": [
+      "Lunden Sky.Sun",
+      "Lunden Sky.SunAtmosphere",
+      "Lunden Sky.SkyLight"
+    ],
+    "roles": {
+      "Sun": {
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.Sun"
+      },
+      "Moon": {
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.Moon"
+      },
+      "SunAtmosphere": {
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.SunAtmosphere"
+      },
+      "SkyLight": {
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.SkyLight"
+      }
+    },
+    "atmosphereRole": {
+      "atmosphere_sun_light": true,
+      "atmosphere_sun_light_index": 0,
+      "affects_world": true,
+      "diffuse_scale": 0.0,
+      "specular_scale": 0.0,
+      "affect_translucent_lighting": false,
+      "affect_global_illumination": false,
+      "affect_reflection": false,
+      "indirect_lighting_intensity": 0.0,
+      "volumetric_scattering_intensity": 0.0,
+      "cast_shadows": false,
+      "cast_volumetric_shadow": false,
+      "cast_shadows_on_clouds": false,
+      "cast_shadows_on_atmosphere": false,
+      "cast_cloud_shadows": false,
+      "lightingChannels": [
+        false,
+        false,
+        false
+      ]
+    },
+    "componentReadbacks": [
+      {
+        "role": "Sun",
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.Sun",
+        "actualOwner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "visible": true,
+        "intensity": 20.0
+      },
+      {
+        "role": "Moon",
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.Moon",
+        "actualOwner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "visible": true,
+        "intensity": 0.0
+      },
+      {
+        "role": "SunAtmosphere",
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.SunAtmosphere",
+        "actualOwner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "visible": true,
+        "intensity": 20.0
+      },
+      {
+        "role": "SkyLight",
+        "owner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "component": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0.SkyLight",
+        "actualOwner": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "visible": true,
+        "intensity": 2.0
+      }
+    ],
+    "mapSettings": {
+      "UseClock": false,
+      "TimeScale": 0.0,
+      "Year": 2026,
+      "Month": 6,
+      "Day": 21,
+      "Hour": 14.0,
+      "Rain": 0.0,
+      "Snow": 0.0,
+      "Wet": 0.0,
+      "CloudOffsetX": 0.0,
+      "CloudOffsetY": 0.0
+    }
+  }
+}

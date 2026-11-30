@@ -1,0 +1,119 @@
+{
+  "sourceBase": "b20f794017bf68f7fd866572ed0cc7bb39cee275",
+  "worldSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "purpose": "Byte-preserved #2542 actual map-prefix acceptance; Pilot tail not reached",
+  "files": [
+    {
+      "path": "guard-acceptance-2542.json",
+      "sourcePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/images/guard-acceptance-2542.json",
+      "bytes": 22940,
+      "sha256": "544606d1f6a0ae05209875b98542bccc65d3d4c5db6946982e05090579e0f8b3",
+      "byteIdentical": true
+    },
+    {
+      "path": "progress.json",
+      "sourcePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/images/progress.json",
+      "bytes": 4709,
+      "sha256": "8951cdcc66a2b0a98429a48221140fd868338536372cda97c1acfce2609fc8e8",
+      "byteIdentical": true
+    },
+    {
+      "path": "guard_acceptance.py",
+      "sourcePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/guard_acceptance.py",
+      "bytes": 9508,
+      "sha256": "341f68f56c33853b3aa0d6ee77387e7126423049266459e060f2e943e044e352",
+      "byteIdentical": true
+    },
+    {
+      "path": "compare_nanite.py",
+      "sourcePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/compare_nanite.py",
+      "bytes": 10254,
+      "sha256": "54106bbef2d3fbe568586e12cc5f48661b270d6784dac7db75d3866c60f93fdf",
+      "byteIdentical": true
+    },
+    {
+      "path": "capture-contract.json",
+      "sourcePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/capture-contract.json",
+      "bytes": 4153,
+      "sha256": "e86e0cd7164e580f3f11570f44359a6d58d47f8747d9d0137b928e8fd7e8443d",
+      "byteIdentical": true
+    },
+    {
+      "path": "prepared-files.json",
+      "sourcePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/prepared-files.json",
+      "bytes": 42665,
+      "sha256": "9674d9ff2030006b4634c8b1e0d40944d01f338c1118231c2854b54195dbfe29",
+      "byteIdentical": true
+    },
+    {
+      "path": "preflight-guard.json",
+      "sourcePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/preflight-guard.json",
+      "bytes": 447,
+      "sha256": "a46f119047de023c52b6b6ac98e1438c9b9a40ec40d3f6418108b7c07afec163",
+      "byteIdentical": true
+    },
+    {
+      "path": "native-start-gate.json",
+      "sourcePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/native-start-gate.json",
+      "bytes": 239,
+      "sha256": "88c0afc8cabc143ec7af7e040512ceaba455b0de1dd32be2a423893edece40a6",
+      "byteIdentical": true
+    },
+    {
+      "path": "native-start-identities.json",
+      "sourcePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/native-start-identities.json",
+      "bytes": 8221,
+      "sha256": "458f09d2774431c4bde6923bca840c3c1ad9c8ed786196e69e52197402f15d0a",
+      "byteIdentical": true
+    },
+    {
+      "path": "root-go.json",
+      "sourcePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/root-go.json",
+      "bytes": 848,
+      "sha256": "b646d8855c44382d3762b8ae8d976988e304f33ebebcd24f588fc09dfe2f5d5c",
+      "byteIdentical": true
+    },
+    {
+      "path": "native-outer.json",
+      "sourcePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/native-outer.json",
+      "bytes": 1260,
+      "sha256": "a3edef96bf1da6e4a9856e183d562d421cd3bac395c5dc35b36bc170712ef079",
+      "byteIdentical": true
+    },
+    {
+      "path": "supervisor-result.json",
+      "sourcePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/supervisor-result.json",
+      "bytes": 17945,
+      "sha256": "8859e2272c80acd518780127511ba228a3bab8f4956aa8bcddee6564fdca0ac7",
+      "byteIdentical": true
+    },
+    {
+      "path": "recorder-result.json",
+      "sourcePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/recorder-result.json",
+      "bytes": 2108,
+      "sha256": "37bac1a4948f38d03f9124c4c2257071332a2b2dcce616073212e3b728685d30",
+      "byteIdentical": true
+    },
+    {
+      "path": "exit-summary.json",
+      "sourcePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/exit-summary.json",
+      "bytes": 3195,
+      "sha256": "5dc698daf4a3cadbe0a0b343f33349b65814dcd87de757d09a47e8b3a5ae3206",
+      "byteIdentical": true
+    },
+    {
+      "path": "native-console.log",
+      "sourcePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/native-console.log",
+      "bytes": 333727,
+      "sha256": "e95feda9484cdd2397e9610ae5dedbe6ad7c20cf86c0fa0c134e8e5b3229ea37",
+      "byteIdentical": true
+    },
+    {
+      "path": "runner-result.json",
+      "sourcePath": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T185239308030-2024898/result.json",
+      "bytes": 2222,
+      "sha256": "ffefa4ce3c4b116f51a91426329d051923679032ac3bd7bf4995cfa928f177b1",
+      "byteIdentical": true
+    }
+  ]
+}

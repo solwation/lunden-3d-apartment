@@ -1,0 +1,117 @@
+{
+  "at": "2026-11-30T19:03:13.827922+00:00",
+  "recorder": {
+    "phase": "finished",
+    "completed": true,
+    "actualChildExitCode": 1,
+    "wrapperIntendedExitCode": 1,
+    "wrapperSignal": null,
+    "waitid": {
+      "si_pid": 2024897,
+      "si_code": 1,
+      "si_status": 1
+    },
+    "waitpid": {
+      "pid": 2024897,
+      "rawStatus": 256,
+      "exitedNormally": true,
+      "exitCode": 1,
+      "signalled": false,
+      "signal": null,
+      "coreDumped": false
+    },
+    "seconds": 613.496791
+  },
+  "supervisor": {
+    "finishedUtc": "2026-11-30T19:02:48.921719+00:00",
+    "seconds": 613.4398943730012,
+    "cancelReason": "declared600s gate: no completed original render",
+    "ownedWrapperTermSentUtc": "2026-11-30T19:02:35.904950+00:00",
+    "ownedWrapperKillSentUtc": null,
+    "rawWaitid": {
+      "si_pid": 2024898,
+      "si_code": 1,
+      "si_status": 143
+    },
+    "rawWaitpid": {
+      "pid": 2024898,
+      "status": 36608,
+      "exitCode": 143,
+      "exitedNormally": true,
+      "signal": null
+    },
+    "outstandingUnreaped": false,
+    "wrapperGone": true,
+    "cleanupConfirmed": true,
+    "cleanupError": null
+  },
+  "privateOuter": {
+    "outerExitCode": 143,
+    "signal": null,
+    "error": null,
+    "cleanupErrors": [],
+    "beforeGuards": {
+      "at": "2026-11-30T18:52:37.653512+00:00",
+      "authoredPassed": true,
+      "authoredCount": 258,
+      "authoredReadOnly": true,
+      "cachePassed": true,
+      "cacheCount": 5315,
+      "preparedInputsPassed": true
+    },
+    "afterGuards": {
+      "at": "2026-11-30T19:02:48.893452+00:00",
+      "authoredPassed": true,
+      "authoredCount": 258,
+      "authoredReadOnly": true,
+      "cachePassed": true,
+      "cacheCount": 5315,
+      "preparedInputsPassed": true
+    },
+    "displayCleanup": {
+      "serverPidGone": true,
+      "authFileGone": true,
+      "authDirectoryGone": true
+    },
+    "canonicalZenGuard": {
+      "path": "/tmp/lunden-unreal-zen-8558.lock",
+      "port": 8558,
+      "owner": "olw-win10-codex-20261130 #2478 matched Nanite comparison attempt2",
+      "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+      "acquired": true,
+      "released": true,
+      "cleanupConfirmed": true,
+      "wrapperPid": 2024898,
+      "wrapperStartTicks": "1905835"
+    },
+    "recordedOwnSlotPathsRemaining": [],
+    "runnerResult": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T185239308030-2024898/result.json",
+    "runnerReturnCode": 143,
+    "at": "2026-11-30T19:02:48.897746+00:00"
+  },
+  "canonicalResult": {
+    "exitCode": 143,
+    "passed": false,
+    "completed": true,
+    "timedOut": false,
+    "signal": 15,
+    "error": "RunCancelled",
+    "seconds": 607.42,
+    "zenGuard": {
+      "path": "/tmp/lunden-unreal-zen-8558.lock",
+      "port": 8558,
+      "owner": "olw-win10-codex-20261130 #2478 matched Nanite comparison attempt2",
+      "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+      "acquired": true,
+      "released": true,
+      "cleanupConfirmed": true,
+      "wrapperPid": 2024898,
+      "wrapperStartTicks": "1905835"
+    }
+  },
+  "guard": {
+    "beforeACompleted": true,
+    "afterBCompleted": false,
+    "completed": false
+  }
+}

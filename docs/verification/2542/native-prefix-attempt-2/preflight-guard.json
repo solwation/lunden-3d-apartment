@@ -1,0 +1,17 @@
+{
+  "at": "2026-11-30T18:51:36.718374+00:00",
+  "authoredPassed": true,
+  "authoredCount": 258,
+  "authoredReadOnly": true,
+  "cachePassed": true,
+  "cacheCount": 5315,
+  "preparedInputsPassed": true,
+  "nativeStarted": false,
+  "syntaxPythonFiles": 177,
+  "inputFileCount": 198,
+  "preparedManifestSha256": "9674d9ff2030006b4634c8b1e0d40944d01f338c1118231c2854b54195dbfe29",
+  "trackedStatus": {
+    "source": "",
+    "historicalWorld": ""
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "rootGo": true,
+  "at": "2026-11-30T18:52:13.236066+00:00",
+  "preparedManifestSHA256": "9674d9ff2030006b4634c8b1e0d40944d01f338c1118231c2854b54195dbfe29",
+  "inputs": 198,
+  "sourceBase": "b20f794017bf68f7fd866572ed0cc7bb39cee275",
+  "worldSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "nativeStartsAuthorized": 1,
+  "maxOriginalPNGs": 4,
+  "progressGateSeconds": 600,
+  "wallSeconds": 900,
+  "finiteCleanupSeconds": 30,
+  "guardHelperSHA256": "341f68f56c33853b3aa0d6ee77387e7126423049266459e060f2e943e044e352",
+  "rootReview": "Full wrapper/supervisor/privateDisplay/analyzer/guardHelper+contract;comparison diff only adds bounded hooks. All198inputhashes independently verified. Real resource/slot/Zen gates remain canonical and must run fresh.",
+  "noExtraEditorForContention": true,
+  "outerRecorderDoesNotForwardSignals": true
+}
