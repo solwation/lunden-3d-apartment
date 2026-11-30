@@ -1224,7 +1224,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       row.lever = { id: row.id + '_lever', seconds: C.TAP_LEVER.seconds,
         openRotationDelta: [-delta.x, -delta.z, -delta.y, delta.w] };
       mesh.name = row.lever.id;
-      mesh.userData = { id: row.lever.id, zone: TAP_LEVER_ZONE, kind: 'interactive', castShadow: true };
+      mesh.userData = { id: row.lever.id, zone: TAP_LEVER_ZONE, kind: 'interactive' };
       mesh.position.copy(frame.position);
       mesh.quaternion.copy(closed);
       root.add(mesh);
