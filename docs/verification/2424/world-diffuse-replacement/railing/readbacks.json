@@ -1,0 +1,362 @@
+[
+  {
+    "name": "bridge-ordinary-full_stock",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.23187294602394104,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0585000118671672,
+    "nativeCubeShare": 1.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-neutral-full_stock",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.23187294602394104,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0585000118671672,
+    "nativeCubeShare": 1.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-ordinary-measured_stock",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.23187294602394104,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0585000118671672,
+    "nativeCubeShare": 1.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 0.5299999713897705,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-neutral-measured_stock",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.23187294602394104,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0585000118671672,
+    "nativeCubeShare": 1.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 0.5299999713897705,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-ordinary-full_noibl",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0585000118671672,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-neutral-full_noibl",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0585000118671672,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-ordinary-measured_noibl",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0585000118671672,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 0.5299999713897705,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-neutral-measured_noibl",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.0585000118671672,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 0.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 0.5299999713897705,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-ordinary-full_diffuse",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-neutral-full_diffuse",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-ordinary-measured_diffuse",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 0.5299999713897705,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-neutral-measured_diffuse",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 0.5299999713897705,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-ordinary-full_diffusenogi",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-neutral-full_diffusenogi",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-ordinary-measured_diffusenogi",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 0.5299999713897705,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-neutral-measured_diffusenogi",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.0,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.0,
+    "diffuseReplacementShare": 1.0,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 0.5299999713897705,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-ordinary-full_diffuselow",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.011593647301197052,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.05,
+    "diffuseReplacementShare": 0.95,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-neutral-full_diffuselow",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.011593647301197052,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.05,
+    "diffuseReplacementShare": 0.95,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 1.0,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-ordinary-measured_diffuselow",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.011593647301197052,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.05,
+    "diffuseReplacementShare": 0.95,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 0.5299999713897705,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  },
+  {
+    "name": "bridge-neutral-measured_diffuselow",
+    "skylightBefore": 2.0,
+    "cubemapWeightBefore": 0.23187294602394104,
+    "cubemapWeightActive": 0.011593647301197052,
+    "cubemapIntensity": 4.565000057220459,
+    "fill": 1.058500051498413,
+    "nativeCubeShare": 0.05,
+    "diffuseReplacementShare": 0.95,
+    "windowPassKept": true,
+    "sun": 20.0,
+    "sunSpecular": 0.5299999713897705,
+    "sunForward": [
+      -0.32902490691497244,
+      -0.4451924107027697,
+      -0.8327942891748524
+    ]
+  }
+]

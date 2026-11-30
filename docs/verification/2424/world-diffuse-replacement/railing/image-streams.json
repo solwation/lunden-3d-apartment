@@ -1,0 +1,82 @@
+{
+  "bridge-ordinary-measured_stock-f192.png": {
+    "name": "bridge-ordinary-measured_stock-f192.png",
+    "chunks": 48,
+    "streamBytes": 374297,
+    "discardedTrailingBytes": 65698,
+    "streamSHA256": "f8ab04d34cbf6b2d203080dc37595baa4628850aabfa78f86bab1ddf0c9cb860",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-neutral-measured_stock-f192.png": {
+    "name": "bridge-neutral-measured_stock-f192.png",
+    "chunks": 46,
+    "streamBytes": 356840,
+    "discardedTrailingBytes": 83155,
+    "streamSHA256": "34b45d2a5657d1863e3b489ece0ddb9eb51c654f9f67137e124557d42b6a6995",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-ordinary-measured_diffuse-f192.png": {
+    "name": "bridge-ordinary-measured_diffuse-f192.png",
+    "chunks": 48,
+    "streamBytes": 377403,
+    "discardedTrailingBytes": 62592,
+    "streamSHA256": "4e2103f59d811ca4e9d1b868ffddcb4504f19335d67e8f71c282468d1514267f",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-neutral-measured_diffuse-f192.png": {
+    "name": "bridge-neutral-measured_diffuse-f192.png",
+    "chunks": 46,
+    "streamBytes": 354223,
+    "discardedTrailingBytes": 85772,
+    "streamSHA256": "346d5203e81577630689472bd49f114483549812807e0b11e27e65a624614c2e",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-ordinary-measured_diffusenogi-f192.png": {
+    "name": "bridge-ordinary-measured_diffusenogi-f192.png",
+    "chunks": 47,
+    "streamBytes": 366501,
+    "discardedTrailingBytes": 73494,
+    "streamSHA256": "571d6c240b6dac914c10e8d16b6f2720104a684f77cee454beef68727046f6d4",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-neutral-measured_diffusenogi-f192.png": {
+    "name": "bridge-neutral-measured_diffusenogi-f192.png",
+    "chunks": 47,
+    "streamBytes": 366123,
+    "discardedTrailingBytes": 73872,
+    "streamSHA256": "7ded5ede70a5787f621d098694f33b35dca5d8067bd7f6ba51d7c0f3ac7bd4c9",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-ordinary-measured_diffuselow-f192.png": {
+    "name": "bridge-ordinary-measured_diffuselow-f192.png",
+    "chunks": 48,
+    "streamBytes": 376962,
+    "discardedTrailingBytes": 63033,
+    "streamSHA256": "8882f741325731a5f8fe72402e9a5f9f0c30d26ee5a6db61de220421e3f54319",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-neutral-measured_diffuselow-f192.png": {
+    "name": "bridge-neutral-measured_diffuselow-f192.png",
+    "chunks": 46,
+    "streamBytes": 353631,
+    "discardedTrailingBytes": 86364,
+    "streamSHA256": "9008834af394152447e86bb2408418913df49d53e1f28390145c6594bdd5ccdf",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-ordinary-full_diffusenogi-f192.png": {
+    "name": "bridge-ordinary-full_diffusenogi-f192.png",
+    "chunks": 48,
+    "streamBytes": 370188,
+    "discardedTrailingBytes": 69807,
+    "streamSHA256": "f8983157ff9ca46694bba6c5056de38faeddaf93ec48c52103b6e77ea11889e5",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-neutral-full_diffusenogi-f192.png": {
+    "name": "bridge-neutral-full_diffusenogi-f192.png",
+    "chunks": 47,
+    "streamBytes": 367215,
+    "discardedTrailingBytes": 72780,
+    "streamSHA256": "d691502c3a418798c680de76f89db24864887ff3b3d30049047cfa76506eaa71",
+    "decodedRGBAUnchanged": true
+  }
+}

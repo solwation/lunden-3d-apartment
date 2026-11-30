@@ -1,0 +1,232 @@
+[
+  {
+    "name": "bridge-ordinary-full_stock",
+    "ordinaryMaterial": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+    "neutral": null,
+    "sunSpecular": 1.0,
+    "ordinaryMaterialRestored": true
+  },
+  {
+    "name": "bridge-neutral-full_stock",
+    "ordinaryMaterial": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+    "neutral": {
+      "linearRGB": [
+        0.040000001259768325,
+        0.04000000109604551,
+        0.03999999885805705
+      ],
+      "metalness": 0.0,
+      "specularity": 0.0,
+      "roughness": 0.55
+    },
+    "sunSpecular": 1.0,
+    "ordinaryMaterialRestored": true
+  },
+  {
+    "name": "bridge-ordinary-measured_stock",
+    "ordinaryMaterial": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+    "neutral": null,
+    "sunSpecular": 0.53,
+    "ordinaryMaterialRestored": true
+  },
+  {
+    "name": "bridge-neutral-measured_stock",
+    "ordinaryMaterial": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+    "neutral": {
+      "linearRGB": [
+        0.040000001259768325,
+        0.04000000109604551,
+        0.03999999885805705
+      ],
+      "metalness": 0.0,
+      "specularity": 0.0,
+      "roughness": 0.55
+    },
+    "sunSpecular": 0.53,
+    "ordinaryMaterialRestored": true
+  },
+  {
+    "name": "bridge-ordinary-full_noibl",
+    "ordinaryMaterial": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+    "neutral": null,
+    "sunSpecular": 1.0,
+    "ordinaryMaterialRestored": true
+  },
+  {
+    "name": "bridge-neutral-full_noibl",
+    "ordinaryMaterial": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+    "neutral": {
+      "linearRGB": [
+        0.040000001259768325,
+        0.04000000109604551,
+        0.03999999885805705
+      ],
+      "metalness": 0.0,
+      "specularity": 0.0,
+      "roughness": 0.55
+    },
+    "sunSpecular": 1.0,
+    "ordinaryMaterialRestored": true
+  },
+  {
+    "name": "bridge-ordinary-measured_noibl",
+    "ordinaryMaterial": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+    "neutral": null,
+    "sunSpecular": 0.53,
+    "ordinaryMaterialRestored": true
+  },
+  {
+    "name": "bridge-neutral-measured_noibl",
+    "ordinaryMaterial": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+    "neutral": {
+      "linearRGB": [
+        0.040000001259768325,
+        0.04000000109604551,
+        0.03999999885805705
+      ],
+      "metalness": 0.0,
+      "specularity": 0.0,
+      "roughness": 0.55
+    },
+    "sunSpecular": 0.53,
+    "ordinaryMaterialRestored": true
+  },
+  {
+    "name": "bridge-ordinary-full_diffuse",
+    "ordinaryMaterial": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+    "neutral": null,
+    "sunSpecular": 1.0,
+    "ordinaryMaterialRestored": true
+  },
+  {
+    "name": "bridge-neutral-full_diffuse",
+    "ordinaryMaterial": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+    "neutral": {
+      "linearRGB": [
+        0.040000001259768325,
+        0.04000000109604551,
+        0.03999999885805705
+      ],
+      "metalness": 0.0,
+      "specularity": 0.0,
+      "roughness": 0.55
+    },
+    "sunSpecular": 1.0,
+    "ordinaryMaterialRestored": true
+  },
+  {
+    "name": "bridge-ordinary-measured_diffuse",
+    "ordinaryMaterial": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+    "neutral": null,
+    "sunSpecular": 0.53,
+    "ordinaryMaterialRestored": true
+  },
+  {
+    "name": "bridge-neutral-measured_diffuse",
+    "ordinaryMaterial": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+    "neutral": {
+      "linearRGB": [
+        0.040000001259768325,
+        0.04000000109604551,
+        0.03999999885805705
+      ],
+      "metalness": 0.0,
+      "specularity": 0.0,
+      "roughness": 0.55
+    },
+    "sunSpecular": 0.53,
+    "ordinaryMaterialRestored": true
+  },
+  {
+    "name": "bridge-ordinary-full_diffusenogi",
+    "ordinaryMaterial": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+    "neutral": null,
+    "sunSpecular": 1.0,
+    "ordinaryMaterialRestored": true
+  },
+  {
+    "name": "bridge-neutral-full_diffusenogi",
+    "ordinaryMaterial": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+    "neutral": {
+      "linearRGB": [
+        0.040000001259768325,
+        0.04000000109604551,
+        0.03999999885805705
+      ],
+      "metalness": 0.0,
+      "specularity": 0.0,
+      "roughness": 0.55
+    },
+    "sunSpecular": 1.0,
+    "ordinaryMaterialRestored": true
+  },
+  {
+    "name": "bridge-ordinary-measured_diffusenogi",
+    "ordinaryMaterial": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+    "neutral": null,
+    "sunSpecular": 0.53,
+    "ordinaryMaterialRestored": true
+  },
+  {
+    "name": "bridge-neutral-measured_diffusenogi",
+    "ordinaryMaterial": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+    "neutral": {
+      "linearRGB": [
+        0.040000001259768325,
+        0.04000000109604551,
+        0.03999999885805705
+      ],
+      "metalness": 0.0,
+      "specularity": 0.0,
+      "roughness": 0.55
+    },
+    "sunSpecular": 0.53,
+    "ordinaryMaterialRestored": true
+  },
+  {
+    "name": "bridge-ordinary-full_diffuselow",
+    "ordinaryMaterial": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+    "neutral": null,
+    "sunSpecular": 1.0,
+    "ordinaryMaterialRestored": true
+  },
+  {
+    "name": "bridge-neutral-full_diffuselow",
+    "ordinaryMaterial": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+    "neutral": {
+      "linearRGB": [
+        0.040000001259768325,
+        0.04000000109604551,
+        0.03999999885805705
+      ],
+      "metalness": 0.0,
+      "specularity": 0.0,
+      "roughness": 0.55
+    },
+    "sunSpecular": 1.0,
+    "ordinaryMaterialRestored": true
+  },
+  {
+    "name": "bridge-ordinary-measured_diffuselow",
+    "ordinaryMaterial": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+    "neutral": null,
+    "sunSpecular": 0.53,
+    "ordinaryMaterialRestored": true
+  },
+  {
+    "name": "bridge-neutral-measured_diffuselow",
+    "ordinaryMaterial": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc",
+    "neutral": {
+      "linearRGB": [
+        0.040000001259768325,
+        0.04000000109604551,
+        0.03999999885805705
+      ],
+      "metalness": 0.0,
+      "specularity": 0.0,
+      "roughness": 0.55
+    },
+    "sunSpecular": 0.53,
+    "ordinaryMaterialRestored": true
+  }
+]
