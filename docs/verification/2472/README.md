@@ -79,3 +79,12 @@ development time budget, not a new visual player result.
 Only this README and its machine-readable receipt are added for #2472. No new code,
 engine/asset/material changes, Shipping cook, player changelog, downstream port or
 native job is needed. Root owns integration, publication and issue closure.
+
+## Publication
+
+Root independently matched the three input hashes, all raw receipt hashes, exact
+native log lines and local links. The evidence was pushed in
+`65d7aee2659d606fcd5075df040309ae8e723015` before
+[completion comment 7285373599](https://github.com/solwation/lunden-3d-apartment/issues/2472#issuecomment-7285373599),
+which embeds the already published, HTTPS/SHA-verified original #2469 images.
+This documentation-only acceptance adds no new visual player result.
