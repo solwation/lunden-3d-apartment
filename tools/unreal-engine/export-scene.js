@@ -1190,6 +1190,15 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     measurements.zones.push({ id: COVERINGS_ZONE, what: 'alternate folds of L1007 window coverings', status: 'exported', box: null });
     measurements.interaction.windowCoverings = windowCoverings.rows;
   }
+  // These interaction meshes bypass exportMaterial to keep their exact texture and material settings.
+  const nameInteractionMaterial = (material, key) => {
+    if (Object.hasOwn(materialTable, key)) throw new Error(`Duplicate interaction material key: ${key}`);
+    const { info } = materialInfo(material);
+    const sourceAmbient = sourceAmbientMaterial(material);
+    materialTable[key] = { ...info, sourceAmbient, ...(sourceAmbient.unlit ? { unlit: true, powerCut: 1 } : {}) };
+    material.name = key;
+    return material;
+  };
   if (wanted.includes('l1007')) {
     const root = new THREE.Group();
     root.name = SHOWER_ZONE;
@@ -1208,6 +1217,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       triangles += stream.geometry.index.count / 3;
     });
     if (root.children.length) {
+      nameInteractionMaterial(material, `${SHOWER_ZONE}_material_0`);
       const buf = canonicalImages(await exporter.parseAsync(root, { binary: true, onlyVisible: true, trs: true }));
       glbs[`${SHOWER_ZONE}.glb`] = glbBase64(buf);
       zoneReport.push({ zone: SHOWER_ZONE, nodes: root.children.length + 1, triangles, bytes: buf.byteLength });
@@ -1219,6 +1229,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const root = new THREE.Group();
     root.name = TAP_LEVER_ZONE;
     root.userData = { id: TAP_LEVER_ZONE, zone: TAP_LEVER_ZONE, kind: 'zone', formatVersion: FORMAT_VERSION };
+    const leverMaterials = new Map();
     let triangles = 0;
     measurements.interaction.taps.forEach((row, i) => {
       const spec = world.taps[i].lever;
@@ -1231,6 +1242,11 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
         openRotationDelta: [-delta.x, -delta.z, -delta.y, delta.w] };
       mesh.name = row.lever.id;
       mesh.userData = { id: row.lever.id, zone: TAP_LEVER_ZONE, kind: 'interactive' };
+      if (!leverMaterials.has(mesh.material)) {
+        const key = `${TAP_LEVER_ZONE}_material_${leverMaterials.size}`;
+        leverMaterials.set(mesh.material, nameInteractionMaterial(mesh.material.clone(), key));
+      }
+      mesh.material = leverMaterials.get(mesh.material);
       mesh.position.copy(frame.position);
       mesh.quaternion.copy(closed);
       root.add(mesh);
@@ -1254,9 +1270,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       for (const [role, mesh] of Object.entries(pieces)) {
         const id = `${row.id}_${role}`;
         row[role] = id;
-        materials[role] ??= mesh.material.clone();
+        materials[role] ??= nameInteractionMaterial(mesh.material.clone(), `lunden_tap_${role}`);
         mesh.material = materials[role];
-        mesh.material.name = `lunden_tap_${role}`;
         mesh.name = id;
         mesh.userData = { id, zone: TAP_WATER_ZONE, kind: 'interactive', castShadow: false };
         mesh.position.add(new THREE.Vector3().fromArray(spec.pos));
