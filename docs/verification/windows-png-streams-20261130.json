@@ -1,0 +1,1304 @@
+{
+  "images": [
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/layer-orders/windows/compare-order/patio-clear-baseline.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 373186,
+      "removedTrailingBytes": 66809,
+      "publishedStreamSHA256": "8b24affc54212a2fcf0b5eafe4a278da2b12936b491f5a77f417159b53005f4c",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/layer-orders/windows/compare-order/patio-original-after.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 376221,
+      "removedTrailingBytes": 63774,
+      "publishedStreamSHA256": "c7e230b5d6f0283e91a6d121894a5cc6f2f17296be2faf0a63abca41555bc0ff",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/layer-orders/windows/compare-order/patio-post-composite-tv-specular-zero.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 374399,
+      "removedTrailingBytes": 65596,
+      "publishedStreamSHA256": "9621c374ae02979cde0fe73444e5a0b002ce4575d81556d83ad34eae1b1f1899",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/layer-orders/windows/compare-order/patio-post-composite-tv-wall-after.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 377245,
+      "removedTrailingBytes": 62750,
+      "publishedStreamSHA256": "f73eb7284d22eeab23bc0d4377e8995a8f7f78791fd13b7831e8132c1115333a",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/layer-orders/windows/compare-order/patio-post-composite-tv-wall.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 374666,
+      "removedTrailingBytes": 65329,
+      "publishedStreamSHA256": "65c42682b30fdf1caf0623650fef2e6ace504e688033a9bb76bd422439bd51b9",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/layer-orders/windows/compare-order/patio-post-identity.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 375761,
+      "removedTrailingBytes": 64234,
+      "publishedStreamSHA256": "4a63216e10d5af33e4f5961efb546454563873d291f48a760aa5ad9723b2cb3b",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/layer-orders/windows/foreground/patio-clear-baseline.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 372340,
+      "removedTrailingBytes": 67655,
+      "publishedStreamSHA256": "602b6b79f97a5a0eacbece513079018e20c926274ac721fe260edd5f73097651",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/layer-orders/windows/foreground/patio-original-after.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 375403,
+      "removedTrailingBytes": 64592,
+      "publishedStreamSHA256": "d98398d0bf375b30148cb9e239e9161ae9f189bda0ee1b3eda6b5ff2a9d7bd1e",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/layer-orders/windows/foreground/patio-post-composite-tv-specular-zero.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 372768,
+      "removedTrailingBytes": 67227,
+      "publishedStreamSHA256": "68dfc55b26d5b4545af1256ef248f0d4ff19840d3efa26b0843a79d37b3686b4",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/layer-orders/windows/foreground/patio-post-composite-tv-wall-repeat.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 373430,
+      "removedTrailingBytes": 66565,
+      "publishedStreamSHA256": "b77fea08dc4c33f53d7156e65d3fe7eddb6a6299905436004f6aa7b45eeddd30",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/layer-orders/windows/foreground/patio-post-composite-tv-wall.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 374263,
+      "removedTrailingBytes": 65732,
+      "publishedStreamSHA256": "2435826b774bf1616620adbadac2364b52f200f96e051f98db29124e8ac866c5",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/layer-orders/windows/foreground/patio-post-identity.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 374010,
+      "removedTrailingBytes": 65985,
+      "publishedStreamSHA256": "352e48ecd76210d70764abca50420f347aebb34a6d03fc272a6c1a5637a1cdf1",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/live-lighting/patio-original-14.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 373243,
+      "removedTrailingBytes": 66752,
+      "publishedStreamSHA256": "b6dd68a8f5167b64d9131642f6511b9bde11d2afafdcf0ec64b2d329ce3bc56b",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/live-lighting/patio-original-18.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 367158,
+      "removedTrailingBytes": 72837,
+      "publishedStreamSHA256": "ddf376be580c52801bdd7aa8614d506b4c0daef2188eb5d922f2df562bb53ebc",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/live-lighting/patio-original-22.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 260292,
+      "removedTrailingBytes": 55617,
+      "publishedStreamSHA256": "c0fcb81931a195a61485c6d219d9dd356fda162a2fa1b4b863ade5562bf4b455",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/live-lighting/unreal-live-14.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 381998,
+      "removedTrailingBytes": 57997,
+      "publishedStreamSHA256": "0feb28984f59c82ab729f0d391d0bda1b6af710bf01185508b30732038f8a29e",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/live-lighting/unreal-live-18.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 370984,
+      "removedTrailingBytes": 69011,
+      "publishedStreamSHA256": "42b21a6907ca99bc884c14010b90996d02e403577adad9193e1fc0dd30d78512",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/live-lighting/unreal-live-22.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 265577,
+      "removedTrailingBytes": 50332,
+      "publishedStreamSHA256": "0e0534868473ff896fdc62cc666d8e2e3ac1a6a6215ce03b68296e2933e5a998",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/moving-panes/windows/patio-clear-baseline.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 372305,
+      "removedTrailingBytes": 67690,
+      "publishedStreamSHA256": "aca40d0441c6db3bbc83aa268986c2bdc7ef56914756e6086def81bb052558b8",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/moving-panes/windows/patio-original-after.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 375323,
+      "removedTrailingBytes": 64672,
+      "publishedStreamSHA256": "7c9f734af40cb3fb468a6d212cfb6827f2dae5c6fc24f6614682e46486440aef",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/moving-panes/windows/patio-original-open.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 372193,
+      "removedTrailingBytes": 67802,
+      "publishedStreamSHA256": "0e121a1686d528638987d12e87ac3e691e2b2a997627f1cd49c622aa11f8c926",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/moving-panes/windows/patio-post-composite-tv-coverage-closed.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 345581,
+      "removedTrailingBytes": 94414,
+      "publishedStreamSHA256": "59d5d0e539d5ed25b87f55caa8e84734fabb15225999eb8f8ac3e3cb6e79f543",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/moving-panes/windows/patio-post-composite-tv-coverage-open.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 348242,
+      "removedTrailingBytes": 91753,
+      "publishedStreamSHA256": "1e0b0d74fcc6c3a408e1598374a9d219bc7a08e803a76709a9750760bc256a9a",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/moving-panes/windows/patio-post-composite-tv-dynamic-closed.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 381077,
+      "removedTrailingBytes": 58918,
+      "publishedStreamSHA256": "561da8a4c0c73666fcc40b2763138d73cf2430ae7f547b406b64ab5f2e26e64c",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/moving-panes/windows/patio-post-composite-tv-dynamic-open.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 376576,
+      "removedTrailingBytes": 63419,
+      "publishedStreamSHA256": "f92be3f8c9bbbd0b991a7bd4137287bde0539e1c9be9be25fca9fb1abab8b984",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/moving-panes/windows/patio-post-identity.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 374015,
+      "removedTrailingBytes": 65980,
+      "publishedStreamSHA256": "3132e64dccd5c66ee771a0dc4c691972070aec1382aafa66195e081a15a7859b",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/surface-composition/windows/patio-clear-baseline.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 372210,
+      "removedTrailingBytes": 67785,
+      "publishedStreamSHA256": "f629b5c569d033e5c25331b402dba193283be93e1ad2b8b82ea0960a07d5d8f7",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/surface-composition/windows/patio-original-after.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 375055,
+      "removedTrailingBytes": 64940,
+      "publishedStreamSHA256": "d19acad285f84f90bc8226d6897bd9c0c76297c6bc0719b21edcd7f2b2007fd6",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/surface-composition/windows/patio-post-composite-tv-specular-zero.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 373031,
+      "removedTrailingBytes": 66964,
+      "publishedStreamSHA256": "ff236f409f593bd0e754bb304f77c26da459bf1487e7780f830f530683d72db0",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/surface-composition/windows/patio-post-composite-tv-surface-after.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 380815,
+      "removedTrailingBytes": 59180,
+      "publishedStreamSHA256": "9c1ec4415c6df8b04ac0e27f5a7ac72c98774a6785967405474855fe327f4bec",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/surface-composition/windows/patio-post-composite-tv-surface-coverage.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 347464,
+      "removedTrailingBytes": 92531,
+      "publishedStreamSHA256": "1b19954b3a99fcab96eab8cca3397cf5a17dcbd4dd3a243c183c12efa09071e9",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/surface-composition/windows/patio-post-composite-tv-surface-layer.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 375345,
+      "removedTrailingBytes": 64650,
+      "publishedStreamSHA256": "77849080ae63e9cc10852bb6fe74b0cc04089e31be384b2e49201856336f0043",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/surface-composition/windows/patio-post-composite-tv-surface-mixed.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 377357,
+      "removedTrailingBytes": 62638,
+      "publishedStreamSHA256": "5fb383f42e73eee947cb21a1d02b1b33c1ce729ac502a84bd71c7fe39310c557",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/surface-composition/windows/patio-post-composite-tv-wall-after.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 376033,
+      "removedTrailingBytes": 63962,
+      "publishedStreamSHA256": "4026313f31b36eac88f0b3a4c952cd995883a28ed476d85762e7662ee1d3b031",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/surface-composition/windows/patio-post-identity.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 374238,
+      "removedTrailingBytes": 65757,
+      "publishedStreamSHA256": "5df48457f81dae4b831f71a58c6ad7a97edfdcbf31b5eaa07ca8ed79bb26c51a",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/windows/patio-clear-baseline.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 372724,
+      "removedTrailingBytes": 67271,
+      "publishedStreamSHA256": "55b8a59bdbca87e758b2f71fc316314af37587d7fc1310170e394c17fdb97e92",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/windows/patio-original-after.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 373032,
+      "removedTrailingBytes": 66963,
+      "publishedStreamSHA256": "e8ba89fdb35d149b5d0a886e07833d1c0485e39f2292ffd004cb7601ebb0249f",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/windows/patio-post-composite-tv-repeat.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 373907,
+      "removedTrailingBytes": 66088,
+      "publishedStreamSHA256": "5a688c2cdd4dd74e74ebbc2f38e21331959de53a50c31271079aef5564d56011",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/windows/patio-post-composite-tv-specular-zero.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 373912,
+      "removedTrailingBytes": 66083,
+      "publishedStreamSHA256": "f20c99395994e11404af293ab4e2b3503a1eac297af2557492362366fcaf3580",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/windows/patio-post-composite.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 373843,
+      "removedTrailingBytes": 66152,
+      "publishedStreamSHA256": "c86d84c5034b889281ad18aff8cf4495f9160285988c278a81f85c1f48353e50",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/geometry-composition-windows/windows/patio-post-identity.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 375235,
+      "removedTrailingBytes": 64760,
+      "publishedStreamSHA256": "83f7a3ad3df889095e6c033f202a2f9388990ee907887fb1ba88c5c7b310dfd8",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/room-probe-windows/ambient-cubemap/patio-clear-ambient-off.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 374787,
+      "removedTrailingBytes": 65208,
+      "publishedStreamSHA256": "06d7e27592aed9d2a576287c550da2d717ce049f6d9190af41cec71c8b83dbd7",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/room-probe-windows/ambient-cubemap/patio-clear-ambient-specular-off.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 374927,
+      "removedTrailingBytes": 65068,
+      "publishedStreamSHA256": "99af55264b4cedb1b4f2b485afc7df8ef2527e6a2657bc3a570e37529bf0a75b",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/room-probe-windows/ambient-cubemap/patio-clear-restored.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 375561,
+      "removedTrailingBytes": 64434,
+      "publishedStreamSHA256": "6790554c707fcf8faac32006c5fccd9048d4f9c32fec73426090141171b368be",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/room-probe-windows/ambient-cubemap/patio-clear-specular-off.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 375580,
+      "removedTrailingBytes": 64415,
+      "publishedStreamSHA256": "310036836334922deb4fdcbce520af412c98b462fec8261992247ed6cd8e0b1a",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/room-probe-windows/ambient-cubemap/patio-opacity-zero.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 373009,
+      "removedTrailingBytes": 66986,
+      "publishedStreamSHA256": "f12665d02d5f35b223b514bf21b730d052413e8202aad44142510021f5645ce1",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/windows-patio-delivery/indoor-ab/living-room-day-patched.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 248347,
+      "removedTrailingBytes": 67562,
+      "publishedStreamSHA256": "2bc7c512c391abc681b6f560422a8cb616f72e6927ca15d35a93f0e3d89097bf",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/windows-patio-delivery/indoor-ab/living-room-day-stock-after.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 248434,
+      "removedTrailingBytes": 67475,
+      "publishedStreamSHA256": "f955e1da322147fbec602b74a879c1f9a54e72b7e66f1a2a16280b9dd8fb224d",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/windows-patio-delivery/indoor-ab/living-room-day-stock-before.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 247894,
+      "removedTrailingBytes": 68015,
+      "publishedStreamSHA256": "90a4579a8e252ee89f3274af8db69c87922fd2ea855fd0ba886d859e40b679be",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/windows-patio-delivery/indoor-ab/living-room-evening-patched.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 333221,
+      "removedTrailingBytes": 106774,
+      "publishedStreamSHA256": "ba90699bfc25cb3e681050acc04d922d3fafd6603db31d7b95a9f3be78686517",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/windows-patio-delivery/indoor-ab/living-room-evening-stock-after.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 333309,
+      "removedTrailingBytes": 106686,
+      "publishedStreamSHA256": "35f62206f14e20fe50d933572aeee3bf91b67ed028851326a4ff1a91303908fd",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/windows-patio-delivery/indoor-ab/living-room-evening-stock-before.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 333249,
+      "removedTrailingBytes": 106746,
+      "publishedStreamSHA256": "c765415d0dd2414cf9279abb921d5dfcc3f6db0c14034f73d5a6e53b39cc757d",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/windows-patio-delivery/indoor-ab/living-room-without-pendant-patched.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 333178,
+      "removedTrailingBytes": 106817,
+      "publishedStreamSHA256": "0a71913869bdeb3f883185da3842962efcaf0b10caac38e3b7857993c874d07a",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/windows-patio-delivery/indoor-ab/living-room-without-pendant-stock-after.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 333125,
+      "removedTrailingBytes": 106870,
+      "publishedStreamSHA256": "bb57580f0f112b2e025a938955140b5282da00336f4a3954c3e3d608c2365634",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/windows-patio-delivery/indoor-ab/living-room-without-pendant-stock-before.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 333163,
+      "removedTrailingBytes": 106832,
+      "publishedStreamSHA256": "0988ad79019bda6e63026e731decfe90d311e8af20f0f500f2ff2e9e6728868d",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/windows-patio-delivery/living-room-day-persistent.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 249475,
+      "removedTrailingBytes": 66434,
+      "publishedStreamSHA256": "c096866f6db6b94fbed17cd147fbffcf812ba19882c00b07f38c95741661a56c",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/windows-patio-delivery/living-room-evening-persistent.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 332917,
+      "removedTrailingBytes": 107078,
+      "publishedStreamSHA256": "023d322c7e94c266fc668168615c8e6bda96c6a61e343cd4c080583f7fdd5f7d",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/windows-patio-delivery/living-room-without-pendant-persistent.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 332831,
+      "removedTrailingBytes": 107164,
+      "publishedStreamSHA256": "165a372d5fd0785aa682546ee6eda755474448b6cfc4dd15ac8122f1801ea8e6",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/windows-patio-delivery/patio-persistent-14.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 378847,
+      "removedTrailingBytes": 61148,
+      "publishedStreamSHA256": "c80f5826db4c3f84c8bfe3398895895c5d27dfb0d137a35b57cad6644c1b44bf",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/windows-patio-delivery/patio-persistent-18.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 372422,
+      "removedTrailingBytes": 67573,
+      "publishedStreamSHA256": "3cd125df1c12c6c76bf5e35a16d41c4a35f759ab32024eb5e012f57ee69b38c1",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/windows-patio-delivery/patio-persistent-22.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 265684,
+      "removedTrailingBytes": 50225,
+      "publishedStreamSHA256": "0cd5317950c66fa3f38e4662037331c6485300194ae6e2f32822c933c465efd4",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2388/windows-patio-delivery/patio-persistent-open-14.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 378073,
+      "removedTrailingBytes": 61922,
+      "publishedStreamSHA256": "0c39cf05a4a24753571812c84fe2634936a32a82f76ae190f828f4a703350f87",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2398/windows-source-ambient/summer-source-diffuse.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 389432,
+      "removedTrailingBytes": 50563,
+      "publishedStreamSHA256": "cc2b1b5c10a5db5707fb740f0fd411999612b8971025cf00275b17cc616ffd96",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2398/windows-source-ambient/summer-stock.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 382152,
+      "removedTrailingBytes": 57843,
+      "publishedStreamSHA256": "e43a2c408fb42b5b2c9fb3b280f1064b2dd46b670dee649d13e70621e457d6d8",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2398/windows-source-ambient/winter-cubemap-off.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 333344,
+      "removedTrailingBytes": 106651,
+      "publishedStreamSHA256": "a726e93f74b20a056beac134a2cbfe2a65b6dede6e6e45b62c4c8a8d80a849b1",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2398/windows-source-ambient/winter-source-diffuse.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 389875,
+      "removedTrailingBytes": 50120,
+      "publishedStreamSHA256": "9e7677788c6e665faeec517c731a1e63fb36eaffa7eeab4fa65648faa3cec7d1",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2398/windows-source-ambient/winter-stock-folded.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 400120,
+      "removedTrailingBytes": 39875,
+      "publishedStreamSHA256": "eadc398632c33ed3c3d3935ebc3e88c4b0e5d088d767ed22b2cd3b777ced3986",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2398/windows-source-ambient/winter-stock-return.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 400642,
+      "removedTrailingBytes": 39353,
+      "publishedStreamSHA256": "6956470c0129ff2a14963c0aa7626184a790fbced6e360b570b7192ee7069029",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2398/windows-source-ambient/winter-stock.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 384569,
+      "removedTrailingBytes": 55426,
+      "publishedStreamSHA256": "930313fc2d477bf151d252f08d7e3833dade38886292da54d54a13253a48e00d",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2398/windows-source-ambient/winter-sun-specular-off.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 384191,
+      "removedTrailingBytes": 55804,
+      "publishedStreamSHA256": "a02ac05f01931fc44fb8a8f73b24ea5aed6ae2f5e9b3924ea869e7c088c02c0f",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2411/windows-source-diffuse/entrance-a.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 364309,
+      "removedTrailingBytes": 75686,
+      "publishedStreamSHA256": "88825cdf49a87b649833006aa4ce77c91313943ae6a63c07af0db6152d20c593",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2411/windows-source-diffuse/patio-source-diffuse-fill.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 400707,
+      "removedTrailingBytes": 39288,
+      "publishedStreamSHA256": "cf2620f860312f9838789ec4b78307e53ea4701b891d0b372bc4490964c81f7f",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2411/windows-source-diffuse/patio-source-diffuse.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 344995,
+      "removedTrailingBytes": 95000,
+      "publishedStreamSHA256": "22de04092af4fc83334852d401ada46e5d2fc745d1e05d1da52f632cf29ac880",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2411/windows-source-diffuse/patio-stock.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 451526,
+      "removedTrailingBytes": 157676,
+      "publishedStreamSHA256": "adc86e46b7f31779bf36614c858ccd6877859607050bdaa997a4922264836794",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2421/windows-display-wash/unreal-near-night.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 147040,
+      "removedTrailingBytes": 10942,
+      "publishedStreamSHA256": "0e2be12e0212d56b24ff026e3f49e042e69f2301a9e03077eb6f551fef43b320",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2421/windows-display-wash/unreal-start-day.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 316015,
+      "removedTrailingBytes": 118499,
+      "publishedStreamSHA256": "099e515720a9ada8e186556f23508bf6889b349f4b37e91c5790d3c1a4e7ec11",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2421/windows-display-wash/unreal-start-night-before.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 151385,
+      "removedTrailingBytes": 6597,
+      "publishedStreamSHA256": "6135bab0f1406219e0d3d757e2b400709bc30e4b7641745b5deb53a8abc2574f",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2421/windows-display-wash/unreal-start-night-power-off.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 147574,
+      "removedTrailingBytes": 10408,
+      "publishedStreamSHA256": "6327db7beb47d3b7002eff43a62c6496e215bbca56a1c077308471fd3677403d",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2421/windows-display-wash/unreal-start-night-restored.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 152775,
+      "removedTrailingBytes": 5207,
+      "publishedStreamSHA256": "b3335918d8f4b77ca10048dce90e15461791d5872e3f48ff141b34da138e6cb3",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2421/windows-display-wash/unreal-start-night.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 151680,
+      "removedTrailingBytes": 6302,
+      "publishedStreamSHA256": "9bb3bff5458c1aa39f69e5702aac840498b95cffcba59d8578219381dc1c5486",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2421/windows-night-diagnostics/unreal-asphalt-gltf-source-moon.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 51118,
+      "removedTrailingBytes": 5340,
+      "publishedStreamSHA256": "4006f19f6251b98469091d826e6b3d9c0d7cf999d06ee8a253f358e2614fef0b",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2421/windows-night-diagnostics/unreal-asphalt-gltf.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 143745,
+      "removedTrailingBytes": 14237,
+      "publishedStreamSHA256": "500f5eb38d421f1e0ba429a751de854581889605b8c94904b10792519306b079",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2421/windows-night-diagnostics/unreal-facade-source-diffuse.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 71269,
+      "removedTrailingBytes": 7750,
+      "publishedStreamSHA256": "89b0beb465e61b0e53aff50ff57ee59e3ddc85ccf56ce13c41c45db2b5256f35",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2421/windows-night-diagnostics/unreal-night-without-moon-shadows.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 151727,
+      "removedTrailingBytes": 6255,
+      "publishedStreamSHA256": "e4a85a56349578848671321b1fe4381863b266ff64a6e33ef416cb46b9d52bfd",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/rail-sun-specular/raw/bridge-neutral.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 338632,
+      "removedTrailingBytes": 101363,
+      "publishedStreamSHA256": "40f121b803d3801aff0d9281fae87e871fd98784bc0f556fd9459b5a0d9f3e0f",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/rail-sun-specular/raw/bridge-neutralnospec.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 332476,
+      "removedTrailingBytes": 107519,
+      "publishedStreamSHA256": "232c6c40a9d39b0d1a2a543ccc2622a45dd431dafa16b1907cb8512c066d8c4c",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/rail-sun-specular/raw/bridge-neutralnospec_repeat.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 332589,
+      "removedTrailingBytes": 107406,
+      "publishedStreamSHA256": "2a9f902a8a8f2bd20422efff7feb66fda68e04cced84d2ff28ad310787a8d366",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/rail-sun-specular/raw/bridge-nogloss.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 342994,
+      "removedTrailingBytes": 97001,
+      "publishedStreamSHA256": "f4cda06739cf0898eed7e18b3331bf249588947e6c5055c6dc253811e3dec7d8",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/rail-sun-specular/raw/bridge-restore.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 345661,
+      "removedTrailingBytes": 94334,
+      "publishedStreamSHA256": "4930cfe812419608797207b79e931c3de58f70978bffbd69b90182dee8cd3f83",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/rail-sun-specular/raw/bridge-stock.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 346969,
+      "removedTrailingBytes": 93026,
+      "publishedStreamSHA256": "763428227dfe98380d71312f6bb11d8424454011f523619047b4c32d70fb737a",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/rail-sun-specular/raw/bridge-sunspec.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 332951,
+      "removedTrailingBytes": 107044,
+      "publishedStreamSHA256": "afeae36d245bbf2bc68f5e728b0a0ee5954448195443bc7800a8eb448ed2eaa9",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/rail-sun-specular/raw/bridge-sunspec_repeat.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 332817,
+      "removedTrailingBytes": 107178,
+      "publishedStreamSHA256": "a2cc620c5bdd6a046164e1e99f9e88f6676cf5dd2b281a48c997e5b8afa8ff73",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/windows-coverage/rug-noibl.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 142518,
+      "removedTrailingBytes": 15464,
+      "publishedStreamSHA256": "9029b3e8ee653fc870e1f1998500ea228720ad4ada55156475d6663f25ed161b",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/windows-coverage/rug-stock.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 248004,
+      "removedTrailingBytes": 67905,
+      "publishedStreamSHA256": "6b945d5d592beba44a626c17666878708d163f26a6a40ff8870e6fbe78d67f0c",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/windows-exterior-draw/bridge-neutral.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 361004,
+      "removedTrailingBytes": 78991,
+      "publishedStreamSHA256": "9e30ac44d6ba79b9a6f8e884abfa0c3c953545a955705d4edef51b6dc6a9afa7",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/windows-exterior-draw/bridge-nogloss.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 385980,
+      "removedTrailingBytes": 54015,
+      "publishedStreamSHA256": "98bb06a0e59c3ef28ac54c0873befe844b1efa97472bed5e66e7482b6ffebc9e",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/windows-exterior-draw/bridge-stock.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 371350,
+      "removedTrailingBytes": 68645,
+      "publishedStreamSHA256": "6c12490bc8f647497bd54bc5f80ff7f4422486dcbc2de5e25ba603b55ce3c926",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/windows-exterior-draw/hedge-fill.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 407760,
+      "removedTrailingBytes": 32235,
+      "publishedStreamSHA256": "9694e9dc97a357e8106236121665a280d3d5b0c98ea8b5bd6bce83ad7a3da7fe",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/windows-exterior-draw/hedge-nogloss.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 412480,
+      "removedTrailingBytes": 27515,
+      "publishedStreamSHA256": "ba4ec468d157df0ff4c9e9dbc3a1b08a1b0bf4f2d1a334cc35da3c12e3abc995",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/windows-exterior-draw/hedge-stock.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 450963,
+      "removedTrailingBytes": 158239,
+      "publishedStreamSHA256": "3e0fc3adbe7ad510f59342a0ded4f069bff5d1ad893438434b0e146bd2ff16f1",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/windows-exterior-draw/palm-fill.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 364819,
+      "removedTrailingBytes": 75176,
+      "publishedStreamSHA256": "6c3a0fcc56eaaa077b28b1dea8b4ff3a5bf988067cfbcb1b3c02d82477aff7c2",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/windows-exterior-draw/palm-nogloss.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 360625,
+      "removedTrailingBytes": 79370,
+      "publishedStreamSHA256": "96fd7d715c91f36bae7daedc1fba4ee96fd0feae06717807ce83707eece2cf76",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/windows-exterior-draw/rug-nogloss.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 245287,
+      "removedTrailingBytes": 70622,
+      "publishedStreamSHA256": "5cd8aaf1e1f31fb35998da1ea6de8359c49029e093e029db7ca414b98d995eb5",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/windows-source-draw/palm-fill.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 375183,
+      "removedTrailingBytes": 64812,
+      "publishedStreamSHA256": "86dfe72f7f59f6e70461022aab589c2c2773cd818bddf87228234f5e3da0ccc2",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/windows-source-draw/palm-noibl.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 360988,
+      "removedTrailingBytes": 79007,
+      "publishedStreamSHA256": "138722f3ac6058b176997717de1554e41c88a0eba165f8fac3e37235c86e670e",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/windows-source-draw/palm-restore.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 380520,
+      "removedTrailingBytes": 59475,
+      "publishedStreamSHA256": "0c40647be49e741342f4c9bae10b6285d48e2634387231585b360052083c6963",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/windows-source-draw/palm-source.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 362748,
+      "removedTrailingBytes": 77247,
+      "publishedStreamSHA256": "fd70626e80a911c25f03ebd8b9a9d2b42d972c8f33f332243ce8f615b77c06b2",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/windows-source-draw/palm-stock.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 380588,
+      "removedTrailingBytes": 59407,
+      "publishedStreamSHA256": "f7181a91dfb3a3839bd1a12edd43ea5f9c002e3e2c2aa2d8e05d6f0f536ad918",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/windows-source-draw/rug-fill.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 247212,
+      "removedTrailingBytes": 68697,
+      "publishedStreamSHA256": "3b1a9036c23ce53636bfeac25ae0514ce1ff5943e8ac2adb2702a6f29f7a24a6",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/windows-source-draw/rug-noibl.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 113572,
+      "removedTrailingBytes": 42583,
+      "publishedStreamSHA256": "65f1818b8ea12c25604bfacb1129fa0f5a217a388c8c71629604b919085f6808",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/windows-source-draw/rug-restore.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 249996,
+      "removedTrailingBytes": 65913,
+      "publishedStreamSHA256": "c3ab75718e9b868c0ad12e2d7d06ac317484863b379393eedde815d10eccbe95",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/windows-source-draw/rug-source.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 185788,
+      "removedTrailingBytes": 39877,
+      "publishedStreamSHA256": "b1b22eedd8617b7bcc3ccd6eea05040981a8dfcd377ddf2bad1557729e1b299e",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2424/windows-source-draw/rug-stock.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 248951,
+      "removedTrailingBytes": 66958,
+      "publishedStreamSHA256": "5b610a5d50f547b889586c2b943195d43769057597c35f9676c279dd3fe7dd80",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2548/windows/patio-persistent-14.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 379119,
+      "removedTrailingBytes": 60876,
+      "publishedStreamSHA256": "1a860086fa4d90a29a86cb4b42a76c237c5d89df33d72e0f71ca21e6915ed577",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2548/windows/patio-persistent-18.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 371635,
+      "removedTrailingBytes": 68360,
+      "publishedStreamSHA256": "847c0adb6e5dae6843618517d31e1e7b707f26cb5263d4b03498966a425197fb",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2548/windows/patio-persistent-22.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 281458,
+      "removedTrailingBytes": 34451,
+      "publishedStreamSHA256": "39c32c73438008d8d75f8133f8a0f4503211899e99ea1b7ea7f0d7a3884d3a15",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2548/windows/patio-persistent-open-14.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 379800,
+      "removedTrailingBytes": 60195,
+      "publishedStreamSHA256": "aa6c6cc29cee1cb70a9aa2baff29b1e5b8616ae7779a7dde04b549263f3a5edc",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "path": "docs/verification/2548/windows/patio-previous-lighting-14.png",
+      "dimensions": [
+        640,
+        360
+      ],
+      "cleanPNGBytes": 378626,
+      "removedTrailingBytes": 61369,
+      "publishedStreamSHA256": "c6976d1f695e96a21c1fdc620fbd2f6ef5587a315f5af446737f5cd5850e6d03",
+      "decodedRGBAUnchanged": true
+    }
+  ],
+  "total": 118,
+  "bytesRemoved": 7897695
+}
