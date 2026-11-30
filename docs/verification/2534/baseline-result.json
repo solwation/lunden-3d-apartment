@@ -1,0 +1,60 @@
+{
+  "phase": "baseline",
+  "completed": true,
+  "passed": true,
+  "gameSourceCommit": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "launcherSourceCommit": "331c3c1a205aa79bf058a657d550735e436ddc34",
+  "before": {
+    "Channel": "test",
+    "Active": {
+      "Directory": "fa06cb7dff20468b9953ade73fb83a09",
+      "ManifestHash": "05F9E8D4B9BFA7D94B877B93DA8650E5ED22B193202CE72E261FEC02E085B6E5",
+      "AppVersion": "0.3.3",
+      "ContentVersion": 23,
+      "Published": "2026-11-30T14:43:26+00:00"
+    },
+    "Previous": {
+      "Directory": "ff31ae5923834082a30b3455dfa6476b",
+      "ManifestHash": "A2CEC55A54E569272877B9C06CBD55651323AE884545CC86BA8B0E4BB9EF4166",
+      "AppVersion": "0.3.2",
+      "ContentVersion": 22,
+      "Published": "2026-11-29T10:58:39+00:00"
+    },
+    "Rejected": null,
+    "Pending": false
+  },
+  "settingsSHA256Before": "be762e449015d99e810cc29c7675928edee89172ba8bb17549ea190007478bd8",
+  "saveFilesBefore": {
+    "Saved/SaveGames/LundenSave.sav": "0f1c72f3036d96a23491322143fbc2c6a6ba53c6d3ef4863a8292c71eb06b625",
+    "Saved/SaveGames/release-2527-preserve.sav": "4a69a7117a9248d754c9ba09f24662de38ef01e598f59d7dc2378f7f82f58677"
+  },
+  "sourceDllSHA256": "0b28334e8ac323b77547ce9a657554c0a9b351d97426f93ba3a79ca6fa267feb",
+  "harnessDllSHA256": "ba1468a2eeafd3ab8645d684a021a1ae6362c898c57d09cf3ecad2b64c05470c",
+  "alreadyAcceptedBaselineFrom": "https://github.com/solwation/lunden-3d-apartment/blob/b6e0e3afd2e541d8047663878da571544285a6de/docs/verification/2527/update-proof/offline-result.json",
+  "gameStarted": false,
+  "confirmationSeeded": false,
+  "actualUserDataSaveMarkerPreserved": true,
+  "saveLimit": "Byte preservation of named marker files, not a marker loaded as a valid SaveGame; native UI separately tests real settings save/restart",
+  "settingsSHA256After": "be762e449015d99e810cc29c7675928edee89172ba8bb17549ea190007478bd8",
+  "after": {
+    "Channel": "test",
+    "Active": {
+      "Directory": "fa06cb7dff20468b9953ade73fb83a09",
+      "ManifestHash": "05F9E8D4B9BFA7D94B877B93DA8650E5ED22B193202CE72E261FEC02E085B6E5",
+      "AppVersion": "0.3.3",
+      "ContentVersion": 23,
+      "Published": "2026-11-30T14:43:26+00:00"
+    },
+    "Previous": {
+      "Directory": "ff31ae5923834082a30b3455dfa6476b",
+      "ManifestHash": "A2CEC55A54E569272877B9C06CBD55651323AE884545CC86BA8B0E4BB9EF4166",
+      "AppVersion": "0.3.2",
+      "ContentVersion": 22,
+      "Published": "2026-11-29T10:58:39+00:00"
+    },
+    "Rejected": null,
+    "Pending": false
+  },
+  "httpRequests": [],
+  "elapsedSeconds": 34.668095
+}

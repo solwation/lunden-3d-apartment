@@ -1,0 +1,52 @@
+{
+  "previousSource": "331c3c1a205aa79bf058a657d550735e436ddc34",
+  "currentSource": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "files": [
+    {
+      "path": "tools/unreal-engine/make-linux-manifest.mjs",
+      "sha256": "510e010187b20e97f7e3c89092949bfeb5e2d3daa7131e32c9f48708ef1d4ccf",
+      "unchanged": true
+    },
+    {
+      "path": "tools/unreal-engine/make-manifest.mjs",
+      "sha256": "c1b370dd6e03becd4240ec57727475dbfd27035fa087f3606eedc14ecd9d3cd5",
+      "unchanged": true
+    },
+    {
+      "path": "tools/unreal-engine/sign-manifest.mjs",
+      "sha256": "d111e94e8d94990404b5fb70e684c9bd969fc330ee9014adbcccd3ad94e6b860",
+      "unchanged": true
+    },
+    {
+      "path": "tools/unreal-engine/carry-release-manifests.mjs",
+      "sha256": "65076723526ecdb2d1d321549a274ab47ab25e84181003afe2de98608d205381",
+      "unchanged": true
+    },
+    {
+      "path": "tools/unreal-engine/promote-release.mjs",
+      "sha256": "1387643fb312bbc43222e6c8e8e676b771c183e1345a4f881f2f69e1b6eaca24",
+      "unchanged": true
+    },
+    {
+      "path": "tools/unreal-engine/verify-published.mjs",
+      "sha256": "621eea8f1e857c7ac4b85d3a1c2d2cef28c30b674ec1d47391ea1b59fdcb888d",
+      "unchanged": true
+    },
+    {
+      "path": "tools/unreal-engine/release-linux.py",
+      "sha256": "d6c1fe20449e56ee582dab1390924f6ccae7ecbf765a7edde82217288e7acee6",
+      "unchanged": true
+    },
+    {
+      "path": ".github/workflows/sign-manifest.yml",
+      "sha256": "b2a231b328b8268afa478499942f4abe769a3303b99160390b5dce8b4f71ba23",
+      "unchanged": true
+    },
+    {
+      "path": ".github/workflows/promote-unreal-release.yml",
+      "sha256": "8e0aece18ec7895b9b3ddc69269d39262cde7200cb15d9ef9f18d02e2a565f19",
+      "unchanged": true
+    }
+  ],
+  "decision": "Reuse already green release-tool regression results from #2527; run current real archive freshness, manifest generation, official signature checks, compatibility CLI and actual update/native proof as data changes."
+}

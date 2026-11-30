@@ -1,0 +1,17 @@
+{
+  "at": "2026-11-30T15:21:06.202716+00:00",
+  "source": "/mnt/d/LundenLinux/release-2527-20261130/update-proof",
+  "output": "/mnt/d/LundenLinux/release-2534-20261130/update-proof",
+  "baselineAppVersion": "0.3.3",
+  "baselineContentVersion": 23,
+  "actualPriorAcceptedGameStart": true,
+  "actualPriorOfflineGameStart": true,
+  "sourceProof": "docs/verification/2527/update-proof/offline-result.json",
+  "sourceProofCommit": "b6e0e3afd2e541d8047663878da571544285a6de",
+  "bothVersionTreesCopied": true,
+  "originalSourceUnchanged": true,
+  "userDataCopied": true,
+  "profileSHA256": "be762e449015d99e810cc29c7675928edee89172ba8bb17549ea190007478bd8",
+  "savedMarkerSHA256": "4a69a7117a9248d754c9ba09f24662de38ef01e598f59d7dc2378f7f82f58677",
+  "noGameStartedDuringClone": true
+}

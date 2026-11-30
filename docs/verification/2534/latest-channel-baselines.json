@@ -1,0 +1,50 @@
+{
+  "at": "2026-11-30T15:31:52.416602+00:00",
+  "sourceTag": "app-v0.2.5",
+  "signatureVerifiedBy": "carry-release-manifests.mjs/readVerifiedManifest official P256 key",
+  "linux": [
+    {
+      "file": "lunden-manifest-linux-x64-test.json",
+      "sha256": "05f9e8d4b9bfa7d94b877b93da8650e5ed22b193202ce72e261fec02e085b6e5",
+      "byteEqualToDelivered033": true
+    },
+    {
+      "file": "lunden-manifest-linux-x64-test.json.sig",
+      "sha256": "61da98e647eb53206d8610cb1aa223f351e213ea811de06ed6d14ba705adb467",
+      "byteEqualToDelivered033": true
+    },
+    {
+      "file": "lunden-manifest-linux-x64.json",
+      "sha256": "bb0afe01dcce80fcd97ae392b03b8a58a853ba3a1105b2711d5d3cdef506abc8",
+      "byteEqualToDelivered033": true
+    },
+    {
+      "file": "lunden-manifest-linux-x64.json.sig",
+      "sha256": "8f2a5d576c197934cbc28f3fee176e44720222b62efe414c984cd8a27a82cac9",
+      "byteEqualToDelivered033": true
+    }
+  ],
+  "windows": [
+    {
+      "file": "lunden-manifest-test.json",
+      "sha256": "4efffdcbef995ac77377dde84bf8f218f73811ff0a7f8a651ca70a48b7e039c8",
+      "appVersion": "0.2.5",
+      "contentVersion": 7
+    },
+    {
+      "file": "lunden-manifest-test.json.sig",
+      "sha256": "06d158a4bf23dadf50488e7f2d923f79d44b0fb8ae91cb4dd7bedd2feb83adbd"
+    },
+    {
+      "file": "lunden-manifest.json",
+      "sha256": "a7e23835200d837d2398b0676b94ac21874fda048cb95f8746ce9b3d00e0052b",
+      "appVersion": "0.2.5",
+      "contentVersion": 7
+    },
+    {
+      "file": "lunden-manifest.json.sig",
+      "sha256": "ce04858f16a05f01a5eb275435018c723225d6925b458db06facee4dd0056b50"
+    }
+  ],
+  "passed": true
+}
