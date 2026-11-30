@@ -1,0 +1,854 @@
+....Engine 5.8.4; project /tmp/tmpmgdtbuy9/project; data /tmp/tmpmgdtbuy9/data
+/tmp/tmpmgdtbuy9/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmpmgdtbuy9/project/Lunden.uproject -DefEngineIni=/tmp/tmpmgdtbuy9/data/runs/20261130T183510696924-1695634/LowEngine.ini -LocalDataCachePath=/tmp/tmpmgdtbuy9/data/DerivedDataCache -ZenDataPath=/tmp/tmpmgdtbuy9/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmpmgdtbuy9/data/runs/20261130T183510696924-1695634/editor.log -nullrhi -run=pythonscript -script=/tmp/tmpmgdtbuy9/check.py
+..........{
+  "engine": "5.8.4",
+  "profile": "nullrhi",
+  "exitCode": 1,
+  "timedOut": false,
+  "passed": false,
+  "completed": true,
+  "log": "/tmp/tmpmgdtbuy9/data/runs/20261130T183510696924-1695634/editor.log",
+  "logErrors": [],
+  "command": [
+    "/tmp/tmpmgdtbuy9/engine/Engine/Binaries/Linux/UnrealEditor",
+    "/tmp/tmpmgdtbuy9/project/Lunden.uproject",
+    "-DefEngineIni=/tmp/tmpmgdtbuy9/data/runs/20261130T183510696924-1695634/LowEngine.ini",
+    "-LocalDataCachePath=/tmp/tmpmgdtbuy9/data/DerivedDataCache",
+    "-ZenDataPath=/tmp/tmpmgdtbuy9/data/Zen",
+    "-unattended",
+    "-nosplash",
+    "-nosound",
+    "-nop4",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-NoCrashDialog",
+    "-abslog=/tmp/tmpmgdtbuy9/data/runs/20261130T183510696924-1695634/editor.log",
+    "-nullrhi",
+    "-run=pythonscript",
+    "-script=/tmp/tmpmgdtbuy9/check.py"
+  ],
+  "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+  "vulkanIcd": null,
+  "revision": "43f0438e06a47af91bc6cf7d548c1d74aa467d5c",
+  "zenGuard": {
+    "path": "/tmp/tmpmgdtbuy9/zen.lock",
+    "port": 8558,
+    "owner": "local-linux #2467",
+    "dataDir": "/tmp/tmpmgdtbuy9/data",
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "wrapperPid": 1695634,
+    "wrapperStartTicks": "1801314"
+  },
+  "signal": null,
+  "error": "cleanup failed",
+  "seconds": 0.0
+}
+Engine 5.8.4; project /tmp/tmpi495m_az/project; data /tmp/tmpi495m_az/data
+/tmp/tmpi495m_az/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmpi495m_az/project/Lunden.uproject -DefEngineIni=/tmp/tmpi495m_az/data/runs/20261130T183512730548-1695634/LowEngine.ini -LocalDataCachePath=/tmp/tmpi495m_az/data/DerivedDataCache -ZenDataPath=/tmp/tmpi495m_az/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmpi495m_az/data/runs/20261130T183512730548-1695634/editor.log -nullrhi -run=pythonscript -script=/tmp/tmpi495m_az/check.py
+{
+  "engine": "5.8.4",
+  "profile": "nullrhi",
+  "exitCode": 0,
+  "timedOut": false,
+  "passed": false,
+  "completed": true,
+  "log": "/tmp/tmpi495m_az/data/runs/20261130T183512730548-1695634/editor.log",
+  "logErrors": [],
+  "command": [
+    "/tmp/tmpi495m_az/engine/Engine/Binaries/Linux/UnrealEditor",
+    "/tmp/tmpi495m_az/project/Lunden.uproject",
+    "-DefEngineIni=/tmp/tmpi495m_az/data/runs/20261130T183512730548-1695634/LowEngine.ini",
+    "-LocalDataCachePath=/tmp/tmpi495m_az/data/DerivedDataCache",
+    "-ZenDataPath=/tmp/tmpi495m_az/data/Zen",
+    "-unattended",
+    "-nosplash",
+    "-nosound",
+    "-nop4",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-NoCrashDialog",
+    "-abslog=/tmp/tmpi495m_az/data/runs/20261130T183512730548-1695634/editor.log",
+    "-nullrhi",
+    "-run=pythonscript",
+    "-script=/tmp/tmpi495m_az/check.py"
+  ],
+  "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+  "vulkanIcd": null,
+  "revision": "43f0438e06a47af91bc6cf7d548c1d74aa467d5c",
+  "zenGuard": {
+    "path": "/tmp/tmpi495m_az/zen.lock",
+    "port": 8558,
+    "owner": "local-linux #2467",
+    "dataDir": "/tmp/tmpi495m_az/data",
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "wrapperPid": 1695634,
+    "wrapperStartTicks": "1801314"
+  },
+  "signal": null,
+  "error": null,
+  "seconds": 0.0
+}
+Engine 5.8.4; project /tmp/tmpi495m_az/project; data /tmp/tmpi495m_az/data
+/tmp/tmpi495m_az/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmpi495m_az/project/Lunden.uproject -DefEngineIni=/tmp/tmpi495m_az/data/runs/20261130T183512737120-1695634/LowEngine.ini -LocalDataCachePath=/tmp/tmpi495m_az/data/DerivedDataCache -ZenDataPath=/tmp/tmpi495m_az/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmpi495m_az/data/runs/20261130T183512737120-1695634/editor.log -nullrhi -run=pythonscript -script=/tmp/tmpi495m_az/check.py
+.{
+  "engine": "5.8.4",
+  "profile": "nullrhi",
+  "exitCode": 1,
+  "timedOut": false,
+  "passed": false,
+  "completed": true,
+  "log": "/tmp/tmpi495m_az/data/runs/20261130T183512737120-1695634/editor.log",
+  "logErrors": [],
+  "command": [
+    "/tmp/tmpi495m_az/engine/Engine/Binaries/Linux/UnrealEditor",
+    "/tmp/tmpi495m_az/project/Lunden.uproject",
+    "-DefEngineIni=/tmp/tmpi495m_az/data/runs/20261130T183512737120-1695634/LowEngine.ini",
+    "-LocalDataCachePath=/tmp/tmpi495m_az/data/DerivedDataCache",
+    "-ZenDataPath=/tmp/tmpi495m_az/data/Zen",
+    "-unattended",
+    "-nosplash",
+    "-nosound",
+    "-nop4",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-NoCrashDialog",
+    "-abslog=/tmp/tmpi495m_az/data/runs/20261130T183512737120-1695634/editor.log",
+    "-nullrhi",
+    "-run=pythonscript",
+    "-script=/tmp/tmpi495m_az/check.py"
+  ],
+  "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+  "vulkanIcd": null,
+  "revision": "43f0438e06a47af91bc6cf7d548c1d74aa467d5c",
+  "zenGuard": {
+    "path": "/tmp/tmpi495m_az/zen.lock",
+    "port": 8558,
+    "owner": "local-linux #2467",
+    "dataDir": "/tmp/tmpi495m_az/data",
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "wrapperPid": 1695634,
+    "wrapperStartTicks": "1801314"
+  },
+  "signal": null,
+  "error": null,
+  "seconds": 0.0
+}
+Engine 5.8.4; project /tmp/tmp1869t4kk/project; data /tmp/tmp1869t4kk/data
+/tmp/tmp1869t4kk/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmp1869t4kk/project/Lunden.uproject -DefEngineIni=/tmp/tmp1869t4kk/data/runs/20261130T183512744794-1695634/LowEngine.ini -LocalDataCachePath=/tmp/tmp1869t4kk/data/DerivedDataCache -ZenDataPath=/tmp/tmp1869t4kk/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmp1869t4kk/data/runs/20261130T183512744794-1695634/editor.log -vulkan -sm5 -AllowCommandletRendering -RenderOffscreen -ResX=640 -ResY=360 -windowed -run=pythonscript -script=/tmp/tmp1869t4kk/check.py
+.{
+  "engine": "5.8.4",
+  "profile": "linux-low",
+  "exitCode": 0,
+  "timedOut": false,
+  "passed": false,
+  "completed": true,
+  "log": "/tmp/tmp1869t4kk/data/runs/20261130T183512744794-1695634/editor.log",
+  "logErrors": [],
+  "command": [
+    "/tmp/tmp1869t4kk/engine/Engine/Binaries/Linux/UnrealEditor",
+    "/tmp/tmp1869t4kk/project/Lunden.uproject",
+    "-DefEngineIni=/tmp/tmp1869t4kk/data/runs/20261130T183512744794-1695634/LowEngine.ini",
+    "-LocalDataCachePath=/tmp/tmp1869t4kk/data/DerivedDataCache",
+    "-ZenDataPath=/tmp/tmp1869t4kk/data/Zen",
+    "-unattended",
+    "-nosplash",
+    "-nosound",
+    "-nop4",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-NoCrashDialog",
+    "-abslog=/tmp/tmp1869t4kk/data/runs/20261130T183512744794-1695634/editor.log",
+    "-vulkan",
+    "-sm5",
+    "-AllowCommandletRendering",
+    "-RenderOffscreen",
+    "-ResX=640",
+    "-ResY=360",
+    "-windowed",
+    "-run=pythonscript",
+    "-script=/tmp/tmp1869t4kk/check.py"
+  ],
+  "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+  "vulkanIcd": null,
+  "revision": "43f0438e06a47af91bc6cf7d548c1d74aa467d5c",
+  "screenshotTargetSize": [
+    640,
+    360
+  ],
+  "editorViewportSize": "unverified; ResX/ResY are window hints",
+  "screenshots": [
+    {
+      "path": "/tmp/tmp1869t4kk/project/Saved/Automation/control.png",
+      "expected": [
+        640,
+        360
+      ],
+      "actual": [
+        1526,
+        910
+      ],
+      "traced": [
+        1526,
+        910
+      ],
+      "sha256": "4bc4906928ba8bd66787e6dee062da6993063f288ad83d99176e8c7b78daa9f2"
+    }
+  ],
+  "screenshotErrors": [
+    "/tmp/tmp1869t4kk/project/Saved/Automation/control.png: expected 640x360, actual PNG 1526x910 (native trace 1526x910)"
+  ],
+  "screenshotCheck": "failed",
+  "zenGuard": {
+    "path": "/tmp/tmp1869t4kk/zen.lock",
+    "port": 8558,
+    "owner": "local-linux #2467",
+    "dataDir": "/tmp/tmp1869t4kk/data",
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "wrapperPid": 1695634,
+    "wrapperStartTicks": "1801314"
+  },
+  "signal": null,
+  "error": null,
+  "seconds": 0.0
+}
+Engine 5.8.4; project /tmp/tmp2k5wi313/project; data /tmp/tmp2k5wi313/data
+/tmp/tmp2k5wi313/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmp2k5wi313/project/Lunden.uproject -DefEngineIni=/tmp/tmp2k5wi313/data/runs/20261130T183512753213-1695634/LowEngine.ini -LocalDataCachePath=/tmp/tmp2k5wi313/data/DerivedDataCache -ZenDataPath=/tmp/tmp2k5wi313/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmp2k5wi313/data/runs/20261130T183512753213-1695634/editor.log -vulkan -sm5 -AllowCommandletRendering -RenderOffscreen -ResX=640 -ResY=360 -windowed -run=pythonscript -script=/tmp/tmp2k5wi313/check.py
+{
+  "engine": "5.8.4",
+  "profile": "linux-low",
+  "exitCode": 0,
+  "timedOut": false,
+  "passed": true,
+  "completed": true,
+  "log": "/tmp/tmp2k5wi313/data/runs/20261130T183512753213-1695634/editor.log",
+  "logErrors": [],
+  "command": [
+    "/tmp/tmp2k5wi313/engine/Engine/Binaries/Linux/UnrealEditor",
+    "/tmp/tmp2k5wi313/project/Lunden.uproject",
+    "-DefEngineIni=/tmp/tmp2k5wi313/data/runs/20261130T183512753213-1695634/LowEngine.ini",
+    "-LocalDataCachePath=/tmp/tmp2k5wi313/data/DerivedDataCache",
+    "-ZenDataPath=/tmp/tmp2k5wi313/data/Zen",
+    "-unattended",
+    "-nosplash",
+    "-nosound",
+    "-nop4",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-NoCrashDialog",
+    "-abslog=/tmp/tmp2k5wi313/data/runs/20261130T183512753213-1695634/editor.log",
+    "-vulkan",
+    "-sm5",
+    "-AllowCommandletRendering",
+    "-RenderOffscreen",
+    "-ResX=640",
+    "-ResY=360",
+    "-windowed",
+    "-run=pythonscript",
+    "-script=/tmp/tmp2k5wi313/check.py"
+  ],
+  "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+  "vulkanIcd": null,
+  "revision": "43f0438e06a47af91bc6cf7d548c1d74aa467d5c",
+  "screenshotTargetSize": [
+    640,
+    360
+  ],
+  "editorViewportSize": "unverified; ResX/ResY are window hints",
+  "screenshots": [],
+  "screenshotErrors": [],
+  "screenshotCheck": "no-screenshots",
+  "zenGuard": {
+    "path": "/tmp/tmp2k5wi313/zen.lock",
+    "port": 8558,
+    "owner": "local-linux #2467",
+    "dataDir": "/tmp/tmp2k5wi313/data",
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "wrapperPid": 1695634,
+    "wrapperStartTicks": "1801314"
+  },
+  "signal": null,
+  "error": null,
+  "seconds": 0.0
+}
+Engine 5.8.4; project /tmp/tmp2k5wi313/project; data /tmp/tmp2k5wi313/data
+/tmp/tmp2k5wi313/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmp2k5wi313/project/Lunden.uproject -DefEngineIni=/tmp/tmp2k5wi313/data/runs/20261130T183512758884-1695634/LowEngine.ini -LocalDataCachePath=/tmp/tmp2k5wi313/data/DerivedDataCache -ZenDataPath=/tmp/tmp2k5wi313/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmp2k5wi313/data/runs/20261130T183512758884-1695634/editor.log -vulkan -sm5 -AllowCommandletRendering -RenderOffscreen -ResX=640 -ResY=360 -windowed -run=pythonscript -script=/tmp/tmp2k5wi313/check.py
+.{
+  "engine": "5.8.4",
+  "profile": "linux-low",
+  "exitCode": 0,
+  "timedOut": false,
+  "passed": false,
+  "completed": true,
+  "log": "/tmp/tmp2k5wi313/data/runs/20261130T183512758884-1695634/editor.log",
+  "logErrors": [],
+  "command": [
+    "/tmp/tmp2k5wi313/engine/Engine/Binaries/Linux/UnrealEditor",
+    "/tmp/tmp2k5wi313/project/Lunden.uproject",
+    "-DefEngineIni=/tmp/tmp2k5wi313/data/runs/20261130T183512758884-1695634/LowEngine.ini",
+    "-LocalDataCachePath=/tmp/tmp2k5wi313/data/DerivedDataCache",
+    "-ZenDataPath=/tmp/tmp2k5wi313/data/Zen",
+    "-unattended",
+    "-nosplash",
+    "-nosound",
+    "-nop4",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-NoCrashDialog",
+    "-abslog=/tmp/tmp2k5wi313/data/runs/20261130T183512758884-1695634/editor.log",
+    "-vulkan",
+    "-sm5",
+    "-AllowCommandletRendering",
+    "-RenderOffscreen",
+    "-ResX=640",
+    "-ResY=360",
+    "-windowed",
+    "-run=pythonscript",
+    "-script=/tmp/tmp2k5wi313/check.py"
+  ],
+  "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+  "vulkanIcd": null,
+  "revision": "43f0438e06a47af91bc6cf7d548c1d74aa467d5c",
+  "screenshotTargetSize": [
+    640,
+    360
+  ],
+  "editorViewportSize": "unverified; ResX/ResY are window hints",
+  "screenshots": [],
+  "screenshotErrors": [
+    "Native screenshot 'old': no new or changed original PNG in screenshot directories"
+  ],
+  "screenshotCheck": "failed",
+  "zenGuard": {
+    "path": "/tmp/tmp2k5wi313/zen.lock",
+    "port": 8558,
+    "owner": "local-linux #2467",
+    "dataDir": "/tmp/tmp2k5wi313/data",
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "wrapperPid": 1695634,
+    "wrapperStartTicks": "1801314"
+  },
+  "signal": null,
+  "error": null,
+  "seconds": 0.0
+}
+Leaving owner/sponsor-managed service 1696252 to its own lifetime
+...Engine 5.8.4; project /tmp/tmpdlry2lli/project; data /tmp/tmpdlry2lli/data
+/tmp/tmpdlry2lli/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmpdlry2lli/project/Lunden.uproject -DefEngineIni=/tmp/tmpdlry2lli/data/runs/20261130T183513286358-1695634/LowEngine.ini -LocalDataCachePath=/tmp/tmpdlry2lli/data/DerivedDataCache -ZenDataPath=/tmp/tmpdlry2lli/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmpdlry2lli/data/runs/20261130T183513286358-1695634/editor.log -nullrhi -run=pythonscript -script=/tmp/tmpdlry2lli/check.py
+{
+  "engine": "5.8.4",
+  "profile": "nullrhi",
+  "exitCode": 0,
+  "timedOut": false,
+  "passed": true,
+  "completed": true,
+  "log": "/tmp/tmpdlry2lli/data/runs/20261130T183513286358-1695634/editor.log",
+  "logErrors": [],
+  "command": [
+    "/tmp/tmpdlry2lli/engine/Engine/Binaries/Linux/UnrealEditor",
+    "/tmp/tmpdlry2lli/project/Lunden.uproject",
+    "-DefEngineIni=/tmp/tmpdlry2lli/data/runs/20261130T183513286358-1695634/LowEngine.ini",
+    "-LocalDataCachePath=/tmp/tmpdlry2lli/data/DerivedDataCache",
+    "-ZenDataPath=/tmp/tmpdlry2lli/data/Zen",
+    "-unattended",
+    "-nosplash",
+    "-nosound",
+    "-nop4",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-NoCrashDialog",
+    "-abslog=/tmp/tmpdlry2lli/data/runs/20261130T183513286358-1695634/editor.log",
+    "-nullrhi",
+    "-run=pythonscript",
+    "-script=/tmp/tmpdlry2lli/check.py"
+  ],
+  "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+  "vulkanIcd": null,
+  "revision": "43f0438e06a47af91bc6cf7d548c1d74aa467d5c",
+  "zenGuard": {
+    "path": "/tmp/tmpdlry2lli/zen.lock",
+    "port": 8558,
+    "owner": "local-linux #2467",
+    "dataDir": "/tmp/tmpdlry2lli/data",
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "wrapperPid": 1695634,
+    "wrapperStartTicks": "1801314"
+  },
+  "signal": null,
+  "error": null,
+  "seconds": 0.0
+}
+Engine 5.8.4; project /tmp/tmpdlry2lli/project; data /tmp/tmpdlry2lli/data
+/tmp/tmpdlry2lli/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmpdlry2lli/project/Lunden.uproject -DefEngineIni=/tmp/tmpdlry2lli/data/runs/20261130T183513292209-1695634/LowEngine.ini -LocalDataCachePath=/tmp/tmpdlry2lli/data/DerivedDataCache -ZenDataPath=/tmp/tmpdlry2lli/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmpdlry2lli/data/runs/20261130T183513292209-1695634/editor.log -nullrhi -EnablePlugins=PythonAutomationTest '-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit' '-TestExit=Automation Test Queue Empty' -ReportExportPath=/tmp/tmpdlry2lli/data/runs/20261130T183513292209-1695634/automation
+.{
+  "engine": "5.8.4",
+  "profile": "nullrhi",
+  "exitCode": 0,
+  "timedOut": false,
+  "passed": true,
+  "completed": true,
+  "log": "/tmp/tmpdlry2lli/data/runs/20261130T183513292209-1695634/editor.log",
+  "logErrors": [],
+  "command": [
+    "/tmp/tmpdlry2lli/engine/Engine/Binaries/Linux/UnrealEditor",
+    "/tmp/tmpdlry2lli/project/Lunden.uproject",
+    "-DefEngineIni=/tmp/tmpdlry2lli/data/runs/20261130T183513292209-1695634/LowEngine.ini",
+    "-LocalDataCachePath=/tmp/tmpdlry2lli/data/DerivedDataCache",
+    "-ZenDataPath=/tmp/tmpdlry2lli/data/Zen",
+    "-unattended",
+    "-nosplash",
+    "-nosound",
+    "-nop4",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-NoCrashDialog",
+    "-abslog=/tmp/tmpdlry2lli/data/runs/20261130T183513292209-1695634/editor.log",
+    "-nullrhi",
+    "-EnablePlugins=PythonAutomationTest",
+    "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit",
+    "-TestExit=Automation Test Queue Empty",
+    "-ReportExportPath=/tmp/tmpdlry2lli/data/runs/20261130T183513292209-1695634/automation"
+  ],
+  "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+  "vulkanIcd": null,
+  "revision": "43f0438e06a47af91bc6cf7d548c1d74aa467d5c",
+  "zenGuard": {
+    "path": "/tmp/tmpdlry2lli/zen.lock",
+    "port": 8558,
+    "owner": "local-linux #2467",
+    "dataDir": "/tmp/tmpdlry2lli/data",
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "wrapperPid": 1695634,
+    "wrapperStartTicks": "1801314"
+  },
+  "signal": null,
+  "error": null,
+  "seconds": 0.0
+}
+Engine 5.8.4; project /tmp/tmphbpmo8g_/project; data /tmp/tmphbpmo8g_/data
+/tmp/tmphbpmo8g_/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmphbpmo8g_/project/Lunden.uproject -DefEngineIni=/tmp/tmphbpmo8g_/data/runs/20261130T183513300830-1695634/LowEngine.ini -LocalDataCachePath=/tmp/tmphbpmo8g_/data/DerivedDataCache -ZenDataPath=/tmp/tmphbpmo8g_/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmphbpmo8g_/data/runs/20261130T183513300830-1695634/editor.log -vulkan -sm5 -AllowCommandletRendering -RenderOffscreen -ResX=640 -ResY=360 -windowed -run=pythonscript -script=/tmp/tmphbpmo8g_/check.py
+.{
+  "engine": "5.8.4",
+  "profile": "linux-low",
+  "exitCode": 0,
+  "timedOut": false,
+  "passed": false,
+  "completed": true,
+  "log": "/tmp/tmphbpmo8g_/data/runs/20261130T183513300830-1695634/editor.log",
+  "logErrors": [
+    "LogMaterial: Warning: Failed to compile Material '/Fixture'"
+  ],
+  "command": [
+    "/tmp/tmphbpmo8g_/engine/Engine/Binaries/Linux/UnrealEditor",
+    "/tmp/tmphbpmo8g_/project/Lunden.uproject",
+    "-DefEngineIni=/tmp/tmphbpmo8g_/data/runs/20261130T183513300830-1695634/LowEngine.ini",
+    "-LocalDataCachePath=/tmp/tmphbpmo8g_/data/DerivedDataCache",
+    "-ZenDataPath=/tmp/tmphbpmo8g_/data/Zen",
+    "-unattended",
+    "-nosplash",
+    "-nosound",
+    "-nop4",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-NoCrashDialog",
+    "-abslog=/tmp/tmphbpmo8g_/data/runs/20261130T183513300830-1695634/editor.log",
+    "-vulkan",
+    "-sm5",
+    "-AllowCommandletRendering",
+    "-RenderOffscreen",
+    "-ResX=640",
+    "-ResY=360",
+    "-windowed",
+    "-run=pythonscript",
+    "-script=/tmp/tmphbpmo8g_/check.py"
+  ],
+  "engineIniSha256": "827f064f7f8e4c28157993448a31a9542b1615c7821590c17faa00323b339b7c",
+  "vulkanIcd": null,
+  "revision": "43f0438e06a47af91bc6cf7d548c1d74aa467d5c",
+  "screenshotTargetSize": [
+    640,
+    360
+  ],
+  "editorViewportSize": "unverified; ResX/ResY are window hints",
+  "screenshots": [],
+  "screenshotErrors": [],
+  "screenshotCheck": "no-screenshots",
+  "shaderReservedThreads": 17,
+  "zenGuard": {
+    "path": "/tmp/tmphbpmo8g_/zen.lock",
+    "port": 8558,
+    "owner": "local-linux #2467",
+    "dataDir": "/tmp/tmphbpmo8g_/data",
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "wrapperPid": 1695634,
+    "wrapperStartTicks": "1801314"
+  },
+  "signal": null,
+  "error": null,
+  "seconds": 0.0
+}
+Engine 5.8.4; project /tmp/tmpd0k73clr/project; data /tmp/tmpd0k73clr/data
+/tmp/tmpd0k73clr/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmpd0k73clr/project/Lunden.uproject -DefEngineIni=/tmp/tmpd0k73clr/data/runs/20261130T183513308584-1695634/LowEngine.ini -LocalDataCachePath=/tmp/tmpd0k73clr/data/DerivedDataCache -ZenDataPath=/tmp/tmpd0k73clr/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmpd0k73clr/data/runs/20261130T183513308584-1695634/editor.log -nullrhi -EnablePlugins=PythonAutomationTest '-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit' '-TestExit=Automation Test Queue Empty' -ReportExportPath=/tmp/tmpd0k73clr/data/runs/20261130T183513308584-1695634/automation
+{
+  "engine": "5.8.4",
+  "profile": "nullrhi",
+  "exitCode": 0,
+  "timedOut": false,
+  "passed": false,
+  "completed": true,
+  "log": "/tmp/tmpd0k73clr/data/runs/20261130T183513308584-1695634/editor.log",
+  "logErrors": [],
+  "command": [
+    "/tmp/tmpd0k73clr/engine/Engine/Binaries/Linux/UnrealEditor",
+    "/tmp/tmpd0k73clr/project/Lunden.uproject",
+    "-DefEngineIni=/tmp/tmpd0k73clr/data/runs/20261130T183513308584-1695634/LowEngine.ini",
+    "-LocalDataCachePath=/tmp/tmpd0k73clr/data/DerivedDataCache",
+    "-ZenDataPath=/tmp/tmpd0k73clr/data/Zen",
+    "-unattended",
+    "-nosplash",
+    "-nosound",
+    "-nop4",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-NoCrashDialog",
+    "-abslog=/tmp/tmpd0k73clr/data/runs/20261130T183513308584-1695634/editor.log",
+    "-nullrhi",
+    "-EnablePlugins=PythonAutomationTest",
+    "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit",
+    "-TestExit=Automation Test Queue Empty",
+    "-ReportExportPath=/tmp/tmpd0k73clr/data/runs/20261130T183513308584-1695634/automation"
+  ],
+  "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+  "vulkanIcd": null,
+  "revision": "43f0438e06a47af91bc6cf7d548c1d74aa467d5c",
+  "zenGuard": {
+    "path": "/tmp/tmpd0k73clr/zen.lock",
+    "port": 8558,
+    "owner": "local-linux #2467",
+    "dataDir": "/tmp/tmpd0k73clr/data",
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "wrapperPid": 1695634,
+    "wrapperStartTicks": "1801314"
+  },
+  "signal": null,
+  "error": null,
+  "seconds": 0.0
+}
+Engine 5.8.4; project /tmp/tmpd0k73clr/project; data /tmp/tmpd0k73clr/data
+/tmp/tmpd0k73clr/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmpd0k73clr/project/Lunden.uproject -DefEngineIni=/tmp/tmpd0k73clr/data/runs/20261130T183513313580-1695634/LowEngine.ini -LocalDataCachePath=/tmp/tmpd0k73clr/data/DerivedDataCache -ZenDataPath=/tmp/tmpd0k73clr/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmpd0k73clr/data/runs/20261130T183513313580-1695634/editor.log -nullrhi -EnablePlugins=PythonAutomationTest '-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit' '-TestExit=Automation Test Queue Empty' -ReportExportPath=/tmp/tmpd0k73clr/data/runs/20261130T183513313580-1695634/automation
+{
+  "engine": "5.8.4",
+  "profile": "nullrhi",
+  "exitCode": 0,
+  "timedOut": false,
+  "passed": false,
+  "completed": true,
+  "log": "/tmp/tmpd0k73clr/data/runs/20261130T183513313580-1695634/editor.log",
+  "logErrors": [],
+  "command": [
+    "/tmp/tmpd0k73clr/engine/Engine/Binaries/Linux/UnrealEditor",
+    "/tmp/tmpd0k73clr/project/Lunden.uproject",
+    "-DefEngineIni=/tmp/tmpd0k73clr/data/runs/20261130T183513313580-1695634/LowEngine.ini",
+    "-LocalDataCachePath=/tmp/tmpd0k73clr/data/DerivedDataCache",
+    "-ZenDataPath=/tmp/tmpd0k73clr/data/Zen",
+    "-unattended",
+    "-nosplash",
+    "-nosound",
+    "-nop4",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-NoCrashDialog",
+    "-abslog=/tmp/tmpd0k73clr/data/runs/20261130T183513313580-1695634/editor.log",
+    "-nullrhi",
+    "-EnablePlugins=PythonAutomationTest",
+    "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit",
+    "-TestExit=Automation Test Queue Empty",
+    "-ReportExportPath=/tmp/tmpd0k73clr/data/runs/20261130T183513313580-1695634/automation"
+  ],
+  "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+  "vulkanIcd": null,
+  "revision": "43f0438e06a47af91bc6cf7d548c1d74aa467d5c",
+  "zenGuard": {
+    "path": "/tmp/tmpd0k73clr/zen.lock",
+    "port": 8558,
+    "owner": "local-linux #2467",
+    "dataDir": "/tmp/tmpd0k73clr/data",
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "wrapperPid": 1695634,
+    "wrapperStartTicks": "1801314"
+  },
+  "signal": null,
+  "error": null,
+  "seconds": 0.0
+}
+Engine 5.8.4; project /tmp/tmpd0k73clr/project; data /tmp/tmpd0k73clr/data
+/tmp/tmpd0k73clr/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmpd0k73clr/project/Lunden.uproject -DefEngineIni=/tmp/tmpd0k73clr/data/runs/20261130T183513318765-1695634/LowEngine.ini -LocalDataCachePath=/tmp/tmpd0k73clr/data/DerivedDataCache -ZenDataPath=/tmp/tmpd0k73clr/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmpd0k73clr/data/runs/20261130T183513318765-1695634/editor.log -nullrhi -EnablePlugins=PythonAutomationTest '-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit' '-TestExit=Automation Test Queue Empty' -ReportExportPath=/tmp/tmpd0k73clr/data/runs/20261130T183513318765-1695634/automation
+{
+  "engine": "5.8.4",
+  "profile": "nullrhi",
+  "exitCode": 0,
+  "timedOut": false,
+  "passed": false,
+  "completed": true,
+  "log": "/tmp/tmpd0k73clr/data/runs/20261130T183513318765-1695634/editor.log",
+  "logErrors": [],
+  "command": [
+    "/tmp/tmpd0k73clr/engine/Engine/Binaries/Linux/UnrealEditor",
+    "/tmp/tmpd0k73clr/project/Lunden.uproject",
+    "-DefEngineIni=/tmp/tmpd0k73clr/data/runs/20261130T183513318765-1695634/LowEngine.ini",
+    "-LocalDataCachePath=/tmp/tmpd0k73clr/data/DerivedDataCache",
+    "-ZenDataPath=/tmp/tmpd0k73clr/data/Zen",
+    "-unattended",
+    "-nosplash",
+    "-nosound",
+    "-nop4",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-NoCrashDialog",
+    "-abslog=/tmp/tmpd0k73clr/data/runs/20261130T183513318765-1695634/editor.log",
+    "-nullrhi",
+    "-EnablePlugins=PythonAutomationTest",
+    "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit",
+    "-TestExit=Automation Test Queue Empty",
+    "-ReportExportPath=/tmp/tmpd0k73clr/data/runs/20261130T183513318765-1695634/automation"
+  ],
+  "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+  "vulkanIcd": null,
+  "revision": "43f0438e06a47af91bc6cf7d548c1d74aa467d5c",
+  "zenGuard": {
+    "path": "/tmp/tmpd0k73clr/zen.lock",
+    "port": 8558,
+    "owner": "local-linux #2467",
+    "dataDir": "/tmp/tmpd0k73clr/data",
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "wrapperPid": 1695634,
+    "wrapperStartTicks": "1801314"
+  },
+  "signal": null,
+  "error": null,
+  "seconds": 0.0
+}
+Engine 5.8.4; project /tmp/tmpd0k73clr/project; data /tmp/tmpd0k73clr/data
+/tmp/tmpd0k73clr/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmpd0k73clr/project/Lunden.uproject -DefEngineIni=/tmp/tmpd0k73clr/data/runs/20261130T183513324240-1695634/LowEngine.ini -LocalDataCachePath=/tmp/tmpd0k73clr/data/DerivedDataCache -ZenDataPath=/tmp/tmpd0k73clr/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmpd0k73clr/data/runs/20261130T183513324240-1695634/editor.log -nullrhi -EnablePlugins=PythonAutomationTest '-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit' '-TestExit=Automation Test Queue Empty' -ReportExportPath=/tmp/tmpd0k73clr/data/runs/20261130T183513324240-1695634/automation
+{
+  "engine": "5.8.4",
+  "profile": "nullrhi",
+  "exitCode": 0,
+  "timedOut": false,
+  "passed": false,
+  "completed": true,
+  "log": "/tmp/tmpd0k73clr/data/runs/20261130T183513324240-1695634/editor.log",
+  "logErrors": [],
+  "command": [
+    "/tmp/tmpd0k73clr/engine/Engine/Binaries/Linux/UnrealEditor",
+    "/tmp/tmpd0k73clr/project/Lunden.uproject",
+    "-DefEngineIni=/tmp/tmpd0k73clr/data/runs/20261130T183513324240-1695634/LowEngine.ini",
+    "-LocalDataCachePath=/tmp/tmpd0k73clr/data/DerivedDataCache",
+    "-ZenDataPath=/tmp/tmpd0k73clr/data/Zen",
+    "-unattended",
+    "-nosplash",
+    "-nosound",
+    "-nop4",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-NoCrashDialog",
+    "-abslog=/tmp/tmpd0k73clr/data/runs/20261130T183513324240-1695634/editor.log",
+    "-nullrhi",
+    "-EnablePlugins=PythonAutomationTest",
+    "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit",
+    "-TestExit=Automation Test Queue Empty",
+    "-ReportExportPath=/tmp/tmpd0k73clr/data/runs/20261130T183513324240-1695634/automation"
+  ],
+  "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+  "vulkanIcd": null,
+  "revision": "43f0438e06a47af91bc6cf7d548c1d74aa467d5c",
+  "zenGuard": {
+    "path": "/tmp/tmpd0k73clr/zen.lock",
+    "port": 8558,
+    "owner": "local-linux #2467",
+    "dataDir": "/tmp/tmpd0k73clr/data",
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "wrapperPid": 1695634,
+    "wrapperStartTicks": "1801314"
+  },
+  "signal": null,
+  "error": null,
+  "seconds": 0.0
+}
+Engine 5.8.4; project /tmp/tmpd0k73clr/project; data /tmp/tmpd0k73clr/data
+/tmp/tmpd0k73clr/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmpd0k73clr/project/Lunden.uproject -DefEngineIni=/tmp/tmpd0k73clr/data/runs/20261130T183513329648-1695634/LowEngine.ini -LocalDataCachePath=/tmp/tmpd0k73clr/data/DerivedDataCache -ZenDataPath=/tmp/tmpd0k73clr/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmpd0k73clr/data/runs/20261130T183513329648-1695634/editor.log -nullrhi -EnablePlugins=PythonAutomationTest '-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit' '-TestExit=Automation Test Queue Empty' -ReportExportPath=/tmp/tmpd0k73clr/data/runs/20261130T183513329648-1695634/automation
+.{
+  "engine": "5.8.4",
+  "profile": "nullrhi",
+  "exitCode": 0,
+  "timedOut": false,
+  "passed": true,
+  "completed": true,
+  "log": "/tmp/tmpd0k73clr/data/runs/20261130T183513329648-1695634/editor.log",
+  "logErrors": [],
+  "command": [
+    "/tmp/tmpd0k73clr/engine/Engine/Binaries/Linux/UnrealEditor",
+    "/tmp/tmpd0k73clr/project/Lunden.uproject",
+    "-DefEngineIni=/tmp/tmpd0k73clr/data/runs/20261130T183513329648-1695634/LowEngine.ini",
+    "-LocalDataCachePath=/tmp/tmpd0k73clr/data/DerivedDataCache",
+    "-ZenDataPath=/tmp/tmpd0k73clr/data/Zen",
+    "-unattended",
+    "-nosplash",
+    "-nosound",
+    "-nop4",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-NoCrashDialog",
+    "-abslog=/tmp/tmpd0k73clr/data/runs/20261130T183513329648-1695634/editor.log",
+    "-nullrhi",
+    "-EnablePlugins=PythonAutomationTest",
+    "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_fixture_material; Quit",
+    "-TestExit=Automation Test Queue Empty",
+    "-ReportExportPath=/tmp/tmpd0k73clr/data/runs/20261130T183513329648-1695634/automation"
+  ],
+  "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+  "vulkanIcd": null,
+  "revision": "43f0438e06a47af91bc6cf7d548c1d74aa467d5c",
+  "zenGuard": {
+    "path": "/tmp/tmpd0k73clr/zen.lock",
+    "port": 8558,
+    "owner": "local-linux #2467",
+    "dataDir": "/tmp/tmpd0k73clr/data",
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "wrapperPid": 1695634,
+    "wrapperStartTicks": "1801314"
+  },
+  "signal": null,
+  "error": null,
+  "seconds": 0.0
+}
+Engine 5.8.4; project /tmp/tmp3f8iyfd7/project; data /tmp/tmp3f8iyfd7/data
+/tmp/tmp3f8iyfd7/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmp3f8iyfd7/project/Lunden.uproject -DefEngineIni=/tmp/tmp3f8iyfd7/data/runs/20261130T183513337282-1695634/LowEngine.ini -LocalDataCachePath=/tmp/tmp3f8iyfd7/data/DerivedDataCache -ZenDataPath=/tmp/tmp3f8iyfd7/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmp3f8iyfd7/data/runs/20261130T183513337282-1695634/editor.log -nullrhi -run=pythonscript -script=/tmp/tmp3f8iyfd7/check.py
+.Editor cleanup unconfirmed; retaining Zen guard /tmp/tmpni9cu4bp/zen.lock
+.ERROR: Engine 5.8.4; project requires 5.8.3
+.{
+  "engine": "5.8.4",
+  "profile": "nullrhi",
+  "exitCode": 124,
+  "timedOut": true,
+  "passed": false,
+  "completed": true,
+  "log": "/tmp/tmp3f8iyfd7/data/runs/20261130T183513337282-1695634/editor.log",
+  "logErrors": [],
+  "command": [
+    "/tmp/tmp3f8iyfd7/engine/Engine/Binaries/Linux/UnrealEditor",
+    "/tmp/tmp3f8iyfd7/project/Lunden.uproject",
+    "-DefEngineIni=/tmp/tmp3f8iyfd7/data/runs/20261130T183513337282-1695634/LowEngine.ini",
+    "-LocalDataCachePath=/tmp/tmp3f8iyfd7/data/DerivedDataCache",
+    "-ZenDataPath=/tmp/tmp3f8iyfd7/data/Zen",
+    "-unattended",
+    "-nosplash",
+    "-nosound",
+    "-nop4",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-NoCrashDialog",
+    "-abslog=/tmp/tmp3f8iyfd7/data/runs/20261130T183513337282-1695634/editor.log",
+    "-nullrhi",
+    "-run=pythonscript",
+    "-script=/tmp/tmp3f8iyfd7/check.py"
+  ],
+  "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+  "vulkanIcd": null,
+  "revision": "43f0438e06a47af91bc6cf7d548c1d74aa467d5c",
+  "zenGuard": {
+    "path": "/tmp/tmp3f8iyfd7/zen.lock",
+    "port": 8558,
+    "owner": "local-linux #2467",
+    "dataDir": "/tmp/tmp3f8iyfd7/data",
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "wrapperPid": 1695634,
+    "wrapperStartTicks": "1801314"
+  },
+  "signal": null,
+  "error": null,
+  "seconds": 0.0
+}
+Engine 5.8.4; project /tmp/tmp0uxtumoc/project; data /tmp/tmp0uxtumoc/data
+/tmp/tmp0uxtumoc/engine/Engine/Binaries/Linux/UnrealEditor /tmp/tmp0uxtumoc/project/Lunden.uproject -DefEngineIni=/tmp/tmp0uxtumoc/data/runs/20261130T183513349923-1695634/LowEngine.ini -LocalDataCachePath=/tmp/tmp0uxtumoc/data/DerivedDataCache -ZenDataPath=/tmp/tmp0uxtumoc/data/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/tmp/tmp0uxtumoc/data/runs/20261130T183513349923-1695634/editor.log -nullrhi -run=pythonscript -script=/tmp/tmp0uxtumoc/check.py
+.
+----------------------------------------------------------------------
+Ran 27 tests in 3.007s
+
+OK
+{
+  "engine": "5.8.4",
+  "profile": "nullrhi",
+  "exitCode": 0,
+  "timedOut": false,
+  "passed": false,
+  "completed": true,
+  "log": "/tmp/tmp0uxtumoc/data/runs/20261130T183513349923-1695634/editor.log",
+  "logErrors": [
+    "LogPython: Error: script failed"
+  ],
+  "command": [
+    "/tmp/tmp0uxtumoc/engine/Engine/Binaries/Linux/UnrealEditor",
+    "/tmp/tmp0uxtumoc/project/Lunden.uproject",
+    "-DefEngineIni=/tmp/tmp0uxtumoc/data/runs/20261130T183513349923-1695634/LowEngine.ini",
+    "-LocalDataCachePath=/tmp/tmp0uxtumoc/data/DerivedDataCache",
+    "-ZenDataPath=/tmp/tmp0uxtumoc/data/Zen",
+    "-unattended",
+    "-nosplash",
+    "-nosound",
+    "-nop4",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-NoCrashDialog",
+    "-abslog=/tmp/tmp0uxtumoc/data/runs/20261130T183513349923-1695634/editor.log",
+    "-nullrhi",
+    "-run=pythonscript",
+    "-script=/tmp/tmp0uxtumoc/check.py"
+  ],
+  "engineIniSha256": "b3adaf52f037d518fc08457f94956b4f1e98c10586684fa857d4eef107cb3b6c",
+  "vulkanIcd": null,
+  "revision": "43f0438e06a47af91bc6cf7d548c1d74aa467d5c",
+  "zenGuard": {
+    "path": "/tmp/tmp0uxtumoc/zen.lock",
+    "port": 8558,
+    "owner": "local-linux #2467",
+    "dataDir": "/tmp/tmp0uxtumoc/data",
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "wrapperPid": 1695634,
+    "wrapperStartTicks": "1801314"
+  },
+  "signal": null,
+  "error": null,
+  "seconds": 0.0
+}

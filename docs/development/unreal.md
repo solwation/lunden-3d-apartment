@@ -453,6 +453,18 @@ failure or SIGTERM/SIGINT cancellation. Cancellation remains failed with exit 14
 an uncatchable hard kill leaves `completed: false`, never a successful result (#2471).
 On WSL, the runner takes the same PC-wide editor slots and checks free Windows
 memory immediately before launch, as required by the orchestra policy.
+The Linux development runner and Shipping cook also share an atomic
+`/tmp/lunden-unreal-zen-8558.lock` directory (#2528). Different checkouts, data
+directories and user homes in the same Linux filesystem must serialize: UE's
+separate Zen data paths otherwise still compete for port 8558. A competing call
+fails before taking a PC slot or starting an editor; it never stops the holder.
+The receipt records the guard, owner, data path and cleanup outcome. Normal,
+timeout and handled cancellation cleanup releases only the invocation's own
+guard. A hard-killed supervisor or unconfirmed native cleanup leaves the guard
+in place. Do not automatically remove it because its wrapper PID ended: first
+check that owner's editor, descendants and Zen have ended, then manually recover
+the exact owned guard. Unmodified/manual launches and other Linux filesystems or
+WSL distributions do not participate in this serialization.
 The default timeout is 300 seconds; first-time shader compilation can exceed ten
 minutes on this host, so the first rendered probe above allows 1,800 seconds.
 

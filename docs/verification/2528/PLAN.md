@@ -1,0 +1,9 @@
+Lapp: Skydda editorns gemensamma Zenport
+
+Root startar #2528 efter äldre operativa #2503 (linux_release) och avslutad2473-dokumentation. Förälder2242 medium, denna low oförändrad. Äldre visuell/efter-R1-paritet är uppskjuten och2478 väntar på2542.
+
+Plan: välj uttrycklig serialisering i samma Linux/WSL-filsystem i stället för en oprövad motorkonfigurationsflagga. Ny atomisk gemensam katalog under /tmp tas före PCslot/minnesgrind/editorlaunch, oberoende av checkout/data-dir/användarhem. En konkurrerande runner skriver ärligt failed/incomplete-native-resultat och startar ingen editor eller signalerar service. Ägar-/data-/PID-startidentitet och port8558 bevaras. Normal avslutad/timeout/TERM/INT-städning släpper endast egen katalog. Hård död lämnar spärren kvar och automatisk stale-recovery saknas; okänd native-städning behåller spärren. Manuella/äldre runners och andra distros skyddas inte retroaktivt. Inga port-/engine-/assetändringar.
+
+Riskkontroller: (1) verkliga korta OS-processer med olika projekt/data-dir tävlar, andra startar inte editor/PCslot och kan starta när första är rent slut; (2) riktig cancellation/hård död och simulerat cleanupfel lämnar rätt sann status och failclosedspärr, inga främmande processer eller kataloger tas bort; befintliga runnerregressioner körs en gång eftersom gemensam processkod påverkas; (3) bekräfta faktisk8558/dataväg och konkurrerande launchblockering under nästa redan nödvändiga nativeprov, utan extra editorstart. Revidera plan nära10min, ingen native startas i detta plansteg.
+
+Utvecklingsverktyg utan meningsfull produktbild eller changelog/apprelease/publikport. Ämnen: CLAUDE.md, orkesterpolicy, docs/development/unreal.md Linux development och verification-policy. Root äger run-linux.py/test_linux_runner.py/docs Linux-avsnitt;2503 har separat record-commandmodul,2542 separatcapture_light.

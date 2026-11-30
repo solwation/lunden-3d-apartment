@@ -71,6 +71,27 @@ class LinuxReleaseTest(unittest.TestCase):
         with patch.object(release.subprocess, "check_output", return_value=b" M authored.uasset\n"):
             with self.assertRaisesRegex(RuntimeError, "clean checkout"): release.revision(self.root)
 
+    def test_busy_zen_guard_prevents_cook_before_pc_slot_or_uat(self):
+        runner = release.load_runner()
+        guard = Path(self.temp.name) / "zen.lock"
+        guard.mkdir()
+        marker = guard / "owner.json"
+        marker.write_text('Another editor owns this guard.\n')
+        original = marker.read_bytes()
+        with patch.object(release, "ROOT", self.root), patch.object(release, "revision", return_value="a" * 40), \
+                patch.object(release.subprocess, "run"), patch.object(release, "load_runner", return_value=runner), \
+                patch.object(runner, "ZEN_GUARD", guard), patch.object(runner, "editor_slot") as slot, \
+                patch.object(runner, "run_process") as launch:
+            with self.assertRaisesRegex(RuntimeError, "No editor started"):
+                release.main(self.args)
+            slot.assert_not_called()
+            launch.assert_not_called()
+        result = json.loads((self.out / "result.json").read_text())
+        self.assertFalse(result["passed"])
+        self.assertFalse(result["zenGuard"]["acquired"])
+        self.assertNotIn("uatExitCode", result)
+        self.assertEqual(marker.read_bytes(), original)
+
 
 if __name__ == "__main__":
     unittest.main()

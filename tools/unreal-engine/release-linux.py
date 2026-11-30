@@ -40,6 +40,14 @@ def uat_arguments(engine, output):
             "-unattended", "-nop4", "-utf8output"]
 
 
+def load_runner():
+    spec = importlib.util.spec_from_file_location("lunden_linux_release_runner", Path(__file__).with_name("run-linux.py"))
+    runner = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = runner
+    spec.loader.exec_module(runner)
+    return runner
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine-root", required=True, type=Path)
@@ -75,20 +83,20 @@ def main(argv=None):
                           "importGate": "passed", "dryRun": True}, indent=2))
         return
     output.mkdir(parents=True, exist_ok=False)
-    spec = importlib.util.spec_from_file_location("lunden_linux_release_runner", Path(__file__).with_name("run-linux.py"))
-    runner = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = runner
-    spec.loader.exec_module(runner)
+    runner = load_runner()
     result = {"platform": "linux-x64", "commit": commit, "command": command, "passed": False}
     log = output / "BuildCookRun.log"
     try:
         # Same editor slots and descendant supervision as the development runner; the
         # publisher/Root scheduler owns permission to invoke this expensive command.
-        with runner.editor_slot(f"release-linux #2422 {uuid.uuid4().hex}"), runner.cancellation_signals() as cancelled:
-            env = dict(os.environ, LUNDEN_RELEASE_LOG=str(log))
-            # Shell text is constant; paths and UAT arguments remain positional arguments.
-            code = runner.run_process(["bash", "-c", 'exec "$@" > "$LUNDEN_RELEASE_LOG" 2>&1', "release-linux", *command],
-                                      env, args.timeout, cancelled)
+        owner = f"release-linux #2422 {uuid.uuid4().hex}"
+        result["zenGuard"] = guard = {}
+        with runner.cancellation_signals() as cancelled, runner.zen_guard(owner, None, guard):
+            with runner.editor_slot(owner):
+                env = dict(os.environ, LUNDEN_RELEASE_LOG=str(log))
+                # Shell text is constant; paths and UAT arguments remain positional arguments.
+                code = runner.run_process(["bash", "-c", 'exec "$@" > "$LUNDEN_RELEASE_LOG" 2>&1', "release-linux", *command],
+                                          env, args.timeout, cancelled, cleanup_state=guard)
         result["uatExitCode"] = code
         result["logErrors"] = runner.log_errors(log.read_text(errors="replace"))
         if code or result["logErrors"]:

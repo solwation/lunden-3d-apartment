@@ -1,0 +1,38 @@
+{
+  "state": "CODE_AND_PROCESS_CHECKS_ONLY_NATIVE_PENDING",
+  "runnerTests": {
+    "count": 27,
+    "seconds": 3.007,
+    "passed": true
+  },
+  "releaseTests": {
+    "count": 4,
+    "passed": true
+  },
+  "files": {
+    "runner-tests.log": {
+      "sha256": "70656e79a943cca4f8b10c93ad520f8943477afdba33e9ca7e027caa8d8945e9",
+      "bytes": 36046,
+      "original": "/home/devcontainers/.local/state/lunden-codex-20261130/2528-runner-tests-final.log"
+    },
+    "release-tests.log": {
+      "sha256": "9d654695c0a90577e252109954dd749137ace81d33f39cf1a31990e7f48cf31d",
+      "bytes": 102,
+      "original": "/home/devcontainers/.local/state/lunden-codex-20261130/2528-release-tests-final.log"
+    },
+    "PLAN.md": {
+      "sha256": "bba3db45be5e330a6f75d033798a3d386697c603faedc34b76c9b72bcb93eae9",
+      "bytes": 1906,
+      "original": "/home/devcontainers/.local/state/lunden-codex-20261130/2528-plan.md"
+    }
+  },
+  "sourceSHA256": {
+    "tools/unreal-engine/run-linux.py": "71ba2197c3f6a334788cc6deb46939d97e9c63571850f20bdc73f5f900290c3f",
+    "tools/unreal-engine/release-linux.py": "c348840d49f8d1c4793d67ac98910048c3a2225fe74cdc3543ec8500c7f636f4",
+    "tools/unreal-engine/tests/test_linux_runner.py": "971744509eb7f2b7c71a78fed5c1149d7f3ec0c4a8bd7921cc848cef9b3c2c59",
+    "tools/unreal-engine/tests/test_linux_release.py": "496835066dbf63c0d79689bee7a8471480b2a8935b73d60d76879f6f39fc04d9"
+  },
+  "nativeEngineStartsForThisChange": 0,
+  "remaining": "Confirm actual Zen port/data path and a blocked competing runner during next independently required native run.",
+  "protectedWorldChanged": false
+}

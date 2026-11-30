@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PROJECT = ROOT / "unreal/Lunden"
 SETTINGS = Path.home() / ".config/lunden-unreal/linux.json"
 STOP_GRACE_SECONDS = 10
+ZEN_GUARD = Path("/tmp/lunden-unreal-zen-8558.lock")
 
 
 class RunCancelled(Exception):
@@ -152,6 +153,48 @@ def write_result(run, result):
 
 
 @contextlib.contextmanager
+def zen_guard(owner, data, state):
+    """#2528: serialize cooperating Linux editors/cooks across checkouts and users.
+
+    A directory survives a killed supervisor. Never infer that a stale PID makes
+    it safe to start: its editor or Zen may still be alive. Recovery is manual.
+    """
+    state.update(path=str(ZEN_GUARD), port=8558, owner=owner,
+                 dataDir=str(data) if data is not None else None,
+                 acquired=False, released=False, cleanupConfirmed=True)
+    try:
+        ZEN_GUARD.mkdir(mode=0o700)
+    except FileExistsError:
+        raise RuntimeError(f"Linux Zen serialization guard is occupied: {ZEN_GUARD}. "
+                           "No editor started. Retry after its owner finishes; a stale guard "
+                           "requires checking that owner's editor/services before manual recovery.")
+    identity = ZEN_GUARD.stat()
+    marker = ZEN_GUARD / "owner.json"
+    marker_bytes = None
+    try:
+        state.update(acquired=True, wrapperPid=os.getpid(),
+                     wrapperStartTicks=Path('/proc/self/stat').read_text().rsplit(')', 1)[1].split()[19])
+        marker_bytes = (json.dumps(state, indent=2) + "\n").encode()
+        with marker.open("xb") as stream:
+            stream.write(marker_bytes)
+        yield state
+    finally:
+        if state["cleanupConfirmed"]:
+            current = ZEN_GUARD.lstat()
+            if (current.st_dev, current.st_ino) != (identity.st_dev, identity.st_ino):
+                raise RuntimeError("Zen guard identity changed; refusing to remove it")
+            if set(ZEN_GUARD.iterdir()) - {marker}:
+                raise RuntimeError("Unexpected Zen guard contents; refusing to remove them")
+            if marker_bytes is not None and marker.read_bytes() != marker_bytes:
+                raise RuntimeError("Zen guard owner changed; refusing to remove it")
+            marker.unlink(missing_ok=True)
+            ZEN_GUARD.rmdir()
+            state["released"] = True
+        else:
+            print(f"Editor cleanup unconfirmed; retaining Zen guard {ZEN_GUARD}", file=sys.stderr, flush=True)
+
+
+@contextlib.contextmanager
 def editor_slot(owner):
     """Share the PC-wide slots with the Windows editors; never remove somebody else's lock."""
     slots = Path.home() / ".local/state/lunden-editor-slots"
@@ -256,7 +299,7 @@ def stop_children(process, protected=()):
     raise RuntimeError("Invocation children did not exit after SIGKILL")
 
 
-def run_process(command, env, timeout, cancelled=()):
+def run_process(command, env, timeout, cancelled=(), cleanup_state=None):
     # This single-invocation CLI owns no unrelated subprocesses. Become a Linux
     # child subreaper before launch, so detached workers return to us on editor exit.
     libc = ctypes.CDLL(None, use_errno=True)
@@ -267,7 +310,14 @@ def run_process(command, env, timeout, cancelled=()):
         protected = child_pids()
         if cancelled:
             raise RunCancelled()
-        process = subprocess.Popen(command, cwd=ROOT, env=env, start_new_session=True)
+        if cleanup_state is not None:
+            cleanup_state["cleanupConfirmed"] = False
+        try:
+            process = subprocess.Popen(command, cwd=ROOT, env=env, start_new_session=True)
+        except BaseException:
+            if cleanup_state is not None:
+                cleanup_state["cleanupConfirmed"] = True  # Popen failed and reaped its failed exec.
+            raise
         try:
             deadline = time.monotonic() + timeout
             while True:
@@ -283,6 +333,8 @@ def run_process(command, env, timeout, cancelled=()):
         finally:
             stop_children(process, protected)
             process.wait()
+            if cleanup_state is not None:
+                cleanup_state["cleanupConfirmed"] = True
     finally:
         if libc.prctl(36, previous.value, 0, 0, 0):
             raise OSError(ctypes.get_errno(), "Cannot restore child supervision")
@@ -403,10 +455,13 @@ def main(argv=None):
     # failed record before launching, then replace it atomically on handled exits.
     write_result(run, result)
     code, ok, timed_out, error = 1, False, False, None
+    result["zenGuard"] = guard = {}
     with cancellation_signals() as cancelled:
         try:
-            with editor_slot(args.owner):
-                code = run_process(command, env, args.timeout, cancelled=cancelled)
+            with zen_guard(args.owner, data, guard):
+                write_result(run, result)
+                with editor_slot(args.owner):
+                    code = run_process(command, env, args.timeout, cancelled=cancelled, cleanup_state=guard)
             content = log.read_text(errors="replace") if log.is_file() else ""
             result["logErrors"] = log_errors(content)
             ok = code == 0 and bool(content) and not result["logErrors"]

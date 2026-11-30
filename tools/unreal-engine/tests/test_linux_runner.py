@@ -43,6 +43,9 @@ class LinuxRunnerTests(unittest.TestCase):
         self.patch_settings = patch.object(runner, "SETTINGS", self.root / "absent-settings.json")
         self.patch_settings.start()
         self.addCleanup(self.patch_settings.stop)
+        self.patch_guard = patch.object(runner, "ZEN_GUARD", self.root / "zen.lock")
+        self.patch_guard.start()
+        self.addCleanup(self.patch_guard.stop)
         self.arguments = ["--engine-root", str(self.engine), "--data-dir", str(self.root / "data")]
 
     def invoke(self, mode, *, exit_code=0, log="Normal log", report=None):
@@ -193,7 +196,7 @@ class LinuxRunnerTests(unittest.TestCase):
                 except ProcessLookupError:
                     pass
 
-    def supervisor(self, editor_code, *, timeout=5, mode=None, render=False):
+    def supervisor(self, editor_code, *, timeout=5, mode=None, render=False, data=None):
         self.editor.write_text("#!" + sys.executable + "\n" + editor_code)
         self.editor.chmod(0o755)
         program = self.root / "supervisor.py"
@@ -203,11 +206,98 @@ class LinuxRunnerTests(unittest.TestCase):
             f"s=importlib.util.spec_from_file_location('runner',{str(Path(runner.__file__).resolve())!r})\n"
             "r=importlib.util.module_from_spec(s);s.loader.exec_module(r)\n"
             f"r.PROJECT=Path({str(self.project)!r});r.SETTINGS=Path({str(self.root / 'absent.json')!r})\n"
+            f"r.ZEN_GUARD=Path({str(self.root / 'zen.lock')!r})\n"
             "r.STOP_GRACE_SECONDS=.1\n"
             f"with patch.object(r.Path,'home',return_value=Path({str(self.root)!r})), "
             "patch.object(r.os,'uname',return_value=SimpleNamespace(release='linux')):\n"
-            f" sys.exit(r.main({self.arguments + ['--timeout', str(timeout)] + (['--render'] if render else []) + (mode or ['python', str(self.script)])!r}))\n")
+            f" sys.exit(r.main({self.arguments + (['--data-dir', str(data)] if data else []) + ['--timeout', str(timeout)] + (['--render'] if render else []) + (mode or ['python', str(self.script)])!r}))\n")
         return subprocess.Popen([sys.executable, str(program)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+    def test_different_data_dirs_cannot_launch_a_second_editor_or_take_a_slot(self):
+        ready, release = self.root / "ready", self.root / "release"
+        editor = ("import sys,time\nfrom pathlib import Path\n"
+                  "Path(next(a.split('=',1)[1] for a in sys.argv if a.startswith('-abslog='))).write_text('Normal log')\n"
+                  f"Path({str(ready)!r}).touch()\n"
+                  f"while not Path({str(release)!r}).exists():time.sleep(.01)\n")
+        first = self.supervisor(editor)
+        try:
+            deadline = runner.time.monotonic() + 5
+            while not ready.exists():
+                self.assertLess(runner.time.monotonic(), deadline)
+                runner.time.sleep(.01)
+            marker = (runner.ZEN_GUARD / "owner.json").read_bytes()
+            second = self.supervisor(editor, data=self.root / "other-data")
+            stdout, stderr = second.communicate(timeout=5)
+            self.assertEqual(second.returncode, 1, (stdout, stderr))
+            blocked = json.loads(next((self.root / "other-data/runs").glob("*/result.json")).read_text())
+            self.assertFalse(blocked["zenGuard"]["acquired"])
+            self.assertFalse(blocked["passed"])
+            self.assertIn("No editor started", blocked["error"])
+            self.assertEqual((runner.ZEN_GUARD / "owner.json").read_bytes(), marker)
+            self.assertEqual(len(list((self.root / ".local/state/lunden-editor-slots").glob("slot-*"))), 1)
+            self.assertIsNone(first.poll())
+            release.touch()
+            stdout, stderr = first.communicate(timeout=5)
+            self.assertEqual(first.returncode, 0, (stdout, stderr))
+            self.assertFalse(runner.ZEN_GUARD.exists())
+            third = self.supervisor(editor, data=self.root / "other-data")
+            stdout, stderr = third.communicate(timeout=5)
+            self.assertEqual(third.returncode, 0, (stdout, stderr))
+        finally:
+            release.touch()
+            if first.poll() is None:
+                first.terminate()
+                first.communicate(timeout=5)
+
+    def test_unknown_cleanup_keeps_guard_and_cannot_delete_another_owner(self):
+        state = {}
+        with runner.zen_guard("test owner", self.root / "data", state):
+            state["cleanupConfirmed"] = False
+        self.assertTrue(runner.ZEN_GUARD.is_dir())
+        marker = (runner.ZEN_GUARD / "owner.json").read_bytes()
+        with self.assertRaisesRegex(RuntimeError, "guard is occupied"):
+            with runner.zen_guard("another owner", self.root / "other-data", {}):
+                self.fail("An unsafe editor launch would be allowed")
+        self.assertEqual((runner.ZEN_GUARD / "owner.json").read_bytes(), marker)
+
+    def test_cleanup_error_does_not_mark_native_cleanup_confirmed(self):
+        state = {}
+        with patch.object(runner, "stop_children", side_effect=RuntimeError("cleanup failed")):
+            with self.assertRaisesRegex(RuntimeError, "cleanup failed"):
+                runner.run_process([sys.executable, "-c", "pass"], os.environ.copy(), 5, cleanup_state=state)
+        self.assertFalse(state["cleanupConfirmed"])
+
+    def test_killed_supervisor_leaves_guard_and_blocks_stale_recovery(self):
+        ready, release = self.root / "ready", self.root / "release"
+        editor = ("import os,sys,time\nfrom pathlib import Path\n"
+                  "Path(next(a.split('=',1)[1] for a in sys.argv if a.startswith('-abslog='))).write_text('Normal log')\n"
+                  f"Path({str(ready)!r}).write_text(str(os.getpid()))\n"
+                  f"end=time.monotonic()+5\nwhile not Path({str(release)!r}).exists() and time.monotonic()<end:time.sleep(.01)\n")
+        first = self.supervisor(editor)
+        try:
+            deadline = runner.time.monotonic() + 5
+            while not ready.exists():
+                self.assertLess(runner.time.monotonic(), deadline)
+                runner.time.sleep(.01)
+            first.kill()  # Only this test's exact own supervisor, never the child/group.
+            first.wait(timeout=2)
+            self.assertEqual(first.returncode, -signal.SIGKILL)
+            self.assertTrue(runner.ZEN_GUARD.is_dir())
+            second = self.supervisor(editor, data=self.root / "other-data")
+            stdout, stderr = second.communicate(timeout=5)
+            self.assertEqual(second.returncode, 1, (stdout, stderr))
+            pending = json.loads(next((self.root / "data/runs").glob("*/result.json")).read_text())
+            self.assertFalse(pending["completed"])
+            self.assertFalse(pending["passed"])
+            self.assertTrue(runner.ZEN_GUARD.is_dir())
+        finally:
+            release.touch()
+            if first.poll() is None:
+                first.kill()
+            first.communicate(timeout=6)
+        pid = int(ready.read_text())
+        stat = Path(f"/proc/{pid}/stat")
+        self.assertTrue(not stat.exists() or stat.read_text().rsplit(')', 1)[1].split()[0] == 'Z')
 
     def test_real_zero_exit_shader_failure_is_rejected_in_both_modes(self):
         # Actual UE5.8.4 diagnostics from #2421, 20261127T215602997730-2566723.
@@ -290,6 +380,7 @@ class LinuxRunnerTests(unittest.TestCase):
                     self.assertEqual(result["exitCode"], 128 + sig)
                     self.assertFalse(Path(f"/proc/{editor_pid}").exists())
                     self.assertFalse(list((self.root / ".local/state/lunden-editor-slots").glob("slot-*")))
+                    self.assertFalse(runner.ZEN_GUARD.exists())
                 finally:
                     if p.poll() is None:
                         p.kill()
