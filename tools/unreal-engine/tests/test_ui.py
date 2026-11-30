@@ -12,7 +12,8 @@ On a temporary level with the world's GameMode (as test_save.py), from an empty 
 4. Settings: graphics level, resolution, frame rate, mouse speed, inverted mouse and two volumes, each through the menu,
    change their effect at once and are in the save slot.
 5. The interaction prompt follows the ordinary E route and hides for out-of-reach, occluded and paused targets.
-6. The minimap follows the player's position, heading and current floor, and can be toggled in Settings.
+6. The minimap follows the player's position, heading and current floor. The physical K key toggles the current
+   view without saving, and the Settings button still changes the saved visibility.
 7. Q and the mouse pick two model surfaces at the exported plan width. A miss, a third click and pausing update the
    measuring state without activating the existing use target.
 8. Visitors: the same HUD reads real bridge snapshots after Play and clears when paused or offline.
@@ -214,8 +215,10 @@ def ui_test():
                 [label(row.get_child_at(0)), str(row.get_child_at(1).get_text())]
                 for row in page.get_all_children() if isinstance(row, u.HorizontalBox)
             ]
-            expected_keys = ["W A S D", "Mus", "Vänster Shift", "Vänster Ctrl", "Mellanslag", "E eller vänsterklick", "Q", "Esc"]
-            if [keys for keys, _ in actual] != expected_keys or any(not action for _, action in actual):
+            expected_keys = ["W A S D", "Mus", "Vänster Shift", "Vänster Ctrl", "Mellanslag",
+                             "E eller vänsterklick", "Q", "K", "Esc"]
+            if ([keys for keys, _ in actual] != expected_keys or any(not action for _, action in actual)
+                    or dict(actual).get("K") != "Visa/dölj kartan tillfälligt"):
                 raise RuntimeError(f"Unexpected Windows controls: {actual}")
             if from_pause:
                 yield from press_escape()
@@ -352,11 +355,39 @@ def ui_test():
             u.SystemLibrary.execute_console_command(game, f"Input.-key {key}", pc)
             yield from frames(3)
 
+        map_shortcut = {}
+
+        def check_map(stage, shown, saved):
+            current_hud = state["hud"]
+            widget = current_hud.get_editor_property("Minimap")
+            expected = u.SlateVisibility.SELF_HIT_TEST_INVISIBLE if shown else u.SlateVisibility.COLLAPSED
+            actual = {"shown": current_hud.get_editor_property("ShowMap"),
+                      "visibility": str(widget.get_visibility()), "saved": setting("hud.map")}
+            want = {"shown": shown, "visibility": str(expected), "saved": saved}
+            if actual != want:
+                raise RuntimeError(f"Minimap {stage}: {actual}, expected {want}")
+            map_shortcut[stage] = actual
+
         if CAPTURE_MEASURE:
             u.SystemLibrary.execute_console_command(game, "r.SetRes 1280x720w")
             yield from settle(1.0)
         else:
             yield from frames(4)
+            check_map("default", False, "missing")
+            yield from tap_key("K")
+            check_map("keyShows", True, "missing")
+            if paused() or hud.get_editor_property("MeasureActive"):
+                raise RuntimeError("K opened another view or paused the game")
+            yield from tap_key("K")
+            check_map("keyHides", False, "missing")
+            menu.call_method("Open", (False,))
+            yield from tap_key("K")
+            check_map("keyWhilePaused", False, "missing")
+            click("BtnPlay")
+            yield from frames(3)
+            check_map("afterPause", False, "missing")
+            yield from tap_key("K")
+            check_map("keyShowsAgain", True, "missing")
             check_prompt("inReach", True)
             count = target.get_editor_property("ChangeCount")
             camera.set_actor_location(u.Vector(-120, 800, 150), False, True)
@@ -574,15 +605,13 @@ def ui_test():
         yield from frames(2)
         fps_visible = str(hud.get_editor_property("Fps").get_visibility())
         minimap = hud.get_editor_property("Minimap")
-        if minimap.get_visibility() != u.SlateVisibility.COLLAPSED:
-            raise RuntimeError("Minimap should be hidden with the default settings")
+        check_map("afterFpsChange", True, "missing")
         click("BtnMap")
-        if minimap.get_visibility() != u.SlateVisibility.SELF_HIT_TEST_INVISIBLE:
-            raise RuntimeError("Minimap failed to show from its menu button")
+        check_map("settingsSavesWhileAlreadyShown", True, "true")
         click("BtnMap")
-        if minimap.get_visibility() != u.SlateVisibility.COLLAPSED:
-            raise RuntimeError("Minimap failed to hide from its menu button")
+        check_map("settingsHides", False, "false")
         click("BtnMap")
+        check_map("settingsShows", True, "true")
         pawn, pc = state["pawn"], state["pc"]
         previous_pose = pawn.get_actor_location()
         plan = MEASUREMENTS["plan"]
@@ -651,6 +680,9 @@ def ui_test():
         if problems:
             raise RuntimeError("Settings: " + "; ".join(problems))
         menu.call_method("Close")
+        yield from frames(3)
+        yield from tap_key("K")
+        check_map("keyHidesSavedMap", False, "true")
         yield from stop()
 
         # Restart: the editor's own values are moved away first, so only the save can bring them back
@@ -659,6 +691,9 @@ def ui_test():
         gus.apply_settings(False)
         yield from session()
         pawn, hud = state["pawn"], state["hud"]
+        check_map("restartRestoresSavedMap", True, "true")
+        result["mapShortcut"] = map_shortcut
+        u.log("LUNDEN_UI_TEST mapShortcut " + json.dumps(map_shortcut))
         back = {"quality": gus.get_overall_scalability_level(), "resolution": [gus.get_screen_resolution().x,
                 gus.get_screen_resolution().y], "lookDegrees": pawn.get_editor_property("LookDegrees"),
                 "invertContext": state["input"].has_mapping_context(u.load_object(None, IMC_INVERT)),

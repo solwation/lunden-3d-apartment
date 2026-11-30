@@ -1,4 +1,5 @@
 [
+  {"id": 1787, "date": "2026-11-30", "text": "Tryck K för att tillfälligt visa eller dölja minikartan i Unreal-versionen.", "issues": [2333]},
   {"id": 1786, "date": "2026-11-29", "text": "Unreal-versionen visar hur många spelare som är online när du spelar.", "issues": [2333]},
   {"id": 1785, "date": "2026-11-29", "text": "Tryck Q i Unreal-versionen och klicka på två punkter för att mäta avståndet.", "issues": [2333]},
   {"id": 1784, "date": "2026-11-29", "text": "Gardiner och plisségardiner i L1007 går att öppna och stänga i Unreal-versionen.", "issues": [2332]},

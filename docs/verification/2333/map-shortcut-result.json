@@ -1,0 +1,97 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "mapShortcut": {
+    "default": {
+      "shown": false,
+      "visibility": "<SlateVisibility.COLLAPSED: 1>",
+      "saved": "missing"
+    },
+    "keyShows": {
+      "shown": true,
+      "visibility": "<SlateVisibility.SELF_HIT_TEST_INVISIBLE: 4>",
+      "saved": "missing"
+    },
+    "keyHides": {
+      "shown": false,
+      "visibility": "<SlateVisibility.COLLAPSED: 1>",
+      "saved": "missing"
+    },
+    "keyWhilePaused": {
+      "shown": false,
+      "visibility": "<SlateVisibility.COLLAPSED: 1>",
+      "saved": "missing"
+    },
+    "afterPause": {
+      "shown": false,
+      "visibility": "<SlateVisibility.COLLAPSED: 1>",
+      "saved": "missing"
+    },
+    "keyShowsAgain": {
+      "shown": true,
+      "visibility": "<SlateVisibility.SELF_HIT_TEST_INVISIBLE: 4>",
+      "saved": "missing"
+    },
+    "afterFpsChange": {
+      "shown": true,
+      "visibility": "<SlateVisibility.SELF_HIT_TEST_INVISIBLE: 4>",
+      "saved": "missing"
+    },
+    "settingsSavesWhileAlreadyShown": {
+      "shown": true,
+      "visibility": "<SlateVisibility.SELF_HIT_TEST_INVISIBLE: 4>",
+      "saved": "true"
+    },
+    "settingsHides": {
+      "shown": false,
+      "visibility": "<SlateVisibility.COLLAPSED: 1>",
+      "saved": "false"
+    },
+    "settingsShows": {
+      "shown": true,
+      "visibility": "<SlateVisibility.SELF_HIT_TEST_INVISIBLE: 4>",
+      "saved": "true"
+    },
+    "keyHidesSavedMap": {
+      "shown": false,
+      "visibility": "<SlateVisibility.COLLAPSED: 1>",
+      "saved": "true"
+    },
+    "restartRestoresSavedMap": {
+      "shown": true,
+      "visibility": "<SlateVisibility.SELF_HIT_TEST_INVISIBLE: 4>",
+      "saved": "true"
+    }
+  },
+  "minimap": [
+    {
+      "case": "ground",
+      "floor": 0,
+      "marker": true,
+      "markerPixels": [
+        30.443467989605473,
+        49.28
+      ],
+      "angle": 0.0
+    },
+    {
+      "case": "upper",
+      "floor": 1,
+      "marker": true,
+      "markerPixels": [
+        65.96084731081187,
+        174.72
+      ],
+      "angle": 180.0
+    },
+    {
+      "case": "outside",
+      "floor": 0,
+      "marker": false,
+      "markerPixels": [
+        -3.527836837546263,
+        49.28
+      ],
+      "angle": 90.0
+    }
+  ]
+}

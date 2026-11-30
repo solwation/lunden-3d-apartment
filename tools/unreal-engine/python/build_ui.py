@@ -13,17 +13,19 @@ Assets (one owner, #2286):
   UI/WBP_LundenHud       Compass, frame rate, online visitors, interaction prompt, minimap and two-point measuring.
                         Bearing = PlanNorth + 90 + control yaw: the
                          web's planNorth - yaw with the web yaw = -90 - Unreal yaw (tools/unreal-engine/coordinates.mjs).
-                         PlanNorth is the export's site.planNorthDeg. Refresh() reads hud.fps.
+                         PlanNorth is the export's site.planNorthDeg. The minimap starts from hud.map; K toggles the
+                         current view without changing the saved setting, like the web's in-memory map pin.
   UI/WBP_LundenMenu      Start and pause menu (Spela / Fortsätt, name, Inställningar, extension buttons, Avsluta) and
                          the settings page (graphics level, resolution, frame rate, mouse speed, inverted mouse,
                          one slider per volume row). Open(Start) pauses the game and gives the menu the mouse and
                          keyboard; Close() saves the name and gives control back. Esc (OnKeyDown) goes back one step.
   UI/BPC_LundenUI        ActorComponent on BP_LundenPlayerController (player-extensions.json row UI): creates both
                          widgets, applies the saved settings, opens the start menu (not under automation, see
-                         StartMenuWanted) and opens the pause menu on IA_LundenMenu (Esc).
+                         StartMenuWanted), opens the pause menu on IA_LundenMenu (Esc), and wires the gameplay keys.
   UI/T_LundenMapGround, T_LundenMapUpper   The two lossless room rasters in measurements plan.minimap.
   UI/SM_LundenVolumes    SoundMix that carries the volume overrides.
-  UI/Input/IA_LundenMenu, IMC_LundenUI (Esc), IMC_LundenInvertY (MouseY -> #2284's IA_LundenLookY, negated, priority 1)
+  UI/Input/IA_LundenMenu, IA_LundenMap, IMC_LundenUI (Esc, K, Q), IMC_LundenInvertY (MouseY -> #2284's IA_LundenLookY,
+                         negated, priority 1)
 
 Settings keys in the save slot (strings, BFL_LundenSave.SetSetting writes at once):
   graphics.quality 0..4 (Lägsta, Låg, Medel, Hög, Ultra = Unreal scalability Low..Cinematic), graphics.resolution "WxH",
@@ -41,7 +43,7 @@ A run whose inputs (this script, ui-extensions.json, the privacy text, the expor
 BPC_LundenUI) saves nothing; --check fails when an asset is missing or was built from other inputs. A widget tree cannot
 be cleared from Python and an asset deleted in a session cannot be created again in it, so a rebuild takes two runs: the
 first removes the four Blueprint files and logs LUNDEN_UI_RUN_AGAIN, the second builds them from nothing. Input assets
-and the sound mix are only created when missing; a run that creates IA_LundenMenu also ends with LUNDEN_UI_RUN_AGAIN,
+and the sound mix are only created when missing; a run that creates an input action also ends with LUNDEN_UI_RUN_AGAIN,
 because Unreal lists a new input action's event node only after an editor restart.
 Logs LUNDEN_UI_OK.
 """
@@ -70,6 +72,7 @@ MAP_TEXTURES = tuple(DIR + "/T_LundenMap" + name for name in ("Ground", "Upper")
 MAP_TAG = "Lunden.RasterHash"
 MAP_HEIGHT = 224
 IA_MENU = INPUT + "/IA_LundenMenu"
+IA_MAP = INPUT + "/IA_LundenMap"
 IA_MEASURE = INPUT + "/IA_LundenMeasure"
 IA_MEASURE_PICK = INPUT + "/IA_LundenMeasurePick"
 IA_MEASURE_SUPPRESS_USE = INPUT + "/IA_LundenMeasureSuppressUse"
@@ -476,12 +479,12 @@ def input_assets():
         action.set_editor_property("trigger_when_paused", True)
         save(action)
         created = True
-    for path in (IA_MEASURE, IA_MEASURE_PICK, IA_MEASURE_SUPPRESS_USE):
+    for path in (IA_MAP, IA_MEASURE, IA_MEASURE_PICK, IA_MEASURE_SUPPRESS_USE):
         if ASSETS.does_asset_exist(path):
             continue
         action = create(path, u.InputAction, u.InputAction_Factory())
         action.set_editor_property("value_type", u.InputActionValueType.BOOLEAN)
-        if path != IA_MEASURE:
+        if path in (IA_MEASURE_PICK, IA_MEASURE_SUPPRESS_USE):
             action.set_editor_property("consumes_action_and_axis_mappings", True)
             # Consume the existing legacy left-click and E interactions while the measuring context is active.
             action.set_editor_property("trigger_events_that_consume_legacy_keys", 31)
@@ -492,10 +495,13 @@ def input_assets():
         mapping.map_key(ASSETS.load_asset(IA_MENU), key("Escape"))
         save(mapping)
     mapping = ASSETS.load_asset(IMC_UI)
-    toggle = ASSETS.load_asset(IA_MEASURE)
     rows = mapping.get_editor_property("default_key_mappings").get_editor_property("mappings")
-    if not any(row.get_editor_property("action") == toggle for row in rows):
-        mapping.map_key(toggle, key("Q"))
+    mapped = [row.get_editor_property("action") for row in rows]
+    missing = [(ASSETS.load_asset(path), name) for path, name in ((IA_MEASURE, "Q"), (IA_MAP, "K"))]
+    missing = [(action, name) for action, name in missing if action not in mapped]
+    if missing:
+        for action, name in missing:
+            mapping.map_key(action, key(name))
         save(mapping)
     if not ASSETS.does_asset_exist(IMC_MEASURE):
         mapping = create(IMC_MEASURE, u.InputMappingContext, u.InputMappingContext_Factory())
@@ -1126,9 +1132,6 @@ def hud(values, maps):
     feed(flag, "Default", True)
     g.set("ShowFps", out(flag, "Value"))
     visibility(g, g.get("Fps"), g.get("ShowFps"))
-    map_flag = g.pure(lib + ":ReadFlag", result="Value", Key="hud.map", Default=False)
-    g.set("ShowMap", map_flag)
-    visibility(g, g.get("Minimap"), g.get("ShowMap"))
 
     g, p, _ = function(wbp, "SetUsePrompt", [("Show", BOOL)])
     g.branch(g.pure("KismetMathLibrary:NotEqual_BoolBool", A=g.get("UsePromptVisible"), B=p["Show"]))
@@ -1157,10 +1160,16 @@ def hud(values, maps):
         link(miss, inp(hide_call, "execute"))
 
     minimap_update(wbp, values)
+    g, p, _ = function(wbp, "SetMapVisible", [("Show", BOOL)])
+    g.set("ShowMap", p["Show"])
+    visibility(g, g.get("Minimap"), p["Show"])
+    g.run(me + ":UpdateMinimap", Delta=PROMPT_EVERY)
+
     visitor_count(wbp)
     ev = events(wbp)
     event(ev, wbp, "AddEvent|UserInterface|EventConstruct", "Construct", 0)
     ev.run(me + ":Refresh")
+    ev.run(me + ":SetMapVisible", Show=ev.pure(lib + ":ReadFlag", result="Value", Key="hud.map", Default=False))
     ev.run(me + ":UpdateCompass")
     tick = event(ev, wbp, "AddEvent|UserInterface|EventTick", "Tick", 600)
     ev.run(me + ":UpdateCompass")
@@ -1208,6 +1217,7 @@ def add_controls_page(tree):
         ("Mellanslag", "Hoppa"),
         ("E eller vänsterklick", "Använd det du tittar på"),
         ("Q", "Mät avstånd med två klick"),
+        ("K", "Visa/dölj kartan tillfälligt"),
         ("Esc", "Öppna pausmenyn"),
     )
     for i, (keys, action) in enumerate(rows):
@@ -1462,8 +1472,7 @@ def menu(extensions, privacy):
 
     g, _, _ = function(wbp, "ToggleMap")
     store(g, "hud.map", select_string(g, read_flag(g, "hud.map", False), "false", "true"))
-    g.run(hud_class + ":Refresh", target=g.get("Hud"))
-    g.run(hud_class + ":UpdateMinimap", target=g.get("Hud"), Delta=PROMPT_EVERY)
+    g.run(hud_class + ":SetMapVisible", target=g.get("Hud"), Show=read_flag(g, "hud.map", False))
     g.run(me + ":RefreshLabels")
 
     g, _, _ = function(wbp, "ToggleInvert")
@@ -1689,6 +1698,15 @@ def component(hud_bp, menu_bp):
     h.run(me + ":SetMeasuring", Enabled=False)
     h.run(menu_class + ":Open", target=ev.get("Menu"), Start=False)
 
+    # K toggles the current view only. The action is disabled while paused.
+    action = ev.named("Input|EnhancedActionEvents|" + IA_MAP.rsplit("/", 1)[1], x=0, y=1550)
+    ev.x, ev.y, ev.exec = 300, 1550, out(action, "Started")
+    ev.branch(ev.pure("KismetSystemLibrary:IsValid", Object=ev.get("Hud")))
+    shown = ev.at(ev.g.add_get_member_variable_node("ShowMap", hud_class))
+    link(ev.get("Hud"), inp(shown, "self"))
+    ev.run(hud_class + ":SetMapVisible", target=ev.get("Hud"),
+           Show=ev.pure("KismetMathLibrary:Not_PreBool", A=out(shown, "ShowMap")))
+
     # The E action needs an event binding for Enhanced Input to consume the legacy UseDoor key.
     for asset, y, handler, args in ((IA_MEASURE, 1700, "ToggleMeasure", {}),
                                     (IA_MEASURE_PICK, 1950, "PickMeasurePoint", {}),
@@ -1726,7 +1744,7 @@ def main(argv):
                                       "interaction": Path(__file__).with_name("build_pilot_doors.py").read_text(encoding="utf-8")
                                       }, sort_keys=True).encode()).hexdigest()
     stamp = json.loads(STAMP.read_text(encoding="utf-8")).get("spec", "") if STAMP.exists() else ""
-    input_paths = (IA_MENU, IA_MEASURE, IA_MEASURE_PICK, IA_MEASURE_SUPPRESS_USE, IMC_UI, IMC_MEASURE, IMC_INVERT)
+    input_paths = (IA_MENU, IA_MAP, IA_MEASURE, IA_MEASURE_PICK, IA_MEASURE_SUPPRESS_USE, IMC_UI, IMC_MEASURE, IMC_INVERT)
     present = all(ASSETS.does_asset_exist(p) for p in BLUEPRINTS + MAP_TEXTURES + input_paths + (MIX,))
     if "--check" in flags:
         stored = ASSETS.get_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG) if present else ""

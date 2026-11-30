@@ -1038,6 +1038,8 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   ([Footsteps, wind and outdoor sound](#footsteps-wind-and-outdoor-sound-2287)); the engine's own `Master` cannot be the
   root, because a mix override reaches only the classes in its `ChildClasses` and that engine asset cannot list project
   classes. A changed list rebuilds the UI (two runs, below).
+- **Minimap shortcut (#2333).** K toggles minimap visibility during play. It preserves the saved `hud.map` setting,
+  which remains available in Settings and is applied at startup.
 - **Measuring (#2333).** Q enables or exits measuring mode. Each left click traces complex collision along the
   camera aim, up to 100 metres, skipping actors marked hidden in game. The HUD projects the two points and their
   connecting line across the player viewport and displays the distance in metres. A miss keeps the current points.

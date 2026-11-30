@@ -1,6 +1,6 @@
 # Kontroller i Unreal (#2333)
 
-Kontroller finns i startmenyn före Spela och i pausmenyn. Sidan visar spelets åtta bindningsrader för rörelse, blick, springa, huka, hoppa, använda, mäta och pausa. Tillbaka och Esc går tillbaka till rätt meny. Spelet förblir pausat och fokus återvänder till Kontroller.
+Kontroller finns i startmenyn före Spela och i pausmenyn. Sidan visar spelets nio bindningsrader för rörelse, blick, springa, huka, hoppa, använda, mäta, visa kartan och pausa. Tillbaka och Esc går tillbaka till rätt meny. Spelet förblir pausat och fokus återvänder till Kontroller.
 
 ![Kontrollhjälpen från startmenyn i ett Windows PIE-prov](kontroller.png)
 
@@ -26,7 +26,7 @@ Det funktionella provet kontrollerade fri och skymd sikt, avstånd, pausning och
 
 ## Minikarta för L1007
 
-**Visa minikarta** under Inställningar visar eller döljer kartan och sparar valet. Kartans två plan kommer från webbens rumskartor. Markören visar spelarens läge och riktning i L1007 och döljs utanför planens område.
+Med **K** kan du tillfälligt visa eller dölja kartan under spel. **Visa minikarta** under Inställningar visar eller döljer kartan och sparar valet. Kartans två plan kommer från webbens rumskartor. Markören visar spelarens läge och riktning i L1007 och döljs utanför planens område.
 
 | Entréplan | Övre plan |
 | --- | --- |
@@ -34,6 +34,10 @@ Det funktionella provet kontrollerade fri och skymd sikt, avstånd, pausning och
 
 Windowsprovet gick med W från entréhallen upp till övre plan och tillbaka. HUD visade plan 0, 1 och 0 vid de tre kontrollpunkterna. Det funktionella testet kontrollerade att markören följer position och riktning, döljs utanför planen och att kartvalet finns kvar efter omstart. [Sparade provresultat](minimap-result.json).
 
+
+![K visar minikartan under spel i Windowsprovet](minikarta-k.png)
+
+Windowsprovet tryckte K via spelets tangentbindning, kontrollerade att kartan inte ändras under paus och att K lämnar det sparade valet kvar. Efter omstart gällde inställningen från menyn. [Sparade provresultat](map-shortcut-result.json).
 
 ## Mät två punkter
 
