@@ -8,4 +8,4 @@ Bilderna togs i dolt spelläge med spelets klocka inställd på 15 november 2026
 
 ![Kökets plisségardin före och efter E](plissegardin.jpg)
 
-E växlar mellan webbens exakta ändlägen. Mellanlägen, luftdrag, ljud och diffus ljustransmission i realtid ligger kvar i #2332. Gardinerna återgår till de exporterade startlägena när kartan laddas om.
+E växlar mellan webbens exakta ändlägen. Gardinerna återgår till de exporterade startlägena när kartan laddas om. Mellanlägen, luftdrag, ljud, diffus ljustransmission och sparning följs i [#2529](https://github.com/solwation/lunden-3d-apartment/issues/2529). [Matchade webb- och Windowsvyer](inredning.md)

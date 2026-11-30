@@ -1,0 +1,555 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "export": "1fb1a820db9b9641e33af097e9c998261f8d30d1",
+  "date": "2026-06-21",
+  "hour": 22,
+  "views": [
+    {
+      "id": "tap_blandaren_l1_x40_z655",
+      "open": false,
+      "lighting": "evening",
+      "tap": "tap_blandaren_l1_x40_z655",
+      "x": 0.91,
+      "z": 6.53,
+      "feetY": 3.25,
+      "yawDeg": 91.90915243299634,
+      "pitchDeg": -46.831736393848935,
+      "eyeCm": [
+        91.0,
+        653.0,
+        487.0
+      ],
+      "aimCm": [
+        31.0,
+        655.0,
+        423.00000000000006
+      ],
+      "capturePressOffsetCm": [
+        38,
+        0,
+        17
+      ],
+      "kind": "basin",
+      "horizontalFov": 104.50486444392199,
+      "phase": 0,
+      "timeSeconds": 1.1793197058141232,
+      "capture": "blandare-av-0.png",
+      "hidden": true,
+      "splashHidden": true,
+      "streamMaterial": "M_LundenTapStream",
+      "splashMaterial": "M_LundenTapSplash",
+      "collision": "<CollisionEnabled.NO_COLLISION: 0>"
+    },
+    {
+      "id": "tap_blandaren_l1_x40_z655",
+      "open": true,
+      "lighting": "evening",
+      "tap": "tap_blandaren_l1_x40_z655",
+      "x": 0.91,
+      "z": 6.53,
+      "feetY": 3.25,
+      "yawDeg": 91.90915243299634,
+      "pitchDeg": -46.831736393848935,
+      "eyeCm": [
+        91.0,
+        653.0,
+        487.0
+      ],
+      "aimCm": [
+        31.0,
+        655.0,
+        423.00000000000006
+      ],
+      "capturePressOffsetCm": [
+        38,
+        0,
+        17
+      ],
+      "kind": "basin",
+      "horizontalFov": 104.50486444392199,
+      "phase": 0,
+      "timeSeconds": 2.4440119080245495,
+      "capture": "blandare-pa-0.png",
+      "hidden": false,
+      "splashHidden": false,
+      "streamMaterial": "M_LundenTapStream",
+      "splashMaterial": "M_LundenTapSplash",
+      "collision": "<CollisionEnabled.NO_COLLISION: 0>"
+    },
+    {
+      "id": "tap_blandaren_l1_x40_z655",
+      "open": true,
+      "lighting": "evening",
+      "tap": "tap_blandaren_l1_x40_z655",
+      "x": 0.91,
+      "z": 6.53,
+      "feetY": 3.25,
+      "yawDeg": 91.90915243299634,
+      "pitchDeg": -46.831736393848935,
+      "eyeCm": [
+        91.0,
+        653.0,
+        487.0
+      ],
+      "aimCm": [
+        31.0,
+        655.0,
+        423.00000000000006
+      ],
+      "capturePressOffsetCm": [
+        38,
+        0,
+        17
+      ],
+      "kind": "basin",
+      "horizontalFov": 104.50486444392199,
+      "phase": 1,
+      "timeSeconds": 2.652447212487459,
+      "capture": "blandare-pa-1.png",
+      "hidden": false,
+      "splashHidden": false,
+      "streamMaterial": "M_LundenTapStream",
+      "splashMaterial": "M_LundenTapSplash",
+      "collision": "<CollisionEnabled.NO_COLLISION: 0>"
+    },
+    {
+      "id": "tap_blandaren_l1_x40_z655",
+      "open": true,
+      "lighting": "evening",
+      "tap": "tap_blandaren_l1_x40_z655",
+      "x": 0.91,
+      "z": 6.53,
+      "feetY": 3.25,
+      "yawDeg": 91.90915243299634,
+      "pitchDeg": -46.831736393848935,
+      "eyeCm": [
+        91.0,
+        653.0,
+        487.0
+      ],
+      "aimCm": [
+        31.0,
+        655.0,
+        423.00000000000006
+      ],
+      "capturePressOffsetCm": [
+        38,
+        0,
+        17
+      ],
+      "kind": "basin",
+      "horizontalFov": 104.50486444392199,
+      "phase": 2,
+      "timeSeconds": 3.0003138072788715,
+      "capture": "blandare-pa-2.png",
+      "hidden": false,
+      "splashHidden": false,
+      "streamMaterial": "M_LundenTapStream",
+      "splashMaterial": "M_LundenTapSplash",
+      "collision": "<CollisionEnabled.NO_COLLISION: 0>"
+    },
+    {
+      "id": "tap_blandaren_l1_x40_z655",
+      "open": true,
+      "lighting": "evening",
+      "tap": "tap_blandaren_l1_x40_z655",
+      "x": 0.91,
+      "z": 6.53,
+      "feetY": 3.25,
+      "yawDeg": 91.90915243299634,
+      "pitchDeg": -46.831736393848935,
+      "eyeCm": [
+        91.0,
+        653.0,
+        487.0
+      ],
+      "aimCm": [
+        31.0,
+        655.0,
+        423.00000000000006
+      ],
+      "capturePressOffsetCm": [
+        38,
+        0,
+        17
+      ],
+      "kind": "basin",
+      "horizontalFov": 104.50486444392199,
+      "phase": 3,
+      "timeSeconds": 3.21406090259552,
+      "capture": "blandare-pa-3.png",
+      "hidden": false,
+      "splashHidden": false,
+      "streamMaterial": "M_LundenTapStream",
+      "splashMaterial": "M_LundenTapSplash",
+      "collision": "<CollisionEnabled.NO_COLLISION: 0>"
+    },
+    {
+      "id": "tap_duschen_l1_x42_z558",
+      "lighting": "evening",
+      "shower": "duschen",
+      "open": false,
+      "x": 1.3,
+      "z": 6.36,
+      "feetY": 3.25,
+      "yawDeg": 35.83360645165921,
+      "pitchDeg": -36.19635318847678,
+      "eyeCm": [
+        130.0,
+        636.0,
+        487.0
+      ],
+      "aimCm": [
+        74.0,
+        558.45,
+        417.0
+      ],
+      "tap": "tap_duschen_l1_x42_z558",
+      "capturePressOffsetCm": [
+        36,
+        0,
+        14
+      ],
+      "kind": "shower",
+      "horizontalFov": 104.50486444392199,
+      "phase": 0,
+      "timeSeconds": 4.481530595570803,
+      "capture": "handdusch-av-0.png",
+      "hidden": true,
+      "splashHidden": true,
+      "streamMaterial": "l1007-showers_material_0",
+      "splashMaterial": "M_LundenTapSplash",
+      "collision": "<CollisionEnabled.NO_COLLISION: 0>"
+    },
+    {
+      "id": "tap_duschen_l1_x42_z558",
+      "lighting": "evening",
+      "shower": "duschen",
+      "open": true,
+      "x": 1.3,
+      "z": 6.36,
+      "feetY": 3.25,
+      "yawDeg": 35.83360645165921,
+      "pitchDeg": -36.19635318847678,
+      "eyeCm": [
+        130.0,
+        636.0,
+        487.0
+      ],
+      "aimCm": [
+        74.0,
+        558.45,
+        417.0
+      ],
+      "tap": "tap_duschen_l1_x42_z558",
+      "capturePressOffsetCm": [
+        36,
+        0,
+        14
+      ],
+      "kind": "shower",
+      "horizontalFov": 104.50486444392199,
+      "phase": 0,
+      "timeSeconds": 5.7530233934521675,
+      "capture": "handdusch-pa-0.png",
+      "hidden": false,
+      "splashHidden": false,
+      "streamMaterial": "l1007-showers_material_0",
+      "splashMaterial": "M_LundenTapSplash",
+      "collision": "<CollisionEnabled.NO_COLLISION: 0>"
+    },
+    {
+      "id": "tap_duschen_l1_x42_z558",
+      "lighting": "evening",
+      "shower": "duschen",
+      "open": true,
+      "x": 1.3,
+      "z": 6.36,
+      "feetY": 3.25,
+      "yawDeg": 35.83360645165921,
+      "pitchDeg": -36.19635318847678,
+      "eyeCm": [
+        130.0,
+        636.0,
+        487.0
+      ],
+      "aimCm": [
+        74.0,
+        558.45,
+        417.0
+      ],
+      "tap": "tap_duschen_l1_x42_z558",
+      "capturePressOffsetCm": [
+        36,
+        0,
+        14
+      ],
+      "kind": "shower",
+      "horizontalFov": 104.50486444392199,
+      "phase": 1,
+      "timeSeconds": 5.9328583888709545,
+      "capture": "handdusch-pa-1.png",
+      "hidden": false,
+      "splashHidden": false,
+      "streamMaterial": "l1007-showers_material_0",
+      "splashMaterial": "M_LundenTapSplash",
+      "collision": "<CollisionEnabled.NO_COLLISION: 0>"
+    },
+    {
+      "id": "tap_duschen_l1_x42_z558",
+      "lighting": "evening",
+      "shower": "duschen",
+      "open": true,
+      "x": 1.3,
+      "z": 6.36,
+      "feetY": 3.25,
+      "yawDeg": 35.83360645165921,
+      "pitchDeg": -36.19635318847678,
+      "eyeCm": [
+        130.0,
+        636.0,
+        487.0
+      ],
+      "aimCm": [
+        74.0,
+        558.45,
+        417.0
+      ],
+      "tap": "tap_duschen_l1_x42_z558",
+      "capturePressOffsetCm": [
+        36,
+        0,
+        14
+      ],
+      "kind": "shower",
+      "horizontalFov": 104.50486444392199,
+      "phase": 2,
+      "timeSeconds": 6.111588288098574,
+      "capture": "handdusch-pa-2.png",
+      "hidden": false,
+      "splashHidden": false,
+      "streamMaterial": "l1007-showers_material_0",
+      "splashMaterial": "M_LundenTapSplash",
+      "collision": "<CollisionEnabled.NO_COLLISION: 0>"
+    },
+    {
+      "id": "tap_duschen_l1_x42_z558",
+      "lighting": "evening",
+      "shower": "duschen",
+      "open": true,
+      "x": 1.3,
+      "z": 6.36,
+      "feetY": 3.25,
+      "yawDeg": 35.83360645165921,
+      "pitchDeg": -36.19635318847678,
+      "eyeCm": [
+        130.0,
+        636.0,
+        487.0
+      ],
+      "aimCm": [
+        74.0,
+        558.45,
+        417.0
+      ],
+      "tap": "tap_duschen_l1_x42_z558",
+      "capturePressOffsetCm": [
+        36,
+        0,
+        14
+      ],
+      "kind": "shower",
+      "horizontalFov": 104.50486444392199,
+      "phase": 3,
+      "timeSeconds": 6.296047493815422,
+      "capture": "handdusch-pa-3.png",
+      "hidden": false,
+      "splashHidden": false,
+      "streamMaterial": "l1007-showers_material_0",
+      "splashMaterial": "M_LundenTapSplash",
+      "collision": "<CollisionEnabled.NO_COLLISION: 0>"
+    }
+  ],
+  "pixelComparison": {
+    "blandare": {
+      "splash": {
+        "rectPixels": [
+          601,
+          452,
+          663,
+          484
+        ],
+        "meanRgbDifferenceFromOff": [
+          8.175,
+          8.075,
+          8.13,
+          8.03
+        ],
+        "meanRgbDifferencesWhileOn": {
+          "0-1": 0.274,
+          "0-2": 0.358,
+          "0-3": 0.502,
+          "1-2": 0.256,
+          "1-3": 0.364,
+          "2-3": 0.276
+        }
+      },
+      "stream": {
+        "rectPixels": [
+          625,
+          428,
+          639,
+          454
+        ],
+        "meanRgbDifferenceFromOff": [
+          15.445,
+          14.633,
+          14.539,
+          14.609
+        ],
+        "meanRgbDifferencesWhileOn": {
+          "0-1": 1.083,
+          "0-2": 1.234,
+          "0-3": 1.219,
+          "1-2": 0.599,
+          "1-3": 0.808,
+          "2-3": 0.474
+        }
+      }
+    },
+    "handdusch": {
+      "splash": {
+        "rectPixels": [
+          662,
+          599,
+          724,
+          631
+        ],
+        "meanRgbDifferenceFromOff": [
+          41.131,
+          41.148,
+          41.136,
+          41.134
+        ],
+        "meanRgbDifferencesWhileOn": {
+          "0-1": 0.081,
+          "0-2": 0.122,
+          "0-3": 0.16,
+          "1-2": 0.072,
+          "1-3": 0.132,
+          "2-3": 0.087
+        },
+        "edgeRectPixels": [
+          626,
+          555,
+          765,
+          689
+        ],
+        "edgeMeanRgbDifferencesWhileOn": {
+          "0-1": 10.995,
+          "0-2": 1.658,
+          "0-3": 1.476,
+          "1-2": 11.425,
+          "1-3": 10.611,
+          "2-3": 1.722
+        },
+        "edgeMeanRgbDifferenceFromOff": [
+          31.317,
+          20.576,
+          31.713,
+          30.827
+        ]
+      }
+    }
+  },
+  "playRevision": "1fb1a820db9b9641e33af097e9c998261f8d30d1",
+  "webRevision": "1fb1a820db9b9641e33af097e9c998261f8d30d1",
+  "nativeRhi": "D3D12",
+  "web": {
+    "blandare-av": {
+      "unrealEyeCm": [
+        91,
+        653,
+        487
+      ],
+      "yaw": 91.90915243299632,
+      "pitch": -46.831736393848935,
+      "verticalFov": 72,
+      "aspect": 1.7777777777777777,
+      "day": [
+        2026,
+        6,
+        21,
+        22,
+        true
+      ],
+      "streamVisible": false,
+      "splashVisible": false,
+      "splashScale": 1
+    },
+    "blandare-pa": {
+      "unrealEyeCm": [
+        91,
+        653,
+        487
+      ],
+      "yaw": 91.90915243299632,
+      "pitch": -46.831736393848935,
+      "verticalFov": 72,
+      "aspect": 1.7777777777777777,
+      "day": [
+        2026,
+        6,
+        21,
+        22,
+        true
+      ],
+      "streamVisible": true,
+      "splashVisible": true,
+      "splashScale": 0.9567133130385824
+    },
+    "handdusch-av": {
+      "unrealEyeCm": [
+        130,
+        636,
+        487
+      ],
+      "yaw": 35.83360645165921,
+      "pitch": -36.19635318847678,
+      "verticalFov": 72,
+      "aspect": 1.7777777777777777,
+      "day": [
+        2026,
+        6,
+        21,
+        22,
+        true
+      ],
+      "streamVisible": false,
+      "splashVisible": false,
+      "splashScale": 1
+    },
+    "handdusch-pa": {
+      "unrealEyeCm": [
+        130,
+        636,
+        487
+      ],
+      "yaw": 35.83360645165921,
+      "pitch": -36.19635318847678,
+      "verticalFov": 72,
+      "aspect": 1.7777777777777777,
+      "day": [
+        2026,
+        6,
+        21,
+        22,
+        true
+      ],
+      "streamVisible": true,
+      "splashVisible": true,
+      "splashScale": 0.9567133130385824
+    }
+  }
+}

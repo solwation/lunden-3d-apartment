@@ -1,0 +1,227 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "export": "34fc34f3cf692424547621f0fc061a1ed0d2d536",
+  "date": "2026-06-21",
+  "hour": 14,
+  "views": [
+    {
+      "id": "lada-av",
+      "fixture": "int_ladan_l0_x521_z299",
+      "kind": "lada",
+      "open": false,
+      "x": 4.0392,
+      "z": 2.6873,
+      "feetY": -0.3500000000000001,
+      "yawDeg": -105.94539590092286,
+      "pitchDeg": -22.395662330039155,
+      "eyeCm": [
+        403.92,
+        268.73,
+        127.0
+      ],
+      "aimCm": [
+        508.92,
+        298.73,
+        82.0
+      ],
+      "lighting": "day",
+      "pivotClosed": [
+        4.9512,
+        0.74,
+        2.9873
+      ],
+      "horizontalFov": 104.50486444392199,
+      "capture": "lada-av.png",
+      "observed": false,
+      "web": {
+        "unrealEyeCm": [
+          403.92,
+          268.73,
+          127
+        ],
+        "yaw": -105.94539590092285,
+        "pitch": -22.39566233003915,
+        "verticalFov": 72,
+        "aspect": 1.7777777777777777,
+        "pose": [
+          4.9512,
+          0.74,
+          2.9873
+        ],
+        "day": [
+          2026,
+          6,
+          21,
+          14,
+          true
+        ],
+        "revision": "e9dec6dc28a09adff7f3dd9fb1074de1a69a12cd"
+      }
+    },
+    {
+      "id": "lada-pa",
+      "fixture": "int_ladan_l0_x521_z299",
+      "kind": "lada",
+      "open": true,
+      "x": 4.0392,
+      "z": 2.6873,
+      "feetY": -0.3500000000000001,
+      "yawDeg": -105.94539590092286,
+      "pitchDeg": -22.395662330039155,
+      "eyeCm": [
+        403.92,
+        268.73,
+        127.0
+      ],
+      "aimCm": [
+        508.92,
+        298.73,
+        82.0
+      ],
+      "lighting": "day",
+      "pivotClosed": [
+        4.9512,
+        0.74,
+        2.9873
+      ],
+      "horizontalFov": 104.50486444392199,
+      "capture": "lada-pa.png",
+      "observed": true,
+      "web": {
+        "unrealEyeCm": [
+          403.92,
+          268.73,
+          127
+        ],
+        "yaw": -105.94539590092285,
+        "pitch": -22.39566233003915,
+        "verticalFov": 72,
+        "aspect": 1.7777777777777777,
+        "pose": [
+          4.535200000000001,
+          0.74,
+          2.9873
+        ],
+        "day": [
+          2026,
+          6,
+          21,
+          14,
+          true
+        ],
+        "revision": "e9dec6dc28a09adff7f3dd9fb1074de1a69a12cd"
+      }
+    },
+    {
+      "id": "plisse-av",
+      "fixture": "window-covering-blind0",
+      "kind": "plisse",
+      "open": false,
+      "x": 3.8524000000000003,
+      "z": 2.49,
+      "feetY": 0.039999999999999813,
+      "yawDeg": -0.0,
+      "pitchDeg": 2.0363254547982756,
+      "eyeCm": [
+        385.24,
+        249.0,
+        166.0
+      ],
+      "aimCm": [
+        385.24,
+        24.0,
+        174.0
+      ],
+      "lighting": "day",
+      "pivotClosed": [
+        4.9512,
+        0.74,
+        2.9873
+      ],
+      "horizontalFov": 104.50486444392199,
+      "capture": "plisse-av.png",
+      "observed": false,
+      "web": {
+        "unrealEyeCm": [
+          385.24,
+          249,
+          166
+        ],
+        "yaw": 0,
+        "pitch": 2.036325454798275,
+        "verticalFov": 72,
+        "aspect": 1.7777777777777777,
+        "pose": [
+          0,
+          0.0352
+        ],
+        "day": [
+          2026,
+          6,
+          21,
+          14,
+          true
+        ],
+        "rendered": 1,
+        "revision": "1fb1a820db9b9641e33af097e9c998261f8d30d1"
+      }
+    },
+    {
+      "id": "plisse-pa",
+      "fixture": "window-covering-blind0",
+      "kind": "plisse",
+      "open": true,
+      "x": 3.8524000000000003,
+      "z": 2.49,
+      "feetY": 0.039999999999999813,
+      "yawDeg": -0.0,
+      "pitchDeg": 2.0363254547982756,
+      "eyeCm": [
+        385.24,
+        249.0,
+        166.0
+      ],
+      "aimCm": [
+        385.24,
+        24.0,
+        174.0
+      ],
+      "lighting": "day",
+      "pivotClosed": [
+        4.9512,
+        0.74,
+        2.9873
+      ],
+      "horizontalFov": 104.50486444392199,
+      "capture": "plisse-pa.png",
+      "observed": true,
+      "web": {
+        "unrealEyeCm": [
+          385.24,
+          249,
+          166
+        ],
+        "yaw": 0,
+        "pitch": 2.036325454798275,
+        "verticalFov": 72,
+        "aspect": 1.7777777777777777,
+        "pose": [
+          1,
+          1.76
+        ],
+        "day": [
+          2026,
+          6,
+          21,
+          14,
+          true
+        ],
+        "rendered": 1,
+        "revision": "1fb1a820db9b9641e33af097e9c998261f8d30d1"
+      }
+    }
+  ],
+  "playRevision": "e9dec6dc28a09adff7f3dd9fb1074de1a69a12cd",
+  "nativeRhi": "D3D12"
+}
