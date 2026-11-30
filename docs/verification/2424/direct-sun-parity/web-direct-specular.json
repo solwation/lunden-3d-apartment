@@ -1,0 +1,179 @@
+{
+  "roi": {
+    "top-rail": {
+      "meansRGB8": {
+        "ordinary": [
+          25.0,
+          62.68156424581006,
+          45.0512104283054
+        ],
+        "neutral": [
+          41.0,
+          38.572625698324025,
+          35.00558659217877
+        ],
+        "sun-specular-off": [
+          20.0,
+          59.0,
+          43.0
+        ],
+        "sun-all-off": [
+          9.0,
+          47.0,
+          36.19972067039106
+        ],
+        "restore": [
+          25.0,
+          62.68156424581006,
+          45.0512104283054
+        ]
+      },
+      "sunSpecularRemoval": {
+        "differentPixels": 2148,
+        "meanAbsRGB8": 3.577591558038485
+      },
+      "sunRemoval": {
+        "differentPixels": 2148,
+        "meanAbsRGB8": 13.511018001241466
+      },
+      "restoredDifference": {
+        "differentPixels": 0,
+        "meanAbsRGB8": 0.0
+      }
+    },
+    "bottom-rail": {
+      "meansRGB8": {
+        "ordinary": [
+          23.0,
+          61.0,
+          44.0
+        ],
+        "neutral": [
+          39.0,
+          37.0,
+          34.0
+        ],
+        "sun-specular-off": [
+          20.0,
+          59.0,
+          43.0
+        ],
+        "sun-all-off": [
+          9.0,
+          47.0,
+          36.0
+        ],
+        "restore": [
+          23.0,
+          61.0,
+          44.0
+        ]
+      },
+      "sunSpecularRemoval": {
+        "differentPixels": 1162,
+        "meanAbsRGB8": 2.0
+      },
+      "sunRemoval": {
+        "differentPixels": 1162,
+        "meanAbsRGB8": 12.0
+      },
+      "restoredDifference": {
+        "differentPixels": 0,
+        "meanAbsRGB8": 0.0
+      }
+    },
+    "post": {
+      "meansRGB8": {
+        "ordinary": [
+          22.7304189435337,
+          60.81238615664845,
+          44.0856102003643
+        ],
+        "neutral": [
+          38.51912568306011,
+          36.54371584699454,
+          33.693078324225866
+        ],
+        "sun-specular-off": [
+          19.59016393442623,
+          58.5856102003643,
+          42.72677595628415
+        ],
+        "sun-all-off": [
+          9.061020036429872,
+          46.98087431693989,
+          36.3287795992714
+        ],
+        "restore": [
+          22.7304189435337,
+          60.81238615664845,
+          44.0856102003643
+        ]
+      },
+      "sunSpecularRemoval": {
+        "differentPixels": 1077,
+        "meanAbsRGB8": 2.241955069823922
+      },
+      "sunRemoval": {
+        "differentPixels": 1077,
+        "meanAbsRGB8": 11.75258044930176
+      },
+      "restoredDifference": {
+        "differentPixels": 0,
+        "meanAbsRGB8": 0.0
+      }
+    },
+    "bottom-rail-top": {
+      "meansRGB8": {
+        "ordinary": [
+          48.11972891566265,
+          85.56852409638554,
+          64.98192771084338
+        ],
+        "neutral": [
+          66.53840361445783,
+          63.33132530120482,
+          58.774096385542165
+        ],
+        "sun-specular-off": [
+          33.94201807228916,
+          75.78237951807229,
+          56.16942771084337
+        ],
+        "sun-all-off": [
+          9.960843373493976,
+          49.88328313253012,
+          40.82831325301205
+        ],
+        "restore": [
+          48.11972891566265,
+          85.56852409638554,
+          64.98192771084338
+        ]
+      },
+      "sunSpecularRemoval": {
+        "differentPixels": 1309,
+        "meanAbsRGB8": 10.925451807228916
+      },
+      "sunRemoval": {
+        "differentPixels": 1311,
+        "meanAbsRGB8": 32.66591365461847
+      },
+      "restoredDifference": {
+        "differentPixels": 0,
+        "meanAbsRGB8": 0.0
+      }
+    }
+  },
+  "imageSHA256": {
+    "ordinary": "20842daa5403fa4402b050dc7904d3af5420ff47a43b773bbac4e008d526257f",
+    "neutral": "218c8d34714eddfeb5b6305e7817e42ac63f1e1e5b59594c27ebc2e946641ca1",
+    "sun-specular-off": "fe3a96fe03631601e1ee09837aa5524fe866fb1d4e0b57067392920c1b411839",
+    "sun-all-off": "b7d3247820630cfc72c9919569a545da83343c0773b5b43c1024350a7824c6d2",
+    "restore": "acbfc6d4a5fa8246bb02a46033433b7800c4b24ca713a6c5a99c1e7ea1be0be6"
+  },
+  "restoredFullFrame": {
+    "differentPixels": 21842,
+    "meanAbsRGB8": 0.24575086805555557
+  }
+}

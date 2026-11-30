@@ -1,0 +1,182 @@
+{
+  "stockWindows": [
+    {
+      "name": "bridge-neutral.png",
+      "chunks": 46,
+      "streamBytes": 360229,
+      "discardedTrailingBytes": 79766,
+      "streamSHA256": "ed37ee896b2761118055f5ec46c0ec35f5ab6231a5f98bf138e74f1d3c38a7c6",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "name": "bridge-neutralmid.png",
+      "chunks": 46,
+      "streamBytes": 358489,
+      "discardedTrailingBytes": 81506,
+      "streamSHA256": "c83b906f29ac635a1117bd12a9d46682fbbeb5e3664b5b08a2086c4eb51c058d",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "name": "bridge-nogloss.png",
+      "chunks": 50,
+      "streamBytes": 385792,
+      "discardedTrailingBytes": 54203,
+      "streamSHA256": "cb8b08b64f89c623ab049ab8cbb57fdda77f95c3de1faa7ed3aa35dada374a20",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "name": "bridge-restore.png",
+      "chunks": 48,
+      "streamBytes": 373574,
+      "discardedTrailingBytes": 66421,
+      "streamSHA256": "4c1b058a9f4e7c83ca11aa533cd9560ffdd30326c72389ec65e91cd7585c6172",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "name": "bridge-stock.png",
+      "chunks": 48,
+      "streamBytes": 370485,
+      "discardedTrailingBytes": 69510,
+      "streamSHA256": "358cb61bc7f70b1c952ef88947cf5da063a1cf8dfdba794434ab82a7a6a4d975",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "name": "bridge-sunmid.png",
+      "chunks": 49,
+      "streamBytes": 384656,
+      "discardedTrailingBytes": 55339,
+      "streamSHA256": "665b312cf0c1eb6c36e7ae8f8affd97b36337f7fb4baab8cd1d3247809900cf1",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "name": "hedge-nogloss.png",
+      "chunks": 52,
+      "streamBytes": 403617,
+      "discardedTrailingBytes": 36378,
+      "streamSHA256": "919106f6e0d31831d55ba35d6ef0b111f138471bed2d77533182a92832ea0d01",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "name": "hedge-restore.png",
+      "chunks": 58,
+      "streamBytes": 451843,
+      "discardedTrailingBytes": 157359,
+      "streamSHA256": "1e3e66dc663940ab2f0990fdf59d0837d6cf385217084d11f92b89b81aac5f3c",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "name": "hedge-stock.png",
+      "chunks": 58,
+      "streamBytes": 451404,
+      "discardedTrailingBytes": 157798,
+      "streamSHA256": "cb36f649ae5c99fc7217030b708a40c9d72db148ce2c137c7160dce989882254",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "name": "hedge-sunmid.png",
+      "chunks": 52,
+      "streamBytes": 407014,
+      "discardedTrailingBytes": 32981,
+      "streamSHA256": "0a453d54b3099386d1e6fcf60dcc7cbb9ca12cc14a6dfd30978440c7a29dfa02",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "name": "palm-nogloss.png",
+      "chunks": 47,
+      "streamBytes": 369034,
+      "discardedTrailingBytes": 70961,
+      "streamSHA256": "bcbe6d2f820104af2fdc140cf3df957b26b3ed7af9679ae06011ff3f66f43710",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "name": "palm-restore.png",
+      "chunks": 49,
+      "streamBytes": 380366,
+      "discardedTrailingBytes": 59629,
+      "streamSHA256": "d5d5cb4d3b8278278b8637215fa01d5c0052d2d609a2f35654c06388cdd609d1",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "name": "palm-stock.png",
+      "chunks": 49,
+      "streamBytes": 380337,
+      "discardedTrailingBytes": 59658,
+      "streamSHA256": "62e5e0047742a6c1d0e2c91097587652455aeeb8e710a66481e8d9038a856c65",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "name": "palm-sunmid.png",
+      "chunks": 48,
+      "streamBytes": 369461,
+      "discardedTrailingBytes": 70534,
+      "streamSHA256": "0b5ea51144db720904a26a8763d8a2f6c5eefb3ad19c3b43cf776b04628b5f47",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "name": "rug-nogloss.png",
+      "chunks": 32,
+      "streamBytes": 245108,
+      "discardedTrailingBytes": 70801,
+      "streamSHA256": "0c28dfda504fe57581bc83b18816571a6333f6407d51868ed380db5e4955c0aa",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "name": "rug-restore.png",
+      "chunks": 33,
+      "streamBytes": 250169,
+      "discardedTrailingBytes": 65740,
+      "streamSHA256": "a251172810dc77338ea0889fb6bff06ae36c5d90fc4f914a6cd35a67569eecf8",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "name": "rug-stock.png",
+      "chunks": 33,
+      "streamBytes": 250496,
+      "discardedTrailingBytes": 65413,
+      "streamSHA256": "c5c9cffde5572e302a7de3f3b226fa5e4ecab577b6dfc7e5bb1eeb00a971802f",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "name": "rug-sunmid.png",
+      "chunks": 32,
+      "streamBytes": 245238,
+      "discardedTrailingBytes": 70671,
+      "streamSHA256": "295d3fb62ddea7ed6cf90ecb007bb6500df5c6731a51fb9729228b5af0a8871a",
+      "decodedRGBAUnchanged": true
+    }
+  ],
+  "Chromium": [
+    {
+      "name": "web-river-bridge.png",
+      "chunks": 104,
+      "streamBytes": 411785,
+      "discardedTrailingBytes": 0,
+      "streamSHA256": "20842daa5403fa4402b050dc7904d3af5420ff47a43b773bbac4e008d526257f",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "name": "web-river-bridge-neutral.png",
+      "chunks": 104,
+      "streamBytes": 411813,
+      "discardedTrailingBytes": 0,
+      "streamSHA256": "218c8d34714eddfeb5b6305e7817e42ac63f1e1e5b59594c27ebc2e946641ca1",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "name": "web-river-bridge-sun-specular-off.png",
+      "chunks": 103,
+      "streamBytes": 410349,
+      "discardedTrailingBytes": 0,
+      "streamSHA256": "fe3a96fe03631601e1ee09837aa5524fe866fb1d4e0b57067392920c1b411839",
+      "decodedRGBAUnchanged": true
+    },
+    {
+      "name": "web-river-bridge-sun-all-off.png",
+      "chunks": 92,
+      "streamBytes": 365649,
+      "discardedTrailingBytes": 0,
+      "streamSHA256": "b7d3247820630cfc72c9919569a545da83343c0773b5b43c1024350a7824c6d2",
+      "decodedRGBAUnchanged": true
+    }
+  ]
+}
