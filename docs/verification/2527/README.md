@@ -1,11 +1,11 @@
 # Linux 0.3.3 release verification (#2527)
 
-## Status: candidate preparation, not a published release
+## Status: installed candidate verified; stable promotion pending
 
 The game and optional current Linux launcher are frozen to main revision
 `331c3c1a205aa79bf058a657d550735e436ddc34`. Later main changes, including
 the ongoing interaction work in #2332, are outside this candidate.
-The intended versions are game 0.3.3, content 23 and launcher 0.3.3.
+The built versions are game 0.3.3, content 23 and launcher 0.3.3.
 The minimum launcher stays 0.3.0: installed launchers continue ordinary game
 updates, while the older bridge omits the online count until the user downloads
 the optional current Linux launcher.
@@ -55,13 +55,16 @@ marker outside the version tree survived. The harness explicitly confirmed
 this baseline to seed a previously accepted installation. It did not start
 the baseline game, and this result is not a game-start confirmation.
 
-The next candidate phase must seed a marker in the actual UserData SaveGames
+Before the candidate phase, the harness was strengthened to seed a marker in the actual UserData SaveGames
 directory and normal diagnostic graphics settings before Apply, check both
 after Apply, then start the real installed Shipping binary through the
 production RunInstalled boundary. A separate restart denies all updater HTTP.
 Its scope is updater-network denial, not an OS-wide firewall.
 
-Planned own-process captures use software Vulkan, SM5, a 640x360 window and
+Planned own-process captures use an authenticated private Xvfb display, with no
+connection to the visible WSLg desktop. The actual private-display capability
+check passed; its transient auth file uses ext4 mode 0600 in a 0700 directory and
+is removed after server exit. Captures use software Vulkan, SM5, a 640x360 window and
 normal persisted low graphics settings, with sound disabled for the diagnostic
 client. They cannot prove ordinary GPU/Windows appearance, audible water or
 full multiplayer. Native UI/interactions and launcher bridge checks provide
@@ -72,9 +75,9 @@ The first combined native run passed test_ui, including the K shortcut and
 settings restart, but failed test_interaction when a window-covering tag matched
 multiple actors. That run returned native 255 and outer 1. It is retained as a
 failed combined run; water/audio assertions beyond that point were not reached.
-The focused follow-up passed native, runner and outer codes 0 in167.91seconds,
+The focused follow-up passed native, runner and outer codes 0 in 167.91 seconds,
 with no logged errors: all six water sources passed off/on/repeated-on/off,
-ChangeCount0/1/1/2 and exactly true/false change events. Their spatial looping
+ChangeCount 0/1/1/2 and exactly true/false change events. Their spatial looping
 SW_LundenTap/Shower bindings match the exported outlets. Under -nosound,
 is_playing was false throughout, so no audible output is claimed.
 The [retained inventory and water result](covering-water-diagnostic-result.json)
@@ -93,9 +96,78 @@ product settings and warm cook caches. The [pre-cook resource check](pre-cook-re
 found no competing engine/game processes,28.1GiB WSL available and no swap.
 The slot/memory gate runs again at launch; only one heavy native job may run.
 
-Pending: Shipping cook result, official signed candidate,
-real installed update/start/save-marker preservation/restart, image review,
-stable promotion and final publication receipts. This document does not
-claim those steps passed.
+The actual [Shipping result](shipping-result.json) passed with UAT/outer 0 and
+no logged errors: all 5855 packages cooked; BuildCookRun took 325.52 seconds.
+The [postflight](shipping-postflight.json) binds every archive file and all 258
+unchanged/read-only authored files to source 331c3c1a. The
+[build-info](build-info-linux-x64.json) records the exact imported source and
+the archive runtime match to the installed Epic 5.8.4 Shipping ELF.
+The known DrvFS TessellationTable staging retry was recovered within the same
+UAT run by temporarily permitting writes to that exact supplier file; original
+mode 555 and byte hash were restored. The
+[transaction receipt](tessellation-permission-retry.json) records the actual
+DrvFS mode 777 after the 755 request, and matching source/stage/archive bytes.
+No package or cook success was fabricated.
+
+## Actual signed installed update and offline restart
+
+Protected [test signing run 46442875186](https://github.com/solwation/lunden-3d-apartment/actions/runs/46442875186)
+passed. The exact manifest bytes and 64-byte official P256 signature were fetched
+and [verified locally](test-signature-verification.json). The candidate tag
+`app-v0.3.3` resolves to the locked source 331c3c1a. It was published non-latest;
+global latest remains Windows app-v0.2.4 until final promotion.
+Both real official-key launchers 0.3.0 and 0.3.3 accepted this same signed
+manifest in [isolated dry-runs](old-new-cli-dry-run.json), exit 0, without
+downloading game payloads or starting a game in those dry-runs.
+
+The [real candidate update](update-proof/candidate-result.json) and
+[outer receipt](update-proof/candidate-outer.json) passed in 187.32 seconds.
+It updated the already installed official 0.3.2/content22 baseline to 0.3.3/content23,
+downloaded exactly the three changed payloads (482,266,451 bytes), retained the
+previous installation and passed VerifyInstalled. Marker files in both
+install/Saved and the actual UserData/Saved/SaveGames survived byte-for-byte;
+the normal diagnostic GameUserSettings seeded BEFORE Apply also survived Apply
+byte-for-byte. The marker is deliberately not called a loaded valid SaveGame;
+separate native UI tests cover actual in-game settings save/restart.
+
+The production RunInstalled boundary started the actual installed Shipping
+binary with its real entry point and UserDir; the diagnostic capture added only
+software Vulkan/SM5, low normal GUS, 640x360 window, unattended and nosound flags.
+It rendered the courtyard and Swedish welcome menu on a private authenticated
+Xvfb display, stayed alive 30.46 seconds after its own window appeared, accepted
+WM_DELETE and exited0. Only that exact child's drawable was captured.
+The [capture receipt](update-proof/candidate-outcome.json) binds its binary,
+arguments, private display and raw image. Root inspected the original PNG:
+
+![Actual installed Linux 0.3.3 after signed update, private 640x360 drawable](update-proof/candidate-shipping-window.png)
+
+The [offline restart](update-proof/offline-result.json) and
+[outer receipt](update-proof/offline-outer.json) passed in 68.20 seconds with
+ZERO updater HTTP requests; its HttpMessageHandler rejects every request.
+It reused the same installed candidate, UserData, save marker and persisted
+graphics profile, again rendered the real welcome scene and closed with
+game/outer 0. The confirmed active version stayed 0.3.3/content23 with 0.3.2 retained
+as Previous. Root also inspected this original image:
+
+![Same installed Linux 0.3.3 restarted with updater HTTP denied](update-proof/offline-shipping-window.png)
+
+The [image/profile review](installed-image-review.json) records the limits.
+This is not an OS-wide network firewall, online room/player-count integration,
+audible-water proof, ordinary GPU/Windows parity or full gameplay acceptance.
+The observed 8 FPS is a software-renderer observation only. No desktop screenshot
+or visible user-desktop game window was used. All owned game/Xvfb processes and
+slots closed normally; no forced cleanup was needed.
+
+Raw private harness sources are retained under update-proof for audit. Their
+absolute paths identify the executed host and must be configured for a different
+host. The preserved source DLL hash is 0b28334e; this came from the 0.3.3 release
+build before the later test build replaced that checkout's output DLL with
+default-version metadata. [Provenance](harness-provenance.json) binds the intended
+DLL, source blobs, published launcher SHA and imported window helper. The old
+helper was imported for X11/settings only; its historical standalone main was
+not executed.
+
+Pending: stable manifest signing, complete-channel promotion, final publication
+receipts and delivered-issue closure. No successful stable promotion is claimed yet.
 
 This original-only Unreal release has no public web downstream transfer.

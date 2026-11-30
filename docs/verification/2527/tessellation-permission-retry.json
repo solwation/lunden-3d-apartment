@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-30T14:41:30.299388+00:00",
+  "reason": "Observed same SafeCopyFile access denied for exact Renderer/TessellationTable.bin during normal UAT staging",
+  "files": [
+    {
+      "path": "/mnt/d/UnrealEngine/5.8.4/Engine/Content/Renderer/TessellationTable.bin",
+      "modeBefore": "0o555",
+      "size": 259568,
+      "sha256Before": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941"
+    }
+  ],
+  "restored": true,
+  "modeAfterRequested755": "0o777",
+  "restoredAt": "2026-11-30T14:42:00.954786+00:00",
+  "sourceModeRestored": "0o555",
+  "sha256After": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941",
+  "stageSha256": "edc4f3b628a139c5e185bbaeca661c95c1f427368d3b92892c5cff36c56dd941",
+  "stageBytes": 259568
+}

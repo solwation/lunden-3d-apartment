@@ -1,0 +1,28 @@
+{
+  "reviewedBy": "Root",
+  "at": "2026-11-30T14:58:33.032666+00:00",
+  "sourceCommit": "331c3c1a205aa79bf058a657d550735e436ddc34",
+  "images": [
+    {
+      "phase": "candidate",
+      "sha256": "29c87ae9dc4ae27d63ed1885cd63c018c75ca6bb9de3591329821201892b55f4",
+      "width": 640,
+      "height": 360,
+      "observed": "Real Swedish welcome menu over the rendered courtyard; no loading screen/checkerboard/uniform image; observed night/low/software appearance is not ordinary GPU parity or performance acceptance"
+    },
+    {
+      "phase": "offline",
+      "sha256": "8ba7d1e8f16e7c4d9b9713e6e8ab774057fd8afdd6012ad6f57c5e9395417571",
+      "width": 640,
+      "height": 360,
+      "observed": "Real Swedish welcome menu over the rendered courtyard; no loading screen/checkerboard/uniform image; observed night/low/software appearance is not ordinary GPU parity or performance acceptance"
+    }
+  ],
+  "privateVirtualDisplays": true,
+  "noVisibleUserDesktop": true,
+  "candidateProfileAfterEqualsOfflineProfileBefore": true,
+  "offlineProfileBeforeEqualsAfter": true,
+  "actualUserDataSaveMarkersPreserved": true,
+  "offlineUpdaterHTTPRequests": 0,
+  "offlineLimit": "The updater HTTP handler rejects every request; this is not a system-wide game-network firewall"
+}

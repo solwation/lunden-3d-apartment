@@ -38,5 +38,10 @@
   "review": "Private read-only reviewer found UserData/settings and signal cleanup gaps; corrected before installed candidate run. Separate Program.Main bridge path remains outside capture scope.",
   "baselineHarnessSHA256": "a8fdd69b6f1f4ce3afbf13b010d575265e5f8c42c7061809f5a30badf37860b4",
   "candidateHarnessSHA256": "5fe346af647010936d9132ceffd411b0fd9272c6b1ec4d7ed7584529ef65e501",
-  "captureScriptSHA256": "a468d5f77de620ab5f7c7946a03d249395047e018b0b80543e8a12077c2a2112"
+  "captureScriptSHA256": "415460d1e98d7730f6ad4c4b4eb450f70196122f1abc441c2c91e72b99263dae",
+  "virtualDisplayScriptSHA256": "6ce9272a41cfb1a5a2feefa504e275e73f0b398391364e308539aa562845ce09",
+  "displayScope": "Authenticated private Xvfb, no inherited WSLg/Wayland, TCP disabled, actual own-window drawable; no visible user desktop window",
+  "authScope": "Ext4 mkdtemp0700/auth0600, removed after private server exit; no auth file on DrvFS",
+  "importedWindowHelperSHA256": "c603702edb65f7aca1e6ce941517929f994c1698ed673b8b943c72e34a50fb29",
+  "importedWindowHelperScope": "Imported only X11 helpers and normal diagnostic GUS; historical standalone main was not executed"
 }

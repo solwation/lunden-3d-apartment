@@ -1,0 +1,27 @@
+{
+  "display": ":1700",
+  "serverPID": 1540255,
+  "serverCommand": [
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb",
+    ":1700",
+    "-screen",
+    "0",
+    "640x360x24",
+    "-nolisten",
+    "tcp",
+    "-noreset",
+    "-auth",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-_6hropo8/private-x.auth"
+  ],
+  "privateVirtualDisplay": true,
+  "visibleUserDesktop": false,
+  "tcpListening": false,
+  "waylandInherited": false,
+  "gameStarted": false,
+  "connectionSucceeded": true,
+  "authMode": "0o600",
+  "authDirectoryMode": "0o700",
+  "authOnExt4": true,
+  "authRemoved": true,
+  "authDirectoryRemoved": true
+}

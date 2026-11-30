@@ -1,0 +1,51 @@
+{
+  "samePayloadAndPublishedExceptChannel": true,
+  "reviews": [
+    {
+      "channel": "test",
+      "manifest": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/manifest-test/lunden-manifest-linux-x64-test.json",
+      "manifestSha256": "05f9e8d4b9bfa7d94b877b93da8650e5ed22b193202ce72e261fec02e085b6e5",
+      "uploadPlan": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/manifest-test/upload-plan.json",
+      "uploadPlanSha256": "29d0bde2096f428b6d29b35a22610393e8f34a5b33ade703f7755860744eb12e",
+      "published": "2026-11-30T14:43:26Z",
+      "signed": false,
+      "payloadFiles": 13,
+      "payloadBytes": 848979403,
+      "newBlobCount": 3,
+      "newBlobBytes": 482266451,
+      "reusedPathCount": 10,
+      "reusedLogicalBytes": 366712952,
+      "reusedUniqueBlobCount": 9,
+      "reusedUniqueBlobBytes": 344566008,
+      "newLauncherBytes": 73853099,
+      "launcherSha256": "0a65dc20411e02be4962ee0c1a4ca28e43dca10278991bb2eed8a44bdc689a87",
+      "newTotalUploadBytes": 556119550,
+      "manifestDownloadBytesIncludingLauncher": 922832502,
+      "priorDownloadBytesIncludingLauncher": 922752207,
+      "minLauncher": "0.3.0"
+    },
+    {
+      "channel": "stable",
+      "manifest": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/manifest-stable/lunden-manifest-linux-x64.json",
+      "manifestSha256": "bb0afe01dcce80fcd97ae392b03b8a58a853ba3a1105b2711d5d3cdef506abc8",
+      "uploadPlan": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/manifest-stable/upload-plan.json",
+      "uploadPlanSha256": "29d0bde2096f428b6d29b35a22610393e8f34a5b33ade703f7755860744eb12e",
+      "published": "2026-11-30T14:43:26Z",
+      "signed": false,
+      "payloadFiles": 13,
+      "payloadBytes": 848979403,
+      "newBlobCount": 3,
+      "newBlobBytes": 482266451,
+      "reusedPathCount": 10,
+      "reusedLogicalBytes": 366712952,
+      "reusedUniqueBlobCount": 9,
+      "reusedUniqueBlobBytes": 344566008,
+      "newLauncherBytes": 73853099,
+      "launcherSha256": "0a65dc20411e02be4962ee0c1a4ca28e43dca10278991bb2eed8a44bdc689a87",
+      "newTotalUploadBytes": 556119550,
+      "manifestDownloadBytesIncludingLauncher": 922832502,
+      "priorDownloadBytesIncludingLauncher": 922752207,
+      "minLauncher": "0.3.0"
+    }
+  ]
+}

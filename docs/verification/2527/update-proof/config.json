@@ -1,0 +1,9 @@
+{
+  "sourceCommit": "331c3c1a205aa79bf058a657d550735e436ddc34",
+  "work": "/mnt/d/LundenLinux/release-2527-20261130/update-proof",
+  "publicKey": "/home/devcontainers/.local/state/lunden-codex-20261127/2422/official-manifest-public.pem",
+  "baseline": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/previous-linux-v032/lunden-manifest-linux-x64-test.json",
+  "candidate": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/signed-candidate/lunden-manifest-linux-x64-test.json",
+  "captureScript": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/update-harness/capture-installed.py",
+  "diagnosticProfile": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/update-harness/diagnostic-GameUserSettings.ini"
+}
