@@ -1,0 +1,2 @@
+capture-world.* -text -diff
+checks.json -text -diff

@@ -1,0 +1,24 @@
+{
+  "files": {
+    ".gitattributes": {
+      "bytes": 52,
+      "sha256": "d1e7f54dd5cc0a33a1cd27b932c8301ad971449e5ac950f6be33c792d9f4aba9"
+    },
+    "README.md": {
+      "bytes": 2154,
+      "sha256": "a0e8f69416686ab78e2656eb50cb0feedefe793f84c524f4fea54b14e492a7bf"
+    },
+    "capture-world.stderr": {
+      "bytes": 563,
+      "sha256": "2c2e27e2b63401b63381d14f3fd73e75004e8b822f8a296b8306f081d5c4e61a"
+    },
+    "capture-world.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "checks.json": {
+      "bytes": 602,
+      "sha256": "8a43e679f292e828270df811b652d9f6be287503984aaf7875468300c95647ce"
+    }
+  }
+}

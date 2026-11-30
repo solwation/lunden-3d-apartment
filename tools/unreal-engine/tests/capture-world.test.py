@@ -84,28 +84,90 @@ class CaptureWorldTest(unittest.TestCase):
             render.render_view.assert_not_called()
 
     def test_applies_each_date_and_preserves_other_lamp_visibility(self):
-        tree, bulb, hidden_bulb, armchair = [Mock() for _ in range(4)]
-        tree.get_component_by_class.return_value = armchair.get_component_by_class.return_value = None
-        bulb.is_temporarily_hidden_in_editor.return_value = False
-        hidden_bulb.is_temporarily_hidden_in_editor.return_value = True
-        actors = [tree,bulb,hidden_bulb,armchair]
+        # Model only editor state here. The real Blueprint owns the date/hour
+        # predicates; these independent boundary answers check their arguments
+        # and the capture's use of them, without invoking gameplay ApplySeason.
+        def actor(name, window=None, *, lamp=False, editor_hidden=False, hidden=False):
+            tags = ["seasonal"]
+            if window:
+                tags += [f"seasonFrom:{window[0]}", f"seasonTo:{window[1]}"]
+            obj = Mock(name=name, tags=tags)
+            state = {"hidden": hidden}
+            obj.get_editor_property.side_effect = state.__getitem__
+            obj.set_actor_hidden_in_game.side_effect = lambda value: state.update(hidden=value)
+            obj.get_component_by_class.return_value = object() if lamp else None
+            obj.is_temporarily_hidden_in_editor.return_value = editor_hidden
+            return obj
+
+        winter, summer = (1201, 106), (501, 930)
+        tree = actor("tree", winter)
+        bulb = actor("bulb", winter, lamp=True)
+        hidden_bulb = actor("already hidden bulb", winter, lamp=True, editor_hidden=True)
+        armchair = actor("armchair", summer)
+        beers = actor("timed beers", summer)
+        beers.tags += ["seasonHourFrom:17", "seasonHourTo:23"]
+        untagged = actor("missing window", hidden=True)
+        actors = [tree, bulb, hidden_bulb, armchair, beers, untagged]
         self.unreal.GameplayStatics.get_all_actors_with_tag.return_value = actors
-        dates = []
-        def apply(event, date):
-            self.assertEqual(event,"ApplySeason")
-            dates.append(date)
-            for actor in (tree,bulb,hidden_bulb):
-                actor.get_editor_property.return_value = date[1] == 6
-            armchair.get_editor_property.return_value = date[1] == 12
-        self.unreal.new_object.return_value.call_method.side_effect = apply
+        component = self.unreal.new_object.return_value
+        properties = {"Hour": 14}
+        component.get_editor_property.side_effect = properties.__getitem__
+        component.set_editor_property.side_effect = lambda key, value: properties.update({key: value})
+        winter_dates = {(12, 1), (12, 24), (1, 6)}
+        known_dates = winter_dates | {(11, 30), (1, 7), (6, 21)}
+        hour_answers = {16: False, 17: True, 18: True, 22: True, 23: False}
+        predicate_calls = []
+
+        def predicate(event, args):
+            if event == "TagValue":
+                obj, prefix = args
+                values = [int(tag[len(prefix):]) for tag in obj.tags if tag.startswith(prefix)]
+                return (values[0], True) if values else (0, False)
+            predicate_calls.append((event, args))
+            if event == "InSeason":
+                year, month, day, first, last = args
+                self.assertEqual(year, 2026)
+                self.assertIn((month, day), known_dates)
+                self.assertIn((first, last), (winter, summer))
+                return (month, day) in winter_dates if (first, last) == winter else (month, day) == (6, 21)
+            self.assertEqual(event, "InHours")  # rejects ApplySeason/ApplySeasonAt and other gameplay calls
+            hour, first, last = args
+            self.assertEqual((first, last), (17, 23))
+            self.assertIs(type(hour), int)
+            return hour_answers[hour]
+
+        component.call_method.side_effect = predicate
         seasons = capture.CaptureSeasons(self.world)
-        for month, day, expected in [(6,21,[tree,bulb,hidden_bulb]),(12,24,[armchair]),(6,21,[tree,bulb,hidden_bulb])]:
-            self.assertEqual(seasons.apply([2026, month, day]), expected)
-            bulb.set_is_temporarily_hidden_in_editor.assert_called_with(month == 6)
-            hidden_bulb.set_is_temporarily_hidden_in_editor.assert_called_with(True)
-        self.assertEqual(dates,[(2026,6,21),(2026,12,24),(2026,6,21)])
-        for actor in actors:
-            actor.call_method.assert_not_called()  # never override TurnOn / TurnOff or change light intensity
+        for month, day, hour in [(6, 21, 16.9), (12, 24, 22), (1, 6, 22), (1, 7, 22),
+                                 (11, 30, 22), (12, 1, 22), (6, 21, 17.9), (6, 21, 22.9),
+                                 (6, 21, 23), (6, 21, None), (6, 21, 18), (6, 21, 16)]:
+            with self.subTest(month=month, day=day, hour=hour):
+                predicate_calls.clear()
+                writes = component.set_editor_property.call_count
+                winter_hidden = (month, day) not in winter_dates
+                summer_hidden = (month, day) != (6, 21)
+                expected = ([tree, bulb, hidden_bulb] if winter_hidden else [])
+                if summer_hidden:
+                    expected += [armchair, beers]
+                elif hour is None or int(hour) in (16, 23):
+                    expected += [beers]
+                expected += [untagged]
+                self.assertEqual(seasons.apply([2026, month, day], hour), expected)
+                self.unreal.MaterialLibrary.set_scalar_parameter_value.assert_called_with(
+                    self.world, seasons.calendar, "Month", float(month))
+                bulb.set_is_temporarily_hidden_in_editor.assert_called_with(winter_hidden)
+                hidden_bulb.set_is_temporarily_hidden_in_editor.assert_called_with(True)
+                self.assertEqual(component.set_editor_property.call_count, writes + (hour is not None))
+                effective_hour = 23 if hour is None else int(hour)
+                self.assertEqual([args for event, args in predicate_calls if event == "InHours"],
+                                 [] if summer_hidden else [(effective_hour, 17, 23)])
+                self.assertIn(("InSeason", (2026, month, day, *winter)), predicate_calls)
+                self.assertIn(("InSeason", (2026, month, day, *summer)), predicate_calls)
+        untagged.set_actor_hidden_in_game.assert_not_called()
+        for obj in actors:
+            obj.call_method.assert_not_called()
+            obj.set_actor_enable_collision.assert_not_called()
+            obj.set_editor_property.assert_not_called()
 
 
 if __name__ == "__main__":

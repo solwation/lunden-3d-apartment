@@ -1,0 +1,16 @@
+{
+  "at": "2026-11-30T19:15:31.700393+00:00",
+  "argv": [
+    "python3",
+    "tools/unreal-engine/tests/capture-world.test.py",
+    "-v"
+  ],
+  "cwd": "/home/devcontainers/wt/codex-orchestra-20261130",
+  "exitCode": 0,
+  "seconds": 0.16197452900087228,
+  "testSha256": "5289c8c5964dc32c607b67d8e615e8bd314c9aeb473f4dca15740a1ac60ce8c8",
+  "unchangedSource": {
+    "tools/unreal-engine/tests/capture_world.py": "c14642ef7e4294e006b9e9cd0a1e970389abf56dcbfe8aefea61c1a9eb969588",
+    "tools/unreal-engine/python/build_seasons.py": "33ab2c0759b6a54cd465f6a3ec7e72cdede9e366e96a59b0dfd80b812c3d3e9c"
+  }
+}

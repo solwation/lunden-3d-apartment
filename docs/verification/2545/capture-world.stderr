@@ -1,0 +1,8 @@
+test_all_composed_capture_entry_points_reject_stale_vegetation (__main__.CaptureWorldTest.test_all_composed_capture_entry_points_reject_stale_vegetation) ... ok
+test_applies_each_date_and_preserves_other_lamp_visibility (__main__.CaptureWorldTest.test_applies_each_date_and_preserves_other_lamp_visibility) ... ok
+test_requires_visible_loaded_objects_in_the_capture_world (__main__.CaptureWorldTest.test_requires_visible_loaded_objects_in_the_capture_world) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.072s
+
+OK
