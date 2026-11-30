@@ -1,0 +1,50 @@
+{
+  "baseline": {
+    "AppVersion": "0.2.5",
+    "ContentVersion": 7
+  },
+  "candidate": {
+    "AppVersion": "0.2.6",
+    "ContentVersion": 8
+  },
+  "downloadedFiles": [
+    {
+      "Path": "Lunden/Content/Paks/Lunden-Windows.pak",
+      "Size": 11448045
+    },
+    {
+      "Path": "Lunden/Content/Paks/Lunden-Windows.ucas",
+      "Size": 375602400
+    },
+    {
+      "Path": "Lunden/Content/Paks/Lunden-Windows.utoc",
+      "Size": 1357352
+    },
+    {
+      "Path": "Lunden/Content/Paks/global.ucas",
+      "Size": 3330560
+    },
+    {
+      "Path": "Lunden/Content/Paks/global.utoc",
+      "Size": 806
+    }
+  ],
+  "downloadedBytes": 391739163,
+  "reusedFiles": 18,
+  "starts": [
+    {
+      "execution": 1,
+      "pending": true,
+      "seconds": 25.0027482,
+      "earlyExit": null
+    },
+    {
+      "execution": 2,
+      "pending": false,
+      "seconds": 25.0119245,
+      "earlyExit": null
+    }
+  ],
+  "verifiedPrevious": true,
+  "preservedSave": true
+}
