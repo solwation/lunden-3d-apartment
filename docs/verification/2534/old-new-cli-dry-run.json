@@ -1,0 +1,40 @@
+[
+  {
+    "launcherVersion": "0.3.0",
+    "binarySHA256": "9b2f0b68b8261209a9c06f92ee97674c6e5416d9ebb003863d7f31ca3a1a9c1a",
+    "command": [
+      "/home/devcontainers/.local/state/lunden-codex-20261127/2422/launcher-official-public84e/Lunden",
+      "--channel",
+      "test",
+      "--manifest",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2534/signed-candidate/lunden-manifest-linux-x64-test.json",
+      "--dry-run"
+    ],
+    "exitCode": 0,
+    "manifestSHA256": "eabb9a4ea4c8e121ec0b9016f6ef78aea1eaca9d1cebd74ba56ae9ef3dafc4d9",
+    "gameStarted": false,
+    "payloadDownloaded": false,
+    "isolatedXDGDataHome": "/home/devcontainers/.local/state/lunden-codex-20261130/2534/cli-dry-run-0.3.0",
+    "stdout": "Kontrollerar Lunden 0.3.4, innehåll 24…\nSkulle hämta Engine/Binaries/Linux/UnrealGame-Linux-Shipping (304914000 byte).\nSkulle hämta Engine/Binaries/ThirdParty/MsQuic/v220/linux/libmsquic.so (23 byte).\nSkulle hämta Engine/Binaries/ThirdParty/MsQuic/v220/linux/libmsquic.so.2 (9715408 byte).\nSkulle hämta Engine/Binaries/ThirdParty/Vulkan/Linux/libvulkan.so (4210872 byte).\nSkulle hämta Engine/Config/StagedBuild_Lunden.ini (3 byte).\nSkulle hämta Engine/Content/Renderer/TessellationTable.bin (259568 byte).\nSkulle hämta Engine/Plugins/NNE/NNERuntimeORT/Binaries/ThirdParty/Onnxruntime/Linux/libonnxruntime.so (22146944 byte).\nSkulle hämta Engine/Plugins/NNE/NNERuntimeORT/Binaries/ThirdParty/Onnxruntime/Linux/libonnxruntime.so.1.24 (22146944 byte).\nSkulle hämta Lunden/Content/Paks/Lunden-Linux.pak (11284484 byte).\nSkulle hämta Lunden/Content/Paks/Lunden-Linux.ucas (469999984 byte).\nSkulle hämta Lunden/Content/Paks/Lunden-Linux.utoc (1382611 byte).\nSkulle hämta Lunden/Content/Paks/global.ucas (3318384 byte).\nSkulle hämta Lunden/Content/Paks/global.utoc (806 byte).\nFiler som kräver hämtning: 849380031 byte.\n",
+    "stderr": ""
+  },
+  {
+    "launcherVersion": "0.3.3",
+    "binarySHA256": "0a65dc20411e02be4962ee0c1a4ca28e43dca10278991bb2eed8a44bdc689a87",
+    "command": [
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2527/launcher-033/Lunden",
+      "--channel",
+      "test",
+      "--manifest",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2534/signed-candidate/lunden-manifest-linux-x64-test.json",
+      "--dry-run"
+    ],
+    "exitCode": 0,
+    "manifestSHA256": "eabb9a4ea4c8e121ec0b9016f6ef78aea1eaca9d1cebd74ba56ae9ef3dafc4d9",
+    "gameStarted": false,
+    "payloadDownloaded": false,
+    "isolatedXDGDataHome": "/home/devcontainers/.local/state/lunden-codex-20261130/2534/cli-dry-run-0.3.3",
+    "stdout": "Kontrollerar Lunden 0.3.4, innehåll 24…\nSkulle hämta Engine/Binaries/Linux/UnrealGame-Linux-Shipping (304914000 byte).\nSkulle hämta Engine/Binaries/ThirdParty/MsQuic/v220/linux/libmsquic.so (23 byte).\nSkulle hämta Engine/Binaries/ThirdParty/MsQuic/v220/linux/libmsquic.so.2 (9715408 byte).\nSkulle hämta Engine/Binaries/ThirdParty/Vulkan/Linux/libvulkan.so (4210872 byte).\nSkulle hämta Engine/Config/StagedBuild_Lunden.ini (3 byte).\nSkulle hämta Engine/Content/Renderer/TessellationTable.bin (259568 byte).\nSkulle hämta Engine/Plugins/NNE/NNERuntimeORT/Binaries/ThirdParty/Onnxruntime/Linux/libonnxruntime.so (22146944 byte).\nSkulle hämta Engine/Plugins/NNE/NNERuntimeORT/Binaries/ThirdParty/Onnxruntime/Linux/libonnxruntime.so.1.24 (22146944 byte).\nSkulle hämta Lunden/Content/Paks/Lunden-Linux.pak (11284484 byte).\nSkulle hämta Lunden/Content/Paks/Lunden-Linux.ucas (469999984 byte).\nSkulle hämta Lunden/Content/Paks/Lunden-Linux.utoc (1382611 byte).\nSkulle hämta Lunden/Content/Paks/global.ucas (3318384 byte).\nSkulle hämta Lunden/Content/Paks/global.utoc (806 byte).\nFiler som kräver hämtning: 849380031 byte.\n",
+    "stderr": ""
+  }
+]

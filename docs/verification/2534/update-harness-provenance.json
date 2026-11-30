@@ -1,0 +1,39 @@
+{
+  "gameSourceCommit": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "launcherSourceCommit": "331c3c1a205aa79bf058a657d550735e436ddc34",
+  "launcherReferenceDllSHA256": "0b28334e8ac323b77547ce9a657554c0a9b351d97426f93ba3a79ca6fa267feb",
+  "files": [
+    {
+      "file": "Program.cs",
+      "sha256": "4b24423bec8f6c1a9e77cbe32d2be3d63e57a56386cf786fff1247e785a4d66f"
+    },
+    {
+      "file": "Harness.csproj",
+      "sha256": "fb3b4ce6b2129f55215d281d6adb5a0754d003833848582eced4dd225dcc39bc"
+    },
+    {
+      "file": "capture-installed.py",
+      "sha256": "3991b6f9d8609c19946535d445cc2c450bf6c302192aad660b63a444571f2931"
+    },
+    {
+      "file": "virtual_display.py",
+      "sha256": "6ce9272a41cfb1a5a2feefa504e275e73f0b398391364e308539aa562845ce09"
+    },
+    {
+      "file": "run-phase.py",
+      "sha256": "8fecac1a1acd158b5722b9252585b57559a5bdc37b47aaf0ef191759e9c5b655"
+    },
+    {
+      "file": "config.json",
+      "sha256": "cc0a6e0f6b4b01cdcc661838ade02b4c915011a79ed6aac19ad2cd5a067044f2"
+    }
+  ],
+  "privateDisplayHelperReusedByteIdenticallyFrom2527": true,
+  "baselineActuallyAcceptedPreviously": true,
+  "candidateExecuted": true,
+  "offlineExecuted": true,
+  "scope": "Production updater Apply/VerifyInstalled/RunInstalled with callback starting actual installed Shipping binary on authenticated private Xvfb; not full Program.Main/PlayerBridge path or OS-wide network firewall. Marker preservation is not proof of loaded valid SaveGame. Host-specific absolute paths are execution provenance and require configuration elsewhere.",
+  "candidateOuterExit": 0,
+  "offlineOuterExit": 0,
+  "sourceDllVerifiedInEachPhase": true
+}

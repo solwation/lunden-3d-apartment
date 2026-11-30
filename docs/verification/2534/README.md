@@ -129,8 +129,76 @@ IDs, sizes and matching server SHA-256 digests on separate draft app-v0.3.4.
 No new launcher binary was uploaded; the signed manifests reference the unchanged
 official 0.3.3 binary in its original immutable release.
 
-Signed installed update, private-display captures, offline restart and stable
-promotion remain acceptance gates. No completed release is claimed here.
+## Actual signed installed update
+
+Protected [test signing run 46456531549](https://github.com/solwation/lunden-3d-apartment/actions/runs/46456531549)
+passed. The [official signature verification](test-signature-verification.json)
+checks the exact test manifest and 64-byte P256 signature; its SHA-256 is
+`eabb9a4ea4c8e121ec0b9016f6ef78aea1eaca9d1cebd74ba56ae9ef3dafc4d9`.
+The separate app-v0.3.4 tag resolves to the frozen game source a04. The test
+candidate was published without changing global latest app-v0.2.5.
+Both official-key Linux launchers 0.3.0 and 0.3.3 accepted that same signed
+manifest in [isolated CLI dry-runs](old-new-cli-dry-run.json), exit 0, without
+starting a game or downloading payloads.
+
+The [production updater result](update-proof/candidate-result.json) and
+[outer observation](update-proof/candidate-outer.json) passed in 184.74 seconds.
+Actual Apply downloaded the three changed blobs, 482,667,079 bytes, from the
+signed candidate. All pre-existing SaveGames files and settings remained
+byte-identical across Apply. Production VerifyInstalled checked every installed
+file. RunInstalled then started the actual installed stock Shipping executable
+through the capture callback, accepted 0.3.4/content24 and retained the actual
+previous 0.3.3/content23 directory. The existing named save marker remained
+byte-identical after runtime; this is not a claim that the marker is a valid
+loaded SaveGame or that the full gameplay route was exercised.
+
+The [exact launch specification](update-proof/candidate-capture/execution.json)
+and [capture outcome](update-proof/candidate-capture/outcome.json) bind the real
+stock runtime hash, child PID/window and private authenticated Xvfb display.
+Root inspected the [original candidate image](update-proof/candidate-capture/shipping-window.png):
+actual courtyard and Swedish welcome menu, 640×360, not a loading/checkerboard
+or uniform frame. The process stayed alive for 30.43 seconds after its own
+window appeared, accepted WM_DELETE and exited 0. Its private X server and
+slot were released normally. No connection to the user's visible desktop was used.
+The stored graphics profile's SHA-256 remained unchanged through runtime.
+
+This diagnostic uses software Vulkan/SM5, low stored graphics and -nosound;
+it cannot establish ordinary GPU/Windows performance, audible water, visible
+water animation or full gameplay. The harness invokes production
+Apply/VerifyInstalled/RunInstalled with a capture callback; it does not run the
+complete Program.Main PlayerBridge startup path.
+
+The [C# harness](update-proof/Program.cs), [capture helper](update-proof/capture-installed.py),
+[private display helper](update-proof/virtual_display.py),
+[process supervisor](update-proof/run-phase.py), [project](update-proof/Harness.csproj)
+and [configuration](update-proof/config.json) retain the executed sources.
+Host-specific absolute paths require configuration on another machine; they
+are recorded execution provenance. The imported X11 window helper is unchanged
+from the [previous published helper](../2527/update-proof/window-helper-imported.py).
+
+## Offline restart and reviewed images
+
+The [actual offline restart](update-proof/offline-result.json) and its
+[outer observation](update-proof/offline-outer.json) passed in 68.51 seconds,
+exit 0. The same production updater handler denied every HTTP request and
+recorded zero requests. The already confirmed 0.3.4 installation started again,
+with previous 0.3.3 retained and the existing marker and graphics profile unchanged.
+This is updater-HTTP denial, not an OS-wide firewall or a claim that every game
+network request is blocked.
+
+Root inspected the [original offline image](update-proof/offline-capture/shipping-window.png),
+which again shows the actual courtyard and Swedish welcome menu. Its
+[capture receipt](update-proof/offline-capture/outcome.json) records the exact
+child PID/window, 640×360 pixels, 30.48 seconds alive after the window appeared,
+own-window WM_DELETE and game exit 0. Both game processes, their private Xvfb
+servers, auth files and owned slots were released normally. The
+[independent image/cleanup review](result-image-review.json) binds both image
+hashes and the explicit rendering limits.
+The [proof-source provenance](update-harness-provenance.json) records the
+executed harness hashes and the separately preserved official 0.3.3 launcher DLL.
+
+Stable signature verification and protected promotion remain acceptance gates.
+No completed stable release is claimed here.
 The independent full interaction test's covering-tag assumption remains tracked
 in [#2532](https://github.com/solwation/lunden-3d-apartment/issues/2532);
 a focused water test does not establish that the full interaction suite passed.

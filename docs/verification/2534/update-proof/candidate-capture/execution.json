@@ -1,0 +1,13 @@
+{
+  "command": [
+    "/mnt/d/LundenLinux/release-2534-20261130/update-proof/install/versions/22be5eacc94c491b9351f1f6ebef6d6f/game/Engine/Binaries/Linux/UnrealGame-Linux-Shipping",
+    "../../../Lunden/Lunden.uproject",
+    "-UserDir=/mnt/d/LundenLinux/release-2534-20261130/update-proof/UserData"
+  ],
+  "cwd": "/mnt/d/LundenLinux/release-2534-20261130/update-proof/install/versions/22be5eacc94c491b9351f1f6ebef6d6f/game",
+  "userData": "/mnt/d/LundenLinux/release-2534-20261130/update-proof/UserData",
+  "installRoot": "/mnt/d/LundenLinux/release-2534-20261130/update-proof/install",
+  "output": "/mnt/d/LundenLinux/release-2534-20261130/update-proof/candidate-capture",
+  "sourceCommit": "a04d9cdefd9ca370f8314a712ffed885f82189c4",
+  "pending": true
+}

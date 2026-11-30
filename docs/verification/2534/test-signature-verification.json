@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "appVersion": "0.3.4",
+  "contentVersion": 24,
+  "platform": "linux-x64",
+  "channel": "test",
+  "manifestSHA256": "eabb9a4ea4c8e121ec0b9016f6ef78aea1eaca9d1cebd74ba56ae9ef3dafc4d9",
+  "signatureBytes": 64,
+  "signingRun": 46456531549
+}
