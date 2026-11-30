@@ -1,0 +1,155 @@
+[
+  {
+    "name": "start-stock",
+    "sourceDiffuse": null,
+    "nativeAmbientWeight": 0.006572228856384754,
+    "moonLux": 0.8503358960151672,
+    "asphalt": null
+  },
+  {
+    "name": "start-gltf-only",
+    "sourceDiffuse": null,
+    "nativeAmbientWeight": 0.006572228856384754,
+    "moonLux": 0.8503358960151672,
+    "asphalt": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r100_m0_tex.std_ffffff_r100_m0_tex"
+  },
+  {
+    "name": "start-source-diffuse",
+    "sourceDiffuse": {
+      "ambient": [
+        0.025,
+        0.025,
+        0.025
+      ],
+      "ground": [
+        0.03362215784755067,
+        0.03222398409817181,
+        0.029530942045566905
+      ],
+      "sky": [
+        0.0073513633243835075,
+        0.010253936818986573,
+        0.019578623886969612
+      ],
+      "moon": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "moonDirection": [
+        0.7192068650214697,
+        0.6298828943888065,
+        0.2932388525798878
+      ]
+    },
+    "nativeAmbientWeight": 0.0,
+    "moonLux": 0.8503358960151672,
+    "asphalt": "/Game/Lunden/Materials/MI_LundenAsphalt.MI_LundenAsphalt"
+  },
+  {
+    "name": "start-source-diffuse-gltf",
+    "sourceDiffuse": {
+      "ambient": [
+        0.025,
+        0.025,
+        0.025
+      ],
+      "ground": [
+        0.03362215784755067,
+        0.03222398409817181,
+        0.029530942045566905
+      ],
+      "sky": [
+        0.0073513633243835075,
+        0.010253936818986573,
+        0.019578623886969612
+      ],
+      "moon": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "moonDirection": [
+        0.7192068650214697,
+        0.6298828943888065,
+        0.2932388525798878
+      ]
+    },
+    "nativeAmbientWeight": 0.0,
+    "moonLux": 0.8503358960151672,
+    "asphalt": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r100_m0_tex.std_ffffff_r100_m0_tex"
+  },
+  {
+    "name": "start-source-diffuse-direct",
+    "sourceDiffuse": {
+      "ambient": [
+        0.025,
+        0.025,
+        0.025
+      ],
+      "ground": [
+        0.03362215784755067,
+        0.03222398409817181,
+        0.029530942045566905
+      ],
+      "sky": [
+        0.0073513633243835075,
+        0.010253936818986573,
+        0.019578623886969612
+      ],
+      "moon": [
+        0.04422223417763368,
+        0.05821539949869103,
+        0.127550380125071
+      ],
+      "moonDirection": [
+        0.7192068650214697,
+        0.6298828943888065,
+        0.2932388525798878
+      ]
+    },
+    "nativeAmbientWeight": 0.0,
+    "moonLux": 0.0,
+    "asphalt": "/Game/Lunden/Materials/MI_LundenAsphalt.MI_LundenAsphalt"
+  },
+  {
+    "name": "start-source-diffuse-gltf-direct",
+    "sourceDiffuse": {
+      "ambient": [
+        0.025,
+        0.025,
+        0.025
+      ],
+      "ground": [
+        0.03362215784755067,
+        0.03222398409817181,
+        0.029530942045566905
+      ],
+      "sky": [
+        0.0073513633243835075,
+        0.010253936818986573,
+        0.019578623886969612
+      ],
+      "moon": [
+        0.04422223417763368,
+        0.05821539949869103,
+        0.127550380125071
+      ],
+      "moonDirection": [
+        0.7192068650214697,
+        0.6298828943888065,
+        0.2932388525798878
+      ]
+    },
+    "nativeAmbientWeight": 0.0,
+    "moonLux": 0.0,
+    "asphalt": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r100_m0_tex.std_ffffff_r100_m0_tex"
+  },
+  {
+    "name": "start-restore",
+    "sourceDiffuse": null,
+    "nativeAmbientWeight": 0.006572228856384754,
+    "moonLux": 0.8503358960151672,
+    "asphalt": null
+  }
+]

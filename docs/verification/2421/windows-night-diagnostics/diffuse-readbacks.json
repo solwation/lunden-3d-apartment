@@ -1,0 +1,96 @@
+[
+  {
+    "name": "start-stock",
+    "sourceDiffuse": null,
+    "nativeAmbientWeight": 0.006572228856384754,
+    "moonLux": 0.8503358960151672,
+    "moonShadows": true,
+    "reboundSlots": []
+  },
+  {
+    "name": "start-no-shadow",
+    "sourceDiffuse": null,
+    "nativeAmbientWeight": 0.006572228856384754,
+    "moonLux": 0.8503358960151672,
+    "moonShadows": false,
+    "reboundSlots": []
+  },
+  {
+    "name": "start-source-diffuse",
+    "sourceDiffuse": {
+      "ambient": [
+        0.025,
+        0.025,
+        0.025
+      ],
+      "ground": [
+        0.03362215784755067,
+        0.03222398409817181,
+        0.029530942045566905
+      ],
+      "sky": [
+        0.0073513633243835075,
+        0.010253936818986573,
+        0.019578623886969612
+      ]
+    },
+    "nativeAmbientWeight": 0.0,
+    "moonLux": 0.8503358960151672,
+    "moonShadows": true,
+    "reboundSlots": [
+      {
+        "component": "/Game/Lunden/Generated/omgivning/Level_omgivning.Level_omgivning:PersistentLevel.mesh_site-asphalt_l0_xm11329_zm5273_y160.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Materials/MI_LundenAsphalt.MI_LundenAsphalt"
+      },
+      {
+        "component": "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l1_xm1509_z618_y940.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_fffffe_r110_m0_vc_tex.std_fffffe_r110_m0_vc_tex"
+      }
+    ]
+  },
+  {
+    "name": "start-source-diffuse-no-shadow",
+    "sourceDiffuse": {
+      "ambient": [
+        0.025,
+        0.025,
+        0.025
+      ],
+      "ground": [
+        0.03362215784755067,
+        0.03222398409817181,
+        0.029530942045566905
+      ],
+      "sky": [
+        0.0073513633243835075,
+        0.010253936818986573,
+        0.019578623886969612
+      ]
+    },
+    "nativeAmbientWeight": 0.0,
+    "moonLux": 0.8503358960151672,
+    "moonShadows": false,
+    "reboundSlots": [
+      {
+        "component": "/Game/Lunden/Generated/omgivning/Level_omgivning.Level_omgivning:PersistentLevel.mesh_site-asphalt_l0_xm11329_zm5273_y160.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Materials/MI_LundenAsphalt.MI_LundenAsphalt"
+      },
+      {
+        "component": "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l1_xm1509_z618_y940.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_fffffe_r110_m0_vc_tex.std_fffffe_r110_m0_vc_tex"
+      }
+    ]
+  },
+  {
+    "name": "start-restore",
+    "sourceDiffuse": null,
+    "nativeAmbientWeight": 0.006572228856384754,
+    "moonLux": 0.8503358960151672,
+    "moonShadows": true,
+    "reboundSlots": []
+  }
+]

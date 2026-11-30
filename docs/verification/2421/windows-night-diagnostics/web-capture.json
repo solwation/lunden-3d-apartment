@@ -1,0 +1,180 @@
+{
+  "viewport": {
+    "width": 640,
+    "height": 360
+  },
+  "shots": [
+    {
+      "name": "start-night",
+      "facade": {
+        "wallLight": {
+          "doorLampWash": 0.26,
+          "doorLampPools": 0.45,
+          "loggiaLampWash": 0.26,
+          "loggiaLampPools": 0.45
+        },
+        "husLEmission": 0.6,
+        "schedule": {
+          "A": {
+            "on": 91,
+            "total": 252
+          },
+          "B": {
+            "on": 56,
+            "total": 197
+          },
+          "C": {
+            "on": 47,
+            "total": 200
+          }
+        }
+      },
+      "eye": [
+        2.875,
+        1.62,
+        -12
+      ],
+      "yaw": 180,
+      "pitch": 8,
+      "day": [
+        2026,
+        11,
+        16,
+        18.25,
+        true
+      ],
+      "daylight": 0,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          0,
+          0,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.001214107934117647,
+          0.0021246888847058823,
+          0.004776953478513362
+        ],
+        "horizon": [
+          0.005181516700061659,
+          0.009134058699157796,
+          0.023153366173251363
+        ]
+      },
+      "pool": [
+        {
+          "position": [
+            5.2212,
+            1.3800000000000001,
+            4.5811
+          ],
+          "level": 0,
+          "share": 1
+        }
+      ],
+      "dark": true,
+      "smallLampsOn": [
+        "golvlampan",
+        "spotsen",
+        "långlampan",
+        "rottinglampan",
+        "Hue Go-lampan",
+        "lampan",
+        "nattlampan",
+        "nattlampan",
+        "garderobsspegeln",
+        "läslampan",
+        "läslampan",
+        "läslampan",
+        "läslampan",
+        "enhörningslampan",
+        "dödsstjärnan",
+        "sminkspegeln",
+        "bänkbelysningen",
+        "spegeln i toaletten",
+        "spegelns nattlampa"
+      ],
+      "forced": false,
+      "moon": {
+        "illum": 0.42571029351799206,
+        "elong": 1.421664741423662,
+        "dir": [
+          0.7192068650214697,
+          0.2932388525798878,
+          0.6298828943888065
+        ]
+      },
+      "sun": [
+        -0.40300385020116136,
+        -0.32540525077236565,
+        0.855394247989086
+      ],
+      "glows": [
+        {
+          "name": "doorLampWash",
+          "peak": 0.26,
+          "color": [
+            1,
+            0.6444796819634361,
+            0.3231432091022285
+          ],
+          "triangles": 126,
+          "blend": 2,
+          "fog": false
+        },
+        {
+          "name": "doorLampPools",
+          "peak": 0.45,
+          "color": [
+            1,
+            0.6444796819634361,
+            0.3231432091022285
+          ],
+          "triangles": 5460,
+          "blend": 2,
+          "fog": false
+        },
+        {
+          "name": "loggiaLampWash",
+          "peak": 0.26,
+          "color": [
+            1,
+            0.6444796819634361,
+            0.3231432091022285
+          ],
+          "triangles": 104,
+          "blend": 2,
+          "fog": false
+        },
+        {
+          "name": "loggiaLampPools",
+          "peak": 0.45,
+          "color": [
+            1,
+            0.6444796819634361,
+            0.3231432091022285
+          ],
+          "triangles": 9360,
+          "blend": 2,
+          "fog": false
+        }
+      ],
+      "directional": {
+        "intensity": 0.127550380125071,
+        "color": [
+          0.34670405634441115,
+          0.45641102317066595,
+          1
+        ]
+      }
+    }
+  ]
+}
