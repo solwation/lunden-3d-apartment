@@ -30,3 +30,5 @@ full test diff, output, local links and source bindings. No editor, package
 installation, new product test or routine wider suite was needed. This is
 original-only test maintenance with no meaningful product image, player changelog,
 application release or public downstream transfer.
+
+[Completion comment before closure](https://github.com/solwation/lunden-3d-apartment/issues/2545#issuecomment-7289172447). Export CI [46493449426](https://github.com/solwation/lunden-3d-apartment/actions/runs/46493449426) passed.
