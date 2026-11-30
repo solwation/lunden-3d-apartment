@@ -94,7 +94,6 @@ def run(scene_path, out_dir, names=None, exposure="game", trial=None, bias_offse
         raise RuntimeError(f"Cannot load {MAP}: run compose_world.py first")
     world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
     seasons = CaptureSeasons(world)
-    # Apply the first date before Nanite rebuilds register replacement physics proxies in this commandlet tick.
     season_date = selected[0]["date"]
     hidden = seasons.apply(season_date)
     fallback = 0

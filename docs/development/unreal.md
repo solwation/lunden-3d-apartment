@@ -904,9 +904,10 @@ The web shows the Christmas tree only from `XMAS_TREE.season.from` to `.to`, inc
 - **When.** BeginPlay runs `ApplyClock`: `ApplySeasonAt(Year, Month, Day, Hour)` with the PC's local date and hour
   (`Now`), as the web takes today on a new visit, and starts a 60-second looping timer (`ClockTick`) that applies the PC
   clock again, so the beers come out at 12:00 and go at 23:00 during play, at most a minute late. It follows the PC
-  clock, not `BP_LundenSky`'s `TimeScale` (1 by default, the same). `ApplySeason` from outside (a test or capture) stops
-  the clock (`ClockDriven` false), so a fixed date stays; captures use `CaptureSeasons.apply(date, hour)` or, for one
-  application across views, `hidden_at(hidden, date, hour)`.
+  clock, not `BP_LundenSky`'s `TimeScale` (1 by default, the same). A test call to `ApplySeason` stops the component
+  clock (`ClockDriven` false) so its fixed date stays. Static editor captures use `CaptureSeasons.apply(date, hour)` to
+  update foliage and actor visibility through the same date and hour rules while preserving collision (#2475).
+  `hidden_at(hidden, date, hour)` can update timed actors between views.
   The component sits on `BP_LundenPlayerController` through `player-extensions.json` (row `Seasons`), so `L_Lunden` and
   the pilot map get it without opening a level. Tests call `ApplySeason` with a fixed date, or `ApplySeasonAt` with a
   date and hour (the test hooks).

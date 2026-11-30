@@ -6,6 +6,7 @@ import unreal as u
 
 MANIFEST = json.loads((Path(__file__).resolve().parents[1] / "world-levels.json").read_text(encoding="utf-8"))
 COMPONENT = "/Game/Lunden/Seasons/BPC_LundenSeasons.BPC_LundenSeasons_C"
+CALENDAR = "/Game/Lunden/Seasons/MPC_LundenVegetation"
 
 
 def loaded_capture_levels(world):
@@ -37,22 +38,44 @@ def loaded_capture_levels(world):
 
 class CaptureSeasons:
     def __init__(self, world):
+        self.world = world
         self.loaded_levels = loaded_capture_levels(world)
         cls = u.load_class(None, COMPONENT)
         if not cls:
             raise RuntimeError("Cannot load the season component " + COMPONENT)
         self.holder = u.get_editor_subsystem(u.EditorActorSubsystem).spawn_actor_from_class(u.Actor, u.Vector())
         self.component = u.new_object(cls, outer=self.holder)
+        self.calendar = u.load_asset(CALENDAR)
+        if not self.calendar:
+            raise RuntimeError("Cannot load the vegetation calendar " + CALENDAR)
         self.actors = list(u.GameplayStatics.get_all_actors_with_tag(world, "seasonal"))
         self.editor_lamps = [(a, a.is_temporarily_hidden_in_editor()) for a in self.actors
                              if a.get_component_by_class(u.LightComponent)]
 
+    def _tag_value(self, actor, prefix):
+        value, found = self.component.call_method("TagValue", (actor, prefix))
+        return value if found else None
+
     def apply(self, date, hour=None):
-        """ApplySeason, or with `hour` ApplySeasonAt (#2406: actors with clock hours, the patio beers, follow it)."""
-        if hour is None:
-            self.component.call_method("ApplySeason", tuple(date))
-        else:
-            self.component.call_method("ApplySeasonAt", (*date, int(hour)))
+        """Use the game calendar and visibility rules in the static editor world."""
+        if hour is not None:
+            self.component.set_editor_property("Hour", int(hour))
+        hour = self.component.get_editor_property("Hour")
+        u.MaterialLibrary.set_scalar_parameter_value(self.world, self.calendar, "Month", float(date[1]))
+        # Applying the gameplay event here would also change collision. After a mesh rebuild, a commandlet can
+        # still have pending Chaos operations from the same tick. Capture only the visual result of the rules.
+        for actor in self.actors:
+            first = self._tag_value(actor, "seasonFrom:")
+            last = self._tag_value(actor, "seasonTo:")
+            if first is None or last is None:
+                continue
+            shown = self.component.call_method("InSeason", (*date, first, last))
+            start_hour = self._tag_value(actor, "seasonHourFrom:")
+            end_hour = self._tag_value(actor, "seasonHourTo:")
+            if shown and start_hour is not None and end_hour is not None:
+                shown = self.component.call_method("InHours", (hour, start_hour, end_hour))
+            actor.set_actor_hidden_in_game(not shown)
+
         hidden = [a for a in self.actors if a.get_editor_property("hidden")]
         # SceneCapture2D's hidden-actors list handles meshes; lights contribute independently to the editor view.
         # Preserve preexisting editor visibility and the lamp preset's component state when switching dates.
@@ -63,7 +86,7 @@ class CaptureSeasons:
     def hidden_at(self, hidden, date, hour):
         """#2406: `hidden` (from one apply for every view) with the actors that keep clock hours (seasonHourFrom/To tags,
         the patio beers) left out or kept for this view's `hour` by BPC_LundenSeasons' own InSeason and InHours. Their
-        hidden flag follows too (a hidden actor stays out of the capture), but not their collision, which apply set once."""
+        hidden flag follows too (a hidden actor stays out of the capture). Collision is left to the editor world."""
         def tag(actor, prefix):
             found = [str(t)[len(prefix):] for t in actor.tags if str(t).startswith(prefix)]
             return int(found[0]) if found else None

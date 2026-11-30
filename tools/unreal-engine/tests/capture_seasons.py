@@ -6,7 +6,8 @@
 
 scene.json comes from `node tools/unreal-engine/pilot-scene.mjs measurements.json scene.json`. The light follows
 L_Lunden's own sky at the day preset. Both the sky and BPC_LundenSeasons use the shot's date.
-ApplySeason(year, month, day) is the same function BeginPlay runs in the game. Nothing is saved. Logs LUNDEN_SEASONS_CAPTURE_OK.
+The capture uses the game's calendar and visibility predicates on seasonal actors. It checks that their collision stays
+unchanged. Nothing is saved. Logs LUNDEN_SEASONS_CAPTURE_OK.
 """
 import json
 import os
@@ -37,6 +38,7 @@ def main(scene_path, out_dir):
     excluded = [a for a in actors if "kind:collision" in [str(t) for t in a.tags]]
     light = light_for(world)
     seasonal = light.seasons.actors
+    collision = [actor.get_actor_enable_collision() for actor in seasonal]
     tree = [a for a in seasonal if a.actor_has_tag("kind:furniture")
             and any(str(t).startswith("furn_xmastree_") for t in a.tags)]
     if len(tree) != 1:
@@ -46,6 +48,8 @@ def main(scene_path, out_dir):
     shots = []
     for name, date in DATES.items():
         gone = light.use("day", scene["lighting"]["day"], date)
+        if [actor.get_actor_enable_collision() for actor in seasonal] != collision:
+            raise RuntimeError(f"Static season capture changed actor collision for {date}")
         if (tree[0] in gone) != (name == "summer"):
             raise RuntimeError(f"The tree has the wrong visibility for {date}")
         lights = count_lights(world, light)
