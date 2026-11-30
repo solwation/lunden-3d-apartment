@@ -1,0 +1,7 @@
+{
+  "passed": false,
+  "criterion": "Exact decoded RGBA equality for each matched camera; no invented visual tolerance",
+  "images": [],
+  "pairs": [],
+  "error": "FileNotFoundError(2, 'No such file or directory')"
+}

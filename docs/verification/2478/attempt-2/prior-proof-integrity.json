@@ -1,0 +1,17 @@
+{
+  "at": "2026-11-30T18:51:10.114950+00:00",
+  "original185InputManifestSha256": "74af30095d578a54f205378c847405414f904b76a605f762dfef90187dd84a3e",
+  "oldFilesChanged": false,
+  "archives": {
+    "preflight-attempt-1": {
+      "manifestSha256": "3761e568e0be7c2dd3b940c0c5d3da946321bf0a47f787ba801c50db2cd7cf3d",
+      "rawFiles": 6,
+      "allRawBytesMatch": true
+    },
+    "native-attempt-1": {
+      "manifestSha256": "19a2ea197dfdf973ff7887ca2e236e6f54fec5d57fbf7fea50b96769dfe789fa",
+      "rawFiles": 16,
+      "allRawBytesMatch": true
+    }
+  }
+}

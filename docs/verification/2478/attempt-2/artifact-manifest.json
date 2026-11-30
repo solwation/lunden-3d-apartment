@@ -1,0 +1,213 @@
+{
+  "at": "2026-11-30T19:08:39.118762+00:00",
+  "excludes": "artifact-manifest.json itself",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 24,
+      "sha256": "45fb6649fd891d590100736ba94acef426f23223920447c41da4a7d7f276217b"
+    },
+    {
+      "path": "LowEngine.ini",
+      "bytes": 4560,
+      "sha256": "41b6bc75ae7589fdbadc2809ad3d9cb4e415fc9df8d840e40460f89624e7c38d"
+    },
+    {
+      "path": "PLAN.md",
+      "bytes": 8224,
+      "sha256": "d6cb50ad3cb57fe9e5385e5312befa72a1cebb860150589452ebbbbf71d94df7"
+    },
+    {
+      "path": "README.md",
+      "bytes": 8593,
+      "sha256": "2e99577dc6875eec07bb9fcf88ebb4cfab027ade9ac67f176d025f03f4a51e0e"
+    },
+    {
+      "path": "analyze-images.py",
+      "bytes": 2316,
+      "sha256": "4182a97219bb224281024993aa783d56941cf885f25231cf8cb6ce34f4071130"
+    },
+    {
+      "path": "capture-contract.json",
+      "bytes": 4153,
+      "sha256": "e86e0cd7164e580f3f11570f44359a6d58d47f8747d9d0137b928e8fd7e8443d"
+    },
+    {
+      "path": "compare_nanite.py",
+      "bytes": 10254,
+      "sha256": "54106bbef2d3fbe568586e12cc5f48661b270d6784dac7db75d3866c60f93fdf"
+    },
+    {
+      "path": "engine-source-provenance.json",
+      "bytes": 2979,
+      "sha256": "db18a95bd6a334fe151b2d3da2bf842a8de3cc132e9a80c55228ffa5ef20e298"
+    },
+    {
+      "path": "exit-summary.json",
+      "bytes": 3195,
+      "sha256": "5dc698daf4a3cadbe0a0b343f33349b65814dcd87de757d09a47e8b3a5ae3206"
+    },
+    {
+      "path": "final-input-world-guard.json",
+      "bytes": 393,
+      "sha256": "d936fa86243ecbb4f1c57b70350d3b54d2eb71ee21504571e26a625cb237a1a4"
+    },
+    {
+      "path": "guard_acceptance.py",
+      "bytes": 9508,
+      "sha256": "341f68f56c33853b3aa0d6ee77387e7126423049266459e060f2e943e044e352"
+    },
+    {
+      "path": "image-comparison.json",
+      "bytes": 217,
+      "sha256": "30d5c78b8c7f19f35d4e28fcd49a7b6201099b5070c007185409c674fa2d795e"
+    },
+    {
+      "path": "images/guard-acceptance-2542.json",
+      "bytes": 22940,
+      "sha256": "544606d1f6a0ae05209875b98542bccc65d3d4c5db6946982e05090579e0f8b3"
+    },
+    {
+      "path": "images/progress.json",
+      "bytes": 4709,
+      "sha256": "8951cdcc66a2b0a98429a48221140fd868338536372cda97c1acfce2609fc8e8"
+    },
+    {
+      "path": "launch-command.json",
+      "bytes": 1303,
+      "sha256": "3552a743d3782100f96a62c95a7f85be194d095f91152df8c8bbbfa340d95b88"
+    },
+    {
+      "path": "native-console.log",
+      "bytes": 333727,
+      "sha256": "e95feda9484cdd2397e9610ae5dedbe6ad7c20cf86c0fa0c134e8e5b3229ea37"
+    },
+    {
+      "path": "native-final-cleanup.json",
+      "bytes": 2665,
+      "sha256": "a458d9ddba7888bb38fa6b66f5b3451d8d3742febe851c0bd19cf3b69477084a"
+    },
+    {
+      "path": "native-outer.json",
+      "bytes": 1260,
+      "sha256": "a3edef96bf1da6e4a9856e183d562d421cd3bac395c5dc35b36bc170712ef079"
+    },
+    {
+      "path": "native-private-display.json",
+      "bytes": 505,
+      "sha256": "76227fb7443fc3090a48237316bf1eb4bd467779502d5daf96f5934ca6efaf1a"
+    },
+    {
+      "path": "native-start-gate.json",
+      "bytes": 239,
+      "sha256": "88c0afc8cabc143ec7af7e040512ceaba455b0de1dd32be2a423893edece40a6"
+    },
+    {
+      "path": "native-start-identities.json",
+      "bytes": 8221,
+      "sha256": "458f09d2774431c4bde6923bca840c3c1ad9c8ed786196e69e52197402f15d0a"
+    },
+    {
+      "path": "outer-tool-status.json",
+      "bytes": 242,
+      "sha256": "bc6d535b070622b54959d39092acdf80164639a72aec3cc1eb22f7151681001f"
+    },
+    {
+      "path": "owned-run-state.json",
+      "bytes": 2466,
+      "sha256": "c06e4ecada2a56fb3f8931128f43546004d4eaeb9ef23283bc3a05decc695a8c"
+    },
+    {
+      "path": "preflight-guard.json",
+      "bytes": 447,
+      "sha256": "a46f119047de023c52b6b6ac98e1438c9b9a40ec40d3f6418108b7c07afec163"
+    },
+    {
+      "path": "prepared-files.json",
+      "bytes": 42665,
+      "sha256": "9674d9ff2030006b4634c8b1e0d40944d01f338c1118231c2854b54195dbfe29"
+    },
+    {
+      "path": "prior-proof-integrity.json",
+      "bytes": 557,
+      "sha256": "a5742398be6f877de4afc282286d417c52a513e026bb4c998e2262e7e7a19ae0"
+    },
+    {
+      "path": "private-display.py",
+      "bytes": 3269,
+      "sha256": "0b0a1f2c894c94e370ed4cfa19dd677b42639a840abd7dc617638028f9a7fd23"
+    },
+    {
+      "path": "private-x.log",
+      "bytes": 1438,
+      "sha256": "0d31ee1117dcd1cc365129587aeb71d822053333c7e986ded1e01b99995423b2"
+    },
+    {
+      "path": "raw-manifest.json",
+      "bytes": 9994,
+      "sha256": "4a30b7e09cea5a03cfddb3bd0d39644008bbcfc40e81fe2fad435fa33ddfc97b"
+    },
+    {
+      "path": "recorder-console.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "recorder-result.json",
+      "bytes": 2108,
+      "sha256": "37bac1a4948f38d03f9124c4c2257071332a2b2dcce616073212e3b728685d30"
+    },
+    {
+      "path": "recorder-use-2503.json",
+      "bytes": 2762,
+      "sha256": "8f694edeba907b413adf9b3f9a68d3d0ee913fd12399a87dea97ad1c5bc4d8ba"
+    },
+    {
+      "path": "root-go.json",
+      "bytes": 848,
+      "sha256": "b646d8855c44382d3762b8ae8d976988e304f33ebebcd24f588fc09dfe2f5d5c"
+    },
+    {
+      "path": "run-comparison.py",
+      "bytes": 9257,
+      "sha256": "3b6eff308ec8b8dbbc3fd35047b21ae49ba3e03c829705dea1ed5c573a3311f1"
+    },
+    {
+      "path": "runner-editor.log",
+      "bytes": 328833,
+      "sha256": "8d2de84c9f10e7c850313a322b660efaeffbab6d831a0f1ae2ef17725730b45b"
+    },
+    {
+      "path": "runner-result-location.json",
+      "bytes": 106,
+      "sha256": "fcbad6c7ce6420b8954d22efb1d7ae97dc933c6ca5f0c04b81e9fbd544d372c2"
+    },
+    {
+      "path": "runner-result.json",
+      "bytes": 2222,
+      "sha256": "ffefa4ce3c4b116f51a91426329d051923679032ac3bd7bf4995cfa928f177b1"
+    },
+    {
+      "path": "static-mesh-api-provenance.json",
+      "bytes": 514,
+      "sha256": "fdfd25f89cb00f1c4c628c70c1af19ed8a6caf72d1de9a10fd2686785e362dd1"
+    },
+    {
+      "path": "supervise.py",
+      "bytes": 7531,
+      "sha256": "0e2315144a53efa176d9b4f3b82abc499ac7cd6658ba88fb0fcd79145e9c9ce5"
+    },
+    {
+      "path": "supervisor-result.json",
+      "bytes": 17945,
+      "sha256": "8859e2272c80acd518780127511ba228a3bab8f4956aa8bcddee6564fdca0ac7"
+    },
+    {
+      "path": "zen-ready-observation.json",
+      "bytes": 1313,
+      "sha256": "8ff2931c888de3f218c8a261ad70f6dbd0984553c63a034ea6380cbfa0b30f84"
+    }
+  ],
+  "fileCount": 41,
+  "totalBytes": 864502
+}

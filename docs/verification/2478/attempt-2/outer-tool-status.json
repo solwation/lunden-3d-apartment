@@ -1,0 +1,6 @@
+{
+  "source": "functions.write_stdin actual completion for exec session 59887",
+  "chunkId": "1ea37a",
+  "exitCode": 1,
+  "meaning": "Tool-reported exit status; not a kernel raw wait status. Recorder records its own child wait separately."
+}

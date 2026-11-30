@@ -1,0 +1,29 @@
+{
+  "preparedOnly": true,
+  "command": [
+    "/usr/bin/python3",
+    "/home/devcontainers/wt/codex-2478-attempt2-linux/tools/unreal-engine/record-command.py",
+    "--cwd",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2",
+    "--log",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/recorder-console.log",
+    "--result",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/recorder-result.json",
+    "--",
+    "/usr/bin/python3",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/supervise.py",
+    "--execute-after-root-go"
+  ],
+  "scope": "One actual native via recorder->supervisor->privatewrapper->canonicalmain; no native before Root go",
+  "separateOutcomes": {
+    "native": "canonical runner result.json exitCode and passed",
+    "canonicalRunnerReturn": "native-outer.json runnerReturnCode",
+    "privateWrapper": "native-outer.json outerExitCode plus supervisor-result.json raw wait",
+    "supervisor": "recorder-result.json raw wait",
+    "recorderIntendedExit": "recorder-result.json wrapperIntendedExitCode",
+    "outerTool": "actual API completion; cannot be observed by inner recorder"
+  },
+  "wallBudgetSeconds": 900,
+  "progressGateSeconds": 600,
+  "finiteCleanupGraceSeconds": 30
+}

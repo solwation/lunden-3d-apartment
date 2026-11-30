@@ -1,0 +1,82 @@
+{
+  "issue": 2503,
+  "kind": "Actual opt-in recorder use around the one required #2478 native comparison; no new run or claim",
+  "recorderSourceBase": "b20f794017bf68f7fd866572ed0cc7bb39cee275",
+  "recorderSourcePath": "tools/unreal-engine/record-command.py",
+  "recorderSourceSha256": "1bef9f7b2a13339ad878310b7402dd437b91ce94c455c0674e9b03d2269107c6",
+  "recorderStartedAt": "2026-11-30T18:52:35.431254+00:00",
+  "recorderFinishedAt": "2026-11-30T19:02:48.928001+00:00",
+  "recorderSeconds": 613.496791,
+  "actualChild": {
+    "role": "finite supervisor, not editor",
+    "pid": 2024897,
+    "startTicks": "1905831",
+    "exitCode": 1,
+    "waitid": {
+      "si_pid": 2024897,
+      "si_code": 1,
+      "si_status": 1
+    },
+    "waitpid": {
+      "pid": 2024897,
+      "rawStatus": 256,
+      "exitedNormally": true,
+      "exitCode": 1,
+      "signalled": false,
+      "signal": null,
+      "coreDumped": false
+    }
+  },
+  "privateWrapper": {
+    "pid": 2024898,
+    "startTicks": "1905835",
+    "waitid": {
+      "si_pid": 2024898,
+      "si_code": 1,
+      "si_status": 143
+    },
+    "waitpid": {
+      "pid": 2024898,
+      "status": 36608,
+      "exitCode": 143,
+      "exitedNormally": true,
+      "signal": null
+    }
+  },
+  "canonicalRunner": {
+    "functionReturnCode": 143,
+    "recordedExitCode": 143,
+    "recordedSignal": 15,
+    "error": "RunCancelled",
+    "passed": false,
+    "completed": true,
+    "editorKernelRawWaitRetained": false
+  },
+  "supervisor": {
+    "exitCode": 1,
+    "cancelReason": "declared600s gate: no completed original render",
+    "ownWrapperTermSentUtc": "2026-11-30T19:02:35.904950+00:00",
+    "seconds": 613.4398943730012,
+    "wrapperKillSent": null,
+    "cleanupConfirmed": true
+  },
+  "recorder": {
+    "intendedExitCode": 1,
+    "wrapperSignal": null,
+    "callerToolExitCodeInReceipt": null,
+    "phase": "finished",
+    "completed": true
+  },
+  "externalTool": {
+    "source": "functions.write_stdin actual completion for exec session 59887",
+    "chunkId": "1ea37a",
+    "exitCode": 1,
+    "meaning": "Tool-reported exit status; not a kernel raw wait status. Recorder records its own child wait separately."
+  },
+  "limits": [
+    "Planned own-wrapper SIGTERM at the declared 600-second no-image gate; not a spontaneous signal or a historical #2473 reproduction.",
+    "Recorder child raw normal exit 1 differs from private wrapper raw normal exit 143; canonical RunCancelled status 143 is not an editor kernel raw wait.",
+    "The recorder cannot observe its caller status; its null field is preserved. The separate tool completion reports 1.",
+    "The image job failed. Persistent nonzero evidence is useful recorder behavior, not a passed native image acceptance or solved unknown signal sender."
+  ]
+}

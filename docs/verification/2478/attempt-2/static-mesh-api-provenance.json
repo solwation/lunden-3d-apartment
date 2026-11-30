@@ -1,0 +1,15 @@
+{
+  "archive": "/mnt/d/UnrealDownloads/Linux_Unreal_Engine_5.8.4.zip",
+  "archiveBytes": 39819212076,
+  "fullArchiveRehashPerformed": false,
+  "member": "Engine/Source/Runtime/Engine/Classes/Engine/StaticMesh.h",
+  "memberCRC32": "b7003820",
+  "memberBytes": 90451,
+  "memberSHA256": "0023736281ee502842c1e469be527aad13cbf73c9d4fad2623d6031303ba2ea9",
+  "checkedUFunctionDeclarations": {
+    "GetNumVertices": 2147,
+    "GetNumTriangles": 2153,
+    "GetBoundingBox": 2204
+  },
+  "fullSourceRedistributed": false
+}

@@ -1,0 +1,90 @@
+{
+  "at": "2026-11-30T19:06:48.244193+00:00",
+  "scope": "Read-only exact recorded PID/startTicks and owned paths; no signals or deletion",
+  "processes": [
+    {
+      "pid": 2024891,
+      "expectedStartTicks": "1905826",
+      "expectedExecutable": "/usr/bin/python3.12",
+      "originalIdentityAbsent": true,
+      "pidPathAbsent": true
+    },
+    {
+      "pid": 2024897,
+      "expectedStartTicks": "1905831",
+      "expectedExecutable": "/usr/bin/python3.12",
+      "originalIdentityAbsent": true,
+      "pidPathAbsent": true
+    },
+    {
+      "pid": 2024898,
+      "expectedStartTicks": "1905835",
+      "expectedExecutable": "/usr/bin/python3.12",
+      "originalIdentityAbsent": true,
+      "pidPathAbsent": true
+    },
+    {
+      "pid": 2025476,
+      "expectedStartTicks": "1906112",
+      "expectedExecutable": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb",
+      "originalIdentityAbsent": true,
+      "pidPathAbsent": true
+    },
+    {
+      "pid": 2026047,
+      "expectedStartTicks": "1906265",
+      "expectedExecutable": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+      "originalIdentityAbsent": true,
+      "pidPathAbsent": true
+    },
+    {
+      "pid": 2026636,
+      "expectedStartTicks": "1906507",
+      "expectedExecutable": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealTraceServer",
+      "originalIdentityAbsent": true,
+      "pidPathAbsent": true
+    },
+    {
+      "pid": 2026637,
+      "expectedStartTicks": "1906507",
+      "expectedExecutable": null,
+      "originalIdentityAbsent": true,
+      "pidPathAbsent": true
+    },
+    {
+      "pid": 2028989,
+      "expectedStartTicks": "1907272",
+      "expectedExecutable": null,
+      "originalIdentityAbsent": true,
+      "pidPathAbsent": true
+    },
+    {
+      "pid": 2046730,
+      "expectedStartTicks": "1912531",
+      "expectedExecutable": "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver",
+      "originalIdentityAbsent": true,
+      "pidPathAbsent": true
+    }
+  ],
+  "paths": [
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-w1d_u2sr/private-x.auth",
+      "absent": true
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-w1d_u2sr",
+      "absent": true
+    },
+    {
+      "path": "/tmp/lunden-unreal-zen-8558.lock",
+      "absent": true
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-editor-slots/slot-1",
+      "absent": true
+    }
+  ],
+  "allRecordedIdentitiesAbsent": true,
+  "allRecordedOwnedPathsAbsent": true,
+  "cleanupConfirmed": true
+}
