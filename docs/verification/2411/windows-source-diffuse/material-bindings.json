@@ -1,0 +1,242 @@
+[
+  {
+    "name": "patio-stock",
+    "sourceDiffuse": null,
+    "nativeAmbientWeight": 0.23187294602394104,
+    "sunLux": 20.0,
+    "fillLux": 0,
+    "reboundSlots": []
+  },
+  {
+    "name": "patio-native-fill",
+    "sourceDiffuse": null,
+    "nativeAmbientWeight": 0.23187294602394104,
+    "sunLux": 20.0,
+    "fillLux": 2.3333332538604736,
+    "reboundSlots": []
+  },
+  {
+    "name": "patio-cube-off",
+    "sourceDiffuse": null,
+    "nativeAmbientWeight": 0.0,
+    "sunLux": 20.0,
+    "fillLux": 0,
+    "reboundSlots": []
+  },
+  {
+    "name": "patio-source-diffuse",
+    "sourceDiffuse": {
+      "ambient": [
+        0.41250000000000003,
+        0.41250000000000003,
+        0.41250000000000003
+      ],
+      "ground": [
+        1.5634303399111062,
+        1.4984152605649887,
+        1.373188805118861
+      ],
+      "sky": [
+        1.912976878962418,
+        2.0838262465897994,
+        2.325
+      ]
+    },
+    "nativeAmbientWeight": 0.0,
+    "sunLux": 20.0,
+    "fillLux": 0,
+    "reboundSlots": [
+      {
+        "component": "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm3810_z1720_y57.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm3255_z1720_y57.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm2700_z1721_y57.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm2145_z1720_y57.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm772_z1720_y57.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm217_z1720_y57.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_x893_z1720_y57.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.mesh_l0_x338_z1720_y57.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/l1007-uteplats/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.StaticMeshActor_0.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.StaticMeshActor_1.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.StaticMeshActor_2.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.StaticMeshActor_3.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.StaticMeshActor_4.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.StaticMeshActor_5.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.StaticMeshActor_6.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      }
+    ]
+  },
+  {
+    "name": "patio-source-diffuse-fill",
+    "sourceDiffuse": {
+      "ambient": [
+        0.41250000000000003,
+        0.41250000000000003,
+        0.41250000000000003
+      ],
+      "ground": [
+        1.5634303399111062,
+        1.4984152605649887,
+        1.373188805118861
+      ],
+      "sky": [
+        1.912976878962418,
+        2.0838262465897994,
+        2.325
+      ]
+    },
+    "nativeAmbientWeight": 0.0,
+    "sunLux": 20.0,
+    "fillLux": 2.3333332538604736,
+    "reboundSlots": [
+      {
+        "component": "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm3810_z1720_y57.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm3255_z1720_y57.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm2700_z1721_y57.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm2145_z1720_y57.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm772_z1720_y57.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm217_z1720_y57.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_x893_z1720_y57.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.mesh_l0_x338_z1720_y57.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/l1007-uteplats/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.StaticMeshActor_0.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.StaticMeshActor_1.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.StaticMeshActor_2.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.StaticMeshActor_3.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.StaticMeshActor_4.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.StaticMeshActor_5.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      },
+      {
+        "component": "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.StaticMeshActor_6.StaticMeshComponent0",
+        "slot": 0,
+        "material": "/Game/Lunden/Generated/hus-l/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+      }
+    ]
+  },
+  {
+    "name": "patio-restore",
+    "sourceDiffuse": null,
+    "nativeAmbientWeight": 0.23187294602394104,
+    "sunLux": 20.0,
+    "fillLux": 0,
+    "reboundSlots": []
+  },
+  {
+    "name": "entrance-a",
+    "sourceDiffuse": null,
+    "nativeAmbientWeight": 0.23187294602394104,
+    "sunLux": 20.0,
+    "fillLux": 0,
+    "reboundSlots": []
+  }
+]

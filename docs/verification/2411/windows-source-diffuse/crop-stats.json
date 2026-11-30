@@ -1,0 +1,230 @@
+{
+ "crops": {
+  "entrance-a": {
+   "letter-plate": [
+    0.489,
+    0.425,
+    0.504,
+    0.47
+   ]
+  },
+  "patio-cube-off": {
+   "hedge": [
+    0.05,
+    0.72,
+    0.6,
+    0.95
+   ]
+  },
+  "patio-native-fill": {
+   "hedge": [
+    0.05,
+    0.72,
+    0.6,
+    0.95
+   ]
+  },
+  "patio-restore": {
+   "hedge": [
+    0.05,
+    0.72,
+    0.6,
+    0.95
+   ]
+  },
+  "patio-source-diffuse-fill": {
+   "hedge": [
+    0.05,
+    0.72,
+    0.6,
+    0.95
+   ]
+  },
+  "patio-source-diffuse": {
+   "hedge": [
+    0.05,
+    0.72,
+    0.6,
+    0.95
+   ]
+  },
+  "patio-stock": {
+   "hedge": [
+    0.05,
+    0.72,
+    0.6,
+    0.95
+   ]
+  }
+ },
+ "stats": {
+  "entrance-a": {
+   "web": {
+    "letter-plate": {
+     "srgb": [
+      165.4,
+      164.1,
+      164.2
+     ],
+     "luminance": 0.4539,
+     "warmth": 1.008
+    }
+   },
+   "unreal": {
+    "letter-plate": {
+     "srgb": [
+      190,
+      190.3,
+      189.5
+     ],
+     "luminance": 0.5589,
+     "warmth": 1.002
+    }
+   }
+  },
+  "patio-cube-off": {
+   "web": {
+    "hedge": {
+     "srgb": [
+      65.3,
+      96.2,
+      22.5
+     ],
+     "luminance": 0.1127,
+     "warmth": 2.9
+    }
+   },
+   "unreal": {
+    "hedge": {
+     "srgb": [
+      34.9,
+      44,
+      12.5
+     ],
+     "luminance": 0.041,
+     "warmth": 2.782
+    }
+   }
+  },
+  "patio-native-fill": {
+   "web": {
+    "hedge": {
+     "srgb": [
+      65.3,
+      96.2,
+      22.5
+     ],
+     "luminance": 0.1127,
+     "warmth": 2.9
+    }
+   },
+   "unreal": {
+    "hedge": {
+     "srgb": [
+      77.6,
+      105.4,
+      52.1
+     ],
+     "luminance": 0.1386,
+     "warmth": 1.49
+    }
+   }
+  },
+  "patio-restore": {
+   "web": {
+    "hedge": {
+     "srgb": [
+      65.3,
+      96.2,
+      22.5
+     ],
+     "luminance": 0.1127,
+     "warmth": 2.9
+    }
+   },
+   "unreal": {
+    "hedge": {
+     "srgb": [
+      73.3,
+      100.5,
+      47.8
+     ],
+     "luminance": 0.1265,
+     "warmth": 1.535
+    }
+   }
+  },
+  "patio-source-diffuse-fill": {
+   "web": {
+    "hedge": {
+     "srgb": [
+      65.3,
+      96.2,
+      22.5
+     ],
+     "luminance": 0.1127,
+     "warmth": 2.9
+    }
+   },
+   "unreal": {
+    "hedge": {
+     "srgb": [
+      64.9,
+      93.5,
+      26.6
+     ],
+     "luminance": 0.1074,
+     "warmth": 2.436
+    }
+   }
+  },
+  "patio-source-diffuse": {
+   "web": {
+    "hedge": {
+     "srgb": [
+      65.3,
+      96.2,
+      22.5
+     ],
+     "luminance": 0.1127,
+     "warmth": 2.9
+    }
+   },
+   "unreal": {
+    "hedge": {
+     "srgb": [
+      61.1,
+      88.7,
+      22.1
+     ],
+     "luminance": 0.0971,
+     "warmth": 2.761
+    }
+   }
+  },
+  "patio-stock": {
+   "web": {
+    "hedge": {
+     "srgb": [
+      65.3,
+      96.2,
+      22.5
+     ],
+     "luminance": 0.1127,
+     "warmth": 2.9
+    }
+   },
+   "unreal": {
+    "hedge": {
+     "srgb": [
+      73.6,
+      100.8,
+      47.9
+     ],
+     "luminance": 0.127,
+     "warmth": 1.535
+    }
+   }
+  }
+ }
+}
