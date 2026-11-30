@@ -1,0 +1,50 @@
+{
+  "platform": "win-x64",
+  "channel": "test",
+  "candidate": "app-v0.2.5",
+  "sourceRevision": "9be237228f1bef79ce4c199abeef73439fae9c5a",
+  "engine": "5.8.4",
+  "enginePackagesCooked": 5880,
+  "signedLauncherDryRun": true,
+  "launcherVersion": "0.2.0",
+  "publicObjectsVerified": 24,
+  "publicObjectBytesVerified": 690815204,
+  "manifestSha256": "4efffdcbef995ac77377dde84bf8f218f73811ff0a7f8a651ca70a48b7e039c8",
+  "manifestSignatureSha256": "06d158a4bf23dadf50488e7f2d923f79d44b0fb8ae91cb4dd7bedd2feb83adbd",
+  "baseline": {
+    "version": "0.2.4",
+    "content": 6
+  },
+  "active": {
+    "version": "0.2.5",
+    "content": 7,
+    "pending": false
+  },
+  "filesDownloaded": [
+    {
+      "path": "Lunden/Content/Paks/Lunden-Windows.pak",
+      "bytes": 11445997,
+      "sha256": "6ce570d5e086fafb315a626a844b21ffa426969add82b525ee03b7d1f3166eb8"
+    },
+    {
+      "path": "Lunden/Content/Paks/Lunden-Windows.ucas",
+      "bytes": 375404912,
+      "sha256": "edefee72bb7a1b45b3f6c2370f25baff94f215b0e1227b08669406980873e51c"
+    },
+    {
+      "path": "Lunden/Content/Paks/Lunden-Windows.utoc",
+      "bytes": 1353433,
+      "sha256": "11e05915379fff52974ef982d75367400f2d193538e373a2361b6be13df05a46"
+    }
+  ],
+  "downloadedBytes": 388204342,
+  "installedFilesReused": 20,
+  "renderStarts": {
+    "renderer": "D3D12",
+    "offscreen": true,
+    "count": 2,
+    "updaterHttpDisabled": true,
+    "saveMarkerPreserved": true,
+    "previousInstallPreserved": true
+  }
+}
