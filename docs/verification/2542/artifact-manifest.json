@@ -1,0 +1,41 @@
+{
+  "sourceBase": "43f0438e06a47af91bc6cf7d548c1d74aa467d5c",
+  "nativeStarted": false,
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 64,
+      "sha256": "f1b622ac28eb7bd485ce48d4950ff08e66e55dffa930e3cb86a94596543c6aa1"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6397,
+      "sha256": "6fc63e4e2e336c067e10b49f3aa422c00be5935f260d9909850fa09b0c0b13e9"
+    },
+    {
+      "path": "checks.json",
+      "bytes": 2865,
+      "sha256": "be32fa2f43b6713ab794d8b1f4354defc93c40a238d788f5cd8d57bd63cfc544"
+    },
+    {
+      "path": "cpu/capture-light-tests.stderr.txt",
+      "bytes": 1789,
+      "sha256": "fd3775ab4b0a6f68adafbc9bd746d659360dad553b82684d80008ae534e1f521"
+    },
+    {
+      "path": "cpu/capture-light-tests.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "cpu/capture-world-tests.stderr.txt",
+      "bytes": 2396,
+      "sha256": "4955b284bc14f237caa66d609b9ebdefa44dc041d56b2fe43494f38d7523246d"
+    },
+    {
+      "path": "cpu/capture-world-tests.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

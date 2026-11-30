@@ -112,10 +112,57 @@ def light_for(world):
     return MapLight(world, skies[0], [a for a in actors if any(t.startswith("lamp:") for t in tags(a))])
 
 
+# Same atmosphere-only contract as test_lighting.sun_roles; this is not a third surface light.
+ATMOSPHERE_ONLY = {"atmosphere_sun_light": True, "atmosphere_sun_light_index": 0, "affects_world": True,
+                   "diffuse_scale": 0.0, "specular_scale": 0.0, "affect_translucent_lighting": False,
+                   "affect_global_illumination": False, "affect_reflection": False, "indirect_lighting_intensity": 0.0,
+                   "volumetric_scattering_intensity": 0.0, "cast_shadows": False, "cast_volumetric_shadow": False,
+                   "cast_shadows_on_clouds": False, "cast_shadows_on_atmosphere": False, "cast_cloud_shadows": False}
+
+
+def light_roles(light):
+    """Bind actual component objects to their authored roles, never just presentation labels."""
+    properties = None
+    if isinstance(light, MapLight):
+        directional = light.sky.get_components_by_class(u.DirectionalLightComponent)
+        names = [comp.get_name() for comp in directional]
+        if sorted(names) != ["Moon", "Sun", "SunAtmosphere"]:
+            raise RuntimeError(f"Map sky directional roles differ: {names}")
+        bindings = [(comp.get_name(), light.sky, comp) for comp in directional]
+        skies = light.sky.get_components_by_class(u.SkyLightComponent)
+        if len(skies) != 1 or skies[0].get_name() != "SkyLight":
+            raise RuntimeError("Map sky must own exactly its SkyLight component")
+        bindings.append(("SkyLight", light.sky, skies[0]))
+        atmosphere = next(comp for role, owner, comp in bindings if role == "SunAtmosphere")
+        properties = {key: atmosphere.get_editor_property(key) for key in ATMOSPHERE_ONLY}
+        channels = atmosphere.get_editor_property("lighting_channels")
+        if properties != ATMOSPHERE_ONLY or any((channels.channel0, channels.channel1, channels.channel2)):
+            raise RuntimeError(f"SunAtmosphere is not atmosphere-only: {properties}, channels {channels}")
+        properties["lightingChannels"] = [channels.channel0, channels.channel1, channels.channel2]
+    elif isinstance(light, PilotRig):
+        bindings = []
+        for role, actor, cls in (("Sun", light.rig["Sun"], u.DirectionalLightComponent),
+                                 ("SkyLight", light.rig["Sky"], u.SkyLightComponent)):
+            components = actor.get_components_by_class(cls)
+            if len(components) != 1:
+                raise RuntimeError(f"Pilot {role} must have exactly one light component")
+            bindings.append((role, actor, components[0]))
+    else:
+        raise RuntimeError("Unknown capture lighting contract")
+    for role, owner, comp in bindings:
+        if comp.get_owner() != owner:
+            raise RuntimeError(f"{role} component has an unexpected UObject owner")
+    return bindings, properties
+
+
 def count_lights(world, light):
-    """Count visible, emitting components and verify each one's owner, even when actors share a label."""
-    counts = {"directional": 0, "sky": 0, "owners": []}
-    allowed = [light.sky] if isinstance(light, MapLight) else [light.rig["Sun"], light.rig["Sky"]]
+    """Count every visible emitter, separately identifying the validated atmosphere-only role."""
+    bindings, atmosphere = light_roles(light)
+    counts = {"directional": 0, "sky": 0, "surfaceDirectional": 0, "atmosphereDirectional": 0, "owners": [],
+              "roles": {role: {"owner": owner.get_path_name(), "component": comp.get_path_name()}
+                        for role, owner, comp in bindings}}
+    if atmosphere is not None:
+        counts["atmosphereRole"] = atmosphere
     stray = []
     for actor in u.GameplayStatics.get_all_actors_of_class(world, u.Actor):
         for key, cls in (("directional", u.DirectionalLightComponent), ("sky", u.SkyLightComponent)):
@@ -124,10 +171,14 @@ def count_lights(world, light):
                     counts[key] += 1
                     name = f"{actor.get_actor_label()}.{comp.get_name()}"
                     counts["owners"].append(name)
-                    if actor not in allowed:
+                    roles = [role for role, owner, expected in bindings if actor == owner and comp == expected
+                             and comp.get_owner() == owner]
+                    if len(roles) != 1:
                         stray.append(name)
-    # The composed sky has a sun and a moon. The pilot rig has only its sun.
-    max_directional = 2 if isinstance(light, MapLight) else 1
-    if stray or counts["sky"] != 1 or not 1 <= counts["directional"] <= max_directional:
+                    elif key == "directional":
+                        counts["atmosphereDirectional" if roles[0] == "SunAtmosphere" else "surfaceDirectional"] += 1
+    # Sun/Moon are surface emitters; the separately validated SunAtmosphere remains in the total.
+    max_surface = 2 if isinstance(light, MapLight) else 1
+    if stray or counts["sky"] != 1 or not 1 <= counts["surfaceDirectional"] <= max_surface:
         raise RuntimeError(f"{world.get_name()} has unexpected lighting: {counts}, extra components {stray}")
     return counts

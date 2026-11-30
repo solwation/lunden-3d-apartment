@@ -1,0 +1,102 @@
+{
+  "sourceBase": "43f0438e06a47af91bc6cf7d548c1d74aa467d5c",
+  "nativeStarted": false,
+  "tests": [
+    {
+      "argv": [
+        "python3",
+        "tools/unreal-engine/tests/capture-light.test.py",
+        "-v"
+      ],
+      "exitCode": 0,
+      "passed": 10,
+      "failed": 0,
+      "elapsedSeconds": 0.009
+    },
+    {
+      "argv": [
+        "python3",
+        "tools/unreal-engine/tests/capture-world.test.py",
+        "-v"
+      ],
+      "exitCode": 1,
+      "passed": 2,
+      "failed": 1,
+      "elapsedSeconds": 0.058,
+      "outOfScopeIssue": 2545
+    }
+  ],
+  "compile": {
+    "argv": [
+      "python3",
+      "-m",
+      "py_compile",
+      "tools/unreal-engine/tests/capture_light.py",
+      "tools/unreal-engine/tests/check_capture_light.py",
+      "tools/unreal-engine/tests/capture-light.test.py"
+    ],
+    "exitCode": 0
+  },
+  "diffCheck": {
+    "argv": [
+      "git",
+      "diff",
+      "--check"
+    ],
+    "exitCode": 0
+  },
+  "files": [
+    {
+      "path": "tools/unreal-engine/tests/capture_light.py",
+      "bytes": 10208,
+      "sha256": "d9456ada0190443782f81cb563344cc93273da7cd925d17756eb3811eb503996"
+    },
+    {
+      "path": "tools/unreal-engine/tests/check_capture_light.py",
+      "bytes": 3196,
+      "sha256": "f08fe7e2912723141e8091d115756f1f4fb93626328ee8d0bd87a295f58d73ba"
+    },
+    {
+      "path": "tools/unreal-engine/tests/capture-light.test.py",
+      "bytes": 10080,
+      "sha256": "5f9328ef146285e29e593548064cacfc994fdb1e8ce03dce27f7dbf73ee34d4e"
+    },
+    {
+      "path": "tools/unreal-engine/tests/test_lighting.py",
+      "bytes": 30376,
+      "sha256": "ef747121fd18a812562430423c9c90e09c8b37278ad6d6f623078ad70a3c3617"
+    },
+    {
+      "path": "tools/unreal-engine/python/build_lighting.py",
+      "bytes": 96937,
+      "sha256": "1aeb9d5177f7b3cfb7c6a0e208ebad9cf047036ea5da6e2a12c07c09a4ac677a"
+    },
+    {
+      "path": "tools/unreal-engine/tests/capture_world.py",
+      "bytes": 5721,
+      "sha256": "c14642ef7e4294e006b9e9cd0a1e970389abf56dcbfe8aefea61c1a9eb969588"
+    },
+    {
+      "path": "tools/unreal-engine/tests/capture-world.test.py",
+      "bytes": 5920,
+      "sha256": "271e363cf24d0f1283ae5c3a870efbe7056874a28c0afaf8c08937554011b02b"
+    },
+    {
+      "path": "docs/verification/2398/linux-split/canonical-lighting-result.json",
+      "bytes": 44098,
+      "sha256": "0341683c611a60b408a657904fca6bfb8ee80fc8deb7f337570b4049adede735"
+    }
+  ],
+  "unchangedSeasonalInputs": [
+    {
+      "path": "tools/unreal-engine/tests/capture_world.py",
+      "sha256": "c14642ef7e4294e006b9e9cd0a1e970389abf56dcbfe8aefea61c1a9eb969588",
+      "byteIdenticalToSourceBase": true
+    },
+    {
+      "path": "tools/unreal-engine/tests/capture-world.test.py",
+      "sha256": "271e363cf24d0f1283ae5c3a870efbe7056874a28c0afaf8c08937554011b02b",
+      "byteIdenticalToSourceBase": true
+    }
+  ]
+}

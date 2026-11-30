@@ -1,0 +1,37 @@
+test_all_composed_capture_entry_points_reject_stale_vegetation (__main__.CaptureWorldTest.test_all_composed_capture_entry_points_reject_stale_vegetation) ... ok
+test_applies_each_date_and_preserves_other_lamp_visibility (__main__.CaptureWorldTest.test_applies_each_date_and_preserves_other_lamp_visibility) ... FAIL
+test_requires_visible_loaded_objects_in_the_capture_world (__main__.CaptureWorldTest.test_requires_visible_loaded_objects_in_the_capture_world) ... ok
+
+======================================================================
+FAIL: test_applies_each_date_and_preserves_other_lamp_visibility (__main__.CaptureWorldTest.test_applies_each_date_and_preserves_other_lamp_visibility)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/devcontainers/wt/codex-2542-linux/tools/unreal-engine/tests/capture-world.test.py", line 103, in test_applies_each_date_and_preserves_other_lamp_visibility
+    self.assertEqual(seasons.apply([2026, month, day]), expected)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/devcontainers/wt/codex-2542-linux/tools/unreal-engine/tests/capture_world.py", line 68, in apply
+    first = self._tag_value(actor, "seasonFrom:")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/devcontainers/wt/codex-2542-linux/tools/unreal-engine/tests/capture_world.py", line 56, in _tag_value
+    value, found = self.component.call_method("TagValue", (actor, prefix))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/unittest/mock.py", line 1134, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/unittest/mock.py", line 1138, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/unittest/mock.py", line 1199, in _execute_mock_call
+    result = effect(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/devcontainers/wt/codex-2542-linux/tools/unreal-engine/tests/capture-world.test.py", line 95, in apply
+    self.assertEqual(event,"ApplySeason")
+AssertionError: 'TagValue' != 'ApplySeason'
+- TagValue
++ ApplySeason
+
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.058s
+
+FAILED (failures=1)

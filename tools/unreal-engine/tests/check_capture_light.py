@@ -34,7 +34,7 @@ def main(scene_path):
         report[name] = entry
         day = entry["day"]
         want = "map" if name == "L_Lunden" else "pilot"
-        if light.kind != want or day["sky"] != 1 or not 1 <= day["directional"] <= 2:
+        if light.kind != want or day["sky"] != 1 or not 1 <= day["surfaceDirectional"] <= (2 if want == "map" else 1):
             failures.append(f"{name}: {entry}")
         if name == "L_Lunden":
             entry["loadedLevels"] = light.seasons.loaded_levels

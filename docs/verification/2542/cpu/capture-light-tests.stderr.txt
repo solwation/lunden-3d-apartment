@@ -1,0 +1,15 @@
+test_actual_component_owner_is_checked_even_if_listing_actor_is_allowed (__main__.CaptureLightTest.test_actual_component_owner_is_checked_even_if_listing_actor_is_allowed) ... ok
+test_duplicate_or_renamed_components_on_the_allowed_sky_are_rejected (__main__.CaptureLightTest.test_duplicate_or_renamed_components_on_the_allowed_sky_are_rejected) ... ok
+test_every_unsafe_atmosphere_property_is_rejected (__main__.CaptureLightTest.test_every_unsafe_atmosphere_property_is_rejected) ... ok
+test_foreign_emitters_are_rejected_even_with_matching_actor_component_labels (__main__.CaptureLightTest.test_foreign_emitters_are_rejected_even_with_matching_actor_component_labels) ... ok
+test_inactive_foreign_components_keep_the_existing_emission_rule (__main__.CaptureLightTest.test_inactive_foreign_components_keep_the_existing_emission_rule) ... ok
+test_missing_or_nonemitting_required_lights_do_not_pass (__main__.CaptureLightTest.test_missing_or_nonemitting_required_lights_do_not_pass) ... ok
+test_pilot_day_evening_still_have_exactly_its_original_sun_and_sky (__main__.CaptureLightTest.test_pilot_day_evening_still_have_exactly_its_original_sun_and_sky) ... ok
+test_pilot_has_no_atmosphere_exception_or_cross_owner_light_allowance (__main__.CaptureLightTest.test_pilot_has_no_atmosphere_exception_or_cross_owner_light_allowance) ... ok
+test_pre_use_overlap_and_day_evening_keep_honest_total_and_role_counts (__main__.CaptureLightTest.test_pre_use_overlap_and_day_evening_keep_honest_total_and_role_counts) ... ok
+test_published_atmosphere_role_still_matches_canonical_function_contract (__main__.CaptureLightTest.test_published_atmosphere_role_still_matches_canonical_function_contract) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.009s
+
+OK
