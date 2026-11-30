@@ -1,0 +1,128 @@
+[
+  {
+    "name": "patio-clear-baseline",
+    "originalSlots": 35,
+    "replacement": false,
+    "displayAlpha": null,
+    "opacity": 0.0,
+    "restored": true,
+    "frame": {
+      "xyz": [
+        230.0,
+        1610.0,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360
+    }
+  },
+  {
+    "name": "patio-background-identity",
+    "originalSlots": 35,
+    "replacement": true,
+    "displayAlpha": -1.0,
+    "opacity": 1.0,
+    "restored": true,
+    "frame": {
+      "xyz": [
+        230.0,
+        1610.0,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360
+    }
+  },
+  {
+    "name": "patio-web-composite",
+    "originalSlots": 35,
+    "replacement": true,
+    "displayAlpha": 0.10000000149011612,
+    "opacity": 1.0,
+    "restored": true,
+    "frame": {
+      "xyz": [
+        230.0,
+        1610.0,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360
+    }
+  },
+  {
+    "name": "patio-web-composite-tv-specular-zero",
+    "originalSlots": 35,
+    "replacement": true,
+    "displayAlpha": 0.10000000149011612,
+    "opacity": 1.0,
+    "restored": true,
+    "frame": {
+      "xyz": [
+        230.0,
+        1610.0,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360
+    }
+  },
+  {
+    "name": "patio-web-opaque",
+    "originalSlots": 35,
+    "replacement": true,
+    "displayAlpha": 1.0,
+    "opacity": 1.0,
+    "restored": true,
+    "frame": {
+      "xyz": [
+        230.0,
+        1610.0,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360
+    }
+  },
+  {
+    "name": "patio-original-after",
+    "originalSlots": 35,
+    "replacement": false,
+    "displayAlpha": null,
+    "opacity": 0.10000000149011612,
+    "restored": true,
+    "frame": {
+      "xyz": [
+        230.0,
+        1610.0,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360
+    }
+  }
+]

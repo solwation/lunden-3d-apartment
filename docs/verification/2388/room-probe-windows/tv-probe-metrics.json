@@ -1,0 +1,37 @@
+{
+  "lockedLowerPixels": 2482,
+  "webNearBlackPixels": 688,
+  "confirmedNativeScreenPixels": 284,
+  "meanScreenRGB": {
+    "web": [
+      0,
+      0,
+      1
+    ],
+    "original": [
+      25,
+      26.133802816901408,
+      27
+    ],
+    "hidden": [
+      36,
+      38,
+      40
+    ],
+    "no-dielectric-specular": [
+      0,
+      1,
+      4
+    ],
+    "unlit-base": [
+      0,
+      1,
+      2
+    ],
+    "restored": [
+      25,
+      26.133802816901408,
+      27
+    ]
+  }
+}

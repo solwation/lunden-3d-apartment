@@ -1,0 +1,58 @@
+{
+  "rays": 170,
+  "darkRays": 170,
+  "modes": {
+    "all": {
+      "linearRGBA16FMean": [
+        0.0012698734507841222,
+        0.0013332423041848575,
+        0.001483782599954044,
+        1.0
+      ],
+      "display8bitRGBMean": [
+        0,
+        0,
+        1
+      ]
+    },
+    "noWindowLight": {
+      "linearRGBA16FMean": [
+        0.001138608595904182,
+        0.0012392548953785616,
+        0.0014388308805577895,
+        1.0
+      ],
+      "display8bitRGBMean": [
+        0,
+        1,
+        2
+      ]
+    },
+    "windowLightOnly": {
+      "linearRGBA16FMean": [
+        0.0003570220049689798,
+        0.0003665377111995921,
+        0.0004154822405646829,
+        1.0
+      ],
+      "display8bitRGBMean": [
+        0,
+        0,
+        0
+      ]
+    },
+    "dark": {
+      "linearRGBA16FMean": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "display8bitRGBMean": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

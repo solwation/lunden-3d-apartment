@@ -1,0 +1,79 @@
+{
+  "width": 640,
+  "height": 360,
+  "horizontalFov": 104.50486755371094,
+  "cameras": [
+    {
+      "id": "patio",
+      "xyz": [
+        230,
+        1610,
+        162
+      ],
+      "yaw": -82,
+      "pitch": 12
+    }
+  ],
+  "shots": [
+    {
+      "name": "patio-opacity-zero",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "patio-clear-tv-hidden",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "patio-clear-tv-no-dielectric-specular",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "patio-clear-tv-basecolor-unlit",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "patio-clear-tv-restored",
+      "camera": "patio",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    }
+  ]
+}

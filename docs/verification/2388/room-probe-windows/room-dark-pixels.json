@@ -1,0 +1,46 @@
+{
+  "n": 688,
+  "rectangle": [
+    332,
+    218,
+    34,
+    73
+  ],
+  "means": {
+    "web": [
+      0,
+      0.0145,
+      1.0145
+    ],
+    "patio-clear-no-diffuse-gi": [
+      38.173,
+      37.9477,
+      35.9099
+    ],
+    "patio-clear-no-reflections": [
+      31.5305,
+      32.532,
+      33.5523
+    ],
+    "patio-clear-no-skylighting": [
+      31.5305,
+      32.532,
+      33.5552
+    ],
+    "patio-clear-no-specular": [
+      31.5305,
+      32.532,
+      33.5552
+    ],
+    "patio-clear-restored": [
+      31.5305,
+      32.532,
+      33.5552
+    ],
+    "patio-opacity-zero": [
+      31.5305,
+      32.532,
+      33.5523
+    ]
+  }
+}

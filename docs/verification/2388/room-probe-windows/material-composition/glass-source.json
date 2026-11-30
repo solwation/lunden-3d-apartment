@@ -1,0 +1,99 @@
+{
+  "material": {
+    "base": [
+      0.3967552307153359,
+      0.6038273388475408,
+      0.7681511472425809
+    ],
+    "roughness": 0.02,
+    "ior": 1.5,
+    "metalness": 0,
+    "specularIntensity": 1,
+    "clearcoat": 0,
+    "sheen": 0,
+    "rotation": [
+      0,
+      0,
+      0,
+      "XYZ"
+    ],
+    "intensity": 1
+  },
+  "lights": [
+    {
+      "type": "HemisphereLight",
+      "name": "",
+      "amount": 1.55,
+      "rgb": [
+        0.8227857543924378,
+        0.8962693533719567,
+        1
+      ],
+      "position": [
+        0,
+        1,
+        0
+      ],
+      "ground": [
+        0.6724431569510133,
+        0.6444796819634361,
+        0.5906188409113381
+      ]
+    },
+    {
+      "type": "AmbientLight",
+      "name": "",
+      "amount": 0.275,
+      "rgb": [
+        1,
+        1,
+        1
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "ground": null
+    },
+    {
+      "type": "DirectionalLight",
+      "name": "",
+      "amount": 0.35,
+      "rgb": [
+        0.9046611743890203,
+        0.9215818562755338,
+        1
+      ],
+      "position": [
+        8,
+        6,
+        -5
+      ],
+      "ground": null
+    },
+    {
+      "type": "DirectionalLight",
+      "name": "",
+      "amount": 3,
+      "rgb": [
+        1,
+        0.8796223968851662,
+        0.7156935005005721
+      ],
+      "position": [
+        12.747247207449215,
+        24.98382867524559,
+        19.705272321083108
+      ],
+      "ground": null
+    }
+  ],
+  "webExposure": 1.5,
+  "sunDirection": [
+    0.3290249069149738,
+    0.832794289174853,
+    0.44519241070277027
+  ],
+  "nativeGameEV": -1.96503746509552
+}
