@@ -1,0 +1,23 @@
+{
+  "baseExport": "3ad6a9999c2cb59b653d6b54fdc367fea07f1cb1",
+  "rejectedExport": "f43256e05c7fa008bd44b6d2540a1dfae45135e0",
+  "correctedExport": "ef18464fe69762fb2b9e1474b266c35dc5cabe99",
+  "exactOlderMaterialRows": 813,
+  "unchangedInteractionCaptures": 8,
+  "addedMaterialKeys": [
+    "l1007-showers_material_0",
+    "l1007-tap-levers_material_0",
+    "l1007-tap-levers_material_1",
+    "lunden_tap_splash",
+    "lunden_tap_stream"
+  ],
+  "splashStillUsesSourceBasic": true,
+  "splashInPoweredLabelImport": false,
+  "binaryEqualToRejectedExport": 14,
+  "binaryEqualToBaseExport": 12,
+  "baseChangesGLBs": [
+    "l1007-showers.glb",
+    "l1007-tap-levers.glb"
+  ],
+  "correctedMeasurementsSHA256": "fda27d6fa1e638b04438a498587e83a3728c927dbede205ac4470c16a680d778"
+}

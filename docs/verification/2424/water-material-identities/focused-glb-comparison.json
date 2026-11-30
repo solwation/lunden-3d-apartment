@@ -1,0 +1,68 @@
+{
+  "before": "116df3a0e5fae57646cf99719bcba7d8c62319b9",
+  "after": "18a4f49476099f561928086fcf4549eea5b0a613",
+  "newMaterialKeys": [
+    "l1007-showers_material_0",
+    "l1007-tap-levers_material_0",
+    "l1007-tap-levers_material_1",
+    "lunden_tap_splash",
+    "lunden_tap_stream"
+  ],
+  "interactionTapRowsUnchanged": 6,
+  "showerAndTapGLBsOnlyNamingDifferences": {
+    "l1007-showers": {
+      "unchangedGLBBinarySHA256": "f1bed492f1d3322df197b56b2730ad92239162f59a0296f62705e2d2a6a0679b",
+      "materials": [
+        {
+          "key": "l1007-showers_material_0",
+          "model": "MeshStandardMaterial",
+          "unlit": false,
+          "alphaMode": "BLEND"
+        }
+      ],
+      "nodeCount": 3
+    },
+    "l1007-tap-levers": {
+      "unchangedGLBBinarySHA256": "79dc12b551ea5223b3dd2f0cb34562bb02d19e14d756eaedb7920c4e8c0778e1",
+      "materials": [
+        {
+          "key": "l1007-tap-levers_material_0",
+          "model": "MeshStandardMaterial",
+          "unlit": false,
+          "alphaMode": "OPAQUE"
+        },
+        {
+          "key": "l1007-tap-levers_material_1",
+          "model": "MeshStandardMaterial",
+          "unlit": false,
+          "alphaMode": "OPAQUE"
+        }
+      ],
+      "nodeCount": 5
+    },
+    "l1007-tap-water": {
+      "unchangedGLBBinarySHA256": "c060f069b1cd94f2fb6f4e3b6c5c28cd5bbbb739a26b11a81c823267928c96e3",
+      "materials": [
+        {
+          "key": "lunden_tap_stream",
+          "model": "MeshStandardMaterial",
+          "unlit": false,
+          "alphaMode": "BLEND"
+        },
+        {
+          "key": "lunden_tap_splash",
+          "model": "MeshBasicMaterial",
+          "unlit": true,
+          "alphaMode": "BLEND"
+        }
+      ],
+      "nodeCount": 11
+    }
+  },
+  "otherGLBsByteIdentical": {
+    "l1007.glb": "ae398a0239d53f9752c705b35e483d7cfffc857a8abf4b3e87fa52f0f3b9c671",
+    "l1007-uteplats.glb": "9e8ac4bbd62b3feb80de704871d1a2c6ee38736e7b60751744f2ce1606fdc666",
+    "fixture.glb": "4636b1948a94ae9ead1697597026fb784135703be441a97ddd400a0c1446e649",
+    "l1007-window-coverings.glb": "4b8028e85a034657ce67cf97b50cb26af9c5b4d81c0a87b362d8681d67bc3c67"
+  }
+}

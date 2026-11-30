@@ -1,0 +1,51 @@
+{
+  "beforeCommit": "3ad6a9999c2cb59b653d6b54fdc367fea07f1cb1",
+  "afterCommit": "ef18464fe69762fb2b9e1474b266c35dc5cabe99",
+  "verifiedMaterialSlots": [
+    {
+      "key": "l1007-showers_material_0",
+      "count": 2,
+      "status": "adapter-candidate",
+      "interface": "/Game/Lunden/Generated/l1007-showers/Materials/l1007-showers_material_0.l1007-showers_material_0",
+      "shading": "MSM_DEFAULT_LIT",
+      "blend": "BLEND_OPAQUE"
+    },
+    {
+      "key": "l1007-tap-levers_material_0",
+      "count": 1,
+      "status": "adapter-candidate",
+      "interface": "/Game/Lunden/Generated/l1007-tap-levers/Materials/l1007-tap-levers_material_0.l1007-tap-levers_material_0",
+      "shading": "MSM_DEFAULT_LIT",
+      "blend": "BLEND_OPAQUE"
+    },
+    {
+      "key": "l1007-tap-levers_material_1",
+      "count": 3,
+      "status": "adapter-candidate",
+      "interface": "/Game/Lunden/Generated/l1007-tap-levers/Materials/l1007-tap-levers_material_1.l1007-tap-levers_material_1",
+      "shading": "MSM_DEFAULT_LIT",
+      "blend": "BLEND_OPAQUE"
+    },
+    {
+      "key": "lunden_tap_stream",
+      "count": 4,
+      "status": "adapter-candidate",
+      "interface": "/Game/Lunden/Generated/Interaction/M_LundenTapStream.M_LundenTapStream",
+      "shading": "MSM_DEFAULT_LIT",
+      "blend": "BLEND_TRANSLUCENT"
+    },
+    {
+      "key": "lunden_tap_splash",
+      "count": 6,
+      "status": "existing-source-basic",
+      "interface": "/Game/Lunden/Generated/Interaction/M_LundenTapSplash.M_LundenTapSplash",
+      "shading": "MSM_UNLIT",
+      "blend": "BLEND_TRANSLUCENT"
+    }
+  ],
+  "actors": 8431,
+  "slots": 6224,
+  "remainingAbsentImportedSourceKeys": 0,
+  "sameEffectiveInterfaces": true,
+  "sameSky": true
+}

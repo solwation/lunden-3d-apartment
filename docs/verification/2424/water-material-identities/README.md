@@ -1,0 +1,13 @@
+# Source material identities for water interactions
+
+The latest export records five source material keys already represented by the native imported slots. The shower streams and two tap-lever materials use their stable Interchange names. Tap streams and the splash effect keep their existing names. The splash remains an unlit Basic material in the nested source descriptor. The powered display importer uses a separate top-level label flag.
+
+The corrected [Unreal export](https://github.com/solwation/lunden-3d-apartment/actions/runs/46522499014) is for ef18464f. The original source-coverage export applied the display flag to the splash and the actual Windows warm importer rejected its existing material. The correction removes the display flag and guards the same rejected artifact in the export checker. The corrected artifact preserves all 14 GLBs from the first source-coverage export byte for byte. Against the older production export, only the shower and tap-lever GLBs changed. The same-Chromium focused comparison shows that their binary buffers and other JSON values are unchanged. The full export retains all 813 earlier material rows, all interaction and site data, and the 12 remaining GLBs. See the [full export receipt](corrected-export.json).
+
+The ordinary Windows sync retried the warm import with the corrected CI artifact and passed all 15 Unreal steps and the complete 14-zone sync gate. A long relative path in the first retry caused Windows to fail opening an existing vegetation package. The same project, packages and export passed from a shorter path. All 259 authored packages kept their verified LFS bytes and read-only state.
+
+An independent NullRHI read of the saved map covered 8,431 actors and 6,224 material slots. The five material keys now cover all 16 previously unmatched imported slots, including the ten lit slots and six unlit splash slots. All 16 retain the previous material interfaces, shading models and blend modes. The sky record and 5,545 guarded project files match before and after the inventory. See the [native material receipt](native-materials.json).
+
+The global source-ambient policy stays disabled while the wider visual and runtime conditions are being verified under [#2424](https://github.com/solwation/lunden-3d-apartment/issues/2424).
+
+The ordinary hidden Play In Editor interaction test passed, including six taps, four levers, shower sprays, six audio bindings and 629 change events. The editor reported one HTTP connectivity timeout warning. The same 5,545 guarded project files match after Play In Editor, and the isolated save slot was cleaned up. See the [Play In Editor results](interaction-pie.json).
