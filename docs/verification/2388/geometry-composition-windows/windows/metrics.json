@@ -1,0 +1,252 @@
+{
+  "contractSha256": "e8a737d787a132776c48fb8051ac7eeb9df115a7e5354e428ace1a8b7fd54131",
+  "referenceSha256": "2809213185dca1b6aa17076983bc019514dbe27bd403b3b82fc0cba59f5f9851",
+  "captures": {
+    "patio-clear-baseline.png": {
+      "sha256": "428d7b7b7c3f85dde7e5f27e07cefc7489f7385f2e8942dbcb24f1a341812426",
+      "regions": {
+        "door-interior": {
+          "ratios": {
+            "luminance": 1.0473496128648005,
+            "saturation": 1.1334111241636156
+          },
+          "passed": true,
+          "diffToFirstCapture": {
+            "changed": 0,
+            "maxChannelDifference": 0,
+            "rgbAverageAbsolute": 0.0
+          }
+        },
+        "window-interior": {
+          "ratios": {
+            "luminance": 0.9659421913511091,
+            "saturation": 0.8772477897904264
+          },
+          "passed": true,
+          "diffToFirstCapture": {
+            "changed": 0,
+            "maxChannelDifference": 0,
+            "rgbAverageAbsolute": 0.0
+          }
+        },
+        "upper-glass-interior": {
+          "ratios": {
+            "luminance": 1.0435089701935303,
+            "saturation": 1.436117435992685
+          },
+          "passed": false,
+          "diffToFirstCapture": {
+            "changed": 0,
+            "maxChannelDifference": 0,
+            "rgbAverageAbsolute": 0.0
+          }
+        }
+      }
+    },
+    "patio-post-identity.png": {
+      "sha256": "8ee22a81a565a6bd86cd808817c5a8969f3e03f097f0cffc6606ce4869e77e9c",
+      "regions": {
+        "door-interior": {
+          "ratios": {
+            "luminance": 1.047945205479452,
+            "saturation": 1.1347464953619844
+          },
+          "passed": true,
+          "diffToFirstCapture": {
+            "changed": 267,
+            "maxChannelDifference": 7,
+            "rgbAverageAbsolute": 0.057297109021246954
+          }
+        },
+        "window-interior": {
+          "ratios": {
+            "luminance": 0.9657181268205244,
+            "saturation": 0.8749619622496027
+          },
+          "passed": true,
+          "diffToFirstCapture": {
+            "changed": 54,
+            "maxChannelDifference": 15,
+            "rgbAverageAbsolute": 0.025248455546602204
+          }
+        },
+        "upper-glass-interior": {
+          "ratios": {
+            "luminance": 1.0435089701935303,
+            "saturation": 1.4355347347676817
+          },
+          "passed": false,
+          "diffToFirstCapture": {
+            "changed": 75,
+            "maxChannelDifference": 36,
+            "rgbAverageAbsolute": 0.029069767441860465
+          }
+        }
+      }
+    },
+    "patio-post-composite.png": {
+      "sha256": "6afeba969956c2dc9fb655c1cb9c64842e961a8d62ca0da8dde4e5b377a7ac9c",
+      "regions": {
+        "door-interior": {
+          "ratios": {
+            "luminance": 1.1289458010720668,
+            "saturation": 0.8471340094401549
+          },
+          "passed": false,
+          "diffToFirstCapture": {
+            "changed": 3828,
+            "maxChannelDifference": 36,
+            "rgbAverageAbsolute": 8.172500870776734
+          }
+        },
+        "window-interior": {
+          "ratios": {
+            "luminance": 1.0004481290611698,
+            "saturation": 0.8268052163964177
+          },
+          "passed": false,
+          "diffToFirstCapture": {
+            "changed": 2482,
+            "maxChannelDifference": 25,
+            "rgbAverageAbsolute": 8.786731130808487
+          }
+        },
+        "upper-glass-interior": {
+          "ratios": {
+            "luminance": 1.0480293826811697,
+            "saturation": 1.08213043746282
+          },
+          "passed": true,
+          "diffToFirstCapture": {
+            "changed": 3096,
+            "maxChannelDifference": 28,
+            "rgbAverageAbsolute": 2.9785745047372956
+          }
+        }
+      }
+    },
+    "patio-post-composite-tv-specular-zero.png": {
+      "sha256": "64c0aa72046c195c4f7ea18e11bc7435021ab8211603eef8773e49689440f6d0",
+      "regions": {
+        "door-interior": {
+          "ratios": {
+            "luminance": 1.1289458010720668,
+            "saturation": 0.8471340094401549
+          },
+          "passed": false,
+          "diffToFirstCapture": {
+            "changed": 3828,
+            "maxChannelDifference": 36,
+            "rgbAverageAbsolute": 8.172500870776734
+          }
+        },
+        "window-interior": {
+          "ratios": {
+            "luminance": 0.9892449025319293,
+            "saturation": 1.034027815718398
+          },
+          "passed": true,
+          "diffToFirstCapture": {
+            "changed": 2479,
+            "maxChannelDifference": 62,
+            "rgbAverageAbsolute": 4.1336287939833465
+          }
+        },
+        "upper-glass-interior": {
+          "ratios": {
+            "luminance": 1.0480293826811697,
+            "saturation": 1.082175572407024
+          },
+          "passed": true,
+          "diffToFirstCapture": {
+            "changed": 3096,
+            "maxChannelDifference": 28,
+            "rgbAverageAbsolute": 2.977928509905254
+          }
+        }
+      }
+    },
+    "patio-post-composite-tv-repeat.png": {
+      "sha256": "7d88b3de10a62f6af8f8303a1d4056552cb30ca316881d9eb428ce442bcefa11",
+      "regions": {
+        "door-interior": {
+          "ratios": {
+            "luminance": 1.1289458010720668,
+            "saturation": 0.8471415446339112
+          },
+          "passed": false,
+          "diffToFirstCapture": {
+            "changed": 3828,
+            "maxChannelDifference": 36,
+            "rgbAverageAbsolute": 8.171630094043888
+          }
+        },
+        "window-interior": {
+          "ratios": {
+            "luminance": 0.9892449025319293,
+            "saturation": 1.034027815718398
+          },
+          "passed": true,
+          "diffToFirstCapture": {
+            "changed": 2479,
+            "maxChannelDifference": 62,
+            "rgbAverageAbsolute": 4.1336287939833465
+          }
+        },
+        "upper-glass-interior": {
+          "ratios": {
+            "luminance": 1.0480293826811697,
+            "saturation": 1.08213043746282
+          },
+          "passed": true,
+          "diffToFirstCapture": {
+            "changed": 3096,
+            "maxChannelDifference": 28,
+            "rgbAverageAbsolute": 2.9785745047372956
+          }
+        }
+      }
+    },
+    "patio-original-after.png": {
+      "sha256": "dbb4d61c982a4702b76b8a0ee2ef63b08e8e437ad33758a9971666ac72d69644",
+      "regions": {
+        "door-interior": {
+          "ratios": {
+            "luminance": 1.0363311494937462,
+            "saturation": 0.8344465861304282
+          },
+          "passed": false,
+          "diffToFirstCapture": {
+            "changed": 3827,
+            "maxChannelDifference": 62,
+            "rgbAverageAbsolute": 5.429989550679206
+          }
+        },
+        "window-interior": {
+          "ratios": {
+            "luminance": 0.9457763835984764,
+            "saturation": 0.9598776847612782
+          },
+          "passed": true,
+          "diffToFirstCapture": {
+            "changed": 2474,
+            "maxChannelDifference": 38,
+            "rgbAverageAbsolute": 9.803787268331991
+          }
+        },
+        "upper-glass-interior": {
+          "ratios": {
+            "luminance": 1.0131374487922022,
+            "saturation": 1.3104448177134573
+          },
+          "passed": false,
+          "diffToFirstCapture": {
+            "changed": 3096,
+            "maxChannelDifference": 24,
+            "rgbAverageAbsolute": 2.854651162790698
+          }
+        }
+      }
+    }
+  }
+}
