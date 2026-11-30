@@ -1,0 +1,50 @@
+{
+  "bridge-sunmid_gi-f192.png": {
+    "name": "bridge-sunmid_gi-f192.png",
+    "chunks": 50,
+    "streamBytes": 386287,
+    "discardedTrailingBytes": 53708,
+    "streamSHA256": "d40d2b413e5b8d469de87a7a6d1bbb08d68243a4919f1ea04aff3e81088e9c85",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-neutralmid_gi-f192.png": {
+    "name": "bridge-neutralmid_gi-f192.png",
+    "chunks": 46,
+    "streamBytes": 359688,
+    "discardedTrailingBytes": 80307,
+    "streamSHA256": "b6a9e4d2230336d9f263d68423feec49407059c0416fcc78307fc838b527f768",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-sunmid_gino-f192.png": {
+    "name": "bridge-sunmid_gino-f192.png",
+    "chunks": 50,
+    "streamBytes": 386332,
+    "discardedTrailingBytes": 53663,
+    "streamSHA256": "74638f9354a7fd498359a1382c18066ee3de3ff4f89f540f07b873c45fc16960",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-neutralmid_gino-f192.png": {
+    "name": "bridge-neutralmid_gino-f192.png",
+    "chunks": 46,
+    "streamBytes": 360179,
+    "discardedTrailingBytes": 79816,
+    "streamSHA256": "6e37432d8c334a9ae8651c197ebe735f8ad101af07b89669f1f11c1e6f41b49c",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-sunmid_none-f024.png": {
+    "name": "bridge-sunmid_none-f024.png",
+    "chunks": 44,
+    "streamBytes": 339049,
+    "discardedTrailingBytes": 100946,
+    "streamSHA256": "da032323e2e3571b783b109b0babcf148faed1eb9342c5a7ccd36d52fbf6b5b4",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-neutralmid_none-f024.png": {
+    "name": "bridge-neutralmid_none-f024.png",
+    "chunks": 44,
+    "streamBytes": 338111,
+    "discardedTrailingBytes": 101884,
+    "streamSHA256": "60f6d7784001fc68b02ef3ed680bf86d3ff4f1634311079f7e7b02a146ab2aac",
+    "decodedRGBAUnchanged": true
+  }
+}

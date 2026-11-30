@@ -1,0 +1,222 @@
+{
+  "renderOptions": {
+    "gi": [
+      "Lumen",
+      "None"
+    ],
+    "gino": [
+      "Lumen",
+      "None"
+    ],
+    "none": [
+      "None",
+      "None"
+    ]
+  },
+  "cvars": {
+    "r.RayTracing": 0,
+    "r.Lumen.HardwareRayTracing": 1,
+    "r.Lumen.DiffuseIndirect.Allow": 1,
+    "r.Lumen.Reflections.Allow": 1,
+    "r.Lumen.Reflections.ScreenTraces": 1,
+    "r.Lumen.ScreenProbeGather.ScreenTraces": 1
+  },
+  "paired": {
+    "gi": {
+      "24": {
+        "nogloss": {
+          "gate": 1,
+          "normalized": "bottom-rail reference web [39.0, 37.0, 34.0] unreal [40.016351118761, 36.991394148021, 32.966437177281] daylight factor [1.008, 0.991, 0.974]\n   nogloss_gi_f024 web [23.0, 61.0, 44.0] unreal [33.302065404475, 67.857142857143, 47.018072289157] normalised [33.0, 68.5, 48.6] deviation % [43.4, 12.2, 10.5]\nbottom-rail-top reference web [66.538403614458, 63.331325301205, 58.774096385542] unreal [61.296686746988, 56.606927710843, 51.606174698795] daylight factor [0.911, 0.888, 0.882]\n   nogloss_gi_f024 web [48.119728915663, 85.568524096386, 64.981927710843] unreal [59.054969879518, 93.091114457831, 69.682228915663] normalised [64.5, 100.4, 77.0] deviation % [34.0, 17.4, 18.4]\npost        reference web [38.51912568306, 36.543715846995, 33.693078324226] unreal [40.905282331512, 37.657559198543, 33.741347905282] daylight factor [1.042, 1.019, 1.001]\n   nogloss_gi_f024 web [22.730418943534, 60.812386156648, 44.085610200364] unreal [32.486338797814, 67.915300546448, 47.002732240437] normalised [30.9, 67.4, 47.6] deviation % [36.1, 10.8, 8.0]\ntop-rail    reference web [41.0, 38.572625698324, 35.005586592179] unreal [41.426908752328, 38.066573556797, 34.0] daylight factor [0.999, 0.983, 0.975]\n   nogloss_gi_f024 web [25.0, 62.68156424581, 45.051210428305] unreal [32.72905027933, 68.175977653631, 47.408286778399] normalised [32.8, 69.1, 48.8] deviation % [31.0, 10.2, 8.3]\nnogloss_gi_f024: worst channel deviation on the shaded faces 43.4 % (outside \u00b110 %)\n"
+        },
+        "sunmid": {
+          "gate": 1,
+          "normalized": "bottom-rail reference web [39.0, 37.0, 34.0] unreal [40.017211703959, 36.981927710843, 32.944061962134] daylight factor [1.008, 0.99, 0.974]\n   sunmid_gi_f024 web [23.0, 61.0, 44.0] unreal [25.544750430293, 63.085197934596, 44.103270223752] normalised [25.3, 63.7, 45.7] deviation % [9.9, 4.4, 3.8]\nbottom-rail-top reference web [66.538403614458, 63.331325301205, 58.774096385542] unreal [61.296686746988, 56.607680722892, 51.606174698795] daylight factor [0.911, 0.888, 0.882]\n   sunmid_gi_f024 web [48.119728915663, 85.568524096386, 64.981927710843] unreal [50.640060240964, 87.355421686747, 63.932228915663] normalised [55.9, 94.4, 70.9] deviation % [16.1, 10.3, 9.2]\npost        reference web [38.51912568306, 36.543715846995, 33.693078324226] unreal [40.908014571949, 37.659380692168, 33.741347905282] daylight factor [1.042, 1.019, 1.001]\n   sunmid_gi_f024 web [22.730418943534, 60.812386156648, 44.085610200364] unreal [30.933515482696, 67.014571948998, 46.926229508197] normalised [29.4, 66.5, 47.6] deviation % [29.5, 9.3, 7.9]\ntop-rail    reference web [41.0, 38.572625698324, 35.005586592179] unreal [41.426908752328, 38.068901303538, 34.0] daylight factor [0.999, 0.983, 0.975]\n   sunmid_gi_f024 web [25.0, 62.68156424581, 45.051210428305] unreal [31.043296089385, 67.436685288641, 47.100558659218] normalised [31.1, 68.3, 48.5] deviation % [24.3, 9.0, 7.5]\nsunmid_gi_f024: worst channel deviation on the shaded faces 29.5 % (outside \u00b110 %)\n"
+        }
+      },
+      "192": {
+        "nogloss": {
+          "gate": 1,
+          "normalized": "bottom-rail reference web [39.0, 37.0, 34.0] unreal [40.015490533563, 36.982788296041, 32.962134251291] daylight factor [1.008, 0.99, 0.974]\n   nogloss_gi_f192 web [23.0, 61.0, 44.0] unreal [31.92082616179, 66.875215146299, 46.401032702238] normalised [31.6, 67.5, 48.0] deviation % [37.4, 10.6, 9.1]\nbottom-rail-top reference web [66.538403614458, 63.331325301205, 58.774096385542] unreal [61.295180722892, 56.624246987952, 51.602409638554] daylight factor [0.911, 0.888, 0.882]\n   nogloss_gi_f192 web [48.119728915663, 85.568524096386, 64.981927710843] unreal [59.061746987952, 93.112198795181, 69.676957831325] normalised [64.5, 100.4, 77.0] deviation % [34.0, 17.4, 18.4]\npost        reference web [38.51912568306, 36.543715846995, 33.693078324226] unreal [40.94262295082, 37.686703096539, 33.751366120219] daylight factor [1.042, 1.02, 1.001]\n   nogloss_gi_f192 web [22.730418943534, 60.812386156648, 44.085610200364] unreal [32.560109289617, 67.959016393443, 47.014571948998] normalised [31.0, 67.4, 47.6] deviation % [36.3, 10.8, 8.1]\ntop-rail    reference web [41.0, 38.572625698324, 35.005586592179] unreal [41.443202979516, 38.109869646182, 34.000931098696] daylight factor [1.0, 0.984, 0.975]\n   nogloss_gi_f192 web [25.0, 62.68156424581, 45.051210428305] unreal [32.791899441341, 68.224394785847, 47.432495344507] normalised [32.8, 69.1, 48.8] deviation % [31.2, 10.2, 8.3]\nnogloss_gi_f192: worst channel deviation on the shaded faces 37.4 % (outside \u00b110 %)\n"
+        },
+        "sunmid": {
+          "gate": 1,
+          "normalized": "bottom-rail reference web [39.0, 37.0, 34.0] unreal [40.015490533563, 36.988812392427, 32.960413080895] daylight factor [1.008, 0.991, 0.974]\n   sunmid_gi_f192 web [23.0, 61.0, 44.0] unreal [25.466437177281, 63.047332185886, 44.061962134251] normalised [25.2, 63.6, 45.6] deviation % [9.6, 4.3, 3.6]\nbottom-rail-top reference web [66.538403614458, 63.331325301205, 58.774096385542] unreal [61.290662650602, 56.627259036145, 51.602409638554] daylight factor [0.911, 0.888, 0.882]\n   sunmid_gi_f192 web [48.119728915663, 85.568524096386, 64.981927710843] unreal [50.64156626506, 87.347138554217, 63.888554216867] normalised [55.9, 94.3, 70.9] deviation % [16.1, 10.3, 9.1]\npost        reference web [38.51912568306, 36.543715846995, 33.693078324226] unreal [40.947176684882, 37.687613843352, 33.753187613843] daylight factor [1.042, 1.02, 1.002]\n   sunmid_gi_f192 web [22.730418943534, 60.812386156648, 44.085610200364] unreal [30.998178506375, 67.067395264117, 46.970856102004] normalised [29.5, 66.5, 47.6] deviation % [29.6, 9.4, 8.0]\ntop-rail    reference web [41.0, 38.572625698324, 35.005586592179] unreal [41.441340782123, 38.127094972067, 34.000931098696] daylight factor [1.0, 0.984, 0.975]\n   sunmid_gi_f192 web [25.0, 62.68156424581, 45.051210428305] unreal [31.083333333333, 67.479981378026, 47.114990689013] normalised [31.1, 68.3, 48.5] deviation % [24.4, 9.0, 7.6]\nsunmid_gi_f192: worst channel deviation on the shaded faces 29.6 % (outside \u00b110 %)\n"
+        }
+      }
+    },
+    "gino": {
+      "24": {
+        "nogloss": {
+          "gate": 1,
+          "normalized": "bottom-rail reference web [39.0, 37.0, 34.0] unreal [40.015490533563, 36.978485370052, 32.957831325301] daylight factor [1.008, 0.99, 0.974]\n   nogloss_gino_f024 web [23.0, 61.0, 44.0] unreal [27.881239242685, 64.404475043029, 45.140275387263] normalised [27.6, 65.0, 46.7] deviation % [20.0, 6.6, 6.1]\nbottom-rail-top reference web [66.538403614458, 63.331325301205, 58.774096385542] unreal [61.259789156627, 56.579819277108, 51.600903614458] daylight factor [0.91, 0.888, 0.882]\n   nogloss_gino_f024 web [48.119728915663, 85.568524096386, 64.981927710843] unreal [60.311746987952, 94.30421686747, 70.538403614458] normalised [65.8, 101.7, 77.8] deviation % [36.7, 18.8, 19.8]\npost        reference web [38.51912568306, 36.543715846995, 33.693078324226] unreal [40.807832422587, 37.620218579235, 33.690346083789] daylight factor [1.039, 1.018, 1.0]\n   nogloss_gino_f024 web [22.730418943534, 60.812386156648, 44.085610200364] unreal [32.971766848816, 68.424408014572, 47.827868852459] normalised [31.5, 67.9, 48.5] deviation % [38.5, 11.7, 10.0]\ntop-rail    reference web [41.0, 38.572625698324, 35.005586592179] unreal [41.385009310987, 38.000931098696, 34.0] daylight factor [0.999, 0.982, 0.975]\n   nogloss_gino_f024 web [25.0, 62.68156424581, 45.051210428305] unreal [34.53677839851, 69.621508379888, 48.631284916201] normalised [34.6, 70.6, 50.0] deviation % [38.4, 12.6, 11.0]\nnogloss_gino_f024: worst channel deviation on the shaded faces 38.5 % (outside \u00b110 %)\n"
+        },
+        "sunmid": {
+          "gate": 1,
+          "normalized": "bottom-rail reference web [39.0, 37.0, 34.0] unreal [40.016351118761, 36.982788296041, 32.952667814114] daylight factor [1.008, 0.99, 0.974]\n   sunmid_gino_f024 web [23.0, 61.0, 44.0] unreal [25.530120481928, 63.070567986231, 44.074010327022] normalised [25.3, 63.7, 45.6] deviation % [9.8, 4.4, 3.7]\nbottom-rail-top reference web [66.538403614458, 63.331325301205, 58.774096385542] unreal [61.290662650602, 56.605421686747, 51.607680722892] daylight factor [0.911, 0.888, 0.882]\n   sunmid_gino_f024 web [48.119728915663, 85.568524096386, 64.981927710843] unreal [50.648343373494, 87.35843373494, 63.9375] normalised [55.9, 94.4, 70.9] deviation % [16.2, 10.3, 9.2]\npost        reference web [38.51912568306, 36.543715846995, 33.693078324226] unreal [40.87795992714, 37.649362477231, 33.728597449909] daylight factor [1.041, 1.019, 1.001]\n   sunmid_gino_f024 web [22.730418943534, 60.812386156648, 44.085610200364] unreal [30.935336976321, 67.007285974499, 46.90072859745] normalised [29.5, 66.5, 47.6] deviation % [29.6, 9.3, 7.9]\ntop-rail    reference web [41.0, 38.572625698324, 35.005586592179] unreal [41.426908752328, 38.073091247672, 34.0] daylight factor [0.999, 0.983, 0.975]\n   sunmid_gino_f024 web [25.0, 62.68156424581, 45.051210428305] unreal [31.045623836127, 67.42364990689, 47.106145251397] normalised [31.1, 68.3, 48.5] deviation % [24.3, 9.0, 7.6]\nsunmid_gino_f024: worst channel deviation on the shaded faces 29.6 % (outside \u00b110 %)\n"
+        }
+      },
+      "192": {
+        "nogloss": {
+          "gate": 1,
+          "normalized": "bottom-rail reference web [39.0, 37.0, 34.0] unreal [40.015490533563, 36.988812392427, 32.968158347676] daylight factor [1.008, 0.991, 0.974]\n   nogloss_gino_f192 web [23.0, 61.0, 44.0] unreal [28.130808950086, 64.55851979346, 45.227194492255] normalised [27.8, 65.2, 46.8] deviation % [21.0, 6.8, 6.3]\nbottom-rail-top reference web [66.538403614458, 63.331325301205, 58.774096385542] unreal [61.297439759036, 56.626506024096, 51.602409638554] daylight factor [0.911, 0.888, 0.882]\n   nogloss_gino_f192 web [48.119728915663, 85.568524096386, 64.981927710843] unreal [60.295180722892, 94.300451807229, 70.493975903614] normalised [65.7, 101.6, 77.8] deviation % [36.6, 18.8, 19.7]\npost        reference web [38.51912568306, 36.543715846995, 33.693078324226] unreal [40.949908925319, 37.689435336976, 33.753187613843] daylight factor [1.042, 1.02, 1.002]\n   nogloss_gino_f192 web [22.730418943534, 60.812386156648, 44.085610200364] unreal [33.03825136612, 68.478142076503, 47.87795992714] normalised [31.4, 67.9, 48.5] deviation % [38.3, 11.7, 10.0]\ntop-rail    reference web [41.0, 38.572625698324, 35.005586592179] unreal [41.440409683426, 38.111731843575, 34.000931098696] daylight factor [0.999, 0.984, 0.975]\n   nogloss_gino_f192 web [25.0, 62.68156424581, 45.051210428305] unreal [34.563314711359, 69.68156424581, 48.658752327747] normalised [34.6, 70.6, 50.0] deviation % [38.3, 12.6, 11.1]\nnogloss_gino_f192: worst channel deviation on the shaded faces 38.3 % (outside \u00b110 %)\n"
+        },
+        "sunmid": {
+          "gate": 1,
+          "normalized": "bottom-rail reference web [39.0, 37.0, 34.0] unreal [40.015490533563, 36.989672977625, 32.964716006885] daylight factor [1.008, 0.991, 0.974]\n   sunmid_gino_f192 web [23.0, 61.0, 44.0] unreal [25.461273666093, 63.04991394148, 44.062822719449] normalised [25.2, 63.6, 45.6] deviation % [9.5, 4.3, 3.6]\nbottom-rail-top reference web [66.538403614458, 63.331325301205, 58.774096385542] unreal [61.288403614458, 56.632530120482, 51.605421686747] daylight factor [0.911, 0.888, 0.882]\n   sunmid_gino_f192 web [48.119728915663, 85.568524096386, 64.981927710843] unreal [50.646084337349, 87.352409638554, 63.894578313253] normalised [55.9, 94.3, 70.9] deviation % [16.2, 10.3, 9.1]\npost        reference web [38.51912568306, 36.543715846995, 33.693078324226] unreal [40.945355191257, 37.688524590164, 33.754098360656] daylight factor [1.042, 1.02, 1.002]\n   sunmid_gino_f192 web [22.730418943534, 60.812386156648, 44.085610200364] unreal [30.98087431694, 67.077413479053, 46.93897996357] normalised [29.5, 66.5, 47.6] deviation % [29.6, 9.4, 7.9]\ntop-rail    reference web [41.0, 38.572625698324, 35.005586592179] unreal [41.443668528864, 38.128026070764, 34.000931098696] daylight factor [1.0, 0.984, 0.975]\n   sunmid_gino_f192 web [25.0, 62.68156424581, 45.051210428305] unreal [31.070297951583, 67.475325884544, 47.109404096834] normalised [31.1, 68.3, 48.5] deviation % [24.4, 9.0, 7.6]\nsunmid_gino_f192: worst channel deviation on the shaded faces 29.6 % (outside \u00b110 %)\n"
+        }
+      }
+    },
+    "none": {
+      "4": {
+        "nogloss": {
+          "gate": 1,
+          "normalized": "bottom-rail reference web [39.0, 37.0, 34.0] unreal [36.494836488812, 32.722891566265, 28.398450946644] daylight factor [0.907, 0.88, 0.862]\n   nogloss_none_f004 web [23.0, 61.0, 44.0] unreal [23.784853700516, 59.654905335628, 40.722030981067] normalised [27.0, 65.0, 46.7] deviation % [17.3, 6.5, 6.2]\nbottom-rail-top reference web [66.538403614458, 63.331325301205, 58.774096385542] unreal [59.629518072289, 55.505271084337, 50.588102409639] daylight factor [0.884, 0.87, 0.866]\n   nogloss_none_f004 web [48.119728915663, 85.568524096386, 64.981927710843] unreal [57.963855421687, 91.606174698795, 68.747740963855] normalised [65.1, 100.2, 77.1] deviation % [35.4, 17.1, 18.7]\npost        reference web [38.51912568306, 36.543715846995, 33.693078324226] unreal [38.285063752277, 34.959016393443, 30.867030965392] daylight factor [0.97, 0.948, 0.929]\n   nogloss_none_f004 web [22.730418943534, 60.812386156648, 44.085610200364] unreal [25.132969034608, 61.863387978142, 43.319672131148] normalised [26.1, 64.2, 46.6] deviation % [14.9, 5.6, 5.8]\ntop-rail    reference web [41.0, 38.572625698324, 35.005586592179] unreal [39.0, 35.959497206704, 31.99208566108] daylight factor [0.942, 0.932, 0.927]\n   nogloss_none_f004 web [25.0, 62.68156424581, 45.051210428305] unreal [29.0, 64.688547486034, 45.247206703911] normalised [31.2, 67.7, 48.4] deviation % [24.8, 8.0, 7.3]\nnogloss_none_f004: worst channel deviation on the shaded faces 24.8 % (outside \u00b110 %)\n"
+        },
+        "sunmid": {
+          "gate": 0,
+          "normalized": "bottom-rail reference web [39.0, 37.0, 34.0] unreal [36.494836488812, 32.722891566265, 28.398450946644] daylight factor [0.907, 0.88, 0.862]\n   sunmid_none_f004 web [23.0, 61.0, 44.0] unreal [21.15834767642, 58.248709122203, 39.728915662651] normalised [24.1, 63.4, 45.5] deviation % [5.0, 3.9, 3.4]\nbottom-rail-top reference web [66.538403614458, 63.331325301205, 58.774096385542] unreal [59.629518072289, 55.505271084337, 50.588102409639] daylight factor [0.884, 0.87, 0.866]\n   sunmid_none_f004 web [48.119728915663, 85.568524096386, 64.981927710843] unreal [47.873493975904, 84.762048192771, 61.960090361446] normalised [54.6, 92.8, 69.8] deviation % [13.5, 8.4, 7.4]\npost        reference web [38.51912568306, 36.543715846995, 33.693078324226] unreal [38.285063752277, 34.959016393443, 30.867030965392] daylight factor [0.97, 0.948, 0.929]\n   sunmid_none_f004 web [22.730418943534, 60.812386156648, 44.085610200364] unreal [22.719489981785, 60.545537340619, 42.15664845173] normalised [23.7, 62.8, 45.4] deviation % [4.1, 3.3, 2.9]\ntop-rail    reference web [41.0, 38.572625698324, 35.005586592179] unreal [39.0, 35.959497206704, 31.99208566108] daylight factor [0.942, 0.932, 0.927]\n   sunmid_none_f004 web [25.0, 62.68156424581, 45.051210428305] unreal [25.0, 62.487895716946, 43.0] normalised [27.0, 65.4, 45.9] deviation % [8.0, 4.3, 1.9]\nsunmid_none_f004: worst channel deviation on the shaded faces 8.0 % (within \u00b110 %)\n"
+        }
+      },
+      "24": {
+        "nogloss": {
+          "gate": 1,
+          "normalized": "bottom-rail reference web [39.0, 37.0, 34.0] unreal [36.494836488812, 32.722891566265, 28.398450946644] daylight factor [0.907, 0.88, 0.862]\n   nogloss_none_f024 web [23.0, 61.0, 44.0] unreal [23.784853700516, 59.655765920826, 40.722030981067] normalised [27.0, 65.0, 46.7] deviation % [17.3, 6.5, 6.2]\nbottom-rail-top reference web [66.538403614458, 63.331325301205, 58.774096385542] unreal [59.629518072289, 55.505271084337, 50.588102409639] daylight factor [0.884, 0.87, 0.866]\n   nogloss_none_f024 web [48.119728915663, 85.568524096386, 64.981927710843] unreal [57.963855421687, 91.606174698795, 68.747740963855] normalised [65.1, 100.2, 77.1] deviation % [35.4, 17.1, 18.7]\npost        reference web [38.51912568306, 36.543715846995, 33.693078324226] unreal [38.285063752277, 34.959016393443, 30.867030965392] daylight factor [0.97, 0.948, 0.929]\n   nogloss_none_f024 web [22.730418943534, 60.812386156648, 44.085610200364] unreal [25.132969034608, 61.863387978142, 43.319672131148] normalised [26.1, 64.2, 46.6] deviation % [14.9, 5.6, 5.8]\ntop-rail    reference web [41.0, 38.572625698324, 35.005586592179] unreal [39.0, 35.959497206704, 31.99208566108] daylight factor [0.942, 0.932, 0.927]\n   nogloss_none_f024 web [25.0, 62.68156424581, 45.051210428305] unreal [29.0, 64.688547486034, 45.247206703911] normalised [31.2, 67.7, 48.4] deviation % [24.8, 8.0, 7.3]\nnogloss_none_f024: worst channel deviation on the shaded faces 24.8 % (outside \u00b110 %)\n"
+        },
+        "sunmid": {
+          "gate": 0,
+          "normalized": "bottom-rail reference web [39.0, 37.0, 34.0] unreal [36.494836488812, 32.722891566265, 28.398450946644] daylight factor [0.907, 0.88, 0.862]\n   sunmid_none_f024 web [23.0, 61.0, 44.0] unreal [21.15834767642, 58.248709122203, 39.728915662651] normalised [24.1, 63.4, 45.5] deviation % [5.0, 3.9, 3.4]\nbottom-rail-top reference web [66.538403614458, 63.331325301205, 58.774096385542] unreal [59.629518072289, 55.505271084337, 50.588102409639] daylight factor [0.884, 0.87, 0.866]\n   sunmid_none_f024 web [48.119728915663, 85.568524096386, 64.981927710843] unreal [47.873493975904, 84.762048192771, 61.960090361446] normalised [54.6, 92.8, 69.8] deviation % [13.5, 8.4, 7.4]\npost        reference web [38.51912568306, 36.543715846995, 33.693078324226] unreal [38.285063752277, 34.959016393443, 30.867030965392] daylight factor [0.97, 0.948, 0.929]\n   sunmid_none_f024 web [22.730418943534, 60.812386156648, 44.085610200364] unreal [22.719489981785, 60.545537340619, 42.15664845173] normalised [23.7, 62.8, 45.4] deviation % [4.1, 3.3, 2.9]\ntop-rail    reference web [41.0, 38.572625698324, 35.005586592179] unreal [39.0, 35.959497206704, 31.99208566108] daylight factor [0.942, 0.932, 0.927]\n   sunmid_none_f024 web [25.0, 62.68156424581, 45.051210428305] unreal [25.0, 62.487430167598, 43.0] normalised [27.0, 65.4, 45.9] deviation % [8.0, 4.3, 1.9]\nsunmid_none_f024: worst channel deviation on the shaded faces 8.0 % (within \u00b110 %)\n"
+        }
+      }
+    }
+  },
+  "imageDifferences": {
+    "nogloss": {
+      "gi": {
+        "betweenFramesMeanAbsRGB8": 0.3371383101851852,
+        "lastFrameFromNoLumenMeanAbsRGB8": 3.4308535879629627,
+        "lastFrameFromNoLumenByMaskMeanAbsRGB8": {
+          "top-rail": 3.171011793916822,
+          "bottom-rail": 7.011474469305795,
+          "post": 5.739222829386764,
+          "bottom-rail-top": 1.177710843373494
+        }
+      },
+      "gino": {
+        "betweenFramesMeanAbsRGB8": 0.5633506944444444,
+        "lastFrameFromNoLumenMeanAbsRGB8": 4.590300925925926,
+        "lastFrameFromNoLumenByMaskMeanAbsRGB8": {
+          "top-rail": 4.655959031657356,
+          "bottom-rail": 4.584624211130236,
+          "post": 6.365513054037645,
+          "bottom-rail-top": 2.2572791164658637
+        }
+      },
+      "none": {
+        "betweenFramesMeanAbsRGB8": 0.022861689814814814,
+        "lastFrameFromNoLumenMeanAbsRGB8": 0.0,
+        "lastFrameFromNoLumenByMaskMeanAbsRGB8": {
+          "top-rail": 0.0,
+          "bottom-rail": 0.0,
+          "post": 0.0,
+          "bottom-rail-top": 0.0
+        }
+      }
+    },
+    "neutral": {
+      "gi": {
+        "betweenFramesMeanAbsRGB8": 0.5824406828703704,
+        "lastFrameFromNoLumenMeanAbsRGB8": 4.24763744212963,
+        "lastFrameFromNoLumenByMaskMeanAbsRGB8": {
+          "top-rail": 2.2008069522036,
+          "bottom-rail": 4.114744693057946,
+          "post": 2.756527018822101,
+          "bottom-rail-top": 1.274347389558233
+        }
+      },
+      "gino": {
+        "betweenFramesMeanAbsRGB8": 0.5568026620370371,
+        "lastFrameFromNoLumenMeanAbsRGB8": 4.257890625,
+        "lastFrameFromNoLumenByMaskMeanAbsRGB8": {
+          "top-rail": 2.2004965859714463,
+          "bottom-rail": 4.118760757314974,
+          "post": 2.7604735883424407,
+          "bottom-rail-top": 1.2758534136546185
+        }
+      },
+      "none": {
+        "betweenFramesMeanAbsRGB8": 0.022935474537037037,
+        "lastFrameFromNoLumenMeanAbsRGB8": 0.0,
+        "lastFrameFromNoLumenByMaskMeanAbsRGB8": {
+          "top-rail": 0.0,
+          "bottom-rail": 0.0,
+          "post": 0.0,
+          "bottom-rail-top": 0.0
+        }
+      }
+    },
+    "sunmid": {
+      "gi": {
+        "betweenFramesMeanAbsRGB8": 0.6011516203703704,
+        "lastFrameFromNoLumenMeanAbsRGB8": 4.666251446759259,
+        "lastFrameFromNoLumenByMaskMeanAbsRGB8": {
+          "top-rail": 5.063625077591558,
+          "bottom-rail": 4.479919678714859,
+          "post": 6.538251366120218,
+          "bottom-rail-top": 2.4764056224899598
+        }
+      },
+      "gino": {
+        "betweenFramesMeanAbsRGB8": 0.594497974537037,
+        "lastFrameFromNoLumenMeanAbsRGB8": 4.663139467592592,
+        "lastFrameFromNoLumenByMaskMeanAbsRGB8": {
+          "top-rail": 5.055865921787709,
+          "bottom-rail": 4.47934595524957,
+          "post": 6.525197328476017,
+          "bottom-rail-top": 2.4826807228915664
+        }
+      },
+      "none": {
+        "betweenFramesMeanAbsRGB8": 0.014221643518518519,
+        "lastFrameFromNoLumenMeanAbsRGB8": 0.0,
+        "lastFrameFromNoLumenByMaskMeanAbsRGB8": {
+          "top-rail": 0.0,
+          "bottom-rail": 0.0,
+          "post": 0.0,
+          "bottom-rail-top": 0.0
+        }
+      }
+    },
+    "neutralmid": {
+      "gi": {
+        "betweenFramesMeanAbsRGB8": 0.5772497106481481,
+        "lastFrameFromNoLumenMeanAbsRGB8": 4.298955439814815,
+        "lastFrameFromNoLumenByMaskMeanAbsRGB8": {
+          "top-rail": 2.2059279950341404,
+          "bottom-rail": 4.116179001721171,
+          "post": 2.758955676988464,
+          "bottom-rail-top": 1.2738453815261044
+        }
+      },
+      "gino": {
+        "betweenFramesMeanAbsRGB8": 0.5774681712962962,
+        "lastFrameFromNoLumenMeanAbsRGB8": 4.291501736111111,
+        "lastFrameFromNoLumenByMaskMeanAbsRGB8": {
+          "top-rail": 2.207014276846679,
+          "bottom-rail": 4.117900172117039,
+          "post": 2.758955676988464,
+          "bottom-rail-top": 1.2758534136546185
+        }
+      },
+      "none": {
+        "betweenFramesMeanAbsRGB8": 0.01445167824074074,
+        "lastFrameFromNoLumenMeanAbsRGB8": 0.0,
+        "lastFrameFromNoLumenByMaskMeanAbsRGB8": {
+          "top-rail": 0.0,
+          "bottom-rail": 0.0,
+          "post": 0.0,
+          "bottom-rail-top": 0.0
+        }
+      }
+    }
+  }
+}

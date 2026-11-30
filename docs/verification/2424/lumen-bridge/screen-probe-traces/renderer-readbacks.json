@@ -1,0 +1,146 @@
+{
+  "bridge-nogloss_gi": {
+    "diffuseGI": "Lumen",
+    "reflections": "None",
+    "cvars": {
+      "r.RayTracing": 0,
+      "r.Lumen.HardwareRayTracing": 1,
+      "r.Lumen.DiffuseIndirect.Allow": 1,
+      "r.Lumen.Reflections.Allow": 1,
+      "r.Lumen.Reflections.ScreenTraces": 1,
+      "r.Lumen.ScreenProbeGather.ScreenTraces": 1
+    }
+  },
+  "bridge-neutral_gi": {
+    "diffuseGI": "Lumen",
+    "reflections": "None",
+    "cvars": {
+      "r.RayTracing": 0,
+      "r.Lumen.HardwareRayTracing": 1,
+      "r.Lumen.DiffuseIndirect.Allow": 1,
+      "r.Lumen.Reflections.Allow": 1,
+      "r.Lumen.Reflections.ScreenTraces": 1,
+      "r.Lumen.ScreenProbeGather.ScreenTraces": 1
+    }
+  },
+  "bridge-sunmid_gi": {
+    "diffuseGI": "Lumen",
+    "reflections": "None",
+    "cvars": {
+      "r.RayTracing": 0,
+      "r.Lumen.HardwareRayTracing": 1,
+      "r.Lumen.DiffuseIndirect.Allow": 1,
+      "r.Lumen.Reflections.Allow": 1,
+      "r.Lumen.Reflections.ScreenTraces": 1,
+      "r.Lumen.ScreenProbeGather.ScreenTraces": 1
+    }
+  },
+  "bridge-neutralmid_gi": {
+    "diffuseGI": "Lumen",
+    "reflections": "None",
+    "cvars": {
+      "r.RayTracing": 0,
+      "r.Lumen.HardwareRayTracing": 1,
+      "r.Lumen.DiffuseIndirect.Allow": 1,
+      "r.Lumen.Reflections.Allow": 1,
+      "r.Lumen.Reflections.ScreenTraces": 1,
+      "r.Lumen.ScreenProbeGather.ScreenTraces": 1
+    }
+  },
+  "bridge-nogloss_gino": {
+    "diffuseGI": "Lumen",
+    "reflections": "None",
+    "cvars": {
+      "r.RayTracing": 0,
+      "r.Lumen.HardwareRayTracing": 1,
+      "r.Lumen.DiffuseIndirect.Allow": 1,
+      "r.Lumen.Reflections.Allow": 1,
+      "r.Lumen.Reflections.ScreenTraces": 1,
+      "r.Lumen.ScreenProbeGather.ScreenTraces": 0
+    }
+  },
+  "bridge-neutral_gino": {
+    "diffuseGI": "Lumen",
+    "reflections": "None",
+    "cvars": {
+      "r.RayTracing": 0,
+      "r.Lumen.HardwareRayTracing": 1,
+      "r.Lumen.DiffuseIndirect.Allow": 1,
+      "r.Lumen.Reflections.Allow": 1,
+      "r.Lumen.Reflections.ScreenTraces": 1,
+      "r.Lumen.ScreenProbeGather.ScreenTraces": 0
+    }
+  },
+  "bridge-sunmid_gino": {
+    "diffuseGI": "Lumen",
+    "reflections": "None",
+    "cvars": {
+      "r.RayTracing": 0,
+      "r.Lumen.HardwareRayTracing": 1,
+      "r.Lumen.DiffuseIndirect.Allow": 1,
+      "r.Lumen.Reflections.Allow": 1,
+      "r.Lumen.Reflections.ScreenTraces": 1,
+      "r.Lumen.ScreenProbeGather.ScreenTraces": 0
+    }
+  },
+  "bridge-neutralmid_gino": {
+    "diffuseGI": "Lumen",
+    "reflections": "None",
+    "cvars": {
+      "r.RayTracing": 0,
+      "r.Lumen.HardwareRayTracing": 1,
+      "r.Lumen.DiffuseIndirect.Allow": 1,
+      "r.Lumen.Reflections.Allow": 1,
+      "r.Lumen.Reflections.ScreenTraces": 1,
+      "r.Lumen.ScreenProbeGather.ScreenTraces": 0
+    }
+  },
+  "bridge-nogloss_none": {
+    "diffuseGI": "None",
+    "reflections": "None",
+    "cvars": {
+      "r.RayTracing": 0,
+      "r.Lumen.HardwareRayTracing": 1,
+      "r.Lumen.DiffuseIndirect.Allow": 1,
+      "r.Lumen.Reflections.Allow": 1,
+      "r.Lumen.Reflections.ScreenTraces": 1,
+      "r.Lumen.ScreenProbeGather.ScreenTraces": 1
+    }
+  },
+  "bridge-neutral_none": {
+    "diffuseGI": "None",
+    "reflections": "None",
+    "cvars": {
+      "r.RayTracing": 0,
+      "r.Lumen.HardwareRayTracing": 1,
+      "r.Lumen.DiffuseIndirect.Allow": 1,
+      "r.Lumen.Reflections.Allow": 1,
+      "r.Lumen.Reflections.ScreenTraces": 1,
+      "r.Lumen.ScreenProbeGather.ScreenTraces": 1
+    }
+  },
+  "bridge-sunmid_none": {
+    "diffuseGI": "None",
+    "reflections": "None",
+    "cvars": {
+      "r.RayTracing": 0,
+      "r.Lumen.HardwareRayTracing": 1,
+      "r.Lumen.DiffuseIndirect.Allow": 1,
+      "r.Lumen.Reflections.Allow": 1,
+      "r.Lumen.Reflections.ScreenTraces": 1,
+      "r.Lumen.ScreenProbeGather.ScreenTraces": 1
+    }
+  },
+  "bridge-neutralmid_none": {
+    "diffuseGI": "None",
+    "reflections": "None",
+    "cvars": {
+      "r.RayTracing": 0,
+      "r.Lumen.HardwareRayTracing": 1,
+      "r.Lumen.DiffuseIndirect.Allow": 1,
+      "r.Lumen.Reflections.Allow": 1,
+      "r.Lumen.Reflections.ScreenTraces": 1,
+      "r.Lumen.ScreenProbeGather.ScreenTraces": 1
+    }
+  }
+}
