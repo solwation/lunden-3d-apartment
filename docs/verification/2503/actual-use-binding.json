@@ -1,0 +1,43 @@
+{
+  "at": "2026-11-30T19:11:39.801523+00:00",
+  "sourceCommit": "b20f794017bf68f7fd866572ed0cc7bb39cee275",
+  "publishedEvidenceCommit": "622606363ef76f47e3312eb86e0909c471e0a9bb",
+  "recorderSha256": "1bef9f7b2a13339ad878310b7402dd437b91ce94c455c0674e9b03d2269107c6",
+  "observedChild": "finite supervisor, not editor",
+  "noNewNativeRun": true,
+  "historical143CauseResolved": false,
+  "files": {
+    "../2478/attempt-2/recorder-use-2503.json": {
+      "bytes": 2762,
+      "sha256": "8f694edeba907b413adf9b3f9a68d3d0ee913fd12399a87dea97ad1c5bc4d8ba"
+    },
+    "../2478/attempt-2/recorder-result.json": {
+      "bytes": 2108,
+      "sha256": "37bac1a4948f38d03f9124c4c2257071332a2b2dcce616073212e3b728685d30"
+    },
+    "../2478/attempt-2/outer-tool-status.json": {
+      "bytes": 242,
+      "sha256": "bc6d535b070622b54959d39092acdf80164639a72aec3cc1eb22f7151681001f"
+    },
+    "../2478/attempt-2/supervisor-result.json": {
+      "bytes": 17945,
+      "sha256": "8859e2272c80acd518780127511ba228a3bab8f4956aa8bcddee6564fdca0ac7"
+    },
+    "../2478/attempt-2/native-outer.json": {
+      "bytes": 1260,
+      "sha256": "a3edef96bf1da6e4a9856e183d562d421cd3bac395c5dc35b36bc170712ef079"
+    },
+    "../2478/attempt-2/runner-result.json": {
+      "bytes": 2222,
+      "sha256": "ffefa4ce3c4b116f51a91426329d051923679032ac3bd7bf4995cfa928f177b1"
+    },
+    "../2478/attempt-2/native-final-cleanup.json": {
+      "bytes": 2665,
+      "sha256": "a458d9ddba7888bb38fa6b66f5b3451d8d3742febe851c0bd19cf3b69477084a"
+    },
+    "../2478/attempt-2/launch-command.json": {
+      "bytes": 1303,
+      "sha256": "3552a743d3782100f96a62c95a7f85be194d095f91152df8c8bbbfa340d95b88"
+    }
+  }
+}

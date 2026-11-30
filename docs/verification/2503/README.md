@@ -48,6 +48,33 @@ path without replacing the original receipt. All ten recorded wrapper/child PIDs
 were checked gone by the tests and [independent read-only postflight](postflight.json).
 The repeat-path helper itself was synchronously reaped by `subprocess.run`.
 
+## Actual use in the independently necessary #2478 invocation
+
+The published recorder ran unchanged around that invocation's finite supervisor,
+not directly around the editor. [Source/receipt binding](actual-use-binding.json)
+links eight original files already published with [the failed native experiment](../2478/attempt-2/README.md).
+The [recorder receipt](../2478/attempt-2/recorder-result.json) persisted child identity,
+CLD_EXITED 1 / raw 256, actual child 1 and intended recorder exit 1. Its own
+`callerToolExitCode` remains null; the [separate actual tool completion](../2478/attempt-2/outer-tool-status.json)
+reports 1. The 613.497 s includes the supervisor's bounded cleanup. No additional
+editor or diagnostic run was started.
+
+The enclosing image experiment was cancelled at its predeclared 600 s no-image
+gate. Its supervisor deliberately sent TERM only to its own private wrapper,
+which exited **normally 143 / raw 36608**. The canonical runner records
+`RunCancelled`, signal 15 and code 143; that cancellation path does not retain the
+editor's raw kernel wait. Those are different observations, not interchangeable
+143 values. No completed PNG or native image acceptance is claimed. All nine
+recorded processes and owned slot/Zen/display paths were independently absent
+after cleanup, with protected input bytes unchanged.
+
+This confirms the new persistence/interpretation utility in a real nonzero native
+workflow. The source-bound short controls separately cover child 0/7, normal 143,
+signalled child and interrupted wrapper. Root reviewed the actual receipt chain,
+all linked raw hashes and unchanged tested/used implementation. This accepts the
+status-preservation correction for #2503; it does not identify or fix #2473's
+historical unknown signal cause.
+
 ## Remaining limits
 
 This delivers usable persistence and unambiguous interpretation of the observed
@@ -67,5 +94,5 @@ Base source: `43f0438e06a47af91bc6cf7d548c1d74aa467d5c`; exact tested script has
 and historical evidence hashes are in source-binding.json. [Artifact hashes](manifest.json)
 bind all new evidence except the manifest itself. No prior evidence was modified.
 This original-only Unreal development utility has no public app transfer or
-meaningful player image. Root owns review/integration/publication and the separate
-assessment of #2503 acceptance; no `Fixes`, cause-resolution or closure claim here.
+meaningful player image. Root owns review/integration/publication. No historical
+cause resolution or reliable outer-tool behavior is claimed.

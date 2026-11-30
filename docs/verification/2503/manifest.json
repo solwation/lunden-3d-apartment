@@ -5,8 +5,8 @@
       "sha256": "a1b205d2affe61f1e5be6c4e2dbfde0690251aaa5b289ff806bed84c99d26b6d"
     },
     "README.md": {
-      "bytes": 4585,
-      "sha256": "b96042b775645f827423b0c39355b9ef7abf9e992791316287390352401cd180"
+      "bytes": 6337,
+      "sha256": "1be414d8fea90ad3de5f29748a2ced7c0f495953484dd4c2316009bc3f220770"
     },
     "postflight.json": {
       "bytes": 1309,
@@ -27,6 +27,10 @@
     "process-checks.log": {
       "bytes": 486,
       "sha256": "d0ad5c28dd867b5d808bda47831c8555c94ae91cfb4a1cb91abbf8853cb744da"
+    },
+    "actual-use-binding.json": {
+      "bytes": 1681,
+      "sha256": "b2eb064f0455e4857ce6348b0a5869bae6a7ff87c1974d09765cc290d04cc99d"
     }
   },
   "scope": "All new evidence except this manifest; existing historical evidence remains unmodified"
