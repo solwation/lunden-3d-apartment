@@ -1,0 +1,118 @@
+[
+  {
+    "name": "patio-original-before",
+    "glassSlots": 35,
+    "originalMaterial": "/Game/Lunden/Materials/MI_LundenWindowGlass.MI_LundenWindowGlass",
+    "originalOpacity": 0.10000000149011612,
+    "captureOpacity": 0.10000000149011612,
+    "restored": true,
+    "sameMaterialParent": true,
+    "renderCVars": {
+      "r.DeferUpdateRenderStates": 0,
+      "sg.GlobalIlluminationQuality": 3,
+      "sg.ReflectionQuality": 3,
+      "r.ReflectionMethod": 1,
+      "r.SSR.Quality": 3
+    },
+    "frame": {
+      "xyz": [
+        230.0,
+        1610.0,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360
+    }
+  },
+  {
+    "name": "patio-opacity-zero",
+    "glassSlots": 35,
+    "originalMaterial": "/Game/Lunden/Materials/MI_LundenWindowGlass.MI_LundenWindowGlass",
+    "originalOpacity": 0.10000000149011612,
+    "captureOpacity": 0.0,
+    "restored": true,
+    "sameMaterialParent": true,
+    "renderCVars": {
+      "r.DeferUpdateRenderStates": 0,
+      "sg.GlobalIlluminationQuality": 3,
+      "sg.ReflectionQuality": 3,
+      "r.ReflectionMethod": 1,
+      "r.SSR.Quality": 3
+    },
+    "frame": {
+      "xyz": [
+        230.0,
+        1610.0,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360
+    }
+  },
+  {
+    "name": "patio-opacity-one",
+    "glassSlots": 35,
+    "originalMaterial": "/Game/Lunden/Materials/MI_LundenWindowGlass.MI_LundenWindowGlass",
+    "originalOpacity": 0.10000000149011612,
+    "captureOpacity": 1.0,
+    "restored": true,
+    "sameMaterialParent": true,
+    "renderCVars": {
+      "r.DeferUpdateRenderStates": 0,
+      "sg.GlobalIlluminationQuality": 3,
+      "sg.ReflectionQuality": 3,
+      "r.ReflectionMethod": 1,
+      "r.SSR.Quality": 3
+    },
+    "frame": {
+      "xyz": [
+        230.0,
+        1610.0,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360
+    }
+  },
+  {
+    "name": "patio-original-after",
+    "glassSlots": 35,
+    "originalMaterial": "/Game/Lunden/Materials/MI_LundenWindowGlass.MI_LundenWindowGlass",
+    "originalOpacity": 0.10000000149011612,
+    "captureOpacity": 0.10000000149011612,
+    "restored": true,
+    "sameMaterialParent": true,
+    "renderCVars": {
+      "r.DeferUpdateRenderStates": 0,
+      "sg.GlobalIlluminationQuality": 3,
+      "sg.ReflectionQuality": 3,
+      "r.ReflectionMethod": 1,
+      "r.SSR.Quality": 3
+    },
+    "frame": {
+      "xyz": [
+        230.0,
+        1610.0,
+        162.0
+      ],
+      "yaw": -81.99999999999997,
+      "pitch": 12.000000000000007,
+      "roll": -8.129025412620414e-16,
+      "horizontalFov": 104.50486755371094,
+      "width": 640,
+      "height": 360
+    }
+  }
+]

@@ -1,0 +1,242 @@
+{
+  "cameraCentres": {
+    "door": [
+      237,
+      254
+    ],
+    "lower-window": [
+      334,
+      220
+    ],
+    "upper-window": [
+      212,
+      54
+    ]
+  },
+  "platforms": {
+    "web": {
+      "frameHashes": {
+        "original": "a6c8b689bb697fde80ec3af7830facb8e40b30cf2586ae05ce3c1d8d8e2361eb",
+        "zero": "9c5e5a1561f9b9a941e02830d2fade2d5f7188358bcd2123520d68e115bc359a",
+        "one": "27cd375e315582d3ad459c081839ec9e27fe1a5dcf82c1801af68f6e7043e271",
+        "restored": "a6c8b689bb697fde80ec3af7830facb8e40b30cf2586ae05ce3c1d8d8e2361eb"
+      },
+      "centres": {
+        "door": {
+          "sampleCount": 25,
+          "meanRgb": {
+            "original": [
+              199.12,
+              198.2,
+              193.4
+            ],
+            "zero": [
+              198.48,
+              194.56,
+              187.72
+            ],
+            "one": [
+              202.08,
+              232.88,
+              246.88
+            ],
+            "restored": [
+              199.12,
+              198.2,
+              193.4
+            ]
+          },
+          "originalMinusZeroMeanRgb": [
+            0.64,
+            3.64,
+            5.68
+          ],
+          "restorationRgbRmse": 0.0,
+          "originalVsZeroRgbRmse": 4.585484343738038,
+          "displayRgbBlendRmse": 0.26956755492208556,
+          "linearSrgbBlendRmse": 2.4614724664298335
+        },
+        "lower-window": {
+          "sampleCount": 25,
+          "meanRgb": {
+            "original": [
+              219.12,
+              205.0,
+              192.4
+            ],
+            "zero": [
+              220.52,
+              201.84,
+              185.84
+            ],
+            "one": [
+              203.92,
+              233.84,
+              247.84
+            ],
+            "restored": [
+              219.12,
+              205.0,
+              192.4
+            ]
+          },
+          "originalMinusZeroMeanRgb": [
+            -1.4,
+            3.16,
+            6.56
+          ],
+          "restorationRgbRmse": 0.0,
+          "originalVsZeroRgbRmse": 4.88535225614967,
+          "displayRgbBlendRmse": 0.3814009264103321,
+          "linearSrgbBlendRmse": 2.2575416090732765
+        },
+        "upper-window": {
+          "sampleCount": 25,
+          "meanRgb": {
+            "original": [
+              191.8,
+              185.24,
+              174.92
+            ],
+            "zero": [
+              194.32,
+              184.6,
+              171.68
+            ],
+            "one": [
+              166.84,
+              191.36,
+              202.92
+            ],
+            "restored": [
+              191.8,
+              185.24,
+              174.92
+            ]
+          },
+          "originalMinusZeroMeanRgb": [
+            -2.52,
+            0.64,
+            3.24
+          ],
+          "restorationRgbRmse": 0.0,
+          "originalVsZeroRgbRmse": 2.4440403706431146,
+          "displayRgbBlendRmse": 0.4544593857907779,
+          "linearSrgbBlendRmse": 0.4491721548712837
+        }
+      }
+    },
+    "windows": {
+      "frameHashes": {
+        "original": "db67e5d232f5efcd5316758ddf487a024ca6ae64196e15e89dc41578e363a6a7",
+        "zero": "723eeaff5cec46d99403a5c68f00fa9174dd35d2c7baa61ebd7c3c1cc879d0e4",
+        "one": "dd08a704454f621fbc7be790a79736ac7bb33ebabb8d1c3a80452dbbc9bedb13",
+        "restored": "7ae418a871aac22c4e6b8c1d84f0541e668ab627d67270396d329107751f18b0"
+      },
+      "centres": {
+        "door": {
+          "sampleCount": 25,
+          "meanRgb": {
+            "original": [
+              192.76,
+              191.16,
+              184.92
+            ],
+            "zero": [
+              196.84,
+              194.84,
+              187.0
+            ],
+            "one": [
+              135.0,
+              157.0,
+              159.0
+            ],
+            "restored": [
+              192.76,
+              191.16,
+              184.92
+            ]
+          },
+          "originalMinusZeroMeanRgb": [
+            -4.08,
+            -3.68,
+            -2.08
+          ],
+          "restorationRgbRmse": 0.0,
+          "originalVsZeroRgbRmse": 3.801753981168867,
+          "displayRgbBlendRmse": 1.7401915603365805,
+          "linearSrgbBlendRmse": 1.366032360557119
+        },
+        "lower-window": {
+          "sampleCount": 25,
+          "meanRgb": {
+            "original": [
+              199.56,
+              192.44,
+              183.48
+            ],
+            "zero": [
+              205.08,
+              197.4,
+              186.2
+            ],
+            "one": [
+              135.0,
+              157.0,
+              159.0
+            ],
+            "restored": [
+              199.56,
+              192.44,
+              183.48
+            ]
+          },
+          "originalMinusZeroMeanRgb": [
+            -5.52,
+            -4.96,
+            -2.72
+          ],
+          "restorationRgbRmse": 0.0,
+          "originalVsZeroRgbRmse": 4.827697864061779,
+          "displayRgbBlendRmse": 1.341243204394089,
+          "linearSrgbBlendRmse": 1.2407114892495832
+        },
+        "upper-window": {
+          "sampleCount": 25,
+          "meanRgb": {
+            "original": [
+              211.48,
+              205.32,
+              186.32
+            ],
+            "zero": [
+              217.32,
+              208.76,
+              188.48
+            ],
+            "one": [
+              137.0,
+              159.0,
+              159.0
+            ],
+            "restored": [
+              211.16,
+              205.08,
+              186.08
+            ]
+          },
+          "originalMinusZeroMeanRgb": [
+            -5.84,
+            -3.44,
+            -2.16
+          ],
+          "restorationRgbRmse": 0.8640987597877147,
+          "originalVsZeroRgbRmse": 4.704607670500627,
+          "displayRgbBlendRmse": 1.9432275557261243,
+          "linearSrgbBlendRmse": 1.2045538477947753
+        }
+      }
+    }
+  }
+}

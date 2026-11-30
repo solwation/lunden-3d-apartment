@@ -1,0 +1,78 @@
+{
+  "classification": "Numerical counterfactual, display-encoded RGB only",
+  "alpha": 0.1,
+  "rows": {
+    "door-interior": {
+      "webModelRmse": 0.3856761355135964,
+      "actualWindows": {
+        "ratios": {
+          "luminance": 1.035843975040702,
+          "saturation": 0.8180932558514504
+        },
+        "passes": false
+      },
+      "nativeBackgroundWebGlass": {
+        "ratios": {
+          "luminance": 1.1150105597760214,
+          "saturation": 0.8385050649325474
+        },
+        "passes": false
+      },
+      "webBackgroundNativeGlass": {
+        "ratios": {
+          "luminance": 0.9122497295815366,
+          "saturation": 1.1081503534246988
+        },
+        "passes": true
+      }
+    },
+    "window-interior": {
+      "webModelRmse": 0.3529336779577669,
+      "actualWindows": {
+        "ratios": {
+          "luminance": 0.9462707281829635,
+          "saturation": 0.9721343570809242
+        },
+        "passes": true
+      },
+      "nativeBackgroundWebGlass": {
+        "ratios": {
+          "luminance": 0.9994496432809926,
+          "saturation": 0.8066387783963848
+        },
+        "passes": false
+      },
+      "webBackgroundNativeGlass": {
+        "ratios": {
+          "luminance": 0.9195950642427413,
+          "saturation": 0.995376284304869
+        },
+        "passes": true
+      }
+    },
+    "upper-glass-interior": {
+      "webModelRmse": 0.35770255761508796,
+      "actualWindows": {
+        "ratios": {
+          "luminance": 1.0168958079729835,
+          "saturation": 1.2640464257197102
+        },
+        "passes": false
+      },
+      "nativeBackgroundWebGlass": {
+        "ratios": {
+          "luminance": 1.037439467091435,
+          "saturation": 1.0753765463542404
+        },
+        "passes": true
+      },
+      "webBackgroundNativeGlass": {
+        "ratios": {
+          "luminance": 0.9357061164999588,
+          "saturation": 1.121535250364261
+        },
+        "passes": true
+      }
+    }
+  }
+}
