@@ -1,0 +1,29 @@
+{
+  "shots": [
+    {
+      "shot": "patio-winter",
+      "renderSeconds": 60.1989799519979,
+      "beforeSpawnSeconds": 0.003525796997564612,
+      "spawnSeconds": 0.505475922000187,
+      "afterSpawnSeconds": 59.68997823300015
+    },
+    {
+      "shot": "patio-summer",
+      "renderSeconds": 20.176267962997372,
+      "beforeSpawnSeconds": 0.0006314989987004083,
+      "spawnSeconds": 0.009766185001353733,
+      "afterSpawnSeconds": 20.165870278997318
+    },
+    {
+      "shot": "patio-winter-return",
+      "renderSeconds": 19.1856703630001,
+      "beforeSpawnSeconds": 0.0008137969998642802,
+      "spawnSeconds": 0.009841457998845726,
+      "afterSpawnSeconds": 19.17501510800139
+    }
+  ],
+  "observerEnterToFirstRenderSeconds": 150.62411960499958,
+  "staticMeshWaitRows": 3286,
+  "firstToLastWaitRowSpanSeconds": 140.231,
+  "actualNaniteOffInMemory": 3579
+}

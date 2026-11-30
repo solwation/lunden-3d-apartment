@@ -1,0 +1,97 @@
+{
+  "allInputHashesRecheckedUnchanged": true,
+  "inputCount": 27,
+  "publishedOriginals": [
+    {
+      "path": "docs/verification/2544/rendered-3/render-observation.jsonl",
+      "commit": "1f08af04",
+      "sha256": "17b7ad9291c46bef01434cc9c1d8327ee92db401ad5a005dcb49235ae731a0b2",
+      "byteExact": true
+    },
+    {
+      "path": "docs/verification/2544/rendered-3/config.json",
+      "commit": "1f08af04",
+      "sha256": "49777378e070c99faf3f658c9ade9d1b5d4138bf3f87758775bdd934e99b6c3f",
+      "byteExact": true
+    },
+    {
+      "path": "docs/verification/2544/rendered-3/prepared-files.json",
+      "commit": "1f08af04",
+      "sha256": "05b6be93cab607553930a778f06ae90e2b1cfe4d28a23056bca00c50cd9292bb",
+      "byteExact": true
+    },
+    {
+      "path": "docs/verification/2544/rendered-3/test_zz_release_capture.py",
+      "commit": "1f08af04",
+      "sha256": "3c1b4664d39d2645e6dc4ab498203bed07d8426392b1af79d2950941bdd6a859",
+      "byteExact": true
+    },
+    {
+      "path": "docs/verification/2544/rendered-3/runner-editor.log",
+      "commit": "1f08af04",
+      "sha256": "3bd813368ed07b37cb84b2db22c256f377e3d67669f41aa67a95095851141b9c",
+      "byteExact": true
+    },
+    {
+      "path": "docs/verification/2544/rendered-3/native-console.log",
+      "commit": "1f08af04",
+      "sha256": "2a3ea247af190dae2c2387ba61dd34f0b98f43b095fa1a4d93800ac50b1adc8f",
+      "byteExact": true
+    },
+    {
+      "path": "docs/verification/2544/rendered-3/automation-index.json",
+      "commit": "1f08af04",
+      "sha256": "2535c3d3f1623c326141b60b6c451006e44ede2c6f854ce58ad7b2823c41fab9",
+      "byteExact": true
+    },
+    {
+      "path": "docs/verification/2544/rendered-3/runner-result.json",
+      "commit": "1f08af04",
+      "sha256": "62942cab5e2e97170396b2818c84819654da8197968c28dd65e7cbf35ac70c60",
+      "byteExact": true
+    },
+    {
+      "path": "docs/verification/2544/rendered-3/exit-summary.json",
+      "commit": "1f08af04",
+      "sha256": "0b05812364839ab956d83164d3026ab4043884de1d91889b29ea960159470386",
+      "byteExact": true
+    },
+    {
+      "path": "docs/verification/2544/rendered-3/capture-fixture-result.json",
+      "commit": "1f08af04",
+      "sha256": "2324ce08f0fbe402dea6b52627b77848700e864846333592ae2dc6b7042ab197",
+      "byteExact": true
+    },
+    {
+      "path": "docs/verification/2544/rendered-3/capture-metadata-2543.json",
+      "commit": "1f08af04",
+      "sha256": "46a0113c7b2e66d1606a1f2c2262f64386d12b42d1c5069d020092eb9746abb7",
+      "byteExact": true
+    },
+    {
+      "path": "docs/verification/2544/rendered-3/root-independent-aftercheck.json",
+      "commit": "1f08af04",
+      "sha256": "00b86896a457c26ee85e80a4ccd273f943922df530deb6fac4558440fb9cde9e",
+      "byteExact": true
+    },
+    {
+      "path": "docs/verification/2544/rendered-3/images/capture.json",
+      "commit": "1f08af04",
+      "sha256": "0384516220cad1e41e7c4bf142a7bedeac99e1778e403db778436802b069e605",
+      "byteExact": true
+    },
+    {
+      "path": "docs/verification/2544/rendered-3/preparation/observe_spawn.py",
+      "commit": "1f08af04",
+      "sha256": "0a7b3ee051e06114db1eddb0113d80779e4917b79e99379c59ab5fa97f03b614",
+      "byteExact": true
+    },
+    {
+      "path": "docs/verification/2544/rendered-3/preparation/patio-scene.json",
+      "commit": "1f08af04",
+      "sha256": "8abc0d37f0b9b29d5278167cae5cd4b959ec0cc9e1b0c43d5c5202112bedcd53",
+      "byteExact": true
+    }
+  ],
+  "limits": "Read-only inputs; no original raw files copied or modified. Published blobs compared by git show only."
+}

@@ -1,0 +1,106 @@
+{
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "worldManifestSha256": "e513a39d182c741fbbeed6a1ad8ceff1935dba1eecf05561e9261e232511350c",
+  "observerEvents": 14,
+  "shots": [
+    {
+      "shot": "patio-winter",
+      "renderSeconds": 60.1989799519979,
+      "beforeSpawnSeconds": 0.003525796997564612,
+      "spawnSeconds": 0.505475922000187,
+      "afterSpawnSeconds": 59.68997823300015
+    },
+    {
+      "shot": "patio-summer",
+      "renderSeconds": 20.176267962997372,
+      "beforeSpawnSeconds": 0.0006314989987004083,
+      "spawnSeconds": 0.009766185001353733,
+      "afterSpawnSeconds": 20.165870278997318
+    },
+    {
+      "shot": "patio-winter-return",
+      "renderSeconds": 19.1856703630001,
+      "beforeSpawnSeconds": 0.0008137969998642802,
+      "spawnSeconds": 0.009841457998845726,
+      "afterSpawnSeconds": 19.17501510800139
+    }
+  ],
+  "observerEnterToFirstRenderSeconds": 150.62411960499958,
+  "observerTotalSeconds": 250.75147035499685,
+  "afterLastRenderToObserverRestoreSeconds": 0.4751537339980132,
+  "ordinaryCapturePhaseSeconds": 250.75231605500085,
+  "nativeSeconds": 464.46,
+  "automationSeconds": 256.0904846191406,
+  "nativeExitCode": 0,
+  "automationSuccesses": 1,
+  "preparationCounts": {
+    "authored": 259,
+    "world": 5334
+  },
+  "actualNaniteOffInMemory": 3579,
+  "staticMeshWaitRows": 3286,
+  "firstWait": {
+    "line": 2253,
+    "text": "[2026.11.30-21.58.09:705][189]LogStaticMesh: Display: Waiting for static meshes to be ready 0/1 (/Game/Lunden/Generated/fixture/StaticMeshes/fixture_arrow_east__2) ..."
+  },
+  "lastWait": {
+    "line": 12505,
+    "text": "[2026.11.30-22.00.29:936][189]LogStaticMesh: Display: Waiting for static meshes to be ready 0/1 (/Game/Lunden/Generated/omgivning/StaticMeshes/parked_yard_bicycle_6_2) ..."
+  },
+  "firstToLastWaitRowSpanSeconds": 140.231,
+  "allWaitRowsPrecedeFirstRenderBegin": true,
+  "markers": [
+    {
+      "line": 12510,
+      "text": "[2026.11.30-22.00.30:920][189]LogEditor: Attempting to add actor of class 'SceneCapture2D' to level at 810.00,-680.00,510.00"
+    },
+    {
+      "line": 12513,
+      "text": "[2026.11.30-22.01.30:620][189]LogPython: LUNDEN_SCREENSHOT patio-winter: /home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/images/patio-winter.png"
+    },
+    {
+      "line": 12516,
+      "text": "[2026.11.30-22.01.30:667][189]LogEditor: Attempting to add actor of class 'SceneCapture2D' to level at 810.00,-680.00,510.00"
+    },
+    {
+      "line": 12517,
+      "text": "[2026.11.30-22.01.50:842][189]LogPython: LUNDEN_SCREENSHOT patio-summer: /home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/images/patio-summer.png"
+    },
+    {
+      "line": 12520,
+      "text": "[2026.11.30-22.01.50:889][189]LogEditor: Attempting to add actor of class 'SceneCapture2D' to level at 810.00,-680.00,510.00"
+    },
+    {
+      "line": 12521,
+      "text": "[2026.11.30-22.02.10:073][189]LogPython: LUNDEN_SCREENSHOT patio-winter-return: /home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/images/patio-winter-return.png"
+    },
+    {
+      "line": 12559,
+      "text": "[2026.11.30-22.02.10:549][189]LogPython: LUNDEN_CAPTURE_WORLD_DISCARDED /Game/Lunden/Maps/L_Lunden.L_Lunden"
+    },
+    {
+      "line": 12560,
+      "text": "[2026.11.30-22.02.10:549][189]LogPython: LUNDEN_LIGHTING_CAPTURE_OK 3 views"
+    },
+    {
+      "line": 12604,
+      "text": "[2026.11.30-22.02.11:095][192]LogAutomationController: Display: Test Completed. Result={Success} Name={test_zz_release_capture} Path={Editor.Python.Lunden.test_zz_release_capture}"
+    }
+  ],
+  "attempt2": {
+    "cancelReason": "declared600s gate: no completed original render",
+    "cleanupConfirmed": true,
+    "completedOriginalPNGs": 0,
+    "authored": 258,
+    "world": 5315,
+    "canonicalReportedExitCode": 143,
+    "unrealRawKernelWaitStatus": null
+  },
+  "limits": [
+    "No internal render stage, C++ stack, GPU time, task queue or per-mesh duration measured.",
+    "Observer-enter interval includes map load, asset enumeration/loading/rebuild, setup and first shot preparation.",
+    "Different source/world/camera/preparation and lumen=True/24 versus False/4 calls; no controlled A/B.",
+    "Original offline PNG integrity result remains red; later serializer fix is separate.",
+    "No optimization, native retry, or #2478 acceptance claimed."
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "at": "2026-11-30T23:32:39.932098+00:00",
+  "rootFullRead": [
+    "README.md",
+    "analyze.py",
+    "result.json",
+    "preservation.json",
+    "input-manifest.json",
+    "manifest.json",
+    "actual render_view member"
+  ],
+  "finding": "Derived analysis mislabeled attempt2 canonical normalized143 as nativeExitCode. Renamed to canonicalReportedExitCode and explicitly unknown Unreal raw kernel wait before publication. Original attempt2 raw files untouched; helper first delivery archived privately.",
+  "originalHelperManifestSHA256": "17742b545cd7beb7061f04d7f8a0af926aad51bcba9a57202d8ae0cf04f6a96c",
+  "originalDataChanged": false,
+  "newNativeStarts": 0,
+  "optimizationAccepted": false,
+  "issueClosed": false,
+  "rootIndependentlyComputed14BoundaryDurations": "tool33f20d; exact match",
+  "sourceHashBound": true
+}
