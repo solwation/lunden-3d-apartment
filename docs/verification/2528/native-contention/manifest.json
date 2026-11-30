@@ -1,0 +1,96 @@
+{
+  "scope": "One actual contention probe while independently necessary #2478 native ran, plus final cleanup",
+  "nativeStartsForContender": 0,
+  "files": [
+    {
+      "path": "contender.py",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2528/contender.py",
+      "bytes": 2931,
+      "sha256": "b05e84c8cff76867b8367470d8e0796cbba5d114128d035b58969975dc95d62e"
+    },
+    {
+      "path": "during-native-root-probe.py",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2528/during-native-root-probe.py",
+      "bytes": 3807,
+      "sha256": "1db47e1470ea66ec8f5fe67496694e12f5693478047e1dfc682ee08c8fe15ebd"
+    },
+    {
+      "path": "actual-contention.json",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2528/actual-contention.json",
+      "bytes": 7306,
+      "sha256": "8b283652c6ad461cef74bb7ba6a39aa10a1b1b7ebf7560968316e86bc9ecb9b0"
+    },
+    {
+      "path": "actual-contention-console.log",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2528/actual-contention-console.log",
+      "bytes": 5646,
+      "sha256": "b44dfc2a0366268fd6beb61aab5165d7b707fd711b7226cbb7007bc8f399250f"
+    },
+    {
+      "path": "contention-one/holder-before.json",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2528/contention-one/holder-before.json",
+      "bytes": 330,
+      "sha256": "6bedb76301d66ad53dc13cc49854dd9608f683abfb2cc4a42da0a22af71afff5"
+    },
+    {
+      "path": "contention-one/contender-result.json",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2528/contention-one/contender-result.json",
+      "bytes": 2615,
+      "sha256": "70bb7f1b0a901cbc36c96bfc2c1040202f0c8cb63463f3d021b212f7bd1f18b8"
+    },
+    {
+      "path": "contention-one/data/runs/20261130T185454112360-2070251/LowEngine.ini",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2528/contention-one/data/runs/20261130T185454112360-2070251/LowEngine.ini",
+      "bytes": 4414,
+      "sha256": "7a7568c4314090042074233c93ce9a405c13f19846a5f85efae57345393e78f1"
+    },
+    {
+      "path": "contention-one/data/runs/20261130T185454112360-2070251/result.json",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2528/contention-one/data/runs/20261130T185454112360-2070251/result.json",
+      "bytes": 2011,
+      "sha256": "86ff6a6e46a4e315e936fcd1f3f12dd5e998bad3e1c6a5fae98d3c689f6737e8"
+    },
+    {
+      "path": "zen-ready-observation.json",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/zen-ready-observation.json",
+      "bytes": 1313,
+      "sha256": "8ff2931c888de3f218c8a261ad70f6dbd0984553c63a034ea6380cbfa0b30f84"
+    },
+    {
+      "path": "outer-tool-status.json",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2528/outer-tool-status.json",
+      "bytes": 120,
+      "sha256": "5ac396eb34bc444a1aa987df0e665c3949fcc2eb73e6092a171686c74d156ebb"
+    },
+    {
+      "path": "after-native-root-check.json",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2528/after-native-root-check.json",
+      "bytes": 1347,
+      "sha256": "0b25e677492da6045a0d05273a1cfc8ef9e6264ee6daf5158e5f9bec31dafe54"
+    },
+    {
+      "path": "first-run/native-outer.json",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/native-outer.json",
+      "bytes": 1260,
+      "sha256": "a3edef96bf1da6e4a9856e183d562d421cd3bac395c5dc35b36bc170712ef079"
+    },
+    {
+      "path": "first-run/supervisor-result.json",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/supervisor-result.json",
+      "bytes": 17945,
+      "sha256": "8859e2272c80acd518780127511ba228a3bab8f4956aa8bcddee6564fdca0ac7"
+    },
+    {
+      "path": "first-run/recorder-result.json",
+      "originalPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/recorder-result.json",
+      "bytes": 2108,
+      "sha256": "37bac1a4948f38d03f9124c4c2257071332a2b2dcce616073212e3b728685d30"
+    },
+    {
+      "path": "first-run/canonical-result.json",
+      "originalPath": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T185239308030-2024898/result.json",
+      "bytes": 2222,
+      "sha256": "ffefa4ce3c4b116f51a91426329d051923679032ac3bd7bf4995cfa928f177b1"
+    }
+  ]
+}

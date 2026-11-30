@@ -1,0 +1,11 @@
+{
+  "path": "/tmp/lunden-unreal-zen-8558.lock",
+  "port": 8558,
+  "owner": "olw-win10-codex-20261130 #2478 matched Nanite comparison attempt2",
+  "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+  "acquired": true,
+  "released": false,
+  "cleanupConfirmed": true,
+  "wrapperPid": 2024898,
+  "wrapperStartTicks": "1905835"
+}

@@ -1,0 +1,43 @@
+{
+  "engine": "5.8.4",
+  "profile": "nullrhi",
+  "exitCode": 1,
+  "timedOut": false,
+  "passed": false,
+  "completed": true,
+  "log": "/home/devcontainers/.local/state/lunden-codex-20261130/2528/contention-one/data/runs/20261130T185454112360-2070251/editor.log",
+  "logErrors": [],
+  "command": [
+    "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+    "/home/devcontainers/wt/codex-2478-attempt2-linux/unreal/Lunden/Lunden.uproject",
+    "-DefEngineIni=/home/devcontainers/.local/state/lunden-codex-20261130/2528/contention-one/data/runs/20261130T185454112360-2070251/LowEngine.ini",
+    "-LocalDataCachePath=/home/devcontainers/.local/state/lunden-codex-20261130/2528/contention-one/data/DerivedDataCache",
+    "-ZenDataPath=/home/devcontainers/.local/state/lunden-codex-20261130/2528/contention-one/data/Zen",
+    "-unattended",
+    "-nosplash",
+    "-nosound",
+    "-nop4",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-NoCrashDialog",
+    "-abslog=/home/devcontainers/.local/state/lunden-codex-20261130/2528/contention-one/data/runs/20261130T185454112360-2070251/editor.log",
+    "-nullrhi",
+    "-run=pythonscript",
+    "-script=/home/devcontainers/wt/codex-2478-attempt2-linux/tools/unreal-engine/python/smoke_create_asset.py"
+  ],
+  "engineIniSha256": "7a7568c4314090042074233c93ce9a405c13f19846a5f85efae57345393e78f1",
+  "vulkanIcd": null,
+  "revision": "b20f794017bf68f7fd866572ed0cc7bb39cee275",
+  "zenGuard": {
+    "path": "/tmp/lunden-unreal-zen-8558.lock",
+    "port": 8558,
+    "owner": "olw-win10-codex-20261130 #2528 contender",
+    "dataDir": "/home/devcontainers/.local/state/lunden-codex-20261130/2528/contention-one/data",
+    "acquired": false,
+    "released": false,
+    "cleanupConfirmed": true
+  },
+  "signal": null,
+  "error": "Linux Zen serialization guard is occupied: /tmp/lunden-unreal-zen-8558.lock. No editor started. Retry after its owner finishes; a stale guard requires checking that owner's editor/services before manual recovery.",
+  "seconds": 0.0
+}

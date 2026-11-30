@@ -1,0 +1,183 @@
+{
+  "startedUtc": "2026-11-30T18:54:54.053190+00:00",
+  "completed": true,
+  "passed": true,
+  "before": {
+    "wrapper": {
+      "pid": 2024898,
+      "startTicks": "1905835",
+      "exe": "/usr/bin/python3.12",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/run-comparison.py",
+        "--execute-after-root-go"
+      ]
+    },
+    "editor": {
+      "pid": 2026047,
+      "startTicks": "1906265",
+      "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+      "argv": [
+        "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+        "/home/devcontainers/wt/codex-2470-frozen/unreal/Lunden/Lunden.uproject",
+        "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T185239308030-2024898/LowEngine.ini",
+        "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+        "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+        "-unattended",
+        "-nosplash",
+        "-nosound",
+        "-nop4",
+        "-stdout",
+        "-FullStdOutLogOutput",
+        "-NoCrashDialog",
+        "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T185239308030-2024898/editor.log",
+        "-vulkan",
+        "-sm5",
+        "-AllowCommandletRendering",
+        "-RenderOffscreen",
+        "-ResX=640",
+        "-ResY=360",
+        "-windowed",
+        "-AllowCPUDevices",
+        "-run=pythonscript",
+        "-script=/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/compare_nanite.py /home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/capture-contract.json /home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/images"
+      ]
+    },
+    "zen": {
+      "pid": 2046730,
+      "startTicks": "1912531",
+      "exe": "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver",
+      "argv": [
+        "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver",
+        "--port",
+        "8558",
+        "--data-dir",
+        "/mnt/d/LundenLinux/release-2527-20261130/Zen",
+        "--http",
+        "asio",
+        "--gc-cache-duration-seconds",
+        "1209600",
+        "--gc-interval-seconds",
+        "21600",
+        "--gc-low-diskspace-threshold",
+        "2147483648",
+        "--cache-bucket-limit-overwrites",
+        "--quiet",
+        "--restrict-content-types",
+        "--allow-external-oidctoken-exe=false",
+        "--security-config-path",
+        "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/security-config.json",
+        "--owner-pid",
+        "2026047",
+        "--child-id",
+        "Zen_2026047_Startup",
+        "--detach"
+      ]
+    },
+    "guardMarker": "{\n  \"path\": \"/tmp/lunden-unreal-zen-8558.lock\",\n  \"port\": 8558,\n  \"owner\": \"olw-win10-codex-20261130 #2478 matched Nanite comparison attempt2\",\n  \"dataDir\": \"/mnt/d/LundenLinux/release-2527-20261130\",\n  \"acquired\": true,\n  \"released\": false,\n  \"cleanupConfirmed\": true,\n  \"wrapperPid\": 2024898,\n  \"wrapperStartTicks\": \"1905835\"\n}\n",
+    "slotOwner": "olw-win10-codex-20261130 #2478 matched Nanite comparison attempt2\n"
+  },
+  "rawWait": {
+    "pid": 2070251,
+    "siCode": 1,
+    "siStatus": 0,
+    "rawWaitpidStatus": 0,
+    "returncode": 0
+  },
+  "actions": [],
+  "command": [
+    "/usr/bin/python3",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2528/contender.py",
+    "--runner",
+    "/home/devcontainers/wt/codex-2478-attempt2-linux/tools/unreal-engine/run-linux.py",
+    "--runner-sha",
+    "71ba2197c3f6a334788cc6deb46939d97e9c63571850f20bdc73f5f900290c3f",
+    "--holder-pid",
+    "2024898",
+    "--holder-start",
+    "1905835",
+    "--output",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2528/contention-one"
+  ],
+  "runnerSHA256": "71ba2197c3f6a334788cc6deb46939d97e9c63571850f20bdc73f5f900290c3f",
+  "contenderPid": 2070251,
+  "after": {
+    "wrapper": {
+      "pid": 2024898,
+      "startTicks": "1905835",
+      "exe": "/usr/bin/python3.12",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/run-comparison.py",
+        "--execute-after-root-go"
+      ]
+    },
+    "editor": {
+      "pid": 2026047,
+      "startTicks": "1906265",
+      "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+      "argv": [
+        "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+        "/home/devcontainers/wt/codex-2470-frozen/unreal/Lunden/Lunden.uproject",
+        "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T185239308030-2024898/LowEngine.ini",
+        "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+        "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+        "-unattended",
+        "-nosplash",
+        "-nosound",
+        "-nop4",
+        "-stdout",
+        "-FullStdOutLogOutput",
+        "-NoCrashDialog",
+        "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T185239308030-2024898/editor.log",
+        "-vulkan",
+        "-sm5",
+        "-AllowCommandletRendering",
+        "-RenderOffscreen",
+        "-ResX=640",
+        "-ResY=360",
+        "-windowed",
+        "-AllowCPUDevices",
+        "-run=pythonscript",
+        "-script=/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/compare_nanite.py /home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/capture-contract.json /home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/images"
+      ]
+    },
+    "zen": {
+      "pid": 2046730,
+      "startTicks": "1912531",
+      "exe": "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver",
+      "argv": [
+        "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver",
+        "--port",
+        "8558",
+        "--data-dir",
+        "/mnt/d/LundenLinux/release-2527-20261130/Zen",
+        "--http",
+        "asio",
+        "--gc-cache-duration-seconds",
+        "1209600",
+        "--gc-interval-seconds",
+        "21600",
+        "--gc-low-diskspace-threshold",
+        "2147483648",
+        "--cache-bucket-limit-overwrites",
+        "--quiet",
+        "--restrict-content-types",
+        "--allow-external-oidctoken-exe=false",
+        "--security-config-path",
+        "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/security-config.json",
+        "--owner-pid",
+        "2026047",
+        "--child-id",
+        "Zen_2026047_Startup",
+        "--detach"
+      ]
+    },
+    "guardMarker": "{\n  \"path\": \"/tmp/lunden-unreal-zen-8558.lock\",\n  \"port\": 8558,\n  \"owner\": \"olw-win10-codex-20261130 #2478 matched Nanite comparison attempt2\",\n  \"dataDir\": \"/mnt/d/LundenLinux/release-2527-20261130\",\n  \"acquired\": true,\n  \"released\": false,\n  \"cleanupConfirmed\": true,\n  \"wrapperPid\": 2024898,\n  \"wrapperStartTicks\": \"1905835\"\n}\n",
+    "slotOwner": "olw-win10-codex-20261130 #2478 matched Nanite comparison attempt2\n"
+  },
+  "holderEditorServiceAndMarkerUnchanged": true,
+  "contenderReportedPassed": true,
+  "elapsedSeconds": 0.08404264999990119,
+  "finishedUtc": "2026-11-30T18:54:54.140282+00:00"
+}
