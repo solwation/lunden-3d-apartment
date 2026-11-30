@@ -1,0 +1,490 @@
+[
+  {
+    "name": "winter-stock",
+    "date": [
+      2026,
+      12,
+      24
+    ],
+    "hour": 14.0,
+    "sunElevation": 7.3648135420125405,
+    "sun": [
+      0.5282331811850682,
+      0.839367565587223,
+      0.12818656768664044
+    ],
+    "color": [
+      1.0,
+      0.4910208582878113,
+      0.2307400405406952
+    ],
+    "pre": {
+      "sunLux": 19.449003219604492,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.21454890072345734
+    },
+    "observed": {
+      "sunLux": 19.449003219604492,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.21454890072345734,
+      "roughnessSlots": 0
+    },
+    "materialSlots": []
+  },
+  {
+    "name": "winter-sun-off",
+    "date": [
+      2026,
+      12,
+      24
+    ],
+    "hour": 14.0,
+    "sunElevation": 7.3648135420125405,
+    "sun": [
+      0.5282331811850682,
+      0.839367565587223,
+      0.12818656768664044
+    ],
+    "color": [
+      1.0,
+      0.4910208582878113,
+      0.2307400405406952
+    ],
+    "pre": {
+      "sunLux": 19.449003219604492,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.21454890072345734
+    },
+    "observed": {
+      "sunLux": 0.0,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.21454890072345734,
+      "roughnessSlots": 0
+    },
+    "materialSlots": []
+  },
+  {
+    "name": "winter-sun-specular-off",
+    "date": [
+      2026,
+      12,
+      24
+    ],
+    "hour": 14.0,
+    "sunElevation": 7.3648135420125405,
+    "sun": [
+      0.5282331811850682,
+      0.839367565587223,
+      0.12818656768664044
+    ],
+    "color": [
+      1.0,
+      0.4910208582878113,
+      0.2307400405406952
+    ],
+    "pre": {
+      "sunLux": 19.449003219604492,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.21454890072345734
+    },
+    "observed": {
+      "sunLux": 19.449003219604492,
+      "sunSpecular": 0.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.21454890072345734,
+      "roughnessSlots": 0
+    },
+    "materialSlots": []
+  },
+  {
+    "name": "winter-cubemap-off",
+    "date": [
+      2026,
+      12,
+      24
+    ],
+    "hour": 14.0,
+    "sunElevation": 7.3648135420125405,
+    "sun": [
+      0.5282331811850682,
+      0.839367565587223,
+      0.12818656768664044
+    ],
+    "color": [
+      1.0,
+      0.4910208582878113,
+      0.2307400405406952
+    ],
+    "pre": {
+      "sunLux": 19.449003219604492,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.21454890072345734
+    },
+    "observed": {
+      "sunLux": 19.449003219604492,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.0,
+      "roughnessSlots": 0
+    },
+    "materialSlots": []
+  },
+  {
+    "name": "winter-sky-off",
+    "date": [
+      2026,
+      12,
+      24
+    ],
+    "hour": 14.0,
+    "sunElevation": 7.3648135420125405,
+    "sun": [
+      0.5282331811850682,
+      0.839367565587223,
+      0.12818656768664044
+    ],
+    "color": [
+      1.0,
+      0.4910208582878113,
+      0.2307400405406952
+    ],
+    "pre": {
+      "sunLux": 19.449003219604492,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.21454890072345734
+    },
+    "observed": {
+      "sunLux": 19.449003219604492,
+      "sunSpecular": 1.0,
+      "skyIntensity": 0.0,
+      "cubemapWeight": 0.21454890072345734,
+      "roughnessSlots": 0
+    },
+    "materialSlots": []
+  },
+  {
+    "name": "winter-roughness-flat",
+    "date": [
+      2026,
+      12,
+      24
+    ],
+    "hour": 14.0,
+    "sunElevation": 7.3648135420125405,
+    "sun": [
+      0.5282331811850682,
+      0.839367565587223,
+      0.12818656768664044
+    ],
+    "color": [
+      1.0,
+      0.4910208582878113,
+      0.2307400405406952
+    ],
+    "pre": {
+      "sunLux": 19.449003219604492,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.21454890072345734
+    },
+    "observed": {
+      "sunLux": 19.449003219604492,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.21454890072345734,
+      "roughnessSlots": 1
+    },
+    "materialSlots": [
+      [
+        "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm1668_z455_y665.StaticMeshComponent0",
+        0,
+        "/Game/Lunden/Materials/MI_LundenFacadeBrick.MI_LundenFacadeBrick"
+      ]
+    ]
+  },
+  {
+    "name": "winter-restore",
+    "date": [
+      2026,
+      12,
+      24
+    ],
+    "hour": 14.0,
+    "sunElevation": 7.3648135420125405,
+    "sun": [
+      0.5282331811850682,
+      0.839367565587223,
+      0.12818656768664044
+    ],
+    "color": [
+      1.0,
+      0.4910208582878113,
+      0.2307400405406952
+    ],
+    "pre": {
+      "sunLux": 19.449003219604492,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.21454890072345734
+    },
+    "observed": {
+      "sunLux": 19.449003219604492,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.21454890072345734,
+      "roughnessSlots": 0
+    },
+    "materialSlots": []
+  },
+  {
+    "name": "summer-stock",
+    "date": [
+      2026,
+      6,
+      21
+    ],
+    "hour": 14.0,
+    "sunElevation": 56.38685825268361,
+    "sun": [
+      0.3290249069149739,
+      0.44519241070277027,
+      0.832794289174853
+    ],
+    "color": [
+      1.0,
+      0.8796223998069763,
+      0.715693473815918
+    ],
+    "pre": {
+      "sunLux": 20.0,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.23187294602394104
+    },
+    "observed": {
+      "sunLux": 20.0,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.23187294602394104,
+      "roughnessSlots": 0
+    },
+    "materialSlots": []
+  },
+  {
+    "name": "summer-sun-off",
+    "date": [
+      2026,
+      6,
+      21
+    ],
+    "hour": 14.0,
+    "sunElevation": 56.38685825268361,
+    "sun": [
+      0.3290249069149739,
+      0.44519241070277027,
+      0.832794289174853
+    ],
+    "color": [
+      1.0,
+      0.8796223998069763,
+      0.715693473815918
+    ],
+    "pre": {
+      "sunLux": 20.0,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.23187294602394104
+    },
+    "observed": {
+      "sunLux": 0.0,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.23187294602394104,
+      "roughnessSlots": 0
+    },
+    "materialSlots": []
+  },
+  {
+    "name": "summer-sun-specular-off",
+    "date": [
+      2026,
+      6,
+      21
+    ],
+    "hour": 14.0,
+    "sunElevation": 56.38685825268361,
+    "sun": [
+      0.3290249069149739,
+      0.44519241070277027,
+      0.832794289174853
+    ],
+    "color": [
+      1.0,
+      0.8796223998069763,
+      0.715693473815918
+    ],
+    "pre": {
+      "sunLux": 20.0,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.23187294602394104
+    },
+    "observed": {
+      "sunLux": 20.0,
+      "sunSpecular": 0.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.23187294602394104,
+      "roughnessSlots": 0
+    },
+    "materialSlots": []
+  },
+  {
+    "name": "summer-cubemap-off",
+    "date": [
+      2026,
+      6,
+      21
+    ],
+    "hour": 14.0,
+    "sunElevation": 56.38685825268361,
+    "sun": [
+      0.3290249069149739,
+      0.44519241070277027,
+      0.832794289174853
+    ],
+    "color": [
+      1.0,
+      0.8796223998069763,
+      0.715693473815918
+    ],
+    "pre": {
+      "sunLux": 20.0,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.23187294602394104
+    },
+    "observed": {
+      "sunLux": 20.0,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.0,
+      "roughnessSlots": 0
+    },
+    "materialSlots": []
+  },
+  {
+    "name": "summer-sky-off",
+    "date": [
+      2026,
+      6,
+      21
+    ],
+    "hour": 14.0,
+    "sunElevation": 56.38685825268361,
+    "sun": [
+      0.3290249069149739,
+      0.44519241070277027,
+      0.832794289174853
+    ],
+    "color": [
+      1.0,
+      0.8796223998069763,
+      0.715693473815918
+    ],
+    "pre": {
+      "sunLux": 20.0,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.23187294602394104
+    },
+    "observed": {
+      "sunLux": 20.0,
+      "sunSpecular": 1.0,
+      "skyIntensity": 0.0,
+      "cubemapWeight": 0.23187294602394104,
+      "roughnessSlots": 0
+    },
+    "materialSlots": []
+  },
+  {
+    "name": "summer-roughness-flat",
+    "date": [
+      2026,
+      6,
+      21
+    ],
+    "hour": 14.0,
+    "sunElevation": 56.38685825268361,
+    "sun": [
+      0.3290249069149739,
+      0.44519241070277027,
+      0.832794289174853
+    ],
+    "color": [
+      1.0,
+      0.8796223998069763,
+      0.715693473815918
+    ],
+    "pre": {
+      "sunLux": 20.0,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.23187294602394104
+    },
+    "observed": {
+      "sunLux": 20.0,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.23187294602394104,
+      "roughnessSlots": 1
+    },
+    "materialSlots": [
+      [
+        "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm1668_z455_y665.StaticMeshComponent0",
+        0,
+        "/Game/Lunden/Materials/MI_LundenFacadeBrick.MI_LundenFacadeBrick"
+      ]
+    ]
+  },
+  {
+    "name": "summer-restore",
+    "date": [
+      2026,
+      6,
+      21
+    ],
+    "hour": 14.0,
+    "sunElevation": 56.38685825268361,
+    "sun": [
+      0.3290249069149739,
+      0.44519241070277027,
+      0.832794289174853
+    ],
+    "color": [
+      1.0,
+      0.8796223998069763,
+      0.715693473815918
+    ],
+    "pre": {
+      "sunLux": 20.0,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.23187294602394104
+    },
+    "observed": {
+      "sunLux": 20.0,
+      "sunSpecular": 1.0,
+      "skyIntensity": 2.0,
+      "cubemapWeight": 0.23187294602394104,
+      "roughnessSlots": 0
+    },
+    "materialSlots": []
+  }
+]

@@ -1,0 +1,262 @@
+[
+  {
+    "name": "winter-stock",
+    "date": [
+      2026,
+      12,
+      24,
+      14.0,
+      7.3648135420125405
+    ],
+    "sourceLambert": null,
+    "sunLux": 19.449003219604492,
+    "specular": 1.0,
+    "cubeWeight": 0.21454890072345734,
+    "slots": []
+  },
+  {
+    "name": "winter-zero-f0",
+    "date": [
+      2026,
+      12,
+      24,
+      14.0,
+      7.3648135420125405
+    ],
+    "sourceLambert": null,
+    "sunLux": 19.449003219604492,
+    "specular": 1.0,
+    "cubeWeight": 0.21454890072345734,
+    "slots": [
+      "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm1668_z455_y665.StaticMeshComponent0"
+    ]
+  },
+  {
+    "name": "winter-zero-f0-direct-off",
+    "date": [
+      2026,
+      12,
+      24,
+      14.0,
+      7.3648135420125405
+    ],
+    "sourceLambert": null,
+    "sunLux": 19.449003219604492,
+    "specular": 0.0,
+    "cubeWeight": 0.21454890072345734,
+    "slots": [
+      "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm1668_z455_y665.StaticMeshComponent0"
+    ]
+  },
+  {
+    "name": "winter-diffuse",
+    "date": [
+      2026,
+      12,
+      24,
+      14.0,
+      7.3648135420125405
+    ],
+    "sourceLambert": {
+      "ambient": [
+        0.4078471766055374,
+        0.4078471766055374,
+        0.4078471766055374
+      ],
+      "ground": [
+        1.4037737649902768,
+        1.345397986815197,
+        1.2329595823973876
+      ],
+      "sky": [
+        1.5718830350058104,
+        1.7219570979799377,
+        1.9563519645573149
+      ]
+    },
+    "sunLux": 19.449003219604492,
+    "specular": 1.0,
+    "cubeWeight": 0.0,
+    "slots": [
+      "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm1668_z455_y665.StaticMeshComponent0"
+    ]
+  },
+  {
+    "name": "winter-diffuse-direct-off",
+    "date": [
+      2026,
+      12,
+      24,
+      14.0,
+      7.3648135420125405
+    ],
+    "sourceLambert": {
+      "ambient": [
+        0.4078471766055374,
+        0.4078471766055374,
+        0.4078471766055374
+      ],
+      "ground": [
+        1.4037737649902768,
+        1.345397986815197,
+        1.2329595823973876
+      ],
+      "sky": [
+        1.5718830350058104,
+        1.7219570979799377,
+        1.9563519645573149
+      ]
+    },
+    "sunLux": 19.449003219604492,
+    "specular": 0.0,
+    "cubeWeight": 0.0,
+    "slots": [
+      "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm1668_z455_y665.StaticMeshComponent0"
+    ]
+  },
+  {
+    "name": "winter-restore",
+    "date": [
+      2026,
+      12,
+      24,
+      14.0,
+      7.3648135420125405
+    ],
+    "sourceLambert": null,
+    "sunLux": 19.449003219604492,
+    "specular": 1.0,
+    "cubeWeight": 0.21454890072345734,
+    "slots": []
+  },
+  {
+    "name": "summer-stock",
+    "date": [
+      2026,
+      6,
+      21,
+      14.0,
+      56.38685825268361
+    ],
+    "sourceLambert": null,
+    "sunLux": 20.0,
+    "specular": 1.0,
+    "cubeWeight": 0.23187294602394104,
+    "slots": []
+  },
+  {
+    "name": "summer-zero-f0",
+    "date": [
+      2026,
+      6,
+      21,
+      14.0,
+      56.38685825268361
+    ],
+    "sourceLambert": null,
+    "sunLux": 20.0,
+    "specular": 1.0,
+    "cubeWeight": 0.23187294602394104,
+    "slots": [
+      "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm1668_z455_y665.StaticMeshComponent0"
+    ]
+  },
+  {
+    "name": "summer-zero-f0-direct-off",
+    "date": [
+      2026,
+      6,
+      21,
+      14.0,
+      56.38685825268361
+    ],
+    "sourceLambert": null,
+    "sunLux": 20.0,
+    "specular": 0.0,
+    "cubeWeight": 0.23187294602394104,
+    "slots": [
+      "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm1668_z455_y665.StaticMeshComponent0"
+    ]
+  },
+  {
+    "name": "summer-diffuse",
+    "date": [
+      2026,
+      6,
+      21,
+      14.0,
+      56.38685825268361
+    ],
+    "sourceLambert": {
+      "ambient": [
+        0.41250000000000003,
+        0.41250000000000003,
+        0.41250000000000003
+      ],
+      "ground": [
+        1.5634303399111062,
+        1.4984152605649887,
+        1.373188805118861
+      ],
+      "sky": [
+        1.912976878962418,
+        2.0838262465897994,
+        2.325
+      ]
+    },
+    "sunLux": 20.0,
+    "specular": 1.0,
+    "cubeWeight": 0.0,
+    "slots": [
+      "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm1668_z455_y665.StaticMeshComponent0"
+    ]
+  },
+  {
+    "name": "summer-diffuse-direct-off",
+    "date": [
+      2026,
+      6,
+      21,
+      14.0,
+      56.38685825268361
+    ],
+    "sourceLambert": {
+      "ambient": [
+        0.41250000000000003,
+        0.41250000000000003,
+        0.41250000000000003
+      ],
+      "ground": [
+        1.5634303399111062,
+        1.4984152605649887,
+        1.373188805118861
+      ],
+      "sky": [
+        1.912976878962418,
+        2.0838262465897994,
+        2.325
+      ]
+    },
+    "sunLux": 20.0,
+    "specular": 0.0,
+    "cubeWeight": 0.0,
+    "slots": [
+      "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm1668_z455_y665.StaticMeshComponent0"
+    ]
+  },
+  {
+    "name": "summer-restore",
+    "date": [
+      2026,
+      6,
+      21,
+      14.0,
+      56.38685825268361
+    ],
+    "sourceLambert": null,
+    "sunLux": 20.0,
+    "specular": 1.0,
+    "cubeWeight": 0.23187294602394104,
+    "slots": []
+  }
+]

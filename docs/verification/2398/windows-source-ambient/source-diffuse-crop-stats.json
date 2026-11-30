@@ -1,0 +1,286 @@
+{
+ "crops": {
+  "winter-diffuse": {
+   "sunlit-brick": [
+    0.459375,
+    0.06111111111111111,
+    0.5,
+    0.2
+   ],
+   "sunlit-frame": [
+    0.65,
+    0.09444444444444444,
+    0.6546875,
+    0.12222222222222222
+   ]
+  },
+  "winter-return": {
+   "sunlit-brick": [
+    0.459375,
+    0.06111111111111111,
+    0.5,
+    0.2
+   ],
+   "sunlit-frame": [
+    0.65,
+    0.09444444444444444,
+    0.6546875,
+    0.12222222222222222
+   ]
+  },
+  "winter-stock": {
+   "sunlit-brick": [
+    0.459375,
+    0.06111111111111111,
+    0.5,
+    0.2
+   ],
+   "sunlit-frame": [
+    0.65,
+    0.09444444444444444,
+    0.6546875,
+    0.12222222222222222
+   ]
+  },
+  "summer-diffuse": {
+   "sunlit-brick": [
+    0.459375,
+    0.06111111111111111,
+    0.5,
+    0.2
+   ],
+   "sunlit-frame": [
+    0.65,
+    0.09444444444444444,
+    0.6546875,
+    0.12222222222222222
+   ]
+  },
+  "summer-stock": {
+   "sunlit-brick": [
+    0.459375,
+    0.06111111111111111,
+    0.5,
+    0.2
+   ],
+   "sunlit-frame": [
+    0.65,
+    0.09444444444444444,
+    0.6546875,
+    0.12222222222222222
+   ]
+  }
+ },
+ "stats": {
+  "winter-diffuse": {
+   "web": {
+    "sunlit-brick": {
+     "srgb": [
+      196.3,
+      93.5,
+      55.8
+     ],
+     "luminance": 0.2211,
+     "warmth": 3.519
+    },
+    "sunlit-frame": {
+     "srgb": [
+      233.4,
+      203.9,
+      189.3
+     ],
+     "luminance": 0.6454,
+     "warmth": 1.233
+    }
+   },
+   "unreal": {
+    "sunlit-brick": {
+     "srgb": [
+      191.3,
+      91.7,
+      51.2
+     ],
+     "luminance": 0.2058,
+     "warmth": 3.734
+    },
+    "sunlit-frame": {
+     "srgb": [
+      248.5,
+      208.9,
+      186.6
+     ],
+     "luminance": 0.6919,
+     "warmth": 1.332
+    }
+   }
+  },
+  "winter-return": {
+   "web": {
+    "sunlit-brick": {
+     "srgb": [
+      196.3,
+      93.5,
+      55.8
+     ],
+     "luminance": 0.2211,
+     "warmth": 3.519
+    },
+    "sunlit-frame": {
+     "srgb": [
+      233.4,
+      203.9,
+      189.3
+     ],
+     "luminance": 0.6454,
+     "warmth": 1.233
+    }
+   },
+   "unreal": {
+    "sunlit-brick": {
+     "srgb": [
+      197.4,
+      99.3,
+      64.8
+     ],
+     "luminance": 0.2302,
+     "warmth": 3.046
+    },
+    "sunlit-frame": {
+     "srgb": [
+      248.7,
+      214.7,
+      194.6
+     ],
+     "luminance": 0.7244,
+     "warmth": 1.278
+    }
+   }
+  },
+  "winter-stock": {
+   "web": {
+    "sunlit-brick": {
+     "srgb": [
+      196.3,
+      93.5,
+      55.8
+     ],
+     "luminance": 0.2211,
+     "warmth": 3.519
+    },
+    "sunlit-frame": {
+     "srgb": [
+      233.4,
+      203.9,
+      189.3
+     ],
+     "luminance": 0.6454,
+     "warmth": 1.233
+    }
+   },
+   "unreal": {
+    "sunlit-brick": {
+     "srgb": [
+      197.5,
+      99.3,
+      64.8
+     ],
+     "luminance": 0.2302,
+     "warmth": 3.047
+    },
+    "sunlit-frame": {
+     "srgb": [
+      248.7,
+      214.7,
+      194.6
+     ],
+     "luminance": 0.7244,
+     "warmth": 1.278
+    }
+   }
+  },
+  "summer-diffuse": {
+   "web": {
+    "sunlit-brick": {
+     "srgb": [
+      172.7,
+      98.4,
+      73.4
+     ],
+     "luminance": 0.2045,
+     "warmth": 2.353
+    },
+    "sunlit-frame": {
+     "srgb": [
+      231.9,
+      224.4,
+      218.7
+     ],
+     "luminance": 0.7616,
+     "warmth": 1.061
+    }
+   },
+   "unreal": {
+    "sunlit-brick": {
+     "srgb": [
+      166.9,
+      96.6,
+      68.9
+     ],
+     "luminance": 0.19,
+     "warmth": 2.421
+    },
+    "sunlit-frame": {
+     "srgb": [
+      241.1,
+      237.1,
+      228.7
+     ],
+     "luminance": 0.8498,
+     "warmth": 1.054
+    }
+   }
+  },
+  "summer-stock": {
+   "web": {
+    "sunlit-brick": {
+     "srgb": [
+      172.7,
+      98.4,
+      73.4
+     ],
+     "luminance": 0.2045,
+     "warmth": 2.353
+    },
+    "sunlit-frame": {
+     "srgb": [
+      231.9,
+      224.4,
+      218.7
+     ],
+     "luminance": 0.7616,
+     "warmth": 1.061
+    }
+   },
+   "unreal": {
+    "sunlit-brick": {
+     "srgb": [
+      174.1,
+      105,
+      81.2
+     ],
+     "luminance": 0.2163,
+     "warmth": 2.145
+    },
+    "sunlit-frame": {
+     "srgb": [
+      243.4,
+      240.3,
+      233.8
+     ],
+     "luminance": 0.8754,
+     "warmth": 1.041
+    }
+   }
+  }
+ }
+}

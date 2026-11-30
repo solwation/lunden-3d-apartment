@@ -1,0 +1,22 @@
+{
+  "brick-diffuse-readbacks.json": "2240faf8730b5bf44a3f6649b641a02ad25ee0f44237c76a0dec9c14aa8f7085",
+  "browser-capture.json": "f0dcdb825514f1e1d249897361869998b357667ad5c333cee1e6f996cb8d745c",
+  "crop-geometry.json": "60c7e449d4fa14042ec0c4a94caa7348f44b62e8b300871cdaccbe718715a75b",
+  "parasol-poses.json": "0f26e3b66295b73bdb974e6b5891e9f2be45f423d878c0df35cb707bc959d713",
+  "postflight.json": "f1eecbba69007566cb6cc411af1c2b0a329b08990f89cceeed0ac462bfdf02ca",
+  "source-diffuse-bindings.json": "03ac568b27522ad5bc555892097fa970c67590aadbae3a1f6f6184e018f10437",
+  "source-diffuse-capture.json": "a9914177b149075bcfdef314ac81d09b0424efd2ee62407bec4ec8f597b02a0e",
+  "source-diffuse-crop-stats.json": "57ed693055d84d3c58bba71c3cf7cb11e60bf9be4147e3eeac921a3539c8a6d2",
+  "stock-capture.json": "4355869911c85b9fa03473d3d9570b9ed7ff7772fc7e83140f73c6c1e9a5915f",
+  "stock-crop-stats.json": "df1195c639c430fb1ac680942ac47e4a122586a2754136fdfd65368335c715b0",
+  "stock-lights.json": "21190f41b1ec8413610fff52c2dc7a3271830c90a3ce880bd9919c4d14818c76",
+  "summer-source-diffuse.png": "1653e508ff886d790cfb99b15e891f92bcf4e0a285284202fd9d949fba9fc43d",
+  "summer-stock.png": "973b0e115a051b511fa7506a0c0a142be9d9b9bed0d9e99cad48bf9c6817f3ed",
+  "sun-readbacks.json": "208260bb3283337cb0fa8cbd68dad598161a511390ee70f64d71baeafb5d15bd",
+  "winter-cubemap-off.png": "1eb9409d3b71bd595f7da43587afe249ced22e5a31f430140d14be59d1a2e92f",
+  "winter-source-diffuse.png": "795f0257ab2f8fc58ff28819a806f98e7f216c04fe542d56a389e7d445885170",
+  "winter-stock-folded.png": "7987f896fe008a28faf679649c2b2341a01f66db50178b95362726c4e5f75748",
+  "winter-stock-return.png": "679c2203fd0fc59d1f4a8b27868dd9af1064e605815cdfc46c1d61237d8df2c3",
+  "winter-stock.png": "34f0a5a419792a532572a8e4c8116d02a3a3e27c0abd11cc16fcf71383562e53",
+  "winter-sun-specular-off.png": "787c134258ebdef790b16f1ee61830832ad4c48af7fa85ac5a97cf4f41b45919"
+}

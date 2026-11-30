@@ -1,0 +1,21 @@
+{
+  "karm": {
+    "mesh_l1_x452_z1260_y472": {
+      "file": "l1007.glb",
+      "materialKey": "std_f5f5f5_r50_m0",
+      "count": 23
+    },
+    "window_l1_x385_z1263__1": {
+      "file": "l1007.glb",
+      "materialKey": "std_f5f5f5_r50_m0",
+      "count": 7
+    }
+  },
+  "tegel": {
+    "mesh_l0_xm1668_z455_y665": {
+      "file": "hus-l.glb",
+      "materialKey": "std_ffffff_r100_m0_tex_ds",
+      "count": 45
+    }
+  }
+}

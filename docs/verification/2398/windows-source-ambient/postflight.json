@@ -1,0 +1,32 @@
+{
+  "engine": "Unreal 5.8.4",
+  "renderer": "Windows D3D12 SM6",
+  "testedSkyRevision": "10c50391e0ae63948598bea2e90cee8e81a781ab",
+  "guardedFiles": 5536,
+  "guardManifests": {
+    "native-before.json": "53bd8fc07d2bad3d03eb463680f0e38218279519d419afdf9b718f5c71f76fe7",
+    "native-after.json": "53bd8fc07d2bad3d03eb463680f0e38218279519d419afdf9b718f5c71f76fe7",
+    "native-diffuse-after.json": "53bd8fc07d2bad3d03eb463680f0e38218279519d419afdf9b718f5c71f76fe7",
+    "native-facade-after.json": "53bd8fc07d2bad3d03eb463680f0e38218279519d419afdf9b718f5c71f76fe7",
+    "native-final-after.json": "53bd8fc07d2bad3d03eb463680f0e38218279519d419afdf9b718f5c71f76fe7"
+  },
+  "savedPackagesMutated": false,
+  "stock": {
+    "renders": 14,
+    "native": 0,
+    "runner": 0,
+    "outer": 0
+  },
+  "brickIsolation": {
+    "renders": 12,
+    "native": 0,
+    "runnerChecksCompleted": true,
+    "outer": 143
+  },
+  "threeActualBindings": {
+    "renders": 5,
+    "native": 0,
+    "runner": 0,
+    "outer": 0
+  }
+}

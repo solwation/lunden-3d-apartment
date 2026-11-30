@@ -1,0 +1,790 @@
+{
+ "crops": {
+  "winter-cubemap-off": {
+   "sunlit-brick": [
+    0.459375,
+    0.06111111111111111,
+    0.5,
+    0.2
+   ],
+   "sunlit-frame": [
+    0.65,
+    0.09444444444444444,
+    0.6546875,
+    0.12222222222222222
+   ]
+  },
+  "winter-restore": {
+   "sunlit-brick": [
+    0.459375,
+    0.06111111111111111,
+    0.5,
+    0.2
+   ],
+   "sunlit-frame": [
+    0.65,
+    0.09444444444444444,
+    0.6546875,
+    0.12222222222222222
+   ]
+  },
+  "winter-roughness-flat": {
+   "sunlit-brick": [
+    0.459375,
+    0.06111111111111111,
+    0.5,
+    0.2
+   ],
+   "sunlit-frame": [
+    0.65,
+    0.09444444444444444,
+    0.6546875,
+    0.12222222222222222
+   ]
+  },
+  "winter-sky-off": {
+   "sunlit-brick": [
+    0.459375,
+    0.06111111111111111,
+    0.5,
+    0.2
+   ],
+   "sunlit-frame": [
+    0.65,
+    0.09444444444444444,
+    0.6546875,
+    0.12222222222222222
+   ]
+  },
+  "winter-stock": {
+   "sunlit-brick": [
+    0.459375,
+    0.06111111111111111,
+    0.5,
+    0.2
+   ],
+   "sunlit-frame": [
+    0.65,
+    0.09444444444444444,
+    0.6546875,
+    0.12222222222222222
+   ]
+  },
+  "winter-sun-off": {
+   "sunlit-brick": [
+    0.459375,
+    0.06111111111111111,
+    0.5,
+    0.2
+   ],
+   "sunlit-frame": [
+    0.65,
+    0.09444444444444444,
+    0.6546875,
+    0.12222222222222222
+   ]
+  },
+  "winter-sun-specular-off": {
+   "sunlit-brick": [
+    0.459375,
+    0.06111111111111111,
+    0.5,
+    0.2
+   ],
+   "sunlit-frame": [
+    0.65,
+    0.09444444444444444,
+    0.6546875,
+    0.12222222222222222
+   ]
+  },
+  "summer-cubemap-off": {
+   "sunlit-brick": [
+    0.459375,
+    0.06111111111111111,
+    0.5,
+    0.2
+   ],
+   "sunlit-frame": [
+    0.65,
+    0.09444444444444444,
+    0.6546875,
+    0.12222222222222222
+   ]
+  },
+  "summer-restore": {
+   "sunlit-brick": [
+    0.459375,
+    0.06111111111111111,
+    0.5,
+    0.2
+   ],
+   "sunlit-frame": [
+    0.65,
+    0.09444444444444444,
+    0.6546875,
+    0.12222222222222222
+   ]
+  },
+  "summer-roughness-flat": {
+   "sunlit-brick": [
+    0.459375,
+    0.06111111111111111,
+    0.5,
+    0.2
+   ],
+   "sunlit-frame": [
+    0.65,
+    0.09444444444444444,
+    0.6546875,
+    0.12222222222222222
+   ]
+  },
+  "summer-sky-off": {
+   "sunlit-brick": [
+    0.459375,
+    0.06111111111111111,
+    0.5,
+    0.2
+   ],
+   "sunlit-frame": [
+    0.65,
+    0.09444444444444444,
+    0.6546875,
+    0.12222222222222222
+   ]
+  },
+  "summer-stock": {
+   "sunlit-brick": [
+    0.459375,
+    0.06111111111111111,
+    0.5,
+    0.2
+   ],
+   "sunlit-frame": [
+    0.65,
+    0.09444444444444444,
+    0.6546875,
+    0.12222222222222222
+   ]
+  },
+  "summer-sun-off": {
+   "sunlit-brick": [
+    0.459375,
+    0.06111111111111111,
+    0.5,
+    0.2
+   ],
+   "sunlit-frame": [
+    0.65,
+    0.09444444444444444,
+    0.6546875,
+    0.12222222222222222
+   ]
+  },
+  "summer-sun-specular-off": {
+   "sunlit-brick": [
+    0.459375,
+    0.06111111111111111,
+    0.5,
+    0.2
+   ],
+   "sunlit-frame": [
+    0.65,
+    0.09444444444444444,
+    0.6546875,
+    0.12222222222222222
+   ]
+  }
+ },
+ "stats": {
+  "winter-cubemap-off": {
+   "web": {
+    "sunlit-brick": {
+     "srgb": [
+      196.3,
+      93.5,
+      55.8
+     ],
+     "luminance": 0.2211,
+     "warmth": 3.519
+    },
+    "sunlit-frame": {
+     "srgb": [
+      233.4,
+      203.9,
+      189.3
+     ],
+     "luminance": 0.6454,
+     "warmth": 1.233
+    }
+   },
+   "unreal": {
+    "sunlit-brick": {
+     "srgb": [
+      162.2,
+      67.4,
+      20
+     ],
+     "luminance": 0.125,
+     "warmth": 8.113
+    },
+    "sunlit-frame": {
+     "srgb": [
+      241.5,
+      174.5,
+      123.2
+     ],
+     "luminance": 0.5071,
+     "warmth": 1.96
+    }
+   }
+  },
+  "winter-restore": {
+   "web": {
+    "sunlit-brick": {
+     "srgb": [
+      196.3,
+      93.5,
+      55.8
+     ],
+     "luminance": 0.2211,
+     "warmth": 3.519
+    },
+    "sunlit-frame": {
+     "srgb": [
+      233.4,
+      203.9,
+      189.3
+     ],
+     "luminance": 0.6454,
+     "warmth": 1.233
+    }
+   },
+   "unreal": {
+    "sunlit-brick": {
+     "srgb": [
+      197.4,
+      99.2,
+      64.8
+     ],
+     "luminance": 0.2301,
+     "warmth": 3.046
+    },
+    "sunlit-frame": {
+     "srgb": [
+      248.7,
+      214.7,
+      194.6
+     ],
+     "luminance": 0.7244,
+     "warmth": 1.278
+    }
+   }
+  },
+  "winter-roughness-flat": {
+   "web": {
+    "sunlit-brick": {
+     "srgb": [
+      196.3,
+      93.5,
+      55.8
+     ],
+     "luminance": 0.2211,
+     "warmth": 3.519
+    },
+    "sunlit-frame": {
+     "srgb": [
+      233.4,
+      203.9,
+      189.3
+     ],
+     "luminance": 0.6454,
+     "warmth": 1.233
+    }
+   },
+   "unreal": {
+    "sunlit-brick": {
+     "srgb": [
+      196.5,
+      97.6,
+      62.2
+     ],
+     "luminance": 0.2261,
+     "warmth": 3.158
+    },
+    "sunlit-frame": {
+     "srgb": [
+      248.7,
+      214.7,
+      194.6
+     ],
+     "luminance": 0.7244,
+     "warmth": 1.278
+    }
+   }
+  },
+  "winter-sky-off": {
+   "web": {
+    "sunlit-brick": {
+     "srgb": [
+      196.3,
+      93.5,
+      55.8
+     ],
+     "luminance": 0.2211,
+     "warmth": 3.519
+    },
+    "sunlit-frame": {
+     "srgb": [
+      233.4,
+      203.9,
+      189.3
+     ],
+     "luminance": 0.6454,
+     "warmth": 1.233
+    }
+   },
+   "unreal": {
+    "sunlit-brick": {
+     "srgb": [
+      197.4,
+      99.2,
+      64.8
+     ],
+     "luminance": 0.2301,
+     "warmth": 3.046
+    },
+    "sunlit-frame": {
+     "srgb": [
+      248.7,
+      214.7,
+      194.6
+     ],
+     "luminance": 0.7244,
+     "warmth": 1.278
+    }
+   }
+  },
+  "winter-stock": {
+   "web": {
+    "sunlit-brick": {
+     "srgb": [
+      196.3,
+      93.5,
+      55.8
+     ],
+     "luminance": 0.2211,
+     "warmth": 3.519
+    },
+    "sunlit-frame": {
+     "srgb": [
+      233.4,
+      203.9,
+      189.3
+     ],
+     "luminance": 0.6454,
+     "warmth": 1.233
+    }
+   },
+   "unreal": {
+    "sunlit-brick": {
+     "srgb": [
+      197.4,
+      99.2,
+      64.8
+     ],
+     "luminance": 0.2301,
+     "warmth": 3.047
+    },
+    "sunlit-frame": {
+     "srgb": [
+      248.7,
+      214.7,
+      194.6
+     ],
+     "luminance": 0.7244,
+     "warmth": 1.278
+    }
+   }
+  },
+  "winter-sun-off": {
+   "web": {
+    "sunlit-brick": {
+     "srgb": [
+      196.3,
+      93.5,
+      55.8
+     ],
+     "luminance": 0.2211,
+     "warmth": 3.519
+    },
+    "sunlit-frame": {
+     "srgb": [
+      233.4,
+      203.9,
+      189.3
+     ],
+     "luminance": 0.6454,
+     "warmth": 1.233
+    }
+   },
+   "unreal": {
+    "sunlit-brick": {
+     "srgb": [
+      120.6,
+      67.7,
+      51.2
+     ],
+     "luminance": 0.0941,
+     "warmth": 2.354
+    },
+    "sunlit-frame": {
+     "srgb": [
+      208.7,
+      212.7,
+      214.6
+     ],
+     "luminance": 0.6583,
+     "warmth": 0.973
+    }
+   }
+  },
+  "winter-sun-specular-off": {
+   "web": {
+    "sunlit-brick": {
+     "srgb": [
+      196.3,
+      93.5,
+      55.8
+     ],
+     "luminance": 0.2211,
+     "warmth": 3.519
+    },
+    "sunlit-frame": {
+     "srgb": [
+      233.4,
+      203.9,
+      189.3
+     ],
+     "luminance": 0.6454,
+     "warmth": 1.233
+    }
+   },
+   "unreal": {
+    "sunlit-brick": {
+     "srgb": [
+      194.8,
+      95.3,
+      62
+     ],
+     "luminance": 0.2203,
+     "warmth": 3.141
+    },
+    "sunlit-frame": {
+     "srgb": [
+      248.7,
+      214.7,
+      194.6
+     ],
+     "luminance": 0.7244,
+     "warmth": 1.278
+    }
+   }
+  },
+  "summer-cubemap-off": {
+   "web": {
+    "sunlit-brick": {
+     "srgb": [
+      172.7,
+      98.4,
+      73.4
+     ],
+     "luminance": 0.2045,
+     "warmth": 2.353
+    },
+    "sunlit-frame": {
+     "srgb": [
+      231.9,
+      224.4,
+      218.7
+     ],
+     "luminance": 0.7616,
+     "warmth": 1.061
+    }
+   },
+   "unreal": {
+    "sunlit-brick": {
+     "srgb": [
+      123.7,
+      67.3,
+      40.6
+     ],
+     "luminance": 0.0924,
+     "warmth": 3.045
+    },
+    "sunlit-frame": {
+     "srgb": [
+      174.4,
+      164.2,
+      145.1
+     ],
+     "luminance": 0.3824,
+     "warmth": 1.202
+    }
+   }
+  },
+  "summer-restore": {
+   "web": {
+    "sunlit-brick": {
+     "srgb": [
+      172.7,
+      98.4,
+      73.4
+     ],
+     "luminance": 0.2045,
+     "warmth": 2.353
+    },
+    "sunlit-frame": {
+     "srgb": [
+      231.9,
+      224.4,
+      218.7
+     ],
+     "luminance": 0.7616,
+     "warmth": 1.061
+    }
+   },
+   "unreal": {
+    "sunlit-brick": {
+     "srgb": [
+      174.4,
+      105.1,
+      81.3
+     ],
+     "luminance": 0.2169,
+     "warmth": 2.145
+    },
+    "sunlit-frame": {
+     "srgb": [
+      243.5,
+      240.9,
+      233.8
+     ],
+     "luminance": 0.8791,
+     "warmth": 1.041
+    }
+   }
+  },
+  "summer-roughness-flat": {
+   "web": {
+    "sunlit-brick": {
+     "srgb": [
+      172.7,
+      98.4,
+      73.4
+     ],
+     "luminance": 0.2045,
+     "warmth": 2.353
+    },
+    "sunlit-frame": {
+     "srgb": [
+      231.9,
+      224.4,
+      218.7
+     ],
+     "luminance": 0.7616,
+     "warmth": 1.061
+    }
+   },
+   "unreal": {
+    "sunlit-brick": {
+     "srgb": [
+      172.9,
+      101.9,
+      76.7
+     ],
+     "luminance": 0.2092,
+     "warmth": 2.255
+    },
+    "sunlit-frame": {
+     "srgb": [
+      243.5,
+      240.9,
+      233.8
+     ],
+     "luminance": 0.8791,
+     "warmth": 1.041
+    }
+   }
+  },
+  "summer-sky-off": {
+   "web": {
+    "sunlit-brick": {
+     "srgb": [
+      172.7,
+      98.4,
+      73.4
+     ],
+     "luminance": 0.2045,
+     "warmth": 2.353
+    },
+    "sunlit-frame": {
+     "srgb": [
+      231.9,
+      224.4,
+      218.7
+     ],
+     "luminance": 0.7616,
+     "warmth": 1.061
+    }
+   },
+   "unreal": {
+    "sunlit-brick": {
+     "srgb": [
+      174.4,
+      105.1,
+      81.3
+     ],
+     "luminance": 0.2169,
+     "warmth": 2.145
+    },
+    "sunlit-frame": {
+     "srgb": [
+      243.5,
+      240.9,
+      233.8
+     ],
+     "luminance": 0.8791,
+     "warmth": 1.041
+    }
+   }
+  },
+  "summer-stock": {
+   "web": {
+    "sunlit-brick": {
+     "srgb": [
+      172.7,
+      98.4,
+      73.4
+     ],
+     "luminance": 0.2045,
+     "warmth": 2.353
+    },
+    "sunlit-frame": {
+     "srgb": [
+      231.9,
+      224.4,
+      218.7
+     ],
+     "luminance": 0.7616,
+     "warmth": 1.061
+    }
+   },
+   "unreal": {
+    "sunlit-brick": {
+     "srgb": [
+      174.4,
+      105.1,
+      81.3
+     ],
+     "luminance": 0.2169,
+     "warmth": 2.145
+    },
+    "sunlit-frame": {
+     "srgb": [
+      243.5,
+      240.9,
+      233.8
+     ],
+     "luminance": 0.8791,
+     "warmth": 1.041
+    }
+   }
+  },
+  "summer-sun-off": {
+   "web": {
+    "sunlit-brick": {
+     "srgb": [
+      172.7,
+      98.4,
+      73.4
+     ],
+     "luminance": 0.2045,
+     "warmth": 2.353
+    },
+    "sunlit-frame": {
+     "srgb": [
+      231.9,
+      224.4,
+      218.7
+     ],
+     "luminance": 0.7616,
+     "warmth": 1.061
+    }
+   },
+   "unreal": {
+    "sunlit-brick": {
+     "srgb": [
+      125.3,
+      71.2,
+      54.8
+     ],
+     "luminance": 0.1032,
+     "warmth": 2.285
+    },
+    "sunlit-frame": {
+     "srgb": [
+      218.7,
+      220.7,
+      222.6
+     ],
+     "luminance": 0.7187,
+     "warmth": 0.983
+    }
+   }
+  },
+  "summer-sun-specular-off": {
+   "web": {
+    "sunlit-brick": {
+     "srgb": [
+      172.7,
+      98.4,
+      73.4
+     ],
+     "luminance": 0.2045,
+     "warmth": 2.353
+    },
+    "sunlit-frame": {
+     "srgb": [
+      231.9,
+      224.4,
+      218.7
+     ],
+     "luminance": 0.7616,
+     "warmth": 1.061
+    }
+   },
+   "unreal": {
+    "sunlit-brick": {
+     "srgb": [
+      171.1,
+      98.2,
+      72.7
+     ],
+     "luminance": 0.2003,
+     "warmth": 2.353
+    },
+    "sunlit-frame": {
+     "srgb": [
+      241.7,
+      239.6,
+      233.8
+     ],
+     "luminance": 0.8684,
+     "warmth": 1.034
+    }
+   }
+  }
+ }
+}

@@ -1,3 +1,6 @@
+Latest Windows evidence: [locked solar crops with source diffuse ambient](windows-source-ambient/README.md).
+The isolated source-light experiment passes four crops. A fully lit saved map remains pending in #2424.
+
 Latest evidence: [private winter Sun/material causal observation](linux-causal-sun-v2/README.md).
 The diagnostic completed; it supplies no product fix and #2398 remains open.
 

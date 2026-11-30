@@ -1,0 +1,52 @@
+[
+  {
+    "name": "winter-stock",
+    "fraction": 0.0,
+    "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+    "scale": [
+      0.09,
+      0.09,
+      1.15
+    ]
+  },
+  {
+    "name": "winter-diffuse",
+    "fraction": 0.0,
+    "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+    "scale": [
+      0.09,
+      0.09,
+      1.15
+    ]
+  },
+  {
+    "name": "summer-stock",
+    "fraction": 1.0,
+    "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+    "scale": [
+      1.5,
+      1.5,
+      0.38
+    ]
+  },
+  {
+    "name": "summer-diffuse",
+    "fraction": 1.0,
+    "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+    "scale": [
+      1.5,
+      1.5,
+      0.38
+    ]
+  },
+  {
+    "name": "winter-return",
+    "fraction": 0.0,
+    "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+    "scale": [
+      0.09,
+      0.09,
+      1.15
+    ]
+  }
+]
