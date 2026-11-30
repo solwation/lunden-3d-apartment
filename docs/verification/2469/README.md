@@ -105,3 +105,17 @@ The run directory was
 Unreal-only development tooling: no player changelog, public downstream transfer,
 Windows-standard change, product material change, Shipping cook or release is needed.
 Root owns final integration, publication, pinned HTTPS image comment and issue closure.
+
+## Publication and final integration
+
+Root integrated the reviewed change on current main; all six implementation/test
+file hashes match the integration provenance. An independent upstream seasonal-capture
+guidance change in `docs/development/unreal.md` was preserved outside this feature's
+section, so that documentation file's whole-file hash differs. No render code changed.
+See [Root review](root-integration-review.json).
+
+Both original images were pushed in `60e339aec36286ecdcebfcecff74db8eba2419dc`,
+anonymously fetched over HTTPS with exact byte/SHA256 matches
+([receipts](published-images.json)), and embedded in
+[issue comment 7285232588](https://github.com/solwation/lunden-3d-apartment/issues/2469#issuecomment-7285232588)
+before the closing commit.

@@ -1,0 +1,20 @@
+{
+  "at": "2026-11-30T16:47:28.318266+00:00",
+  "commit": "60e339aec36286ecdcebfcecff74db8eba2419dc",
+  "images": [
+    {
+      "name": "native-640x360.png",
+      "url": "https://raw.githubusercontent.com/solwation/lunden-3d-apartment/60e339aec36286ecdcebfcecff74db8eba2419dc/docs/verification/2469/native-640x360.png",
+      "http": 200,
+      "bytes": 24932,
+      "sha256": "c55dea761ece5cac444f22fbaff6decff35d56c9c308544aa82a837ce4a357b4"
+    },
+    {
+      "name": "native-320x200.png",
+      "url": "https://raw.githubusercontent.com/solwation/lunden-3d-apartment/60e339aec36286ecdcebfcecff74db8eba2419dc/docs/verification/2469/native-320x200.png",
+      "http": 200,
+      "bytes": 8463,
+      "sha256": "ba0d674629416a370fa2eb56a0ba74dbf31bd0aaa18dd4041b7683d5c33090c0"
+    }
+  ]
+}

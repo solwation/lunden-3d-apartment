@@ -1,0 +1,13 @@
+{
+  "at": "2026-11-30T16:47:49.447820+00:00",
+  "imageCommit": "60e339aec36286ecdcebfcecff74db8eba2419dc",
+  "imageComment": "https://github.com/solwation/lunden-3d-apartment/issues/2469#issuecomment-7285232588",
+  "rootViewedOriginals": true,
+  "implementationFilesByteIdenticalToIntegrationProvenance": true,
+  "independentRebaseChange": "docs/development/unreal.md seasonal-capture guidance changed by d9c2f67b outside screenshot section; preserved and reviewed. Thus its full-file SHA differs from candidate while all six implementation/test file hashes match.",
+  "finalGuideSha256": "56417ecf9ffbb496fe7429ccf73d279713a235a8b64a5c931850cd2c1a75db6c",
+  "nativeRerunRequired": false,
+  "reason": "Source-bound same rendered request/fixture code; only a wider Linux caller wait and unrelated upstream changes.",
+  "downstream": "Not applicable: original Unreal/Linux verification tools only.",
+  "release": "No player-facing code/assets; no app release required."
+}
