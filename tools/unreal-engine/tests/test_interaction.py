@@ -573,7 +573,7 @@ def run():
                 rests[ident] = (lever, water, at, lever.get_actor_rotation().quaternion(), count(act[ident]))
                 act[ident].call_method("OpenDoor")
             yield from seconds(.09)
-            mid = {i: math.degrees(quat_angle(rest, lever.get_actor_rotation().quaternion()))
+            mid = {i: quat_angle(rest, lever.get_actor_rotation().quaternion())
                    for i, (lever, _, _, rest, _) in rests.items()}
             yield from seconds(.3)
             for ident, row in lever_rows.items():
@@ -583,15 +583,17 @@ def run():
                 opened = lever.get_actor_rotation().quaternion()
                 aim = delta.rotate_vector(rest.rotate_vector(up))
                 error = math.dist(xyz(aim), xyz(opened.rotate_vector(up)))
-                turned = math.degrees(quat_angle(rest, opened))
-                if water.get_editor_property("hidden") or error > .02 or not 0 < mid[ident] < turned:
+                turned = quat_angle(rest, opened)
+                expected_angle = quat_angle(u.Quat(0, 0, 0, 1), delta)
+                if (water.get_editor_property("hidden") or error > .02 or abs(turned - expected_angle) > 1 or
+                        not 0 < mid[ident] < turned):
                     problems.append(f"{ident}: intermediate {mid[ident]:.2f}, open {turned:.2f}, direction error {error:.4f}")
                 evidence["tapLevers"][ident] = {"pivotCm": xyz(lever.get_actor_location()),
                                                "midAngleDeg": mid[ident], "openAngleDeg": turned}
                 act[ident].call_method("CloseDoor")
             yield from seconds(.3)
             for ident, (lever, water, at, rest, before) in rests.items():
-                returned = math.degrees(quat_angle(rest, lever.get_actor_rotation().quaternion()))
+                returned = quat_angle(rest, lever.get_actor_rotation().quaternion())
                 if (not water.get_editor_property("hidden") or returned > 1 or
                         math.dist(at, xyz(lever.get_actor_location())) > .1 or count(act[ident]) != before + 2):
                     problems.append(f"{ident}: mixer failed to return after exactly two changes")
