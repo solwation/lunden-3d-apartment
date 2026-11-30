@@ -11,7 +11,8 @@ On a temporary level with the world's GameMode (as test_save.py), from an empty 
    opens the pause menu while playing and steps back while it is open.
 4. Settings: graphics level, resolution, frame rate, mouse speed, inverted mouse and two volumes, each through the menu,
    change their effect at once and are in the save slot.
-5. The interaction prompt follows the ordinary E route and hides for out-of-reach, occluded and paused targets.
+5. The centered aim dot is visible only during play. The interaction prompt follows the ordinary E route and hides
+   for out-of-reach, occluded and paused targets.
 6. The minimap follows the player's position, heading and current floor. The physical K key toggles the current
    view without saving, and the Settings button still changes the saved visibility.
 7. Q and the mouse pick two model surfaces at the exported plan width. A miss, a third click and pausing update the
@@ -247,6 +248,37 @@ def ui_test():
         u.log(f"LUNDEN_UI_TEST start {json.dumps(result['start'])}")
         if wanted or start["open"] or start["paused"]:
             raise RuntimeError(f"Under automation the start menu must stay closed: {result['start']}")
+
+        aim_dot = hud.get_editor_property("AimDot")
+        slot = aim_dot.get_editor_property("slot")
+        anchors = slot.get_anchors()
+        center = u.Vector2D(0.5, 0.5)
+        if (anchors.minimum != center or anchors.maximum != center or slot.get_alignment() != center
+                or slot.get_position() != u.Vector2D(0, 0)):
+            raise RuntimeError("The aim dot is not centered on the viewport")
+
+        aim_dot_states = {}
+
+        def check_aim_dot(stage, shown):
+            actual = aim_dot.get_visibility()
+            expected = u.SlateVisibility.HIT_TEST_INVISIBLE if shown else u.SlateVisibility.COLLAPSED
+            if actual != expected:
+                raise RuntimeError(f"Aim dot {stage}: {actual}, expected {expected}")
+            aim_dot_states[stage] = str(actual)
+
+        check_aim_dot("initialPlay", True)
+        menu.call_method("Open", (True,))
+        check_aim_dot("startMenu", False)
+        click("BtnSettings")
+        check_aim_dot("settings", False)
+        menu.call_method("ShowMain")
+        click("BtnPlay")
+        check_aim_dot("afterPlay", True)
+        menu.call_method("Open", (False,))
+        check_aim_dot("pause", False)
+        click("BtnPlay")
+        check_aim_dot("afterResume", True)
+        result["aimDot"] = aim_dot_states
 
         net = state["pawn"].get_component_by_class(u.load_class(None, NETWORK))
         visitors = hud.get_editor_property("Visitors")

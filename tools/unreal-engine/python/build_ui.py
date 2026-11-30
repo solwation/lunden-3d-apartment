@@ -10,7 +10,7 @@ Assets (one owner, #2286):
                          speed on BP_LundenPlayer, inverted pitch through IMC_LundenInvertY), ApplyVolumes (sound-mix
                          overrides from ui-extensions.json `volumes`); ReadNumber, ReadFlag, QualityName,
                          ResolutionAfter, BaseLookDegrees (the export's spawn.player.mouseSens in degrees).
-  UI/WBP_LundenHud       Compass, frame rate, online visitors, interaction prompt, minimap and two-point measuring.
+  UI/WBP_LundenHud       Aim dot, compass, frame rate, online visitors, interaction prompt, minimap and measuring.
                         Bearing = PlanNorth + 90 + control yaw: the
                          web's planNorth - yaw with the web yaw = -90 - Unreal yaw (tools/unreal-engine/coordinates.mjs).
                          PlanNorth is the export's site.planNorthDeg. The minimap starts from hud.map; K toggles the
@@ -1082,6 +1082,16 @@ def hud(values, maps):
 
     minimap_widget(tree, values, maps)
     measure_hud(wbp, tree)
+    aim_dot = tree.add(u.Image, "AimDot", "Root")
+    canvas_slot(aim_dot, (0.5, 0.5, 0.5, 0.5), (0.5, 0.5), size=(8, 8))
+    round_brush(aim_dot, (1, 1, 1, 0.9))
+    brush = aim_dot.get_editor_property("brush")
+    outline = brush.get_editor_property("outline_settings")
+    outline.set_editor_property("width", 1.0)
+    outline.set_editor_property("color", slate((0, 0, 0, 0.35)))
+    brush.set_editor_property("outline_settings", outline)
+    aim_dot.set_editor_property("brush", brush)
+    aim_dot.set_visibility(u.SlateVisibility.HIT_TEST_INVISIBLE)
     variables(wbp, {"ShowMap": BOOL, "MapElapsed": REAL, "UsePromptVisible": BOOL, "PromptElapsed": REAL, "PlanNorth": REAL, "Bearing": REAL, "ShowFps": BOOL, "Frames": INT, "FpsElapsed": REAL,
                     "FpsEvery": REAL, "FpsValue": INT, "LetterRadius": REAL, "VisitorsElapsed": REAL, "VisitorsCount": INT})
     me = class_path(HUD)
@@ -1132,6 +1142,9 @@ def hud(values, maps):
     feed(flag, "Default", True)
     g.set("ShowFps", out(flag, "Value"))
     visibility(g, g.get("Fps"), g.get("ShowFps"))
+
+    g, p, _ = function(wbp, "SetAimDotVisible", [("Show", BOOL)])
+    visibility(g, g.get("AimDot"), p["Show"], shown="HitTestInvisible")
 
     g, p, _ = function(wbp, "SetUsePrompt", [("Show", BOOL)])
     g.branch(g.pure("KismetMathLibrary:NotEqual_BoolBool", A=g.get("UsePromptVisible"), B=p["Show"]))
@@ -1365,6 +1378,7 @@ def menu(extensions, privacy):
     g.run(me + ":RefreshLabels")
     g.run("/Script/UMG.Widget:SetVisibility", InVisibility="Visible")
     g.run("GameplayStatics:SetGamePaused", bPaused=True)
+    g.run(hud_class + ":SetAimDotVisible", target=g.get("Hud"), Show=False)
     g.run(hud_class + ":SetUsePrompt", target=g.get("Hud"), Show=False)
     g.run(hud_class + ":SetVisitors", target=g.get("Hud"), Count=0)
     g.run("/Script/UMG.WidgetBlueprintLibrary:SetInputMode_UIOnlyEx", PlayerController=owner(g), InWidgetToFocus=g.get("BtnPlay"),
@@ -1387,6 +1401,7 @@ def menu(extensions, privacy):
     link(same, inp(seq, "execute"))
     g.run("/Script/UMG.Widget:SetVisibility", InVisibility="Collapsed")
     g.run("GameplayStatics:SetGamePaused", bPaused=False)
+    g.run(hud_class + ":SetAimDotVisible", target=g.get("Hud"), Show=True)
     g.run("/Script/UMG.WidgetBlueprintLibrary:SetInputMode_GameOnly", PlayerController=owner(g), bFlushInput=True)
     g.set("bShowMouseCursor", False, owner="/Script/Engine.PlayerController", target=owner(g))
     g.set("IsOpen", False)
