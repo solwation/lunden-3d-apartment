@@ -166,3 +166,13 @@ isolated save backup, and clean frozen Git state.
 repository copy. No further native or broad suite was run after the successful
 assigned checks. Root owns publication and issue closure; this candidate commit
 uses `Refs #2491` only.
+
+## Delivery
+
+Root published the byte-exact harness and reviewed proof in `5dd99fd6`.
+[Unreal export CI](https://github.com/solwation/lunden-3d-apartment/actions/runs/46484075340)
+passed. The anonymous README returned HTTP 200 with exact bytes, and the
+[completion evidence](https://github.com/solwation/lunden-3d-apartment/issues/2491#issuecomment-7287834488)
+was posted before the resolving push. No before/bug screenshots belong to this
+nonvisual change, so image retention removes nothing. Public transfer and an
+application release do not apply to this original-only editor-test harness.
