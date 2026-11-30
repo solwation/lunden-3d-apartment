@@ -1,0 +1,114 @@
+{
+  "convergence-sunmid-f024.png": {
+    "name": "convergence-sunmid-f024.png",
+    "chunks": 43,
+    "streamBytes": 332186,
+    "discardedTrailingBytes": 107809,
+    "streamSHA256": "c979e01122e0b3e7f495c16accea98ea9674faeaa8bc22ee5a745449ed75a84c",
+    "decodedRGBAUnchanged": true
+  },
+  "convergence-neutralmid-f024.png": {
+    "name": "convergence-neutralmid-f024.png",
+    "chunks": 43,
+    "streamBytes": 329694,
+    "discardedTrailingBytes": 110301,
+    "streamSHA256": "9b0294d65c895e932f7cd058d08135e6ffa8abee9cc4e31c555bfdecb614200b",
+    "decodedRGBAUnchanged": true
+  },
+  "convergence-sunmid-f096.png": {
+    "name": "convergence-sunmid-f096.png",
+    "chunks": 50,
+    "streamBytes": 385911,
+    "discardedTrailingBytes": 54084,
+    "streamSHA256": "baf80fec7cb1cc7738230ba7c9fb8808c900d1fd4fcf048564ee467dab7d27fd",
+    "decodedRGBAUnchanged": true
+  },
+  "convergence-neutralmid-f096.png": {
+    "name": "convergence-neutralmid-f096.png",
+    "chunks": 46,
+    "streamBytes": 359046,
+    "discardedTrailingBytes": 80949,
+    "streamSHA256": "9f475af3223f2018003910be6b2fe0e55d5b861b14749406e1116d031b91961b",
+    "decodedRGBAUnchanged": true
+  },
+  "convergence-sunmid-f192.png": {
+    "name": "convergence-sunmid-f192.png",
+    "chunks": 50,
+    "streamBytes": 386536,
+    "discardedTrailingBytes": 53459,
+    "streamSHA256": "bfc24f5a7a7863d6e34fed4de67d8fc974c22000ca820e21d292a379896dbfee",
+    "decodedRGBAUnchanged": true
+  },
+  "convergence-neutralmid-f192.png": {
+    "name": "convergence-neutralmid-f192.png",
+    "chunks": 46,
+    "streamBytes": 359342,
+    "discardedTrailingBytes": 80653,
+    "streamSHA256": "0639f5f12121a109c8e97b2a78da16f8175bc80907a0509042c321aecb92b4c7",
+    "decodedRGBAUnchanged": true
+  },
+  "components-sunmid_both-f192.png": {
+    "name": "components-sunmid_both-f192.png",
+    "chunks": 50,
+    "streamBytes": 386127,
+    "discardedTrailingBytes": 53868,
+    "streamSHA256": "97105ac98d80bba33c8fdbd3391574cf94b769fa57416e350e034414c2be4e7d",
+    "decodedRGBAUnchanged": true
+  },
+  "components-neutralmid_both-f192.png": {
+    "name": "components-neutralmid_both-f192.png",
+    "chunks": 46,
+    "streamBytes": 359558,
+    "discardedTrailingBytes": 80437,
+    "streamSHA256": "d7783062730be4be36e59e4274ae86792b67153b36137e261598acf560a52146",
+    "decodedRGBAUnchanged": true
+  },
+  "components-sunmid_gi-f192.png": {
+    "name": "components-sunmid_gi-f192.png",
+    "chunks": 50,
+    "streamBytes": 386446,
+    "discardedTrailingBytes": 53549,
+    "streamSHA256": "d92b536d22e7f538e78a9ffe89a9d6d7d2d4110c15b277f00b2b3be06db53d11",
+    "decodedRGBAUnchanged": true
+  },
+  "components-neutralmid_gi-f192.png": {
+    "name": "components-neutralmid_gi-f192.png",
+    "chunks": 46,
+    "streamBytes": 359448,
+    "discardedTrailingBytes": 80547,
+    "streamSHA256": "35167c22644ddc5d7b472fdcf43c1013f19ef97bb0224c4dcacf9c0793654d7d",
+    "decodedRGBAUnchanged": true
+  },
+  "components-sunmid_reflect-f192.png": {
+    "name": "components-sunmid_reflect-f192.png",
+    "chunks": 44,
+    "streamBytes": 339044,
+    "discardedTrailingBytes": 100951,
+    "streamSHA256": "f609e867da28d04820af183900aea07a37438f4d40e4e0b50b0da19918913c52",
+    "decodedRGBAUnchanged": true
+  },
+  "components-neutralmid_reflect-f192.png": {
+    "name": "components-neutralmid_reflect-f192.png",
+    "chunks": 44,
+    "streamBytes": 338149,
+    "discardedTrailingBytes": 101846,
+    "streamSHA256": "0fbcee6255d47a3da55c69906ba18d4c67c59f55838340e81445dc8274f314b3",
+    "decodedRGBAUnchanged": true
+  },
+  "components-sunmid_none-f024.png": {
+    "name": "components-sunmid_none-f024.png",
+    "chunks": 44,
+    "streamBytes": 339049,
+    "discardedTrailingBytes": 100946,
+    "streamSHA256": "da032323e2e3571b783b109b0babcf148faed1eb9342c5a7ccd36d52fbf6b5b4",
+    "decodedRGBAUnchanged": true
+  },
+  "components-neutralmid_none-f024.png": {
+    "name": "components-neutralmid_none-f024.png",
+    "chunks": 44,
+    "streamBytes": 338111,
+    "discardedTrailingBytes": 101884,
+    "streamSHA256": "60f6d7784001fc68b02ef3ed680bf86d3ff4f1634311079f7e7b02a146ab2aac",
+    "decodedRGBAUnchanged": true
+  }
+}
