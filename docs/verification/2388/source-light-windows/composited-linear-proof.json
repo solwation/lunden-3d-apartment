@@ -1,0 +1,83 @@
+{
+  "door": {
+    "meansLinearRgb": {
+      "all": [
+        0.611796875,
+        0.85787109375,
+        0.9838671875
+      ],
+      "scenelights": [
+        0.3462109375,
+        0.50298828125,
+        0.5962109375
+      ],
+      "painted": [
+        0.265712890625,
+        0.354931640625,
+        0.3877734375
+      ],
+      "dark": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "compositionMaxAbs": 0.00048828125,
+    "allScreenMax8bit": 2,
+    "scenelightsScreenMax8bit": 1
+  },
+  "lower": {
+    "meansLinearRgb": {
+      "all": [
+        0.6365625,
+        0.88798828125,
+        1.0191796875
+      ],
+      "scenelights": [
+        0.34904296875,
+        0.5071484375,
+        0.60115234375
+      ],
+      "painted": [
+        0.287880859375,
+        0.3809765625,
+        0.418427734375
+      ],
+      "dark": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "compositionMaxAbs": 0.00048828125,
+    "allScreenMax8bit": 1,
+    "scenelightsScreenMax8bit": 1
+  },
+  "upper": {
+    "meansLinearRgb": {
+      "all": [
+        0.4009375,
+        0.559111328125,
+        0.640625
+      ],
+      "scenelights": [
+        0.2221826171875,
+        0.322783203125,
+        0.382646484375
+      ],
+      "painted": [
+        0.178837890625,
+        0.236435546875,
+        0.25783203125
+      ],
+      "dark": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "compositionMaxAbs": 0.00048828125,
+    "allScreenMax8bit": 39,
+    "scenelightsScreenMax8bit": 3
+  }
+}

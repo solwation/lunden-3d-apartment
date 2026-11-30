@@ -1,0 +1,16 @@
+{
+  "sourceRevision": "9be237228f1bef79ce4c199abeef73439fae9c5a",
+  "snapshotSHA256": {
+    "atlas-before": "56fde4b18a0f3b2152b217b7ac5768af43fdba63a0390eb90fee1014e9933014",
+    "atlas-after": "9e1b98cc640e220b17b91d80b352ff3f40e3fcf676a818c958596645a4a82241",
+    "replacement-before": "9e1b98cc640e220b17b91d80b352ff3f40e3fcf676a818c958596645a4a82241",
+    "replacement-after": "9e1b98cc640e220b17b91d80b352ff3f40e3fcf676a818c958596645a4a82241"
+  },
+  "initialFileCount": 5525,
+  "atlasFilesAdded": [
+    "Content/Lunden/Generated/Private2388Environment/T_SourceGlassAtlas.uasset"
+  ],
+  "replacementFilesChanged": 0,
+  "nativeAtlasExitCode": 0,
+  "nativeReplacementExitCode": 0
+}
