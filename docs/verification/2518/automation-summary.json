@@ -1,0 +1,29 @@
+{
+  "succeeded": 0,
+  "succeededWithWarnings": 1,
+  "failed": 0,
+  "notRun": 0,
+  "totalDuration": 37.924503326416016,
+  "tests": [
+    {
+      "fullTestPath": "Editor.Python.Lunden.test_shader_reservation_capture",
+      "state": "Success",
+      "duration": 37.924503326416016,
+      "entries": [
+        {
+          "event": {
+            "type": "Warning",
+            "message": "LogHttp: HTTP request timed out after 3.00 seconds URL=https://www.google.com/generate_204",
+            "context": "log",
+            "artifact": "00000000000000000000000000000000"
+          },
+          "filename": "",
+          "lineNumber": -1,
+          "timestamp": "2026.11.30-13.47.59"
+        }
+      ],
+      "warnings": 1,
+      "errors": 0
+    }
+  ]
+}

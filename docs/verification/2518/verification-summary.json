@@ -1,0 +1,20 @@
+{
+  "nativeRevision": "acd19bf4feb6bc458dc53a3a737c19d7fed44b7e",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "logicalCPUs": 16,
+  "reservedThreads": 13,
+  "observedShaderWorkers": 3,
+  "freshPerRunDDCAndZen": true,
+  "engineCompressedCachePresent": true,
+  "minimumSampledAvailableKiB": 23785144,
+  "maximumSampledSwapUsedKiB": 0,
+  "imageSHA256": "8417f23a63051eeaa345ea2b200a33223e1a92bd5efd0d99b713b223a7e38770",
+  "unitTests": {
+    "passed": 18,
+    "seconds": 4.66,
+    "sourceRevision": "bfb18d19cef845e849aa7a377981b7532f76d72d",
+    "filesIdenticalToNativeRevision": true
+  },
+  "protectedSourcesAndFixtureUnchanged": true,
+  "zenInterruptionIssue": 2528
+}

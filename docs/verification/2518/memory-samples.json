@@ -1,0 +1,59 @@
+[
+  {
+    "utc": "2026-11-30T13:40:08.465973+00:00",
+    "MemAvailable": 28520880,
+    "SwapTotal": 8388608,
+    "SwapFree": 8388608
+  },
+  {
+    "utc": "2026-11-30T13:43:02.614880+00:00",
+    "MemAvailable": 25157612,
+    "SwapTotal": 8388608,
+    "SwapFree": 8388608
+  },
+  {
+    "utc": "2026-11-30T13:44:57.007544+00:00",
+    "MemAvailable": 25723188,
+    "SwapTotal": 8388608,
+    "SwapFree": 8388608
+  },
+  {
+    "utc": "2026-11-30T13:46:31.022553+00:00",
+    "MemAvailable": 26966456,
+    "SwapTotal": 8388608,
+    "SwapFree": 8388608
+  },
+  {
+    "utc": "2026-11-30T13:47:46.750764+00:00",
+    "MemAvailable": 24471192,
+    "SwapTotal": 8388608,
+    "SwapFree": 8388608,
+    "processes": [
+      "  72844   72210       09:00 79.7 5086900 UnrealEditor-Cm",
+      " 218305   72844       04:26  0.7 117276 zenserver",
+      " 300670   72844       00:32 19.7 95856 ShaderCompileWo",
+      " 300671   72844       00:32 16.6 95088 ShaderCompileWo",
+      " 300672   72844       00:32 18.4 98552 ShaderCompileWo"
+    ]
+  },
+  {
+    "utc": "2026-11-30T13:48:26.991265+00:00",
+    "MemAvailable": 23785144,
+    "SwapTotal": 8388608,
+    "SwapFree": 8388608,
+    "processes": [
+      "  72844   72210       09:40 83.0 4722336 UnrealEditor-Cm",
+      " 218305   72844       05:07  0.7 117276 zenserver",
+      " 316060   72844       00:29 52.4 100208 ShaderCompileWo",
+      " 316061   72844       00:29 52.8 99968 ShaderCompileWo",
+      " 316063   72844       00:28 53.3 100992 ShaderCompileWo"
+    ]
+  },
+  {
+    "utc": "2026-11-30T13:49:34.189886+00:00",
+    "MemAvailable": 28080152,
+    "SwapTotal": 8388608,
+    "SwapFree": 8388608,
+    "processes": []
+  }
+]

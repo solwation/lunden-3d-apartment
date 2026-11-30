@@ -1,0 +1,30 @@
+[2026.11.30-13.41.38:761][  0]LogZenServiceInstance: Local ZenServer AutoLaunch initialization completed in 26.876 seconds
+[2026.11.30-13.41.39:108][  0]LogShaderCompilers: Display: Using 3 local workers for shader compilation
+[2026.11.30-13.43.19:838][  0]LogZenServiceInstance: Display: Local ZenServer is unreachable, initiating recovery...
+[2026.11.30-13.43.20:060][  0]LogZenServiceInstance: Display: Local ZenServer at http://[::1]:8558 post recovery finished in 0.222 seconds, status: Healthy
+[2026.11.30-13.44.44:242][  0]LogMaterial: Display: Missing cached shadermap for /Engine/EngineMaterials/WorldGridMaterial.WorldGridMaterial in VULKAN_SM5, Default, SM5, Editor (DDC key hash: 3d2391c3cd84e100d8c116f1e2b1b39f3171fb95), compiling. Is special engine material.
+[2026.11.30-13.44.44:615][  0]LogMaterial: Display: Missing cached shadermap for /Engine/EngineMaterials/DefaultDeferredDecalMaterial.DefaultDeferredDecalMaterial in VULKAN_SM5, Default, SM5, Editor (DDC key hash: 22b7eb9e8ca9084f6fbd39e3f5cd8d846f4d45ef), compiling. 
+[2026.11.30-13.44.44:976][  0]LogMaterial: Display: Missing cached shadermap for /Engine/EngineMaterials/DefaultLightFunctionMaterial.DefaultLightFunctionMaterial in VULKAN_SM5, Default, SM5, Editor (DDC key hash: f3e0ce9c42c89c24de743b30551d43ef386d4455), compiling. 
+[2026.11.30-13.44.45:178][  0]LogMaterial: Display: Missing cached shadermap for /Engine/EngineMaterials/DefaultPostProcessMaterial.DefaultPostProcessMaterial in VULKAN_SM5, Default, SM5, Editor (DDC key hash: 726a7d4b9e2c1cf5711b2619f5f65c8ea64331fe), compiling. 
+[2026.11.30-13.47.09:661][  0]LogShaderCompilers: Display: ================================================
+[2026.11.30-13.47.09:661][  0]LogShaderCompilers: Display: === FShaderJobCache stats ===
+[2026.11.30-13.47.09:661][  0]LogShaderCompilers: Display: Total job queries 8602, among them cache hits 177 (2.06%), DDC hits 6103 (70.95%), Duplicates 1762 (20.48%)
+[2026.11.30-13.47.09:661][  0]LogShaderCompilers: Display: === Shader Compilation stats ===
+[2026.11.30-13.47.09:661][  0]LogShaderCompilers: Display: Shaders Compiled: 560
+[2026.11.30-13.47.09:661][  0]LogShaderCompilers: Display: Total thread time: 415.212 s
+[2026.11.30-13.47.09:661][  0]LogShaderCompilers: Display: Total thread preprocess time: 158.229 s
+[2026.11.30-13.47.09:661][  0]LogShaderCompilers: Display: === Material stats ===
+[2026.11.30-13.47.09:661][  0]LogShaderCompilers: Display: ================================================
+[2026.11.30-13.47.11:285][  0]LogShaderCompilers: Display: ================================================
+[2026.11.30-13.47.11:285][  0]LogShaderCompilers: Display: === FShaderJobCache stats ===
+[2026.11.30-13.47.11:285][  0]LogShaderCompilers: Display: Total job queries 8602, among them cache hits 177 (2.06%), DDC hits 6103 (70.95%), Duplicates 1762 (20.48%)
+[2026.11.30-13.47.11:285][  0]LogShaderCompilers: Display: === Shader Compilation stats ===
+[2026.11.30-13.47.11:285][  0]LogShaderCompilers: Display: Shaders Compiled: 560
+[2026.11.30-13.47.11:285][  0]LogShaderCompilers: Display: Total thread time: 415.212 s
+[2026.11.30-13.47.11:285][  0]LogShaderCompilers: Display: Total thread preprocess time: 158.229 s
+[2026.11.30-13.47.11:285][  0]LogShaderCompilers: Display: === Material stats ===
+[2026.11.30-13.47.11:285][  0]LogShaderCompilers: Display: ================================================
+[2026.11.30-13.47.56:248][ 44]LogPython: LUNDEN_LINUX_PROFILE_OK {"engine": "5.8.4-58902052+++UE5+Release-5.8", "platform": "Linux", "settings": {"r.DynamicGlobalIlluminationMethod": 0, "r.ReflectionMethod": 0, "r.Shadow.Virtual.Enable": 0, "r.Nanite": 0, "r.RayTracing": 0, "r.ShadowQuality": 0, "r.VolumetricFog": 0}, "expected": {"r.DynamicGlobalIlluminationMethod": 0, "r.ReflectionMethod": 0, "r.Shadow.Virtual.Enable": 0, "r.Nanite": 0, "r.RayTracing": 0, "r.ShadowQuality": 0, "r.VolumetricFog": 0}}
+[2026.11.30-13.48.33:914][ 44]LogPython: LUNDEN_SCREENSHOT linux-fixture: /home/devcontainers/.local/state/lunden-codex-20261130/capture-resume-cold/linux-fixture.png
+[2026.11.30-13.48.34:047][ 44]LogPython: LUNDEN_LINUX_RENDER_OK /home/devcontainers/.local/state/lunden-codex-20261130/capture-resume-cold/linux-fixture.png
+[2026.11.30-13.48.34:169][ 46]LogAutomationController: Display: Test Completed. Result={Success} Name={test_shader_reservation_capture} Path={Editor.Python.Lunden.test_shader_reservation_capture}

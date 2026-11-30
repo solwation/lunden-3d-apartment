@@ -402,7 +402,8 @@ otherwise UE 5.8.4's interactive Automation editor replaces the absolute reserve
 with its percentage rule above 12 logical CPUs. Commandlets already use the
 absolute reserve. The Unreal log reports how many workers
 the engine actually chose. The editor slot, process time limit and result
-checks also apply with the reservation.
+checks also apply with the reservation. The [cold Automation verification](../verification/2518/README.md)
+records three workers, a completed fixture image and separate native/runner/outer results.
 
 Use `python tools/unreal-engine/python/probe_linux.py` through the runner to check
 the applied quality settings inside the engine. `--vulkan-icd /absolute/path.json`
