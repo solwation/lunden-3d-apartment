@@ -1,0 +1,194 @@
+{
+  "living-room-day_stock-f192.png": {
+    "name": "living-room-day_stock-f192.png",
+    "chunks": 33,
+    "streamBytes": 252841,
+    "discardedTrailingBytes": 63068,
+    "streamSHA256": "706df62974e75652f13404d8b0c8ee35003f78cd31bcc3e2052dd0aca9688fd8",
+    "decodedRGBAUnchanged": true
+  },
+  "living-room-day_cubemap0-f192.png": {
+    "name": "living-room-day_cubemap0-f192.png",
+    "chunks": 40,
+    "streamBytes": 304221,
+    "discardedTrailingBytes": 11688,
+    "streamSHA256": "6b4068cab12f2918bd502ce5d62534ae50e91ec816a527876bf27e8b0f5fb82f",
+    "decodedRGBAUnchanged": true
+  },
+  "living-room-day_gi0-f192.png": {
+    "name": "living-room-day_gi0-f192.png",
+    "chunks": 34,
+    "streamBytes": 261405,
+    "discardedTrailingBytes": 54504,
+    "streamSHA256": "1b0ec90be02c0e1ddc0ba8ca63fc05d9f7861eda5d17f74910d5a7709cb079cb",
+    "decodedRGBAUnchanged": true
+  },
+  "living-room-evening_stock-f192.png": {
+    "name": "living-room-evening_stock-f192.png",
+    "chunks": 51,
+    "streamBytes": 398783,
+    "discardedTrailingBytes": 41212,
+    "streamSHA256": "a584a33296fce1314df1e5fa68402c198146bfeb107ce99da33c8f12f90c913f",
+    "decodedRGBAUnchanged": true
+  },
+  "living-room-evening_cubemap0-f192.png": {
+    "name": "living-room-evening_cubemap0-f192.png",
+    "chunks": 52,
+    "streamBytes": 408752,
+    "discardedTrailingBytes": 31243,
+    "streamSHA256": "438f3b7fe74de121e07a1c8c962141424ae5705e0a7b9a11c212004dc0cde9cd",
+    "decodedRGBAUnchanged": true
+  },
+  "living-room-evening_gi0-f192.png": {
+    "name": "living-room-evening_gi0-f192.png",
+    "chunks": 40,
+    "streamBytes": 311310,
+    "discardedTrailingBytes": 4599,
+    "streamSHA256": "28c89c3c0685739eb342d501805fc4f6e4f05d87db077c8aec33b4906d5c3d6c",
+    "decodedRGBAUnchanged": true
+  },
+  "start-day_stock-f192.png": {
+    "name": "start-day_stock-f192.png",
+    "chunks": 42,
+    "streamBytes": 321717,
+    "discardedTrailingBytes": 118278,
+    "streamSHA256": "1c4045953a06f6b7b41dada08f85b3865215b5cc4990f18392ba45b9488a7d03",
+    "decodedRGBAUnchanged": true
+  },
+  "start-day_cubemap0-f192.png": {
+    "name": "start-day_cubemap0-f192.png",
+    "chunks": 39,
+    "streamBytes": 298756,
+    "discardedTrailingBytes": 17153,
+    "streamSHA256": "b9728e77037ab1c71cfd4a38980d6f1c14a4a4133b8213f2998514c8c612bf64",
+    "decodedRGBAUnchanged": true
+  },
+  "start-day_gi0-f192.png": {
+    "name": "start-day_gi0-f192.png",
+    "chunks": 43,
+    "streamBytes": 330275,
+    "discardedTrailingBytes": 109720,
+    "streamSHA256": "528cb0d8bb8549cd15176276e0d6205389c7a8a9eb80d32d6cbca0ccab8e35f4",
+    "decodedRGBAUnchanged": true
+  },
+  "start-night_stock-f192.png": {
+    "name": "start-night_stock-f192.png",
+    "chunks": 22,
+    "streamBytes": 161305,
+    "discardedTrailingBytes": 60483,
+    "streamSHA256": "e378e65d19ae342d9bb9a451bb1c2f8952b3b7c97914610eda21c6b16f6df8c9",
+    "decodedRGBAUnchanged": true
+  },
+  "start-night_cubemap0-f192.png": {
+    "name": "start-night_cubemap0-f192.png",
+    "chunks": 10,
+    "streamBytes": 60611,
+    "discardedTrailingBytes": 18408,
+    "streamSHA256": "8b3262a733dabf9e2740451877dbfe725a29b31ac208f710c332de4bf1a6667b",
+    "decodedRGBAUnchanged": true
+  },
+  "start-night_gi0-f192.png": {
+    "name": "start-night_gi0-f192.png",
+    "chunks": 24,
+    "streamBytes": 173220,
+    "discardedTrailingBytes": 52445,
+    "streamSHA256": "444d9bcd835dcca483e908c5a7467f95c8ca109c0445a3b5ae583145c061c098",
+    "decodedRGBAUnchanged": true
+  },
+  "patio-christmas_stock-f192.png": {
+    "name": "patio-christmas_stock-f192.png",
+    "chunks": 53,
+    "streamBytes": 417005,
+    "discardedTrailingBytes": 22990,
+    "streamSHA256": "0d6b431616e68c5214bcc51bd9d1cc903ecc3c150b7e63bfdc480ce9ca187cc5",
+    "decodedRGBAUnchanged": true
+  },
+  "patio-christmas_cubemap0-f192.png": {
+    "name": "patio-christmas_cubemap0-f192.png",
+    "chunks": 53,
+    "streamBytes": 411546,
+    "discardedTrailingBytes": 28449,
+    "streamSHA256": "c4c4e6e83395a342263dbc23e849517bf0e32db0fd976067e7b2c230b367fdce",
+    "decodedRGBAUnchanged": true
+  },
+  "patio-christmas_gi0-f192.png": {
+    "name": "patio-christmas_gi0-f192.png",
+    "chunks": 55,
+    "streamBytes": 427885,
+    "discardedTrailingBytes": 12110,
+    "streamSHA256": "cf132a6256b85d9b3f56af4b336e7d3ecff374880d9db99c10d9fcb57e31e094",
+    "decodedRGBAUnchanged": true
+  },
+  "palm-day_stock-f192.png": {
+    "name": "palm-day_stock-f192.png",
+    "chunks": 53,
+    "streamBytes": 412127,
+    "discardedTrailingBytes": 27868,
+    "streamSHA256": "7e8c333c5c5b491478eb551fc572142abd54ade343f3771361022c6a59271c25",
+    "decodedRGBAUnchanged": true
+  },
+  "palm-day_cubemap0-f192.png": {
+    "name": "palm-day_cubemap0-f192.png",
+    "chunks": 56,
+    "streamBytes": 442603,
+    "discardedTrailingBytes": 165970,
+    "streamSHA256": "8e3c2871177f3784490786318a2cbea242fadc3a74a46f50ff1b603349967e61",
+    "decodedRGBAUnchanged": true
+  },
+  "palm-day_gi0-f192.png": {
+    "name": "palm-day_gi0-f192.png",
+    "chunks": 53,
+    "streamBytes": 411732,
+    "discardedTrailingBytes": 28263,
+    "streamSHA256": "3d70c49bfa4c526ad2bf1675a89e5f068cf48055086e1db5a96f627f46b0a27b",
+    "decodedRGBAUnchanged": true
+  },
+  "hedge-day_stock-f192.png": {
+    "name": "hedge-day_stock-f192.png",
+    "chunks": 59,
+    "streamBytes": 464193,
+    "discardedTrailingBytes": 145009,
+    "streamSHA256": "49f6c9527ad243dc3f827b43d8a21dd88301256c37a162f97bc3461c6193ea99",
+    "decodedRGBAUnchanged": true
+  },
+  "hedge-day_cubemap0-f192.png": {
+    "name": "hedge-day_cubemap0-f192.png",
+    "chunks": 54,
+    "streamBytes": 419912,
+    "discardedTrailingBytes": 20083,
+    "streamSHA256": "83ab2259d2b748e12722964fe092f3517ca5c45a53a07332bd7b737b9dd409b0",
+    "decodedRGBAUnchanged": true
+  },
+  "hedge-day_gi0-f192.png": {
+    "name": "hedge-day_gi0-f192.png",
+    "chunks": 59,
+    "streamBytes": 463951,
+    "discardedTrailingBytes": 145251,
+    "streamSHA256": "edfdcc093666aebe686e787c1539267f0b85cf06bd74238a746f1321bf1753af",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-day_stock-f192.png": {
+    "name": "bridge-day_stock-f192.png",
+    "chunks": 48,
+    "streamBytes": 374359,
+    "discardedTrailingBytes": 65636,
+    "streamSHA256": "19791b48c4219212c023a0d2984ca7951eb935121ad76409d549621e81811e3b",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-day_cubemap0-f192.png": {
+    "name": "bridge-day_cubemap0-f192.png",
+    "chunks": 50,
+    "streamBytes": 387565,
+    "discardedTrailingBytes": 52430,
+    "streamSHA256": "b330fc38cc7a7c355799588d32ec80433b1ede25b741997896a85a681c120ebd",
+    "decodedRGBAUnchanged": true
+  },
+  "bridge-day_gi0-f192.png": {
+    "name": "bridge-day_gi0-f192.png",
+    "chunks": 49,
+    "streamBytes": 379593,
+    "discardedTrailingBytes": 60402,
+    "streamSHA256": "13137387f55a5fcf0094f0ecb35146bab754d8367c512f69533286e8a9cb7853",
+    "decodedRGBAUnchanged": true
+  }
+}

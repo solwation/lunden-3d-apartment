@@ -1,0 +1,1262 @@
+[
+  {
+    "name": "living-room-day_stock",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "living-room-day_skylight0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 0.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "living-room-day_cubemap0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.0,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "living-room-day_window0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 0.0
+    },
+    "restored": true
+  },
+  {
+    "name": "living-room-day_reflections0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "living-room-day_gi0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "living-room-evening_stock",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.0339580699801445,
+      "window": 1.0,
+      "sun": 0.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        0.9835368767087975,
+        -0.1792831601656564,
+        0.022644218576034714
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.0339580699801445,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "living-room-evening_skylight0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.0339580699801445,
+      "window": 1.0,
+      "sun": 0.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        0.9835368767087975,
+        -0.1792831601656564,
+        0.022644218576034714
+      ]
+    },
+    "active": {
+      "skylight": 0.0,
+      "cubemap": 0.0339580699801445,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "living-room-evening_cubemap0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.0339580699801445,
+      "window": 1.0,
+      "sun": 0.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        0.9835368767087975,
+        -0.1792831601656564,
+        0.022644218576034714
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.0,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "living-room-evening_window0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.0339580699801445,
+      "window": 1.0,
+      "sun": 0.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        0.9835368767087975,
+        -0.1792831601656564,
+        0.022644218576034714
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.0339580699801445,
+      "window": 0.0
+    },
+    "restored": true
+  },
+  {
+    "name": "living-room-evening_reflections0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.0339580699801445,
+      "window": 1.0,
+      "sun": 0.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        0.9835368767087975,
+        -0.1792831601656564,
+        0.022644218576034714
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.0339580699801445,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "living-room-evening_gi0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.0339580699801445,
+      "window": 1.0,
+      "sun": 0.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        0.9835368767087975,
+        -0.1792831601656564,
+        0.022644218576034714
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.0339580699801445,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "start-day_stock",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "start-day_skylight0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 0.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "start-day_cubemap0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.0,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "start-day_window0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 0.0
+    },
+    "restored": true
+  },
+  {
+    "name": "start-day_reflections0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "start-day_gi0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "start-overcast_stock",
+    "original": {
+      "skylight": 1.399999976158142,
+      "cubemap": 0.21934282779693604,
+      "window": 1.0,
+      "sun": 2.200000047683716,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 1.399999976158142,
+      "cubemap": 0.21934282779693604,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "start-overcast_skylight0",
+    "original": {
+      "skylight": 1.399999976158142,
+      "cubemap": 0.21934282779693604,
+      "window": 1.0,
+      "sun": 2.200000047683716,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 0.0,
+      "cubemap": 0.21934282779693604,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "start-overcast_cubemap0",
+    "original": {
+      "skylight": 1.399999976158142,
+      "cubemap": 0.21934282779693604,
+      "window": 1.0,
+      "sun": 2.200000047683716,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 1.399999976158142,
+      "cubemap": 0.0,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "start-overcast_window0",
+    "original": {
+      "skylight": 1.399999976158142,
+      "cubemap": 0.21934282779693604,
+      "window": 1.0,
+      "sun": 2.200000047683716,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 1.399999976158142,
+      "cubemap": 0.21934282779693604,
+      "window": 0.0
+    },
+    "restored": true
+  },
+  {
+    "name": "start-overcast_reflections0",
+    "original": {
+      "skylight": 1.399999976158142,
+      "cubemap": 0.21934282779693604,
+      "window": 1.0,
+      "sun": 2.200000047683716,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 1.399999976158142,
+      "cubemap": 0.21934282779693604,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "start-overcast_gi0",
+    "original": {
+      "skylight": 1.399999976158142,
+      "cubemap": 0.21934282779693604,
+      "window": 1.0,
+      "sun": 2.200000047683716,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 1.399999976158142,
+      "cubemap": 0.21934282779693604,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "start-night_stock",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.006572228856384754,
+      "window": 1.0,
+      "sun": 0.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        0.4030038502011615,
+        -0.8553942479890855,
+        0.3254052507723656
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.006572228856384754,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "start-night_skylight0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.006572228856384754,
+      "window": 1.0,
+      "sun": 0.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        0.4030038502011615,
+        -0.8553942479890855,
+        0.3254052507723656
+      ]
+    },
+    "active": {
+      "skylight": 0.0,
+      "cubemap": 0.006572228856384754,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "start-night_cubemap0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.006572228856384754,
+      "window": 1.0,
+      "sun": 0.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        0.4030038502011615,
+        -0.8553942479890855,
+        0.3254052507723656
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.0,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "start-night_window0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.006572228856384754,
+      "window": 1.0,
+      "sun": 0.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        0.4030038502011615,
+        -0.8553942479890855,
+        0.3254052507723656
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.006572228856384754,
+      "window": 0.0
+    },
+    "restored": true
+  },
+  {
+    "name": "start-night_reflections0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.006572228856384754,
+      "window": 1.0,
+      "sun": 0.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        0.4030038502011615,
+        -0.8553942479890855,
+        0.3254052507723656
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.006572228856384754,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "start-night_gi0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.006572228856384754,
+      "window": 1.0,
+      "sun": 0.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        0.4030038502011615,
+        -0.8553942479890855,
+        0.3254052507723656
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.006572228856384754,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "patio-summer_stock",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "patio-summer_skylight0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 0.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "patio-summer_cubemap0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.0,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "patio-summer_window0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 0.0
+    },
+    "restored": true
+  },
+  {
+    "name": "patio-summer_reflections0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "patio-summer_gi0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "patio-christmas_stock",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.21454890072345734,
+      "window": 1.0,
+      "sun": 19.449003219604492,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.5282331811850676,
+        -0.8393675655872228,
+        -0.12818656768664038
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.21454890072345734,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "patio-christmas_skylight0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.21454890072345734,
+      "window": 1.0,
+      "sun": 19.449003219604492,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.5282331811850676,
+        -0.8393675655872228,
+        -0.12818656768664038
+      ]
+    },
+    "active": {
+      "skylight": 0.0,
+      "cubemap": 0.21454890072345734,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "patio-christmas_cubemap0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.21454890072345734,
+      "window": 1.0,
+      "sun": 19.449003219604492,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.5282331811850676,
+        -0.8393675655872228,
+        -0.12818656768664038
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.0,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "patio-christmas_window0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.21454890072345734,
+      "window": 1.0,
+      "sun": 19.449003219604492,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.5282331811850676,
+        -0.8393675655872228,
+        -0.12818656768664038
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.21454890072345734,
+      "window": 0.0
+    },
+    "restored": true
+  },
+  {
+    "name": "patio-christmas_reflections0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.21454890072345734,
+      "window": 1.0,
+      "sun": 19.449003219604492,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.5282331811850676,
+        -0.8393675655872228,
+        -0.12818656768664038
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.21454890072345734,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "patio-christmas_gi0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.21454890072345734,
+      "window": 1.0,
+      "sun": 19.449003219604492,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.5282331811850676,
+        -0.8393675655872228,
+        -0.12818656768664038
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.21454890072345734,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "palm-day_stock",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "palm-day_skylight0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 0.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "palm-day_cubemap0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.0,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "palm-day_window0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 0.0
+    },
+    "restored": true
+  },
+  {
+    "name": "palm-day_reflections0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "palm-day_gi0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "hedge-day_stock",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "hedge-day_skylight0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 0.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "hedge-day_cubemap0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.0,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "hedge-day_window0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 0.0
+    },
+    "restored": true
+  },
+  {
+    "name": "hedge-day_reflections0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "hedge-day_gi0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "bridge-day_stock",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "bridge-day_skylight0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 0.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "bridge-day_cubemap0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.0,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "bridge-day_window0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 0.0
+    },
+    "restored": true
+  },
+  {
+    "name": "bridge-day_reflections0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  },
+  {
+    "name": "bridge-day_gi0",
+    "original": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0,
+      "sun": 20.0,
+      "sunSpecular": 1.0,
+      "sunForward": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    "active": {
+      "skylight": 2.0,
+      "cubemap": 0.23187294602394104,
+      "window": 1.0
+    },
+    "restored": true
+  }
+]
