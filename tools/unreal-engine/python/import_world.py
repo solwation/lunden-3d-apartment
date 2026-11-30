@@ -53,6 +53,7 @@ from season_tags import season_tags
 from build_materials import prepare_generated_materials, prepare_landscape_materials
 import garage_materials
 import stair_daylight
+import patio_glass_material
 
 SUPPORTED_FORMAT_VERSION = 1
 IMPORTER_VERSION = 8  # bump when the importer's output changes for the same export (forces a re-import)
@@ -921,6 +922,8 @@ def main(argv):
     manifest = read_manifest(export_dir)
     with open(os.path.join(export_dir, "measurements.json"), encoding="utf-8") as f:
         measurements = json.load(f)
+    # Versioned materials can reference these textures before build_lighting runs.
+    patio_glass_material.prepare_textures(measurements.get("site"), check_only=check_only)
     table, map_sha = material_map()
     unreal.log(f"LUNDEN_IMPORT export from {manifest['sourceCommit']} (dirty: {manifest['sourceDirty']}), engine {unreal.SystemLibrary.get_engine_version()}"
                f"{', check only' if check_only else ''}{', forced' if force else ''}")

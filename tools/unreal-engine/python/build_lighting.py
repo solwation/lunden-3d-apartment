@@ -1552,6 +1552,9 @@ def main(argv):
     spec = spec_of(m)
     patio_site = m['site'] if 'patioGlass' in m['site'] else None
     movable = patio_glass_geometry.movable_ids(m) if patio_site else set()
+    # Loading the sky also loads its versioned tonemap and Generated texture inputs.
+    # Bootstrap those inputs before the first authored asset load, without saving it.
+    patio_glass_material.prepare_textures(patio_site, check_only=check)
     want = spec_hash(spec)
     assets = (SKY, LAMP, MPC, PRECIP, CLOUDS, AMBIENT_CUBE, neutral_tonemap.MATERIAL, build_window_light.PATH)
     stair_assets = [stair_lamp.path_for(row) for row in spec["lamps"] if row["stairVisibility"]]
@@ -1571,6 +1574,10 @@ def main(argv):
     stamp = json.loads(STAMP.read_text(encoding="utf-8")) if STAMP.exists() else {}
     level_ok = (stamp.get("spec") == want and stamp.get("files") == file_hashes() and bool(stamp.get("files"))
                 and all(ASSETS.does_asset_exist(path) for path in stair_assets))
+    u.log("LUNDEN_LIGHTING_REUSE " + json.dumps({"have": have, "complete": complete,
+          "precipMatch": cloud_material_ok, "cloudUnresolved": clouds_unresolved,
+          "windowMatch": window_ok, "patioMatch": patio_ok, "levelMatch": level_ok,
+          "force": force, "checkOnly": check}, sort_keys=True))
     if check:
         problems = [p for p in assets if not ASSETS.does_asset_exist(p)]
         for row in spec["lamps"]:

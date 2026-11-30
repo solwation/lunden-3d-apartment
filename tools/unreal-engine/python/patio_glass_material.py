@@ -12,7 +12,9 @@ from patio_glass_lighting import WEATHER_PARAMETERS
 
 
 FOLDER = '/Game/Lunden/Generated/PatioGlass'
-COLLECTION = FOLDER + '/MPC_PatioGlass'
+# The versioned tonemap serializes collection parameter GUIDs. This collection
+# must travel with that material, rather than acquire new IDs in every fresh cache.
+COLLECTION = '/Game/Lunden/Lighting/MPC_LundenPatioGlass'
 WEATHER = '/Game/Lunden/Lighting/MPC_LundenWeather'
 ENABLED = 'Enabled'
 BOX_FIELDS = ('Center', 'X', 'Y', 'Z')
@@ -66,7 +68,7 @@ def exr_rgba16f(raw, width, height):
     return header + offsets + lines
 
 
-def texture(name, data, hdr=False):
+def texture(name, data, hdr=False, *, check_only=False):
     path = FOLDER + '/' + name
     stamp = sha256(data).hexdigest()
     properties = {
@@ -80,6 +82,8 @@ def texture(name, data, hdr=False):
     if (isinstance(result, u.Texture2D) and ASSETS.get_metadata_tag(result, STAMP) == stamp
             and all(result.get_editor_property(key) == value for key, value in properties.items())):
         return result
+    if check_only:
+        raise RuntimeError('Missing or stale generated patio texture: ' + path + '; run the normal import first')
     work = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_intermediate_dir())) / 'PatioGlass'
     work.mkdir(parents=True, exist_ok=True)
     file = work / (name + ('.exr' if hdr else '.png'))
@@ -104,9 +108,29 @@ def texture(name, data, hdr=False):
     return result
 
 
+def prepare_textures(site, *, check_only=False):
+    """Materialize only Generated inputs before any versioned tonemap is loaded.
+
+    No authored collection/material is created or modified by this bootstrap.
+    --check validates the same source stamps/settings without importing or saving.
+    """
+    if not site or 'patioGlass' not in site:
+        return {}
+    data = site['patioGlass']
+    env = data['environment']
+    if (env['format'], env['width'], env['height']) != ('rgba16f-le-bottom-up', 336, 256):
+        raise ValueError('Unsupported painted source patio environment')
+    atlas = exr_rgba16f(base64.b64decode(env['data'], validate=True), env['width'], env['height'])
+    textures = {'Atlas': texture('T_PaintedCubeUV', atlas, hdr=True, check_only=check_only)}
+    for i, plane in enumerate(data['planar']):
+        textures[f'SourceAo{i}'] = texture(f'T_PatioAO{i}', base64.b64decode(plane['png'], validate=True),
+                                         check_only=check_only)
+    return textures
+
+
 def collection(panes, movable):
     result = (ASSETS.load_asset(COLLECTION) if ASSETS.does_asset_exist(COLLECTION) else
-              TOOL.create_asset('MPC_PatioGlass', FOLDER, u.MaterialParameterCollection,
+              TOOL.create_asset(COLLECTION.rsplit('/', 1)[1], COLLECTION.rsplit('/', 1)[0], u.MaterialParameterCollection,
                                 u.MaterialParameterCollectionFactoryNew()))
     vectors = {}
     for i, pane in enumerate(panes):
@@ -139,13 +163,7 @@ def compose(mat, previous, site, movable):
     from neutral_tonemap import _custom
 
     data = site['patioGlass']
-    env = data['environment']
-    if (env['format'], env['width'], env['height']) != ('rgba16f-le-bottom-up', 336, 256):
-        raise ValueError('Unsupported painted source patio environment')
-    atlas = exr_rgba16f(base64.b64decode(env['data'], validate=True), env['width'], env['height'])
-    textures = {'Atlas': texture('T_PaintedCubeUV', atlas, hdr=True)}
-    for i, plane in enumerate(data['planar']):
-        textures[f'SourceAo{i}'] = texture(f'T_PatioAO{i}', base64.b64decode(plane['png'], validate=True))
+    textures = prepare_textures(site)
     mpc = collection(data['panes'], movable)
     weather = ASSETS.load_asset(WEATHER)
     if not weather:
@@ -203,6 +221,21 @@ def matches(tone, site, movable):
     if str(node.get_editor_property('code')) != shader(site, movable) or collection_ids.unresolved(tone):
         return False
     bindings = list(mel.get_inputs_for_material_expression(tone, node))
+    expected_collections = {
+        COLLECTION: {ENABLED} | {f'Pane{i}{field}' for i, pane in enumerate(site['patioGlass']['panes'])
+                                if pane['id'] in movable for field in BOX_FIELDS},
+        WEATHER: set(WEATHER_PARAMETERS),
+    }
+    actual_collections = {}
+    for binding in bindings:
+        if isinstance(binding, u.MaterialExpressionCollectionParameter):
+            coll = binding.get_editor_property('collection')
+            if coll is None:
+                return False
+            actual_collections.setdefault(coll.get_path_name().split('.')[0], set()).add(
+                str(binding.get_editor_property('parameter_name')))
+    if actual_collections != expected_collections:
+        return False
     texture_names = {binding.get_editor_property('texture').get_name()
                      for binding in bindings if isinstance(binding, u.MaterialExpressionTextureObject)
                      and binding.get_editor_property('texture')}
