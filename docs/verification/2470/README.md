@@ -1,7 +1,7 @@
 # #2470: colored pixels at the constrained scene boundary
 
 The opt-in Linux editor profile changes only `r.AntiAliasingMethod=1` to `0`.
-The shipped profile is byte-identical to the private profile actually loaded at
+The committed profile is byte-identical to the private profile actually loaded at
 native startup (SHA-256 `916d0f4ad7f099233dad8ef054dfa647bdac097df663e464ad7b024a5cde0536`).
 This removes the observed boundary artifact on the tested CPU Vulkan device.
 Geometry edges can look more jagged with anti-aliasing disabled. No material,
@@ -17,7 +17,7 @@ release. Historical FXAA1 acceptance notes remain historical.
 All images below are original PNG bytes. Full-frame visual review covered all four
 v3 images, including all four scene boundaries, independently by worker and Root.
 
-![Forced AA1 reproduces the magenta scene edge](before/v3-cage-AA1-forced.png)
+![Forced AA1 reproduces the magenta scene edge](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b75ed3cb3e629a10d001fc70ed4494a94a9f6dfa/docs/verification/2470/before/v3-cage-AA1-forced.png)
 
 ![AA0 loaded from the candidate startup configuration](after/v3-cage-AA0-config-startup.png)
 
@@ -54,7 +54,7 @@ four-edge counts: [independent review](raw/v3/state/root-independent-pixel-revie
 
 ## Preserve the failed controls
 
-The original 1526 × 910 image remains untouched in `before/cage-closed.png`, SHA
+The original 1526 × 910 image is preserved in the [pinned before-image](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/7a137273801528d9d02723733664e174ab62c02a/docs/verification/2470/before/cage-closed.png), SHA
 `2a39672d4d0a1f1b0ae0a3af5217f48d69ddba4bdf44d7f5483353944540c36a`, from image commit
 `7a137273801528d9d02723733664e174ab62c02a` and source `19f6083016a36defd7973bca84296fed7b84bac6`.
 The original first image attempt saved ten images before its internal 300 s
@@ -149,6 +149,9 @@ new mirroring test, second acceptance boot or broader suite is needed here.
 
 [manifest.json](manifest.json) maps the original absolute receipt paths to the
 byte-preserved repository copies, including all v1/v2/v3 manifests. Before-images
-remain under `before/` for publication. Root must push the evidence, verify anonymous
-HTTP bytes/SHA and embed the pinned result images in #2470 before a separate closing
-commit prunes before-images under the repository lifecycle policy.
+were published in image commit `b75ed3cb3e629a10d001fc70ed4494a94a9f6dfa` and embedded in
+[the completion comment](https://github.com/solwation/lunden-3d-apartment/issues/2470#issuecomment-7286811512)
+after anonymous HTTP200/SHA/byte verification. The resolving commit removes those
+bug/control images from main under the lifecycle policy; pinned history retains
+their original bytes. [Retention receipt](image-retention.json) maps every removed
+image to its pinned path and SHA. Raw evidence and original manifests stay unchanged.

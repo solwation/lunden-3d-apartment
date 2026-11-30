@@ -1,0 +1,63 @@
+{
+  "issue": 2470,
+  "imageCommit": "b75ed3cb3e629a10d001fc70ed4494a94a9f6dfa",
+  "completionComment": "https://github.com/solwation/lunden-3d-apartment/issues/2470#issuecomment-7286811512",
+  "commentCreatedAt": "2026-11-30T17:45:57Z",
+  "action": "Remove bug/before/rejected-control PNGs only after pushed evidence and embedded completion comment; preserve raw receipts and result images",
+  "removedImages": [
+    {
+      "path": "before/cage-closed.png",
+      "bytes": 1475712,
+      "sha256": "2a39672d4d0a1f1b0ae0a3af5217f48d69ddba4bdf44d7f5483353944540c36a",
+      "pinnedUrl": "https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b75ed3cb3e629a10d001fc70ed4494a94a9f6dfa/docs/verification/2470/before/cage-closed.png"
+    },
+    {
+      "path": "before/v1-cage-baseline.png",
+      "bytes": 519246,
+      "sha256": "dc8eccd94208a34dfd3c74038b3f3f77e4d824bde6eff95e524767105c325fd9",
+      "pinnedUrl": "https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b75ed3cb3e629a10d001fc70ed4494a94a9f6dfa/docs/verification/2470/before/v1-cage-baseline.png"
+    },
+    {
+      "path": "before/v1-cage-highres-1526x910.png",
+      "bytes": 1367971,
+      "sha256": "35cf4d7c182847cddc132724446f5c2f6571643795c8e47762defd14e6ed5b95",
+      "pinnedUrl": "https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b75ed3cb3e629a10d001fc70ed4494a94a9f6dfa/docs/verification/2470/before/v1-cage-highres-1526x910.png"
+    },
+    {
+      "path": "before/v2-cage-A75-Q1.png",
+      "bytes": 459805,
+      "sha256": "d0c221666a6ea8ce7ab04b2e32a1a9af39dc8414db67c8920853e8054cd7c95a",
+      "pinnedUrl": "https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b75ed3cb3e629a10d001fc70ed4494a94a9f6dfa/docs/verification/2470/before/v2-cage-A75-Q1.png"
+    },
+    {
+      "path": "before/v2-cage-A75-Q3.png",
+      "bytes": 519246,
+      "sha256": "dc8eccd94208a34dfd3c74038b3f3f77e4d824bde6eff95e524767105c325fd9",
+      "pinnedUrl": "https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b75ed3cb3e629a10d001fc70ed4494a94a9f6dfa/docs/verification/2470/before/v2-cage-A75-Q3.png"
+    },
+    {
+      "path": "before/v2-cage-A75-restored-Q3.png",
+      "bytes": 520089,
+      "sha256": "db23d76281bb64593ed227b0ca61151af32e0abb50f59353975cb125b9006536",
+      "pinnedUrl": "https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b75ed3cb3e629a10d001fc70ed4494a94a9f6dfa/docs/verification/2470/before/v2-cage-A75-restored-Q3.png"
+    },
+    {
+      "path": "before/v2-cage-B100-Q3.png",
+      "bytes": 380239,
+      "sha256": "1e1d1573b037a1be1bc7076b607b9cb8fbc058f199e6b876bd25a6d7ce66cd3c",
+      "pinnedUrl": "https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b75ed3cb3e629a10d001fc70ed4494a94a9f6dfa/docs/verification/2470/before/v2-cage-B100-Q3.png"
+    },
+    {
+      "path": "before/v2-cage-helper-640x360.png",
+      "bytes": 381320,
+      "sha256": "dcdf8a0f03d94b0ad1c0d95ba46ad616c7a4f12cfee2a3215984e420fd348800",
+      "pinnedUrl": "https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b75ed3cb3e629a10d001fc70ed4494a94a9f6dfa/docs/verification/2470/before/v2-cage-helper-640x360.png"
+    },
+    {
+      "path": "before/v3-cage-AA1-forced.png",
+      "bytes": 519246,
+      "sha256": "dc8eccd94208a34dfd3c74038b3f3f77e4d824bde6eff95e524767105c325fd9",
+      "pinnedUrl": "https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b75ed3cb3e629a10d001fc70ed4494a94a9f6dfa/docs/verification/2470/before/v3-cage-AA1-forced.png"
+    }
+  ]
+}
