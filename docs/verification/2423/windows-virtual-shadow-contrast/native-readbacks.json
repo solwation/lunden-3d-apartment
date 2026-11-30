@@ -1,0 +1,1511 @@
+{
+  "profile": {
+    "nativeExit": 0,
+    "runnerExit": 0,
+    "outerExit": 0,
+    "nativeCompletionMarker": true,
+    "map": "/Game/Lunden/Maps/L_Lunden",
+    "engine": "5.8.4-58902052+++UE5+Release-5.8",
+    "loadedLevels": [
+      "/Game/Lunden/Generated/Interaction/Level_l1007_interaction",
+      "/Game/Lunden/Generated/L1007World/Level_l1007_collision",
+      "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats",
+      "/Game/Lunden/Generated/l1007-entre/Level_l1007-entre",
+      "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction",
+      "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction",
+      "/Game/Lunden/Generated/ExteriorWorld/Level_exterior_collision",
+      "/Game/Lunden/Generated/gard/Level_gard",
+      "/Game/Lunden/Generated/omgivning/Level_omgivning",
+      "/Game/Lunden/Generated/SiteWorld/Level_site_collision",
+      "/Game/Lunden/Generated/Lighting/Level_lighting",
+      "/Game/Lunden/Generated/FacadeLighting/Level_facade_lighting",
+      "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage",
+      "/Game/Lunden/Generated/Interaction/Level_lift_buttons",
+      "/Game/Lunden/Avatar/Looks/Level_LundenMirror",
+      "/Game/Lunden/Generated/fond/Level_fond"
+    ],
+    "naniteOffInMemory": 3579,
+    "shots": [
+      {
+        "name": "winter-csm-on",
+        "virtual": 0,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 0,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 19.449003219604492,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.5282331811850682,
+          0.839367565587223,
+          0.12818656768664044
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 0.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            0.09,
+            0.09,
+            1.15
+          ]
+        }
+      },
+      {
+        "name": "winter-csm-off",
+        "virtual": 0,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 0,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 19.449003219604492,
+        "shadowCasters": [],
+        "sunDirection": [
+          0.5282331811850682,
+          0.839367565587223,
+          0.12818656768664044
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 0.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            0.09,
+            0.09,
+            1.15
+          ]
+        }
+      },
+      {
+        "name": "winter-csm-restore",
+        "virtual": 0,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 0,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 19.449003219604492,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.5282331811850682,
+          0.839367565587223,
+          0.12818656768664044
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 0.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            0.09,
+            0.09,
+            1.15
+          ]
+        }
+      },
+      {
+        "name": "winter-vsm-on",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 19.449003219604492,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.5282331811850682,
+          0.839367565587223,
+          0.12818656768664044
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 0.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            0.09,
+            0.09,
+            1.15
+          ]
+        }
+      },
+      {
+        "name": "winter-vsm-off",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 19.449003219604492,
+        "shadowCasters": [],
+        "sunDirection": [
+          0.5282331811850682,
+          0.839367565587223,
+          0.12818656768664044
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 0.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            0.09,
+            0.09,
+            1.15
+          ]
+        }
+      },
+      {
+        "name": "winter-vsm-restore",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 19.449003219604492,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.5282331811850682,
+          0.839367565587223,
+          0.12818656768664044
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 0.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            0.09,
+            0.09,
+            1.15
+          ]
+        }
+      },
+      {
+        "name": "summer-csm-on",
+        "virtual": 0,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 0,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.38
+          ]
+        }
+      },
+      {
+        "name": "summer-csm-off",
+        "virtual": 0,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 0,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.38
+          ]
+        }
+      },
+      {
+        "name": "summer-csm-restore",
+        "virtual": 0,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 0,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.38
+          ]
+        }
+      },
+      {
+        "name": "summer-vsm-on",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.38
+          ]
+        }
+      },
+      {
+        "name": "summer-vsm-off",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.38
+          ]
+        }
+      },
+      {
+        "name": "summer-vsm-restore",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.38
+          ]
+        }
+      }
+    ],
+    "sourceImageSHA256": {
+      "summer-csm-off.png": "bc485d181efec8bfaa749aa312f50a6a8eedffb7f7a91cfccb664317ab83748f",
+      "summer-csm-on.png": "64bfde99cdec7621b414499b34050c24722a0f51904462d63148785d9dad1ffe",
+      "summer-csm-restore.png": "039e2ca966c8d4214cd6f4a8e8f539c4452d663a0e0290cf8feb7ce2bb39169c",
+      "summer-vsm-off.png": "a7342520fbd44974954d4f215ce0c80dc13e2733645975ed0e800e2cf2bbff5a",
+      "summer-vsm-on.png": "fea4add366b5dbc7c12d4b07bd4290d3f2252a2ee0d4e0e102ad1759da58abbf",
+      "summer-vsm-restore.png": "839f2add6571e8c350e08cb157587cc5ef41710f4466a900c869f3687eb89e89",
+      "winter-csm-off.png": "4e22a57c68dcc51207b99ce258eb1d057eb30be23cc61e7eb890dfe7ede3fc53",
+      "winter-csm-on.png": "e8e2e158cfde5dc31c8b80790dcc2b86bde4e749da379f1d05772ae8c28858d2",
+      "winter-csm-restore.png": "5f7a124f97343c260e74f4ef4bf5c5c59ce5d57ef9892658a97f9abb38d48e95",
+      "winter-vsm-off.png": "d965d0e9fc985dc90f799cf4d63ac6ee02938f2aa25d398b6b2895950b6f60ac",
+      "winter-vsm-on.png": "d4f508070d857d6ab84237aaa5d61bac3330053f37ce1d15005614f5fd3e0f14",
+      "winter-vsm-restore.png": "0f9902496080e7ea24ece119e7592c101397bc49c59c08236e65c3cef9f492e0"
+    }
+  },
+  "groups": {
+    "nativeExit": 0,
+    "runnerExit": 0,
+    "outerExit": 0,
+    "nativeCompletionMarker": true,
+    "map": "/Game/Lunden/Maps/L_Lunden",
+    "engine": "5.8.4-58902052+++UE5+Release-5.8",
+    "loadedLevels": [
+      "/Game/Lunden/Generated/Interaction/Level_l1007_interaction",
+      "/Game/Lunden/Generated/L1007World/Level_l1007_collision",
+      "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats",
+      "/Game/Lunden/Generated/l1007-entre/Level_l1007-entre",
+      "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction",
+      "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction",
+      "/Game/Lunden/Generated/ExteriorWorld/Level_exterior_collision",
+      "/Game/Lunden/Generated/gard/Level_gard",
+      "/Game/Lunden/Generated/omgivning/Level_omgivning",
+      "/Game/Lunden/Generated/SiteWorld/Level_site_collision",
+      "/Game/Lunden/Generated/Lighting/Level_lighting",
+      "/Game/Lunden/Generated/FacadeLighting/Level_facade_lighting",
+      "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage",
+      "/Game/Lunden/Generated/Interaction/Level_lift_buttons",
+      "/Game/Lunden/Avatar/Looks/Level_LundenMirror",
+      "/Game/Lunden/Generated/fond/Level_fond"
+    ],
+    "naniteOffInMemory": 3579,
+    "shots": [
+      {
+        "name": "summer-vsm-on",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.3799999952316284
+          ]
+        },
+        "disabledCount": 0
+      },
+      {
+        "name": "summer-vsm-canopy",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.3799999952316284
+          ]
+        },
+        "disabledCount": 1
+      },
+      {
+        "name": "summer-vsm-patio",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.3799999952316284
+          ]
+        },
+        "disabledCount": 54
+      },
+      {
+        "name": "summer-vsm-plants",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.3799999952316284
+          ]
+        },
+        "disabledCount": 462
+      },
+      {
+        "name": "summer-vsm-envelope",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.3799999952316284
+          ]
+        },
+        "disabledCount": 1052
+      },
+      {
+        "name": "summer-vsm-apartment",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.3799999952316284
+          ]
+        },
+        "disabledCount": 1841
+      },
+      {
+        "name": "summer-vsm-off",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.3799999952316284
+          ]
+        },
+        "disabledCount": 0
+      },
+      {
+        "name": "summer-vsm-restore",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.3799999952316284
+          ]
+        },
+        "disabledCount": 0
+      }
+    ],
+    "sourceImageSHA256": {
+      "summer-vsm-apartment.png": "a263d393b4c15db01ab63eb63386552b1dd599dc11d161d416985145e536bb12",
+      "summer-vsm-canopy.png": "bee92261846c2f825eb7041d4c102e4a9aa9d56e3d03a9d083694ab175bee5c7",
+      "summer-vsm-envelope.png": "d1bbd662a241ebb8c2ea6c21d8d6cccf335d4c4bcdde31669fc845df1c5dc7e0",
+      "summer-vsm-off.png": "55ad0118613a079550bf7f14d0f837f15fe4f7fd4f61cca79299662cd097ed56",
+      "summer-vsm-on.png": "501db382fa750e4d4fb7bd911dd6376097dc572ae4ad990bc6707aed8593c6fe",
+      "summer-vsm-patio.png": "781e18d7ab6f470493b8d180cdf9545c2b722d3948a69690b677f4a00232fdd3",
+      "summer-vsm-plants.png": "7f1b211511ce712fc4c6890b3d3bbb65212568f1e46d7338b6c3f954472a3188",
+      "summer-vsm-restore.png": "a6f08e9426fd330d89a354f61023b7124a59ec9613f083d96aaf3c23ce05d988"
+    }
+  },
+  "casters": {
+    "nativeExit": 0,
+    "runnerExit": 0,
+    "outerExit": 0,
+    "nativeCompletionMarker": true,
+    "map": "/Game/Lunden/Maps/L_Lunden",
+    "engine": "5.8.4-58902052+++UE5+Release-5.8",
+    "loadedLevels": [
+      "/Game/Lunden/Generated/Interaction/Level_l1007_interaction",
+      "/Game/Lunden/Generated/L1007World/Level_l1007_collision",
+      "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats",
+      "/Game/Lunden/Generated/l1007-entre/Level_l1007-entre",
+      "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction",
+      "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction",
+      "/Game/Lunden/Generated/ExteriorWorld/Level_exterior_collision",
+      "/Game/Lunden/Generated/gard/Level_gard",
+      "/Game/Lunden/Generated/omgivning/Level_omgivning",
+      "/Game/Lunden/Generated/SiteWorld/Level_site_collision",
+      "/Game/Lunden/Generated/Lighting/Level_lighting",
+      "/Game/Lunden/Generated/FacadeLighting/Level_facade_lighting",
+      "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage",
+      "/Game/Lunden/Generated/Interaction/Level_lift_buttons",
+      "/Game/Lunden/Avatar/Looks/Level_LundenMirror",
+      "/Game/Lunden/Generated/fond/Level_fond"
+    ],
+    "naniteOffInMemory": 3579,
+    "shots": [
+      {
+        "name": "summer-vsm-on",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.3799999952316284
+          ]
+        },
+        "normalBiasCV": 0.5,
+        "originalNormalBiasCV": 0.5,
+        "disabledCount": 0,
+        "disabledCasters": []
+      },
+      {
+        "name": "summer-vsm-loft",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.3799999952316284
+          ]
+        },
+        "normalBiasCV": 0.5,
+        "originalNormalBiasCV": 0.5,
+        "disabledCount": 1,
+        "disabledCasters": [
+          "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm1518_z634_y666.StaticMeshComponent0"
+        ]
+      },
+      {
+        "name": "summer-vsm-lamps",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.3799999952316284
+          ]
+        },
+        "normalBiasCV": 0.5,
+        "originalNormalBiasCV": 0.5,
+        "disabledCount": 1,
+        "disabledCasters": [
+          "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction:PersistentLevel.mesh_l0_xm1480_z635_y665.StaticMeshComponent0"
+        ]
+      },
+      {
+        "name": "summer-vsm-off",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.3799999952316284
+          ]
+        },
+        "normalBiasCV": 0.5,
+        "originalNormalBiasCV": 0.5,
+        "disabledCount": 0,
+        "disabledCasters": []
+      },
+      {
+        "name": "summer-vsm-settle",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.3799999952316284
+          ]
+        },
+        "normalBiasCV": 0.5,
+        "originalNormalBiasCV": 0.5,
+        "disabledCount": 0,
+        "disabledCasters": []
+      },
+      {
+        "name": "summer-vsm-sourcebias",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.3799999952316284
+          ]
+        },
+        "normalBiasCV": 0.004301193170249462,
+        "originalNormalBiasCV": 0.5,
+        "disabledCount": 0,
+        "disabledCasters": []
+      },
+      {
+        "name": "summer-vsm-sourcebiasoff",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.3799999952316284
+          ]
+        },
+        "normalBiasCV": 0.004301193170249462,
+        "originalNormalBiasCV": 0.5,
+        "disabledCount": 0,
+        "disabledCasters": []
+      },
+      {
+        "name": "summer-vsm-restore",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 20.0,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.3799999952316284
+          ]
+        },
+        "normalBiasCV": 0.5,
+        "originalNormalBiasCV": 0.5,
+        "disabledCount": 0,
+        "disabledCasters": []
+      },
+      {
+        "name": "winter-vsm-on",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 19.449003219604492,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.5282331811850682,
+          0.839367565587223,
+          0.12818656768664044
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 0.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            0.09,
+            0.09,
+            1.15
+          ]
+        },
+        "normalBiasCV": 0.5,
+        "originalNormalBiasCV": 0.5,
+        "disabledCount": 0,
+        "disabledCasters": []
+      },
+      {
+        "name": "winter-vsm-off",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 19.449003219604492,
+        "shadowCasters": [],
+        "sunDirection": [
+          0.5282331811850682,
+          0.839367565587223,
+          0.12818656768664044
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 0.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            0.09,
+            0.09,
+            1.15
+          ]
+        },
+        "normalBiasCV": 0.5,
+        "originalNormalBiasCV": 0.5,
+        "disabledCount": 0,
+        "disabledCasters": []
+      },
+      {
+        "name": "winter-vsm-sourcebias",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 19.449003219604492,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.5282331811850682,
+          0.839367565587223,
+          0.12818656768664044
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 0.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            0.09,
+            0.09,
+            1.15
+          ]
+        },
+        "normalBiasCV": 0.004301193170249462,
+        "originalNormalBiasCV": 0.5,
+        "disabledCount": 0,
+        "disabledCasters": []
+      },
+      {
+        "name": "winter-vsm-sourcebiasoff",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 19.449003219604492,
+        "shadowCasters": [],
+        "sunDirection": [
+          0.5282331811850682,
+          0.839367565587223,
+          0.12818656768664044
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 0.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            0.09,
+            0.09,
+            1.15
+          ]
+        },
+        "normalBiasCV": 0.004301193170249462,
+        "originalNormalBiasCV": 0.5,
+        "disabledCount": 0,
+        "disabledCasters": []
+      },
+      {
+        "name": "winter-vsm-restore",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "sunLux": 19.449003219604492,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.5282331811850682,
+          0.839367565587223,
+          0.12818656768664044
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 0.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            0.09,
+            0.09,
+            1.15
+          ]
+        },
+        "normalBiasCV": 0.5,
+        "originalNormalBiasCV": 0.5,
+        "disabledCount": 0,
+        "disabledCasters": []
+      }
+    ],
+    "sourceImageSHA256": {
+      "summer-vsm-lamps.png": "3980c73d46d8ced77a2ea6a972c0d4c0938f5b44f086e3890f8b505da67ac387",
+      "summer-vsm-loft.png": "2ec42b6184f84ab3e6d65e26aaf076f861e904bfd926238cda3d94a572665380",
+      "summer-vsm-off.png": "09509b7c668c71aa12fe5d197602ba4e3a1061aeb25de803ddacf966b23400cb",
+      "summer-vsm-on.png": "97f772a8b14fd5b10a2729bf5bd310bedb9f6e9c4216a18622f211914d1995af",
+      "summer-vsm-restore.png": "570e3ae5385f636a6c44d58ba50a94b60fdf5c2f8933126cfc245b87fe6d1358",
+      "summer-vsm-settle.png": "d801817ec8c436d4aa1ebb8a7585c46c4e4a439d61d77f678d2a9a4c88b5c258",
+      "summer-vsm-sourcebias.png": "a73ff55710e915affd6f13419b62c3aa20071b87e1fe92b854e2eaf8f50842a6",
+      "summer-vsm-sourcebiasoff.png": "fff7b3e81ec6141ca731c2db62043d62fd6a12cc3c6528b7d8e263d6f075fa67",
+      "winter-vsm-off.png": "6f7f14d0ef241bf22aa42fa02ecb1c1c55492b98aadc43f918802c914aa8b63f",
+      "winter-vsm-on.png": "8db6eecbd637cf410d417d313c2a064b2cceb08da2cd81a85e0755b1814f044d",
+      "winter-vsm-restore.png": "0497b59c5aaed81d60c23420b280cc61e3ad699470bb4ffb9473efcfb3f2cdd4",
+      "winter-vsm-sourcebias.png": "cea847b9f419a92d1a1f591c38c828bdf6e3fc1621e65f5dd7662530ea9c5162",
+      "winter-vsm-sourcebiasoff.png": "819a4ca46542e920764cd99acae9f7d9af56f47244f5085587dea063a2a484ab"
+    }
+  },
+  "nanite": {
+    "nativeExit": 0,
+    "runnerExit": 0,
+    "outerExit": 0,
+    "nativeCompletionMarker": true,
+    "map": "/Game/Lunden/Maps/L_Lunden",
+    "engine": "5.8.4-58902052+++UE5+Release-5.8",
+    "loadedLevels": [
+      "/Game/Lunden/Generated/Interaction/Level_l1007_interaction",
+      "/Game/Lunden/Generated/L1007World/Level_l1007_collision",
+      "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats",
+      "/Game/Lunden/Generated/l1007-entre/Level_l1007-entre",
+      "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction",
+      "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction",
+      "/Game/Lunden/Generated/ExteriorWorld/Level_exterior_collision",
+      "/Game/Lunden/Generated/gard/Level_gard",
+      "/Game/Lunden/Generated/omgivning/Level_omgivning",
+      "/Game/Lunden/Generated/SiteWorld/Level_site_collision",
+      "/Game/Lunden/Generated/Lighting/Level_lighting",
+      "/Game/Lunden/Generated/FacadeLighting/Level_facade_lighting",
+      "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage",
+      "/Game/Lunden/Generated/Interaction/Level_lift_buttons",
+      "/Game/Lunden/Avatar/Looks/Level_LundenMirror",
+      "/Game/Lunden/Generated/fond/Level_fond"
+    ],
+    "naniteOffInMemory": 0,
+    "shots": [
+      {
+        "name": "winter-vsm-on",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "nanite": 1,
+        "projectNanite": 1,
+        "sunLux": 19.449003219604492,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.5282331811850682,
+          0.839367565587223,
+          0.12818656768664044
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 0.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            0.09,
+            0.09,
+            1.15
+          ]
+        }
+      },
+      {
+        "name": "winter-vsm-off",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "nanite": 1,
+        "projectNanite": 1,
+        "sunLux": 19.449003219604492,
+        "shadowCasters": [],
+        "sunDirection": [
+          0.5282331811850682,
+          0.839367565587223,
+          0.12818656768664044
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 0.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            0.09,
+            0.09,
+            1.15
+          ]
+        }
+      },
+      {
+        "name": "winter-vsm-restore",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "nanite": 1,
+        "projectNanite": 1,
+        "sunLux": 19.449003219604492,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.5282331811850682,
+          0.839367565587223,
+          0.12818656768664044
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 0.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            0.09,
+            0.09,
+            1.15
+          ]
+        }
+      },
+      {
+        "name": "summer-vsm-on",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "nanite": 1,
+        "projectNanite": 1,
+        "sunLux": 20.0,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.38
+          ]
+        }
+      },
+      {
+        "name": "summer-vsm-off",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "nanite": 1,
+        "projectNanite": 1,
+        "sunLux": 20.0,
+        "shadowCasters": [],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.38
+          ]
+        }
+      },
+      {
+        "name": "summer-vsm-restore",
+        "virtual": 1,
+        "cvars": {
+          "r.Shadow.Virtual.Enable": 1,
+          "r.ShadowQuality": 3,
+          "r.Shadow.CSM.MaxCascades": 3,
+          "r.Shadow.MaxCSMResolution": 1024,
+          "r.Shadow.MaxResolution": 1024,
+          "r.Shadow.DistanceScale": 1,
+          "r.AntiAliasingMethod": 1
+        },
+        "nanite": 1,
+        "projectNanite": 1,
+        "sunLux": 20.0,
+        "shadowCasters": [
+          "Sun"
+        ],
+        "sunDirection": [
+          0.3290249069149739,
+          0.44519241070277027,
+          0.832794289174853
+        ],
+        "sunSourceAngle": 0.5357000231742859,
+        "shadowBias": 0.5,
+        "parasol": {
+          "fraction": 1.0,
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "scale": [
+            1.5,
+            1.5,
+            0.38
+          ]
+        }
+      }
+    ],
+    "sourceImageSHA256": {
+      "summer-vsm-off.png": "2da04426705bb683f090cb7f4e2456c20e4dd3e674c7e9654fa63bb0c805fa4f",
+      "summer-vsm-on.png": "4187f68697961aae83ff3300df00271a5d1ac0d9cfb6dc0269356795d55da199",
+      "summer-vsm-restore.png": "5bc60edff1b370c42f1d660f8ba102e2694307965da89812cce19ef6b451663e",
+      "winter-vsm-off.png": "843df5197a2ad8f454fac1a193d748d86255ded5a90ac15843a6788fde9a453e",
+      "winter-vsm-on.png": "c7cd73591b9028b97edeacb07398ffca6e84a6d46189949d4ffb3c9ec17a0fb1",
+      "winter-vsm-restore.png": "5d93eeb5e7bae704bef9f21449915632e76698f0118596629cdb7d114f5024d8"
+    }
+  },
+  "guard": {
+    "filesUnchanged": 5536,
+    "webShadowMasksSHA256": "1543798fd07d90b3f5d37efa9284e5cafbc448b1ce2b1a2b71956d199606e902",
+    "baselineCommit": "a038ecd387006151052f9208f0e8ff3fbe24764c"
+  }
+}

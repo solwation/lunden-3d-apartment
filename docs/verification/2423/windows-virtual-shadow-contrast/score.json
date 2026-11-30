@@ -1,0 +1,479 @@
+{
+  "profile": {
+    "winter": {
+      "csm": {
+        "regions": {
+          "above-balcony-door": {
+            "count": 527,
+            "webY": 0.03729825764287121,
+            "nativeY": 0.02674657698148134,
+            "ratio": 0.7170999041718882,
+            "responded": 346,
+            "required": true,
+            "pass": false
+          },
+          "between-patio-doors": {
+            "count": 2094,
+            "webY": 0.09662005114075779,
+            "nativeY": 0.10491934316073795,
+            "ratio": 1.0858961667065317,
+            "responded": 2077,
+            "required": true,
+            "pass": true
+          },
+          "left-of-patio-door": {
+            "count": 46,
+            "webY": 0.022454299771651375,
+            "nativeY": 0.015085422868204136,
+            "ratio": 0.671827802319159,
+            "responded": 22,
+            "required": false,
+            "pass": false
+          }
+        },
+        "restoreChangedPixels": 11771,
+        "restoreMeanAbsoluteRGB8": 0.04654369212962963
+      },
+      "vsm": {
+        "regions": {
+          "above-balcony-door": {
+            "count": 527,
+            "webY": 0.03729825764287121,
+            "nativeY": 0.032996321611726734,
+            "ratio": 0.8846612066350316,
+            "responded": 368,
+            "required": true,
+            "pass": true
+          },
+          "between-patio-doors": {
+            "count": 2094,
+            "webY": 0.09662005114075779,
+            "nativeY": 0.11038534320990627,
+            "ratio": 1.1424682755455693,
+            "responded": 2022,
+            "required": true,
+            "pass": true
+          },
+          "left-of-patio-door": {
+            "count": 46,
+            "webY": 0.022454299771651375,
+            "nativeY": 0.018561483464718427,
+            "ratio": 0.8266338141682938,
+            "responded": 27,
+            "required": false,
+            "pass": false
+          }
+        },
+        "restoreChangedPixels": 356,
+        "restoreMeanAbsoluteRGB8": 0.0014221643518518518
+      },
+      "onPixelsDifferByMode": 60015,
+      "offPixelsDifferByMode": 507
+    },
+    "summer": {
+      "csm": {
+        "regions": {
+          "above-balcony-door": {
+            "count": 51,
+            "webY": 0.022832188505672507,
+            "nativeY": 0.0026584212779050057,
+            "ratio": 0.11643304702238852,
+            "responded": 4,
+            "required": true,
+            "pass": false
+          },
+          "between-patio-doors": {
+            "count": 66,
+            "webY": 0.033477600679154076,
+            "nativeY": 0.0048334141868193225,
+            "ratio": 0.1443775565979854,
+            "responded": 26,
+            "required": true,
+            "pass": false
+          }
+        },
+        "restoreChangedPixels": 4486,
+        "restoreMeanAbsoluteRGB8": 0.01801215277777778
+      },
+      "vsm": {
+        "regions": {
+          "above-balcony-door": {
+            "count": 51,
+            "webY": 0.022832188505672507,
+            "nativeY": 0.08250180045384123,
+            "ratio": 3.6133987082904557,
+            "responded": 46,
+            "required": true,
+            "pass": false
+          },
+          "between-patio-doors": {
+            "count": 66,
+            "webY": 0.033477600679154076,
+            "nativeY": 0.07814236082775759,
+            "ratio": 2.334168496024134,
+            "responded": 62,
+            "required": true,
+            "pass": false
+          }
+        },
+        "restoreChangedPixels": 7828,
+        "restoreMeanAbsoluteRGB8": 0.03056857638888889
+      },
+      "onPixelsDifferByMode": 39953,
+      "offPixelsDifferByMode": 8280
+    }
+  },
+  "groups": {
+    "canopy": {
+      "above-balcony-door": {
+        "withCastsOverWeb": 3.921215968812192,
+        "withoutCastsOverWeb": 3.5578667812012976,
+        "meanRecoveredLinearY": 0.008296057144914895,
+        "recoveredFraction": 0.09266237577854174,
+        "changedPixels": 28
+      },
+      "between-patio-doors": {
+        "withCastsOverWeb": 2.53584485180846,
+        "withoutCastsOverWeb": 2.3536556304724208,
+        "meanRecoveredLinearY": 0.006099257999933944,
+        "recoveredFraction": 0.07184557099623406,
+        "changedPixels": 37
+      }
+    },
+    "patio": {
+      "above-balcony-door": {
+        "withCastsOverWeb": 3.921215968812192,
+        "withoutCastsOverWeb": 3.5578667812012976,
+        "meanRecoveredLinearY": 0.008296057144914895,
+        "recoveredFraction": 0.09266237577854174,
+        "changedPixels": 28
+      },
+      "between-patio-doors": {
+        "withCastsOverWeb": 2.53584485180846,
+        "withoutCastsOverWeb": 2.3536556304724208,
+        "meanRecoveredLinearY": 0.006099257999933944,
+        "recoveredFraction": 0.07184557099623406,
+        "changedPixels": 37
+      }
+    },
+    "plants": {
+      "above-balcony-door": {
+        "withCastsOverWeb": 3.921215968812192,
+        "withoutCastsOverWeb": 3.5578667812012976,
+        "meanRecoveredLinearY": 0.008296057144914895,
+        "recoveredFraction": 0.09266237577854174,
+        "changedPixels": 28
+      },
+      "between-patio-doors": {
+        "withCastsOverWeb": 2.53584485180846,
+        "withoutCastsOverWeb": 2.3536556304724208,
+        "meanRecoveredLinearY": 0.006099257999933944,
+        "recoveredFraction": 0.07184557099623406,
+        "changedPixels": 37
+      }
+    },
+    "envelope": {
+      "above-balcony-door": {
+        "withCastsOverWeb": 3.921215968812192,
+        "withoutCastsOverWeb": 0.004536176278223909,
+        "meanRecoveredLinearY": 0.08942637133949384,
+        "recoveredFraction": 0.9988431710177907,
+        "changedPixels": 47
+      },
+      "between-patio-doors": {
+        "withCastsOverWeb": 2.53584485180846,
+        "withoutCastsOverWeb": 0.019861264222414337,
+        "meanRecoveredLinearY": 0.08422909386051111,
+        "recoveredFraction": 0.9921677920444344,
+        "changedPixels": 66
+      }
+    },
+    "apartment": {
+      "above-balcony-door": {
+        "withCastsOverWeb": 3.921215968812192,
+        "withoutCastsOverWeb": 3.5578667812012976,
+        "meanRecoveredLinearY": 0.008296057144914895,
+        "recoveredFraction": 0.09266237577854174,
+        "changedPixels": 28
+      },
+      "between-patio-doors": {
+        "withCastsOverWeb": 2.53584485180846,
+        "withoutCastsOverWeb": 2.3536556304724208,
+        "meanRecoveredLinearY": 0.006099257999933944,
+        "recoveredFraction": 0.07184557099623406,
+        "changedPixels": 37
+      }
+    },
+    "restore": {
+      "above-balcony-door": {
+        "withCastsOverWeb": 3.921215968812192,
+        "withoutCastsOverWeb": 3.5578667812012976,
+        "meanRecoveredLinearY": 0.008296057144914895,
+        "recoveredFraction": 0.09266237577854174,
+        "changedPixels": 28
+      },
+      "between-patio-doors": {
+        "withCastsOverWeb": 2.53584485180846,
+        "withoutCastsOverWeb": 2.3536556304724208,
+        "meanRecoveredLinearY": 0.006099257999933944,
+        "recoveredFraction": 0.07184557099623406,
+        "changedPixels": 37
+      }
+    }
+  },
+  "casters": {
+    "summer": {
+      "on": {
+        "above-balcony-door": {
+          "overWeb": 3.8173404452327984,
+          "responsePixels": 46,
+          "count": 51
+        },
+        "between-patio-doors": {
+          "overWeb": 2.5304835621915966,
+          "responsePixels": 63,
+          "count": 66
+        }
+      },
+      "sourcebias": {
+        "above-balcony-door": {
+          "overWeb": 3.6165884323457775,
+          "responsePixels": 46,
+          "count": 51
+        },
+        "between-patio-doors": {
+          "overWeb": 2.382004761152905,
+          "responsePixels": 63,
+          "count": 66
+        }
+      },
+      "settle": {
+        "above-balcony-door": {
+          "overWeb": 3.555278941067956,
+          "responsePixels": 46,
+          "count": 51
+        },
+        "between-patio-doors": {
+          "overWeb": 2.348920918267002,
+          "responsePixels": 62,
+          "count": 66
+        }
+      },
+      "loft": {
+        "above-balcony-door": {
+          "overWeb": 0.005107889826077964,
+          "responsePixels": 1,
+          "count": 51
+        },
+        "between-patio-doors": {
+          "overWeb": 2.346450091976614,
+          "responsePixels": 61,
+          "count": 66
+        }
+      },
+      "lamps": {
+        "above-balcony-door": {
+          "overWeb": 3.555278941067956,
+          "responsePixels": 46,
+          "count": 51
+        },
+        "between-patio-doors": {
+          "overWeb": 0.393469658171201,
+          "responsePixels": 6,
+          "count": 66
+        }
+      },
+      "restore": {
+        "above-balcony-door": {
+          "overWeb": 3.555278941067956,
+          "responsePixels": 46,
+          "count": 51
+        },
+        "between-patio-doors": {
+          "overWeb": 2.348894414725611,
+          "responsePixels": 62,
+          "count": 66
+        }
+      }
+    },
+    "winter": {
+      "on": {
+        "above-balcony-door": {
+          "overWeb": 0.8812554419976553,
+          "responsePixels": 368,
+          "count": 527
+        },
+        "between-patio-doors": {
+          "overWeb": 1.1403770027346614,
+          "responsePixels": 2021,
+          "count": 2094
+        },
+        "left-of-patio-door": {
+          "overWeb": 0.8266338141682938,
+          "responsePixels": 27,
+          "count": 46
+        }
+      },
+      "sourcebias": {
+        "above-balcony-door": {
+          "overWeb": 0.8391444741375961,
+          "responsePixels": 358,
+          "count": 527
+        },
+        "between-patio-doors": {
+          "overWeb": 1.1403170845323423,
+          "responsePixels": 2007,
+          "count": 2094
+        },
+        "left-of-patio-door": {
+          "overWeb": 0.8799730630833859,
+          "responsePixels": 27,
+          "count": 46
+        }
+      },
+      "restore": {
+        "above-balcony-door": {
+          "overWeb": 0.8812554419976553,
+          "responsePixels": 368,
+          "count": 527
+        },
+        "between-patio-doors": {
+          "overWeb": 1.1403770027346614,
+          "responsePixels": 2021,
+          "count": 2094
+        },
+        "left-of-patio-door": {
+          "overWeb": 0.8266338141682938,
+          "responsePixels": 27,
+          "count": 46
+        }
+      }
+    }
+  },
+  "nanite": {
+    "winter": {
+      "vsm": {
+        "regions": {
+          "above-balcony-door": {
+            "count": 527,
+            "webY": 0.03729825764287121,
+            "nativeY": 0.04368599555398753,
+            "ratio": 1.171261027050608,
+            "responded": 307,
+            "required": true,
+            "pass": true
+          },
+          "between-patio-doors": {
+            "count": 2094,
+            "webY": 0.09662005114075779,
+            "nativeY": 0.11057052984119924,
+            "ratio": 1.1443849235819399,
+            "responded": 1831,
+            "required": true,
+            "pass": true
+          },
+          "left-of-patio-door": {
+            "count": 46,
+            "webY": 0.022454299771651375,
+            "nativeY": 0.025118407371574974,
+            "ratio": 1.1186457661568696,
+            "responded": 14,
+            "required": false,
+            "pass": false
+          }
+        },
+        "restoreChangedPixels": 26553,
+        "restoreMeanAbsoluteRGB8": 0.8463642939814814
+      }
+    },
+    "summer": {
+      "vsm": {
+        "regions": {
+          "above-balcony-door": {
+            "count": 51,
+            "webY": 0.022832188505672507,
+            "nativeY": 0.0024839070381652245,
+            "ratio": 0.1087897043924683,
+            "responded": 1,
+            "required": true,
+            "pass": false
+          },
+          "between-patio-doors": {
+            "count": 66,
+            "webY": 0.033477600679154076,
+            "nativeY": 0.07504705776010999,
+            "ratio": 2.241709568118497,
+            "responded": 33,
+            "required": true,
+            "pass": false
+          }
+        },
+        "restoreChangedPixels": 1127,
+        "restoreMeanAbsoluteRGB8": 0.004680266203703704
+      }
+    }
+  },
+  "naniteRestoredShadowScore": {
+    "winter": {
+      "vsm": {
+        "regions": {
+          "above-balcony-door": {
+            "count": 527,
+            "webY": 0.03729825764287121,
+            "nativeY": 0.03288778747892249,
+            "ratio": 0.8817513084343314,
+            "responded": 340,
+            "required": true,
+            "pass": true
+          },
+          "between-patio-doors": {
+            "count": 2094,
+            "webY": 0.09662005114075779,
+            "nativeY": 0.10551791697295972,
+            "ratio": 1.092091297066686,
+            "responded": 1872,
+            "required": true,
+            "pass": true
+          },
+          "left-of-patio-door": {
+            "count": 46,
+            "webY": 0.022454299771651375,
+            "nativeY": 0.008832805321137314,
+            "ratio": 0.3933681037022922,
+            "responded": 16,
+            "required": false,
+            "pass": false
+          }
+        },
+        "restoreChangedPixels": 26553,
+        "restoreMeanAbsoluteRGB8": 0.8463642939814814
+      }
+    },
+    "summer": {
+      "vsm": {
+        "regions": {
+          "above-balcony-door": {
+            "count": 51,
+            "webY": 0.022832188505672507,
+            "nativeY": 0.0024839070381652245,
+            "ratio": 0.1087897043924683,
+            "responded": 1,
+            "required": true,
+            "pass": false
+          },
+          "between-patio-doors": {
+            "count": 66,
+            "webY": 0.033477600679154076,
+            "nativeY": 0.07504705776010999,
+            "ratio": 2.241709568118497,
+            "responded": 33,
+            "required": true,
+            "pass": false
+          }
+        },
+        "restoreChangedPixels": 1127,
+        "restoreMeanAbsoluteRGB8": 0.004680266203703704
+      }
+    }
+  }
+}
