@@ -489,7 +489,7 @@ def run():
         if not (hidden0 and not hidden1 and hidden2):
             problems.append(f"tap {tap['id']}: hidden {hidden0} -> {hidden1} -> {hidden2}")
         evidence["showerSprays"] = {}
-        showers = {t["id"]: t for t in TAPS if t.get("stream")}
+        showers = {t["id"]: t for t in TAPS if t["shower"] and t.get("stream")}
         sprays = {i: u.GameplayStatics.get_all_actors_with_tag(game, "water:" + i)[0] for i in showers}
         hidden_states = lambda: {i: a.get_editor_property("hidden") for i, a in sprays.items()}
         for ident, row in showers.items():
@@ -558,6 +558,48 @@ def run():
         for what, i in sample.items():
             if what in ("switch", "tap") and heard(i) != ([True, False, True, False] if what == "switch" and "rocker" in sw else [True, False]):
                 problems.append(f"{what} {i}: event {heard(i)} after on + repeated on + off (expected [True, False])")
+        # Each E target shows only its own splash, in step with its stream, with no trace blocker.
+        splash_rows = {t["id"]: t for t in TAPS if t.get("splash")}
+        evidence["tapVisuals"] = {}
+        rings = {}
+        for ident in splash_rows:
+            found = u.GameplayStatics.get_all_actors_with_tag(game, "splash:" + ident)
+            if len(found) != 1 or act[ident].get_editor_property("WaterSplash") != found[0]:
+                problems.append(f"{ident}: missing or unassigned splash ring")
+                continue
+            rings[ident] = found[0]
+        for ident, ring in rings.items():
+            row = splash_rows[ident]
+            water, = u.GameplayStatics.get_all_actors_with_tag(game, "water:" + ident)
+            comp = ring.static_mesh_component
+            landing = list(row["landing"]["unreal"])
+            landing[2] += .3  # the ring sits 3 mm above the basin or floor in the web source
+            at = xyz(ring.get_actor_location())
+            material = comp.get_material(0)
+            stream_material = water.static_mesh_component.get_material(0)
+            collision = comp.get_collision_enabled()
+            if (math.dist(at, landing) > 1 or ring.get_actor_enable_collision() or
+                    collision != u.CollisionEnabled.NO_COLLISION or comp.get_editor_property("cast_shadow") or
+                    not material or material.get_name() != "M_LundenTapSplash" or
+                    material.get_blend_mode() != u.BlendMode.BLEND_TRANSLUCENT or
+                    (not row["shower"] and (not stream_material or stream_material.get_name() != "M_LundenTapStream"
+                     or stream_material.get_blend_mode() != u.BlendMode.BLEND_TRANSLUCENT))):
+                problems.append(f"{ident}: splash location, collision, shadow or material failed at {at}")
+            def showing():
+                return ([i for i, actor in rings.items() if not actor.get_editor_property("hidden")],
+                        not water.get_editor_property("hidden"))
+            before = showing()
+            act[ident].call_method("ToggleDoor")
+            opened = showing()
+            act[ident].call_method("ToggleDoor")
+            closed = showing()
+            if (before, opened, closed) != (([], False), ([ident], True), ([], False)):
+                problems.append(f"{ident}: stream and ring visibility {before} -> {opened} -> {closed}")
+            evidence["tapVisuals"][ident] = {"landingCm": at, "collision": str(collision),
+                                             "streamMaterial": stream_material.get_name() if stream_material else None,
+                                             "splashMaterial": material.get_name() if material else None,
+                                             "visibility": (before, opened, closed)}
+
         lever_rows = {t["id"]: t for t in TAPS if t.get("lever")}
         evidence["tapLevers"] = {}
         if lever_rows:
