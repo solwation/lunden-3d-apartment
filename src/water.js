@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { sfx } from './audio.js';
+import { showerStream, sprayTex } from './shower-stream.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TAP_LEVER as P, SHOWER_SPRAY as S } from './config.js';
 
@@ -27,44 +28,6 @@ const waterMat = new THREE.MeshStandardMaterial({
   color: 0xd6ecf7, map: tex, transparent: true, opacity: 0.7, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide,
 });
 const splashMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false });
-
-// Transparent breaks travel along each jet, without a solid cone between nozzles.
-const sprayTex = (() => {
-  const c = document.createElement('canvas'); c.width = 8; c.height = 128;
-  const g = c.getContext('2d'), fade = g.createLinearGradient(0, 0, 0, 128);
-  for (const [at, alpha] of [[0, 0], [.12, .9], [.5, .55], [.72, 0], [1, 0]]) fade.addColorStop(at, `rgba(255,255,255,${alpha})`);
-  g.fillStyle = fade; g.fillRect(0, 0, 8, 128);
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
-})();
-const sprayMat = new THREE.MeshStandardMaterial({ color: 0xe2f3fa, map: sprayTex,
-  transparent: true, opacity: S.opacity, roughness: .2, depthWrite: false });
-
-function showerJets(spec, drop) {
-  const down = new THREE.Vector3(...spec.dir).normalize();
-  const across = new THREE.Vector3(0, 0, 1).cross(down).normalize();
-  const side = new THREE.Vector3().crossVectors(down, across).normalize();
-  const parts = [];
-  for (let i = 0; i < S.jets; i++) {
-    // Golden-angle disk fills the head, rather than outlining a hollow waterfall.
-    const a = i * Math.PI * (3 - Math.sqrt(5)), r = Math.sqrt((i + .5) / S.jets);
-    const radial = across.clone().multiplyScalar(Math.cos(a)).addScaledVector(side, Math.sin(a));
-    const start = radial.clone().multiplyScalar(spec.r * S.headInset * r);
-    const end = down.clone().multiplyScalar(drop / -down.y).addScaledVector(radial, S.spread * r);
-    end.y = -drop; // Every tilted jet reaches the basin plane, including its radial offset.
-    const middle = start.clone().lerp(end, .5);
-    middle.y += S.bend * Math.hypot(end.x - start.x, end.z - start.z);
-    const curve = new THREE.QuadraticBezierCurve3(start, middle, end);
-    const geo = new THREE.TubeGeometry(curve, S.segments, S.radius, S.sides, false);
-    const uv = geo.attributes.uv;
-    // TubeGeometry's u follows the length; make v carry downward texture motion.
-    for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getY(j), uv.getX(j) * S.repeats + i * .618);
-    parts.push(geo);
-  }
-  const geometry = mergeGeometries(parts);
-  for (const part of parts) part.dispose();
-  return geometry;
-}
 
 // One merged movable mesh per basin mixer; kept outside the static interior batch.
 function leverMesh(spec) {
@@ -101,15 +64,16 @@ export class Tap {
     const [x, y, z] = spec.pos, len = Math.max(0.05, y - spec.basin);
     this.object = new THREE.Group();
     this.object.position.set(x, y, z);
-    // Basin streams keep their existing geometry/material; showers have separated jets.
-    const geo = spec.shower
-      ? showerJets(spec, len)
-      : new THREE.CylinderGeometry(Math.max(spec.r, 0.009), Math.max(spec.r, 0.009) * 0.75, len, 10, 1, true);
-    if (!spec.shower) geo.translate(0, -len / 2, 0);
     const [dx, dy, dz] = spec.dir;
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(dx, dy, dz).normalize());
-    if (!spec.shower) geo.applyQuaternion(q);
-    this.stream = new THREE.Mesh(geo, spec.shower ? sprayMat : waterMat);
+    if (spec.shower) {
+      this.stream = showerStream(spec);
+    } else {
+      const radius = Math.max(spec.r, 0.009);
+      const geo = new THREE.CylinderGeometry(radius, radius * 0.75, len, 10, 1, true);
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(dx, dy, dz).normalize());
+      geo.translate(0, -len / 2, 0).applyQuaternion(q);
+      this.stream = new THREE.Mesh(geo, waterMat);
+    }
     this.stream.renderOrder = 2;
     this.splash = new THREE.Mesh(new THREE.RingGeometry(0.01, spec.shower ? 0.2 : 0.03, 24).rotateX(-Math.PI / 2), splashMat);
     // where the stream lands

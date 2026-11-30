@@ -1576,10 +1576,13 @@ weather glow. The state starts at the exported pose on a level reload.
 **Running water (#2332).** Each faucet or shower has a spatial sound source at its outlet. The same tap state
 that controls the visible stream fades the sound in and out over 0.25 seconds. `tap_audio.py` generates separate
 looping faucet and shower waves under `/Game/Lunden/Generated/TapAudio` using the web sound's filter settings.
-The sources start silent and use the shared Effects sound class.
+The sources start silent and use the shared Effects sound class. Both showers reuse the web's 36-jet meshes
+from the companion `l1007-showers.glb`. Their translucent streams appear independently, begin at the
+individual nozzles and land on the shower floor. The gameplay map references the stream meshes with collision
+and shadows disabled. It does not stream in the companion source level.
 
 Further work in #2332 includes held intermediate movement and cover persistence, dynamic diffuse light through
-the cloth, tap levers, separate shower jets, splash, storage and switch sounds and appliance-specific
+the cloth, tap levers, splash, storage and switch sounds and appliance-specific
 and stored-item behaviour.
 
 **Lift buttons.** The lifts (Hus L's `src/core.js`, Hus A/B/C's `src/corehouse.js`) are not ported yet. Their button

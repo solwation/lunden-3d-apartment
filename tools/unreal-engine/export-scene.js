@@ -21,6 +21,7 @@ import { christmasCoverage } from '../../src/christmas.js';
 import { FurnitureGroups } from '../../src/furnituregroups.js';
 import { beersOut, cushionsOut, snowmanOut, Patio, parasolProfiles } from '../../src/patio.js';
 import { buildWorld } from '../../src/world.js';
+import { showerStream } from '../../src/shower-stream.js';
 import { buildStringLights, updateStringLights, updateParasols } from '../../src/patio.js';
 import { groundY, renderedTerrainY, treeFeet, aoTrees } from '../../src/surroundings.js';
 import { gridGround } from '../../src/elevation.js';
@@ -45,6 +46,7 @@ import { windowDaylight } from './export-window-light.js';
 import { webToUnrealRounded, webYawToUnrealYaw, webPitchToUnrealPitch, webRotationYToUnrealYaw, roundCm } from './coordinates.mjs';
 
 export const FORMAT_VERSION = 1;
+const SHOWER_ZONE = 'l1007-showers';
 
 /** Export zones (plan metres; `y` absolute). An exported object (an atom: a mesh, a door, a piece of furniture …) belongs
  *  to the first zone whose box holds the centre of its world bounding box and whose `from` accepts the builder it comes
@@ -1180,6 +1182,29 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   if (windowCoverings) {
     measurements.zones.push({ id: COVERINGS_ZONE, what: 'alternate folds of L1007 window coverings', status: 'exported', box: null });
     measurements.interaction.windowCoverings = windowCoverings.rows;
+  }
+  if (wanted.includes('l1007')) {
+    const root = new THREE.Group();
+    root.name = SHOWER_ZONE;
+    root.userData = { id: SHOWER_ZONE, zone: SHOWER_ZONE, kind: 'zone', formatVersion: FORMAT_VERSION };
+    let triangles = 0;
+    measurements.interaction.taps.forEach((row, i) => {
+      if (!row.shower) return;
+      const spec = world.taps[i];
+      const stream = showerStream(spec);
+      row.stream = row.id + '_spray';
+      stream.name = row.stream;
+      stream.userData = { id: row.stream, zone: SHOWER_ZONE, kind: 'interactive', castShadow: false };
+      stream.position.fromArray(spec.pos);
+      root.add(stream);
+      triangles += stream.geometry.index.count / 3;
+    });
+    if (root.children.length) {
+      const buf = canonicalImages(await exporter.parseAsync(root, { binary: true, onlyVisible: true, trs: true }));
+      glbs[`${SHOWER_ZONE}.glb`] = glbBase64(buf);
+      zoneReport.push({ zone: SHOWER_ZONE, nodes: root.children.length + 1, triangles, bytes: buf.byteLength });
+      measurements.zones.push({ id: SHOWER_ZONE, what: 'L1007 shower sprays for the interaction level', status: 'exported', box: null });
+    }
   }
   if (lightsInfo.stairLight) measurements.stair.lightBounds = lightsInfo.stairLight.bounds;
   if (wanted.includes('l1007')) measurements.site.livingWallLight = livingWallLight(world);

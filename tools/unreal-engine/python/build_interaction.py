@@ -23,7 +23,7 @@
 2. Builds /Game/Lunden/Generated/Interaction/Level_l1007_interaction: a copy of the importer's Level_l1007 (as the
    pilot's door builder did) where each door leaf and window sash hangs on an interactable at its hinge / pivot with a
    blocking box for the use trace, each room switch and tap gets an interactable with a small use box, and each tap a
-   hidden water stream (an engine cylinder from outlet to landing, src/water.js) with a spatial sound at the outlet.
+   hidden water stream (the imported web spray for a shower, a cylinder for a basin tap) and a spatial outlet sound.
 3. (#2314) Builds /Game/Lunden/Generated/Interaction/Level_hus-l_interaction and Level_kvarteret_interaction: copies of
    the imported Level_hus-l and Level_kvarteret where the doors of measurements.json outside L1007 hang on interactables
    (Hus L's stairwell doors from the portik and the loftgång and its portik's small room, the entrances of Hus A, B and
@@ -65,7 +65,7 @@ ENTRANCE_LEVELS = {"hus-l": ("/Game/Lunden/Generated/hus-l/Level_hus-l", "/Game/
 LEAF_CHECK = 6.0    # cm, how far the exported leaf nodes' centre may lie from the row's hinge + width / 2 (handle, frame)
 FOR_EACH = "/Engine/EditorBlueprintResources/StandardMacros.StandardMacros:ForEachLoop"  # as build_seasons.py
 CYLINDER = "/Engine/BasicShapes/Cylinder.Cylinder"  # 100 cm across, 100 cm high, pivot at its centre
-WATER_MATERIAL = "/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"
+SHOWER_ZONE = "/Game/Lunden/Generated/l1007-showers/Level_l1007-showers"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 USE_BOX = 6.0       # cm, half size of a switch's / tap's use box (the web picks the switch plate / tap lever)
 LEAF_HALF = 2.5     # cm, half thickness of a door leaf's / sash's blocking box (the pilot's)
@@ -632,13 +632,59 @@ def build_storage(actors, cls, by_id, rows):
     return len(rows)
 
 
+def shower_sprays(taps, levels, actors):
+    ids = {row["stream"] for row in taps if row.get("stream")}
+    if not ids:
+        return {}
+    if not levels.load_map(SHOWER_ZONE):
+        raise RuntimeError("Import the L1007 shower spray zone first")
+    sprays = {}
+    for actor in actors.get_all_level_actors():
+        if isinstance(actor, u.StaticMeshActor) and actor.tags and str(actor.tags[0]) in ids:
+            sprays[str(actor.tags[0])] = (actor.static_mesh_component.static_mesh, actor.get_actor_transform())
+    if sprays.keys() != ids:
+        raise RuntimeError("Missing imported shower sprays: " + ", ".join(sorted(ids - sprays.keys())))
+    return sprays
+
+
+def build_water(actors, row, sprays):
+    ident = row["id"]
+    water = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(), yaw(0))
+    water.set_actor_label(ident + " water")
+    water.tags = [u.Name("water:" + ident)]
+    comp = water.static_mesh_component
+    comp.set_mobility(u.ComponentMobility.MOVABLE)
+    if stream := row.get("stream"):
+        mesh, transform = sprays[stream]
+        comp.set_static_mesh(mesh)
+        water.set_actor_transform(transform, False, False)
+        comp.set_editor_property("cast_shadow", False)
+        comp.set_editor_property("disallow_nanite", True)
+    else:
+        out, land = row["outlet"]["unreal"], row["landing"]["unreal"]
+        d = [b - a for a, b in zip(out, land)]
+        length = math.dist(out, land)
+        pitch = math.degrees(math.atan2(math.hypot(d[0], d[1]), -d[2]))
+        diameter = 200 * row["radius"]
+        comp.set_static_mesh(u.load_asset(CYLINDER))
+        water.set_actor_location(u.Vector(*[(a + b) / 2 for a, b in zip(out, land)]), False, False)
+        water.set_actor_rotation(u.Rotator(roll=0, pitch=pitch, yaw=math.degrees(math.atan2(d[1], d[0]))), False)
+        water.set_actor_scale3d(u.Vector(diameter / 100, diameter / 100, length / 100))
+    comp.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+    water.set_actor_hidden_in_game(True)
+    return water
+
+
 def build_level(cls, m):
     levels = u.EditorLoadingAndSavingUtils
+    actors = u.get_editor_subsystem(u.EditorActorSubsystem)
+    extra = m.get("interaction") or {}
+    taps = extra.get("taps", [])
+    sprays = shower_sprays(taps, levels, actors)
     world = levels.load_map(SOURCE)
     if not world or not levels.save_map(world, TARGET):
         raise RuntimeError("Could not copy " + SOURCE + " to " + TARGET)
     world = levels.load_map(TARGET)
-    actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     by_id = {str(a.tags[0]): a for a in actors.get_all_level_actors() if a.tags}
     counts = {"swing": 0, "sliding": 0, "wardrobe": 0, "sash": 0, "switch": 0, "tap": 0}
     for d in [d for d in m["doors"] if d["zone"] == "l1007"]:
@@ -707,7 +753,6 @@ def build_level(cls, m):
             extent = (width / 2 - 5, LEAF_HALF, half_h) if w["facade"] in ("north", "south") else (LEAF_HALF, width / 2 - 5, half_h)
             box(actors, hinge, s["id"] + " collision", "sash:" + s["id"], [(p + c) / 2 for p, c in zip(pivot, check)], extent)
             counts["sash"] += 1
-    extra = m.get("interaction") or {}
     counts["storage"] = build_storage(actors, cls, by_id, extra.get("storage", []))
     for i, sw in enumerate(extra.get("switches", [])):
         sid = sw["id"] or f"switch_{i}"
@@ -726,26 +771,10 @@ def build_level(cls, m):
         n = sw["normal"]["unreal"]
         box(actors, a, sid + " use", "switch-use:" + sid, [p + 1.0 * k for p, k in zip(xyz, n)], (USE_BOX, USE_BOX, USE_BOX))
         counts["switch"] += 1
-    mesh = u.load_asset(CYLINDER)
-    taps = extra.get("taps", [])
     sounds = {shower: tap_audio.sound(PROJECT, shower) for shower in sorted({bool(t.get("shower")) for t in taps})}
     for t in taps:
-        out, land = t["outlet"]["unreal"], t["landing"]["unreal"]
-        length = math.dist(out, land)
-        water = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(*[(a + b) / 2 for a, b in zip(out, land)]), yaw(0))
-        water.set_actor_label(t["id"] + " water")
-        water.tags = [u.Name("water:" + t["id"])]
-        comp = water.static_mesh_component
-        comp.set_mobility(u.ComponentMobility.MOVABLE)
-        comp.set_static_mesh(mesh)
-        comp.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
-        d = [b - a for a, b in zip(out, land)]
-        # the cylinder's axis is local Z; tilt it from straight down by the stream's slope (taps here fall straight)
-        pitch = math.degrees(math.atan2(math.hypot(d[0], d[1]), -d[2]))
-        water.set_actor_rotation(u.Rotator(roll=0, pitch=pitch, yaw=math.degrees(math.atan2(d[1], d[0]))), False)
-        diameter = 200 * t["radius"]
-        water.set_actor_scale3d(u.Vector(diameter / 100, diameter / 100, length / 100))
-        water.set_actor_hidden_in_game(True)
+        out = t["outlet"]["unreal"]
+        water = build_water(actors, t, sprays)
         shower = bool(t.get("shower"))
         sound = tap_audio.voice(actors, u.Vector(*out), sounds[shower], shower, t["id"])
         tap = interactable(actors, cls, t["id"], KIND_TAP, t["pick"]["unreal"], yaw(0),

@@ -488,6 +488,34 @@ def run():
         evidence["tap"] = {"id": tap["id"], "hiddenBefore": hidden0, "hiddenOn": hidden1, "hiddenOff": hidden2}
         if not (hidden0 and not hidden1 and hidden2):
             problems.append(f"tap {tap['id']}: hidden {hidden0} -> {hidden1} -> {hidden2}")
+        evidence["showerSprays"] = {}
+        showers = {t["id"]: t for t in TAPS if t.get("stream")}
+        sprays = {i: u.GameplayStatics.get_all_actors_with_tag(game, "water:" + i)[0] for i in showers}
+        hidden_states = lambda: {i: a.get_editor_property("hidden") for i, a in sprays.items()}
+        for ident, row in showers.items():
+            spray = sprays[ident]
+            comp = spray.static_mesh_component
+            mesh = comp.static_mesh
+            material = comp.get_material(0)
+            centre, extent = spray.get_actor_bounds(False)
+            bounds_z = (centre.z - extent.z, centre.z + extent.z)
+            if (not mesh or "/l1007-showers/" not in mesh.get_path_name() or
+                    not material or material.get_blend_mode() != u.BlendMode.BLEND_TRANSLUCENT or
+                    comp.get_editor_property("cast_shadow") or
+                    comp.get_collision_enabled() != u.CollisionEnabled.NO_COLLISION or
+                    abs(bounds_z[0] - row["landing"]["unreal"][2]) > 1 or
+                    abs(bounds_z[1] - row["outlet"]["unreal"][2]) > 10):
+                problems.append(f"{ident}: wrong spray mesh, material, collision, shadow or Z bounds {bounds_z}")
+            before = hidden_states()
+            act[ident].call_method("ToggleDoor")
+            after_on = hidden_states()
+            act[ident].call_method("ToggleDoor")
+            after_off = hidden_states()
+            if not all(before.values()) or after_on != {i: i != ident for i in showers} or not all(after_off.values()):
+                problems.append(f"{ident}: spray visibility {before} -> {after_on} -> {after_off}")
+            evidence["showerSprays"][ident] = {"mesh": mesh.get_path_name(), "boundsZCm": bounds_z,
+                                               "hidden": [before, after_on, after_off]}
+
         evidence["tapAudio"] = {}
         for row in TAPS:
             ident = row["id"]
