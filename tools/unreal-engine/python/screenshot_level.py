@@ -74,6 +74,7 @@ def capture(world, out_dir, name, view):
 
 def render_view(world, out_dir, name, loc, rot, width, height, fov, exposure_bias, excluded, lumen=False):
     from patio_glass_runtime import sync_capture
+    from png_export import export_png
 
     sync_capture(world)
     cam = spawn(unreal.SceneCapture2D, loc, rot)
@@ -116,7 +117,7 @@ def render_view(world, out_dir, name, loc, rot, width, height, fov, exposure_bia
     unreal.AutomationLibrary.finish_loading_before_screenshot()
     for _ in range(24 if lumen else 4):  # a few captures so sky light and temporal effects settle
         comp.capture_scene()
-    unreal.RenderingLibrary.export_render_target(world, rt, out_dir, name + ".png")
+    export_png(unreal.RenderingLibrary.export_render_target, world, rt, out_dir, name, width, height)
     unreal.log(f"LUNDEN_SCREENSHOT {name}: {os.path.join(out_dir, name + '.png')}")
     observed = {"xyz": list(cam.get_actor_location().to_tuple()), "yaw": cam.get_actor_rotation().yaw,
                 "pitch": cam.get_actor_rotation().pitch, "roll": cam.get_actor_rotation().roll,

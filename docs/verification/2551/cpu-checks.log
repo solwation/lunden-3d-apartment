@@ -1,0 +1,8 @@
+test_corruption_missing_iend_order_and_dimensions_fail (__main__.PNGExportContracts.test_corruption_missing_iend_order_and_dimensions_fail) ... ok
+test_exact_stream_and_capacity_suffix (__main__.PNGExportContracts.test_exact_stream_and_capacity_suffix) ... ok
+test_owned_temporary_export_cleanup_and_no_overwrite (__main__.PNGExportContracts.test_owned_temporary_export_cleanup_and_no_overwrite) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.021s
+
+OK

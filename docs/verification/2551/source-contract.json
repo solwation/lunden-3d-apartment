@@ -1,0 +1,20 @@
+{
+  "sourceOnlyCheck": true,
+  "nativeExecuted": false,
+  "functions": [
+    {
+      "file": "tools/unreal-engine/python/screenshot_level.py",
+      "function": "render_view",
+      "baseFileSHA256": "c6bff945132b71cdc85031ffe7f5efc8ab7afe538ed700a6109735ed5fda5631",
+      "onlyExportCallAndLocalImportChanged": true,
+      "rendererCameraMaterialsCaptureLoopsUnchanged": true
+    },
+    {
+      "file": "tools/unreal-engine/tests/capture_lighting.py",
+      "function": "render_game",
+      "baseFileSHA256": "810e3f84878865fdb20efed90adee0d89bbafec49eecdeeadfe7f79eabe9f60a",
+      "onlyExportCallAndLocalImportChanged": true,
+      "rendererCameraMaterialsCaptureLoopsUnchanged": true
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "images": [
+    {
+      "name": "patio-winter",
+      "streamSHA256": "22258e405cffe84d8e79d4020ae43b932df0eb1182c64df72353fc7df1fd6845",
+      "bytes": 322355,
+      "suffixBytes": 117640,
+      "chunks": 42
+    },
+    {
+      "name": "patio-summer",
+      "streamSHA256": "f441650b1635524053ef84fd1a3c260734b658f777c771945267070867a7e41e",
+      "bytes": 314638,
+      "suffixBytes": 1271,
+      "chunks": 41
+    },
+    {
+      "name": "patio-winter-return",
+      "streamSHA256": "3427cce6b0bd4e2263efa7585d9b483c7a8a9ac75967c0b56797cd1d0dc19f43",
+      "bytes": 326264,
+      "suffixBytes": 113731,
+      "chunks": 42
+    }
+  ]
+}

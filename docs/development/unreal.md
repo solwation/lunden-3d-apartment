@@ -1425,6 +1425,13 @@ sky's brightness and the locked exposure.
     `capture_lighting` take `SCS_FINAL_COLOR_LDR` into an RGBA8 target at `target_gamma` 2.2 (as the viewport; at
     gamma 1 Unreal's tonemapper writes linear values) and always keep a view state (without one Unreal skips every
     post-process material, so before #2396 the non-Lumen captures had no weather pass either).
+  - **Safe PNG publication (#2551).** `python/png_export.py` calls the same render-target export API in an owned
+    private temporary directory. Epic 5.8.4 can write compressed-array allocation slack after IEND; only the
+    exact validated RGB/RGBA8 PNG stream is atomically published to a new final filename. Signature, chunk
+    order/CRC, IHDR/dimensions, complete IDAT scanlines and IEND are checked. Existing outputs are never replaced.
+    `screenshot_level.render_view` and `capture_lighting.render_game` share this path without changing capture,
+    camera or material settings. Final PNG acceptance still requires IEND at actual EOF. See
+    [the byte/RGBA-identical offline derivation and limits](../verification/2551/README.md).
 - **Overcast, clouds, stars and the moon's phase (#2307).** The sky's overcast is the web's `day.overcast`:
   `max(Rain, 0.7 × Snow)` (`weather.js`: snow clouds are lighter). The clouds are `M_LundenClouds`, a copy of Epic's
   `m_SimpleVolumetricCloud` whose `Cloud_GlobalCoverage` parameter reads `MPC_LundenWeather` `CloudCoverage`, so the

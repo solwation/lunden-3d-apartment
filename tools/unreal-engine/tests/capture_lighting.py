@@ -24,6 +24,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
 from screenshot_level import render_view, spawn  # noqa: E402
+from png_export import export_png  # noqa: E402
 from prepare_nanite_materials import static_mesh_editor  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from capture_light import game_bias, settle_furnishing_lights, update_sky_for_capture  # noqa: E402
@@ -75,7 +76,7 @@ def render_game(world, out_dir, name, loc, rot, width, height, fov, excluded, hi
     u.AutomationLibrary.finish_loading_before_screenshot()
     for _ in range(24):
         comp.capture_scene()
-    u.RenderingLibrary.export_render_target(world, rt, out_dir, name + ".png")
+    export_png(u.RenderingLibrary.export_render_target, world, rt, out_dir, name, width, height)
     observed = {"xyz": list(cam.get_actor_location().to_tuple()), "yaw": cam.get_actor_rotation().yaw,
                 "pitch": cam.get_actor_rotation().pitch, "roll": cam.get_actor_rotation().roll,
                 "horizontalFov": comp.fov_angle, "width": rt.size_x, "height": rt.size_y}

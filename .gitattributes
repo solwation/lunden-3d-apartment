@@ -34,3 +34,8 @@ unreal/LocalPilot/*.txt text eol=crlf
 # idempotency stamps: keep them LF in every checkout, also with core.autocrlf=true on Windows (#2309).
 tools/unreal-engine/**/*.py text eol=lf
 tools/unreal-engine/**/*.json text eol=lf
+
+# Preserve exact #2551 proof bytes; raw capacity suffixes are never versioned.
+docs/verification/2551/*.json -text -diff
+docs/verification/2551/*.log -text -diff
+docs/verification/2551/derived-images/*.png -text -diff

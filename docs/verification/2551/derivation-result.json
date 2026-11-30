@@ -1,0 +1,996 @@
+{
+  "passed": true,
+  "nativeExecuted": false,
+  "reRendered": false,
+  "reEncoded": false,
+  "derivedFiles": true,
+  "sourceHelper": "/home/devcontainers/wt/codex-2551-linux/tools/unreal-engine/python/png_export.py",
+  "sourceHelperSHA256": "6ed81b06f7958d764b50b58732be13bf200da156e18ebbad0b64b093d0c2d824",
+  "strictReaderSHA256": "4182a97219bb224281024993aa783d56941cf885f25231cf8cb6ce34f4071130",
+  "strictReaderEntryPointExecuted": false,
+  "images": [
+    {
+      "rawBytes": 439995,
+      "rawSHA256": "77edf164630733b0a1fe01c9e0407aba3fdfbb9849619164506c726f8e847cb5",
+      "pngBytes": 322355,
+      "pngSHA256": "22258e405cffe84d8e79d4020ae43b932df0eb1182c64df72353fc7df1fd6845",
+      "suffixBytes": 117640,
+      "suffixSHA256": "b3d6da4d11506148037861fe332fedf4526bec297b89e8b2f86d2b8cb4dad026",
+      "size": [
+        640,
+        360
+      ],
+      "chunkBytesUnchanged": true,
+      "name": "patio-winter",
+      "rawPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/images/patio-winter.png",
+      "derivedPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2551/repaired-images/patio-winter.png",
+      "rawOriginalUnchanged": true,
+      "rawOriginalMtimeNs": 1796076090618841565,
+      "chunks": [
+        {
+          "kind": "IHDR",
+          "offset": 8,
+          "bytes": 25,
+          "sha256": "d7e69f65b6807932fe9007413572fa94e765970fd72bc854fed793a9faf4b7b6",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 33,
+          "bytes": 8204,
+          "sha256": "518afe14c017a4dd528a6d32a6ab9c7e1decbe53ae049466e8b36c191895fed4",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 8237,
+          "bytes": 8204,
+          "sha256": "ab169d61e463bfaf85fc4e578ae0179636fe6048bd632866abfaffe795886204",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 16441,
+          "bytes": 8204,
+          "sha256": "d025f639765d9f8205efdd0ed43bc5ce8d716063c4f64fc176babaf9ca1bf704",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 24645,
+          "bytes": 8204,
+          "sha256": "ce2b15860d3e939478669dc7f94ae4a630c5470137e09d9347c0b2951424a21d",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 32849,
+          "bytes": 8204,
+          "sha256": "24e2fcd914477a44c85ea3941a9a5b20bfd37a6a69131438733e5d38c06ceec5",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 41053,
+          "bytes": 8204,
+          "sha256": "7d741c97bc99802fee872e4d04889a916bc6fc9cf113accf7467bcc9611da551",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 49257,
+          "bytes": 8204,
+          "sha256": "07a349285a83dce0fe511f3a7f3272d90a1c08327b63f1b95faab7b5f46f5a6d",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 57461,
+          "bytes": 8204,
+          "sha256": "521cffca4d75f7755a3f699afe8d3b0aebc5d4912ff4aff7dc16a8a14d5c2fea",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 65665,
+          "bytes": 8204,
+          "sha256": "bb1af0ca5a2d99a861db55ad878b095f75dd5058657ab4e203f6cad55fcf0650",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 73869,
+          "bytes": 8204,
+          "sha256": "37aa43c34dd1293cc74f7739b1fe2e837a9cdaa9bfff53515d9f94b8fa301a39",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 82073,
+          "bytes": 8204,
+          "sha256": "71fd3cbcab670b099a0866b1236e6b355a79759c5f0ee57558acfed58b56f691",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 90277,
+          "bytes": 8204,
+          "sha256": "a5fc38530ae0a2b854f5b769d21f2dbe8f074781533b3d2e0438a6d5776ba526",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 98481,
+          "bytes": 8204,
+          "sha256": "7e15afdfa38856d793118d6beeec898e68a5214e36ea9fd59699ae50cfb7147d",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 106685,
+          "bytes": 8204,
+          "sha256": "29d5abc562caf47f45b1db0eb69778677c132a9d73fe2645c27ea23cf0bdc9c3",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 114889,
+          "bytes": 8204,
+          "sha256": "7fd8eca9ab9d7ca7e2addcdc886aff76d002016bc07b46af05dacf35a5f64bfb",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 123093,
+          "bytes": 8204,
+          "sha256": "78848dd9e4f29744a897d0e1198646d55c27de34196897f88c395072be312362",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 131297,
+          "bytes": 8204,
+          "sha256": "1551e5127b8d3621e65a18b9d5d87bc66a7c12fa737bed80ad69aab7af3a18f7",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 139501,
+          "bytes": 8204,
+          "sha256": "b52a2991399222ae141c286a24e0e2e2b5d6fb0a105f687e458936c1e1a194b8",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 147705,
+          "bytes": 8204,
+          "sha256": "0114843243d807ba61e3c694abca4fe062217ad643312a2be88751798911e170",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 155909,
+          "bytes": 8204,
+          "sha256": "5d0df76d73f2dca91280575057a17bd7d72b470e013c9cfcb525663cfc06172b",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 164113,
+          "bytes": 8204,
+          "sha256": "e5cad42b41658236f870d27ccafb68d7faa67ed2cd7f3fc9eddf6144bb26b617",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 172317,
+          "bytes": 8204,
+          "sha256": "5f67b8b49a9b7c38e3c011c2d41b840c315f69941a3ab5417425059822c89d11",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 180521,
+          "bytes": 8204,
+          "sha256": "52b0540b03d60a80443e4882a786f8ea540f9259adcfbcaba17d93806ff1aee5",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 188725,
+          "bytes": 8204,
+          "sha256": "5da541c027c83df9626f24e992e23e404449ce0d1075cdbb1bf6ad3e63b305a1",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 196929,
+          "bytes": 8204,
+          "sha256": "75d2e665d7ddb8ad0447004bd1e4734f7ad9187fe1b6cdb81c7d09cffb223a4f",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 205133,
+          "bytes": 8204,
+          "sha256": "04427d740b7d5a7f9424c2a3cc448baa4901f34515bd55e0e2270a6eaa04df33",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 213337,
+          "bytes": 8204,
+          "sha256": "83320cf8c37a12a4484a40ece80328405b21a05ffda5168fc01c51b1ee6bbf84",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 221541,
+          "bytes": 8204,
+          "sha256": "dcd5f55668204b4eeb494e3163476427d613625a9553dff79b7cc98467be0560",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 229745,
+          "bytes": 8204,
+          "sha256": "2cf5ba998868d44d1f2ab6c70a18cb3e36494e499a2713bd54845bd6d4fac9c0",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 237949,
+          "bytes": 8204,
+          "sha256": "3343a1156732629d4afbf8279fe19cbbac5369e43c1c5b1478427d8df2636e52",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 246153,
+          "bytes": 8204,
+          "sha256": "42eaf934cd0a0f731dde93ed1982fffc68ecb0332e211105c77b430263bca0f4",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 254357,
+          "bytes": 8204,
+          "sha256": "67ac8ed42fcc5ea714e0afcb4e6226c4e91905ff71115bc2dcb2d57f3bffbea8",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 262561,
+          "bytes": 8204,
+          "sha256": "6315415bd828a85e995d46500038bf52223dba62d606179fd056d1aaba9ded19",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 270765,
+          "bytes": 8204,
+          "sha256": "895495f87e08e45b3c7085ec49bc95931dd76ea80ce40db71351489aec974d54",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 278969,
+          "bytes": 8204,
+          "sha256": "0ffc52e802cd71cad82afeb30382343b5f9f16595f8a9a3d9d49282eb740a467",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 287173,
+          "bytes": 8204,
+          "sha256": "902e537cedefeafd228ace06adf1d510b504704af60490d653514586bcf454a2",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 295377,
+          "bytes": 8204,
+          "sha256": "c376ef3332d81cbaa20fcedaa3cfbfd9a8107c3374e5621f90d7e548c5040017",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 303581,
+          "bytes": 8204,
+          "sha256": "86f203dfe58f61b028dda92ef3e0f9bb026966fd4581e0d7a87dad4c63813b08",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 311785,
+          "bytes": 8204,
+          "sha256": "830578b930577f303b3dbab9199bf53390e2d671e508bdfab9d1486951e57ffa",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 319989,
+          "bytes": 2354,
+          "sha256": "1014912383b249af1faa59123f01a76dea0a9cfdf130685ce7ac57964bb6ad68",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IEND",
+          "offset": 322343,
+          "bytes": 12,
+          "sha256": "819e72ef0050676b86160b6fbd0b39b47fbb13a8e10e69c299cbe1ad848d23df",
+          "everyChunkByteIdentical": true
+        }
+      ],
+      "allChunkBytesIdentical": true,
+      "decodedRGBAIdentical": true,
+      "decodedRGBAsha256": "1f21bd0fdca37d34f5f87b75500215acfa75de34546b7e0db51eb8e098c8bc3a",
+      "strictFinalFile": {
+        "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2551/repaired-images/patio-winter.png",
+        "bytes": 322355,
+        "sha256": "22258e405cffe84d8e79d4020ae43b932df0eb1182c64df72353fc7df1fd6845",
+        "size": [
+          640,
+          360
+        ],
+        "crcAndIendPassed": true,
+        "originalUnmodified": false,
+        "derivedStreamUnmodifiedByInspection": true
+      },
+      "limit": "Original PNG prefix bytes only; allocation suffix excluded, no pixel or chunk rewrite. Black polygons remain unchanged."
+    },
+    {
+      "rawBytes": 315909,
+      "rawSHA256": "42ee74c3ae973368dbd12218e0c65696a7ec44dd76a5f7b94002b9374334463f",
+      "pngBytes": 314638,
+      "pngSHA256": "f441650b1635524053ef84fd1a3c260734b658f777c771945267070867a7e41e",
+      "suffixBytes": 1271,
+      "suffixSHA256": "a0d55e2062294c8d9865ca0b896419563067b37bdfdbc0121d25d7756f7df71c",
+      "size": [
+        640,
+        360
+      ],
+      "chunkBytesUnchanged": true,
+      "name": "patio-summer",
+      "rawPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/images/patio-summer.png",
+      "derivedPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2551/repaired-images/patio-summer.png",
+      "rawOriginalUnchanged": true,
+      "rawOriginalMtimeNs": 1796076110838638374,
+      "chunks": [
+        {
+          "kind": "IHDR",
+          "offset": 8,
+          "bytes": 25,
+          "sha256": "d7e69f65b6807932fe9007413572fa94e765970fd72bc854fed793a9faf4b7b6",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 33,
+          "bytes": 8204,
+          "sha256": "40306e69e17bdfb594ca15cd3b732538b28bcd0e0a75657e68fcb4e1bea678f9",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 8237,
+          "bytes": 8204,
+          "sha256": "0e465ba373fb2229e28b7fe5a2671ea021a55405b4daf0353467ee8a00d6065a",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 16441,
+          "bytes": 8204,
+          "sha256": "03456b1967eee501b25e218af1b453ba5e31a59bfd1c790ac58386152a9d5214",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 24645,
+          "bytes": 8204,
+          "sha256": "88e70e3457a8b91402be76c9316194472547af95c7a7402a6ac9c89b6fb7fea8",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 32849,
+          "bytes": 8204,
+          "sha256": "c0d5797829e62e4aad4966d1401e66c3b0f850bcd0f5edbf02ed6c26f1d46403",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 41053,
+          "bytes": 8204,
+          "sha256": "6a547d71c2e73c3d10004cf20ca1322da8aa90d899103a9d28f66f6cef7640cd",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 49257,
+          "bytes": 8204,
+          "sha256": "d01d301360bcaaed6486905227bc4a6d590b2c39d7e3c0beb801b58172ce994a",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 57461,
+          "bytes": 8204,
+          "sha256": "7095b742037532d3072ae6e88830eb7377658e9aeeceb9d48d52999714ab332f",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 65665,
+          "bytes": 8204,
+          "sha256": "8428e88be3755f6549fd1c7c1462f8511df1589910ade4e86c9850532da9b2f7",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 73869,
+          "bytes": 8204,
+          "sha256": "07790863550421187fa90f240dd321db381bdf08c05cb60c6e67ef00f4ef747b",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 82073,
+          "bytes": 8204,
+          "sha256": "85bd1694d901f60ed0e64d7729a98d8205423c57dfc1339bb9ddfadc14e0accd",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 90277,
+          "bytes": 8204,
+          "sha256": "08969387e7acbceaa5df5e1bd5bd22a57016d75a4f9899ddcec6b7a04172a2cf",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 98481,
+          "bytes": 8204,
+          "sha256": "d6457699f8e04b704a65c196a6b478d40559c4f905d75a6482513cfa6d7619ce",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 106685,
+          "bytes": 8204,
+          "sha256": "08b1f378db771da77df224137c35cbe05a576ea7554a4c6f989234802c2718d1",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 114889,
+          "bytes": 8204,
+          "sha256": "8cc44a7b00f479faa58a1e4c964644c1364c5d03380ee18db8407896aa812db5",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 123093,
+          "bytes": 8204,
+          "sha256": "91fe2f2a5c5637352cb88d2eb4d8f62ba404d56aadeed19c385bd745cbff593d",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 131297,
+          "bytes": 8204,
+          "sha256": "598d6bbee0979a00d410c9c78273a527f16efe01765cd31b3f6f5d1c1c2e3d39",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 139501,
+          "bytes": 8204,
+          "sha256": "ca63e218f82a23d6f24b615841859ee5388fe56433a5de590cc5da737276d9c9",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 147705,
+          "bytes": 8204,
+          "sha256": "f9973ae7eb5533e7554edfb3dcab7f5f9528b022da1d27b54bf2c9096928eb07",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 155909,
+          "bytes": 8204,
+          "sha256": "0681d11cf9268180b3064cbf99788afd4c353f6a7f50b55bde53a77e15619a2c",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 164113,
+          "bytes": 8204,
+          "sha256": "691e5293583d26ca2a7f411c432d6cfd8e2b979441837089dc4aff4c313414b7",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 172317,
+          "bytes": 8204,
+          "sha256": "6e79c16538f67dd5599717044a047cd34346ed9dd54b9a07cca26ab3387d0915",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 180521,
+          "bytes": 8204,
+          "sha256": "5bf766f9139a2f2bacfec89c165f26a53875a10e2bcb58afb71bde6f758369be",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 188725,
+          "bytes": 8204,
+          "sha256": "26e95ac63fcb31ed3aa187b982964013d7c1f873da41a30adc9d4ea086317513",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 196929,
+          "bytes": 8204,
+          "sha256": "45d336c54399f7ffffe394813bfca8b0b43db84da13e0d8e26432694cd49dc33",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 205133,
+          "bytes": 8204,
+          "sha256": "96955317e0cadfe828c487fccdb6d06db07d558554e400ffc303f67cb4bb48f3",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 213337,
+          "bytes": 8204,
+          "sha256": "ceb8279dd767c62445876aaffb3816973095f8ebda980acb0108d7ed3558a2da",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 221541,
+          "bytes": 8204,
+          "sha256": "ddd79ccfc7f1bdd24a8a9d9e5bd2628a97d6345c8c039af77e712050fd3e4cc2",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 229745,
+          "bytes": 8204,
+          "sha256": "93deb44338b1c592a4c4dfdfae90041204b025469eb05d126c537b132d2424ef",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 237949,
+          "bytes": 8204,
+          "sha256": "59ac76c055b1beaad267c010f3ecb3910b23a3929ee10e66abcf94d9c2b9549f",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 246153,
+          "bytes": 8204,
+          "sha256": "f84df760a02044a7705e75bcfe724c22da15cf2bf556df254e20b782d9e30a4e",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 254357,
+          "bytes": 8204,
+          "sha256": "1cf69d1b9bb57653d74e92239b5940b9143db04b34310e55137a3cf2a49b16a4",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 262561,
+          "bytes": 8204,
+          "sha256": "f1b7a96f586d79d8ba2052912fa4e1fdfdd46a4b450d28b86381b1194ff67b0d",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 270765,
+          "bytes": 8204,
+          "sha256": "087e26fbbbf3786512ae65caf7bc42d243d8aa4c9c41e0e41a80a170ad7e2649",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 278969,
+          "bytes": 8204,
+          "sha256": "0504552d959c5b8cfdbd1f5ffdd8041e5c40943bb125ad074b231c51062a265b",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 287173,
+          "bytes": 8204,
+          "sha256": "7eb598d0249fe49e163bd069f22467f833ae0c383952bc3c07b16840f92e3c03",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 295377,
+          "bytes": 8204,
+          "sha256": "5b3769bed03017fa34d7795b58bff43bacc56f0fe0bc9caa9eef7b091a968780",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 303581,
+          "bytes": 8204,
+          "sha256": "93f7a54e17fde3223e47712cf8669244bc66d0be4b8acc24a35c50db4164799b",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 311785,
+          "bytes": 2841,
+          "sha256": "58f51e0790c2be0671549704e1e54ce7339dc462ca4ddd2a3b2443bd91989843",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IEND",
+          "offset": 314626,
+          "bytes": 12,
+          "sha256": "819e72ef0050676b86160b6fbd0b39b47fbb13a8e10e69c299cbe1ad848d23df",
+          "everyChunkByteIdentical": true
+        }
+      ],
+      "allChunkBytesIdentical": true,
+      "decodedRGBAIdentical": true,
+      "decodedRGBAsha256": "9dd337d2d434c231035153a46499d91fd03eda91e567f865bf68f2b79b80ce76",
+      "strictFinalFile": {
+        "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2551/repaired-images/patio-summer.png",
+        "bytes": 314638,
+        "sha256": "f441650b1635524053ef84fd1a3c260734b658f777c771945267070867a7e41e",
+        "size": [
+          640,
+          360
+        ],
+        "crcAndIendPassed": true,
+        "originalUnmodified": false,
+        "derivedStreamUnmodifiedByInspection": true
+      },
+      "limit": "Original PNG prefix bytes only; allocation suffix excluded, no pixel or chunk rewrite. Black polygons remain unchanged."
+    },
+    {
+      "rawBytes": 439995,
+      "rawSHA256": "e965548c8a3493d0602ed50909d4924d2b528155122510f2b0c57a4c8d23146e",
+      "pngBytes": 326264,
+      "pngSHA256": "3427cce6b0bd4e2263efa7585d9b483c7a8a9ac75967c0b56797cd1d0dc19f43",
+      "suffixBytes": 113731,
+      "suffixSHA256": "8f5b458f35615c3609274091e2fb699f11a36da2ecfe31fc0a52f0be7e3b8e58",
+      "size": [
+        640,
+        360
+      ],
+      "chunkBytesUnchanged": true,
+      "name": "patio-winter-return",
+      "rawPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-3/images/patio-winter-return.png",
+      "derivedPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2551/repaired-images/patio-winter-return.png",
+      "rawOriginalUnchanged": true,
+      "rawOriginalMtimeNs": 1796076130070508048,
+      "chunks": [
+        {
+          "kind": "IHDR",
+          "offset": 8,
+          "bytes": 25,
+          "sha256": "d7e69f65b6807932fe9007413572fa94e765970fd72bc854fed793a9faf4b7b6",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 33,
+          "bytes": 8204,
+          "sha256": "b61dd72031ec1ca3c99bb88b5a200fc3e10084e5e9bddb4340210fa49ccce762",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 8237,
+          "bytes": 8204,
+          "sha256": "f0ad91342e449a0fc55d29cd338cdf4462dd27531077ab4fbc5ba611a59508ac",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 16441,
+          "bytes": 8204,
+          "sha256": "e6054e5ced61c6dd4f48714a7183545152bf829d4a8b27c2fee543ae52b487a1",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 24645,
+          "bytes": 8204,
+          "sha256": "1c4e8f845c7b1d57879028ebcb9d2f896d111706c6adc2398011ef0e56d4c8f5",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 32849,
+          "bytes": 8204,
+          "sha256": "7d2ef4ae2b2c8316327ba11780e0e89fcf4a7a995f974e0a6bbedc41167029b7",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 41053,
+          "bytes": 8204,
+          "sha256": "f49786093f6a39c486be066807faa9451d9c116d0f374fe1851ea3ee2729a7a8",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 49257,
+          "bytes": 8204,
+          "sha256": "b54208b2440c76dbbb518896eba86fca13c813c04bd46e807c3bdfbb69c2c119",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 57461,
+          "bytes": 8204,
+          "sha256": "3ad4a95a97240f4c043609b5ada75158380b8c39533920a05aa0b862a5684be4",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 65665,
+          "bytes": 8204,
+          "sha256": "ab6b0f897dbbe980c7d120bc0f7f1f8b3dc7b26d958e3d788506152fe9796144",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 73869,
+          "bytes": 8204,
+          "sha256": "1df9dddeb06a4f1765489e50709f6b4cf4756aa86430d2614b2d1405e4bc17a4",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 82073,
+          "bytes": 8204,
+          "sha256": "3cb3c6a67b88a321e2099fbe720827b6857c2db7a0b0bfc582b4d20cdee20e7a",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 90277,
+          "bytes": 8204,
+          "sha256": "ce9f32be8722067dfc5ecfa1efd1f7b96367dab0e0d603e2849ba0d15ec57851",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 98481,
+          "bytes": 8204,
+          "sha256": "1c3b909f1b40ee8ae1f3945e42c0d0719aabc52b9c4e68edf129b930da6b15f9",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 106685,
+          "bytes": 8204,
+          "sha256": "7514d68153019867049119f80f02a2b3b17f5ae87e52eb05ea7573de8d8c1b34",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 114889,
+          "bytes": 8204,
+          "sha256": "9eb933291c2f9c061545c0a39573a04fad951289062d93a0dc36e42fb35f020b",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 123093,
+          "bytes": 8204,
+          "sha256": "90f5aa405b919e95ff56f050d054e83dc87f839d5ff255eaa3f679824c64e9e0",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 131297,
+          "bytes": 8204,
+          "sha256": "efed0c475d3e2e8da8521f95ab1435cf0588d10bf7868222cb8446555ae6e763",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 139501,
+          "bytes": 8204,
+          "sha256": "3a2a090b0665f6e5af3ecc0fe619a888ab34dd368259bc352f6a3637df15f004",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 147705,
+          "bytes": 8204,
+          "sha256": "f5df1f82f5323d7307df09c632f1524547018609cc084f2699929b52f47d86ef",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 155909,
+          "bytes": 8204,
+          "sha256": "5b94cab14959301d5fa989f4b0c0dd0d6bd8d03dfb543ef9d010299f767b4d5a",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 164113,
+          "bytes": 8204,
+          "sha256": "c9338cbb537d286c6702319a2ca6f16be9c9a289caddf31eefc9c1bd60f158ab",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 172317,
+          "bytes": 8204,
+          "sha256": "21e5408d0990242cdfb921fd2d59528f57c24d71f8735b12cb61f63f2d22862d",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 180521,
+          "bytes": 8204,
+          "sha256": "bea3f9b8e29227914107faa24482a5aca2787857dbab1afd7306427c57a8173a",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 188725,
+          "bytes": 8204,
+          "sha256": "32de9c5293d3b8f76f847693e14653abcad53e08f316291a2b602c0e699de46e",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 196929,
+          "bytes": 8204,
+          "sha256": "8db57e13fdfbcf915fcd2e4533c3f35825ffbfd2226652c233efc8da846e6c41",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 205133,
+          "bytes": 8204,
+          "sha256": "ccf4460af0766b90a82ce99bd759340de5d3aa601e7cfb309e38cbb9b20cc5a9",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 213337,
+          "bytes": 8204,
+          "sha256": "7a73b5d4aec541fcd955ccebb47a8939dc2de197f938df1a1459c7ce1da3dc6b",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 221541,
+          "bytes": 8204,
+          "sha256": "faffa77a998b7a60234ff7d819f98e2d5be92d886c13ee6f1957ec219995720f",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 229745,
+          "bytes": 8204,
+          "sha256": "6c06d8f6ca1929a859031249552acf2ea963d39ce28e353fb351980ba1ec6130",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 237949,
+          "bytes": 8204,
+          "sha256": "c2d247b7320896ddb5128fb23e94d2d33e263ac743de6acd7bd1b5fbdcf0cf86",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 246153,
+          "bytes": 8204,
+          "sha256": "c497b1b66a417cad0984aad5194bf9cbc75510b25ec092a4c1271a83b1f15586",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 254357,
+          "bytes": 8204,
+          "sha256": "9590fd6f3131e129bae76af5e5e64cf211089cea1d89216f37d9dd4a92b14392",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 262561,
+          "bytes": 8204,
+          "sha256": "e983299e5d368434be469a7e0b284c2cbed3d7332e0113a24577d77ab7f545c8",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 270765,
+          "bytes": 8204,
+          "sha256": "69423d8b923c0749efd1e89fffe8d9141d17d6d1f90795a6aa8d8e27fe67dd8d",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 278969,
+          "bytes": 8204,
+          "sha256": "1bc80ad380cf2bf10c1738e51cc1a16be83bd4977df9d9f31f5ffaa6af0b162f",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 287173,
+          "bytes": 8204,
+          "sha256": "f16b0b35d911f275d776afc5487311a4acdc63f495f89ff11467f484b14aeca2",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 295377,
+          "bytes": 8204,
+          "sha256": "1c3f04eb9aae849ce169b82947af7e8db87de479e28ddf2458589d29c54a2c8a",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 303581,
+          "bytes": 8204,
+          "sha256": "2bbc305e997d0efa7ceee5485d6867cc90cd52969f5a7df65083c2be71e62fff",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 311785,
+          "bytes": 8204,
+          "sha256": "2b2040e1680c41bf947d8f23f4e4db301343f102427c046d1c7cb419660dc87b",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IDAT",
+          "offset": 319989,
+          "bytes": 6263,
+          "sha256": "68d7aee1bc83d6a6165e70f2a6435670795e169ec08311f16759aa79cbbba096",
+          "everyChunkByteIdentical": true
+        },
+        {
+          "kind": "IEND",
+          "offset": 326252,
+          "bytes": 12,
+          "sha256": "819e72ef0050676b86160b6fbd0b39b47fbb13a8e10e69c299cbe1ad848d23df",
+          "everyChunkByteIdentical": true
+        }
+      ],
+      "allChunkBytesIdentical": true,
+      "decodedRGBAIdentical": true,
+      "decodedRGBAsha256": "ddb0143abcaeb41ab247f9a3e0eb35889d138a97a257b0a306ec1b44cfd82093",
+      "strictFinalFile": {
+        "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2551/repaired-images/patio-winter-return.png",
+        "bytes": 326264,
+        "sha256": "3427cce6b0bd4e2263efa7585d9b483c7a8a9ac75967c0b56797cd1d0dc19f43",
+        "size": [
+          640,
+          360
+        ],
+        "crcAndIendPassed": true,
+        "originalUnmodified": false,
+        "derivedStreamUnmodifiedByInspection": true
+      },
+      "limit": "Original PNG prefix bytes only; allocation suffix excluded, no pixel or chunk rewrite. Black polygons remain unchanged."
+    }
+  ]
+}
