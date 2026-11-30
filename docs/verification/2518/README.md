@@ -68,3 +68,12 @@ On a host with more memory, choose a smaller reservation or omit the opt-in flag
 the requested value reserves logical threads, rather than specifying a worker count.
 No player changelog, public-project port or web-to-Unreal transfer applies to this
 original-only Linux verification tool change.
+
+## Publication
+
+Code and image evidence were published on `main` in
+`bd3617442d529b6dc085a43b868ff88b4fd44ba5`. The
+[Unreal export run](https://github.com/solwation/lunden-3d-apartment/actions/runs/46432605489)
+passed. The image returned HTTPS 200 with the exact recorded SHA-256 before
+being [embedded on the issue](https://github.com/solwation/lunden-3d-apartment/issues/2518#issuecomment-7280470481).
+The closing commit adds only these delivery references.
