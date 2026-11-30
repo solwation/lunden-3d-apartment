@@ -1237,16 +1237,15 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     measurements.zones.push({ id: TAP_LEVER_ZONE, what: 'L1007 mixer levers for the interaction level', status: 'exported', box: null });
   }
   if (wanted.includes('l1007') && measurements.interaction.taps.length) {
-    const { tapWaterMeshes } = await import('../../src/water.js');
+    const { tapBasinStream, tapSplashRing, TAP_WATER_MOTION } = await import('../../src/water.js');
     const root = new THREE.Group();
     root.name = TAP_WATER_ZONE;
     root.userData = { id: TAP_WATER_ZONE, zone: TAP_WATER_ZONE, kind: 'zone', formatVersion: FORMAT_VERSION };
     const materials = {};
     let triangles = 0;
     measurements.interaction.taps.forEach((row, i) => {
-      const spec = world.taps[i], { stream, splash } = tapWaterMeshes(spec);
-      const pieces = spec.shower ? { splash } : { stream, splash };
-      if (spec.shower) stream.geometry.dispose();
+      const spec = world.taps[i], splash = tapSplashRing(spec);
+      const pieces = spec.shower ? { splash } : { stream: tapBasinStream(spec), splash };
       for (const [role, mesh] of Object.entries(pieces)) {
         const id = `${row.id}_${role}`;
         row[role] = id;
@@ -1260,6 +1259,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
         triangles += mesh.geometry.index.count / 3;
       }
     });
+    const { stream, splash } = materials;
+    measurements.interaction.tapVisuals = {
+      ...TAP_WATER_MOTION,
+      stream: stream ? { tint: stream.color.toArray(), opacity: stream.opacity, roughness: stream.roughness } : null,
+      splash: { tint: splash.color.toArray(), opacity: splash.opacity },
+    };
     const buf = canonicalImages(await exporter.parseAsync(root, { binary: true, onlyVisible: true, trs: true }));
     glbs[`${TAP_WATER_ZONE}.glb`] = glbBase64(buf);
     zoneReport.push({ zone: TAP_WATER_ZONE, nodes: root.children.length + 1, triangles, bytes: buf.byteLength });

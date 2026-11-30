@@ -47,6 +47,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import garage_control
 import tap_audio
+import tap_visuals
 
 ASSETS = u.EditorAssetLibrary
 BP = u.BlueprintEditorLibrary
@@ -690,7 +691,7 @@ def imported_water_meshes(zone, ids, levels, actors):
     return meshes
 
 
-def build_water(actors, row, meshes, role="stream"):
+def build_water(actors, row, meshes, materials, role="stream"):
     ident = row["id"]
     label = "water" if role == "stream" else "splash"
     water = actors.spawn_actor_from_class(u.StaticMeshActor, u.Vector(), yaw(0))
@@ -704,6 +705,9 @@ def build_water(actors, row, meshes, role="stream"):
         water.set_actor_transform(transform, False, False)
         comp.set_editor_property("cast_shadow", False)
         comp.set_editor_property("disallow_nanite", True)
+        if not row["shower"] or role == "splash":
+            if material := materials.get(role):
+                comp.set_material(0, material)
     else:
         out, land = row["outlet"]["unreal"], row["landing"]["unreal"]
         d = [b - a for a, b in zip(out, land)]
@@ -746,6 +750,8 @@ def build_level(cls, m):
     water_ids = {t["stream"] for t in taps if not t["shower"] and t.get("stream")}
     water_ids.update(t["splash"] for t in taps if t.get("splash"))
     water_meshes = sprays | imported_water_meshes(TAP_WATER_ZONE, water_ids, levels, actors)
+    water_spec = extra.get("tapVisuals")
+    water_materials = tap_visuals.materials(water_spec) if water_spec else {}
     levers = imported_water_meshes(TAP_LEVER_ZONE, {t["lever"]["id"] for t in taps if t.get("lever")}, levels, actors)
     world = levels.load_map(SOURCE)
     if not world or not levels.save_map(world, TARGET):
@@ -840,8 +846,13 @@ def build_level(cls, m):
     sounds = {shower: tap_audio.sound(PROJECT, shower) for shower in sorted({bool(t.get("shower")) for t in taps})}
     for t in taps:
         out = t["outlet"]["unreal"]
-        water = build_water(actors, t, water_meshes)
-        splash = {"WaterSplash": build_water(actors, t, water_meshes, "splash")} if t.get("splash") else {}
+        water = build_water(actors, t, water_meshes, water_materials)
+        splash = {}
+        if t.get("splash"):
+            ring = build_water(actors, t, water_meshes, water_materials, "splash")
+            if water_spec:
+                ring.static_mesh_component.set_editor_property("bounds_scale", 1 + water_spec["splashAmplitude"])
+            splash["WaterSplash"] = ring
         shower = bool(t.get("shower"))
         sound = tap_audio.voice(actors, u.Vector(*out), sounds[shower], shower, t["id"])
         motion = build_tap_lever(actors, t, levers) if t.get("lever") else {}

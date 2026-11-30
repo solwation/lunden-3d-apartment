@@ -72,25 +72,27 @@ export function tapLeverRotation(t) {
   return -THREE.MathUtils.degToRad(P.angle) * eased;
 }
 
-export function tapWaterMeshes(spec) {
-  const len = Math.max(0.05, spec.pos[1] - spec.basin);
-  const [dx, dy, dz] = spec.dir;
-  let stream;
-  if (spec.shower) {
-    stream = showerStream(spec, sprayMat);
-  } else {
-    const radius = Math.max(spec.r, 0.009);
-    const geo = new THREE.CylinderGeometry(radius, radius * 0.75, len, 10, 1, true);
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(dx, dy, dz).normalize());
-    geo.translate(0, -len / 2, 0).applyQuaternion(q);
-    stream = new THREE.Mesh(geo, waterMat);
-  }
-  stream.renderOrder = 2;
+export const TAP_WATER_MOTION = { streamScroll: -2.2, splashAmplitude: 0.15, splashRadiansPerSecond: 23 };
+
+function waterLength(spec) {
+  return Math.max(0.05, spec.pos[1] - spec.basin);
+}
+
+export function tapBasinStream(spec) {
+  const len = waterLength(spec), radius = Math.max(spec.r, 0.009);
+  const geo = new THREE.CylinderGeometry(radius, radius * 0.75, len, 10, 1, true);
+  const down = new THREE.Vector3(0, -1, 0), dir = new THREE.Vector3(...spec.dir).normalize();
+  const q = new THREE.Quaternion().setFromUnitVectors(down, dir);
+  geo.translate(0, -len / 2, 0).applyQuaternion(q);
+  return new THREE.Mesh(geo, waterMat);
+}
+
+export function tapSplashRing(spec) {
   const splash = new THREE.Mesh(new THREE.RingGeometry(0.01, spec.shower ? 0.2 : 0.03, 24).rotateX(-Math.PI / 2), splashMat);
-  // where the stream lands
+  const len = waterLength(spec), [dx, dy, dz] = spec.dir;
   const k = len / Math.max(0.2, -dy);
   splash.position.set(dx * k, -len + 0.003, dz * k);
-  return { stream, splash };
+  return splash;
 }
 
 export class Tap {
@@ -98,9 +100,9 @@ export class Tap {
     Object.assign(this, { name: spec.name, kind: 'tap', isOpen: false, spec });
     this.object = new THREE.Group();
     this.object.position.fromArray(spec.pos);
-    const { stream, splash } = tapWaterMeshes(spec);
-    this.stream = stream;
-    this.splash = splash;
+    this.stream = spec.shower ? showerStream(spec, sprayMat) : tapBasinStream(spec);
+    this.stream.renderOrder = 2;
+    this.splash = tapSplashRing(spec);
     this.stream.visible = this.splash.visible = false;
     this.object.add(this.stream, this.splash);
     // Basin controls live at the lever; shower thermostats keep their existing targets.
@@ -164,13 +166,14 @@ export class Tap {
     }
     if (!this.isOpen) return;
     this.t += dt;
-    const s = 1 + 0.15 * Math.sin(this.t * 23);
+    const { splashAmplitude, splashRadiansPerSecond } = TAP_WATER_MOTION;
+    const s = 1 + splashAmplitude * Math.sin(this.t * splashRadiansPerSecond);
     this.splash.scale.set(s, 1, s);
   }
 }
 
 /** Scroll the shared water texture (call once per frame). */
 export function animateWater(dt) {
-  tex.offset.y -= dt * 2.2;
+  tex.offset.y += dt * TAP_WATER_MOTION.streamScroll;
   sprayMat.map.offset.y -= dt * S.speed;
 }

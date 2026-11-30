@@ -278,6 +278,17 @@
                 "rest": { "$ref": "#/$defs/pickBounds" }, "change": { "$ref": "#/$defs/pickBounds" },
                 "restPick": { "$ref": "#/$defs/pickBounds" }, "changePick": { "$ref": "#/$defs/pickBounds" } } } }
           } } },
+        "tapVisuals": { "type": "object", "description": "Water shader inputs from src/water.js. Tint is linear sRGB.", "additionalProperties": false,
+          "required": ["streamScroll", "splashAmplitude", "splashRadiansPerSecond", "stream", "splash"],
+          "properties": {
+            "streamScroll": { "type": "number" }, "splashAmplitude": { "type": "number", "minimum": 0, "maximum": 1 },
+            "splashRadiansPerSecond": { "type": "number", "exclusiveMinimum": 0 },
+            "stream": { "type": ["object", "null"], "additionalProperties": false, "required": ["tint", "opacity", "roughness"],
+              "properties": { "tint": { "$ref": "#/$defs/vec3" }, "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+                "roughness": { "type": "number", "minimum": 0, "maximum": 1 } } },
+            "splash": { "type": "object", "additionalProperties": false, "required": ["tint", "opacity"],
+              "properties": { "tint": { "$ref": "#/$defs/vec3" }, "opacity": { "type": "number", "minimum": 0, "maximum": 1 } } }
+          } },
         "taps": { "type": "array", "items": { "type": "object", "required": ["id", "name", "level", "shower", "outlet", "landing", "radius", "pick"],
           "properties": { "id": { "type": "string" }, "shower": { "type": "boolean" },
             "stream": { "type": "string", "minLength": 1, "description": "Water mesh node ID in the l1007-showers or l1007-tap-water companion zone." },
