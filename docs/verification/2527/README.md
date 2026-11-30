@@ -1,6 +1,6 @@
 # Linux 0.3.3 release verification (#2527)
 
-## Status: installed candidate verified; stable promotion pending
+## Published stable result (2026-11-30)
 
 The game and optional current Linux launcher are frozen to main revision
 `331c3c1a205aa79bf058a657d550735e436ddc34`. Later main changes, including
@@ -115,7 +115,7 @@ Protected [test signing run 46442875186](https://github.com/solwation/lunden-3d-
 passed. The exact manifest bytes and 64-byte official P256 signature were fetched
 and [verified locally](test-signature-verification.json). The candidate tag
 `app-v0.3.3` resolves to the locked source 331c3c1a. It was published non-latest;
-global latest remains Windows app-v0.2.4 until final promotion.
+global latest stayed Windows app-v0.2.4 during candidate testing. Final promotion is recorded below.
 Both real official-key launchers 0.3.0 and 0.3.3 accepted this same signed
 manifest in [isolated dry-runs](old-new-cli-dry-run.json), exit 0, without
 downloading game payloads or starting a game in those dry-runs.
@@ -167,7 +167,38 @@ DLL, source blobs, published launcher SHA and imported window helper. The old
 helper was imported for X11/settings only; its historical standalone main was
 not executed.
 
-Pending: stable manifest signing, complete-channel promotion, final publication
-receipts and delivered-issue closure. No successful stable promotion is claimed yet.
+## Official stable publication
+
+[app-v0.3.3](https://github.com/solwation/lunden-3d-apartment/releases/tag/app-v0.3.3)
+is now the official global latest release. The protected
+[promotion run 46445770290](https://github.com/solwation/lunden-3d-apartment/actions/runs/46445770290)
+passed the anonymous complete-channel size/hash/signature check and the separate
+release-identity recheck before promotion; the promote job completed
+2026-11-30 at 15:04:27 UTC. It verified every declared payload across both
+Windows/Linux stable/test channels. Root reused that gate instead of downloading
+the complete union again. The [official release record](official-release-proof.json)
+identifies the release ID, exact source, fourteen assets and workflow jobs.
+
+Protected [stable signing run 46444773033](https://github.com/solwation/lunden-3d-apartment/actions/runs/46444773033)
+also passed. The [stable/carry proof](stable-signature-and-carry-verification.json)
+verifies its official P256 signature and identical test/stable payloads except
+channel. Immediately before promotion, the unchanged Windows 0.2.4/content6
+stable/test manifests and signatures were freshly fetched from the real latest
+and compared byte-for-byte with the pairs carried into this release.
+
+After promotion, all eight small manifest/signature files were fetched from
+the actual public /releases/latest/download endpoints and compared with the
+expected exact bytes: [public latest check](public-latest-verification.json).
+Linux is 0.3.3/content23; Windows remains 0.2.4/content6. The
+[revision-pinned result-image URLs](image-url-verification.json) returned
+HTTPS 200 with exact original SHA-256 and were embedded in
+[issue comment 7282282857](https://github.com/solwation/lunden-3d-apartment/issues/2527#issuecomment-7282282857)
+before the closing commit.
+
+The minimum Linux launcher stays 0.3.0; launcher 0.3.3 is an optional official
+download for the new visitor row. No private signing key was used locally.
+The candidate and offline checks above, their limits and the retained red
+full interaction test remain part of this delivery; stable publication does
+not expand those claims.
 
 This original-only Unreal release has no public web downstream transfer.

@@ -4006,6 +4006,15 @@ These original-only Unreal support changes require no public downstream transfer
 
 ### Linux Shipping and platform-bound updates (#2422)
 
+Current stable Linux is **0.3.3 / content 23**, built from
+`331c3c1a205aa79bf058a657d550735e436ddc34` and promoted on 2026-11-30.
+The optional official Linux launcher is 0.3.3, with minimum 0.3.0 so existing
+launchers keep ordinary game updates. Windows 0.2.4/content6 signed channels
+are carried unchanged. See the [release and installed-update evidence](../verification/2527/README.md),
+including actual private-Xvfb Shipping start, preserved user files, offline
+updater restart and all four verified channels. Historical 0.3.0 examples below
+describe the original Linux build workflow.
+
 The native Linux route uses Epic's installed Linux **5.8.4** engine. It does not
 require Linux support on the unavailable `solwation-w11` machine. The opt-in WSL
 editor runner (#2467) remains a development tool: its CPU Vulkan, SM5, low graphics
