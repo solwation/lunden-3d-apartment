@@ -1,0 +1,10 @@
+{
+  "revision": "9be237228f1bef79ce4c199abeef73439fae9c5a",
+  "nativeExit": 0,
+  "runnerExit": 0,
+  "beforeAfterIdentical": true,
+  "filesHashed": 5525,
+  "manifestSha256Before": "56fde4b18a0f3b2152b217b7ac5768af43fdba63a0390eb90fee1014e9933014",
+  "manifestSha256After": "56fde4b18a0f3b2152b217b7ac5768af43fdba63a0390eb90fee1014e9933014",
+  "cleanVersionedWorktreeAfter": true
+}

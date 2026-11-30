@@ -1,0 +1,315 @@
+{
+  "resolution": [
+    640,
+    360
+  ],
+  "criteria": {
+    "luminanceRatio": [
+      0.85,
+      1.15
+    ],
+    "meanPixelHSV_SaturationRatio": [
+      0.85,
+      1.15
+    ]
+  },
+  "rows": [
+    {
+      "region": "door-interior",
+      "web": {
+        "luminance": 0.3358,
+        "saturation": 0.17957105340328994,
+        "pixelRect": [
+          196,
+          237,
+          44,
+          87
+        ]
+      },
+      "olderWeb": {
+        "luminance": 0.3358,
+        "saturation": 0.17957105340328994,
+        "pixelRect": [
+          196,
+          237,
+          44,
+          87
+        ]
+      },
+      "native": [
+        {
+          "name": "patio-original-before",
+          "measurements": {
+            "luminance": 0.348,
+            "saturation": 0.1499367710864065,
+            "pixelRect": [
+              196,
+              237,
+              44,
+              87
+            ]
+          },
+          "ratiosToCurrentWeb": {
+            "luminance": 1.0363311494937462,
+            "saturation": 0.8349718300625588
+          },
+          "passed": false
+        },
+        {
+          "name": "patio-opacity-zero",
+          "measurements": {
+            "luminance": 0.3516,
+            "saturation": 0.20351404648731536,
+            "pixelRect": [
+              196,
+              237,
+              44,
+              87
+            ]
+          },
+          "ratiosToCurrentWeb": {
+            "luminance": 1.0470518165574747,
+            "saturation": 1.133334368932241
+          },
+          "passed": true
+        },
+        {
+          "name": "patio-original-after",
+          "measurements": {
+            "luminance": 0.348,
+            "saturation": 0.14993909581921117,
+            "pixelRect": [
+              196,
+              237,
+              44,
+              87
+            ]
+          },
+          "ratiosToCurrentWeb": {
+            "luminance": 1.0363311494937462,
+            "saturation": 0.8349847760956784
+          },
+          "passed": false
+        }
+      ],
+      "zeroOpacityNativeVsEarlierZeroOpacityWeb": {
+        "luminance": 1.1276459268762027,
+        "saturation": 0.8255404058103577
+      },
+      "originalBeforeToAfterPixels": {
+        "changed": 4,
+        "maxChannelDifference": 2,
+        "rgbAverageAbsolute": 0.0005224660397074191
+      },
+      "originalToOpacityZeroPixels": {
+        "changed": 3827,
+        "maxChannelDifference": 62,
+        "rgbAverageAbsolute": 5.408655520724486
+      }
+    },
+    {
+      "region": "window-interior",
+      "web": {
+        "luminance": 0.4463,
+        "saturation": 0.14547484492705778,
+        "pixelRect": [
+          332,
+          218,
+          34,
+          73
+        ]
+      },
+      "olderWeb": {
+        "luminance": 0.4463,
+        "saturation": 0.14547484492705778,
+        "pixelRect": [
+          332,
+          218,
+          34,
+          73
+        ]
+      },
+      "native": [
+        {
+          "name": "patio-original-before",
+          "measurements": {
+            "luminance": 0.4222,
+            "saturation": 0.1396617063878316,
+            "pixelRect": [
+              332,
+              218,
+              34,
+              73
+            ]
+          },
+          "ratiosToCurrentWeb": {
+            "luminance": 0.9460004481290613,
+            "saturation": 0.9600402492806166
+          },
+          "passed": true
+        },
+        {
+          "name": "patio-opacity-zero",
+          "measurements": {
+            "luminance": 0.4309,
+            "saturation": 0.1271281563582924,
+            "pixelRect": [
+              332,
+              218,
+              34,
+              73
+            ]
+          },
+          "ratiosToCurrentWeb": {
+            "luminance": 0.9654940622899396,
+            "saturation": 0.8738841166803473
+          },
+          "passed": true
+        },
+        {
+          "name": "patio-original-after",
+          "measurements": {
+            "luminance": 0.4221,
+            "saturation": 0.13964924442359952,
+            "pixelRect": [
+              332,
+              218,
+              34,
+              73
+            ]
+          },
+          "ratiosToCurrentWeb": {
+            "luminance": 0.9457763835984764,
+            "saturation": 0.9599545852316993
+          },
+          "passed": true
+        }
+      ],
+      "zeroOpacityNativeVsEarlierZeroOpacityWeb": {
+        "luminance": 0.9898920284861015,
+        "saturation": 0.5012125669213089
+      },
+      "originalBeforeToAfterPixels": {
+        "changed": 42,
+        "maxChannelDifference": 4,
+        "rgbAverageAbsolute": 0.017996239591727102
+      },
+      "originalToOpacityZeroPixels": {
+        "changed": 2474,
+        "maxChannelDifference": 38,
+        "rgbAverageAbsolute": 9.78726833199033
+      }
+    },
+    {
+      "region": "upper-glass-interior",
+      "web": {
+        "luminance": 0.7079,
+        "saturation": 0.08682905554594429,
+        "pixelRect": [
+          199,
+          20,
+          72,
+          43
+        ]
+      },
+      "olderWeb": {
+        "luminance": 0.7079,
+        "saturation": 0.08682905554594429,
+        "pixelRect": [
+          199,
+          20,
+          72,
+          43
+        ]
+      },
+      "native": [
+        {
+          "name": "patio-original-before",
+          "measurements": {
+            "luminance": 0.7172,
+            "saturation": 0.11370193049127021,
+            "pixelRect": [
+              199,
+              20,
+              72,
+              43
+            ]
+          },
+          "ratiosToCurrentWeb": {
+            "luminance": 1.0131374487922022,
+            "saturation": 1.3094917338022471
+          },
+          "passed": false
+        },
+        {
+          "name": "patio-opacity-zero",
+          "measurements": {
+            "luminance": 0.7386,
+            "saturation": 0.12461895682178452,
+            "pixelRect": [
+              199,
+              20,
+              72,
+              43
+            ]
+          },
+          "ratiosToCurrentWeb": {
+            "luminance": 1.0433677073032914,
+            "saturation": 1.4352218394894813
+          },
+          "passed": false
+        },
+        {
+          "name": "patio-original-after",
+          "measurements": {
+            "luminance": 0.7172,
+            "saturation": 0.11374024188613631,
+            "pixelRect": [
+              199,
+              20,
+              72,
+              43
+            ]
+          },
+          "ratiosToCurrentWeb": {
+            "luminance": 1.0131374487922022,
+            "saturation": 1.3099329616219582
+          },
+          "passed": false
+        }
+      ],
+      "zeroOpacityNativeVsEarlierZeroOpacityWeb": {
+        "luminance": 1.0426312817617165,
+        "saturation": 1.0454130896025178
+      },
+      "originalBeforeToAfterPixels": {
+        "changed": 30,
+        "maxChannelDifference": 4,
+        "rgbAverageAbsolute": 0.009474590869939707
+      },
+      "originalToOpacityZeroPixels": {
+        "changed": 3096,
+        "maxChannelDifference": 38,
+        "rgbAverageAbsolute": 2.8544358311800173
+      }
+    }
+  ],
+  "originalBeforeToAfterFrame": {
+    "changed": 42882,
+    "maxChannelDifference": 65,
+    "rgbAverageAbsolute": 0.18052083333333332
+  },
+  "originalToOpacityZeroFrame": {
+    "changed": 80507,
+    "maxChannelDifference": 65,
+    "rgbAverageAbsolute": 0.9358000578703703
+  },
+  "earlierClearWebSha256": "f964661bfd45ae730a086af27c154bad0a7e34f32a1bf82ee4cabc37021d978c",
+  "sha256": {
+    "currentWeb": "2809213185dca1b6aa17076983bc019514dbe27bd403b3b82fc0cba59f5f9851",
+    "earlierWeb": "2809213185dca1b6aa17076983bc019514dbe27bd403b3b82fc0cba59f5f9851",
+    "patio-original-before": "661ad82ffd8ae62ff5061ae4b3e428a2ea21cacdffed57774c4def0eb105c436",
+    "patio-opacity-zero": "57bcee272f631716a94720ad035df8fca790db1a93da7c0d1f1d731c5d0ef39d",
+    "patio-original-after": "fb58fefe9b7c018596527020729b7d772df93fad7f3312322d6656997d667fde"
+  }
+}
