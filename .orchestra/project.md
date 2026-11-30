@@ -476,7 +476,19 @@ and after each Unreal delivery, run the
 
 ## Shared version and maintenance
 
-Shared release: **v0.15.4**, commit **80b3e276f04576a4ff128557eb4e54a5c452dff2**. Imported with
+Shared release: **v0.15.5**, commit **8e8c6f560b07102c03d8a8e0fb7a983f9a3e3c4a**. Imported with
+`git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git 8e8c6f560b07102c03d8a8e0fb7a983f9a3e3c4a --squash`
+in [original #2538](https://github.com/solwation/lunden-3d-apartment/issues/2538),
+paired with [public #361](https://github.com/solwation/kvarteret-lunden/issues/361).
+The reviewed [v0.15.4..v0.15.5 diff](https://github.com/solwation/dirigenten-och-orkestern/compare/80b3e276f04576a4ff128557eb4e54a5c452dff2...8e8c6f560b07102c03d8a8e0fb7a983f9a3e3c4a)
+extends worktree pruning to detect open-issue branches and commits outside HEAD and to protect or archive
+unpublished nested-repository changes (#88, #89). The Markdown checker handles fenced code inside lists
+and blockquotes and headings with inline code, links and underscores (#90, #91).
+The shared workflow, coordination, worker and Issueflow instructions are byte-identical. Host queue rules
+keep their existing priority and ownership. The stable release and exact tag were checked on 2026-11-30.
+Development tooling only. No player changelog, result image or Unreal transfer applies.
+
+Previous shared release: **v0.15.4**, commit **80b3e276f04576a4ff128557eb4e54a5c452dff2**. Imported with
 `git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git 80b3e276f04576a4ff128557eb4e54a5c452dff2 --squash`
 in [this repository's update issue](https://github.com/solwation/lunden-3d-apartment/issues/2517), paired with [the other Lunden project](https://github.com/solwation/kvarteret-lunden/issues/358).
 The complete [v0.15.2..v0.15.4 diff](https://github.com/solwation/dirigenten-och-orkestern/compare/851689b7b6ecba35bf2a36a4032bf5998809019e...80b3e276f04576a4ff128557eb4e54a5c452dff2)
