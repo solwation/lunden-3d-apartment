@@ -1,0 +1,50 @@
+{
+  "mpc": "/Game/Lunden/Generated/SourceAmbient/MPC_LundenSourceTrial.MPC_LundenSourceTrial",
+  "function": "/Game/Lunden/Generated/SourceAmbient/MF_LundenAmbient",
+  "sourceCommit": "be0408397e4f92f68e51e1b9ad57bad3f9f20cb8",
+  "referenceExposureBiasEV": -2.55,
+  "sourceLinearToUnrealGain": 5.856342783782501,
+  "globalPolicyEnabled": false,
+  "bindingGroups": {
+    "palm": [
+      {
+        "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_planter_l0_x43_z1324__3.StaticMeshComponent0",
+        "slot": 0,
+        "sourceKey": "std_ffffff_r68_m0_vc_ds",
+        "original": "/Game/Lunden/Generated/l1007-uteplats/Materials/std_ffffff_r68_m0_vc_ds.std_ffffff_r68_m0_vc_ds",
+        "trial": "/Game/Lunden/Generated/SourceAmbient/Instances/63c5c9a3c598c83e38f16b5b/std_ffffff_r68_m0_vc_ds.std_ffffff_r68_m0_vc_ds",
+        "proof": {
+          "dirty": false,
+          "packageSHA256": "038432bdd58257f155a7cfa38d6bb974bca89cc136eac7e824487adaef2f3c57",
+          "stamp": "63c5c9a3c598c83e38f16b5b0a12af781e8a7034d2350cf4d6c647a8368849c0",
+          "provenanceSHA256": "b5ae5087e227e756ba4077dab2d49e54edc06cf07da1f7b7e47868847ae0e6da",
+          "receipt": {
+            "packageSHA256": "038432bdd58257f155a7cfa38d6bb974bca89cc136eac7e824487adaef2f3c57",
+            "provenanceSHA256": "b5ae5087e227e756ba4077dab2d49e54edc06cf07da1f7b7e47868847ae0e6da",
+            "stamp": "63c5c9a3c598c83e38f16b5b0a12af781e8a7034d2350cf4d6c647a8368849c0"
+          }
+        }
+      }
+    ],
+    "rug": [
+      {
+        "component": "/Game/Lunden/Generated/Interaction/Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.furn_rug_l0_x390_z1060__1.StaticMeshComponent0",
+        "slot": 0,
+        "sourceKey": "std_ffffff_r100_m0_tex_tf6735630e8",
+        "original": "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r100_m0_tex_tf6735630e8.std_ffffff_r100_m0_tex_tf6735630e8",
+        "trial": "/Game/Lunden/Generated/SourceAmbient/Instances/1a365213d95f7742930c9645/std_ffffff_r100_m0_tex_tf6735630e8.std_ffffff_r100_m0_tex_tf6735630e8",
+        "proof": {
+          "dirty": false,
+          "packageSHA256": "96060d944962bea723433545d7d45af87bf7c72a454659d03040a4bd71e3c6c6",
+          "stamp": "1a365213d95f7742930c964528cf9c9bc2fb2b4e1905a7b2524b3cadf0e8d070",
+          "provenanceSHA256": "e8f5cde3564d39932583fad3332869ce51dc47d6fdc66faba303ef88b3901545",
+          "receipt": {
+            "packageSHA256": "96060d944962bea723433545d7d45af87bf7c72a454659d03040a4bd71e3c6c6",
+            "provenanceSHA256": "e8f5cde3564d39932583fad3332869ce51dc47d6fdc66faba303ef88b3901545",
+            "stamp": "1a365213d95f7742930c964528cf9c9bc2fb2b4e1905a7b2524b3cadf0e8d070"
+          }
+        }
+      }
+    ]
+  }
+}

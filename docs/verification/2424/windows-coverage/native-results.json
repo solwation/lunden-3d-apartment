@@ -1,0 +1,65 @@
+{
+  "prepare": {
+    "native": 0,
+    "runner": 0,
+    "outer": 0,
+    "logSHA256": "9e1f779f27eff279860ddde1a476393d12518b05ccb5b1d01bf24be93fbf3b88",
+    "rawBindingReceiptSHA256": "fb4e2865e7e6c079552db534977997454ddaebd8dd531c2fb401341e9544c3ce",
+    "publishedReceiptLineEndings": "LF"
+  },
+  "firstDraw": {
+    "native": -1,
+    "runner": 1,
+    "outer": 1,
+    "stage": "disable window postprocess readback",
+    "logSHA256": "6b85b383b310cdd7c56c354c33d5833058d153f364a015292bd2d2015d0e2f04"
+  },
+  "secondDraw": {
+    "native": -1,
+    "runner": 1,
+    "outer": 1,
+    "stage": "restore original postprocess list",
+    "logSHA256": "fe14277b1a811b934e591a6b409daf7f72b64d4181183ca33a8bace011c808d1",
+    "finishedStockReadback": [
+      {
+        "name": "rug-stock",
+        "ambientWeight": 0.23187294602394104,
+        "oldWindowPPWeight": 1.0,
+        "skylightIntensity": 2.0,
+        "sunLux": 20.0,
+        "sourceValues": null,
+        "bindings": [],
+        "resolvedBindingsRestored": 0,
+        "originalOverrideArraysRestored": 0
+      }
+    ],
+    "worldDiscardedUnsaved": true,
+    "cvarRestore": {
+      "renderStateCVarRestored": 1,
+      "captureRows": 1
+    }
+  },
+  "images": {
+    "rug-stock.png": {
+      "sha256": "eb2e736ca3a1092bbc51a8dbe6c2ccfba7bf8bfe6af121f6daa18916e00827f9",
+      "size": [
+        640,
+        360
+      ]
+    },
+    "rug-noibl.png": {
+      "sha256": "732a9e6b55ef4f4704637c5dd3093999849bfc3eedfb3c44651dbecc23926cac",
+      "size": [
+        640,
+        360
+      ]
+    },
+    "web-living-room-day.jpg": {
+      "sha256": "64a3328af10a6e88f1fb377976156c06f9125d07914881afa2733a4774b2467d",
+      "size": [
+        1440,
+        810
+      ]
+    }
+  }
+}

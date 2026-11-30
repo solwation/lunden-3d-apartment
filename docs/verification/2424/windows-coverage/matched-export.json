@@ -1,0 +1,59 @@
+{
+  "matchedHistoricalExport": {
+    "sourceCommit": "be0408397e4f92f68e51e1b9ad57bad3f9f20cb8",
+    "sourceHash": "97c91ef21a10c0ccba75b70193071c7c26bf8b0dfd9689c04091c0f4b6886e11",
+    "actionsRun": 46293778165,
+    "artifact": 15322814332,
+    "measurementSHA256": "8c7e65845673096bc4ab1e31e6e3b4434b5108395c0ba077a0b3b6c708bcddd6",
+    "zones": {
+      "l1007": {
+        "exportSHA256": "34c15ab5df38cfac63838364df708c1dc157662193e576f44a13c896e7602e24",
+        "savedImportSHA256": "34c15ab5df38cfac63838364df708c1dc157662193e576f44a13c896e7602e24",
+        "matches": true
+      },
+      "l1007-uteplats": {
+        "exportSHA256": "163ce0bc28191a075ec67161e77f2ccac3699d5f01666e7624899762d0fc3941",
+        "savedImportSHA256": "163ce0bc28191a075ec67161e77f2ccac3699d5f01666e7624899762d0fc3941",
+        "matches": true
+      }
+    },
+    "rugMaterial": "std_ffffff_r100_m0_tex_tf6735630e8",
+    "rugRasterPixels": [
+      2048,
+      1365
+    ],
+    "rugImageByteCount": 2095312,
+    "rugImageSHA256": "57734881c83276d658fd0653e64f3851e182d213a0a81e009510667cad41a510"
+  },
+  "currentExport": {
+    "sourceCommit": "3ad6a9999c2cb59b653d6b54fdc367fea07f1cb1",
+    "sourceHash": "12d8b9cbebd27d8cf75d9e97ed4b2ab714f02e593629a338ba1acfd600f75d6d",
+    "actionsRun": 46489148847,
+    "artifact": 15412115912,
+    "measurementSHA256": "5c8da1947e943a3337b47900ffe78ea04877b11c87b51c5f033444ef4b4d4871",
+    "zones": {
+      "l1007": {
+        "exportSHA256": "28368ed2505ff3dd5e1306846c301b33215cc50373e61d26a5c6364d2a7f08db",
+        "savedImportSHA256": "34c15ab5df38cfac63838364df708c1dc157662193e576f44a13c896e7602e24",
+        "matches": false
+      },
+      "l1007-uteplats": {
+        "exportSHA256": "9e8ac4bbd62b3feb80de704871d1a2c6ee38736e7b60751744f2ce1606fdc666",
+        "savedImportSHA256": "163ce0bc28191a075ec67161e77f2ccac3699d5f01666e7624899762d0fc3941",
+        "matches": false
+      }
+    },
+    "rugMaterial": "std_ffffff_r100_m0_tex_tbb86da1e3d",
+    "rugRasterPixels": [
+      2048,
+      1365
+    ],
+    "rugImageByteCount": 1899896,
+    "rugImageSHA256": "d53b2cb1f13e79f194f92b272939623740672d3c3e161c5327246568c918f23c"
+  },
+  "sameSourceAmbientContract": true,
+  "sameWindowDaylightContract": true,
+  "samePalmMaterialMetadata": true,
+  "sameRugSourceLayer": true,
+  "sameRugRasterPixels": false
+}

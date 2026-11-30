@@ -1,0 +1,14 @@
+{
+  "unchangedInputs": 5533,
+  "addedOwnedGenerated": {
+    "Content/Lunden/Generated/SourceAmbient/Instances/1a365213d95f7742930c9645/std_ffffff_r100_m0_tex_tf6735630e8.uasset": "96060d944962bea723433545d7d45af87bf7c72a454659d03040a4bd71e3c6c6",
+    "Content/Lunden/Generated/SourceAmbient/Instances/63c5c9a3c598c83e38f16b5b/std_ffffff_r68_m0_vc_ds.uasset": "038432bdd58257f155a7cfa38d6bb974bca89cc136eac7e824487adaef2f3c57",
+    "Content/Lunden/Generated/SourceAmbient/Instances/7214f8ed7f8fedaca2d13285/MI_Default_Opaque.uasset": "2c7f6d99bf0b259c296b8fbffa6d1e037933fc6a2d2cbc5dc444fb60bf061f38",
+    "Content/Lunden/Generated/SourceAmbient/Masters/M_379f1542772cf93b08f35a2e.uasset": "7ed01914dcb94e23ec4daec38c788c5e29fba81d05282b0f767e5edb7b02808f",
+    "Content/Lunden/Generated/SourceAmbient/Masters/M_6e5659953e49e57b97f4e113.uasset": "ecb41246620e27aa81c92e27b454cffb42193b97c6451f48f767d325571a6024",
+    "Content/Lunden/Generated/SourceAmbient/MF_LundenAmbient.uasset": "4aabe08dd748a961fccbdcf811d457f2a5f07b42c797863295f2bf238bbcb819",
+    "Content/Lunden/Generated/SourceAmbient/MPC_LundenSourceTrial.uasset": "84db03078604325ea5188c0b53e451bb1042973f48358b4b1abbf367d5229f8e",
+    "Content/Lunden/Generated/SourceAmbient/saved-copies.json": "40f1e51108b384757c2fa69b3470c9be8ce582074c1b58619513a1703b47dd0b"
+  },
+  "changedInputCount": 0
+}
