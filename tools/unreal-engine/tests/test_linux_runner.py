@@ -309,6 +309,7 @@ class LinuxRunnerTests(unittest.TestCase):
         self.assertIn("r.DynamicGlobalIlluminationMethod=0", ini)
         self.assertNotIn("DefaultInteractiveFramerateWaitTime", ini)
         self.assertNotIn("NumUnusedShaderCompilingThreads", ini)
+        self.assertNotIn("ShaderCompilerCoreCountThreshold", ini)
         self.assertEqual((self.project / "Config/DefaultEngine.ini").read_bytes(), before)
 
     def test_cpu_automation_wait_reaches_editor_and_keeps_failed_report(self):
@@ -340,7 +341,8 @@ report.mkdir()
                              log="LogMaterial: Warning: Failed to compile Material '/Fixture'")
         run_result = json.loads(next((self.root / "data/runs").glob("*/result.json")).read_text())
         config = next(arg.split("=", 1)[1] for arg in run_result["command"] if arg.startswith("-DefEngineIni="))
-        self.assertIn("[DevOptions.Shaders]\nNumUnusedShaderCompilingThreads=17\n"
+        self.assertIn("[DevOptions.Shaders]\nShaderCompilerCoreCountThreshold=2147483647\n"
+                      "NumUnusedShaderCompilingThreads=17\n"
                       "NumUnusedShaderCompilingThreadsDuringGame=17\n", Path(config).read_text())
         self.assertEqual(run_result["shaderReservedThreads"], 17)
         self.assertTrue(run_result["logErrors"])

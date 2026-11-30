@@ -58,7 +58,11 @@ def low_ini(cpu_automation_wait=None, shader_reserved_threads=None):
         config += ("\n[/Script/Engine.AutomationTestSettings]\n"
                    f"DefaultInteractiveFramerateWaitTime={cpu_automation_wait}\n")
     if shader_reserved_threads is not None:
+        # UE 5.8.4 CalculateNumberOfCompilingThreads replaces the absolute
+        # reservation with a percentage above this threshold outside commandlets.
+        # Keep the explicit reservation effective for Automation editor runs too.
         config += ("\n[DevOptions.Shaders]\n"
+                   "ShaderCompilerCoreCountThreshold=2147483647\n"
                    f"NumUnusedShaderCompilingThreads={shader_reserved_threads}\n"
                    f"NumUnusedShaderCompilingThreadsDuringGame={shader_reserved_threads}\n")
     return config

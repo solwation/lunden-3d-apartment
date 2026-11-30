@@ -396,7 +396,11 @@ sets the engine's `NumUnusedShaderCompilingThreads` and
 the reservation in `result.json`. The value is the number of threads to
 reserve. A larger value requests less local shader parallelism. Use a smaller
 value on a host with more memory available per shader worker, or omit the flag
-to use the ordinary engine settings. The Unreal log reports how many workers
+to use the ordinary engine settings. With the flag, the per-run config also
+raises `ShaderCompilerCoreCountThreshold` to the largest signed 32-bit value:
+otherwise UE 5.8.4's interactive Automation editor replaces the absolute reserve
+with its percentage rule above 12 logical CPUs. Commandlets already use the
+absolute reserve. The Unreal log reports how many workers
 the engine actually chose. The editor slot, process time limit and result
 checks also apply with the reservation.
 
