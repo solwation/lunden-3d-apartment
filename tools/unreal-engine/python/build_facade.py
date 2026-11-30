@@ -8,6 +8,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_lighting as lighting
 import facade_scene as facade
+import facade_wash
 import collection_ids
 
 ASSETS = u.EditorAssetLibrary
@@ -16,6 +17,9 @@ DIR = "/Game/Lunden/Generated/FacadeLighting"
 LEVEL = DIR + "/Level_facade_lighting"
 LOCAL_MPC = DIR + "/MPC_LundenFacade"
 CONTROLLER = DIR + "/BP_LundenFacade"
+DISPLAY_WASH = DIR + "/M_FacadeDisplayWash"
+DISPLAY_WASH_TAG = "lunden:facade-display-wash"
+DISPLAY_WASH_PRIORITY = 22
 PLANE = "/Engine/BasicShapes/Plane"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 FOLDER = PROJECT / "Content/Lunden/Generated/FacadeLighting"
@@ -35,8 +39,7 @@ def weather_reads():
 def unresolved_reads():
     """#2408: facade materials whose collection expressions no longer name a parameter."""
     out = []
-    for kind in facade.FIELDS:
-        path = DIR + "/M_Facade_" + kind
+    for path in [DISPLAY_WASH, *(DIR + "/M_Facade_" + kind for kind in facade.FIELDS)]:
         if ASSETS.does_asset_exist(path):
             out += [f"{path}: {e}" for e in collection_ids.unresolved(ASSETS.load_asset(path))]
     return out
@@ -101,6 +104,41 @@ def custom_input(name):
     pin = u.CustomInput()  # #2382: 5.8 structs take no keyword arguments; set fields as stair_lamp.py does
     pin.set_editor_property("input_name", name)
     return pin
+
+
+def display_wash(surfaces, wall):
+    mat = asset(DISPLAY_WASH, u.Material, u.MaterialFactoryNew())
+    collection_ids.clear_graph(mat)
+    mat.set_editor_property("material_domain", u.MaterialDomain.MD_POST_PROCESS)
+    mat.set_editor_property("blendable_location", u.BlendableLocation.BL_SCENE_COLOR_AFTER_TONEMAPPING)
+    mat.set_editor_property("blendable_priority", DISPLAY_WASH_PRIORITY)
+    mat.set_editor_property("disable_pre_exposure_scale", True)
+    mat.set_editor_property("is_blendable", True)
+    code = MEL.create_material_expression(mat, u.MaterialExpressionCustom, 0, 0)
+    sources = (
+        ("Scene", u.MaterialExpressionSceneTexture, "Color"),
+        ("WPos", u.MaterialExpressionWorldPosition, "XYZ"),
+        ("Cam", u.MaterialExpressionCameraPositionWS, ""),
+        ("WallLevel", u.MaterialExpressionCollectionParameter, ""),
+    )
+    code.set_editor_property("inputs", [custom_input(name) for name, _, _ in sources])
+    code.set_editor_property("code", facade_wash.shader(surfaces))
+    code.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
+    for i, (name, cls, pin) in enumerate(sources):
+        source = MEL.create_material_expression(mat, cls, -500, i * 100)
+        if name == "Scene":
+            source.set_editor_property("scene_texture_id", u.SceneTextureId.PPI_POST_PROCESS_INPUT0)
+        if name == "WallLevel":
+            source.set_editor_property("collection", wall)
+            source.set_editor_property("parameter_name", name)
+        if not MEL.connect_material_expressions(source, pin, code, name):
+            raise RuntimeError(f"Display wash could not bind {name}")
+    if not MEL.connect_material_property(code, "", u.MaterialProperty.MP_EMISSIVE_COLOR):
+        raise RuntimeError("Display wash could not bind the emissive output")
+    if errors := list(MEL.recompile_material(mat)):
+        raise RuntimeError(f"Display wash compile failed: {errors}")
+    lighting.save(mat)
+    return mat
 
 
 def material(kind, spec, weather, wall):
@@ -205,7 +243,7 @@ def glow_mesh(surface, template):
     return mesh
 
 
-def level(rows, spec, materials, manager):
+def level(rows, spec, materials, manager, display_material):
     levels = u.EditorLoadingAndSavingUtils
     world = levels.new_blank_map(False)
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
@@ -215,6 +253,17 @@ def level(rows, spec, materials, manager):
     controller = actors.spawn_actor_from_class(manager.generated_class(), u.Vector())
     controller.set_actor_label("Lunden facade lights")
     controller.tags = [u.Name("lunden:facade-controller")]
+
+    volume = actors.spawn_actor_from_class(u.PostProcessVolume, u.Vector())
+    volume.set_actor_label("Lunden facade display wash")
+    volume.tags = [u.Name(DISPLAY_WASH_TAG)]
+    volume.set_editor_property("unbound", True)
+    volume.set_editor_property("priority", 85.0)
+    notify = u.PropertyAccessChangeNotifyMode.NEVER
+    settings = volume.get_editor_property("settings").copy()
+    blend = u.WeightedBlendable(weight=1.0, object=display_material)
+    settings.set_editor_property("weighted_blendables", u.WeightedBlendables(array=[blend]), notify)
+    volume.set_editor_property("settings", settings, notify)
 
     def place(label, tags, mesh, kind, values, pos, rot, scale):
         actor = actors.spawn_actor_from_class(u.StaticMeshActor, pos, rot)
@@ -237,6 +286,8 @@ def level(rows, spec, materials, manager):
         place(f"Facade_{r['house']}_{r['kind']}_{i}", ["facade:"+r["kind"], "house:"+r["house"]],
               template, r["kind"], r["values"], u.Vector(*r["xyz"]), rot, u.Vector(w/100,h/100,1))
     for s in spec["surfaces"]:
+        if s["name"] in facade_wash.WALL_WASHES:
+            continue
         place(s["name"], ["facade:wash"], glow_mesh(s,template), "wash", facade.wash_values(s), u.Vector(), u.Rotator(), u.Vector(1,1,1))
     # #2430: the bollards' bands, one mesh 1 mm proud of the imported gard band, switched by the material alone
     bands = spec["bollardBands"]
@@ -266,13 +317,14 @@ def main(argv):
     if not {"Night","Hour","PowerAvailable"} <= names:
         raise RuntimeError("Run build_lighting.py with the facade clock/power collection first (#2373)")
     digest = hashlib.sha256(json.dumps(spec,sort_keys=True).encode())
-    for p in (Path(__file__), Path(facade.__file__), *sorted(facade.SHADERS.glob("*.hlsl"))):
+    for p in (Path(__file__), Path(facade.__file__), Path(facade_wash.__file__), *sorted(facade.SHADERS.glob("*.hlsl"))):
         digest.update(p.read_bytes())
     # #2408: the weather collection's parameter GUIDs; a collection rebuilt with new ones rebuilds the facade materials
     digest.update(json.dumps(collection_ids.ids(weather_reads()), sort_keys=True).encode())
     stamp = {"input": digest.hexdigest(), "files": hashes()}
     unresolved = unresolved_reads()
-    if (STAMP.exists() and stamp["files"] and stamp == json.loads(STAMP.read_text()) and not unresolved
+    if (STAMP.exists() and "M_FacadeDisplayWash.uasset" in stamp["files"]
+            and stamp == json.loads(STAMP.read_text()) and not unresolved
             and "--force" not in argv):
         u.log("LUNDEN_FACADE_OK unchanged")
         return
@@ -281,10 +333,16 @@ def main(argv):
     wall = wall_collection()
     manager = wall_controller(spec["wallLight"],weather,wall)
     materials = {kind: material(kind,spec,weather,wall) for kind in facade.FIELDS}
-    level(rows,spec,materials,manager)
+    level(rows, spec, materials, manager, display_wash(spec["surfaces"], wall))
+    for name in sorted(facade_wash.WALL_WASHES):
+        path = DIR + "/SM_" + name
+        if ASSETS.does_asset_exist(path) and not ASSETS.delete_asset(path):
+            raise RuntimeError("Could not remove the retired facade wash mesh " + path)
     stamp["files"] = hashes()
     STAMP.write_text(json.dumps(stamp,sort_keys=True,indent=2)+"\n")
-    u.log(f"LUNDEN_FACADE_OK {len(rows)} room, window and lens faces, {len(spec['surfaces'])} glow meshes, the bollard bands and {len(spec['pergolaBulbs']['sets'])} pergolas")
+    ground_count = len(spec["surfaces"]) - len(facade_wash.WALL_WASHES)
+    u.log(f"LUNDEN_FACADE_OK {len(rows)} faces, {ground_count} ground glow meshes, "
+          f"display wash, bollard bands and {len(spec['pergolaBulbs']['sets'])} pergolas")
 
 
 if __name__ == "__main__":

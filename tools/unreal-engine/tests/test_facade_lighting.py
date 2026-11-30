@@ -9,6 +9,7 @@ project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0, str(project.parents[1] / "tools/unreal-engine/python"))
 import build_facade as builder
 import facade_scene
+import facade_wash
 
 spec = json.loads((project / "Import/measurements.json").read_text())["site"]["facadeLighting"]
 rows = facade_scene.validate(spec)
@@ -18,7 +19,8 @@ if not world:
 actors = u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors()
 faces = {a.get_actor_label():a for a in actors if any(str(t).startswith("facade:") for t in a.tags)}
 pergolas = spec["pergolaBulbs"]
-if len(faces) != len(rows) + len(spec["surfaces"]) + 1 + 2 * len(pergolas["sets"]):
+ground_glows = [s for s in spec["surfaces"] if s["name"] not in facade_wash.WALL_WASHES]
+if len(faces) != len(rows) + len(ground_glows) + 1 + 2 * len(pergolas["sets"]):
     raise RuntimeError("Facade actors missing or duplicated in the composed world")
 for i,r in enumerate(rows):
     a = faces[f"Facade_{r['house']}_{r['kind']}_{i}"]
@@ -40,11 +42,30 @@ for i,r in enumerate(rows):
         differences["collision"] = str(collision)
     if differences:
         raise RuntimeError(f"{a.get_actor_label()}: {differences}")
-for s in spec["surfaces"]:
+for s in ground_glows:
     mesh = faces[s["name"]].get_component_by_class(u.StaticMeshComponent).static_mesh
     triangles = mesh.get_num_triangles(0)
     if triangles != len(s["indices"])//3 or mesh.get_name() != "SM_"+s["name"]:
-        raise RuntimeError("The native light wash/pool is missing its measured geometry: " + s["name"])
+        raise RuntimeError("The native ground glow is missing its measured geometry: " + s["name"])
+
+volume, = (a for a in actors if builder.DISPLAY_WASH_TAG in map(str, a.tags))
+if not isinstance(volume, u.PostProcessVolume) or not volume.get_editor_property("unbound"):
+    raise RuntimeError("The loaded facade wash volume must be unbound")
+blend, = volume.get_editor_property("settings").get_editor_property("weighted_blendables").array
+wash = blend.object
+mel = u.MaterialEditingLibrary
+code = mel.get_material_property_input_node(wash, u.MaterialProperty.MP_EMISSIVE_COLOR)
+if (blend.weight != 1 or wash.get_path_name().split(".")[0] != builder.DISPLAY_WASH
+        or wash.get_editor_property("blendable_location") != u.BlendableLocation.BL_SCENE_COLOR_AFTER_TONEMAPPING
+        or wash.get_editor_property("blendable_priority") != builder.DISPLAY_WASH_PRIORITY
+        or not wash.get_editor_property("disable_pre_exposure_scale")
+        or code.get_editor_property("code") != facade_wash.shader(spec["surfaces"])):
+    raise RuntimeError("The loaded facade wash does not use the exact exported planes in display space")
+inputs = list(mel.get_inputs_for_material_expression(wash, code))
+collection, = (node for node in inputs if isinstance(node, u.MaterialExpressionCollectionParameter))
+if (collection.get_editor_property("collection").get_path_name().split(".")[0] != builder.LOCAL_MPC
+        or str(collection.get_editor_property("parameter_name")) != "WallLevel"):
+    raise RuntimeError("The display wash is missing the live facade fade")
 # #2430: the bollard bands: their own mesh and material, the threshold and colours as custom primitive data
 bands = spec["bollardBands"]
 band = faces[bands["name"]].get_component_by_class(u.StaticMeshComponent)
@@ -109,4 +130,5 @@ try:
 finally:
     for mpc,name,v in saved:
         set_value(mpc,name,v)
-u.log(f"LUNDEN_FACADE_LIGHTING_OK {len(rows)} saved faces, {len(spec['surfaces'])} meshes, the bollard bands, {len(pergolas['sets'])} near/far pergolas and seven controller steps")
+u.log(f"LUNDEN_FACADE_LIGHTING_OK {len(rows)} saved faces, {len(ground_glows)} ground glows, display wash, "
+      f"bollard bands, {len(pergolas['sets'])} near/far pergolas and seven controller steps")

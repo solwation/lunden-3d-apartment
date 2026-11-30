@@ -1,0 +1,86 @@
+{
+  "baseCount": 5536,
+  "productCount": 5535,
+  "changes": {
+    "Content/Lunden/Generated/FacadeLighting/BP_LundenFacade.uasset": [
+      "999037e8c7eb1ad8b81fe3ccd7368008e721191499c70e29d358078a45876015",
+      "d2449ba03190c91e0bc834a55e8a9b0f69c46d104b7dbd45f451750eca22fd4e"
+    ],
+    "Content/Lunden/Generated/FacadeLighting/Level_facade_lighting.umap": [
+      "29168447c15ab7584337bfb0956775e32dc7d48007fa09922e28130361cfd928",
+      "7d30548a4ab851a975a20286cb45a4e6efba18c1d254964f3c09a7a8d80046da"
+    ],
+    "Content/Lunden/Generated/FacadeLighting/M_FacadeDisplayWash.uasset": [
+      null,
+      "65b1c33d62a99289e5d72bd5d25855c23757a7622fea9211e1082b987963cf0f"
+    ],
+    "Content/Lunden/Generated/FacadeLighting/M_Facade_band.uasset": [
+      "93f0338ec1834120d254f2b9a81312c50714ce9e81507582034584eec2015ac4",
+      "b0ec9acdf31e98ac611239f0145dd03aa9a84a2b8932c8e020970adfb8d6e526"
+    ],
+    "Content/Lunden/Generated/FacadeLighting/M_Facade_lens.uasset": [
+      "7be6d4a14042f34fd6f941c90a8be1e2cd23590a900215343394541472bda1e4",
+      "81a69873e3a9e81af205b9d138bc2b9e4f76cc91b5d4f61c79f5245bd7de6744"
+    ],
+    "Content/Lunden/Generated/FacadeLighting/M_Facade_pergola.uasset": [
+      "253559509dcb41924928c7dd8f33fe0ca36f1355097b7a5dafcc130575092b3e",
+      "5602e0c9854e599d0ec86828dfef80e46438e63196db0dc7f222aded2d543d51"
+    ],
+    "Content/Lunden/Generated/FacadeLighting/M_Facade_room.uasset": [
+      "122fcd27158fe782f11bb98869b4f069a2cd90394aeaf6a413c189b8c69ef6fe",
+      "d7795f544632c156947e7221f2c30b0cfee25cb19ec5a1c40f6d987856907930"
+    ],
+    "Content/Lunden/Generated/FacadeLighting/M_Facade_wash.uasset": [
+      "78ae4dfeb92941da5379c0a60d37ba4181559013b849d37532b2a10ffc9db46a",
+      "05f0ccc77e2fceb219badc25dfff5b41569ba8262871f6c56f761b9724058856"
+    ],
+    "Content/Lunden/Generated/FacadeLighting/M_Facade_window.uasset": [
+      "f26488b20221490bba1da0be2035dc08bf0dbbb63940284a391613618adc0923",
+      "be33405b4e1bd782f4b7a8b12e1cbb5ca5e75bf64b08b167358bb7a261018128"
+    ],
+    "Content/Lunden/Generated/FacadeLighting/SM_courtyardBollardBands.uasset": [
+      "68977b87041f5ec912257b06174941b480ea81fd75efc25d73ec2122ea363892",
+      "516e50a59940e1be948e3553baca493b6edca8a78a460869a6e128fc3474d977"
+    ],
+    "Content/Lunden/Generated/FacadeLighting/SM_courtyardBollardPools.uasset": [
+      "0c2b5335577b556bbc62eaeeb9caecd0e84f6d782c893f825b593f3ebbf44ca6",
+      "80a97b509aff437014751f7fddbc1bf3e77c27d7744d89f8ac0c4826a8ca145c"
+    ],
+    "Content/Lunden/Generated/FacadeLighting/SM_courtyardPergola1_far.uasset": [
+      "2f7e801a730f80d24cb722073ce604c07a12be738b90451868d7019b8242a3a1",
+      "17132df47a5eac5e5f194a8f4624c8add1c2d2dce6ca1e985cd5c5530f6541c4"
+    ],
+    "Content/Lunden/Generated/FacadeLighting/SM_courtyardPergola1_near.uasset": [
+      "a7b7e16c18877405d8df97ea4c2cb95c43b85fb0c5940e82c698c11806e2efef",
+      "cbac0e4f09a51d1199410bb43dc03944b92edd605b85a244f4fc8bf860ec67ba"
+    ],
+    "Content/Lunden/Generated/FacadeLighting/SM_courtyardPergola2_far.uasset": [
+      "69211eba43cd088cf4cd9b32961f74c204df805fbb91c69d0f5d7fbe87907a43",
+      "b94941b11e69b18f5499549ebb17d071939c946dcbbbba63b0b1170da45bbfdb"
+    ],
+    "Content/Lunden/Generated/FacadeLighting/SM_courtyardPergola2_near.uasset": [
+      "7704ca4793dc86782143e7c1e60207f92ce70d0f79e5b2e800832ad779b1070a",
+      "d631bc543f3ac6eaff84bf4c29f30c6bbe85eccdf5680a2c12703d8c3cd1a5bd"
+    ],
+    "Content/Lunden/Generated/FacadeLighting/SM_doorLampPools.uasset": [
+      "0dffab5fdf4eb62609bc607f81c5f37366f77fbd299662d297358a7ba5b2f5e5",
+      "5dc9e732db78d7267ccc31f0bbca71645ba04d7020d439087de9438785c27875"
+    ],
+    "Content/Lunden/Generated/FacadeLighting/SM_doorLampWash.uasset": [
+      "b82d08ea2d22bcb3efdea1230f34e38b24ab1bbd60e6a74698874b6219e6043a",
+      null
+    ],
+    "Content/Lunden/Generated/FacadeLighting/SM_loggiaLampPools.uasset": [
+      "5c0ae156af48d196bac495c3693476665acb9f4379280636320a65ff142d8ebe",
+      "7204c509f8398efa2fc13ce2b0515a12a5b1615430d8e3faf523be3d954bda2f"
+    ],
+    "Content/Lunden/Generated/FacadeLighting/SM_loggiaLampWash.uasset": [
+      "4542e961fb4185845890c28c0eb41894839b8e74f4acb4120a1e335d964702ff",
+      null
+    ],
+    "Content/Lunden/Generated/FacadeLighting/facade-stamp.json": [
+      "ca35d79be34b2592dca78d2fc4fc868e55d35c22afcb93dfdd9665101416c80c",
+      "25e0ed48a3f8d61ec712c9f9a97500aa4ea0c9f875802965d6e6b710fdf79b73"
+    ]
+  }
+}
