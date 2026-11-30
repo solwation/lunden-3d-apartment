@@ -1050,9 +1050,9 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   `Visitors` row of the existing local `peers.csv` table. The HUD hides the count on pause, offline, and when running
   with an older launcher whose table lacks that row. Build `build_network.py` before `build_ui.py` to supply the
   pawn component's `OnlineVisitors` property. The web's separate site-visitor count stays on the web service.
-- **Remaining G08 work:** inventory bar, gamepad, the web’s player switch, presence and leaderboard on the start screen,
-  auto graphics level, a 30/60 FPS target and hiding the compass under event badges. Touch remains part of the web UI.
-  Chat is tracked with multiplayer in #2293.
+- **Remaining G08 work:** inventory bar (#2337), gamepad (#2334), the web's player switch (#2336), presence (#2349)
+  and leaderboard (#2343) on the start screen, auto graphics and the 30/60 FPS target (#2525), and compass visibility
+  during calendar events (#2359). Touch remains part of the web UI. Chat is tracked with multiplayer in #2293.
 
 ```text
 git lfs lock unreal/Lunden/Content/Lunden/UI/BFL_LundenSettings.uasset unreal/Lunden/Content/Lunden/UI/WBP_LundenHud.uasset unreal/Lunden/Content/Lunden/UI/WBP_LundenMenu.uasset unreal/Lunden/Content/Lunden/UI/BPC_LundenUI.uasset
