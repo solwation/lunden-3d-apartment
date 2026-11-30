@@ -1,0 +1,175 @@
+{
+  "source": "8e5e1bf0c870c92863d266215754706b8481c5c9",
+  "head": "8e5e1bf0c870c92863d266215754706b8481c5c9",
+  "sourceRows": [
+    {
+      "path": "tools/unreal-engine/python/build_lighting.py",
+      "sha256": "0e9a25de3d503e0018059ede3a8f1a2c1f93a4e7755211a33dcc83f497770b66",
+      "matchesPinnedGitBlob": true
+    },
+    {
+      "path": "tools/unreal-engine/python/build_materials.py",
+      "sha256": "4eb9ff7d3ab3f4194770f8653b5ecf9164cedbd37c4e36c693d05599fe7600e9",
+      "matchesPinnedGitBlob": true
+    },
+    {
+      "path": "tools/unreal-engine/python/neutral_tonemap.py",
+      "sha256": "4677e7f39ac036e89f7ff9b0b3c8988876199469127f5c3d1edfb8829bd4e7d9",
+      "matchesPinnedGitBlob": true
+    },
+    {
+      "path": "tools/unreal-engine/python/patio_glass_material.py",
+      "sha256": "e51c337d2ebb608b7e6c5300d9243baab3a64e33ce94b7dbcc40e2b80e7886f6",
+      "matchesPinnedGitBlob": true
+    },
+    {
+      "path": "tools/unreal-engine/python/collection_ids.py",
+      "sha256": "8e8939f517fbacc0b6aa15eaae00c9673e6d4dd661951758fbdb1d4a2ae6f765",
+      "matchesPinnedGitBlob": true
+    },
+    {
+      "path": "tools/unreal-engine/python/build_window_light.py",
+      "sha256": "e04623ec09692af4cdb64599715d9c87080fcaf7e374ca9c7dc4db23c5526cc6",
+      "matchesPinnedGitBlob": true
+    },
+    {
+      "path": "tools/unreal-engine/check-lighting.py",
+      "sha256": "b4d3b8aa6c804a78226fd3aa29f48e285915180d08eb0bd1bd38d76fd2097c59",
+      "matchesPinnedGitBlob": true
+    },
+    {
+      "path": ".github/workflows/unreal-export.yml",
+      "sha256": "52556b295782378ffc0aa82b3ac2217796d5041d31335b68fc5de3341edf14ab",
+      "matchesPinnedGitBlob": true
+    }
+  ],
+  "authoredManifest": {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/authored-before.json",
+    "sha256": "14ce03b05b759c2ba94241729b26ac9414125d2073050f9d9d8cb9e024b73349",
+    "count": 258,
+    "allBytesStillExact": true
+  },
+  "skySpecHash": {
+    "actualSerialized": "f50ceb585a8765d2d843bab6ebe38fbbc649fb1507c7239d026640718dafb45b",
+    "expectedFromPinnedSourceAndActualImport": "f50ceb585a8765d2d843bab6ebe38fbbc649fb1507c7239d026640718dafb45b",
+    "equal": true,
+    "limitation": "Artifact metadata/spec computation, not native ASSETS metadata getter or graph predicate readback"
+  },
+  "measurementsSha256": "5c8da1947e943a3337b47900ffe78ea04877b11c87b51c5f033444ef4b4d4871",
+  "tonePackage": "/Game/Lunden/Lighting/M_LundenNeutralTonemap",
+  "toneSha256": "376ee874c32eaa21d70350a95d469bdd4d940eea59142ac77471cc289cf1a133",
+  "toneSerializedNameTableReferences": [
+    "/Game/Lunden/Generated/PatioGlass/MPC_PatioGlass",
+    "/Game/Lunden/Generated/PatioGlass/T_PaintedCubeUV",
+    "/Game/Lunden/Generated/PatioGlass/T_PatioAO0",
+    "/Game/Lunden/Generated/PatioGlass/T_PatioAO1",
+    "/Game/Lunden/Generated/PatioGlass/T_PatioAO2",
+    "/Game/Lunden/Generated/PatioGlass/T_PatioAO3"
+  ],
+  "missingFromBeforeGeneratedManifest": [
+    "/Game/Lunden/Generated/PatioGlass/MPC_PatioGlass",
+    "/Game/Lunden/Generated/PatioGlass/T_PaintedCubeUV",
+    "/Game/Lunden/Generated/PatioGlass/T_PatioAO0",
+    "/Game/Lunden/Generated/PatioGlass/T_PatioAO1",
+    "/Game/Lunden/Generated/PatioGlass/T_PatioAO2",
+    "/Game/Lunden/Generated/PatioGlass/T_PatioAO3"
+  ],
+  "createdPatioFilesNow": [
+    {
+      "path": "unreal/Lunden/Content/Lunden/Generated/PatioGlass/MPC_PatioGlass.uasset",
+      "sha256": "a98c2eed7fba795dc325a1d0c3928deca73c7a6ce17f75b57027b61ac9a1d47f"
+    },
+    {
+      "path": "unreal/Lunden/Content/Lunden/Generated/PatioGlass/T_PaintedCubeUV.uasset",
+      "sha256": "0aaf65a6ba6b621ae21838a676c5f9c9f750bbbd73f91261fcf3e452bffeae44"
+    },
+    {
+      "path": "unreal/Lunden/Content/Lunden/Generated/PatioGlass/T_PatioAO0.uasset",
+      "sha256": "adcda216ab8b51f53c2651c2bcd9367feed98cb9585b3b8d5223257fc27e6a80"
+    },
+    {
+      "path": "unreal/Lunden/Content/Lunden/Generated/PatioGlass/T_PatioAO1.uasset",
+      "sha256": "6de6e10bb2c2ff48cd0e3c9eaae06feb83fed6ebf5c464241fea51131f136095"
+    },
+    {
+      "path": "unreal/Lunden/Content/Lunden/Generated/PatioGlass/T_PatioAO2.uasset",
+      "sha256": "78e8397c0bc3c4712abc28568ac8915f4500c3eed8369d2f9e34990a4e588add"
+    },
+    {
+      "path": "unreal/Lunden/Content/Lunden/Generated/PatioGlass/T_PatioAO3.uasset",
+      "sha256": "4c18a0b7990592462038f5289542dafba311aebc0873f1c14388c9f6d9a79422"
+    }
+  ],
+  "rawInputs": [
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/native-console.log",
+      "sha256": "a398263d39bc948c849911a5a98de1f8fbd76f7a3e8d36c60dd4cce5b16119de"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/canonical-sync-result.json",
+      "sha256": "81dce6b033a43fe81cdc3265269218d9100103e61cbb59bc8ab2bc4ccda6f5b4"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/before-generated-manifest.json",
+      "sha256": "f7c124de130763830b6486538c936e7df43fbb255da1273c0d5ffefde459fc90"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3/prepared-files.json",
+      "sha256": "224a5e1826c3acc37504456849d139cc07ac65eae7a9247606d9d71893e03020"
+    }
+  ],
+  "markers": [
+    {
+      "line": 26696,
+      "text": "[2026.11.30-19.52.46:722][  0]LogPython: LUNDEN_2544_SYNC_START build_lighting"
+    },
+    {
+      "line": 26718,
+      "text": "[2026.11.30-19.52.49:580][  0]LogPython: LUNDEN_LIGHTING clouds: kept /Game/Lunden/Lighting/M_LundenClouds"
+    },
+    {
+      "line": 26722,
+      "text": "[2026.11.30-19.52.49:655][  0]LogFileHelpers: Saving Package: /Game/Lunden/Generated/PatioGlass/T_PaintedCubeUV"
+    },
+    {
+      "line": 26729,
+      "text": "[2026.11.30-19.52.49:667][  0]LogFileHelpers: Saving Package: /Game/Lunden/Generated/PatioGlass/T_PatioAO0"
+    },
+    {
+      "line": 26736,
+      "text": "[2026.11.30-19.52.49:677][  0]LogFileHelpers: Saving Package: /Game/Lunden/Generated/PatioGlass/T_PatioAO1"
+    },
+    {
+      "line": 26743,
+      "text": "[2026.11.30-19.52.49:688][  0]LogFileHelpers: Saving Package: /Game/Lunden/Generated/PatioGlass/T_PatioAO2"
+    },
+    {
+      "line": 26750,
+      "text": "[2026.11.30-19.52.49:699][  0]LogFileHelpers: Saving Package: /Game/Lunden/Generated/PatioGlass/T_PatioAO3"
+    },
+    {
+      "line": 26755,
+      "text": "[2026.11.30-19.52.49:704][  0]LogFileHelpers: Saving Package: /Game/Lunden/Generated/PatioGlass/MPC_PatioGlass"
+    },
+    {
+      "line": 26774,
+      "text": "[2026.11.30-19.52.51:563][  0]LogSavePackage: Error: Cannot remove '../../../../../../../home/devcontainers/wt/codex-2544-linux/unreal/Lunden/Content/Lunden/Lighting/MPC_LundenWeather.uasset' as it is read only!"
+    },
+    {
+      "line": 26802,
+      "text": "[2026.11.30-19.52.51:573][  0]LogInit: Display: LogSavePackage: Error: Cannot remove '../../../../../../../home/devcontainers/wt/codex-2544-linux/unreal/Lunden/Content/Lunden/Lighting/MPC_LundenWeather.uasset' as it is read only!"
+    }
+  ],
+  "engineGuidSource": {
+    "archive": "/mnt/d/UnrealDownloads/Linux_Unreal_Engine_5.8.4.zip",
+    "member": "Engine/Source/Runtime/Engine/Public/Materials/MaterialParameterCollection.h",
+    "sha256": "bc1d11499a7bcd8b119b957dac2655830b43592b32750bf430304a91deb0aff8",
+    "constructor": "FCollectionParameterBase calls FPlatformMisc::CreateGuid(Id), lines27-30",
+    "fullArchiveRehash": false
+  },
+  "limits": [
+    "No native graph/predicate values observed",
+    "No checker CLI/test/rerun or native invoked",
+    "No asset, source or mode changed"
+  ]
+}

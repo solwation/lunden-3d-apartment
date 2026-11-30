@@ -1,0 +1,29 @@
+{
+  "candidateBase": "733bac6225e1898703caec7c1185256d940947e5",
+  "reviewedReleaseSource": "8e5e1bf0c870c92863d266215754706b8481c5c9",
+  "measurementsSha256": "5c8da1947e943a3337b47900ffe78ea04877b11c87b51c5f033444ef4b4d4871",
+  "expectedCandidateLightingSignature": "7739ed6d13a5fffb5d0576d29b809ce48e89a7c40eb23ac1b15e7e20f2f134b6",
+  "oldAuthoredLightingSignature": "f50ceb585a8765d2d843bab6ebe38fbbc649fb1507c7239d026640718dafb45b",
+  "sourceFiles": [
+    {
+      "path": "tools/unreal-engine/python/build_lighting.py",
+      "sha256": "c7f53dccde573b389a1995a1f41d13ee6727ec16412c5d09f0ceb8755e03b417"
+    },
+    {
+      "path": "tools/unreal-engine/python/import_world.py",
+      "sha256": "e2f9cf00f370821fe512d892466315663031cdc9f01f372c35f7be2b5727bee6"
+    },
+    {
+      "path": "tools/unreal-engine/python/patio_glass_material.py",
+      "sha256": "5a5a77bdf6adbce33a715747713b57a9030301c6ee342a914860bea286d9eab2"
+    },
+    {
+      "path": "tools/unreal-engine/tests/patio-bootstrap.py",
+      "sha256": "4065a7b9969580384ab7cd626906ae853238d1e8037ac06095fa75e829e07130"
+    }
+  ],
+  "nativeExecuted": false,
+  "authoredOutputsDelivered": false,
+  "publicationConstraint": "Source and old assets intentionally mismatch; do not publish as a passing/full candidate before authorized Windows Lighting build/locks and saved-package verification",
+  "cpu": "Three contracts pass; raw log preserved; final diagnostic log is after tested prefix boundary; final four files parse"
+}

@@ -1,0 +1,8 @@
+test_prepare_precedes_first_authored_dependency_in_both_entrypoints (__main__.BootstrapContracts.test_prepare_precedes_first_authored_dependency_in_both_entrypoints) ... ok
+test_saved_graph_requires_versioned_collection_and_resolved_complete_inputs (__main__.BootstrapContracts.test_saved_graph_requires_versioned_collection_and_resolved_complete_inputs) ... ok
+test_texture_check_rejects_cold_or_stale_without_import_or_save (__main__.BootstrapContracts.test_texture_check_rejects_cold_or_stale_without_import_or_save) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.055s
+
+OK

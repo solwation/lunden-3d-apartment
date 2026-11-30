@@ -1,0 +1,52 @@
+[
+  {
+    "path": ".gitattributes",
+    "bytes": 37,
+    "sha256": "01217cd4b5aedf4ca9d7b4234138bc206ba084cf9f8b9b805fcf654cfc2fcac8"
+  },
+  {
+    "path": "README.md",
+    "bytes": 6644,
+    "sha256": "db07e14443a0fa6ffa01ab69736798df0eeb14f86d8f9ec77b9d896e62dcd720"
+  },
+  {
+    "path": "WINDOWS-HANDOFF.md",
+    "bytes": 3991,
+    "sha256": "5b789117c4b6ce19db1a66cb25a59dfcd7f1f477d0f627ff1d584e5bae6cbe26"
+  },
+  {
+    "path": "artifact-manifest.json",
+    "bytes": 1001,
+    "sha256": "09a89ea88210a5de28f63dcd83bb00a1cfada5902288198e035202acb3eda8bf"
+  },
+  {
+    "path": "canonical-3-read-review.md",
+    "bytes": 4300,
+    "sha256": "6e98a01f5c912ea9dee80fecfdad8f312b189ec3030f36eea0dd3b56a795de86"
+  },
+  {
+    "path": "cpu-contracts-attempt-1.log",
+    "bytes": 625,
+    "sha256": "9285858cfacd93293977076deb7bfccc491d88750282311ad23488d6edc96722"
+  },
+  {
+    "path": "evidence.json",
+    "bytes": 7635,
+    "sha256": "a894e0fb034c1d5b36bff7141b066510557b9ddef0728cfb9f1ad6561badd92b"
+  },
+  {
+    "path": "read_evidence.py",
+    "bytes": 4550,
+    "sha256": "b04a1d9c210df4bd97cf953dd10c41fb85bdb5ba01f8aa1108912496f950a51c"
+  },
+  {
+    "path": "source-candidate.json",
+    "bytes": 1489,
+    "sha256": "666934ba6bc44320aba755ccc7b64bdbfc1fbc55f73571f7fcec05c693635f11"
+  },
+  {
+    "path": "source-candidate.patch",
+    "bytes": 17325,
+    "sha256": "3f1e7c93c6c273b24eba8b096170e4b88d90b6e705d8baf19f263457f20da96e"
+  }
+]

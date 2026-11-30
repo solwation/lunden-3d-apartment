@@ -1,0 +1,315 @@
+diff --git a/docs/development/unreal.md b/docs/development/unreal.md
+index 65a71970..11d7f106 100644
+--- a/docs/development/unreal.md
++++ b/docs/development/unreal.md
+@@ -3408,6 +3408,13 @@ Where it applies:
+   lighting spec hash, which CI recomputes without Unreal);
+ - `build_vegetation.py`: GUIDs in the master's spec hash since #2383.
+ 
++The #2548 source candidate moves the patio compositor's GUID-bearing collection to
++`Lighting/MPC_LundenPatioGlass`, versioned with the neutral tonemap. Its atlas/AO textures remain
++Generated and are prepared before import/Lighting first load their authored dependencies. A recreated
++Generated collection is not a substitute for the saved parameter IDs. The new collection and rebound
++Lighting assets still require the Windows Lighting owner's LFS build and separate fresh-process check
++(#2492); source/CPU checks alone do not complete this migration. See [the scoped checkpoint](../verification/2548/README.md).
++
+ Blueprints read collections by parameter name and are not affected. Verification:
+ [#2408](../verification/2408/README.md).
+ 
+diff --git a/tools/unreal-engine/python/build_lighting.py b/tools/unreal-engine/python/build_lighting.py
+index cbefd413..ef2a7a8a 100644
+--- a/tools/unreal-engine/python/build_lighting.py
++++ b/tools/unreal-engine/python/build_lighting.py
+@@ -1552,6 +1552,9 @@ def main(argv):
+     spec = spec_of(m)
+     patio_site = m['site'] if 'patioGlass' in m['site'] else None
+     movable = patio_glass_geometry.movable_ids(m) if patio_site else set()
++    # Loading the sky also loads its versioned tonemap and Generated texture inputs.
++    # Bootstrap those inputs before the first authored asset load, without saving it.
++    patio_glass_material.prepare_textures(patio_site, check_only=check)
+     want = spec_hash(spec)
+     assets = (SKY, LAMP, MPC, PRECIP, CLOUDS, AMBIENT_CUBE, neutral_tonemap.MATERIAL, build_window_light.PATH)
+     stair_assets = [stair_lamp.path_for(row) for row in spec["lamps"] if row["stairVisibility"]]
+@@ -1571,6 +1574,10 @@ def main(argv):
+     stamp = json.loads(STAMP.read_text(encoding="utf-8")) if STAMP.exists() else {}
+     level_ok = (stamp.get("spec") == want and stamp.get("files") == file_hashes() and bool(stamp.get("files"))
+                 and all(ASSETS.does_asset_exist(path) for path in stair_assets))
++    u.log("LUNDEN_LIGHTING_REUSE " + json.dumps({"have": have, "complete": complete,
++          "precipMatch": cloud_material_ok, "cloudUnresolved": clouds_unresolved,
++          "windowMatch": window_ok, "patioMatch": patio_ok, "levelMatch": level_ok,
++          "force": force, "checkOnly": check}, sort_keys=True))
+     if check:
+         problems = [p for p in assets if not ASSETS.does_asset_exist(p)]
+         for row in spec["lamps"]:
+diff --git a/tools/unreal-engine/python/import_world.py b/tools/unreal-engine/python/import_world.py
+index e08f5be7..c2289591 100644
+--- a/tools/unreal-engine/python/import_world.py
++++ b/tools/unreal-engine/python/import_world.py
+@@ -53,6 +53,7 @@ from season_tags import season_tags
+ from build_materials import prepare_generated_materials, prepare_landscape_materials
+ import garage_materials
+ import stair_daylight
++import patio_glass_material
+ 
+ SUPPORTED_FORMAT_VERSION = 1
+ IMPORTER_VERSION = 8  # bump when the importer's output changes for the same export (forces a re-import)
+@@ -921,6 +922,8 @@ def main(argv):
+     manifest = read_manifest(export_dir)
+     with open(os.path.join(export_dir, "measurements.json"), encoding="utf-8") as f:
+         measurements = json.load(f)
++    # Versioned materials can reference these textures before build_lighting runs.
++    patio_glass_material.prepare_textures(measurements.get("site"), check_only=check_only)
+     table, map_sha = material_map()
+     unreal.log(f"LUNDEN_IMPORT export from {manifest['sourceCommit']} (dirty: {manifest['sourceDirty']}), engine {unreal.SystemLibrary.get_engine_version()}"
+                f"{', check only' if check_only else ''}{', forced' if force else ''}")
+diff --git a/tools/unreal-engine/python/patio_glass_material.py b/tools/unreal-engine/python/patio_glass_material.py
+index b2b4fb00..de44c1ee 100644
+--- a/tools/unreal-engine/python/patio_glass_material.py
++++ b/tools/unreal-engine/python/patio_glass_material.py
+@@ -12,7 +12,9 @@ from patio_glass_lighting import WEATHER_PARAMETERS
+ 
+ 
+ FOLDER = '/Game/Lunden/Generated/PatioGlass'
+-COLLECTION = FOLDER + '/MPC_PatioGlass'
++# The versioned tonemap serializes collection parameter GUIDs. This collection
++# must travel with that material, rather than acquire new IDs in every fresh cache.
++COLLECTION = '/Game/Lunden/Lighting/MPC_LundenPatioGlass'
+ WEATHER = '/Game/Lunden/Lighting/MPC_LundenWeather'
+ ENABLED = 'Enabled'
+ BOX_FIELDS = ('Center', 'X', 'Y', 'Z')
+@@ -66,7 +68,7 @@ def exr_rgba16f(raw, width, height):
+     return header + offsets + lines
+ 
+ 
+-def texture(name, data, hdr=False):
++def texture(name, data, hdr=False, *, check_only=False):
+     path = FOLDER + '/' + name
+     stamp = sha256(data).hexdigest()
+     properties = {
+@@ -80,6 +82,8 @@ def texture(name, data, hdr=False):
+     if (isinstance(result, u.Texture2D) and ASSETS.get_metadata_tag(result, STAMP) == stamp
+             and all(result.get_editor_property(key) == value for key, value in properties.items())):
+         return result
++    if check_only:
++        raise RuntimeError('Missing or stale generated patio texture: ' + path + '; run the normal import first')
+     work = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_intermediate_dir())) / 'PatioGlass'
+     work.mkdir(parents=True, exist_ok=True)
+     file = work / (name + ('.exr' if hdr else '.png'))
+@@ -104,9 +108,29 @@ def texture(name, data, hdr=False):
+     return result
+ 
+ 
++def prepare_textures(site, *, check_only=False):
++    """Materialize only Generated inputs before any versioned tonemap is loaded.
++
++    No authored collection/material is created or modified by this bootstrap.
++    --check validates the same source stamps/settings without importing or saving.
++    """
++    if not site or 'patioGlass' not in site:
++        return {}
++    data = site['patioGlass']
++    env = data['environment']
++    if (env['format'], env['width'], env['height']) != ('rgba16f-le-bottom-up', 336, 256):
++        raise ValueError('Unsupported painted source patio environment')
++    atlas = exr_rgba16f(base64.b64decode(env['data'], validate=True), env['width'], env['height'])
++    textures = {'Atlas': texture('T_PaintedCubeUV', atlas, hdr=True, check_only=check_only)}
++    for i, plane in enumerate(data['planar']):
++        textures[f'SourceAo{i}'] = texture(f'T_PatioAO{i}', base64.b64decode(plane['png'], validate=True),
++                                         check_only=check_only)
++    return textures
++
++
+ def collection(panes, movable):
+     result = (ASSETS.load_asset(COLLECTION) if ASSETS.does_asset_exist(COLLECTION) else
+-              TOOL.create_asset('MPC_PatioGlass', FOLDER, u.MaterialParameterCollection,
++              TOOL.create_asset(COLLECTION.rsplit('/', 1)[1], COLLECTION.rsplit('/', 1)[0], u.MaterialParameterCollection,
+                                 u.MaterialParameterCollectionFactoryNew()))
+     vectors = {}
+     for i, pane in enumerate(panes):
+@@ -139,13 +163,7 @@ def compose(mat, previous, site, movable):
+     from neutral_tonemap import _custom
+ 
+     data = site['patioGlass']
+-    env = data['environment']
+-    if (env['format'], env['width'], env['height']) != ('rgba16f-le-bottom-up', 336, 256):
+-        raise ValueError('Unsupported painted source patio environment')
+-    atlas = exr_rgba16f(base64.b64decode(env['data'], validate=True), env['width'], env['height'])
+-    textures = {'Atlas': texture('T_PaintedCubeUV', atlas, hdr=True)}
+-    for i, plane in enumerate(data['planar']):
+-        textures[f'SourceAo{i}'] = texture(f'T_PatioAO{i}', base64.b64decode(plane['png'], validate=True))
++    textures = prepare_textures(site)
+     mpc = collection(data['panes'], movable)
+     weather = ASSETS.load_asset(WEATHER)
+     if not weather:
+@@ -203,6 +221,21 @@ def matches(tone, site, movable):
+     if str(node.get_editor_property('code')) != shader(site, movable) or collection_ids.unresolved(tone):
+         return False
+     bindings = list(mel.get_inputs_for_material_expression(tone, node))
++    expected_collections = {
++        COLLECTION: {ENABLED} | {f'Pane{i}{field}' for i, pane in enumerate(site['patioGlass']['panes'])
++                                if pane['id'] in movable for field in BOX_FIELDS},
++        WEATHER: set(WEATHER_PARAMETERS),
++    }
++    actual_collections = {}
++    for binding in bindings:
++        if isinstance(binding, u.MaterialExpressionCollectionParameter):
++            coll = binding.get_editor_property('collection')
++            if coll is None:
++                return False
++            actual_collections.setdefault(coll.get_path_name().split('.')[0], set()).add(
++                str(binding.get_editor_property('parameter_name')))
++    if actual_collections != expected_collections:
++        return False
+     texture_names = {binding.get_editor_property('texture').get_name()
+                      for binding in bindings if isinstance(binding, u.MaterialExpressionTextureObject)
+                      and binding.get_editor_property('texture')}
+diff --git a/tools/unreal-engine/tests/patio-bootstrap.py b/tools/unreal-engine/tests/patio-bootstrap.py
+new file mode 100644
+index 00000000..9a5bff05
+--- /dev/null
++++ b/tools/unreal-engine/tests/patio-bootstrap.py
+@@ -0,0 +1,144 @@
++"""CPU contracts for #2548; run with python3, no Unreal/editor or asset writes."""
++import ast
++import hashlib
++import json
++from pathlib import Path
++import sys
++import tempfile
++import types
++import unittest
++from unittest.mock import patch
++
++PYTHON = Path(__file__).resolve().parents[1] / 'python'
++
++
++def functions(filename, names, namespace):
++    tree = ast.parse((PYTHON / filename).read_bytes())
++    tree.body = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in names]
++    exec(compile(tree, filename, 'exec'), namespace)
++    return namespace
++
++
++class Properties:
++    def __init__(self, **values):
++        self.values = values
++
++    def get_editor_property(self, name):
++        return self.values[name]
++
++
++class Texture(Properties):
++    def get_name(self):
++        return self.values['name']
++
++
++class Collection:
++    def __init__(self, path):
++        self.path = path
++
++    def get_path_name(self):
++        return self.path
++
++
++class CollectionRead(Properties):
++    pass
++
++
++class TextureRead(Properties):
++    pass
++
++
++class BootstrapContracts(unittest.TestCase):
++    def test_prepare_precedes_first_authored_dependency_in_both_entrypoints(self):
++        class FirstAuthoredBoundary(Exception):
++            pass
++        for check in (False, True):
++            with self.subTest(check=check), tempfile.TemporaryDirectory() as tmp:
++                events = []
++                material = types.SimpleNamespace(prepare_textures=lambda site, **kwargs: events.append(('prepare', kwargs)))
++                def boundary(*args):
++                    events.append(('authored-dependency', args))
++                    raise FirstAuthoredBoundary()
++                values = {'site': {'patioGlass': {}}}
++                ns = dict(PROJECT=Path(tmp), load_measurements=lambda path: values,
++                          spec_of=lambda m: {'lamps': []}, spec_hash=lambda spec: 'signature',
++                          patio_glass_geometry=types.SimpleNamespace(movable_ids=lambda m: set()),
++                          patio_glass_material=material, ASSETS=types.SimpleNamespace(does_asset_exist=boundary),
++                          neutral_tonemap=types.SimpleNamespace(MATERIAL='tone'),
++                          build_window_light=types.SimpleNamespace(PATH='window'),
++                          **{k:k for k in ('SKY','LAMP','MPC','PRECIP','CLOUDS','AMBIENT_CUBE')})
++                functions('build_lighting.py', {'main'}, ns)
++                with self.assertRaises(FirstAuthoredBoundary):
++                    ns['main'](['--check'] if check else [])
++                self.assertEqual([x[0] for x in events], ['prepare','authored-dependency'])
++                self.assertEqual(events[0][1], {'check_only':check})
++                events.clear()
++                (Path(tmp)/'measurements.json').write_text(json.dumps(values))
++                ns = dict(json=json, os=__import__('os'), read_manifest=lambda path:{},
++                          material_map=boundary, patio_glass_material=material)
++                functions('import_world.py', {'main'}, ns)
++                with self.assertRaises(FirstAuthoredBoundary):
++                    ns['main']([tmp] + (['--check'] if check else []))
++                self.assertEqual([x[0] for x in events], ['prepare','authored-dependency'])
++                self.assertEqual(events[0][1], {'check_only':check})
++
++    def test_texture_check_rejects_cold_or_stale_without_import_or_save(self):
++        target = '/Game/Lunden/Generated/PatioGlass/T_PaintedCubeUV'
++        data = b'source atlas bytes'
++        props = dict(compression_settings='hdr',srgb=False,mip_gen_settings='none',filter='linear',address_x='clamp',address_y='clamp')
++        current = Texture(**props)
++        state = {'asset':None,'stamp':hashlib.sha256(data).hexdigest()}
++        assets = types.SimpleNamespace(does_asset_exist=lambda path: state['asset'] is not None,
++                                      load_asset=lambda path: state['asset'], get_metadata_tag=lambda *args:state['stamp'])
++        u = types.SimpleNamespace(Texture2D=Texture,TextureCompressionSettings=types.SimpleNamespace(TC_HDR='hdr',TC_VECTOR_DISPLACEMENTMAP='vector'),
++                                  TextureMipGenSettings=types.SimpleNamespace(TMGS_NO_MIPMAPS='none'),
++                                  TextureFilter=types.SimpleNamespace(TF_BILINEAR='linear'),TextureAddress=types.SimpleNamespace(TA_CLAMP='clamp'))
++        ns = dict(u=u,ASSETS=assets,FOLDER=target.rsplit('/',1)[0],STAMP='stamp',sha256=hashlib.sha256)
++        functions('patio_glass_material.py', {'texture'}, ns)
++        with self.assertRaisesRegex(RuntimeError,'Missing or stale generated patio texture'):
++            ns['texture']('T_PaintedCubeUV',data,hdr=True,check_only=True)
++        state['asset'] = current
++        self.assertIs(ns['texture']('T_PaintedCubeUV',data,hdr=True,check_only=True),current)
++        state['stamp'] = 'stale'
++        with self.assertRaisesRegex(RuntimeError,'Missing or stale generated patio texture'):
++            ns['texture']('T_PaintedCubeUV',data,hdr=True,check_only=True)
++        self.assertEqual(current.values,props)
++        # Import/path/save APIs were deliberately unavailable: all check paths returned or failed before them.
++
++    def test_saved_graph_requires_versioned_collection_and_resolved_complete_inputs(self):
++        class Material:
++            pass
++        class Custom(Properties):
++            pass
++        collection = '/Game/Lunden/Lighting/MPC_LundenPatioGlass'
++        weather = '/Game/Lunden/Lighting/MPC_LundenWeather'
++        node = Custom(code='source shader')
++        inputs = [CollectionRead(collection=Collection(collection),parameter_name='Enabled'),
++                  CollectionRead(collection=Collection(weather),parameter_name='Daylight'),
++                  TextureRead(texture=Texture(name='T_PaintedCubeUV')),
++                  TextureRead(texture=Texture(name='T_PatioAO0'))]
++        guid_errors = []
++        u = types.SimpleNamespace(Material=Material,MaterialExpressionCustom=Custom,
++                                  MaterialExpressionCollectionParameter=CollectionRead,MaterialExpressionTextureObject=TextureRead,
++                                  MaterialProperty=types.SimpleNamespace(MP_EMISSIVE_COLOR='emissive'),
++                                  MaterialEditingLibrary=types.SimpleNamespace(get_material_property_input_node=lambda *a:node,
++                                                                             get_inputs_for_material_expression=lambda *a:inputs))
++        ns = dict(u=u,shader=lambda *a:'source shader',COLLECTION=collection,WEATHER=weather,ENABLED='Enabled',
++                  BOX_FIELDS=('Center','X','Y','Z'),WEATHER_PARAMETERS=('Daylight',))
++        functions('patio_glass_material.py', {'matches'}, ns)
++        site={'patioGlass':{'panes':[],'planar':[{}]}}
++        fake_ids=types.SimpleNamespace(unresolved=lambda material:list(guid_errors))
++        with patch.dict(sys.modules,{'collection_ids':fake_ids}):
++            self.assertTrue(ns['matches'](Material(),site,set()))
++            inputs[0].values['collection']=Collection('/Game/Lunden/Generated/PatioGlass/MPC_PatioGlass')
++            self.assertFalse(ns['matches'](Material(),site,set()))
++            inputs[0].values['collection']=Collection(collection)
++            guid_errors.append('Enabled parameter GUID is unresolved')
++            self.assertFalse(ns['matches'](Material(),site,set()))
++            guid_errors.clear()
++            inputs[-1].values['texture']=None
++            self.assertFalse(ns['matches'](Material(),site,set()))
++
++
++if __name__ == '__main__':
++    unittest.main(verbosity=2)
