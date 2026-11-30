@@ -1,0 +1,254 @@
+{
+  "referenceFiles": {
+    "rug": "raw/web-living-room-day.jpg",
+    "palm": "raw/web-patio-palm.jpg"
+  },
+  "currentReferences": "Exact browser 640\u00d7360 captures measured without resizing",
+  "limitation": "Only selected materials receive replacement light; results are isolated, never whole-scene acceptance.",
+  "groups": {
+    "rug": {
+      "lockedRect": [
+        0.385,
+        0.9,
+        0.45,
+        0.985
+      ],
+      "pixelBox": [
+        246,
+        324,
+        288,
+        355
+      ],
+      "stats": {
+        "web": {
+          "rgb8": [
+            146.4162826420891,
+            146.83026113671275,
+            128.6973886328725
+          ],
+          "linearY": 0.3477201390763316,
+          "selectedPixels": 1302,
+          "overWebRGB": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "overWebLinearY": 1.0
+        },
+        "historicalWeb": {
+          "rgb8": [
+            146.4162826420891,
+            146.83026113671275,
+            128.6973886328725
+          ],
+          "linearY": 0.3477201390763316,
+          "selectedPixels": 1302,
+          "overWebRGB": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "overWebLinearY": 1.0
+        },
+        "stock": {
+          "rgb8": [
+            132.82872503840247,
+            136.06144393241166,
+            122.12903225806451
+          ],
+          "linearY": 0.28727721367381326,
+          "selectedPixels": 1302,
+          "overWebRGB": [
+            0.9071991355162248,
+            0.9266580531769653,
+            0.9489627843689575
+          ],
+          "overWebLinearY": 0.8261736419320542
+        },
+        "noibl": {
+          "rgb8": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "linearY": 0.0,
+          "selectedPixels": 1302,
+          "overWebRGB": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "overWebLinearY": 0.0
+        },
+        "source": {
+          "rgb8": [
+            127.13364055299539,
+            128.568356374808,
+            107.60215053763442
+          ],
+          "linearY": 0.26870089814544496,
+          "selectedPixels": 1302,
+          "overWebRGB": [
+            0.8683026112865491,
+            0.8756257421288571,
+            0.8360865102289275
+          ],
+          "overWebLinearY": 0.7727504620791023
+        },
+        "restore": {
+          "rgb8": [
+            132.82872503840247,
+            136.06144393241166,
+            122.12903225806451
+          ],
+          "linearY": 0.28727721367381326,
+          "selectedPixels": 1302,
+          "overWebRGB": [
+            0.9071991355162248,
+            0.9266580531769653,
+            0.9489627843689575
+          ],
+          "overWebLinearY": 0.8261736419320542
+        }
+      },
+      "sourceSHA256": {
+        "web": "6b3282f237aefcf9325cba16d170011d0a462ac93ba9219f29581d140152c6ab",
+        "historicalWeb": "be8023e5a4d1ba5cfb2d4f930273f6792c788658efd47dba6a6c153016af33ac",
+        "stock": "ee5815387f86739aa888ec2fd3f1f0e6124fa31d63741c6518c87089348f592e",
+        "noibl": "5c0d31e8c3fe1abd476a3b25b80ec17946906ab9e8bbc7b280dfb53e46da25b3",
+        "source": "893fdae8ece2f41e8ecfb2052b01faa4f565e13079cfeee99cd686075d24c85f",
+        "restore": "ca2f31b6b6776a6a3548a229aed7acae8c6590be6e832f2cbffadfaee56a8cd8"
+      },
+      "wholeOriginalRestoreDifference": {
+        "changedPixels": 19583,
+        "meanAbsoluteRGB8": 0.10049913194444444
+      },
+      "withinCropDrawnResponse": {
+        "changedPixels": 1302,
+        "meanAbsoluteRGB8": 121.10138248847926
+      }
+    },
+    "palm": {
+      "lockedRect": [
+        0.06,
+        0.36,
+        0.28,
+        0.58
+      ],
+      "pixelBox": [
+        38,
+        130,
+        179,
+        209
+      ],
+      "stats": {
+        "web": {
+          "rgb8": [
+            91.08162259812777,
+            126.64460502545575,
+            70.96337658071933
+          ],
+          "linearY": 0.1900775262356455,
+          "selectedPixels": 6089,
+          "overWebRGB": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "overWebLinearY": 1.0
+        },
+        "historicalWeb": {
+          "rgb8": [
+            91.08162259812777,
+            126.64460502545575,
+            70.96337658071933
+          ],
+          "linearY": 0.1900775262356455,
+          "selectedPixels": 6089,
+          "overWebRGB": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "overWebLinearY": 1.0
+        },
+        "stock": {
+          "rgb8": [
+            116.30709031147285,
+            149.25856941618406,
+            98.62466739708874
+          ],
+          "linearY": 0.2727199314173329,
+          "selectedPixels": 6389,
+          "overWebRGB": [
+            1.2769545270909963,
+            1.1785623981865068,
+            1.389796711334688
+          ],
+          "overWebLinearY": 1.434782621693176
+        },
+        "noibl": {
+          "rgb8": [
+            65.5081081081081,
+            85.35735735735736,
+            38.942642642642646
+          ],
+          "linearY": 0.10037059143432925,
+          "selectedPixels": 3330,
+          "overWebRGB": [
+            0.7192242105429363,
+            0.6739912635062536,
+            0.5487709931382172
+          ],
+          "overWebLinearY": 0.5280508086468699
+        },
+        "source": {
+          "rgb8": [
+            93.14044595850109,
+            129.9777020749458,
+            71.95261690925983
+          ],
+          "linearY": 0.20049475164468208,
+          "selectedPixels": 6458,
+          "overWebRGB": [
+            1.0226041576955354,
+            1.0263185079918729,
+            1.0139401530226688
+          ],
+          "overWebLinearY": 1.0548051398571023
+        },
+        "restore": {
+          "rgb8": [
+            116.32415088433244,
+            149.27328220378777,
+            98.64517138832367
+          ],
+          "linearY": 0.2728037906957751,
+          "selectedPixels": 6389,
+          "overWebRGB": [
+            1.2771418379048898,
+            1.1786785720069453,
+            1.3900856489842601
+          ],
+          "overWebLinearY": 1.4352238062987577
+        }
+      },
+      "sourceSHA256": {
+        "web": "2809213185dca1b6aa17076983bc019514dbe27bd403b3b82fc0cba59f5f9851",
+        "historicalWeb": "2809213185dca1b6aa17076983bc019514dbe27bd403b3b82fc0cba59f5f9851",
+        "stock": "662d436af437c9cd51b943a6ebdc50cac370e3293d1724097e1c1f7025c196f2",
+        "noibl": "aad94e882491c85518dc8cdf0713bb1bd8d3609ae2684f4f0d98928b148829cf",
+        "source": "225eed531268b07bbd96f41aae13a0f23158fd9d830b1fa69ed7e447f24efcbf",
+        "restore": "42614da85f1a6dd2d18322194be07f0a461c7d823a5a3a49e4ce293382922d2d"
+      },
+      "wholeOriginalRestoreDifference": {
+        "changedPixels": 11136,
+        "meanAbsoluteRGB8": 0.04677662037037037
+      },
+      "withinCropDrawnResponse": {
+        "changedPixels": 9122,
+        "meanAbsoluteRGB8": 37.84663494628482
+      }
+    }
+  }
+}
