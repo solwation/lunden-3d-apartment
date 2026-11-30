@@ -1,0 +1,90 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "tapLevers": {
+    "tap_koksblandaren_l0_x531_z208": {
+      "pivotCm": [
+        549.1199970245361,
+        203.97000312805176,
+        100.0
+      ],
+      "midAngleDeg": 13.194920021521362,
+      "openAngleDeg": 38.00000125373325,
+      "returnErrorDeg": 0.0
+    },
+    "tap_blandaren_l0_x42_z468": {
+      "pivotCm": [
+        26.179999113082886,
+        471.61498069763184,
+        98.00000190734863
+      ],
+      "midAngleDeg": 13.194920021521362,
+      "openAngleDeg": 38.000001253733025,
+      "returnErrorDeg": 0.0
+    },
+    "tap_blandaren_l0_x40_z555": {
+      "pivotCm": [
+        28.49999964237213,
+        555.1549911499023,
+        100.0
+      ],
+      "midAngleDeg": 13.194920021521362,
+      "openAngleDeg": 38.000001253733025,
+      "returnErrorDeg": 0.0
+    },
+    "tap_blandaren_l1_x40_z655": {
+      "pivotCm": [
+        28.49999964237213,
+        655.2949905395508,
+        425.0
+      ],
+      "midAngleDeg": 13.194920021521362,
+      "openAngleDeg": 38.000001253733025,
+      "returnErrorDeg": 0.0
+    }
+  },
+  "event": {
+    "listener": "/Game/Lunden/Interaction/BP_LundenInteractionListener.BP_LundenInteractionListener_C",
+    "calls": 617,
+    "changes": 617,
+    "interactables": 312,
+    "mismatched": 0,
+    "samples": {
+      "door": [
+        "door_l0_x80_z0",
+        [
+          true,
+          false,
+          true
+        ]
+      ],
+      "sash": [
+        "window_l0_x385_z7",
+        [
+          true,
+          false
+        ]
+      ],
+      "switch": [
+        "light_fixture_l0_x195_z48",
+        [
+          true,
+          false,
+          true,
+          false
+        ]
+      ],
+      "tap": [
+        "tap_koksblandaren_l0_x531_z208",
+        [
+          true,
+          false,
+          true,
+          false
+        ]
+      ]
+    },
+    "lastSource": "BP_LundenSwingDoor_C_128"
+  },
+  "problems": []
+}

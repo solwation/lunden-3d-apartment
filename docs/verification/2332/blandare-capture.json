@@ -1,0 +1,65 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "export": "b3ec94f5fefa25a0bbee602ade9d22a3d57a105e",
+  "date": "2026-06-21",
+  "hour": 22,
+  "views": [
+    {
+      "id": "tap_blandaren_l1_x40_z655",
+      "open": false,
+      "lighting": "evening",
+      "tap": "tap_blandaren_l1_x40_z655",
+      "x": 0.91,
+      "z": 6.53,
+      "feetY": 3.25,
+      "yawDeg": 91.90915243299634,
+      "pitchDeg": -46.831736393848935,
+      "eyeCm": [
+        91.0,
+        653.0,
+        487.0
+      ],
+      "aimCm": [
+        31.0,
+        655.0,
+        423.00000000000006
+      ],
+      "horizontalFov": 104.50486444392199,
+      "capture": "blandare-av",
+      "hidden": true,
+      "leverAngleDeg": 0.0,
+      "actorCollision": false,
+      "componentCollision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "materialBlend": "<BlendMode.BLEND_OPAQUE: 0>"
+    },
+    {
+      "id": "tap_blandaren_l1_x40_z655",
+      "open": true,
+      "lighting": "evening",
+      "tap": "tap_blandaren_l1_x40_z655",
+      "x": 0.91,
+      "z": 6.53,
+      "feetY": 3.25,
+      "yawDeg": 91.90915243299634,
+      "pitchDeg": -46.831736393848935,
+      "eyeCm": [
+        91.0,
+        653.0,
+        487.0
+      ],
+      "aimCm": [
+        31.0,
+        655.0,
+        423.00000000000006
+      ],
+      "horizontalFov": 104.50486444392199,
+      "capture": "blandare-pa",
+      "hidden": false,
+      "leverAngleDeg": 38.000001253733025,
+      "actorCollision": false,
+      "componentCollision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "materialBlend": "<BlendMode.BLEND_OPAQUE: 0>"
+    }
+  ]
+}
