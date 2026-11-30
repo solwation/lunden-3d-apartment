@@ -1,0 +1,725 @@
+{
+  "existingCache": {
+    "native": {
+      "engine": "5.8.4-58902052+++UE5+Release-5.8",
+      "map": "/Game/Lunden/Maps/L_Lunden",
+      "levels": [
+        "/Game/Lunden/Avatar/Looks/Level_LundenMirror.Level_LundenMirror",
+        "/Game/Lunden/Generated/ExteriorWorld/Level_exterior_collision.Level_exterior_collision",
+        "/Game/Lunden/Generated/FacadeLighting/Level_facade_lighting.Level_facade_lighting",
+        "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction",
+        "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction",
+        "/Game/Lunden/Generated/Interaction/Level_l1007_interaction.Level_l1007_interaction",
+        "/Game/Lunden/Generated/Interaction/Level_lift_buttons.Level_lift_buttons",
+        "/Game/Lunden/Generated/L1007World/Level_l1007_collision.Level_l1007_collision",
+        "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting",
+        "/Game/Lunden/Generated/SiteWorld/Level_site_collision.Level_site_collision",
+        "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage.Level_vegetation_foliage",
+        "/Game/Lunden/Generated/fond/Level_fond.Level_fond",
+        "/Game/Lunden/Generated/gard/Level_gard.Level_gard",
+        "/Game/Lunden/Generated/l1007-entre/Level_l1007-entre.Level_l1007-entre",
+        "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats",
+        "/Game/Lunden/Generated/omgivning/Level_omgivning.Level_omgivning",
+        "/Game/Lunden/Maps/L_Lunden.L_Lunden"
+      ],
+      "actors": 8426,
+      "sky": {
+        "path": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "components": [
+          "Moon",
+          "Sun",
+          "SunAtmosphere"
+        ]
+      },
+      "components": [
+        {
+          "kind": "authored-static-mesh",
+          "class": "StaticMeshComponent",
+          "count": 1502
+        },
+        {
+          "kind": "generated-custom-mesh",
+          "class": "FoliageInstancedStaticMeshComponent",
+          "count": 7
+        },
+        {
+          "kind": "generated-custom-mesh",
+          "class": "StaticMeshComponent",
+          "count": 10
+        },
+        {
+          "kind": "imported-static-mesh",
+          "class": "StaticMeshComponent",
+          "count": 4656
+        }
+      ],
+      "counts": [
+        {
+          "kind": "authored-static-mesh",
+          "status": "authored-source-mapping-needed",
+          "count": 1502
+        },
+        {
+          "kind": "generated-custom-mesh",
+          "status": "adapter-candidate",
+          "count": 7
+        },
+        {
+          "kind": "generated-custom-mesh",
+          "status": "authored-source-mapping-needed",
+          "count": 10
+        },
+        {
+          "kind": "imported-static-mesh",
+          "status": "adapter-candidate",
+          "count": 3988
+        },
+        {
+          "kind": "imported-static-mesh",
+          "status": "existing-source-basic",
+          "count": 432
+        },
+        {
+          "kind": "imported-static-mesh",
+          "status": "no-source-key",
+          "count": 286
+        }
+      ]
+    },
+    "distinctSlotGroups": 911,
+    "exportCommit": "34d68dc57e77452fe6c604b66d43087cc2adf50e",
+    "exportHash": "e24dc859d78be869ef8bf24723aa0cb35d5c6545108d62e6f75a162e220234a9",
+    "exportDirty": true,
+    "matchedImportZones": 4,
+    "stamps": {
+      "fixture": {
+        "importedSource": "be0408397e4f92f68e51e1b9ad57bad3f9f20cb8",
+        "importedGLB": "4636b1948a94ae9ead1697597026fb784135703be441a97ddd400a0c1446e649",
+        "exportGLB": "4636b1948a94ae9ead1697597026fb784135703be441a97ddd400a0c1446e649",
+        "sameGLB": true
+      },
+      "fond": {
+        "importedSource": "be0408397e4f92f68e51e1b9ad57bad3f9f20cb8",
+        "importedGLB": "89000e6a61e35444704d52b8c855222c0a31880639f3e8ff93b2cd6706903574",
+        "exportGLB": "180353de517b98879d9dd635fec21dfb5561a3d26e80cefa85783ebf5551b574",
+        "sameGLB": false
+      },
+      "gard": {
+        "importedSource": "be0408397e4f92f68e51e1b9ad57bad3f9f20cb8",
+        "importedGLB": "0a069a8446bbdbcc8e0a09e46f9499a88c8c43404981eec503f0e08136fc72e6",
+        "exportGLB": "8e938c1899898e88d1c542ecb46c10775448615f719e8b06e614cae29c6c3594",
+        "sameGLB": false
+      },
+      "hus-l": {
+        "importedSource": "be0408397e4f92f68e51e1b9ad57bad3f9f20cb8",
+        "importedGLB": "5cad2809188c70710cdc9247a0f19ff60603c68ac79535493d6235b6177f5282",
+        "exportGLB": "0b90327f11b1da352aebda2430007b801adb3334dc231ca6201670dde995ff81",
+        "sameGLB": false
+      },
+      "kvarteret": {
+        "importedSource": "be0408397e4f92f68e51e1b9ad57bad3f9f20cb8",
+        "importedGLB": "bf2d1ed0a8965d8d102b60ebcd75c75837e9eaaa99b8a1a7c9509497fa3b5fbd",
+        "exportGLB": "d1e2856a9f30a8b4bf06301254104eb734f5283fa361a9b9e69f3be2f5cdf015",
+        "sameGLB": false
+      },
+      "l1007": {
+        "importedSource": "be0408397e4f92f68e51e1b9ad57bad3f9f20cb8",
+        "importedGLB": "34c15ab5df38cfac63838364df708c1dc157662193e576f44a13c896e7602e24",
+        "exportGLB": "ae398a0239d53f9752c705b35e483d7cfffc857a8abf4b3e87fa52f0f3b9c671",
+        "sameGLB": false
+      },
+      "l1007-entre": {
+        "importedSource": "be0408397e4f92f68e51e1b9ad57bad3f9f20cb8",
+        "importedGLB": "4738e1b53b2c981cdb5e68f27da6eec734c5db294de770929e3dc15cc4b320c3",
+        "exportGLB": "4738e1b53b2c981cdb5e68f27da6eec734c5db294de770929e3dc15cc4b320c3",
+        "sameGLB": true
+      },
+      "l1007-showers": {
+        "importedSource": "9be237228f1bef79ce4c199abeef73439fae9c5a",
+        "importedGLB": "0220f235dab4594a651d1c3d219985ed560353ac36359dd29502b305effb8424",
+        "exportGLB": "f67caeaa6e7334c967c18a91d99f0f193e82c546a66dd94818364c802fa1685a",
+        "sameGLB": false
+      },
+      "l1007-tap-levers": {
+        "importedSource": "9be237228f1bef79ce4c199abeef73439fae9c5a",
+        "importedGLB": "33783dc198191b34f539f47bc6572c88f921da3d08a276881faa90d03ebf9d2b",
+        "exportGLB": "33783dc198191b34f539f47bc6572c88f921da3d08a276881faa90d03ebf9d2b",
+        "sameGLB": true
+      },
+      "l1007-tap-water": {
+        "importedSource": "9be237228f1bef79ce4c199abeef73439fae9c5a",
+        "importedGLB": "b5cb1ba3134caacda35651951f564123eac9b274a0a0fef4b961efea2201b7e6",
+        "exportGLB": "77ec89d71971b925bd253075403ef5ee7a7653495ea3d561994ecf1bde488f4f",
+        "sameGLB": false
+      },
+      "l1007-uteplats": {
+        "importedSource": "be0408397e4f92f68e51e1b9ad57bad3f9f20cb8",
+        "importedGLB": "163ce0bc28191a075ec67161e77f2ccac3699d5f01666e7624899762d0fc3941",
+        "exportGLB": "9e8ac4bbd62b3feb80de704871d1a2c6ee38736e7b60751744f2ce1606fdc666",
+        "sameGLB": false
+      },
+      "l1007-window-coverings": {
+        "importedSource": "be0408397e4f92f68e51e1b9ad57bad3f9f20cb8",
+        "importedGLB": "4b8028e85a034657ce67cf97b50cb26af9c5b4d81c0a87b362d8681d67bc3c67",
+        "exportGLB": "4b8028e85a034657ce67cf97b50cb26af9c5b4d81c0a87b362d8681d67bc3c67",
+        "sameGLB": true
+      },
+      "omgivning": {
+        "importedSource": "be0408397e4f92f68e51e1b9ad57bad3f9f20cb8",
+        "importedGLB": "7c5274687f38e277a2a34a67e429551c1a8dc4c787c2bc039034088f73c04d67",
+        "exportGLB": "9d0deb4a7a336181c412ddeeb1622ebf640abe992436a879f703446e03fd998b",
+        "sameGLB": false
+      },
+      "vegetation": {
+        "importedSource": "be0408397e4f92f68e51e1b9ad57bad3f9f20cb8",
+        "importedGLB": "e01b8c3c721b54531468165e986a0223b5cb875080fb16e6003579c8a2c48433",
+        "exportGLB": "cd26d445806eec3ded7788dcda4bf44d5b127de851d5fcdfe89fcc3a55fb1b02",
+        "sameGLB": false
+      }
+    },
+    "sourceContract": {
+      "source-basic": 99,
+      "source-physical-supported": 4,
+      "source-standard-supported": 710
+    },
+    "recoveredAlternateMaterials": 0,
+    "coveragePreflight": {
+      "adapter-candidate": {
+        "/InterchangeAssets/gltf/M_Default.M_Default": 2389,
+        "/Game/Lunden/Materials/M_LundenSurface.M_LundenSurface": 1015,
+        "/Game/Lunden/Materials/M_LundenWallPaint.M_LundenWallPaint": 242,
+        "/Game/Lunden/Materials/M_LundenGltfVertexColor.M_LundenGltfVertexColor": 215,
+        "/Game/Lunden/Materials/M_LundenTiled.M_LundenTiled": 56,
+        "/Game/Lunden/Materials/M_LundenGlass.M_LundenGlass": 27,
+        "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass": 16,
+        "/Game/Lunden/Generated/PatioGlass/M_PatioGlass.M_PatioGlass": 8,
+        "/Game/Lunden/Generated/BackdropMaterials/M_LundenBackdropRoof.M_LundenBackdropRoof": 5,
+        "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfSurfaceForward.M_LundenGltfSurfaceForward": 4,
+        "/Game/Lunden/Vegetation/M_LundenFoliage.M_LundenFoliage": 3,
+        "/Game/Lunden/Generated/ScreenWallMaterials/M_LundenScreenWall.M_LundenScreenWall": 3,
+        "/Game/Lunden/Generated/BackdropMaterials/M_LundenBackdropRoofVC.M_LundenBackdropRoofVC": 2,
+        "/Game/Lunden/Generated/BackdropMaterials/M_LundenBackdropHistoricBrick.M_LundenBackdropHistoricBrick": 2,
+        "/Game/Lunden/Materials/M_LundenGravel.M_LundenGravel": 2,
+        "/Game/Lunden/Generated/BackdropMaterials/M_LundenBackdropCampusBrick.M_LundenBackdropCampusBrick": 1,
+        "/Game/Lunden/Generated/BackdropMaterials/M_LundenBackdropHepCat.M_LundenBackdropHepCat": 1,
+        "/Game/Lunden/Generated/BackdropMaterials/M_LundenBackdropKarpBrick.M_LundenBackdropKarpBrick": 1,
+        "/Game/Lunden/Generated/BackdropMaterials/M_LundenVillaFacade.M_LundenVillaFacade": 1,
+        "/Game/Lunden/Generated/RiverMaterials/M_LundenRiverEdge.M_LundenRiverEdge": 1,
+        "/Game/Lunden/Generated/RiverMaterials/M_LundenRiverFlow.M_LundenRiverFlow": 1
+      },
+      "authored-source-mapping-needed": {
+        "/Game/Lunden/Generated/FacadeLighting/M_Facade_window.M_Facade_window": 735,
+        "/Game/Lunden/Generated/FacadeLighting/M_Facade_room.M_Facade_room": 677,
+        "/Game/Lunden/Generated/FacadeLighting/M_Facade_lens.M_Facade_lens": 85,
+        "/Game/Lunden/Generated/Interaction/CabinetWashes/M_CabinetWash.M_CabinetWash": 5,
+        "/Game/Lunden/Generated/FacadeLighting/M_Facade_wash.M_Facade_wash": 5,
+        "/Game/Lunden/Generated/FacadeLighting/M_Facade_pergola.M_Facade_pergola": 4,
+        "/Game/Lunden/Generated/FacadeLighting/M_Facade_band.M_Facade_band": 1
+      },
+      "existing-source-basic": {
+        "/Game/Lunden/Generated/LabelMaterials/M_LundenGltfUnlitLabel.M_LundenGltfUnlitLabel": 285,
+        "/InterchangeAssets/gltf/M_Unlit.M_Unlit": 82,
+        "/Game/Lunden/Generated/GarageMaterials/M_LundenGarageUnlitVertexColor.M_LundenGarageUnlitVertexColor": 50,
+        "/Game/Lunden/Generated/StairwellMaterials/M_LundenStairwellDaylight.M_LundenStairwellDaylight": 7,
+        "/Game/Lunden/Generated/StairwellMaterials/M_LundenStairwellGlass.M_LundenStairwellGlass": 4,
+        "/Game/Lunden/Generated/StairwellMaterials/M_LundenStairwellLight.M_LundenStairwellLight": 4
+      },
+      "no-source-key": {
+        "/Game/Lunden/Generated/LabelMaterials/M_LundenGltfUnlitLabel.M_LundenGltfUnlitLabel": 132,
+        "/InterchangeAssets/gltf/M_Default.M_Default": 132,
+        "/Game/Lunden/Generated/Interaction/LivingWallAO/M_WallAOClothDepth.M_WallAOClothDepth": 12,
+        "/Game/Lunden/Generated/Interaction/M_LundenTapSplash.M_LundenTapSplash": 6,
+        "/Game/Lunden/Generated/Interaction/M_LundenTapStream.M_LundenTapStream": 4
+      }
+    },
+    "importedMaterialSourceGaps": [
+      {
+        "exportMatch": "absent-from-export-glbs",
+        "zone": "fond",
+        "nativeShading": "MSM_UNLIT",
+        "count": 1,
+        "names": {
+          "bas_ffffff_r100_m0_tex_t4a13cd5052": 1
+        }
+      },
+      {
+        "exportMatch": "absent-from-export-glbs",
+        "zone": "gard",
+        "nativeShading": "MSM_UNLIT",
+        "count": 1,
+        "names": {
+          "bas_ffffff_r100_m0_tex_t8ffd0ef2f3": 1
+        }
+      },
+      {
+        "exportMatch": "absent-from-export-glbs",
+        "zone": "hus-l",
+        "nativeShading": "MSM_DEFAULT_LIT",
+        "count": 2,
+        "names": {
+          "std_ffffff_r45_m35_tex_t9f2acb85c5": 1,
+          "std_ffffff_r45_m35_tex_tf0387ed283": 1
+        }
+      },
+      {
+        "exportMatch": "absent-from-export-glbs",
+        "zone": "hus-l",
+        "nativeShading": "MSM_UNLIT",
+        "count": 14,
+        "names": {
+          "bas_ffffff_r100_m0_tex_t14e6768a54": 1,
+          "bas_ffffff_r100_m0_tex_t1815c8e3d6": 2,
+          "bas_ffffff_r100_m0_tex_t2ea237b4de": 1,
+          "bas_ffffff_r100_m0_tex_t43d9adf11d": 1,
+          "bas_ffffff_r100_m0_tex_t62aac70487": 1,
+          "bas_ffffff_r100_m0_tex_t7ad7cc5e80": 5,
+          "bas_ffffff_r100_m0_tex_t9a51d9442f": 1,
+          "bas_ffffff_r100_m0_tex_t9c249f34a2": 1,
+          "bas_ffffff_r100_m0_tex_t9dac0cace3": 1
+        }
+      },
+      {
+        "exportMatch": "absent-from-export-glbs",
+        "zone": "kvarteret",
+        "nativeShading": "MSM_UNLIT",
+        "count": 116,
+        "names": {
+          "bas_ffffff_r100_m0_tex_t1815c8e3d6": 9,
+          "bas_ffffff_r100_m0_tex_t269d5e9c88_garage_baked_p1000000": 5,
+          "bas_ffffff_r100_m0_tex_t2ea237b4de": 1,
+          "bas_ffffff_r100_m0_tex_t43d9adf11d": 3,
+          "bas_ffffff_r100_m0_tex_t54decadedf": 1,
+          "bas_ffffff_r100_m0_tex_t62aac70487": 3,
+          "bas_ffffff_r100_m0_tex_t7ad7cc5e80": 18,
+          "bas_ffffff_r100_m0_tex_t8a0ad8f085": 1,
+          "bas_ffffff_r100_m0_tex_t9c249f34a2": 1,
+          "bas_ffffff_r100_m0_tex_t9dac0cace3": 3,
+          "bas_ffffff_r100_m0_tex_tbbe82a6f1d": 1,
+          "bas_ffffff_r100_m0_tex_tc0ddcf1e9b": 1,
+          "bas_ffffff_r100_m0_tex_te3cc28d240": 1,
+          "bas_ffffff_r100_m0_tex_te86dbaac2c": 1,
+          "bas_ffffff_r100_m0_tex_tf7bc43a3d1": 1,
+          "bas_ffffff_r100_m0_vc_tex_t3a966cc28b_garage_baked_p35000": 1,
+          "bas_ffffff_r100_m0_vc_tex_t54decadedf": 25,
+          "bas_ffffff_r100_m0_vc_tex_t622a771c66_garage_baked_p35000": 1,
+          "bas_ffffff_r100_m0_vc_tex_ta65b2dc549_garage_baked_p35000": 1,
+          "bas_ffffff_r100_m0_vc_tex_tbbe82a6f1d": 19,
+          "bas_ffffff_r100_m0_vc_tex_tc388c1deee_garage_baked_p35000": 5,
+          "bas_ffffff_r100_m0_vc_tex_te4f513b165_garage_baked_p35000": 2,
+          "bas_ffffff_r100_m0_vc_tex_te86dbaac2c": 12
+        }
+      },
+      {
+        "exportMatch": "absent-from-export-glbs",
+        "zone": "l1007",
+        "nativeShading": "MSM_DEFAULT_LIT",
+        "count": 109,
+        "names": {
+          "std_3a1a2a_r72_m0_tex_ds_tb33654ae97": 1,
+          "std_4a4c4f_r72_m0_tex_ds_tb33654ae97": 1,
+          "std_b59e9a_r100_m0_tex_t11c94355de": 2,
+          "std_e9e9e6_r60_m0_tex_ds_t075ee6405a": 1,
+          "std_ffffff_r100_m0_tex_t042367d9b8": 1,
+          "std_ffffff_r100_m0_tex_t86d325f674": 1,
+          "std_ffffff_r100_m0_tex_tb70d1413f7": 1,
+          "std_ffffff_r100_m0_tex_tdef24336ef": 1,
+          "std_ffffff_r100_m0_tex_te7d0a130ac": 2,
+          "std_ffffff_r100_m0_tex_tf6735630e8": 1,
+          "std_ffffff_r14_m10_tex_t1d2147ee87": 1,
+          "std_ffffff_r15_m0_tex_t082bf271b8": 1,
+          "std_ffffff_r20_m5_tex_t84beeccbfd": 1,
+          "std_ffffff_r22_m0_tex_t0b8b5da889": 1,
+          "std_ffffff_r28_m0_vc_tex_t9d08290fb5": 2,
+          "std_ffffff_r30_m10_e262626_tex_ta944947532": 2,
+          "std_ffffff_r30_m35_tex_t52defc67b3": 1,
+          "std_ffffff_r32_m0_tex_te7d0a130ac": 1,
+          "std_ffffff_r38_m55_tex_t650a0cb584": 1,
+          "std_ffffff_r45_m20_tex_tdc96f1f938": 1,
+          "std_ffffff_r45_m35_tex_t3e3abfcc82": 1,
+          "std_ffffff_r55_m0_tex_t18643c3641": 5,
+          "std_ffffff_r5_m10_e4a4a4a_tex_ta944947532": 6,
+          "std_ffffff_r60_m35_tex_t3657ae7d1c": 1,
+          "std_ffffff_r65_m0_tex_ds_t04de7c23fb": 1,
+          "std_ffffff_r65_m0_tex_ds_t1cb3c4b32e": 1,
+          "std_ffffff_r65_m0_tex_ds_t1df66bf37e": 1,
+          "std_ffffff_r65_m0_tex_ds_t27b3105625": 1,
+          "std_ffffff_r65_m0_tex_ds_t4bb985c173": 1,
+          "std_ffffff_r65_m0_tex_ds_t5940f21d0a": 1,
+          "std_ffffff_r65_m0_tex_ds_t624d1b3f22": 1,
+          "std_ffffff_r65_m0_tex_ds_t95fa5e3fd2": 1,
+          "std_ffffff_r65_m0_tex_ds_t9d4b13b523": 1,
+          "std_ffffff_r65_m0_tex_ds_t9f0e51cec1": 1,
+          "std_ffffff_r65_m0_tex_ds_ta24f638376": 1,
+          "std_ffffff_r65_m0_tex_ds_tbb9f374542": 1,
+          "std_ffffff_r65_m0_tex_ds_tda7b0d9d0b": 1,
+          "std_ffffff_r65_m0_tex_ds_tfea8b42db8": 1,
+          "std_ffffff_r70_m0_tex_t1335525a99": 1,
+          "std_ffffff_r70_m0_tex_t554deb2276": 1,
+          "std_ffffff_r70_m0_tex_t83b5f0b6b7": 1,
+          "std_ffffff_r70_m0_tex_tcbd12dc2df": 1,
+          "std_ffffff_r70_m0_tex_td3d94c2e13": 1,
+          "std_ffffff_r75_m0_tex_t5cedb03ee4": 1,
+          "std_ffffff_r80_m0_tex_t1fb734d8a7": 1,
+          "std_ffffff_r80_m0_tex_t33485756ed": 1,
+          "std_ffffff_r80_m0_tex_t5ad09dff6f": 1,
+          "std_ffffff_r80_m0_tex_tfa50357184": 1,
+          "std_ffffff_r85_m0_tex_tdf08090a87": 1,
+          "std_ffffff_r90_m0_a86_tex_ds_t2fea2d728f": 1,
+          "std_ffffff_r90_m0_tex_t444c6f509d": 1,
+          "std_ffffff_r95_m0_effcf7a_tex_ds_te55261d42b": 1,
+          "std_ffffff_r95_m0_tex_t107294fcaf": 1,
+          "std_ffffff_r95_m0_tex_t4aec5104fd": 3,
+          "std_ffffff_r95_m0_tex_t67bb4ea953": 4,
+          "std_ffffff_r95_m0_tex_tc46fbcd4de": 4,
+          "std_ffffff_r95_m0_tex_tdad6d2740f": 2,
+          "std_ffffff_r96_m0_a94_tex_ds_t13b8ac0894": 2,
+          "std_ffffff_r96_m0_a94_tex_ds_t374a5bd27b": 3,
+          "std_ffffff_r96_m0_a94_tex_ds_t568b8e3ea6": 2,
+          "std_ffffff_r96_m0_a94_tex_ds_ta0d1e528aa": 1,
+          "std_ffffff_r96_m0_a94_tex_ds_ta6d64d81d5": 2,
+          "std_ffffff_r96_m0_a94_tex_ds_tb6389b2769": 14,
+          "std_ffffff_r96_m0_vc_tex_tf929b8b89f": 6
+        }
+      },
+      {
+        "exportMatch": "absent-from-export-glbs",
+        "zone": "l1007-showers",
+        "nativeShading": "MSM_DEFAULT_LIT",
+        "count": 2,
+        "names": {
+          "l1007-showers_material_0": 2
+        }
+      },
+      {
+        "exportMatch": "absent-from-export-glbs",
+        "zone": "l1007-tap-levers",
+        "nativeShading": "MSM_DEFAULT_LIT",
+        "count": 4,
+        "names": {
+          "l1007-tap-levers_material_0": 1,
+          "l1007-tap-levers_material_1": 3
+        }
+      },
+      {
+        "exportMatch": "absent-from-export-glbs",
+        "zone": "l1007-uteplats",
+        "nativeShading": "MSM_DEFAULT_LIT",
+        "count": 1,
+        "names": {
+          "std_ffffff_r96_m0_vc_tex_tf929b8b89f": 1
+        }
+      },
+      {
+        "exportMatch": "same-zone-glb",
+        "zone": "l1007-tap-water",
+        "nativeShading": "MSM_DEFAULT_LIT",
+        "count": 4,
+        "names": {
+          "lunden_tap_stream": 4
+        }
+      },
+      {
+        "exportMatch": "same-zone-glb",
+        "zone": "l1007-tap-water",
+        "nativeShading": "MSM_UNLIT",
+        "count": 6,
+        "names": {
+          "lunden_tap_splash": 6
+        }
+      },
+      {
+        "exportMatch": "same-zone-glb",
+        "zone": "l1007-window-coverings",
+        "nativeShading": "MSM_DEFAULT_LIT",
+        "count": 26,
+        "names": {
+          "window-covering-pose": 26
+        }
+      }
+    ],
+    "rawCensusSHA256": "672b2b610a7fd54f7c52e7bae3baa2ccf4654e6a36510163ed1b86584fcc3d09"
+  },
+  "matchedWindowsImport": {
+    "native": {
+      "engine": "5.8.4-58902052+++UE5+Release-5.8",
+      "map": "/Game/Lunden/Maps/L_Lunden",
+      "levels": [
+        "/Game/Lunden/Avatar/Looks/Level_LundenMirror.Level_LundenMirror",
+        "/Game/Lunden/Generated/ExteriorWorld/Level_exterior_collision.Level_exterior_collision",
+        "/Game/Lunden/Generated/FacadeLighting/Level_facade_lighting.Level_facade_lighting",
+        "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction.Level_hus-l_interaction",
+        "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction",
+        "/Game/Lunden/Generated/Interaction/Level_l1007_interaction.Level_l1007_interaction",
+        "/Game/Lunden/Generated/Interaction/Level_lift_buttons.Level_lift_buttons",
+        "/Game/Lunden/Generated/L1007World/Level_l1007_collision.Level_l1007_collision",
+        "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting",
+        "/Game/Lunden/Generated/SiteWorld/Level_site_collision.Level_site_collision",
+        "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage.Level_vegetation_foliage",
+        "/Game/Lunden/Generated/fond/Level_fond.Level_fond",
+        "/Game/Lunden/Generated/gard/Level_gard.Level_gard",
+        "/Game/Lunden/Generated/l1007-entre/Level_l1007-entre.Level_l1007-entre",
+        "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats",
+        "/Game/Lunden/Generated/omgivning/Level_omgivning.Level_omgivning",
+        "/Game/Lunden/Maps/L_Lunden.L_Lunden"
+      ],
+      "actors": 8431,
+      "sky": {
+        "path": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.BP_LundenSky_C_0",
+        "components": [
+          "Moon",
+          "SkyLight",
+          "Sun",
+          "SunAtmosphere"
+        ],
+        "ambientBlendWeight": 1.0,
+        "ambientCubemap": "/Game/Lunden/Lighting/T_LundenHemisphere.T_LundenHemisphere",
+        "weatherBlendables": [
+          "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+          "/Game/Lunden/Lighting/M_LundenPrecipitation.M_LundenPrecipitation",
+          "/Game/Lunden/Lighting/M_LundenNeutralTonemap.M_LundenNeutralTonemap"
+        ],
+        "skyLightRealtime": true
+      },
+      "components": [
+        {
+          "kind": "authored-static-mesh",
+          "class": "StaticMeshComponent",
+          "count": 1503
+        },
+        {
+          "kind": "generated-custom-mesh",
+          "class": "FoliageInstancedStaticMeshComponent",
+          "count": 7
+        },
+        {
+          "kind": "generated-custom-mesh",
+          "class": "StaticMeshComponent",
+          "count": 8
+        },
+        {
+          "kind": "imported-static-mesh",
+          "class": "StaticMeshComponent",
+          "count": 4656
+        }
+      ],
+      "counts": [
+        {
+          "kind": "authored-static-mesh",
+          "status": "authored-source-mapping-needed",
+          "count": 1503
+        },
+        {
+          "kind": "generated-custom-mesh",
+          "status": "adapter-candidate",
+          "count": 7
+        },
+        {
+          "kind": "generated-custom-mesh",
+          "status": "authored-source-mapping-needed",
+          "count": 8
+        },
+        {
+          "kind": "imported-static-mesh",
+          "status": "adapter-candidate",
+          "count": 4126
+        },
+        {
+          "kind": "imported-static-mesh",
+          "status": "existing-source-basic",
+          "count": 564
+        },
+        {
+          "kind": "imported-static-mesh",
+          "status": "no-source-key",
+          "count": 16
+        }
+      ]
+    },
+    "distinctSlotGroups": 917,
+    "exportCommit": "3ad6a9999c2cb59b653d6b54fdc367fea07f1cb1",
+    "exportHash": "12d8b9cbebd27d8cf75d9e97ed4b2ab714f02e593629a338ba1acfd600f75d6d",
+    "exportDirty": false,
+    "matchedImportZones": 14,
+    "stamps": {
+      "fixture": {
+        "importedSource": "3ad6a9999c2cb59b653d6b54fdc367fea07f1cb1",
+        "importedGLB": "4636b1948a94ae9ead1697597026fb784135703be441a97ddd400a0c1446e649",
+        "exportGLB": "4636b1948a94ae9ead1697597026fb784135703be441a97ddd400a0c1446e649",
+        "sameGLB": true
+      },
+      "fond": {
+        "importedSource": "3ad6a9999c2cb59b653d6b54fdc367fea07f1cb1",
+        "importedGLB": "180353de517b98879d9dd635fec21dfb5561a3d26e80cefa85783ebf5551b574",
+        "exportGLB": "180353de517b98879d9dd635fec21dfb5561a3d26e80cefa85783ebf5551b574",
+        "sameGLB": true
+      },
+      "gard": {
+        "importedSource": "3ad6a9999c2cb59b653d6b54fdc367fea07f1cb1",
+        "importedGLB": "26a0ff53fba2266ace7e759e8e8b893636de2fb40a092c7e4f9f36d048aec46d",
+        "exportGLB": "26a0ff53fba2266ace7e759e8e8b893636de2fb40a092c7e4f9f36d048aec46d",
+        "sameGLB": true
+      },
+      "hus-l": {
+        "importedSource": "3ad6a9999c2cb59b653d6b54fdc367fea07f1cb1",
+        "importedGLB": "1a5f1b5f100bffec34100dc356a7746aabb626fbd7913137a42a420ebe7e8d60",
+        "exportGLB": "1a5f1b5f100bffec34100dc356a7746aabb626fbd7913137a42a420ebe7e8d60",
+        "sameGLB": true
+      },
+      "kvarteret": {
+        "importedSource": "3ad6a9999c2cb59b653d6b54fdc367fea07f1cb1",
+        "importedGLB": "642c66f75c7f70474aa6aa2faac3b54009b51b0dbd4731b54e0065036c474ec4",
+        "exportGLB": "642c66f75c7f70474aa6aa2faac3b54009b51b0dbd4731b54e0065036c474ec4",
+        "sameGLB": true
+      },
+      "l1007": {
+        "importedSource": "3ad6a9999c2cb59b653d6b54fdc367fea07f1cb1",
+        "importedGLB": "28368ed2505ff3dd5e1306846c301b33215cc50373e61d26a5c6364d2a7f08db",
+        "exportGLB": "28368ed2505ff3dd5e1306846c301b33215cc50373e61d26a5c6364d2a7f08db",
+        "sameGLB": true
+      },
+      "l1007-entre": {
+        "importedSource": "3ad6a9999c2cb59b653d6b54fdc367fea07f1cb1",
+        "importedGLB": "4738e1b53b2c981cdb5e68f27da6eec734c5db294de770929e3dc15cc4b320c3",
+        "exportGLB": "4738e1b53b2c981cdb5e68f27da6eec734c5db294de770929e3dc15cc4b320c3",
+        "sameGLB": true
+      },
+      "l1007-showers": {
+        "importedSource": "3ad6a9999c2cb59b653d6b54fdc367fea07f1cb1",
+        "importedGLB": "f67caeaa6e7334c967c18a91d99f0f193e82c546a66dd94818364c802fa1685a",
+        "exportGLB": "f67caeaa6e7334c967c18a91d99f0f193e82c546a66dd94818364c802fa1685a",
+        "sameGLB": true
+      },
+      "l1007-tap-levers": {
+        "importedSource": "3ad6a9999c2cb59b653d6b54fdc367fea07f1cb1",
+        "importedGLB": "33783dc198191b34f539f47bc6572c88f921da3d08a276881faa90d03ebf9d2b",
+        "exportGLB": "33783dc198191b34f539f47bc6572c88f921da3d08a276881faa90d03ebf9d2b",
+        "sameGLB": true
+      },
+      "l1007-tap-water": {
+        "importedSource": "3ad6a9999c2cb59b653d6b54fdc367fea07f1cb1",
+        "importedGLB": "77ec89d71971b925bd253075403ef5ee7a7653495ea3d561994ecf1bde488f4f",
+        "exportGLB": "77ec89d71971b925bd253075403ef5ee7a7653495ea3d561994ecf1bde488f4f",
+        "sameGLB": true
+      },
+      "l1007-uteplats": {
+        "importedSource": "3ad6a9999c2cb59b653d6b54fdc367fea07f1cb1",
+        "importedGLB": "9e8ac4bbd62b3feb80de704871d1a2c6ee38736e7b60751744f2ce1606fdc666",
+        "exportGLB": "9e8ac4bbd62b3feb80de704871d1a2c6ee38736e7b60751744f2ce1606fdc666",
+        "sameGLB": true
+      },
+      "l1007-window-coverings": {
+        "importedSource": "3ad6a9999c2cb59b653d6b54fdc367fea07f1cb1",
+        "importedGLB": "4b8028e85a034657ce67cf97b50cb26af9c5b4d81c0a87b362d8681d67bc3c67",
+        "exportGLB": "4b8028e85a034657ce67cf97b50cb26af9c5b4d81c0a87b362d8681d67bc3c67",
+        "sameGLB": true
+      },
+      "omgivning": {
+        "importedSource": "3ad6a9999c2cb59b653d6b54fdc367fea07f1cb1",
+        "importedGLB": "9d0deb4a7a336181c412ddeeb1622ebf640abe992436a879f703446e03fd998b",
+        "exportGLB": "9d0deb4a7a336181c412ddeeb1622ebf640abe992436a879f703446e03fd998b",
+        "sameGLB": true
+      },
+      "vegetation": {
+        "importedSource": "3ad6a9999c2cb59b653d6b54fdc367fea07f1cb1",
+        "importedGLB": "cd26d445806eec3ded7788dcda4bf44d5b127de851d5fcdfe89fcc3a55fb1b02",
+        "exportGLB": "cd26d445806eec3ded7788dcda4bf44d5b127de851d5fcdfe89fcc3a55fb1b02",
+        "sameGLB": true
+      }
+    },
+    "sourceContract": {
+      "source-basic": 99,
+      "source-physical-supported": 4,
+      "source-standard-supported": 710
+    },
+    "recoveredAlternateMaterials": 26,
+    "coveragePreflight": {
+      "adapter-candidate": {
+        "/InterchangeAssets/gltf/M_Default.M_Default": 2515,
+        "/Game/Lunden/Materials/M_LundenSurface.M_LundenSurface": 1015,
+        "/Game/Lunden/Materials/M_LundenWallPaint.M_LundenWallPaint": 242,
+        "/Game/Lunden/Materials/M_LundenGltfVertexColor.M_LundenGltfVertexColor": 215,
+        "/Game/Lunden/Materials/M_LundenTiled.M_LundenTiled": 56,
+        "/Game/Lunden/Materials/M_LundenGlass.M_LundenGlass": 27,
+        "/Game/Lunden/Materials/M_LundenGrass.M_LundenGrass": 16,
+        "/Game/Lunden/Generated/Interaction/LivingWallAO/M_WallAOClothDepth.M_WallAOClothDepth": 12,
+        "/Game/Lunden/Generated/PatioGlass/M_PatioGlass.M_PatioGlass": 8,
+        "/Game/Lunden/Generated/BackdropMaterials/M_LundenBackdropRoof.M_LundenBackdropRoof": 5,
+        "/Game/Lunden/Generated/ImportMaterials/M_LundenGltfSurfaceForward.M_LundenGltfSurfaceForward": 4,
+        "/Game/Lunden/Vegetation/M_LundenFoliage.M_LundenFoliage": 3,
+        "/Game/Lunden/Generated/ScreenWallMaterials/M_LundenScreenWall.M_LundenScreenWall": 3,
+        "/Game/Lunden/Generated/BackdropMaterials/M_LundenBackdropRoofVC.M_LundenBackdropRoofVC": 2,
+        "/Game/Lunden/Generated/BackdropMaterials/M_LundenBackdropHistoricBrick.M_LundenBackdropHistoricBrick": 2,
+        "/Game/Lunden/Materials/M_LundenGravel.M_LundenGravel": 2,
+        "/Game/Lunden/Generated/BackdropMaterials/M_LundenBackdropCampusBrick.M_LundenBackdropCampusBrick": 1,
+        "/Game/Lunden/Generated/BackdropMaterials/M_LundenBackdropHepCat.M_LundenBackdropHepCat": 1,
+        "/Game/Lunden/Generated/BackdropMaterials/M_LundenBackdropKarpBrick.M_LundenBackdropKarpBrick": 1,
+        "/Game/Lunden/Generated/BackdropMaterials/M_LundenVillaFacade.M_LundenVillaFacade": 1,
+        "/Game/Lunden/Generated/RiverMaterials/M_LundenRiverEdge.M_LundenRiverEdge": 1,
+        "/Game/Lunden/Generated/RiverMaterials/M_LundenRiverFlow.M_LundenRiverFlow": 1
+      },
+      "authored-source-mapping-needed": {
+        "/Game/Lunden/Generated/FacadeLighting/M_Facade_window.M_Facade_window": 735,
+        "/Game/Lunden/Generated/FacadeLighting/M_Facade_room.M_Facade_room": 677,
+        "/Game/Lunden/Generated/FacadeLighting/M_Facade_lens.M_Facade_lens": 85,
+        "/Game/Lunden/Generated/Interaction/CabinetWashes/M_CabinetWash.M_CabinetWash": 5,
+        "/Game/Lunden/Generated/FacadeLighting/M_Facade_pergola.M_Facade_pergola": 4,
+        "/Game/Lunden/Generated/FacadeLighting/M_Facade_wash.M_Facade_wash": 3,
+        "/Game/Lunden/Generated/Interaction/Power/M_LundenFuseSpark.M_LundenFuseSpark": 1,
+        "/Game/Lunden/Generated/FacadeLighting/M_Facade_band.M_Facade_band": 1
+      },
+      "existing-source-basic": {
+        "/Game/Lunden/Generated/LabelMaterials/M_LundenGltfUnlitLabel.M_LundenGltfUnlitLabel": 417,
+        "/InterchangeAssets/gltf/M_Unlit.M_Unlit": 82,
+        "/Game/Lunden/Generated/GarageMaterials/M_LundenGarageUnlitVertexColor.M_LundenGarageUnlitVertexColor": 50,
+        "/Game/Lunden/Generated/StairwellMaterials/M_LundenStairwellDaylight.M_LundenStairwellDaylight": 7,
+        "/Game/Lunden/Generated/StairwellMaterials/M_LundenStairwellGlass.M_LundenStairwellGlass": 4,
+        "/Game/Lunden/Generated/StairwellMaterials/M_LundenStairwellLight.M_LundenStairwellLight": 4
+      },
+      "no-source-key": {
+        "/Game/Lunden/Generated/Interaction/M_LundenTapSplash.M_LundenTapSplash": 6,
+        "/InterchangeAssets/gltf/M_Default.M_Default": 6,
+        "/Game/Lunden/Generated/Interaction/M_LundenTapStream.M_LundenTapStream": 4
+      }
+    },
+    "importedMaterialSourceGaps": [
+      {
+        "exportMatch": "absent-from-export-glbs",
+        "zone": "l1007-showers",
+        "nativeShading": "MSM_DEFAULT_LIT",
+        "count": 2,
+        "names": {
+          "l1007-showers_material_0": 2
+        }
+      },
+      {
+        "exportMatch": "absent-from-export-glbs",
+        "zone": "l1007-tap-levers",
+        "nativeShading": "MSM_DEFAULT_LIT",
+        "count": 4,
+        "names": {
+          "l1007-tap-levers_material_0": 1,
+          "l1007-tap-levers_material_1": 3
+        }
+      },
+      {
+        "exportMatch": "same-zone-glb",
+        "zone": "l1007-tap-water",
+        "nativeShading": "MSM_DEFAULT_LIT",
+        "count": 4,
+        "names": {
+          "lunden_tap_stream": 4
+        }
+      },
+      {
+        "exportMatch": "same-zone-glb",
+        "zone": "l1007-tap-water",
+        "nativeShading": "MSM_UNLIT",
+        "count": 6,
+        "names": {
+          "lunden_tap_splash": 6
+        }
+      }
+    ],
+    "rawCensusSHA256": "ac75fb3a4ab54851b1694ae212371fffefecf9dbfed5261477b01748bc0dfa13"
+  }
+}

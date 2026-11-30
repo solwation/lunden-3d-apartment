@@ -1,0 +1,720 @@
+[
+  {
+    "name": "hedge-stock",
+    "ambientWeight": 0.23187294602394104,
+    "oldWindowPPWeight": 1.0,
+    "skylightIntensity": 2.0,
+    "sunLux": 20.0,
+    "sourceValues": null,
+    "bindings": [],
+    "sourceFill": null,
+    "resolvedBindingsRestored": 0,
+    "originalOverrideArraysRestored": 0
+  },
+  {
+    "name": "hedge-source",
+    "ambientWeight": 0.0,
+    "oldWindowPPWeight": 0.0,
+    "skylightIntensity": 0.0,
+    "sunLux": 20.0,
+    "sourceValues": {
+      "scalars": {
+        "SourceAmbientEnabled": 0.0,
+        "SourceHemiIntensity": 1.55,
+        "SourceAmbientIntensity": 0.275,
+        "SourceFillIntensity": 0.35,
+        "SourceDayShare": 1.0,
+        "SourceWindowSkyStrength": 1.5,
+        "WindowSunStrength": 3.0
+      },
+      "vectors": {
+        "SourceAmbientColor": [
+          1,
+          1,
+          1
+        ],
+        "SourceHemiSky": [
+          0.8227857543924378,
+          0.8962693533719568,
+          1.0
+        ],
+        "SourceHemiGround": [
+          0.6724431569510133,
+          0.6444796819634361,
+          0.5906188409113381
+        ],
+        "SourceFillColor": [
+          0.9046611743890203,
+          0.9215818562755338,
+          1
+        ],
+        "SourceFillDirection": [
+          0.7155417527999327,
+          -0.4472135954999579,
+          0.5366563145999496
+        ],
+        "SunDir": [
+          0.32902491092681885,
+          0.4451923966407776,
+          0.8327943086624146
+        ]
+      }
+    },
+    "bindings": [
+      "/Game/Lunden/Generated/SourceAmbient/Instances/fe259fa38c06c92290441028/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+    ],
+    "sourceFill": null,
+    "resolvedBindingsRestored": 15,
+    "originalOverrideArraysRestored": 15
+  },
+  {
+    "name": "hedge-fill",
+    "ambientWeight": 0.0,
+    "oldWindowPPWeight": 0.0,
+    "skylightIntensity": 0.0,
+    "sunLux": 20.0,
+    "sourceValues": {
+      "scalars": {
+        "SourceAmbientEnabled": 0.0,
+        "SourceHemiIntensity": 1.55,
+        "SourceAmbientIntensity": 0.275,
+        "SourceFillIntensity": 0.35,
+        "SourceDayShare": 1.0,
+        "SourceWindowSkyStrength": 1.5,
+        "WindowSunStrength": 3.0
+      },
+      "vectors": {
+        "SourceAmbientColor": [
+          1,
+          1,
+          1
+        ],
+        "SourceHemiSky": [
+          0.8227857543924378,
+          0.8962693533719568,
+          1.0
+        ],
+        "SourceHemiGround": [
+          0.6724431569510133,
+          0.6444796819634361,
+          0.5906188409113381
+        ],
+        "SourceFillColor": [
+          0.9046611743890203,
+          0.9215818562755338,
+          1
+        ],
+        "SourceFillDirection": [
+          0.7155417527999327,
+          -0.4472135954999579,
+          0.5366563145999496
+        ],
+        "SunDir": [
+          0.32902491092681885,
+          0.4451923966407776,
+          0.8327943086624146
+        ]
+      }
+    },
+    "bindings": [
+      "/Game/Lunden/Generated/SourceAmbient/Instances/fe259fa38c06c92290441028/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+    ],
+    "sourceFill": {
+      "intensity": 2.3333332538604736,
+      "directUnits": 6.666666666666667,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "color": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "flags": {
+        "atmosphere_sun_light": false,
+        "cast_shadows": false,
+        "cast_volumetric_shadow": false,
+        "cast_shadows_on_clouds": false,
+        "cast_shadows_on_atmosphere": false,
+        "affect_reflection": false,
+        "affect_global_illumination": false,
+        "affect_translucent_lighting": false
+      },
+      "volumetricScattering": 0.0,
+      "indirectIntensity": 0.0,
+      "specularScale": 1.0
+    },
+    "resolvedBindingsRestored": 15,
+    "originalOverrideArraysRestored": 15
+  },
+  {
+    "name": "hedge-nogloss",
+    "ambientWeight": 0.0,
+    "oldWindowPPWeight": 0.0,
+    "skylightIntensity": 0.0,
+    "sunLux": 20.0,
+    "sourceValues": {
+      "scalars": {
+        "SourceAmbientEnabled": 0.0,
+        "SourceHemiIntensity": 1.55,
+        "SourceAmbientIntensity": 0.275,
+        "SourceFillIntensity": 0.35,
+        "SourceDayShare": 1.0,
+        "SourceWindowSkyStrength": 1.5,
+        "WindowSunStrength": 3.0
+      },
+      "vectors": {
+        "SourceAmbientColor": [
+          1,
+          1,
+          1
+        ],
+        "SourceHemiSky": [
+          0.8227857543924378,
+          0.8962693533719568,
+          1.0
+        ],
+        "SourceHemiGround": [
+          0.6724431569510133,
+          0.6444796819634361,
+          0.5906188409113381
+        ],
+        "SourceFillColor": [
+          0.9046611743890203,
+          0.9215818562755338,
+          1
+        ],
+        "SourceFillDirection": [
+          0.7155417527999327,
+          -0.4472135954999579,
+          0.5366563145999496
+        ],
+        "SunDir": [
+          0.32902491092681885,
+          0.4451923966407776,
+          0.8327943086624146
+        ]
+      }
+    },
+    "bindings": [
+      "/Game/Lunden/Generated/SourceAmbient/Instances/fe259fa38c06c92290441028/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "/Game/Lunden/Generated/SourceAmbient/Instances/387584a2f6d0513076532e87/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex"
+    ],
+    "sourceFill": {
+      "intensity": 2.3333332538604736,
+      "directUnits": 6.666666666666667,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "color": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "flags": {
+        "atmosphere_sun_light": false,
+        "cast_shadows": false,
+        "cast_volumetric_shadow": false,
+        "cast_shadows_on_clouds": false,
+        "cast_shadows_on_atmosphere": false,
+        "affect_reflection": false,
+        "affect_global_illumination": false,
+        "affect_translucent_lighting": false
+      },
+      "volumetricScattering": 0.0,
+      "indirectIntensity": 0.0,
+      "specularScale": 0.0
+    },
+    "resolvedBindingsRestored": 15,
+    "originalOverrideArraysRestored": 15
+  },
+  {
+    "name": "hedge-restore",
+    "ambientWeight": 0.23187294602394104,
+    "oldWindowPPWeight": 1.0,
+    "skylightIntensity": 2.0,
+    "sunLux": 20.0,
+    "sourceValues": null,
+    "bindings": [],
+    "sourceFill": null,
+    "resolvedBindingsRestored": 0,
+    "originalOverrideArraysRestored": 0
+  },
+  {
+    "name": "bridge-stock",
+    "ambientWeight": 0.23187294602394104,
+    "oldWindowPPWeight": 1.0,
+    "skylightIntensity": 2.0,
+    "sunLux": 20.0,
+    "sourceValues": null,
+    "bindings": [],
+    "sourceFill": null,
+    "resolvedBindingsRestored": 0,
+    "originalOverrideArraysRestored": 0
+  },
+  {
+    "name": "bridge-source",
+    "ambientWeight": 0.0,
+    "oldWindowPPWeight": 0.0,
+    "skylightIntensity": 0.0,
+    "sunLux": 20.0,
+    "sourceValues": {
+      "scalars": {
+        "SourceAmbientEnabled": 0.0,
+        "SourceHemiIntensity": 1.55,
+        "SourceAmbientIntensity": 0.275,
+        "SourceFillIntensity": 0.35,
+        "SourceDayShare": 1.0,
+        "SourceWindowSkyStrength": 1.5,
+        "WindowSunStrength": 3.0
+      },
+      "vectors": {
+        "SourceAmbientColor": [
+          1,
+          1,
+          1
+        ],
+        "SourceHemiSky": [
+          0.8227857543924378,
+          0.8962693533719568,
+          1.0
+        ],
+        "SourceHemiGround": [
+          0.6724431569510133,
+          0.6444796819634361,
+          0.5906188409113381
+        ],
+        "SourceFillColor": [
+          0.9046611743890203,
+          0.9215818562755338,
+          1
+        ],
+        "SourceFillDirection": [
+          0.7155417527999327,
+          -0.4472135954999579,
+          0.5366563145999496
+        ],
+        "SunDir": [
+          0.32902491092681885,
+          0.4451923966407776,
+          0.8327943086624146
+        ]
+      }
+    },
+    "bindings": [
+      "/Game/Lunden/Generated/SourceAmbient/Instances/41b32f91e594083153e04478/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc"
+    ],
+    "sourceFill": null,
+    "resolvedBindingsRestored": 1,
+    "originalOverrideArraysRestored": 1
+  },
+  {
+    "name": "bridge-fill",
+    "ambientWeight": 0.0,
+    "oldWindowPPWeight": 0.0,
+    "skylightIntensity": 0.0,
+    "sunLux": 20.0,
+    "sourceValues": {
+      "scalars": {
+        "SourceAmbientEnabled": 0.0,
+        "SourceHemiIntensity": 1.55,
+        "SourceAmbientIntensity": 0.275,
+        "SourceFillIntensity": 0.35,
+        "SourceDayShare": 1.0,
+        "SourceWindowSkyStrength": 1.5,
+        "WindowSunStrength": 3.0
+      },
+      "vectors": {
+        "SourceAmbientColor": [
+          1,
+          1,
+          1
+        ],
+        "SourceHemiSky": [
+          0.8227857543924378,
+          0.8962693533719568,
+          1.0
+        ],
+        "SourceHemiGround": [
+          0.6724431569510133,
+          0.6444796819634361,
+          0.5906188409113381
+        ],
+        "SourceFillColor": [
+          0.9046611743890203,
+          0.9215818562755338,
+          1
+        ],
+        "SourceFillDirection": [
+          0.7155417527999327,
+          -0.4472135954999579,
+          0.5366563145999496
+        ],
+        "SunDir": [
+          0.32902491092681885,
+          0.4451923966407776,
+          0.8327943086624146
+        ]
+      }
+    },
+    "bindings": [
+      "/Game/Lunden/Generated/SourceAmbient/Instances/41b32f91e594083153e04478/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc"
+    ],
+    "sourceFill": {
+      "intensity": 2.3333332538604736,
+      "directUnits": 6.666666666666667,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "color": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "flags": {
+        "atmosphere_sun_light": false,
+        "cast_shadows": false,
+        "cast_volumetric_shadow": false,
+        "cast_shadows_on_clouds": false,
+        "cast_shadows_on_atmosphere": false,
+        "affect_reflection": false,
+        "affect_global_illumination": false,
+        "affect_translucent_lighting": false
+      },
+      "volumetricScattering": 0.0,
+      "indirectIntensity": 0.0,
+      "specularScale": 1.0
+    },
+    "resolvedBindingsRestored": 1,
+    "originalOverrideArraysRestored": 1
+  },
+  {
+    "name": "bridge-nogloss",
+    "ambientWeight": 0.0,
+    "oldWindowPPWeight": 0.0,
+    "skylightIntensity": 0.0,
+    "sunLux": 20.0,
+    "sourceValues": {
+      "scalars": {
+        "SourceAmbientEnabled": 0.0,
+        "SourceHemiIntensity": 1.55,
+        "SourceAmbientIntensity": 0.275,
+        "SourceFillIntensity": 0.35,
+        "SourceDayShare": 1.0,
+        "SourceWindowSkyStrength": 1.5,
+        "WindowSunStrength": 3.0
+      },
+      "vectors": {
+        "SourceAmbientColor": [
+          1,
+          1,
+          1
+        ],
+        "SourceHemiSky": [
+          0.8227857543924378,
+          0.8962693533719568,
+          1.0
+        ],
+        "SourceHemiGround": [
+          0.6724431569510133,
+          0.6444796819634361,
+          0.5906188409113381
+        ],
+        "SourceFillColor": [
+          0.9046611743890203,
+          0.9215818562755338,
+          1
+        ],
+        "SourceFillDirection": [
+          0.7155417527999327,
+          -0.4472135954999579,
+          0.5366563145999496
+        ],
+        "SunDir": [
+          0.32902491092681885,
+          0.4451923966407776,
+          0.8327943086624146
+        ]
+      }
+    },
+    "bindings": [
+      "/Game/Lunden/Generated/SourceAmbient/Instances/41b32f91e594083153e04478/std_ffffff_r55_m45_vc.std_ffffff_r55_m45_vc"
+    ],
+    "sourceFill": {
+      "intensity": 2.3333332538604736,
+      "directUnits": 6.666666666666667,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "color": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "flags": {
+        "atmosphere_sun_light": false,
+        "cast_shadows": false,
+        "cast_volumetric_shadow": false,
+        "cast_shadows_on_clouds": false,
+        "cast_shadows_on_atmosphere": false,
+        "affect_reflection": false,
+        "affect_global_illumination": false,
+        "affect_translucent_lighting": false
+      },
+      "volumetricScattering": 0.0,
+      "indirectIntensity": 0.0,
+      "specularScale": 0.0
+    },
+    "resolvedBindingsRestored": 1,
+    "originalOverrideArraysRestored": 1
+  },
+  {
+    "name": "bridge-restore",
+    "ambientWeight": 0.23187294602394104,
+    "oldWindowPPWeight": 1.0,
+    "skylightIntensity": 2.0,
+    "sunLux": 20.0,
+    "sourceValues": null,
+    "bindings": [],
+    "sourceFill": null,
+    "resolvedBindingsRestored": 0,
+    "originalOverrideArraysRestored": 0
+  },
+  {
+    "name": "palm-stock",
+    "ambientWeight": 0.23187294602394104,
+    "oldWindowPPWeight": 1.0,
+    "skylightIntensity": 2.0,
+    "sunLux": 20.0,
+    "sourceValues": null,
+    "bindings": [],
+    "sourceFill": null,
+    "resolvedBindingsRestored": 0,
+    "originalOverrideArraysRestored": 0
+  },
+  {
+    "name": "palm-fill",
+    "ambientWeight": 0.0,
+    "oldWindowPPWeight": 0.0,
+    "skylightIntensity": 0.0,
+    "sunLux": 20.0,
+    "sourceValues": {
+      "scalars": {
+        "SourceAmbientEnabled": 0.0,
+        "SourceHemiIntensity": 1.55,
+        "SourceAmbientIntensity": 0.275,
+        "SourceFillIntensity": 0.35,
+        "SourceDayShare": 1.0,
+        "SourceWindowSkyStrength": 1.5,
+        "WindowSunStrength": 3.0
+      },
+      "vectors": {
+        "SourceAmbientColor": [
+          1,
+          1,
+          1
+        ],
+        "SourceHemiSky": [
+          0.8227857543924378,
+          0.8962693533719568,
+          1.0
+        ],
+        "SourceHemiGround": [
+          0.6724431569510133,
+          0.6444796819634361,
+          0.5906188409113381
+        ],
+        "SourceFillColor": [
+          0.9046611743890203,
+          0.9215818562755338,
+          1
+        ],
+        "SourceFillDirection": [
+          0.7155417527999327,
+          -0.4472135954999579,
+          0.5366563145999496
+        ],
+        "SunDir": [
+          0.32902491092681885,
+          0.4451923966407776,
+          0.8327943086624146
+        ]
+      }
+    },
+    "bindings": [
+      "/Game/Lunden/Generated/SourceAmbient/Instances/26b0d457c5fea169bcf4cecd/std_ffffff_r68_m0_vc_ds.std_ffffff_r68_m0_vc_ds"
+    ],
+    "sourceFill": {
+      "intensity": 2.3333332538604736,
+      "directUnits": 6.666666666666667,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "color": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "flags": {
+        "atmosphere_sun_light": false,
+        "cast_shadows": false,
+        "cast_volumetric_shadow": false,
+        "cast_shadows_on_clouds": false,
+        "cast_shadows_on_atmosphere": false,
+        "affect_reflection": false,
+        "affect_global_illumination": false,
+        "affect_translucent_lighting": false
+      },
+      "volumetricScattering": 0.0,
+      "indirectIntensity": 0.0,
+      "specularScale": 1.0
+    },
+    "resolvedBindingsRestored": 1,
+    "originalOverrideArraysRestored": 1
+  },
+  {
+    "name": "palm-nogloss",
+    "ambientWeight": 0.0,
+    "oldWindowPPWeight": 0.0,
+    "skylightIntensity": 0.0,
+    "sunLux": 20.0,
+    "sourceValues": {
+      "scalars": {
+        "SourceAmbientEnabled": 0.0,
+        "SourceHemiIntensity": 1.55,
+        "SourceAmbientIntensity": 0.275,
+        "SourceFillIntensity": 0.35,
+        "SourceDayShare": 1.0,
+        "SourceWindowSkyStrength": 1.5,
+        "WindowSunStrength": 3.0
+      },
+      "vectors": {
+        "SourceAmbientColor": [
+          1,
+          1,
+          1
+        ],
+        "SourceHemiSky": [
+          0.8227857543924378,
+          0.8962693533719568,
+          1.0
+        ],
+        "SourceHemiGround": [
+          0.6724431569510133,
+          0.6444796819634361,
+          0.5906188409113381
+        ],
+        "SourceFillColor": [
+          0.9046611743890203,
+          0.9215818562755338,
+          1
+        ],
+        "SourceFillDirection": [
+          0.7155417527999327,
+          -0.4472135954999579,
+          0.5366563145999496
+        ],
+        "SunDir": [
+          0.32902491092681885,
+          0.4451923966407776,
+          0.8327943086624146
+        ]
+      }
+    },
+    "bindings": [
+      "/Game/Lunden/Generated/SourceAmbient/Instances/26b0d457c5fea169bcf4cecd/std_ffffff_r68_m0_vc_ds.std_ffffff_r68_m0_vc_ds"
+    ],
+    "sourceFill": {
+      "intensity": 2.3333332538604736,
+      "directUnits": 6.666666666666667,
+      "forward": [
+        -0.7155417527999339,
+        0.4472135954999576,
+        -0.5366563145999497
+      ],
+      "color": [
+        0.9046611785888672,
+        0.9215818643569946,
+        1.0
+      ],
+      "flags": {
+        "atmosphere_sun_light": false,
+        "cast_shadows": false,
+        "cast_volumetric_shadow": false,
+        "cast_shadows_on_clouds": false,
+        "cast_shadows_on_atmosphere": false,
+        "affect_reflection": false,
+        "affect_global_illumination": false,
+        "affect_translucent_lighting": false
+      },
+      "volumetricScattering": 0.0,
+      "indirectIntensity": 0.0,
+      "specularScale": 0.0
+    },
+    "resolvedBindingsRestored": 1,
+    "originalOverrideArraysRestored": 1
+  },
+  {
+    "name": "palm-restore",
+    "ambientWeight": 0.23187294602394104,
+    "oldWindowPPWeight": 1.0,
+    "skylightIntensity": 2.0,
+    "sunLux": 20.0,
+    "sourceValues": null,
+    "bindings": [],
+    "sourceFill": null,
+    "resolvedBindingsRestored": 0,
+    "originalOverrideArraysRestored": 0
+  }
+]

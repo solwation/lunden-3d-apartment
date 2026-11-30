@@ -1,0 +1,45 @@
+{
+  "editorEngine": "5.8.4",
+  "rhiImageMode": "D3D12 SM6",
+  "exteriorImageCount": 14,
+  "neutralControlImageCount": 8,
+  "captureExits": {
+    "exterior": [
+      0,
+      0,
+      0
+    ],
+    "neutral": [
+      0,
+      0,
+      0
+    ],
+    "census": [
+      0,
+      0,
+      0
+    ]
+  },
+  "originalLFSExactReadOnly": 259,
+  "sceneImportAndTrialInputsExact": 5559,
+  "nativeSHA256": {
+    "LundenAmbient2424ExteriorControl-20261130/ambient-prepare-windows.log": "a7121dfd3c0aa9e7ea78be71f008a3e676e611ed45d846ee00134d50f35cca8e",
+    "LundenAmbient2424ExteriorControl-20261130/ambient-drawn-windows.log": "3967c20533964c0eaebd2d4851a0b5ea80f960031883bd30acf2e3197a0ec4ce",
+    "LundenAmbient2424NeutralControl-20261130/ambient-drawn-windows.log": "9c4a59dab3247b8a5cea31f073f1c959acba5fe541224398159a8fa07bcc202e",
+    "LundenAmbient2424CoverageControl-20261130/ambient-fresh-census-windows.log": "7aff812a5d5efa862c02d50891413bb55d84542234f223c5725b3f4ac9a45203"
+  },
+  "publishedImageSHA256": {
+    "web-river-bridge.png": "20842daa5403fa4402b050dc7904d3af5420ff47a43b773bbac4e008d526257f",
+    "palm-fill.png": "d0d5e9f0d08866f7ec1ca908ba3c9d3b71544b1367e222400eb21b6831d8fb6b",
+    "bridge-nogloss.png": "cc1a43140258c7b7570a1357b8eb7c8222694775e2b39debc6aadeb2e82aa2ad",
+    "rug-nogloss.png": "1cb264cfc175c0468675c4351071af5392869ee81b5bdbf8e49397feaed1af30",
+    "hedge-nogloss.png": "6a5ecb3c0f83e4f0fa8890280f6ea66a83689f598d8acbbb1c42e9eea1f62e91",
+    "bridge-neutral.png": "69953030d2c91c0621e8d0764cd347c4259a435b4fce3a20c63ca7f0d6430847",
+    "hedge-fill.png": "1a0b9c9368766e3bbdd0beb8a0dcc95a5c1197cda59a2cd34bf044b83a2cc8dd",
+    "web-river-bridge-neutral.png": "0f4b1c76ce664bad2f9cd8591c1d4648193b70cf3df704555e35ccf0cc5193b6",
+    "hedge-stock.png": "643c0e0bc1340fa26ac81f69fcc364525ce0586a60827d6748ba46c762909ec9",
+    "bridge-stock.png": "15e24509dda1b1d316c01c9564a0d9850c731b669e601147ad97cb307f9ba650",
+    "palm-nogloss.png": "16db5c3d9b162226ccb7b11b8f9cfaea225f4a3957adad7b1c705cca9e542523",
+    "web-patio-lawn.jpg": "5e6e52b2d58bf8b75df942ec6cd5318469d1f6ce3539f1b182dfd753af38fd7e"
+  }
+}
