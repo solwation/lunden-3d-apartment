@@ -1,0 +1,75 @@
+{
+  "classification": "Numerical display RGB model",
+  "ratios": {
+    "patio-clear-ambient-off": {
+      "door-interior": [
+        0.03797,
+        1.5027
+      ],
+      "window-interior": [
+        0.17677,
+        1.62954
+      ],
+      "upper-glass-interior": [
+        0.25391,
+        4.13619
+      ]
+    },
+    "patio-clear-ambient-specular-off": {
+      "door-interior": [
+        0.03797,
+        1.5027
+      ],
+      "window-interior": [
+        0.17677,
+        1.62956
+      ],
+      "upper-glass-interior": [
+        0.25391,
+        4.13619
+      ]
+    },
+    "patio-clear-restored": {
+      "door-interior": [
+        1.13089,
+        0.8505
+      ],
+      "window-interior": [
+        1.00047,
+        0.80717
+      ],
+      "upper-glass-interior": [
+        1.04837,
+        1.08956
+      ]
+    },
+    "patio-clear-specular-off": {
+      "door-interior": [
+        1.13089,
+        0.85051
+      ],
+      "window-interior": [
+        0.98878,
+        1.04879
+      ],
+      "upper-glass-interior": [
+        1.04837,
+        1.08956
+      ]
+    },
+    "patio-opacity-zero": {
+      "door-interior": [
+        1.1302,
+        0.84962
+      ],
+      "window-interior": [
+        1.00079,
+        0.80818
+      ],
+      "upper-glass-interior": [
+        1.04841,
+        1.08983
+      ]
+    }
+  }
+}

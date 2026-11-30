@@ -1,0 +1,92 @@
+{
+  "patio-clear-ambient-off": {
+    "mask": {
+      "mean": [
+        5.1395348837209305,
+        4.630813953488372,
+        5.218023255813954
+      ],
+      "meanAbsToOriginal": 27.58575581395349
+    },
+    "confirmedTV": {
+      "mean": [
+        0,
+        0,
+        1
+      ],
+      "meanAbsToOriginal": 25.711267605633804
+    }
+  },
+  "patio-clear-ambient-specular-off": {
+    "mask": {
+      "mean": [
+        5.138081395348837,
+        4.629360465116279,
+        5.218023255813954
+      ],
+      "meanAbsToOriginal": 27.586724806201552
+    },
+    "confirmedTV": {
+      "mean": [
+        0,
+        0,
+        1
+      ],
+      "meanAbsToOriginal": 25.711267605633804
+    }
+  },
+  "patio-clear-restored": {
+    "mask": {
+      "mean": [
+        31.53488372093023,
+        32.53488372093023,
+        33.57848837209303
+      ],
+      "meanAbsToOriginal": 0.007267441860465116
+    },
+    "confirmedTV": {
+      "mean": [
+        25,
+        26.133802816901408,
+        27
+      ],
+      "meanAbsToOriginal": 0
+    }
+  },
+  "patio-clear-specular-off": {
+    "mask": {
+      "mean": [
+        7.7020348837209305,
+        8.23982558139535,
+        10.617732558139535
+      ],
+      "meanAbsToOriginal": 23.825581395348838
+    },
+    "confirmedTV": {
+      "mean": [
+        0,
+        1,
+        4
+      ],
+      "meanAbsToOriginal": 24.377934272300468
+    }
+  },
+  "patio-opacity-zero": {
+    "mask": {
+      "mean": [
+        31.536337209302324,
+        32.53488372093023,
+        33.598837209302324
+      ],
+      "meanAbsToOriginal": 0
+    },
+    "confirmedTV": {
+      "mean": [
+        25,
+        26.133802816901408,
+        27
+      ],
+      "meanAbsToOriginal": 0
+    }
+  }
+}
