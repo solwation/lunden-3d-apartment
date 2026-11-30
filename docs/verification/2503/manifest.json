@@ -1,0 +1,33 @@
+{
+  "files": {
+    "source-binding.json": {
+      "bytes": 1704,
+      "sha256": "a1b205d2affe61f1e5be6c4e2dbfde0690251aaa5b289ff806bed84c99d26b6d"
+    },
+    "README.md": {
+      "bytes": 4585,
+      "sha256": "b96042b775645f827423b0c39355b9ef7abf9e992791316287390352401cd180"
+    },
+    "postflight.json": {
+      "bytes": 1309,
+      "sha256": "8072eb874babe6b995e84ea80abc3b6917021d77a564f241760bd33aa831e56b"
+    },
+    "outer-tool-status.json": {
+      "bytes": 223,
+      "sha256": "c7a9ab41f4fa9ae71ec0699dd06c8ababede3b8ed7eda738234907dfb7906916"
+    },
+    "process-checks.json": {
+      "bytes": 11572,
+      "sha256": "0b4f6b016123b35f1d7e168188f385ae613be637f159d4ba09df366774ec838b"
+    },
+    "retained-legacy-run-recorded.py": {
+      "bytes": 1290,
+      "sha256": "0f36c1c7afe7ef41fbe953bb54c5f1f5af4cab4ba69442011537dfbf6d7715c2"
+    },
+    "process-checks.log": {
+      "bytes": 486,
+      "sha256": "d0ad5c28dd867b5d808bda47831c8555c94ae91cfb4a1cb91abbf8853cb744da"
+    }
+  },
+  "scope": "All new evidence except this manifest; existing historical evidence remains unmodified"
+}

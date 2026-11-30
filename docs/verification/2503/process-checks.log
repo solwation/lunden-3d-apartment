@@ -1,0 +1,8 @@
+test_01_normal_zero_and_failure_seven (test_record_command.RecordCommandTests.test_01_normal_zero_and_failure_seven) ... ok
+test_02_exit143_is_not_a_sigterm_death (test_record_command.RecordCommandTests.test_02_exit143_is_not_a_sigterm_death) ... ok
+test_03_wrapper_sigterm_leaves_child_unknown (test_record_command.RecordCommandTests.test_03_wrapper_sigterm_leaves_child_unknown) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 1.407s
+
+OK

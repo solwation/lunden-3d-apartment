@@ -1,0 +1,5 @@
+{
+  "exit_code": 0,
+  "source": "Actual functions.write_stdin completion: session 82113, chunk aa0559; exit_code 0",
+  "scope": "The one targeted unittest invocation, not historical #2503/tool 143 or a native engine run"
+}

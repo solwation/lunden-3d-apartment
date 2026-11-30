@@ -1,0 +1,413 @@
+{
+  "groups": [
+    {
+      "case": "normal-exit-0",
+      "receipt": {
+        "schemaVersion": 1,
+        "command": [
+          "/usr/bin/python3",
+          "-c",
+          "print(\"child0\");raise SystemExit(0)"
+        ],
+        "cwd": "/tmp/tmpfi2g9g46",
+        "log": "/tmp/tmpfi2g9g46/exit0.log",
+        "startedAt": "2026-11-30T18:36:04.360727+00:00",
+        "phase": "finished",
+        "completed": true,
+        "wrapper": {
+          "pid": 1712899,
+          "startTicks": "1806720",
+          "parentPid": 1712892,
+          "processGroup": 1712899,
+          "session": 1712899,
+          "executable": "/usr/bin/python3.12",
+          "argv": [
+            "/usr/bin/python3",
+            "/home/devcontainers/wt/codex-2503-linux/tools/unreal-engine/record-command.py",
+            "--result",
+            "/tmp/tmpfi2g9g46/exit0.json",
+            "--log",
+            "/tmp/tmpfi2g9g46/exit0.log",
+            "--cwd",
+            "/tmp/tmpfi2g9g46",
+            "--",
+            "/usr/bin/python3",
+            "-c",
+            "print(\"child0\");raise SystemExit(0)"
+          ]
+        },
+        "child": {
+          "pid": 1712900,
+          "startTicks": "1806725",
+          "parentPid": 1712899,
+          "processGroup": 1712899,
+          "session": 1712899,
+          "executable": "/usr/bin/python3.12",
+          "argv": [
+            "/usr/bin/python3",
+            "-c",
+            "print(\"child0\");raise SystemExit(0)"
+          ]
+        },
+        "waitid": {
+          "si_pid": 1712900,
+          "si_code": 1,
+          "si_status": 0
+        },
+        "waitpid": {
+          "pid": 1712900,
+          "rawStatus": 0,
+          "exitedNormally": true,
+          "exitCode": 0,
+          "signalled": false,
+          "signal": null,
+          "coreDumped": false
+        },
+        "actualChildExitCode": 0,
+        "wrapperIntendedExitCode": 0,
+        "wrapperSignal": null,
+        "callerToolExitCode": null,
+        "error": null,
+        "finishedAt": "2026-11-30T18:36:04.390446+00:00",
+        "seconds": 0.029739
+      },
+      "outerRawWait": {
+        "pid": 1712899,
+        "waitidCode": 1,
+        "waitidStatus": 0,
+        "rawWaitpidStatus": 0,
+        "returncode": 0
+      },
+      "ownedPidsGone": {
+        "1712899": true,
+        "1712900": true
+      }
+    },
+    {
+      "case": "normal-exit-7",
+      "receipt": {
+        "schemaVersion": 1,
+        "command": [
+          "/usr/bin/python3",
+          "-c",
+          "print(\"child7\");raise SystemExit(7)"
+        ],
+        "cwd": "/tmp/tmpfi2g9g46",
+        "log": "/tmp/tmpfi2g9g46/exit7.log",
+        "startedAt": "2026-11-30T18:36:04.432588+00:00",
+        "phase": "finished",
+        "completed": true,
+        "wrapper": {
+          "pid": 1712901,
+          "startTicks": "1806728",
+          "parentPid": 1712892,
+          "processGroup": 1712901,
+          "session": 1712901,
+          "executable": "/usr/bin/python3.12",
+          "argv": [
+            "/usr/bin/python3",
+            "/home/devcontainers/wt/codex-2503-linux/tools/unreal-engine/record-command.py",
+            "--result",
+            "/tmp/tmpfi2g9g46/exit7.json",
+            "--log",
+            "/tmp/tmpfi2g9g46/exit7.log",
+            "--cwd",
+            "/tmp/tmpfi2g9g46",
+            "--",
+            "/usr/bin/python3",
+            "-c",
+            "print(\"child7\");raise SystemExit(7)"
+          ]
+        },
+        "child": {
+          "pid": 1712902,
+          "startTicks": "1806732",
+          "parentPid": 1712901,
+          "processGroup": 1712901,
+          "session": 1712901,
+          "executable": "/usr/bin/python3.12",
+          "argv": [
+            "/usr/bin/python3",
+            "-c",
+            "print(\"child7\");raise SystemExit(7)"
+          ]
+        },
+        "waitid": {
+          "si_pid": 1712902,
+          "si_code": 1,
+          "si_status": 7
+        },
+        "waitpid": {
+          "pid": 1712902,
+          "rawStatus": 1792,
+          "exitedNormally": true,
+          "exitCode": 7,
+          "signalled": false,
+          "signal": null,
+          "coreDumped": false
+        },
+        "actualChildExitCode": 7,
+        "wrapperIntendedExitCode": 7,
+        "wrapperSignal": null,
+        "callerToolExitCode": null,
+        "error": null,
+        "finishedAt": "2026-11-30T18:36:04.459415+00:00",
+        "seconds": 0.026845
+      },
+      "outerRawWait": {
+        "pid": 1712901,
+        "waitidCode": 1,
+        "waitidStatus": 7,
+        "rawWaitpidStatus": 1792,
+        "returncode": 7
+      },
+      "ownedPidsGone": {
+        "1712901": true,
+        "1712902": true
+      }
+    },
+    {
+      "case": "exit143",
+      "receipt": {
+        "schemaVersion": 1,
+        "command": [
+          "/usr/bin/python3",
+          "-c",
+          "raise SystemExit(143)"
+        ],
+        "cwd": "/tmp/tmp9b2kfyd3",
+        "log": "/tmp/tmp9b2kfyd3/exit143.log",
+        "startedAt": "2026-11-30T18:36:04.541207+00:00",
+        "phase": "finished",
+        "completed": true,
+        "wrapper": {
+          "pid": 1712904,
+          "startTicks": "1806738",
+          "parentPid": 1712892,
+          "processGroup": 1712904,
+          "session": 1712904,
+          "executable": "/usr/bin/python3.12",
+          "argv": [
+            "/usr/bin/python3",
+            "/home/devcontainers/wt/codex-2503-linux/tools/unreal-engine/record-command.py",
+            "--result",
+            "/tmp/tmp9b2kfyd3/exit143.json",
+            "--log",
+            "/tmp/tmp9b2kfyd3/exit143.log",
+            "--cwd",
+            "/tmp/tmp9b2kfyd3",
+            "--",
+            "/usr/bin/python3",
+            "-c",
+            "raise SystemExit(143)"
+          ]
+        },
+        "child": {
+          "pid": 1712905,
+          "startTicks": "1806742",
+          "parentPid": 1712904,
+          "processGroup": 1712904,
+          "session": 1712904,
+          "executable": "/usr/bin/python3.12",
+          "argv": [
+            "/usr/bin/python3",
+            "-c",
+            "raise SystemExit(143)"
+          ]
+        },
+        "waitid": {
+          "si_pid": 1712905,
+          "si_code": 1,
+          "si_status": 143
+        },
+        "waitpid": {
+          "pid": 1712905,
+          "rawStatus": 36608,
+          "exitedNormally": true,
+          "exitCode": 143,
+          "signalled": false,
+          "signal": null,
+          "coreDumped": false
+        },
+        "actualChildExitCode": 143,
+        "wrapperIntendedExitCode": 143,
+        "wrapperSignal": null,
+        "callerToolExitCode": null,
+        "error": null,
+        "finishedAt": "2026-11-30T18:36:04.565719+00:00",
+        "seconds": 0.024531
+      },
+      "outerRawWait": {
+        "pid": 1712904,
+        "waitidCode": 1,
+        "waitidStatus": 143,
+        "rawWaitpidStatus": 36608,
+        "returncode": 143
+      },
+      "ownedPidsGone": {
+        "1712904": true,
+        "1712905": true
+      }
+    },
+    {
+      "case": "self-term",
+      "receipt": {
+        "schemaVersion": 1,
+        "command": [
+          "/usr/bin/python3",
+          "-c",
+          "import os,signal;os.kill(os.getpid(),signal.SIGTERM)"
+        ],
+        "cwd": "/tmp/tmp9b2kfyd3",
+        "log": "/tmp/tmp9b2kfyd3/self-term.log",
+        "startedAt": "2026-11-30T18:36:04.617786+00:00",
+        "phase": "finished",
+        "completed": true,
+        "wrapper": {
+          "pid": 1712906,
+          "startTicks": "1806746",
+          "parentPid": 1712892,
+          "processGroup": 1712906,
+          "session": 1712906,
+          "executable": "/usr/bin/python3.12",
+          "argv": [
+            "/usr/bin/python3",
+            "/home/devcontainers/wt/codex-2503-linux/tools/unreal-engine/record-command.py",
+            "--result",
+            "/tmp/tmp9b2kfyd3/self-term.json",
+            "--log",
+            "/tmp/tmp9b2kfyd3/self-term.log",
+            "--cwd",
+            "/tmp/tmp9b2kfyd3",
+            "--",
+            "/usr/bin/python3",
+            "-c",
+            "import os,signal;os.kill(os.getpid(),signal.SIGTERM)"
+          ]
+        },
+        "child": {
+          "pid": 1712907,
+          "startTicks": "1806750",
+          "parentPid": 1712906,
+          "processGroup": 1712906,
+          "session": 1712906,
+          "executable": "/usr/bin/python3.12",
+          "argv": [
+            "/usr/bin/python3",
+            "-c",
+            "import os,signal;os.kill(os.getpid(),signal.SIGTERM)"
+          ]
+        },
+        "waitid": {
+          "si_pid": 1712907,
+          "si_code": 2,
+          "si_status": 15
+        },
+        "waitpid": {
+          "pid": 1712907,
+          "rawStatus": 15,
+          "exitedNormally": false,
+          "exitCode": null,
+          "signalled": true,
+          "signal": 15,
+          "coreDumped": false
+        },
+        "actualChildExitCode": -15,
+        "wrapperIntendedExitCode": 143,
+        "wrapperSignal": null,
+        "callerToolExitCode": null,
+        "error": null,
+        "finishedAt": "2026-11-30T18:36:04.643547+00:00",
+        "seconds": 0.025778
+      },
+      "outerRawWait": {
+        "pid": 1712906,
+        "waitidCode": 1,
+        "waitidStatus": 143,
+        "rawWaitpidStatus": 36608,
+        "returncode": 143
+      },
+      "ownedPidsGone": {
+        "1712906": true,
+        "1712907": true
+      }
+    },
+    {
+      "case": "wrapper-term-unknown-child",
+      "receipt": {
+        "schemaVersion": 1,
+        "command": [
+          "/usr/bin/python3",
+          "-c",
+          "import time;time.sleep(1)"
+        ],
+        "cwd": "/tmp/tmpp_oqwcv2",
+        "log": "/tmp/tmpp_oqwcv2/wrapper-term.log",
+        "startedAt": "2026-11-30T18:36:04.684687+00:00",
+        "phase": "interrupted",
+        "completed": false,
+        "wrapper": {
+          "pid": 1712908,
+          "startTicks": "1806753",
+          "parentPid": 1712892,
+          "processGroup": 1712908,
+          "session": 1712908,
+          "executable": "/usr/bin/python3.12",
+          "argv": [
+            "/usr/bin/python3",
+            "/home/devcontainers/wt/codex-2503-linux/tools/unreal-engine/record-command.py",
+            "--result",
+            "/tmp/tmpp_oqwcv2/wrapper-term.json",
+            "--log",
+            "/tmp/tmpp_oqwcv2/wrapper-term.log",
+            "--cwd",
+            "/tmp/tmpp_oqwcv2",
+            "--",
+            "/usr/bin/python3",
+            "-c",
+            "import time;time.sleep(1)"
+          ]
+        },
+        "child": {
+          "pid": 1712909,
+          "startTicks": "1806757",
+          "parentPid": 1712908,
+          "processGroup": 1712908,
+          "session": 1712908,
+          "executable": "/usr/bin/python3.12",
+          "argv": [
+            "/usr/bin/python3",
+            "-c",
+            "import time;time.sleep(1)"
+          ]
+        },
+        "waitid": null,
+        "waitpid": null,
+        "actualChildExitCode": null,
+        "wrapperIntendedExitCode": null,
+        "wrapperSignal": {
+          "signal": 15,
+          "sender": "unknown",
+          "action": "default and same signal to self"
+        },
+        "callerToolExitCode": null,
+        "error": null,
+        "finishedAt": "2026-11-30T18:36:04.706842+00:00",
+        "seconds": 0.022173
+      },
+      "outerRawWait": {
+        "pid": 1712908,
+        "waitidCode": 2,
+        "waitidStatus": 15,
+        "rawWaitpidStatus": 15,
+        "returncode": -15
+      },
+      "ownedPidsGone": {
+        "1712908": true,
+        "1712909": true
+      }
+    }
+  ],
+  "allOwnedProcessesGone": true,
+  "totalSeconds": 1.4053339359998063
+}

@@ -1,0 +1,38 @@
+{
+  "recordedUtc": "2026-11-30T18:37:57.254485+00:00",
+  "baseRevision": "43f0438e06a47af91bc6cf7d548c1d74aa467d5c",
+  "retainedLegacyWrapper": {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261127/run-recorded.py",
+    "mtimeNs": 1795852288772286135,
+    "sha256": "0f36c1c7afe7ef41fbe953bb54c5f1f5af4cab4ba69442011537dfbf6d7715c2",
+    "historicalExactByteBindingAvailable": false,
+    "limit": "Current retained copy matches the documented CLI; no historical wrapper SHA is claimed for the #2442/#2388 invocations."
+  },
+  "inputs": {
+    "docs/verification/2442/native-result-v1.json": {
+      "bytes": 1430,
+      "sha256": "4b91f7d176a691465b58478c4eb2085afee68eda06d2d84b42168d0c619fc106"
+    },
+    "docs/verification/2442/outer-tool-status.json": {
+      "bytes": 62,
+      "sha256": "6cc866d2122e5d0e2f822436d652cb6b232a573eb1d51face4b28a56fb7d1579"
+    },
+    "docs/verification/2388/opacity/outer.json": {
+      "bytes": 813,
+      "sha256": "1b6492fc0c7e154019b994b445ba5c84600be52097a7ae74a57b0f2203a67619"
+    },
+    "docs/verification/2388/opacity/outer-tool-status.json": {
+      "bytes": 844,
+      "sha256": "f5666bf411df85552b1d8e1cae8a510b2a70b77e0c9b4008fccc67be2c049ddf"
+    },
+    "docs/verification/2473/positive-control/summary.json": {
+      "bytes": 2148,
+      "sha256": "5200b67cf2f0ac09d38240174de4e2ac26f76652d792c34a5864f42794ebb344"
+    }
+  },
+  "testedImplementation": {
+    "tools/unreal-engine/record-command.py": "1bef9f7b2a13339ad878310b7402dd437b91ce94c455c0674e9b03d2269107c6",
+    "tools/unreal-engine/tests/test_record_command.py": "2a635bd69ba53ec135426a69ecfdc900af8fc9a55fa7ae786f7ace16f5a9d207"
+  },
+  "existingRunnerFilesUnchanged": true
+}

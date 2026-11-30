@@ -1,0 +1,58 @@
+{
+  "at": "2026-11-30T18:38:45.531444+00:00",
+  "scope": "Only the10 exact own wrapper/child identities from the approved controls",
+  "allRecordedOwnProcessesGone": true,
+  "identities": [
+    {
+      "pid": 1712899,
+      "recordedStartTicks": "1806720",
+      "originalProcessGone": true
+    },
+    {
+      "pid": 1712900,
+      "recordedStartTicks": "1806725",
+      "originalProcessGone": true
+    },
+    {
+      "pid": 1712901,
+      "recordedStartTicks": "1806728",
+      "originalProcessGone": true
+    },
+    {
+      "pid": 1712902,
+      "recordedStartTicks": "1806732",
+      "originalProcessGone": true
+    },
+    {
+      "pid": 1712904,
+      "recordedStartTicks": "1806738",
+      "originalProcessGone": true
+    },
+    {
+      "pid": 1712905,
+      "recordedStartTicks": "1806742",
+      "originalProcessGone": true
+    },
+    {
+      "pid": 1712906,
+      "recordedStartTicks": "1806746",
+      "originalProcessGone": true
+    },
+    {
+      "pid": 1712907,
+      "recordedStartTicks": "1806750",
+      "originalProcessGone": true
+    },
+    {
+      "pid": 1712908,
+      "recordedStartTicks": "1806753",
+      "originalProcessGone": true
+    },
+    {
+      "pid": 1712909,
+      "recordedStartTicks": "1806757",
+      "originalProcessGone": true
+    }
+  ],
+  "noEditorOrTraceStarted": true
+}
