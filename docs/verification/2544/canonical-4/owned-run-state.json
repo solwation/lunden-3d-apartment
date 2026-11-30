@@ -1,0 +1,55 @@
+{
+  "wrapperPID": 299231,
+  "slots": [
+    {
+      "path": "/home/devcontainers/.local/state/lunden-editor-slots/slot-1",
+      "owner": "olw-win10-codex-20261130 #2544 canonical import attempt4"
+    }
+  ],
+  "nativeCommand": [
+    "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject",
+    "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T210526808091-299231/LowEngine.ini",
+    "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+    "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+    "-unattended",
+    "-nosplash",
+    "-nosound",
+    "-nop4",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-NoCrashDialog",
+    "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T210526808091-299231/editor.log",
+    "-nullrhi",
+    "-run=pythonscript",
+    "-script=/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/canonical-sync.py"
+  ],
+  "run": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T210526808091-299231",
+  "result": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T210526808091-299231/result.json",
+  "zenGuard": {
+    "path": "/tmp/lunden-unreal-zen-8558.lock",
+    "port": 8558,
+    "owner": "olw-win10-codex-20261130 #2544 canonical import attempt4",
+    "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "wrapperPid": 299231,
+    "wrapperStartTicks": "2701685"
+  },
+  "at": "2026-11-30T21:23:39.044918+00:00",
+  "canonicalZenOwnerAtSlot": {
+    "path": "/tmp/lunden-unreal-zen-8558.lock",
+    "port": 8558,
+    "owner": "olw-win10-codex-20261130 #2544 canonical import attempt4",
+    "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+    "acquired": true,
+    "released": false,
+    "cleanupConfirmed": true,
+    "wrapperPid": 299231,
+    "wrapperStartTicks": "2701685"
+  },
+  "slotEnteredAt": "2026-11-30T21:05:27.346945+00:00",
+  "slotExitedAt": "2026-11-30T21:23:38.723979+00:00",
+  "recordedSlotPathsRemaining": []
+}

@@ -1,0 +1,1563 @@
+{
+  "files": {
+    "unreal/Lunden/Content/Lunden/Audio/ATT_LundenWindowWind.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/BPC_LundenAudio.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/MS_LundenAmbience.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_grass.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_gravel.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_hard.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_leaves.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_snow.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_snowCold.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_stair.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_wet.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_wood.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/MS_LundenThunder.uasset": {
+      "gitMode": "100755",
+      "expectedReadOnlyMode": "0o555",
+      "actualMode": "0o555",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/MS_LundenWind.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/MS_LundenWindowWind.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/RE_LundenBright.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/RE_LundenConcrete.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/RE_LundenCourtyard.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/RE_LundenSoft.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/SC_LundenAmbience.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/SC_LundenEffects.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/SC_LundenMaster.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Audio/SC_LundenMusic.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Animation/ABP_LundenAvatar.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Animation/AS_LundenSit.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Animation/Mannequin/MF_Unarmed_Jog_Fwd.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Animation/Mannequin/MF_Unarmed_Walk_Fwd.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Animation/Mannequin/MM_Idle.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Animation/Mannequin/MM_Jump.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/ABP_LundenLook.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/BPC_LundenLook.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/BP_LundenMirror.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/IK_LundenLook.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Level_LundenMirror.umap": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/M_LundenLook.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/M_LundenMirror.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_000.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_001.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_002.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_003.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_004.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_005.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_006.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_007.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_008.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_009.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_010.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_011.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_012.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_013.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_014.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_015.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_016.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_017.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_018.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_019.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_020.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_021.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_022.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_023.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_024.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_025.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_026.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_027.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_028.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_029.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_030.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_031.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_032.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_033.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_034.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_035.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_036.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_037.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_038.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_039.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_040.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_041.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_042.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_043.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_044.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_045.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_046.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_047.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_048.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_049.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_050.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_051.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_052.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_053.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_054.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_055.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_056.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_057.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_058.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_059.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_060.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_061.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_062.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_063.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_064.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_065.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_066.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_067.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_068.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_069.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_070.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_071.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_072.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_073.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_074.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_075.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_076.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_077.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_078.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_079.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_080.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_081.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_082.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_083.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_084.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_085.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_086.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_087.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_088.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_089.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_090.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_091.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_092.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_093.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_094.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_095.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_096.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/RTG_LundenMannequinToWeb.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/SK_LundenLook.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Looks/WBP_LundenLookMenu.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Rig/BP_LundenAvatar.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Rig/IK_LundenMannequin.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Rig/IK_LundenWeb.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Rig/M_LundenAvatarNeutral.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Rig/Mannequin/PA_Mannequin.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Rig/Mannequin/SKM_Manny_Simple.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Rig/Mannequin/SK_Mannequin.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Rig/RTG_LundenWebToMannequin.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Rig/Web/AS_Web_sit.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Rig/Web/MI_LundenWebAvatar.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Rig/Web/PA_LundenWebAvatar.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Rig/Web/SKM_LundenWebAvatar.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Avatar/Rig/Web/SK_LundenWebAvatar.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Fixtures/M_LundenFixture.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Interaction/BP_LundenInteractionListener.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/BP_LundenLamp.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/BP_LundenSky.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/MPC_LundenPatioGlass.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/MPC_LundenWeather.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/M_LundenClouds.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/M_LundenNeutralTonemap.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/M_LundenPrecipitation.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/M_LundenWindowDaylight.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/T_LundenHemisphere.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Lighting/T_PilotClearSky.uasset": {
+      "gitMode": "100755",
+      "expectedReadOnlyMode": "0o555",
+      "actualMode": "0o555",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Maps/L_Lunden.umap": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Maps/Pilot_L1007.umap": {
+      "gitMode": "100755",
+      "expectedReadOnlyMode": "0o555",
+      "actualMode": "0o555",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenAsphalt.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenAsphaltPatch.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenBrickHistoric.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenCeilingPaint.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenCobbles.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenCopperWire.uasset": {
+      "gitMode": "100755",
+      "expectedReadOnlyMode": "0o555",
+      "actualMode": "0o555",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenCourtBrickPaving.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenDoorPaint.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenFacadeBrick.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenFacadeBrickAHus.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenFramePaint.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenGrassLawn.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenGrassStreet.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenGravelCourtyard.uasset": {
+      "gitMode": "100755",
+      "expectedReadOnlyMode": "0o555",
+      "actualMode": "0o555",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenGravelPark.uasset": {
+      "gitMode": "100755",
+      "expectedReadOnlyMode": "0o555",
+      "actualMode": "0o555",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenParquetEkChalk.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenPatioPaving.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenRailPaint.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenRiserPaint.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenRoofFeltAHus.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenRoofFeltHusL.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenRoofSeam.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenScreenWall.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenStandardTileSplash.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenStandardTileWall.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenStandardTileWetFloor.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenStreetPaving.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenTileHallFloor.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenTileSplash.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenTileWall.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenTileWetFloor.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/MI_LundenWindowGlass.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/M_LundenCollision.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/M_LundenGlass.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/M_LundenGltfUnlitVertexColor.uasset": {
+      "gitMode": "100755",
+      "expectedReadOnlyMode": "0o555",
+      "actualMode": "0o555",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/M_LundenGltfVertexColor.uasset": {
+      "gitMode": "100755",
+      "expectedReadOnlyMode": "0o555",
+      "actualMode": "0o555",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/M_LundenGrass.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/M_LundenGravel.uasset": {
+      "gitMode": "100755",
+      "expectedReadOnlyMode": "0o555",
+      "actualMode": "0o555",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/M_LundenSurface.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/M_LundenTiled.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/M_LundenWallPaint.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/Textures/T_LundenGravelColour.uasset": {
+      "gitMode": "100755",
+      "expectedReadOnlyMode": "0o555",
+      "actualMode": "0o555",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/Textures/T_LundenGravelSurface.uasset": {
+      "gitMode": "100755",
+      "expectedReadOnlyMode": "0o555",
+      "actualMode": "0o555",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Materials/Textures/T_LundenLeafLitter.uasset": {
+      "gitMode": "100755",
+      "expectedReadOnlyMode": "0o555",
+      "actualMode": "0o555",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Network/BPC_LundenNetwork.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Network/BPC_LundenNetworkPeers.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Network/BP_LundenNetworkListener.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Network/BP_LundenPeer.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Network/ST_LundenGame.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Network/ST_LundenPeers.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Network/Shared/BPC_LundenSharedRoom.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Network/Shared/BP_LundenSharedDoorListener.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Network/Shared/BP_LundenSharedWelcomeListener.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Network/Shared/WBP_LundenSharedChat.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Player/BPC_LundenRest.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Player/BPC_LundenStepSurface.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Player/BP_LundenCameraManager.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Player/BP_LundenGameMode.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Player/BP_LundenPlayer.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Player/BP_LundenPlayerController.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Player/Input/IA_LundenBack.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Player/Input/IA_LundenCrouch.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Player/Input/IA_LundenForward.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Player/Input/IA_LundenJump.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Player/Input/IA_LundenLeft.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Player/Input/IA_LundenLookX.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Player/Input/IA_LundenLookY.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Player/Input/IA_LundenRight.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Player/Input/IA_LundenRun.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Player/Input/IMC_LundenPlayer.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Save/BFL_LundenSave.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Save/BPC_LundenSave.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Save/SG_LundenSave.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Seasons/BPC_LundenSeasons.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Seasons/MPC_LundenVegetation.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/UI/BFL_LundenSettings.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/UI/BPC_LundenUI.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/UI/Input/IA_LundenMap.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/UI/Input/IA_LundenMeasure.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/UI/Input/IA_LundenMeasurePick.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/UI/Input/IA_LundenMeasureSuppressUse.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/UI/Input/IA_LundenMenu.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/UI/Input/IMC_LundenInvertY.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/UI/Input/IMC_LundenMeasure.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/UI/Input/IMC_LundenUI.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/UI/SM_LundenVolumes.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/UI/T_LundenMapGround.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/UI/T_LundenMapUpper.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/UI/WBP_LundenHud.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/UI/WBP_LundenMenu.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Vegetation/MI_LundenLeaf.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Vegetation/MI_LundenPerennial.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Vegetation/MI_LundenVine.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Vegetation/M_LundenFoliage.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    },
+    "unreal/Lunden/Content/Lunden/Vegetation/T_LundenLeafMask.uasset": {
+      "gitMode": "100644",
+      "expectedReadOnlyMode": "0o444",
+      "actualMode": "0o444",
+      "nlink": 1
+    }
+  },
+  "modeCounts": {
+    "0o444": 247,
+    "0o555": 12
+  },
+  "allGitDerivedReadOnlyModesPassed": true
+}

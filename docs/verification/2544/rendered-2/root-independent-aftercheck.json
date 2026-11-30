@@ -1,0 +1,75 @@
+{
+  "at": "2026-11-30T21:47:10.849648+00:00",
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "preparedInputsPassed": 263,
+  "preservedRawFilesPassed": 67,
+  "authoredGitLFSBytesModesNlinkPassed": 259,
+  "materializedWorldFileSetBytesSizesPassed": 5334,
+  "exactProcessIdentities": [
+    {
+      "pid": 752742,
+      "expectedStartTicks": "2847269",
+      "actualStartTicks": null,
+      "exactIdentityAbsent": true
+    },
+    {
+      "pid": 752754,
+      "expectedStartTicks": "2847272",
+      "actualStartTicks": null,
+      "exactIdentityAbsent": true
+    },
+    {
+      "pid": 752757,
+      "expectedStartTicks": "2847276",
+      "actualStartTicks": null,
+      "exactIdentityAbsent": true
+    },
+    {
+      "pid": 753281,
+      "expectedStartTicks": "2847333",
+      "actualStartTicks": null,
+      "exactIdentityAbsent": true
+    },
+    {
+      "pid": 757587,
+      "expectedStartTicks": "2848665",
+      "actualStartTicks": null,
+      "exactIdentityAbsent": true
+    },
+    {
+      "pid": 758147,
+      "expectedStartTicks": "2848818",
+      "actualStartTicks": null,
+      "exactIdentityAbsent": true
+    },
+    {
+      "pid": 758709,
+      "expectedStartTicks": "2849049",
+      "actualStartTicks": null,
+      "exactIdentityAbsent": true
+    },
+    {
+      "pid": 758710,
+      "expectedStartTicks": "2849049",
+      "actualStartTicks": null,
+      "exactIdentityAbsent": true
+    },
+    {
+      "pid": 761014,
+      "expectedStartTicks": "2849806",
+      "actualStartTicks": null,
+      "exactIdentityAbsent": true
+    },
+    {
+      "pid": 779884,
+      "expectedStartTicks": "2855524",
+      "actualStartTicks": null,
+      "exactIdentityAbsent": true
+    }
+  ],
+  "allOwnedPathsAbsent": true,
+  "historicalPrerequisiteHashesOriginalMtimesAndActualUIBytesPassed": true,
+  "passed": true,
+  "nativeAuthorized": false,
+  "limits": "Independent aftercheck only. Failed capture remains failed; no new native or image acceptance."
+}

@@ -1,0 +1,901 @@
+{
+  "startedUtc": "2026-11-30T21:29:30.454234+00:00",
+  "command": [
+    "/usr/bin/python3",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/run-rendered.py",
+    "--execute-after-root-go"
+  ],
+  "wallBudgetSeconds": 1200,
+  "reassessmentSeconds": 600,
+  "cleanupGraceSeconds": 30,
+  "killReapPollSeconds": 2,
+  "cancelReason": null,
+  "progressAt600": null,
+  "wrapperIdentity": {
+    "pid": 753281,
+    "startTicks": "2847333",
+    "state": "R",
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/run-rendered.py",
+      "--execute-after-root-go"
+    ]
+  },
+  "rawWaitid": {
+    "si_pid": 753281,
+    "si_code": 1,
+    "si_status": 1
+  },
+  "rawWaitpid": {
+    "pid": 753281,
+    "status": 256,
+    "exitCode": 1,
+    "exitedNormally": true,
+    "signal": null
+  },
+  "outstandingUnreaped": false,
+  "preparedManifestSha256": "a7951b0a1ab4061f93d5b2fdd41f908726c01b9d93c99e0cb2260e8c99dbfae4",
+  "latestResources": {
+    "at": "2026-11-30T21:37:31.211426+00:00",
+    "monotonic": 28954.08839611,
+    "memAvailableGiB": 18.689720153808594,
+    "swapUsedKiB": 780,
+    "pswpin": 1,
+    "pswpout": 9,
+    "pageSizeBytes": 4096,
+    "psi": {
+      "some": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 368539
+      },
+      "full": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 359171
+      }
+    }
+  },
+  "memoryHealth": {
+    "sample": {
+      "at": "2026-11-30T21:37:31.211426+00:00",
+      "monotonic": 28954.08839611,
+      "memAvailableGiB": 18.689720153808594,
+      "swapUsedKiB": 780,
+      "pswpin": 1,
+      "pswpout": 9,
+      "pageSizeBytes": 4096,
+      "psi": {
+        "some": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 368539
+        },
+        "full": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 359171
+        }
+      }
+    },
+    "baseline": {
+      "at": "2026-11-30T21:29:43.167800+00:00",
+      "monotonic": 28486.044786807,
+      "memAvailableGiB": 27.754039764404297,
+      "swapUsedKiB": 524,
+      "pswpin": 0,
+      "pswpout": 8,
+      "pageSizeBytes": 4096,
+      "psi": {
+        "some": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 188518
+        },
+        "full": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 182841
+        }
+      }
+    },
+    "swapGrowthKiB": 256,
+    "swapoutMiBPerSecond": 0.0,
+    "swapinMiBPerSecond": 0.0,
+    "consecutiveHighSwapoutIntervals": 0,
+    "cancelReason": null
+  },
+  "recovery": {
+    "at": "2026-11-30T21:37:37.239102+00:00",
+    "wrapper": null,
+    "ownedRun": {
+      "wrapperPID": 753281,
+      "slots": [
+        {
+          "path": "/home/devcontainers/.local/state/lunden-editor-slots/slot-1",
+          "owner": "olw-win10-codex-20261130 #2544 UI water Pilot patio"
+        }
+      ],
+      "nativeCommand": [
+        "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+        "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject",
+        "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T212944822620-753281/LowEngine.ini",
+        "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+        "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+        "-unattended",
+        "-nosplash",
+        "-nosound",
+        "-nop4",
+        "-stdout",
+        "-FullStdOutLogOutput",
+        "-NoCrashDialog",
+        "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T212944822620-753281/editor.log",
+        "-vulkan",
+        "-sm5",
+        "-AllowCommandletRendering",
+        "-RenderOffscreen",
+        "-ResX=640",
+        "-ResY=360",
+        "-windowed",
+        "-AllowCPUDevices",
+        "-EnablePlugins=PythonAutomationTest",
+        "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_release_water+Editor.Python.Lunden.test_ui+Editor.Python.Lunden.test_zz_release_capture; Quit",
+        "-TestExit=Automation Test Queue Empty",
+        "-ReportExportPath=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T212944822620-753281/automation"
+      ],
+      "run": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T212944822620-753281",
+      "result": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T212944822620-753281/result.json",
+      "zenGuard": {
+        "path": "/tmp/lunden-unreal-zen-8558.lock",
+        "port": 8558,
+        "owner": "olw-win10-codex-20261130 #2544 UI water Pilot patio",
+        "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+        "acquired": true,
+        "released": true,
+        "cleanupConfirmed": true,
+        "wrapperPid": 753281,
+        "wrapperStartTicks": "2847333"
+      },
+      "at": "2026-11-30T21:37:33.743335+00:00",
+      "canonicalZenOwnerAtSlot": {
+        "path": "/tmp/lunden-unreal-zen-8558.lock",
+        "port": 8558,
+        "owner": "olw-win10-codex-20261130 #2544 UI water Pilot patio",
+        "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+        "acquired": true,
+        "released": false,
+        "cleanupConfirmed": true,
+        "wrapperPid": 753281,
+        "wrapperStartTicks": "2847333"
+      },
+      "slotEnteredAt": "2026-11-30T21:29:45.299834+00:00",
+      "slotExitedAt": "2026-11-30T21:37:33.684204+00:00",
+      "recordedSlotPathsRemaining": []
+    },
+    "directChildrenNow": [],
+    "knownOwnedChildren": {
+      "757587:2848665": {
+        "pid": 757587,
+        "startTicks": "2848665",
+        "state": "S",
+        "exe": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb",
+        "argv": [
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb",
+          ":1700",
+          "-screen",
+          "0",
+          "1920x1200x24",
+          "-nolisten",
+          "tcp",
+          "-noreset",
+          "-auth",
+          "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/auth/display-bmzhqj4o/private-x.auth"
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "758147:2848818": {
+        "pid": 758147,
+        "startTicks": "2848818",
+        "state": "S",
+        "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+        "argv": [
+          "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+          "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject",
+          "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T212944822620-753281/LowEngine.ini",
+          "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+          "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+          "-unattended",
+          "-nosplash",
+          "-nosound",
+          "-nop4",
+          "-stdout",
+          "-FullStdOutLogOutput",
+          "-NoCrashDialog",
+          "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T212944822620-753281/editor.log",
+          "-vulkan",
+          "-sm5",
+          "-AllowCommandletRendering",
+          "-RenderOffscreen",
+          "-ResX=640",
+          "-ResY=360",
+          "-windowed",
+          "-AllowCPUDevices",
+          "-EnablePlugins=PythonAutomationTest",
+          "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_release_water+Editor.Python.Lunden.test_ui+Editor.Python.Lunden.test_zz_release_capture; Quit",
+          "-TestExit=Automation Test Queue Empty",
+          "-ReportExportPath=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T212944822620-753281/automation"
+        ],
+        "exactNativeCommandMatch": true,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "758709:2849049": {
+        "pid": 758709,
+        "startTicks": "2849049",
+        "state": "S",
+        "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealTraceServer",
+        "argv": [
+          "../../../Engine/Binaries/Linux/UnrealTraceServer",
+          "fork",
+          "--sponsor=758147"
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "758710:2849049": {
+        "pid": 758710,
+        "startTicks": "2849049",
+        "state": "Z",
+        "exe": null,
+        "argv": [
+          ""
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "761014:2849806": {
+        "pid": 761014,
+        "startTicks": "2849806",
+        "state": "Z",
+        "exe": null,
+        "argv": [
+          ""
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      }
+    },
+    "cleanupAuthority": "Only own wrapper signalled here; Root must verify exact identities before any recovery"
+  },
+  "actualShaderWorkerCounts": [
+    3
+  ],
+  "finishedUtc": "2026-11-30T21:37:37.239143+00:00",
+  "seconds": 486.7849252809974,
+  "finalProgress": {
+    "water": {
+      "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+      "map": "/Game/Lunden/Maps/L_Lunden",
+      "engine": "5.8.4-58902052+++UE5+Release-5.8",
+      "passed": true,
+      "problems": [],
+      "tap": {
+        "id": "tap_koksblandaren_l0_x531_z208",
+        "hiddenBefore": true,
+        "hiddenOn": false,
+        "hiddenOff": true
+      },
+      "showerSprays": {
+        "tap_takduschen_l0_x62_z715": {
+          "mesh": "/Game/Lunden/Generated/l1007-showers/StaticMeshes/tap_takduschen_l0_x62_z715_spray.tap_takduschen_l0_x62_z715_spray",
+          "boundsZCm": [
+            -0.0044574737548828125,
+            202.0047325436026
+          ],
+          "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+          "collision": "<CollisionEnabled.NO_COLLISION: 0>",
+          "actorCollision": false,
+          "castShadow": false,
+          "hidden": [
+            {
+              "tap_takduschen_l0_x62_z715": true,
+              "tap_duschen_l1_x42_z558": true
+            },
+            {
+              "tap_takduschen_l0_x62_z715": false,
+              "tap_duschen_l1_x42_z558": true
+            },
+            {
+              "tap_takduschen_l0_x62_z715": true,
+              "tap_duschen_l1_x42_z558": true
+            }
+          ]
+        },
+        "tap_duschen_l1_x42_z558": {
+          "mesh": "/Game/Lunden/Generated/l1007-showers/StaticMeshes/tap_duschen_l1_x42_z558_spray.tap_duschen_l1_x42_z558_spray",
+          "boundsZCm": [
+            324.9639720916748,
+            503.16469526290894
+          ],
+          "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+          "collision": "<CollisionEnabled.NO_COLLISION: 0>",
+          "actorCollision": false,
+          "castShadow": false,
+          "hidden": [
+            {
+              "tap_takduschen_l0_x62_z715": true,
+              "tap_duschen_l1_x42_z558": true
+            },
+            {
+              "tap_takduschen_l0_x62_z715": true,
+              "tap_duschen_l1_x42_z558": false
+            },
+            {
+              "tap_takduschen_l0_x62_z715": true,
+              "tap_duschen_l1_x42_z558": true
+            }
+          ]
+        }
+      },
+      "tapAudio": {
+        "tap_koksblandaren_l0_x531_z208": {
+          "sound": "SW_LundenTap",
+          "locationCm": [
+            531.12,
+            207.67,
+            115.5
+          ]
+        },
+        "tap_blandaren_l0_x42_z468": {
+          "sound": "SW_LundenTap",
+          "locationCm": [
+            42.18,
+            467.92,
+            111.5
+          ]
+        },
+        "tap_blandaren_l0_x40_z555": {
+          "sound": "SW_LundenTap",
+          "locationCm": [
+            39.5,
+            555.16,
+            96.6
+          ]
+        },
+        "tap_takduschen_l0_x62_z715": {
+          "sound": "SW_LundenShower",
+          "locationCm": [
+            62.0,
+            715.41,
+            202.0
+          ]
+        },
+        "tap_blandaren_l1_x40_z655": {
+          "sound": "SW_LundenTap",
+          "locationCm": [
+            39.5,
+            655.29,
+            421.6
+          ]
+        },
+        "tap_duschen_l1_x42_z558": {
+          "sound": "SW_LundenShower",
+          "locationCm": [
+            42.0,
+            558.45,
+            502.0
+          ]
+        }
+      },
+      "tapVisuals": {
+        "tap_koksblandaren_l0_x531_z208": {
+          "landingCm": [
+            531.1200141906738,
+            207.669997215271,
+            74.29999709129333
+          ],
+          "collision": "<CollisionEnabled.NO_COLLISION: 0>",
+          "streamMaterial": "M_LundenTapStream",
+          "splashMaterial": "M_LundenTapSplash",
+          "visibility": [
+            [
+              [],
+              false
+            ],
+            [
+              [
+                "tap_koksblandaren_l0_x531_z208"
+              ],
+              true
+            ],
+            [
+              [],
+              false
+            ]
+          ]
+        },
+        "tap_blandaren_l0_x42_z468": {
+          "landingCm": [
+            42.17999875545502,
+            467.9150104522705,
+            76.5999972820282
+          ],
+          "collision": "<CollisionEnabled.NO_COLLISION: 0>",
+          "streamMaterial": "M_LundenTapStream",
+          "splashMaterial": "M_LundenTapSplash",
+          "visibility": [
+            [
+              [],
+              false
+            ],
+            [
+              [
+                "tap_blandaren_l0_x42_z468"
+              ],
+              true
+            ],
+            [
+              [],
+              false
+            ]
+          ]
+        },
+        "tap_blandaren_l0_x40_z555": {
+          "landingCm": [
+            39.500001072883606,
+            555.1549911499023,
+            77.30000019073486
+          ],
+          "collision": "<CollisionEnabled.NO_COLLISION: 0>",
+          "streamMaterial": "M_LundenTapStream",
+          "splashMaterial": "M_LundenTapSplash",
+          "visibility": [
+            [
+              [],
+              false
+            ],
+            [
+              [
+                "tap_blandaren_l0_x40_z555"
+              ],
+              true
+            ],
+            [
+              [],
+              false
+            ]
+          ]
+        },
+        "tap_takduschen_l0_x62_z715": {
+          "landingCm": [
+            62.00000047683716,
+            715.4049873352051,
+            0.7000000216066837
+          ],
+          "collision": "<CollisionEnabled.NO_COLLISION: 0>",
+          "streamMaterial": "l1007-showers_material_0",
+          "splashMaterial": "M_LundenTapSplash",
+          "visibility": [
+            [
+              [],
+              false
+            ],
+            [
+              [
+                "tap_takduschen_l0_x62_z715"
+              ],
+              true
+            ],
+            [
+              [],
+              false
+            ]
+          ]
+        },
+        "tap_blandaren_l1_x40_z655": {
+          "landingCm": [
+            39.500001072883606,
+            655.2949905395508,
+            402.29997634887695
+          ],
+          "collision": "<CollisionEnabled.NO_COLLISION: 0>",
+          "streamMaterial": "M_LundenTapStream",
+          "splashMaterial": "M_LundenTapSplash",
+          "visibility": [
+            [
+              [],
+              false
+            ],
+            [
+              [
+                "tap_blandaren_l1_x40_z655"
+              ],
+              true
+            ],
+            [
+              [],
+              false
+            ]
+          ]
+        },
+        "tap_duschen_l1_x42_z558": {
+          "landingCm": [
+            97.66037464141846,
+            558.4449768066406,
+            325.6999969482422
+          ],
+          "collision": "<CollisionEnabled.NO_COLLISION: 0>",
+          "streamMaterial": "l1007-showers_material_0",
+          "splashMaterial": "M_LundenTapSplash",
+          "visibility": [
+            [
+              [],
+              false
+            ],
+            [
+              [
+                "tap_duschen_l1_x42_z558"
+              ],
+              true
+            ],
+            [
+              [],
+              false
+            ]
+          ]
+        }
+      },
+      "tapLevers": {
+        "tap_koksblandaren_l0_x531_z208": {
+          "pivotCm": [
+            549.1199970245361,
+            203.97000312805176,
+            100.0
+          ],
+          "midAngleDeg": 31.36526652345824,
+          "openAngleDeg": 38.00000125373334,
+          "returnErrorDeg": 0.0
+        },
+        "tap_blandaren_l0_x42_z468": {
+          "pivotCm": [
+            26.179999113082886,
+            471.61498069763184,
+            98.00000190734863
+          ],
+          "midAngleDeg": 31.365266523458004,
+          "openAngleDeg": 38.0000012537331,
+          "returnErrorDeg": 2.4148365394514667e-06
+        },
+        "tap_blandaren_l0_x40_z555": {
+          "pivotCm": [
+            28.49999964237213,
+            555.1549911499023,
+            100.0
+          ],
+          "midAngleDeg": 31.365266523458004,
+          "openAngleDeg": 38.0000012537331,
+          "returnErrorDeg": 2.4148365394514667e-06
+        },
+        "tap_blandaren_l1_x40_z655": {
+          "pivotCm": [
+            28.49999964237213,
+            655.2949905395508,
+            425.0
+          ],
+          "midAngleDeg": 31.365266523458004,
+          "openAngleDeg": 38.0000012537331,
+          "returnErrorDeg": 2.4148365394514667e-06
+        }
+      },
+      "sixSourceTransitions": {
+        "tap_koksblandaren_l0_x531_z208": {
+          "states": [
+            {
+              "method": "initialOff",
+              "waterHidden": true,
+              "splashHidden": true,
+              "targetOpen": false,
+              "changeDelta": 0,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.2240000069141388
+            },
+            {
+              "method": "OpenDoor",
+              "waterHidden": false,
+              "splashHidden": false,
+              "targetOpen": true,
+              "changeDelta": 1,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.2240000069141388
+            },
+            {
+              "method": "OpenDoor",
+              "waterHidden": false,
+              "splashHidden": false,
+              "targetOpen": true,
+              "changeDelta": 1,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.2240000069141388
+            },
+            {
+              "method": "CloseDoor",
+              "waterHidden": true,
+              "splashHidden": true,
+              "targetOpen": false,
+              "changeDelta": 2,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.2240000069141388
+            }
+          ],
+          "events": [
+            true,
+            false
+          ]
+        },
+        "tap_blandaren_l0_x42_z468": {
+          "states": [
+            {
+              "method": "initialOff",
+              "waterHidden": true,
+              "splashHidden": true,
+              "targetOpen": false,
+              "changeDelta": 0,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.2240000069141388
+            },
+            {
+              "method": "OpenDoor",
+              "waterHidden": false,
+              "splashHidden": false,
+              "targetOpen": true,
+              "changeDelta": 1,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.2240000069141388
+            },
+            {
+              "method": "OpenDoor",
+              "waterHidden": false,
+              "splashHidden": false,
+              "targetOpen": true,
+              "changeDelta": 1,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.2240000069141388
+            },
+            {
+              "method": "CloseDoor",
+              "waterHidden": true,
+              "splashHidden": true,
+              "targetOpen": false,
+              "changeDelta": 2,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.2240000069141388
+            }
+          ],
+          "events": [
+            true,
+            false
+          ]
+        },
+        "tap_blandaren_l0_x40_z555": {
+          "states": [
+            {
+              "method": "initialOff",
+              "waterHidden": true,
+              "splashHidden": true,
+              "targetOpen": false,
+              "changeDelta": 0,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.2240000069141388
+            },
+            {
+              "method": "OpenDoor",
+              "waterHidden": false,
+              "splashHidden": false,
+              "targetOpen": true,
+              "changeDelta": 1,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.2240000069141388
+            },
+            {
+              "method": "OpenDoor",
+              "waterHidden": false,
+              "splashHidden": false,
+              "targetOpen": true,
+              "changeDelta": 1,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.2240000069141388
+            },
+            {
+              "method": "CloseDoor",
+              "waterHidden": true,
+              "splashHidden": true,
+              "targetOpen": false,
+              "changeDelta": 2,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.2240000069141388
+            }
+          ],
+          "events": [
+            true,
+            false
+          ]
+        },
+        "tap_takduschen_l0_x62_z715": {
+          "states": [
+            {
+              "method": "initialOff",
+              "waterHidden": true,
+              "splashHidden": true,
+              "targetOpen": false,
+              "changeDelta": 0,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.5
+            },
+            {
+              "method": "OpenDoor",
+              "waterHidden": false,
+              "splashHidden": false,
+              "targetOpen": true,
+              "changeDelta": 1,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.5
+            },
+            {
+              "method": "OpenDoor",
+              "waterHidden": false,
+              "splashHidden": false,
+              "targetOpen": true,
+              "changeDelta": 1,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.5
+            },
+            {
+              "method": "CloseDoor",
+              "waterHidden": true,
+              "splashHidden": true,
+              "targetOpen": false,
+              "changeDelta": 2,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.5
+            }
+          ],
+          "events": [
+            true,
+            false
+          ]
+        },
+        "tap_blandaren_l1_x40_z655": {
+          "states": [
+            {
+              "method": "initialOff",
+              "waterHidden": true,
+              "splashHidden": true,
+              "targetOpen": false,
+              "changeDelta": 0,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.2240000069141388
+            },
+            {
+              "method": "OpenDoor",
+              "waterHidden": false,
+              "splashHidden": false,
+              "targetOpen": true,
+              "changeDelta": 1,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.2240000069141388
+            },
+            {
+              "method": "OpenDoor",
+              "waterHidden": false,
+              "splashHidden": false,
+              "targetOpen": true,
+              "changeDelta": 1,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.2240000069141388
+            },
+            {
+              "method": "CloseDoor",
+              "waterHidden": true,
+              "splashHidden": true,
+              "targetOpen": false,
+              "changeDelta": 2,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.2240000069141388
+            }
+          ],
+          "events": [
+            true,
+            false
+          ]
+        },
+        "tap_duschen_l1_x42_z558": {
+          "states": [
+            {
+              "method": "initialOff",
+              "waterHidden": true,
+              "splashHidden": true,
+              "targetOpen": false,
+              "changeDelta": 0,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.5
+            },
+            {
+              "method": "OpenDoor",
+              "waterHidden": false,
+              "splashHidden": false,
+              "targetOpen": true,
+              "changeDelta": 1,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.5
+            },
+            {
+              "method": "OpenDoor",
+              "waterHidden": false,
+              "splashHidden": false,
+              "targetOpen": true,
+              "changeDelta": 1,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.5
+            },
+            {
+              "method": "CloseDoor",
+              "waterHidden": true,
+              "splashHidden": true,
+              "targetOpen": false,
+              "changeDelta": 2,
+              "audioIsPlaying": false,
+              "audioVolumeMultiplier": 0.5
+            }
+          ],
+          "events": [
+            true,
+            false
+          ]
+        }
+      }
+    },
+    "capture": {
+      "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+      "completed": false,
+      "phases": [
+        {
+          "name": "Pilot-only",
+          "startedMonotonic": 28952.895058008
+        }
+      ],
+      "moduleBindings": [
+        {
+          "module": "screenshot_level",
+          "file": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/screenshot_level.py",
+          "sha256": "c6bff945132b71cdc85031ffe7f5efc8ab7afe538ed700a6109735ed5fda5631",
+          "reusedExactExistingModule": false
+        },
+        {
+          "module": "pilot_guard_2544",
+          "file": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/preparation/pilot_guard.py",
+          "sha256": "29b7060091d57ff8a6e2c813fb4e224bd6bfa2ae47c0265b99b11ea3dc27ba8a",
+          "reusedExactExistingModule": false
+        }
+      ],
+      "error": "KeyError('sunPitch')",
+      "prerequisites": {
+        "waterPassed": true,
+        "freshUiResult": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Saved/ui-result.json",
+        "gameWorldAbsent": true,
+        "finalUiAndWaterAutomationSuccess": "Required separately by outer report"
+      },
+      "seconds": 1.147962817001826
+    },
+    "completedOriginalPNGs": 0
+  },
+  "wrapperGone": true,
+  "receivedSignals": [],
+  "cleanupConfirmed": true
+}

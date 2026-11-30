@@ -1,0 +1,20 @@
+{
+  "preparationOnly": false,
+  "rootGo": true,
+  "config": {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/config.json",
+    "sha256": "52c39fe921847f89f813666a7e4678e6be81435761e8165e4718eac0974adf01"
+  },
+  "phaseDirectory": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2",
+  "runDirectory": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T212944822620-753281",
+  "uiResult": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Saved/ui-result.json",
+  "testStartReceipt": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/test-start-receipt.json",
+  "acceptance": {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/preparation/accept_capture.py",
+    "sha256": "22a194b38ed3cadf3fa6805e6680dd010049702ef5dca093c45723962802d83f"
+  },
+  "pngReader": {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/analyze-images.py",
+    "sha256": "4182a97219bb224281024993aa783d56941cf885f25231cf8cb6ce34f4071130"
+  }
+}

@@ -1,0 +1,462 @@
+{
+  "startedUtc": "2026-11-30T21:05:13.978959+00:00",
+  "command": [
+    "/usr/bin/python3",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/run-canonical.py",
+    "--execute-after-root-go"
+  ],
+  "wallBudgetSeconds": 1500,
+  "reassessmentSeconds": 600,
+  "cleanupGraceSeconds": 30,
+  "killReapPollSeconds": 2,
+  "cancelReason": null,
+  "progressAt600": {
+    "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+    "project": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden",
+    "completed": false,
+    "passed": false,
+    "steps": [
+      {
+        "step": "export",
+        "passed": true,
+        "result": "Unreal export is current: 15 files, 9446 nodes (9446 ids, each in one zone), 328 sources (exported from 3ad6a999, HEAD ea071ffc)\n",
+        "seconds": 1.214
+      },
+      {
+        "step": "seasons",
+        "passed": true,
+        "result": null,
+        "seconds": 0.255
+      },
+      {
+        "step": "import",
+        "passed": true,
+        "result": null,
+        "seconds": 202.166
+      },
+      {
+        "step": "build_l1007",
+        "passed": true,
+        "result": null,
+        "seconds": 38.827
+      },
+      {
+        "step": "build_exterior",
+        "passed": false
+      }
+    ]
+  },
+  "wrapperIdentity": {
+    "pid": 299231,
+    "startTicks": "2701685",
+    "state": "R",
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/run-canonical.py",
+      "--execute-after-root-go"
+    ]
+  },
+  "rawWaitid": {
+    "si_pid": 299231,
+    "si_code": 1,
+    "si_status": 0
+  },
+  "rawWaitpid": {
+    "pid": 299231,
+    "status": 0,
+    "exitCode": 0,
+    "exitedNormally": true,
+    "signal": null
+  },
+  "outstandingUnreaped": false,
+  "preparedManifestSha256": "c2df9ee0c3c12d12250f966a1d226b0e5fd3e3a90f791d1089f260f7ab4b456f",
+  "latestResources": {
+    "at": "2026-11-30T21:23:38.878461+00:00",
+    "monotonic": 28121.755431311,
+    "memAvailableGiB": 27.56536865234375,
+    "swapUsedKiB": 524,
+    "pswpin": 0,
+    "pswpout": 8,
+    "pageSizeBytes": 4096,
+    "psi": {
+      "some": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 188456
+      },
+      "full": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 182784
+      }
+    }
+  },
+  "memoryHealth": {
+    "sample": {
+      "at": "2026-11-30T21:23:38.878461+00:00",
+      "monotonic": 28121.755431311,
+      "memAvailableGiB": 27.56536865234375,
+      "swapUsedKiB": 524,
+      "pswpin": 0,
+      "pswpout": 8,
+      "pageSizeBytes": 4096,
+      "psi": {
+        "some": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 188456
+        },
+        "full": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 182784
+        }
+      }
+    },
+    "baseline": {
+      "at": "2026-11-30T21:05:26.168537+00:00",
+      "monotonic": 27029.045513686,
+      "memAvailableGiB": 27.75597381591797,
+      "swapUsedKiB": 524,
+      "pswpin": 0,
+      "pswpout": 8,
+      "pageSizeBytes": 4096,
+      "psi": {
+        "some": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 114714
+        },
+        "full": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 109514
+        }
+      }
+    },
+    "swapGrowthKiB": 0,
+    "swapoutMiBPerSecond": 0.0,
+    "swapinMiBPerSecond": 0.0,
+    "consecutiveHighSwapoutIntervals": 0,
+    "cancelReason": null
+  },
+  "recovery": {
+    "at": "2026-11-30T21:23:39.936124+00:00",
+    "wrapper": null,
+    "ownedRun": {
+      "wrapperPID": 299231,
+      "slots": [
+        {
+          "path": "/home/devcontainers/.local/state/lunden-editor-slots/slot-1",
+          "owner": "olw-win10-codex-20261130 #2544 canonical import attempt4"
+        }
+      ],
+      "nativeCommand": [
+        "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+        "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject",
+        "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T210526808091-299231/LowEngine.ini",
+        "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+        "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+        "-unattended",
+        "-nosplash",
+        "-nosound",
+        "-nop4",
+        "-stdout",
+        "-FullStdOutLogOutput",
+        "-NoCrashDialog",
+        "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T210526808091-299231/editor.log",
+        "-nullrhi",
+        "-run=pythonscript",
+        "-script=/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/canonical-sync.py"
+      ],
+      "run": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T210526808091-299231",
+      "result": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T210526808091-299231/result.json",
+      "zenGuard": {
+        "path": "/tmp/lunden-unreal-zen-8558.lock",
+        "port": 8558,
+        "owner": "olw-win10-codex-20261130 #2544 canonical import attempt4",
+        "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+        "acquired": true,
+        "released": true,
+        "cleanupConfirmed": true,
+        "wrapperPid": 299231,
+        "wrapperStartTicks": "2701685"
+      },
+      "at": "2026-11-30T21:23:39.044918+00:00",
+      "canonicalZenOwnerAtSlot": {
+        "path": "/tmp/lunden-unreal-zen-8558.lock",
+        "port": 8558,
+        "owner": "olw-win10-codex-20261130 #2544 canonical import attempt4",
+        "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+        "acquired": true,
+        "released": false,
+        "cleanupConfirmed": true,
+        "wrapperPid": 299231,
+        "wrapperStartTicks": "2701685"
+      },
+      "slotEnteredAt": "2026-11-30T21:05:27.346945+00:00",
+      "slotExitedAt": "2026-11-30T21:23:38.723979+00:00",
+      "recordedSlotPathsRemaining": []
+    },
+    "directChildrenNow": [],
+    "knownOwnedChildren": {
+      "303103:2703022": {
+        "pid": 303103,
+        "startTicks": "2703022",
+        "state": "R",
+        "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+        "argv": [
+          "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+          "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject",
+          "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T210526808091-299231/LowEngine.ini",
+          "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+          "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+          "-unattended",
+          "-nosplash",
+          "-nosound",
+          "-nop4",
+          "-stdout",
+          "-FullStdOutLogOutput",
+          "-NoCrashDialog",
+          "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T210526808091-299231/editor.log",
+          "-nullrhi",
+          "-run=pythonscript",
+          "-script=/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/canonical-sync.py"
+        ],
+        "exactNativeCommandMatch": true,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "303657:2703269": {
+        "pid": 303657,
+        "startTicks": "2703269",
+        "state": "S",
+        "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealTraceServer",
+        "argv": [
+          "../../../Engine/Binaries/Linux/UnrealTraceServer",
+          "fork",
+          "--sponsor=303103"
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "303658:2703269": {
+        "pid": 303658,
+        "startTicks": "2703269",
+        "state": "Z",
+        "exe": null,
+        "argv": [
+          ""
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "306894:2704053": {
+        "pid": 306894,
+        "startTicks": "2704053",
+        "state": "Z",
+        "exe": null,
+        "argv": [
+          ""
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      },
+      "322572:2709110": {
+        "pid": 322572,
+        "startTicks": "2709110",
+        "state": "S",
+        "exe": "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver",
+        "argv": [
+          "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver",
+          "--port",
+          "8558",
+          "--data-dir",
+          "/mnt/d/LundenLinux/release-2527-20261130/Zen",
+          "--http",
+          "asio",
+          "--gc-cache-duration-seconds",
+          "1209600",
+          "--gc-interval-seconds",
+          "21600",
+          "--gc-low-diskspace-threshold",
+          "2147483648",
+          "--cache-bucket-limit-overwrites",
+          "--quiet",
+          "--restrict-content-types",
+          "--allow-external-oidctoken-exe=false",
+          "--security-config-path",
+          "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/security-config.json",
+          "--owner-pid",
+          "303103",
+          "--child-id",
+          "Zen_303103_Startup",
+          "--detach"
+        ],
+        "exactNativeCommandMatch": false,
+        "scope": "direct child of our unreaped wrapper; shared services are not signal targets"
+      }
+    },
+    "cleanupAuthority": "Only own wrapper signalled here; Root must verify exact identities before any recovery"
+  },
+  "actualShaderWorkerCounts": [
+    3
+  ],
+  "resourcesAt600": {
+    "at": "2026-11-30T21:15:06.220948+00:00",
+    "monotonic": 27609.097919687,
+    "memAvailableGiB": 22.562828063964844,
+    "swapUsedKiB": 524,
+    "pswpin": 0,
+    "pswpout": 8,
+    "pageSizeBytes": 4096,
+    "psi": {
+      "some": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 178944
+      },
+      "full": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 173345
+      }
+    }
+  },
+  "finishedUtc": "2026-11-30T21:23:39.936195+00:00",
+  "seconds": 1105.9572527380005,
+  "finalProgress": {
+    "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+    "project": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden",
+    "completed": true,
+    "passed": true,
+    "steps": [
+      {
+        "step": "export",
+        "passed": true,
+        "result": "Unreal export is current: 15 files, 9446 nodes (9446 ids, each in one zone), 328 sources (exported from 3ad6a999, HEAD ea071ffc)\n",
+        "seconds": 1.214
+      },
+      {
+        "step": "seasons",
+        "passed": true,
+        "result": null,
+        "seconds": 0.255
+      },
+      {
+        "step": "import",
+        "passed": true,
+        "result": null,
+        "seconds": 202.166
+      },
+      {
+        "step": "build_l1007",
+        "passed": true,
+        "result": null,
+        "seconds": 38.827
+      },
+      {
+        "step": "build_exterior",
+        "passed": true,
+        "result": null,
+        "seconds": 608.595
+      },
+      {
+        "step": "build_site",
+        "passed": true,
+        "result": null,
+        "seconds": 72.004
+      },
+      {
+        "step": "build_lighting",
+        "passed": true,
+        "result": null,
+        "seconds": 1.096
+      },
+      {
+        "step": "build_facade",
+        "passed": true,
+        "result": null,
+        "seconds": 13.051
+      },
+      {
+        "step": "build_vegetation",
+        "passed": true,
+        "result": null,
+        "seconds": 2.039
+      },
+      {
+        "step": "build_interaction",
+        "passed": true,
+        "result": null,
+        "seconds": 28.375
+      },
+      {
+        "step": "build_curtains",
+        "passed": true,
+        "result": null,
+        "seconds": 1.777
+      },
+      {
+        "step": "build_cabinet_washes",
+        "passed": true,
+        "result": null,
+        "seconds": 1.47
+      },
+      {
+        "step": "build_rug_pool",
+        "passed": true,
+        "result": null,
+        "seconds": 5.023
+      },
+      {
+        "step": "build_patio_glass",
+        "passed": true,
+        "result": null,
+        "seconds": 2.517
+      },
+      {
+        "step": "lighting-check-after",
+        "passed": true,
+        "result": null,
+        "seconds": 0.349
+      },
+      {
+        "step": "compose-check",
+        "passed": true,
+        "result": null,
+        "seconds": 3.006
+      },
+      {
+        "step": "import-check",
+        "passed": true,
+        "result": null,
+        "seconds": 9.866
+      },
+      {
+        "step": "sync-stamp",
+        "passed": true,
+        "result": "sync stamp written: complete sync of 3ad6a999 (export, seasons, import, build_l1007, build_exterior, build_site, build_lighting, build_facade, build_vegetation, build_interaction, build_curtains, build_cabinet_washes, build_rug_pool, build_patio_glass, compose-check, import-check)\n",
+        "seconds": 0.217
+      },
+      {
+        "step": "release-gate",
+        "passed": true,
+        "result": "  Unreal export is current: 15 files, 9446 nodes (9446 ids, each in one zone), 328 sources (exported from 3ad6a999, HEAD ea071ffc)\nUnreal import is current: 14 zones (fixture, fond, gard, hus-l, kvarteret, l1007-entre, l1007-showers, l1007-tap-levers, l1007-tap-water, l1007-uteplats, l1007-window-coverings, l1007, omgivning, vegetation) match the export of 3ad6a999; last sync-import complete\n",
+        "seconds": 2.443
+      }
+    ],
+    "protectedAuthoredCount": 259
+  },
+  "wrapperGone": true,
+  "receivedSignals": [],
+  "cleanupConfirmed": true
+}

@@ -1,0 +1,51 @@
+# #2544 combined rendered verification, phase 2 — preparation only
+
+Source is the explicitly green ea071ffcc6458f2d77b6500f7547918eb6075144 (CI 46511287377), checkout /home/devcontainers/wt/codex-2544-ea-linux. Root approved preparing this successor, not launching it. canonical-4 currently owns the only native engine. The final normal canonical success/result/stamp/release gate and a new exact world manifest are missing prerequisites until actually completed. No root-go.json or final prepared-files.json exists for this rendered phase.
+
+## Source changes relative to the reviewed rendered-1 plan
+
+The full reviewed acceptance/lifecycle contract remains in ../rendered-1/PLAN.md (SHA 0618558aae20a62703cdffb05c239e8e2c432c0753b7a8cb3e29efac3c5e7e9d). All 221 old preparation bindings and failed canonical evidence are preserved. This phase uses fresh outputs and the new source; it does not edit the old preparation or partial failed world.
+
+The two published capture helper files are now in the selected main revision, with byte-identical hashes: capture_lighting 810e3f84, capture_parasol 6f4df361. parasol_control 76e87a22, screenshot_level c6bff945, capture_light d9456ada, UI 1c1dc197 and canonical water source b05fea6e are also byte-identical. Therefore captureRoot=sourceRoot=the current release checkout: no 205-file old-source overlay is used. Every explicit runtime import still verifies its actual __file__ and hash under this SAME source. Conflicting sys.modules entries fail; no generic cache clearing.
+
+accept_capture changes only RELEASE_SOURCE/CAPTURE_SOURCE constants to ea071ffc and two obsolete error-message references. measurements SHA remains 5c8da1947e943a3337b47900ffe78ea04877b11c87b51c5f033444ef4b4d4871, scene SHA 8abc0d37f0b9b29d5278167cae5cd4b959ec0cc9e1b0c43d5c5202112bedcd53, and all metadata/pose/camera/GUID-independent assertions remain unchanged. The actual metadata says which source was tested; no old snapshot is presented as current main.
+
+The wrapper adds only the same actual Git-derived mode/nlink guard approved for canonical-4 and a durable test-start receipt before runner.main: source full SHA, actual integer testStartNs and timestamp. The exact same integer enters the editor environment; it is not guessed afterward. The post-exit contract binds this receipt, exact config/hash, observed run directory, phase directory, actual Saved UI path and exact acceptance helper/hash. All other differences are source/phase/path bindings. Diffs are preserved alongside the files. No tests are repeated for unchanged helpers.
+
+## One bounded editor and normal guards
+
+One rendered Automation invocation only, engine timeout 1170 s, supervisor wall 1200 s, at most 30 s finite cleanup; supervisor hard boundary 1230 s. At 600 s inspect real phase/PNG progress and resources. No extension, retry, extra editor, image, camera or cold restart. The legacy all-Generated Nanite preparation remains and can exceed this budget; incomplete rendering stays incomplete. Existing UI/water duration 215.63 s and prior long no-image capture intervals are context, not a completion guarantee.
+
+Use the unchanged reviewed own-signal watch -> official recorder -> finite supervisor -> run-rendered -> canonical run-linux -> editor. Native, runner/private wrapper, supervisor, recorder child rawwait, watch child rawwait and actual tool status remain distinct. The watch only rethrows incoming TERM/INT to itself and never signals a child/group. Its own kernel wait stays unknown unless actually observed externally.
+
+Fresh >=18 GiB WSL / >=10 GiB Windows gates, stable <=1 MiB historical swap and PSI baseline over >=10 s, no competing local native/Zen or PC slot. Same existing 10 s health loop: own-wrapper cancel on RAM <6 GiB, new swap growth >=64 MiB from the fixed baseline, swap writes >=16 MiB/s for two consecutive intervals, or actual shader workers >3. No OS/global settings or new monitoring. Canonical main takes real Zen before real PC slot/memory; the decorator only logs ownership. Per-run rendered low_ini(30,13) bytes/SHA ab68ed4ca5346b3592bd4fc18c92a90211a763df3553f0dedd9bf9e5d07f26ac must match before Popen. Product/Windows defaults stay unchanged.
+
+Private authenticated Xvfb with private cookie/directory, no TCP, explicit private DISPLAY/XAUTHORITY, no WAYLAND_DISPLAY, plus RenderOffScreen. No user's visible desktop. The existing bounded helper cleans only its own Xvfb and auth paths and restores its environment. Cancellation covers staging, display, main and cleanup. Stage only three own exclusive-created exact script copies; never overwrite another file. Remove only exact matching owned copies, otherwise retain and report cleanup error.
+
+The supervisor signals only its own unreaped wrapper (TERM, optional KILL within fixed grace), uses finite WNOHANG reaping and preserves outstanding identity/recovery info. A forced wrapper kill cannot be called successful native cleanup. No manual editor/shader/shared Zen/unknown PID/group signals.
+
+## Ordered functional checks and exact world lifetime
+
+Require exactly these named Automation cases Success, with failed/notRun/inProcess zero: Editor.Python.Lunden.test_release_water, Editor.Python.Lunden.test_ui, Editor.Python.Lunden.test_zz_release_capture. The report's aggregate zero-error/native zero is insufficient by itself. Alphabetical engine ordering is preserved. The ZZ test requires fresh source-bound water receipt, UI output after this actual testStartNs and no GameWorld before any own map load.
+
+Water keeps both reviewed canonical assertion blocks and six actual event/idempotence/off-on paths, lever/stream/splash/audio binding states. No full-interaction #2532 pass or audible sound is claimed under -nosound. UI retains all ordinary assertions including visitors, measurement, K map and actual settings save/restart. No extra water image or new parity scope.
+
+Pilot-only follows completed UI/water/PIE. It binds the actual loaded Pilot UWorld/current/package before taking ownership, invokes ordinary day/evening light guards with actual component readbacks, then finally discards only that exact own world. Require returned/current blank UWorld, different package, no GameWorld and completed/ownMapDiscarded. No old UObjects are used by the next phase. This small result remains separately useful if the expensive later rendering is incomplete.
+
+After Pilot discard, exact source parasol_control/capture_parasol runtime imports are bound. The ordinary fresh runpy capture_lighting owns its own next map and exact finally-discard, with unchanged Nanite preparation. Only our sys.path/sys.argv are restored by the outer Python finally; it never discards an arbitrary world or clears unrelated modules.
+
+Exactly three original 640x360 patio SceneCapture PNGs with --exposure=game, no resizing/cropping: winter 24 December 2026 14:00 -> summer 21 June 2026 14:00 -> winter return, same loaded world. Fixed #2403 camera [230,1610,162] cm, yaw -25, pitch 12, roll 0, horizontal FOV 104.5048676, clear weather/no lamps. Disclose its difference from original bug yaw -8. Production AdvanceParasol receives elapsed=0, First=True and actual MPC values. Pose must really be 0 -> 1 -> 0; mesh/root/owner/parent remain the same. No product rule/asset mutation or substituted rendering path.
+
+The reviewed observer replaces only private Python screenshot_level spawn/render_view delegates around this sequence and restores exact originals in finally. It forwards exact arguments once and adds only diagnostic file I/O. Require positive observer-enter, three ordered render-begin/spawn-before/spawn-after/render-end groups and observer-restored with both identity flags true. Empty/partial/error events are not positive use evidence or signal/cost absence. Finish-loading/render/export remain one unsplit outer interval.
+
+## Mandatory after-exit gates
+
+Use the reviewed read-only postexit-prep/validate_postexit.py SHA 130d15251e0aef95cda1e491629dff588f417734bc741d400bd37600fb4a402d with an actual rebound contract. Its previously green CPU contracts are reused without a new test run. The small contract.template here is intentionally not an actual-run contract. After exit fill only the observed run path and bind actual start receipt/config/helper; preserve the contract and every negative validator report.
+
+Require all named Automation Success; fresh exact UI/water/capture/Pilot receipts; metadataPassed; unchanged accept_capture.verify_after_exit logAndListPassed; ordered real shot/discard/success markers and exactly three PNGs; positive observer entry/groups/restoration; and the existing extracted PNG inspect reader's signature/chunk CRC/IHDR/IEND/no trailing bytes/Pillow decoded 640x360 plus original bytes/SHA. Never execute the historical analyzer's old entrypoint or alter its images. The validator deliberately leaves fullAcceptance=false and wholeFrameReview pending Root.
+
+Separately require raw native/runner/wrapper/supervisor/recorder actual success and no errors/cancel/timeout, independent recorded PID/startTicks absence, own Xvfb/auth/slot/Zen cleanup, exact selected source/clean state, all 259 authored SHA and Git-derived RO modes (247 x 0444, 12 x 0555)/nlink1, complete current Generated/Import file-set/byte equality and final prepared inputs. Bind the successful current canonical result/stamp and exact current-world-manifest only after they exist. A failed gate leaves that scope red; no success or cleanup is synthesized from tool zero.
+
+Root must inspect all three unchanged COMPLETE original frames, their pose change and return. Publish genuine source-bound HTTPS originals and embed them in the issue comment before closure; Root owns this review and publication. There is no invented pixel tolerance or new broad visual parity requirement.
+
+This phase alone does not authorize ordinary Shipping cook, signed update/offline or promotion. After green current canonical/rendered scopes, submit normal release-linux.py --plan and fresh resources for Root's later cook go. Root signs test/stable, verifies actual accepted 0.3.4 installation update/save preservation and offline restart, rereads latest and carries all unchanged Windows/other signed pairs byte-exact before promotion. Original Unreal release only; no public-web transfer.

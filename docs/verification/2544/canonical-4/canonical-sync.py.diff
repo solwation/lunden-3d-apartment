@@ -1,0 +1,18 @@
+--- canonical-3/canonical-sync.py
++++ canonical-4/canonical-sync.py
+@@ -11,12 +11,12 @@
+ import runpy
+ import unreal as u
+ 
+-STATE = Path('/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-3')
+-ROOT = Path('/home/devcontainers/wt/codex-2544-linux')
++STATE = Path('/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4')
++ROOT = Path('/home/devcontainers/wt/codex-2544-ea-linux')
+ PROJECT = ROOT / 'unreal/Lunden'
+ TOOLS = ROOT / 'tools/unreal-engine'
+ PY = TOOLS / 'python'
+-HEAD = '8e5e1bf0c870c92863d266215754706b8481c5c9'
++HEAD = 'ea071ffcc6458f2d77b6500f7547918eb6075144'
+ BASELINE = json.loads((STATE / 'authored-before.json').read_text())
+ DERIVED = ('build_l1007', 'build_exterior', 'build_site', 'build_lighting',
+            'build_facade', 'build_vegetation', 'build_interaction',

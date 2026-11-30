@@ -1,0 +1,48 @@
+{
+  "outerExitCode": 1,
+  "signal": null,
+  "error": null,
+  "cleanupErrors": [],
+  "beforeGuards": {
+    "at": "2026-11-30T21:29:33.165703+00:00",
+    "authoredPassed": true,
+    "authoredCount": 259,
+    "authoredReadOnly": true,
+    "authoredExactModesPassed": true,
+    "authoredNlinkOne": true,
+    "materializedWorldPassed": true,
+    "materializedFileCount": 5334,
+    "preparedInputsPassed": true
+  },
+  "afterGuards": {
+    "at": "2026-11-30T21:37:36.901750+00:00",
+    "authoredPassed": true,
+    "authoredCount": 259,
+    "authoredReadOnly": true,
+    "authoredExactModesPassed": true,
+    "authoredNlinkOne": true,
+    "materializedWorldPassed": true,
+    "materializedFileCount": 5334,
+    "preparedInputsPassed": true
+  },
+  "displayCleanup": {
+    "serverPidGone": true,
+    "authFileGone": true,
+    "authDirectoryGone": true
+  },
+  "canonicalZenGuard": {
+    "path": "/tmp/lunden-unreal-zen-8558.lock",
+    "port": 8558,
+    "owner": "olw-win10-codex-20261130 #2544 UI water Pilot patio",
+    "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "wrapperPid": 753281,
+    "wrapperStartTicks": "2847333"
+  },
+  "recordedOwnSlotPathsRemaining": [],
+  "runnerResult": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T212944822620-753281/result.json",
+  "runnerReturnCode": 1,
+  "at": "2026-11-30T21:37:36.906411+00:00"
+}

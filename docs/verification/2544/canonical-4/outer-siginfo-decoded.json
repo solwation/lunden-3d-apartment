@@ -1,0 +1,55 @@
+{
+  "format": "ten int64 little-endian fields per 80-byte record",
+  "rawPath": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/outer-siginfo.bin",
+  "bytes": 240,
+  "sha256": "e3cb2315895836dbf3868e97dd9f0b539adb8de63bdcbf2abbedc085154d5e5d",
+  "records": [
+    {
+      "magic": 5500388575030424369,
+      "type": 1,
+      "pid": 299221,
+      "childPid": 0,
+      "signal": 0,
+      "senderPid": 0,
+      "senderUid": 0,
+      "siCode": 0,
+      "rawChildWait": -1,
+      "monotonicNs": 27016247731940
+    },
+    {
+      "magic": 5500388575030424369,
+      "type": 2,
+      "pid": 299221,
+      "childPid": 299227,
+      "signal": 0,
+      "senderPid": 0,
+      "senderUid": 0,
+      "siCode": 0,
+      "rawChildWait": -1,
+      "monotonicNs": 27016252614347
+    },
+    {
+      "magic": 5500388575030424369,
+      "type": 4,
+      "pid": 299221,
+      "childPid": 299227,
+      "signal": 0,
+      "senderPid": 0,
+      "senderUid": 0,
+      "siCode": 0,
+      "rawChildWait": 0,
+      "monotonicNs": 28122842373432
+    }
+  ],
+  "directChildRawWait": 0,
+  "incomingSignalRecords": [],
+  "ownFinalKernelWait": null,
+  "callerToolExit": null,
+  "limits": [
+    "Only this observer process is instrumented.",
+    "No incoming record does not establish signal absence.",
+    "A direct-child wait is not this wrapper or the editor wait.",
+    "Caller tool status requires an independent external receipt.",
+    "Sender PID/UID/code alone does not identify a historical executable or motive."
+  ]
+}

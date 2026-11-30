@@ -1,0 +1,70 @@
+{
+  "at": "2026-11-30T21:26:02.139317+00:00",
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "all259AuthoredAnd150InputsIndependentlyPassed": true,
+  "worldFiles": 5334,
+  "allWorldFileSetBytesSizesPassed": true,
+  "worldManifestSha256": "e513a39d182c741fbbeed6a1ad8ceff1935dba1eecf05561e9261e232511350c",
+  "canonicalResultSha256": "3c5cbce08abc37338c1c685f2e17f0a607ff63cba77c87fc8d60ee78c6f541b7",
+  "exactProcessIdentities": [
+    {
+      "pid": 299221,
+      "expectedStartTicks": "2701623",
+      "currentStartTicks": null,
+      "exactIdentityAbsent": true
+    },
+    {
+      "pid": 299227,
+      "expectedStartTicks": "2701625",
+      "currentStartTicks": null,
+      "exactIdentityAbsent": true
+    },
+    {
+      "pid": 299228,
+      "expectedStartTicks": "2701629",
+      "currentStartTicks": null,
+      "exactIdentityAbsent": true
+    },
+    {
+      "pid": 299231,
+      "expectedStartTicks": "2701685",
+      "currentStartTicks": null,
+      "exactIdentityAbsent": true
+    },
+    {
+      "pid": 303103,
+      "expectedStartTicks": "2703022",
+      "currentStartTicks": null,
+      "exactIdentityAbsent": true
+    },
+    {
+      "pid": 303657,
+      "expectedStartTicks": "2703269",
+      "currentStartTicks": null,
+      "exactIdentityAbsent": true
+    },
+    {
+      "pid": 303658,
+      "expectedStartTicks": "2703269",
+      "currentStartTicks": null,
+      "exactIdentityAbsent": true
+    },
+    {
+      "pid": 306894,
+      "expectedStartTicks": "2704053",
+      "currentStartTicks": null,
+      "exactIdentityAbsent": true
+    },
+    {
+      "pid": 322572,
+      "expectedStartTicks": "2709110",
+      "currentStartTicks": null,
+      "exactIdentityAbsent": true
+    }
+  ],
+  "ownZenAndSlotPathsAbsent": [
+    "/tmp/lunden-unreal-zen-8558.lock",
+    "/home/devcontainers/.local/state/lunden-editor-slots/slot-1"
+  ],
+  "nextStep": "prepare final rendered2manifest and freshactualresources, then separateRootgo"
+}

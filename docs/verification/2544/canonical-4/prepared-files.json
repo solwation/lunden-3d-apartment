@@ -1,0 +1,616 @@
+{
+  "at": "2026-11-30T21:03:43.027116+00:00",
+  "preparedOnly": true,
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "files": {
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/decode.py": {
+      "bytes": 2190,
+      "sha256": "4811d7b76a179562d0ade4f92cf2ee88cef585065d1c62c2cad0efda245e38d9"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/watch": {
+      "bytes": 16992,
+      "sha256": "aeb4d884aab42a23be9d605718f2ed3560322ab341905634deac9f1c6a526231"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/watch.c": {
+      "bytes": 3247,
+      "sha256": "ff42cefe8940e424e2bc0995669d9f5af0f62402972c5990db8ef8f9eae7c860"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/PLAN.md": {
+      "bytes": 10386,
+      "sha256": "d68640075ff1ed650872270666ca54170bf68c576afc0212d056c07acc22581e"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/authored-before.json": {
+      "bytes": 37147,
+      "sha256": "d7994ecafd9be264132c162a097a2ee657a521b0f3d3ebe3266388c01432d569"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/authored-lfs-provenance.json": {
+      "bytes": 130184,
+      "sha256": "197c28a831db3cd3e78c527b391851f410c0f4ae610edee7ba456f37db95c9e4"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/authored-modes.json": {
+      "bytes": 51510,
+      "sha256": "5b1376e314f82ce5569b554828a644891222b54669ebb71d5b423f942e892860"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/canonical-sync.py": {
+      "bytes": 5608,
+      "sha256": "68605720754873c701826685790b2453b868384df0570c32cf88885b0f2c3b95"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/canonical-sync.py.diff": {
+      "bytes": 829,
+      "sha256": "3812eba69b7fd0766e4eea6abc44a21198eb16e5930243ce883fd08c73f3cf14"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/check-export.log": {
+      "bytes": 129,
+      "sha256": "ed931380aaa2cef1ba7afb7364e95e7c99410d1a8bb27502e6162ed7330c5c41"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/config.json": {
+      "bytes": 980,
+      "sha256": "79825f4b03b3e727ad396c976e415902d0a6b7029ecdbea9e1c337dc6d9b6724"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/expected-LowEngine.ini": {
+      "bytes": 4560,
+      "sha256": "41b6bc75ae7589fdbadc2809ad3d9cb4e415fc9df8d840e40460f89624e7c38d"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/export-download.json": {
+      "bytes": 1438,
+      "sha256": "1fbfea008e07301f249d803c864db3fc4d53367403b4ffdf33224bdb705fd53c"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/export-key.json": {
+      "bytes": 126,
+      "sha256": "2695c7c401872257976a3f9939768f71229f1ae390b99949e6b338d82c41f636"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/harness-reuse-provenance.json": {
+      "bytes": 1883,
+      "sha256": "48c95d74324800245ed7cabec9745b010bd9264570143b1d0212900ef25d4d5e"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/launch-command.json": {
+      "bytes": 1342,
+      "sha256": "3bf25bf6e1a0de88f9000f302887b017a7f93a7c78484368e913b19a2b7c64b4"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/memory_health.py": {
+      "bytes": 4302,
+      "sha256": "1084c23ffd5583002cb4ea0776fcc7f9a9465b0416168405a476773c0999556a"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/nullrhi-workers-reference.json": {
+      "bytes": 1084,
+      "sha256": "eb46e0a8c3671bffa83a227af90d9de2de9467f8fd65102c61f7cf0ba8b6bb0f"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/run-canonical.py": {
+      "bytes": 10319,
+      "sha256": "3038ba09b9d76288c242ccc229810ec36b1b48b7b2bb2d88b7f32120741868d4"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/run-canonical.py.diff": {
+      "bytes": 1329,
+      "sha256": "08bb5b578051798aa3ac360128779bf2526267873325c9d9322c80c814680bc1"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/seed-generated-manifest.json": {
+      "bytes": 923662,
+      "sha256": "d78698984a30d1deae4aa1387e107f244d849bd6b83442f39dc824381de875e7"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/seed-prior-sync-stamp.json": {
+      "bytes": 1394,
+      "sha256": "0529698bf352849b4157289276d5a73ad0f7aee8af9efbe933f6fb3abf95b82a"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/source-change-review.json": {
+      "bytes": 1814,
+      "sha256": "b66963c76be9012cbb4e6902e8e8c729f580c712b3a845259e0840ce6d41e995"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/source-changed-files.txt": {
+      "bytes": 11353,
+      "sha256": "abce1ca4fd9156f0e7fa854842ccbcc108a20f10c19aae0677f0391d074d717c"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/source-ci.json": {
+      "bytes": 229,
+      "sha256": "cdaebd624ca030cb5753dec607895dfaa7e8b9db2349c3efc714e86902008899"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/source-pin.json": {
+      "bytes": 989,
+      "sha256": "c1446c56d012c422b5c5d30cc6de6a721460585b13e1cb4fe389d517837706be"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/source-relevant.diff": {
+      "bytes": 54111,
+      "sha256": "2282a8c11603196ea0c5807938b3f98fdc7103ef865b4b0bb6065e750d820b67"
+    },
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/supervise.py": {
+      "bytes": 8606,
+      "sha256": "c8a97ba2871debe847b07b3bb128c06000dcfe1b2c70e8895e0374c4862b53cb"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/check-export.mjs": {
+      "bytes": 6527,
+      "sha256": "88900f16c9bc8a939ce9510c6605094bc9e2ebeff63aa8ffba1c93d6afab4f41"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/check-import.mjs": {
+      "bytes": 10422,
+      "sha256": "48add2840217073d1939dee19205a8885f623463b6020839c500aafbd43dce64"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/facade/band.hlsl": {
+      "bytes": 214,
+      "sha256": "01b79235348f8551b62ae20c5427f7a817b2133015eab14a1010c28ceb271e95"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/facade/display_wash.hlsl": {
+      "bytes": 1168,
+      "sha256": "e9d977b76e9fe26b2864e554683e62f9437df5992cc3038e5982b7d4fcb6f25d"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/facade/lens.hlsl": {
+      "bytes": 202,
+      "sha256": "c8e1fec7e696246fbfdae85df86e975377f28cb5b1403ed10b1b2520c4ba2015"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/facade/pergola.hlsl": {
+      "bytes": 516,
+      "sha256": "ed673e4b6ca9b973fc6d44c682ce79d3f60f3641781a431619d06d7af456b6e8"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/facade/room.hlsl": {
+      "bytes": 2308,
+      "sha256": "e3993b89cd95d2d20f3298c435d596b716553e2725a88c8cec233d730d1f9bcc"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/facade/wash.hlsl": {
+      "bytes": 357,
+      "sha256": "4e7262ebb8ac9efb209a96bbc6fc5dbbb77b245caff424ee5da7ad4ddc21be55"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/facade/window.hlsl": {
+      "bytes": 2360,
+      "sha256": "3cb8ab9fb4e559ec355b88670dec13f2082bdc1db8aa034997be305acd157bde"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/linux-low.ini": {
+      "bytes": 1134,
+      "sha256": "916d0f4ad7f099233dad8ef054dfa647bdac097df663e464ad7b024a5cde0536"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/material-map.json": {
+      "bytes": 58317,
+      "sha256": "b330639b8be9c8753c52db1d7fcc2fc8d1ad37dff6c1c88d43278981ea60728f"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/backdrop_material.py": {
+      "bytes": 4464,
+      "sha256": "6280e951029a456a3b3ec5dab116f719883fe9b0ae025b05a345363e72a2cda1"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_audio.py": {
+      "bytes": 57447,
+      "sha256": "8c14eaa43d12490d07a8d277598971b87c088d41df713bac237557fcc6d5921b"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_avatar_looks.py": {
+      "bytes": 74539,
+      "sha256": "c0cc0e05ee1abc38b9111c3735d94ba6b6e2dafa45ea858ada2cb955d32c0eeb"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_avatar_rig.py": {
+      "bytes": 54530,
+      "sha256": "991ca953463fc561b1a4b47f3fcb9021df94e3691229ba0e6395fc8ad0a0606b"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_cabinet_washes.py": {
+      "bytes": 20551,
+      "sha256": "080fd1cb68d86166f87e0f66dd97e19f7845186d6e2a82ae6d37bde2375aa17a"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_curtains.py": {
+      "bytes": 10850,
+      "sha256": "bdf509844bd1af68221b689e391ceffde90d62d60228107f352239002bf4053b"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_display_pools.py": {
+      "bytes": 17719,
+      "sha256": "f1a0b0562c107a1a30331faff8dc6012864105ede0daddba21c332cf263f8812"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_exterior.py": {
+      "bytes": 12844,
+      "sha256": "183d6fd285c06f16f0cd8e572971017eff845556a96dd5588a704cf6d9043d21"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_facade.py": {
+      "bytes": 19421,
+      "sha256": "6da0979a0b2c9afb19dee60e3b6d172c7ebe4d024ee143ba66454972d9e0a98a"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_furnishing_profile.py": {
+      "bytes": 7442,
+      "sha256": "d4cbaacfd64d9f0a2ea38ff74ef175e5faee64724267a5225757707c354d9b7b"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_interaction.py": {
+      "bytes": 57315,
+      "sha256": "436644de3a9ca1ab7649f58216f493ac2244402424f86f991ce82299d36fc8ee"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_l1007.py": {
+      "bytes": 7252,
+      "sha256": "fda05805b5e7a657ff27182c132d16c0b114de71591164bf909614ff37b55a7b"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_lighting.py": {
+      "bytes": 97280,
+      "sha256": "c7f53dccde573b389a1995a1f41d13ee6727ec16412c5d09f0ceb8755e03b417"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_materials.py": {
+      "bytes": 66270,
+      "sha256": "4eb9ff7d3ab3f4194770f8653b5ecf9164cedbd37c4e36c693d05599fe7600e9"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_network.py": {
+      "bytes": 18457,
+      "sha256": "036257b579d9bff0025615c18355f69a4bfb16e2b412fb701d30dcc986505004"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_network_peers.py": {
+      "bytes": 15072,
+      "sha256": "8b7ec00269bdf406ab2158b5179068aad50c60aa1be2ca9138b233f353fde5c5"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_network_shared.py": {
+      "bytes": 14516,
+      "sha256": "ed0b602d087b53b1a7d705b4d001bb6769c437521cc8733b3637312cd498aaf9"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_patio_glass.py": {
+      "bytes": 495,
+      "sha256": "0eab7d14ec9e20d3d03d1a679bd5316d127667531c35824fc6df75416a1e9591"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_pilot_collision.py": {
+      "bytes": 4910,
+      "sha256": "49a8279a6294a1dc8697f35d019a00ac2539891454b15a1ea3342b62a3064d0e"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_pilot_doors.py": {
+      "bytes": 10249,
+      "sha256": "93b073529e0e3e0b9789c53d1f8aafc601f8501ecb18025e67e1c3c411b9dac0"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_player.py": {
+      "bytes": 42224,
+      "sha256": "8e5fa5c5fac002c62160181c03a551bad7f037e7c0718fe7d5c7871a2cc30e06"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_rug_pool.py": {
+      "bytes": 17636,
+      "sha256": "aa171753e9728ba12fd425b9038fc4332a2c5cb32490f7042027c3c688a58392"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_save.py": {
+      "bytes": 33164,
+      "sha256": "04adffb8613d94303738f20f264d6f5c2495a4d334fe4b97093f09517843ef54"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_seasons.py": {
+      "bytes": 21555,
+      "sha256": "33ab2c0759b6a54cd465f6a3ec7e72cdede9e366e96a59b0dfd80b812c3d3e9c"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_site.py": {
+      "bytes": 8355,
+      "sha256": "2a60182a083a63606c414a9f67cc23325232acaf44fa893d217c1e934b660180"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_source_ambient.py": {
+      "bytes": 31608,
+      "sha256": "7708cbc3a99f0d783134d216f5b57a5cf56eeb2a18f0cdca834c58beb6aa5942"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_ui.py": {
+      "bytes": 95893,
+      "sha256": "08275b8f6b5a5c0a4e3d102dde8de9209d9329ce41401c5c69dd4197eaf7e076"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_vegetation.py": {
+      "bytes": 45083,
+      "sha256": "e2e89bd8e3bedb374713452bd2f545b9292c0bfda1811f8381ae384663f511cc"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_wall_ao.py": {
+      "bytes": 10849,
+      "sha256": "fea74ea9110184cc0329a9b6813f652aacf0a0e5f443aca938f970d9f7e2485f"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/build_window_light.py": {
+      "bytes": 12564,
+      "sha256": "e04623ec09692af4cdb64599715d9c87080fcaf7e374ca9c7dc4db23c5526cc6"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/capture_pilot.py": {
+      "bytes": 10119,
+      "sha256": "26538f43b91535bb2aaf2dc3859ccf3176c2470cd96c8b64ffcd6951d859d14d"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/chunk_spike.py": {
+      "bytes": 2231,
+      "sha256": "ff1f551ecf30279ec947305ff80e7f8b56c59fe5404df505a06bbdaffc6093cf"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/collection_ids.py": {
+      "bytes": 3135,
+      "sha256": "8e8939f517fbacc0b6aa15eaae00c9673e6d4dd661951758fbdb1d4a2ae6f765"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/compose_world.py": {
+      "bytes": 7757,
+      "sha256": "a2c1a93ea9a683125010f467829cd6981e875e6e43a4ec61392c8d4f7099b2ea"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/create_base_materials.py": {
+      "bytes": 427,
+      "sha256": "5e8ca1c2f4d32fccb7a6d5be41c729e5598426bfaf5f44e608a5ffae9a63d433"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/display_pools.py": {
+      "bytes": 5776,
+      "sha256": "ff6559f6ec7a63a363178e5b3cceecbe82477d805cc07d11b3bb96983cf6b2da"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/exterior_geometry.py": {
+      "bytes": 3834,
+      "sha256": "06eedd34cd60800ab59392d9a647f907065e8cf3e397fa11c6b77e69a5c7ab52"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/facade_scene.py": {
+      "bytes": 8923,
+      "sha256": "028de6c23c3b116df5deb8589e5361084e63d51bccfeb93dfc6e98d2063187e6"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/facade_wash.py": {
+      "bytes": 3027,
+      "sha256": "6265b19faf32f58126b2fbad602533f524932a376aab529d497338e40098b816"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/garage_control.py": {
+      "bytes": 6688,
+      "sha256": "f7e1831d8d6fcb9507a51129f5e4abe8bff4c2816ab859f5f1347709311b9ccb"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/garage_materials.py": {
+      "bytes": 8866,
+      "sha256": "b57debaef9131f3289b3296d4f05fd16585a868aafb8cca23c6f67ac38d635f2"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/ground_litter.py": {
+      "bytes": 11344,
+      "sha256": "0e22ba302d9c72871b1ac81728046f63d7baeb3f510ad4580e8dd15e17857394"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/import_world.py": {
+      "bytes": 55705,
+      "sha256": "e2f9cf00f370821fe512d892466315663031cdc9f01f372c35f7be2b5727bee6"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/measure_pilot.py": {
+      "bytes": 2902,
+      "sha256": "73ec8f828aab5c02fed498988680385f812841769f1227761505ab274ad3aa0d"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/network_events.py": {
+      "bytes": 5875,
+      "sha256": "fe11d20ef6927e474e9c78333ee2a8e27bd5ba8d54d705537e67b9d3848d4b05"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/neutral_tonemap.py": {
+      "bytes": 7292,
+      "sha256": "4677e7f39ac036e89f7ff9b0b3c8988876199469127f5c3d1edfb8829bd4e7d9"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/parasol_control.py": {
+      "bytes": 9897,
+      "sha256": "76e87a22bf6356bbaba8d65026e4aafdb83abcd9253a11aca22910a52db7171a"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/patio_glass.hlsl": {
+      "bytes": 2716,
+      "sha256": "10165cad409701f21fad3d9907f82fe025244ca32fcfded010bd51b5c021b7c2"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/patio_glass_geometry.py": {
+      "bytes": 12151,
+      "sha256": "a2d7eadd8eee346be3a64607d866d71c88433586af7433d1aa73305e575b9311"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/patio_glass_lighting.py": {
+      "bytes": 3941,
+      "sha256": "a0ead3901707d3c4d8f2db901a3d60861d4c98299b72e76a24de1f8aef7517da"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/patio_glass_material.py": {
+      "bytes": 11428,
+      "sha256": "5a5a77bdf6adbce33a715747713b57a9030301c6ee342a914860bea286d9eab2"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/patio_glass_runtime.py": {
+      "bytes": 14794,
+      "sha256": "199817aa4b815a6b1236bc49e55692c99bb27811978bb10a6e7797956f339376"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/patio_tone.py": {
+      "bytes": 6699,
+      "sha256": "5d978bf19827adf2e1950a80df9e3b06b831018be0fa29b97818862d4207ebd0"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/player_parts.py": {
+      "bytes": 39349,
+      "sha256": "b522d04048eccf7a6ee03d04c460790f279157f91d4f2a8548a76a67ad4980f0"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/player_pitch.py": {
+      "bytes": 425,
+      "sha256": "7b40b1282035e0965c63ff4cc66a9d2ced956b6c60a840df2ce8f0f10b1a8706"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/power_audio.py": {
+      "bytes": 5347,
+      "sha256": "6d037477e892e9e1b040d6c5c61c80483afeac673f7f5f920792081b862f3a4a"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/power_control.py": {
+      "bytes": 17413,
+      "sha256": "515ef2596cc19457c49c01a93f03ee516f026a365ae0e40e32762636aef750a0"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/prepare_nanite_materials.py": {
+      "bytes": 5933,
+      "sha256": "e12dffcbb0c12b7e0233f65b86e1cf3149f36e1761d4ba6cdd6387be82ed4050"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/prepare_playable_pilot.py": {
+      "bytes": 2107,
+      "sha256": "5fda5eeffaf953cffdc0e56f0a0e5797ef344ace9423d11d3e23fc67c08054e4"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/prepare_profile_camera.py": {
+      "bytes": 2331,
+      "sha256": "dc3be8acae5471e007915f990e9682a658dcbc84e694476f4a7b75de2c22b16b"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/privacy_content.py": {
+      "bytes": 1351,
+      "sha256": "acd9c5dfbe4f87d3a7d41da9fdc4cf2090ea3eb20e7682fed1a1f3b2d78564ed"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/probe_linux.py": {
+      "bytes": 1133,
+      "sha256": "5eb00cd2386edd52ac43f35a9e23cbcf154b0c8a2376d3f3517134bdc4c97c71"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/river_material.py": {
+      "bytes": 13512,
+      "sha256": "7da824bdcdbe3fcfd7ffd809cb60b186953fb37c313f66454e1ea2a01031d7e1"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/screen_wall.py": {
+      "bytes": 4515,
+      "sha256": "ac98dced4ce3e4f363fd4fd26cdacc4d5098f9bc4a7f1a4aa6fded5e158d4339"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/screenshot_level.py": {
+      "bytes": 8595,
+      "sha256": "c6bff945132b71cdc85031ffe7f5efc8ab7afe538ed700a6109735ed5fda5631"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/season_tags.py": {
+      "bytes": 910,
+      "sha256": "665d9040d7a5744135de23e2421c8b13b40fb8228838cbb752e4f1ea148e0da7"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/shared_chat_widget.py": {
+      "bytes": 12267,
+      "sha256": "2382cbb03e0b111bbf728a0bde7f70ab9163453708cd109ec92f6b7785a41602"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/shared_door_ids.py": {
+      "bytes": 1344,
+      "sha256": "f5b281256ec8500b5a4a59f20b71a8fddb72795c8fcb09a823fee7de9fadb8f9"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/shared_room_life.py": {
+      "bytes": 4673,
+      "sha256": "f65a3e112605ba7ac00981065f07693618ef447500c4eff276899a220a844bb7"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/sky_clouds.py": {
+      "bytes": 11125,
+      "sha256": "d2e7f9d44668683b5abbefae130b4f558f47634bbcda1da17606cfa103421d57"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/smoke_create_asset.py": {
+      "bytes": 3545,
+      "sha256": "49c9b374c0dc093fcf344e05b7b250f9c42ed725a3f88ef3df065ee37e747677"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/smoke_render_linux.py": {
+      "bytes": 2534,
+      "sha256": "6f3c699aa291215c34d998a1c624ea848fa7809279d983e68683b739b3375a90"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/source_ambient.py": {
+      "bytes": 21865,
+      "sha256": "231991a89aa6a68d5b14ba1d69a13f52d9ed153ec077c234f50d588d18228a37"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/stair_daylight.py": {
+      "bytes": 1820,
+      "sha256": "36e76a916a19f29e4707c26372a08ffc51833ff8b979c855906264f72746f45c"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/stair_lamp.py": {
+      "bytes": 5473,
+      "sha256": "dfeda5dc8af3a28d93c74b56b1e678ac96e32771fa80e8a037b6c50410ef0358"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/storage_audio.py": {
+      "bytes": 5719,
+      "sha256": "b6978dc032249c8570d3e85e1de000173dde5fc2f0b7f27a06a47a4b8c122735"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/tap_audio.py": {
+      "bytes": 4275,
+      "sha256": "22133ac8661ab7aafd15b778f08c23e8badbf79f07d4a0eb3851282e5ad92588"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/tap_visuals.py": {
+      "bytes": 5488,
+      "sha256": "8530e00b8013133fa26792794b9f0c65f078c02bda1cf2622cfc69bf9bda8d79"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/wall_ao.py": {
+      "bytes": 7527,
+      "sha256": "dd351009a7ca8a2533bf286e7e56e7dd97d0117f3b07e3ad9c29c4a4ed0616aa"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/wall_ao_depth.py": {
+      "bytes": 11626,
+      "sha256": "89902dfdaa6828a4fd1e0989eaed2943b968c848d5a8883fa6222cc37c29e9e6"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/weather_audio.py": {
+      "bytes": 10676,
+      "sha256": "f1bfcdecae1f8b185eddef32068000377e28b3d61ae3e4491e7dc5455d2081c9"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/window_audio.py": {
+      "bytes": 6994,
+      "sha256": "154a3dd3ad3315296ca6d499304663357f856086ce46250c09d184bb4c9617fe"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/window_coverings.py": {
+      "bytes": 8691,
+      "sha256": "aa2e986ad45a8325f2a6f749d51289d029f9d508b7614d59761e6161a14013dc"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/window_light.py": {
+      "bytes": 12309,
+      "sha256": "c5ce15541bbc5f296d1b4d11f538f5e2306fc1d7d052199e331baf23d8756703"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/record-command.py": {
+      "bytes": 7271,
+      "sha256": "1bef9f7b2a13339ad878310b7402dd437b91ce94c455c0674e9b03d2269107c6"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/run-linux.py": {
+      "bytes": 25351,
+      "sha256": "71ba2197c3f6a334788cc6deb46939d97e9c63571850f20bdc73f5f900290c3f"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/sync-import.ps1": {
+      "bytes": 12027,
+      "sha256": "f16624a400d0864d0ca96d4060aaebaf6a746b95dbd445a08c9c31aedfc22180"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/world-levels.json": {
+      "bytes": 6491,
+      "sha256": "26bc39e0e8f57be7e3734fbd84781705be7404759a42f1725a8bdac174fb18ea"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Config/DefaultEditor.ini": {
+      "bytes": 682,
+      "sha256": "92c9ac695787925f943a2c4e0f0829268b3fd2e1f4522f65d377eeb7f3e91860"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Config/DefaultEngine.ini": {
+      "bytes": 3279,
+      "sha256": "2efe0c88f6a855b73be097932d6eb33a24a6cdbfa90b65113e8d2066787670f2"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Config/DefaultGame.ini": {
+      "bytes": 1201,
+      "sha256": "db5179ce7605324f2be31e004cdabeb4639e55565c71dfb09f7d3021fd8537c7"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Config/DefaultInput.ini": {
+      "bytes": 9505,
+      "sha256": "4b479d2fc97b9b10b3b21b4f5f3f5c7b84640ab294108f6d1659d67a05c54ac4"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Config/Linux/LinuxEngine.ini": {
+      "bytes": 257,
+      "sha256": "b9cf966c210752946536b92c7da821230cdeb3ec2b3636368cb5e7dd71638446"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/ENGINE_VERSION": {
+      "bytes": 6,
+      "sha256": "2dd4aa5a03bbeca76076be98e02d86929b451d398c277890454adc7cbe068a7b"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/export-manifest.json": {
+      "bytes": 44177,
+      "sha256": "5d8b0b65b76fe9ea64880cb2cd43ca01ae60cee1f5eea612390edeb2dcccf709"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/fixture.glb": {
+      "bytes": 12304,
+      "sha256": "4636b1948a94ae9ead1697597026fb784135703be441a97ddd400a0c1446e649"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/fond.glb": {
+      "bytes": 23771184,
+      "sha256": "180353de517b98879d9dd635fec21dfb5561a3d26e80cefa85783ebf5551b574"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/gard.glb": {
+      "bytes": 4821972,
+      "sha256": "26a0ff53fba2266ace7e759e8e8b893636de2fb40a092c7e4f9f36d048aec46d"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/hus-l.glb": {
+      "bytes": 22360368,
+      "sha256": "1a5f1b5f100bffec34100dc356a7746aabb626fbd7913137a42a420ebe7e8d60"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/kvarteret.glb": {
+      "bytes": 32098348,
+      "sha256": "642c66f75c7f70474aa6aa2faac3b54009b51b0dbd4731b54e0065036c474ec4"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/l1007-entre.glb": {
+      "bytes": 16356,
+      "sha256": "4738e1b53b2c981cdb5e68f27da6eec734c5db294de770929e3dc15cc4b320c3"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/l1007-showers.glb": {
+      "bytes": 71976,
+      "sha256": "f67caeaa6e7334c967c18a91d99f0f193e82c546a66dd94818364c802fa1685a"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/l1007-tap-levers.glb": {
+      "bytes": 242960,
+      "sha256": "33783dc198191b34f539f47bc6572c88f921da3d08a276881faa90d03ebf9d2b"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/l1007-tap-water.glb": {
+      "bytes": 30108,
+      "sha256": "77ec89d71971b925bd253075403ef5ee7a7653495ea3d561994ecf1bde488f4f"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/l1007-uteplats.glb": {
+      "bytes": 8250624,
+      "sha256": "9e8ac4bbd62b3feb80de704871d1a2c6ee38736e7b60751744f2ce1606fdc666"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/l1007-window-coverings.glb": {
+      "bytes": 451416,
+      "sha256": "4b8028e85a034657ce67cf97b50cb26af9c5b4d81c0a87b362d8681d67bc3c67"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/l1007.glb": {
+      "bytes": 107524908,
+      "sha256": "28368ed2505ff3dd5e1306846c301b33215cc50373e61d26a5c6364d2a7f08db"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/measurements.json": {
+      "bytes": 14070741,
+      "sha256": "5c8da1947e943a3337b47900ffe78ea04877b11c87b51c5f033444ef4b4d4871"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/omgivning.glb": {
+      "bytes": 19912576,
+      "sha256": "9d0deb4a7a336181c412ddeeb1622ebf640abe992436a879f703446e03fd998b"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Import/vegetation.glb": {
+      "bytes": 2890484,
+      "sha256": "cd26d445806eec3ded7788dcda4bf44d5b127de851d5fcdfe89fcc3a55fb1b02"
+    },
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject": {
+      "bytes": 676,
+      "sha256": "cd30f6fb937c9e207d5865137c8fb1a6a04e4c1586bf3906a6a82a6b57a35c89"
+    }
+  },
+  "fileCount": 150,
+  "authoredGuardCount": 259,
+  "authoredExactModes": {
+    "0444": 247,
+    "0555": 12
+  },
+  "seedFileCount": 5298,
+  "seedPatioGlassAbsent": true,
+  "nativeStarted": false
+}

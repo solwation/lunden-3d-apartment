@@ -1,0 +1,424 @@
+﻿{
+	"devices": [
+		{
+			"deviceName": "olw-win10",
+			"instance": "01A22E5D286F7E588C6AD6B19A8C79EB",
+			"instanceName": "olw-win10-758147",
+			"platform": "LinuxEditor",
+			"oSVersion": "Ubuntu 24.04.5 LTS 6.6.87.1-microsoft-standard-WSL2",
+			"model": "Default",
+			"gPU": "UnknownVendor",
+			"cPUModel": "Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz",
+			"rAMInGB": 32,
+			"renderMode": "Vulkan_SM5",
+			"rHI": "Vulkan (SM5)",
+			"appInstanceLog": ""
+		}
+	],
+	"reportCreatedOn": "2026.11.30-21.37.31",
+	"succeeded": 1,
+	"succeededWithWarnings": 1,
+	"failed": 1,
+	"notRun": 0,
+	"inProcess": 0,
+	"totalDuration": 259.6988525390625,
+	"comparisonExported": false,
+	"comparisonExportDirectory": "",
+	"tests": [
+		{
+			"testDisplayName": "test_release_water",
+			"fullTestPath": "Editor.Python.Lunden.test_release_water",
+			"tags": [],
+			"state": "Success",
+			"deviceInstance": [
+				"01A22E5D286F7E588C6AD6B19A8C79EB"
+			],
+			"duration": 223.04660034179688,
+			"dateTime": "2026.11.30-21.33.11",
+			"entries": [
+				{
+					"event":
+					{
+						"type": "Warning",
+						"message": "LogHttp: HTTP request timed out after 3.00 seconds URL=https://www.google.com/generate_204",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.33.24"
+				},
+				{
+					"event":
+					{
+						"type": "Warning",
+						"message": "LogMaterial: Material /Game/Lunden/Generated/vegetation/Materials/std_6e8342_r100_m0_ds.std_6e8342_r100_m0_ds missing usage flag InstancedStaticMeshes! Default Material will be used in game.",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.34.01"
+				},
+				{
+					"event":
+					{
+						"type": "Warning",
+						"message": "LogMaterial:      The material instance will recompile every editor launch until resaved.",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.34.01"
+				},
+				{
+					"event":
+					{
+						"type": "Warning",
+						"message": "LogMaterial: Material /Game/Lunden/Generated/vegetation/Materials/std_48733c_r92_m0_vc_tex.std_48733c_r92_m0_vc_tex missing usage flag InstancedStaticMeshes! Default Material will be used in game.",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.34.01"
+				},
+				{
+					"event":
+					{
+						"type": "Warning",
+						"message": "LogMaterial:      The material instance will recompile every editor launch until resaved.",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.34.01"
+				},
+				{
+					"event":
+					{
+						"type": "Warning",
+						"message": "LogMaterial: Material /Game/Lunden/Generated/vegetation/Materials/std_f2efe8_r100_m0_tex_birch.std_f2efe8_r100_m0_tex_birch missing usage flag InstancedStaticMeshes! Default Material will be used in game.",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.34.01"
+				},
+				{
+					"event":
+					{
+						"type": "Warning",
+						"message": "LogMaterial:      The material instance will recompile every editor launch until resaved.",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.34.01"
+				},
+				{
+					"event":
+					{
+						"type": "Warning",
+						"message": "LogMaterial: Material /Game/Lunden/Generated/vegetation/Materials/std_8a735f_r100_m0_tex_bark.std_8a735f_r100_m0_tex_bark missing usage flag InstancedStaticMeshes! Default Material will be used in game.",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.34.01"
+				},
+				{
+					"event":
+					{
+						"type": "Warning",
+						"message": "LogMaterial:      The material instance will recompile every editor launch until resaved.",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.34.01"
+				},
+				{
+					"event":
+					{
+						"type": "Warning",
+						"message": "LogHttp: HTTP request timed out after 3.00 seconds URL=https://www.google.com/generate_204",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.35.04"
+				}
+			],
+			"warnings": 10,
+			"errors": 0,
+			"artifacts": []
+		},
+		{
+			"testDisplayName": "test_ui",
+			"fullTestPath": "Editor.Python.Lunden.test_ui",
+			"tags": [],
+			"state": "Success",
+			"deviceInstance": [
+				"01A22E5D286F7E588C6AD6B19A8C79EB"
+			],
+			"duration": 34.682853698730469,
+			"dateTime": "2026.11.30-21.36.54",
+			"entries": [],
+			"warnings": 0,
+			"errors": 0,
+			"artifacts": []
+		},
+		{
+			"testDisplayName": "test_zz_release_capture",
+			"fullTestPath": "Editor.Python.Lunden.test_zz_release_capture",
+			"tags": [],
+			"state": "Fail",
+			"deviceInstance": [
+				"01A22E5D286F7E588C6AD6B19A8C79EB"
+			],
+			"duration": 1.9694015979766846,
+			"dateTime": "2026.11.30-21.37.29",
+			"entries": [
+				{
+					"event":
+					{
+						"type": "Info",
+						"message": "LogStreaming: FlushAsyncLoading(520): 1 QueuedPackages, 0 AsyncPackages",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.37.30"
+				},
+				{
+					"event":
+					{
+						"type": "Info",
+						"message": "LogStreaming: ULevelStreaming::RequestLevel(/Game/Lunden/Generated/l1007/Level_l1007) is flushing async loading",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.37.30"
+				},
+				{
+					"event":
+					{
+						"type": "Info",
+						"message": "LogTexture: Building texture Cube: /Game/Lunden/Lighting/T_PilotClearSky.T_PilotClearSky (TFO_BC6H, 64x32 x1x1x1) (Required Memory Estimate: 1.46875 MB), EncodeSpeed: Fast",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.37.30"
+				},
+				{
+					"event":
+					{
+						"type": "Info",
+						"message": "LogStreaming: ULevelStreaming::RequestLevel(/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats) is flushing async loading",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.37.30"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython: Traceback (most recent call last):",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.37.31"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:   File \"/mnt/d/UnrealEngine/5.8.4/Engine/Plugins/Tests/PythonAutomationTest/Content/Python/unreal_pythonautomationtest.py\", line 67, in _callback",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.37.31"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:     task = next(self._current)",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.37.31"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:            ^^^^^^^^^^^^^^^^^^^",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.37.31"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:   File \"/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Python/test_zz_release_capture.py\", line 68, in run",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.37.31"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:     result['pilot'] = pilot.run(SOURCE, STATE / 'pilot-guard-2542.json', C['source'])",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.37.31"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.37.31"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:   File \"/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/preparation/pilot_guard.py\", line 44, in run",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.37.31"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:     light.use(preset, capture.VIEWS['lighting'][preset])",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.37.31"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:   File \"/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/tests/capture_light.py\", line 99, in use",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.37.31"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:     capture_pilot.set_time(self.rig, preset)",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.37.31"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:   File \"/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/capture_pilot.py\", line 60, in set_time",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.37.31"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:     sun.set_actor_rotation(unreal.Rotator(roll=0, pitch=preset[\"sunPitch\"], yaw=preset[\"sunYaw\"]), False)",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.37.31"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython:                                                         ~~~~~~^^^^^^^^^^^^",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.37.31"
+				},
+				{
+					"event":
+					{
+						"type": "Error",
+						"message": "LogPython: KeyError: 'sunPitch'",
+						"context": "log",
+						"artifact": "00000000000000000000000000000000"
+					},
+					"filename": "",
+					"lineNumber": -1,
+					"timestamp": "2026.11.30-21.37.31"
+				}
+			],
+			"warnings": 0,
+			"errors": 15,
+			"artifacts": []
+		}
+	]
+}

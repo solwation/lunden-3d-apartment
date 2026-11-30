@@ -1,0 +1,14 @@
+{
+  "from": "8e5e1bf0c870c92863d266215754706b8481c5c9",
+  "to": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "productPythonChanges": [
+    "build_lighting.py: Generated texture bootstrap before any authored load; diagnostic reuse-predicate log",
+    "import_world.py: same bootstrap before imported material loads",
+    "patio_glass_material.py: versioned GUID-bearing MPC path, check-only texture validation, strict graph/collection bindings",
+    "patio_glass_runtime.py: cache payload includes actual collection path; invalidates old saved controllers"
+  ],
+  "authoredChanges": "Seven committed Lighting LFS objects, including new MPC_LundenPatioGlass; total authored259, all OID/size/read-only bound",
+  "captureToolChanges": "Published static capture helper and tests are verification-only; not used in canonical phase",
+  "launcherChanged": false,
+  "nameStatus": "M\ttools/unreal-engine/python/build_lighting.py\nM\ttools/unreal-engine/python/import_world.py\nM\ttools/unreal-engine/python/patio_glass_material.py\nM\ttools/unreal-engine/python/patio_glass_runtime.py\nA\ttools/unreal-engine/tests/capture-parasol.test.py\nM\ttools/unreal-engine/tests/capture-world.test.py\nM\ttools/unreal-engine/tests/capture_lighting.py\nA\ttools/unreal-engine/tests/capture_parasol.py\nA\ttools/unreal-engine/tests/patio-bootstrap.py\nM\tunreal/Lunden/Content/Lunden/Lighting/BP_LundenLamp.uasset\nM\tunreal/Lunden/Content/Lunden/Lighting/BP_LundenSky.uasset\nA\tunreal/Lunden/Content/Lunden/Lighting/MPC_LundenPatioGlass.uasset\nM\tunreal/Lunden/Content/Lunden/Lighting/M_LundenNeutralTonemap.uasset\nM\tunreal/Lunden/Content/Lunden/Lighting/M_LundenPrecipitation.uasset\nM\tunreal/Lunden/Content/Lunden/Lighting/M_LundenWindowDaylight.uasset\nM\tunreal/Lunden/Content/Lunden/Lighting/T_LundenHemisphere.uasset\n"
+}

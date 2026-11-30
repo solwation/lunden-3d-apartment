@@ -1,0 +1,581 @@
+{
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "passed": true,
+  "problems": [],
+  "tap": {
+    "id": "tap_koksblandaren_l0_x531_z208",
+    "hiddenBefore": true,
+    "hiddenOn": false,
+    "hiddenOff": true
+  },
+  "showerSprays": {
+    "tap_takduschen_l0_x62_z715": {
+      "mesh": "/Game/Lunden/Generated/l1007-showers/StaticMeshes/tap_takduschen_l0_x62_z715_spray.tap_takduschen_l0_x62_z715_spray",
+      "boundsZCm": [
+        -0.0044574737548828125,
+        202.0047325436026
+      ],
+      "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+      "collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "actorCollision": false,
+      "castShadow": false,
+      "hidden": [
+        {
+          "tap_takduschen_l0_x62_z715": true,
+          "tap_duschen_l1_x42_z558": true
+        },
+        {
+          "tap_takduschen_l0_x62_z715": false,
+          "tap_duschen_l1_x42_z558": true
+        },
+        {
+          "tap_takduschen_l0_x62_z715": true,
+          "tap_duschen_l1_x42_z558": true
+        }
+      ]
+    },
+    "tap_duschen_l1_x42_z558": {
+      "mesh": "/Game/Lunden/Generated/l1007-showers/StaticMeshes/tap_duschen_l1_x42_z558_spray.tap_duschen_l1_x42_z558_spray",
+      "boundsZCm": [
+        324.9639720916748,
+        503.16469526290894
+      ],
+      "blend": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+      "collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "actorCollision": false,
+      "castShadow": false,
+      "hidden": [
+        {
+          "tap_takduschen_l0_x62_z715": true,
+          "tap_duschen_l1_x42_z558": true
+        },
+        {
+          "tap_takduschen_l0_x62_z715": true,
+          "tap_duschen_l1_x42_z558": false
+        },
+        {
+          "tap_takduschen_l0_x62_z715": true,
+          "tap_duschen_l1_x42_z558": true
+        }
+      ]
+    }
+  },
+  "tapAudio": {
+    "tap_koksblandaren_l0_x531_z208": {
+      "sound": "SW_LundenTap",
+      "locationCm": [
+        531.12,
+        207.67,
+        115.5
+      ]
+    },
+    "tap_blandaren_l0_x42_z468": {
+      "sound": "SW_LundenTap",
+      "locationCm": [
+        42.18,
+        467.92,
+        111.5
+      ]
+    },
+    "tap_blandaren_l0_x40_z555": {
+      "sound": "SW_LundenTap",
+      "locationCm": [
+        39.5,
+        555.16,
+        96.6
+      ]
+    },
+    "tap_takduschen_l0_x62_z715": {
+      "sound": "SW_LundenShower",
+      "locationCm": [
+        62.0,
+        715.41,
+        202.0
+      ]
+    },
+    "tap_blandaren_l1_x40_z655": {
+      "sound": "SW_LundenTap",
+      "locationCm": [
+        39.5,
+        655.29,
+        421.6
+      ]
+    },
+    "tap_duschen_l1_x42_z558": {
+      "sound": "SW_LundenShower",
+      "locationCm": [
+        42.0,
+        558.45,
+        502.0
+      ]
+    }
+  },
+  "tapVisuals": {
+    "tap_koksblandaren_l0_x531_z208": {
+      "landingCm": [
+        531.1200141906738,
+        207.669997215271,
+        74.29999709129333
+      ],
+      "collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "streamMaterial": "M_LundenTapStream",
+      "splashMaterial": "M_LundenTapSplash",
+      "visibility": [
+        [
+          [],
+          false
+        ],
+        [
+          [
+            "tap_koksblandaren_l0_x531_z208"
+          ],
+          true
+        ],
+        [
+          [],
+          false
+        ]
+      ]
+    },
+    "tap_blandaren_l0_x42_z468": {
+      "landingCm": [
+        42.17999875545502,
+        467.9150104522705,
+        76.5999972820282
+      ],
+      "collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "streamMaterial": "M_LundenTapStream",
+      "splashMaterial": "M_LundenTapSplash",
+      "visibility": [
+        [
+          [],
+          false
+        ],
+        [
+          [
+            "tap_blandaren_l0_x42_z468"
+          ],
+          true
+        ],
+        [
+          [],
+          false
+        ]
+      ]
+    },
+    "tap_blandaren_l0_x40_z555": {
+      "landingCm": [
+        39.500001072883606,
+        555.1549911499023,
+        77.30000019073486
+      ],
+      "collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "streamMaterial": "M_LundenTapStream",
+      "splashMaterial": "M_LundenTapSplash",
+      "visibility": [
+        [
+          [],
+          false
+        ],
+        [
+          [
+            "tap_blandaren_l0_x40_z555"
+          ],
+          true
+        ],
+        [
+          [],
+          false
+        ]
+      ]
+    },
+    "tap_takduschen_l0_x62_z715": {
+      "landingCm": [
+        62.00000047683716,
+        715.4049873352051,
+        0.7000000216066837
+      ],
+      "collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "streamMaterial": "l1007-showers_material_0",
+      "splashMaterial": "M_LundenTapSplash",
+      "visibility": [
+        [
+          [],
+          false
+        ],
+        [
+          [
+            "tap_takduschen_l0_x62_z715"
+          ],
+          true
+        ],
+        [
+          [],
+          false
+        ]
+      ]
+    },
+    "tap_blandaren_l1_x40_z655": {
+      "landingCm": [
+        39.500001072883606,
+        655.2949905395508,
+        402.29997634887695
+      ],
+      "collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "streamMaterial": "M_LundenTapStream",
+      "splashMaterial": "M_LundenTapSplash",
+      "visibility": [
+        [
+          [],
+          false
+        ],
+        [
+          [
+            "tap_blandaren_l1_x40_z655"
+          ],
+          true
+        ],
+        [
+          [],
+          false
+        ]
+      ]
+    },
+    "tap_duschen_l1_x42_z558": {
+      "landingCm": [
+        97.66037464141846,
+        558.4449768066406,
+        325.6999969482422
+      ],
+      "collision": "<CollisionEnabled.NO_COLLISION: 0>",
+      "streamMaterial": "l1007-showers_material_0",
+      "splashMaterial": "M_LundenTapSplash",
+      "visibility": [
+        [
+          [],
+          false
+        ],
+        [
+          [
+            "tap_duschen_l1_x42_z558"
+          ],
+          true
+        ],
+        [
+          [],
+          false
+        ]
+      ]
+    }
+  },
+  "tapLevers": {
+    "tap_koksblandaren_l0_x531_z208": {
+      "pivotCm": [
+        549.1199970245361,
+        203.97000312805176,
+        100.0
+      ],
+      "midAngleDeg": 31.36526652345824,
+      "openAngleDeg": 38.00000125373334,
+      "returnErrorDeg": 0.0
+    },
+    "tap_blandaren_l0_x42_z468": {
+      "pivotCm": [
+        26.179999113082886,
+        471.61498069763184,
+        98.00000190734863
+      ],
+      "midAngleDeg": 31.365266523458004,
+      "openAngleDeg": 38.0000012537331,
+      "returnErrorDeg": 2.4148365394514667e-06
+    },
+    "tap_blandaren_l0_x40_z555": {
+      "pivotCm": [
+        28.49999964237213,
+        555.1549911499023,
+        100.0
+      ],
+      "midAngleDeg": 31.365266523458004,
+      "openAngleDeg": 38.0000012537331,
+      "returnErrorDeg": 2.4148365394514667e-06
+    },
+    "tap_blandaren_l1_x40_z655": {
+      "pivotCm": [
+        28.49999964237213,
+        655.2949905395508,
+        425.0
+      ],
+      "midAngleDeg": 31.365266523458004,
+      "openAngleDeg": 38.0000012537331,
+      "returnErrorDeg": 2.4148365394514667e-06
+    }
+  },
+  "sixSourceTransitions": {
+    "tap_koksblandaren_l0_x531_z208": {
+      "states": [
+        {
+          "method": "initialOff",
+          "waterHidden": true,
+          "splashHidden": true,
+          "targetOpen": false,
+          "changeDelta": 0,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "OpenDoor",
+          "waterHidden": false,
+          "splashHidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "OpenDoor",
+          "waterHidden": false,
+          "splashHidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "CloseDoor",
+          "waterHidden": true,
+          "splashHidden": true,
+          "targetOpen": false,
+          "changeDelta": 2,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        }
+      ],
+      "events": [
+        true,
+        false
+      ]
+    },
+    "tap_blandaren_l0_x42_z468": {
+      "states": [
+        {
+          "method": "initialOff",
+          "waterHidden": true,
+          "splashHidden": true,
+          "targetOpen": false,
+          "changeDelta": 0,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "OpenDoor",
+          "waterHidden": false,
+          "splashHidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "OpenDoor",
+          "waterHidden": false,
+          "splashHidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "CloseDoor",
+          "waterHidden": true,
+          "splashHidden": true,
+          "targetOpen": false,
+          "changeDelta": 2,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        }
+      ],
+      "events": [
+        true,
+        false
+      ]
+    },
+    "tap_blandaren_l0_x40_z555": {
+      "states": [
+        {
+          "method": "initialOff",
+          "waterHidden": true,
+          "splashHidden": true,
+          "targetOpen": false,
+          "changeDelta": 0,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "OpenDoor",
+          "waterHidden": false,
+          "splashHidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "OpenDoor",
+          "waterHidden": false,
+          "splashHidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "CloseDoor",
+          "waterHidden": true,
+          "splashHidden": true,
+          "targetOpen": false,
+          "changeDelta": 2,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        }
+      ],
+      "events": [
+        true,
+        false
+      ]
+    },
+    "tap_takduschen_l0_x62_z715": {
+      "states": [
+        {
+          "method": "initialOff",
+          "waterHidden": true,
+          "splashHidden": true,
+          "targetOpen": false,
+          "changeDelta": 0,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.5
+        },
+        {
+          "method": "OpenDoor",
+          "waterHidden": false,
+          "splashHidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.5
+        },
+        {
+          "method": "OpenDoor",
+          "waterHidden": false,
+          "splashHidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.5
+        },
+        {
+          "method": "CloseDoor",
+          "waterHidden": true,
+          "splashHidden": true,
+          "targetOpen": false,
+          "changeDelta": 2,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.5
+        }
+      ],
+      "events": [
+        true,
+        false
+      ]
+    },
+    "tap_blandaren_l1_x40_z655": {
+      "states": [
+        {
+          "method": "initialOff",
+          "waterHidden": true,
+          "splashHidden": true,
+          "targetOpen": false,
+          "changeDelta": 0,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "OpenDoor",
+          "waterHidden": false,
+          "splashHidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "OpenDoor",
+          "waterHidden": false,
+          "splashHidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        },
+        {
+          "method": "CloseDoor",
+          "waterHidden": true,
+          "splashHidden": true,
+          "targetOpen": false,
+          "changeDelta": 2,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.2240000069141388
+        }
+      ],
+      "events": [
+        true,
+        false
+      ]
+    },
+    "tap_duschen_l1_x42_z558": {
+      "states": [
+        {
+          "method": "initialOff",
+          "waterHidden": true,
+          "splashHidden": true,
+          "targetOpen": false,
+          "changeDelta": 0,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.5
+        },
+        {
+          "method": "OpenDoor",
+          "waterHidden": false,
+          "splashHidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.5
+        },
+        {
+          "method": "OpenDoor",
+          "waterHidden": false,
+          "splashHidden": false,
+          "targetOpen": true,
+          "changeDelta": 1,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.5
+        },
+        {
+          "method": "CloseDoor",
+          "waterHidden": true,
+          "splashHidden": true,
+          "targetOpen": false,
+          "changeDelta": 2,
+          "audioIsPlaying": false,
+          "audioVolumeMultiplier": 0.5
+        }
+      ],
+      "events": [
+        true,
+        false
+      ]
+    }
+  }
+}

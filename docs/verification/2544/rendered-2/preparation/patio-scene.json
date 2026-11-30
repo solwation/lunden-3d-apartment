@@ -1,0 +1,13 @@
+{
+  "width": 640,
+  "height": 360,
+  "horizontalFov": 104.50486755371094,
+  "cameras": [
+    {"id": "patio-parasol-proof", "xyz": [230, 1610, 162], "yaw": -25, "pitch": 12}
+  ],
+  "shots": [
+    {"name": "patio-winter", "camera": "patio-parasol-proof", "date": [2026, 12, 24], "hour": 14, "weather": "clear", "lamps": "none"},
+    {"name": "patio-summer", "camera": "patio-parasol-proof", "date": [2026, 6, 21], "hour": 14, "weather": "clear", "lamps": "none"},
+    {"name": "patio-winter-return", "camera": "patio-parasol-proof", "date": [2026, 12, 24], "hour": 14, "weather": "clear", "lamps": "none"}
+  ]
+}

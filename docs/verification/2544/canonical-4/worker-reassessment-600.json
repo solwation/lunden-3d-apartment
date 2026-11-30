@@ -1,0 +1,119 @@
+{
+  "at": "2026-11-30T21:15:31.895954+00:00",
+  "elapsedSeconds": 617.916995,
+  "wallBudgetRemainingSeconds": 882.083005,
+  "hardCleanupRemainingSeconds": 912.083005,
+  "progressAt600": {
+    "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+    "project": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden",
+    "completed": false,
+    "passed": false,
+    "steps": [
+      {
+        "step": "export",
+        "passed": true,
+        "result": "Unreal export is current: 15 files, 9446 nodes (9446 ids, each in one zone), 328 sources (exported from 3ad6a999, HEAD ea071ffc)\n",
+        "seconds": 1.214
+      },
+      {
+        "step": "seasons",
+        "passed": true,
+        "result": null,
+        "seconds": 0.255
+      },
+      {
+        "step": "import",
+        "passed": true,
+        "result": null,
+        "seconds": 202.166
+      },
+      {
+        "step": "build_l1007",
+        "passed": true,
+        "result": null,
+        "seconds": 38.827
+      },
+      {
+        "step": "build_exterior",
+        "passed": false
+      }
+    ]
+  },
+  "resourcesAt600": {
+    "at": "2026-11-30T21:15:06.220948+00:00",
+    "monotonic": 27609.097919687,
+    "memAvailableGiB": 22.562828063964844,
+    "swapUsedKiB": 524,
+    "pswpin": 0,
+    "pswpout": 8,
+    "pageSizeBytes": 4096,
+    "psi": {
+      "some": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 178944
+      },
+      "full": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 173345
+      }
+    }
+  },
+  "currentStep": {
+    "step": "build_exterior",
+    "passed": false
+  },
+  "completedSteps": [
+    "export",
+    "seasons",
+    "import",
+    "build_l1007"
+  ],
+  "latestResources": {
+    "at": "2026-11-30T21:15:26.326480+00:00",
+    "monotonic": 27629.203450309,
+    "memAvailableGiB": 22.570240020751953,
+    "swapUsedKiB": 524,
+    "pswpin": 0,
+    "pswpout": 8,
+    "pageSizeBytes": 4096,
+    "psi": {
+      "some": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 178944
+      },
+      "full": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 173345
+      }
+    }
+  },
+  "cancelReason": null,
+  "actualWorkers": [
+    3
+  ],
+  "logBytes": 7428518,
+  "logTail": [
+    "\tAsset Name: /Game/Lunden/Generated/ExteriorWorld/Meshes/Collision_mesh_l0_xm3255_z1720_y57.Collision_mesh_l0_xm3255_z1720_y57",
+    "\tAsset Type: StaticMesh",
+    "[2026.11.30-21.15.31:120][  0]LogDatasmithContent: Do not use the UDatasmithStaticMeshCADImportData to store CAD data as the class is now deprecated."
+  ],
+  "ownedEditorReadOnlyState": {
+    "pid": 303103,
+    "recordedStartTicks": "2703022",
+    "actualStartTicks": "2703022",
+    "state": "R",
+    "userCpuTicks": "65222",
+    "systemCpuTicks": "11333",
+    "clockTicksPerSecond": 100
+  },
+  "reference": "Prior completed canonical exterior step614.108s and roughly140s of later builders/checks. Current exterior began21:11:02, about270s before this sample, leaving roughly484s (~8min) if prior costs repeat; this is not a completion guarantee.",
+  "decision": "Continue within unchanged approved bound: live logs and exact own process CPU show work, plenty of RAM, stable swap, no cancellation. No extension/retry."
+}

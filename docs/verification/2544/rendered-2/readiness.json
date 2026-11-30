@@ -1,0 +1,29 @@
+{
+  "at": "2026-11-30T21:27:18.646245+00:00",
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "canonicalCompletedAndPassed": true,
+  "canonicalSummary": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/exit-summary.json",
+  "canonicalResultSha256": "3c5cbce08abc37338c1c685f2e17f0a607ff63cba77c87fc8d60ee78c6f541b7",
+  "currentWorldManifest": {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/current-world-manifest.json",
+    "sha256": "e513a39d182c741fbbeed6a1ad8ceff1935dba1eecf05561e9261e232511350c",
+    "fileCount": 5334
+  },
+  "authoredCount": 259,
+  "authoredExactModes": {
+    "0444": 247,
+    "0555": 12
+  },
+  "independentRootPostflight": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/root-independent-cleanup-and-world.json",
+  "preparedOnly": true,
+  "nativeGo": false,
+  "scope": "Same reviewed one-editor UI/water -> Pilot -> three patio capture plan; 1170engine/1200wall+30cleanup, no retries/extensions",
+  "statusClarification": "The historical pending-canonical statements in this preparation PLAN are now satisfied by actual canonical-4 success/cleanup; acceptance and fixed budgets are unchanged.",
+  "postexitContract": {
+    "template": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/postexit-contract.template.json",
+    "configBindingAlreadyFinal": true,
+    "actualRunDirectory": "Unknown until this future invocation allocates its run; fill only from its own runner-result-location after actual exit",
+    "testStartNs": "Unknown until wrapper writes its source-bound actual integer receipt immediately before main; never inferred from old environment"
+  },
+  "protocolTestsReusedNotRerun": true
+}

@@ -1,0 +1,36 @@
+{
+  "at": "2026-11-30T21:11:15.157414+00:00",
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "preparationOnly": true,
+  "nativeAuthorized": false,
+  "planSha256": "ad6dbd28ecc8f195df92b8e65dbc67b5347cfe5ae3fe73272c17d2386408fc79",
+  "acceptanceSha256": "22a194b38ed3cadf3fa6805e6680dd010049702ef5dca093c45723962802d83f",
+  "runWrapperSha256": "93c13d0c6910ddaa9c52a29af10aef0508342b91d433d469172cf2d6dc7186ca",
+  "sourceHelperBindings": [
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/tests/capture_parasol.py",
+      "sha256": "6f4df36146f4fa52b03ca8812d796ddf911cf5a5f6ee64a2745a846b5d5be6e3"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/tests/capture_lighting.py",
+      "sha256": "810e3f84878865fdb20efed90adee0d89bbafec49eecdeeadfe7f79eabe9f60a"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/parasol_control.py",
+      "sha256": "76e87a22bf6356bbaba8d65026e4aafdb83abcd9253a11aca22910a52db7171a"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/docs/verification/2403/parasol-contract.json",
+      "sha256": "0807e7f92ce15eadee1e3f2d8c1086599f40ac19268d701e94c1858b21fcac6d"
+    }
+  ],
+  "reviewFindings": [],
+  "remaining": [
+    "actualcanonicalgreen/worldstamp/fullfilemanifest",
+    "allprocesscleanup",
+    "finalpreparedmanifest",
+    "freshresources",
+    "separaterootgo",
+    "actualnative/offline/Rootwholeframes"
+  ]
+}

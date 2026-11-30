@@ -1,0 +1,39 @@
+{
+  "at": "2026-11-30T21:15:40.537621+00:00",
+  "reviewAtSeconds": 600,
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "completedSteps": [
+    "export",
+    "seasons",
+    "import",
+    "build_l1007"
+  ],
+  "currentStep": "build_exterior",
+  "latestResources": {
+    "at": "2026-11-30T21:15:36.376320+00:00",
+    "monotonic": 27639.253290311,
+    "memAvailableGiB": 22.55792999267578,
+    "swapUsedKiB": 524,
+    "pswpin": 0,
+    "pswpout": 8,
+    "pageSizeBytes": 4096,
+    "psi": {
+      "some": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 178944
+      },
+      "full": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 173345
+      }
+    }
+  },
+  "cancelReason": null,
+  "decision": "Continue the same bounded necessary canonical4 only: concrete exterior package deletion/import log progress, current exact source and healthy RAM/no swap growth. Fixed1500s supervisor wall and30s finitecleanup unchanged. No extension/retry/additionaleditor.",
+  "wallDeadline": "2026-11-30T21:30:13.979Z",
+  "hardCleanupDeadline": "2026-11-30T21:30:43.979Z"
+}

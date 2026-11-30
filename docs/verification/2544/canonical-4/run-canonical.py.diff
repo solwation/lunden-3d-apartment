@@ -1,0 +1,17 @@
+--- canonical-3/run-canonical.py
++++ canonical-4/run-canonical.py
+@@ -20,10 +20,13 @@
+     actual={str(p.relative_to(ROOT)):digest(p) for p in (PROJECT/'Content').rglob('*') if p.suffix in ('.uasset','.umap') and 'Generated' not in p.parts}
+     if actual!=expected:raise RuntimeError('Authored snapshot changed')
+     if any((ROOT/rel).stat().st_mode&0o222 for rel in actual):raise RuntimeError('Authored read locks changed')
++    modes=json.loads(Path(C['authoredModes']).read_text())['files']
++    if set(modes)!=set(actual) or any((ROOT/rel).stat().st_mode&0o777!=int(item['expectedReadOnlyMode'],8) or (ROOT/rel).stat().st_nlink!=1 for rel,item in modes.items()):
++        raise RuntimeError('Authored Git-derived read-only modes or nlink changed')
+     candidate=json.loads((STATE/'prepared-files.json').read_text())
+     for path,item in candidate['files'].items():
+         if digest(Path(path))!=item['sha256']:raise RuntimeError('Prepared input changed: '+path)
+-    return {'at':utc(),'authoredPassed':True,'authoredCount':len(actual),'authoredReadOnly':True,'preparedInputsPassed':True}
++    return {'at':utc(),'authoredPassed':True,'authoredCount':len(actual),'authoredReadOnly':True,'authoredExactModesPassed':True,'authoredNlinkOne':True,'preparedInputsPassed':True}
+ 
+ def resources():
+     first=memory_sample()

@@ -1,0 +1,24 @@
+{
+  "rootGo": true,
+  "at": "2026-11-30T21:29:07.073691+00:00",
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "preparedManifestSha256": "a7951b0a1ab4061f93d5b2fdd41f908726c01b9d93c99e0cb2260e8c99dbfae4",
+  "inputCount": 263,
+  "worldManifestSha256": "e513a39d182c741fbbeed6a1ad8ceff1935dba1eecf05561e9261e232511350c",
+  "launchCommandSha256": "d5f9efedc88556447bae3f2f7f29586f5f7ff748a2f47b67834f98de8f2c922d",
+  "configSha256": "52c39fe921847f89f813666a7e4678e6be81435761e8165e4718eac0974adf01",
+  "planSha256": "ad6dbd28ecc8f195df92b8e65dbc67b5347cfe5ae3fe73272c17d2386408fc79",
+  "engineSeconds": 1170,
+  "supervisorWallSeconds": 1200,
+  "cleanupGraceSeconds": 30,
+  "reassessmentSeconds": 600,
+  "maxShaderWorkers": 3,
+  "oneInvocationOnly": true,
+  "noExtensionOrRetry": true,
+  "expectedImages": [
+    "patio-winter",
+    "patio-summer",
+    "patio-winter-return"
+  ],
+  "commentUrl": "https://github.com/solwation/lunden-3d-apartment/issues/2544#issuecomment-7292472132"
+}

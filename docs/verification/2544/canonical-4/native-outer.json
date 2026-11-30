@@ -1,0 +1,40 @@
+{
+  "outerExitCode": 0,
+  "signal": null,
+  "error": null,
+  "cleanupErrors": [],
+  "beforeGuards": {
+    "at": "2026-11-30T21:05:14.717029+00:00",
+    "authoredPassed": true,
+    "authoredCount": 259,
+    "authoredReadOnly": true,
+    "authoredExactModesPassed": true,
+    "authoredNlinkOne": true,
+    "preparedInputsPassed": true
+  },
+  "afterGuards": {
+    "at": "2026-11-30T21:23:39.715258+00:00",
+    "authoredPassed": true,
+    "authoredCount": 259,
+    "authoredReadOnly": true,
+    "authoredExactModesPassed": true,
+    "authoredNlinkOne": true,
+    "preparedInputsPassed": true
+  },
+  "displayCleanup": null,
+  "canonicalZenGuard": {
+    "path": "/tmp/lunden-unreal-zen-8558.lock",
+    "port": 8558,
+    "owner": "olw-win10-codex-20261130 #2544 canonical import attempt4",
+    "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+    "acquired": true,
+    "released": true,
+    "cleanupConfirmed": true,
+    "wrapperPid": 299231,
+    "wrapperStartTicks": "2701685"
+  },
+  "recordedOwnSlotPathsRemaining": [],
+  "runnerResult": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T210526808091-299231/result.json",
+  "runnerReturnCode": 0,
+  "at": "2026-11-30T21:23:39.718331+00:00"
+}

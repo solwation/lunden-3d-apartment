@@ -1,0 +1,3 @@
+# Preserve the original editor log bytes, including CRLF.
+canonical-4/runner-editor.log -text
+rendered-2/runner-editor.log -text

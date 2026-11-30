@@ -1,0 +1,73 @@
+{
+  "first": {
+    "at": "2026-11-30T21:04:02.694025+00:00",
+    "monotonic": 26945.571001901,
+    "memAvailableGiB": 27.827777862548828,
+    "swapUsedKiB": 524,
+    "pswpin": 0,
+    "pswpout": 8,
+    "pageSizeBytes": 4096,
+    "psi": {
+      "some": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 114714
+      },
+      "full": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 109514
+      }
+    }
+  },
+  "second": {
+    "at": "2026-11-30T21:04:12.694451+00:00",
+    "monotonic": 26955.571423234,
+    "memAvailableGiB": 27.823165893554688,
+    "swapUsedKiB": 524,
+    "pswpin": 0,
+    "pswpout": 8,
+    "pageSizeBytes": 4096,
+    "psi": {
+      "some": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 114714
+      },
+      "full": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 109514
+      }
+    }
+  },
+  "seconds": 10.000421332999395,
+  "baseline": {
+    "at": "2026-11-30T21:04:12.694451+00:00",
+    "monotonic": 26955.571423234,
+    "memAvailableGiB": 27.823165893554688,
+    "swapUsedKiB": 524,
+    "pswpin": 0,
+    "pswpout": 8,
+    "pageSizeBytes": 4096,
+    "psi": {
+      "some": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 114714
+      },
+      "full": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 109514
+      }
+    }
+  },
+  "passed": true
+}

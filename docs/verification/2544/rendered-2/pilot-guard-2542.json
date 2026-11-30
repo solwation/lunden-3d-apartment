@@ -1,0 +1,17 @@
+{
+  "issue": 2542,
+  "pilotOnly": true,
+  "completed": false,
+  "checksCompleted": false,
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "guardSource": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/tests/capture_light.py",
+  "guardSha256": "d9456ada0190443782f81cb563344cc93273da7cd925d17756eb3811eb503996",
+  "helperSha256": "29b7060091d57ff8a6e2c813fb4e224bd6bfa2ae47c0265b99b11ea3dc27ba8a",
+  "states": [],
+  "ownMapDiscarded": true,
+  "ownedWorld": "/Game/Lunden/Maps/Pilot_L1007.Pilot_L1007",
+  "error": "KeyError('sunPitch')",
+  "postDiscardWorld": "/Temp/Untitled_3.Untitled",
+  "postDiscardPackage": "/Temp/Untitled_3",
+  "seconds": 1.133929846000683
+}

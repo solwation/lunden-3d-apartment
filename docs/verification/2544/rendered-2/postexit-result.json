@@ -1,0 +1,107 @@
+{
+  "offlineChecksPassed": false,
+  "gates": {
+    "bindings": {
+      "passed": true,
+      "detail": {
+        "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+        "testStartNs": 1796074184809115466
+      }
+    },
+    "automation": {
+      "passed": false,
+      "error": "ValueError('Automation state is not Success')"
+    },
+    "freshReceipts": {
+      "passed": false,
+      "error": "ValueError('Capture fixture incomplete')"
+    },
+    "captureLogAndDiscard": {
+      "passed": false,
+      "error": "FileNotFoundError(2, 'No such file or directory')"
+    },
+    "positiveObserver": {
+      "passed": false,
+      "error": "FileNotFoundError(2, 'No such file or directory')"
+    },
+    "originalPNGIntegrity": {
+      "passed": false,
+      "error": "FileNotFoundError(2, 'No such file or directory')"
+    }
+  },
+  "inputs": [
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/config.json",
+      "bytes": 2165,
+      "sha256": "52c39fe921847f89f813666a7e4678e6be81435761e8165e4718eac0974adf01",
+      "mtimeNs": 1796072862265936011
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/test-start-receipt.json",
+      "bytes": 141,
+      "sha256": "36b58d6c11b2af66c39f7c261db851bc93c83a0b643b4da4a8116ccb856c1a29",
+      "mtimeNs": 1796074184804573966
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/preparation/accept_capture.py",
+      "bytes": 11033,
+      "sha256": "22a194b38ed3cadf3fa6805e6680dd010049702ef5dca093c45723962802d83f",
+      "mtimeNs": 1796072862265936011
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2478/attempt-2/analyze-images.py",
+      "bytes": 2316,
+      "sha256": "4182a97219bb224281024993aa783d56941cf885f25231cf8cb6ce34f4071130",
+      "mtimeNs": 1796061907147632461
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/preparation/observe_spawn.py",
+      "bytes": 4553,
+      "sha256": "0a7b3ee051e06114db1eddb0113d80779e4917b79e99379c59ab5fa97f03b614",
+      "mtimeNs": 1796072862265936011
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/screenshot_level.py",
+      "bytes": 8595,
+      "sha256": "c6bff945132b71cdc85031ffe7f5efc8ab7afe538ed700a6109735ed5fda5631",
+      "mtimeNs": 1796072308058520278
+    },
+    {
+      "path": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T212944822620-753281/automation/index.json",
+      "bytes": 12149,
+      "sha256": "12ea4b85fa5ca4d50b0f0a52208422d908d33e67a9adfe91c6b450e26a3609f4",
+      "mtimeNs": 1796074651223371400
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/water-result.json",
+      "bytes": 14136,
+      "sha256": "9b9ac9cbb3990c4af2bedea230f849659a269dfbddba1657c81ff341927d2ed4",
+      "mtimeNs": 1796074610848222437
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Saved/ui-result.json",
+      "bytes": 12335,
+      "sha256": "7d8b232ca7dc4cde5adc152a714704bfa988199cc82d0677c226b93bc77be203",
+      "mtimeNs": 1796074648880180671
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/capture-fixture-result.json",
+      "bytes": 1105,
+      "sha256": "b8a9a3c3499a4e4ff1da456e690933797805757c5846cb9f6bda580e089c5f47",
+      "mtimeNs": 1796074651156168016
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/pilot-guard-2542.json",
+      "bytes": 690,
+      "sha256": "f6215ce38085e0494bee3ae84dc4de1e98b1b73e15472b156571303b1eb313ba",
+      "mtimeNs": 1796074651156168016
+    }
+  ],
+  "wholeFrameReview": "pending Root",
+  "fullAcceptance": false,
+  "limits": "Native/raw outer statuses, cleanup, package/world guards and Root whole-frame review are separate mandatory gates",
+  "contractReceipt": {
+    "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/postexit-contract.actual.json",
+    "sha256": "fdac3867ebdc1a37fd7d5c736b4ff01dea8740ab139aab9c34ba3d0b8496f3fc"
+  }
+}

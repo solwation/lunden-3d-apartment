@@ -1,0 +1,908 @@
+diff --git a/tools/unreal-engine/python/build_lighting.py b/tools/unreal-engine/python/build_lighting.py
+index cbefd413..ef2a7a8a 100644
+--- a/tools/unreal-engine/python/build_lighting.py
++++ b/tools/unreal-engine/python/build_lighting.py
+@@ -1552,6 +1552,9 @@ def main(argv):
+     spec = spec_of(m)
+     patio_site = m['site'] if 'patioGlass' in m['site'] else None
+     movable = patio_glass_geometry.movable_ids(m) if patio_site else set()
++    # Loading the sky also loads its versioned tonemap and Generated texture inputs.
++    # Bootstrap those inputs before the first authored asset load, without saving it.
++    patio_glass_material.prepare_textures(patio_site, check_only=check)
+     want = spec_hash(spec)
+     assets = (SKY, LAMP, MPC, PRECIP, CLOUDS, AMBIENT_CUBE, neutral_tonemap.MATERIAL, build_window_light.PATH)
+     stair_assets = [stair_lamp.path_for(row) for row in spec["lamps"] if row["stairVisibility"]]
+@@ -1571,6 +1574,10 @@ def main(argv):
+     stamp = json.loads(STAMP.read_text(encoding="utf-8")) if STAMP.exists() else {}
+     level_ok = (stamp.get("spec") == want and stamp.get("files") == file_hashes() and bool(stamp.get("files"))
+                 and all(ASSETS.does_asset_exist(path) for path in stair_assets))
++    u.log("LUNDEN_LIGHTING_REUSE " + json.dumps({"have": have, "complete": complete,
++          "precipMatch": cloud_material_ok, "cloudUnresolved": clouds_unresolved,
++          "windowMatch": window_ok, "patioMatch": patio_ok, "levelMatch": level_ok,
++          "force": force, "checkOnly": check}, sort_keys=True))
+     if check:
+         problems = [p for p in assets if not ASSETS.does_asset_exist(p)]
+         for row in spec["lamps"]:
+diff --git a/tools/unreal-engine/python/import_world.py b/tools/unreal-engine/python/import_world.py
+index e08f5be7..c2289591 100644
+--- a/tools/unreal-engine/python/import_world.py
++++ b/tools/unreal-engine/python/import_world.py
+@@ -53,6 +53,7 @@ from season_tags import season_tags
+ from build_materials import prepare_generated_materials, prepare_landscape_materials
+ import garage_materials
+ import stair_daylight
++import patio_glass_material
+ 
+ SUPPORTED_FORMAT_VERSION = 1
+ IMPORTER_VERSION = 8  # bump when the importer's output changes for the same export (forces a re-import)
+@@ -921,6 +922,8 @@ def main(argv):
+     manifest = read_manifest(export_dir)
+     with open(os.path.join(export_dir, "measurements.json"), encoding="utf-8") as f:
+         measurements = json.load(f)
++    # Versioned materials can reference these textures before build_lighting runs.
++    patio_glass_material.prepare_textures(measurements.get("site"), check_only=check_only)
+     table, map_sha = material_map()
+     unreal.log(f"LUNDEN_IMPORT export from {manifest['sourceCommit']} (dirty: {manifest['sourceDirty']}), engine {unreal.SystemLibrary.get_engine_version()}"
+                f"{', check only' if check_only else ''}{', forced' if force else ''}")
+diff --git a/tools/unreal-engine/python/patio_glass_material.py b/tools/unreal-engine/python/patio_glass_material.py
+index b2b4fb00..de44c1ee 100644
+--- a/tools/unreal-engine/python/patio_glass_material.py
++++ b/tools/unreal-engine/python/patio_glass_material.py
+@@ -12,7 +12,9 @@ from patio_glass_lighting import WEATHER_PARAMETERS
+ 
+ 
+ FOLDER = '/Game/Lunden/Generated/PatioGlass'
+-COLLECTION = FOLDER + '/MPC_PatioGlass'
++# The versioned tonemap serializes collection parameter GUIDs. This collection
++# must travel with that material, rather than acquire new IDs in every fresh cache.
++COLLECTION = '/Game/Lunden/Lighting/MPC_LundenPatioGlass'
+ WEATHER = '/Game/Lunden/Lighting/MPC_LundenWeather'
+ ENABLED = 'Enabled'
+ BOX_FIELDS = ('Center', 'X', 'Y', 'Z')
+@@ -66,7 +68,7 @@ def exr_rgba16f(raw, width, height):
+     return header + offsets + lines
+ 
+ 
+-def texture(name, data, hdr=False):
++def texture(name, data, hdr=False, *, check_only=False):
+     path = FOLDER + '/' + name
+     stamp = sha256(data).hexdigest()
+     properties = {
+@@ -80,6 +82,8 @@ def texture(name, data, hdr=False):
+     if (isinstance(result, u.Texture2D) and ASSETS.get_metadata_tag(result, STAMP) == stamp
+             and all(result.get_editor_property(key) == value for key, value in properties.items())):
+         return result
++    if check_only:
++        raise RuntimeError('Missing or stale generated patio texture: ' + path + '; run the normal import first')
+     work = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_intermediate_dir())) / 'PatioGlass'
+     work.mkdir(parents=True, exist_ok=True)
+     file = work / (name + ('.exr' if hdr else '.png'))
+@@ -104,9 +108,29 @@ def texture(name, data, hdr=False):
+     return result
+ 
+ 
++def prepare_textures(site, *, check_only=False):
++    """Materialize only Generated inputs before any versioned tonemap is loaded.
++
++    No authored collection/material is created or modified by this bootstrap.
++    --check validates the same source stamps/settings without importing or saving.
++    """
++    if not site or 'patioGlass' not in site:
++        return {}
++    data = site['patioGlass']
++    env = data['environment']
++    if (env['format'], env['width'], env['height']) != ('rgba16f-le-bottom-up', 336, 256):
++        raise ValueError('Unsupported painted source patio environment')
++    atlas = exr_rgba16f(base64.b64decode(env['data'], validate=True), env['width'], env['height'])
++    textures = {'Atlas': texture('T_PaintedCubeUV', atlas, hdr=True, check_only=check_only)}
++    for i, plane in enumerate(data['planar']):
++        textures[f'SourceAo{i}'] = texture(f'T_PatioAO{i}', base64.b64decode(plane['png'], validate=True),
++                                         check_only=check_only)
++    return textures
++
++
+ def collection(panes, movable):
+     result = (ASSETS.load_asset(COLLECTION) if ASSETS.does_asset_exist(COLLECTION) else
+-              TOOL.create_asset('MPC_PatioGlass', FOLDER, u.MaterialParameterCollection,
++              TOOL.create_asset(COLLECTION.rsplit('/', 1)[1], COLLECTION.rsplit('/', 1)[0], u.MaterialParameterCollection,
+                                 u.MaterialParameterCollectionFactoryNew()))
+     vectors = {}
+     for i, pane in enumerate(panes):
+@@ -139,13 +163,7 @@ def compose(mat, previous, site, movable):
+     from neutral_tonemap import _custom
+ 
+     data = site['patioGlass']
+-    env = data['environment']
+-    if (env['format'], env['width'], env['height']) != ('rgba16f-le-bottom-up', 336, 256):
+-        raise ValueError('Unsupported painted source patio environment')
+-    atlas = exr_rgba16f(base64.b64decode(env['data'], validate=True), env['width'], env['height'])
+-    textures = {'Atlas': texture('T_PaintedCubeUV', atlas, hdr=True)}
+-    for i, plane in enumerate(data['planar']):
+-        textures[f'SourceAo{i}'] = texture(f'T_PatioAO{i}', base64.b64decode(plane['png'], validate=True))
++    textures = prepare_textures(site)
+     mpc = collection(data['panes'], movable)
+     weather = ASSETS.load_asset(WEATHER)
+     if not weather:
+@@ -203,6 +221,21 @@ def matches(tone, site, movable):
+     if str(node.get_editor_property('code')) != shader(site, movable) or collection_ids.unresolved(tone):
+         return False
+     bindings = list(mel.get_inputs_for_material_expression(tone, node))
++    expected_collections = {
++        COLLECTION: {ENABLED} | {f'Pane{i}{field}' for i, pane in enumerate(site['patioGlass']['panes'])
++                                if pane['id'] in movable for field in BOX_FIELDS},
++        WEATHER: set(WEATHER_PARAMETERS),
++    }
++    actual_collections = {}
++    for binding in bindings:
++        if isinstance(binding, u.MaterialExpressionCollectionParameter):
++            coll = binding.get_editor_property('collection')
++            if coll is None:
++                return False
++            actual_collections.setdefault(coll.get_path_name().split('.')[0], set()).add(
++                str(binding.get_editor_property('parameter_name')))
++    if actual_collections != expected_collections:
++        return False
+     texture_names = {binding.get_editor_property('texture').get_name()
+                      for binding in bindings if isinstance(binding, u.MaterialExpressionTextureObject)
+                      and binding.get_editor_property('texture')}
+diff --git a/tools/unreal-engine/python/patio_glass_runtime.py b/tools/unreal-engine/python/patio_glass_runtime.py
+index 561570ee..a78c8703 100644
+--- a/tools/unreal-engine/python/patio_glass_runtime.py
++++ b/tools/unreal-engine/python/patio_glass_runtime.py
+@@ -154,7 +154,8 @@ def controller(panes, coll):
+     factory = u.BlueprintFactory()
+     factory.set_editor_property('parent_class', u.Actor)
+     bp = asset(CONTROLLER, u.Blueprint, factory)
+-    payload = [(i, [[p.x, p.y, p.z] for p in points]) for i, _, points in panes]
++    payload = {'collection': coll.get_path_name(),
++               'panes': [(i, [[p.x, p.y, p.z] for p in points]) for i, _, points in panes]}
+     stamp = sha256(json.dumps(payload).encode() + Path(__file__).read_bytes().replace(b'\r\n', b'\n')).hexdigest()
+     if ASSETS.get_metadata_tag(bp, material.STAMP) == stamp:
+         return bp.generated_class()
+diff --git a/tools/unreal-engine/tests/capture-parasol.test.py b/tools/unreal-engine/tests/capture-parasol.test.py
+new file mode 100644
+index 00000000..32c476df
+--- /dev/null
++++ b/tools/unreal-engine/tests/capture-parasol.test.py
+@@ -0,0 +1,208 @@
++"""CPU checks of real capture code and ownership; stubs establish no native canopy pose."""
++import ast
++import copy
++import importlib.util
++import json
++from pathlib import Path
++import sys
++import tempfile
++import types
++import unittest
++from unittest.mock import Mock, patch
++
++HERE = Path(__file__).resolve().parent
++ROW = json.loads((HERE.parents[2] / "docs/verification/2403/parasol-contract.json").read_text())["parasols"][0]
++sys.path.insert(0, str(HERE.parent / "python"))
++
++
++def load_helper(unreal):
++    with patch.dict(sys.modules, {"unreal": unreal}):
++        spec = importlib.util.spec_from_file_location("capture_parasol_under_test", HERE / "capture_parasol.py")
++        module = importlib.util.module_from_spec(spec)
++        spec.loader.exec_module(module)
++    return module
++
++
++class SnapshotTest(unittest.TestCase):
++    def setUp(self):
++        self.u = Mock()
++        self.driver, self.canopy, parent, component = [Mock() for _ in range(4)]
++        self.component = component
++        self.driver.get_path_name.return_value = "actual-driver"
++        self.canopy.get_path_name.return_value = "actual-canopy"
++        self.canopy.root_component = component
++        component.get_owner.return_value = self.canopy
++        self.canopy.get_component_by_class.return_value = component
++        self.canopy.get_attach_parent_actor.return_value = parent
++        parent.tags = [ROW["id"]]
++        parent.get_path_name.return_value = "actual-parent"
++        component.get_path_name.return_value = "actual-component"
++        component.static_mesh.get_path_name.return_value = "original-mesh"
++        component.get_editor_property.side_effect = {
++            "relative_location": types.SimpleNamespace(x=1, y=2, z=3),
++            "relative_scale3d": types.SimpleNamespace(x=4, y=5, z=6),
++            "relative_rotation": types.SimpleNamespace(roll=7, pitch=8, yaw=9),
++            "mobility": "original-mobility"}.__getitem__
++        self.state = {"ParasolCanopy": None, "ParasolOpen": .37, "ParasolAuto": False, "ParasolReady": False,
++                      "ParasolManual": False, "ParasolManualTarget": True, "ParasolManualAuto": False}
++        self.driver.get_editor_property.side_effect = self.state.__getitem__
++        self.driver.call_method.side_effect = lambda *args: self.state.update(ParasolCanopy=self.canopy)
++        self.by_tag = {"patio:string-driver": [self.driver], ROW["mesh"]: [self.canopy]}
++        self.u.GameplayStatics.get_all_actors_with_tag.side_effect = lambda world, tag: self.by_tag[tag]
++        self.scalars = {"Month": 12.0, "Daylight": .5, "Overcast": .2}
++        self.u.MaterialLibrary.get_scalar_parameter_value.side_effect = lambda world, collection, key: self.scalars[key]
++        self.u.MaterialLibrary.get_vector_parameter_value.return_value = types.SimpleNamespace(r=8, g=9, b=.4)
++        self.module = load_helper(self.u)
++
++    def fixture(self):
++        return self.module.CaptureParasol(object(), object(), copy.deepcopy([ROW]))
++
++    def test_winter_summer_return_forwards_real_mpc_to_production_first_snap(self):
++        capture = self.fixture()
++        for month, height, cloud in [(12, .4, .2), (6, .7, 0), (12, .1, .9)]:
++            self.scalars.update(Month=float(month), Overcast=cloud)
++            self.u.MaterialLibrary.get_vector_parameter_value.return_value.b = height
++            observed = capture.snap()
++            self.driver.call_method.assert_called_with("AdvanceParasol", (0.0, month, height, cloud, True))
++            self.assertEqual(observed["actual"]["controller"]["ParasolOpen"], .37)  # actual getter, no guessed target
++            self.assertEqual(observed["actual"]["relativeScale"], [4, 5, 6])
++            self.assertEqual(observed["actual"]["relativeRotationRollPitchYaw"], [7, 8, 9])
++            self.assertEqual(observed["actual"]["mesh"], "original-mesh")
++        self.assertIsNone(capture.initial["controller"]["ParasolCanopy"])
++        self.assertFalse(capture.initial["controller"]["ParasolReady"])
++        self.driver.set_editor_property.assert_not_called()
++        self.component.set_editor_property.assert_not_called()
++
++    def test_missing_duplicate_parent_and_mesh_bindings_are_rejected(self):
++        for tag in self.by_tag:
++            original = self.by_tag[tag]
++            for value in ([], original * 2):
++                self.by_tag[tag] = value
++                with self.subTest(tag=tag, count=len(value)), self.assertRaises(RuntimeError): self.fixture()
++            self.by_tag[tag] = original
++        parent = self.canopy.get_attach_parent_actor.return_value
++        parent.tags = ["foreign-parent"]
++        with self.assertRaisesRegex(RuntimeError, "exported furniture parent"): self.fixture()
++        parent.tags = [ROW["id"]]
++        self.canopy.root_component = Mock()
++        with self.assertRaisesRegex(RuntimeError, "mesh root"): self.fixture()
++
++    def test_manual_uninitialized_inputs_and_wrong_resolved_canopy_fail(self):
++        self.state["ParasolManual"] = True
++        with self.assertRaisesRegex(RuntimeError, "manual parasol override"): self.fixture()
++        self.state["ParasolManual"] = False
++        capture = self.fixture()
++        for key, value in [("Month", 0), ("Daylight", -1), ("Overcast", float("nan"))]:
++            old = self.scalars[key];self.scalars[key] = value
++            with self.subTest(key=key), self.assertRaisesRegex(RuntimeError, "initialized UpdateSky"): capture.snap()
++            self.scalars[key] = old
++        self.driver.call_method.assert_not_called()
++        self.driver.call_method.side_effect = lambda *args: self.state.update(ParasolCanopy=Mock())
++        with self.assertRaisesRegex(RuntimeError, "different canopy"): capture.snap()
++
++
++class PipelineTest(unittest.TestCase):
++    def setUp(self):
++        self.folder = tempfile.TemporaryDirectory();self.addCleanup(self.folder.cleanup)
++        self.root = Path(self.folder.name);(self.root / "Import").mkdir()
++        (self.root / "Import/measurements.json").write_text(json.dumps({"furnishing": {"parasols": [ROW]}}))
++        self.world, self.collection, self.events = Mock(), object(), []
++        self.world.get_path_name.return_value = "owned-world"
++        self.u = Mock()
++        self.editor = self.u.get_editor_subsystem.return_value
++        self.editor.get_editor_world.return_value = self.world
++        self.u.EditorLoadingAndSavingUtils.load_map.return_value = self.world
++        self.u.Paths.convert_relative_path_to_full.return_value = str(self.root)
++        self.u.EditorAssetLibrary.list_assets.return_value = []
++        self.u.SystemLibrary.get_engine_version.return_value = "CPU stub, no Unreal process"
++        self.u.load_asset.return_value = self.collection
++        sky, lamp, sun, skylight = [Mock() for _ in range(4)]
++        self.sky, self.skylight = sky, skylight
++        sky.tags, lamp.tags = ["lunden:sky"], ["lamp:test"]
++        self.editor.get_all_level_actors.return_value = [sky, lamp]
++        sun.get_name.return_value = "Sun"
++        sun.intensity = 20
++        sky.get_components_by_class.return_value = [sun]
++        sky.get_component_by_class.return_value = skylight
++        self.properties = {"DuskLight": .1, "SunDirection": types.SimpleNamespace(x=0, y=0, z=1)}
++        sky.set_editor_property.side_effect = lambda key, value, *args: self.properties.update({key: value})
++        sky.get_editor_property.side_effect = lambda key: self.properties.get(key, 0.0)
++        lamp.get_editor_property.side_effect = lambda key: {"DuskOn": .3, "DuskOff": .4, "hidden": False}[key]
++        self.u.MathLibrary.get_forward_vector.return_value = types.SimpleNamespace(x=0, y=0, z=-1)
++        self.u.Vector.side_effect = lambda *args: args
++        self.u.Rotator.side_effect = lambda **kwargs: kwargs
++        self.seasons = Mock(loaded_levels=["complete-world-stub"])
++        self.seasons.apply.side_effect = lambda date: self.event("season", list(date)) or []
++        self.parasol = Mock(initial={"controller": "initial readbacks"})
++        self.parasol.snap.side_effect = lambda: self.event("parasol", self.properties["Month"]) or {"month": self.properties["Month"]}
++        skylight.recapture_sky.side_effect = lambda: self.event("recapture", self.properties["Month"])
++        self.render = Mock(side_effect=self.render_view)
++        stubs = {"unreal": self.u,
++                 "screenshot_level": types.SimpleNamespace(render_view=self.render, spawn=Mock()),
++                 "prepare_nanite_materials": types.SimpleNamespace(static_mesh_editor=Mock()),
++                 "capture_light": types.SimpleNamespace(game_bias=lambda sky: 0.0,
++                     update_sky_for_capture=lambda *args: self.event("sky", self.properties["Month"]),
++                     settle_furnishing_lights=lambda *args: self.event("lights", self.properties["Month"])),
++                 "capture_world": types.SimpleNamespace(CaptureSeasons=lambda world: self.seasons),
++                 "capture_parasol": types.SimpleNamespace(CaptureParasol=lambda *args: self.parasol)}
++        # Execute the real module definitions; omit only its unconditional command-line invocation.
++        tree = ast.parse((HERE / "capture_lighting.py").read_text())
++        self.assertIsInstance(tree.body[-1], ast.Expr)
++        self.assertEqual(tree.body[-1].value.func.id, "run")
++        tree.body.pop()
++        self.capture = types.ModuleType("capture_lighting_under_test")
++        self.capture.__file__ = str(HERE / "capture_lighting.py")
++        with patch.dict(sys.modules, stubs), patch.object(sys, "argv", ["capture_lighting.py"]):
++            exec(compile(tree, self.capture.__file__, "exec"), self.capture.__dict__)
++        self.scene = self.root / "scene.json"
++        self.scene.write_text(json.dumps({"width": 640, "height": 360, "horizontalFov": 90,
++            "cameras": [{"id": "patio", "xyz": [0, 0, 0], "pitch": 0, "yaw": 0}],
++            "shots": [{"name": name, "camera": "patio", "date": date, "hour": 14,
++                       "weather": "clear", "lamps": "none"} for name, date in
++                      [("winter", [2026, 12, 24]), ("summer", [2026, 6, 21]), ("winter-return", [2026, 12, 24])]]}))
++
++    def event(self, name, value): self.events.append((name, value))
++
++    def render_view(self, *args, **kwargs):
++        self.event("render", self.properties["Month"])
++        return {"xyz": [0, 0, 0], "pitch": 0, "yaw": 0}
++
++    def run_capture(self): self.capture.run(str(self.scene), str(self.root / "images"))
++
++    def test_real_capture_orders_sky_season_snap_recapture_render_for_all_three_snapshots(self):
++        self.run_capture()
++        order = [name for name, month in self.events]
++        for position, event in enumerate(order):
++            if event == "render": self.assertEqual(order[position-3:position], ["lights", "parasol", "recapture"])
++        self.assertEqual([month for name, month in self.events if name == "parasol"], [12, 6, 12])
++        report = json.loads((self.root / "images/capture.json").read_text())
++        self.assertEqual([shot["parasol"]["month"] for shot in report["shots"]], [12, 6, 12])
++        self.assertEqual(report["parasolInitial"], self.parasol.initial)
++        self.u.EditorLoadingAndSavingUtils.new_blank_map.assert_called_once_with(False)
++
++    def test_capture_failure_still_discards_only_its_loaded_world_and_never_logs_success(self):
++        self.render.side_effect = RuntimeError("actual capture failure")
++        with self.assertRaisesRegex(RuntimeError, "actual capture failure"): self.run_capture()
++        self.u.EditorLoadingAndSavingUtils.new_blank_map.assert_called_once_with(False)
++        self.assertFalse(any("LUNDEN_LIGHTING_CAPTURE_OK" in call.args[0] for call in self.u.log.call_args_list))
++
++    def test_failed_map_load_never_discards_a_preexisting_world(self):
++        self.u.EditorLoadingAndSavingUtils.load_map.return_value = None
++        with self.assertRaisesRegex(RuntimeError, "Cannot load"): self.run_capture()
++        self.u.EditorLoadingAndSavingUtils.new_blank_map.assert_not_called()
++
++    def test_changed_world_and_failed_discard_are_explicit_errors(self):
++        def changed_world(*args, **kwargs):
++            self.editor.get_editor_world.return_value = object()
++            return self.render_view(*args, **kwargs)
++        self.render.side_effect = changed_world
++        with self.assertRaisesRegex(RuntimeError, "refusing to discard another map"): self.run_capture()
++        self.u.EditorLoadingAndSavingUtils.new_blank_map.assert_not_called()
++        self.editor.get_editor_world.return_value = self.world
++        self.render.side_effect = self.render_view
++        self.u.EditorLoadingAndSavingUtils.new_blank_map.return_value = None
++        with self.assertRaisesRegex(RuntimeError, "Cannot discard"): self.run_capture()
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tools/unreal-engine/tests/capture-world.test.py b/tools/unreal-engine/tests/capture-world.test.py
+index c8fde9bc..9490db68 100644
+--- a/tools/unreal-engine/tests/capture-world.test.py
++++ b/tools/unreal-engine/tests/capture-world.test.py
+@@ -65,6 +65,7 @@ class CaptureWorldTest(unittest.TestCase):
+         sky = Mock(tags=["lunden:sky"])
+         subsystem = self.unreal.get_editor_subsystem.return_value
+         subsystem.get_editor_world.return_value = self.world
++        self.unreal.EditorLoadingAndSavingUtils.load_map.return_value = self.world
+         subsystem.get_all_level_actors.return_value = [sky]
+         render = Mock()
+         stubs = {"unreal": self.unreal, "capture_world": capture, "capture_pilot": Mock(),
+@@ -84,28 +85,90 @@ class CaptureWorldTest(unittest.TestCase):
+             render.render_view.assert_not_called()
+ 
+     def test_applies_each_date_and_preserves_other_lamp_visibility(self):
+-        tree, bulb, hidden_bulb, armchair = [Mock() for _ in range(4)]
+-        tree.get_component_by_class.return_value = armchair.get_component_by_class.return_value = None
+-        bulb.is_temporarily_hidden_in_editor.return_value = False
+-        hidden_bulb.is_temporarily_hidden_in_editor.return_value = True
+-        actors = [tree,bulb,hidden_bulb,armchair]
++        # Model only editor state here. The real Blueprint owns the date/hour
++        # predicates; these independent boundary answers check their arguments
++        # and the capture's use of them, without invoking gameplay ApplySeason.
++        def actor(name, window=None, *, lamp=False, editor_hidden=False, hidden=False):
++            tags = ["seasonal"]
++            if window:
++                tags += [f"seasonFrom:{window[0]}", f"seasonTo:{window[1]}"]
++            obj = Mock(name=name, tags=tags)
++            state = {"hidden": hidden}
++            obj.get_editor_property.side_effect = state.__getitem__
++            obj.set_actor_hidden_in_game.side_effect = lambda value: state.update(hidden=value)
++            obj.get_component_by_class.return_value = object() if lamp else None
++            obj.is_temporarily_hidden_in_editor.return_value = editor_hidden
++            return obj
++
++        winter, summer = (1201, 106), (501, 930)
++        tree = actor("tree", winter)
++        bulb = actor("bulb", winter, lamp=True)
++        hidden_bulb = actor("already hidden bulb", winter, lamp=True, editor_hidden=True)
++        armchair = actor("armchair", summer)
++        beers = actor("timed beers", summer)
++        beers.tags += ["seasonHourFrom:17", "seasonHourTo:23"]
++        untagged = actor("missing window", hidden=True)
++        actors = [tree, bulb, hidden_bulb, armchair, beers, untagged]
+         self.unreal.GameplayStatics.get_all_actors_with_tag.return_value = actors
+-        dates = []
+-        def apply(event, date):
+-            self.assertEqual(event,"ApplySeason")
+-            dates.append(date)
+-            for actor in (tree,bulb,hidden_bulb):
+-                actor.get_editor_property.return_value = date[1] == 6
+-            armchair.get_editor_property.return_value = date[1] == 12
+-        self.unreal.new_object.return_value.call_method.side_effect = apply
++        component = self.unreal.new_object.return_value
++        properties = {"Hour": 14}
++        component.get_editor_property.side_effect = properties.__getitem__
++        component.set_editor_property.side_effect = lambda key, value: properties.update({key: value})
++        winter_dates = {(12, 1), (12, 24), (1, 6)}
++        known_dates = winter_dates | {(11, 30), (1, 7), (6, 21)}
++        hour_answers = {16: False, 17: True, 18: True, 22: True, 23: False}
++        predicate_calls = []
++
++        def predicate(event, args):
++            if event == "TagValue":
++                obj, prefix = args
++                values = [int(tag[len(prefix):]) for tag in obj.tags if tag.startswith(prefix)]
++                return (values[0], True) if values else (0, False)
++            predicate_calls.append((event, args))
++            if event == "InSeason":
++                year, month, day, first, last = args
++                self.assertEqual(year, 2026)
++                self.assertIn((month, day), known_dates)
++                self.assertIn((first, last), (winter, summer))
++                return (month, day) in winter_dates if (first, last) == winter else (month, day) == (6, 21)
++            self.assertEqual(event, "InHours")  # rejects ApplySeason/ApplySeasonAt and other gameplay calls
++            hour, first, last = args
++            self.assertEqual((first, last), (17, 23))
++            self.assertIs(type(hour), int)
++            return hour_answers[hour]
++
++        component.call_method.side_effect = predicate
+         seasons = capture.CaptureSeasons(self.world)
+-        for month, day, expected in [(6,21,[tree,bulb,hidden_bulb]),(12,24,[armchair]),(6,21,[tree,bulb,hidden_bulb])]:
+-            self.assertEqual(seasons.apply([2026, month, day]), expected)
+-            bulb.set_is_temporarily_hidden_in_editor.assert_called_with(month == 6)
+-            hidden_bulb.set_is_temporarily_hidden_in_editor.assert_called_with(True)
+-        self.assertEqual(dates,[(2026,6,21),(2026,12,24),(2026,6,21)])
+-        for actor in actors:
+-            actor.call_method.assert_not_called()  # never override TurnOn / TurnOff or change light intensity
++        for month, day, hour in [(6, 21, 16.9), (12, 24, 22), (1, 6, 22), (1, 7, 22),
++                                 (11, 30, 22), (12, 1, 22), (6, 21, 17.9), (6, 21, 22.9),
++                                 (6, 21, 23), (6, 21, None), (6, 21, 18), (6, 21, 16)]:
++            with self.subTest(month=month, day=day, hour=hour):
++                predicate_calls.clear()
++                writes = component.set_editor_property.call_count
++                winter_hidden = (month, day) not in winter_dates
++                summer_hidden = (month, day) != (6, 21)
++                expected = ([tree, bulb, hidden_bulb] if winter_hidden else [])
++                if summer_hidden:
++                    expected += [armchair, beers]
++                elif hour is None or int(hour) in (16, 23):
++                    expected += [beers]
++                expected += [untagged]
++                self.assertEqual(seasons.apply([2026, month, day], hour), expected)
++                self.unreal.MaterialLibrary.set_scalar_parameter_value.assert_called_with(
++                    self.world, seasons.calendar, "Month", float(month))
++                bulb.set_is_temporarily_hidden_in_editor.assert_called_with(winter_hidden)
++                hidden_bulb.set_is_temporarily_hidden_in_editor.assert_called_with(True)
++                self.assertEqual(component.set_editor_property.call_count, writes + (hour is not None))
++                effective_hour = 23 if hour is None else int(hour)
++                self.assertEqual([args for event, args in predicate_calls if event == "InHours"],
++                                 [] if summer_hidden else [(effective_hour, 17, 23)])
++                self.assertIn(("InSeason", (2026, month, day, *winter)), predicate_calls)
++                self.assertIn(("InSeason", (2026, month, day, *summer)), predicate_calls)
++        untagged.set_actor_hidden_in_game.assert_not_called()
++        for obj in actors:
++            obj.call_method.assert_not_called()
++            obj.set_actor_enable_collision.assert_not_called()
++            obj.set_editor_property.assert_not_called()
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/tools/unreal-engine/tests/capture_lighting.py b/tools/unreal-engine/tests/capture_lighting.py
+index 25249289..d0406430 100644
+--- a/tools/unreal-engine/tests/capture_lighting.py
++++ b/tools/unreal-engine/tests/capture_lighting.py
+@@ -28,6 +28,7 @@ from prepare_nanite_materials import static_mesh_editor  # noqa: E402
+ sys.path.insert(0, str(Path(__file__).resolve().parent))
+ from capture_light import game_bias, settle_furnishing_lights, update_sky_for_capture  # noqa: E402
+ from capture_world import CaptureSeasons  # noqa: E402
++from capture_parasol import CaptureParasol  # noqa: E402
+ 
+ MAP = "/Game/Lunden/Maps/L_Lunden"
+ VIEWS = json.loads((Path(__file__).resolve().parents[3] / "unreal/Lunden/Tests/views.json").read_text(encoding="utf-8"))
+@@ -82,7 +83,7 @@ def render_game(world, out_dir, name, loc, rot, width, height, fov, excluded, hi
+     return observed
+ 
+ 
+-def run(scene_path, out_dir, names=None, exposure="game", trial=None, bias_offset=0.0):
++def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner):
+     scene = json.loads(Path(scene_path).read_text(encoding="utf-8"))
+     cams = {c["id"]: c for c in scene["cameras"]}
+     shots = scene.get("shots", SHOTS)
+@@ -90,9 +91,12 @@ def run(scene_path, out_dir, names=None, exposure="game", trial=None, bias_offse
+     selected = [s for s in shots if s["name"] in wanted]
+     if not selected:
+         raise ValueError("No matching capture shots")
+-    if not u.EditorLoadingAndSavingUtils.load_map(MAP):
++    world = u.EditorLoadingAndSavingUtils.load_map(MAP)
++    if not world:
+         raise RuntimeError(f"Cannot load {MAP}: run compose_world.py first")
+-    world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
++    owner["world"] = world
++    if u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world() != world:
++        raise RuntimeError("Capture did not acquire the loaded editor world")
+     seasons = CaptureSeasons(world)
+     season_date = selected[0]["date"]
+     hidden = seasons.apply(season_date)
+@@ -127,6 +131,9 @@ def run(scene_path, out_dir, names=None, exposure="game", trial=None, bias_offse
+         if facade_collection is None:
+             raise RuntimeError("The composed world needs its facade lighting collection")
+     weather_collection = u.load_asset("/Game/Lunden/Lighting/MPC_LundenWeather")
++    project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
++    parasols = json.loads((project / "Import/measurements.json").read_text())["furnishing"]["parasols"]
++    parasol = CaptureParasol(world, weather_collection, parasols)
+     dusk_mid = (lamps[0].get_editor_property("DuskOn") + lamps[0].get_editor_property("DuskOff")) / 2
+     for shot in selected:
+         name, cam, weather = shot["name"], cams[shot["camera"]], shot["weather"]
+@@ -154,6 +161,7 @@ def run(scene_path, out_dir, names=None, exposure="game", trial=None, bias_offse
+             hidden = seasons.apply(date)
+             season_date = date
+         settle_furnishing_lights(world)
++        parasol_state = parasol.snap()
+         lit = sum(not lamp.get_editor_property("hidden") for lamp in enabled)
+         shot_excluded = excluded + hidden
+         skylight.recapture_sky()
+@@ -180,12 +188,30 @@ def run(scene_path, out_dir, names=None, exposure="game", trial=None, bias_offse
+                          "sunElevation": sky.get_editor_property("SunElevation"), "sunLux": sun.intensity,
+                          "daylight": sky.get_editor_property("Daylight"), "duskLight": sky.get_editor_property("DuskLight"),
+                          "cloudOffset": [sky.get_editor_property(n) for n in ("CloudOffsetX", "CloudOffsetY")],
++                         "parasol": parasol_state,
+                          "cloudCover": sky.get_editor_property("CloudCover"), "moonIllumination": sky.get_editor_property("MoonIllumination")})
+         u.log(f"LUNDEN_LIGHTING_CAPTURE {name}: sun elevation {sky.get_editor_property('SunElevation'):.3f}°, sun {sun.intensity:.3f} lux")
+     (Path(out_dir) / "capture.json").write_text(json.dumps({"engine": u.SystemLibrary.get_engine_version(), "map": MAP, "loadedLevels": seasons.loaded_levels,
+-        "exposure": exposure, "trial": trial, "biasOffset": bias_offset, "naniteOffInMemory": fallback, "hiddenCollisionActors": len(excluded), "lamps": len(lamps), "shots": observed}, indent=2) + "\n")
+-    u.EditorLoadingAndSavingUtils.new_blank_map(False)  # discard every in-memory change
+-    u.log(f"LUNDEN_LIGHTING_CAPTURE_OK {len(observed)} views")
++        "exposure": exposure, "trial": trial, "biasOffset": bias_offset, "naniteOffInMemory": fallback, "hiddenCollisionActors": len(excluded), "lamps": len(lamps),
++        "parasolInitial": parasol.initial, "parasolRestorePolicy": "Require owned-map discard in finally; no live-UObject restore", "shots": observed}, indent=2) + "\n")
++    return len(observed)
++
++
++def run(scene_path, out_dir, names=None, exposure="game", trial=None, bias_offset=0.0):
++    owner = {"world": None}
++    try:
++        count = _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner)
++    finally:
++        # Only a successfully loaded map owned by this invocation may be discarded.
++        # AdvanceParasol's private fields and actual canopy pose return on the next package reload.
++        if owner["world"] is not None:
++            if u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world() != owner["world"]:
++                raise RuntimeError("Capture no longer owns the current editor world; refusing to discard another map")
++            owned_path = owner["world"].get_path_name()
++            if not u.EditorLoadingAndSavingUtils.new_blank_map(False):
++                raise RuntimeError("Cannot discard the capture's own unsaved map")
++            u.log(f"LUNDEN_CAPTURE_WORLD_DISCARDED {owned_path}")
++    u.log(f"LUNDEN_LIGHTING_CAPTURE_OK {count} views")
+ 
+ 
+ # --exposure=game (default: the game's locked exposure, game_bias), manual (#2283's fixed bias) or histogram (#2283's auto
+diff --git a/tools/unreal-engine/tests/capture_parasol.py b/tools/unreal-engine/tests/capture_parasol.py
+new file mode 100644
+index 00000000..9ea3ebb9
+--- /dev/null
++++ b/tools/unreal-engine/tests/capture_parasol.py
+@@ -0,0 +1,78 @@
++"""#2543: snap a private editor capture to the existing #2403 automatic target.
++
++AdvanceParasol owns the rule and pose. Its private instance fields cannot be restored
++with editor setters: the caller must discard its own unsaved map in finally. These
++are capture snapshots, never a claim about elapsed game time or Tick behavior.
++"""
++import json
++import math
++
++import unreal as u
++
++from parasol_control import validate
++
++STATE = ("ParasolCanopy", "ParasolOpen", "ParasolAuto", "ParasolReady", "ParasolManual",
++         "ParasolManualTarget", "ParasolManualAuto")
++
++
++class CaptureParasol:
++    def __init__(self, world, collection, rows):
++        validate(rows)
++        if len(rows) != 1:
++            raise RuntimeError("Capture requires the actual single exported patio parasol")
++        if collection is None:
++            raise RuntimeError("Capture requires the actual UpdateSky weather collection")
++        self.world, self.collection, self.row = world, collection, rows[0]
++        drivers = u.GameplayStatics.get_all_actors_with_tag(world, "patio:string-driver")
++        canopies = u.GameplayStatics.get_all_actors_with_tag(world, self.row["mesh"])
++        if len(drivers) != 1 or len(canopies) != 1:
++            raise RuntimeError("Capture requires exactly one patio driver and exported canopy")
++        self.driver, self.canopy = drivers[0], canopies[0]
++        self.component = self.canopy.get_component_by_class(u.StaticMeshComponent)
++        parent = self.canopy.get_attach_parent_actor()
++        if (not parent or self.row["id"] not in [str(tag) for tag in parent.tags]
++                or not self.component or self.component != self.canopy.root_component
++                or self.component.get_owner() != self.canopy or not self.component.static_mesh):
++            raise RuntimeError("Capture parasol must keep its actual mesh root and exported furniture parent")
++        self.initial = self.readback()
++        if self.initial["controller"]["ParasolManual"]:
++            raise RuntimeError("Automatic capture requires an unsaved map without a manual parasol override")
++        u.log("LUNDEN_CAPTURE_PARASOL_INITIAL " + json.dumps(self.initial))
++
++    def readback(self):
++        state = {key: self.driver.get_editor_property(key) for key in STATE}
++        bound = state["ParasolCanopy"]
++        state["ParasolCanopy"] = bound.get_path_name() if bound else None
++        component = self.component
++        location = component.get_editor_property("relative_location")
++        scale = component.get_editor_property("relative_scale3d")
++        rotation = component.get_editor_property("relative_rotation")
++        return {"driver": self.driver.get_path_name(), "controller": state,
++                "canopy": self.canopy.get_path_name(), "component": component.get_path_name(),
++                "componentOwner": component.get_owner().get_path_name(),
++                "parent": self.canopy.get_attach_parent_actor().get_path_name(),
++                "mesh": component.static_mesh.get_path_name(),
++                "relativeLocationCm": [location.x, location.y, location.z],
++                "relativeScale": [scale.x, scale.y, scale.z],
++                "relativeRotationRollPitchYaw": [rotation.roll, rotation.pitch, rotation.yaw],
++                "mobility": str(component.get_editor_property("mobility"))}
++
++    def snap(self):
++        # Match UpdatePatioParasol's own MPC inputs, including SunDir.B (the vertical sun component).
++        scalar = lambda name: u.MaterialLibrary.get_scalar_parameter_value(self.world, self.collection, name)
++        raw_month, daylight, overcast = scalar("Month"), scalar("Daylight"), scalar("Overcast")
++        sun_height = u.MaterialLibrary.get_vector_parameter_value(self.world, self.collection, "SunDir").b
++        if (not all(math.isfinite(value) for value in (raw_month, daylight, sun_height, overcast))
++                or not 1 <= int(raw_month) <= 12 or daylight < 0):
++            raise RuntimeError("Parasol capture needs initialized UpdateSky MPC inputs")
++        if self.driver.get_editor_property("ParasolManual"):
++            raise RuntimeError("An automatic capture acquired a manual parasol override")
++        self.driver.call_method("AdvanceParasol", (0.0, int(raw_month), sun_height, overcast, True))
++        if self.driver.get_editor_property("ParasolCanopy") != self.canopy:
++            raise RuntimeError("Parasol controller resolved a different canopy")
++        result = {"inputs": {"rawMonth": raw_month, "month": int(raw_month), "daylight": daylight,
++                             "sunHeight": sun_height, "overcast": overcast},
++                  "call": {"function": "AdvanceParasol", "elapsed": 0.0, "first": True},
++                  "actual": self.readback()}
++        u.log("LUNDEN_CAPTURE_PARASOL " + json.dumps(result))
++        return result
+diff --git a/tools/unreal-engine/tests/patio-bootstrap.py b/tools/unreal-engine/tests/patio-bootstrap.py
+new file mode 100644
+index 00000000..52bfad0a
+--- /dev/null
++++ b/tools/unreal-engine/tests/patio-bootstrap.py
+@@ -0,0 +1,168 @@
++"""CPU contracts for #2548; run with python3, no Unreal/editor or asset writes."""
++import ast
++import hashlib
++import json
++from pathlib import Path
++import sys
++import tempfile
++import types
++import unittest
++from unittest.mock import patch
++
++PYTHON = Path(__file__).resolve().parents[1] / 'python'
++
++
++def functions(filename, names, namespace):
++    tree = ast.parse((PYTHON / filename).read_bytes())
++    tree.body = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in names]
++    exec(compile(tree, filename, 'exec'), namespace)
++    return namespace
++
++
++class Properties:
++    def __init__(self, **values):
++        self.values = values
++
++    def get_editor_property(self, name):
++        return self.values[name]
++
++
++class Texture(Properties):
++    def get_name(self):
++        return self.values['name']
++
++
++class Collection:
++    def __init__(self, path):
++        self.path = path
++
++    def get_path_name(self):
++        return self.path
++
++
++class CollectionRead(Properties):
++    pass
++
++
++class TextureRead(Properties):
++    pass
++
++
++class BootstrapContracts(unittest.TestCase):
++    def test_controller_cache_depends_on_actual_collection(self):
++        stamps = []
++
++        def remember_stamp(data):
++            digest = hashlib.sha256(data)
++            stamps.append(digest.hexdigest())
++            return digest
++
++        blueprint = types.SimpleNamespace(generated_class=lambda: 'saved controller')
++        factory = types.SimpleNamespace(set_editor_property=lambda *args: None)
++        assets = types.SimpleNamespace(get_metadata_tag=lambda *args: stamps[-1])
++        ns = dict(u=types.SimpleNamespace(BlueprintFactory=lambda: factory, Actor=object, Blueprint=object),
++                  CONTROLLER='controller', asset=lambda *args: blueprint,
++                  ASSETS=assets, material=types.SimpleNamespace(STAMP='stamp'),
++                  json=json, Path=Path, sha256=remember_stamp, __file__=PYTHON/'patio_glass_runtime.py')
++        functions('patio_glass_runtime.py', {'controller'}, ns)
++        points = [(1, None, [types.SimpleNamespace(x=1, y=2, z=3)])]
++        old = Collection('/Game/Lunden/Generated/PatioGlass/MPC_PatioGlass.MPC_PatioGlass')
++        new = Collection('/Game/Lunden/Lighting/MPC_LundenPatioGlass.MPC_LundenPatioGlass')
++        for collection in (old, new, new):
++            self.assertEqual(ns['controller'](points, collection), 'saved controller')
++        self.assertNotEqual(stamps[0], stamps[1])
++        self.assertEqual(stamps[1], stamps[2])
++
++    def test_prepare_precedes_first_authored_dependency_in_both_entrypoints(self):
++        class FirstAuthoredBoundary(Exception):
++            pass
++        for check in (False, True):
++            with self.subTest(check=check), tempfile.TemporaryDirectory() as tmp:
++                events = []
++                material = types.SimpleNamespace(prepare_textures=lambda site, **kwargs: events.append(('prepare', kwargs)))
++                def boundary(*args):
++                    events.append(('authored-dependency', args))
++                    raise FirstAuthoredBoundary()
++                values = {'site': {'patioGlass': {}}}
++                ns = dict(PROJECT=Path(tmp), load_measurements=lambda path: values,
++                          spec_of=lambda m: {'lamps': []}, spec_hash=lambda spec: 'signature',
++                          patio_glass_geometry=types.SimpleNamespace(movable_ids=lambda m: set()),
++                          patio_glass_material=material, ASSETS=types.SimpleNamespace(does_asset_exist=boundary),
++                          neutral_tonemap=types.SimpleNamespace(MATERIAL='tone'),
++                          build_window_light=types.SimpleNamespace(PATH='window'),
++                          **{k:k for k in ('SKY','LAMP','MPC','PRECIP','CLOUDS','AMBIENT_CUBE')})
++                functions('build_lighting.py', {'main'}, ns)
++                with self.assertRaises(FirstAuthoredBoundary):
++                    ns['main'](['--check'] if check else [])
++                self.assertEqual([x[0] for x in events], ['prepare','authored-dependency'])
++                self.assertEqual(events[0][1], {'check_only':check})
++                events.clear()
++                (Path(tmp)/'measurements.json').write_text(json.dumps(values))
++                ns = dict(json=json, os=__import__('os'), read_manifest=lambda path:{},
++                          material_map=boundary, patio_glass_material=material)
++                functions('import_world.py', {'main'}, ns)
++                with self.assertRaises(FirstAuthoredBoundary):
++                    ns['main']([tmp] + (['--check'] if check else []))
++                self.assertEqual([x[0] for x in events], ['prepare','authored-dependency'])
++                self.assertEqual(events[0][1], {'check_only':check})
++
++    def test_texture_check_rejects_cold_or_stale_without_import_or_save(self):
++        target = '/Game/Lunden/Generated/PatioGlass/T_PaintedCubeUV'
++        data = b'source atlas bytes'
++        props = dict(compression_settings='hdr',srgb=False,mip_gen_settings='none',filter='linear',address_x='clamp',address_y='clamp')
++        current = Texture(**props)
++        state = {'asset':None,'stamp':hashlib.sha256(data).hexdigest()}
++        assets = types.SimpleNamespace(does_asset_exist=lambda path: state['asset'] is not None,
++                                      load_asset=lambda path: state['asset'], get_metadata_tag=lambda *args:state['stamp'])
++        u = types.SimpleNamespace(Texture2D=Texture,TextureCompressionSettings=types.SimpleNamespace(TC_HDR='hdr',TC_VECTOR_DISPLACEMENTMAP='vector'),
++                                  TextureMipGenSettings=types.SimpleNamespace(TMGS_NO_MIPMAPS='none'),
++                                  TextureFilter=types.SimpleNamespace(TF_BILINEAR='linear'),TextureAddress=types.SimpleNamespace(TA_CLAMP='clamp'))
++        ns = dict(u=u,ASSETS=assets,FOLDER=target.rsplit('/',1)[0],STAMP='stamp',sha256=hashlib.sha256)
++        functions('patio_glass_material.py', {'texture'}, ns)
++        with self.assertRaisesRegex(RuntimeError,'Missing or stale generated patio texture'):
++            ns['texture']('T_PaintedCubeUV',data,hdr=True,check_only=True)
++        state['asset'] = current
++        self.assertIs(ns['texture']('T_PaintedCubeUV',data,hdr=True,check_only=True),current)
++        state['stamp'] = 'stale'
++        with self.assertRaisesRegex(RuntimeError,'Missing or stale generated patio texture'):
++            ns['texture']('T_PaintedCubeUV',data,hdr=True,check_only=True)
++        self.assertEqual(current.values,props)
++        # Import/path/save APIs were deliberately unavailable: all check paths returned or failed before them.
++
++    def test_saved_graph_requires_versioned_collection_and_resolved_complete_inputs(self):
++        class Material:
++            pass
++        class Custom(Properties):
++            pass
++        collection = '/Game/Lunden/Lighting/MPC_LundenPatioGlass'
++        weather = '/Game/Lunden/Lighting/MPC_LundenWeather'
++        node = Custom(code='source shader')
++        inputs = [CollectionRead(collection=Collection(collection),parameter_name='Enabled'),
++                  CollectionRead(collection=Collection(weather),parameter_name='Daylight'),
++                  TextureRead(texture=Texture(name='T_PaintedCubeUV')),
++                  TextureRead(texture=Texture(name='T_PatioAO0'))]
++        guid_errors = []
++        u = types.SimpleNamespace(Material=Material,MaterialExpressionCustom=Custom,
++                                  MaterialExpressionCollectionParameter=CollectionRead,MaterialExpressionTextureObject=TextureRead,
++                                  MaterialProperty=types.SimpleNamespace(MP_EMISSIVE_COLOR='emissive'),
++                                  MaterialEditingLibrary=types.SimpleNamespace(get_material_property_input_node=lambda *a:node,
++                                                                             get_inputs_for_material_expression=lambda *a:inputs))
++        ns = dict(u=u,shader=lambda *a:'source shader',COLLECTION=collection,WEATHER=weather,ENABLED='Enabled',
++                  BOX_FIELDS=('Center','X','Y','Z'),WEATHER_PARAMETERS=('Daylight',))
++        functions('patio_glass_material.py', {'matches'}, ns)
++        site={'patioGlass':{'panes':[],'planar':[{}]}}
++        fake_ids=types.SimpleNamespace(unresolved=lambda material:list(guid_errors))
++        with patch.dict(sys.modules,{'collection_ids':fake_ids}):
++            self.assertTrue(ns['matches'](Material(),site,set()))
++            inputs[0].values['collection']=Collection('/Game/Lunden/Generated/PatioGlass/MPC_PatioGlass')
++            self.assertFalse(ns['matches'](Material(),site,set()))
++            inputs[0].values['collection']=Collection(collection)
++            guid_errors.append('Enabled parameter GUID is unresolved')
++            self.assertFalse(ns['matches'](Material(),site,set()))
++            guid_errors.clear()
++            inputs[-1].values['texture']=None
++            self.assertFalse(ns['matches'](Material(),site,set()))
++
++
++if __name__ == '__main__':
++    unittest.main(verbosity=2)
+diff --git a/unreal/Lunden/Content/Lunden/Lighting/BP_LundenLamp.uasset b/unreal/Lunden/Content/Lunden/Lighting/BP_LundenLamp.uasset
+index 5f8b34cd..9193ce7c 100644
+--- a/unreal/Lunden/Content/Lunden/Lighting/BP_LundenLamp.uasset
++++ b/unreal/Lunden/Content/Lunden/Lighting/BP_LundenLamp.uasset
+@@ -1,3 +1,3 @@
+ version https://git-lfs.github.com/spec/v1
+-oid sha256:635fed9d79f143f099cd385aada745d9d059779d63b0ae0b6e8b4e6c0dba0615
++oid sha256:6f3a30e3b57860e11831f1513f19f87738d896d6b53e75d2f14c342a240e62b0
+ size 798476
+diff --git a/unreal/Lunden/Content/Lunden/Lighting/BP_LundenSky.uasset b/unreal/Lunden/Content/Lunden/Lighting/BP_LundenSky.uasset
+index 61067de0..815bd2dc 100644
+--- a/unreal/Lunden/Content/Lunden/Lighting/BP_LundenSky.uasset
++++ b/unreal/Lunden/Content/Lunden/Lighting/BP_LundenSky.uasset
+@@ -1,3 +1,3 @@
+ version https://git-lfs.github.com/spec/v1
+-oid sha256:2637a8541f3704aa47fe1d6e2be055ee5196684f16edf43b4e6466ec4460ff2c
++oid sha256:5266344317c63b836b14f43a9fa6d3b628a92082a67c9bea79f7c79997f5c511
+ size 1588318
+diff --git a/unreal/Lunden/Content/Lunden/Lighting/MPC_LundenPatioGlass.uasset b/unreal/Lunden/Content/Lunden/Lighting/MPC_LundenPatioGlass.uasset
+new file mode 100644
+index 00000000..7f6b8821
+--- /dev/null
++++ b/unreal/Lunden/Content/Lunden/Lighting/MPC_LundenPatioGlass.uasset
+@@ -0,0 +1,3 @@
++version https://git-lfs.github.com/spec/v1
++oid sha256:341019b62ac9c14d0b2068fb88ace950089c2f23292caf30b12c990f993481af
++size 4762
+diff --git a/unreal/Lunden/Content/Lunden/Lighting/M_LundenNeutralTonemap.uasset b/unreal/Lunden/Content/Lunden/Lighting/M_LundenNeutralTonemap.uasset
+index dbf99f25..1e3ca390 100644
+--- a/unreal/Lunden/Content/Lunden/Lighting/M_LundenNeutralTonemap.uasset
++++ b/unreal/Lunden/Content/Lunden/Lighting/M_LundenNeutralTonemap.uasset
+@@ -1,3 +1,3 @@
+ version https://git-lfs.github.com/spec/v1
+-oid sha256:376ee874c32eaa21d70350a95d469bdd4d940eea59142ac77471cc289cf1a133
++oid sha256:4bcd6ccdbe8f25a038b412efd2262811073353766d951d4e4096afdac7357e38
+ size 403903
+diff --git a/unreal/Lunden/Content/Lunden/Lighting/M_LundenPrecipitation.uasset b/unreal/Lunden/Content/Lunden/Lighting/M_LundenPrecipitation.uasset
+index da4fc36f..a77bcd94 100644
+--- a/unreal/Lunden/Content/Lunden/Lighting/M_LundenPrecipitation.uasset
++++ b/unreal/Lunden/Content/Lunden/Lighting/M_LundenPrecipitation.uasset
+@@ -1,3 +1,3 @@
+ version https://git-lfs.github.com/spec/v1
+-oid sha256:1e055789ac90db9647bc34f0680fb523e339dff8a5454b91f0eb7714c1e21acc
++oid sha256:a3ef3ea328ac0b6d98a22157429e1b23b40d1b5a3d9d89ef4f7ef97a58afc995
+ size 63143
+diff --git a/unreal/Lunden/Content/Lunden/Lighting/M_LundenWindowDaylight.uasset b/unreal/Lunden/Content/Lunden/Lighting/M_LundenWindowDaylight.uasset
+index ce0fefb6..230f11ae 100644
+--- a/unreal/Lunden/Content/Lunden/Lighting/M_LundenWindowDaylight.uasset
++++ b/unreal/Lunden/Content/Lunden/Lighting/M_LundenWindowDaylight.uasset
+@@ -1,3 +1,3 @@
+ version https://git-lfs.github.com/spec/v1
+-oid sha256:9434a3fe9078922eae7e7fb2e707f6872a53663a2f97e20e9302d3d84f756337
++oid sha256:8aefa659671f916f8137aa16d02c636ad9049f2a90e6d9cc9ef644fd70e4da0a
+ size 29090
+diff --git a/unreal/Lunden/Content/Lunden/Lighting/T_LundenHemisphere.uasset b/unreal/Lunden/Content/Lunden/Lighting/T_LundenHemisphere.uasset
+index cc725137..d803e850 100644
+--- a/unreal/Lunden/Content/Lunden/Lighting/T_LundenHemisphere.uasset
++++ b/unreal/Lunden/Content/Lunden/Lighting/T_LundenHemisphere.uasset
+@@ -1,3 +1,3 @@
+ version https://git-lfs.github.com/spec/v1
+-oid sha256:b112d591edf7f660d9d46e1bce92c12ccc9d841eca460703b2f8c257ad3d982a
+-size 11032
++oid sha256:adc2309d1740d8f94ee194370456c25263e5861754e22c8974931f8d29b8597a
++size 10935

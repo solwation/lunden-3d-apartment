@@ -1,0 +1,28 @@
+{
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "nativeExitCode": 0,
+  "runnerExitCode": 0,
+  "privateWrapper": {
+    "pid": 299231,
+    "status": 0,
+    "exitCode": 0,
+    "exitedNormally": true,
+    "signal": null
+  },
+  "supervisorExitCode": 0,
+  "recorderChildRawWait": 0,
+  "watchChildRawWait": 0,
+  "watchOwnKernelRawWait": null,
+  "callerToolExitCode": 0,
+  "completedCanonical": true,
+  "passed": true,
+  "stepCount": 19,
+  "nativeSeconds": 1092.23,
+  "supervisorSeconds": 1105.9572527380005,
+  "cancelReason": null,
+  "logErrors": [],
+  "actualWorkers": [
+    3
+  ],
+  "postflight": "independent-postflight.json"
+}

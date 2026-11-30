@@ -1,0 +1,32 @@
+{
+  "sourceRoot": "/home/devcontainers/wt/codex-2544-ea-linux",
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "preparationRoot": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/preparation",
+  "captureRoot": "/home/devcontainers/wt/codex-2544-ea-linux",
+  "scene": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/preparation/patio-scene.json",
+  "imageDir": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/images",
+  "expectedNames": [
+    "patio-winter",
+    "patio-summer",
+    "patio-winter-return"
+  ],
+  "screenshotLevelSha256": "c6bff945132b71cdc85031ffe7f5efc8ab7afe538ed700a6109735ed5fda5631",
+  "captureParasolSha256": "6f4df36146f4fa52b03ca8812d796ddf911cf5a5f6ee64a2745a846b5d5be6e3",
+  "parasolControlSha256": "76e87a22bf6356bbaba8d65026e4aafdb83abcd9253a11aca22910a52db7171a",
+  "observerModulePath": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/preparation/observe_spawn.py",
+  "observerSha256": "0a7b3ee051e06114db1eddb0113d80779e4917b79e99379c59ab5fa97f03b614",
+  "pilotGuardSha256": "29b7060091d57ff8a6e2c813fb4e224bd6bfa2ae47c0265b99b11ea3dc27ba8a",
+  "acceptanceSha256": "22a194b38ed3cadf3fa6805e6680dd010049702ef5dca093c45723962802d83f",
+  "owner": "olw-win10-codex-20261130 #2544 UI water Pilot patio",
+  "sourceBase": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "authoredManifest": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/authored-before.json",
+  "cacheManifest": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/current-world-manifest.json",
+  "canonicalResult": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/canonical-sync-result.json",
+  "engineRoot": "/mnt/d/UnrealEngine/5.8.4",
+  "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+  "engineTimeoutSeconds": 1170,
+  "supervisorWallSeconds": 1200,
+  "cleanupGraceSeconds": 30,
+  "expectedEngineIniSha256": "ab68ed4ca5346b3592bd4fc18c92a90211a763df3553f0dedd9bf9e5d07f26ac",
+  "authoredModes": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/authored-modes.json"
+}

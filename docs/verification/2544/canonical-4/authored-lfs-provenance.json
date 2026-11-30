@@ -1,0 +1,2599 @@
+{
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "files": [
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/ATT_LundenWindowWind.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/ATT_LundenWindowWind.uasset",
+      "oid": "d3eb63d02229fc2eaae0c80f799b150ed6cf23586fb0a12f351f42d96d5887af",
+      "bytes": 1607,
+      "sha256": "d3eb63d02229fc2eaae0c80f799b150ed6cf23586fb0a12f351f42d96d5887af",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/BPC_LundenAudio.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/BPC_LundenAudio.uasset",
+      "oid": "d871260976e95529ab95648b3587b0cd5adabecf1db62946341689eebab182d3",
+      "bytes": 2014971,
+      "sha256": "d871260976e95529ab95648b3587b0cd5adabecf1db62946341689eebab182d3",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/MS_LundenAmbience.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/MS_LundenAmbience.uasset",
+      "oid": "369b8982066c2654682198c8d92f53b65bd990417d9e2486ffc1b6701618d53a",
+      "bytes": 215115,
+      "sha256": "369b8982066c2654682198c8d92f53b65bd990417d9e2486ffc1b6701618d53a",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_grass.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_grass.uasset",
+      "oid": "d42fdf1b2a1e70c022ed537cafad7a9de449662b5503d94fb0482c6c6cef3220",
+      "bytes": 202173,
+      "sha256": "d42fdf1b2a1e70c022ed537cafad7a9de449662b5503d94fb0482c6c6cef3220",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_gravel.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_gravel.uasset",
+      "oid": "fc978f0f08ab666ecd17d617d943315f4cfac0742adc239c3633eabcf4c1e301",
+      "bytes": 202177,
+      "sha256": "fc978f0f08ab666ecd17d617d943315f4cfac0742adc239c3633eabcf4c1e301",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_hard.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_hard.uasset",
+      "oid": "8ea64e17cc7cb9119b5327b2a5ff46a20296038ca6faeebe4862a165cd8bae09",
+      "bytes": 202169,
+      "sha256": "8ea64e17cc7cb9119b5327b2a5ff46a20296038ca6faeebe4862a165cd8bae09",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_leaves.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_leaves.uasset",
+      "oid": "ed8548d0cfa1c4d37a3cb317b73dd1f8ae9c46f090dfbb3fff13b800a89de9eb",
+      "bytes": 235079,
+      "sha256": "ed8548d0cfa1c4d37a3cb317b73dd1f8ae9c46f090dfbb3fff13b800a89de9eb",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_snow.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_snow.uasset",
+      "oid": "c785b944ca030a8cc98ee4ac2ccffc008e414d8994ca4340dc3da9975441978f",
+      "bytes": 235071,
+      "sha256": "c785b944ca030a8cc98ee4ac2ccffc008e414d8994ca4340dc3da9975441978f",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_snowCold.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_snowCold.uasset",
+      "oid": "4ffca94f1d79035ae6ae451ecf880a2695ab3d9dcfe987f6386048c8d69bf38b",
+      "bytes": 261296,
+      "sha256": "4ffca94f1d79035ae6ae451ecf880a2695ab3d9dcfe987f6386048c8d69bf38b",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_stair.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_stair.uasset",
+      "oid": "5e5f7efc5892d1727d3443678f588ffdde032254e38ddeb1be4e89ba529dcbc5",
+      "bytes": 233225,
+      "sha256": "5e5f7efc5892d1727d3443678f588ffdde032254e38ddeb1be4e89ba529dcbc5",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_wet.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_wet.uasset",
+      "oid": "90171a17ff145b09b162c6f4dc87a48476db18874907bb9138003845e2db5d29",
+      "bytes": 202165,
+      "sha256": "90171a17ff145b09b162c6f4dc87a48476db18874907bb9138003845e2db5d29",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_wood.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/MS_LundenStep_wood.uasset",
+      "oid": "46191d8501cdcc54434ab212fd3ecba38e0cb8f0310d9d73b8321fd5bce12c62",
+      "bytes": 202169,
+      "sha256": "46191d8501cdcc54434ab212fd3ecba38e0cb8f0310d9d73b8321fd5bce12c62",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/MS_LundenThunder.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/MS_LundenThunder.uasset",
+      "oid": "ffd072fef88e2b36e87e4d045266c7f5029ede72d5b4eb544ffd13d4cb7a8659",
+      "bytes": 407043,
+      "sha256": "ffd072fef88e2b36e87e4d045266c7f5029ede72d5b4eb544ffd13d4cb7a8659",
+      "nlink": 1,
+      "originalMode": "0o555",
+      "protectedMode": "0o555"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/MS_LundenWind.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/MS_LundenWind.uasset",
+      "oid": "e3a84ebefb322472bb3a7c14305ec22f9a3ed8bf9bf0321ef5e3b3464a503dfa",
+      "bytes": 132197,
+      "sha256": "e3a84ebefb322472bb3a7c14305ec22f9a3ed8bf9bf0321ef5e3b3464a503dfa",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/MS_LundenWindowWind.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/MS_LundenWindowWind.uasset",
+      "oid": "17c333066e38f9bfef0ec69d0501b0fbca7bfebf7d3f79ccd7c46b4c3c1b85de",
+      "bytes": 136377,
+      "sha256": "17c333066e38f9bfef0ec69d0501b0fbca7bfebf7d3f79ccd7c46b4c3c1b85de",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/RE_LundenBright.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/RE_LundenBright.uasset",
+      "oid": "7692129325f3062616858ce0e5f3544e87fa9e37e192e4aff5396793f657ef74",
+      "bytes": 1245,
+      "sha256": "7692129325f3062616858ce0e5f3544e87fa9e37e192e4aff5396793f657ef74",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/RE_LundenConcrete.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/RE_LundenConcrete.uasset",
+      "oid": "e58791c112972475709463d807ffa7cc9759d7c4c79e6b803e9862bd7e88df54",
+      "bytes": 1253,
+      "sha256": "e58791c112972475709463d807ffa7cc9759d7c4c79e6b803e9862bd7e88df54",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/RE_LundenCourtyard.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/RE_LundenCourtyard.uasset",
+      "oid": "1477195f6d3bfe960fe250ec9d26522ba6c2b1562c1d673c33bd7f41d56d8e38",
+      "bytes": 1364,
+      "sha256": "1477195f6d3bfe960fe250ec9d26522ba6c2b1562c1d673c33bd7f41d56d8e38",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/RE_LundenSoft.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/RE_LundenSoft.uasset",
+      "oid": "38e8d05fe14e10c534df05628344515d703018f82202549cc5349d04e47cc6e7",
+      "bytes": 1237,
+      "sha256": "38e8d05fe14e10c534df05628344515d703018f82202549cc5349d04e47cc6e7",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/SC_LundenAmbience.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/SC_LundenAmbience.uasset",
+      "oid": "23c09414beec093bdaa1cf6e829be576548db2f604cee465e1a9ee976ac20704",
+      "bytes": 1262,
+      "sha256": "23c09414beec093bdaa1cf6e829be576548db2f604cee465e1a9ee976ac20704",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/SC_LundenEffects.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/SC_LundenEffects.uasset",
+      "oid": "45760e871ba305799c74d507ec31ab93d0262f7653a2a33c8ba18b979a60bc31",
+      "bytes": 1708,
+      "sha256": "45760e871ba305799c74d507ec31ab93d0262f7653a2a33c8ba18b979a60bc31",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/SC_LundenMaster.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/SC_LundenMaster.uasset",
+      "oid": "b4a4eec486a18ff4208cfa334e82a3cc3abcf3290cfb4bf6b168853c2b65ebcd",
+      "bytes": 1442,
+      "sha256": "b4a4eec486a18ff4208cfa334e82a3cc3abcf3290cfb4bf6b168853c2b65ebcd",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Audio/SC_LundenMusic.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Audio/SC_LundenMusic.uasset",
+      "oid": "ea08c165c226e6f86268fd44736d82dbdb31385ab96dcf3204a0586d72d2bdab",
+      "bytes": 1248,
+      "sha256": "ea08c165c226e6f86268fd44736d82dbdb31385ab96dcf3204a0586d72d2bdab",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Animation/ABP_LundenAvatar.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Animation/ABP_LundenAvatar.uasset",
+      "oid": "07d9aac01dcb7f9d00fec856c58ddf98495dbdf6ad9629112ec47df6f9b432de",
+      "bytes": 370765,
+      "sha256": "07d9aac01dcb7f9d00fec856c58ddf98495dbdf6ad9629112ec47df6f9b432de",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Animation/AS_LundenSit.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Animation/AS_LundenSit.uasset",
+      "oid": "4e4fc1b26d320b095e12cb36a2a54cccf75b56a1689d6e5b490c9c213c7c4d2e",
+      "bytes": 200207,
+      "sha256": "4e4fc1b26d320b095e12cb36a2a54cccf75b56a1689d6e5b490c9c213c7c4d2e",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Animation/Mannequin/MF_Unarmed_Jog_Fwd.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Animation/Mannequin/MF_Unarmed_Jog_Fwd.uasset",
+      "oid": "2314f9b682eeebc661108f27dcb6b75f561c667c93796b2f703593d0dfd3caa4",
+      "bytes": 488572,
+      "sha256": "2314f9b682eeebc661108f27dcb6b75f561c667c93796b2f703593d0dfd3caa4",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Animation/Mannequin/MF_Unarmed_Walk_Fwd.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Animation/Mannequin/MF_Unarmed_Walk_Fwd.uasset",
+      "oid": "a80362a6b0fe2aabc944319ed9aef156bbffb703baafc3bcd00f07a34d55a4ba",
+      "bytes": 432482,
+      "sha256": "a80362a6b0fe2aabc944319ed9aef156bbffb703baafc3bcd00f07a34d55a4ba",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Animation/Mannequin/MM_Idle.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Animation/Mannequin/MM_Idle.uasset",
+      "oid": "01ad0fa355189dfcf3a51fe32538b6fb5cc3ea4c32d28161ef17d3f68539302b",
+      "bytes": 1432378,
+      "sha256": "01ad0fa355189dfcf3a51fe32538b6fb5cc3ea4c32d28161ef17d3f68539302b",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Animation/Mannequin/MM_Jump.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Animation/Mannequin/MM_Jump.uasset",
+      "oid": "8bb97ab58cb157aee4a6e80f481e1656c3e40f49112f1426ecd1482552216f11",
+      "bytes": 399596,
+      "sha256": "8bb97ab58cb157aee4a6e80f481e1656c3e40f49112f1426ecd1482552216f11",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/ABP_LundenLook.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/ABP_LundenLook.uasset",
+      "oid": "ac48677cb7e06a9bdaf9f0d97ee8e2325c392901711a884be86c40338f7e9e28",
+      "bytes": 101753,
+      "sha256": "ac48677cb7e06a9bdaf9f0d97ee8e2325c392901711a884be86c40338f7e9e28",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/BPC_LundenLook.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/BPC_LundenLook.uasset",
+      "oid": "60c07ed3f50bef0669c223e6a70648c2537211c9c4bbbcfb32032adae0fd55bb",
+      "bytes": 1231589,
+      "sha256": "60c07ed3f50bef0669c223e6a70648c2537211c9c4bbbcfb32032adae0fd55bb",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/BP_LundenMirror.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/BP_LundenMirror.uasset",
+      "oid": "f5b3c2a887b428ef2746728ea730df4cbf2a169ecbe4599b404e3d9df4dfed3b",
+      "bytes": 364979,
+      "sha256": "f5b3c2a887b428ef2746728ea730df4cbf2a169ecbe4599b404e3d9df4dfed3b",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/IK_LundenLook.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/IK_LundenLook.uasset",
+      "oid": "112327dc71c66f39bdc6db20b99b03a41d432ef67b97c6b00d1fa7771a6dd962",
+      "bytes": 15176,
+      "sha256": "112327dc71c66f39bdc6db20b99b03a41d432ef67b97c6b00d1fa7771a6dd962",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Level_LundenMirror.umap",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Level_LundenMirror.umap",
+      "oid": "2336d3a34fefe5acf6e2983c4c49022cb8446b7144e77bd81fc40797b0011dcd",
+      "bytes": 11011,
+      "sha256": "2336d3a34fefe5acf6e2983c4c49022cb8446b7144e77bd81fc40797b0011dcd",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/M_LundenLook.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/M_LundenLook.uasset",
+      "oid": "10f830f362b94c4e8d33173e696de56041874ac6e9f5398bd7efb518d4827cf0",
+      "bytes": 13482,
+      "sha256": "10f830f362b94c4e8d33173e696de56041874ac6e9f5398bd7efb518d4827cf0",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/M_LundenMirror.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/M_LundenMirror.uasset",
+      "oid": "65e86ea8a35dadabb2bca069fd0ea9533abc07545b340308c3bc2cd1929a2d29",
+      "bytes": 6848,
+      "sha256": "65e86ea8a35dadabb2bca069fd0ea9533abc07545b340308c3bc2cd1929a2d29",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_000.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_000.uasset",
+      "oid": "b8b2629b6b89d445f9e16f36d8131bb3c0d57bd15f438ef7a920204f280fb7ba",
+      "bytes": 35952,
+      "sha256": "b8b2629b6b89d445f9e16f36d8131bb3c0d57bd15f438ef7a920204f280fb7ba",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_001.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_001.uasset",
+      "oid": "21ac7eb6a76e3ee4b68a6d3139315dfe2fa11b3cddbf32ecb590f92604a812e3",
+      "bytes": 46385,
+      "sha256": "21ac7eb6a76e3ee4b68a6d3139315dfe2fa11b3cddbf32ecb590f92604a812e3",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_002.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_002.uasset",
+      "oid": "2597b9c23a832a46314490d679c2ca5566755cb479be33bdfef19f7c411ea38f",
+      "bytes": 35964,
+      "sha256": "2597b9c23a832a46314490d679c2ca5566755cb479be33bdfef19f7c411ea38f",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_003.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_003.uasset",
+      "oid": "eb687398333f337ccf5966da8f44550f00ece7ca6fda5c78114300dd88d47280",
+      "bytes": 35963,
+      "sha256": "eb687398333f337ccf5966da8f44550f00ece7ca6fda5c78114300dd88d47280",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_004.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_004.uasset",
+      "oid": "15c19968e36b576a623cdcc7cb8feae882af7194c5873f6d323ffc40a6404dd2",
+      "bytes": 46350,
+      "sha256": "15c19968e36b576a623cdcc7cb8feae882af7194c5873f6d323ffc40a6404dd2",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_005.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_005.uasset",
+      "oid": "fc6d58de8e9ba770384835c146be120061ca720943f9083e3391ca2cd09e8ed5",
+      "bytes": 35965,
+      "sha256": "fc6d58de8e9ba770384835c146be120061ca720943f9083e3391ca2cd09e8ed5",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_006.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_006.uasset",
+      "oid": "be0bc2488024087d73c45b5920aa07ed39a3649ddffa6d45a6eef8724b4d45eb",
+      "bytes": 53176,
+      "sha256": "be0bc2488024087d73c45b5920aa07ed39a3649ddffa6d45a6eef8724b4d45eb",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_007.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_007.uasset",
+      "oid": "9add469f0235080750ae47ba0fe13ee195d8d27289487d85f47c7734e000c8df",
+      "bytes": 41900,
+      "sha256": "9add469f0235080750ae47ba0fe13ee195d8d27289487d85f47c7734e000c8df",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_008.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_008.uasset",
+      "oid": "6d4c120f8dfae6f46ae1540f98de755768db9e5f8a57ba08e5df07a827142c3b",
+      "bytes": 58161,
+      "sha256": "6d4c120f8dfae6f46ae1540f98de755768db9e5f8a57ba08e5df07a827142c3b",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_009.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_009.uasset",
+      "oid": "2d02de8ecd94789b0495f905cab2380a17e86e279a0828cbff32024b26035eb7",
+      "bytes": 64146,
+      "sha256": "2d02de8ecd94789b0495f905cab2380a17e86e279a0828cbff32024b26035eb7",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_010.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_010.uasset",
+      "oid": "3ab561ded7c15086f4f9352200b562fed31dfbc61b7b5c260331e0a85a34d71f",
+      "bytes": 41953,
+      "sha256": "3ab561ded7c15086f4f9352200b562fed31dfbc61b7b5c260331e0a85a34d71f",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_011.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_011.uasset",
+      "oid": "eb26d4dc8dfb526528215a5707506d96306b51519086264b707bffd787dffb19",
+      "bytes": 37018,
+      "sha256": "eb26d4dc8dfb526528215a5707506d96306b51519086264b707bffd787dffb19",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_012.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_012.uasset",
+      "oid": "8b4f8c4c00bd3046d935f8af1ece5f85ebfce580dea735b0026ba5805313419d",
+      "bytes": 67802,
+      "sha256": "8b4f8c4c00bd3046d935f8af1ece5f85ebfce580dea735b0026ba5805313419d",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_013.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_013.uasset",
+      "oid": "fe014d8d346e21a8651fde3106d56b1997a3bbb6cff69a43cea0883b80a13388",
+      "bytes": 36996,
+      "sha256": "fe014d8d346e21a8651fde3106d56b1997a3bbb6cff69a43cea0883b80a13388",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_014.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_014.uasset",
+      "oid": "ee22183054b747121cf447c10ce06d06ab1003ce32748600d98755dbe2567933",
+      "bytes": 105130,
+      "sha256": "ee22183054b747121cf447c10ce06d06ab1003ce32748600d98755dbe2567933",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_015.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_015.uasset",
+      "oid": "afbefa9152b4fbaef569347ac92a7fb5fe22572ed656e7116e0648f536aed147",
+      "bytes": 224992,
+      "sha256": "afbefa9152b4fbaef569347ac92a7fb5fe22572ed656e7116e0648f536aed147",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_016.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_016.uasset",
+      "oid": "e65f44d8bbceeb585cc1a8365ebcef8e29beab58406080904727b87ef82581f7",
+      "bytes": 215958,
+      "sha256": "e65f44d8bbceeb585cc1a8365ebcef8e29beab58406080904727b87ef82581f7",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_017.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_017.uasset",
+      "oid": "983ecf9a8a82a669901a037099363a58ea9bb7d453df5a38842e5d6127968916",
+      "bytes": 158286,
+      "sha256": "983ecf9a8a82a669901a037099363a58ea9bb7d453df5a38842e5d6127968916",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_018.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_018.uasset",
+      "oid": "49c64851045000907c097c72bdfb2380c0426b1551e8b5d7046c10f5a8e2c33e",
+      "bytes": 158031,
+      "sha256": "49c64851045000907c097c72bdfb2380c0426b1551e8b5d7046c10f5a8e2c33e",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_019.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_019.uasset",
+      "oid": "676c1d780e1ea9aee3e7cd9a1bb5b3fd3c9ca22a75ad63325afcaa3975075259",
+      "bytes": 176516,
+      "sha256": "676c1d780e1ea9aee3e7cd9a1bb5b3fd3c9ca22a75ad63325afcaa3975075259",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_020.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_020.uasset",
+      "oid": "f60873bf8d28a96c00b3bc100b645d91ca2ce31069c2f7d0bf782a22bac575c5",
+      "bytes": 176884,
+      "sha256": "f60873bf8d28a96c00b3bc100b645d91ca2ce31069c2f7d0bf782a22bac575c5",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_021.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_021.uasset",
+      "oid": "3499a34e02792a523843a15a5e8720cce113bd0d285afd1e1035dff96d638fe8",
+      "bytes": 54811,
+      "sha256": "3499a34e02792a523843a15a5e8720cce113bd0d285afd1e1035dff96d638fe8",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_022.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_022.uasset",
+      "oid": "b7773a265feaca4a571bc42b2bde47361bd5927587f6690035ce0b948c5fb6ea",
+      "bytes": 54810,
+      "sha256": "b7773a265feaca4a571bc42b2bde47361bd5927587f6690035ce0b948c5fb6ea",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_023.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_023.uasset",
+      "oid": "ffac333099235160d8b6b5f383976355dc36180e64e4afe22488a605d0d3f9aa",
+      "bytes": 61902,
+      "sha256": "ffac333099235160d8b6b5f383976355dc36180e64e4afe22488a605d0d3f9aa",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_024.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_024.uasset",
+      "oid": "134d0430b42ca3750a271585a08cfabaf60577e5cc6dac5d53326dcf5e216452",
+      "bytes": 109002,
+      "sha256": "134d0430b42ca3750a271585a08cfabaf60577e5cc6dac5d53326dcf5e216452",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_025.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_025.uasset",
+      "oid": "40a10fe1faa926ff67353a5e1b9eaf19376bd3c32f83b9f06f81d3e7d6d419b4",
+      "bytes": 45369,
+      "sha256": "40a10fe1faa926ff67353a5e1b9eaf19376bd3c32f83b9f06f81d3e7d6d419b4",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_026.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_026.uasset",
+      "oid": "ce4d5e8115ca29402683233b307136f787b9c74277d44409a7db657b77b9d399",
+      "bytes": 66447,
+      "sha256": "ce4d5e8115ca29402683233b307136f787b9c74277d44409a7db657b77b9d399",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_027.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_027.uasset",
+      "oid": "334f2cfe9593b8cf3bb893238f85876322aeac2a7eff4063eafbb1b6f92a2a34",
+      "bytes": 48623,
+      "sha256": "334f2cfe9593b8cf3bb893238f85876322aeac2a7eff4063eafbb1b6f92a2a34",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_028.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_028.uasset",
+      "oid": "7fa54d4a0e0299ea7ebc89960bbe7019dfb786211eae3ed95f55e8c6d8b8d510",
+      "bytes": 104912,
+      "sha256": "7fa54d4a0e0299ea7ebc89960bbe7019dfb786211eae3ed95f55e8c6d8b8d510",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_029.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_029.uasset",
+      "oid": "13e859df03bd1e697628408a48ea75ce554891f30a5b90949a4de352c345248c",
+      "bytes": 226590,
+      "sha256": "13e859df03bd1e697628408a48ea75ce554891f30a5b90949a4de352c345248c",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_030.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_030.uasset",
+      "oid": "c0d8292fe8133ce79dfdd78f552ca3d10510093a6bb0ac8920d5bbad6e9a310f",
+      "bytes": 216282,
+      "sha256": "c0d8292fe8133ce79dfdd78f552ca3d10510093a6bb0ac8920d5bbad6e9a310f",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_031.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_031.uasset",
+      "oid": "763f1644f5194c0aa085bdb3b37145d5128329c32958fa890a5420a2117af6fe",
+      "bytes": 158182,
+      "sha256": "763f1644f5194c0aa085bdb3b37145d5128329c32958fa890a5420a2117af6fe",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_032.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_032.uasset",
+      "oid": "b566c0816faa7b2668af52c6a28d9b96be4d600e3409a1029ba0cd808c8f87b5",
+      "bytes": 158042,
+      "sha256": "b566c0816faa7b2668af52c6a28d9b96be4d600e3409a1029ba0cd808c8f87b5",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_033.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_033.uasset",
+      "oid": "236bd3d13c7df3724cd4f3421ba6d50d8f0d334252c1c685b588bbacd3d94649",
+      "bytes": 176524,
+      "sha256": "236bd3d13c7df3724cd4f3421ba6d50d8f0d334252c1c685b588bbacd3d94649",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_034.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_034.uasset",
+      "oid": "bad428a71991f4602664f4ad733284a99512c2284ba288e4d01e0334055874db",
+      "bytes": 176890,
+      "sha256": "bad428a71991f4602664f4ad733284a99512c2284ba288e4d01e0334055874db",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_035.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_035.uasset",
+      "oid": "5f1cc6557dd6c541ae6bd7e40f7000b3ae6308bd2218d3240087de343f327e1e",
+      "bytes": 54723,
+      "sha256": "5f1cc6557dd6c541ae6bd7e40f7000b3ae6308bd2218d3240087de343f327e1e",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_036.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_036.uasset",
+      "oid": "125f3c638cb7b22049b51ebe8e6b3dfd86877d6c246726803cb70edb312222be",
+      "bytes": 54716,
+      "sha256": "125f3c638cb7b22049b51ebe8e6b3dfd86877d6c246726803cb70edb312222be",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_037.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_037.uasset",
+      "oid": "479edd78c58102a8ad39008bc909eef0cd4be9252d859c68ae33f24b8de54892",
+      "bytes": 61931,
+      "sha256": "479edd78c58102a8ad39008bc909eef0cd4be9252d859c68ae33f24b8de54892",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_038.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_038.uasset",
+      "oid": "13141e279fb40eea79888a59b6463a60393beaa74142fb9b896310ff3d15098b",
+      "bytes": 103201,
+      "sha256": "13141e279fb40eea79888a59b6463a60393beaa74142fb9b896310ff3d15098b",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_039.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_039.uasset",
+      "oid": "b9256ef2134927677fe6478449cc8b895a1ac7749d1ec58f0aa4f61bd68edf22",
+      "bytes": 45351,
+      "sha256": "b9256ef2134927677fe6478449cc8b895a1ac7749d1ec58f0aa4f61bd68edf22",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_040.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_040.uasset",
+      "oid": "12dd54a453670e7422a0aad7ac15e58eed43c1d38e33981a328a4fff07e37b05",
+      "bytes": 66804,
+      "sha256": "12dd54a453670e7422a0aad7ac15e58eed43c1d38e33981a328a4fff07e37b05",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_041.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_041.uasset",
+      "oid": "cd257535ad9e3da1f185d115e98935d68a78aca65a589f033eeeca8fb792db85",
+      "bytes": 48635,
+      "sha256": "cd257535ad9e3da1f185d115e98935d68a78aca65a589f033eeeca8fb792db85",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_042.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_042.uasset",
+      "oid": "d22a821b7aaf5d709590f7a00e23b32c26021d05b322b2ea39bf64e1c180d369",
+      "bytes": 45361,
+      "sha256": "d22a821b7aaf5d709590f7a00e23b32c26021d05b322b2ea39bf64e1c180d369",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_043.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_043.uasset",
+      "oid": "60089df9964bed04ce34f0412c5724f2cdd65f78e5d2757d55409e8d3687f423",
+      "bytes": 112427,
+      "sha256": "60089df9964bed04ce34f0412c5724f2cdd65f78e5d2757d55409e8d3687f423",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_044.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_044.uasset",
+      "oid": "baa1140baece6b98b16556166bcc8d491563b09c0d213ce51af1d7f4cac34f73",
+      "bytes": 114236,
+      "sha256": "baa1140baece6b98b16556166bcc8d491563b09c0d213ce51af1d7f4cac34f73",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_045.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_045.uasset",
+      "oid": "2433ea8627bbf54607c9fbcae1a6841e18a26bfe8198318d74c4b225d10d5ca3",
+      "bytes": 66780,
+      "sha256": "2433ea8627bbf54607c9fbcae1a6841e18a26bfe8198318d74c4b225d10d5ca3",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_046.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_046.uasset",
+      "oid": "5aabb228b2102b4bf3a7e095bedcbdc5971747f3775a5b98f320f8f1645683ba",
+      "bytes": 89267,
+      "sha256": "5aabb228b2102b4bf3a7e095bedcbdc5971747f3775a5b98f320f8f1645683ba",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_047.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_047.uasset",
+      "oid": "11ac6132a72c88b7c07f2065c224ba2490060f060e9ee5cb475653060771b389",
+      "bytes": 109183,
+      "sha256": "11ac6132a72c88b7c07f2065c224ba2490060f060e9ee5cb475653060771b389",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_048.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_048.uasset",
+      "oid": "7c92e09a403af96835eccd916e6604d28a17f5141356b7a04b11bcc2046b9d49",
+      "bytes": 66300,
+      "sha256": "7c92e09a403af96835eccd916e6604d28a17f5141356b7a04b11bcc2046b9d49",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_049.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_049.uasset",
+      "oid": "785a1458c509fdb48e1a2437495b191413a7364652bbb8a6f93abdc1a1a84839",
+      "bytes": 66348,
+      "sha256": "785a1458c509fdb48e1a2437495b191413a7364652bbb8a6f93abdc1a1a84839",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_050.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_050.uasset",
+      "oid": "0de8ce8c0e9009a96876b404f68b1cef4d8395fd1c465167436fed7b71e55919",
+      "bytes": 147244,
+      "sha256": "0de8ce8c0e9009a96876b404f68b1cef4d8395fd1c465167436fed7b71e55919",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_051.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_051.uasset",
+      "oid": "665fbcd2015fd35f4264374a0d6a2ca394fe0294e54706d5a71b4d0d6b035a37",
+      "bytes": 120166,
+      "sha256": "665fbcd2015fd35f4264374a0d6a2ca394fe0294e54706d5a71b4d0d6b035a37",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_052.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_052.uasset",
+      "oid": "99c4b508c610bf5c49d63549174c7b2ca866c865d6611d4c5771390b11a01341",
+      "bytes": 62642,
+      "sha256": "99c4b508c610bf5c49d63549174c7b2ca866c865d6611d4c5771390b11a01341",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_053.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_053.uasset",
+      "oid": "d6d1ddabf70cd9a61adcf8d7ad9685f579a76910c082c1c1c453d0bb70b2937f",
+      "bytes": 160953,
+      "sha256": "d6d1ddabf70cd9a61adcf8d7ad9685f579a76910c082c1c1c453d0bb70b2937f",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_054.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_054.uasset",
+      "oid": "4ec2c06b1bf40a3a3087c53a84730785fdb49835b357015e31ce0fab626d3362",
+      "bytes": 83530,
+      "sha256": "4ec2c06b1bf40a3a3087c53a84730785fdb49835b357015e31ce0fab626d3362",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_055.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_055.uasset",
+      "oid": "3a9459582d45ca3482a7afba3f05f3bb910499294494d26ce60233793ccd0cf3",
+      "bytes": 83525,
+      "sha256": "3a9459582d45ca3482a7afba3f05f3bb910499294494d26ce60233793ccd0cf3",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_056.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_056.uasset",
+      "oid": "df079c866ad201005b11985fa6b459659760f9ec94aebca06832b4ce3fde0fb8",
+      "bytes": 83531,
+      "sha256": "df079c866ad201005b11985fa6b459659760f9ec94aebca06832b4ce3fde0fb8",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_057.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_057.uasset",
+      "oid": "513785de9fc146760320d9eec5de730726b230615aa61ac5d5de8087417bf452",
+      "bytes": 140079,
+      "sha256": "513785de9fc146760320d9eec5de730726b230615aa61ac5d5de8087417bf452",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_058.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_058.uasset",
+      "oid": "ca518f9c3926ec75d3726b280eaf0e3aa5ea388b063b0b1392fe5807f2f77d0c",
+      "bytes": 89411,
+      "sha256": "ca518f9c3926ec75d3726b280eaf0e3aa5ea388b063b0b1392fe5807f2f77d0c",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_059.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_059.uasset",
+      "oid": "6bac8a3d1505bc6d73ab540d3d8a9b8e647f81c1815d2a23e06923c7d34b0a0e",
+      "bytes": 161202,
+      "sha256": "6bac8a3d1505bc6d73ab540d3d8a9b8e647f81c1815d2a23e06923c7d34b0a0e",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_060.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_060.uasset",
+      "oid": "cb9b6bef8b3b9c432ee6960277a2201435babad9899f370b7da7631ccbd80d81",
+      "bytes": 152676,
+      "sha256": "cb9b6bef8b3b9c432ee6960277a2201435babad9899f370b7da7631ccbd80d81",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_061.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_061.uasset",
+      "oid": "11ca6e45ae42f998bb2730c4ac42429fa8fbba1725ae9b5efc00ec68e12ae6e6",
+      "bytes": 182445,
+      "sha256": "11ca6e45ae42f998bb2730c4ac42429fa8fbba1725ae9b5efc00ec68e12ae6e6",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_062.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_062.uasset",
+      "oid": "6feca8703ffb44653023a14fc8ffbd0596018a070aabb3fbea66afe9d2f5f1d9",
+      "bytes": 128067,
+      "sha256": "6feca8703ffb44653023a14fc8ffbd0596018a070aabb3fbea66afe9d2f5f1d9",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_063.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_063.uasset",
+      "oid": "4ff9ce75cc692727185eefff9453abd63c93633ab793547abb34783cb7e9c5d2",
+      "bytes": 130946,
+      "sha256": "4ff9ce75cc692727185eefff9453abd63c93633ab793547abb34783cb7e9c5d2",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_064.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_064.uasset",
+      "oid": "04af39aff8001e48fc557067b862d37f357372bd7d4e8370ae0f40945c74d40d",
+      "bytes": 65078,
+      "sha256": "04af39aff8001e48fc557067b862d37f357372bd7d4e8370ae0f40945c74d40d",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_065.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_065.uasset",
+      "oid": "fa3e715b3473768963b2e6bb62fc8b58b6448be79798d40162743d884807fef0",
+      "bytes": 64770,
+      "sha256": "fa3e715b3473768963b2e6bb62fc8b58b6448be79798d40162743d884807fef0",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_066.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_066.uasset",
+      "oid": "e8ab44c1a18350203087563de0753c674f0a11f7c8d72b34440783f147a49db1",
+      "bytes": 64724,
+      "sha256": "e8ab44c1a18350203087563de0753c674f0a11f7c8d72b34440783f147a49db1",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_067.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_067.uasset",
+      "oid": "62ffcf9a028932d7f7978f4d401f38b8d598c183b9a57bceaeb83f7df1c79d4e",
+      "bytes": 64712,
+      "sha256": "62ffcf9a028932d7f7978f4d401f38b8d598c183b9a57bceaeb83f7df1c79d4e",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_068.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_068.uasset",
+      "oid": "416471898cbbd7ed3e982f9bae12370c4dc2151203ad5eaed8ba71199200d536",
+      "bytes": 64689,
+      "sha256": "416471898cbbd7ed3e982f9bae12370c4dc2151203ad5eaed8ba71199200d536",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_069.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_069.uasset",
+      "oid": "8bcae7a16e507997840399b9b9797fd17c8bc3a1d7806d566364ba2ba47f3064",
+      "bytes": 64719,
+      "sha256": "8bcae7a16e507997840399b9b9797fd17c8bc3a1d7806d566364ba2ba47f3064",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_070.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_070.uasset",
+      "oid": "406de8686a1f76c32a685080f8d90c91d0f98fe9f9e3bc73d8554c8420ff74f1",
+      "bytes": 65154,
+      "sha256": "406de8686a1f76c32a685080f8d90c91d0f98fe9f9e3bc73d8554c8420ff74f1",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_071.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_071.uasset",
+      "oid": "0d42729d7b8f190db5cddc48b2c61609e728cffb2896b172901ca35498f6678a",
+      "bytes": 64724,
+      "sha256": "0d42729d7b8f190db5cddc48b2c61609e728cffb2896b172901ca35498f6678a",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_072.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_072.uasset",
+      "oid": "30a6b3ac87a67203b62a6315525c52fbc6db1b3007c47ee4873f7ef2980e653f",
+      "bytes": 64721,
+      "sha256": "30a6b3ac87a67203b62a6315525c52fbc6db1b3007c47ee4873f7ef2980e653f",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_073.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_073.uasset",
+      "oid": "5c55e96dedacd9634a316fc3c6b45d42e2f667c2a557059904f6a3b3239a31b3",
+      "bytes": 64701,
+      "sha256": "5c55e96dedacd9634a316fc3c6b45d42e2f667c2a557059904f6a3b3239a31b3",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_074.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_074.uasset",
+      "oid": "7faf5e81ddfb1c7233f0d6209f4c3a526fc7f52420224d308c89582848df5ba4",
+      "bytes": 82381,
+      "sha256": "7faf5e81ddfb1c7233f0d6209f4c3a526fc7f52420224d308c89582848df5ba4",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_075.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_075.uasset",
+      "oid": "c803a16f961760d1af0821137487693275618ce8f082975034c3fe54daa53dcb",
+      "bytes": 172759,
+      "sha256": "c803a16f961760d1af0821137487693275618ce8f082975034c3fe54daa53dcb",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_076.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_076.uasset",
+      "oid": "49f3a1b0796a188743bf65f5d224d17800f598736a92ab2d0cfa8b4f733b9fa8",
+      "bytes": 154425,
+      "sha256": "49f3a1b0796a188743bf65f5d224d17800f598736a92ab2d0cfa8b4f733b9fa8",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_077.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_077.uasset",
+      "oid": "ecc4fe052bacc8dfffe79421bf875e4b84993755279f932b6cb5c271b9426112",
+      "bytes": 131630,
+      "sha256": "ecc4fe052bacc8dfffe79421bf875e4b84993755279f932b6cb5c271b9426112",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_078.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_078.uasset",
+      "oid": "6497d32777cd57a83822267e95bdcc8dfdadf16eba51db021139971bd6def8de",
+      "bytes": 178939,
+      "sha256": "6497d32777cd57a83822267e95bdcc8dfdadf16eba51db021139971bd6def8de",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_079.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_079.uasset",
+      "oid": "dc58b712a72036d5a1856c170ce83b6878bc70da0fac22f73605b23cb2923979",
+      "bytes": 133968,
+      "sha256": "dc58b712a72036d5a1856c170ce83b6878bc70da0fac22f73605b23cb2923979",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_080.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_080.uasset",
+      "oid": "705eec74749657ca5431a1e152e98fa7e1dd608b12c55e839e043b2aeb7f5231",
+      "bytes": 88108,
+      "sha256": "705eec74749657ca5431a1e152e98fa7e1dd608b12c55e839e043b2aeb7f5231",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_081.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_081.uasset",
+      "oid": "cb2e5aedb2bd6463886948608bd2e6135a69bd844232bfb7a0f4162983a3b809",
+      "bytes": 118596,
+      "sha256": "cb2e5aedb2bd6463886948608bd2e6135a69bd844232bfb7a0f4162983a3b809",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_082.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_082.uasset",
+      "oid": "18807c8dc23d8874097acd47f9ddc85cd271da897bde3e31ab5c898ec934309d",
+      "bytes": 118526,
+      "sha256": "18807c8dc23d8874097acd47f9ddc85cd271da897bde3e31ab5c898ec934309d",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_083.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_083.uasset",
+      "oid": "122bfc33d6d6edb8c394819991aa68a078c22c099894e6b7a18249815bd49055",
+      "bytes": 175162,
+      "sha256": "122bfc33d6d6edb8c394819991aa68a078c22c099894e6b7a18249815bd49055",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_084.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_084.uasset",
+      "oid": "1d5b49895175b4daba79fe7748b18b2f29cd23bae356b85e9a1966db8385d753",
+      "bytes": 175226,
+      "sha256": "1d5b49895175b4daba79fe7748b18b2f29cd23bae356b85e9a1966db8385d753",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_085.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_085.uasset",
+      "oid": "ffd88d75a6de0e1d448bca19cb1d1a82a4615399460309953680e3529ef20cfe",
+      "bytes": 355225,
+      "sha256": "ffd88d75a6de0e1d448bca19cb1d1a82a4615399460309953680e3529ef20cfe",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_086.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_086.uasset",
+      "oid": "cbf9760d39f336b10bef075470e3e3325228fa7cdc5bcb3b482ce03de0d0ff15",
+      "bytes": 575785,
+      "sha256": "cbf9760d39f336b10bef075470e3e3325228fa7cdc5bcb3b482ce03de0d0ff15",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_087.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_087.uasset",
+      "oid": "d55ac81b94ee18d74f1f8e29acb772d556fc8f1dcd6955bb07e5a30f8fa4d03b",
+      "bytes": 401520,
+      "sha256": "d55ac81b94ee18d74f1f8e29acb772d556fc8f1dcd6955bb07e5a30f8fa4d03b",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_088.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_088.uasset",
+      "oid": "12bedda7c57b00052fb038a900c742643546ddc43535089096c92dc5577b8c17",
+      "bytes": 427576,
+      "sha256": "12bedda7c57b00052fb038a900c742643546ddc43535089096c92dc5577b8c17",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_089.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_089.uasset",
+      "oid": "375d28ad96589cda4bd824ead67e820a88eb3cf7f6f2f3276025e396b61a6e53",
+      "bytes": 1268931,
+      "sha256": "375d28ad96589cda4bd824ead67e820a88eb3cf7f6f2f3276025e396b61a6e53",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_090.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_090.uasset",
+      "oid": "1bcc37beb5284230c3b9ec7463a6a21a25ed7efeda967a8ed3d9e82a1e1405e7",
+      "bytes": 72168,
+      "sha256": "1bcc37beb5284230c3b9ec7463a6a21a25ed7efeda967a8ed3d9e82a1e1405e7",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_091.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_091.uasset",
+      "oid": "e7154dfe407aead426c729d41ebeaf992e5ef566ecc6c8fb5b2a6a0b4f55e11d",
+      "bytes": 66634,
+      "sha256": "e7154dfe407aead426c729d41ebeaf992e5ef566ecc6c8fb5b2a6a0b4f55e11d",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_092.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_092.uasset",
+      "oid": "bfc3b1831544121e5a752798c927c960503e3a56404f67b0b202d659f80c2029",
+      "bytes": 73724,
+      "sha256": "bfc3b1831544121e5a752798c927c960503e3a56404f67b0b202d659f80c2029",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_093.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_093.uasset",
+      "oid": "0473258cb1cb5a4b1c734250a60c58181b71dcbac8ae9bf2d8ada4c2d8e099cc",
+      "bytes": 72166,
+      "sha256": "0473258cb1cb5a4b1c734250a60c58181b71dcbac8ae9bf2d8ada4c2d8e099cc",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_094.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_094.uasset",
+      "oid": "50c17823d5a268979166dfd88e75bb3d3fbacac5ef9c376063f55de8778aa5bc",
+      "bytes": 66638,
+      "sha256": "50c17823d5a268979166dfd88e75bb3d3fbacac5ef9c376063f55de8778aa5bc",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_095.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_095.uasset",
+      "oid": "2839b341b6b9629ca91e77ff3561672fef7a415e9c3ae4708519f93917d4f16f",
+      "bytes": 73726,
+      "sha256": "2839b341b6b9629ca91e77ff3561672fef7a415e9c3ae4708519f93917d4f16f",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_096.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/Pieces/SKM_LundenLookPiece_096.uasset",
+      "oid": "5b13f236d6ca1eac8e823137651f936f4d2626b7072d46cf0c8e6da9689c3934",
+      "bytes": 1008704,
+      "sha256": "5b13f236d6ca1eac8e823137651f936f4d2626b7072d46cf0c8e6da9689c3934",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/RTG_LundenMannequinToWeb.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/RTG_LundenMannequinToWeb.uasset",
+      "oid": "f517fff09b813d426c3eddd5322124e50554369dd6058db6965fa83726119649",
+      "bytes": 9622,
+      "sha256": "f517fff09b813d426c3eddd5322124e50554369dd6058db6965fa83726119649",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/SK_LundenLook.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/SK_LundenLook.uasset",
+      "oid": "80d0e4748e6726b2c69ae1252791b338d4b9c83fd971b111f3214734126ab4c7",
+      "bytes": 5100,
+      "sha256": "80d0e4748e6726b2c69ae1252791b338d4b9c83fd971b111f3214734126ab4c7",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Looks/WBP_LundenLookMenu.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Looks/WBP_LundenLookMenu.uasset",
+      "oid": "3ad80e0ff7781bbe82d80f32fd1a83bf0735f09deced9c704b73e5979d5469d9",
+      "bytes": 279333,
+      "sha256": "3ad80e0ff7781bbe82d80f32fd1a83bf0735f09deced9c704b73e5979d5469d9",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Rig/BP_LundenAvatar.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Rig/BP_LundenAvatar.uasset",
+      "oid": "e408dddc131bd72c5efd59c0f4139d3e4221f9ef54f7bd2ece6214fbc58fa326",
+      "bytes": 192128,
+      "sha256": "e408dddc131bd72c5efd59c0f4139d3e4221f9ef54f7bd2ece6214fbc58fa326",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Rig/IK_LundenMannequin.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Rig/IK_LundenMannequin.uasset",
+      "oid": "4a01cb47753d91a4ea6d13e19b32bbc0b3de9ad8254a4e5102aa4eba3ea19e82",
+      "bytes": 76285,
+      "sha256": "4a01cb47753d91a4ea6d13e19b32bbc0b3de9ad8254a4e5102aa4eba3ea19e82",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Rig/IK_LundenWeb.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Rig/IK_LundenWeb.uasset",
+      "oid": "58a4e5b5cd2cdbb575d0b977af651d079f4bcac0c52710282e42ebb56c5eccf6",
+      "bytes": 15142,
+      "sha256": "58a4e5b5cd2cdbb575d0b977af651d079f4bcac0c52710282e42ebb56c5eccf6",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Rig/M_LundenAvatarNeutral.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Rig/M_LundenAvatarNeutral.uasset",
+      "oid": "96aafa893a85f6fda92e9f0357deb3d257c087e79b66e8244dde5a324e19333b",
+      "bytes": 5369,
+      "sha256": "96aafa893a85f6fda92e9f0357deb3d257c087e79b66e8244dde5a324e19333b",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Rig/Mannequin/PA_Mannequin.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Rig/Mannequin/PA_Mannequin.uasset",
+      "oid": "17595862270ae388512206367c50df0694e4857419db2a337e1c13e83c70d487",
+      "bytes": 303184,
+      "sha256": "17595862270ae388512206367c50df0694e4857419db2a337e1c13e83c70d487",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Rig/Mannequin/SKM_Manny_Simple.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Rig/Mannequin/SKM_Manny_Simple.uasset",
+      "oid": "19af1d2a7870de4f98d0764991ac260075fb8e7953804d98c468106f8345b036",
+      "bytes": 15818988,
+      "sha256": "19af1d2a7870de4f98d0764991ac260075fb8e7953804d98c468106f8345b036",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Rig/Mannequin/SK_Mannequin.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Rig/Mannequin/SK_Mannequin.uasset",
+      "oid": "dd42d6bd221da80db4b1c55d41fd699ad8b2e57d1e65b9bee9854aacda62e908",
+      "bytes": 182385,
+      "sha256": "dd42d6bd221da80db4b1c55d41fd699ad8b2e57d1e65b9bee9854aacda62e908",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Rig/RTG_LundenWebToMannequin.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Rig/RTG_LundenWebToMannequin.uasset",
+      "oid": "7c5872847fbb60345c0848d9bfaf5c5143a5c8e7c652026eb69c5f1cfad83479",
+      "bytes": 23001,
+      "sha256": "7c5872847fbb60345c0848d9bfaf5c5143a5c8e7c652026eb69c5f1cfad83479",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Rig/Web/AS_Web_sit.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Rig/Web/AS_Web_sit.uasset",
+      "oid": "cd8e9c08776a49d738db1cfc1739ff54842c77aa6e45bbcc38482e2012bd98ce",
+      "bytes": 87951,
+      "sha256": "cd8e9c08776a49d738db1cfc1739ff54842c77aa6e45bbcc38482e2012bd98ce",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Rig/Web/MI_LundenWebAvatar.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Rig/Web/MI_LundenWebAvatar.uasset",
+      "oid": "c44cbed28b9cb9119045d3253b48a44c71f7df7d4ac77362b28a2b8a763ec502",
+      "bytes": 64027,
+      "sha256": "c44cbed28b9cb9119045d3253b48a44c71f7df7d4ac77362b28a2b8a763ec502",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Rig/Web/PA_LundenWebAvatar.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Rig/Web/PA_LundenWebAvatar.uasset",
+      "oid": "42882e129e956ef7ae6fe06b96e5b220c840118747b4745e15d23a3195c2fa05",
+      "bytes": 15766,
+      "sha256": "42882e129e956ef7ae6fe06b96e5b220c840118747b4745e15d23a3195c2fa05",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Rig/Web/SKM_LundenWebAvatar.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Rig/Web/SKM_LundenWebAvatar.uasset",
+      "oid": "8f4b10d31133493cd0d2cd7ee59a428bf6eee25312294299c16d99602668cd55",
+      "bytes": 869490,
+      "sha256": "8f4b10d31133493cd0d2cd7ee59a428bf6eee25312294299c16d99602668cd55",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Avatar/Rig/Web/SK_LundenWebAvatar.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Avatar/Rig/Web/SK_LundenWebAvatar.uasset",
+      "oid": "528249d9132de76b1de2da0d26080eeaabbe7ae46b1098528c0b6a919b459ebd",
+      "bytes": 4789,
+      "sha256": "528249d9132de76b1de2da0d26080eeaabbe7ae46b1098528c0b6a919b459ebd",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor.uasset",
+      "oid": "e978102f8695b158f1c3f1f50e4ef8a7759f61c9a2a24d85246764aa3e1bdcb7",
+      "bytes": 350116,
+      "sha256": "e978102f8695b158f1c3f1f50e4ef8a7759f61c9a2a24d85246764aa3e1bdcb7",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Fixtures/M_LundenFixture.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Fixtures/M_LundenFixture.uasset",
+      "oid": "e89abbc8bc7439c75beb2eaffaae79b20324259c5534b04e2c44e1471b6f639d",
+      "bytes": 2067,
+      "sha256": "e89abbc8bc7439c75beb2eaffaae79b20324259c5534b04e2c44e1471b6f639d",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Interaction/BP_LundenInteractionListener.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Interaction/BP_LundenInteractionListener.uasset",
+      "oid": "963469e62e0df0ebfb7b97e75f91ecf3ded5abc19027eee0ccc2a79de18df84c",
+      "bytes": 58080,
+      "sha256": "963469e62e0df0ebfb7b97e75f91ecf3ded5abc19027eee0ccc2a79de18df84c",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Lighting/BP_LundenLamp.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Lighting/BP_LundenLamp.uasset",
+      "oid": "6f3a30e3b57860e11831f1513f19f87738d896d6b53e75d2f14c342a240e62b0",
+      "bytes": 798476,
+      "sha256": "6f3a30e3b57860e11831f1513f19f87738d896d6b53e75d2f14c342a240e62b0",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Lighting/BP_LundenSky.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Lighting/BP_LundenSky.uasset",
+      "oid": "5266344317c63b836b14f43a9fa6d3b628a92082a67c9bea79f7c79997f5c511",
+      "bytes": 1588318,
+      "sha256": "5266344317c63b836b14f43a9fa6d3b628a92082a67c9bea79f7c79997f5c511",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Lighting/MPC_LundenPatioGlass.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Lighting/MPC_LundenPatioGlass.uasset",
+      "oid": "341019b62ac9c14d0b2068fb88ace950089c2f23292caf30b12c990f993481af",
+      "bytes": 4762,
+      "sha256": "341019b62ac9c14d0b2068fb88ace950089c2f23292caf30b12c990f993481af",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Lighting/MPC_LundenWeather.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Lighting/MPC_LundenWeather.uasset",
+      "oid": "a87aa699f0db2448e2710e61d088bf25ffc97d951e76de515a547c39088b3fcf",
+      "bytes": 9358,
+      "sha256": "a87aa699f0db2448e2710e61d088bf25ffc97d951e76de515a547c39088b3fcf",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Lighting/M_LundenClouds.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Lighting/M_LundenClouds.uasset",
+      "oid": "8265a00f9b7b4cbe9a20e4d23590fb32556b3481d018b7e12982f95edbe9d57c",
+      "bytes": 213835,
+      "sha256": "8265a00f9b7b4cbe9a20e4d23590fb32556b3481d018b7e12982f95edbe9d57c",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Lighting/M_LundenNeutralTonemap.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Lighting/M_LundenNeutralTonemap.uasset",
+      "oid": "4bcd6ccdbe8f25a038b412efd2262811073353766d951d4e4096afdac7357e38",
+      "bytes": 403903,
+      "sha256": "4bcd6ccdbe8f25a038b412efd2262811073353766d951d4e4096afdac7357e38",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Lighting/M_LundenPrecipitation.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Lighting/M_LundenPrecipitation.uasset",
+      "oid": "a3ef3ea328ac0b6d98a22157429e1b23b40d1b5a3d9d89ef4f7ef97a58afc995",
+      "bytes": 63143,
+      "sha256": "a3ef3ea328ac0b6d98a22157429e1b23b40d1b5a3d9d89ef4f7ef97a58afc995",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Lighting/M_LundenWindowDaylight.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Lighting/M_LundenWindowDaylight.uasset",
+      "oid": "8aefa659671f916f8137aa16d02c636ad9049f2a90e6d9cc9ef644fd70e4da0a",
+      "bytes": 29090,
+      "sha256": "8aefa659671f916f8137aa16d02c636ad9049f2a90e6d9cc9ef644fd70e4da0a",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Lighting/T_LundenHemisphere.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Lighting/T_LundenHemisphere.uasset",
+      "oid": "adc2309d1740d8f94ee194370456c25263e5861754e22c8974931f8d29b8597a",
+      "bytes": 10935,
+      "sha256": "adc2309d1740d8f94ee194370456c25263e5861754e22c8974931f8d29b8597a",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Lighting/T_PilotClearSky.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Lighting/T_PilotClearSky.uasset",
+      "oid": "def97e047cd1f9662a8eaa31f60b700d04e14f417c7c665481d5e1484307db14",
+      "bytes": 10824,
+      "sha256": "def97e047cd1f9662a8eaa31f60b700d04e14f417c7c665481d5e1484307db14",
+      "nlink": 1,
+      "originalMode": "0o555",
+      "protectedMode": "0o555"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Maps/L_Lunden.umap",
+      "relative": "unreal/Lunden/Content/Lunden/Maps/L_Lunden.umap",
+      "oid": "6743ae966a22ae6ab7b1b814cc7fa4a5e57851cfdfe332ad9c4ca8e9fe3317e0",
+      "bytes": 17464,
+      "sha256": "6743ae966a22ae6ab7b1b814cc7fa4a5e57851cfdfe332ad9c4ca8e9fe3317e0",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Maps/Pilot_L1007.umap",
+      "relative": "unreal/Lunden/Content/Lunden/Maps/Pilot_L1007.umap",
+      "oid": "177b73664e32aecf8afe4b3ae4ec2bf349d9db8aeea0f441760b526bec34d7a3",
+      "bytes": 51582,
+      "sha256": "177b73664e32aecf8afe4b3ae4ec2bf349d9db8aeea0f441760b526bec34d7a3",
+      "nlink": 1,
+      "originalMode": "0o555",
+      "protectedMode": "0o555"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenAsphalt.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenAsphalt.uasset",
+      "oid": "d324e874b5643056bcbaa509ecb3afebdbd2e5df78e257d6da7043295bbe068f",
+      "bytes": 8006,
+      "sha256": "d324e874b5643056bcbaa509ecb3afebdbd2e5df78e257d6da7043295bbe068f",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenAsphaltPatch.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenAsphaltPatch.uasset",
+      "oid": "1259186028438f3ce676daadd1673658444d6d7e87936888592969a152c6c394",
+      "bytes": 7754,
+      "sha256": "1259186028438f3ce676daadd1673658444d6d7e87936888592969a152c6c394",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenBrickHistoric.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenBrickHistoric.uasset",
+      "oid": "6da6149ae2cfc2a4043475014331ae3798ba826db7cf74b127fefe827784aaca",
+      "bytes": 10498,
+      "sha256": "6da6149ae2cfc2a4043475014331ae3798ba826db7cf74b127fefe827784aaca",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenCeilingPaint.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenCeilingPaint.uasset",
+      "oid": "f6a16fac09527cf0e0be7332fdcc40ba0fbe8e8ddc8da9dbc1175d4334bf4367",
+      "bytes": 4904,
+      "sha256": "f6a16fac09527cf0e0be7332fdcc40ba0fbe8e8ddc8da9dbc1175d4334bf4367",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenCobbles.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenCobbles.uasset",
+      "oid": "faffefa753f873a9cd9651e90b47179e5d121f27c93eabb900bf3b5a8f409d9e",
+      "bytes": 8004,
+      "sha256": "faffefa753f873a9cd9651e90b47179e5d121f27c93eabb900bf3b5a8f409d9e",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenCopperWire.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenCopperWire.uasset",
+      "oid": "4ee469eceaf1324ca3528f5e3220b71bea45780f8840099cb979caeb12fc197c",
+      "bytes": 5376,
+      "sha256": "4ee469eceaf1324ca3528f5e3220b71bea45780f8840099cb979caeb12fc197c",
+      "nlink": 1,
+      "originalMode": "0o555",
+      "protectedMode": "0o555"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenCourtBrickPaving.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenCourtBrickPaving.uasset",
+      "oid": "1ee3b4c95849671fd34e9cec0dbf3191d171d1d5d593730eba2f1aac70125c9a",
+      "bytes": 7875,
+      "sha256": "1ee3b4c95849671fd34e9cec0dbf3191d171d1d5d593730eba2f1aac70125c9a",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenDoorPaint.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenDoorPaint.uasset",
+      "oid": "0132dc2a5c522437b4c38490177107cfbeaad244407967a30b5377806cff33b6",
+      "bytes": 4958,
+      "sha256": "0132dc2a5c522437b4c38490177107cfbeaad244407967a30b5377806cff33b6",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenFacadeBrick.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenFacadeBrick.uasset",
+      "oid": "98a7378382c88d47652c9d457df12a1300351ae0c95c11c1977cb47028fda897",
+      "bytes": 10884,
+      "sha256": "98a7378382c88d47652c9d457df12a1300351ae0c95c11c1977cb47028fda897",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenFacadeBrickAHus.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenFacadeBrickAHus.uasset",
+      "oid": "94f5acc5be231bb7e607f362f5e5de5a944265c122ce6b1b8c45a56e832f73d7",
+      "bytes": 11536,
+      "sha256": "94f5acc5be231bb7e607f362f5e5de5a944265c122ce6b1b8c45a56e832f73d7",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenFramePaint.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenFramePaint.uasset",
+      "oid": "0855eb7e979e9761757cbdd18c37167feb4a884fdde4b1cf790df823ff00bc66",
+      "bytes": 4877,
+      "sha256": "0855eb7e979e9761757cbdd18c37167feb4a884fdde4b1cf790df823ff00bc66",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenGrassLawn.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenGrassLawn.uasset",
+      "oid": "15e5b6b25dd5807b2c9b53c4bb93c9e85bf8045d04be419524ad4f5d98cc2062",
+      "bytes": 12107,
+      "sha256": "15e5b6b25dd5807b2c9b53c4bb93c9e85bf8045d04be419524ad4f5d98cc2062",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenGrassStreet.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenGrassStreet.uasset",
+      "oid": "5f68f1d89dfe220d83af0ac2f534097715a6d4f0efca02ce7dd5a75030c51e4b",
+      "bytes": 10796,
+      "sha256": "5f68f1d89dfe220d83af0ac2f534097715a6d4f0efca02ce7dd5a75030c51e4b",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenGravelCourtyard.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenGravelCourtyard.uasset",
+      "oid": "8c3e77f3691d991d6f03940be2479eef80848e2e4aa5a6db347aac2c34536bbe",
+      "bytes": 4639,
+      "sha256": "8c3e77f3691d991d6f03940be2479eef80848e2e4aa5a6db347aac2c34536bbe",
+      "nlink": 1,
+      "originalMode": "0o555",
+      "protectedMode": "0o555"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenGravelPark.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenGravelPark.uasset",
+      "oid": "e90da5a496f46be10c53dd16ccb3b4255cd28a6b1984a972d54cbd39c68c7df4",
+      "bytes": 4422,
+      "sha256": "e90da5a496f46be10c53dd16ccb3b4255cd28a6b1984a972d54cbd39c68c7df4",
+      "nlink": 1,
+      "originalMode": "0o555",
+      "protectedMode": "0o555"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenParquetEkChalk.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenParquetEkChalk.uasset",
+      "oid": "94aa9fb15ad2872d485b451adc3776dbfbb5fdab018e7b25331fb33564514eb9",
+      "bytes": 7880,
+      "sha256": "94aa9fb15ad2872d485b451adc3776dbfbb5fdab018e7b25331fb33564514eb9",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenPatioPaving.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenPatioPaving.uasset",
+      "oid": "6c6d76d3c176935ff5dbc57ee3f34255315d87c072b476bae2effaecde5f330e",
+      "bytes": 7813,
+      "sha256": "6c6d76d3c176935ff5dbc57ee3f34255315d87c072b476bae2effaecde5f330e",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenRailPaint.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenRailPaint.uasset",
+      "oid": "2bf1ea9a425f2f66f0cb5fb65e0db8298df609e48161237d170aca58a57f11ad",
+      "bytes": 4929,
+      "sha256": "2bf1ea9a425f2f66f0cb5fb65e0db8298df609e48161237d170aca58a57f11ad",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenRiserPaint.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenRiserPaint.uasset",
+      "oid": "7516e99182a94e38abe2964573091f1246ac9a41dabc8e01821f55242e20233f",
+      "bytes": 4879,
+      "sha256": "7516e99182a94e38abe2964573091f1246ac9a41dabc8e01821f55242e20233f",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenRoofFeltAHus.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenRoofFeltAHus.uasset",
+      "oid": "a8b8913ed0a1d3ba8c4be47f7ac3ef05aa21466a0efe8dda00c57c66d2b887c9",
+      "bytes": 8097,
+      "sha256": "a8b8913ed0a1d3ba8c4be47f7ac3ef05aa21466a0efe8dda00c57c66d2b887c9",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenRoofFeltHusL.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenRoofFeltHusL.uasset",
+      "oid": "6b92245882cccc70bac4f28fb3e633301842dbd6ad16394e7087808e1453fa26",
+      "bytes": 8020,
+      "sha256": "6b92245882cccc70bac4f28fb3e633301842dbd6ad16394e7087808e1453fa26",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenRoofSeam.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenRoofSeam.uasset",
+      "oid": "d399cf9231f0328d4d795032d4e13e1609fe16f0ef1f0694dbd679d582d1b47f",
+      "bytes": 8096,
+      "sha256": "d399cf9231f0328d4d795032d4e13e1609fe16f0ef1f0694dbd679d582d1b47f",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenScreenWall.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenScreenWall.uasset",
+      "oid": "1d0f00f35c1b2dbc6eea071e41de53929c594f2678c1576fd4b15d4b11fa140c",
+      "bytes": 3259,
+      "sha256": "1d0f00f35c1b2dbc6eea071e41de53929c594f2678c1576fd4b15d4b11fa140c",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenStandardTileSplash.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenStandardTileSplash.uasset",
+      "oid": "21913c9387445d11a2b13a29f8fc0f0ba42b93783e0ecb18e74eac10afaccafd",
+      "bytes": 7927,
+      "sha256": "21913c9387445d11a2b13a29f8fc0f0ba42b93783e0ecb18e74eac10afaccafd",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenStandardTileWall.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenStandardTileWall.uasset",
+      "oid": "162c94ad129c56ad0cdced7ad8844fd3c33466ef8bc460b03b58537adeee3358",
+      "bytes": 7909,
+      "sha256": "162c94ad129c56ad0cdced7ad8844fd3c33466ef8bc460b03b58537adeee3358",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenStandardTileWetFloor.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenStandardTileWetFloor.uasset",
+      "oid": "06a0cff67c4895e57daf9d5622b65334f97804672c34661dd71dbe28f72c8b2c",
+      "bytes": 7926,
+      "sha256": "06a0cff67c4895e57daf9d5622b65334f97804672c34661dd71dbe28f72c8b2c",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenStreetPaving.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenStreetPaving.uasset",
+      "oid": "29e22eb1a293cf9aa467a72e1207184cc0da5359827e1716037c070aba84cc71",
+      "bytes": 7905,
+      "sha256": "29e22eb1a293cf9aa467a72e1207184cc0da5359827e1716037c070aba84cc71",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenTileHallFloor.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenTileHallFloor.uasset",
+      "oid": "218d9b34192a0a82629ffd266603f5cd513146f5594669e028120ddee5c0ac47",
+      "bytes": 7801,
+      "sha256": "218d9b34192a0a82629ffd266603f5cd513146f5594669e028120ddee5c0ac47",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenTileSplash.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenTileSplash.uasset",
+      "oid": "f16aa4100c492efa65febe1e51856144c429c75852dcc7fc8203098b8fefd102",
+      "bytes": 7882,
+      "sha256": "f16aa4100c492efa65febe1e51856144c429c75852dcc7fc8203098b8fefd102",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenTileWall.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenTileWall.uasset",
+      "oid": "71023273827795759f852b5c3809fa22f7290ceb0be8477cef1ab433f8f2c776",
+      "bytes": 7710,
+      "sha256": "71023273827795759f852b5c3809fa22f7290ceb0be8477cef1ab433f8f2c776",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenTileWetFloor.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenTileWetFloor.uasset",
+      "oid": "afce602c6b074069e1b33357d9982be5d1be076830d8ea4c18408a4150b18fbb",
+      "bytes": 7761,
+      "sha256": "afce602c6b074069e1b33357d9982be5d1be076830d8ea4c18408a4150b18fbb",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/MI_LundenWindowGlass.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/MI_LundenWindowGlass.uasset",
+      "oid": "6a555614bf8d6904a52250325b03104f67ebe5a9ef88b61018559cd37aabd010",
+      "bytes": 5355,
+      "sha256": "6a555614bf8d6904a52250325b03104f67ebe5a9ef88b61018559cd37aabd010",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/M_LundenCollision.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/M_LundenCollision.uasset",
+      "oid": "29fdf6a18502659bdbd9e026b97595141a056f60b800a05d52218d8b7d14827e",
+      "bytes": 6377,
+      "sha256": "29fdf6a18502659bdbd9e026b97595141a056f60b800a05d52218d8b7d14827e",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/M_LundenGlass.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/M_LundenGlass.uasset",
+      "oid": "1aafeb23a6f8a4d0efc0ba86f2e7b96f48096a86613dddf1ba800f022f2c5e5e",
+      "bytes": 7461,
+      "sha256": "1aafeb23a6f8a4d0efc0ba86f2e7b96f48096a86613dddf1ba800f022f2c5e5e",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/M_LundenGltfUnlitVertexColor.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/M_LundenGltfUnlitVertexColor.uasset",
+      "oid": "30e85fddf523ac91eb1c44d94f0213f30b59502e9901087c494052c13ab1d32a",
+      "bytes": 22726,
+      "sha256": "30e85fddf523ac91eb1c44d94f0213f30b59502e9901087c494052c13ab1d32a",
+      "nlink": 1,
+      "originalMode": "0o555",
+      "protectedMode": "0o555"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/M_LundenGltfVertexColor.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/M_LundenGltfVertexColor.uasset",
+      "oid": "eeeb610fd1cf0191bc8721e2acb1e9296f175ba463cc8c70153c06c2d3235fa2",
+      "bytes": 87994,
+      "sha256": "eeeb610fd1cf0191bc8721e2acb1e9296f175ba463cc8c70153c06c2d3235fa2",
+      "nlink": 1,
+      "originalMode": "0o555",
+      "protectedMode": "0o555"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/M_LundenGrass.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/M_LundenGrass.uasset",
+      "oid": "cbb1ad58f75f71a650ac3bcbb9f99962063052aaac25d6fcfa4ce5c6ec6f8a78",
+      "bytes": 39802,
+      "sha256": "cbb1ad58f75f71a650ac3bcbb9f99962063052aaac25d6fcfa4ce5c6ec6f8a78",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/M_LundenGravel.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/M_LundenGravel.uasset",
+      "oid": "8b4e1b5b1e5ee1b93cafb0ccc33383ff49fec20fa90138d40be5da36e1df5b0b",
+      "bytes": 18522,
+      "sha256": "8b4e1b5b1e5ee1b93cafb0ccc33383ff49fec20fa90138d40be5da36e1df5b0b",
+      "nlink": 1,
+      "originalMode": "0o555",
+      "protectedMode": "0o555"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/M_LundenSurface.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/M_LundenSurface.uasset",
+      "oid": "05831dd16f1911e2d3f514d9a24b639e341712805ea376a4c5f92e6b6aa5e234",
+      "bytes": 6554,
+      "sha256": "05831dd16f1911e2d3f514d9a24b639e341712805ea376a4c5f92e6b6aa5e234",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/M_LundenTiled.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/M_LundenTiled.uasset",
+      "oid": "f440606d08e04d9068f0de65664b58b4cb3b8ef23935855243287c96d0a907c2",
+      "bytes": 19942,
+      "sha256": "f440606d08e04d9068f0de65664b58b4cb3b8ef23935855243287c96d0a907c2",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/M_LundenWallPaint.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/M_LundenWallPaint.uasset",
+      "oid": "9b3b005274a133cf5afd748e7caeb8c0b02b4117a09538f3d124a9533048a937",
+      "bytes": 6552,
+      "sha256": "9b3b005274a133cf5afd748e7caeb8c0b02b4117a09538f3d124a9533048a937",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/Textures/T_LundenGravelColour.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/Textures/T_LundenGravelColour.uasset",
+      "oid": "e65ec49cb311accbd9bb0f86522b6d691e960b72683c3924e05ac1f02cfa0ea5",
+      "bytes": 445199,
+      "sha256": "e65ec49cb311accbd9bb0f86522b6d691e960b72683c3924e05ac1f02cfa0ea5",
+      "nlink": 1,
+      "originalMode": "0o555",
+      "protectedMode": "0o555"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/Textures/T_LundenGravelSurface.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/Textures/T_LundenGravelSurface.uasset",
+      "oid": "4b586251f1ff90921c963ddf3749e77fde0143dcea44134a317ac63040defa62",
+      "bytes": 378165,
+      "sha256": "4b586251f1ff90921c963ddf3749e77fde0143dcea44134a317ac63040defa62",
+      "nlink": 1,
+      "originalMode": "0o555",
+      "protectedMode": "0o555"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Materials/Textures/T_LundenLeafLitter.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Materials/Textures/T_LundenLeafLitter.uasset",
+      "oid": "1d99c681252b64459eba73e04d44bf1f81f6697164465adcb6162805a978728f",
+      "bytes": 429418,
+      "sha256": "1d99c681252b64459eba73e04d44bf1f81f6697164465adcb6162805a978728f",
+      "nlink": 1,
+      "originalMode": "0o555",
+      "protectedMode": "0o555"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Network/BPC_LundenNetwork.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Network/BPC_LundenNetwork.uasset",
+      "oid": "eee555a6b17d1592296c7a59b3663a89db3ebf36a75f4f0676085c32114cfd8f",
+      "bytes": 897706,
+      "sha256": "eee555a6b17d1592296c7a59b3663a89db3ebf36a75f4f0676085c32114cfd8f",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Network/BPC_LundenNetworkPeers.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Network/BPC_LundenNetworkPeers.uasset",
+      "oid": "6cfedf8c6f03591f841c6342ebdf857d72e9e5a4460eab90dde3f39d4ff319c8",
+      "bytes": 210301,
+      "sha256": "6cfedf8c6f03591f841c6342ebdf857d72e9e5a4460eab90dde3f39d4ff319c8",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Network/BP_LundenNetworkListener.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Network/BP_LundenNetworkListener.uasset",
+      "oid": "5bbc0032c5e0a8b45e8a55d362767b014c162be71560297c6a70c13b3bc6b187",
+      "bytes": 105844,
+      "sha256": "5bbc0032c5e0a8b45e8a55d362767b014c162be71560297c6a70c13b3bc6b187",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Network/BP_LundenPeer.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Network/BP_LundenPeer.uasset",
+      "oid": "4d2285640a09d279fb30271a1501a872e48f8228a38ce886b24679e7c399c7fb",
+      "bytes": 396202,
+      "sha256": "4d2285640a09d279fb30271a1501a872e48f8228a38ce886b24679e7c399c7fb",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Network/ST_LundenGame.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Network/ST_LundenGame.uasset",
+      "oid": "30c8388f2b59767a7e9dffe9b02b38189b3be32f93f06f19d751119db1fc45ff",
+      "bytes": 1057,
+      "sha256": "30c8388f2b59767a7e9dffe9b02b38189b3be32f93f06f19d751119db1fc45ff",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Network/ST_LundenPeers.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Network/ST_LundenPeers.uasset",
+      "oid": "7dff38a50258482e10499f1972179b9a4af7e3bd28acf5e82d82a5521a28071e",
+      "bytes": 1062,
+      "sha256": "7dff38a50258482e10499f1972179b9a4af7e3bd28acf5e82d82a5521a28071e",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Network/Shared/BPC_LundenSharedRoom.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Network/Shared/BPC_LundenSharedRoom.uasset",
+      "oid": "f70598586dc54b116974a1eafec8d74a17908d3009685243c25c23598ee43b08",
+      "bytes": 803532,
+      "sha256": "f70598586dc54b116974a1eafec8d74a17908d3009685243c25c23598ee43b08",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Network/Shared/BP_LundenSharedDoorListener.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Network/Shared/BP_LundenSharedDoorListener.uasset",
+      "oid": "c9dc54a930147edf9b1f613a243a7432166281a602f3042847028456acd2c511",
+      "bytes": 53860,
+      "sha256": "c9dc54a930147edf9b1f613a243a7432166281a602f3042847028456acd2c511",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Network/Shared/BP_LundenSharedWelcomeListener.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Network/Shared/BP_LundenSharedWelcomeListener.uasset",
+      "oid": "4d65b858649d90da2517b97304f31aeeed8aa17cdbb8a4d597c23f566fa236ff",
+      "bytes": 61337,
+      "sha256": "4d65b858649d90da2517b97304f31aeeed8aa17cdbb8a4d597c23f566fa236ff",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Network/Shared/WBP_LundenSharedChat.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Network/Shared/WBP_LundenSharedChat.uasset",
+      "oid": "bcb82f75369b55571e28322186f64ce04ac17162945a11f88deab4e643ffc45d",
+      "bytes": 482887,
+      "sha256": "bcb82f75369b55571e28322186f64ce04ac17162945a11f88deab4e643ffc45d",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Player/BPC_LundenRest.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Player/BPC_LundenRest.uasset",
+      "oid": "575fdba42602061beb21dadfc1a423bb63b79a2fcb90438fe1887b5abfc3e67a",
+      "bytes": 538950,
+      "sha256": "575fdba42602061beb21dadfc1a423bb63b79a2fcb90438fe1887b5abfc3e67a",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Player/BPC_LundenStepSurface.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Player/BPC_LundenStepSurface.uasset",
+      "oid": "2ac99a30ec1a60a9f425f07f2170841a4c9e4c22d1094c495894eef6b90882a1",
+      "bytes": 5385843,
+      "sha256": "2ac99a30ec1a60a9f425f07f2170841a4c9e4c22d1094c495894eef6b90882a1",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Player/BP_LundenCameraManager.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Player/BP_LundenCameraManager.uasset",
+      "oid": "e365a151a7c27b7fdefd75d3b28beefac7345fe5542456f4acb0f92305922d3d",
+      "bytes": 23937,
+      "sha256": "e365a151a7c27b7fdefd75d3b28beefac7345fe5542456f4acb0f92305922d3d",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Player/BP_LundenGameMode.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Player/BP_LundenGameMode.uasset",
+      "oid": "760debdb0f23e1200bfeefc37a4fef61ae930daa9c48b1064e66b9048eac273a",
+      "bytes": 21438,
+      "sha256": "760debdb0f23e1200bfeefc37a4fef61ae930daa9c48b1064e66b9048eac273a",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Player/BP_LundenPlayer.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Player/BP_LundenPlayer.uasset",
+      "oid": "f89d59702655a5c1d901c391fc7ba08461f1e2b53c3244c03c24c91d036df845",
+      "bytes": 783279,
+      "sha256": "f89d59702655a5c1d901c391fc7ba08461f1e2b53c3244c03c24c91d036df845",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Player/BP_LundenPlayerController.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Player/BP_LundenPlayerController.uasset",
+      "oid": "36cbf82e42d482505b55779c2b6a84a3464ca39293285a70e4d75927f18b6823",
+      "bytes": 87716,
+      "sha256": "36cbf82e42d482505b55779c2b6a84a3464ca39293285a70e4d75927f18b6823",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Player/Input/IA_LundenBack.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Player/Input/IA_LundenBack.uasset",
+      "oid": "fc350dd876d1c908da0d1accbd4b9f7300178b4e5d480979c0ed82e9b9bdf9a6",
+      "bytes": 1162,
+      "sha256": "fc350dd876d1c908da0d1accbd4b9f7300178b4e5d480979c0ed82e9b9bdf9a6",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Player/Input/IA_LundenCrouch.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Player/Input/IA_LundenCrouch.uasset",
+      "oid": "9c35bef21f6c3556d132db89fbf27fc8bb8c2056c86863f23ebda7a3c6a2a5f5",
+      "bytes": 1170,
+      "sha256": "9c35bef21f6c3556d132db89fbf27fc8bb8c2056c86863f23ebda7a3c6a2a5f5",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Player/Input/IA_LundenForward.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Player/Input/IA_LundenForward.uasset",
+      "oid": "2068e0203e56505c5e9d65d63e520fcb557a48a826c406fa5ef4725ff66b835c",
+      "bytes": 1174,
+      "sha256": "2068e0203e56505c5e9d65d63e520fcb557a48a826c406fa5ef4725ff66b835c",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Player/Input/IA_LundenJump.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Player/Input/IA_LundenJump.uasset",
+      "oid": "01b4ee9e18472ce4da8471668e50dc58fcf58a9e7cc6fad7d9d98b670cf3f0b6",
+      "bytes": 1162,
+      "sha256": "01b4ee9e18472ce4da8471668e50dc58fcf58a9e7cc6fad7d9d98b670cf3f0b6",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Player/Input/IA_LundenLeft.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Player/Input/IA_LundenLeft.uasset",
+      "oid": "2b6192c25a3d8a1ffd8be8d3f796573c58c3852632cb47ed716673a436a27664",
+      "bytes": 1162,
+      "sha256": "2b6192c25a3d8a1ffd8be8d3f796573c58c3852632cb47ed716673a436a27664",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Player/Input/IA_LundenLookX.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Player/Input/IA_LundenLookX.uasset",
+      "oid": "c2ff5b20de706b42389b376afe19a15913b2046005eefe5ca77c6d165bf26896",
+      "bytes": 1362,
+      "sha256": "c2ff5b20de706b42389b376afe19a15913b2046005eefe5ca77c6d165bf26896",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Player/Input/IA_LundenLookY.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Player/Input/IA_LundenLookY.uasset",
+      "oid": "01ba2f57571bbf2c3e014e7ae22bef7e03a86521738b63d67257e145bc79e3e5",
+      "bytes": 1362,
+      "sha256": "01ba2f57571bbf2c3e014e7ae22bef7e03a86521738b63d67257e145bc79e3e5",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Player/Input/IA_LundenRight.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Player/Input/IA_LundenRight.uasset",
+      "oid": "7d420e8bcff3f0c6a6f5d0dc80c6a74d6263b9b2f27055e2065bac105e744163",
+      "bytes": 1166,
+      "sha256": "7d420e8bcff3f0c6a6f5d0dc80c6a74d6263b9b2f27055e2065bac105e744163",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Player/Input/IA_LundenRun.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Player/Input/IA_LundenRun.uasset",
+      "oid": "dd4ee7c8e166cb8996f6ce4be629d5237798bae8b981f516b945e1f7960a1a2e",
+      "bytes": 1158,
+      "sha256": "dd4ee7c8e166cb8996f6ce4be629d5237798bae8b981f516b945e1f7960a1a2e",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Player/Input/IMC_LundenPlayer.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Player/Input/IMC_LundenPlayer.uasset",
+      "oid": "280ce95f42d809424cbaf5514d04c399b757de6ce866d294b0896f9c5e72e2b9",
+      "bytes": 6108,
+      "sha256": "280ce95f42d809424cbaf5514d04c399b757de6ce866d294b0896f9c5e72e2b9",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Save/BFL_LundenSave.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Save/BFL_LundenSave.uasset",
+      "oid": "1ce334148e44d9843316832055661c929fbd4fcf7ee7e8ae98811bbfc98b3757",
+      "bytes": 223553,
+      "sha256": "1ce334148e44d9843316832055661c929fbd4fcf7ee7e8ae98811bbfc98b3757",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Save/BPC_LundenSave.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Save/BPC_LundenSave.uasset",
+      "oid": "18e49da421ec88d226002ba540fbe91770ca66fdbe3c7f9f9e3d627fc139678d",
+      "bytes": 169590,
+      "sha256": "18e49da421ec88d226002ba540fbe91770ca66fdbe3c7f9f9e3d627fc139678d",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Save/SG_LundenSave.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Save/SG_LundenSave.uasset",
+      "oid": "d4dd8c6c8df3fabc336b12df573bf9dbe764cdc106f215632a5d00953852140e",
+      "bytes": 15301,
+      "sha256": "d4dd8c6c8df3fabc336b12df573bf9dbe764cdc106f215632a5d00953852140e",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Seasons/BPC_LundenSeasons.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Seasons/BPC_LundenSeasons.uasset",
+      "oid": "934b58082ae15ae9a183989288736345861569eefefbac39824921c6a38f7ee4",
+      "bytes": 206210,
+      "sha256": "934b58082ae15ae9a183989288736345861569eefefbac39824921c6a38f7ee4",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Seasons/MPC_LundenVegetation.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Seasons/MPC_LundenVegetation.uasset",
+      "oid": "c78bd10d4be7f15529a491e3f5bbb233df580bd5f349b3f5a6210a175d3e0d94",
+      "bytes": 1618,
+      "sha256": "c78bd10d4be7f15529a491e3f5bbb233df580bd5f349b3f5a6210a175d3e0d94",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/UI/BFL_LundenSettings.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/UI/BFL_LundenSettings.uasset",
+      "oid": "23c6eda24d88ac4a4664914496033c646b73f41a56cabf850727e7e8a160253a",
+      "bytes": 279848,
+      "sha256": "23c6eda24d88ac4a4664914496033c646b73f41a56cabf850727e7e8a160253a",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/UI/BPC_LundenUI.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/UI/BPC_LundenUI.uasset",
+      "oid": "981fb68837266ff3c7afedd21fdc203edb90b1aa017cf5c9ba261b70d074da6f",
+      "bytes": 308170,
+      "sha256": "981fb68837266ff3c7afedd21fdc203edb90b1aa017cf5c9ba261b70d074da6f",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/UI/Input/IA_LundenMap.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/UI/Input/IA_LundenMap.uasset",
+      "oid": "9c521925bc3cc243055eb41941673de82c207431190a6df15b7fe6f21e3d0b7b",
+      "bytes": 1150,
+      "sha256": "9c521925bc3cc243055eb41941673de82c207431190a6df15b7fe6f21e3d0b7b",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/UI/Input/IA_LundenMeasure.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/UI/Input/IA_LundenMeasure.uasset",
+      "oid": "e1295e8f039bd787573aab479345d1be407fa9653106a8cbf7b66d99495a191e",
+      "bytes": 1166,
+      "sha256": "e1295e8f039bd787573aab479345d1be407fa9653106a8cbf7b66d99495a191e",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/UI/Input/IA_LundenMeasurePick.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/UI/Input/IA_LundenMeasurePick.uasset",
+      "oid": "2c55967c068fd023b940fa820173b909f2c7876804d947fc1e6a7669c6457afe",
+      "bytes": 1359,
+      "sha256": "2c55967c068fd023b940fa820173b909f2c7876804d947fc1e6a7669c6457afe",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/UI/Input/IA_LundenMeasureSuppressUse.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/UI/Input/IA_LundenMeasureSuppressUse.uasset",
+      "oid": "1cabd9f96c9621badfbe61c913cb2922248dc6b2a9a3fe808492049e42093d0e",
+      "bytes": 1387,
+      "sha256": "1cabd9f96c9621badfbe61c913cb2922248dc6b2a9a3fe808492049e42093d0e",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/UI/Input/IA_LundenMenu.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/UI/Input/IA_LundenMenu.uasset",
+      "oid": "b24bb574d1ecd3ed591f058bae969ece4ab5a395f1769cd26aa9d49d5074c350",
+      "bytes": 1227,
+      "sha256": "b24bb574d1ecd3ed591f058bae969ece4ab5a395f1769cd26aa9d49d5074c350",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/UI/Input/IMC_LundenInvertY.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/UI/Input/IMC_LundenInvertY.uasset",
+      "oid": "f18863d1a3bdedbc7332792499137d9b422800f20415e684a55ce9a293297846",
+      "bytes": 2527,
+      "sha256": "f18863d1a3bdedbc7332792499137d9b422800f20415e684a55ce9a293297846",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/UI/Input/IMC_LundenMeasure.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/UI/Input/IMC_LundenMeasure.uasset",
+      "oid": "066f5fdf3d822fc6bf380467186603507f7cbffeb5bb7a5c5cacff0e73e7b2a5",
+      "bytes": 2834,
+      "sha256": "066f5fdf3d822fc6bf380467186603507f7cbffeb5bb7a5c5cacff0e73e7b2a5",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/UI/Input/IMC_LundenUI.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/UI/Input/IMC_LundenUI.uasset",
+      "oid": "900d54e3601063128e847043f0569f70775b91040e0f166d0b10dfe819cf86b1",
+      "bytes": 3230,
+      "sha256": "900d54e3601063128e847043f0569f70775b91040e0f166d0b10dfe819cf86b1",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/UI/SM_LundenVolumes.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/UI/SM_LundenVolumes.uasset",
+      "oid": "806df5d72a625f7b2a6fadaa6c5a1d2edf80eeb2b6cec3c42ed779ec646e450a",
+      "bytes": 1050,
+      "sha256": "806df5d72a625f7b2a6fadaa6c5a1d2edf80eeb2b6cec3c42ed779ec646e450a",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/UI/T_LundenMapGround.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/UI/T_LundenMapGround.uasset",
+      "oid": "2eafb0c03f318795ec71029991ab186da9cb875a1d54f231fcf78d1f0f62b8b9",
+      "bytes": 11582,
+      "sha256": "2eafb0c03f318795ec71029991ab186da9cb875a1d54f231fcf78d1f0f62b8b9",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/UI/T_LundenMapUpper.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/UI/T_LundenMapUpper.uasset",
+      "oid": "db0dde710571fa716764c3c5dd0d882d23158ecf336a060210a4ed87e08f554d",
+      "bytes": 11546,
+      "sha256": "db0dde710571fa716764c3c5dd0d882d23158ecf336a060210a4ed87e08f554d",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/UI/WBP_LundenHud.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/UI/WBP_LundenHud.uasset",
+      "oid": "7ad8b6151951a044381fd5478e6d79bbfa5d603dd4e0dd15703104acc4d366e2",
+      "bytes": 967652,
+      "sha256": "7ad8b6151951a044381fd5478e6d79bbfa5d603dd4e0dd15703104acc4d366e2",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/UI/WBP_LundenMenu.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/UI/WBP_LundenMenu.uasset",
+      "oid": "255e87f9713f6595041d2094c825eb4e57cbcdd251691601c500afbfe482ea1e",
+      "bytes": 1011249,
+      "sha256": "255e87f9713f6595041d2094c825eb4e57cbcdd251691601c500afbfe482ea1e",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Vegetation/MI_LundenLeaf.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Vegetation/MI_LundenLeaf.uasset",
+      "oid": "285a7e21ad6cfa425a62a4c693da08597e8bd44f79e6de672b192207fb0a918e",
+      "bytes": 10800,
+      "sha256": "285a7e21ad6cfa425a62a4c693da08597e8bd44f79e6de672b192207fb0a918e",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Vegetation/MI_LundenPerennial.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Vegetation/MI_LundenPerennial.uasset",
+      "oid": "947c6dc4cdef20f05a0efdeea2f6ec4621f423c4b855be6c3ecbd0a660febb79",
+      "bytes": 11260,
+      "sha256": "947c6dc4cdef20f05a0efdeea2f6ec4621f423c4b855be6c3ecbd0a660febb79",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Vegetation/MI_LundenVine.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Vegetation/MI_LundenVine.uasset",
+      "oid": "f9905cd5f0981b8b0be65545ee59d22492abcc9a41be858356460c40dcb164c4",
+      "bytes": 10800,
+      "sha256": "f9905cd5f0981b8b0be65545ee59d22492abcc9a41be858356460c40dcb164c4",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Vegetation/M_LundenFoliage.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Vegetation/M_LundenFoliage.uasset",
+      "oid": "53180dc7c44c6beda8ca3e2ad558044f39c6ca3a18bf7dbc6f6a891cd62f83d1",
+      "bytes": 36480,
+      "sha256": "53180dc7c44c6beda8ca3e2ad558044f39c6ca3a18bf7dbc6f6a891cd62f83d1",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    },
+    {
+      "path": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Content/Lunden/Vegetation/T_LundenLeafMask.uasset",
+      "relative": "unreal/Lunden/Content/Lunden/Vegetation/T_LundenLeafMask.uasset",
+      "oid": "89352ebfd6bc7eb23bf04ac1e7bc7e361a5c1569a49a286f55921682496f6574",
+      "bytes": 98547,
+      "sha256": "89352ebfd6bc7eb23bf04ac1e7bc7e361a5c1569a49a286f55921682496f6574",
+      "nlink": 1,
+      "originalMode": "0o444",
+      "protectedMode": "0o444"
+    }
+  ],
+  "count": 259,
+  "allGitLfsOidAndSizePassed": true,
+  "allReadOnly": true,
+  "allNlinkOne": true
+}

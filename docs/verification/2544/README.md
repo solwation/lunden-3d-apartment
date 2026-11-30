@@ -1,0 +1,13 @@
+# Linux release #2544 — prerequisite checkpoint
+
+Source: `ea071ffcc6458f2d77b6500f7547918eb6075144`. This checkpoint preserves the real canonical success and the subsequent failed rendered invocation. It does not complete the release.
+
+- [Canonical attempt 4](canonical-4/RESULT.md): all 19 ordinary steps passed, native 1092.23 s/0, all outer layers 0. Current export/bootstrap/Lighting, 14-zone release gate and complete sync stamp passed. All 259 authored packages retained exact Git LFS bytes, Git-derived read-only modes and nlink 1. The 5,334-file world is bound to the later rendered attempt.
+- [Rendered attempt 2](rendered-2/RESULT.md): water and UI actually passed; the private Pilot fixture passed map lighting presets into the Pilot API and failed with `KeyError('sunPitch')`. Native 468.91 s/255; runner, wrapper, supervisor, recorder and caller tool 1. No cancel or timeout. No images were produced, no SceneCapture observer was reached, and no render or visual acceptance follows.
+- [Independent Root aftercheck](rendered-2/root-independent-aftercheck.json): all 263 inputs, 67 preserved raw files, 259 authored packages and 5,334 world files match; all ten recorded own process identities and owned display/auth/slot/Zen paths are absent. Historical UI/water input hashes and original mtimes match.
+
+The [historical successful prerequisites](rendered-2/successful-prerequisites.json) retain their original source, raw reports and timestamps. They may be reused only against the same source and unchanged world; they are not results of a later invocation. The failed ZZ case and native 255 remain explicit. A corrected private Pilot-only/capture plan is under separate review. No retry, Shipping cook, installed update, offline start or promotion is authorized by this checkpoint.
+
+Raw warnings remain intact, including four generated vegetation materials lacking InstancedStaticMeshes usage and two HTTP connectivity timeouts. Neither a visual fallback effect nor a regression cause was established here. Software Vulkan, reduced verification profile and `-nosound` do not establish hardware performance, Windows parity or audible sound.
+
+The original preserved-files manifests identify byte-exact archival copies. Absolute paths in receipts identify the actual private execution, not portable commands. No X authorization cookie, Epic engine source, game binary or signing secret is included. Result-image exception: this delivery changes only verification documentation; the failed capture produced zero images. It does not close #2544 or any visual issue. Original Unreal release evidence has no applicable public downstream or web-to-Unreal transfer.

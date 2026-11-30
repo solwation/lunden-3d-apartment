@@ -1,0 +1,31 @@
+{
+  "at": "2026-11-30T19:15:19.256772+00:00",
+  "workflowRun": 46489148847,
+  "workflowConclusion": "success",
+  "sourceHash": "12d8b9cbebd27d8cf75d9e97ed4b2ab714f02e593629a338ba1acfd600f75d6d",
+  "reuseReason": "New green export workflow reused the same export key and uploaded no new artifact; actual prior successful keyed artifact reused subject to full check-export.",
+  "artifact": {
+    "id": 15412115912,
+    "node_id": "MDg6QXJ0aWZhY3QxNTQxMjExNTkxMg==",
+    "name": "unreal-export-12d8b9cbebd27d8c",
+    "size_in_bytes": 58632838,
+    "url": "https://api.github.com/repos/solwation/lunden-3d-apartment/actions/artifacts/15412115912",
+    "archive_download_url": "https://api.github.com/repos/solwation/lunden-3d-apartment/actions/artifacts/15412115912/zip",
+    "expired": false,
+    "digest": "sha256:35c9a1827ba30d1ed929961b71e70dbb4d758ffc1732f6dda3c6487e8086c409",
+    "created_at": "2026-11-30T18:55:31Z",
+    "updated_at": "2026-11-30T18:55:31Z",
+    "expires_at": "2026-12-30T18:55:27Z",
+    "workflow_run": {
+      "id": 46489148847,
+      "repository_id": 1400239126,
+      "head_repository_id": 1400239126,
+      "head_branch": "main",
+      "head_sha": "3ad6a9999c2cb59b653d6b54fdc367fea07f1cb1"
+    }
+  },
+  "zipBytes": 58632838,
+  "zipSha256": "35c9a1827ba30d1ed929961b71e70dbb4d758ffc1732f6dda3c6487e8086c409",
+  "destination": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/export",
+  "files": 16
+}

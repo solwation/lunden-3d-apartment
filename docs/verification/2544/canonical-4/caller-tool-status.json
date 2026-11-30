@@ -1,0 +1,11 @@
+{
+  "sessionId": 85817,
+  "launchChunkId": "f33b84",
+  "completionChunkId": "bf41e2",
+  "exitCode": 0,
+  "reportedBy": "functions write_stdin completed response",
+  "rawKernelWait": null,
+  "limits": [
+    "Tool integer is separate from watch-own kernel wait."
+  ]
+}

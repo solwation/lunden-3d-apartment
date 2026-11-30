@@ -1,0 +1,9 @@
+{
+  "path": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T212944822620-753281/LowEngine.ini",
+  "sha256": "ab68ed4ca5346b3592bd4fc18c92a90211a763df3553f0dedd9bf9e5d07f26ac",
+  "shaderReservedThreads": 13,
+  "cpuAutomationWaitSeconds": 30,
+  "exactPreparedBytesPassed": true,
+  "checkedBeforeNativePopen": true,
+  "at": "2026-11-30T21:29:45.303686+00:00"
+}

@@ -1,0 +1,20 @@
+--- reviewed-rendered-1/test_release_water.py
++++ rendered-2/test_release_water.py
+@@ -10,7 +10,7 @@
+ import save_isolation
+ M = json.loads((PROJECT / 'Import/measurements.json').read_text())
+ MAP = '/Game/Lunden/Maps/L_Lunden'
+-OUT = Path('/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-1/water-result.json')
++OUT = Path('/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/water-result.json')
+ TAPS = M['interaction']['taps']
+ levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
+ editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+@@ -20,7 +20,7 @@
+ listener_class = u.load_class(None, '/Game/Lunden/Interaction/BP_LundenInteractionListener.BP_LundenInteractionListener_C')
+ subscriber = u.get_editor_subsystem(u.EditorActorSubsystem).spawn_actor_from_class(listener_class, u.Vector(0, 0, -1000))
+ subscriber.tags = [u.Name('release-water-listener')]
+-evidence = {'source': '8e5e1bf0c870c92863d266215754706b8481c5c9', 'map': MAP, 'engine': u.SystemLibrary.get_engine_version(), 'passed': False, 'problems': []}
++evidence = {'source': 'ea071ffcc6458f2d77b6500f7547918eb6075144', 'map': MAP, 'engine': u.SystemLibrary.get_engine_version(), 'passed': False, 'problems': []}
+ problems = evidence['problems']
+ saved_slot = save_isolation.isolate()
+ levels.editor_request_begin_play()

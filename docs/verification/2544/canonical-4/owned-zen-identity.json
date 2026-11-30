@@ -1,0 +1,36 @@
+{
+  "at": "2026-11-30T21:06:40.458367+00:00",
+  "identities": [
+    {
+      "pid": 322572,
+      "startTicks": "2709110",
+      "exe": "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver",
+      "argv": [
+        "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver",
+        "--port",
+        "8558",
+        "--data-dir",
+        "/mnt/d/LundenLinux/release-2527-20261130/Zen",
+        "--http",
+        "asio",
+        "--gc-cache-duration-seconds",
+        "1209600",
+        "--gc-interval-seconds",
+        "21600",
+        "--gc-low-diskspace-threshold",
+        "2147483648",
+        "--cache-bucket-limit-overwrites",
+        "--quiet",
+        "--restrict-content-types",
+        "--allow-external-oidctoken-exe=false",
+        "--security-config-path",
+        "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/security-config.json",
+        "--owner-pid",
+        "303103",
+        "--child-id",
+        "Zen_303103_Startup",
+        "--detach"
+      ]
+    }
+  ]
+}

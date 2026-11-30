@@ -1,0 +1,22 @@
+{
+  "at": "2026-11-30T21:00:03.229282+00:00",
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "checkout": "/home/devcontainers/wt/codex-2544-ea-linux",
+  "ci": {
+    "conclusion": "success",
+    "databaseId": 46511287377,
+    "headSha": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+    "name": "Unreal export",
+    "status": "completed",
+    "url": "https://github.com/solwation/lunden-3d-apartment/actions/runs/46511287377"
+  },
+  "previousFailedSource": "8e5e1bf0c870c92863d266215754706b8481c5c9",
+  "previousFailedCheckoutPreserved": "/home/devcontainers/wt/codex-2544-linux",
+  "export": {
+    "sourceHash": "12d8b9cbebd27d8cf75d9e97ed4b2ab714f02e593629a338ba1acfd600f75d6d",
+    "artifact": "unreal-export-12d8b9cbebd27d8c"
+  },
+  "measurementsSha256": "5c8da1947e943a3337b47900ffe78ea04877b11c87b51c5f033444ef4b4d4871",
+  "exportReuse": "Exact keyed payload from successful 3ad6 CI 46489148847; final check-export passed against selected ea071ffc",
+  "authoredCount": 259
+}

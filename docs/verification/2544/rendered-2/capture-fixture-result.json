@@ -1,0 +1,32 @@
+{
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "completed": false,
+  "phases": [
+    {
+      "name": "Pilot-only",
+      "startedMonotonic": 28952.895058008
+    }
+  ],
+  "moduleBindings": [
+    {
+      "module": "screenshot_level",
+      "file": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/python/screenshot_level.py",
+      "sha256": "c6bff945132b71cdc85031ffe7f5efc8ab7afe538ed700a6109735ed5fda5631",
+      "reusedExactExistingModule": false
+    },
+    {
+      "module": "pilot_guard_2544",
+      "file": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/preparation/pilot_guard.py",
+      "sha256": "29b7060091d57ff8a6e2c813fb4e224bd6bfa2ae47c0265b99b11ea3dc27ba8a",
+      "reusedExactExistingModule": false
+    }
+  ],
+  "error": "KeyError('sunPitch')",
+  "prerequisites": {
+    "waterPassed": true,
+    "freshUiResult": "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Saved/ui-result.json",
+    "gameWorldAbsent": true,
+    "finalUiAndWaterAutomationSuccess": "Required separately by outer report"
+  },
+  "seconds": 1.147962817001826
+}

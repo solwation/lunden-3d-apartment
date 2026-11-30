@@ -1,0 +1,67 @@
+{
+  "at": "2026-11-30T21:29:55.645005+00:00",
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "toolSession": 89070,
+  "launchChunk": "d2bd48",
+  "toolStatus": "running",
+  "watchRecorderIdentities": [
+    {
+      "pid": 752742,
+      "startTicks": "2847269",
+      "state": "S",
+      "exe": "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/watch",
+      "argv": [
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2473/siginfo/watch",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/outer-siginfo.bin",
+        "--",
+        "/usr/bin/python3",
+        "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/record-command.py",
+        "--cwd",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2",
+        "--log",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/recorder-console.log",
+        "--result",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/recorder-result.json",
+        "--",
+        "/usr/bin/python3",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/supervise.py",
+        "--execute-after-root-go"
+      ]
+    },
+    {
+      "pid": 752754,
+      "startTicks": "2847272",
+      "state": "S",
+      "exe": "/usr/bin/python3.12",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/record-command.py",
+        "--cwd",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2",
+        "--log",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/recorder-console.log",
+        "--result",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/recorder-result.json",
+        "--",
+        "/usr/bin/python3",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/supervise.py",
+        "--execute-after-root-go"
+      ]
+    }
+  ],
+  "supervisorStart": "2026-11-30T21:29:30.454234+00:00",
+  "review600Utc": "2026-11-30T21:39:30.454234+00:00",
+  "wall1200Utc": "2026-11-30T21:49:30.454234+00:00",
+  "hardCleanupUtc": "2026-11-30T21:50:00.454234+00:00",
+  "wrapper": {
+    "pid": 753281,
+    "startTicks": "2847333",
+    "state": "R",
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2/run-rendered.py",
+      "--execute-after-root-go"
+    ]
+  }
+}

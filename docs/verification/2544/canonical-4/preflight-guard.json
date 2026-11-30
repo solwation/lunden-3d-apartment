@@ -1,0 +1,15 @@
+{
+  "at": "2026-11-30T21:03:43.693700+00:00",
+  "authoredPassed": true,
+  "authoredCount": 259,
+  "authoredReadOnly": true,
+  "authoredExactModesPassed": true,
+  "authoredNlinkOne": true,
+  "preparedInputsPassed": true,
+  "seedByteAndFileSetPassed": true,
+  "seedFileCount": 5298,
+  "seedPatioGlassAbsent": true,
+  "seedSyncStampAbsent": true,
+  "nativeStarted": false,
+  "protocolOrRegressionTestsRun": false
+}

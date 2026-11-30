@@ -1,0 +1,26 @@
+--- reviewed/accept_capture.py
++++ rendered-2/accept_capture.py
+@@ -10,8 +10,8 @@
+ from pathlib import Path
+ import sys
+ 
+-RELEASE_SOURCE = "8e5e1bf0c870c92863d266215754706b8481c5c9"
+-CAPTURE_SOURCE = "ec9cd2df421ae63b0a9ad75b0cb4557ff3235ff9"
++RELEASE_SOURCE = "ea071ffcc6458f2d77b6500f7547918eb6075144"
++CAPTURE_SOURCE = "ea071ffcc6458f2d77b6500f7547918eb6075144"
+ MEASUREMENTS_SHA = "5c8da1947e943a3337b47900ffe78ea04877b11c87b51c5f033444ef4b4d4871"
+ SCENE_SHA = "8abc0d37f0b9b29d5278167cae5cd4b959ec0cc9e1b0c43d5c5202112bedcd53"
+ SOURCE_HASHES = {
+@@ -72,10 +72,10 @@
+         project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve()
+         imported, receipt = bind_file(project / "Import/measurements.json", MEASUREMENTS_SHA)
+         result["inputs"].append(receipt)
+-        require(imported == measurements, "Native Import differs from the frozen 8e export")
++        require(imported == measurements, "Native Import differs from the selected source export")
+         rows = json.loads(measurements)["furnishing"]["parasols"]
+         contract = json.loads(files["docs/verification/2403/parasol-contract.json"])["parasols"]
+-        require(len(rows) == 1 and rows == contract, "8e row differs from the source #2403 contract")
++        require(len(rows) == 1 and rows == contract, "Selected source row differs from the source #2403 contract")
+         row = rows[0]
+         # Execute only the hash-verified production module definitions (math import + functions).
+         # source_pose/validate are pure readers; no build/import/native mutation function is called.

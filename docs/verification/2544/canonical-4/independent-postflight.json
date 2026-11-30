@@ -1,0 +1,95 @@
+{
+  "at": "2026-11-30T21:24:39.441999+00:00",
+  "guard": {
+    "at": "2026-11-30T21:24:39.436664+00:00",
+    "authoredPassed": true,
+    "authoredCount": 259,
+    "authoredReadOnly": true,
+    "authoredExactModesPassed": true,
+    "authoredNlinkOne": true,
+    "preparedInputsPassed": true
+  },
+  "identities": [
+    {
+      "pid": 299221,
+      "recordedStartTicks": "2701623",
+      "procExists": false
+    },
+    {
+      "pid": 299227,
+      "recordedStartTicks": "2701625",
+      "procExists": false
+    },
+    {
+      "pid": 299231,
+      "recordedStartTicks": "2701685",
+      "procExists": false
+    },
+    {
+      "pid": 299228,
+      "recordedStartTicks": "2701629",
+      "procExists": false
+    },
+    {
+      "pid": 303103,
+      "recordedStartTicks": "2703022",
+      "procExists": false
+    },
+    {
+      "pid": 303657,
+      "recordedStartTicks": "2703269",
+      "procExists": false
+    },
+    {
+      "pid": 303658,
+      "recordedStartTicks": "2703269",
+      "procExists": false
+    },
+    {
+      "pid": 306894,
+      "recordedStartTicks": "2704053",
+      "procExists": false
+    },
+    {
+      "pid": 322572,
+      "recordedStartTicks": "2709110",
+      "procExists": false
+    }
+  ],
+  "allRecordedIdentitiesAbsent": true,
+  "paths": [
+    {
+      "path": "/tmp/lunden-unreal-zen-8558.lock",
+      "exists": false
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-editor-slots/slot-1",
+      "exists": false
+    }
+  ],
+  "allOwnedPathsAbsent": true,
+  "memory": {
+    "at": "2026-11-30T21:24:39.441986+00:00",
+    "monotonic": 28182.318953014,
+    "memAvailableGiB": 27.796798706054688,
+    "swapUsedKiB": 524,
+    "pswpin": 0,
+    "pswpout": 8,
+    "pageSizeBytes": 4096,
+    "psi": {
+      "some": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 188518
+      },
+      "full": {
+        "avg10": 0.0,
+        "avg60": 0.0,
+        "avg300": 0.0,
+        "total": 182841
+      }
+    }
+  },
+  "scope": "Read-only exact owned identities and asset/source/input guards; no signals or cleanup mutation"
+}

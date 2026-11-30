@@ -1,0 +1,231 @@
+{
+  "at": "2026-11-30T21:05:48.748112+00:00",
+  "source": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "toolSession": 85817,
+  "launchChunk": "f33b84",
+  "supervisorStarted": "2026-11-30T21:05:13.978959+00:00",
+  "review600Utc": "2026-11-30T21:15:13.978959+00:00",
+  "supervisorWallUtc": "2026-11-30T21:30:13.978959+00:00",
+  "hardCleanupUtc": "2026-11-30T21:30:43.978959+00:00",
+  "wrapper": {
+    "pid": 299231,
+    "startTicks": "2701685",
+    "state": "R",
+    "exe": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/run-canonical.py",
+      "--execute-after-root-go"
+    ]
+  },
+  "directOwnedChainChildren": [
+    {
+      "pid": 299228,
+      "startTicks": "2701629",
+      "state": "S",
+      "exe": "/usr/bin/python3.12",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/supervise.py",
+        "--execute-after-root-go"
+      ]
+    },
+    {
+      "pid": 303103,
+      "startTicks": "2703022",
+      "state": "D",
+      "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+      "argv": [
+        "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+        "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject",
+        "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T210526808091-299231/LowEngine.ini",
+        "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+        "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+        "-unattended",
+        "-nosplash",
+        "-nosound",
+        "-nop4",
+        "-stdout",
+        "-FullStdOutLogOutput",
+        "-NoCrashDialog",
+        "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T210526808091-299231/editor.log",
+        "-nullrhi",
+        "-run=pythonscript",
+        "-script=/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/canonical-sync.py"
+      ]
+    },
+    {
+      "pid": 303657,
+      "startTicks": "2703269",
+      "state": "S",
+      "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealTraceServer",
+      "argv": [
+        "../../../Engine/Binaries/Linux/UnrealTraceServer",
+        "fork",
+        "--sponsor=303103"
+      ]
+    },
+    {
+      "pid": 303658,
+      "startTicks": "2703269",
+      "state": "Z",
+      "exe": null,
+      "argv": [
+        ""
+      ]
+    },
+    {
+      "pid": 306894,
+      "startTicks": "2704053",
+      "state": "Z",
+      "exe": null,
+      "argv": [
+        ""
+      ]
+    }
+  ],
+  "run": "/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T210526808091-299231",
+  "nativeCommand": [
+    "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+    "/home/devcontainers/wt/codex-2544-ea-linux/unreal/Lunden/Lunden.uproject",
+    "-DefEngineIni=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T210526808091-299231/LowEngine.ini",
+    "-LocalDataCachePath=/mnt/d/LundenLinux/release-2527-20261130/DerivedDataCache",
+    "-ZenDataPath=/mnt/d/LundenLinux/release-2527-20261130/Zen",
+    "-unattended",
+    "-nosplash",
+    "-nosound",
+    "-nop4",
+    "-stdout",
+    "-FullStdOutLogOutput",
+    "-NoCrashDialog",
+    "-abslog=/mnt/d/LundenLinux/release-2527-20261130/runs/20261130T210526808091-299231/editor.log",
+    "-nullrhi",
+    "-run=pythonscript",
+    "-script=/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/canonical-sync.py"
+  ],
+  "slot": [
+    {
+      "path": "/home/devcontainers/.local/state/lunden-editor-slots/slot-1",
+      "owner": "olw-win10-codex-20261130 #2544 canonical import attempt4"
+    }
+  ],
+  "zenGuard": {
+    "path": "/tmp/lunden-unreal-zen-8558.lock",
+    "port": 8558,
+    "owner": "olw-win10-codex-20261130 #2544 canonical import attempt4",
+    "dataDir": "/mnt/d/LundenLinux/release-2527-20261130",
+    "acquired": true,
+    "released": false,
+    "cleanupConfirmed": true,
+    "wrapperPid": 299231,
+    "wrapperStartTicks": "2701685"
+  },
+  "actualResources": {
+    "at": "2026-11-30T21:05:26.793768+00:00",
+    "wslAvailableGiB": 27.75597381591797,
+    "swapUsedKiB": 524,
+    "memoryBaseline": {
+      "at": "2026-11-30T21:05:26.168537+00:00",
+      "monotonic": 27029.045513686,
+      "memAvailableGiB": 27.75597381591797,
+      "swapUsedKiB": 524,
+      "pswpin": 0,
+      "pswpout": 8,
+      "pageSizeBytes": 4096,
+      "psi": {
+        "some": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 114714
+        },
+        "full": {
+          "avg10": 0.0,
+          "avg60": 0.0,
+          "avg300": 0.0,
+          "total": 109514
+        }
+      }
+    },
+    "prelaunchMemoryGate": {
+      "first": {
+        "at": "2026-11-30T21:05:16.167811+00:00",
+        "monotonic": 27019.044784735,
+        "memAvailableGiB": 27.761520385742188,
+        "swapUsedKiB": 524,
+        "pswpin": 0,
+        "pswpout": 8,
+        "pageSizeBytes": 4096,
+        "psi": {
+          "some": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 114714
+          },
+          "full": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 109514
+          }
+        }
+      },
+      "second": {
+        "at": "2026-11-30T21:05:26.168537+00:00",
+        "monotonic": 27029.045513686,
+        "memAvailableGiB": 27.75597381591797,
+        "swapUsedKiB": 524,
+        "pswpin": 0,
+        "pswpout": 8,
+        "pageSizeBytes": 4096,
+        "psi": {
+          "some": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 114714
+          },
+          "full": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 109514
+          }
+        }
+      },
+      "seconds": 10.000728950999473,
+      "baseline": {
+        "at": "2026-11-30T21:05:26.168537+00:00",
+        "monotonic": 27029.045513686,
+        "memAvailableGiB": 27.75597381591797,
+        "swapUsedKiB": 524,
+        "pswpin": 0,
+        "pswpout": 8,
+        "pageSizeBytes": 4096,
+        "psi": {
+          "some": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 114714
+          },
+          "full": {
+            "avg10": 0.0,
+            "avg60": 0.0,
+            "avg300": 0.0,
+            "total": 109514
+          }
+        }
+      },
+      "passed": true
+    },
+    "windows": {
+      "freeKiB": 16684836,
+      "nativeProcesses": []
+    },
+    "nativeProcesses": [],
+    "slots": [],
+    "logicalCPUs": 16
+  }
+}

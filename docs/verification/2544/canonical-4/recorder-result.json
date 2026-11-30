@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "command": [
+    "/usr/bin/python3",
+    "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/supervise.py",
+    "--execute-after-root-go"
+  ],
+  "cwd": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4",
+  "log": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/recorder-console.log",
+  "startedAt": "2026-11-30T21:05:13.404649+00:00",
+  "phase": "finished",
+  "completed": true,
+  "wrapper": {
+    "pid": 299227,
+    "startTicks": "2701625",
+    "parentPid": 299221,
+    "processGroup": 299221,
+    "session": 299221,
+    "executable": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/record-command.py",
+      "--cwd",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4",
+      "--log",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/recorder-console.log",
+      "--result",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/recorder-result.json",
+      "--",
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/supervise.py",
+      "--execute-after-root-go"
+    ]
+  },
+  "child": {
+    "pid": 299228,
+    "startTicks": "2701629",
+    "parentPid": 299227,
+    "processGroup": 299221,
+    "session": 299221,
+    "executable": "/usr/bin/python3.12",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/supervise.py",
+      "--execute-after-root-go"
+    ]
+  },
+  "waitid": {
+    "si_pid": 299228,
+    "si_code": 1,
+    "si_status": 0
+  },
+  "waitpid": {
+    "pid": 299228,
+    "rawStatus": 0,
+    "exitedNormally": true,
+    "exitCode": 0,
+    "signalled": false,
+    "signal": null,
+    "coreDumped": false
+  },
+  "actualChildExitCode": 0,
+  "wrapperIntendedExitCode": 0,
+  "wrapperSignal": null,
+  "callerToolExitCode": null,
+  "error": null,
+  "finishedAt": "2026-11-30T21:23:39.949739+00:00",
+  "seconds": 1106.545143
+}

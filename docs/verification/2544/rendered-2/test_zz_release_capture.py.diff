@@ -1,0 +1,11 @@
+--- reviewed-rendered-1/test_zz_release_capture.py
++++ rendered-2/test_zz_release_capture.py
+@@ -8,7 +8,7 @@
+ import time
+ import unreal as u
+ 
+-STATE = Path('/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-1')
++STATE = Path('/home/devcontainers/.local/state/lunden-codex-20261130/2544/rendered-2')
+ C = json.loads((STATE / 'config.json').read_text())
+ SOURCE, SNAPSHOT, PREP = (Path(C[k]) for k in ('sourceRoot', 'captureRoot', 'preparationRoot'))
+ PROJECT = SOURCE / 'unreal/Lunden'

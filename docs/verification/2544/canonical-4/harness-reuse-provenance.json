@@ -1,0 +1,48 @@
+{
+  "files": [
+    {
+      "path": "tools/unreal-engine/run-linux.py",
+      "sha256": "71ba2197c3f6a334788cc6deb46939d97e9c63571850f20bdc73f5f900290c3f",
+      "byteIdenticalToCanonical3": true
+    },
+    {
+      "path": "tools/unreal-engine/record-command.py",
+      "sha256": "1bef9f7b2a13339ad878310b7402dd437b91ce94c455c0674e9b03d2269107c6",
+      "byteIdenticalToCanonical3": true
+    },
+    {
+      "path": "tools/unreal-engine/linux-low.ini",
+      "sha256": "916d0f4ad7f099233dad8ef054dfa647bdac097df663e464ad7b024a5cde0536",
+      "byteIdenticalToCanonical3": true
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/run-canonical.py",
+      "sha256": "3038ba09b9d76288c242ccc229810ec36b1b48b7b2bb2d88b7f32120741868d4",
+      "byteIdenticalToCanonical3": false,
+      "changes": "Only exact Git-derived authored read-only mode/nlink guard and returned guard metadata; reviewed lifecycle unchanged"
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/supervise.py",
+      "sha256": "c8a97ba2871debe847b07b3bb128c06000dcfe1b2c70e8895e0374c4862b53cb",
+      "byteIdenticalToCanonical3": true
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/memory_health.py",
+      "sha256": "1084c23ffd5583002cb4ea0776fcc7f9a9465b0416168405a476773c0999556a",
+      "byteIdenticalToCanonical3": true
+    },
+    {
+      "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2544/canonical-4/expected-LowEngine.ini",
+      "sha256": "41b6bc75ae7589fdbadc2809ad3d9cb4e415fc9df8d840e40460f89624e7c38d",
+      "byteIdenticalToCanonical3": true
+    }
+  ],
+  "canonicalFunctionASTsUnchanged": true,
+  "canonicalChangedConstants": [
+    "STATE",
+    "ROOT",
+    "HEAD"
+  ],
+  "cpuProtocolTestsReusedNotRerun": true,
+  "nativeStarted": false
+}

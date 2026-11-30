@@ -1,0 +1,48 @@
+{
+  "path": "/home/devcontainers/.local/state/lunden-codex-20261130/2534/materialized-world-cache/Generated/sync-stamp.json",
+  "sha256": "6dff6094111d6e2b792d6d3ff205d68925a5db0d1f11c2453e508bb986f1fe62",
+  "value": {
+    "formatVersion": 1,
+    "writer": "tools/unreal-engine/sync-import.ps1",
+    "exportManifestSha256": "aacfb1a94defaee0247ca4abeaa1b87c46760a84d6e011f240ac773659ef87f5",
+    "sourceHash": "f56bef146490a0c87f344df8138bcc7047193a8c69538d619f244b0350416078",
+    "sourceCommit": "9be237228f1bef79ce4c199abeef73439fae9c5a",
+    "sourceDirty": false,
+    "zones": [
+      "fixture",
+      "fond",
+      "gard",
+      "hus-l",
+      "kvarteret",
+      "l1007-entre",
+      "l1007-showers",
+      "l1007-tap-levers",
+      "l1007-tap-water",
+      "l1007-uteplats",
+      "l1007-window-coverings",
+      "l1007",
+      "omgivning",
+      "vegetation"
+    ],
+    "steps": [
+      "export",
+      "seasons",
+      "import",
+      "build_l1007",
+      "build_exterior",
+      "build_site",
+      "build_lighting",
+      "build_facade",
+      "build_vegetation",
+      "build_interaction",
+      "build_curtains",
+      "build_cabinet_washes",
+      "build_rug_pool",
+      "compose-check",
+      "import-check"
+    ],
+    "complete": true,
+    "builderInputs": "ff565febe71ac35738b41743557fb18196409855a609ed189d5dbc9a3d41d7fa",
+    "completedUtc": "2026-11-30T15:41:51.737Z"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "canonicalSource": "/home/devcontainers/wt/codex-2544-ea-linux/tools/unreal-engine/tests/test_interaction.py",
+  "canonicalSourceSha256": "b05fea6eba7c1a1078e0c2ec6b34d1a1eabe5a7e83ddbdde7c1e55f92a1b75bb",
+  "blocks": [
+    {
+      "sourceFirstLine": 482,
+      "sourceLastLine": 545,
+      "sha256": "22e6001c4dad1050aa5f450d679ca2c028832dbca83da08199706da3ae231f39",
+      "verbatim": true
+    },
+    {
+      "sourceFirstLine": 566,
+      "sourceLastLine": 645,
+      "sha256": "9edc63769c897ef7c160d7d64b2418a4cdba25382ee22e39e0c6c4d879245305",
+      "verbatim": true
+    }
+  ],
+  "fixtureSha256": "4df8759755ace6bec6e99f823cfbe993ae6a57c74a78c6f919b821ed268a5a4e",
+  "preservedIndependentFailure": "The unmodified full interaction suite still has the independent covering tag cardinality assumption #2532; this targeted test never claims that full suite passed.",
+  "scope": "Same water/lever/splash/component/audio binding assertions and six exact event/idempotence paths. Rendered nosound run still makes no audible-audio or dedicated water-image claim.",
+  "outputOnlyChanged": "Fresh rendered-2 water-result.json; reviewed canonical assertion blocks unchanged"
+}

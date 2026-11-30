@@ -1,0 +1,32 @@
+--- reviewed-rendered-1/run-rendered.py
++++ rendered-2/run-rendered.py
+@@ -20,6 +20,9 @@
+     actual={str(p.relative_to(ROOT)):digest(p) for p in (PROJECT/'Content').rglob('*') if p.suffix in ('.uasset','.umap') and 'Generated' not in p.parts}
+     if actual!=expected:raise RuntimeError('Authored snapshot changed')
+     if any((ROOT/rel).stat().st_mode&0o222 for rel in actual):raise RuntimeError('Authored read locks changed')
++    modes=json.loads(Path(C['authoredModes']).read_text())['files']
++    if set(modes)!=set(actual) or any((ROOT/rel).stat().st_mode&0o777!=int(item['expectedReadOnlyMode'],8) or (ROOT/rel).stat().st_nlink!=1 for rel,item in modes.items()):
++        raise RuntimeError('Authored Git-derived read-only modes or nlink changed')
+     cached=json.loads(Path(C['cacheManifest']).read_text())['files']
+     seen={prefix+'/'+str(path.relative_to(base)) for prefix,base in [('Generated',PROJECT/'Content/Lunden/Generated'),('Import',PROJECT/'Import')] for path in base.rglob('*') if path.is_file()}
+     if seen!=set(cached):raise RuntimeError('Current canonical materialized file set changed')
+@@ -29,7 +32,7 @@
+     candidate=json.loads((STATE/'prepared-files.json').read_text())
+     for path,item in candidate['files'].items():
+         if digest(Path(path))!=item['sha256']:raise RuntimeError('Prepared input changed: '+path)
+-    return {'at':utc(),'authoredPassed':True,'authoredCount':len(actual),'authoredReadOnly':True,'materializedWorldPassed':True,'materializedFileCount':len(cached),'preparedInputsPassed':True}
++    return {'at':utc(),'authoredPassed':True,'authoredCount':len(actual),'authoredReadOnly':True,'authoredExactModesPassed':True,'authoredNlinkOne':True,'materializedWorldPassed':True,'materializedFileCount':len(cached),'preparedInputsPassed':True}
+ 
+ def resources():
+     first=memory_sample()
+@@ -126,7 +129,9 @@
+             with display.private_display(STATE) as private:
+                 write('native-private-display.json',private)
+                 if cancelled:raise runner.RunCancelled()
+-                os.environ['LUNDEN_2544_TEST_START_NS']=str(time.time_ns())
++                test_start_ns=time.time_ns()
++                write('test-start-receipt.json',{'source':C['source'],'testStartNs':test_start_ns,'at':utc()})
++                os.environ['LUNDEN_2544_TEST_START_NS']=str(test_start_ns)
+                 code=runner.main(['--engine-root',C['engineRoot'],'--data-dir',C['dataDir'],
+                     '--owner',C['owner'],'--render','--allow-cpu-device','--cpu-automation-wait','30',
+                     '--shader-reserved-threads','13','--timeout',str(C['engineTimeoutSeconds']),

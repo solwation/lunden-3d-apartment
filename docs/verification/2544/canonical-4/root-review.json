@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-30T21:04:07.227071+00:00",
+  "preparedManifestSha256": "c2df9ee0c3c12d12250f966a1d226b0e5fd3e3a90f791d1089f260f7ab4b456f",
+  "inputCount": 150,
+  "allCurrentHashesPassed": true,
+  "rootSourceAssetsReceipt": "root-independent-source-assets.json",
+  "codeReview": "full new PLAN/config/launch/run/canonical; independent diff confirms only boundsource/path constants and read-onlymode/nlink guard; supervisor/memory/INI identicalcanonical3; productiondiff matchescandidatepluscollectioncontrollercachefix"
+}
