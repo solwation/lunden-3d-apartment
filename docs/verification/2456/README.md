@@ -17,10 +17,12 @@ Båda apparna använder de två fastställda kamerorna i [#2448](https://github.
 
 ### Kontroller
 
-- Dölj enbart garageplanen i Windows och sätt enbart garageglasets rumsdjup till noll på webben. Låt kamera, ljus och glas vara kvar och återställ rummen efter varje par. [Bilder med blanka rutor](before/) · [Rutornas pixelmätning](measurements.json)
+- Dölj enbart garageplanen i Windows och sätt enbart garageglasets rumsdjup till noll på webben. Låt kamera, ljus och glas vara kvar och återställ rummen efter varje par. [Bilder med blanka rutor](https://github.com/solwation/lunden-3d-apartment/tree/72ef20d3b2fe848af069743f7a9e5fffcc44c0c2/docs/verification/2456/before) · [Rutornas pixelmätning](measurements.json)
 - Den tidigare testförväntan på `M_Facade_window` föll på en sparad ruta från #2455 med `M_FacadeDisplayWindow`. Det uppdaterade testet verifierar materialet per exportrad. Fasadbyggets hashkontroll, det nya omprovet och exportkontrollen passerade. [Kontrollutskrifter](checks.txt)
 - Före och efter Windows-proven matchade SHA-256 för alla 5 553 sparade paket- och exportfiler. Provkartan lästes från ett isolerat Windows-källträd.
 
 I båda apparna gav de synliga rummen minst åtta sRGB-stegs skillnad i ungefär 20 000–22 000 pixlar per bild i de projicerade rutytorna. Alla Windows-pixlar inom de tolv granskningsytorna per ljusläge återkom exakt när rumsplanen återställdes. Webben hade högst 97 ändrade pixlar i de delvis skymda planvyerna efter återställning.
 
 När enbart `r.Nanite` sattes till 0 i den dolda Windows-fångsten återkom de vita karmarna och gräset täckte åter markremsan framför södra muren. De centrala garageinteriörerna var synliga i båda lägen. Deras uppmätta dagluminans var fortfarande lägre än webbens. De presenterade bilderna kommer från dolda bildprov i editorn. Windows-byggets signerade utrullning testades separat i #2567.
+
+Kvarvarande bildskillnader följs i #2569 (garageinteriörernas dagluminans), #2570 (junihimlen), #2547 (fasadgeometri med Nanite), #2557 (markgeometri med Nanite), #2516 och #2437 (parkvegetation) samt #2566, #2564 och #2565 (kvällens fönster, markljus och tegel).
