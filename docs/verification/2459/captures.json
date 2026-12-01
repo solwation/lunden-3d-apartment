@@ -1,0 +1,1033 @@
+{
+  "cameras": [
+    {
+      "id": "besta",
+      "xyz": [
+        158.0,
+        1031.0,
+        152.0
+      ],
+      "yaw": 174.23736711340158,
+      "pitch": -3.6559805758434862
+    },
+    {
+      "id": "entry-glass",
+      "xyz": [
+        127.0,
+        148.0,
+        171.0
+      ],
+      "yaw": -114.66381471246358,
+      "pitch": 9.99241421871106
+    },
+    {
+      "id": "shower-glass",
+      "xyz": [
+        165.0,
+        642.0,
+        154.0
+      ],
+      "yaw": 139.59054318560604,
+      "pitch": -19.2822272933088
+    },
+    {
+      "id": "patio-parasol",
+      "xyz": [
+        100,
+        1320.0,
+        162.0
+      ],
+      "yaw": 36,
+      "pitch": -6
+    }
+  ],
+  "shots": [
+    {
+      "name": "besta",
+      "camera": "besta",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "all",
+      "targetGlass": "crystal"
+    },
+    {
+      "name": "besta-no-glass",
+      "camera": "besta",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "all",
+      "targetGlass": "crystal",
+      "omitGlass": "crystal"
+    },
+    {
+      "name": "entry-glass",
+      "camera": "entry-glass",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "all",
+      "targetGlass": "entry"
+    },
+    {
+      "name": "entry-glass-no-glass",
+      "camera": "entry-glass",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "all",
+      "targetGlass": "entry",
+      "omitGlass": "entry"
+    },
+    {
+      "name": "shower-glass",
+      "camera": "shower-glass",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "all",
+      "targetGlass": "shower"
+    },
+    {
+      "name": "shower-glass-no-glass",
+      "camera": "shower-glass",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "all",
+      "targetGlass": "shower",
+      "omitGlass": "shower"
+    },
+    {
+      "name": "patio-parasol",
+      "camera": "patio-parasol",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "none",
+      "targetGlass": "crystal"
+    },
+    {
+      "name": "patio-parasol-no-glass",
+      "camera": "patio-parasol",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "none",
+      "targetGlass": "crystal",
+      "omitGlass": "crystal"
+    }
+  ],
+  "horizontalFov": 104.50486755371094,
+  "web": [
+    {
+      "name": "besta",
+      "eye": [
+        1.58,
+        1.52,
+        10.31
+      ],
+      "yaw": 95.76263288659845,
+      "pitch": -3.655980575843486,
+      "day": [
+        2026,
+        6,
+        21,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          5199.651452730978,
+          0.5615735151150147,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.07818742179702069,
+          0.2746773120495699,
+          0.6307571363387763
+        ],
+        "horizon": [
+          0.623960391667596,
+          0.7454042095350284,
+          0.8387990117372213
+        ]
+      },
+      "pool": [
+        {
+          "position": [
+            0.9920000000000001,
+            1.92,
+            10.55
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            0.5904766127539817,
+            1.3,
+            8.596598156852593
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            4.55,
+            0.94,
+            12.3
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            5.191,
+            1,
+            8.164
+          ],
+          "level": 0,
+          "share": 1
+        }
+      ],
+      "dark": false,
+      "smallLampsOn": [
+        "golvlampan",
+        "spotsen",
+        "julgranen",
+        "långlampan",
+        "rottinglampan",
+        "Hue Go-lampan",
+        "lampan",
+        "nattlampan",
+        "nattlampan",
+        "garderobsspegeln",
+        "läslampan",
+        "läslampan",
+        "läslampan",
+        "läslampan",
+        "enhörningslampan",
+        "dödsstjärnan",
+        "sminkspegeln",
+        "lampan i köksfläkten",
+        "bänkbelysningen",
+        "spegeln i toaletten",
+        "spegelns nattlampa"
+      ],
+      "forced": true,
+      "moon": {
+        "illum": 0.4584773242846291,
+        "elong": 1.4876552237745946,
+        "dir": [
+          0.7190308315424737,
+          0.17379231682673568,
+          -0.6728973873506529
+        ]
+      },
+      "sun": [
+        0.3290249069149738,
+        0.832794289174853,
+        0.44519241070277027
+      ],
+      "glass": {
+        "matches": 2,
+        "hidden": false
+      }
+    },
+    {
+      "name": "besta-no-glass",
+      "eye": [
+        1.58,
+        1.52,
+        10.31
+      ],
+      "yaw": 95.76263288659845,
+      "pitch": -3.655980575843486,
+      "day": [
+        2026,
+        6,
+        21,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          5199.601660265285,
+          0.6417983016544895,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.07818742179702069,
+          0.2746773120495699,
+          0.6307571363387763
+        ],
+        "horizon": [
+          0.623960391667596,
+          0.7454042095350284,
+          0.8387990117372213
+        ]
+      },
+      "pool": [
+        {
+          "position": [
+            0.9920000000000001,
+            1.92,
+            10.55
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            0.5904766127539817,
+            1.3,
+            8.596598156852593
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            4.55,
+            0.94,
+            12.3
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            5.191,
+            1,
+            8.164
+          ],
+          "level": 0,
+          "share": 1
+        }
+      ],
+      "dark": false,
+      "smallLampsOn": [
+        "golvlampan",
+        "spotsen",
+        "julgranen",
+        "långlampan",
+        "rottinglampan",
+        "Hue Go-lampan",
+        "lampan",
+        "nattlampan",
+        "nattlampan",
+        "garderobsspegeln",
+        "läslampan",
+        "läslampan",
+        "läslampan",
+        "läslampan",
+        "enhörningslampan",
+        "dödsstjärnan",
+        "sminkspegeln",
+        "lampan i köksfläkten",
+        "bänkbelysningen",
+        "spegeln i toaletten",
+        "spegelns nattlampa"
+      ],
+      "forced": true,
+      "moon": {
+        "illum": 0.4584773242846291,
+        "elong": 1.4876552237745946,
+        "dir": [
+          0.7190308315424737,
+          0.17379231682673568,
+          -0.6728973873506529
+        ]
+      },
+      "sun": [
+        0.3290249069149738,
+        0.832794289174853,
+        0.44519241070277027
+      ],
+      "glass": {
+        "matches": 2,
+        "hidden": true
+      }
+    },
+    {
+      "name": "entry-glass",
+      "eye": [
+        1.27,
+        1.71,
+        1.48
+      ],
+      "yaw": 24.663814712463587,
+      "pitch": 9.992414218711062,
+      "day": [
+        2026,
+        6,
+        21,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          5199.551867799592,
+          0.7220230881939642,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.07818742179702069,
+          0.2746773120495699,
+          0.6307571363387763
+        ],
+        "horizon": [
+          0.623960391667596,
+          0.7454042095350284,
+          0.8387990117372213
+        ]
+      },
+      "pool": [
+        {
+          "position": [
+            1.621,
+            1.15,
+            1.115
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            1.1664383561643845,
+            2.75,
+            1.7513698630136967
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            3.918133553562999,
+            2.75,
+            2.870186408683347
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            5.2512,
+            1.33,
+            3.7104999999999997
+          ],
+          "level": 0,
+          "share": 1
+        }
+      ],
+      "dark": false,
+      "smallLampsOn": [
+        "golvlampan",
+        "spotsen",
+        "julgranen",
+        "långlampan",
+        "rottinglampan",
+        "Hue Go-lampan",
+        "lampan",
+        "nattlampan",
+        "nattlampan",
+        "garderobsspegeln",
+        "läslampan",
+        "läslampan",
+        "läslampan",
+        "läslampan",
+        "enhörningslampan",
+        "dödsstjärnan",
+        "sminkspegeln",
+        "lampan i köksfläkten",
+        "bänkbelysningen",
+        "spegeln i toaletten",
+        "spegelns nattlampa"
+      ],
+      "forced": true,
+      "moon": {
+        "illum": 0.4584773242846291,
+        "elong": 1.4876552237745946,
+        "dir": [
+          0.7190308315424737,
+          0.17379231682673568,
+          -0.6728973873506529
+        ]
+      },
+      "sun": [
+        0.3290249069149738,
+        0.832794289174853,
+        0.44519241070277027
+      ],
+      "glass": {
+        "matches": 1,
+        "hidden": false
+      }
+    },
+    {
+      "name": "entry-glass-no-glass",
+      "eye": [
+        1.27,
+        1.71,
+        1.48
+      ],
+      "yaw": 24.663814712463587,
+      "pitch": 9.992414218711062,
+      "day": [
+        2026,
+        6,
+        21,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          5199.5020753338995,
+          0.802247874733439,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.07818742179702069,
+          0.2746773120495699,
+          0.6307571363387763
+        ],
+        "horizon": [
+          0.623960391667596,
+          0.7454042095350284,
+          0.8387990117372213
+        ]
+      },
+      "pool": [
+        {
+          "position": [
+            1.621,
+            1.15,
+            1.115
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            1.1664383561643845,
+            2.75,
+            1.7513698630136967
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            3.918133553562999,
+            2.75,
+            2.870186408683347
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            5.2512,
+            1.33,
+            3.7104999999999997
+          ],
+          "level": 0,
+          "share": 1
+        }
+      ],
+      "dark": false,
+      "smallLampsOn": [
+        "golvlampan",
+        "spotsen",
+        "julgranen",
+        "långlampan",
+        "rottinglampan",
+        "Hue Go-lampan",
+        "lampan",
+        "nattlampan",
+        "nattlampan",
+        "garderobsspegeln",
+        "läslampan",
+        "läslampan",
+        "läslampan",
+        "läslampan",
+        "enhörningslampan",
+        "dödsstjärnan",
+        "sminkspegeln",
+        "lampan i köksfläkten",
+        "bänkbelysningen",
+        "spegeln i toaletten",
+        "spegelns nattlampa"
+      ],
+      "forced": true,
+      "moon": {
+        "illum": 0.4584773242846291,
+        "elong": 1.4876552237745946,
+        "dir": [
+          0.7190308315424737,
+          0.17379231682673568,
+          -0.6728973873506529
+        ]
+      },
+      "sun": [
+        0.3290249069149738,
+        0.832794289174853,
+        0.44519241070277027
+      ],
+      "glass": {
+        "matches": 1,
+        "hidden": true
+      }
+    },
+    {
+      "name": "shower-glass",
+      "eye": [
+        1.65,
+        1.54,
+        6.42
+      ],
+      "yaw": 130.40945681439393,
+      "pitch": -19.2822272933088,
+      "day": [
+        2026,
+        6,
+        21,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          5199.452282868207,
+          0.8824726612729137,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.07818742179702069,
+          0.2746773120495699,
+          0.6307571363387763
+        ],
+        "horizon": [
+          0.623960391667596,
+          0.7454042095350284,
+          0.8387990117372213
+        ]
+      },
+      "pool": [
+        {
+          "position": [
+            1.1670454545454556,
+            2.25,
+            6.314772727272738
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            0.58,
+            1.5,
+            5.551550000000001
+          ],
+          "level": 0,
+          "share": 1
+        }
+      ],
+      "dark": false,
+      "smallLampsOn": [
+        "golvlampan",
+        "spotsen",
+        "julgranen",
+        "långlampan",
+        "rottinglampan",
+        "Hue Go-lampan",
+        "lampan",
+        "nattlampan",
+        "nattlampan",
+        "garderobsspegeln",
+        "läslampan",
+        "läslampan",
+        "läslampan",
+        "läslampan",
+        "enhörningslampan",
+        "dödsstjärnan",
+        "sminkspegeln",
+        "lampan i köksfläkten",
+        "bänkbelysningen",
+        "spegeln i toaletten",
+        "spegelns nattlampa"
+      ],
+      "forced": true,
+      "moon": {
+        "illum": 0.4584773242846291,
+        "elong": 1.4876552237745946,
+        "dir": [
+          0.7190308315424737,
+          0.17379231682673568,
+          -0.6728973873506529
+        ]
+      },
+      "sun": [
+        0.3290249069149738,
+        0.832794289174853,
+        0.44519241070277027
+      ],
+      "glass": {
+        "matches": 3,
+        "hidden": false
+      }
+    },
+    {
+      "name": "shower-glass-no-glass",
+      "eye": [
+        1.65,
+        1.54,
+        6.42
+      ],
+      "yaw": 130.40945681439393,
+      "pitch": -19.2822272933088,
+      "day": [
+        2026,
+        6,
+        21,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          5199.402490402514,
+          0.9626974478123884,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.07818742179702069,
+          0.2746773120495699,
+          0.6307571363387763
+        ],
+        "horizon": [
+          0.623960391667596,
+          0.7454042095350284,
+          0.8387990117372213
+        ]
+      },
+      "pool": [
+        {
+          "position": [
+            1.1670454545454556,
+            2.25,
+            6.314772727272738
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            0.58,
+            1.5,
+            5.551550000000001
+          ],
+          "level": 0,
+          "share": 1
+        }
+      ],
+      "dark": false,
+      "smallLampsOn": [
+        "golvlampan",
+        "spotsen",
+        "julgranen",
+        "långlampan",
+        "rottinglampan",
+        "Hue Go-lampan",
+        "lampan",
+        "nattlampan",
+        "nattlampan",
+        "garderobsspegeln",
+        "läslampan",
+        "läslampan",
+        "läslampan",
+        "läslampan",
+        "enhörningslampan",
+        "dödsstjärnan",
+        "sminkspegeln",
+        "lampan i köksfläkten",
+        "bänkbelysningen",
+        "spegeln i toaletten",
+        "spegelns nattlampa"
+      ],
+      "forced": true,
+      "moon": {
+        "illum": 0.4584773242846291,
+        "elong": 1.4876552237745946,
+        "dir": [
+          0.7190308315424737,
+          0.17379231682673568,
+          -0.6728973873506529
+        ]
+      },
+      "sun": [
+        0.3290249069149738,
+        0.832794289174853,
+        0.44519241070277027
+      ],
+      "glass": {
+        "matches": 3,
+        "hidden": true
+      }
+    },
+    {
+      "name": "patio-parasol",
+      "eye": [
+        1,
+        1.62,
+        13.2
+      ],
+      "yaw": -126,
+      "pitch": -6,
+      "day": [
+        2026,
+        6,
+        21,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          5199.352697936821,
+          1.0429222343518632,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.07818742179702069,
+          0.2746773120495699,
+          0.6307571363387763
+        ],
+        "horizon": [
+          0.623960391667596,
+          0.7454042095350284,
+          0.8387990117372213
+        ]
+      },
+      "pool": [
+        {
+          "position": [
+            0.46950000000000003,
+            1.5799999999999998,
+            15.22295
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            5.2787,
+            1.5799999999999998,
+            15.22295
+          ],
+          "level": 0,
+          "share": 1
+        }
+      ],
+      "dark": false,
+      "smallLampsOn": [],
+      "forced": false,
+      "moon": {
+        "illum": 0.4584773242846291,
+        "elong": 1.4876552237745946,
+        "dir": [
+          0.7190308315424737,
+          0.17379231682673568,
+          -0.6728973873506529
+        ]
+      },
+      "sun": [
+        0.3290249069149738,
+        0.832794289174853,
+        0.44519241070277027
+      ],
+      "glass": {
+        "matches": 2,
+        "hidden": false
+      }
+    },
+    {
+      "name": "patio-parasol-no-glass",
+      "eye": [
+        1,
+        1.62,
+        13.2
+      ],
+      "yaw": -126,
+      "pitch": -6,
+      "day": [
+        2026,
+        6,
+        21,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          5199.302905471128,
+          1.1231470208913379,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.07818742179702069,
+          0.2746773120495699,
+          0.6307571363387763
+        ],
+        "horizon": [
+          0.623960391667596,
+          0.7454042095350284,
+          0.8387990117372213
+        ]
+      },
+      "pool": [
+        {
+          "position": [
+            0.46950000000000003,
+            1.5799999999999998,
+            15.22295
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            5.2787,
+            1.5799999999999998,
+            15.22295
+          ],
+          "level": 0,
+          "share": 1
+        }
+      ],
+      "dark": false,
+      "smallLampsOn": [],
+      "forced": false,
+      "moon": {
+        "illum": 0.4584773242846291,
+        "elong": 1.4876552237745946,
+        "dir": [
+          0.7190308315424737,
+          0.17379231682673568,
+          -0.6728973873506529
+        ]
+      },
+      "sun": [
+        0.3290249069149738,
+        0.832794289174853,
+        0.44519241070277027
+      ],
+      "glass": {
+        "matches": 2,
+        "hidden": true
+      }
+    }
+  ]
+}

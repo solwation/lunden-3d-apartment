@@ -1,0 +1,334 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "syncSteps": 16,
+  "allZones": 14,
+  "ids": 9446,
+  "standardTranslucentInstances": 49,
+  "protectedPackages": 5557,
+  "protectedInputManifestSha256": "11402cfb9a971b5ec45c73cb36961a4f2ddf4543864db4b5673a8aadd341e1c6",
+  "builderInputs": "4f3a47feaad24c26ff4555ec7bc7d1cd771d1af9f6ee179d9c541a6d66d1ed2a",
+  "assetsChangedDuringViewport": false,
+  "nativeViewport": {
+    "engine": "5.8.4-58902052+++UE5+Release-5.8",
+    "realPIE": true,
+    "r.Nanite": 1,
+    "r.Shadow.Virtual.Enable": 1,
+    "date": [
+      2026,
+      6,
+      21,
+      14
+    ],
+    "shots": {
+      "besta": {
+        "pose": {
+          "id": "besta",
+          "xyz": [
+            158.0,
+            1031.0,
+            152.0
+          ],
+          "yaw": 174.23736711340158,
+          "pitch": -3.6559805758434862
+        },
+        "targetComponents": 12,
+        "lampCount": 38,
+        "glassHidden": false,
+        "variant": "normal"
+      },
+      "besta-no-glass": {
+        "pose": {
+          "id": "besta",
+          "xyz": [
+            158.0,
+            1031.0,
+            152.0
+          ],
+          "yaw": 174.23736711340158,
+          "pitch": -3.6559805758434862
+        },
+        "targetComponents": 12,
+        "lampCount": 38,
+        "glassHidden": true,
+        "variant": "no-glass"
+      },
+      "besta-volume": {
+        "pose": {
+          "id": "besta",
+          "xyz": [
+            158.0,
+            1031.0,
+            152.0
+          ],
+          "yaw": 174.23736711340158,
+          "pitch": -3.6559805758434862
+        },
+        "targetComponents": 12,
+        "lampCount": 38,
+        "glassHidden": false,
+        "variant": "volume"
+      },
+      "entry-glass": {
+        "pose": {
+          "id": "entry-glass",
+          "xyz": [
+            127.0,
+            148.0,
+            171.0
+          ],
+          "yaw": -114.66381471246358,
+          "pitch": 9.99241421871106
+        },
+        "targetComponents": 1,
+        "lampCount": 38,
+        "glassHidden": false,
+        "variant": "normal"
+      },
+      "entry-glass-no-glass": {
+        "pose": {
+          "id": "entry-glass",
+          "xyz": [
+            127.0,
+            148.0,
+            171.0
+          ],
+          "yaw": -114.66381471246358,
+          "pitch": 9.99241421871106
+        },
+        "targetComponents": 1,
+        "lampCount": 38,
+        "glassHidden": true,
+        "variant": "no-glass"
+      },
+      "entry-glass-volume": {
+        "pose": {
+          "id": "entry-glass",
+          "xyz": [
+            127.0,
+            148.0,
+            171.0
+          ],
+          "yaw": -114.66381471246358,
+          "pitch": 9.99241421871106
+        },
+        "targetComponents": 1,
+        "lampCount": 38,
+        "glassHidden": false,
+        "variant": "volume"
+      },
+      "shower-glass": {
+        "pose": {
+          "id": "shower-glass",
+          "xyz": [
+            165.0,
+            642.0,
+            154.0
+          ],
+          "yaw": 139.59054318560604,
+          "pitch": -19.2822272933088
+        },
+        "targetComponents": 6,
+        "lampCount": 38,
+        "glassHidden": false,
+        "variant": "normal"
+      },
+      "shower-glass-no-glass": {
+        "pose": {
+          "id": "shower-glass",
+          "xyz": [
+            165.0,
+            642.0,
+            154.0
+          ],
+          "yaw": 139.59054318560604,
+          "pitch": -19.2822272933088
+        },
+        "targetComponents": 6,
+        "lampCount": 38,
+        "glassHidden": true,
+        "variant": "no-glass"
+      },
+      "shower-glass-volume": {
+        "pose": {
+          "id": "shower-glass",
+          "xyz": [
+            165.0,
+            642.0,
+            154.0
+          ],
+          "yaw": 139.59054318560604,
+          "pitch": -19.2822272933088
+        },
+        "targetComponents": 6,
+        "lampCount": 38,
+        "glassHidden": false,
+        "variant": "volume"
+      },
+      "shower-indirect-lumen": {
+        "pose": {
+          "id": "shower-glass",
+          "xyz": [
+            165.0,
+            642.0,
+            154.0
+          ],
+          "yaw": 139.59054318560604,
+          "pitch": -19.2822272933088
+        },
+        "targetComponents": 6,
+        "lampCount": 38,
+        "glassHidden": false,
+        "variant": "shower-indirect-lumen"
+      },
+      "shower-indirect-lumen-no-glass": {
+        "pose": {
+          "id": "shower-glass",
+          "xyz": [
+            165.0,
+            642.0,
+            154.0
+          ],
+          "yaw": 139.59054318560604,
+          "pitch": -19.2822272933088
+        },
+        "targetComponents": 6,
+        "lampCount": 38,
+        "glassHidden": true,
+        "variant": "shower-indirect-lumen"
+      },
+      "shower-indirect-volume-off": {
+        "pose": {
+          "id": "shower-glass",
+          "xyz": [
+            165.0,
+            642.0,
+            154.0
+          ],
+          "yaw": 139.59054318560604,
+          "pitch": -19.2822272933088
+        },
+        "targetComponents": 6,
+        "lampCount": 38,
+        "glassHidden": false,
+        "variant": "shower-indirect-volume-off"
+      },
+      "shower-indirect-volume-off-no-glass": {
+        "pose": {
+          "id": "shower-glass",
+          "xyz": [
+            165.0,
+            642.0,
+            154.0
+          ],
+          "yaw": 139.59054318560604,
+          "pitch": -19.2822272933088
+        },
+        "targetComponents": 6,
+        "lampCount": 38,
+        "glassHidden": true,
+        "variant": "shower-indirect-volume-off"
+      },
+      "shower-direct-on-volume-off": {
+        "pose": {
+          "id": "shower-glass",
+          "xyz": [
+            165.0,
+            642.0,
+            154.0
+          ],
+          "yaw": 139.59054318560604,
+          "pitch": -19.2822272933088
+        },
+        "targetComponents": 6,
+        "lampCount": 38,
+        "glassHidden": false,
+        "variant": "volume-off"
+      },
+      "shower-direct-on-volume-off-no-glass": {
+        "pose": {
+          "id": "shower-glass",
+          "xyz": [
+            165.0,
+            642.0,
+            154.0
+          ],
+          "yaw": 139.59054318560604,
+          "pitch": -19.2822272933088
+        },
+        "targetComponents": 6,
+        "lampCount": 38,
+        "glassHidden": true,
+        "variant": "volume-off"
+      },
+      "patio-parasol": {
+        "pose": {
+          "id": "patio-parasol",
+          "xyz": [
+            100,
+            1320.0,
+            162.0
+          ],
+          "yaw": 36,
+          "pitch": -6
+        },
+        "targetComponents": 4,
+        "lampCount": 0,
+        "glassHidden": false,
+        "variant": "normal"
+      },
+      "patio-parasol-no-glass": {
+        "pose": {
+          "id": "patio-parasol",
+          "xyz": [
+            100,
+            1320.0,
+            162.0
+          ],
+          "yaw": 36,
+          "pitch": -6
+        },
+        "targetComponents": 4,
+        "lampCount": 0,
+        "glassHidden": true,
+        "variant": "no-glass"
+      },
+      "patio-parasol-no-beer": {
+        "pose": {
+          "id": "patio-parasol",
+          "xyz": [
+            100,
+            1320.0,
+            162.0
+          ],
+          "yaw": 36,
+          "pitch": -6
+        },
+        "targetComponents": 4,
+        "lampCount": 0,
+        "glassHidden": false,
+        "variant": "no-beer"
+      }
+    },
+    "indirectControl": {
+      "directLighting": 0,
+      "r.Lumen.TranslucencyVolume.Enable": [
+        1,
+        0
+      ]
+    },
+    "patio": {
+      "glassComponents": 4,
+      "opaqueBeerComponents": 2,
+      "snowmanHidden": 17
+    },
+    "texturedDoubleSidedInstances": [
+      "std_ffffff_r90_m0_a86_tex_ds_tb183aaff3c",
+      "std_ffffff_r96_m0_a94_tex_ds_t122137a065",
+      "std_ffffff_r96_m0_a94_tex_ds_t1519ea270e",
+      "std_ffffff_r96_m0_a94_tex_ds_t6586127a3f",
+      "std_ffffff_r96_m0_a94_tex_ds_t718f8570c0",
+      "std_ffffff_r96_m0_a94_tex_ds_t87a78a3132",
+      "std_ffffff_r96_m0_a94_tex_ds_t8e44d4e1fc"
+    ]
+  }
+}

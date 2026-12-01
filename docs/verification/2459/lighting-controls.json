@@ -1,0 +1,135 @@
+{
+  "showerDirectOff": {
+    "lumen": {
+      "withGlass": [
+        70.8935,
+        71.6043,
+        68.9586
+      ],
+      "hiddenGlass": [
+        181.2573,
+        181.6889,
+        177.6475
+      ],
+      "glassEffect": [
+        -110.3638,
+        -110.0846,
+        -108.6889
+      ]
+    },
+    "volume-off": {
+      "withGlass": [
+        70.8929,
+        71.6028,
+        68.9562
+      ],
+      "hiddenGlass": [
+        181.2546,
+        181.6902,
+        177.6408
+      ],
+      "glassEffect": [
+        -110.3617,
+        -110.0874,
+        -108.6846
+      ]
+    },
+    "pixels": 47850,
+    "withGlassLumenMinusOff": [
+      0.0006,
+      0.0015,
+      0.0024
+    ],
+    "hiddenGlassLumenMinusOff": [
+      0.0027,
+      -0.0013,
+      0.0067
+    ],
+    "netContributionLumenMinusOff": [
+      -0.0021,
+      0.0028,
+      -0.0043
+    ]
+  },
+  "showerDirectOn": {
+    "lumen": {
+      "withGlass": [
+        197.8285,
+        188.758,
+        170.2159
+      ],
+      "hiddenGlass": [
+        210.8489,
+        206.9989,
+        197.3829
+      ],
+      "glassEffect": [
+        -13.0204,
+        -18.2409,
+        -27.167
+      ]
+    },
+    "volume-off": {
+      "withGlass": [
+        197.8364,
+        188.7633,
+        170.2147
+      ],
+      "hiddenGlass": [
+        210.8798,
+        207.0322,
+        197.413
+      ],
+      "glassEffect": [
+        -13.0434,
+        -18.2689,
+        -27.1983
+      ]
+    },
+    "withGlassLumenMinusOff": [
+      -0.0079,
+      -0.0053,
+      0.0012
+    ],
+    "hiddenGlassLumenMinusOff": [
+      -0.0309,
+      -0.0333,
+      -0.0301
+    ],
+    "netContributionLumenMinusOff": [
+      0.023,
+      0.028,
+      0.0313
+    ]
+  },
+  "patioBeer": {
+    "crop": [
+      498,
+      511,
+      593,
+      571
+    ],
+    "beerMaskPixels": 1113,
+    "beerInteriorPixels": 594,
+    "gameRGB": [
+      168.6178,
+      112.734,
+      20.8519
+    ],
+    "webRGBOnSamePixels": [
+      166.5892,
+      125.8889,
+      57.6195
+    ],
+    "gameNoGlassRGB": [
+      185.564,
+      122.7222,
+      20.9933
+    ],
+    "glassTintChange": [
+      -16.9462,
+      -9.9882,
+      -0.1414
+    ]
+  }
+}

@@ -1,0 +1,660 @@
+{
+  "sceneCaptureRaster": {
+    "besta": {
+      "crop": [
+        700,
+        511,
+        881,
+        646
+      ],
+      "pixels": 5239,
+      "webRGB": [
+        242.9899,
+        236.5539,
+        219.925
+      ],
+      "variants": {
+        "normal": {
+          "meanRGB": [
+            173.8964,
+            160.461,
+            141.2203
+          ],
+          "pctError": [
+            -28.435,
+            -32.167,
+            -35.787
+          ],
+          "passes10pct": false
+        },
+        "no-glass": {
+          "meanRGB": [
+            235.2539,
+            223.1726,
+            206.6625
+          ],
+          "pctError": [
+            -3.184,
+            -5.657,
+            -6.03
+          ],
+          "passes10pct": true
+        },
+        "forward": {
+          "meanRGB": [
+            189.5745,
+            172.9416,
+            148.7721
+          ],
+          "pctError": [
+            -21.983,
+            -26.891,
+            -32.353
+          ],
+          "passes10pct": false
+        },
+        "volume-020": {
+          "meanRGB": [
+            178.0754,
+            165.3314,
+            146.8809
+          ],
+          "pctError": [
+            -26.715,
+            -30.108,
+            -33.213
+          ],
+          "passes10pct": false
+        },
+        "volume-050": {
+          "meanRGB": [
+            184.1838,
+            172.3285,
+            155.5245
+          ],
+          "pctError": [
+            -24.201,
+            -27.15,
+            -29.283
+          ],
+          "passes10pct": false
+        },
+        "volume-090": {
+          "meanRGB": [
+            191.7295,
+            181.0294,
+            165.2974
+          ],
+          "pctError": [
+            -21.096,
+            -23.472,
+            -24.839
+          ],
+          "passes10pct": false
+        },
+        "volume-130": {
+          "meanRGB": [
+            198.8381,
+            189.0546,
+            174.1884
+          ],
+          "pctError": [
+            -18.17,
+            -20.08,
+            -20.796
+          ],
+          "passes10pct": false
+        }
+      }
+    },
+    "entry-glass": {
+      "crop": [
+        928,
+        398,
+        1055,
+        440
+      ],
+      "pixels": 5232,
+      "webRGB": [
+        177.1476,
+        185.8041,
+        175.8651
+      ],
+      "variants": {
+        "normal": {
+          "meanRGB": [
+            85.9704,
+            79.3301,
+            56.5294
+          ],
+          "pctError": [
+            -51.47,
+            -57.304,
+            -67.856
+          ],
+          "passes10pct": false
+        },
+        "no-glass": {
+          "meanRGB": [
+            124.8664,
+            115.4018,
+            92.081
+          ],
+          "pctError": [
+            -29.513,
+            -37.891,
+            -47.641
+          ],
+          "passes10pct": false
+        },
+        "forward": {
+          "meanRGB": [
+            120.2863,
+            110.7563,
+            85.6623
+          ],
+          "pctError": [
+            -32.098,
+            -40.391,
+            -51.291
+          ],
+          "passes10pct": false
+        },
+        "volume-020": {
+          "meanRGB": [
+            92.6347,
+            89.0025,
+            71.4385
+          ],
+          "pctError": [
+            -47.708,
+            -52.099,
+            -59.379
+          ],
+          "passes10pct": false
+        },
+        "volume-050": {
+          "meanRGB": [
+            103.3417,
+            102.8144,
+            89.3488
+          ],
+          "pctError": [
+            -41.664,
+            -44.665,
+            -49.195
+          ],
+          "passes10pct": false
+        },
+        "volume-090": {
+          "meanRGB": [
+            115.4578,
+            118.1097,
+            107.9021
+          ],
+          "pctError": [
+            -34.824,
+            -36.433,
+            -38.645
+          ],
+          "passes10pct": false
+        },
+        "volume-130": {
+          "meanRGB": [
+            125.8188,
+            130.8958,
+            122.84
+          ],
+          "pctError": [
+            -28.975,
+            -29.552,
+            -30.151
+          ],
+          "passes10pct": false
+        }
+      }
+    },
+    "shower-glass": {
+      "crop": [
+        510,
+        160,
+        675,
+        450
+      ],
+      "pixels": 47850,
+      "webRGB": [
+        184.6192,
+        185.7517,
+        183.1966
+      ],
+      "variants": {
+        "normal": {
+          "meanRGB": [
+            125.411,
+            118.9437,
+            106.7679
+          ],
+          "pctError": [
+            -32.07,
+            -35.966,
+            -41.719
+          ],
+          "passes10pct": false
+        },
+        "no-glass": {
+          "meanRGB": [
+            211.3842,
+            207.5506,
+            198.2963
+          ],
+          "pctError": [
+            14.497,
+            11.736,
+            8.242
+          ],
+          "passes10pct": false
+        },
+        "forward": {
+          "meanRGB": [
+            121.8773,
+            114.9733,
+            102.1677
+          ],
+          "pctError": [
+            -33.984,
+            -38.104,
+            -44.231
+          ],
+          "passes10pct": false
+        },
+        "volume-020": {
+          "meanRGB": [
+            134.3239,
+            128.6826,
+            118.7697
+          ],
+          "pctError": [
+            -27.243,
+            -30.723,
+            -35.168
+          ],
+          "passes10pct": false
+        },
+        "volume-050": {
+          "meanRGB": [
+            147.0102,
+            142.1758,
+            131.8188
+          ],
+          "pctError": [
+            -20.371,
+            -23.459,
+            -28.045
+          ],
+          "passes10pct": false
+        },
+        "volume-090": {
+          "meanRGB": [
+            162.3402,
+            158.6018,
+            150.1135
+          ],
+          "pctError": [
+            -12.068,
+            -14.616,
+            -18.059
+          ],
+          "passes10pct": false
+        },
+        "volume-130": {
+          "meanRGB": [
+            175.9982,
+            173.2245,
+            165.5714
+          ],
+          "pctError": [
+            -4.67,
+            -6.744,
+            -9.621
+          ],
+          "passes10pct": true
+        }
+      }
+    }
+  },
+  "viewportRasterExperiment": {
+    "besta": {
+      "crop": [
+        700,
+        511,
+        881,
+        646
+      ],
+      "pixels": 5239,
+      "webRGB": [
+        242.9899,
+        236.5539,
+        219.925
+      ],
+      "variants": {
+        "normal": {
+          "meanRGB": [
+            240.1491,
+            229.1428,
+            207.7902
+          ],
+          "pctError": [
+            -1.169,
+            -3.133,
+            -5.518
+          ],
+          "passes10pct": true
+        },
+        "no-glass": {
+          "meanRGB": [
+            248.1204,
+            236.7912,
+            217.6028
+          ],
+          "pctError": [
+            2.111,
+            0.1,
+            -1.056
+          ],
+          "passes10pct": true
+        },
+        "forward": {
+          "meanRGB": [
+            243.0034,
+            229.1474,
+            204.4713
+          ],
+          "pctError": [
+            0.006,
+            -3.131,
+            -7.027
+          ],
+          "passes10pct": true
+        }
+      }
+    },
+    "entry-glass": {
+      "crop": [
+        928,
+        398,
+        1055,
+        440
+      ],
+      "pixels": 5232,
+      "webRGB": [
+        177.1476,
+        185.8041,
+        175.8651
+      ],
+      "variants": {
+        "normal": {
+          "meanRGB": [
+            162.863,
+            162.2735,
+            147.5709
+          ],
+          "pctError": [
+            -8.064,
+            -12.664,
+            -16.089
+          ],
+          "passes10pct": false
+        },
+        "no-glass": {
+          "meanRGB": [
+            160.555,
+            131.4482,
+            116.06
+          ],
+          "pctError": [
+            -9.367,
+            -29.254,
+            -34.006
+          ],
+          "passes10pct": false
+        },
+        "forward": {
+          "meanRGB": [
+            182.8935,
+            179.2211,
+            159.5157
+          ],
+          "pctError": [
+            3.244,
+            -3.543,
+            -9.297
+          ],
+          "passes10pct": true
+        }
+      }
+    },
+    "shower-glass": {
+      "crop": [
+        510,
+        160,
+        675,
+        450
+      ],
+      "pixels": 47850,
+      "webRGB": [
+        184.6192,
+        185.7517,
+        183.1966
+      ],
+      "variants": {
+        "normal": {
+          "meanRGB": [
+            206.6059,
+            197.9313,
+            181.3761
+          ],
+          "pctError": [
+            11.909,
+            6.557,
+            -0.994
+          ],
+          "passes10pct": false
+        },
+        "no-glass": {
+          "meanRGB": [
+            211.1481,
+            207.4966,
+            197.8976
+          ],
+          "pctError": [
+            14.37,
+            11.706,
+            8.025
+          ],
+          "passes10pct": false
+        },
+        "forward": {
+          "meanRGB": [
+            198.6097,
+            189.2995,
+            170.5428
+          ],
+          "pctError": [
+            7.578,
+            1.91,
+            -6.907
+          ],
+          "passes10pct": true
+        }
+      }
+    }
+  },
+  "viewportNaniteExperiment": {
+    "besta": {
+      "crop": [
+        700,
+        511,
+        881,
+        646
+      ],
+      "pixels": 5239,
+      "webRGB": [
+        242.9899,
+        236.5539,
+        219.925
+      ],
+      "variants": {
+        "normal": {
+          "meanRGB": [
+            240.217,
+            229.192,
+            207.8368
+          ],
+          "pctError": [
+            -1.141,
+            -3.112,
+            -5.497
+          ],
+          "passes10pct": true
+        },
+        "no-glass": {
+          "meanRGB": [
+            248.1216,
+            236.8076,
+            217.6555
+          ],
+          "pctError": [
+            2.112,
+            0.107,
+            -1.032
+          ],
+          "passes10pct": true
+        },
+        "forward": {
+          "meanRGB": [
+            243.055,
+            229.2768,
+            204.6858
+          ],
+          "pctError": [
+            0.027,
+            -3.076,
+            -6.929
+          ],
+          "passes10pct": true
+        }
+      }
+    },
+    "entry-glass": {
+      "crop": [
+        928,
+        398,
+        1055,
+        440
+      ],
+      "pixels": 5232,
+      "webRGB": [
+        177.1476,
+        185.8041,
+        175.8651
+      ],
+      "variants": {
+        "normal": {
+          "meanRGB": [
+            163.2164,
+            162.5677,
+            147.876
+          ],
+          "pctError": [
+            -7.864,
+            -12.506,
+            -15.915
+          ],
+          "passes10pct": false
+        },
+        "no-glass": {
+          "meanRGB": [
+            159.8809,
+            130.7492,
+            115.4945
+          ],
+          "pctError": [
+            -9.747,
+            -29.631,
+            -34.328
+          ],
+          "passes10pct": false
+        },
+        "forward": {
+          "meanRGB": [
+            182.8865,
+            179.3976,
+            159.6164
+          ],
+          "pctError": [
+            3.24,
+            -3.448,
+            -9.239
+          ],
+          "passes10pct": true
+        }
+      }
+    },
+    "shower-glass": {
+      "crop": [
+        510,
+        160,
+        675,
+        450
+      ],
+      "pixels": 47850,
+      "webRGB": [
+        184.6192,
+        185.7517,
+        183.1966
+      ],
+      "variants": {
+        "normal": {
+          "meanRGB": [
+            206.5494,
+            197.8363,
+            181.2739
+          ],
+          "pctError": [
+            11.879,
+            6.506,
+            -1.05
+          ],
+          "passes10pct": false
+        },
+        "no-glass": {
+          "meanRGB": [
+            210.8907,
+            207.037,
+            197.4074
+          ],
+          "pctError": [
+            14.23,
+            11.459,
+            7.757
+          ],
+          "passes10pct": false
+        },
+        "forward": {
+          "meanRGB": [
+            198.5569,
+            189.1918,
+            170.4164
+          ],
+          "pctError": [
+            7.549,
+            1.852,
+            -6.976
+          ],
+          "passes10pct": true
+        }
+      }
+    }
+  },
+  "earlyViewportSeasonNote": "The sky was set to 2026-06-21. The seasonal game component still used the Windows date in these early tests; the saved-material viewport receipt records the fixed calendar."
+}
