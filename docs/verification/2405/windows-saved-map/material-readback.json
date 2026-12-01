@@ -1,0 +1,1209 @@
+{
+  "profile": {
+    "r.Nanite": 1,
+    "r.Nanite.ProjectEnabled": 1,
+    "r.Shadow.Virtual.Enable": 1
+  },
+  "slots": [
+    {
+      "node": "parked_street_car_compact_0",
+      "mesh": "parked_street_car_compact_0",
+      "material": "std_0c0c0e_r20_m12",
+      "baseColorFactor": [
+        0.0036765073891729116,
+        0.0036765073891729116,
+        0.0043914420530200005,
+        1.0
+      ],
+      "roughness": 0.20000000298023224,
+      "metallic": 0.11999999731779099,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_compact_0_3",
+      "mesh": "parked_street_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_compact_1_3",
+      "mesh": "parked_street_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_compact_2_3",
+      "mesh": "parked_street_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_compact_3_3",
+      "mesh": "parked_street_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_compact_4_3",
+      "mesh": "parked_street_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_compact_5_3",
+      "mesh": "parked_street_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_small_1",
+      "mesh": "parked_street_car_small_1",
+      "material": "std_0c0c0e_r20_m12",
+      "baseColorFactor": [
+        0.0036765073891729116,
+        0.0036765073891729116,
+        0.0043914420530200005,
+        1.0
+      ],
+      "roughness": 0.20000000298023224,
+      "metallic": 0.11999999731779099,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_small_0_3",
+      "mesh": "parked_street_car_small_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_small_1_3",
+      "mesh": "parked_street_car_small_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_small_2_3",
+      "mesh": "parked_street_car_small_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_small_3_3",
+      "mesh": "parked_street_car_small_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_estate_2",
+      "mesh": "parked_street_car_estate_2",
+      "material": "std_1d2125_r20_m12",
+      "baseColorFactor": [
+        0.012286487966775894,
+        0.015208514407277107,
+        0.01850022003054619,
+        1.0
+      ],
+      "roughness": 0.20000000298023224,
+      "metallic": 0.11999999731779099,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_estate_0_3",
+      "mesh": "parked_street_car_estate_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_estate_1_3",
+      "mesh": "parked_street_car_estate_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_estate_2_3",
+      "mesh": "parked_street_car_estate_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_estate_3_3",
+      "mesh": "parked_street_car_estate_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_estate_4_3",
+      "mesh": "parked_street_car_estate_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_suv_2",
+      "mesh": "parked_street_car_suv_2",
+      "material": "std_1d2125_r20_m12",
+      "baseColorFactor": [
+        0.012286487966775894,
+        0.015208514407277107,
+        0.01850022003054619,
+        1.0
+      ],
+      "roughness": 0.20000000298023224,
+      "metallic": 0.11999999731779099,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_suv_0_3",
+      "mesh": "parked_street_car_suv_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_suv_1_3",
+      "mesh": "parked_street_car_suv_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_suv_2_3",
+      "mesh": "parked_street_car_suv_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_street_car_van_0_3",
+      "mesh": "parked_street_car_van_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_compact_0",
+      "mesh": "parked_eastlot_car_compact_0",
+      "material": "std_1d2125_r20_m12",
+      "baseColorFactor": [
+        0.012286487966775894,
+        0.015208514407277107,
+        0.01850022003054619,
+        1.0
+      ],
+      "roughness": 0.20000000298023224,
+      "metallic": 0.11999999731779099,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_compact_3",
+      "mesh": "parked_eastlot_car_compact_0",
+      "material": "std_1d2125_r20_m12",
+      "baseColorFactor": [
+        0.012286487966775894,
+        0.015208514407277107,
+        0.01850022003054619,
+        1.0
+      ],
+      "roughness": 0.20000000298023224,
+      "metallic": 0.11999999731779099,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_compact_5",
+      "mesh": "parked_eastlot_car_compact_5",
+      "material": "std_0c0c0e_r20_m12",
+      "baseColorFactor": [
+        0.0036765073891729116,
+        0.0036765073891729116,
+        0.0043914420530200005,
+        1.0
+      ],
+      "roughness": 0.20000000298023224,
+      "metallic": 0.11999999731779099,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_compact_7",
+      "mesh": "parked_eastlot_car_compact_5",
+      "material": "std_0c0c0e_r20_m12",
+      "baseColorFactor": [
+        0.0036765073891729116,
+        0.0036765073891729116,
+        0.0043914420530200005,
+        1.0
+      ],
+      "roughness": 0.20000000298023224,
+      "metallic": 0.11999999731779099,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_compact_0_3",
+      "mesh": "parked_eastlot_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_compact_1_3",
+      "mesh": "parked_eastlot_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_compact_2_3",
+      "mesh": "parked_eastlot_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_compact_3_3",
+      "mesh": "parked_eastlot_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_compact_4_3",
+      "mesh": "parked_eastlot_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_compact_5_3",
+      "mesh": "parked_eastlot_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_compact_6_3",
+      "mesh": "parked_eastlot_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_compact_7_3",
+      "mesh": "parked_eastlot_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_compact_8_3",
+      "mesh": "parked_eastlot_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_small_0",
+      "mesh": "parked_eastlot_car_small_0",
+      "material": "std_1d2125_r20_m12",
+      "baseColorFactor": [
+        0.012286487966775894,
+        0.015208514407277107,
+        0.01850022003054619,
+        1.0
+      ],
+      "roughness": 0.20000000298023224,
+      "metallic": 0.11999999731779099,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_small_0_3",
+      "mesh": "parked_eastlot_car_small_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_small_1_3",
+      "mesh": "parked_eastlot_car_small_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_estate_0",
+      "mesh": "parked_eastlot_car_estate_0",
+      "material": "std_1d2125_r20_m12",
+      "baseColorFactor": [
+        0.012286487966775894,
+        0.015208514407277107,
+        0.01850022003054619,
+        1.0
+      ],
+      "roughness": 0.20000000298023224,
+      "metallic": 0.11999999731779099,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_estate_1",
+      "mesh": "parked_eastlot_car_estate_0",
+      "material": "std_1d2125_r20_m12",
+      "baseColorFactor": [
+        0.012286487966775894,
+        0.015208514407277107,
+        0.01850022003054619,
+        1.0
+      ],
+      "roughness": 0.20000000298023224,
+      "metallic": 0.11999999731779099,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_estate_0_3",
+      "mesh": "parked_eastlot_car_estate_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_estate_1_3",
+      "mesh": "parked_eastlot_car_estate_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_estate_2_3",
+      "mesh": "parked_eastlot_car_estate_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_estate_3_3",
+      "mesh": "parked_eastlot_car_estate_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_estate_4_3",
+      "mesh": "parked_eastlot_car_estate_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_estate_5_3",
+      "mesh": "parked_eastlot_car_estate_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_estate_6_3",
+      "mesh": "parked_eastlot_car_estate_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_estate_7_3",
+      "mesh": "parked_eastlot_car_estate_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_estate_8_3",
+      "mesh": "parked_eastlot_car_estate_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_suv_3",
+      "mesh": "parked_eastlot_car_suv_3",
+      "material": "std_1d2125_r20_m12",
+      "baseColorFactor": [
+        0.012286487966775894,
+        0.015208514407277107,
+        0.01850022003054619,
+        1.0
+      ],
+      "roughness": 0.20000000298023224,
+      "metallic": 0.11999999731779099,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_suv_0_3",
+      "mesh": "parked_eastlot_car_suv_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_suv_1_3",
+      "mesh": "parked_eastlot_car_suv_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_suv_2_3",
+      "mesh": "parked_eastlot_car_suv_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_suv_3_3",
+      "mesh": "parked_eastlot_car_suv_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_suv_4_3",
+      "mesh": "parked_eastlot_car_suv_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_eastlot_car_van_0_3",
+      "mesh": "parked_eastlot_car_van_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_0_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_1_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_2_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_3_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_4_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_5_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_6_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_7_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_8_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_9_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_10_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_11_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_12_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_13_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_14_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_15_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_16_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_17_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_18_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_19_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_20_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_21_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    },
+    {
+      "node": "parked_garage_car_compact_22_3",
+      "mesh": "parked_garage_car_compact_0_3",
+      "material": "std_33495c_r5_m55",
+      "baseColorFactor": [
+        0.03310476616024971,
+        0.0666259378194809,
+        0.10702310502529144,
+        1.0
+      ],
+      "roughness": 0.05000000074505806,
+      "metallic": 0.550000011920929,
+      "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+      "naniteEnabled": true
+    }
+  ]
+}

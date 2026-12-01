@@ -1,0 +1,37 @@
+{
+  "profile": {
+    "r.Nanite": 1,
+    "r.Nanite.ProjectEnabled": 1,
+    "r.Shadow.Virtual.Enable": 1
+  },
+  "counts": [
+    {
+      "zone": "kvarteret",
+      "material": "std_33495c_r5_m55",
+      "count": 23
+    },
+    {
+      "zone": "omgivning",
+      "material": "std_0c0c0e_r20_m12",
+      "count": 4
+    },
+    {
+      "zone": "omgivning",
+      "material": "std_1d2125_r20_m12",
+      "count": 8
+    },
+    {
+      "zone": "omgivning",
+      "material": "std_33495c_r5_m55",
+      "count": 45
+    }
+  ],
+  "joinedByUniqueNode": 80,
+  "allOpaque": true,
+  "allNaniteAssetsEnabled": true,
+  "maxDelta": {
+    "metallic": 1.1920928910669204e-08,
+    "roughness": 2.980232227667301e-09,
+    "baseColorFactor": 2.056106174208594e-09
+  }
+}

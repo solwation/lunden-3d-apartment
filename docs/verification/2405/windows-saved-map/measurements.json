@@ -1,0 +1,291 @@
+{
+  "regions": {
+    "nearest-white-car-glass": [
+      500,
+      175,
+      110,
+      10
+    ],
+    "black-car-rear-glass": [
+      366,
+      174,
+      40,
+      7
+    ],
+    "white-suv-side-glass": [
+      300,
+      150,
+      22,
+      9
+    ],
+    "black-car-body": [
+      365,
+      204,
+      40,
+      15
+    ]
+  },
+  "classification": "Read-only pixel diagnostics; no crop artifacts, image edits, new renderer run or numerical acceptance claim.",
+  "sha256": {
+    "web": "5eb6ebfad89c539efc32cd24bb6d93d5387b749a1f2c7f8125fc87112f5d596c",
+    "saved-f024": "077a17e498164827d999abfdaee99c5ffb7c8ce2f56bfaf60899ae28aa80dea1",
+    "saved-f192": "077a17e498164827d999abfdaee99c5ffb7c8ce2f56bfaf60899ae28aa80dea1",
+    "nanite-f024": "5d91afc294ad1c70fa952fc6ef2632466d6f406e01e771cb6845e827d09d4c6a",
+    "nanite-f192": "5d91afc294ad1c70fa952fc6ef2632466d6f406e01e771cb6845e827d09d4c6a",
+    "old-linux": "fcd8c330bded98c37b7170c353493045a8e05750538dce761931ec2497a3cbb3"
+  },
+  "frameRGBIdentical": {
+    "saved-f192": true,
+    "nanite-f192": true
+  },
+  "measurements": {
+    "nearest-white-car-glass": {
+      "web": {
+        "meanRGB": [
+          17.754545454545454,
+          52.74727272727273,
+          72.03727272727272
+        ],
+        "linearLuminance": 0.031188074341153775,
+        "saturation": 0.7535366792443307,
+        "luminanceRelativeToWeb": 1.0
+      },
+      "saved-f024": {
+        "meanRGB": [
+          22.957272727272727,
+          57.844545454545454,
+          78
+        ],
+        "linearLuminance": 0.03742310629253848,
+        "saturation": 0.7056759906759907,
+        "luminanceRelativeToWeb": 1.1999171825481176
+      },
+      "saved-f192": {
+        "meanRGB": [
+          22.957272727272727,
+          57.844545454545454,
+          78
+        ],
+        "linearLuminance": 0.03742310629253848,
+        "saturation": 0.7056759906759907,
+        "luminanceRelativeToWeb": 1.1999171825481176
+      },
+      "nanite-f024": {
+        "meanRGB": [
+          22.952727272727273,
+          57.82818181818182,
+          78
+        ],
+        "linearLuminance": 0.03740623941957799,
+        "saturation": 0.7057342657342657,
+        "luminanceRelativeToWeb": 1.199376370929677
+      },
+      "nanite-f192": {
+        "meanRGB": [
+          22.952727272727273,
+          57.82818181818182,
+          78
+        ],
+        "linearLuminance": 0.03740623941957799,
+        "saturation": 0.7057342657342657,
+        "luminanceRelativeToWeb": 1.199376370929677
+      },
+      "old-linux": {
+        "meanRGB": [
+          97.47181818181818,
+          116.62363636363636,
+          133.17363636363638
+        ],
+        "linearLuminance": 0.17171483708132568,
+        "saturation": 0.2680847287546676,
+        "luminanceRelativeToWeb": 5.505785166567397
+      }
+    },
+    "black-car-rear-glass": {
+      "web": {
+        "meanRGB": [
+          28.164285714285715,
+          49.25,
+          59.65
+        ],
+        "linearLuminance": 0.03436102821568703,
+        "saturation": 0.5278409771284875,
+        "luminanceRelativeToWeb": 1.0
+      },
+      "saved-f024": {
+        "meanRGB": [
+          11.825,
+          25.089285714285715,
+          34.003571428571426
+        ],
+        "linearLuminance": 0.014545107353170513,
+        "saturation": 0.6522424115113958,
+        "luminanceRelativeToWeb": 0.4233024478158705
+      },
+      "saved-f192": {
+        "meanRGB": [
+          11.825,
+          25.089285714285715,
+          34.003571428571426
+        ],
+        "linearLuminance": 0.014545107353170513,
+        "saturation": 0.6522424115113958,
+        "luminanceRelativeToWeb": 0.4233024478158705
+      },
+      "nanite-f024": {
+        "meanRGB": [
+          11.75,
+          25.03214285714286,
+          33.77857142857143
+        ],
+        "linearLuminance": 0.014486177899932862,
+        "saturation": 0.6521463311482343,
+        "luminanceRelativeToWeb": 0.4215874393805074
+      },
+      "nanite-f192": {
+        "meanRGB": [
+          11.75,
+          25.03214285714286,
+          33.77857142857143
+        ],
+        "linearLuminance": 0.014486177899932862,
+        "saturation": 0.6521463311482343,
+        "luminanceRelativeToWeb": 0.4215874393805074
+      },
+      "old-linux": {
+        "meanRGB": [
+          83.23928571428571,
+          94.28571428571429,
+          103.67142857142858
+        ],
+        "linearLuminance": 0.11946082106608423,
+        "saturation": 0.19708557255064083,
+        "luminanceRelativeToWeb": 3.4766369712867355
+      }
+    },
+    "white-suv-side-glass": {
+      "web": {
+        "meanRGB": [
+          11.676767676767676,
+          16.843434343434343,
+          19.383838383838384
+        ],
+        "linearLuminance": 0.0053652451351243816,
+        "saturation": 0.3976029181865555,
+        "luminanceRelativeToWeb": 1.0
+      },
+      "saved-f024": {
+        "meanRGB": [
+          13.747474747474747,
+          10.8989898989899,
+          5.7272727272727275
+        ],
+        "linearLuminance": 0.0036084397667217006,
+        "saturation": 0.5833945628214549,
+        "luminanceRelativeToWeb": 0.6725582290916232
+      },
+      "saved-f192": {
+        "meanRGB": [
+          13.747474747474747,
+          10.8989898989899,
+          5.7272727272727275
+        ],
+        "linearLuminance": 0.0036084397667217006,
+        "saturation": 0.5833945628214549,
+        "luminanceRelativeToWeb": 0.6725582290916232
+      },
+      "nanite-f024": {
+        "meanRGB": [
+          12.934343434343434,
+          10.247474747474747,
+          5.207070707070707
+        ],
+        "linearLuminance": 0.0033911426587542653,
+        "saturation": 0.5974228816868411,
+        "luminanceRelativeToWeb": 0.6320573568118335
+      },
+      "nanite-f192": {
+        "meanRGB": [
+          12.934343434343434,
+          10.247474747474747,
+          5.207070707070707
+        ],
+        "linearLuminance": 0.0033911426587542653,
+        "saturation": 0.5974228816868411,
+        "luminanceRelativeToWeb": 0.6320573568118335
+      },
+      "old-linux": {
+        "meanRGB": [
+          45.74747474747475,
+          45.77777777777778,
+          44.803030303030305
+        ],
+        "linearLuminance": 0.0274406921504668,
+        "saturation": 0.02129302736098851,
+        "luminanceRelativeToWeb": 5.114527194819524
+      }
+    },
+    "black-car-body": {
+      "web": {
+        "meanRGB": [
+          6.161666666666667,
+          12.833333333333334,
+          13.163333333333334
+        ],
+        "linearLuminance": 0.004672604425696521,
+        "saturation": 0.5319068118511016,
+        "luminanceRelativeToWeb": 1.0
+      },
+      "saved-f024": {
+        "meanRGB": [
+          4.121666666666667,
+          3.22,
+          4.415
+        ],
+        "linearLuminance": 0.001592941286723295,
+        "saturation": 0.27066817667044163,
+        "luminanceRelativeToWeb": 0.3409107944090181
+      },
+      "saved-f192": {
+        "meanRGB": [
+          4.121666666666667,
+          3.22,
+          4.415
+        ],
+        "linearLuminance": 0.001592941286723295,
+        "saturation": 0.27066817667044163,
+        "luminanceRelativeToWeb": 0.3409107944090181
+      },
+      "nanite-f024": {
+        "meanRGB": [
+          4.28,
+          3.341666666666667,
+          4.4
+        ],
+        "linearLuminance": 0.0015034254228394677,
+        "saturation": 0.24053030303030307,
+        "luminanceRelativeToWeb": 0.32175319925896784
+      },
+      "nanite-f192": {
+        "meanRGB": [
+          4.28,
+          3.341666666666667,
+          4.4
+        ],
+        "linearLuminance": 0.0015034254228394677,
+        "saturation": 0.24053030303030307,
+        "luminanceRelativeToWeb": 0.32175319925896784
+      },
+      "old-linux": {
+        "meanRGB": [
+          43.3,
+          43.26,
+          42.535
+        ],
+        "linearLuminance": 0.026301753940643942,
+        "saturation": 0.017667436489607405,
+        "luminanceRelativeToWeb": 5.628928011966961
+      }
+    }
+  }
+}

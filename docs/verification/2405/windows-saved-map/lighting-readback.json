@@ -1,0 +1,29 @@
+[
+  {
+    "name": "parked-street",
+    "gi": "None",
+    "reflections": "None",
+    "ambientCube": false,
+    "skyLightLux": 0.0,
+    "sunSpecularScale": 0.5,
+    "windowBlend": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+    "weatherBlends": [
+      [
+        "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenPrecipitation.M_LundenPrecipitation",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenNeutralTonemap.M_LundenNeutralTonemap",
+        1.0
+      ]
+    ],
+    "flash": 0.0,
+    "windowAmbientFill": 1.058500051498413,
+    "rail": null,
+    "railMaterialRestored": false
+  }
+]
