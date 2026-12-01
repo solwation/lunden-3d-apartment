@@ -1,0 +1,48 @@
+{
+  "command": [
+    "/usr/bin/python3",
+    "/home/devcontainers/wt/codex-2458-linux/tools/unreal-engine/run-linux.py",
+    "--data-dir",
+    "/mnt/d/LundenLinux/verification-2458-20261201",
+    "--render",
+    "--allow-cpu-device",
+    "--render-size",
+    "1440x810",
+    "--screenshot-dir",
+    "/home/devcontainers/.local/state/lunden-codex-20261201/2458/native",
+    "--shader-reserved-threads",
+    "12",
+    "--timeout",
+    "1200",
+    "--owner",
+    "olw-win10-codex-20261201 #2458",
+    "python",
+    "/home/devcontainers/.local/state/lunden-codex-20261201/2458/canonical-capture.py"
+  ],
+  "startedAt": "2026-12-01T08:28:59.355966+00:00",
+  "wrapperPid": 242610,
+  "nativeStarted": false,
+  "completed": false,
+  "display": {
+    "display": ":1700",
+    "serverPID": 242620,
+    "serverCommand": [
+      "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb",
+      ":1700",
+      "-screen",
+      "0",
+      "1920x1200x24",
+      "-nolisten",
+      "tcp",
+      "-noreset",
+      "-auth",
+      "/home/devcontainers/.local/state/lunden-codex-20261201/2458/private-xauth/display-pfj5ev0t/private-x.auth"
+    ],
+    "privateVirtualDisplay": true,
+    "visibleUserDesktop": false,
+    "tcpListening": false,
+    "waylandInherited": false
+  },
+  "runnerPid": 243066,
+  "runnerStartTicks": "141203"
+}

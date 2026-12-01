@@ -1,0 +1,14 @@
+{
+  "recordedAt": "2026-12-01T09:27:32.282020+00:00",
+  "reviewer": "Root conductor, independent of the worker",
+  "wholeOriginalsReviewed": [
+    "web-box-wall-west.png",
+    "unreal-box-wall-west.png"
+  ],
+  "imageSHA256": {
+    "web-box-wall-west.png": "dfaac713ad19a1918c813e2e4b7c239205c1596598893e662c45abe88c771ede",
+    "unreal-box-wall-west.png": "3ca3cb6ebd07f9ed189c18765a8f6775867e42293c0d6ce5ea34d5efcbfbb7d3"
+  },
+  "finding": "The plinth has the same clear reddish-brown/red colour family as the web; the earlier muted brown deviation is absent. Remaining general brightness/contrast is also visible in the brick control. No material fit is justified.",
+  "limits": "Current Linux CPU SM5 image; no Windows SM6/Shipping colour parity claim."
+}

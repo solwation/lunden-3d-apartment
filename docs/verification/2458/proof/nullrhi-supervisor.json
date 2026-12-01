@@ -1,0 +1,468 @@
+{
+  "startedAt": "2026-12-01T09:10:16.723230+00:00",
+  "supervisor": {
+    "pid": 858346,
+    "startTicks": "388829",
+    "ppid": 6973,
+    "state": "R",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261201/2458/supported-sync/detached-supervisor.py"
+    ]
+  },
+  "command": [
+    "/usr/bin/python3",
+    "/home/devcontainers/wt/codex-2458-linux/tools/unreal-engine/run-linux.py",
+    "--data-dir",
+    "/mnt/d/LundenLinux/verification-2458-20261201",
+    "--timeout",
+    "900",
+    "--owner",
+    "olw-win10-codex-20261201 #2458",
+    "python",
+    "/home/devcontainers/.local/state/lunden-codex-20261201/2458/supported-sync/canonical-sync.py"
+  ],
+  "budgetSeconds": 900,
+  "signals": [],
+  "children": {
+    "858375": {
+      "pid": 858375,
+      "startTicks": "388834",
+      "ppid": 858346,
+      "state": "R",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/devcontainers/wt/codex-2458-linux/tools/unreal-engine/run-linux.py",
+        "--data-dir",
+        "/mnt/d/LundenLinux/verification-2458-20261201",
+        "--timeout",
+        "900",
+        "--owner",
+        "olw-win10-codex-20261201 #2458",
+        "python",
+        "/home/devcontainers/.local/state/lunden-codex-20261201/2458/supported-sync/canonical-sync.py"
+      ]
+    },
+    "858377": {
+      "pid": 858377,
+      "startTicks": "388842",
+      "ppid": 858375,
+      "state": "S",
+      "argv": [
+        "/init",
+        "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+        "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory"
+      ]
+    },
+    "858382": {
+      "pid": 858382,
+      "startTicks": "388892",
+      "ppid": 858375,
+      "state": "R",
+      "argv": [
+        "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+        "/home/devcontainers/wt/codex-2458-linux/unreal/Lunden/Lunden.uproject",
+        "-DefEngineIni=/mnt/d/LundenLinux/verification-2458-20261201/runs/20261201T091016772976-858375/LowEngine.ini",
+        "-LocalDataCachePath=/mnt/d/LundenLinux/verification-2458-20261201/DerivedDataCache",
+        "-ZenDataPath=/mnt/d/LundenLinux/verification-2458-20261201/Zen",
+        "-unattended",
+        "-nosplash",
+        "-nosound",
+        "-nop4",
+        "-stdout",
+        "-FullStdOutLogOutput",
+        "-NoCrashDialog",
+        "-abslog=/mnt/d/LundenLinux/verification-2458-20261201/runs/20261201T091016772976-858375/editor.log",
+        "-nullrhi",
+        "-run=pythonscript",
+        "-script=/home/devcontainers/.local/state/lunden-codex-20261201/2458/supported-sync/canonical-sync.py"
+      ]
+    },
+    "858792": {
+      "pid": 858792,
+      "startTicks": "389157",
+      "ppid": 858375,
+      "state": "S",
+      "argv": [
+        "../../../Engine/Binaries/Linux/UnrealTraceServer",
+        "fork",
+        "--sponsor=858382"
+      ]
+    },
+    "858793": {
+      "pid": 858793,
+      "startTicks": "389157",
+      "ppid": 858375,
+      "state": "Z",
+      "argv": []
+    },
+    "860499": {
+      "pid": 860499,
+      "startTicks": "389904",
+      "ppid": 858382,
+      "state": "S",
+      "argv": [
+        "/bin/bash",
+        "/mnt/d/UnrealEngine/5.8.4/Engine/Build/BatchFiles/Linux/Build.sh",
+        "-Mode=ValidatePlatforms",
+        "-OutputSDKs",
+        "-AllPlatforms",
+        "-project=/home/devcontainers/wt/codex-2458-linux/unreal/Lunden/Lunden.uproject",
+        "-log=/home/devcontainers/wt/codex-2458-linux/unreal/Lunden/Saved/Logs/AutoSDKInfo.txt",
+        "-verbose",
+        "-timestamps",
+        "-progress"
+      ]
+    },
+    "860506": {
+      "pid": 860506,
+      "startTicks": "389909",
+      "ppid": 860499,
+      "state": "D",
+      "argv": [
+        "dotnet",
+        "Engine/Binaries/DotNET/UnrealBuildTool/UnrealBuildTool.dll",
+        "-Mode=ValidatePlatforms",
+        "-OutputSDKs",
+        "-AllPlatforms",
+        "-project=/home/devcontainers/wt/codex-2458-linux/unreal/Lunden/Lunden.uproject",
+        "-log=/home/devcontainers/wt/codex-2458-linux/unreal/Lunden/Saved/Logs/AutoSDKInfo.txt",
+        "-verbose",
+        "-timestamps",
+        "-progress"
+      ]
+    },
+    "860534": {
+      "pid": 860534,
+      "startTicks": "389962",
+      "ppid": 860506,
+      "state": "S",
+      "argv": [
+        "uba-orphankill",
+        "-c",
+        "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; if [ -n \"$2\" ] && [ -d \"$2\" ]; then   printf 1 > \"$2/cgroup.kill\" 2>/dev/null;   rmdir \"$2\" 2>/dev/null; else   if [ -n \"$3\" ]; then kill -KILL -- -\"$3\" 2>/dev/null; fi;   self=$$; pass=0;   while [ $pass -lt 3 ]; do     killed=0;     for d in /proc/[0-9]*; do       p=${d#/proc/};       [ \"$p\" = \"$self\" ] && continue;       if ( tr '\\0' '\\n' < \"$d/environ\" | grep -q \"^UBA_SESSION_PROCESS=$1$\" ) 2>/dev/null; then         kill -KILL \"$p\" 2>/dev/null && killed=1;       fi;     done;     [ $killed -eq 0 ] && break;     sleep 0.1; pass=$((pass+1));   done; fi",
+        "uba-orphankill",
+        "860506",
+        "860506"
+      ]
+    },
+    "860947": {
+      "pid": 860947,
+      "startTicks": "389988",
+      "ppid": 860534,
+      "state": "S",
+      "argv": [
+        "sleep",
+        "0.2"
+      ]
+    },
+    "860967": {
+      "pid": 860967,
+      "startTicks": "390055",
+      "ppid": 860534,
+      "state": "S",
+      "argv": [
+        "uba-orphankill",
+        "-c",
+        "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; if [ -n \"$2\" ] && [ -d \"$2\" ]; then   printf 1 > \"$2/cgroup.kill\" 2>/dev/null;   rmdir \"$2\" 2>/dev/null; else   if [ -n \"$3\" ]; then kill -KILL -- -\"$3\" 2>/dev/null; fi;   self=$$; pass=0;   while [ $pass -lt 3 ]; do     killed=0;     for d in /proc/[0-9]*; do       p=${d#/proc/};       [ \"$p\" = \"$self\" ] && continue;       if ( tr '\\0' '\\n' < \"$d/environ\" | grep -q \"^UBA_SESSION_PROCESS=$1$\" ) 2>/dev/null; then         kill -KILL \"$p\" 2>/dev/null && killed=1;       fi;     done;     [ $killed -eq 0 ] && break;     sleep 0.1; pass=$((pass+1));   done; fi",
+        "uba-orphankill",
+        "860506",
+        "860506"
+      ]
+    },
+    "860968": {
+      "pid": 860968,
+      "startTicks": "390055",
+      "ppid": 860967,
+      "state": "D",
+      "argv": [
+        "tr",
+        "\\0",
+        "\\n"
+      ]
+    },
+    "860969": {
+      "pid": 860969,
+      "startTicks": "390055",
+      "ppid": 860967,
+      "state": "D",
+      "argv": [
+        "grep",
+        "-q",
+        "^UBA_SESSION_PROCESS=860506$"
+      ]
+    },
+    "861007": {
+      "pid": 861007,
+      "startTicks": "390105",
+      "ppid": 860534,
+      "state": "S",
+      "argv": [
+        "uba-orphankill",
+        "-c",
+        "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; if [ -n \"$2\" ] && [ -d \"$2\" ]; then   printf 1 > \"$2/cgroup.kill\" 2>/dev/null;   rmdir \"$2\" 2>/dev/null; else   if [ -n \"$3\" ]; then kill -KILL -- -\"$3\" 2>/dev/null; fi;   self=$$; pass=0;   while [ $pass -lt 3 ]; do     killed=0;     for d in /proc/[0-9]*; do       p=${d#/proc/};       [ \"$p\" = \"$self\" ] && continue;       if ( tr '\\0' '\\n' < \"$d/environ\" | grep -q \"^UBA_SESSION_PROCESS=$1$\" ) 2>/dev/null; then         kill -KILL \"$p\" 2>/dev/null && killed=1;       fi;     done;     [ $killed -eq 0 ] && break;     sleep 0.1; pass=$((pass+1));   done; fi",
+        "uba-orphankill",
+        "860506",
+        "860506"
+      ]
+    },
+    "861008": {
+      "pid": 861008,
+      "startTicks": "390106",
+      "ppid": 861007,
+      "state": "D",
+      "argv": [
+        "tr",
+        "\\0",
+        "\\n"
+      ]
+    },
+    "861009": {
+      "pid": 861009,
+      "startTicks": "390106",
+      "ppid": 861007,
+      "state": "D",
+      "argv": [
+        "grep",
+        "-q",
+        "^UBA_SESSION_PROCESS=860506$"
+      ]
+    },
+    "861625": {
+      "pid": 861625,
+      "startTicks": "390358",
+      "ppid": 860534,
+      "state": "S",
+      "argv": [
+        "uba-orphankill",
+        "-c",
+        "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; if [ -n \"$2\" ] && [ -d \"$2\" ]; then   printf 1 > \"$2/cgroup.kill\" 2>/dev/null;   rmdir \"$2\" 2>/dev/null; else   if [ -n \"$3\" ]; then kill -KILL -- -\"$3\" 2>/dev/null; fi;   self=$$; pass=0;   while [ $pass -lt 3 ]; do     killed=0;     for d in /proc/[0-9]*; do       p=${d#/proc/};       [ \"$p\" = \"$self\" ] && continue;       if ( tr '\\0' '\\n' < \"$d/environ\" | grep -q \"^UBA_SESSION_PROCESS=$1$\" ) 2>/dev/null; then         kill -KILL \"$p\" 2>/dev/null && killed=1;       fi;     done;     [ $killed -eq 0 ] && break;     sleep 0.1; pass=$((pass+1));   done; fi",
+        "uba-orphankill",
+        "860506",
+        "860506"
+      ]
+    },
+    "861627": {
+      "pid": 861627,
+      "startTicks": "390359",
+      "ppid": 861625,
+      "state": "D",
+      "argv": [
+        "grep",
+        "-q",
+        "^UBA_SESSION_PROCESS=860506$"
+      ]
+    },
+    "862108": {
+      "pid": 862108,
+      "startTicks": "390463",
+      "ppid": 860534,
+      "state": "S",
+      "argv": [
+        "uba-orphankill",
+        "-c",
+        "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; if [ -n \"$2\" ] && [ -d \"$2\" ]; then   printf 1 > \"$2/cgroup.kill\" 2>/dev/null;   rmdir \"$2\" 2>/dev/null; else   if [ -n \"$3\" ]; then kill -KILL -- -\"$3\" 2>/dev/null; fi;   self=$$; pass=0;   while [ $pass -lt 3 ]; do     killed=0;     for d in /proc/[0-9]*; do       p=${d#/proc/};       [ \"$p\" = \"$self\" ] && continue;       if ( tr '\\0' '\\n' < \"$d/environ\" | grep -q \"^UBA_SESSION_PROCESS=$1$\" ) 2>/dev/null; then         kill -KILL \"$p\" 2>/dev/null && killed=1;       fi;     done;     [ $killed -eq 0 ] && break;     sleep 0.1; pass=$((pass+1));   done; fi",
+        "uba-orphankill",
+        "860506",
+        "860506"
+      ]
+    },
+    "862110": {
+      "pid": 862110,
+      "startTicks": "390464",
+      "ppid": 862108,
+      "state": "R",
+      "argv": [
+        "grep",
+        "-q",
+        "^UBA_SESSION_PROCESS=860506$"
+      ]
+    },
+    "862149": {
+      "pid": 862149,
+      "startTicks": "390514",
+      "ppid": 860534,
+      "state": "S",
+      "argv": [
+        "uba-orphankill",
+        "-c",
+        "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; if [ -n \"$2\" ] && [ -d \"$2\" ]; then   printf 1 > \"$2/cgroup.kill\" 2>/dev/null;   rmdir \"$2\" 2>/dev/null; else   if [ -n \"$3\" ]; then kill -KILL -- -\"$3\" 2>/dev/null; fi;   self=$$; pass=0;   while [ $pass -lt 3 ]; do     killed=0;     for d in /proc/[0-9]*; do       p=${d#/proc/};       [ \"$p\" = \"$self\" ] && continue;       if ( tr '\\0' '\\n' < \"$d/environ\" | grep -q \"^UBA_SESSION_PROCESS=$1$\" ) 2>/dev/null; then         kill -KILL \"$p\" 2>/dev/null && killed=1;       fi;     done;     [ $killed -eq 0 ] && break;     sleep 0.1; pass=$((pass+1));   done; fi",
+        "uba-orphankill",
+        "860506",
+        "860506"
+      ]
+    },
+    "862150": {
+      "pid": 862150,
+      "startTicks": "390514",
+      "ppid": 862149,
+      "state": "R",
+      "argv": [
+        "tr",
+        "\\0",
+        "\\n"
+      ]
+    },
+    "862151": {
+      "pid": 862151,
+      "startTicks": "390515",
+      "ppid": 862149,
+      "state": "D",
+      "argv": [
+        "grep",
+        "-q",
+        "^UBA_SESSION_PROCESS=860506$"
+      ]
+    },
+    "862197": {
+      "pid": 862197,
+      "startTicks": "390565",
+      "ppid": 860534,
+      "state": "S",
+      "argv": [
+        "uba-orphankill",
+        "-c",
+        "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; if [ -n \"$2\" ] && [ -d \"$2\" ]; then   printf 1 > \"$2/cgroup.kill\" 2>/dev/null;   rmdir \"$2\" 2>/dev/null; else   if [ -n \"$3\" ]; then kill -KILL -- -\"$3\" 2>/dev/null; fi;   self=$$; pass=0;   while [ $pass -lt 3 ]; do     killed=0;     for d in /proc/[0-9]*; do       p=${d#/proc/};       [ \"$p\" = \"$self\" ] && continue;       if ( tr '\\0' '\\n' < \"$d/environ\" | grep -q \"^UBA_SESSION_PROCESS=$1$\" ) 2>/dev/null; then         kill -KILL \"$p\" 2>/dev/null && killed=1;       fi;     done;     [ $killed -eq 0 ] && break;     sleep 0.1; pass=$((pass+1));   done; fi",
+        "uba-orphankill",
+        "860506",
+        "860506"
+      ]
+    },
+    "862198": {
+      "pid": 862198,
+      "startTicks": "390565",
+      "ppid": 862197,
+      "state": "D",
+      "argv": [
+        "tr",
+        "\\0",
+        "\\n"
+      ]
+    },
+    "862199": {
+      "pid": 862199,
+      "startTicks": "390565",
+      "ppid": 862197,
+      "state": "D",
+      "argv": [
+        "grep",
+        "-q",
+        "^UBA_SESSION_PROCESS=860506$"
+      ]
+    },
+    "874941": {
+      "pid": 874941,
+      "startTicks": "395435",
+      "ppid": 858382,
+      "state": "S",
+      "argv": [
+        "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver",
+        "--port",
+        "8558",
+        "--data-dir",
+        "/mnt/d/LundenLinux/verification-2458-20261201/Zen",
+        "--http",
+        "asio",
+        "--gc-cache-duration-seconds",
+        "1209600",
+        "--gc-interval-seconds",
+        "21600",
+        "--gc-low-diskspace-threshold",
+        "2147483648",
+        "--cache-bucket-limit-overwrites",
+        "--quiet",
+        "--restrict-content-types",
+        "--allow-external-oidctoken-exe=false",
+        "--security-config-path",
+        "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/security-config.json",
+        "--owner-pid",
+        "858382",
+        "--child-id",
+        "Zen_858382_Startup",
+        "--detach"
+      ]
+    },
+    "883461": {
+      "pid": 883461,
+      "startTicks": "398845",
+      "ppid": 858382,
+      "state": "R",
+      "argv": [
+        "node",
+        "/home/devcontainers/wt/codex-2458-linux/tools/unreal-engine/check-export.mjs"
+      ]
+    },
+    "912005": {
+      "pid": 912005,
+      "startTicks": "410180",
+      "ppid": 858382,
+      "state": "R",
+      "argv": [
+        "node",
+        "/home/devcontainers/wt/codex-2458-linux/tools/unreal-engine/check-import.mjs"
+      ]
+    },
+    "912024": {
+      "pid": 912024,
+      "startTicks": "410183",
+      "ppid": 912005,
+      "state": "R",
+      "argv": [
+        "/home/devcontainers/.nvm/versions/node/v22.20.0/bin/node",
+        "/home/devcontainers/wt/codex-2458-linux/tools/unreal-engine/check-export.mjs",
+        "--dir",
+        "/home/devcontainers/wt/codex-2458-linux/unreal/Lunden/Import"
+      ]
+    }
+  },
+  "reaped": [
+    {
+      "pid": 874941,
+      "returnCode": 0,
+      "at": "2026-12-01T09:13:57.361903+00:00"
+    },
+    {
+      "pid": 858792,
+      "returnCode": 0,
+      "at": "2026-12-01T09:14:00.434443+00:00"
+    }
+  ],
+  "runnerReturnCode": 0,
+  "nativeReturnCode": 0,
+  "completed": true,
+  "cleanupCompleted": true,
+  "display": null,
+  "absoluteDeadlineUTC": "2026-12-01T09:25:16.723566+00:00",
+  "runner": {
+    "pid": 858375,
+    "startTicks": "388834",
+    "ppid": 858346,
+    "state": "R",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/wt/codex-2458-linux/tools/unreal-engine/run-linux.py",
+      "--data-dir",
+      "/mnt/d/LundenLinux/verification-2458-20261201",
+      "--timeout",
+      "900",
+      "--owner",
+      "olw-win10-codex-20261201 #2458",
+      "python",
+      "/home/devcontainers/.local/state/lunden-codex-20261201/2458/supported-sync/canonical-sync.py"
+    ]
+  },
+  "remaining": [],
+  "finishedAt": "2026-12-01T09:14:00.445573+00:00",
+  "seconds": 223.72202011300033,
+  "officialResultPath": "/mnt/d/LundenLinux/verification-2458-20261201/runs/20261201T091016772976-858375/result.json",
+  "officialResultCompleted": true,
+  "officialExitCode": 0,
+  "officialSignal": null,
+  "officialTimedOut": false,
+  "officialError": null,
+  "nativeReturnCodeSource": "official normal run_process return, no cancellation/exception override"
+}

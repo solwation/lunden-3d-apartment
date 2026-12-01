@@ -1,0 +1,8 @@
+{
+  "at": "2026-12-01T09:04:03.397166+00:00",
+  "senderPID": 766648,
+  "targetPID": 544397,
+  "targetStartTicks": "263129",
+  "signal": 15,
+  "reason": "Fatal RenderResource assertion/SIGSEGV in build_facade at09:02:52; editor remained alive without canonical progress over60seconds. Stop failed attempt through reviewed supervisor; no restart."
+}

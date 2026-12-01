@@ -1,0 +1,81 @@
+{
+  "startedAt": "2026-12-01T09:08:19.825080+00:00",
+  "supervisor": {
+    "pid": 830141,
+    "startTicks": "377138",
+    "ppid": 6973,
+    "state": "R",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/.local/state/lunden-codex-20261201/2458/supported-sync/detached-supervisor.py"
+    ]
+  },
+  "command": [
+    "/usr/bin/python3",
+    "/home/devcontainers/wt/codex-2458-linux/tools/unreal-engine/run-linux.py",
+    "--data-dir",
+    "/mnt/d/LundenLinux/verification-2458-20261201",
+    "--shader-reserved-threads",
+    "12",
+    "--timeout",
+    "900",
+    "--owner",
+    "olw-win10-codex-20261201 #2458",
+    "python",
+    "/home/devcontainers/.local/state/lunden-codex-20261201/2458/supported-sync/canonical-sync.py"
+  ],
+  "budgetSeconds": 900,
+  "signals": [],
+  "children": {
+    "830172": {
+      "pid": 830172,
+      "startTicks": "377145",
+      "ppid": 830141,
+      "state": "R",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/devcontainers/wt/codex-2458-linux/tools/unreal-engine/run-linux.py",
+        "--data-dir",
+        "/mnt/d/LundenLinux/verification-2458-20261201",
+        "--shader-reserved-threads",
+        "12",
+        "--timeout",
+        "900",
+        "--owner",
+        "olw-win10-codex-20261201 #2458",
+        "python",
+        "/home/devcontainers/.local/state/lunden-codex-20261201/2458/supported-sync/canonical-sync.py"
+      ]
+    }
+  },
+  "reaped": [],
+  "runnerReturnCode": 2,
+  "nativeReturnCode": null,
+  "completed": true,
+  "cleanupCompleted": true,
+  "display": null,
+  "absoluteDeadlineUTC": "2026-12-01T09:23:19.825458+00:00",
+  "runner": {
+    "pid": 830172,
+    "startTicks": "377145",
+    "ppid": 830141,
+    "state": "R",
+    "argv": [
+      "/usr/bin/python3",
+      "/home/devcontainers/wt/codex-2458-linux/tools/unreal-engine/run-linux.py",
+      "--data-dir",
+      "/mnt/d/LundenLinux/verification-2458-20261201",
+      "--shader-reserved-threads",
+      "12",
+      "--timeout",
+      "900",
+      "--owner",
+      "olw-win10-codex-20261201 #2458",
+      "python",
+      "/home/devcontainers/.local/state/lunden-codex-20261201/2458/supported-sync/canonical-sync.py"
+    ]
+  },
+  "remaining": [],
+  "finishedAt": "2026-12-01T09:08:20.353824+00:00",
+  "seconds": 0.5283824499997536
+}

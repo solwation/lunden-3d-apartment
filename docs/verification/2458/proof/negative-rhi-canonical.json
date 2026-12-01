@@ -1,0 +1,54 @@
+{
+  "source": "738d0520c1b079a9c54be0dc573264c6f1b24ecc",
+  "project": "/home/devcontainers/wt/codex-2458-linux/unreal/Lunden",
+  "completed": false,
+  "passed": false,
+  "steps": [
+    {
+      "step": "export",
+      "passed": true,
+      "result": "Unreal export is current: 15 files, 9446 nodes (9446 ids, each in one zone), 328 sources (exported from e3570246, HEAD 738d0520)\n",
+      "seconds": 1.224
+    },
+    {
+      "step": "seasons",
+      "passed": true,
+      "result": null,
+      "seconds": 0.249
+    },
+    {
+      "step": "import",
+      "passed": true,
+      "result": null,
+      "seconds": 324.066
+    },
+    {
+      "step": "build_l1007",
+      "passed": true,
+      "result": null,
+      "seconds": 0.189
+    },
+    {
+      "step": "build_exterior",
+      "passed": true,
+      "result": null,
+      "seconds": 236.305
+    },
+    {
+      "step": "build_site",
+      "passed": true,
+      "result": null,
+      "seconds": 58.788
+    },
+    {
+      "step": "build_lighting",
+      "passed": true,
+      "result": null,
+      "seconds": 7.001
+    },
+    {
+      "step": "build_facade",
+      "passed": false
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+{
+  "source": "738d0520c1b079a9c54be0dc573264c6f1b24ecc",
+  "project": "/home/devcontainers/wt/codex-2458-linux/unreal/Lunden",
+  "completed": true,
+  "passed": true,
+  "steps": [
+    {
+      "step": "export",
+      "passed": true,
+      "result": "Unreal export is current: 15 files, 9446 nodes (9446 ids, each in one zone), 328 sources (exported from e3570246, HEAD 738d0520)\n",
+      "seconds": 1.177
+    },
+    {
+      "step": "seasons",
+      "passed": true,
+      "result": null,
+      "seconds": 0.256
+    },
+    {
+      "step": "import",
+      "passed": true,
+      "result": null,
+      "seconds": 45.566
+    },
+    {
+      "step": "build_l1007",
+      "passed": true,
+      "result": null,
+      "seconds": 0.221
+    },
+    {
+      "step": "build_exterior",
+      "passed": true,
+      "result": null,
+      "seconds": 0.805
+    },
+    {
+      "step": "build_site",
+      "passed": true,
+      "result": null,
+      "seconds": 0.468
+    },
+    {
+      "step": "build_lighting",
+      "passed": true,
+      "result": null,
+      "seconds": 0.861
+    },
+    {
+      "step": "build_facade",
+      "passed": true,
+      "result": null,
+      "seconds": 11.17
+    },
+    {
+      "step": "build_vegetation",
+      "passed": true,
+      "result": null,
+      "seconds": 2.239
+    },
+    {
+      "step": "build_interaction",
+      "passed": true,
+      "result": null,
+      "seconds": 18.483
+    },
+    {
+      "step": "build_curtains",
+      "passed": true,
+      "result": null,
+      "seconds": 1.981
+    },
+    {
+      "step": "build_cabinet_washes",
+      "passed": true,
+      "result": null,
+      "seconds": 1.646
+    },
+    {
+      "step": "build_rug_pool",
+      "passed": true,
+      "result": null,
+      "seconds": 4.654
+    },
+    {
+      "step": "build_patio_glass",
+      "passed": true,
+      "result": null,
+      "seconds": 1.843
+    },
+    {
+      "step": "lighting-check-after",
+      "passed": true,
+      "result": null,
+      "seconds": 0.421
+    },
+    {
+      "step": "compose-check",
+      "passed": true,
+      "result": null,
+      "seconds": 4.222
+    },
+    {
+      "step": "import-check",
+      "passed": true,
+      "result": null,
+      "seconds": 13.435
+    },
+    {
+      "step": "sync-stamp",
+      "passed": true,
+      "result": "sync stamp written: complete sync of e3570246 (export, seasons, import, build_l1007, build_exterior, build_site, build_lighting, build_facade, build_vegetation, build_interaction, build_curtains, build_cabinet_washes, build_rug_pool, build_patio_glass, compose-check, import-check)\n",
+      "seconds": 0.242
+    },
+    {
+      "step": "release-gate",
+      "passed": true,
+      "result": "  Unreal export is current: 15 files, 9446 nodes (9446 ids, each in one zone), 328 sources (exported from e3570246, HEAD 738d0520)\nUnreal import is current: 14 zones (fixture, fond, gard, hus-l, kvarteret, l1007-entre, l1007-showers, l1007-tap-levers, l1007-tap-water, l1007-uteplats, l1007-window-coverings, l1007, omgivning, vegetation) match the export of e3570246; last sync-import complete\n",
+      "seconds": 2.997
+    }
+  ],
+  "protectedAuthoredCount": 259
+}

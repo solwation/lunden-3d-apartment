@@ -1,0 +1,70 @@
+{
+  "at": "2026-12-01T08:40:05.909527+00:00",
+  "reason": "Outer exec exited 143 and both supervising wrappers disappeared at about 10 minutes; native import remained active. No native success/exit code is inferred.",
+  "outerExitCode": 143,
+  "originalRunnerResultCompleted": false,
+  "originalNativeExitCode": null,
+  "ownedBefore": [
+    {
+      "pid": 243084,
+      "startTicks": "141292",
+      "state": "S",
+      "ppid": 6973,
+      "sid": 243084,
+      "command": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd /home/devcontainers/wt/codex-2458-linux/unreal/Lunden/Lunden.uproject -DefEngineIni=/mnt/d/LundenLinux/verification-2458-20261201/runs/20261201T082900493331-243066/LowEngine.ini -LocalDataCachePath=/mnt/d/LundenLinux/verification-2458-20261201/DerivedDataCache -ZenDataPath=/mnt/d/LundenLinux/verification-2458-20261201/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/mnt/d/LundenLinux/verification-2458-20261201/runs/20261201T082900493331-243066/editor.log -vulkan -sm5 -AllowCommandletRendering -RenderOffscreen -ResX=1440 -ResY=810 -windowed -AllowCPUDevices -run=pythonscript -script=/home/devcontainers/.local/state/lunden-codex-20261201/2458/canonical-capture.py "
+    },
+    {
+      "pid": 266964,
+      "startTicks": "149798",
+      "state": "S",
+      "ppid": 243084,
+      "sid": 243084,
+      "command": "/home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/zenserver --port 8558 --data-dir /mnt/d/LundenLinux/verification-2458-20261201/Zen --http asio --gc-cache-duration-seconds 1209600 --gc-interval-seconds 21600 --gc-low-diskspace-threshold 2147483648 --cache-bucket-limit-overwrites --quiet --restrict-content-types --allow-external-oidctoken-exe=false --security-config-path /home/devcontainers/.config/Epic/UnrealEngine/Common/Zen/Install/security-config.json --owner-pid 243084 --child-id Zen_243084_Startup --detach "
+    },
+    {
+      "pid": 245505,
+      "startTicks": "141881",
+      "state": "S",
+      "ppid": 6973,
+      "sid": 245505,
+      "command": "../../../Engine/Binaries/Linux/UnrealTraceServer fork --sponsor=243084 "
+    },
+    {
+      "pid": 242620,
+      "startTicks": "141099",
+      "state": "S",
+      "ppid": 6973,
+      "sid": 242620,
+      "command": "/home/devcontainers/.local/state/lunden-codex-20261130/2527/xvfb/root/usr/bin/Xvfb :1700 -screen 0 1920x1200x24 -nolisten tcp -noreset -auth /home/devcontainers/.local/state/lunden-codex-20261201/2458/private-xauth/display-pfj5ev0t/private-x.auth "
+    }
+  ],
+  "signals": [
+    {
+      "pid": 243084,
+      "signal": 15
+    },
+    {
+      "pid": 266964,
+      "signal": 15
+    },
+    {
+      "pid": 245505,
+      "signal": 15
+    },
+    {
+      "pid": 242620,
+      "signal": 15
+    },
+    {
+      "pid": 243084,
+      "signal": 9
+    }
+  ],
+  "released": [
+    "/home/devcontainers/.local/state/lunden-editor-slots/slot-1",
+    "/tmp/lunden-unreal-zen-8558.lock",
+    "/home/devcontainers/.local/state/lunden-codex-20261201/2458/private-xauth/display-pfj5ev0t"
+  ],
+  "ownedRemaining": [],
+  "completedAt": "2026-12-01T08:40:26.052460+00:00"
+}

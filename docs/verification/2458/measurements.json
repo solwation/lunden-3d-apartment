@@ -1,0 +1,323 @@
+{
+  "at": "2026-12-01T09:22:02.203869+00:00",
+  "prelockedROIs": {
+    "lockedAt": "2026-12-01T08:49:19.003106+00:00",
+    "source": "Original1440web normalized bounds; confirmed on full640web before any native image exists or is viewed",
+    "originalLock": {
+      "lockedAt": "2026-12-01T08:29:49.806693+00:00",
+      "source": "web image only, before reading any native image",
+      "webImageSHA256": "c0f6cfc0c5380f34a58095c96a4e8a952a913b52206f5d8cdf3048e12d654553",
+      "imageSize": [
+        1440,
+        810
+      ],
+      "ROIs": {
+        "plinth-centre": [
+          400,
+          440,
+          900,
+          510
+        ],
+        "plinth-left": [
+          50,
+          430,
+          350,
+          480
+        ],
+        "brick-control": [
+          750,
+          220,
+          950,
+          390
+        ]
+      },
+      "acceptanceNote": "Issue2458 requires same hue margin as neighbouring brick; numerical outputs recorded without inventing a new acceptance tolerance."
+    },
+    "normalizedROIs": {
+      "plinth-centre": [
+        0.2777777777777778,
+        0.5432098765432098,
+        0.625,
+        0.6296296296296297
+      ],
+      "plinth-left": [
+        0.034722222222222224,
+        0.5308641975308642,
+        0.24305555555555555,
+        0.5925925925925926
+      ],
+      "brick-control": [
+        0.5208333333333334,
+        0.2716049382716049,
+        0.6597222222222222,
+        0.48148148148148145
+      ]
+    },
+    "rounding": "Nearest integer pixel bounds at640x360; no tolerance changed",
+    "webImageSHA256": "dfaac713ad19a1918c813e2e4b7c239205c1596598893e662c45abe88c771ede",
+    "imageSize": [
+      640,
+      360
+    ],
+    "ROIs": {
+      "plinth-centre": [
+        178,
+        196,
+        400,
+        227
+      ],
+      "plinth-left": [
+        22,
+        191,
+        156,
+        213
+      ],
+      "brick-control": [
+        333,
+        98,
+        422,
+        173
+      ]
+    },
+    "acceptanceNote": "Issue2458 requires same hue margin as neighbouring brick; numerical outputs recorded without inventing a new acceptance tolerance."
+  },
+  "method": "Unmodified RGB pixels; sRGB transfer, Rec.709 linear luminance, D65 CIELab; deltaE76 between ROI mean Lab. Descriptive only: no numerical acceptance tolerance is introduced.",
+  "web": {
+    "path": "web-box-wall-west.png",
+    "sha256": "dfaac713ad19a1918c813e2e4b7c239205c1596598893e662c45abe88c771ede",
+    "size": [
+      640,
+      360
+    ],
+    "ROIs": {
+      "plinth-centre": {
+        "boundsXYXY": [
+          178,
+          196,
+          400,
+          227
+        ],
+        "pixels": 6882,
+        "meanSRGB255": [
+          85.99651264167393,
+          25.998982853821563,
+          4.0
+        ],
+        "medianSRGB255": [
+          86.0,
+          26.0,
+          4.0
+        ],
+        "meanLinearLuminance": 0.027257945691533055,
+        "meanLabD65": [
+          18.91306127879313,
+          26.69080602546583,
+          26.62416069385038
+        ],
+        "labMeanChroma": 37.69940396002317,
+        "labMeanHueDegrees": 44.92837856849798
+      },
+      "plinth-left": {
+        "boundsXYXY": [
+          22,
+          191,
+          156,
+          213
+        ],
+        "pixels": 2948,
+        "meanSRGB255": [
+          84.2859565807327,
+          25.615332428765264,
+          4.03629579375848
+        ],
+        "medianSRGB255": [
+          86.0,
+          26.0,
+          4.0
+        ],
+        "meanLinearLuminance": 0.026505035984083446,
+        "meanLabD65": [
+          18.486638785950227,
+          26.139586527065646,
+          25.98774442789792
+        ],
+        "labMeanChroma": 36.85974558045255,
+        "labMeanHueDegrees": 44.8331031597221
+      },
+      "brick-control": {
+        "boundsXYXY": [
+          333,
+          98,
+          422,
+          173
+        ],
+        "pixels": 6675,
+        "meanSRGB255": [
+          125.61797752808988,
+          81.2501872659176,
+          66.80494382022472
+        ],
+        "medianSRGB255": [
+          126,
+          83,
+          70
+        ],
+        "meanLinearLuminance": 0.11275900158043052,
+        "meanLabD65": [
+          39.25394811495024,
+          17.029635871189672,
+          16.545910461282627
+        ],
+        "labMeanChroma": 23.7439603035823,
+        "labMeanHueDegrees": 44.174592519738525
+      }
+    }
+  },
+  "native": {
+    "path": "unreal-box-wall-west.png",
+    "sha256": "3ca3cb6ebd07f9ed189c18765a8f6775867e42293c0d6ce5ea34d5efcbfbb7d3",
+    "size": [
+      640,
+      360
+    ],
+    "ROIs": {
+      "plinth-centre": {
+        "boundsXYXY": [
+          178,
+          196,
+          400,
+          227
+        ],
+        "pixels": 6882,
+        "meanSRGB255": [
+          96.36922406277245,
+          30.611595466434178,
+          6.7099680325486775
+        ],
+        "medianSRGB255": [
+          97.0,
+          31.0,
+          7.0
+        ],
+        "meanLinearLuminance": 0.03482945724013763,
+        "meanLabD65": [
+          21.879104636453576,
+          28.70276579534358,
+          29.402892017058438
+        ],
+        "labMeanChroma": 41.08988711677296,
+        "labMeanHueDegrees": 45.69033443567977
+      },
+      "plinth-left": {
+        "boundsXYXY": [
+          22,
+          191,
+          156,
+          213
+        ],
+        "pixels": 2948,
+        "meanSRGB255": [
+          96.1607869742198,
+          30.655359565807327,
+          6.835142469470828
+        ],
+        "medianSRGB255": [
+          97.0,
+          31.0,
+          7.0
+        ],
+        "meanLinearLuminance": 0.03473287858546382,
+        "meanLabD65": [
+          21.847684844652164,
+          28.600550040031745,
+          29.307776313481817
+        ],
+        "labMeanChroma": 40.95042386878853,
+        "labMeanHueDegrees": 45.69971053792887
+      },
+      "brick-control": {
+        "boundsXYXY": [
+          333,
+          98,
+          422,
+          173
+        ],
+        "pixels": 6675,
+        "meanSRGB255": [
+          131.88794007490637,
+          89.58576779026217,
+          74.32374531835205
+        ],
+        "medianSRGB255": [
+          133,
+          102,
+          90
+        ],
+        "meanLinearLuminance": 0.14141040897818422,
+        "meanLabD65": [
+          42.59172502008184,
+          16.12625997070357,
+          16.833286015401523
+        ],
+        "labMeanChroma": 23.31128007465546,
+        "labMeanHueDegrees": 46.22888211118504
+      }
+    }
+  },
+  "comparisons": {
+    "plinth-centre": {
+      "nativeMinusWebSRGB255": [
+        10.372711421098515,
+        4.612612612612615,
+        2.7099680325486775
+      ],
+      "nativeOverWebSRGB": [
+        1.1206178146353332,
+        1.177415118066229,
+        1.6774920081371694
+      ],
+      "nativeOverWebLinearLuminance": 1.2777726404729195,
+      "meanLabDeltaE76": 4.535057120004751,
+      "nativeMinusWebLabHueDegrees": 0.761955867181797,
+      "nativeMinusWebLabLightness": 2.966043357660446,
+      "nativeOverWebSaturationOfMeanSRGB": 0.9757582382005257,
+      "saturationMethod": "HSV saturation of ROI mean sRGB, descriptive; no new acceptance interval."
+    },
+    "plinth-left": {
+      "nativeMinusWebSRGB255": [
+        11.874830393487102,
+        5.040027137042063,
+        2.7988466757123476
+      ],
+      "nativeOverWebSRGB": [
+        1.140887413220646,
+        1.1967582170193607,
+        1.6934196150937055
+      ],
+      "nativeOverWebLinearLuminance": 1.310425634068985,
+      "meanLabDeltaE76": 5.3268737306378915,
+      "nativeMinusWebLabHueDegrees": 0.8666073782067656,
+      "nativeMinusWebLabLightness": 3.3610460587019375,
+      "nativeOverWebSaturationOfMeanSRGB": 0.9756412731628661,
+      "saturationMethod": "HSV saturation of ROI mean sRGB, descriptive; no new acceptance interval."
+    },
+    "brick-control": {
+      "nativeMinusWebSRGB255": [
+        6.269962546816487,
+        8.335580524344564,
+        7.518801498127331
+      ],
+      "nativeOverWebSRGB": [
+        1.049912939773405,
+        1.1025915238455226,
+        1.1125485790147625
+      ],
+      "nativeOverWebLinearLuminance": 1.2540941920039685,
+      "meanLabDeltaE76": 3.469787802606103,
+      "nativeMinusWebLabHueDegrees": 2.054289591446519,
+      "nativeMinusWebLabLightness": 3.337776905131598,
+      "nativeOverWebSaturationOfMeanSRGB": 0.932235342591045,
+      "saturationMethod": "HSV saturation of ROI mean sRGB, descriptive; no new acceptance interval."
+    }
+  }
+}

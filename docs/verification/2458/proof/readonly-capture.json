@@ -1,0 +1,10 @@
+{
+  "source": "738d0520c1b079a9c54be0dc573264c6f1b24ecc",
+  "completed": true,
+  "passed": true,
+  "noAssetSaveRequested": true,
+  "preImportGate": "  Unreal export is current: 15 files, 9446 nodes (9446 ids, each in one zone), 328 sources (exported from e3570246, HEAD 738d0520)\nUnreal import is current: 14 zones (fixture, fond, gard, hus-l, kvarteret, l1007-entre, l1007-showers, l1007-tap-levers, l1007-tap-water, l1007-uteplats, l1007-window-coverings, l1007, omgivning, vegetation) match the export of e3570246; last sync-import complete\n",
+  "postImportGate": "  Unreal export is current: 15 files, 9446 nodes (9446 ids, each in one zone), 328 sources (exported from e3570246, HEAD 738d0520)\nUnreal import is current: 14 zones (fixture, fond, gard, hus-l, kvarteret, l1007-entre, l1007-showers, l1007-tap-levers, l1007-tap-water, l1007-uteplats, l1007-window-coverings, l1007, omgivning, vegetation) match the export of e3570246; last sync-import complete\n",
+  "protectedPackages": 5560,
+  "savedContentUnchanged": true
+}

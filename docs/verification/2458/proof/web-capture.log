@@ -1,0 +1,9 @@
+browsertest: no systemd user scope here, running without a memory ceiling
+Loading desktop Ultra: http://127.0.0.1:8258/?shot=&at=-80%2C30%2C-90%2C5%2C-2.282&quality=4&res=full&cloud=&time=14&year=2026&month=6&day=21&weather=clear&freeze=
+Pilot startup: Hämtar programfilerna
+Pilot startup: Bygger huset
+Pilot startup: Möblerar
+Pilot startup: Förbereder grafiken
+Pilot startup: Värmer upp vyn
+Render box-wall-west: http://127.0.0.1:8258/?shot=&at=-80%2C30%2C-90%2C5%2C-2.282&quality=4&res=full&cloud=&time=14&year=2026&month=6&day=21&weather=clear&freeze=
+box-wall-west {"gpu":"ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)","eye":[-80,-0.6619999999999999,30],"feet":[-80,-2.282,30],"yaw":-90,"pitch":5,"verticalFov":72,"aspect":1.7777777777777777,"quality":4,"day":[2026,6,21,14,true],"lights":false,"weather":"clear","snowCover":0,"snowSource":"calendar","pool":[],"desktop":true,"contextLost":false,"draws":391,"unrealEyeCm":[-8000,3000,-66.2],"unrealYaw":0,"unrealPitch":5}

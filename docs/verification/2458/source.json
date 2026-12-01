@@ -1,0 +1,80 @@
+{
+  "issue": "solwation/lunden-3d-apartment#2458",
+  "sourceRevision": "738d0520c1b079a9c54be0dc573264c6f1b24ecc",
+  "priorProductionLightingChange": "82c9fa35",
+  "target": {
+    "source": "src/surroundings.js plinth() and shadeMoss merge",
+    "materialKey": "std_6e3326_r95_m0",
+    "sRGBHex": "#6e3326",
+    "roughness": 0.95,
+    "metalness": 0,
+    "map": null,
+    "vertexColors": false,
+    "linearRGB": [
+      0.15592646369776456,
+      0.033104766565152086,
+      0.019382360952473074
+    ]
+  },
+  "moss": {
+    "source": "src/shademoss.js mossAmount()/mossGLSL()",
+    "targetNormalWeb": [
+      -1,
+      0,
+      0
+    ],
+    "northMaskTarget": 0,
+    "reason": "north mask tests -normal.z; the west-facing target receives zero moss, so omitted fragment moss cannot explain its hue",
+    "northSmoothstepInterval": [
+      0.25,
+      0.75
+    ]
+  },
+  "equivalents": {
+    "A": {
+      "base": -3,
+      "lowestGround": -3,
+      "hasPlinth": false
+    },
+    "B": {
+      "base": -3,
+      "lowestGround": -3,
+      "hasPlinth": false
+    },
+    "C": {
+      "base": 0,
+      "lowestGround": -2.7388034188034194,
+      "hasPlinth": true
+    },
+    "L": "Separate exterior producer, outside SITE.blocks; no shared plinth equivalence asserted"
+  },
+  "browser": {
+    "profile": "desktop quality4 Ultra, SwiftShader ANGLE Vulkan",
+    "size": [
+      1440,
+      810
+    ],
+    "cameraEyeWeb": [
+      -80,
+      -0.662,
+      30
+    ],
+    "pitch": 5,
+    "yawWeb": -90,
+    "verticalFov": 72,
+    "date": [
+      2026,
+      6,
+      21
+    ],
+    "hour": 14,
+    "weather": "clear",
+    "lamps": false,
+    "contextLost": false,
+    "draws": 391,
+    "exit": 0,
+    "memoryLimit": "MEM=6G requested; wrapper reported no systemd user scope, therefore no memory ceiling was enforced"
+  },
+  "nativeLimitation": "Linux Vulkan SM5 llvmpipe linux-low, no Lumen/Nanite/VSM; not Windows SM6 or packaged-game parity evidence",
+  "acceptance": "Use the issue requirement relative to adjacent brick. ROIs were locked from web before native image inspection; do not introduce new numerical tolerance or fit material/exposure."
+}

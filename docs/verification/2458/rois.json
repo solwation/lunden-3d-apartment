@@ -1,0 +1,81 @@
+{
+  "lockedAt": "2026-12-01T08:49:19.003106+00:00",
+  "source": "Original1440web normalized bounds; confirmed on full640web before any native image exists or is viewed",
+  "originalLock": {
+    "lockedAt": "2026-12-01T08:29:49.806693+00:00",
+    "source": "web image only, before reading any native image",
+    "webImageSHA256": "c0f6cfc0c5380f34a58095c96a4e8a952a913b52206f5d8cdf3048e12d654553",
+    "imageSize": [
+      1440,
+      810
+    ],
+    "ROIs": {
+      "plinth-centre": [
+        400,
+        440,
+        900,
+        510
+      ],
+      "plinth-left": [
+        50,
+        430,
+        350,
+        480
+      ],
+      "brick-control": [
+        750,
+        220,
+        950,
+        390
+      ]
+    },
+    "acceptanceNote": "Issue2458 requires same hue margin as neighbouring brick; numerical outputs recorded without inventing a new acceptance tolerance."
+  },
+  "normalizedROIs": {
+    "plinth-centre": [
+      0.2777777777777778,
+      0.5432098765432098,
+      0.625,
+      0.6296296296296297
+    ],
+    "plinth-left": [
+      0.034722222222222224,
+      0.5308641975308642,
+      0.24305555555555555,
+      0.5925925925925926
+    ],
+    "brick-control": [
+      0.5208333333333334,
+      0.2716049382716049,
+      0.6597222222222222,
+      0.48148148148148145
+    ]
+  },
+  "rounding": "Nearest integer pixel bounds at640x360; no tolerance changed",
+  "webImageSHA256": "dfaac713ad19a1918c813e2e4b7c239205c1596598893e662c45abe88c771ede",
+  "imageSize": [
+    640,
+    360
+  ],
+  "ROIs": {
+    "plinth-centre": [
+      178,
+      196,
+      400,
+      227
+    ],
+    "plinth-left": [
+      22,
+      191,
+      156,
+      213
+    ],
+    "brick-control": [
+      333,
+      98,
+      422,
+      173
+    ]
+  },
+  "acceptanceNote": "Issue2458 requires same hue margin as neighbouring brick; numerical outputs recorded without inventing a new acceptance tolerance."
+}

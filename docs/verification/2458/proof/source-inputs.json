@@ -1,0 +1,25 @@
+{
+  "sourceCommit": "738d0520c1b079a9c54be0dc573264c6f1b24ecc",
+  "exportCommit": "e3570246e766afb610b0f5cedffa60d0699effd9",
+  "sourceHash": "15691d36341068ffae43b4bda0c8b6fb4523fc5968a9f8a5f12e6bf1c737cee0",
+  "source": {
+    "src/surroundings.js": "d66fa5affb639d542527810e4c851c5b3791b9b1f68239c460d8e9256ef81b4f",
+    "src/shademoss.js": "3fe54d05d301d69f66f003a571b0c498b2b7c9f46e1156e63961896f6b16b642",
+    "src/config.js": "c2e5ac22a46cb28eeea826aa586d9059a6946fc0f800dff276eb15d30da65ef6",
+    "tools/unreal-engine/python/build_window_light.py": "d7df8832e9cce84b9dd4cab0662859d9256b06bc154da3a252c3ffe6d12199c6",
+    "tools/unreal-engine/python/build_lighting.py": "8b0dd6a63ba89cac6a2d09ed8411a15267ed4cc2124ce80c2dcacbcbb1a64280",
+    "tools/unreal-engine/material-map.json": "ce3aad3b3876bc11881700a4426aeeccc39f63b12f5c871e3c26212d51f8dff3",
+    "tools/unreal-engine/python/import_world.py": "f818094e1b5eb89edf67b48c888634258d7454aadaa2aec5bf01350f510e5838",
+    "tools/unreal-engine/tests/capture_vegetation.py": "d24a8c3c2a0c343ff2967912995b0e42eec4a925c6a19045ac345a403632f21d",
+    "tools/unreal-engine/tests/capture_light.py": "d9456ada0190443782f81cb563344cc93273da7cd925d17756eb3811eb503996",
+    "tools/unreal-engine/python/screenshot_level.py": "c4a5b107fdc768000d0aa89d75be04f2105e307e414f8cc4162ba61ed89b7737",
+    "tools/unreal-engine/python/png_export.py": "6ed81b06f7958d764b50b58732be13bf200da156e18ebbad0b64b093d0c2d824",
+    "tools/unreal-engine/run-linux.py": "71ba2197c3f6a334788cc6deb46939d97e9c63571850f20bdc73f5f900290c3f"
+  },
+  "private": {
+    "run-native.py": "8c690a4b5de35c320a9c9767e8b00621761b1f744a1b2c42fb16c05b9aa6004a",
+    "canonical-capture.py": "e6fd1a8f83e52d46cf9de56c46746197e46e3866a4060adff3c078f8d43e74a0",
+    "capture-native.py": "e28118b51557af3ee097941336d23c4ba90e343bf154013b2d5a8777478ade7a",
+    "private_display.py": "01e8d1f376aba3d1baba9ac046fa7dd18d5cfd8e70578afdabe0b42f5c839dd8"
+  }
+}

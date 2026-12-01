@@ -1,0 +1,8 @@
+{
+  "capture-only.py": "aef51889071bacecaa3f1bec653784ca122966e22867a5e178c95f26818adaa4",
+  "launch-detached.py": "82c8caf1327b41669a56406839bd131d4bccb9fd595884c2953ef9891dcc7bbd",
+  "capture-native.py": "0686fc2da23f2ec645931f5c30ee016950ac32a3ee509854fd5724aae913f867",
+  "measure-rois.py": "10303d3c88505770c2fc79be0335f8441a533bd3e2433705504fadcc635cd1e7",
+  "detached-supervisor.py": "5ca7610e22ef3aaa088ada69084b2048f2f2c957958d18fbe740cb6ac389b4d2",
+  "private_display.py": "01e8d1f376aba3d1baba9ac046fa7dd18d5cfd8e70578afdabe0b42f5c839dd8"
+}

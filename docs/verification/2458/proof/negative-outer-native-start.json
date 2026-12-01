@@ -1,0 +1,18 @@
+{
+  "at": "2026-12-01T08:29:15.620668+00:00",
+  "runnerPID": 243066,
+  "children": [
+    {
+      "pid": 243084,
+      "startTicks": "141292",
+      "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd",
+      "cmdline": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealEditor-Cmd /home/devcontainers/wt/codex-2458-linux/unreal/Lunden/Lunden.uproject -DefEngineIni=/mnt/d/LundenLinux/verification-2458-20261201/runs/20261201T082900493331-243066/LowEngine.ini -LocalDataCachePath=/mnt/d/LundenLinux/verification-2458-20261201/DerivedDataCache -ZenDataPath=/mnt/d/LundenLinux/verification-2458-20261201/Zen -unattended -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -NoCrashDialog -abslog=/mnt/d/LundenLinux/verification-2458-20261201/runs/20261201T082900493331-243066/editor.log -vulkan -sm5 -AllowCommandletRendering -RenderOffscreen -ResX=1440 -ResY=810 -windowed -AllowCPUDevices -run=pythonscript -script=/home/devcontainers/.local/state/lunden-codex-20261201/2458/canonical-capture.py "
+    },
+    {
+      "pid": 245505,
+      "startTicks": "141881",
+      "exe": "/mnt/d/UnrealEngine/5.8.4/Engine/Binaries/Linux/UnrealTraceServer",
+      "cmdline": "../../../Engine/Binaries/Linux/UnrealTraceServer fork --sponsor=243084 "
+    }
+  ]
+}

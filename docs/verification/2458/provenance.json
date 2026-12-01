@@ -1,0 +1,111 @@
+{
+  "issue": 2458,
+  "sourceRevision": "738d0520c1b079a9c54be0dc573264c6f1b24ecc",
+  "exportSourceRevision": "e3570246e766afb610b0f5cedffa60d0699effd9",
+  "sourceHash": "15691d36341068ffae43b4bda0c8b6fb4523fc5968a9f8a5f12e6bf1c737cee0",
+  "exportArtifactId": 15457946693,
+  "exportArtifact": "unreal-export-15691d36341068ff",
+  "exportRun": 46587898936,
+  "priorSharedLightingChange": "82c9fa352c4e10d716bf74e89c82fb44e20d64df",
+  "productCodeChanged": false,
+  "resolutionPlan": {
+    "resolution": [
+      640,
+      360
+    ],
+    "priorReference": [
+      1440,
+      810
+    ],
+    "reason": "Root approved smallest sufficient whole-frame colour comparison, reducing software pixel cost by4.5. Original issue fixes view and relative brick colour, not pixel resolution.",
+    "sameSource": "738d0520c1b079a9c54be0dc573264c6f1b24ecc",
+    "sameProfiles": {
+      "web": "desktop Ultra quality4/SwiftShader",
+      "native": "Linux Vulkan SM5 linux-low/llvmpipe"
+    },
+    "sameFOV": "VFOV72 / HFOV104.50486755371094 / aspect16:9",
+    "sameDay": "2026-06-21 14:00 clear lampsOff",
+    "poseRounding": "Web exact eye translates[-8000,3000,-66.2]cm; issue-native camera rounds eyeheight to-66cm. Native follows the original issue camera; 0.2cm vertical difference documented, no colour/exposure change.",
+    "ROI": "Original frozen1440bounds normalized and nearest-pixel scaled, confirmed from full640web before native image. Original lock and new SHA retained.",
+    "acceptance": "No tolerance change. Describe current target against adjacent brick and inspect full originals; do not fit colour, exposure or ROIs."
+  },
+  "webState": {
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "eye": [
+      -80,
+      -0.6619999999999999,
+      30
+    ],
+    "feet": [
+      -80,
+      -2.282,
+      30
+    ],
+    "yaw": -90,
+    "pitch": 5,
+    "verticalFov": 72,
+    "aspect": 1.7777777777777777,
+    "quality": 4,
+    "day": [
+      2026,
+      6,
+      21,
+      14,
+      true
+    ],
+    "lights": false,
+    "weather": "clear",
+    "snowCover": 0,
+    "snowSource": "calendar",
+    "pool": [],
+    "desktop": true,
+    "contextLost": false,
+    "draws": 391
+  },
+  "images": {
+    "web-box-wall-west.png": {
+      "sha256": "dfaac713ad19a1918c813e2e4b7c239205c1596598893e662c45abe88c771ede",
+      "bytes": 422194
+    },
+    "unreal-box-wall-west.png": {
+      "sha256": "3ca3cb6ebd07f9ed189c18765a8f6775867e42293c0d6ce5ea34d5efcbfbb7d3",
+      "bytes": 294782
+    }
+  },
+  "nativePNGValidation": {
+    "allChunkCRCsValid": true,
+    "trailingBytes": 0,
+    "actualSize": [
+      640,
+      360
+    ]
+  },
+  "captureMethod": "Production capture_vegetation.py -> screenshot_level.render_view -> png_export; Linux override selects existing lumen=False argument. Whole original PNG, no resampling.",
+  "officialScreenshotInventoryLimitation": "run-linux.py matches Tracing Screenshot viewport traces. This SceneCapture path emits LUNDEN_SCREENSHOT instead; official render result therefore has screenshots=[] and screenshotCheck=no-screenshots. File/PNG/manifest/log proof is separate.",
+  "actualSceneCaptureLog": "2026-12-01 09:21:30.641 UTC LUNDEN_SCREENSHOT box-wall-west; 09:21:31.211 LUNDEN_VEGETATION_CAPTURE_OK 1 views; 09:21:36.281 LUNDEN_2458_READONLY_CAPTURE_OK",
+  "browserLimit": "BROWSERTEST_MEM=6G requested; no systemd user scope, no enforced memory ceiling.",
+  "negativeAttempts": [
+    {
+      "kind": "Initial combined1440import/render",
+      "outerExit": 143,
+      "runnerExit": null,
+      "nativeExit": null,
+      "result": "Supervisor/runner disappeared near600seconds while editor continued; exact-owned manual cleanup, no screenshot."
+    },
+    {
+      "kind": "Detached combined640import/render",
+      "runnerExit": 143,
+      "nativeExit": null,
+      "result": "Used unsupported RHI facade rebuild; known closed#2504 RenderResource assertion on SM_doorLampPools. Worker requested cancellation after fatal stall;143 is cancellation status, not crash-native status."
+    },
+    {
+      "kind": "NullRHI CLI setup",
+      "runnerExit": 2,
+      "nativeStarted": false,
+      "nativeExit": null,
+      "result": "Render-only shader-reserved-threads argument rejected before engine launch. Removed only that argument."
+    }
+  ],
+  "negativeReceiptRetention": "Original negative receipts/logs are retained separately in the session state. No native success is inferred for those attempts.",
+  "followUp": "Independent Root whole-frame review completed; Root integration/pinned issue images/anonymous HTTP verification/closure remain."
+}

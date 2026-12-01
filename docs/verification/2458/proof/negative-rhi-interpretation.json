@@ -1,0 +1,15 @@
+{
+  "at": "2026-12-01T09:05:37.576410+00:00",
+  "supervisorReceiptFieldCorrection": {
+    "officialNativeReturnCode": "143 is the official CLI cancellation status, not native child exit. run-linux.py overwrites code with128+SIGTERM after cleanup.",
+    "actualNativeExitCode": null,
+    "actualRunnerReturnCode": 143,
+    "signalSenderPID": 766648
+  },
+  "documentedKnownFailure": "Closed#2504 requires NullRHI facade rebuild then separate rendering; this combined RHI plan violated that documented supported path. No new bug or reopening is justified.",
+  "authoredCount": 259,
+  "authoredExactReadOnly": true,
+  "checkoutClean": true,
+  "noOwnedNativeRemaining": true,
+  "cleanupCompleted": true
+}
