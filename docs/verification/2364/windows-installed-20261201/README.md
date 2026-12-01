@@ -135,6 +135,8 @@ Unreal-projektfil, Windows-arkiv och byggskript gav HTTP 404.
 
 ## Kvarvarande prov och åtgärder
 
-Ljudsignalen från den signerade Shipping-processen, de återkommande
-bildstoppen och den faktiska upplösningen följs från
-[#2364](https://github.com/solwation/lunden-3d-apartment/issues/2364).
+De återkommande bildstoppen och den faktiska upplösningen följs i
+[#2583](https://github.com/solwation/lunden-3d-apartment/issues/2583).
+Ljudsignalen och volymresponsen i den signerade klienten följs i
+[#2584](https://github.com/solwation/lunden-3d-apartment/issues/2584).
+[Slutkommentar med samtliga tio bilder](https://github.com/solwation/lunden-3d-apartment/issues/2364#issuecomment-7307747364).
