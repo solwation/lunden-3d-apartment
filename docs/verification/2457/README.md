@@ -15,7 +15,7 @@ Bilderna är 1440 × 810. Mätpunkterna använder samma kamera i båda apparna o
 | Gatan 16 januari och 21 juni | | [Januari](windows-street-crossing-01.png) · [Juni](windows-street-crossing-06.png) |
 | Hallgolvet 16 november | | [Helbild](windows-hall-tile-11.png) |
 
-[Föreändring och kontroller med löven avstängda](before/) · [Fasta mätområden och RGB-värden](pixel-measurements.json) · [Windowsavläsningar](native-capture.json) · [Naniteavläsningar](nanite-capture.json) · [Webbavläsningar](web-capture.json) · [Webbens av- och på-prov vid gatan](web-street-capture.json)
+[Föreändring och kontroller med löven avstängda](https://github.com/solwation/lunden-3d-apartment/tree/31b2b79b9674d01fe9e80e29eea8c89e478052b3/docs/verification/2457/before) · [Fasta mätområden och RGB-värden](pixel-measurements.json) · [Windowsavläsningar](native-capture.json) · [Naniteavläsningar](nanite-capture.json) · [Webbavläsningar](web-capture.json) · [Webbens av- och på-prov vid gatan](web-street-capture.json)
 
 I november lå 5 144 av webbens 5 244 lövpixlar på samma position i gångens utsnitt. Trottoarens 1 900 webbpixlar återfanns alla i Windows. På asfalten matchade 2 683 av 2 685 pixlar och på vägmarkeringen 184 av 193. En pixel räknas vid minst åtta sRGB-stegs skillnad i någon kanal mellan samma bild med och utan löv. Efter återställning var de fem mätområdena pixelidentiska i båda apparna. Hela de två Windowsbilderna återkom byte för byte.
 
@@ -27,4 +27,4 @@ Nanite-provet gav 5 721 positiva lövpixlar på gångplattorna. I det dolda gatu
 
 Källdata från den gröna exporten som användes för Windows 0.2.8 innehåller 9 446 noder i 14 zoner. Exportkontroll och lövtest passerade. Materialbygget sparade en master och åtta materialinstanser över alla ändringssteg. `build_materials.py --check` verifierade 67 sparade material. Full `sync-import.ps1` verifierade de 14 zonerna och kompositionen. Native bildproven kontrollerade faktisk kalendermånad för varje bild. Hela det skyddade paket- och exportunderlaget matchade sina SHA-256-värden före och efter bildproven. Materialtabelltestet har ett sedan tidigare rapporterat fel om webbens kranstänk i #2561.
 
-De dolda bildprovens Nanite-geometri följs i #2547 och #2557. Gräs och trädkronor följs i #2437. Vägmarkeringens slitage och de svaga skuggorna under bänkar och pollare följs i separata ärenden länkade från #2457. De befintliga procedurmaterialen använder de dokumenterade approximationerna för plattornas färg och fogar.
+De dolda bildprovens Nanite-geometri följs i #2547 och #2557. Gräs och trädkronor följs i #2437. Vägmarkeringens slitage och de svaga skuggorna under bänkar och pollare följs i #2571 och #2572. De befintliga procedurmaterialen använder de dokumenterade approximationerna för plattornas färg och fogar.
