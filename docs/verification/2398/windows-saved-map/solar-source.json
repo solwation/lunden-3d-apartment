@@ -1,0 +1,62 @@
+{
+  "patio-christmas": {
+    "date": [
+      2026,
+      12,
+      24
+    ],
+    "hour": 14,
+    "webSunHeight": 0.12818656768664044,
+    "webColorLinear": [
+      1,
+      0.4909124922188755,
+      0.232573811371398
+    ],
+    "engineColorLinear": [
+      1,
+      0.4910208582878113,
+      0.2307400405406952
+    ],
+    "engineColorSrgb8": [
+      255,
+      186,
+      132
+    ],
+    "absoluteError": [
+      0,
+      0.00010836606893577239,
+      0.0018337708307027967
+    ],
+    "lightVsExportDirectionDegrees": 0
+  },
+  "patio-summer": {
+    "date": [
+      2026,
+      6,
+      21
+    ],
+    "hour": 14,
+    "webSunHeight": 0.832794289174853,
+    "webColorLinear": [
+      1,
+      0.8796223968851662,
+      0.7156935005005721
+    ],
+    "engineColorLinear": [
+      1,
+      0.8796223998069763,
+      0.715693473815918
+    ],
+    "engineColorSrgb8": [
+      255,
+      241,
+      220
+    ],
+    "absoluteError": [
+      0,
+      2.9218101271766272e-9,
+      2.668465415300858e-8
+    ],
+    "lightVsExportDirectionDegrees": 0
+  }
+}

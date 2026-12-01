@@ -1,3 +1,5 @@
+The [saved Windows map](windows-saved-map/) passes all four locked crops and the source Sun check.
+
 Latest Windows evidence: [locked solar crops with source diffuse ambient](windows-source-ambient/README.md).
 The isolated source-light experiment passes four crops. A fully lit saved map remains pending in #2424.
 
