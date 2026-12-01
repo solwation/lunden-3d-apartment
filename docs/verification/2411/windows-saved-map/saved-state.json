@@ -1,0 +1,82 @@
+[
+  {
+    "name": "patio-lawn",
+    "gi": "None",
+    "reflections": "None",
+    "ambientCube": false,
+    "skyLightLux": 0.0,
+    "sunSpecularScale": 0.5,
+    "windowBlend": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+    "weatherBlends": [
+      [
+        "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenPrecipitation.M_LundenPrecipitation",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenNeutralTonemap.M_LundenNeutralTonemap",
+        1.0
+      ]
+    ],
+    "flash": 0.0,
+    "windowAmbientFill": 1.058500051498413,
+    "material": {
+      "actor": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.mesh_l0_x338_z1720_y57",
+      "slot": 0,
+      "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/mesh_l0_x338_z1720_y57.mesh_l0_x338_z1720_y57",
+      "material": "/Game/Lunden/Generated/l1007-uteplats/Materials/std_78a64b_r95_m0_vc_tex.std_78a64b_r95_m0_vc_tex",
+      "texture": "/Game/Lunden/Generated/l1007-uteplats/Textures/patio-hedge.patio-hedge",
+      "textureSRGB": true,
+      "baseColorFactor": [
+        0.18782077729701996,
+        0.38132601976394653,
+        0.07036009430885315,
+        1.0
+      ],
+      "roughness": 0.949999988079071
+    }
+  },
+  {
+    "name": "entrance-a",
+    "gi": "None",
+    "reflections": "None",
+    "ambientCube": false,
+    "skyLightLux": 0.0,
+    "sunSpecularScale": 0.5,
+    "windowBlend": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+    "weatherBlends": [
+      [
+        "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenPrecipitation.M_LundenPrecipitation",
+        1.0
+      ],
+      [
+        "/Game/Lunden/Lighting/M_LundenNeutralTonemap.M_LundenNeutralTonemap",
+        1.0
+      ]
+    ],
+    "flash": 0.0,
+    "windowAmbientFill": 1.058500051498413,
+    "material": {
+      "actor": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l0_xm2423_z3695_y80",
+      "slot": 0,
+      "mesh": "/Game/Lunden/Generated/kvarteret/StaticMeshes/mesh_l0_xm2423_z3695_y80.mesh_l0_xm2423_z3695_y80",
+      "material": "/Game/Lunden/Generated/kvarteret/Materials/std_ffffff_r60_m0_tex_site_house_letters.std_ffffff_r60_m0_tex_site_house_letters",
+      "texture": "/Game/Lunden/Generated/kvarteret/Textures/site-house-letters.site-house-letters",
+      "textureSRGB": true,
+      "baseColorFactor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "roughness": 0.6000000238418579
+    }
+  }
+]

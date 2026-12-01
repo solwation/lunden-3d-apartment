@@ -1,0 +1,35 @@
+{
+  "results": {
+    "hedgeNativeOverWebRB": {
+      "value": 1.0979310344827586,
+      "range": [
+        0.85,
+        1.15
+      ],
+      "passed": true
+    },
+    "hedgeNativeOverWebSaturation": {
+      "value": 1.034436487041014,
+      "range": [
+        0.85,
+        1.15
+      ],
+      "passed": true
+    },
+    "signNativeOverWebLuminance": {
+      "value": 1.2231769112139237,
+      "range": [
+        0.8,
+        1.25
+      ],
+      "passed": true
+    }
+  },
+  "passed": true,
+  "imagesSHA256": {
+    "web-entrance-a.jpg": "20cb7a906c7a4fa7126e5ab60a7912da1700a6b6d00f14301c0ba7d62d44af9d",
+    "web-patio-lawn.jpg": "7477dd379e1ccf3901ed6042f3f8101e6d43212530eb71f459a52196051c43a3",
+    "unreal-patio-lawn.png": "aa95698586643d2289831c4d2af75361631b6d40318644a05b19651c75679135",
+    "unreal-entrance-a.png": "28e237bdb32e7362cbc6ac4ff86fb38968f880dceae7cd3ad0e6ec92d41cc5bf"
+  }
+}
