@@ -49,6 +49,33 @@ def signature(data):
                           + json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 
+def expected_keys(glb, data):
+    """Exact exported material names, including the texture suffix, actually used by this zone."""
+    result = set()
+    materials = glb.get('materials', [])
+    for node in glb.get('nodes', []):
+        if 'mesh' not in node:
+            continue
+        for primitive in glb['meshes'][node['mesh']]['primitives']:
+            if 'material' not in primitive:
+                continue
+            key = materials[primitive['material']].get('name', '')
+            if KEY.fullmatch(key):
+                if key not in data:
+                    raise RuntimeError('GLB hedge has no source profile: ' + key)
+                result.add(key)
+    return result
+
+
+def require_coverage(zone, expected, actual):
+    """A renamed/replaced/suffixed native material must fail rather than report zero successes."""
+    expected, actual = set(expected), set(actual)
+    if expected != actual:
+        raise RuntimeError(f'{zone}: hedge material coverage differs; expected {sorted(expected)}, '
+                           f'actual {sorted(actual)}, missing {sorted(expected-actual)}, '
+                           f'unexpected {sorted(actual-expected)}')
+
+
 def shader(profile):
     validate(profile)
     n = lambda value: format(float(value), '.17g')
@@ -162,29 +189,40 @@ def copied_parent(parent, profile, check_only=False):
     return current
 
 
-def process(zone, data, check_only=False):
+def process(zone, data, glb_path, check_only=False):
     import unreal as u
-    from import_world import zone_meshes
+    from import_world import zone_meshes, glb_json
     assets, edit = u.EditorAssetLibrary,u.MaterialEditingLibrary
-    seen=set()
+    expected = expected_keys(glb_json(glb_path), data)
+    targets = {}
+    available = set()
     for _,mesh in zone_meshes(zone):
         for slot in mesh.static_materials:
             mi=slot.material_interface
-            if not mi or mi.get_name() not in data or mi.get_path_name() in seen:
+            if mi:
+                available.add(mi.get_name())
+            if not mi or mi.get_name() not in data:
                 continue
             if not isinstance(mi,u.MaterialInstanceConstant) or not mi.get_path_name().startswith('/Game/Lunden/Generated/'+zone+'/'):
                 raise RuntimeError('A custom material replaced the imported hedge: '+mi.get_path_name())
-            profile=data[mi.get_name()]
-            parent=mi.get_editor_property('parent')
-            target=copied_parent(parent,profile,check_only)
-            if check_only:
-                if parent != target:
-                    raise RuntimeError('Imported hedge lacks continuous source shader: '+mi.get_path_name())
-            elif parent != target:
-                # Preserve the imported instance itself and every local parameter. The
-                # generated chain copies all inherited switches, textures and overrides.
-                edit.set_material_instance_parent(mi,target)
-                edit.update_material_instance(mi)
-            seen.add(mi.get_path_name())
-    u.log(f'LUNDEN_HEDGE_CLUMP zone {zone}: {len(seen)} continuous source instances; check={check_only}')
-    return seen
+            targets[mi.get_path_name()] = mi
+    # Check before mutation, including a GLB target for which no native name matched.
+    try:
+        require_coverage(zone, expected, (mi.get_name() for mi in targets.values()))
+    except RuntimeError as err:
+        raise RuntimeError(f'{err}; native slot names={sorted(available)}') from err
+    for mi in targets.values():
+        profile=data[mi.get_name()]
+        parent=mi.get_editor_property('parent')
+        target=copied_parent(parent,profile,check_only)
+        if check_only:
+            if parent != target:
+                raise RuntimeError('Imported hedge lacks continuous source shader: '+mi.get_path_name())
+        elif parent != target:
+            # Preserve the imported instance itself and every local parameter. The
+            # generated chain copies all inherited switches, textures and overrides.
+            edit.set_material_instance_parent(mi,target)
+            edit.update_material_instance(mi)
+    u.log(f'LUNDEN_HEDGE_CLUMP zone {zone}: {len(targets)} continuous source instances; '
+          f'keys={sorted(expected)}; check={check_only}')
+    return set(targets)

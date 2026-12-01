@@ -68,3 +68,33 @@ print('HEDGE_CLUMP_NATIVE_GENERATOR_OK')`;
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /HEDGE_CLUMP_NATIVE_GENERATOR_OK/);
 });
+
+test('GLB coverage rejects zero matches, dropped texture suffixes and missing target zones', () => {
+  const code = `import sys
+from pathlib import Path
+sys.path.insert(0,str(Path('tools/unreal-engine/python').resolve()))
+import hedge_material as h
+patio='std_78a64b_r95_m0_vc_tex'
+box='std_48733c_r92_m0_vc_tex'
+data={patio:{},box:{}}
+def glb(key):
+ return {'materials':[{'name':key},{'name':box}], 'nodes':[{'mesh':0}],
+         'meshes':[{'primitives':[{'material':0}]}]}
+expected=h.expected_keys(glb(patio),data)
+assert expected=={patio}, 'unused GLB materials are not expected targets'
+h.require_coverage('hus-l',expected,[patio,patio])
+h.require_coverage('fixture',set(),set())
+for zone,want,actual in [('hus-l',expected,[]),('l1007-uteplats',expected,[patio.removesuffix('_tex')]),
+                         ('hus-l',expected,[patio+'_2']),('vegetation',{box},[]),('export',data,{patio})]:
+ try: h.require_coverage(zone,want,actual)
+ except RuntimeError as err:
+  assert zone in str(err) and 'missing' in str(err)
+ else: raise AssertionError('missing GLB/native target was accepted: '+zone)
+try: h.expected_keys(glb(patio),{box:{}})
+except RuntimeError: pass
+else: raise AssertionError('GLB target without source profile was accepted')
+print('HEDGE_CLUMP_COVERAGE_OK')`;
+  const result = spawnSync('python3', ['-c', code], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /HEDGE_CLUMP_COVERAGE_OK/);
+});

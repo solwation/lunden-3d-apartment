@@ -794,7 +794,7 @@ def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, labels, gar
     apply_unlit_labels(zone, table, labels)  # #2424/#2435: plain, vertex-coloured and textured Basic
     garage_materials.apply(zone, table, garage_data or {})  # #2404: actual Basic bake, maps and cut-outs remain unlit
     apply_instance_overrides(zone, table)  # #2440: beer becomes opaque before the translucent master selection
-    hedge_material.process(zone, hedges or {})
+    hedge_material.process(zone, hedges or {}, glb_path)
     apply_gltf_translucency(zone, table)  # before prepare_zone, which reads the blend mode for Nanite
     start_night.apply(zone, by_id, GENERATED_ROOT)
     double = apply_double_sided(zone)
@@ -970,6 +970,11 @@ def main(argv):
     table, map_sha = material_map()
     hedges = hedge_material.entries(measurements.get("materials", {}))
     map_sha = hashlib.sha256((map_sha + hedge_material.signature(hedges)).encode()).hexdigest()
+    # All source profiles must be represented by an actual GLB primitive somewhere
+    # in the complete export, even when this invocation imports only a zone subset.
+    hedge_inventory = {entry["zone"]: hedge_material.expected_keys(glb_json(os.path.join(export_dir, entry["path"])), hedges)
+                       for entry in manifest["files"] if entry["kind"] == "glb"}
+    hedge_material.require_coverage("export", hedges, set().union(*hedge_inventory.values()))
     unreal.log(f"LUNDEN_IMPORT export from {manifest['sourceCommit']} (dirty: {manifest['sourceDirty']}), engine {unreal.SystemLibrary.get_engine_version()}"
                f"{', check only' if check_only else ''}{', forced' if force else ''}")
     entries = [e for e in manifest["files"] if e["kind"] == "glb" and (not zones or e["zone"] in zones)]
@@ -1017,7 +1022,7 @@ def main(argv):
         if zone in stair_daylight.SOURCE_BY_ZONE:
             check_stair_daylight(zone, node_extras(glb_path))
         check_instance_overrides(zone, table)
-        hedge_material.process(zone, hedges, check_only=True)
+        hedge_material.process(zone, hedges, glb_path, check_only=True)
         apply_gltf_translucency(zone, table, check_only=True)
         if zone == "fixture":
             check_fixture(measurements)
