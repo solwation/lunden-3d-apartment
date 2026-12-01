@@ -1,0 +1,538 @@
+{
+  "baselineSource": "e3570246e766afb610b0f5cedffa60d0699effd9",
+  "shippingSource": "17ebd98644493433aa2310e6814a0baa1c019045",
+  "trials": {
+    "baseline-downstairs": {
+      "requestedRhi": "default",
+      "gpu": "NVIDIA Quadro P620",
+      "outerWindow": [
+        1920,
+        1080
+      ],
+      "clientArea": [
+        1920,
+        1080
+      ],
+      "quality": 2,
+      "requestedScreenPercentageOverride": null,
+      "runDurationSeconds": 19.652,
+      "frameIntervals": 343,
+      "medianFps": 19.43,
+      "p95Ms": 53.8,
+      "p99Ms": 440.07,
+      "maxMs": 450.78,
+      "intervalsOver100Ms": 6,
+      "maxTotalCommittedVramBytes": null,
+      "sampleDataSha256": "6b3831e6ef5b4dffac4cae31dcb56f780ff9172eac3be03ed21edbf747de064c",
+      "engineVersion": "5.8.4",
+      "distribution": "verified signed stable installation",
+      "clientVersion": "0.2.8",
+      "contentVersion": 10,
+      "desktopSwitched": false,
+      "globalInput": false,
+      "audioDisabled": true,
+      "nativeExit": 0,
+      "windowModeFromEngineConfig": 1,
+      "gameResolutionFromEngineConfig": [
+        1280,
+        720
+      ],
+      "resolutionQualityFromEngineConfig": 87,
+      "savedResolution": "1280x720",
+      "initialLocationCm": [
+        270.0,
+        505.0,
+        94.65
+      ],
+      "finalLocationCm": [
+        270.0,
+        627.0982499092752,
+        94.65
+      ],
+      "distanceCm": 122.1,
+      "initialSaveSha256": "878965bbf2e79cdff8475f8ecab0bc42f0933c94e70e4389f4e9a854269d108a",
+      "finalSaveSha256": "c9527eb27d3cb43a5db4a060894995f69d07c155b57765715da00d7f01e7cc79",
+      "samplingData": "baseline-downstairs-frametimes.csv",
+      "images": {
+        "before/downstairs-borderless.png": {
+          "sha256": "27629478ecb22ed21ef3691f0bb7003908ab611684ef0d74714f1b0d90461477",
+          "dimensions": [
+            1920,
+            1080
+          ]
+        }
+      }
+    },
+    "baseline-upstairs": {
+      "requestedRhi": "default",
+      "gpu": "NVIDIA Quadro P620",
+      "outerWindow": [
+        1920,
+        1080
+      ],
+      "clientArea": [
+        1920,
+        1080
+      ],
+      "quality": 2,
+      "requestedScreenPercentageOverride": null,
+      "runDurationSeconds": 19.927,
+      "frameIntervals": 335,
+      "medianFps": 20.42,
+      "p95Ms": 51.77,
+      "p99Ms": 449.24,
+      "maxMs": 484.63,
+      "intervalsOver100Ms": 10,
+      "maxTotalCommittedVramBytes": null,
+      "sampleDataSha256": "53c5f38e6d881c900aee69b5f5872a93df97a95fb9b472d51ec1a23bbac059dd",
+      "engineVersion": "5.8.4",
+      "distribution": "verified signed stable installation",
+      "clientVersion": "0.2.8",
+      "contentVersion": 10,
+      "desktopSwitched": false,
+      "globalInput": false,
+      "audioDisabled": true,
+      "nativeExit": 0,
+      "windowModeFromEngineConfig": 1,
+      "gameResolutionFromEngineConfig": [
+        1280,
+        720
+      ],
+      "resolutionQualityFromEngineConfig": 87,
+      "savedResolution": "1280x720",
+      "initialLocationCm": [
+        347.0,
+        616.0,
+        419.65
+      ],
+      "finalLocationCm": [
+        243.90107405145676,
+        719.098925948543,
+        419.65
+      ],
+      "distanceCm": 145.8,
+      "initialSaveSha256": "c47b9333cb2e92bb48ad7bae0603ede3130bb53d27357d37078dcb0d87cf636a",
+      "finalSaveSha256": "91fa8ef115a96ab4ae4bab7cce924cbb81e849cdc61221a5eca944d5759c7b8e",
+      "samplingData": "baseline-upstairs-frametimes.csv",
+      "images": {
+        "before/upstairs-borderless.png": {
+          "sha256": "cd421ba69032ee1f34c882bb93f026808419a7587d054f2e08f02319e6dfb8b7",
+          "dimensions": [
+            1920,
+            1080
+          ]
+        }
+      }
+    },
+    "windowed-control-downstairs": {
+      "requestedRhi": "default",
+      "gpu": "NVIDIA Quadro P620",
+      "outerWindow": [
+        1296,
+        759
+      ],
+      "clientArea": [
+        1280,
+        720
+      ],
+      "quality": 2,
+      "requestedScreenPercentageOverride": null,
+      "runDurationSeconds": 19.917,
+      "frameIntervals": 754,
+      "medianFps": 37.48,
+      "p95Ms": 27.83,
+      "p99Ms": 28.99,
+      "maxMs": 31.04,
+      "intervalsOver100Ms": 0,
+      "maxTotalCommittedVramBytes": null,
+      "sampleDataSha256": "d96e46cab1123291863b6f5b40658863f02be7225c3c452b8b392fb20c5d04dc",
+      "engineVersion": "5.8.4",
+      "distribution": "verified signed stable installation",
+      "clientVersion": "0.2.8",
+      "contentVersion": 10,
+      "desktopSwitched": false,
+      "globalInput": false,
+      "audioDisabled": true,
+      "nativeExit": 0,
+      "windowModeFromEngineConfig": 2,
+      "gameResolutionFromEngineConfig": [
+        1280,
+        720
+      ],
+      "resolutionQualityFromEngineConfig": 87,
+      "savedResolution": "1280x720",
+      "initialLocationCm": [
+        270.0,
+        505.0,
+        94.65
+      ],
+      "finalLocationCm": [
+        270.0,
+        616.2767131552713,
+        94.65
+      ],
+      "distanceCm": 111.28,
+      "initialSaveSha256": "878965bbf2e79cdff8475f8ecab0bc42f0933c94e70e4389f4e9a854269d108a",
+      "finalSaveSha256": "3e0fae9016ab3f56416d5c34f9018ec4291941315e46b82e9aab40c4b9da293d",
+      "samplingData": "windowed-control-downstairs-frametimes.csv",
+      "images": {}
+    },
+    "windowed-control-upstairs": {
+      "requestedRhi": "default",
+      "gpu": "NVIDIA Quadro P620",
+      "outerWindow": [
+        1296,
+        759
+      ],
+      "clientArea": [
+        1280,
+        720
+      ],
+      "quality": 2,
+      "requestedScreenPercentageOverride": null,
+      "runDurationSeconds": 19.94,
+      "frameIntervals": 801,
+      "medianFps": 40.18,
+      "p95Ms": 26.24,
+      "p99Ms": 27.01,
+      "maxMs": 28.9,
+      "intervalsOver100Ms": 0,
+      "maxTotalCommittedVramBytes": 3040616448,
+      "sampleDataSha256": "1d19e9ba5d98e9af521ff5f2eb6f92bbb61bc6b3815ee7a77590bef1df5b7ac6",
+      "engineVersion": "5.8.4",
+      "distribution": "verified signed stable installation",
+      "clientVersion": "0.2.8",
+      "contentVersion": 10,
+      "desktopSwitched": false,
+      "globalInput": false,
+      "audioDisabled": true,
+      "nativeExit": 0,
+      "windowModeFromEngineConfig": 2,
+      "gameResolutionFromEngineConfig": [
+        1280,
+        720
+      ],
+      "resolutionQualityFromEngineConfig": 87,
+      "savedResolution": "1280x720",
+      "initialLocationCm": [
+        347.0,
+        616.0,
+        419.65
+      ],
+      "finalLocationCm": [
+        269.80132632885466,
+        693.1986736711459,
+        419.65
+      ],
+      "distanceCm": 109.18,
+      "initialSaveSha256": "c47b9333cb2e92bb48ad7bae0603ede3130bb53d27357d37078dcb0d87cf636a",
+      "finalSaveSha256": "7305b81c60a90db9a790ee72e0b85d130e646d3a82061520c905ccb0e07465d8",
+      "samplingData": "windowed-control-upstairs-frametimes.csv",
+      "images": {}
+    },
+    "shipping-downstairs": {
+      "requestedRhi": "default",
+      "gpu": "NVIDIA Quadro P620",
+      "outerWindow": [
+        1296,
+        759
+      ],
+      "clientArea": [
+        1280,
+        720
+      ],
+      "quality": 2,
+      "requestedScreenPercentageOverride": null,
+      "runDurationSeconds": 19.919,
+      "frameIntervals": 750,
+      "medianFps": 37.49,
+      "p95Ms": 28.06,
+      "p99Ms": 29.24,
+      "maxMs": 34.02,
+      "intervalsOver100Ms": 0,
+      "maxTotalCommittedVramBytes": 3030114304,
+      "sampleDataSha256": "b18649d30bd485473be320af100f020fd4c9a40a4934eb2ea9d63060a225df2d",
+      "engineVersion": "5.8.4",
+      "distribution": "local Shipping archive",
+      "clientVersion": "0.2.9",
+      "contentVersion": 11,
+      "desktopSwitched": false,
+      "globalInput": false,
+      "audioDisabled": true,
+      "nativeExit": 0,
+      "windowModeFromEngineConfig": 2,
+      "gameResolutionFromEngineConfig": [
+        1280,
+        720
+      ],
+      "resolutionQualityFromEngineConfig": 87,
+      "savedResolution": "1280x720",
+      "initialLocationCm": [
+        270.0,
+        505.0,
+        94.65
+      ],
+      "finalLocationCm": [
+        270.0,
+        613.1436636686891,
+        94.65
+      ],
+      "distanceCm": 108.14,
+      "initialSaveSha256": "878965bbf2e79cdff8475f8ecab0bc42f0933c94e70e4389f4e9a854269d108a",
+      "finalSaveSha256": "c4e4453ee6516364bdd46c28d153399f9f6a27c4260af21c9b311184b59a7c57",
+      "samplingData": "shipping-downstairs-frametimes.csv",
+      "images": {
+        "downstairs-windowed.png": {
+          "sha256": "06a9248d83b5ffdecd7ef1a7fac69a5fd2be0858fa39e6fb03aaefd2af696f27",
+          "dimensions": [
+            1296,
+            759
+          ]
+        }
+      }
+    },
+    "shipping-upstairs": {
+      "requestedRhi": "default",
+      "gpu": "NVIDIA Quadro P620",
+      "outerWindow": [
+        1296,
+        759
+      ],
+      "clientArea": [
+        1280,
+        720
+      ],
+      "quality": 2,
+      "requestedScreenPercentageOverride": null,
+      "runDurationSeconds": 19.923,
+      "frameIntervals": 803,
+      "medianFps": 40.26,
+      "p95Ms": 25.99,
+      "p99Ms": 27.29,
+      "maxMs": 32.06,
+      "intervalsOver100Ms": 0,
+      "maxTotalCommittedVramBytes": 3032621056,
+      "sampleDataSha256": "2001fc14113c1961ce8cda3b62da6d76cdf10d1745d81b2eff057f709d4d50b6",
+      "engineVersion": "5.8.4",
+      "distribution": "local Shipping archive",
+      "clientVersion": "0.2.9",
+      "contentVersion": 11,
+      "desktopSwitched": false,
+      "globalInput": false,
+      "audioDisabled": true,
+      "nativeExit": 0,
+      "windowModeFromEngineConfig": 2,
+      "gameResolutionFromEngineConfig": [
+        1280,
+        720
+      ],
+      "resolutionQualityFromEngineConfig": 87,
+      "savedResolution": "1280x720",
+      "initialLocationCm": [
+        347.0,
+        616.0,
+        419.65
+      ],
+      "finalLocationCm": [
+        270.41626734867504,
+        692.5837326513256,
+        419.65
+      ],
+      "distanceCm": 108.31,
+      "initialSaveSha256": "c47b9333cb2e92bb48ad7bae0603ede3130bb53d27357d37078dcb0d87cf636a",
+      "finalSaveSha256": "ac2adecc45db7559a08746068bb9e925abcc810da77495f95e2cfd16482e26c5",
+      "samplingData": "shipping-upstairs-frametimes.csv",
+      "images": {
+        "upstairs-windowed.png": {
+          "sha256": "abb85e152482f2bd1515bdd4b633a29180c64acd91918db1b7bb2b3eb52937e0",
+          "dimensions": [
+            1296,
+            759
+          ]
+        }
+      }
+    },
+    "shipping-menu": {
+      "requestedRhi": "default",
+      "gpu": "NVIDIA Quadro P620",
+      "outerWindow": [
+        1296,
+        807
+      ],
+      "clientArea": [
+        1280,
+        768
+      ],
+      "quality": 2,
+      "requestedScreenPercentageOverride": null,
+      "runDurationSeconds": 19.922,
+      "frameIntervals": 697,
+      "medianFps": 34.82,
+      "p95Ms": 29.65,
+      "p99Ms": 30.43,
+      "maxMs": 31.76,
+      "intervalsOver100Ms": 0,
+      "maxTotalCommittedVramBytes": 3039551488,
+      "sampleDataSha256": "75d63b6b399163e5697b7c79ebc1d821103d847da851b9693d82db346eb38da0",
+      "engineVersion": "5.8.4",
+      "distribution": "local Shipping archive",
+      "clientVersion": "0.2.9",
+      "contentVersion": 11,
+      "desktopSwitched": false,
+      "globalInput": false,
+      "audioDisabled": true,
+      "nativeExit": 0,
+      "windowModeFromEngineConfig": 2,
+      "gameResolutionFromEngineConfig": [
+        1280,
+        768
+      ],
+      "resolutionQualityFromEngineConfig": 87,
+      "savedResolution": "1280x768",
+      "initialLocationCm": [
+        270.0,
+        505.0,
+        94.65
+      ],
+      "finalLocationCm": [
+        270.0,
+        615.2829227028175,
+        94.65
+      ],
+      "distanceCm": 110.28,
+      "initialSaveSha256": "878965bbf2e79cdff8475f8ecab0bc42f0933c94e70e4389f4e9a854269d108a",
+      "finalSaveSha256": "82e170d1550c89bf4e7d7e9a83b2685e1efbf00b39cbbeb9ebdefda480e95c5b",
+      "samplingData": "shipping-menu-frametimes.csv",
+      "images": {
+        "settings-before.png": {
+          "sha256": "7bf06ae84746ae4556878f878587eaae3c6079e0427a8677c61cf6eba38bc70c",
+          "dimensions": [
+            1296,
+            759
+          ]
+        },
+        "settings-selected.png": {
+          "sha256": "f0d45847d2a868d306bfc24f4e027d543bf0d013ce4200dc37e348001dded70a",
+          "dimensions": [
+            1296,
+            807
+          ]
+        }
+      }
+    },
+    "shipping-restart": {
+      "requestedRhi": "default",
+      "gpu": "NVIDIA Quadro P620",
+      "outerWindow": [
+        1296,
+        807
+      ],
+      "clientArea": [
+        1280,
+        768
+      ],
+      "quality": 2,
+      "requestedScreenPercentageOverride": null,
+      "runDurationSeconds": 19.916,
+      "frameIntervals": 699,
+      "medianFps": 35.79,
+      "p95Ms": 29.13,
+      "p99Ms": 30.16,
+      "maxMs": 447.29,
+      "intervalsOver100Ms": 1,
+      "maxTotalCommittedVramBytes": 3037970432,
+      "sampleDataSha256": "6fc2843ec162c11cb9cf798a7fcf87b7393c6248707d45b642c24674871f9883",
+      "engineVersion": "5.8.4",
+      "distribution": "local Shipping archive",
+      "clientVersion": "0.2.9",
+      "contentVersion": 11,
+      "desktopSwitched": false,
+      "globalInput": false,
+      "audioDisabled": true,
+      "nativeExit": 0,
+      "windowModeFromEngineConfig": 2,
+      "gameResolutionFromEngineConfig": [
+        1280,
+        768
+      ],
+      "resolutionQualityFromEngineConfig": 87,
+      "savedResolution": "1280x768",
+      "initialLocationCm": [
+        270.0,
+        615.2829227028175,
+        94.65
+      ],
+      "finalLocationCm": [
+        270.0,
+        723.5136832893346,
+        94.65
+      ],
+      "distanceCm": 108.23,
+      "initialSaveSha256": "82e170d1550c89bf4e7d7e9a83b2685e1efbf00b39cbbeb9ebdefda480e95c5b",
+      "finalSaveSha256": "809bb2680bcae324ed76c2d343404559851855263af3256f295400182b0a81f8",
+      "samplingData": "shipping-restart-frametimes.csv",
+      "images": {
+        "restart-windowed.png": {
+          "sha256": "541d865f1d9180521822a0442a1a48a499e8edd81f0a12f121749a2c8fa0aa64",
+          "dimensions": [
+            1296,
+            807
+          ]
+        }
+      }
+    },
+    "shipping-native": {
+      "requestedRhi": "default",
+      "gpu": "NVIDIA Quadro P620",
+      "outerWindow": [
+        1920,
+        1080
+      ],
+      "clientArea": [
+        1920,
+        1080
+      ],
+      "quality": 2,
+      "requestedScreenPercentageOverride": null,
+      "runDurationSeconds": 19.84,
+      "frameIntervals": 274,
+      "medianFps": 18.89,
+      "p95Ms": 430.0,
+      "p99Ms": 443.57,
+      "maxMs": 448.65,
+      "intervalsOver100Ms": 16,
+      "maxTotalCommittedVramBytes": 3152764928,
+      "sampleDataSha256": "e987c37e87c8b651680861c4f22a3eca25499903237f7bc62c2b7c3a01617d08",
+      "engineVersion": "5.8.4",
+      "distribution": "local Shipping archive",
+      "clientVersion": "0.2.9",
+      "contentVersion": 11,
+      "desktopSwitched": false,
+      "globalInput": false,
+      "audioDisabled": true,
+      "nativeExit": 0,
+      "windowModeFromEngineConfig": 1,
+      "gameResolutionFromEngineConfig": [
+        1920,
+        1080
+      ],
+      "resolutionQualityFromEngineConfig": 87,
+      "savedResolution": null,
+      "initialLocationCm": [
+        270.0,
+        505.0,
+        94.65
+      ],
+      "finalLocationCm": [
+        270.0,
+        660.7751201677322,
+        94.65
+      ],
+      "distanceCm": 155.78,
+      "initialSaveSha256": "35103898edc4719bdce2f16518ecccb9dbb79dc7dc18936787fa6f92a570a3d0",
+      "finalSaveSha256": "d8e1480928eec72484570081388ea50acfa0db215af43f88a20aa95a1dd9b34d",
+      "samplingData": "shipping-native-frametimes.csv",
+      "images": {}
+    }
+  }
+}
