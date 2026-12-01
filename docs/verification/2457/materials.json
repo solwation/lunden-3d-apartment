@@ -1,0 +1,68 @@
+{
+  "parameter": {
+    "MI_LundenExposedPatioPaving": 0.8999999761581421,
+    "MI_LundenCourtBrickPaving": 0.8999999761581421,
+    "MI_LundenCobbles": 0.8999999761581421,
+    "MI_LundenSitePaving": 0.8999999761581421,
+    "MI_LundenStreetKerb": 0.8999999761581421,
+    "MI_LundenStreetZebra": 0.44999998807907104,
+    "MI_LundenAsphalt": 0.550000011920929,
+    "MI_LundenAsphaltPatch": 0.550000011920929,
+    "MI_LundenPatioPaving": 0.0,
+    "MI_LundenStreetPaving": 0.0,
+    "MI_LundenTileHallFloor": 0.0
+  },
+  "loadedMeshAssignments": {
+    "MI_LundenPatioPaving": [
+      "mesh_portikpaving_l0_xm1375_z635_y1"
+    ],
+    "MI_LundenExposedPatioPaving": [
+      "mesh_l0_x284_z1521_y0",
+      "mesh_l0_xm1509_z1426_y473",
+      "mesh_l0_xm1690_z991_ym44",
+      "mesh_l0_xm2640_z3230_ym42"
+    ],
+    "MI_LundenCourtBrickPaving": [
+      "mesh_l0_xm3820_z3405_y1"
+    ],
+    "MI_LundenAsphalt": [
+      "Collision_mesh_site-asphalt_l0_xm7072_z4400_ym299",
+      "mesh_site-asphalt_l0_xm7072_z4400_ym299"
+    ],
+    "MI_LundenSitePaving": [
+      "Collision_mesh_site-paving_l0_x288_zm175_y1",
+      "Collision_mesh_site-paving_l0_xm11245_zm5363_y158",
+      "Collision_mesh_site-paving_l0_xm1618_z4750_ym299",
+      "mesh_site-paving_l0_x288_zm175_y1",
+      "mesh_site-paving_l0_xm11245_zm5363_y158",
+      "mesh_site-paving_l0_xm1618_z4750_ym299"
+    ],
+    "MI_LundenStreetPaving": [
+      "Collision_mesh_l0_xm5605_z485_y2",
+      "Collision_mesh_l0_xm5617_z305_y1",
+      "mesh_l0_xm5605_z485_y2",
+      "mesh_l0_xm5617_z305_y1"
+    ],
+    "MI_LundenAsphaltPatch": [
+      "Collision_mesh_street-asphalt-patches_l0_xm1490_zm1628_y2",
+      "mesh_street-asphalt-patches_l0_xm1490_zm1628_y2"
+    ],
+    "MI_LundenCobbles": [
+      "Collision_mesh_street-cobbled-corner_l0_x1941_zm1571_y1",
+      "mesh_street-cobbled-corner_l0_x1941_zm1571_y1"
+    ],
+    "MI_LundenStreetKerb": [
+      "mesh_l0_xm11323_zm5280_y164"
+    ],
+    "MI_LundenStreetZebra": [
+      "mesh_street-zebra_l0_x1882_z2638_ym146"
+    ],
+    "MI_LundenTileHallFloor": [
+      "mesh_l0_x115_z155_y0"
+    ]
+  },
+  "startNightAsphaltShares": {
+    "l1007-entre": 0.550000011920929,
+    "omgivning": 0.550000011920929
+  }
+}

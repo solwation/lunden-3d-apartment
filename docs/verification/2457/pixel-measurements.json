@@ -1,0 +1,1104 @@
+{
+  "fixedCrops": {
+    "walk-a": {
+      "pavers": [
+        160,
+        395,
+        410,
+        408
+      ],
+      "grass-control": [
+        560,
+        437,
+        760,
+        480
+      ]
+    },
+    "street-crossing": {
+      "asphalt": [
+        150,
+        545,
+        345,
+        640
+      ],
+      "paint": [
+        855,
+        526,
+        946,
+        539
+      ],
+      "asphalt-near-paint": [
+        745,
+        508,
+        820,
+        523
+      ],
+      "sidewalk": [
+        1075,
+        720,
+        1395,
+        785
+      ]
+    },
+    "hall-tile": {
+      "hall-floor": [
+        320,
+        718,
+        537,
+        780
+      ]
+    }
+  },
+  "metrics": {
+    "walk-a-01": {
+      "pavers": {
+        "pixels": 3250,
+        "changed": 0,
+        "changedAtLeast3": 0,
+        "changedAtLeast8": 0,
+        "largestChannelDelta": 0,
+        "meanChannelDelta": 0.0,
+        "meanBeforeRGB": [
+          169.4412,
+          172.7182,
+          173.5378
+        ],
+        "meanAfterRGB": [
+          169.4412,
+          172.7182,
+          173.5378
+        ]
+      },
+      "grass-control": {
+        "pixels": 8600,
+        "changed": 0,
+        "changedAtLeast3": 0,
+        "changedAtLeast8": 0,
+        "largestChannelDelta": 0,
+        "meanChannelDelta": 0.0,
+        "meanBeforeRGB": [
+          113.6392,
+          114.9116,
+          54.0972
+        ],
+        "meanAfterRGB": [
+          113.6392,
+          114.9116,
+          54.0972
+        ]
+      }
+    },
+    "walk-a-06": {
+      "pavers": {
+        "pixels": 3250,
+        "changed": 0,
+        "changedAtLeast3": 0,
+        "changedAtLeast8": 0,
+        "largestChannelDelta": 0,
+        "meanChannelDelta": 0.0,
+        "meanBeforeRGB": [
+          169.4363,
+          172.7588,
+          173.6289
+        ],
+        "meanAfterRGB": [
+          169.4363,
+          172.7588,
+          173.6289
+        ]
+      },
+      "grass-control": {
+        "pixels": 8600,
+        "changed": 0,
+        "changedAtLeast3": 0,
+        "changedAtLeast8": 0,
+        "largestChannelDelta": 0,
+        "meanChannelDelta": 0.0,
+        "meanBeforeRGB": [
+          67.8864,
+          129.0009,
+          35.2587
+        ],
+        "meanAfterRGB": [
+          67.8864,
+          129.0009,
+          35.2587
+        ]
+      }
+    },
+    "walk-a-09": {
+      "pavers": {
+        "pixels": 3250,
+        "changed": 367,
+        "changedAtLeast3": 347,
+        "changedAtLeast8": 0,
+        "largestChannelDelta": 4,
+        "meanChannelDelta": 0.156103,
+        "meanBeforeRGB": [
+          169.4357,
+          172.7551,
+          173.5403
+        ],
+        "meanAfterRGB": [
+          169.4455,
+          172.7618,
+          173.1378
+        ]
+      },
+      "grass-control": {
+        "pixels": 8600,
+        "changed": 0,
+        "changedAtLeast3": 0,
+        "changedAtLeast8": 0,
+        "largestChannelDelta": 0,
+        "meanChannelDelta": 0.0,
+        "meanBeforeRGB": [
+          77.2036,
+          126.9822,
+          38.0843
+        ],
+        "meanAfterRGB": [
+          77.2036,
+          126.9822,
+          38.0843
+        ]
+      }
+    },
+    "walk-a-10": {
+      "pavers": {
+        "pixels": 3250,
+        "changed": 1918,
+        "changedAtLeast3": 1210,
+        "changedAtLeast8": 7,
+        "largestChannelDelta": 20,
+        "meanChannelDelta": 0.857436,
+        "meanBeforeRGB": [
+          182.5957,
+          184.0148,
+          182.2234
+        ],
+        "meanAfterRGB": [
+          182.6585,
+          183.0708,
+          180.8191
+        ]
+      },
+      "grass-control": {
+        "pixels": 8600,
+        "changed": 0,
+        "changedAtLeast3": 0,
+        "changedAtLeast8": 0,
+        "largestChannelDelta": 0,
+        "meanChannelDelta": 0.0,
+        "meanBeforeRGB": [
+          100.6151,
+          120.4529,
+          46.932
+        ],
+        "meanAfterRGB": [
+          100.6151,
+          120.4529,
+          46.932
+        ]
+      }
+    },
+    "walk-a-11": {
+      "pavers": {
+        "pixels": 3250,
+        "changed": 3065,
+        "changedAtLeast3": 2233,
+        "changedAtLeast8": 49,
+        "largestChannelDelta": 20,
+        "meanChannelDelta": 2.322872,
+        "meanBeforeRGB": [
+          169.4412,
+          172.7182,
+          173.5378
+        ],
+        "meanAfterRGB": [
+          167.6135,
+          170.0622,
+          171.0898
+        ]
+      },
+      "grass-control": {
+        "pixels": 8600,
+        "changed": 0,
+        "changedAtLeast3": 0,
+        "changedAtLeast8": 0,
+        "largestChannelDelta": 0,
+        "meanChannelDelta": 0.0,
+        "meanBeforeRGB": [
+          104.5407,
+          117.8528,
+          49.0352
+        ],
+        "meanAfterRGB": [
+          104.5407,
+          117.8528,
+          49.0352
+        ]
+      }
+    },
+    "street-crossing-01": {
+      "asphalt": {
+        "pixels": 18525,
+        "changed": 0,
+        "changedAtLeast3": 0,
+        "changedAtLeast8": 0,
+        "largestChannelDelta": 0,
+        "meanChannelDelta": 0.0,
+        "meanBeforeRGB": [
+          86.0689,
+          85.9175,
+          90.9777
+        ],
+        "meanAfterRGB": [
+          86.0689,
+          85.9175,
+          90.9777
+        ]
+      },
+      "paint": {
+        "pixels": 1183,
+        "changed": 139,
+        "changedAtLeast3": 0,
+        "changedAtLeast8": 0,
+        "largestChannelDelta": 2,
+        "meanChannelDelta": 0.078332,
+        "meanBeforeRGB": [
+          241.0,
+          236.8952,
+          235.0
+        ],
+        "meanAfterRGB": [
+          241.0,
+          236.6737,
+          235.0
+        ]
+      },
+      "asphalt-near-paint": {
+        "pixels": 1125,
+        "changed": 0,
+        "changedAtLeast3": 0,
+        "changedAtLeast8": 0,
+        "largestChannelDelta": 0,
+        "meanChannelDelta": 0.0,
+        "meanBeforeRGB": [
+          85.4169,
+          85.3298,
+          90.2578
+        ],
+        "meanAfterRGB": [
+          85.4169,
+          85.3298,
+          90.2578
+        ]
+      },
+      "sidewalk": {
+        "pixels": 20800,
+        "changed": 13810,
+        "changedAtLeast3": 138,
+        "changedAtLeast8": 0,
+        "largestChannelDelta": 4,
+        "meanChannelDelta": 0.447051,
+        "meanBeforeRGB": [
+          192.3526,
+          185.5148,
+          177.0848
+        ],
+        "meanAfterRGB": [
+          191.0469,
+          185.5059,
+          177.0583
+        ]
+      }
+    },
+    "street-crossing-06": {
+      "asphalt": {
+        "pixels": 18525,
+        "changed": 0,
+        "changedAtLeast3": 0,
+        "changedAtLeast8": 0,
+        "largestChannelDelta": 0,
+        "meanChannelDelta": 0.0,
+        "meanBeforeRGB": [
+          126.5388,
+          126.617,
+          124.9531
+        ],
+        "meanAfterRGB": [
+          126.5388,
+          126.617,
+          124.9531
+        ]
+      },
+      "paint": {
+        "pixels": 1183,
+        "changed": 990,
+        "changedAtLeast3": 930,
+        "changedAtLeast8": 0,
+        "largestChannelDelta": 4,
+        "meanChannelDelta": 1.336151,
+        "meanBeforeRGB": [
+          249.0,
+          246.033,
+          238.131
+        ],
+        "meanAfterRGB": [
+          249.0,
+          246.4505,
+          235.0135
+        ]
+      },
+      "asphalt-near-paint": {
+        "pixels": 1125,
+        "changed": 0,
+        "changedAtLeast3": 0,
+        "changedAtLeast8": 0,
+        "largestChannelDelta": 0,
+        "meanChannelDelta": 0.0,
+        "meanBeforeRGB": [
+          126.1093,
+          126.1742,
+          124.7831
+        ],
+        "meanAfterRGB": [
+          126.1093,
+          126.1742,
+          124.7831
+        ]
+      },
+      "sidewalk": {
+        "pixels": 20800,
+        "changed": 11077,
+        "changedAtLeast3": 3367,
+        "changedAtLeast8": 356,
+        "largestChannelDelta": 30,
+        "meanChannelDelta": 0.660417,
+        "meanBeforeRGB": [
+          221.6347,
+          214.7164,
+          202.1408
+        ],
+        "meanAfterRGB": [
+          221.6492,
+          215.4574,
+          201.6106
+        ]
+      }
+    },
+    "street-crossing-09": {
+      "asphalt": {
+        "pixels": 18525,
+        "changed": 738,
+        "changedAtLeast3": 386,
+        "changedAtLeast8": 351,
+        "largestChannelDelta": 118,
+        "meanChannelDelta": 0.81785,
+        "meanBeforeRGB": [
+          85.5176,
+          90.4875,
+          95.8189
+        ],
+        "meanAfterRGB": [
+          86.6382,
+          91.407,
+          95.4208
+        ]
+      },
+      "paint": {
+        "pixels": 1183,
+        "changed": 728,
+        "changedAtLeast3": 184,
+        "changedAtLeast8": 165,
+        "largestChannelDelta": 133,
+        "meanChannelDelta": 4.419273,
+        "meanBeforeRGB": [
+          247.0,
+          245.8791,
+          239.0
+        ],
+        "meanAfterRGB": [
+          245.7929,
+          242.8783,
+          230.41
+        ]
+      },
+      "asphalt-near-paint": {
+        "pixels": 1125,
+        "changed": 234,
+        "changedAtLeast3": 0,
+        "changedAtLeast8": 0,
+        "largestChannelDelta": 2,
+        "meanChannelDelta": 0.136296,
+        "meanBeforeRGB": [
+          112.6036,
+          113.9333,
+          114.7182
+        ],
+        "meanAfterRGB": [
+          112.8382,
+          114.0702,
+          114.6809
+        ]
+      },
+      "sidewalk": {
+        "pixels": 20800,
+        "changed": 3226,
+        "changedAtLeast3": 1975,
+        "changedAtLeast8": 442,
+        "largestChannelDelta": 149,
+        "meanChannelDelta": 1.114327,
+        "meanBeforeRGB": [
+          205.0587,
+          201.8666,
+          191.8573
+        ],
+        "meanAfterRGB": [
+          204.4634,
+          201.1618,
+          189.8237
+        ]
+      }
+    },
+    "street-crossing-10": {
+      "asphalt": {
+        "pixels": 18525,
+        "changed": 3069,
+        "changedAtLeast3": 1758,
+        "changedAtLeast8": 1658,
+        "largestChannelDelta": 139,
+        "meanChannelDelta": 3.645488,
+        "meanBeforeRGB": [
+          72.9891,
+          79.6552,
+          87.2966
+        ],
+        "meanAfterRGB": [
+          79.1647,
+          81.2299,
+          84.1276
+        ]
+      },
+      "paint": {
+        "pixels": 1183,
+        "changed": 303,
+        "changedAtLeast3": 301,
+        "changedAtLeast8": 201,
+        "largestChannelDelta": 171,
+        "meanChannelDelta": 6.602705,
+        "meanBeforeRGB": [
+          244.9949,
+          245.0,
+          242.7227
+        ],
+        "meanAfterRGB": [
+          244.0735,
+          238.0685,
+          231.3187
+        ]
+      },
+      "asphalt-near-paint": {
+        "pixels": 1125,
+        "changed": 1105,
+        "changedAtLeast3": 184,
+        "changedAtLeast8": 162,
+        "largestChannelDelta": 139,
+        "meanChannelDelta": 5.448593,
+        "meanBeforeRGB": [
+          101.0987,
+          103.912,
+          106.5387
+        ],
+        "meanAfterRGB": [
+          111.184,
+          106.2711,
+          102.6373
+        ]
+      },
+      "sidewalk": {
+        "pixels": 20800,
+        "changed": 17764,
+        "changedAtLeast3": 1232,
+        "changedAtLeast8": 1176,
+        "largestChannelDelta": 180,
+        "meanChannelDelta": 3.880208,
+        "meanBeforeRGB": [
+          223.0,
+          217.0,
+          203.0
+        ],
+        "meanAfterRGB": [
+          222.5837,
+          211.5955,
+          197.2552
+        ]
+      }
+    },
+    "street-crossing-11": {
+      "asphalt": {
+        "pixels": 18525,
+        "changed": 3798,
+        "changedAtLeast3": 3056,
+        "changedAtLeast8": 2776,
+        "largestChannelDelta": 102,
+        "meanChannelDelta": 4.22915,
+        "meanBeforeRGB": [
+          86.5678,
+          86.5787,
+          90.9777
+        ],
+        "meanAfterRGB": [
+          92.0762,
+          86.1032,
+          84.8742
+        ]
+      },
+      "paint": {
+        "pixels": 1183,
+        "changed": 483,
+        "changedAtLeast3": 204,
+        "changedAtLeast8": 185,
+        "largestChannelDelta": 177,
+        "meanChannelDelta": 9.77543,
+        "meanBeforeRGB": [
+          241.0,
+          236.9696,
+          235.0
+        ],
+        "meanAfterRGB": [
+          234.1699,
+          226.5013,
+          222.9822
+        ]
+      },
+      "asphalt-near-paint": {
+        "pixels": 1125,
+        "changed": 608,
+        "changedAtLeast3": 236,
+        "changedAtLeast8": 211,
+        "largestChannelDelta": 78,
+        "meanChannelDelta": 4.540148,
+        "meanBeforeRGB": [
+          85.4942,
+          85.6809,
+          90.0889
+        ],
+        "meanAfterRGB": [
+          91.5573,
+          84.8604,
+          83.6222
+        ]
+      },
+      "sidewalk": {
+        "pixels": 20800,
+        "changed": 17582,
+        "changedAtLeast3": 5158,
+        "changedAtLeast8": 1965,
+        "largestChannelDelta": 167,
+        "meanChannelDelta": 7.166587,
+        "meanBeforeRGB": [
+          194.3849,
+          186.527,
+          178.2313
+        ],
+        "meanAfterRGB": [
+          188.6875,
+          179.9867,
+          168.9693
+        ]
+      }
+    },
+    "hall-tile-11": {
+      "hall-floor": {
+        "pixels": 13454,
+        "changed": 0,
+        "changedAtLeast3": 0,
+        "changedAtLeast8": 0,
+        "largestChannelDelta": 0,
+        "meanChannelDelta": 0.0,
+        "meanBeforeRGB": [
+          83.3028,
+          89.3001,
+          94.1748
+        ],
+        "meanAfterRGB": [
+          83.3028,
+          89.3001,
+          94.1748
+        ]
+      }
+    },
+    "near-walk-11": {
+      "native-leaves": {
+        "pixels": 105600,
+        "changed": 8576,
+        "changedAtLeast3": 8241,
+        "changedAtLeast8": 5683,
+        "largestChannelDelta": 167,
+        "meanChannelDelta": 2.691862,
+        "meanBeforeRGB": [
+          169.1146,
+          172.6381,
+          174.5254
+        ],
+        "meanAfterRGB": [
+          167.8813,
+          169.9826,
+          170.4424
+        ]
+      },
+      "native-restoration": {
+        "pixels": 105600,
+        "changed": 0,
+        "changedAtLeast3": 0,
+        "changedAtLeast8": 0,
+        "largestChannelDelta": 0,
+        "meanChannelDelta": 0.0,
+        "meanBeforeRGB": [
+          167.8813,
+          169.9826,
+          170.4424
+        ],
+        "meanAfterRGB": [
+          167.8813,
+          169.9826,
+          170.4424
+        ]
+      },
+      "web-leaves": {
+        "pixels": 105600,
+        "changed": 7861,
+        "changedAtLeast3": 5796,
+        "changedAtLeast8": 5244,
+        "largestChannelDelta": 159,
+        "meanChannelDelta": 2.492765,
+        "meanBeforeRGB": [
+          180.2081,
+          171.766,
+          166.6406
+        ],
+        "meanAfterRGB": [
+          179.0343,
+          169.2173,
+          162.8894
+        ]
+      },
+      "web-restoration": {
+        "pixels": 105600,
+        "changed": 0,
+        "changedAtLeast3": 0,
+        "changedAtLeast8": 0,
+        "largestChannelDelta": 0,
+        "meanChannelDelta": 0.0,
+        "meanBeforeRGB": [
+          179.0343,
+          169.2173,
+          162.8894
+        ],
+        "meanAfterRGB": [
+          179.0343,
+          169.2173,
+          162.8894
+        ]
+      },
+      "overlap-at-3": {
+        "native": 8241,
+        "web": 5796,
+        "both": 5701,
+        "either": 8336
+      },
+      "overlap-at-8": {
+        "native": 5683,
+        "web": 5244,
+        "both": 5144,
+        "either": 5783
+      }
+    },
+    "street-controls-11": {
+      "asphalt": {
+        "native-leaves": {
+          "pixels": 18525,
+          "changed": 3798,
+          "changedAtLeast3": 3056,
+          "changedAtLeast8": 2776,
+          "largestChannelDelta": 102,
+          "meanChannelDelta": 4.22915,
+          "meanBeforeRGB": [
+            86.5678,
+            86.5787,
+            90.9777
+          ],
+          "meanAfterRGB": [
+            92.0762,
+            86.1032,
+            84.8742
+          ]
+        },
+        "native-restoration": {
+          "pixels": 18525,
+          "changed": 0,
+          "changedAtLeast3": 0,
+          "changedAtLeast8": 0,
+          "largestChannelDelta": 0,
+          "meanChannelDelta": 0.0,
+          "meanBeforeRGB": [
+            92.0762,
+            86.1032,
+            84.8742
+          ],
+          "meanAfterRGB": [
+            92.0762,
+            86.1032,
+            84.8742
+          ]
+        },
+        "web-leaves": {
+          "pixels": 18525,
+          "changed": 5050,
+          "changedAtLeast3": 3024,
+          "changedAtLeast8": 2685,
+          "largestChannelDelta": 104,
+          "meanChannelDelta": 3.994152,
+          "meanBeforeRGB": [
+            81.6422,
+            80.0498,
+            83.1866
+          ],
+          "meanAfterRGB": [
+            86.8375,
+            79.6201,
+            77.5291
+          ]
+        },
+        "web-restoration": {
+          "pixels": 18525,
+          "changed": 0,
+          "changedAtLeast3": 0,
+          "changedAtLeast8": 0,
+          "largestChannelDelta": 0,
+          "meanChannelDelta": 0.0,
+          "meanBeforeRGB": [
+            86.8375,
+            79.6201,
+            77.5291
+          ],
+          "meanAfterRGB": [
+            86.8375,
+            79.6201,
+            77.5291
+          ]
+        },
+        "overlap-at-3": {
+          "native": 3056,
+          "web": 3024,
+          "both": 3010,
+          "either": 3070
+        },
+        "overlap-at-8": {
+          "native": 2776,
+          "web": 2685,
+          "both": 2683,
+          "either": 2778
+        }
+      },
+      "paint": {
+        "native-leaves": {
+          "pixels": 1183,
+          "changed": 437,
+          "changedAtLeast3": 204,
+          "changedAtLeast8": 185,
+          "largestChannelDelta": 177,
+          "meanChannelDelta": 9.749507,
+          "meanBeforeRGB": [
+            241.0,
+            236.9019,
+            235.0
+          ],
+          "meanAfterRGB": [
+            234.1699,
+            226.5013,
+            222.9822
+          ]
+        },
+        "native-restoration": {
+          "pixels": 1183,
+          "changed": 0,
+          "changedAtLeast3": 0,
+          "changedAtLeast8": 0,
+          "largestChannelDelta": 0,
+          "meanChannelDelta": 0.0,
+          "meanBeforeRGB": [
+            234.1699,
+            226.5013,
+            222.9822
+          ],
+          "meanAfterRGB": [
+            234.1699,
+            226.5013,
+            222.9822
+          ]
+        },
+        "web-leaves": {
+          "pixels": 1183,
+          "changed": 916,
+          "changedAtLeast3": 219,
+          "changedAtLeast8": 193,
+          "largestChannelDelta": 151,
+          "meanChannelDelta": 6.070442,
+          "meanBeforeRGB": [
+            194.5816,
+            189.9265,
+            189.459
+          ],
+          "meanAfterRGB": [
+            194.2536,
+            185.2122,
+            181.049
+          ]
+        },
+        "web-restoration": {
+          "pixels": 1183,
+          "changed": 0,
+          "changedAtLeast3": 0,
+          "changedAtLeast8": 0,
+          "largestChannelDelta": 0,
+          "meanChannelDelta": 0.0,
+          "meanBeforeRGB": [
+            194.2536,
+            185.2122,
+            181.049
+          ],
+          "meanAfterRGB": [
+            194.2536,
+            185.2122,
+            181.049
+          ]
+        },
+        "overlap-at-3": {
+          "native": 204,
+          "web": 219,
+          "both": 204,
+          "either": 219
+        },
+        "overlap-at-8": {
+          "native": 185,
+          "web": 193,
+          "both": 184,
+          "either": 194
+        }
+      },
+      "asphalt-near-paint": {
+        "native-leaves": {
+          "pixels": 1125,
+          "changed": 608,
+          "changedAtLeast3": 236,
+          "changedAtLeast8": 211,
+          "largestChannelDelta": 78,
+          "meanChannelDelta": 4.540148,
+          "meanBeforeRGB": [
+            85.4942,
+            85.6809,
+            90.0889
+          ],
+          "meanAfterRGB": [
+            91.5573,
+            84.8604,
+            83.6222
+          ]
+        },
+        "native-restoration": {
+          "pixels": 1125,
+          "changed": 0,
+          "changedAtLeast3": 0,
+          "changedAtLeast8": 0,
+          "largestChannelDelta": 0,
+          "meanChannelDelta": 0.0,
+          "meanBeforeRGB": [
+            91.5573,
+            84.8604,
+            83.6222
+          ],
+          "meanAfterRGB": [
+            91.5573,
+            84.8604,
+            83.6222
+          ]
+        },
+        "web-leaves": {
+          "pixels": 1125,
+          "changed": 922,
+          "changedAtLeast3": 231,
+          "changedAtLeast8": 199,
+          "largestChannelDelta": 70,
+          "meanChannelDelta": 4.299852,
+          "meanBeforeRGB": [
+            81.6711,
+            80.4524,
+            83.8151
+          ],
+          "meanAfterRGB": [
+            87.2676,
+            79.5244,
+            77.7227
+          ]
+        },
+        "web-restoration": {
+          "pixels": 1125,
+          "changed": 0,
+          "changedAtLeast3": 0,
+          "changedAtLeast8": 0,
+          "largestChannelDelta": 0,
+          "meanChannelDelta": 0.0,
+          "meanBeforeRGB": [
+            87.2676,
+            79.5244,
+            77.7227
+          ],
+          "meanAfterRGB": [
+            87.2676,
+            79.5244,
+            77.7227
+          ]
+        },
+        "overlap-at-3": {
+          "native": 236,
+          "web": 231,
+          "both": 230,
+          "either": 237
+        },
+        "overlap-at-8": {
+          "native": 211,
+          "web": 199,
+          "both": 199,
+          "either": 211
+        }
+      },
+      "sidewalk": {
+        "native-leaves": {
+          "pixels": 20800,
+          "changed": 2162,
+          "changedAtLeast3": 2098,
+          "changedAtLeast8": 1951,
+          "largestChannelDelta": 165,
+          "meanChannelDelta": 6.417772,
+          "meanBeforeRGB": [
+            192.7643,
+            186.5181,
+            177.6144
+          ],
+          "meanAfterRGB": [
+            188.6875,
+            179.9867,
+            168.9693
+          ]
+        },
+        "native-restoration": {
+          "pixels": 20800,
+          "changed": 0,
+          "changedAtLeast3": 0,
+          "changedAtLeast8": 0,
+          "largestChannelDelta": 0,
+          "meanChannelDelta": 0.0,
+          "meanBeforeRGB": [
+            188.6875,
+            179.9867,
+            168.9693
+          ],
+          "meanAfterRGB": [
+            188.6875,
+            179.9867,
+            168.9693
+          ]
+        },
+        "web-leaves": {
+          "pixels": 20800,
+          "changed": 2229,
+          "changedAtLeast3": 2072,
+          "changedAtLeast8": 1900,
+          "largestChannelDelta": 152,
+          "meanChannelDelta": 6.050144,
+          "meanBeforeRGB": [
+            181.8774,
+            173.374,
+            165.1917
+          ],
+          "meanAfterRGB": [
+            177.9888,
+            167.2502,
+            157.0536
+          ]
+        },
+        "web-restoration": {
+          "pixels": 20800,
+          "changed": 0,
+          "changedAtLeast3": 0,
+          "changedAtLeast8": 0,
+          "largestChannelDelta": 0,
+          "meanChannelDelta": 0.0,
+          "meanBeforeRGB": [
+            177.9888,
+            167.2502,
+            157.0536
+          ],
+          "meanAfterRGB": [
+            177.9888,
+            167.2502,
+            157.0536
+          ]
+        },
+        "overlap-at-3": {
+          "native": 2098,
+          "web": 2072,
+          "both": 2062,
+          "either": 2108
+        },
+        "overlap-at-8": {
+          "native": 1951,
+          "web": 1900,
+          "both": 1900,
+          "either": 1951
+        }
+      }
+    },
+    "nanite-controls-11": {
+      "near-walk-11": {
+        "pixels": 105600,
+        "changed": 7265,
+        "changedAtLeast3": 6826,
+        "changedAtLeast8": 5721,
+        "largestChannelDelta": 167,
+        "meanChannelDelta": 2.68102,
+        "meanBeforeRGB": [
+          168.4516,
+          171.9498,
+          173.8184
+        ],
+        "meanAfterRGB": [
+          167.2139,
+          169.2841,
+          169.7815
+        ]
+      },
+      "street-crossing-11": {
+        "pixels": 20800,
+        "changed": 0,
+        "changedAtLeast3": 0,
+        "changedAtLeast8": 0,
+        "largestChannelDelta": 0,
+        "meanChannelDelta": 0.0,
+        "meanBeforeRGB": [
+          122.0754,
+          125.8959,
+          53.1388
+        ],
+        "meanAfterRGB": [
+          122.0754,
+          125.8959,
+          53.1388
+        ]
+      }
+    }
+  }
+}

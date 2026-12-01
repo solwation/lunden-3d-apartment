@@ -3940,9 +3940,13 @@ gravel) appends `ground_litter.litter_code` to its Custom node: the same grids a
 Y / 100), read with `MPC_LundenVegetation.Month`, so the leaves lie where they lie on the web, and every month without
 leaves runs only the month lookup. `M_LundenGravel` draws the stone map in world-metre UVs times `Color / mean` (the web's
 `gravelColor`; the export key's own colour is clipped at 1), the vertex colour (`MI_LundenGravelCourtyard`: the boule
-court's sand tone, `BOULE_TINT`) and the broad tone; the park paths use `MI_LundenGravelPark`. The paving, asphalt and road
-paint that the web also covers are drawn by `M_LundenTiled` and do not carry the leaves yet (#2457). Checks:
-`tests/leaf-litter.test.mjs <export>` (months, tones, map and the masters against `src/config.js`), `test_materials.py`
+court's sand tone, `BOULE_TINT`) and the broad tone; the park paths use `MI_LundenGravelPark`. #2457 applies the same
+scatter through `M_LundenTiled` to exposed courtyard and patio paving, site sidewalks, street kerbs, cobbles, asphalt
+and zebra crossings. `LitterShare` uses the web's paving (0.9), asphalt (0.55) and paint (0.45) shares and defaults to
+zero for other tiles. The material rules keep indoor floors, the sheltered portico and the street bike yard on their
+original instances. See [#2457 verification](../verification/2457/README.md).
+`tests/leaf-litter.test.mjs <export>` checks months, tones, the map and material assignments against `src/config.js`.
+`test_materials.py`
 (every gravel key on a gravel instance whose colour over the mean is the key's, vertex colour where it has one) and
 `build_materials.py --check` (texel hashes, code, Month and texture wiring). After a change to the trees, roads or
 `LEAF_LITTER`, re-export, rebuild with `build_materials.py` and commit the textures and masters with their locks. Results:
