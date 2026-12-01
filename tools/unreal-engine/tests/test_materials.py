@@ -54,7 +54,7 @@ MASTER_PARAMS = {
     "screen-wall": set(),  # #2443: source canvases on UV0, no procedural tiling/tint parameters
     "site-glass": set(),  # #2455: tint and optical settings follow the export
     "surface": {"BaseColor", "Roughness", "Metallic"},
-    "tiled": {"FilterBrick", "BedJoint", "TexelBlur", "HueJitter", "SaturationJitter", "LightnessJitter", "Size", "Color", "JointColor", "Joint", "Bond", "Stagger", "Variation", "Grain", "Roughness", "JointRoughness"},
+    "tiled": {"LitterShare", "FilterBrick", "BedJoint", "TexelBlur", "HueJitter", "SaturationJitter", "LightnessJitter", "Size", "Color", "JointColor", "Joint", "Bond", "Stagger", "Variation", "Grain", "Roughness", "JointRoughness"},
     "backdrop-texture": {"BaseColor", "Roughness", "Metallic"},
     "glass": {"BaseColor", "Opacity", "Roughness", "Specular"},
     "grass": {"Color", "Ground", "BladeRange", "BladeLength", "Cell", "StrokeWidth", "StrawTint", "BladeTint",

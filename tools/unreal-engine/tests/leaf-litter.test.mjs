@@ -74,7 +74,7 @@ for (const k of ['colorPng', 'surfacePng']) { const p = png(G[k]); assert.deepEq
 const table = read(path.join(here, '../material-map.json'));
 const masters = Object.entries(table.materials).filter(([, s]) => s.litter);
 assert.deepEqual(Object.fromEntries(masters.map(([p, s]) => [p.split('/').pop(), [s.graph, s.litter]])),
-  { M_LundenGrass: ['grass', 'grass'], M_LundenGravel: ['gravel', 'gravel'] });
+  { M_LundenGrass: ['grass', 'grass'], M_LundenGravel: ['gravel', 'gravel'], M_LundenTiled: ['tiled', 'paving'] });
 for (const [, s] of masters) assert.ok(s.litter in LEAF_LITTER.kinds, s.litter);
 const ruled = (key) => {
   const rule = table.rules.find((r) => new RegExp(r.match).test(key) && !r.mesh);
@@ -84,4 +84,26 @@ const ruled = (key) => {
 const keys = Object.entries(materials).filter(([, m]) => m.map === 'shared-grass-detail' || m.map === 'gravel-stones-colour');
 assert.ok(keys.length >= 4, `lawn and gravel keys: ${keys.length}`);
 for (const [key, m] of keys) assert.equal(ruled(key), m.map === 'gravel-stones-colour' ? 'gravel' : 'grass', key);
-console.log(`LEAF_LITTER_OK months ${L.months.join(' ')}, density ${D.width}x${D.height} (mean ${meanV.toFixed(3)}), ${keys.length} lawn/gravel keys with litter`);
+const tiled = '/Game/Lunden/Materials/M_LundenTiled';
+const hardSurfaces = {
+  MI_LundenExposedPatioPaving: 'paving', MI_LundenCourtBrickPaving: 'paving', MI_LundenCobbles: 'paving',
+  MI_LundenSitePaving: 'paving', MI_LundenStreetKerb: 'paving',
+  MI_LundenAsphalt: 'asphalt', MI_LundenAsphaltPatch: 'asphalt', MI_LundenStreetZebra: 'paint',
+};
+const shares = Object.fromEntries(Object.entries(table.materials)
+  .filter(([, spec]) => spec.parent === tiled && spec.params?.LitterShare !== undefined)
+  .map(([asset, spec]) => [asset.split('/').pop(), spec.params.LitterShare]));
+assert.deepEqual(shares, Object.fromEntries(Object.entries(hardSurfaces).map(([asset, kind]) => [asset, L.kinds[kind]])));
+const materialFor = (key, mesh) => table.rules.find(rule =>
+  new RegExp(rule.match).test(key) && (!rule.mesh || new RegExp(rule.mesh).test(mesh)))?.material.split('.').at(-1);
+assert.equal(materialFor('std_ffffff_r100_m0_tex', 'mesh_l0_x284_z1521_y0'), 'MI_LundenExposedPatioPaving');
+assert.equal(materialFor('std_ffffff_r100_m0_tex', 'mesh_portikpaving_l0_xm1375_z635_y1'), 'MI_LundenPatioPaving');
+assert.equal(materialFor('std_eeeeea_r70_m0', 'mesh_street-zebra_l0_x1882_z2638_ym146'), 'MI_LundenStreetZebra');
+assert.notEqual(materialFor('std_eeeeea_r70_m0', 'mesh_l0_xm4175_zm1380_y2'), 'MI_LundenStreetZebra');
+const sitePavingKey = 'std_b9b4aa_r100_m0';
+const sidewalks = materials[sitePavingKey]?.looks?.filter(look => look.surface === 'paving')
+  .flatMap(look => look.nodes).filter(mesh => mesh.startsWith('mesh_site-paving_')) ?? [];
+assert.ok(sidewalks.length >= 3, 'real export covers site paving at the entrance, courtyard and surroundings');
+for (const mesh of sidewalks) assert.equal(materialFor(sitePavingKey, mesh), 'MI_LundenSitePaving', mesh);
+assert.notEqual(materialFor(sitePavingKey, 'mesh_other_paving'), 'MI_LundenSitePaving');
+console.log(`LEAF_LITTER_OK months ${L.months.join(' ')}, density ${D.width}x${D.height} (mean ${meanV.toFixed(3)}), ${keys.length} lawn/gravel keys with litter, ${Object.keys(shares).length} exposed hard-surface instances`);

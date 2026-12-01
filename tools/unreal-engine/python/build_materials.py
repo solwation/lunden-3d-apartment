@@ -307,7 +307,7 @@ def collection_reads(spec):
     if spec.get("graph") in ("grass", "gravel"):
         return {CALENDAR: ("Month",)}
     if spec.get("graph") == "tiled":
-        return {river_material.WEATHER: BRICK_WEATHER}
+        return {river_material.WEATHER: BRICK_WEATHER, CALENDAR: ("Month",)}
     if spec.get("graph") == "river":
         return river_material.reads(spec)
     if spec.get("graph") == site_glass.GRAPH:
@@ -383,15 +383,29 @@ def surface_graph(m, spec):
     mel.connect_material_property(scalar_param(m, "Metallic", 0.0, -400, 300), "", unreal.MaterialProperty.MP_METALLIC)
 
 
-def tiled_code():
+def tiled_code(spec):
     if TILED_FACE not in TILED_FINISH:
         raise RuntimeError("TILED_FINISH lost its face line")
-    return (TILED_GRID + BRICK_FILTER + TILED_FINISH.replace(TILED_FACE, TILED_FACE + TILED_HSL)).strip()
+    code = (TILED_GRID + BRICK_FILTER + TILED_FINISH.replace(TILED_FACE, TILED_FACE + TILED_HSL)).strip()
+    body, result = code.rsplit("return ", 1)
+    data = ground_data(spec)
+    kind = spec["litter"]
+    # Reuse the web-derived scatter shader with an instance share. Its existing
+    # grass and gravel callers still bake their constant shares.
+    litter = ground_litter.litter_code(data, kind).split("\n", 1)[1]
+    strength = f"litMonths[litM] * {ground_litter.number(data['leafLitter']['kinds'][kind])};"
+    if litter.count(strength) != 1:
+        raise RuntimeError("The leaf-litter density expression changed")
+    return (body + "float4 tiledBase = " + result
+            + "\nif (LitterShare <= 0.0) return tiledBase;"
+            + "\nfloat3 litRGB = tiledBase.rgb;\nfloat litRough = tiledBase.a;\n"
+            + litter.replace(strength, "litMonths[litM] * LitterShare;"))
 
 
 def tiled_graph(m, spec):
     custom = mel.create_material_expression(m, unreal.MaterialExpressionCustom, -500, 0)
-    names = ["UV"] + list(TILED_VECTORS) + list(TILED_SCALARS)
+    names = (["UV", "Month", "LitterShare"] + list(TILED_VECTORS) + list(TILED_SCALARS)
+             + GROUND_PINS + list(GROUND_TEXTURES["tiled"]))
     inputs = []
     for name in names:
         ci = unreal.CustomInput()
@@ -400,7 +414,7 @@ def tiled_graph(m, spec):
     custom.set_editor_property("inputs", inputs)
     custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
     custom.set_editor_property("description", "LundenTiled")
-    custom.set_editor_property("code", tiled_code())
+    custom.set_editor_property("code", tiled_code(spec))
     uv = mel.create_material_expression(m, unreal.MaterialExpressionTextureCoordinate, -900, -200)
     if not mel.connect_material_expressions(uv, "", custom, "UV"):
         raise RuntimeError("could not connect UV")
@@ -414,6 +428,18 @@ def tiled_graph(m, spec):
     for name, node in scalars.items():
         if not mel.connect_material_expressions(node, "", custom, name):
             raise RuntimeError("could not connect " + name)
+    share = scalar_param(m, "LitterShare", 0.0, -900, -310)
+    if not mel.connect_material_expressions(share, "", custom, "LitterShare"):
+        raise RuntimeError("could not connect the tiled litter share")
+    calendar = eal.load_asset(CALENDAR)
+    if not calendar:
+        raise RuntimeError("Build the seasons calendar before rebuilding the tiled master")
+    month = mel.create_material_expression(m, unreal.MaterialExpressionCollectionParameter, -900, -580)
+    month.set_editor_property("collection", calendar)
+    month.set_editor_property("parameter_name", "Month")
+    if not mel.connect_material_expressions(month, "", custom, "Month"):
+        raise RuntimeError("could not connect the tiled litter month")
+    ground_pins(m, custom, "tiled")
     weather = eal.load_asset(river_material.WEATHER)
     if not weather:
         raise RuntimeError("Run build_lighting.py before rebuilding the tiled master")
@@ -473,14 +499,14 @@ def gravel_code(spec):
     return ground_litter.gravel_code(ground_data(spec)) + "\n" + ground_litter.litter_code(ground_data(spec), spec["litter"])
 
 
-GROUND_CODE = {"grass": grass_code, "gravel": gravel_code}
-GROUND_TEXTURES = {"grass": {"LitterMap": ground_litter.LITTER},
+GROUND_CODE = {"grass": grass_code, "gravel": gravel_code, "tiled": tiled_code}
+GROUND_TEXTURES = {"grass": {"LitterMap": ground_litter.LITTER}, "tiled": {"LitterMap": ground_litter.LITTER},
                    "gravel": {"LitterMap": ground_litter.LITTER, "GravelColour": ground_litter.GRAVEL_COLOUR,
                               "GravelSurface": ground_litter.GRAVEL_SURFACE}}
 
 
 def seasonal_ground(material, spec):
-    """#2433: grass and gravel: the saved base-colour path reads the current code, Month and the litter textures."""
+    """The saved base-colour path reads the current code, calendar and litter textures."""
     rgb = mel.get_material_property_input_node(material, unreal.MaterialProperty.MP_BASE_COLOR)
     if not isinstance(rgb, unreal.MaterialExpressionComponentMask):
         return False
@@ -505,6 +531,11 @@ def seasonal_ground(material, spec):
             and month.get_editor_property("collection") == calendar
             and str(month.get_editor_property("parameter_name")) == "Month"):
         return False
+    if spec["graph"] == "tiled":
+        share = pins.get("LitterShare")
+        return (isinstance(share, unreal.MaterialExpressionScalarParameter)
+                and str(share.get_editor_property("parameter_name")) == "LitterShare"
+                and share.get_editor_property("default_value") == 0.0)
     return spec["graph"] != "grass" or seasonal_grass(material, spec)
 
 
@@ -926,7 +957,7 @@ def build_master(path, spec, existing):
     if spec.get("graph") != "glass" and spec.get("opacity") is None:  # translucent: the raster path (#2276)
         mel.set_base_material_usage(m, NANITE, True)
     errors = list(mel.recompile_material(m))
-    if spec.get("graph") == site_glass.GRAPH and errors:
+    if spec.get("graph") in (site_glass.GRAPH, "tiled") and errors:
         raise RuntimeError(f"{path}: material compile failed: {errors}")
     return m
 
@@ -1118,7 +1149,7 @@ def set_ground_data(materials, measurements):
     data = ground_litter.spec_data(measurements)
     for spec in materials.values():
         if spec.get("litter"):
-            spec["ground"] = data
+            spec["ground"] = {"leafLitter": data["leafLitter"]} if spec.get("graph") == "tiled" else data
 
 
 def main(argv):
