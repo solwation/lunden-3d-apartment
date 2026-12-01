@@ -1,0 +1,29 @@
+{
+  "exitCodes": {
+    "release": 0,
+    "test-baseline": 0,
+    "test-update": 0,
+    "stable-baseline": 0,
+    "stable-update": 0,
+    "unrealCook": 0,
+    "unrealPak": [
+      0,
+      0,
+      0
+    ],
+    "automationTool": 0,
+    "windowsOuterBuild": 0
+  },
+  "packages": 5900,
+  "importZones": 14,
+  "filesUnchanged": 5545,
+  "exploratoryTextureOverride": {
+    "result": "game applied its configured graphics preset",
+    "remainingCheckedSetting": "VSync"
+  },
+  "defaultWindowsRhi": "D3D12/SM6",
+  "sm5MaterialFollowup": 2555,
+  "versionedTestUniqueObjects": 24,
+  "versionedStableUniqueObjects": 24,
+  "eachChannelObjectBytes": 690844976
+}
