@@ -1,0 +1,44 @@
+{
+  "candidate": "e3570246e766afb610b0f5cedffa60d0699effd9",
+  "native": {
+    "engine": "5.8.4",
+    "exit": 0,
+    "cookedPackages": 5906,
+    "uatSeconds": 189,
+    "importZones": 14,
+    "exportNodes": 9446,
+    "unchangedFacadeOverlays": 257,
+    "unchangedGlassTriangles": 2490,
+    "sm5NeutralTonemap": {
+      "literalCount": 5688,
+      "limit": 4096,
+      "issue": "https://github.com/solwation/lunden-3d-apartment/issues/2555#issuecomment-7303064666"
+    }
+  },
+  "channels": {
+    "test": {
+      "signRun": 46591588300,
+      "objects": 24,
+      "bytes": 691093613,
+      "updateExit": 0,
+      "baselineExit": 0
+    },
+    "stable": {
+      "signRun": 46592179596,
+      "objects": 24,
+      "bytes": 691093613,
+      "updateExit": 0,
+      "baselineExit": 0
+    }
+  },
+  "promotion": {
+    "run": 46592717038,
+    "atUtc": "2026-12-01T06:46:06Z",
+    "objects": 37,
+    "bytes": 1592711291,
+    "latestTag": "app-v0.2.8",
+    "carriedFrom": "app-v0.2.7",
+    "linuxManifestFilesIdentical": 4,
+    "latestFilesByteVerified": 8
+  }
+}
