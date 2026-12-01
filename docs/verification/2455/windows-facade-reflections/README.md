@@ -76,9 +76,12 @@ Grass and crown colour are tracked in
 [#2437](https://github.com/solwation/lunden-3d-apartment/issues/2437).
 Daylight branch-softness on C is tracked in
 [#2502](https://github.com/solwation/lunden-3d-apartment/issues/2502).
-The main issue comment links the independent evening ground, brick and
-background window differences.
+The independent evening differences have their own issues for the
+[Hus A bollards](https://github.com/solwation/lunden-3d-apartment/issues/2563),
+[Hus C window spill](https://github.com/solwation/lunden-3d-apartment/issues/2564),
+[Hus C brick](https://github.com/solwation/lunden-3d-apartment/issues/2565) and
+[Hus B background window](https://github.com/solwation/lunden-3d-apartment/issues/2566).
 
-[Windows before at C](before/native-entrance-c-before.png)
-and [Windows before at A](before/native-facade-a-before.png) accompany the
+[Windows before at C](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e3570246e766afb610b0f5cedffa60d0699effd9/docs/verification/2455/windows-facade-reflections/before/native-entrance-c-before.png)
+and [Windows before at A](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/e3570246e766afb610b0f5cedffa60d0699effd9/docs/verification/2455/windows-facade-reflections/before/native-facade-a-before.png) accompany the
 whole result frames here.
