@@ -1,0 +1,53 @@
+{
+  "platform": "Windows 11 D3D12/SM6",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "afterSavedSpecular": 0.5,
+  "outerExitCodes": {
+    "build": 0,
+    "verify": 0,
+    "canonical": 0,
+    "capture": 0,
+    "dusk": 0,
+    "automation": 0
+  },
+  "renderNativeExitCodes": {
+    "capture": 0,
+    "dusk": 0
+  },
+  "renderRunnerExitCodes": {
+    "capture": 0,
+    "dusk": 0
+  },
+  "guardedPaths": 5545,
+  "protectedAuthoredPackages": 259,
+  "canonicalNativeExitCodes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "importZones": 14,
+  "stairsChecked": 28,
+  "scopedAutomation": {
+    "name": "Editor.Python.Lunden.test_lighting",
+    "passed": 1,
+    "warnings": 0,
+    "failed": 0,
+    "editorExitCode": 0,
+    "sunCaseRows": 12,
+    "skyWeatherCases": 5,
+    "flashCases": 10,
+    "duskCases": 8
+  }
+}

@@ -1,5 +1,8 @@
 # The cycle bridge's railings in Unreal: export colour against sky reflection (#2391)
 
+The [saved Windows verification](saved/) records the delivered sun setting of 0.50 and
+the four passing rail crops. The original November investigation follows.
+
 Unreal Editor 5.8.4 on Windows 11, 2026-11-22, headless (`-RenderOffScreen`). Warm Windows checkout
 `lunden-ue-wt/opus-release-2419` at `8a5cd9bc`, imported from the export of `c871baa1` (current for that checkout).
 Web: `9c84932a`, desktop Ultra, SwiftShader, `capture-web-views.cjs` with the #2390 river-bridge camera (21 June
