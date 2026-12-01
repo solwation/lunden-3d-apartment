@@ -80,6 +80,7 @@ tools/unreal-engine/python/collection_ids.py         collection parameter GUIDs 
 tools/unreal-engine/python/ground_litter.py          autumn leaf litter HLSL, gravel HLSL and their exported textures for build_materials.py (#2433)
 tools/unreal-engine/tests/leaf-litter.test.mjs       the export's leaf litter and gravel map against src/config.js, and their masters (Node, #2433)
 tools/unreal-engine/tests/test_materials.py          key coverage of material-map.json against an export (plain Python)
+tools/unreal-engine/tests/test_tap_splash_label.py   the tap splash ring is checked as separately built water, not a powered label (plain Python, #2561)
 tools/unreal-engine/tests/test_brick_colour.py       the brick instances' per-brick HSL jitter against the web canvases' offsetHSL (plain Python, #2427)
 tools/unreal-engine/python/screenshot_level.py       headless GPU screenshots of an imported level (verification only)
 tools/unreal-engine/material-map.json         export material keys → hand-made Unreal materials, defaults with reasons (#2282)
@@ -1892,7 +1893,10 @@ the export and the pictures section of `notices.mjs`.
   export. `prepare_generated_materials` builds it with the stairwell masters before any zone import (Git-ignored, no LFS
   lock). `import_world.py --check` fails when a label instance is not unlit on that master, lost its texture or has
   another power share; `tests/test_materials.py` (point 10) and `tests/sign-textures.mjs` fail when such a key is exported
-  lit, lacks `KHR_materials_unlit` or its image, or a rule would replace it. *Not carried:* the garage's sensor fade
+  lit, lacks `KHR_materials_unlit` or its image, or a rule would replace it. The tap water keys `build_interaction.py`
+  draws with its own `tap_visuals` material (the roles in `interaction.tapVisuals` on the taps' meshes: the Basic splash
+  ring) are not labels: the test requires them *without* `unlit`/`powerCut`, as `check-export.mjs` does (#2561,
+  `tests/test_tap_splash_label.py`). *Not carried:* the garage's sensor fade
   (the labels always show the lit level), and the web's `toneMapped: false` screens get the same gain as tone-mapped
   labels. `tests/capture_flat_signs.py` takes optional lighting rounds (`Saved/sign-shots.json`: hour and power);
   see [the #2435 pictures](../verification/2435/README.md).

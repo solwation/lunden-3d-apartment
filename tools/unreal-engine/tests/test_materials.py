@@ -35,6 +35,8 @@
      map) is marked `unlit` with a power-cut share 0-1, carries KHR_materials_unlit and its base colour texture in every GLB,
      and is not replaced by a rule, and material-map.json `unlitLabel` names a generated gltf-unlit-label copy of
      Interchange's unlit master, so the importer can put it on that master (import_world.py --check verifies the assets).
+     (#2561) The tap water keys build_interaction.py draws with its own material (measurements.json interaction.tapVisuals
+     roles on the taps' meshes: the splash ring) are not labels and must not carry `unlit`/`powerCut`.
  12. (#2440) `instanceOverrides`: every entry matches a key of the export in its zones that no rule replaces, says why,
      draws only a near-opaque key opaque (web opacity >= OPAQUE_MIN), and maps the key's Interchange master onto a listed
      `gltf-surface-forward` copy of that master under /Game/Lunden/Generated/. Every translucent key with an emissive
@@ -328,8 +330,32 @@ def double_sided_check(export_dir, mats, rule_rx, errors):
     return checked, excused
 
 
-def unlit_label_check(export_dir, export_materials, table, rule_rx, errors):
-    """#2424/#2435: generic Basic keys must be unlit; mapped labels must also retain their image."""
+def separately_built_keys(interaction, by_node, errors):
+    """#2561: material keys of the tap water meshes build_interaction.py draws with its own tap_visuals material.
+
+    The same rule as build_interaction.build_water: a role with a `tapVisuals` spec, on every tap row that names a mesh
+    for it, except a shower's stream (the shower spray keeps its imported material). The exporter names these through
+    nameInteractionMaterial, which keeps the source descriptor nested and omits the powered label flag (check-export.mjs
+    rejects `unlit` on lunden_tap_splash), so they are not powered unlit labels."""
+    spec = (interaction or {}).get("tapVisuals") or {}
+    keys = set()
+    for row in (interaction or {}).get("taps", []):
+        for role in ("stream", "splash"):
+            nid = row.get(role)
+            if not spec.get(role) or not nid or (row.get("shower") and role != "splash"):
+                continue
+            if nid not in by_node:
+                errors.append(f"tap water mesh {nid} ({role}) is in no GLB")
+                continue
+            keys.update(k for _, mkeys in by_node[nid][1] for k in mkeys)
+    return keys
+
+
+def unlit_label_check(export_dir, export_materials, table, rule_rx, errors, separate=frozenset()):
+    """#2424/#2435: generic Basic keys must be unlit; mapped labels must also retain their image.
+
+    `separate` (#2561, separately_built_keys) holds the tap water keys Unreal builds its own material for: they must
+    not carry the powered label flag (`unlit`/`powerCut`), and are not labels."""
     section, mats = table.get("unlitLabel") or {}, table["materials"]
     master = mats.get((section.get("master") or "").split(".")[0])
     if (not master or master.get("graph") != GLTF_LABEL or master.get("from") != section.get("from")
@@ -337,6 +363,11 @@ def unlit_label_check(export_dir, export_materials, table, rule_rx, errors):
         errors.append(f"material-map.json unlitLabel must name a generated {GLTF_LABEL} material built from {GLTF_MASTERS[0][1].split('.')[0]}")
     labels = {}
     for key, info in sorted(export_materials.items()):
+        if key in separate:
+            if "unlit" in info or "powerCut" in info:
+                errors.append(f"{key} is a separately built tap water material but carries the powered unlit-label flag "
+                              f"(unlit {info.get('unlit')}, powerCut {info.get('powerCut')}) (#2561)")
+            continue
         if info.get("type") != "bas" or info.get("garageBake") or key.endswith("_patio_string_bulb"):
             continue
         cut = info.get("powerCut")
@@ -542,9 +573,13 @@ def main(argv):
         print(f"soldier courses (#2425): {', '.join(soldier) or 'none'}, each with its canvas in the GLB")
 
         # 11. #2435: the web's unlit labels stay unlit (a lit plate takes the wall's light and goes dark in a dark room)
-        labels = unlit_label_check(export_dir, export_materials, table, rule_rx, errors)
+        with open(mpath, encoding="utf-8") as f:
+            interaction = json.load(f).get("interaction")
+        separate = separately_built_keys(interaction, zone_meshes(export_dir), errors)
+        labels = unlit_label_check(export_dir, export_materials, table, rule_rx, errors, separate)
         print(f"unlit labels (#2435): {len(labels)} keys, {sum(1 for v in labels.values() if v < 1)} dimmed by a power cut, "
-              "each unlit with its image in every GLB")
+              "each unlit with its image in every GLB; "
+              f"{len(separate)} tap water key(s) built separately without the label flag (#2561: {', '.join(sorted(separate)) or 'none'})")
 
     # 10. #2448: double-sided web surfaces stay double-sided under a rule's material
     before = len(errors)
