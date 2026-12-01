@@ -94,7 +94,8 @@ STAMP = LEVEL_DIR / "build-stamp.json"
 FOG_GREY = 10.0
 # #2424: the hemisphere texture is sampled only for diffuse lighting.
 AMBIENT_CUBE = DIR + "/T_LundenHemisphere"
-SUN_SPECULAR_SCALE = 0.53
+# #2391: keep the full daylight-normalised railing within 10%, including the sunlit top face.
+SUN_SPECULAR_SCALE = 0.50
 # #2386: the sun against the unshadowed fill. The fill (the ambient cubemap below) is added outside the exposure and the
 # sun inside it, so at #2313's 8 lux a web unit of sun reached the screen about 11 x weaker than a web unit of fill: by day
 # the fill carried the light and sun shadows on a wall vanished (lit/shaded brick 1.1 ... 1.4 against the web's about 2 at

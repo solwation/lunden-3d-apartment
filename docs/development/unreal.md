@@ -1389,8 +1389,9 @@ sky's brightness and the locked exposure.
     linear cube at its diffuse-convolution mip and applies the GBuffer diffuse colour and ambient occlusion.
     A gain of 1.12 is a *guess* calibrated against the saved image comparisons. The existing default-lit window
     correction stays in the same pass and the weather parameter carries the storm flash. This is a GBuffer
-    approximation for special shading models. Direct sun specular uses 0.53, rounded from the median of the
-    [paired web and Unreal sun contribution measurements](../verification/2424/direct-sun-parity/).
+    approximation for special shading models. Direct sun specular uses 0.50. The [paired sun contribution
+    measurements](../verification/2424/direct-sun-parity/) gave the initial 0.53, and the [bridge railing
+    check](../verification/2391/) refined it against the sunlit and shaded faces.
   - **Sun against the fill (#2386).** The fill sits outside the exposure and the sun inside it, so at 8 lux a web unit of
     sun reached the screen about 11 × weaker than a web unit of fill: sunlit and shaded brick differed by 1.1–1.4 × where
     the web shows about 2 × (its December patio). `SUN_LUX` 20 and `CLEAR_FILL` 0.75 (× the web's clear `ambient` and
