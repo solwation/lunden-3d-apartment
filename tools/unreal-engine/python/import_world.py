@@ -53,10 +53,11 @@ from season_tags import season_tags
 from build_materials import prepare_generated_materials, prepare_landscape_materials
 import garage_materials
 import stair_daylight
+import start_night
 import patio_glass_material
 
 SUPPORTED_FORMAT_VERSION = 1
-IMPORTER_VERSION = 8  # bump when the importer's output changes for the same export (forces a re-import)
+IMPORTER_VERSION = 9  # bump when the importer's output changes for the same export (forces a re-import)
 GENERATED_ROOT = "/Game/Lunden/Generated"
 TOLERANCE_CM = 1.0
 ID_KINDS = ("door", "window", "light", "furniture", "interactive")
@@ -488,7 +489,7 @@ def apply_vertex_color(zone, table):
     return len(done)
 
 
-def check_vertex_color(zone, table, checked_garage=None):
+def check_vertex_color(zone, table, checked_garage, start_night_sources):
     """--check (#2321): every vertex-coloured key's instance in the zone draws the vertex colour."""
     rx, masters = vertex_color_masters(table)
     wanted, bad, seen = set(masters.values()), [], set()
@@ -500,9 +501,10 @@ def check_vertex_color(zone, table, checked_garage=None):
             seen.add(mi.get_path_name())
             if not mi.get_path_name().startswith(f"{GENERATED_ROOT}/{zone}/"):
                 continue  # a rule's hand-made material: tests/test_materials.py checks that it uses the vertex colour
-            if mi.get_path_name() in (checked_garage or set()):
-                continue  # #2404: source/vertex/map/power checked on the Generated garage master immediately before this
-            if mi.get_base_material().get_path_name() not in wanted and not textured(mi):
+            if mi.get_path_name() in checked_garage:
+                continue  # the garage and unlit material checks already verified the vertex-colour graph
+            source = start_night_sources.get(mi.get_path_name(), mi)
+            if source.get_base_material().get_path_name() not in wanted and not textured(source):
                 bad.append(f"{mi.get_name()} ({mi.get_base_material().get_path_name()})")
     if bad:
         raise RuntimeError(f"{zone}: {len(bad)} vertex-coloured keys on a master without vertex colour, e.g. {bad[:3]}: run import_world.py")
@@ -754,6 +756,7 @@ def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, labels, gar
     apply_unlit_labels(zone, table, labels)  # #2424/#2435: plain, vertex-coloured and textured Basic
     garage_materials.apply(zone, table, garage_data or {})  # #2404: actual Basic bake, maps and cut-outs remain unlit
     apply_instance_overrides(zone, table)  # #2440: before prepare_zone, which reads the blend mode for Nanite
+    start_night.apply(zone, by_id, GENERATED_ROOT)
     double = apply_double_sided(zone)
     shadows = apply_shadows(by_id, extras)
     prepare_zone(zone)
@@ -960,7 +963,11 @@ def main(argv):
         check_shadows(zone, glb_path)
         checked_garage = garage_materials.check(zone, table, garage_data)
         checked_unlit = check_unlit_labels(zone, table, labels) or set()
-        check_vertex_color(zone, table, checked_garage | checked_unlit)
+        start_night_sources = {}
+        if zone in start_night.SURFACES:
+            by_id = {actor.get_actor_label(): actor for actor in level_actors()}
+            start_night_sources = start_night.apply(zone, by_id, GENERATED_ROOT, check_only=True)
+        check_vertex_color(zone, table, checked_garage | checked_unlit, start_night_sources)
         if zone in stair_daylight.SOURCE_BY_ZONE:
             check_stair_daylight(zone, node_extras(glb_path))
         check_instance_overrides(zone, table)

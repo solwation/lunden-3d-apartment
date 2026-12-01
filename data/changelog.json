@@ -1,4 +1,5 @@
 [
+  {"id": 1791, "date": "2026-12-01", "text": "Vid START i Unreal-versionen är Hus L:s övre puts mörkare och bollplanen har ett blåare nattsken.", "issues": [2421]},
   {"id": 1790, "date": "2026-11-30", "text": "Elcentralen i hallen kan slå ut strömmen i Unreal-versionen. Håll E medan du siktar på säkringarna för att laga den.", "issues": [2531]},
   {"id": 1789, "date": "2026-11-30", "text": "I Unreal hörs skåp, lådor och tippluckor när du öppnar och stänger dem i L1007.", "issues": [2530]},
   {"id": 1788, "date": "2026-11-30", "text": "En liten siktprick i mitten av spelvyn hjälper dig att sikta i Unreal-versionen.", "issues": [2537]},
