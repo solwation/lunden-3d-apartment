@@ -91,12 +91,16 @@ float joint = Joint > 0.0 ? 1.0 - smoothstep(hj, hj + max(hj, 0.0006), edge) : 0
 # over that footprint for each of the two alternating rows. The complement is the mortar coverage.
 # #2393: the web draws this brick from a canvas of a few hundred px per UV unit, whose 1.5-2 px joints the canvas
 # box-filters and the GPU then magnifies bilinearly. Close up that blur (TexelBlur, in UV units) shows as soft joints
-# that never reach the full mortar colour; it replaces the pixel footprint while it is the wider of the two, so distant
-# walls keep the plain pixel integration (a narrower footprint brings #2318's moiré back on Hus L's courtyard façade).
+# that never reach the full mortar colour. Where the source texel is larger, keep #2393's calibrated box.
+# At minification, approximate the bilinear tent for resolved joints and retain a box for unresolved joints (#2428).
 # BedJoint, when > 0, is the bed joint along V (the web's canvases draw 1.5 px bed and 2 px head joints).
 BRICK_FILTER = r"""
 if (FilterBrick > 0.5) {
-    float2 footprint = max(fwidth(UV), TexelBlur) / S;
+    // With magnification, keep the calibrated single-box blur. At minification,
+    // combine the source and pixel widths and approximate the bilinear filter's tent.
+    float2 pixel = fwidth(UV);
+    float filterDistance = smoothstep(0.9, 1.8, max(pixel.x, pixel.y) / max(TexelBlur, 0.0001));
+    float2 footprint = lerp(max(pixel, TexelBlur), sqrt(pixel * pixel + TexelBlur * TexelBlur), filterDistance) / S;
     float2 gap = saturate(float2(Joint, BedJoint > 0.0 ? BedJoint : Joint) / S);
     float4 span = max(float4(footprint.xx, 0.5 * footprint.yy), 0.0001);
     float4 faceWidth = float4(1.0 - gap.xx, 0.5 * (1.0 - gap.yy));
@@ -109,8 +113,27 @@ if (FilterBrick > 0.5) {
     float4 area = (floor(hi) - floor(lo)) * faceWidth
                 + min(frac(hi), faceWidth) - min(frac(lo), faceWidth);
     float4 coverage = saturate(area / span);
+    struct BrickTent {
+        float4 cdf(float4 q) {
+            float4 ramp = saturate(1.0 - abs(q));
+            return lerp(0.5 * ramp * ramp, 1.0 - 0.5 * ramp * ramp, step(0.0, q));
+        }
+        float4 face(float4 c, float4 width, float4 support) {
+            float4 total = 0.0;
+            // The tent is used only with gap/support > .5; adjacent periods suffice.
+            [unroll] for (int k = -1; k <= 1; ++k) {
+                total += cdf((k + width - c) / (0.5 * support))
+                       - cdf((k - c) / (0.5 * support));
+            }
+            return saturate(total);
+        }
+    };
+    BrickTent brickTent;
+    float2 jointPixels = gap / max(footprint, 0.0001);
+    float4 resolved = smoothstep(0.5, 0.8, float4(jointPixels.xx, jointPixels.yy)) * filterDistance;
+    coverage = lerp(coverage, brickTent.face(center, faceWidth, span), resolved);
     joint = saturate(1.0 - dot(coverage.xy, coverage.zw));
-    float2 cells = fwidth(UV) / S;
+    float2 cells = pixel / S;
     float detail = 1.0 - smoothstep(0.5, 2.0, max(cells.x, cells.y));
     Variation *= detail;
     Grain *= detail;
@@ -119,6 +142,15 @@ if (FilterBrick > 0.5) {
     LightnessJitter *= detail;
 }
 """
+# #2428: shaded-brick comparison after #2424. Apply the clear-day calibration
+# through material AO, which the shared diffuse pass already reads.
+BRICK_AO = r"""
+float clearDaylight = saturate(Daylight) * (1.0 - saturate(Overcast));
+return lerp(1.0, 0.84, saturate(FilterBrick) * clearDaylight);
+""".strip()  # guess: relative diffuse response on the locked day views
+BRICK_WEATHER = ("Daylight", "Overcast")
+
+
 # #2427: HueJitter, SaturationJitter and LightnessJitter are the full ranges of the web canvases' per-brick
 # THREE.Color.offsetHSL((rand - 0.5) * range, ...) (src/exterior.js brickTexture, src/surroundings.js facadeTexture and
 # brickCourses). three.js offsets the HSL of the linear (working-space) colour, and the face colour is linear here too,
@@ -273,6 +305,8 @@ def collection_reads(spec):
     """#2408: {collection: parameter names} the entry's graph reads through CollectionParameter expressions."""
     if spec.get("graph") in ("grass", "gravel"):
         return {CALENDAR: ("Month",)}
+    if spec.get("graph") == "tiled":
+        return {river_material.WEATHER: BRICK_WEATHER}
     if spec.get("graph") == "river":
         return river_material.reads(spec)
     if spec.get("graph") == BAKED:
@@ -296,8 +330,7 @@ def spec_hash(path, spec):
         parts.append(Path(river_material.__file__).read_text(encoding="utf-8"))
         parts.append(river_material.display_gain())  # #2410: follows build_lighting.EXPOSURE_BIAS
     if spec.get("graph") == "tiled":
-        parts.append(BRICK_FILTER)
-        parts.append(TILED_HSL)  # #2427
+        parts.extend((BRICK_FILTER, BRICK_AO, TILED_HSL))
     if spec.get("graph") == backdrop_material.GRAPH:
         parts.extend([backdrop_material.canvas_hash(spec), Path(backdrop_material.__file__).read_text(encoding="utf-8")])
     if spec.get("graph") == BAKED:
@@ -371,10 +404,34 @@ def tiled_graph(m, spec):
         if not mel.connect_material_expressions(vector_param(m, name, value, -900, y), "", custom, name):
             raise RuntimeError("could not connect " + name)
         y += 150
-    for name, value in TILED_SCALARS.items():
-        if not mel.connect_material_expressions(scalar_param(m, name, value, -900, y), "", custom, name):
+    scalars = {name: scalar_param(m, name, value, -900, y + 100 * i)
+               for i, (name, value) in enumerate(TILED_SCALARS.items())}
+    for name, node in scalars.items():
+        if not mel.connect_material_expressions(node, "", custom, name):
             raise RuntimeError("could not connect " + name)
-        y += 100
+    weather = eal.load_asset(river_material.WEATHER)
+    if not weather:
+        raise RuntimeError("Run build_lighting.py before rebuilding the tiled master")
+    ao = mel.create_material_expression(m, unreal.MaterialExpressionCustom, -500, 300)
+    pins = []
+    for name in ("FilterBrick", *BRICK_WEATHER):
+        pin = unreal.CustomInput()
+        pin.set_editor_property("input_name", name)
+        pins.append(pin)
+    ao.set_editor_property("inputs", pins)
+    ao.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    ao.set_editor_property("description", "LundenBrickAmbientOcclusion")
+    ao.set_editor_property("code", BRICK_AO)
+    if not mel.connect_material_expressions(scalars["FilterBrick"], "", ao, "FilterBrick"):
+        raise RuntimeError("could not connect brick AO filter")
+    for i, name in enumerate(BRICK_WEATHER):
+        param = mel.create_material_expression(m, unreal.MaterialExpressionCollectionParameter, -900, -450 + i * 100)
+        param.set_editor_property("collection", weather)
+        param.set_editor_property("parameter_name", name)
+        if not mel.connect_material_expressions(param, "", ao, name):
+            raise RuntimeError("could not connect brick AO " + name)
+    if not mel.connect_material_property(ao, "", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION):
+        raise RuntimeError("could not connect brick ambient occlusion")
     rgb = mel.create_material_expression(m, unreal.MaterialExpressionComponentMask, -250, 0)
     for c, on in (("r", True), ("g", True), ("b", True), ("a", False)):
         rgb.set_editor_property(c, on)
