@@ -61,6 +61,13 @@ export function hedgeImportSignature(materials, helper) {
   return hash.digest('hex');
 }
 
+/** #2550: instanced_materials.signature(), stamped only on the zones build_vegetation.py draws as foliage instances. */
+export const INSTANCED_ZONES = ['vegetation'];
+export function instancedUsageSignature(helper) {
+  const normalised = Buffer.from(helper.toString('latin1').replace(/\r\n/g, '\n'), 'latin1');
+  return createHash('sha256').update('instancedUsage-v1\0').update(normalised).digest('hex');
+}
+
 export function importerFacts(root = ROOT, materials = {}) {
   const src = fs.readFileSync(path.join(root, 'tools/unreal-engine/python/import_world.py'), 'utf8');
   const m = src.match(/^IMPORTER_VERSION\s*=\s*(\d+)/m);
@@ -69,6 +76,7 @@ export function importerFacts(root = ROOT, materials = {}) {
     importerVersion: Number(m[1]),
     materialMap: textSha(path.join(root, 'tools/unreal-engine/material-map.json')),
     hedgeImport: hedgeImportSignature(materials, fs.readFileSync(path.join(root, 'tools/unreal-engine/python/hedge_material.py'))),
+    instancedUsage: instancedUsageSignature(fs.readFileSync(path.join(root, 'tools/unreal-engine/python/instanced_materials.py'))),
     engine: fs.readFileSync(path.join(root, 'unreal/Lunden/ENGINE_VERSION'), 'utf8').trim(),
   };
 }
@@ -95,6 +103,7 @@ export function zoneProblems(entry, manifest, generated, facts) {
   if (stamp.importerVersion !== facts.importerVersion) out.push(`${zone}: imported by importer v${stamp.importerVersion}, the checkout has v${facts.importerVersion}`);
   if (stamp.materialMap !== facts.materialMap) out.push(`${zone}: imported with another material-map.json`);
   if (stamp.hedgeImport !== facts.hedgeImport) out.push(`${zone}: imported with another hedge helper or source profile (hedgeImport)`);
+  if (INSTANCED_ZONES.includes(zone) && stamp.instancedUsage !== facts.instancedUsage) out.push(`${zone}: imported without the current instanced-material usage rule (instancedUsage, #2550)`);
   if (!(stamp.engine === facts.engine || String(stamp.engine ?? '').startsWith(`${facts.engine}-`))) out.push(`${zone}: imported on engine ${stamp.engine}, the project is locked to ${facts.engine}`);
   if (out.length) return out;
   const listed = stamp.files ?? {};

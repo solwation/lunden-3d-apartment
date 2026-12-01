@@ -33,7 +33,8 @@ shared meshes); that level belongs to the importer and is never edited here. Thi
 
 Build the season and lighting collections with build_seasons.py and build_lighting.py before rebuilding the leaf master.
 The build is skipped when the imports, the export's vegetation data, this script and every output package are
-unchanged (build-stamp.json). --check verifies the materials' spec hashes and the level without writing.
+unchanged (build-stamp.json). --check verifies the materials' spec hashes and the level without writing. Both check
+that every foliage mesh slot has persisted InstancedStaticMeshes usage (instanced_materials.py, #2550).
 """
 import base64
 import hashlib
@@ -48,6 +49,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from prepare_nanite_materials import static_mesh_editor  # noqa: E402  set_editor_property leaves the fallback (#2297)
+import instanced_materials  # noqa: E402  #2550: every foliage slot needs persisted InstancedStaticMeshes usage
 
 MATERIALS = "/Game/Lunden/Vegetation"
 MASTER = MATERIALS + "/M_LundenFoliage"
@@ -757,6 +759,15 @@ def trunk_collision(veg, spawner):
     return counts
 
 
+def foliage_usage():
+    """#2550: the importer persists the usage on the zone's materials and the leaf master sets it; this builder only
+    checks, since Generated/vegetation/ belongs to import_world.py (its stamp hashes every package)."""
+    try:
+        instanced_materials.check_folder(FOLDER + "/Meshes", u)
+    except RuntimeError as err:
+        raise RuntimeError(f"{err}: run import_world.py --zones {ZONE} (#2550)") from err
+
+
 def main(argv):
     flags = {a for a in argv if a.startswith("--")}
     args = [a for a in argv if a and not a.startswith("--")]
@@ -766,6 +777,7 @@ def main(argv):
         materials(veg["look"], check=True)
         if not eal.does_asset_exist(TARGET):
             raise RuntimeError(f"LUNDEN_VEGETATION_CHECK failed: {TARGET} missing")
+        foliage_usage()
         u.log("LUNDEN_VEGETATION_CHECK_OK")
         return
     wrote = materials(veg["look"])
@@ -790,6 +802,7 @@ def main(argv):
         u.log(f"LUNDEN_VEGETATION_BUILD {TARGET}: {len(found)} instances in {len(index['meshes'])} foliage types {counts}; "
               f"{len(copied)} hedge copies {[h['id'] for h, _, _ in copied]}; trunk collision {index.get('trunkCollision')}; "
               f"{len(files)} packages")
+    foliage_usage()
     u.log("LUNDEN_VEGETATION_BUILD_OK")
 
 

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { zoneProblems, syncProblems, importerFacts, hedgeImportSignature, builderInputs, SYNC_STAMP } from '../check-import.mjs';
+import { zoneProblems, syncProblems, importerFacts, hedgeImportSignature, instancedUsageSignature, builderInputs, SYNC_STAMP } from '../check-import.mjs';
 import { hedgeProfile } from '../hedge-texture.js';
 import { ROOT } from '../sources.mjs';
 
@@ -92,6 +92,7 @@ stamp={'importerVersion':int(re.search(r'^IMPORTER_VERSION\\s*=\\s*(\\d+)',Path(
 tree=ast.parse(Path('tools/unreal-engine/python/import_world.py').read_text())
 fn=next(node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name=='stamp_current')
 env={'IMPORTER_VERSION':stamp['importerVersion'],'read_stamp':lambda zone:stamp,'package_files':lambda zone:{},
+     'instanced_signature':lambda zone:None,
      'unreal':types.SimpleNamespace(SystemLibrary=types.SimpleNamespace(get_engine_version=lambda:stamp['engine']))}
 exec(compile(ast.Module(body=[fn],type_ignores=[]),'stamp_current','exec'),env)
 assert env['stamp_current']('fixture',{'sha256':'H1'},stamp['materialMap'],stamp['hedgeImport'])[0]
@@ -120,4 +121,23 @@ print(json.dumps(stamp))`;
   const changedProfile = importerFacts(ROOT, changedMaterials);
   assert.notEqual(changedProfile.hedgeImport, current.hedgeImport);
   assert.match(zoneProblems(row, manifest, g, changedProfile).join('\n'), /hedgeImport/);
+});
+
+test('#2550: the foliage zone needs the Python instanced-usage signature; other zones ignore it', (t) => {
+  const g = fs.mkdtempSync(path.join(os.tmpdir(), 'instanced-gate-'));
+  t.after(() => fs.rmSync(g, { recursive: true, force: true }));
+  const current = importerFacts();
+  const py = spawnSync('python3', ['-c', "import sys;sys.path.insert(0,'tools/unreal-engine/python');import instanced_materials as m;print(m.signature())"],
+    { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(py.status, 0, py.stderr);
+  assert.equal(py.stdout.trim(), current.instancedUsage, 'Python and JS hash the same normalised helper');
+  const helper = fs.readFileSync(path.join(ROOT, 'tools/unreal-engine/python/instanced_materials.py'));
+  assert.equal(instancedUsageSignature(Buffer.from(helper.toString().replace(/\n/g, '\r\n'))), current.instancedUsage);
+  const facts2 = { ...facts, instancedUsage: current.instancedUsage };
+  importZone(g, 'vegetation', 'v1');
+  assert.match(zoneProblems(entry('vegetation', 'v1'), manifest, g, facts2).join('\n'), /instancedUsage, #2550/);
+  importZone(g, 'vegetation', 'v1', { instancedUsage: current.instancedUsage });
+  assert.deepEqual(zoneProblems(entry('vegetation', 'v1'), manifest, g, facts2), []);
+  importZone(g, 'fixture', 'f1');
+  assert.deepEqual(zoneProblems(entry('fixture', 'f1'), manifest, g, facts2), []);
 });

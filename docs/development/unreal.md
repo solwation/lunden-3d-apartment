@@ -3984,6 +3984,16 @@ the web's UV repeat. Interchange keeps these materials on the generated trunks.
   sample of trunks (the first blocking trunk of each kind and two home-block trunks).
 - The builder regenerates this level from the import under `Generated/VegetationWorld/`. The four assets under
   `/Game/Lunden/Vegetation/` are versioned. Lock the individual packages a rebuild needs to write.
+- **Instanced material usage (#2550).** Foliage instances need the InstancedStaticMeshes usage saved on every slot
+  material; without it UE logs "missing usage flag InstancedStaticMeshes! Default Material will be used in game" and
+  recompiles the instance at every editor start. The leaf master sets it itself. The bark, birch bark, hedge and
+  double-sided shrub slots keep the importer's instances under `Generated/vegetation/Materials/`, so
+  `import_world.py` persists the usage on that zone's non-leaf materials (`python/instanced_materials.py`: an
+  override on each Generated instance, the base usage on a Generated master such as `Generated/HedgeMaterials/M_*`;
+  authored and engine materials are never saved). Its signature is the `instancedUsage` stamp of the `vegetation`
+  zone only (checked identically by `check-import.mjs`), so a change re-imports just that zone. The importer's
+  `--check` and `build_vegetation.py` (build, skip and `--check`) verify every foliage slot read-only. Pure check:
+  `python3 tools/unreal-engine/tests/instanced_materials_test.py`.
 
 **Courtyard rails, entrance letters and hedges (#2325).** The export carries the RGBA rail texture from
 `src/surroundings.js` on the A/B/C loggias and the courtyard-edge fence. The glTF uses the web's

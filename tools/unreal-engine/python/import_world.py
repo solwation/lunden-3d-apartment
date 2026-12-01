@@ -30,6 +30,8 @@ Import (default):
      prepare_nanite_materials.prepare_zone moves meshes with unsupported material slots to the raster path and
      rebuilds their render data at once (the fingerprint must equal what a fresh editor computes, #2297), and keeps
      every Nanite mesh's fallback (collision, traces, non-Nanite drawing) at all its triangles (#2298);
+     the zone `vegetation`, which build_vegetation.py draws as foliage instances, gets the InstancedStaticMeshes usage
+     persisted on its non-leaf Generated materials (instanced_materials.py, #2550; its signature is in that stamp);
   4. saves, writes import-stamp.json (export hashes, a content fingerprint and the SHA-256 of every package file);
   5. checks (also run by --check without importing): fixture markers within 1 cm of measurements.json `fixture`,
      arrow tips (north -> Unreal -Y, east -> +X) within 1 cm, every door/window/light/furniture/interactive id present
@@ -58,6 +60,7 @@ import stair_daylight
 import start_night
 import patio_glass_material
 import hedge_material
+import instanced_materials
 
 SUPPORTED_FORMAT_VERSION = 1
 IMPORTER_VERSION = 10  # bump when the importer's output changes for the same export (forces a re-import)
@@ -194,6 +197,11 @@ def content_fingerprint(zone):
     return hashlib.sha256(text.encode("utf-8")).hexdigest(), len(actors), len(meshes)
 
 
+def instanced_signature(zone):
+    """#2550: only the zones drawn as foliage instances carry the rule's signature, so a change re-imports only them."""
+    return instanced_materials.signature() if zone in instanced_materials.ZONES else None
+
+
 def stamp_current(zone, glb_entry, map_sha, hedge_sha):
     """(True, why) when the zone needs no re-import: same export file, importer, engine, material map, and every
     package file byte-identical to what the last import wrote (a hand edit or a lost file forces a re-import)."""
@@ -201,9 +209,10 @@ def stamp_current(zone, glb_entry, map_sha, hedge_sha):
     if not stamp:
         return False, "no earlier import"
     want = {"glb": glb_entry["sha256"], "importerVersion": IMPORTER_VERSION, "engine": unreal.SystemLibrary.get_engine_version(),
-            "materialMap": map_sha, "hedgeImport": hedge_sha}
+            "materialMap": map_sha, "hedgeImport": hedge_sha, "instancedUsage": instanced_signature(zone)}
     have = {"glb": stamp.get("export", {}).get("sha256"), "importerVersion": stamp.get("importerVersion"),
-            "engine": stamp.get("engine"), "materialMap": stamp.get("materialMap"), "hedgeImport": stamp.get("hedgeImport")}
+            "engine": stamp.get("engine"), "materialMap": stamp.get("materialMap"), "hedgeImport": stamp.get("hedgeImport"),
+            "instancedUsage": stamp.get("instancedUsage")}
     changed = [k for k in want if want[k] != have[k]]
     if changed:
         return False, "changed: " + ", ".join(changed)
@@ -771,7 +780,8 @@ def clear_zone(zone):
         raise RuntimeError(f"{folder} still lists {len(left)} assets after clearing, e.g. {left[0]}")
 
 
-def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, hedge_sha, labels, garage_data=None, hedges=None):
+def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, hedge_sha, labels, garage_data=None, hedges=None,
+                instanced_skip=()):
     folder, stamp_file = f"{GENERATED_ROOT}/{zone}", os.path.join(zone_disk_dir(zone), STAMP)
     clear_zone(zone)
     # the actors go into a fresh blank (not World Partition) map, saved as Level_<zone> only after the import worked:
@@ -800,6 +810,8 @@ def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, hedge_sha, 
     double = apply_double_sided(zone)
     shadows = apply_shadows(by_id, extras)
     prepare_zone(zone)
+    if zone in instanced_materials.ZONES:  # #2550: build_vegetation.py draws these meshes as foliage instances
+        instanced_materials.prepare_zone(zone, instanced_skip)
     if not unreal.EditorLoadingAndSavingUtils.save_map(world, level_path(zone)):
         raise RuntimeError(f"could not save {level_path(zone)}")
     eal.save_directory(folder, only_if_is_dirty=False, recursive=True)
@@ -807,6 +819,7 @@ def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, hedge_sha, 
     files = package_files(zone)
     stamp = {"formatVersion": 1, "importer": "tools/unreal-engine/python/import_world.py", "importerVersion": IMPORTER_VERSION,
              "engine": unreal.SystemLibrary.get_engine_version(), "materialMap": map_sha, "hedgeImport": hedge_sha,
+             **({"instancedUsage": instanced_signature(zone)} if instanced_signature(zone) else {}),
              "export": {"path": glb_entry["path"], "sha256": glb_entry["sha256"], "sourceCommit": manifest["sourceCommit"],
                         "sourceDirty": manifest["sourceDirty"], "sourceHash": manifest.get("sourceHash")},
              "level": level_path(zone), "actors": n_actors, "assets": n_assets, "contentFingerprint": fingerprint,
@@ -970,6 +983,8 @@ def main(argv):
     table, map_sha = material_map()
     hedges = hedge_material.entries(measurements.get("materials", {}))
     hedge_sha = hedge_material.import_signature(hedges)
+    # #2550: the leaf-card slots get build_vegetation.py's versioned leaf instances, not the imported ones
+    instanced_skip = set(measurements.get("vegetation", {}).get("look", {}).get("leafKeys", []))
     # All source profiles must be represented by an actual GLB primitive somewhere
     # in the complete export, even when this invocation imports only a zone subset.
     hedge_inventory = {entry["zone"]: hedge_material.expected_keys(glb_json(os.path.join(export_dir, entry["path"])), hedges)
@@ -1004,7 +1019,8 @@ def main(argv):
                 unreal.log(f"LUNDEN_IMPORT zone {zone}: skipped, {why} ({len(read_stamp(zone)['files'])} package files byte-identical)")
             else:
                 unreal.log(f"LUNDEN_IMPORT zone {zone}: importing ({'forced' if force else why})")
-                import_zone(zone, glb_path, entry, manifest, table, map_sha, hedge_sha, labels, garage_data, hedges=hedges)
+                import_zone(zone, glb_path, entry, manifest, table, map_sha, hedge_sha, labels, garage_data, hedges=hedges,
+                            instanced_skip=instanced_skip)
         load_level(zone)
         check_ids(zone, glb_path)
         check_collision(zone, glb_path)
@@ -1023,6 +1039,8 @@ def main(argv):
             check_stair_daylight(zone, node_extras(glb_path))
         check_instance_overrides(zone, table)
         hedge_material.process(zone, hedges, glb_path, check_only=True)
+        if zone in instanced_materials.ZONES:
+            instanced_materials.prepare_zone(zone, instanced_skip, check_only=True)
         apply_gltf_translucency(zone, table, check_only=True)
         if zone == "fixture":
             check_fixture(measurements)
