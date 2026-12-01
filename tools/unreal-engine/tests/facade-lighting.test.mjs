@@ -5,7 +5,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { COURTYARD, GLASS_PANES, HUS_L, SITE } from '../../../src/config.js';
+import { COURTYARD, GLASS_PANES, HUS_L, NEIGHBOR_OPENINGS, SITE } from '../../../src/config.js';
 import { poolGeometry } from '../../../src/groundglow.js';
 import { paneTints } from '../../../src/glasspanes.js';
 import { roomVertex } from '../../../src/interiormap.js';
@@ -117,12 +117,21 @@ test('the shared site glass keeps its builder’s house and the garage as G', as
     createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}
   }) }) };
   try {
-    const source = buildWindowLights();
+    const routine = 'Hus C:e:0:25.53';
+    const panes = [
+      {x: -51.368, y: 1.397, z: 26.0017, width: .7774, height: 1.028},
+      {x: -51.368, y: 2.0765, z: 26.0017, width: .7774, height: .281},
+      {x: -51.368, y: 1.55, z: 26.6512, width: .4716, height: 1.334},
+    ];
+    const source = buildWindowLights([{house: 'Hus C', face: 'e', st: 0, a0: 25.53, panes}]);
     group.userData.windows = source;
     group.add(source.object);
     world.object.updateMatrixWorld(true);
     const exported = facadeLightingData(world, ['kvarteret']);
     assert.equal(exported.windows.length, source.habits.length);
+    assert.deepEqual(exported.windows.filter(w => w.routine === routine).map(w => w.plainGlazing), [false, true, true]);
+    assert.ok(exported.windows.filter(w => w.house === 'external').every(w => !w.plainGlazing));
+    for (const [key, value] of Object.entries(exported.siteGlass)) assert.equal(value, NEIGHBOR_OPENINGS[key]);
     const external = source.habits.flatMap((h,i) => !h.house ? [i] : []);
     assert.equal(external.length, 86);
     const matrix = new THREE.Matrix4(), position = new THREE.Vector3();

@@ -63,6 +63,7 @@ import ground_litter  # noqa: E402
 import river_material  # noqa: E402
 import collection_ids  # noqa: E402
 import screen_wall  # noqa: E402
+import site_glass  # noqa: E402
 import stair_daylight  # noqa: E402
 
 eal = unreal.EditorAssetLibrary
@@ -309,6 +310,8 @@ def collection_reads(spec):
         return {river_material.WEATHER: BRICK_WEATHER}
     if spec.get("graph") == "river":
         return river_material.reads(spec)
+    if spec.get("graph") == site_glass.GRAPH:
+        return {river_material.WEATHER: ("Night",)}
     if spec.get("graph") == BAKED:
         names = ("PowerAvailable",)
         if spec.get("stairDaylight"):
@@ -326,6 +329,8 @@ def spec_hash(path, spec):
         parts.append({"glassLightingMode": "TLM_SURFACE_PER_PIXEL_LIGHTING"})
     if spec.get("litter"):  # #2433: the litter / gravel code generators (the numbers are in spec["ground"])
         parts.append(Path(ground_litter.__file__).read_text(encoding="utf-8").replace("\r\n", "\n"))
+    if spec.get("graph") == site_glass.GRAPH:
+        parts.extend([site_glass.shader(spec), Path(site_glass.__file__).read_text(encoding="utf-8")])
     if spec.get("graph") == "river":
         parts.append(Path(river_material.__file__).read_text(encoding="utf-8"))
         parts.append(river_material.display_gain())  # #2410: follows build_lighting.EXPOSURE_BIAS
@@ -914,11 +919,15 @@ def build_master(path, spec, existing):
         m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
     if spec.get("graph") == backdrop_material.GRAPH:
         backdrop_material.build(m, spec, vector_param, scalar_param)
+    elif spec.get("graph") == site_glass.GRAPH:
+        site_glass.build(m, spec, linear)
     else:
         GRAPHS[spec.get("graph", "constant")](m, spec)
     if spec.get("graph") != "glass" and spec.get("opacity") is None:  # translucent: the raster path (#2276)
         mel.set_base_material_usage(m, NANITE, True)
-    mel.recompile_material(m)
+    errors = list(mel.recompile_material(m))
+    if spec.get("graph") == site_glass.GRAPH and errors:
+        raise RuntimeError(f"{path}: material compile failed: {errors}")
     return m
 
 
@@ -988,6 +997,8 @@ def check(table):
             problems.append(f"{path}: incorrect backdrop texture, vertex-colour wiring, or face settings")
         if spec.get("graph") == screen_wall.GRAPH and not screen_wall.check(asset):
             problems.append(f"{path}: incorrect screen-wall texture, roughness or UV wrapping")
+        if spec.get("graph") == site_glass.GRAPH and not site_glass.check(asset, spec, uses_vertex_color):
+            problems.append(f"{path}: incorrect reflection shader, vertex tint, or raster setting")
         if spec.get("graph") == "river":
             problems.extend(f"{path}: {error}" for error in river_material.check(asset, spec))
         if isinstance(asset, unreal.Material):
@@ -1043,6 +1054,7 @@ def build_entries(materials, force=False):
                 and (spec.get("graph") not in GROUND_CODE or seasonal_ground(existing, spec))
                 and (spec.get("graph") != backdrop_material.GRAPH or backdrop_material.check(existing, spec, uses_vertex_color))
                 and (spec.get("graph") != screen_wall.GRAPH or screen_wall.check(existing))
+                and (spec.get("graph") != site_glass.GRAPH or site_glass.check(existing, spec, uses_vertex_color))
                 and (spec.get("graph") != BAKED or baked_light_ok(existing, spec))
                 and (spec.get("graph") != GLTF_LABEL or unlit_label_ok(existing))
                 and (spec.get("graph") != GLTF_FORWARD or gltf_forward_ok(existing))
@@ -1091,7 +1103,8 @@ def prepare_generated_materials(table, check_only):
     each machine and keeps already current assets.
     """
     graphs = (BAKED, GLTF_LABEL, GLTF_FORWARD, screen_wall.GRAPH)
-    subset = {path: spec for path, spec in table["materials"].items() if spec.get("graph") in graphs}
+    subset = {path: spec for path, spec in table["materials"].items()
+              if spec.get("graph") in graphs or (spec.get("graph") == site_glass.GRAPH and "siteGlass" in spec)}
     if not subset:
         return
     if check_only:
@@ -1118,6 +1131,7 @@ def main(argv):
         raise RuntimeError("Re-export the world to include the river surface measurements")
     set_river_data(table["materials"], surface)
     set_ground_data(table["materials"], measurements)
+    site_glass.set_source(table["materials"], measurements)
     if "--check" in argv:
         problems = ground_litter.check_textures(measurements)
         for p in problems:

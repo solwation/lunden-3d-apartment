@@ -15,7 +15,7 @@ import { addRoadFrame } from './streetwear.js';
 import { wetGround } from './wetground.js';
 import { grassUV, grassMaterial } from './grass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { SITE as S, COLORS, SEASON, COURTYARD, GARAGE, CORE_A, CORE_B, CORE_C, NEIGHBOR_OPENINGS as O, WINDOW_SCHEDULE as W2120, HUS_L, FOLIAGE, ELEVATION, TERRAIN_FAR, SOUTH_PLATEAU, PADDOCK, PARKING_SEAM, MUSSELS, RENDER_SURFACE, GLASS_PANES } from './config.js';
+import { SITE as S, COLORS, SEASON, COURTYARD, GARAGE, CORE_A, CORE_B, CORE_C, NEIGHBOR_OPENINGS as O, WINDOW_SCHEDULE as W2120, HUS_L, FOLIAGE, ELEVATION, TERRAIN_FAR, SOUTH_PLATEAU, PADDOCK, PARKING_SEAM, MUSSELS, RENDER_SURFACE, GLASS_PANES, ROOM_MAP } from './config.js';
 import { gridGround, southPointGround } from './elevation.js';
 import { glowMaterial, poolGeometry, washGeometry, fadeGlow, fadeGlowWithFog } from './groundglow.js';
 import { neighborGlass } from './neighborglass.js';
@@ -1788,7 +1788,12 @@ export function buildWindowLights(detailed=[]) {
       const detailedOpening=detailed.find(d=>d.house===b.name&&d.face===o.face&&d.st===o.st&&d.a0===o.a0);
       if(detailedOpening){
         const routine=`${b.name}:${o.face}:${o.st}:${o.a0}`;
-        for(const p of detailedOpening.panes)spots.push({x:p.x+o.n[0]*(.05-O.site.paneOut),y:p.y,z:p.z+o.n[1]*(.05-O.site.paneOut),n:o.n,s:[p.width/1.25,p.height/1.45,1],routine,house:localHouse(b)});
+        for (const p of detailedOpening.panes) {
+          // The flat detailed panes below roomVertex's minimum keep the opaque reflecting glass.
+          const plainGlazing = Math.min(p.width, p.height) < ROOM_MAP.minPane * 2;
+          spots.push({x:p.x+o.n[0]*(.05-O.site.paneOut),y:p.y,z:p.z+o.n[1]*(.05-O.site.paneOut),n:o.n,
+            s:[p.width/1.25,p.height/1.45,1],routine,house:localHouse(b),plainGlazing});
+        }
         continue;
       }
       const len = o.a1 - o.a0, h = o.y1 - o.y0 - 0.1;
@@ -1850,7 +1855,7 @@ export function buildWindowLights(detailed=[]) {
   let last = -1, lastPower = true, lastNight = -1, flickT = -1;
   const paint = (i, k, rgb, f = 1) => mesh.setColorAt(i, col.setRGB(rgb[0] * k * f, rgb[1] * k * f, rgb[2] * k * f));
   return {
-    object: mesh, spill, habits,
+    object: mesh, spill, habits, plainGlazing: spots.map(p => p.plainGlazing === true),
     /** hour 0–24, night 0 (day) … 1 (night): switch windows as their routines say; `power` false: Kv. Lunden's windows dark (#604).
      *  #2120: soft fades (re-evaluated every 0.01 h), and the few TV windows flicker blue at most every WINDOW_SCHEDULE.tv.step s. */
     update(hour, night, power = true) {
@@ -2197,6 +2202,6 @@ export function* surroundingsParts({ grass, husL = null }) {
   const windows = buildWindowLights(details.list), street = buildStreet(groundY, lampGroundY, treeFeet); // #1363: path poles/pools follow actual terrain
   group.add(windows.object, ...(windows.spill ? [windows.spill] : []), street.object, buildStreetSigns(groundY)); // + street name signs at the junctions (#583)
   group.userData.streetLamps = street.lamps; // #2039: the avatars' lamp light
-  group.userData.windows = { object: windows.object, habits: windows.habits, update(hour, night, power = true) { for (const b of backdrops) b.userData.updateClocks(hour); windows.update(hour, night, power); updateLoggiaLamps(night, power); street.update(night);setRoomNight(night);glassMaterial.envMapIntensity=roomGlass.envMapIntensity=THREE.MathUtils.lerp(O.reflectionDay,O.reflectionNight,night); } };
+  group.userData.windows = { object: windows.object, habits: windows.habits, plainGlazing: windows.plainGlazing, update(hour, night, power = true) { for (const b of backdrops) b.userData.updateClocks(hour); windows.update(hour, night, power); updateLoggiaLamps(night, power); street.update(night);setRoomNight(night);glassMaterial.envMapIntensity=roomGlass.envMapIntensity=THREE.MathUtils.lerp(O.reflectionDay,O.reflectionNight,night); } };
   return group;
 }

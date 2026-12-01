@@ -52,6 +52,7 @@ import sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 MASTER_PARAMS = {
     "screen-wall": set(),  # #2443: source canvases on UV0, no procedural tiling/tint parameters
+    "site-glass": set(),  # #2455: tint and optical settings follow the export
     "surface": {"BaseColor", "Roughness", "Metallic"},
     "tiled": {"FilterBrick", "BedJoint", "TexelBlur", "HueJitter", "SaturationJitter", "LightnessJitter", "Size", "Color", "JointColor", "Joint", "Bond", "Stagger", "Variation", "Grain", "Roughness", "JointRoughness"},
     "backdrop-texture": {"BaseColor", "Roughness", "Metallic"},
@@ -217,7 +218,8 @@ def vertex_color_check(export_dir, table, rule_rx, errors):
             draws_land = parent.get("graph") == "river" and parent.get("mode") == "edge"
             # #2441: a grass instance with BedWeight reads COLOR_0 red as the terrain's river-bed mud share
             bed = parent.get("graph") == "grass" and spec.get("params", {}).get("BedWeight", 0) > 0
-            if not (parent.get("graph") in (GLTF_VC, BAKED) or backdrop_vc or draws_land or bed or (parent.get("graph") in ("grass", "gravel") and weight > 0)):
+            if not (parent.get("graph") in (GLTF_VC, BAKED, "site-glass") or backdrop_vc or draws_land or bed
+                    or (parent.get("graph") in ("grass", "gravel") and weight > 0)):
                 errors.append(f"vertex-coloured key {where}: rule material {target} does not multiply the vertex colour in")
         if not unruled:
             continue  # every mesh using the key gets a rule's material
@@ -421,6 +423,8 @@ def main(argv):
                                            or not re.fullmatch(r"#[0-9a-f]{6}", spec.get("color", "#ffffff"))):
             errors.append(f"{path}: a {BAKED} master is generated (under /Game/Lunden/Generated/), two-sided, with emergency 0-1, "
                           "an optional opacity 0-1 and an optional #rrggbb color")
+        if spec.get("graph") == "site-glass" and (not path.startswith("/Game/Lunden/Generated/") or not spec.get("raster")):
+            errors.append(f"{path}: site glass must be generated and use raster geometry")
         if spec.get("graph") == "backdrop-texture":
             canvas = spec.get("canvas", "")
             if not re.fullmatch(r"[A-Za-z]+", canvas) or not os.path.isfile(os.path.join(

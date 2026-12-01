@@ -10,6 +10,7 @@ import build_lighting as lighting
 import facade_scene as facade
 import facade_wash
 import collection_ids
+import neutral_tonemap
 
 ASSETS = u.EditorAssetLibrary
 MEL = u.MaterialEditingLibrary
@@ -18,6 +19,7 @@ LEVEL = DIR + "/Level_facade_lighting"
 LOCAL_MPC = DIR + "/MPC_LundenFacade"
 CONTROLLER = DIR + "/BP_LundenFacade"
 DISPLAY_WASH = DIR + "/M_FacadeDisplayWash"
+DISPLAY_WINDOW = DIR + "/M_FacadeDisplayWindow"
 DISPLAY_WASH_TAG = "lunden:facade-display-wash"
 DISPLAY_WASH_PRIORITY = 22
 PLANE = "/Engine/BasicShapes/Plane"
@@ -39,7 +41,7 @@ def weather_reads():
 def unresolved_reads():
     """#2408: facade materials whose collection expressions no longer name a parameter."""
     out = []
-    for path in [DISPLAY_WASH, *(DIR + "/M_Facade_" + kind for kind in facade.FIELDS)]:
+    for path in [DISPLAY_WASH, DISPLAY_WINDOW, *(DIR + "/M_Facade_" + kind for kind in facade.FIELDS)]:
         if ASSETS.does_asset_exist(path):
             out += [f"{path}: {e}" for e in collection_ids.unresolved(ASSETS.load_asset(path))]
     return out
@@ -141,20 +143,27 @@ def display_wash(surfaces, wall):
     return mat
 
 
-def material(kind, spec, weather, wall):
-    mat = asset(DIR + "/M_Facade_" + kind, u.Material, u.MaterialFactoryNew())
+def material(kind, spec, weather, wall, display=False):
+    path = DISPLAY_WINDOW if display else DIR + "/M_Facade_" + kind
+    mat = asset(path, u.Material, u.MaterialFactoryNew())
     collection_ids.clear_graph(mat)  # #2408: no orphaned collection expression survives a rebuild
     mat.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
     blend = {"room": u.BlendMode.BLEND_TRANSLUCENT, "lens": u.BlendMode.BLEND_OPAQUE, "band": u.BlendMode.BLEND_OPAQUE,
              "pergola": u.BlendMode.BLEND_MASKED}
     mat.set_editor_property("blend_mode", blend.get(kind, u.BlendMode.BLEND_ADDITIVE))
     mat.set_editor_property("two_sided", kind == "wash")  # room face normals are exported individually
-    names = facade.FIELDS[kind] + facade.INPUTS[kind]
+    sources = SOURCES
+    inputs = facade.INPUTS[kind]
+    if display:
+        sources = {**sources, "OpaqueScene": u.MaterialExpressionSceneColor, "Exposure": u.MaterialExpressionEyeAdaptation}
+        inputs = [*inputs, "OpaqueScene", "Exposure"]
+    names = facade.FIELDS[kind] + inputs
     code = MEL.create_material_expression(mat, u.MaterialExpressionCustom, -300, 0)
     code.set_editor_property("inputs", [custom_input(n) for n in names])
     code.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT4)
-    code.set_editor_property("code", facade.shader(kind, spec))
-    sources = SOURCES
+    body = (facade.display_window_shader(spec, neutral_tonemap.NEUTRAL_HLSL, neutral_tonemap.OETF_HLSL)
+            if display else facade.shader(kind, spec))
+    code.set_editor_property("code", body)
     for i, name in enumerate(names):
         if name in facade.FIELDS[kind]:
             e = MEL.create_material_expression(mat, u.MaterialExpressionScalarParameter, -800,i*65)
@@ -181,7 +190,7 @@ def material(kind, spec, weather, wall):
         if not MEL.connect_material_expressions(code, "", mask, ""):
             raise RuntimeError(f"{kind}: failed to connect {channels}")
         output = mask
-        if prop == u.MaterialProperty.MP_EMISSIVE_COLOR:
+        if prop == u.MaterialProperty.MP_EMISSIVE_COLOR and not display:
             # The desktop shader returns scene colour at its own exposure. Convert that colour to native
             # radiance using the measured game exposure in the two November reference views (#2324).
             output = MEL.create_material_expression(mat, u.MaterialExpressionMultiply, 80, -75)
@@ -208,10 +217,15 @@ def material(kind, spec, weather, wall):
                 raise RuntimeError(f"{kind}: failed to connect the facade radiance conversion")
         if not MEL.connect_material_property(output, "", prop):
             raise RuntimeError(f"{kind}: failed to connect {channels} output")
-    MEL.recompile_material(mat)
-    ASSETS.set_metadata_tag(mat, "Lunden.Assumption",
-                            "source sRGB colours, with native exposure removed before tone mapping (#2450)"
-                            if kind == "pergola" else "guess: native facade radiance calibrated to the matched November game views (#2324)")
+    errors = list(MEL.recompile_material(mat))
+    if display and errors:
+        raise RuntimeError(f"{path}: material compile failed: {errors}")
+    assumption = "guess: native facade radiance calibrated to the matched November game views (#2324)"
+    if display:
+        assumption = "source sRGB additive light over the exposed opaque glass (#2455)"
+    elif kind == "pergola":
+        assumption = "source sRGB colours, with native exposure removed before tone mapping (#2450)"
+    ASSETS.set_metadata_tag(mat, "Lunden.Assumption", assumption)
     lighting.save(mat)
     return mat
 
@@ -265,13 +279,13 @@ def level(rows, spec, materials, manager, display_material):
     settings.set_editor_property("weighted_blendables", u.WeightedBlendables(array=[blend]), notify)
     volume.set_editor_property("settings", settings, notify)
 
-    def place(label, tags, mesh, kind, values, pos, rot, scale):
+    def place(label, tags, mesh, kind, values, pos, rot, scale, plain_glazing=False):
         actor = actors.spawn_actor_from_class(u.StaticMeshActor, pos, rot)
         actor.set_actor_label(label)
         actor.tags = [u.Name(t) for t in tags]
         comp = actor.get_component_by_class(u.StaticMeshComponent)
         comp.set_static_mesh(mesh)
-        comp.set_material(0, materials[kind])
+        comp.set_material(0, materials["displayWindow" if plain_glazing else kind])
         comp.set_editor_property("cast_shadow", False)
         # An explicit profile disables static mesh default collision when the saved sublevel registers again.
         comp.set_collision_profile_name("NoCollision")
@@ -284,7 +298,7 @@ def level(rows, spec, materials, manager, display_material):
         rot = u.MathLibrary.make_rot_from_xz(u.Vector(ny,-nx,0), u.Vector(nx,ny,0))
         w,h = r["size"]
         place(f"Facade_{r['house']}_{r['kind']}_{i}", ["facade:"+r["kind"], "house:"+r["house"]],
-              template, r["kind"], r["values"], u.Vector(*r["xyz"]), rot, u.Vector(w/100,h/100,1))
+              template, r["kind"], r["values"], u.Vector(*r["xyz"]), rot, u.Vector(w/100,h/100,1), r.get("plainGlazing", False))
     for s in spec["surfaces"]:
         if s["name"] in facade_wash.WALL_WASHES:
             continue
@@ -321,6 +335,7 @@ def main(argv):
         digest.update(p.read_bytes())
     # #2408: the weather collection's parameter GUIDs; a collection rebuilt with new ones rebuilds the facade materials
     digest.update(json.dumps(collection_ids.ids(weather_reads()), sort_keys=True).encode())
+    digest.update((neutral_tonemap.NEUTRAL_HLSL + neutral_tonemap.OETF_HLSL).encode())
     stamp = {"input": digest.hexdigest(), "files": hashes()}
     unresolved = unresolved_reads()
     if (STAMP.exists() and "M_FacadeDisplayWash.uasset" in stamp["files"]
@@ -333,6 +348,7 @@ def main(argv):
     wall = wall_collection()
     manager = wall_controller(spec["wallLight"],weather,wall)
     materials = {kind: material(kind,spec,weather,wall) for kind in facade.FIELDS}
+    materials["displayWindow"] = material("window", spec, weather, wall, display=True)
     level(rows, spec, materials, manager, display_wash(spec["surfaces"], wall))
     for name in sorted(facade_wash.WALL_WASHES):
         path = DIR + "/SM_" + name

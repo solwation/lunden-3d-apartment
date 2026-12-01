@@ -1,7 +1,7 @@
 // #2324. Read the built desktop meshes before the export strips the web shader's per-pane attributes.
 // All positions and room dimensions below are in Unreal centimetres. Horizontal normals are Unreal [X,Y].
 import * as THREE from 'three';
-import { COURTYARD, HUS_L, ROOM_MAP, WINDOW_SCHEDULE } from '../../src/config.js';
+import { COURTYARD, HUS_L, NEIGHBOR_OPENINGS, ROOM_MAP, WINDOW_SCHEDULE } from '../../src/config.js';
 import { roomColours, roomLevels } from '../../src/interiormap.js';
 import { roundCm, webToUnreal, webToUnrealRounded } from './coordinates.mjs';
 
@@ -48,7 +48,7 @@ function roomPanes(mesh, isHusL) {
       .map(({ normal, offset }) => ({ normal, offset })) }));
 }
 
-function scheduledWindows({ object, habits }, routines) {
+function scheduledWindows({ object, habits, plainGlazing }, routines) {
   const windows = [], transform = new THREE.Matrix4(), point = new THREE.Vector3(), q = new THREE.Quaternion(), scale = new THREE.Vector3();
   const face = new THREE.Vector3(), { width, height } = object.geometry.parameters;
   for (let i = 0; i < object.count; i++) {
@@ -63,7 +63,7 @@ function scheduledWindows({ object, habits }, routines) {
     const { key, hall = false, home, kind, on, off, morning, wake, leave, rgb, tv } = habit;
     routines[key] ??= { home, kind, on, off, morning, wake, leave, rgb, tv };
     windows.push({ house: habit.house ?? 'external', localPower: !!habit.house, position: webToUnrealRounded(point.toArray()), normal: [face.x, face.z],
-      width: cm(width * scale.x), height: cm(height * scale.y), glowSeed, hall, routine: key });
+      width: cm(width * scale.x), height: cm(height * scale.y), glowSeed, hall, plainGlazing: plainGlazing?.[i] ?? false, routine: key });
   }
   return windows;
 }
@@ -155,7 +155,11 @@ export function facadeLightingData(world, zones) {
   if (zones.includes('gard') && !courtyard) throw new Error('courtyard pergola bulbs missing from the world');
   const pergolaBulbs = courtyard ? pergolaBulbsData(courtyard) : undefined;
   const dl = HUS_L.doorLamp;
-  return { panes, fixtures, surfaces, windows, roomLevels: { day: roomLevels(0), night: roomLevels(1), strength: ROOM_MAP.strength },
+  const {glassColor, roughness, metalness, clearcoatRoughness, sky, horizon, ground, groundDark, silhouette,
+    reflectionDay, reflectionNight} = NEIGHBOR_OPENINGS;
+  const siteGlass = zones.includes('kvarteret') ? {glassColor, roughness, metalness, clearcoatRoughness,
+    sky, horizon, ground, groundDark, silhouette, reflectionDay, reflectionNight} : undefined;
+  return { panes, fixtures, surfaces, windows, siteGlass, roomLevels: { day: roomLevels(0), night: roomLevels(1), strength: ROOM_MAP.strength },
     facadeGlow: HUS_L.facadeGlow, wallLight: { on: dl.on, off: dl.off, fade: dl.fade, colour: dl.color, washPeak: dl.wash.peak, poolPeak: dl.pool.peak },
     bollardLight: { on: PL.on, off: PL.off, fade: PL.fade, colour: PL.color, peak: PL.peak }, bollardBands, pergolaBulbs,
     schedule: { routines, fade: WINDOW_SCHEDULE.fade, tv: WINDOW_SCHEDULE.tv, glow: ROOM_MAP.glow } };

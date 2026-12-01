@@ -51,6 +51,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from prepare_nanite_materials import prepare_zone, static_mesh_editor
 from season_tags import season_tags
 from build_materials import prepare_generated_materials, prepare_landscape_materials
+import site_glass
 import garage_materials
 import stair_daylight
 import start_night
@@ -940,6 +941,8 @@ def main(argv):
         if data is None:
             raise RuntimeError("Missing stair daylight coefficients: rerun export-world.mjs")
         table["materials"][stair_daylight.MATERIAL] = stair_daylight.spec(table["materials"][stair_daylight.LEGACY], data)
+    if any(entry["zone"] == "kvarteret" for entry in entries):
+        site_glass.set_source(table["materials"], measurements)
     if entries:  # Generated material dependencies must exist before the zone rules load their instances.
         prepare_generated_materials(table, check_only)
         prepare_unlit_vertex_material(table, labels, check_only)
@@ -967,6 +970,8 @@ def main(argv):
         if zone in start_night.SURFACES:
             by_id = {actor.get_actor_label(): actor for actor in level_actors()}
             start_night_sources = start_night.apply(zone, by_id, GENERATED_ROOT, check_only=True)
+        if zone == "kvarteret" and site_glass.PATH in table["materials"]:
+            site_glass.check_meshes(mesh for _, mesh in zone_meshes(zone))
         check_vertex_color(zone, table, checked_garage | checked_unlit, start_night_sources)
         if zone in stair_daylight.SOURCE_BY_ZONE:
             check_stair_daylight(zone, node_extras(glb_path))

@@ -50,6 +50,17 @@ def shader(kind, spec):
         switchOpacity="keepPixel" if kind == "pergola" else "1")
 
 
+def display_window_shader(spec, tone, encode):
+    """Use the same window schedule/shape and the common Neutral curve."""
+    window = shader("window", spec)
+    tail = "return float4(rgb*k*gl,1);"
+    if window.count(tail) != 1:
+        raise ValueError("Missing window-light output for display composition")
+    transfer = (SHADERS / "window_display.hlsl").read_text(encoding="utf-8")
+    helpers = f"struct WindowDisplay {{ float3 tone(float3 Exposed) {{ {tone} }} float3 encode(float3 Linear) {{ {encode} }} }};\n"
+    return helpers + window.replace(tail, transfer)
+
+
 def wash_values(surface):
     """#2397: a wash/pool mesh's custom primitive data (FIELDS["wash"])."""
     return [surface["peak"], *linear_colour(surface["colour"])]
@@ -92,8 +103,10 @@ def planes(spec):
         tv = h["tv"] or {"rate": 0, "phase": 0}
         size = [w["width"], w["height"]]
         params = [h[k] for k in ("home", "on", "off", "morning", "wake", "leave")]
-        yield plane("window", w, w["normal"], 0, size, w["position"] + w["normal"] + size + [w["hall"]] + params
+        row = plane("window", w, w["normal"], 0, size, w["position"] + w["normal"] + size + [w["hall"]] + params
                     + h["rgb"] + [tv["rate"], tv["phase"], round(tv["phase"]*1000), w["glowSeed"], w["localPower"]])
+        row["plainGlazing"] = w.get("plainGlazing", False)
+        yield row
     for l in spec["fixtures"]:
         yield plane("lens", l, l["normal"], 0, [l["width"], l["height"]], [l["house"] == "L"])
 
@@ -107,6 +120,8 @@ def validate(spec):
     for w in spec["windows"]:
         if type(w.get("localPower")) is not bool or w["localPower"] != (w["house"] != "external"):
             raise ValueError("Re-export facade windows with their source power scope (#2421)")
+        if type(w.get("plainGlazing", False)) is not bool or (w.get("plainGlazing") and not w["localPower"]):
+            raise ValueError(f"Invalid plain glazing for facade window {w['position']}")
     if not all(p.get("faces") for p in spec["panes"]):
         raise ValueError("Re-export facade surfaces and pane faces with the current desktop exporter")
     surfaces = spec.get("surfaces", [])

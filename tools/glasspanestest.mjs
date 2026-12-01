@@ -33,7 +33,10 @@ test('every consumer of the varied glass materials paints its panes before mergi
   const src = (f) => readFileSync(f, 'utf8');
   assert.match(src('src/neighborglass.js'), /vertexColors:true/);
   for (const s of ["add(paneTints(glassGeo,", "add(paneTints(entryGlass,", "add(paneTints(litGlass,"]) assert(src('src/exterior.js').includes(s), s);
-  assert(src('src/surroundings.js').includes('mesh(paneTints(bare([...lg.glass,...details.glass]),0xffffff,GLASS_PANES.near,roomsOn?roomVertex:null),roomGlass)'));
+  const site = src('src/surroundings.js');
+  assert.match(site, /const glassParts = \[\.\.\.lg\.glass, \.\.\.details\.glass\]/);
+  assert.match(site, /const tinted = paneTints\(bare\(glassParts\), 0xffffff, GLASS_PANES\.near, roomsOn \? roomVertex : null\)/);
+  assert.match(site, /const siteGlass = mesh\(tinted, roomGlass\)/);
   assert(/for\(const k of \['schoolGlass','karpGlass'\]\)if\(parts\[k\]\)parts\[k\]=paneTints/.test(src('src/sitebackdrop.js')));
   assert(src('src/southbackdrop.js').includes('parts.glass=paneTints(parts.glass,0x35444d,GLASS_PANES.far)'));
 });
