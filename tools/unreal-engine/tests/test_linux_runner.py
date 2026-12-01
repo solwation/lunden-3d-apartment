@@ -280,7 +280,10 @@ class LinuxRunnerTests(unittest.TestCase):
         editor = ("import os,sys,time\nfrom pathlib import Path\n"
                   "Path(next(a.split('=',1)[1] for a in sys.argv if a.startswith('-abslog='))).write_text('Normal log')\n"
                   f"Path({str(ready)!r}).write_text(str(os.getpid()))\n"
-                  f"end=time.monotonic()+5\nwhile not Path({str(release)!r}).exists() and time.monotonic()<end:time.sleep(.01)\n")
+                  f"end=time.monotonic()+5\nwhile not Path({str(release)!r}).exists() and time.monotonic()<end:time.sleep(.01)\n"
+                  # Pipe EOF may arrive before the child becomes a zombie or is reaped.
+                  "os.close(1)\nos.close(2)\n"
+                  "time.sleep(.15)\n")
         first = self.supervisor(editor)
         try:
             deadline = runner.time.monotonic() + 5
@@ -304,7 +307,10 @@ class LinuxRunnerTests(unittest.TestCase):
                 first.kill()
             first.communicate(timeout=6)
         pid = int(ready.read_text())
-        self.assertTrue(process_has_stopped(pid))
+        deadline = runner.time.monotonic() + 5
+        while not process_has_stopped(pid):
+            self.assertLess(runner.time.monotonic(), deadline, f"Test editor {pid} did not exit after release")
+            runner.time.sleep(.01)
 
     def test_process_stop_read_handles_reaping_but_rejects_live_or_unreadable(self):
         for error in (FileNotFoundError(), ProcessLookupError()):
