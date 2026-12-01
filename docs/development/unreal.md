@@ -3534,6 +3534,11 @@ with the neutral tonemap (#2548). The atlas and AO textures are generated before
 first loads its authored dependencies. The saved pose controller includes the collection path in
 its build signature so existing generated copies rebuild when that binding changes. Changes to
 authored Lighting assets use the Windows LFS build and separate fresh-process check (#2492).
+The wall and furniture-contact AO tables live in the generated lossless float32 texture
+`Generated/PatioGlass/T_PatioAOData` (256 texels wide, `TC_HDR_F32`, nearest, no mips, never streamed), read
+with `AoData.Load`, not in `static const` shader arrays. The arrays gave FXC 5,688 indexable literals against
+its 4,096 limit, so `M_LundenNeutralTonemap` had no `PCD3D_SM5` variant (#2555, #2585). The texture holds the
+same float32 values as the old literals.
 
 Blueprints read collections by parameter name and are not affected. Verification:
 [#2408](../verification/2408/README.md).
