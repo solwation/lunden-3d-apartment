@@ -31,10 +31,20 @@ def wire(source, output, target, pin):
         raise RuntimeError(f"START night material could not connect {source.get_name()} to {pin}")
 
 
+def weather_daylight(material, weather):
+    return [expr for expr in MEL.get_material_expressions(material)
+            if isinstance(expr, u.MaterialExpressionCollectionParameter)
+            and expr.get_editor_property("collection") == weather
+            and str(expr.get_editor_property("parameter_name")) == "Daylight"]
+
+
 def configure(material, kind):
-    daylight = MEL.create_material_expression(material, u.MaterialExpressionCollectionParameter, -900, 600)
-    daylight.set_editor_property("collection", ASSETS.load_asset(WEATHER))
-    daylight.set_editor_property("parameter_name", "Daylight")
+    weather = ASSETS.load_asset(WEATHER)
+    daylight = next(iter(weather_daylight(material, weather)), None)
+    if daylight is None:
+        daylight = MEL.create_material_expression(material, u.MaterialExpressionCollectionParameter, -900, 600)
+        daylight.set_editor_property("collection", weather)
+        daylight.set_editor_property("parameter_name", "Daylight")
     if kind == PLASTER:
         prop = u.MaterialProperty.MP_AMBIENT_OCCLUSION
         original = MEL.get_material_property_input_node(material, prop)
@@ -97,11 +107,8 @@ def inputs(material, node):
 
 
 def check_graph(master, source, kind):
-    daylight = [expr for expr in MEL.get_material_expressions(master) if
-                isinstance(expr, u.MaterialExpressionCollectionParameter) and
-                str(expr.get_editor_property("parameter_name")) == "Daylight"]
-    if (len(daylight) != 1 or daylight[0].get_editor_property("collection") != ASSETS.load_asset(WEATHER)
-            or collection_ids.unresolved(master)):
+    daylight = weather_daylight(master, ASSETS.load_asset(WEATHER))
+    if not daylight or collection_ids.unresolved(master):
         raise RuntimeError(f"{master.get_path_name()} has no valid weather Daylight parameter")
 
     base = u.MaterialProperty.MP_BASE_COLOR
@@ -109,7 +116,7 @@ def check_graph(master, source, kind):
         output = MEL.get_material_property_input_node(master, base)
         if isinstance(output, u.MaterialExpressionCustom) and output.get_editor_property("code") == COURT_COLOR:
             source_color, position, day = inputs(master, output)
-            if source_color and isinstance(position, u.MaterialExpressionWorldPosition) and day == daylight[0]:
+            if source_color and isinstance(position, u.MaterialExpressionWorldPosition) and day in daylight:
                 return
     else:
         source_color = MEL.get_material_property_input_node(source, base)
@@ -119,11 +126,12 @@ def check_graph(master, source, kind):
         if isinstance(factor, u.MaterialExpressionMultiply):
             factor = next((node for node in inputs(master, factor)
                            if isinstance(node, u.MaterialExpressionLinearInterpolate) and
-                           daylight[0] in inputs(master, node)), None)
+                           any(pin in daylight for pin in inputs(master, node))), None)
         if (source_color and type(color) is type(source_color) and color.get_name() == source_color.get_name()
                 and isinstance(factor, u.MaterialExpressionLinearInterpolate)
                 and factor.get_editor_property("const_a") == PLASTER_NIGHT_AO
-                and factor.get_editor_property("const_b") == 1.0 and daylight[0] in inputs(master, factor)):
+                and factor.get_editor_property("const_b") == 1.0
+                and any(pin in daylight for pin in inputs(master, factor))):
             return
     raise RuntimeError(f"{master.get_path_name()} has an invalid START night material graph")
 
