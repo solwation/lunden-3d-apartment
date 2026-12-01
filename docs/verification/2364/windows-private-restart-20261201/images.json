@@ -1,0 +1,18 @@
+[
+  {
+    "file": "private-window-before.png",
+    "sha256": "6d496e45f8ec88301d3eeafd5df0bbd13021ad0b39dac90f383996f50726a925",
+    "bytes": 2690717,
+    "width": 2560,
+    "height": 1440,
+    "crcIendExactEOF": true
+  },
+  {
+    "file": "private-window-after-enter.png",
+    "sha256": "b0ad60a923a833a2e44e2d87da0ab8fce5b36d7d455174c23ea1a576d1fe4b4c",
+    "bytes": 5517167,
+    "width": 2560,
+    "height": 1440,
+    "crcIendExactEOF": true
+  }
+]

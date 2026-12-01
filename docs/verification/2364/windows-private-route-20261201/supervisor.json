@@ -1,0 +1,15 @@
+{
+  "startedAt": "2026-12-01T09:03:03.772426+00:00",
+  "supervisorPID": 751247,
+  "deadlineSeconds": 180,
+  "visible": false,
+  "runnerPID": 751248,
+  "runnerExit": 0,
+  "afterCheck": {
+    "exit": 0,
+    "stdout": "OWN_GAME_ABSENT\n",
+    "stderr": ""
+  },
+  "slotReleased": true,
+  "finishedAt": "2026-12-01T09:04:29.801368+00:00"
+}

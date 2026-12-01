@@ -1,0 +1,12 @@
+{
+  "at": "2026-12-01T08:53:44.216845+00:00",
+  "source": "e3570246e766afb610b0f5cedffa60d0699effd9",
+  "version": "0.2.8/10",
+  "saveBeforeSHA256": "e6ffcdb64cc269ea3cebe172ae393b5882c2b625f1159e1b3ae46467a0e05ed4",
+  "oldTestForcedD3D12": true,
+  "currentVisibleDefaultSucceeded": true,
+  "newDefaultRHISelection": true,
+  "privateDesktopNoSwitchDesktopAPI": true,
+  "requestedDesktopRights": "0x00ff: no DESKTOP_SWITCHDESKTOP right",
+  "scriptSHA256": "55c5918484004b8b0ecd3a45d0c54337808b3ea19a0c8ade02c9e9cdf57e64af"
+}

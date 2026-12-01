@@ -1,0 +1,89 @@
+param([switch]$ValidateOnly)
+$Work='D:\LundenWindows\verification-2364-20261201'
+$ErrorActionPreference='Stop'
+Add-Type -AssemblyName System.Drawing
+Add-Type @'
+using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
+public static class ProbeWin {
+ public static IntPtr ProcessHandle;
+ public delegate bool EnumProc(IntPtr h, IntPtr l);
+ [DllImport("kernel32.dll", SetLastError=true)] public static extern bool GetExitCodeProcess(IntPtr h,out uint code);
+ public static uint ExitCode(){uint code;return GetExitCodeProcess(ProcessHandle,out code)?code:0xFFFFFFFF;}
+ [DllImport("user32.dll", CharSet=CharSet.Unicode, SetLastError=true)] public static extern IntPtr CreateDesktop(string name, IntPtr device, IntPtr mode, uint flags, uint access, IntPtr security);
+ [DllImport("user32.dll", SetLastError=true)] public static extern bool CloseDesktop(IntPtr d);
+ [DllImport("user32.dll", SetLastError=true)] public static extern bool EnumDesktopWindows(IntPtr d, EnumProc f, IntPtr l);
+ [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+ [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+ [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+ [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+ [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h,out RECT r);
+ [DllImport("user32.dll", SetLastError=true)] public static extern bool PrintWindow(IntPtr h,IntPtr dc,uint flags);
+ [DllImport("user32.dll", SetLastError=true)] public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);
+ [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+ [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] public static extern bool CreateProcess(string app,StringBuilder command,IntPtr pa,IntPtr ta,bool inherit,uint flags,IntPtr environment,string cwd,ref STARTUPINFO startup,out PROCESS_INFORMATION process);
+ [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h);
+ public struct RECT { public int Left,Top,Right,Bottom; }
+ [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)] public struct STARTUPINFO { public uint cb; public string reserved,desktop,title; public uint x,y,xSize,ySize,xChars,yChars,fill,flags; public ushort show,reserved2; public IntPtr reservedPtr,input,output,error; }
+ public struct PROCESS_INFORMATION { public IntPtr process,thread; public uint pid,tid; }
+ public static int Start(string exe,string arguments,string cwd,string desktop) {
+  var si=new STARTUPINFO(); si.cb=(uint)Marshal.SizeOf(si);si.desktop="WinSta0\\"+desktop;
+  var command=new StringBuilder("\""+exe+"\" "+arguments); PROCESS_INFORMATION p;
+  if(!CreateProcess(exe,command,IntPtr.Zero,IntPtr.Zero,false,0x08000000,IntPtr.Zero,cwd,ref si,out p))throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+  CloseHandle(p.thread);ProcessHandle=p.process;return (int)p.pid;
+ }
+ public static List<IntPtr> Of(IntPtr desktop,int pid) {var list=new List<IntPtr>();EnumDesktopWindows(desktop,(h,l)=>{uint p;GetWindowThreadProcessId(h,out p);if(p==pid)list.Add(h);return true;},IntPtr.Zero);return list;}
+ public static string Text(IntPtr h) {var s=new StringBuilder(256);GetWindowText(h,s,256);return s.ToString();}
+ public static string Class(IntPtr h) {var s=new StringBuilder(256);GetClassName(h,s,256);return s.ToString();}
+}
+'@
+if($ValidateOnly){Write-Output 'TYPE_VALIDATED_NO_GAME_START';exit 0}
+$out=Join-Path $Work 'private-restart-evidence';$install=Join-Path $Work 'install';$userData=Join-Path $Work 'visible-userdata';New-Item -ItemType Directory -Force $userData | Out-Null
+$receipt=[ordered]@{ startedAt=[DateTime]::UtcNow.ToString('o'); host=$env:COMPUTERNAME; probe='private-desktop-PID-HWND'; sourceRevision='e3570246e766afb610b0f5cedffa60d0699effd9'; clientVersion='0.2.8'; content=10; globalInputUsed=$false; switchedDesktop=$false; windowCaptures=@(); inputMessages=@(); completed=$false }
+$desktop=[IntPtr]::Zero;$game=$null;$target=[IntPtr]::Zero;$timer=[Diagnostics.Stopwatch]::StartNew()
+function Save-Receipt { $receipt | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 (Join-Path $out 'probe-result.json') }
+function Capture([IntPtr]$h,[string]$name) {
+ [uint32]$ownerId=0;[void][ProbeWin]::GetWindowThreadProcessId($h,[ref]$ownerId);if($ownerId -ne $game.Id){throw 'HWND ownership changed'}
+ $r=New-Object ProbeWin+RECT;[void][ProbeWin]::GetWindowRect($h,[ref]$r);$w=$r.Right-$r.Left;$height=$r.Bottom-$r.Top
+ if($w -le 0 -or $height -le 0 -or $w -gt 4000 -or $height -gt 3000){throw "Unexpected window rectangle $w x $height"}
+ $bitmap=New-Object Drawing.Bitmap $w,$height;$graphics=[Drawing.Graphics]::FromImage($bitmap);$dc=$graphics.GetHdc()
+ try {$ok=[ProbeWin]::PrintWindow($h,$dc,2)}finally{$graphics.ReleaseHdc($dc);$graphics.Dispose()}
+ $path=Join-Path $out $name;$bitmap.Save($path,[Drawing.Imaging.ImageFormat]::Png);$bitmap.Dispose()
+ $receipt.windowCaptures+=@{name=$name;returned=$ok;width=$w;height=$height;handle=$h.ToInt64();pid=$ownerId;seconds=$timer.Elapsed.TotalSeconds};Save-Receipt
+}
+try {
+ $os=Get-CimInstance Win32_OperatingSystem;$receipt.os=@{caption=$os.Caption;version=$os.Version;freeGiB=[math]::Round($os.FreePhysicalMemory/1MB,3)}
+ $receipt.gpu=@(Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion)
+ if($os.FreePhysicalMemory -lt 10MB){throw 'Less than 10 GiB Windows RAM free immediately before launch'}
+ $files=Get-ChildItem -LiteralPath $install -Recurse -File | Where-Object {$_.Extension -in @('.exe','.dll')};$signatures=@()
+ foreach($file in $files){$sig=Get-AuthenticodeSignature -LiteralPath $file.FullName;$signatures+=@{path=$file.FullName.Substring($install.Length+1);status=$sig.Status.ToString();subject=$sig.SignerCertificate.Subject};if($sig.Status -ne 'Valid'){throw "Invalid Authenticode: $($file.Name) $($sig.Status)"}}
+ $receipt.authenticode=$signatures
+ $desktopName='Lunden2364-'+[guid]::NewGuid().ToString('N');$receipt.desktop=$desktopName
+ $desktop=[ProbeWin]::CreateDesktop($desktopName,[IntPtr]::Zero,[IntPtr]::Zero,0,0x00FF,[IntPtr]::Zero)
+ if($desktop -eq [IntPtr]::Zero){throw "CreateDesktop failed: $([Runtime.InteropServices.Marshal]::GetLastWin32Error())"}
+ $receipt.foregroundBefore=[ProbeWin]::GetForegroundWindow().ToInt64()
+ $exe=Join-Path $install 'Engine\Binaries\Win64\UnrealGame-Win64-Shipping.exe'
+ $arguments='..\..\..\Lunden\Lunden.uproject -windowed -ForceRes -ResX=960 -ResY=600 -WinX=0 -WinY=0 -unattended -nosplash -UserDir="'+$userData+'" -abslog="'+(Join-Path $out 'shipping.log')+'"'
+ $receipt.command=@{exe=$exe;arguments=$arguments;workingDirectory=$install}
+ $gameId=[ProbeWin]::Start($exe,$arguments,$install,$desktopName);$receipt.pid=$gameId;$game=[Diagnostics.Process]::GetProcessById($gameId);$receipt.processStartedAt=$game.StartTime.ToUniversalTime().ToString('o');Save-Receipt
+ $watch=[Diagnostics.Stopwatch]::StartNew()
+ while($watch.Elapsed.TotalSeconds -lt 90){
+  if($game.HasExited){$receipt.nativeExitCode=[ProbeWin]::ExitCode();$receipt.processExitCode=$game.ExitCode;throw 'Shipping exited before capture'}
+  $handles=@([ProbeWin]::Of($desktop,$game.Id));$receipt.windows=@($handles | ForEach-Object { @{handle=$_.ToInt64();title=[ProbeWin]::Text($_);class=[ProbeWin]::Class($_);visible=[ProbeWin]::IsWindowVisible($_)} })
+  $eligible=@($handles | Where-Object {[ProbeWin]::Class($_) -eq 'UnrealWindow'})
+  if($eligible.Count -gt 0){$target=$eligible[0];break};Start-Sleep -Milliseconds 500
+ }
+ if($target -eq [IntPtr]::Zero){throw 'No UnrealWindow HWND appeared within 90 seconds'}
+ $receipt.targetHandle=$target.ToInt64();Save-Receipt;Start-Sleep -Seconds 20;Capture $target 'private-window-before.png'
+ # Enter is the first focused Play button in the shipped start menu. Messages never change OS focus.
+ $down=[ProbeWin]::PostMessage($target,0x100,[IntPtr]13,[IntPtr]0x001C0001);Start-Sleep -Milliseconds 120
+ $up=[ProbeWin]::PostMessage($target,0x101,[IntPtr]13,[IntPtr]0xC01C0001L)
+ $receipt.inputMessages+=@{key='Enter';down=$down;up=$up};Start-Sleep -Seconds 5;Capture $target 'private-window-after-enter.png'
+ $receipt.foregroundAfter=[ProbeWin]::GetForegroundWindow().ToInt64();$receipt.completed=$true;Save-Receipt
+}catch{$receipt.error=$_.Exception.ToString();Save-Receipt;Write-Output $receipt.error;exit 1}
+finally{
+ if($null -ne $game){if(-not $game.HasExited){if($target -ne [IntPtr]::Zero){[void][ProbeWin]::PostMessage($target,0x10,[IntPtr]::Zero,[IntPtr]::Zero)};if(-not $game.WaitForExit(10000)){$game.Kill();$game.WaitForExit(5000) | Out-Null;$receipt.forcedOwnProcessStop=$true}};$receipt.processExited=$game.HasExited;if($game.HasExited){$receipt.processExitCode=$game.ExitCode};$game.Dispose()}
+ if([ProbeWin]::ProcessHandle -ne [IntPtr]::Zero){$receipt.nativeExitCode=[ProbeWin]::ExitCode();[void][ProbeWin]::CloseHandle([ProbeWin]::ProcessHandle)}
+ if($desktop -ne [IntPtr]::Zero){$receipt.desktopHandleClosed=[ProbeWin]::CloseDesktop($desktop)}
+ $receipt.finishedAt=[DateTime]::UtcNow.ToString('o');$receipt.seconds=$timer.Elapsed.TotalSeconds;Save-Receipt
+}
+$receipt | ConvertTo-Json -Depth 3 -Compress

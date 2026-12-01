@@ -1,0 +1,62 @@
+[
+  {
+    "file": "01-settings-reloaded.png",
+    "sha256": "eaa5b269af8a27b07a96beb769cbe9926c93e509a1b7c124e60fd7ee1db8b9b9",
+    "bytes": 2661709,
+    "width": 2560,
+    "height": 1440,
+    "crcIendExactEOF": true,
+    "published": true,
+    "reviewedWholeFrame": true
+  },
+  {
+    "file": "02-courtyard-back.png",
+    "sha256": "9f8fea02b0e0acc579006f49e546dac5321611e58ab36eba899976bfa8117e2b",
+    "bytes": 5354850,
+    "width": 2560,
+    "height": 1440,
+    "crcIendExactEOF": true,
+    "published": false,
+    "reviewedWholeFrame": true
+  },
+  {
+    "file": "03-courtyard-right.png",
+    "sha256": "35bee8c7925bccbd06372cc058df82a3e9d8a7e67b19b71210929cc979c06ea4",
+    "bytes": 5351438,
+    "width": 2560,
+    "height": 1440,
+    "crcIendExactEOF": true,
+    "published": true,
+    "reviewedWholeFrame": true
+  },
+  {
+    "file": "04-courtyard-left.png",
+    "sha256": "b093953f72a132274c8896233b921dd5e541092b8ca9490ec87174a74d1e6ae3",
+    "bytes": 5303299,
+    "width": 2560,
+    "height": 1440,
+    "crcIendExactEOF": true,
+    "published": true,
+    "reviewedWholeFrame": true
+  },
+  {
+    "file": "05-courtyard-return.png",
+    "sha256": "e1d834e86e0ceeb1a951b0a1e021fad2186a7d1b4b4d4a66a384b5c2c3379a16",
+    "bytes": 5792428,
+    "width": 2560,
+    "height": 1440,
+    "crcIendExactEOF": true,
+    "published": false,
+    "reviewedWholeFrame": true
+  },
+  {
+    "file": "06-pause.png",
+    "sha256": "a72052d7a142a6d5369057545a3ea9d59e002e870b27f2804d89b4cf0d2c68f1",
+    "bytes": 2861950,
+    "width": 2560,
+    "height": 1440,
+    "crcIendExactEOF": true,
+    "published": false,
+    "reviewedWholeFrame": true
+  }
+]

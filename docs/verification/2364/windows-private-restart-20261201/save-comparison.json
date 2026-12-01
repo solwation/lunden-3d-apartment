@@ -1,0 +1,32 @@
+{
+  "before": {
+    "bytes": 2506,
+    "sha256": "e6ffcdb64cc269ea3cebe172ae393b5882c2b625f1159e1b3ae46467a0e05ed4",
+    "placeLocationCm": [
+      287.49999965320933,
+      -891.7735070896149,
+      95.84999537467932
+    ],
+    "settings": {
+      "hud.map": "true",
+      "audio.master": "0.5",
+      "mouse.sensitivity": "1.0"
+    }
+  },
+  "after": {
+    "bytes": 2506,
+    "sha256": "e6ffcdb64cc269ea3cebe172ae393b5882c2b625f1159e1b3ae46467a0e05ed4",
+    "placeLocationCm": [
+      287.49999965320933,
+      -891.7735070896149,
+      95.84999537467932
+    ],
+    "settings": {
+      "hud.map": "true",
+      "audio.master": "0.5",
+      "mouse.sensitivity": "1.0"
+    }
+  },
+  "positionDeltaCm": 0.0,
+  "physicalAudioOutput": false
+}

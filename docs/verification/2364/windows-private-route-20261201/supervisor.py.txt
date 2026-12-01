@@ -1,0 +1,30 @@
+import pathlib,subprocess,datetime,json,os,signal,hashlib,time
+root=pathlib.Path('/mnt/d/LundenWindows/verification-2364-20261201');out=root/'private-route-evidence'
+slot=pathlib.Path('/home/devcontainers/.local/state/lunden-editor-slots/slot-2')
+state={'startedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'supervisorPID':os.getpid(),'deadlineSeconds':180,'visible':False}
+def save(): (out/'supervisor.json').write_text(json.dumps(state,indent=2))
+assert hashlib.sha256((root/'private-route.ps1').read_bytes()).hexdigest()=='15e756eb6e496ad333d691513dfbd6e951a6e5d185dbccd6e1b743557196e20e'
+slot.mkdir();(slot/'owner').write_text('olw-win10-codex-20261201 #2364 hidden route\n')
+p=None
+try:
+ with (out/'console.log').open('wb') as log:
+  p=subprocess.Popen(['powershell.exe','-NoProfile','-NonInteractive','-File',r'D:\LundenWindows\verification-2364-20261201\private-route.ps1'],stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT,start_new_session=True,close_fds=True)
+  state['runnerPID']=p.pid;save()
+  try: state['runnerExit']=p.wait(timeout=180)
+  except subprocess.TimeoutExpired:
+   state['timeout']=True
+   # Identity is independently checked in Windows before any process action.
+   cleanup=r'''$ErrorActionPreference='Stop';$r=Get-Content -Raw 'D:\LundenWindows\verification-2364-20261201\private-route-evidence\probe-result.json'|ConvertFrom-Json;$p=Get-Process -Id $r.pid -ErrorAction SilentlyContinue;if($null -eq $p){'OWN_GAME_ABSENT';exit 0};if($p.Path -ne $r.command.exe -or $p.StartTime.ToUniversalTime().ToString('o') -ne $r.processStartedAt){throw 'Process identity mismatch; no action'};if(-not $p.CloseMainWindow()){$p.Kill()};if(-not $p.WaitForExit(10000)){$p.Kill();$p.WaitForExit(5000)};'OWN_GAME_CLEANED';$p.ExitCode'''
+   c=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-Command',cleanup],capture_output=True,text=True,timeout=30)
+   state['timeoutCleanup']={'exit':c.returncode,'stdout':c.stdout,'stderr':c.stderr};save()
+   if c.returncode: raise RuntimeError('Exact game cleanup failed; slot preserved')
+   p.terminate()
+   try: state['runnerExit']=p.wait(timeout=10)
+   except subprocess.TimeoutExpired: p.kill();state['runnerExit']=p.wait(timeout=5)
+ # Confirm exact game absence regardless of the harness exit before releasing own slot.
+ check=r'''$ErrorActionPreference='Stop';$r=Get-Content -Raw 'D:\LundenWindows\verification-2364-20261201\private-route-evidence\probe-result.json'|ConvertFrom-Json;if($null -eq $r.pid){'NOT_STARTED';exit 0};$p=Get-Process -Id $r.pid -ErrorAction SilentlyContinue;if($null -eq $p){'OWN_GAME_ABSENT';exit 0};if($p.Path -ne $r.command.exe -or $p.StartTime.ToUniversalTime().ToString('o') -ne $r.processStartedAt){'ORIGINAL_PROCESS_ABSENT_PID_REUSED';exit 0};throw 'Own game is still running' '''
+ c=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-Command',check],capture_output=True,text=True,timeout=20)
+ state['afterCheck']={'exit':c.returncode,'stdout':c.stdout,'stderr':c.stderr}
+ if c.returncode==0:(slot/'owner').unlink();slot.rmdir();state['slotReleased']=True
+except BaseException as e:state['error']=repr(e)
+finally:state['finishedAt']=datetime.datetime.now(datetime.timezone.utc).isoformat();save()

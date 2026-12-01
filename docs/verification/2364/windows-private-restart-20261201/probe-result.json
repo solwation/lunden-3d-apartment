@@ -1,0 +1,194 @@
+{
+  "startedAt": "2026-12-01T08:57:32.3661024Z",
+  "host": "OLW-WIN10",
+  "probe": "private-desktop-PID-HWND",
+  "sourceRevision": "e3570246e766afb610b0f5cedffa60d0699effd9",
+  "clientVersion": "0.2.8",
+  "content": 10,
+  "globalInputUsed": false,
+  "switchedDesktop": false,
+  "windowCaptures": [
+    {
+      "handle": 16909674,
+      "name": "private-window-before.png",
+      "seconds": 25.4357614,
+      "width": 2560,
+      "pid": 29688,
+      "returned": true,
+      "height": 1440
+    },
+    {
+      "handle": 16909674,
+      "name": "private-window-after-enter.png",
+      "seconds": 31.2473817,
+      "width": 2560,
+      "pid": 29688,
+      "returned": true,
+      "height": 1440
+    }
+  ],
+  "inputMessages": [
+    {
+      "down": true,
+      "key": "Enter",
+      "up": true
+    }
+  ],
+  "completed": true,
+  "os": {
+    "caption": "Microsoft Windows 11 Pro",
+    "version": "10.0.26300",
+    "freeGiB": 23.481
+  },
+  "gpu": [
+    {
+      "Name": "Intel(R) UHD Graphics 630",
+      "DriverVersion": "31.0.101.2141"
+    }
+  ],
+  "authenticode": [
+    {
+      "subject": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+      "path": "Engine\\Binaries\\ThirdParty\\DbgHelp\\dbghelp.dll",
+      "status": "Valid"
+    },
+    {
+      "subject": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+      "path": "Engine\\Binaries\\ThirdParty\\MsQuic\\v220\\win64\\msquic.dll",
+      "status": "Valid"
+    },
+    {
+      "subject": "CN=NVIDIA Corporation, OU=1005bk6, O=NVIDIA Corporation, L=Santa Clara, S=California, C=US",
+      "path": "Engine\\Binaries\\ThirdParty\\NVIDIA\\NVaftermath\\Win64\\GFSDK_Aftermath_Lib.x64.dll",
+      "status": "Valid"
+    },
+    {
+      "subject": "CN=Epic Games Inc., O=Epic Games Inc., L=Cary, S=North Carolina, C=US, SERIALNUMBER=D03752763, OID.2.5.4.15=Private Organization, OID.1.3.6.1.4.1.311.60.2.1.2=Maryland, OID.1.3.6.1.4.1.311.60.2.1.3=US",
+      "path": "Engine\\Binaries\\ThirdParty\\Ogg\\Win64\\VS2015\\libogg_64.dll",
+      "status": "Valid"
+    },
+    {
+      "subject": "CN=Epic Games Inc., O=Epic Games Inc., L=Cary, S=North Carolina, C=US, SERIALNUMBER=D03752763, OID.2.5.4.15=Private Organization, OID.1.3.6.1.4.1.311.60.2.1.2=Maryland, OID.1.3.6.1.4.1.311.60.2.1.3=US",
+      "path": "Engine\\Binaries\\ThirdParty\\Vorbis\\Win64\\VS2015\\libvorbisfile_64.dll",
+      "status": "Valid"
+    },
+    {
+      "subject": "CN=Epic Games Inc., O=Epic Games Inc., L=Cary, S=North Carolina, C=US, SERIALNUMBER=D03752763, OID.2.5.4.15=Private Organization, OID.1.3.6.1.4.1.311.60.2.1.2=Maryland, OID.1.3.6.1.4.1.311.60.2.1.3=US",
+      "path": "Engine\\Binaries\\ThirdParty\\Vorbis\\Win64\\VS2015\\libvorbis_64.dll",
+      "status": "Valid"
+    },
+    {
+      "subject": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+      "path": "Engine\\Binaries\\ThirdParty\\Windows\\XAudio2_9\\x64\\xaudio2_9redist.dll",
+      "status": "Valid"
+    },
+    {
+      "subject": "CN=Epic Games Inc., O=Epic Games Inc., L=Cary, S=North Carolina, C=US, SERIALNUMBER=D03752763, OID.2.5.4.15=Private Organization, OID.1.3.6.1.4.1.311.60.2.1.2=Maryland, OID.1.3.6.1.4.1.311.60.2.1.3=US",
+      "path": "Engine\\Binaries\\Win64\\tbb12.dll",
+      "status": "Valid"
+    },
+    {
+      "subject": "CN=Epic Games Inc., O=Epic Games Inc., L=Cary, S=North Carolina, C=US, SERIALNUMBER=D03752763, OID.2.5.4.15=Private Organization, OID.1.3.6.1.4.1.311.60.2.1.2=Maryland, OID.1.3.6.1.4.1.311.60.2.1.3=US",
+      "path": "Engine\\Binaries\\Win64\\tbbmalloc.dll",
+      "status": "Valid"
+    },
+    {
+      "subject": "CN=Epic Games Inc., O=Epic Games Inc., L=Cary, S=North Carolina, C=US, SERIALNUMBER=D03752763, OID.2.5.4.15=Private Organization, OID.1.3.6.1.4.1.311.60.2.1.2=Maryland, OID.1.3.6.1.4.1.311.60.2.1.3=US",
+      "path": "Engine\\Binaries\\Win64\\UnrealGame-Win64-Shipping.exe",
+      "status": "Valid"
+    },
+    {
+      "subject": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+      "path": "Engine\\Binaries\\Win64\\D3D12\\x64\\D3D12Core.dll",
+      "status": "Valid"
+    },
+    {
+      "subject": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+      "path": "Engine\\Binaries\\Win64\\D3D12\\x64\\d3d12SDKLayers.dll",
+      "status": "Valid"
+    },
+    {
+      "subject": "CN=Microsoft Windows Publisher, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+      "path": "Engine\\Binaries\\Win64\\DML\\x64\\DirectML.dll",
+      "status": "Valid"
+    },
+    {
+      "subject": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+      "path": "Engine\\Plugins\\NNE\\NNERuntimeORT\\Binaries\\ThirdParty\\Onnxruntime\\Win64\\onnxruntime.dll",
+      "status": "Valid"
+    }
+  ],
+  "desktop": "Lunden2364-4e0d1b37f24c4c918966fbc34afe0a2f",
+  "foregroundBefore": 11733114,
+  "command": {
+    "arguments": "..\\..\\..\\Lunden\\Lunden.uproject -windowed -ForceRes -ResX=960 -ResY=600 -WinX=0 -WinY=0 -unattended -nosplash -UserDir=\"D:\\LundenWindows\\verification-2364-20261201\\visible-userdata\" -abslog=\"D:\\LundenWindows\\verification-2364-20261201\\private-restart-evidence\\shipping.log\"",
+    "exe": "D:\\LundenWindows\\verification-2364-20261201\\install\\Engine\\Binaries\\Win64\\UnrealGame-Win64-Shipping.exe",
+    "workingDirectory": "D:\\LundenWindows\\verification-2364-20261201\\install"
+  },
+  "pid": 29688,
+  "processStartedAt": "2026-12-01T08:57:36.1356386Z",
+  "windows": [
+    {
+      "title": "Tooltip",
+      "handle": 6292772,
+      "class": "Touch Tooltip Window",
+      "visible": false
+    },
+    {
+      "title": "",
+      "handle": 9700372,
+      "class": "UAC_InputIndicatorOverlayWnd",
+      "visible": true
+    },
+    {
+      "title": "",
+      "handle": 358155298,
+      "class": "UAC Input Indicator",
+      "visible": true
+    },
+    {
+      "title": "Lunden  ",
+      "handle": 16909674,
+      "class": "UnrealWindow",
+      "visible": true
+    },
+    {
+      "title": "",
+      "handle": 4130072,
+      "class": "CicLoaderWndClass",
+      "visible": false
+    },
+    {
+      "title": "CiceroUIWndFrame",
+      "handle": 6228424,
+      "class": "CiceroUIWndFrame",
+      "visible": false
+    },
+    {
+      "title": "TF_FloatingLangBar_WndTitle",
+      "handle": 7471902,
+      "class": "CiceroUIWndFrame",
+      "visible": false
+    },
+    {
+      "title": "Default IME",
+      "handle": 12387274,
+      "class": "IME",
+      "visible": false
+    },
+    {
+      "title": "MSCTFIME UI",
+      "handle": 18351356,
+      "class": "MSCTFIME UI",
+      "visible": false
+    }
+  ],
+  "targetHandle": 16909674,
+  "foregroundAfter": 11733114,
+  "processExited": true,
+  "processExitCode": null,
+  "nativeExitCode": 0,
+  "desktopHandleClosed": true,
+  "finishedAt": "2026-12-01T08:58:06.6924060Z",
+  "seconds": 34.3188859
+}

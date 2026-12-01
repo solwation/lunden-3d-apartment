@@ -1,0 +1,8 @@
+{
+  "purpose": "A new route stage after successful real-save restart, not a retry",
+  "scriptSHA256": "15e756eb6e496ad333d691513dfbd6e951a6e5d185dbccd6e1b743557196e20e",
+  "privateDesktopNoSwitchDesktopAPI": true,
+  "budgetSeconds": 180,
+  "sameUserdata": true,
+  "noPerformanceBenchmarkClaim": true
+}
