@@ -57,6 +57,7 @@ import garage_materials
 import stair_daylight
 import start_night
 import patio_glass_material
+import hedge_material
 
 SUPPORTED_FORMAT_VERSION = 1
 IMPORTER_VERSION = 10  # bump when the importer's output changes for the same export (forces a re-import)
@@ -770,7 +771,7 @@ def clear_zone(zone):
         raise RuntimeError(f"{folder} still lists {len(left)} assets after clearing, e.g. {left[0]}")
 
 
-def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, labels, garage_data=None):
+def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, labels, garage_data=None, hedges=None):
     folder, stamp_file = f"{GENERATED_ROOT}/{zone}", os.path.join(zone_disk_dir(zone), STAMP)
     clear_zone(zone)
     # the actors go into a fresh blank (not World Partition) map, saved as Level_<zone> only after the import worked:
@@ -793,6 +794,7 @@ def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, labels, gar
     apply_unlit_labels(zone, table, labels)  # #2424/#2435: plain, vertex-coloured and textured Basic
     garage_materials.apply(zone, table, garage_data or {})  # #2404: actual Basic bake, maps and cut-outs remain unlit
     apply_instance_overrides(zone, table)  # #2440: beer becomes opaque before the translucent master selection
+    hedge_material.process(zone, hedges or {})
     apply_gltf_translucency(zone, table)  # before prepare_zone, which reads the blend mode for Nanite
     start_night.apply(zone, by_id, GENERATED_ROOT)
     double = apply_double_sided(zone)
@@ -966,6 +968,8 @@ def main(argv):
     # Versioned materials can reference these textures before build_lighting runs.
     patio_glass_material.prepare_textures(measurements.get("site"), check_only=check_only)
     table, map_sha = material_map()
+    hedges = hedge_material.entries(measurements.get("materials", {}))
+    map_sha = hashlib.sha256((map_sha + hedge_material.signature(hedges)).encode()).hexdigest()
     unreal.log(f"LUNDEN_IMPORT export from {manifest['sourceCommit']} (dirty: {manifest['sourceDirty']}), engine {unreal.SystemLibrary.get_engine_version()}"
                f"{', check only' if check_only else ''}{', forced' if force else ''}")
     entries = [e for e in manifest["files"] if e["kind"] == "glb" and (not zones or e["zone"] in zones)]
@@ -995,7 +999,7 @@ def main(argv):
                 unreal.log(f"LUNDEN_IMPORT zone {zone}: skipped, {why} ({len(read_stamp(zone)['files'])} package files byte-identical)")
             else:
                 unreal.log(f"LUNDEN_IMPORT zone {zone}: importing ({'forced' if force else why})")
-                import_zone(zone, glb_path, entry, manifest, table, map_sha, labels, garage_data)
+                import_zone(zone, glb_path, entry, manifest, table, map_sha, labels, garage_data, hedges=hedges)
         load_level(zone)
         check_ids(zone, glb_path)
         check_collision(zone, glb_path)
@@ -1013,6 +1017,7 @@ def main(argv):
         if zone in stair_daylight.SOURCE_BY_ZONE:
             check_stair_daylight(zone, node_extras(glb_path))
         check_instance_overrides(zone, table)
+        hedge_material.process(zone, hedges, check_only=True)
         apply_gltf_translucency(zone, table, check_only=True)
         if zone == "fixture":
             check_fixture(measurements)

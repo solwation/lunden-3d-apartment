@@ -3987,12 +3987,19 @@ the web's UV repeat. Interchange keeps these materials on the generated trunks.
 already geometry. The white A/B/C plates use the same letter atlas and each plate's original third
 of the image. These materials have separate keys in the GLB so the importer can keep their images.
 
-The patio hedge and entrance boxwood carry their grey leaf atlas multiplied in linear space by the
-web's `clumpShade` and `CLUMP_MEAN`. Their UVs retain the configured leaf scale and clump diameters
-(21 cm for patio hedges and 13 cm for boxwood). The export bakes a mirrored two-tile patch using a
-side face as its reference. This is a *guess* for the static approximation of the web shader. The
-tint, vertex shading, hedge shape and collision still come from the source mesh. The web adds
-view-dependent fading, fine bump relief and stem shading near the base at render time.
+The patio hedge and entrance boxwood retain their original 256 px grey leaf atlas and unwrapped
+UVs. The export's material `hedgeClump` profile carries `HEDGE_CLUMP`, the UV-to-cell scale and
+`CLUMP_MEAN` from `src/hedgeclump.js`. `python/hedge_material.py` copies the complete Interchange
+parent chain under `Generated/HedgeMaterials` and multiplies only its BaseColor output by the
+continuous source Worley field, including its distance/pixel fade (#2461). Imported instances,
+textures, vertex shading, PBR values, hedge geometry and collision remain intact. The helper and
+source profile participate in the import stamp; `--check` validates the actual generated graph
+and parent chain. This replaces the old mirrored two-tile bake, which repeated at 1.92 m on the
+patio. As in that bake, the reference is a side face (`low=up=0`); the web's extra slope/foot
+modulation, fine bump relief and stem shading are not ported by this change. Source clump sizes
+(21 cm patio, 13 cm boxwood) and other visual assumptions remain unchanged. Pure contract check:
+`node --test tools/unreal-engine/tests/hedge-clump.test.mjs`; rendered January/June acceptance is
+a separate requirement, using the `patio-snowman` camera from #2445.
 
 **A/B/C window soldier courses (#2425).** The web draws the upright-brick courses over and under every listed A/B/C
 opening as decals 15 mm proud of the brick (`src/surroundings.js` `openingDecals`, canvas `openingTexture`, named

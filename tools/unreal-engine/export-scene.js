@@ -36,7 +36,7 @@ import { livingWallLight } from './export-living-wall.js';
 import { livingWallCeilingAO } from './export-living-wall-ao.js';
 import { stairLampProfiles } from './export-stair-light.js';
 import { stairRise, stairRiser, N_TREADS } from '../../src/stairs.js';
-import { hedgeTexture } from './hedge-texture.js';
+import { hedgeTexture, hedgeProfile } from './hedge-texture.js';
 import { husLLayout } from '../../src/exterior.js';
 import { fallDamage } from '../../src/falldamage.js';
 import { parkedVehicles, recordParkedPart, parkedCollision, parkedMaterial } from './export-parked-vehicles.js';
@@ -930,6 +930,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
         em.emissive.fromArray(curtain.daylight); // daylight fallback for an imported mesh without a running controller
       }
       materials.set(key, em); materialTable[key] = { ...info, sourceAmbient: sourceAmbientMaterial(source), ...(tex ? { texture: tex.id } : {}),
+        ...(hedge ? { hedgeClump: hedgeProfile(m) } : {}),
         ...(unlit ? { unlit: true, powerCut } : {}),
         ...(garageBake ? { garageBake: true, garageAlphaCutoff: m.alphaTest } : {}) };
     } else if (info.emissive && materialTable[key].emissiveIntensity !== info.emissiveIntensity) {
