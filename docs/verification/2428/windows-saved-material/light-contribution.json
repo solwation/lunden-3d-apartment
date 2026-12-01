@@ -1,0 +1,86 @@
+{
+  "entrance-a/wall-near": {
+    "web": {
+      "fullMeanY": 0.136792,
+      "sunOffMeanY": 0.137121,
+      "diffMeanY": -0.000328,
+      "diffGt0p02Share": 0.00039
+    },
+    "unreal": {
+      "fullMeanY": 0.17727,
+      "sunOffMeanY": 0.17727,
+      "diffMeanY": 0.0,
+      "diffGt0p02Share": 0
+    }
+  },
+  "entrance-a/wall-far": {
+    "web": {
+      "fullMeanY": 0.13261,
+      "sunOffMeanY": 0.1348,
+      "diffMeanY": -0.002189,
+      "diffGt0p02Share": 0.013614
+    },
+    "unreal": {
+      "fullMeanY": 0.158575,
+      "sunOffMeanY": 0.158575,
+      "diffMeanY": 0.0,
+      "diffGt0p02Share": 0
+    }
+  },
+  "courtyard/husA-near": {
+    "web": {
+      "fullMeanY": 0.186761,
+      "sunOffMeanY": 0.146554,
+      "diffMeanY": 0.040207,
+      "diffGt0p02Share": 0.393243
+    },
+    "unreal": {
+      "fullMeanY": 0.212728,
+      "sunOffMeanY": 0.169696,
+      "diffMeanY": 0.043032,
+      "diffGt0p02Share": 0.392765
+    }
+  },
+  "courtyard/husA-mid": {
+    "web": {
+      "fullMeanY": 0.133139,
+      "sunOffMeanY": 0.135307,
+      "diffMeanY": -0.002168,
+      "diffGt0p02Share": 0.011901
+    },
+    "unreal": {
+      "fullMeanY": 0.165552,
+      "sunOffMeanY": 0.165552,
+      "diffMeanY": 0.0,
+      "diffGt0p02Share": 0
+    }
+  },
+  "courtyard/husL-far": {
+    "web": {
+      "fullMeanY": 0.195903,
+      "sunOffMeanY": 0.093525,
+      "diffMeanY": 0.102378,
+      "diffGt0p02Share": 1
+    },
+    "unreal": {
+      "fullMeanY": 0.220668,
+      "sunOffMeanY": 0.115678,
+      "diffMeanY": 0.10499,
+      "diffGt0p02Share": 0.998068
+    }
+  },
+  "courtyard/husL-mid2": {
+    "web": {
+      "fullMeanY": 0.196136,
+      "sunOffMeanY": 0.089485,
+      "diffMeanY": 0.10665,
+      "diffGt0p02Share": 0.99845
+    },
+    "unreal": {
+      "fullMeanY": 0.214489,
+      "sunOffMeanY": 0.109533,
+      "diffMeanY": 0.104956,
+      "diffGt0p02Share": 0.991864
+    }
+  }
+}

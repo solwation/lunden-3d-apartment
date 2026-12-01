@@ -1,0 +1,67 @@
+{
+  "bindings": [
+    {
+      "actor": "mesh_l0_xm1668_z455_y665",
+      "mesh": "/Game/Lunden/Generated/hus-l/StaticMeshes/mesh_l0_xm1668_z455_y665.mesh_l0_xm1668_z455_y665",
+      "slot": 0,
+      "material": "/Game/Lunden/Materials/MI_LundenFacadeBrick.MI_LundenFacadeBrick",
+      "naniteEnabled": true
+    },
+    {
+      "actor": "mesh_l0_xm45_zm3280_y100",
+      "mesh": "/Game/Lunden/Generated/omgivning/StaticMeshes/mesh_l0_xm45_zm3280_y100.mesh_l0_xm45_zm3280_y100",
+      "slot": 0,
+      "material": "/Game/Lunden/Materials/MI_LundenBrickHistoric.MI_LundenBrickHistoric",
+      "naniteEnabled": true
+    },
+    {
+      "actor": "mesh_l0_xm2851_z2627_ym144",
+      "mesh": "/Game/Lunden/Generated/kvarteret/StaticMeshes/mesh_l0_xm2851_z2627_ym144.mesh_l0_xm2851_z2627_ym144",
+      "slot": 0,
+      "material": "/Game/Lunden/Materials/MI_LundenBrickHistoric.MI_LundenBrickHistoric",
+      "naniteEnabled": true
+    },
+    {
+      "actor": "mesh_l0_xm3059_z3497_y600",
+      "mesh": "/Game/Lunden/Generated/kvarteret/StaticMeshes/mesh_l0_xm3059_z3497_y600.mesh_l0_xm3059_z3497_y600",
+      "slot": 0,
+      "material": "/Game/Lunden/Materials/MI_LundenFacadeBrickAHus.MI_LundenFacadeBrickAHus",
+      "naniteEnabled": true
+    }
+  ],
+  "profiles": {
+    "/Game/Lunden/Materials/MI_LundenFacadeBrick.MI_LundenFacadeBrick": {
+      "parent": "/Game/Lunden/Materials/M_LundenTiled.M_LundenTiled",
+      "textures": {},
+      "scalars": {
+        "Roughness": 0.8999999761581421,
+        "JointRoughness": 0.9700000286102295,
+        "FilterBrick": 1.0,
+        "BedJoint": 0.0,
+        "TexelBlur": 0.0025400000158697367
+      }
+    },
+    "/Game/Lunden/Materials/MI_LundenBrickHistoric.MI_LundenBrickHistoric": {
+      "parent": "/Game/Lunden/Materials/M_LundenTiled.M_LundenTiled",
+      "textures": {},
+      "scalars": {
+        "Roughness": 0.949999988079071,
+        "JointRoughness": 0.949999988079071,
+        "FilterBrick": 1.0,
+        "BedJoint": 0.005859999917447567,
+        "TexelBlur": 0.005080000031739473
+      }
+    },
+    "/Game/Lunden/Materials/MI_LundenFacadeBrickAHus.MI_LundenFacadeBrickAHus": {
+      "parent": "/Game/Lunden/Materials/M_LundenTiled.M_LundenTiled",
+      "textures": {},
+      "scalars": {
+        "Roughness": 0.949999988079071,
+        "JointRoughness": 0.949999988079071,
+        "FilterBrick": 1.0,
+        "BedJoint": 0.005859999917447567,
+        "TexelBlur": 0.005080000031739473
+      }
+    }
+  }
+}

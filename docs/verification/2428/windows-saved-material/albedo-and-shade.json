@@ -1,0 +1,104 @@
+{
+  "entrance-a/wall-near": {
+    "web": {
+      "albedoY": 0.21558859610518083,
+      "sunOffY": 0.137121,
+      "effectiveRatio": 0.6360308591327425
+    },
+    "unreal": {
+      "albedoY": 0.23453263278885228,
+      "sunOffY": 0.17727,
+      "effectiveRatio": 0.7558436448355341
+    },
+    "ratios": {
+      "albedo": 1.087871237282092,
+      "shaded": 1.292799789966526,
+      "effective": 1.1883757430671869
+    }
+  },
+  "entrance-a/wall-far": {
+    "web": {
+      "albedoY": 0.2142123799297486,
+      "sunOffY": 0.1348,
+      "effectiveRatio": 0.6292820239624244
+    },
+    "unreal": {
+      "albedoY": 0.23208140908110197,
+      "sunOffY": 0.158575,
+      "effectiveRatio": 0.6832731696513665
+    },
+    "ratios": {
+      "albedo": 1.0834173503754245,
+      "shaded": 1.1763724035608307,
+      "effective": 1.0857980104833982
+    }
+  },
+  "courtyard/husA-near": {
+    "web": {
+      "albedoY": 0.22465319145175283,
+      "sunOffY": 0.146554,
+      "effectiveRatio": 0.6523566349222079
+    },
+    "unreal": {
+      "albedoY": 0.2354169037709094,
+      "sunOffY": 0.169696,
+      "effectiveRatio": 0.7208318403725835
+    },
+    "ratios": {
+      "albedo": 1.0479125724838332,
+      "shaded": 1.1579076654339018,
+      "effective": 1.1049659063535717
+    }
+  },
+  "courtyard/husA-mid": {
+    "web": {
+      "albedoY": 0.21368767942816427,
+      "sunOffY": 0.135307,
+      "effectiveRatio": 0.6331998192974264
+    },
+    "unreal": {
+      "albedoY": 0.23267850124239373,
+      "sunOffY": 0.165552,
+      "effectiveRatio": 0.7115053566016207
+    },
+    "ratios": {
+      "albedo": 1.0888718613307495,
+      "shaded": 1.2235287161787638,
+      "effective": 1.1236663923737045
+    }
+  },
+  "courtyard/husL-far": {
+    "web": {
+      "albedoY": 0.17421900312432934,
+      "sunOffY": 0.093525,
+      "effectiveRatio": 0.5368243321496736
+    },
+    "unreal": {
+      "albedoY": 0.1753545796635063,
+      "sunOffY": 0.115678,
+      "effectiveRatio": 0.6596805183074109
+    },
+    "ratios": {
+      "albedo": 1.0065180980192303,
+      "shaded": 1.2368671478214381,
+      "effective": 1.2288573352585728
+    }
+  },
+  "courtyard/husL-mid2": {
+    "web": {
+      "albedoY": 0.17575412675027066,
+      "sunOffY": 0.089485,
+      "effectiveRatio": 0.5091487844672312
+    },
+    "unreal": {
+      "albedoY": 0.1731321441010918,
+      "sunOffY": 0.109533,
+      "effectiveRatio": 0.6326554815612041
+    },
+    "ratios": {
+      "albedo": 0.9850815301031056,
+      "shaded": 1.2240375481924346,
+      "effective": 1.2425748638940761
+    }
+  }
+}

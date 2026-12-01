@@ -1,0 +1,233 @@
+{
+  "farPassed": false,
+  "rows": {
+    "entrance-a/wall-far": {
+      "group": "farCrops",
+      "web": {
+        "pixels": 7308,
+        "threshold": 41.5,
+        "share": 0.4154,
+        "mortarL": 55.28,
+        "brickL": 28.34,
+        "contrast": 26.95,
+        "bricks": 15,
+        "spreadL": 6.54,
+        "spreadC": 8.84,
+        "spreadHue": 3.18
+      },
+      "native": {
+        "pixels": 7308,
+        "threshold": 44.5,
+        "share": 0.4745,
+        "mortarL": 57.11,
+        "brickL": 32.05,
+        "contrast": 25.06,
+        "bricks": 9,
+        "spreadL": 5.34,
+        "spreadC": 5.53,
+        "spreadHue": 2.46
+      },
+      "ratios": {
+        "share": 1.1422725084256138,
+        "mortarL": 1.0331041968162085,
+        "brickL": 1.13091037402964
+      },
+      "checks": {
+        "share": false,
+        "mortarL": true,
+        "brickL": false
+      },
+      "passed": false
+    },
+    "courtyard/husA-mid": {
+      "group": "farCrops",
+      "web": {
+        "pixels": 3277,
+        "threshold": 42.5,
+        "share": 0.3851,
+        "mortarL": 56.86,
+        "brickL": 28.18,
+        "contrast": 28.67,
+        "bricks": 49,
+        "spreadL": 6.82,
+        "spreadC": 7.43,
+        "spreadHue": 4.09
+      },
+      "native": {
+        "pixels": 3277,
+        "threshold": 45.5,
+        "share": 0.4474,
+        "mortarL": 59.27,
+        "brickL": 32.23,
+        "contrast": 27.05,
+        "bricks": 48,
+        "spreadL": 6.77,
+        "spreadC": 6.32,
+        "spreadHue": 1.8
+      },
+      "ratios": {
+        "share": 1.161776162035835,
+        "mortarL": 1.0423848047836792,
+        "brickL": 1.143718949609652
+      },
+      "checks": {
+        "share": false,
+        "mortarL": true,
+        "brickL": false
+      },
+      "passed": false
+    },
+    "courtyard/husL-far": {
+      "group": "farCrops",
+      "web": {
+        "pixels": 3624,
+        "threshold": 51.5,
+        "share": 0.3885,
+        "mortarL": 64.31,
+        "brickL": 38.27,
+        "contrast": 26.04,
+        "bricks": 31,
+        "spreadL": 7.6,
+        "spreadC": 9.85,
+        "spreadHue": 10.22
+      },
+      "native": {
+        "pixels": 3624,
+        "threshold": 71.5,
+        "share": 0.7724,
+        "mortarL": 91.49,
+        "brickL": 50.93,
+        "contrast": 40.56,
+        "bricks": 4,
+        "spreadL": 2.89,
+        "spreadC": 1.97,
+        "spreadHue": 1.28
+      },
+      "ratios": {
+        "share": 1.988159588159588,
+        "mortarL": 1.4226403358731146,
+        "brickL": 1.3308074209563625
+      },
+      "checks": {
+        "share": false,
+        "mortarL": false,
+        "brickL": false
+      },
+      "passed": false
+    },
+    "courtyard/husL-mid2": {
+      "group": "farCrops",
+      "web": {
+        "pixels": 2581,
+        "threshold": 49.5,
+        "share": 0.5215,
+        "mortarL": 58.73,
+        "brickL": 39.91,
+        "contrast": 18.82,
+        "bricks": 0,
+        "spreadL": 0,
+        "spreadC": 0,
+        "spreadHue": 0
+      },
+      "native": {
+        "pixels": 2581,
+        "threshold": 52.5,
+        "share": 0.4804,
+        "mortarL": 60.8,
+        "brickL": 43.83,
+        "contrast": 16.97,
+        "bricks": 1,
+        "spreadL": 0,
+        "spreadC": 0,
+        "spreadHue": 0
+      },
+      "ratios": {
+        "share": 0.9211888782358582,
+        "mortarL": 1.0352460412055169,
+        "brickL": 1.0982209972437986
+      },
+      "checks": {
+        "share": true,
+        "mortarL": true,
+        "brickL": true
+      },
+      "passed": true
+    },
+    "entrance-a/wall-near": {
+      "group": "nearCrops",
+      "web": {
+        "pixels": 141065,
+        "threshold": 43.5,
+        "share": 0.3717,
+        "mortarL": 58.03,
+        "brickL": 28.75,
+        "contrast": 29.27,
+        "bricks": 86,
+        "spreadL": 6.4,
+        "spreadC": 8.99,
+        "spreadHue": 2.34
+      },
+      "native": {
+        "pixels": 141065,
+        "threshold": 47.5,
+        "share": 0.3982,
+        "mortarL": 64.37,
+        "brickL": 30.66,
+        "contrast": 33.7,
+        "bricks": 87,
+        "spreadL": 6.84,
+        "spreadC": 6.83,
+        "spreadHue": 2.15
+      },
+      "ratios": {
+        "share": 1.0712940543449019,
+        "mortarL": 1.1092538342236775,
+        "brickL": 1.0664347826086957
+      },
+      "checks": {
+        "share": true,
+        "mortarL": false,
+        "brickL": true
+      },
+      "passed": false
+    },
+    "courtyard/husA-near": {
+      "group": "nearCrops",
+      "web": {
+        "pixels": 10449,
+        "threshold": 48.5,
+        "share": 0.3971,
+        "mortarL": 64.45,
+        "brickL": 33.1,
+        "contrast": 31.35,
+        "bricks": 27,
+        "spreadL": 11.82,
+        "spreadC": 14.67,
+        "spreadHue": 2.62
+      },
+      "native": {
+        "pixels": 10449,
+        "threshold": 51.5,
+        "share": 0.3871,
+        "mortarL": 69.09,
+        "brickL": 34.21,
+        "contrast": 34.88,
+        "bricks": 25,
+        "spreadL": 11.17,
+        "spreadC": 12.09,
+        "spreadHue": 1.26
+      },
+      "ratios": {
+        "share": 0.974817426340972,
+        "mortarL": 1.0719937936384794,
+        "brickL": 1.033534743202417
+      },
+      "checks": {
+        "share": true,
+        "mortarL": true,
+        "brickL": true
+      },
+      "passed": true
+    }
+  }
+}

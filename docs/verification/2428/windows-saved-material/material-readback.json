@@ -1,0 +1,156 @@
+[
+  {
+    "name": "courtyard",
+    "weather": {
+      "Daylight": 1.0,
+      "Overcast": 0.0
+    },
+    "shader": "8f43c178048dab9d1dbcad1ef14da54754cca646408323cc8b80808d6e99d8e8",
+    "shadeShader": "ab76bcee22fdd610e9c617871517c2b6ceeba4e88db5c5dfc8a9cb9606725469",
+    "materialStamp": "747d85fd7bc767ad",
+    "nanite": 1
+  },
+  {
+    "name": "entrance-a",
+    "weather": {
+      "Daylight": 1.0,
+      "Overcast": 0.0
+    },
+    "shader": "8f43c178048dab9d1dbcad1ef14da54754cca646408323cc8b80808d6e99d8e8",
+    "shadeShader": "ab76bcee22fdd610e9c617871517c2b6ceeba4e88db5c5dfc8a9cb9606725469",
+    "materialStamp": "747d85fd7bc767ad",
+    "nanite": 1
+  },
+  {
+    "name": "fruit-bowl",
+    "weather": {
+      "Daylight": 1.0,
+      "Overcast": 0.0
+    },
+    "shader": "8f43c178048dab9d1dbcad1ef14da54754cca646408323cc8b80808d6e99d8e8",
+    "shadeShader": "ab76bcee22fdd610e9c617871517c2b6ceeba4e88db5c5dfc8a9cb9606725469",
+    "materialStamp": "747d85fd7bc767ad",
+    "nanite": 1
+  },
+  {
+    "name": "basketball",
+    "weather": {
+      "Daylight": 1.0,
+      "Overcast": 0.0
+    },
+    "shader": "8f43c178048dab9d1dbcad1ef14da54754cca646408323cc8b80808d6e99d8e8",
+    "shadeShader": "ab76bcee22fdd610e9c617871517c2b6ceeba4e88db5c5dfc8a9cb9606725469",
+    "materialStamp": "747d85fd7bc767ad",
+    "nanite": 1
+  },
+  {
+    "name": "start-night",
+    "weather": {
+      "Daylight": 0.0,
+      "Overcast": 0.0
+    },
+    "shader": "8f43c178048dab9d1dbcad1ef14da54754cca646408323cc8b80808d6e99d8e8",
+    "shadeShader": "ab76bcee22fdd610e9c617871517c2b6ceeba4e88db5c5dfc8a9cb9606725469",
+    "materialStamp": "747d85fd7bc767ad",
+    "nanite": 1
+  },
+  {
+    "name": "living-room-day",
+    "weather": {
+      "Daylight": 1.0,
+      "Overcast": 0.0
+    },
+    "shader": "8f43c178048dab9d1dbcad1ef14da54754cca646408323cc8b80808d6e99d8e8",
+    "shadeShader": "ab76bcee22fdd610e9c617871517c2b6ceeba4e88db5c5dfc8a9cb9606725469",
+    "materialStamp": "747d85fd7bc767ad",
+    "nanite": 1
+  },
+  {
+    "name": "palm-day",
+    "weather": {
+      "Daylight": 1.0,
+      "Overcast": 0.0
+    },
+    "shader": "8f43c178048dab9d1dbcad1ef14da54754cca646408323cc8b80808d6e99d8e8",
+    "shadeShader": "ab76bcee22fdd610e9c617871517c2b6ceeba4e88db5c5dfc8a9cb9606725469",
+    "materialStamp": "747d85fd7bc767ad",
+    "nanite": 1
+  },
+  {
+    "name": "hedge-day",
+    "weather": {
+      "Daylight": 1.0,
+      "Overcast": 0.0
+    },
+    "shader": "8f43c178048dab9d1dbcad1ef14da54754cca646408323cc8b80808d6e99d8e8",
+    "shadeShader": "ab76bcee22fdd610e9c617871517c2b6ceeba4e88db5c5dfc8a9cb9606725469",
+    "materialStamp": "747d85fd7bc767ad",
+    "nanite": 1
+  },
+  {
+    "name": "living-room-evening",
+    "weather": {
+      "Daylight": 0.12452149391174316,
+      "Overcast": 0.0
+    },
+    "shader": "8f43c178048dab9d1dbcad1ef14da54754cca646408323cc8b80808d6e99d8e8",
+    "shadeShader": "ab76bcee22fdd610e9c617871517c2b6ceeba4e88db5c5dfc8a9cb9606725469",
+    "materialStamp": "747d85fd7bc767ad",
+    "nanite": 1
+  },
+  {
+    "name": "start-day",
+    "weather": {
+      "Daylight": 1.0,
+      "Overcast": 0.0
+    },
+    "shader": "8f43c178048dab9d1dbcad1ef14da54754cca646408323cc8b80808d6e99d8e8",
+    "shadeShader": "ab76bcee22fdd610e9c617871517c2b6ceeba4e88db5c5dfc8a9cb9606725469",
+    "materialStamp": "747d85fd7bc767ad",
+    "nanite": 1
+  },
+  {
+    "name": "upper-floor-evening",
+    "weather": {
+      "Daylight": 0.12452149391174316,
+      "Overcast": 0.0
+    },
+    "shader": "8f43c178048dab9d1dbcad1ef14da54754cca646408323cc8b80808d6e99d8e8",
+    "shadeShader": "ab76bcee22fdd610e9c617871517c2b6ceeba4e88db5c5dfc8a9cb9606725469",
+    "materialStamp": "747d85fd7bc767ad",
+    "nanite": 1
+  },
+  {
+    "name": "stairs-evening",
+    "weather": {
+      "Daylight": 0.12452149391174316,
+      "Overcast": 0.0
+    },
+    "shader": "8f43c178048dab9d1dbcad1ef14da54754cca646408323cc8b80808d6e99d8e8",
+    "shadeShader": "ab76bcee22fdd610e9c617871517c2b6ceeba4e88db5c5dfc8a9cb9606725469",
+    "materialStamp": "747d85fd7bc767ad",
+    "nanite": 1
+  },
+  {
+    "name": "bridge-ordinary",
+    "weather": {
+      "Daylight": 1.0,
+      "Overcast": 0.0
+    },
+    "shader": "8f43c178048dab9d1dbcad1ef14da54754cca646408323cc8b80808d6e99d8e8",
+    "shadeShader": "ab76bcee22fdd610e9c617871517c2b6ceeba4e88db5c5dfc8a9cb9606725469",
+    "materialStamp": "747d85fd7bc767ad",
+    "nanite": 1
+  },
+  {
+    "name": "courtyard-overcast",
+    "weather": {
+      "Daylight": 1.0,
+      "Overcast": 1.0
+    },
+    "shader": "8f43c178048dab9d1dbcad1ef14da54754cca646408323cc8b80808d6e99d8e8",
+    "shadeShader": "ab76bcee22fdd610e9c617871517c2b6ceeba4e88db5c5dfc8a9cb9606725469",
+    "materialStamp": "747d85fd7bc767ad",
+    "nanite": 1
+  }
+]
