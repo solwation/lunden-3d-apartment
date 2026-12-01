@@ -140,6 +140,7 @@ class BootstrapContracts(unittest.TestCase):
         inputs = [CollectionRead(collection=Collection(collection),parameter_name='Enabled'),
                   CollectionRead(collection=Collection(weather),parameter_name='Daylight'),
                   TextureRead(texture=Texture(name='T_PaintedCubeUV')),
+                  TextureRead(texture=Texture(name='T_PatioAOData')),
                   TextureRead(texture=Texture(name='T_PatioAO0'))]
         guid_errors = []
         u = types.SimpleNamespace(Material=Material,MaterialExpressionCustom=Custom,
@@ -162,6 +163,72 @@ class BootstrapContracts(unittest.TestCase):
             guid_errors.clear()
             inputs[-1].values['texture']=None
             self.assertFalse(ns['matches'](Material(),site,set()))
+
+    def test_f32_ao_data_texture_check_and_exr_roundtrip(self):
+        import struct
+        sys.path.insert(0, str(PYTHON))
+        import patio_glass_geometry as geom
+        # Minimal synthetic wall + contact matching the exported contract
+        wall = {
+            'vertices': [[1.0, 0.0, 0.0], [1.0, 2.0, 0.0], [1.0, 0.0, 3.0]],
+            'distances': [[0.0, 2.0, 0.1, 0.2], [2.0, 0.0, 0.3, 0.4], [0.5, 1.5, 0.6, 0.7]],
+            'coefficients': {'floor': [0.3, 0.4], 'ceil': [0.2, 0.5], 'corner': [0.25, 0.35]},
+        }
+        contact = {
+            'world': [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -1.25, 0.02, 11.5, 1],
+            'half': [0.5, 0.4], 'soft': 0.08, 'radius': 0.1, 'strength': 0.35,
+        }
+        data = {'walls': [wall], 'contacts': [contact]}
+        layout = geom.ao_data_layout(data)
+        self.assertEqual(layout['width'], geom.AO_DATA_WIDTH)
+        self.assertEqual(layout['height'], 1)
+        self.assertEqual(len(layout['texels']), 2 + 5 + 3)
+
+        ns_exr = {'struct': struct}
+        functions('patio_glass_material.py', {'_exr_rgba', 'exr_rgba32f'}, ns_exr)
+        exr = ns_exr['exr_rgba32f'](layout['raw'], layout['width'], layout['height'])
+        self.assertTrue(exr.startswith(struct.pack('<2I', 20000630, 2)))
+        # Decode scanline 0 and verify exact float32 bit preservation (including negative coords)
+        pos = 8
+        while exr[pos] != 0:
+            name_end = exr.index(0, pos)
+            kind_end = exr.index(0, name_end + 1)
+            size = struct.unpack_from('<I', exr, kind_end + 1)[0]
+            pos = kind_end + 5 + size
+        pos += 1
+        offset, = struct.unpack_from('<Q', exr, pos)
+        row_y, row_size = struct.unpack_from('<2i', exr, offset)
+        self.assertEqual((row_y, row_size), (0, layout['width'] * 16))
+        base = offset + 8
+        w = layout['width']
+        planes = [struct.unpack_from(f'<{w}f', exr, base + k * w * 4) for k in range(4)]
+        for idx, want in enumerate(layout['texels']):
+            got = (planes[3][idx], planes[2][idx], planes[1][idx], planes[0][idx])
+            self.assertEqual(got, struct.unpack('<4f', struct.pack('<4f', *want)))
+
+        # Verify shader emits AoData.Load and zero static const arrays (avoids SM5 FXC X4600)
+        hlsl = geom.wall_code(*layout['walls'][0]) + geom.contacts_code(layout['contact_base'], layout['contact_count'])
+        self.assertNotIn('static const', hlsl)
+        self.assertIn('AoData.Load(', hlsl)
+
+        # Verify f32 check_only enforces TC_HDR_F32 / TF_NEAREST / never_stream without importing
+        props = dict(compression_settings='hdr_f32', srgb=False, mip_gen_settings='none',
+                     filter='nearest', address_x='clamp', address_y='clamp', never_stream=True)
+        current = Texture(**props)
+        state = {'asset': current, 'stamp': hashlib.sha256(exr).hexdigest()}
+        assets = types.SimpleNamespace(does_asset_exist=lambda path: state['asset'] is not None,
+                                      load_asset=lambda path: state['asset'], get_metadata_tag=lambda *a: state['stamp'])
+        u = types.SimpleNamespace(Texture2D=Texture,
+                                  TextureCompressionSettings=types.SimpleNamespace(TC_HDR_F32='hdr_f32'),
+                                  TextureMipGenSettings=types.SimpleNamespace(TMGS_NO_MIPMAPS='none'),
+                                  TextureFilter=types.SimpleNamespace(TF_NEAREST='nearest'),
+                                  TextureAddress=types.SimpleNamespace(TA_CLAMP='clamp'))
+        ns = dict(u=u, ASSETS=assets, FOLDER='/Game/Lunden/Generated/PatioGlass', STAMP='stamp', sha256=hashlib.sha256)
+        functions('patio_glass_material.py', {'texture'}, ns)
+        self.assertIs(ns['texture']('T_PatioAOData', exr, f32=True, dimensions=(w, 1), check_only=True), current)
+        current.values['never_stream'] = False
+        with self.assertRaisesRegex(RuntimeError, 'Missing or stale generated patio texture'):
+            ns['texture']('T_PatioAOData', exr, f32=True, dimensions=(w, 1), check_only=True)
 
 
 if __name__ == '__main__':

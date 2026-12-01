@@ -7,7 +7,7 @@ import struct
 
 import unreal as u
 
-from patio_glass_geometry import closed_box, shader
+from patio_glass_geometry import ao_data_layout, closed_box, shader
 from patio_glass_lighting import WEATHER_PARAMETERS
 
 
@@ -28,16 +28,17 @@ def save(asset):
         raise RuntimeError('Could not save patio-glass asset ' + asset.get_path_name())
 
 
-def exr_rgba16f(raw, width, height):
-    """A lossless scanline OpenEXR wrapper for the bottom-up source CubeUV pixels."""
-    if len(raw) != width * height * 8:
-        raise ValueError('Incorrect source patio environment byte count')
+def _exr_rgba(raw, width, height, *, pixel_type, channel_bytes):
+    """Lossless scanline OpenEXR wrapper (pixel_type 1 = HALF, 2 = FLOAT)."""
+    pixel_bytes = channel_bytes * 4
+    if len(raw) != width * height * pixel_bytes:
+        raise ValueError('Incorrect source patio EXR byte count')
     channels = (('A', 3), ('B', 2), ('G', 1), ('R', 0))
 
     def field(name, kind, data):
         return name.encode('ascii') + b'\0' + kind.encode('ascii') + b'\0' + struct.pack('<I', len(data)) + data
 
-    layout = b''.join(name.encode('ascii') + b'\0' + struct.pack('<iB3xii', 1, 0, 1, 1)
+    layout = b''.join(name.encode('ascii') + b'\0' + struct.pack('<iB3xii', pixel_type, 0, 1, 1)
                       for name, _ in channels) + b'\0'
     window = struct.pack('<4i', 0, 0, width - 1, height - 1)
     header = b''.join((
@@ -52,7 +53,7 @@ def exr_rgba16f(raw, width, height):
         field('screenWindowWidth', 'float', struct.pack('<f', 1)),
         b'\0',
     ))
-    stride = width * 8
+    stride = width * pixel_bytes
     first = len(header) + height * 8
     offsets = b''.join(struct.pack('<Q', first + y * (8 + stride)) for y in range(height))
     lines = bytearray()
@@ -60,24 +61,42 @@ def exr_rgba16f(raw, width, height):
         row = raw[y*stride:(y+1)*stride]
         lines.extend(struct.pack('<2i', y, stride))
         for _, index in channels:
-            start = index * 2
-            plane = bytearray(width * 2)
-            plane[::2] = row[start::8]
-            plane[1::2] = row[start+1::8]
+            start = index * channel_bytes
+            plane = bytearray(width * channel_bytes)
+            for b in range(channel_bytes):
+                plane[b::channel_bytes] = row[start+b::pixel_bytes]
             lines.extend(plane)
     return header + offsets + lines
 
 
-def texture(name, data, hdr=False, *, check_only=False):
+def exr_rgba16f(raw, width, height):
+    """A lossless scanline OpenEXR wrapper for the bottom-up source CubeUV pixels."""
+    return _exr_rgba(raw, width, height, pixel_type=1, channel_bytes=2)
+
+
+def exr_rgba32f(raw, width, height):
+    """A lossless scanline float32 OpenEXR wrapper for exact patio AO geometry tables."""
+    return _exr_rgba(raw, width, height, pixel_type=2, channel_bytes=4)
+
+
+def texture(name, data, hdr=False, *, f32=False, dimensions=None, check_only=False):
     path = FOLDER + '/' + name
     stamp = sha256(data).hexdigest()
-    properties = {
-        'compression_settings': (u.TextureCompressionSettings.TC_HDR if hdr
-                                 else u.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP),
-        'srgb': not hdr, 'mip_gen_settings': u.TextureMipGenSettings.TMGS_NO_MIPMAPS,
-        'filter': u.TextureFilter.TF_BILINEAR, 'address_x': u.TextureAddress.TA_CLAMP,
-        'address_y': u.TextureAddress.TA_CLAMP,
-    }
+    if f32:
+        properties = {
+            'compression_settings': u.TextureCompressionSettings.TC_HDR_F32,
+            'srgb': False, 'mip_gen_settings': u.TextureMipGenSettings.TMGS_NO_MIPMAPS,
+            'filter': u.TextureFilter.TF_NEAREST, 'address_x': u.TextureAddress.TA_CLAMP,
+            'address_y': u.TextureAddress.TA_CLAMP, 'never_stream': True,
+        }
+    else:
+        properties = {
+            'compression_settings': (u.TextureCompressionSettings.TC_HDR if hdr
+                                     else u.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP),
+            'srgb': not hdr, 'mip_gen_settings': u.TextureMipGenSettings.TMGS_NO_MIPMAPS,
+            'filter': u.TextureFilter.TF_BILINEAR, 'address_x': u.TextureAddress.TA_CLAMP,
+            'address_y': u.TextureAddress.TA_CLAMP,
+        }
     result = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
     if (isinstance(result, u.Texture2D) and ASSETS.get_metadata_tag(result, STAMP) == stamp
             and all(result.get_editor_property(key) == value for key, value in properties.items())):
@@ -86,7 +105,7 @@ def texture(name, data, hdr=False, *, check_only=False):
         raise RuntimeError('Missing or stale generated patio texture: ' + path + '; run the normal import first')
     work = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_intermediate_dir())) / 'PatioGlass'
     work.mkdir(parents=True, exist_ok=True)
-    file = work / (name + ('.exr' if hdr else '.png'))
+    file = work / (name + ('.exr' if (hdr or f32) else '.png'))
     file.write_bytes(data)
     task = u.AssetImportTask()
     task.filename, task.destination_path = str(file), FOLDER
@@ -97,12 +116,13 @@ def texture(name, data, hdr=False, *, check_only=False):
         raise RuntimeError('Failed to import ' + path)
     for key, value in properties.items():
         result.set_editor_property(key, value)
-    if hdr:
+    expected_dims = dimensions if dimensions is not None else ((336, 256) if hdr else None)
+    if expected_dims is not None:
         world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
         u.SystemLibrary.execute_console_command(world, 'Editor.AsyncTextureCompilationFinishAll')
-        dimensions = (result.blueprint_get_size_x(), result.blueprint_get_size_y())
-        if dimensions != (336, 256):
-            raise RuntimeError(f'Incorrect source patio environment dimensions after import: {dimensions}')
+        actual_dims = (result.blueprint_get_size_x(), result.blueprint_get_size_y())
+        if actual_dims != expected_dims:
+            raise RuntimeError(f'Incorrect {name} dimensions after import: {actual_dims} != {expected_dims}')
     ASSETS.set_metadata_tag(result, STAMP, stamp)
     save(result)
     return result
@@ -121,7 +141,13 @@ def prepare_textures(site, *, check_only=False):
     if (env['format'], env['width'], env['height']) != ('rgba16f-le-bottom-up', 336, 256):
         raise ValueError('Unsupported painted source patio environment')
     atlas = exr_rgba16f(base64.b64decode(env['data'], validate=True), env['width'], env['height'])
-    textures = {'Atlas': texture('T_PaintedCubeUV', atlas, hdr=True, check_only=check_only)}
+    layout = ao_data_layout(data)
+    ao_data = exr_rgba32f(layout['raw'], layout['width'], layout['height'])
+    textures = {
+        'Atlas': texture('T_PaintedCubeUV', atlas, hdr=True, check_only=check_only),
+        'AoData': texture('T_PatioAOData', ao_data, f32=True,
+                          dimensions=(layout['width'], layout['height']), check_only=check_only),
+    }
     for i, plane in enumerate(data['planar']):
         textures[f'SourceAo{i}'] = texture(f'T_PatioAO{i}', base64.b64decode(plane['png'], validate=True),
                                          check_only=check_only)
@@ -187,7 +213,8 @@ def compose(mat, previous, site, movable):
     for key, asset in textures.items():
         node = expression('TextureObject')
         node.set_editor_property('texture', asset)
-        sampler = u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR if key == 'Atlas' else u.MaterialSamplerType.SAMPLERTYPE_COLOR
+        sampler = (u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR if key in ('Atlas', 'AoData')
+                   else u.MaterialSamplerType.SAMPLERTYPE_COLOR)
         node.set_editor_property('sampler_type', sampler)
         bindings[key] = node, ''
     names = [ENABLED] + [f'Pane{i}{field}' for i, pane in enumerate(data['panes']) if pane['id'] in movable
@@ -239,5 +266,5 @@ def matches(tone, site, movable):
     texture_names = {binding.get_editor_property('texture').get_name()
                      for binding in bindings if isinstance(binding, u.MaterialExpressionTextureObject)
                      and binding.get_editor_property('texture')}
-    expected = {'T_PaintedCubeUV'} | {f'T_PatioAO{i}' for i, _ in enumerate(site['patioGlass']['planar'])}
+    expected = {'T_PaintedCubeUV', 'T_PatioAOData'} | {f'T_PatioAO{i}' for i, _ in enumerate(site['patioGlass']['planar'])}
     return texture_names == expected
