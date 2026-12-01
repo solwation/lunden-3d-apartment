@@ -1,0 +1,258 @@
+{
+  "january": {
+    "web_2445": {
+      "peakAutocorrLagPx_50_260": 153,
+      "peakAutocorr_50_260": 0.2641,
+      "rois": {
+        "continuousHedgeRow": {
+          "meanRGB": [
+            47.05,
+            76.96,
+            10.95
+          ],
+          "stdRGB": [
+            17.53,
+            19.98,
+            12.02
+          ]
+        },
+        "leftUnobscuredHedge": {
+          "meanRGB": [
+            40.01,
+            65.6,
+            7.78
+          ],
+          "stdRGB": [
+            14.65,
+            17.2,
+            10.43
+          ]
+        },
+        "rightUnobscuredHedge": {
+          "meanRGB": [
+            39.89,
+            65.44,
+            7.39
+          ],
+          "stdRGB": [
+            14.97,
+            17.94,
+            9.2
+          ]
+        }
+      }
+    },
+    "unreal_old_2445": {
+      "peakAutocorrLagPx_50_260": 77,
+      "peakAutocorr_50_260": 0.2413,
+      "rois": {
+        "continuousHedgeRow": {
+          "meanRGB": [
+            52.52,
+            80.8,
+            30.2
+          ],
+          "stdRGB": [
+            15.42,
+            17.91,
+            12.83
+          ]
+        },
+        "leftUnobscuredHedge": {
+          "meanRGB": [
+            49.19,
+            73.25,
+            27.82
+          ],
+          "stdRGB": [
+            13.76,
+            16.0,
+            12.35
+          ]
+        },
+        "rightUnobscuredHedge": {
+          "meanRGB": [
+            46.91,
+            71.29,
+            23.58
+          ],
+          "stdRGB": [
+            12.98,
+            15.36,
+            10.97
+          ]
+        }
+      }
+    },
+    "unreal_new_2461": {
+      "peakAutocorrLagPx_50_260": 153,
+      "peakAutocorr_50_260": 0.2667,
+      "rois": {
+        "continuousHedgeRow": {
+          "meanRGB": [
+            45.67,
+            76.77,
+            7.65
+          ],
+          "stdRGB": [
+            14.02,
+            20.09,
+            7.03
+          ]
+        },
+        "leftUnobscuredHedge": {
+          "meanRGB": [
+            40.51,
+            67.58,
+            5.03
+          ],
+          "stdRGB": [
+            13.52,
+            19.23,
+            8.34
+          ]
+        },
+        "rightUnobscuredHedge": {
+          "meanRGB": [
+            41.25,
+            68.66,
+            5.03
+          ],
+          "stdRGB": [
+            14.16,
+            20.33,
+            5.59
+          ]
+        }
+      }
+    }
+  },
+  "june": {
+    "web_2445": {
+      "peakAutocorrLagPx_50_260": 153,
+      "peakAutocorr_50_260": 0.2651,
+      "rois": {
+        "continuousHedgeRow": {
+          "meanRGB": [
+            47.21,
+            77.13,
+            11.01
+          ],
+          "stdRGB": [
+            17.56,
+            19.97,
+            12.06
+          ]
+        },
+        "leftUnobscuredHedge": {
+          "meanRGB": [
+            40.06,
+            65.7,
+            7.77
+          ],
+          "stdRGB": [
+            14.67,
+            17.24,
+            10.47
+          ]
+        },
+        "rightUnobscuredHedge": {
+          "meanRGB": [
+            39.91,
+            65.51,
+            7.41
+          ],
+          "stdRGB": [
+            14.99,
+            17.95,
+            9.2
+          ]
+        }
+      }
+    },
+    "unreal_old_2445": {
+      "peakAutocorrLagPx_50_260": 229,
+      "peakAutocorr_50_260": 0.2422,
+      "rois": {
+        "continuousHedgeRow": {
+          "meanRGB": [
+            52.67,
+            81.0,
+            30.63
+          ],
+          "stdRGB": [
+            15.42,
+            17.93,
+            12.86
+          ]
+        },
+        "leftUnobscuredHedge": {
+          "meanRGB": [
+            49.16,
+            73.27,
+            28.07
+          ],
+          "stdRGB": [
+            13.83,
+            16.05,
+            12.37
+          ]
+        },
+        "rightUnobscuredHedge": {
+          "meanRGB": [
+            46.88,
+            71.37,
+            23.88
+          ],
+          "stdRGB": [
+            13.03,
+            15.38,
+            10.98
+          ]
+        }
+      }
+    },
+    "unreal_new_2461": {
+      "peakAutocorrLagPx_50_260": 153,
+      "peakAutocorr_50_260": 0.2665,
+      "rois": {
+        "continuousHedgeRow": {
+          "meanRGB": [
+            45.63,
+            76.88,
+            7.91
+          ],
+          "stdRGB": [
+            14.11,
+            20.13,
+            7.1
+          ]
+        },
+        "leftUnobscuredHedge": {
+          "meanRGB": [
+            40.35,
+            67.63,
+            5.29
+          ],
+          "stdRGB": [
+            14.04,
+            19.58,
+            9.18
+          ]
+        },
+        "rightUnobscuredHedge": {
+          "meanRGB": [
+            41.09,
+            68.65,
+            5.19
+          ],
+          "stdRGB": [
+            14.25,
+            20.38,
+            5.65
+          ]
+        }
+      }
+    }
+  }
+}
