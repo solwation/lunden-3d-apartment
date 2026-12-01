@@ -1,0 +1,2269 @@
+{
+  "source": "a02644453e180ee4114c4da7496eb27fbcca91e5",
+  "sourceEvidence": "84da338a3e5d525300e4750a38647a24500c39fe",
+  "nativeProfile": "Windows, Unreal Editor-Cmd 5.8.4 D3D12/SM6, virtual shadow maps, conventional mesh LODs in capture",
+  "lockedMethods": [
+    "contract.json",
+    "crown-contract.json"
+  ],
+  "generatedInputAndPackageFilesByteExact": 5551,
+  "authoredPackagesByteExactAndReadOnly": 259,
+  "phases": {
+    "architecture": {
+      "render": {
+        "engine": "5.8.4-58902052+++UE5+Release-5.8",
+        "map": "/Game/Lunden/Maps/L_Lunden",
+        "loadedLevels": [
+          "/Game/Lunden/Generated/Interaction/Level_l1007_interaction",
+          "/Game/Lunden/Generated/L1007World/Level_l1007_collision",
+          "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats",
+          "/Game/Lunden/Generated/l1007-entre/Level_l1007-entre",
+          "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction",
+          "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction",
+          "/Game/Lunden/Generated/ExteriorWorld/Level_exterior_collision",
+          "/Game/Lunden/Generated/gard/Level_gard",
+          "/Game/Lunden/Generated/omgivning/Level_omgivning",
+          "/Game/Lunden/Generated/SiteWorld/Level_site_collision",
+          "/Game/Lunden/Generated/Lighting/Level_lighting",
+          "/Game/Lunden/Generated/FacadeLighting/Level_facade_lighting",
+          "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage",
+          "/Game/Lunden/Generated/Interaction/Level_lift_buttons",
+          "/Game/Lunden/Avatar/Looks/Level_LundenMirror",
+          "/Game/Lunden/Generated/fond/Level_fond"
+        ],
+        "exposure": "game",
+        "trial": null,
+        "biasOffset": 0.0,
+        "naniteOffInMemory": 3579,
+        "hiddenCollisionActors": 1033,
+        "lamps": 38,
+        "parasolInitial": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": null,
+            "ParasolOpen": 1.0,
+            "ParasolAuto": false,
+            "ParasolReady": false,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.3799999952316284
+          ],
+          "relativeRotationRollPitchYaw": [
+            11.999999880335064,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.STATIC: 0>"
+        },
+        "parasolRestorePolicy": "Require owned-map discard in finally; no live-UObject restore",
+        "shots": [
+          {
+            "xyz": [
+              1250.0,
+              2600.0,
+              562.0
+            ],
+            "yaw": -170.0,
+            "pitch": -13.999999999999996,
+            "roll": 2.0487018772555777e-16,
+            "horizontalFov": 104.50486755371094,
+            "width": 1440,
+            "height": 810,
+            "facade": {
+              "WallOn": 0.0,
+              "WallLevel": 0.0
+            },
+            "name": "courtyard",
+            "camera": "courtyard",
+            "date": [
+              2026,
+              6,
+              21
+            ],
+            "hour": 14.0,
+            "weather": "clear",
+            "hiddenSeasonalActors": 195,
+            "lamps": "none",
+            "power": 1,
+            "lampsLit": 0,
+            "exposureBias": -1.96503746509552,
+            "sunElevation": 56.38685825268361,
+            "sunLux": 20.0,
+            "daylight": 1.0,
+            "duskLight": 1.0,
+            "cloudOffset": [
+              0.0,
+              0.0
+            ],
+            "parasol": {
+              "inputs": {
+                "rawMonth": 6.0,
+                "month": 6,
+                "daylight": 1.0,
+                "sunHeight": 0.8327943086624146,
+                "overcast": 0.0
+              },
+              "call": {
+                "function": "AdvanceParasol",
+                "elapsed": 0.0,
+                "first": true
+              },
+              "actual": {
+                "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+                "controller": {
+                  "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                  "ParasolOpen": 1.0,
+                  "ParasolAuto": true,
+                  "ParasolReady": true,
+                  "ParasolManual": false,
+                  "ParasolManualTarget": false,
+                  "ParasolManualAuto": false
+                },
+                "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+                "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+                "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+                "relativeLocationCm": [
+                  0.0,
+                  0.0,
+                  245.00000476837158
+                ],
+                "relativeScale": [
+                  1.5,
+                  1.5,
+                  0.38
+                ],
+                "relativeRotationRollPitchYaw": [
+                  11.999999880335064,
+                  -0.0,
+                  0.0
+                ],
+                "mobility": "<ComponentMobility.MOVABLE: 2>"
+              }
+            },
+            "cloudCover": 0.0,
+            "moonIllumination": 0.4584773242846292
+          },
+          {
+            "xyz": [
+              650.0,
+              2700.0,
+              162.0
+            ],
+            "yaw": 155.0,
+            "pitch": 5.000000000000002,
+            "roll": 1.9954399272777753e-16,
+            "horizontalFov": 104.50486755371094,
+            "width": 1440,
+            "height": 810,
+            "facade": {
+              "WallOn": 0.0,
+              "WallLevel": 0.0
+            },
+            "name": "entrance-a",
+            "camera": "entrance-a",
+            "date": [
+              2026,
+              6,
+              21
+            ],
+            "hour": 14.0,
+            "weather": "clear",
+            "hiddenSeasonalActors": 195,
+            "lamps": "none",
+            "power": 1,
+            "lampsLit": 0,
+            "exposureBias": -1.96503746509552,
+            "sunElevation": 56.38685825268361,
+            "sunLux": 20.0,
+            "daylight": 1.0,
+            "duskLight": 1.0,
+            "cloudOffset": [
+              0.0,
+              0.0
+            ],
+            "parasol": {
+              "inputs": {
+                "rawMonth": 6.0,
+                "month": 6,
+                "daylight": 1.0,
+                "sunHeight": 0.8327943086624146,
+                "overcast": 0.0
+              },
+              "call": {
+                "function": "AdvanceParasol",
+                "elapsed": 0.0,
+                "first": true
+              },
+              "actual": {
+                "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+                "controller": {
+                  "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                  "ParasolOpen": 1.0,
+                  "ParasolAuto": true,
+                  "ParasolReady": true,
+                  "ParasolManual": false,
+                  "ParasolManualTarget": false,
+                  "ParasolManualAuto": false
+                },
+                "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+                "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+                "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+                "relativeLocationCm": [
+                  0.0,
+                  0.0,
+                  245.00000476837158
+                ],
+                "relativeScale": [
+                  1.5,
+                  1.5,
+                  0.38
+                ],
+                "relativeRotationRollPitchYaw": [
+                  11.999999880335064,
+                  -0.0,
+                  0.0
+                ],
+                "mobility": "<ComponentMobility.MOVABLE: 2>"
+              }
+            },
+            "cloudCover": 0.0,
+            "moonIllumination": 0.4584773242846292
+          },
+          {
+            "xyz": [
+              1250.0,
+              2600.0,
+              562.0
+            ],
+            "yaw": -170.0,
+            "pitch": -13.999999999999996,
+            "roll": 2.0487018772555777e-16,
+            "horizontalFov": 104.50486755371094,
+            "width": 1440,
+            "height": 810,
+            "facade": {
+              "WallOn": 0.0,
+              "WallLevel": 0.0
+            },
+            "name": "courtyard-web-casters",
+            "camera": "courtyard",
+            "date": [
+              2026,
+              6,
+              21
+            ],
+            "hour": 14.0,
+            "weather": "clear",
+            "hiddenSeasonalActors": 195,
+            "lamps": "none",
+            "power": 1,
+            "lampsLit": 0,
+            "exposureBias": -1.96503746509552,
+            "sunElevation": 56.38685825268361,
+            "sunLux": 20.0,
+            "daylight": 1.0,
+            "duskLight": 1.0,
+            "cloudOffset": [
+              0.0,
+              0.0
+            ],
+            "parasol": {
+              "inputs": {
+                "rawMonth": 6.0,
+                "month": 6,
+                "daylight": 1.0,
+                "sunHeight": 0.8327943086624146,
+                "overcast": 0.0
+              },
+              "call": {
+                "function": "AdvanceParasol",
+                "elapsed": 0.0,
+                "first": true
+              },
+              "actual": {
+                "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+                "controller": {
+                  "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                  "ParasolOpen": 1.0,
+                  "ParasolAuto": true,
+                  "ParasolReady": true,
+                  "ParasolManual": false,
+                  "ParasolManualTarget": false,
+                  "ParasolManualAuto": false
+                },
+                "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+                "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+                "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+                "relativeLocationCm": [
+                  0.0,
+                  0.0,
+                  245.00000476837158
+                ],
+                "relativeScale": [
+                  1.5,
+                  1.5,
+                  0.38
+                ],
+                "relativeRotationRollPitchYaw": [
+                  11.999999880335064,
+                  -0.0,
+                  0.0
+                ],
+                "mobility": "<ComponentMobility.MOVABLE: 2>"
+              }
+            },
+            "cloudCover": 0.0,
+            "moonIllumination": 0.4584773242846292
+          },
+          {
+            "xyz": [
+              650.0,
+              2700.0,
+              162.0
+            ],
+            "yaw": 155.0,
+            "pitch": 5.000000000000002,
+            "roll": 1.9954399272777753e-16,
+            "horizontalFov": 104.50486755371094,
+            "width": 1440,
+            "height": 810,
+            "facade": {
+              "WallOn": 0.0,
+              "WallLevel": 0.0
+            },
+            "name": "entrance-a-web-casters",
+            "camera": "entrance-a",
+            "date": [
+              2026,
+              6,
+              21
+            ],
+            "hour": 14.0,
+            "weather": "clear",
+            "hiddenSeasonalActors": 195,
+            "lamps": "none",
+            "power": 1,
+            "lampsLit": 0,
+            "exposureBias": -1.96503746509552,
+            "sunElevation": 56.38685825268361,
+            "sunLux": 20.0,
+            "daylight": 1.0,
+            "duskLight": 1.0,
+            "cloudOffset": [
+              0.0,
+              0.0
+            ],
+            "parasol": {
+              "inputs": {
+                "rawMonth": 6.0,
+                "month": 6,
+                "daylight": 1.0,
+                "sunHeight": 0.8327943086624146,
+                "overcast": 0.0
+              },
+              "call": {
+                "function": "AdvanceParasol",
+                "elapsed": 0.0,
+                "first": true
+              },
+              "actual": {
+                "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+                "controller": {
+                  "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                  "ParasolOpen": 1.0,
+                  "ParasolAuto": true,
+                  "ParasolReady": true,
+                  "ParasolManual": false,
+                  "ParasolManualTarget": false,
+                  "ParasolManualAuto": false
+                },
+                "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+                "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+                "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+                "relativeLocationCm": [
+                  0.0,
+                  0.0,
+                  245.00000476837158
+                ],
+                "relativeScale": [
+                  1.5,
+                  1.5,
+                  0.38
+                ],
+                "relativeRotationRollPitchYaw": [
+                  11.999999880335064,
+                  -0.0,
+                  0.0
+                ],
+                "mobility": "<ComponentMobility.MOVABLE: 2>"
+              }
+            },
+            "cloudCover": 0.0,
+            "moonIllumination": 0.4584773242846292
+          },
+          {
+            "xyz": [
+              1250.0,
+              2600.0,
+              562.0
+            ],
+            "yaw": -170.0,
+            "pitch": -13.999999999999996,
+            "roll": 2.0487018772555777e-16,
+            "horizontalFov": 104.50486755371094,
+            "width": 1440,
+            "height": 810,
+            "facade": {
+              "WallOn": 0.0,
+              "WallLevel": 0.0
+            },
+            "name": "courtyard-restored",
+            "camera": "courtyard",
+            "date": [
+              2026,
+              6,
+              21
+            ],
+            "hour": 14.0,
+            "weather": "clear",
+            "hiddenSeasonalActors": 195,
+            "lamps": "none",
+            "power": 1,
+            "lampsLit": 0,
+            "exposureBias": -1.96503746509552,
+            "sunElevation": 56.38685825268361,
+            "sunLux": 20.0,
+            "daylight": 1.0,
+            "duskLight": 1.0,
+            "cloudOffset": [
+              0.0,
+              0.0
+            ],
+            "parasol": {
+              "inputs": {
+                "rawMonth": 6.0,
+                "month": 6,
+                "daylight": 1.0,
+                "sunHeight": 0.8327943086624146,
+                "overcast": 0.0
+              },
+              "call": {
+                "function": "AdvanceParasol",
+                "elapsed": 0.0,
+                "first": true
+              },
+              "actual": {
+                "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+                "controller": {
+                  "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                  "ParasolOpen": 1.0,
+                  "ParasolAuto": true,
+                  "ParasolReady": true,
+                  "ParasolManual": false,
+                  "ParasolManualTarget": false,
+                  "ParasolManualAuto": false
+                },
+                "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+                "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+                "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+                "relativeLocationCm": [
+                  0.0,
+                  0.0,
+                  245.00000476837158
+                ],
+                "relativeScale": [
+                  1.5,
+                  1.5,
+                  0.38
+                ],
+                "relativeRotationRollPitchYaw": [
+                  11.999999880335064,
+                  -0.0,
+                  0.0
+                ],
+                "mobility": "<ComponentMobility.MOVABLE: 2>"
+              }
+            },
+            "cloudCover": 0.0,
+            "moonIllumination": 0.4584773242846292
+          },
+          {
+            "xyz": [
+              650.0,
+              2700.0,
+              162.0
+            ],
+            "yaw": 155.0,
+            "pitch": 5.000000000000002,
+            "roll": 1.9954399272777753e-16,
+            "horizontalFov": 104.50486755371094,
+            "width": 1440,
+            "height": 810,
+            "facade": {
+              "WallOn": 0.0,
+              "WallLevel": 0.0
+            },
+            "name": "entrance-a-restored",
+            "camera": "entrance-a",
+            "date": [
+              2026,
+              6,
+              21
+            ],
+            "hour": 14.0,
+            "weather": "clear",
+            "hiddenSeasonalActors": 195,
+            "lamps": "none",
+            "power": 1,
+            "lampsLit": 0,
+            "exposureBias": -1.96503746509552,
+            "sunElevation": 56.38685825268361,
+            "sunLux": 20.0,
+            "daylight": 1.0,
+            "duskLight": 1.0,
+            "cloudOffset": [
+              0.0,
+              0.0
+            ],
+            "parasol": {
+              "inputs": {
+                "rawMonth": 6.0,
+                "month": 6,
+                "daylight": 1.0,
+                "sunHeight": 0.8327943086624146,
+                "overcast": 0.0
+              },
+              "call": {
+                "function": "AdvanceParasol",
+                "elapsed": 0.0,
+                "first": true
+              },
+              "actual": {
+                "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+                "controller": {
+                  "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                  "ParasolOpen": 1.0,
+                  "ParasolAuto": true,
+                  "ParasolReady": true,
+                  "ParasolManual": false,
+                  "ParasolManualTarget": false,
+                  "ParasolManualAuto": false
+                },
+                "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+                "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+                "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+                "relativeLocationCm": [
+                  0.0,
+                  0.0,
+                  245.00000476837158
+                ],
+                "relativeScale": [
+                  1.5,
+                  1.5,
+                  0.38
+                ],
+                "relativeRotationRollPitchYaw": [
+                  11.999999880335064,
+                  -0.0,
+                  0.0
+                ],
+                "mobility": "<ComponentMobility.MOVABLE: 2>"
+              }
+            },
+            "cloudCover": 0.0,
+            "moonIllumination": 0.4584773242846292
+          }
+        ]
+      },
+      "materialAndShadowReadback": {
+        "courtyard": {
+          "name": "courtyard",
+          "casts": {
+            "mesh_l0_xm3059_z3497_y600": true,
+            "mesh_l0_xm3059_z3497_y600_2": true,
+            "mesh_l1_xm3059_z3497_y1307": true,
+            "mesh_loggiarails_l0_xm3059_z3498_y653": true
+          },
+          "paths": {
+            "mesh_l0_xm3059_z3497_y600": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l0_xm3059_z3497_y600",
+            "mesh_l0_xm3059_z3497_y600_2": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l0_xm3059_z3497_y600_2",
+            "mesh_l1_xm3059_z3497_y1307": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l1_xm3059_z3497_y1307",
+            "mesh_loggiarails_l0_xm3059_z3498_y653": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_loggiarails_l0_xm3059_z3498_y653"
+          },
+          "totalDefaultCasters": 4262,
+          "weather": {
+            "Daylight": 1.0,
+            "Overcast": 0.0
+          },
+          "sunLux": 20.0,
+          "sunSpecular": 0.5,
+          "grassMaterials": [
+            "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+            "/Game/Lunden/Materials/MI_LundenGrassStreet.MI_LundenGrassStreet"
+          ]
+        },
+        "entrance-a": {
+          "name": "entrance-a",
+          "casts": {
+            "mesh_l0_xm3059_z3497_y600": true,
+            "mesh_l0_xm3059_z3497_y600_2": true,
+            "mesh_l1_xm3059_z3497_y1307": true,
+            "mesh_loggiarails_l0_xm3059_z3498_y653": true
+          },
+          "paths": {
+            "mesh_l0_xm3059_z3497_y600": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l0_xm3059_z3497_y600",
+            "mesh_l0_xm3059_z3497_y600_2": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l0_xm3059_z3497_y600_2",
+            "mesh_l1_xm3059_z3497_y1307": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l1_xm3059_z3497_y1307",
+            "mesh_loggiarails_l0_xm3059_z3498_y653": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_loggiarails_l0_xm3059_z3498_y653"
+          },
+          "totalDefaultCasters": 4262,
+          "weather": {
+            "Daylight": 1.0,
+            "Overcast": 0.0
+          },
+          "sunLux": 20.0,
+          "sunSpecular": 0.5,
+          "grassMaterials": [
+            "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+            "/Game/Lunden/Materials/MI_LundenGrassStreet.MI_LundenGrassStreet"
+          ]
+        },
+        "courtyard-web-casters": {
+          "name": "courtyard-web-casters",
+          "casts": {
+            "mesh_l0_xm3059_z3497_y600": false,
+            "mesh_l0_xm3059_z3497_y600_2": false,
+            "mesh_l1_xm3059_z3497_y1307": false,
+            "mesh_loggiarails_l0_xm3059_z3498_y653": false
+          },
+          "paths": {
+            "mesh_l0_xm3059_z3497_y600": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l0_xm3059_z3497_y600",
+            "mesh_l0_xm3059_z3497_y600_2": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l0_xm3059_z3497_y600_2",
+            "mesh_l1_xm3059_z3497_y1307": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l1_xm3059_z3497_y1307",
+            "mesh_loggiarails_l0_xm3059_z3498_y653": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_loggiarails_l0_xm3059_z3498_y653"
+          },
+          "totalDefaultCasters": 4262,
+          "weather": {
+            "Daylight": 1.0,
+            "Overcast": 0.0
+          },
+          "sunLux": 20.0,
+          "sunSpecular": 0.5,
+          "grassMaterials": [
+            "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+            "/Game/Lunden/Materials/MI_LundenGrassStreet.MI_LundenGrassStreet"
+          ]
+        },
+        "entrance-a-web-casters": {
+          "name": "entrance-a-web-casters",
+          "casts": {
+            "mesh_l0_xm3059_z3497_y600": false,
+            "mesh_l0_xm3059_z3497_y600_2": false,
+            "mesh_l1_xm3059_z3497_y1307": false,
+            "mesh_loggiarails_l0_xm3059_z3498_y653": false
+          },
+          "paths": {
+            "mesh_l0_xm3059_z3497_y600": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l0_xm3059_z3497_y600",
+            "mesh_l0_xm3059_z3497_y600_2": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l0_xm3059_z3497_y600_2",
+            "mesh_l1_xm3059_z3497_y1307": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l1_xm3059_z3497_y1307",
+            "mesh_loggiarails_l0_xm3059_z3498_y653": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_loggiarails_l0_xm3059_z3498_y653"
+          },
+          "totalDefaultCasters": 4262,
+          "weather": {
+            "Daylight": 1.0,
+            "Overcast": 0.0
+          },
+          "sunLux": 20.0,
+          "sunSpecular": 0.5,
+          "grassMaterials": [
+            "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+            "/Game/Lunden/Materials/MI_LundenGrassStreet.MI_LundenGrassStreet"
+          ]
+        },
+        "courtyard-restored": {
+          "name": "courtyard-restored",
+          "casts": {
+            "mesh_l0_xm3059_z3497_y600": true,
+            "mesh_l0_xm3059_z3497_y600_2": true,
+            "mesh_l1_xm3059_z3497_y1307": true,
+            "mesh_loggiarails_l0_xm3059_z3498_y653": true
+          },
+          "paths": {
+            "mesh_l0_xm3059_z3497_y600": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l0_xm3059_z3497_y600",
+            "mesh_l0_xm3059_z3497_y600_2": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l0_xm3059_z3497_y600_2",
+            "mesh_l1_xm3059_z3497_y1307": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l1_xm3059_z3497_y1307",
+            "mesh_loggiarails_l0_xm3059_z3498_y653": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_loggiarails_l0_xm3059_z3498_y653"
+          },
+          "totalDefaultCasters": 4262,
+          "weather": {
+            "Daylight": 1.0,
+            "Overcast": 0.0
+          },
+          "sunLux": 20.0,
+          "sunSpecular": 0.5,
+          "grassMaterials": [
+            "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+            "/Game/Lunden/Materials/MI_LundenGrassStreet.MI_LundenGrassStreet"
+          ]
+        },
+        "entrance-a-restored": {
+          "name": "entrance-a-restored",
+          "casts": {
+            "mesh_l0_xm3059_z3497_y600": true,
+            "mesh_l0_xm3059_z3497_y600_2": true,
+            "mesh_l1_xm3059_z3497_y1307": true,
+            "mesh_loggiarails_l0_xm3059_z3498_y653": true
+          },
+          "paths": {
+            "mesh_l0_xm3059_z3497_y600": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l0_xm3059_z3497_y600",
+            "mesh_l0_xm3059_z3497_y600_2": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l0_xm3059_z3497_y600_2",
+            "mesh_l1_xm3059_z3497_y1307": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_l1_xm3059_z3497_y1307",
+            "mesh_loggiarails_l0_xm3059_z3498_y653": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_loggiarails_l0_xm3059_z3498_y653"
+          },
+          "totalDefaultCasters": 4262,
+          "weather": {
+            "Daylight": 1.0,
+            "Overcast": 0.0
+          },
+          "sunLux": 20.0,
+          "sunSpecular": 0.5,
+          "grassMaterials": [
+            "/Game/Lunden/Materials/MI_LundenGrassLawn.MI_LundenGrassLawn",
+            "/Game/Lunden/Materials/MI_LundenGrassStreet.MI_LundenGrassStreet"
+          ]
+        }
+      },
+      "samples": {
+        "courtyard": {
+          "sha256": "67606cc408764bd4ab70d0a03e860090f8e938ab19c5a561899135599519af27",
+          "earlySha256": "67606cc408764bd4ab70d0a03e860090f8e938ab19c5a561899135599519af27",
+          "pixelsDifferentFromBaseline": 0,
+          "pixelsDifferentFromEarly": 0,
+          "regions": {
+            "leftForegroundCrown": {
+              "native": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  706,
+                  421,
+                  144,
+                  65
+                ],
+                "totalPixels": 9360,
+                "retainedPixels": 9360,
+                "share": 1.0,
+                "srgb": [
+                  50.89818376068376,
+                  85.93290598290598,
+                  39.33418803418803
+                ],
+                "sat": 0.41892826091634777,
+                "light": 0.2454642198759697,
+                "hue": 105.98005002328023
+              },
+              "web": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  706,
+                  421,
+                  144,
+                  65
+                ],
+                "totalPixels": 9360,
+                "retainedPixels": 9360,
+                "share": 1.0,
+                "srgb": [
+                  69.8681623931624,
+                  102.55876068376068,
+                  54.683867521367524
+                ],
+                "sat": 0.34170429016545356,
+                "light": 0.30831887883358844,
+                "hue": 101.02413503449628
+              },
+              "ratio": 1.2259964916258508,
+              "passed": false
+            },
+            "middleForegroundCrown": {
+              "native": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  907,
+                  365,
+                  101,
+                  57
+                ],
+                "totalPixels": 5757,
+                "retainedPixels": 5757,
+                "share": 1.0,
+                "srgb": [
+                  52.454750738231716,
+                  89.60326558971687,
+                  40.41445197151294
+                ],
+                "sat": 0.4134825694246259,
+                "light": 0.25489208363560645,
+                "hue": 105.26448958072753
+              },
+              "web": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  907,
+                  365,
+                  101,
+                  57
+                ],
+                "totalPixels": 5757,
+                "retainedPixels": 5757,
+                "share": 1.0,
+                "srgb": [
+                  62.66649296508598,
+                  98.66284523189161,
+                  51.04134097620288
+                ],
+                "sat": 0.3639043206947281,
+                "light": 0.2935348952851956,
+                "hue": 105.24012722314086
+              },
+              "ratio": 1.1362397913694682,
+              "passed": true
+            },
+            "rightForegroundCrown": {
+              "native": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  1152,
+                  356,
+                  115,
+                  73
+                ],
+                "totalPixels": 8395,
+                "retainedPixels": 8395,
+                "share": 1.0,
+                "srgb": [
+                  40.05038713519952,
+                  87.57784395473496,
+                  33.85312686122692
+                ],
+                "sat": 0.5252190645127488,
+                "light": 0.23689030585434268,
+                "hue": 113.75164410234282
+              },
+              "web": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  1152,
+                  356,
+                  115,
+                  73
+                ],
+                "totalPixels": 8395,
+                "retainedPixels": 8395,
+                "share": 1.0,
+                "srgb": [
+                  61.51673615247171,
+                  108.2129839189994,
+                  51.48433591423466
+                ],
+                "sat": 0.3974066377148722,
+                "light": 0.31311635076902683,
+                "hue": 109.3837411079209
+              },
+              "ratio": 1.3216162355334846,
+              "passed": false
+            }
+          },
+          "ratios": [
+            1.2259964916258508,
+            1.1362397913694682,
+            1.3216162355334846
+          ],
+          "passed": false
+        },
+        "entrance-a": {
+          "sha256": "eec18f777d06ef05a12a7e3705596247a1a5bd0c912cda4433c3c85ceb1f4ad2",
+          "earlySha256": "8932ba2950e5f6138e2780d6bd16650d5573383001b65d1152d1b40ee8222370",
+          "pixelsDifferentFromBaseline": 0,
+          "pixelsDifferentFromEarly": 17313,
+          "native": {
+            "sha256": "eec18f777d06ef05a12a7e3705596247a1a5bd0c912cda4433c3c85ceb1f4ad2",
+            "size": [
+              1440,
+              810
+            ],
+            "pixelRectXYWH": [
+              893,
+              729,
+              115,
+              65
+            ],
+            "pixels": 7475,
+            "srgb": [
+              65.81083612040133,
+              126.83424749163879,
+              33.61953177257525
+            ],
+            "decoder": "Pillow RGB; same normalized rectangle without image resampling"
+          },
+          "web": {
+            "sha256": "c583a609f4885a7978b264746262d58bc296d1a494e9869379aca0f7b4b5b9da",
+            "size": [
+              1440,
+              810
+            ],
+            "pixelRectXYWH": [
+              893,
+              729,
+              115,
+              65
+            ],
+            "pixels": 7475,
+            "srgb": [
+              112.41030100334449,
+              173.31678929765886,
+              64.57177257525083
+            ],
+            "decoder": "Pillow RGB; same normalized rectangle without image resampling"
+          },
+          "ratios": [
+            0.5854520051364626,
+            0.731805891429308,
+            0.5206536917256782
+          ],
+          "passed": false
+        },
+        "courtyard-web-casters": {
+          "sha256": "7d0f6202243bf38b594ec68106784097c2c44398bf23a8bcb5baa28dfb2a7308",
+          "earlySha256": "7758045b10182616f07e39fd0175bf8264ba63aebdbc0fa26dc9e4912e3324f2",
+          "pixelsDifferentFromBaseline": 349291,
+          "pixelsDifferentFromEarly": 62207,
+          "regions": {
+            "leftForegroundCrown": {
+              "native": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  706,
+                  421,
+                  144,
+                  65
+                ],
+                "totalPixels": 9360,
+                "retainedPixels": 9360,
+                "share": 1.0,
+                "srgb": [
+                  51.664529914529915,
+                  86.57104700854701,
+                  39.7125
+                ],
+                "sat": 0.41624608656523227,
+                "light": 0.2475106837606681,
+                "hue": 105.50205427394681
+              },
+              "web": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  706,
+                  421,
+                  144,
+                  65
+                ],
+                "totalPixels": 9360,
+                "retainedPixels": 9360,
+                "share": 1.0,
+                "srgb": [
+                  69.8681623931624,
+                  102.55876068376068,
+                  54.683867521367524
+                ],
+                "sat": 0.34170429016545356,
+                "light": 0.30831887883358844,
+                "hue": 101.02413503449628
+              },
+              "ratio": 1.2181470895893214,
+              "passed": false
+            },
+            "middleForegroundCrown": {
+              "native": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  907,
+                  365,
+                  101,
+                  57
+                ],
+                "totalPixels": 5757,
+                "retainedPixels": 5757,
+                "share": 1.0,
+                "srgb": [
+                  52.468125759944414,
+                  89.58137919055063,
+                  40.34445023449713
+                ],
+                "sat": 0.4132091132870862,
+                "light": 0.25472655624695484,
+                "hue": 105.14639213171705
+              },
+              "web": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  907,
+                  365,
+                  101,
+                  57
+                ],
+                "totalPixels": 5757,
+                "retainedPixels": 5757,
+                "share": 1.0,
+                "srgb": [
+                  62.66649296508598,
+                  98.66284523189161,
+                  51.04134097620288
+                ],
+                "sat": 0.3639043206947281,
+                "light": 0.2935348952851956,
+                "hue": 105.24012722314086
+              },
+              "ratio": 1.135488340721623,
+              "passed": true
+            },
+            "rightForegroundCrown": {
+              "native": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  1152,
+                  356,
+                  115,
+                  73
+                ],
+                "totalPixels": 8395,
+                "retainedPixels": 8395,
+                "share": 1.0,
+                "srgb": [
+                  40.024300178677784,
+                  87.49886837403216,
+                  33.658487194758784
+                ],
+                "sat": 0.5254854772718512,
+                "light": 0.23647572668139874,
+                "hue": 113.52456196000547
+              },
+              "web": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  1152,
+                  356,
+                  115,
+                  73
+                ],
+                "totalPixels": 8395,
+                "retainedPixels": 8395,
+                "share": 1.0,
+                "srgb": [
+                  61.51673615247171,
+                  108.2129839189994,
+                  51.48433591423466
+                ],
+                "sat": 0.3974066377148722,
+                "light": 0.31311635076902683,
+                "hue": 109.3837411079209
+              },
+              "ratio": 1.3222866137652987,
+              "passed": false
+            }
+          },
+          "ratios": [
+            1.2181470895893214,
+            1.135488340721623,
+            1.3222866137652987
+          ],
+          "passed": false
+        },
+        "entrance-a-web-casters": {
+          "sha256": "e3417a582cd0ac5c12eb834d32831d082632c47d0cd14363420ac0c3a9c14295",
+          "earlySha256": "0c4fa3e8848f8bd17bd07c572c97bce1c27278c59485bfe9d2d7e2aa901efbf3",
+          "pixelsDifferentFromBaseline": 295474,
+          "pixelsDifferentFromEarly": 22320,
+          "native": {
+            "sha256": "e3417a582cd0ac5c12eb834d32831d082632c47d0cd14363420ac0c3a9c14295",
+            "size": [
+              1440,
+              810
+            ],
+            "pixelRectXYWH": [
+              893,
+              729,
+              115,
+              65
+            ],
+            "pixels": 7475,
+            "srgb": [
+              118.62688963210702,
+              185.85832775919732,
+              68.21939799331103
+            ],
+            "decoder": "Pillow RGB; same normalized rectangle without image resampling"
+          },
+          "web": {
+            "sha256": "c583a609f4885a7978b264746262d58bc296d1a494e9869379aca0f7b4b5b9da",
+            "size": [
+              1440,
+              810
+            ],
+            "pixelRectXYWH": [
+              893,
+              729,
+              115,
+              65
+            ],
+            "pixels": 7475,
+            "srgb": [
+              112.41030100334449,
+              173.31678929765886,
+              64.57177257525083
+            ],
+            "decoder": "Pillow RGB; same normalized rectangle without image resampling"
+          },
+          "ratios": [
+            1.0553026597498176,
+            1.0723619362691936,
+            1.0564894732262355
+          ],
+          "passed": true
+        },
+        "courtyard-restored": {
+          "sha256": "5af570bf6cf069586380e3972803c653a7ac435380baa6cb6c7faf03752452ef",
+          "earlySha256": "d72c35f2196bbc429e74e758f4fb33414a50dfb7cadc74d5a541bbc3bd4c2a4e",
+          "pixelsDifferentFromBaseline": 76415,
+          "pixelsDifferentFromEarly": 60202,
+          "regions": {
+            "leftForegroundCrown": {
+              "native": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  706,
+                  421,
+                  144,
+                  65
+                ],
+                "totalPixels": 9360,
+                "retainedPixels": 9360,
+                "share": 1.0,
+                "srgb": [
+                  51.28931623931624,
+                  86.20758547008548,
+                  39.464636752136755
+                ],
+                "sat": 0.41785761001620736,
+                "light": 0.24627346237638892,
+                "hue": 105.6348628366861
+              },
+              "web": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  706,
+                  421,
+                  144,
+                  65
+                ],
+                "totalPixels": 9360,
+                "retainedPixels": 9360,
+                "share": 1.0,
+                "srgb": [
+                  69.8681623931624,
+                  102.55876068376068,
+                  54.683867521367524
+                ],
+                "sat": 0.34170429016545356,
+                "light": 0.30831887883358844,
+                "hue": 101.02413503449628
+              },
+              "ratio": 1.2228632242629447,
+              "passed": false
+            },
+            "middleForegroundCrown": {
+              "native": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  907,
+                  365,
+                  101,
+                  57
+                ],
+                "totalPixels": 5757,
+                "retainedPixels": 5757,
+                "share": 1.0,
+                "srgb": [
+                  52.468125759944414,
+                  89.58137919055063,
+                  40.34445023449713
+                ],
+                "sat": 0.4132091132870862,
+                "light": 0.25472655624695484,
+                "hue": 105.14639213171705
+              },
+              "web": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  907,
+                  365,
+                  101,
+                  57
+                ],
+                "totalPixels": 5757,
+                "retainedPixels": 5757,
+                "share": 1.0,
+                "srgb": [
+                  62.66649296508598,
+                  98.66284523189161,
+                  51.04134097620288
+                ],
+                "sat": 0.3639043206947281,
+                "light": 0.2935348952851956,
+                "hue": 105.24012722314086
+              },
+              "ratio": 1.135488340721623,
+              "passed": true
+            },
+            "rightForegroundCrown": {
+              "native": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  1152,
+                  356,
+                  115,
+                  73
+                ],
+                "totalPixels": 8395,
+                "retainedPixels": 8395,
+                "share": 1.0,
+                "srgb": [
+                  40.024300178677784,
+                  87.49886837403216,
+                  33.658487194758784
+                ],
+                "sat": 0.5254854772718512,
+                "light": 0.23647572668139874,
+                "hue": 113.52456196000547
+              },
+              "web": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  1152,
+                  356,
+                  115,
+                  73
+                ],
+                "totalPixels": 8395,
+                "retainedPixels": 8395,
+                "share": 1.0,
+                "srgb": [
+                  61.51673615247171,
+                  108.2129839189994,
+                  51.48433591423466
+                ],
+                "sat": 0.3974066377148722,
+                "light": 0.31311635076902683,
+                "hue": 109.3837411079209
+              },
+              "ratio": 1.3222866137652987,
+              "passed": false
+            }
+          },
+          "ratios": [
+            1.2228632242629447,
+            1.135488340721623,
+            1.3222866137652987
+          ],
+          "passed": false
+        },
+        "entrance-a-restored": {
+          "sha256": "eec18f777d06ef05a12a7e3705596247a1a5bd0c912cda4433c3c85ceb1f4ad2",
+          "earlySha256": "8932ba2950e5f6138e2780d6bd16650d5573383001b65d1152d1b40ee8222370",
+          "pixelsDifferentFromBaseline": 0,
+          "pixelsDifferentFromEarly": 17313,
+          "native": {
+            "sha256": "eec18f777d06ef05a12a7e3705596247a1a5bd0c912cda4433c3c85ceb1f4ad2",
+            "size": [
+              1440,
+              810
+            ],
+            "pixelRectXYWH": [
+              893,
+              729,
+              115,
+              65
+            ],
+            "pixels": 7475,
+            "srgb": [
+              65.81083612040133,
+              126.83424749163879,
+              33.61953177257525
+            ],
+            "decoder": "Pillow RGB; same normalized rectangle without image resampling"
+          },
+          "web": {
+            "sha256": "c583a609f4885a7978b264746262d58bc296d1a494e9869379aca0f7b4b5b9da",
+            "size": [
+              1440,
+              810
+            ],
+            "pixelRectXYWH": [
+              893,
+              729,
+              115,
+              65
+            ],
+            "pixels": 7475,
+            "srgb": [
+              112.41030100334449,
+              173.31678929765886,
+              64.57177257525083
+            ],
+            "decoder": "Pillow RGB; same normalized rectangle without image resampling"
+          },
+          "ratios": [
+            0.5854520051364626,
+            0.731805891429308,
+            0.5206536917256782
+          ],
+          "passed": false
+        }
+      },
+      "exit": {
+        "native": 0,
+        "runner": 0,
+        "outer": 0
+      }
+    },
+    "frontNormals": {
+      "render": {
+        "engine": "5.8.4-58902052+++UE5+Release-5.8",
+        "map": "/Game/Lunden/Maps/L_Lunden",
+        "loadedLevels": [
+          "/Game/Lunden/Generated/Interaction/Level_l1007_interaction",
+          "/Game/Lunden/Generated/L1007World/Level_l1007_collision",
+          "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats",
+          "/Game/Lunden/Generated/l1007-entre/Level_l1007-entre",
+          "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction",
+          "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction",
+          "/Game/Lunden/Generated/ExteriorWorld/Level_exterior_collision",
+          "/Game/Lunden/Generated/gard/Level_gard",
+          "/Game/Lunden/Generated/omgivning/Level_omgivning",
+          "/Game/Lunden/Generated/SiteWorld/Level_site_collision",
+          "/Game/Lunden/Generated/Lighting/Level_lighting",
+          "/Game/Lunden/Generated/FacadeLighting/Level_facade_lighting",
+          "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage",
+          "/Game/Lunden/Generated/Interaction/Level_lift_buttons",
+          "/Game/Lunden/Avatar/Looks/Level_LundenMirror",
+          "/Game/Lunden/Generated/fond/Level_fond"
+        ],
+        "exposure": "game",
+        "trial": null,
+        "biasOffset": 0.0,
+        "naniteOffInMemory": 3579,
+        "hiddenCollisionActors": 1033,
+        "lamps": 38,
+        "parasolInitial": {
+          "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+          "controller": {
+            "ParasolCanopy": null,
+            "ParasolOpen": 1.0,
+            "ParasolAuto": false,
+            "ParasolReady": false,
+            "ParasolManual": false,
+            "ParasolManualTarget": false,
+            "ParasolManualAuto": false
+          },
+          "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+          "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+          "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+          "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+          "relativeLocationCm": [
+            0.0,
+            0.0,
+            245.00000476837158
+          ],
+          "relativeScale": [
+            1.5,
+            1.5,
+            0.3799999952316284
+          ],
+          "relativeRotationRollPitchYaw": [
+            11.999999880335064,
+            -0.0,
+            0.0
+          ],
+          "mobility": "<ComponentMobility.STATIC: 0>"
+        },
+        "parasolRestorePolicy": "Require owned-map discard in finally; no live-UObject restore",
+        "shots": [
+          {
+            "xyz": [
+              1250.0,
+              2600.0,
+              562.0
+            ],
+            "yaw": -170.0,
+            "pitch": -13.999999999999996,
+            "roll": 2.0487018772555777e-16,
+            "horizontalFov": 104.50486755371094,
+            "width": 1440,
+            "height": 810,
+            "facade": {
+              "WallOn": 0.0,
+              "WallLevel": 0.0
+            },
+            "name": "courtyard",
+            "camera": "courtyard",
+            "date": [
+              2026,
+              6,
+              21
+            ],
+            "hour": 14.0,
+            "weather": "clear",
+            "hiddenSeasonalActors": 195,
+            "lamps": "none",
+            "power": 1,
+            "lampsLit": 0,
+            "exposureBias": -1.96503746509552,
+            "sunElevation": 56.38685825268361,
+            "sunLux": 20.0,
+            "daylight": 1.0,
+            "duskLight": 1.0,
+            "cloudOffset": [
+              0.0,
+              0.0
+            ],
+            "parasol": {
+              "inputs": {
+                "rawMonth": 6.0,
+                "month": 6,
+                "daylight": 1.0,
+                "sunHeight": 0.8327943086624146,
+                "overcast": 0.0
+              },
+              "call": {
+                "function": "AdvanceParasol",
+                "elapsed": 0.0,
+                "first": true
+              },
+              "actual": {
+                "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+                "controller": {
+                  "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                  "ParasolOpen": 1.0,
+                  "ParasolAuto": true,
+                  "ParasolReady": true,
+                  "ParasolManual": false,
+                  "ParasolManualTarget": false,
+                  "ParasolManualAuto": false
+                },
+                "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+                "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+                "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+                "relativeLocationCm": [
+                  0.0,
+                  0.0,
+                  245.00000476837158
+                ],
+                "relativeScale": [
+                  1.5,
+                  1.5,
+                  0.38
+                ],
+                "relativeRotationRollPitchYaw": [
+                  11.999999880335064,
+                  -0.0,
+                  0.0
+                ],
+                "mobility": "<ComponentMobility.MOVABLE: 2>"
+              }
+            },
+            "cloudCover": 0.0,
+            "moonIllumination": 0.4584773242846292
+          },
+          {
+            "xyz": [
+              1250.0,
+              2600.0,
+              562.0
+            ],
+            "yaw": -170.0,
+            "pitch": -13.999999999999996,
+            "roll": 2.0487018772555777e-16,
+            "horizontalFov": 104.50486755371094,
+            "width": 1440,
+            "height": 810,
+            "facade": {
+              "WallOn": 0.0,
+              "WallLevel": 0.0
+            },
+            "name": "courtyard-front-normal",
+            "camera": "courtyard",
+            "date": [
+              2026,
+              6,
+              21
+            ],
+            "hour": 14.0,
+            "weather": "clear",
+            "hiddenSeasonalActors": 195,
+            "lamps": "none",
+            "power": 1,
+            "lampsLit": 0,
+            "exposureBias": -1.96503746509552,
+            "sunElevation": 56.38685825268361,
+            "sunLux": 20.0,
+            "daylight": 1.0,
+            "duskLight": 1.0,
+            "cloudOffset": [
+              0.0,
+              0.0
+            ],
+            "parasol": {
+              "inputs": {
+                "rawMonth": 6.0,
+                "month": 6,
+                "daylight": 1.0,
+                "sunHeight": 0.8327943086624146,
+                "overcast": 0.0
+              },
+              "call": {
+                "function": "AdvanceParasol",
+                "elapsed": 0.0,
+                "first": true
+              },
+              "actual": {
+                "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+                "controller": {
+                  "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                  "ParasolOpen": 1.0,
+                  "ParasolAuto": true,
+                  "ParasolReady": true,
+                  "ParasolManual": false,
+                  "ParasolManualTarget": false,
+                  "ParasolManualAuto": false
+                },
+                "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+                "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+                "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+                "relativeLocationCm": [
+                  0.0,
+                  0.0,
+                  245.00000476837158
+                ],
+                "relativeScale": [
+                  1.5,
+                  1.5,
+                  0.38
+                ],
+                "relativeRotationRollPitchYaw": [
+                  11.999999880335064,
+                  -0.0,
+                  0.0
+                ],
+                "mobility": "<ComponentMobility.MOVABLE: 2>"
+              }
+            },
+            "cloudCover": 0.0,
+            "moonIllumination": 0.4584773242846292
+          },
+          {
+            "xyz": [
+              1250.0,
+              2600.0,
+              562.0
+            ],
+            "yaw": -170.0,
+            "pitch": -13.999999999999996,
+            "roll": 2.0487018772555777e-16,
+            "horizontalFov": 104.50486755371094,
+            "width": 1440,
+            "height": 810,
+            "facade": {
+              "WallOn": 0.0,
+              "WallLevel": 0.0
+            },
+            "name": "courtyard-restored",
+            "camera": "courtyard",
+            "date": [
+              2026,
+              6,
+              21
+            ],
+            "hour": 14.0,
+            "weather": "clear",
+            "hiddenSeasonalActors": 195,
+            "lamps": "none",
+            "power": 1,
+            "lampsLit": 0,
+            "exposureBias": -1.96503746509552,
+            "sunElevation": 56.38685825268361,
+            "sunLux": 20.0,
+            "daylight": 1.0,
+            "duskLight": 1.0,
+            "cloudOffset": [
+              0.0,
+              0.0
+            ],
+            "parasol": {
+              "inputs": {
+                "rawMonth": 6.0,
+                "month": 6,
+                "daylight": 1.0,
+                "sunHeight": 0.8327943086624146,
+                "overcast": 0.0
+              },
+              "call": {
+                "function": "AdvanceParasol",
+                "elapsed": 0.0,
+                "first": true
+              },
+              "actual": {
+                "driver": "/Game/Lunden/Generated/Lighting/Level_lighting.Level_lighting:PersistentLevel.Lamp_lamp_ljusslingan_l0_x47_z1522",
+                "controller": {
+                  "ParasolCanopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                  "ParasolOpen": 1.0,
+                  "ParasolAuto": true,
+                  "ParasolReady": true,
+                  "ParasolManual": false,
+                  "ParasolManualTarget": false,
+                  "ParasolManualAuto": false
+                },
+                "canopy": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                "component": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5.StaticMeshComponent0",
+                "componentOwner": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555__5",
+                "parent": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats.Level_l1007-uteplats:PersistentLevel.furn_parasol_l0_x450_z1555",
+                "mesh": "/Game/Lunden/Generated/l1007-uteplats/StaticMeshes/furn_parasol_l0_x450_z1555__5.furn_parasol_l0_x450_z1555__5",
+                "relativeLocationCm": [
+                  0.0,
+                  0.0,
+                  245.00000476837158
+                ],
+                "relativeScale": [
+                  1.5,
+                  1.5,
+                  0.38
+                ],
+                "relativeRotationRollPitchYaw": [
+                  11.999999880335064,
+                  -0.0,
+                  0.0
+                ],
+                "mobility": "<ComponentMobility.MOVABLE: 2>"
+              }
+            },
+            "cloudCover": 0.0,
+            "moonIllumination": 0.4584773242846292
+          }
+        ]
+      },
+      "materialAndShadowReadback": {
+        "courtyard": {
+          "name": "courtyard",
+          "usesWebFrontNormal": false,
+          "sunLux": 20.0,
+          "sunSpecular": 0.5
+        },
+        "courtyard-front-normal": {
+          "name": "courtyard-front-normal",
+          "usesWebFrontNormal": true,
+          "sunLux": 20.0,
+          "sunSpecular": 0.5
+        },
+        "courtyard-restored": {
+          "name": "courtyard-restored",
+          "usesWebFrontNormal": false,
+          "sunLux": 20.0,
+          "sunSpecular": 0.5
+        }
+      },
+      "samples": {
+        "courtyard": {
+          "sha256": "67606cc408764bd4ab70d0a03e860090f8e938ab19c5a561899135599519af27",
+          "earlySha256": "67606cc408764bd4ab70d0a03e860090f8e938ab19c5a561899135599519af27",
+          "pixelsDifferentFromBaseline": 0,
+          "pixelsDifferentFromEarly": 0,
+          "regions": {
+            "leftForegroundCrown": {
+              "native": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  706,
+                  421,
+                  144,
+                  65
+                ],
+                "totalPixels": 9360,
+                "retainedPixels": 9360,
+                "share": 1.0,
+                "srgb": [
+                  50.89818376068376,
+                  85.93290598290598,
+                  39.33418803418803
+                ],
+                "sat": 0.41892826091634777,
+                "light": 0.2454642198759697,
+                "hue": 105.98005002328023
+              },
+              "web": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  706,
+                  421,
+                  144,
+                  65
+                ],
+                "totalPixels": 9360,
+                "retainedPixels": 9360,
+                "share": 1.0,
+                "srgb": [
+                  69.8681623931624,
+                  102.55876068376068,
+                  54.683867521367524
+                ],
+                "sat": 0.34170429016545356,
+                "light": 0.30831887883358844,
+                "hue": 101.02413503449628
+              },
+              "ratio": 1.2259964916258508,
+              "passed": false
+            },
+            "middleForegroundCrown": {
+              "native": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  907,
+                  365,
+                  101,
+                  57
+                ],
+                "totalPixels": 5757,
+                "retainedPixels": 5757,
+                "share": 1.0,
+                "srgb": [
+                  52.454750738231716,
+                  89.60326558971687,
+                  40.41445197151294
+                ],
+                "sat": 0.4134825694246259,
+                "light": 0.25489208363560645,
+                "hue": 105.26448958072753
+              },
+              "web": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  907,
+                  365,
+                  101,
+                  57
+                ],
+                "totalPixels": 5757,
+                "retainedPixels": 5757,
+                "share": 1.0,
+                "srgb": [
+                  62.66649296508598,
+                  98.66284523189161,
+                  51.04134097620288
+                ],
+                "sat": 0.3639043206947281,
+                "light": 0.2935348952851956,
+                "hue": 105.24012722314086
+              },
+              "ratio": 1.1362397913694682,
+              "passed": true
+            },
+            "rightForegroundCrown": {
+              "native": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  1152,
+                  356,
+                  115,
+                  73
+                ],
+                "totalPixels": 8395,
+                "retainedPixels": 8395,
+                "share": 1.0,
+                "srgb": [
+                  40.05038713519952,
+                  87.57784395473496,
+                  33.85312686122692
+                ],
+                "sat": 0.5252190645127488,
+                "light": 0.23689030585434268,
+                "hue": 113.75164410234282
+              },
+              "web": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  1152,
+                  356,
+                  115,
+                  73
+                ],
+                "totalPixels": 8395,
+                "retainedPixels": 8395,
+                "share": 1.0,
+                "srgb": [
+                  61.51673615247171,
+                  108.2129839189994,
+                  51.48433591423466
+                ],
+                "sat": 0.3974066377148722,
+                "light": 0.31311635076902683,
+                "hue": 109.3837411079209
+              },
+              "ratio": 1.3216162355334846,
+              "passed": false
+            }
+          },
+          "ratios": [
+            1.2259964916258508,
+            1.1362397913694682,
+            1.3216162355334846
+          ],
+          "passed": false
+        },
+        "courtyard-front-normal": {
+          "sha256": "b4b0ef6b37d8b5f74cf40148fa5d922b8fe9eaae9e934e0a0031e393633bed88",
+          "earlySha256": "8311c54e42225646557b3afcc41d1ce467ec2a8187543ef49ede9903fd4790e8",
+          "pixelsDifferentFromBaseline": 149304,
+          "pixelsDifferentFromEarly": 62842,
+          "regions": {
+            "leftForegroundCrown": {
+              "native": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  706,
+                  421,
+                  144,
+                  65
+                ],
+                "totalPixels": 9360,
+                "retainedPixels": 9360,
+                "share": 1.0,
+                "srgb": [
+                  53.11399572649572,
+                  87.85470085470085,
+                  40.66645299145299
+                ],
+                "sat": 0.4124968472478963,
+                "light": 0.25187405731521834,
+                "hue": 104.86460616990925
+              },
+              "web": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  706,
+                  421,
+                  144,
+                  65
+                ],
+                "totalPixels": 9360,
+                "retainedPixels": 9360,
+                "share": 1.0,
+                "srgb": [
+                  69.8681623931624,
+                  102.55876068376068,
+                  54.683867521367524
+                ],
+                "sat": 0.34170429016545356,
+                "light": 0.30831887883358844,
+                "hue": 101.02413503449628
+              },
+              "ratio": 1.207174914450635,
+              "passed": false
+            },
+            "middleForegroundCrown": {
+              "native": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  907,
+                  365,
+                  101,
+                  57
+                ],
+                "totalPixels": 5757,
+                "retainedPixels": 5757,
+                "share": 1.0,
+                "srgb": [
+                  53.44658676393955,
+                  91.91089108910892,
+                  42.94250477679347
+                ],
+                "sat": 0.3914782073975688,
+                "light": 0.26431760823141187,
+                "hue": 107.17710992616752
+              },
+              "web": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  907,
+                  365,
+                  101,
+                  57
+                ],
+                "totalPixels": 5757,
+                "retainedPixels": 5757,
+                "share": 1.0,
+                "srgb": [
+                  62.66649296508598,
+                  98.66284523189161,
+                  51.04134097620288
+                ],
+                "sat": 0.3639043206947281,
+                "light": 0.2935348952851956,
+                "hue": 105.24012722314086
+              },
+              "ratio": 1.0757723531564547,
+              "passed": true
+            },
+            "rightForegroundCrown": {
+              "native": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  1152,
+                  356,
+                  115,
+                  73
+                ],
+                "totalPixels": 8395,
+                "retainedPixels": 8395,
+                "share": 1.0,
+                "srgb": [
+                  43.02048838594401,
+                  91.94639666468136,
+                  37.8329958308517
+                ],
+                "sat": 0.4923819750040264,
+                "light": 0.2523983697112014,
+                "hue": 114.94172551382087
+              },
+              "web": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  1152,
+                  356,
+                  115,
+                  73
+                ],
+                "totalPixels": 8395,
+                "retainedPixels": 8395,
+                "share": 1.0,
+                "srgb": [
+                  61.51673615247171,
+                  108.2129839189994,
+                  51.48433591423466
+                ],
+                "sat": 0.3974066377148722,
+                "light": 0.31311635076902683,
+                "hue": 109.3837411079209
+              },
+              "ratio": 1.23898779807824,
+              "passed": false
+            }
+          },
+          "ratios": [
+            1.207174914450635,
+            1.0757723531564547,
+            1.23898779807824
+          ],
+          "passed": false
+        },
+        "courtyard-restored": {
+          "sha256": "5af570bf6cf069586380e3972803c653a7ac435380baa6cb6c7faf03752452ef",
+          "earlySha256": "d72c35f2196bbc429e74e758f4fb33414a50dfb7cadc74d5a541bbc3bd4c2a4e",
+          "pixelsDifferentFromBaseline": 76415,
+          "pixelsDifferentFromEarly": 60202,
+          "regions": {
+            "leftForegroundCrown": {
+              "native": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  706,
+                  421,
+                  144,
+                  65
+                ],
+                "totalPixels": 9360,
+                "retainedPixels": 9360,
+                "share": 1.0,
+                "srgb": [
+                  51.28931623931624,
+                  86.20758547008548,
+                  39.464636752136755
+                ],
+                "sat": 0.41785761001620736,
+                "light": 0.24627346237638892,
+                "hue": 105.6348628366861
+              },
+              "web": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  706,
+                  421,
+                  144,
+                  65
+                ],
+                "totalPixels": 9360,
+                "retainedPixels": 9360,
+                "share": 1.0,
+                "srgb": [
+                  69.8681623931624,
+                  102.55876068376068,
+                  54.683867521367524
+                ],
+                "sat": 0.34170429016545356,
+                "light": 0.30831887883358844,
+                "hue": 101.02413503449628
+              },
+              "ratio": 1.2228632242629447,
+              "passed": false
+            },
+            "middleForegroundCrown": {
+              "native": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  907,
+                  365,
+                  101,
+                  57
+                ],
+                "totalPixels": 5757,
+                "retainedPixels": 5757,
+                "share": 1.0,
+                "srgb": [
+                  52.468125759944414,
+                  89.58137919055063,
+                  40.34445023449713
+                ],
+                "sat": 0.4132091132870862,
+                "light": 0.25472655624695484,
+                "hue": 105.14639213171705
+              },
+              "web": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  907,
+                  365,
+                  101,
+                  57
+                ],
+                "totalPixels": 5757,
+                "retainedPixels": 5757,
+                "share": 1.0,
+                "srgb": [
+                  62.66649296508598,
+                  98.66284523189161,
+                  51.04134097620288
+                ],
+                "sat": 0.3639043206947281,
+                "light": 0.2935348952851956,
+                "hue": 105.24012722314086
+              },
+              "ratio": 1.135488340721623,
+              "passed": true
+            },
+            "rightForegroundCrown": {
+              "native": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  1152,
+                  356,
+                  115,
+                  73
+                ],
+                "totalPixels": 8395,
+                "retainedPixels": 8395,
+                "share": 1.0,
+                "srgb": [
+                  40.024300178677784,
+                  87.49886837403216,
+                  33.658487194758784
+                ],
+                "sat": 0.5254854772718512,
+                "light": 0.23647572668139874,
+                "hue": 113.52456196000547
+              },
+              "web": {
+                "size": [
+                  1440,
+                  810
+                ],
+                "pixelRectXYWH": [
+                  1152,
+                  356,
+                  115,
+                  73
+                ],
+                "totalPixels": 8395,
+                "retainedPixels": 8395,
+                "share": 1.0,
+                "srgb": [
+                  61.51673615247171,
+                  108.2129839189994,
+                  51.48433591423466
+                ],
+                "sat": 0.3974066377148722,
+                "light": 0.31311635076902683,
+                "hue": 109.3837411079209
+              },
+              "ratio": 1.3222866137652987,
+              "passed": false
+            }
+          },
+          "ratios": [
+            1.2228632242629447,
+            1.135488340721623,
+            1.3222866137652987
+          ],
+          "passed": false
+        }
+      },
+      "exit": {
+        "native": 0,
+        "runner": 0,
+        "outer": 0
+      }
+    }
+  }
+}
