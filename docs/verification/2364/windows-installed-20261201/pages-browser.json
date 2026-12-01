@@ -1,0 +1,53 @@
+{
+  "chromium": "145.0.7632.6",
+  "desktop": {
+    "form": "desktop",
+    "viewport": {
+      "width": 1100,
+      "height": 700
+    },
+    "build": {
+      "version": "0d2f7fc",
+      "content": "c20d99fb871e",
+      "built": "2026-12-01T09:30:30Z"
+    },
+    "choice": {
+      "touch": 0,
+      "mode": [
+        "Mus & tangentbord",
+        "Touch"
+      ],
+      "renderer": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+    },
+    "ms": 74081,
+    "privateListReads": 3,
+    "blockedWrites": [
+      "https://lunden-l1007.olw.workers.dev"
+    ]
+  },
+  "mobile": {
+    "form": "mobile",
+    "viewport": {
+      "width": 844,
+      "height": 390
+    },
+    "build": {
+      "version": "0d2f7fc",
+      "content": "c20d99fb871e",
+      "built": "2026-12-01T09:30:30Z"
+    },
+    "choice": {
+      "touch": 1,
+      "mode": [
+        "Börja"
+      ],
+      "renderer": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+    },
+    "ms": 59887,
+    "privateListReads": 2,
+    "blockedWrites": [
+      "https://lunden-l1007.olw.workers.dev"
+    ],
+    "startButtonFullyInViewportAfterScroll": true
+  }
+}

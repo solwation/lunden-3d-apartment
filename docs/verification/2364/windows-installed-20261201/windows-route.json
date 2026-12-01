@@ -1,0 +1,509 @@
+{
+  "installedBuild": {
+    "appVersion": "0.2.8",
+    "contentVersion": 10,
+    "signedManifestSha256": "de9acc23c566fd5bddf7fa992ce95477ab3281fd076766769c7aed10f10fd2ae",
+    "sourceRevision": "e3570246e766afb610b0f5cedffa60d0699effd9",
+    "files": 23,
+    "bytes": 617316141,
+    "authenticodeExpected": 14
+  },
+  "runs": {
+    "entrance-a": {
+      "host": "OLW-B-W11",
+      "os": {
+        "name": "Microsoft Windows 11 Pro",
+        "version": "10.0.26300",
+        "build": "26300",
+        "freeGiB": 12.139
+      },
+      "enumeratedAdapters": [
+        {
+          "Name": "NVIDIA Quadro P620",
+          "DriverVersion": "32.0.15.8267"
+        },
+        {
+          "Name": "Intel(R) UHD Graphics",
+          "DriverVersion": "31.0.101.2145"
+        }
+      ],
+      "startedAt": "2026-12-01T09:45:33.4710260Z",
+      "finishedAt": "2026-12-01T09:46:27.5522283Z",
+      "nativeExit": 0,
+      "desktopSwitched": false,
+      "globalInput": false,
+      "audioDisabled": true,
+      "initialLocationCm": [
+        139,
+        -124,
+        94.65
+      ],
+      "finalLocationCm": [
+        139.0,
+        78.4537,
+        94.65
+      ],
+      "distanceCm": 202.45,
+      "seedSettings": {
+        "graphics.resolution": "1280x720",
+        "graphics.quality": "2",
+        "hud.fps": "true",
+        "hud.map": "true",
+        "audio.master": "0.5"
+      },
+      "input": [
+        {
+          "startSeconds": 31.202644699999997,
+          "key": 13,
+          "milliseconds": 120,
+          "endSeconds": 31.359766099999998
+        },
+        {
+          "startSeconds": 39.6224536,
+          "key": 69,
+          "milliseconds": 120,
+          "endSeconds": 39.7481085
+        },
+        {
+          "startSeconds": 41.9070353,
+          "key": 87,
+          "milliseconds": 1250,
+          "endSeconds": 43.1727634
+        },
+        {
+          "startSeconds": 46.560291199999995,
+          "key": 75,
+          "milliseconds": 110,
+          "endSeconds": 46.6752992
+        },
+        {
+          "startSeconds": 48.858165199999995,
+          "key": 27,
+          "milliseconds": 120,
+          "endSeconds": 48.993232199999994
+        }
+      ],
+      "allCaptureDimensions": [
+        1920,
+        1080
+      ],
+      "publishedImages": {
+        "entrance-01-route-start.png": {
+          "sha256": "b4e841156f26d2e2b5860f64340944c532b6eee8f4b20953b29d4e9c5e9edbb0",
+          "dimensions": [
+            1920,
+            1080
+          ]
+        },
+        "entrance-02-door-after-e.png": {
+          "sha256": "779bb3196992f4c526fea30ca9967c25e55a1f00e46f776316ccfd7444040ff6",
+          "dimensions": [
+            1920,
+            1080
+          ]
+        },
+        "entrance-03-through-door.png": {
+          "sha256": "8d3e8b7a3aa744368093e77c6ece94fba1b754b0df7aeb6528a8e8e6190e1048",
+          "dimensions": [
+            1920,
+            1080
+          ]
+        },
+        "entrance-04-map-toggled.png": {
+          "sha256": "bdd4d7257dfb08c96b9889bac9064a67975430b015c4d87cc7e3565c3bd4ec4f",
+          "dimensions": [
+            1920,
+            1080
+          ]
+        },
+        "entrance-05-paused.png": {
+          "sha256": "abbd6b1c8c55fc1131ab7f3428e5cde1594714fd007e73077f7e4c29501673ce",
+          "dimensions": [
+            1920,
+            1080
+          ]
+        }
+      },
+      "frameTiming": null
+    },
+    "downstairs-a": {
+      "host": "OLW-B-W11",
+      "os": {
+        "name": "Microsoft Windows 11 Pro",
+        "version": "10.0.26300",
+        "build": "26300",
+        "freeGiB": 12.106
+      },
+      "enumeratedAdapters": [
+        {
+          "Name": "NVIDIA Quadro P620",
+          "DriverVersion": "32.0.15.8267"
+        },
+        {
+          "Name": "Intel(R) UHD Graphics",
+          "DriverVersion": "31.0.101.2145"
+        }
+      ],
+      "startedAt": "2026-12-01T09:51:30.2054057Z",
+      "finishedAt": "2026-12-01T09:52:31.5288540Z",
+      "nativeExit": 0,
+      "desktopSwitched": false,
+      "globalInput": false,
+      "audioDisabled": true,
+      "initialLocationCm": [
+        270,
+        505,
+        94.65
+      ],
+      "finalLocationCm": [
+        270.0,
+        618.948,
+        94.65
+      ],
+      "distanceCm": 113.95,
+      "seedSettings": {
+        "graphics.resolution": "1280x720",
+        "graphics.quality": "2",
+        "hud.fps": "true",
+        "hud.map": "true",
+        "audio.master": "0.5"
+      },
+      "input": [
+        {
+          "startSeconds": 27.151837999999998,
+          "key": 13,
+          "milliseconds": 120,
+          "endSeconds": 27.3069615
+        },
+        {
+          "startSeconds": 35.925730099999996,
+          "key": 87,
+          "milliseconds": 700,
+          "endSeconds": 36.6321394
+        },
+        {
+          "startSeconds": 40.0331432,
+          "key": 75,
+          "milliseconds": 110,
+          "endSeconds": 40.165527499999996
+        },
+        {
+          "startSeconds": 56.110564999999994,
+          "key": 27,
+          "milliseconds": 120,
+          "endSeconds": 56.2386937
+        }
+      ],
+      "allCaptureDimensions": [
+        1920,
+        1080
+      ],
+      "publishedImages": {
+        "downstairs-02-route-forward.png": {
+          "sha256": "85020068eecdff043a2180379418385805bb0bb555aae3a3dafc41099fb04d34",
+          "dimensions": [
+            1920,
+            1080
+          ]
+        }
+      },
+      "frameTiming": {
+        "collector": "PresentMon 2.6.0",
+        "metric": "DXGI CPU-start frame interval, app swapchain",
+        "onlyGamePidAndSwapchain": true,
+        "excludesWindowCaptures": false,
+        "frames": 337,
+        "elapsedSeconds": 19.818,
+        "aggregateFps": 16.95,
+        "medianFps": 19.32,
+        "medianMs": 51.76,
+        "p95Ms": 53.64,
+        "p99Ms": 436.78,
+        "maxMs": 451.65,
+        "csv": "downstairs-a-frametimes.csv"
+      }
+    },
+    "upstairs-a": {
+      "host": "OLW-B-W11",
+      "os": {
+        "name": "Microsoft Windows 11 Pro",
+        "version": "10.0.26300",
+        "build": "26300",
+        "freeGiB": 11.945
+      },
+      "enumeratedAdapters": [
+        {
+          "Name": "NVIDIA Quadro P620",
+          "DriverVersion": "32.0.15.8267"
+        },
+        {
+          "Name": "Intel(R) UHD Graphics",
+          "DriverVersion": "31.0.101.2145"
+        }
+      ],
+      "startedAt": "2026-12-01T09:52:50.3250869Z",
+      "finishedAt": "2026-12-01T09:53:51.3232107Z",
+      "nativeExit": 0,
+      "desktopSwitched": false,
+      "globalInput": false,
+      "audioDisabled": true,
+      "initialLocationCm": [
+        347,
+        616,
+        419.65
+      ],
+      "finalLocationCm": [
+        267.9629,
+        695.0371,
+        419.65
+      ],
+      "distanceCm": 111.78,
+      "seedSettings": {
+        "graphics.resolution": "1280x720",
+        "graphics.quality": "2",
+        "hud.fps": "true",
+        "hud.map": "true",
+        "audio.master": "0.5"
+      },
+      "input": [
+        {
+          "startSeconds": 27.0622345,
+          "key": 13,
+          "milliseconds": 120,
+          "endSeconds": 27.2113497
+        },
+        {
+          "startSeconds": 35.4478946,
+          "key": 87,
+          "milliseconds": 700,
+          "endSeconds": 36.1637282
+        },
+        {
+          "startSeconds": 39.531064799999996,
+          "key": 75,
+          "milliseconds": 110,
+          "endSeconds": 39.6543424
+        },
+        {
+          "startSeconds": 55.646221,
+          "key": 27,
+          "milliseconds": 120,
+          "endSeconds": 55.774906599999994
+        }
+      ],
+      "allCaptureDimensions": [
+        1920,
+        1080
+      ],
+      "publishedImages": {
+        "upstairs-02-route-forward.png": {
+          "sha256": "e8edb3d08bd9bbd0860b5796309d5a16d67e890dde8aa00c84b208edd279edc8",
+          "dimensions": [
+            1920,
+            1080
+          ]
+        },
+        "upstairs-04-map-toggled.png": {
+          "sha256": "acf71421f8e1e5354fdb95637a440a4539554a593a4385efe5d3221c61d7fc79",
+          "dimensions": [
+            1920,
+            1080
+          ]
+        }
+      },
+      "frameTiming": {
+        "collector": "PresentMon 2.6.0",
+        "metric": "DXGI CPU-start frame interval, app swapchain",
+        "onlyGamePidAndSwapchain": true,
+        "excludesWindowCaptures": false,
+        "frames": 370,
+        "elapsedSeconds": 19.877,
+        "aggregateFps": 18.56,
+        "medianFps": 20.49,
+        "medianMs": 48.81,
+        "p95Ms": 50.68,
+        "p99Ms": 447.23,
+        "maxMs": 467.06,
+        "csv": "upstairs-a-frametimes.csv"
+      }
+    },
+    "downstairs-perf": {
+      "host": "OLW-B-W11",
+      "os": {
+        "name": "Microsoft Windows 11 Pro",
+        "version": "10.0.26300",
+        "build": "26300",
+        "freeGiB": 11.871
+      },
+      "enumeratedAdapters": [
+        {
+          "Name": "NVIDIA Quadro P620",
+          "DriverVersion": "32.0.15.8267"
+        },
+        {
+          "Name": "Intel(R) UHD Graphics",
+          "DriverVersion": "31.0.101.2145"
+        }
+      ],
+      "startedAt": "2026-12-01T09:58:12.6673937Z",
+      "finishedAt": "2026-12-01T09:59:18.7696137Z",
+      "nativeExit": 0,
+      "desktopSwitched": false,
+      "globalInput": false,
+      "audioDisabled": true,
+      "initialLocationCm": [
+        270,
+        505,
+        94.65
+      ],
+      "finalLocationCm": [
+        270.0,
+        617.6895,
+        94.65
+      ],
+      "distanceCm": 112.69,
+      "seedSettings": {
+        "graphics.resolution": "1280x720",
+        "graphics.quality": "2",
+        "hud.fps": "true",
+        "hud.map": "true",
+        "audio.master": "0.5"
+      },
+      "input": [
+        {
+          "startSeconds": 27.2275966,
+          "key": 13,
+          "milliseconds": 120,
+          "endSeconds": 27.3988324
+        },
+        {
+          "startSeconds": 40.593876,
+          "key": 87,
+          "milliseconds": 700,
+          "endSeconds": 41.3075137
+        },
+        {
+          "startSeconds": 57.9772822,
+          "key": 75,
+          "milliseconds": 110,
+          "endSeconds": 58.1115831
+        },
+        {
+          "startSeconds": 60.5572868,
+          "key": 27,
+          "milliseconds": 120,
+          "endSeconds": 60.6815413
+        }
+      ],
+      "allCaptureDimensions": [
+        1920,
+        1080
+      ],
+      "publishedImages": {},
+      "frameTiming": {
+        "collector": "PresentMon 2.6.0",
+        "metric": "DXGI CPU-start frame interval, app swapchain",
+        "onlyGamePidAndSwapchain": true,
+        "excludesWindowCaptures": true,
+        "frames": 350,
+        "elapsedSeconds": 19.862,
+        "aggregateFps": 17.57,
+        "medianFps": 19.19,
+        "medianMs": 52.1,
+        "p95Ms": 53.51,
+        "p99Ms": 430.03,
+        "maxMs": 460.71,
+        "csv": "downstairs-perf-frametimes.csv"
+      }
+    },
+    "upstairs-perf": {
+      "host": "OLW-B-W11",
+      "os": {
+        "name": "Microsoft Windows 11 Pro",
+        "version": "10.0.26300",
+        "build": "26300",
+        "freeGiB": 11.825
+      },
+      "enumeratedAdapters": [
+        {
+          "Name": "NVIDIA Quadro P620",
+          "DriverVersion": "32.0.15.8267"
+        },
+        {
+          "Name": "Intel(R) UHD Graphics",
+          "DriverVersion": "31.0.101.2145"
+        }
+      ],
+      "startedAt": "2026-12-01T09:59:21.4125362Z",
+      "finishedAt": "2026-12-01T10:00:28.1419175Z",
+      "nativeExit": 0,
+      "desktopSwitched": false,
+      "globalInput": false,
+      "audioDisabled": true,
+      "initialLocationCm": [
+        347,
+        616,
+        419.65
+      ],
+      "finalLocationCm": [
+        273.3738,
+        689.6262,
+        419.65
+      ],
+      "distanceCm": 104.12,
+      "seedSettings": {
+        "graphics.resolution": "1280x720",
+        "graphics.quality": "2",
+        "hud.fps": "true",
+        "hud.map": "true",
+        "audio.master": "0.5"
+      },
+      "input": [
+        {
+          "startSeconds": 27.475556599999997,
+          "key": 13,
+          "milliseconds": 120,
+          "endSeconds": 27.6335528
+        },
+        {
+          "startSeconds": 40.9563438,
+          "key": 87,
+          "milliseconds": 700,
+          "endSeconds": 41.6695845
+        },
+        {
+          "startSeconds": 59.0970108,
+          "key": 75,
+          "milliseconds": 110,
+          "endSeconds": 59.2102994
+        },
+        {
+          "startSeconds": 61.4205215,
+          "key": 27,
+          "milliseconds": 120,
+          "endSeconds": 61.554146599999996
+        }
+      ],
+      "allCaptureDimensions": [
+        1920,
+        1080
+      ],
+      "publishedImages": {},
+      "frameTiming": {
+        "collector": "PresentMon 2.6.0",
+        "metric": "DXGI CPU-start frame interval, app swapchain",
+        "onlyGamePidAndSwapchain": true,
+        "excludesWindowCaptures": true,
+        "frames": 361,
+        "elapsedSeconds": 19.926,
+        "aggregateFps": 18.07,
+        "medianFps": 20.55,
+        "medianMs": 48.66,
+        "p95Ms": 50.76,
+        "p99Ms": 434.86,
+        "maxMs": 471.42,
+        "csv": "upstairs-perf-frametimes.csv"
+      }
+    }
+  }
+}

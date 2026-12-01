@@ -1,0 +1,456 @@
+{
+ "steps": {
+  "grass": {
+   "unreal": {
+    "rmsDb": -44.54,
+    "peakDb": -33.07,
+    "lengthMs": 151.5,
+    "centroidHz": 70.8,
+    "below200Hz": 0.978
+   },
+   "web": {
+    "rmsDb": -44.94,
+    "peakDb": -33.14,
+    "lengthMs": 157.7,
+    "centroidHz": 68.6,
+    "below200Hz": 0.978
+   },
+   "channels": 2,
+   "takes": 3,
+   "levelUnrealDb": -44.8,
+   "levelWebDb": -44.93,
+   "levelDiffDb": 0.14,
+   "centroidRatio": 1.032
+  },
+  "gravel": {
+   "unreal": {
+    "rmsDb": -43.13,
+    "peakDb": -31.0,
+    "lengthMs": 136.4,
+    "centroidHz": 130.1,
+    "below200Hz": 0.927
+   },
+   "web": {
+    "rmsDb": -42.47,
+    "peakDb": -29.08,
+    "lengthMs": 141.0,
+    "centroidHz": 138.7,
+    "below200Hz": 0.923
+   },
+   "channels": 2,
+   "takes": 3,
+   "levelUnrealDb": -43.41,
+   "levelWebDb": -42.49,
+   "levelDiffDb": -0.92,
+   "centroidRatio": 0.938
+  },
+  "hard": {
+   "unreal": {
+    "rmsDb": -38.22,
+    "peakDb": -26.64,
+    "lengthMs": 107.2,
+    "centroidHz": 92.5,
+    "below200Hz": 0.977
+   },
+   "web": {
+    "rmsDb": -36.61,
+    "peakDb": -24.15,
+    "lengthMs": 103.7,
+    "centroidHz": 97.9,
+    "below200Hz": 0.987
+   },
+   "channels": 2,
+   "takes": 3,
+   "levelUnrealDb": -38.24,
+   "levelWebDb": -36.59,
+   "levelDiffDb": -1.65,
+   "centroidRatio": 0.945
+  },
+  "leaves": {
+   "unreal": {
+    "rmsDb": -46.16,
+    "peakDb": -31.66,
+    "lengthMs": 146.9,
+    "centroidHz": 822.7,
+    "below200Hz": 0.664
+   },
+   "web": {
+    "rmsDb": -46.13,
+    "peakDb": -30.43,
+    "lengthMs": 143.7,
+    "centroidHz": 724.9,
+    "below200Hz": 0.723
+   },
+   "channels": 2,
+   "takes": 3,
+   "levelUnrealDb": -46.53,
+   "levelWebDb": -46.01,
+   "levelDiffDb": -0.52,
+   "centroidRatio": 1.135
+  },
+  "snow": {
+   "unreal": {
+    "rmsDb": -47.54,
+    "peakDb": -33.26,
+    "lengthMs": 154.5,
+    "centroidHz": 250.7,
+    "below200Hz": 0.833
+   },
+   "web": {
+    "rmsDb": -46.33,
+    "peakDb": -31.46,
+    "lengthMs": 150.4,
+    "centroidHz": 297.4,
+    "below200Hz": 0.801
+   },
+   "channels": 2,
+   "takes": 3,
+   "levelUnrealDb": -47.37,
+   "levelWebDb": -46.55,
+   "levelDiffDb": -0.82,
+   "centroidRatio": 0.843
+  },
+  "snowCold": {
+   "unreal": {
+    "rmsDb": -46.08,
+    "peakDb": -32.23,
+    "lengthMs": 163.1,
+    "centroidHz": 792.2,
+    "below200Hz": 0.619
+   },
+   "web": {
+    "rmsDb": -45.87,
+    "peakDb": -31.74,
+    "lengthMs": 161.5,
+    "centroidHz": 760.1,
+    "below200Hz": 0.639
+   },
+   "channels": 2,
+   "takes": 3,
+   "levelUnrealDb": -46.02,
+   "levelWebDb": -45.69,
+   "levelDiffDb": -0.32,
+   "centroidRatio": 1.042
+  },
+  "stair": {
+   "unreal": {
+    "rmsDb": -36.53,
+    "peakDb": -23.91,
+    "lengthMs": 212.2,
+    "centroidHz": 133.5,
+    "below200Hz": 0.982
+   },
+   "web": {
+    "rmsDb": -36.79,
+    "peakDb": -23.8,
+    "lengthMs": 212.2,
+    "centroidHz": 130.9,
+    "below200Hz": 0.988
+   },
+   "channels": 2,
+   "takes": 3,
+   "levelUnrealDb": -36.53,
+   "levelWebDb": -36.75,
+   "levelDiffDb": 0.22,
+   "centroidRatio": 1.02
+  },
+  "wet": {
+   "unreal": {
+    "rmsDb": -40.13,
+    "peakDb": -25.89,
+    "lengthMs": 157.7,
+    "centroidHz": 319.0,
+    "below200Hz": 0.857
+   },
+   "web": {
+    "rmsDb": -39.47,
+    "peakDb": -25.57,
+    "lengthMs": 158.4,
+    "centroidHz": 332.3,
+    "below200Hz": 0.846
+   },
+   "channels": 2,
+   "takes": 3,
+   "levelUnrealDb": -40.18,
+   "levelWebDb": -39.81,
+   "levelDiffDb": -0.37,
+   "centroidRatio": 0.96
+  },
+  "wood": {
+   "unreal": {
+    "rmsDb": -37.05,
+    "peakDb": -26.22,
+    "lengthMs": 117.3,
+    "centroidHz": 77.5,
+    "below200Hz": 0.994
+   },
+   "web": {
+    "rmsDb": -36.89,
+    "peakDb": -26.51,
+    "lengthMs": 117.9,
+    "centroidHz": 80.7,
+    "below200Hz": 0.996
+   },
+   "channels": 2,
+   "takes": 3,
+   "levelUnrealDb": -36.72,
+   "levelWebDb": -36.82,
+   "levelDiffDb": 0.09,
+   "centroidRatio": 0.96
+  }
+ },
+ "beds": {
+  "wind_out": {
+   "rmsDb": -36.29,
+   "peakDb": -24.53,
+   "lengthMs": 1300.0,
+   "centroidHz": 2603.3,
+   "below200Hz": 0.095
+  },
+  "wind_in": {
+   "rmsDb": -54.29,
+   "peakDb": -40.68,
+   "lengthMs": 1300.0,
+   "centroidHz": 440.4,
+   "below200Hz": 0.259
+  },
+  "bed_out": {
+   "rmsDb": -46.53,
+   "peakDb": -34.72,
+   "lengthMs": 1299.9,
+   "centroidHz": 253.3,
+   "below200Hz": 0.44
+  },
+  "bed_in": {
+   "rmsDb": -59.99,
+   "peakDb": -48.51,
+   "lengthMs": 1300.0,
+   "centroidHz": 116.8,
+   "below200Hz": 0.897
+  },
+  "rain_out": {
+   "unreal": {
+    "rmsDb": -33.49,
+    "peakDb": -22.29,
+    "lengthMs": 1300.0,
+    "centroidHz": 4271.6,
+    "below200Hz": 0.0
+   },
+   "web": {
+    "rmsDb": -32.93,
+    "peakDb": -21.43,
+    "lengthMs": 1300.0,
+    "centroidHz": 4391.5,
+    "below200Hz": 0.0
+   },
+   "levelDiffDb": -0.56,
+   "centroidRatio": 0.973
+  },
+  "rain_in": {
+   "unreal": {
+    "rmsDb": -48.76,
+    "peakDb": -36.04,
+    "lengthMs": 1300.0,
+    "centroidHz": 656.1,
+    "below200Hz": 0.018
+   },
+   "web": {
+    "rmsDb": -48.86,
+    "peakDb": -36.25,
+    "lengthMs": 1300.0,
+    "centroidHz": 657.2,
+    "below200Hz": 0.019
+   },
+   "levelDiffDb": 0.1,
+   "centroidRatio": 0.998
+  },
+  "hail_out": {
+   "unreal": {
+    "rmsDb": -29.34,
+    "peakDb": -18.18,
+    "lengthMs": 1300.0,
+    "centroidHz": 4804.5,
+    "below200Hz": 0.0
+   },
+   "web": {
+    "rmsDb": -28.37,
+    "peakDb": -16.47,
+    "lengthMs": 1300.0,
+    "centroidHz": 5124.2,
+    "below200Hz": 0.0
+   },
+   "levelDiffDb": -0.97,
+   "centroidRatio": 0.938
+  },
+  "hail_in": {
+   "unreal": {
+    "rmsDb": -44.66,
+    "peakDb": -32.12,
+    "lengthMs": 1300.0,
+    "centroidHz": 663.2,
+    "below200Hz": 0.015
+   },
+   "web": {
+    "rmsDb": -44.66,
+    "peakDb": -33.08,
+    "lengthMs": 1300.0,
+    "centroidHz": 659.0,
+    "below200Hz": 0.017
+   },
+   "levelDiffDb": 0.0,
+   "centroidRatio": 1.006
+  },
+  "window": {
+   "unreal": {
+    "rmsDb": -38.24,
+    "peakDb": -25.99,
+    "lengthMs": 1300.0,
+    "centroidHz": 670.9,
+    "below200Hz": 0.123
+   },
+   "web": {
+    "rmsDb": -38.22,
+    "peakDb": -26.86,
+    "lengthMs": 1300.0,
+    "centroidHz": 665.2,
+    "below200Hz": 0.132
+   },
+   "levelDiffDb": -0.02,
+   "centroidRatio": 1.009
+  }
+ },
+ "thunder": {
+  "near": {
+   "near": 1.0,
+   "inside": false,
+   "takes": 4,
+   "webTakes": 12,
+   "unreal": {
+    "rmsDb": -29.12,
+    "peakDb": -8.25,
+    "lengthMs": 2462.1,
+    "centroidHz": 3854.8,
+    "below200Hz": 0.183
+   },
+   "web": {
+    "rmsDb": -30.21,
+    "peakDb": -6.89,
+    "lengthMs": 3019.0,
+    "centroidHz": 5060.9,
+    "below200Hz": 0.154
+   },
+   "levelUnrealDb": -29.65,
+   "levelWebDb": -30.01,
+   "levelDiffDb": 0.36,
+   "takeRmsUnrealDb": [
+    -29.12,
+    -30.61,
+    -28.96,
+    -30.13
+   ],
+   "takeRmsWebDb": [
+    -30.21,
+    -29.69,
+    -30.75,
+    -30.42,
+    -30.63,
+    -30.71,
+    -30.25,
+    -29.74,
+    -29.66,
+    -28.9,
+    -29.71,
+    -29.85
+   ],
+   "takeLengthUnrealMs": [
+    2462.1,
+    3399.8,
+    2577.7,
+    2703.9
+   ],
+   "takeLengthWebMs": [
+    3019.0,
+    3039.6,
+    3953.5,
+    3047.4,
+    3759.0,
+    3124.7,
+    3678.1,
+    2652.5,
+    2992.9,
+    2405.9,
+    3058.4,
+    3338.4
+   ],
+   "centroidRatio": 0.762
+  },
+  "far_in": {
+   "near": 0.2,
+   "inside": true,
+   "takes": 4,
+   "webTakes": 12,
+   "unreal": {
+    "rmsDb": -46.56,
+    "peakDb": -28.91,
+    "lengthMs": 4301.1,
+    "centroidHz": 129.4,
+    "below200Hz": 0.836
+   },
+   "web": {
+    "rmsDb": -45.75,
+    "peakDb": -26.37,
+    "lengthMs": 4640.9,
+    "centroidHz": 125.7,
+    "below200Hz": 0.883
+   },
+   "levelUnrealDb": -46.4,
+   "levelWebDb": -45.52,
+   "levelDiffDb": -0.87,
+   "takeRmsUnrealDb": [
+    -46.56,
+    -46.14,
+    -46.6,
+    -46.3
+   ],
+   "takeRmsWebDb": [
+    -45.75,
+    -46.47,
+    -44.97,
+    -44.91,
+    -45.59,
+    -44.97,
+    -45.69,
+    -46.36,
+    -45.85,
+    -45.48,
+    -45.59,
+    -45.0
+   ],
+   "takeLengthUnrealMs": [
+    4301.1,
+    5845.6,
+    5453.2,
+    4690.7
+   ],
+   "takeLengthWebMs": [
+    4640.9,
+    5226.7,
+    3694.2,
+    4068.1,
+    3933.2,
+    4330.8,
+    4912.8,
+    4799.7,
+    4555.5,
+    4486.7,
+    4130.7,
+    4021.2
+   ],
+   "centroidRatio": 1.029
+  },
+  "delay": {
+   "wantS": 1.0,
+   "onsetS": 1.01
+  }
+ }
+}

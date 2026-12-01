@@ -1,0 +1,305 @@
+{
+  "mode": "real Unreal Editor 5.8.4 PIE mixer, before output; final device gain zero",
+  "exactReleaseAudioInputs": "e3570246e766afb610b0f5cedffa60d0699effd9",
+  "editorSourceBase": "8232dee2b2c87a5d4e9e52f98e1faf8ec691ee29",
+  "scriptWindowsSha256": "440c89aea2d9c217bf52617713a8e68ff6492cb675f378b475ceb01cf97ff22e",
+  "automation": {
+    "name": "Editor.Python.Lunden.test_audio_render",
+    "nativeExit": 0,
+    "state": "Success",
+    "durationSeconds": 150.84,
+    "warnings": [
+      "HTTP timeout during an independent network connectivity check"
+    ],
+    "successMarker": "LUNDEN_AUDIO_RENDER_OK"
+  },
+  "format": {
+    "sampleRateHz": 48000,
+    "channels": 2,
+    "bits": 16,
+    "wavFiles": 45
+  },
+  "comparison": {
+    "nativeToWebMaxAbsDb": 1.65,
+    "maxCase": "hard",
+    "signedDiffDb": -1.65,
+    "thresholdDb": 2,
+    "delay": {
+      "wantS": 1.0,
+      "onsetS": 1.01
+    },
+    "exit": 0
+  },
+  "clips": {
+    "bed_in": {
+      "seconds": 2.005,
+      "peakDbfs": -48.51,
+      "rmsDbfs": -60.09,
+      "waveSha256": "64fad3a49df2553f85a3c0b552bcd7cd1bee1b9a62668f5a8fa8680749ae2835"
+    },
+    "bed_out": {
+      "seconds": 1.984,
+      "peakDbfs": -34.52,
+      "rmsDbfs": -46.49,
+      "waveSha256": "4264ae252be03e8c4e7eff70aa4ae2cf491e3d0fba18dbb5ae44390c245d8679"
+    },
+    "hail_in": {
+      "seconds": 2.005,
+      "peakDbfs": -32.12,
+      "rmsDbfs": -44.67,
+      "waveSha256": "b9c6dc6c857dc516ff14c325a14ab63e50016ec3e5d1c2c2a48188e32f49c71e"
+    },
+    "hail_out": {
+      "seconds": 2.005,
+      "peakDbfs": -18.18,
+      "rmsDbfs": -29.33,
+      "waveSha256": "0c9a24f06fbe3030e8e1b4a46e075a1c0ec9231a7737f071bd7633cbd882f432"
+    },
+    "rain_in": {
+      "seconds": 2.005,
+      "peakDbfs": -36.04,
+      "rmsDbfs": -48.72,
+      "waveSha256": "fefa69f27dfbf23d4e4221a2a756038bda91710d3dd0e92a7068f6f1db87ecef"
+    },
+    "rain_out": {
+      "seconds": 2.005,
+      "peakDbfs": -21.95,
+      "rmsDbfs": -33.51,
+      "waveSha256": "b1c9a4dc03d34507f21e35504586d5bb5df4dbfae610baf2815a7453a70f24c9"
+    },
+    "step_grass": {
+      "seconds": 0.576,
+      "peakDbfs": -33.07,
+      "rmsDbfs": -50.34,
+      "waveSha256": "2a1236131474b636bc275d804df385bd2379ab43156be1ea97bf2c96ebaabdc1"
+    },
+    "step_grass_2": {
+      "seconds": 0.576,
+      "peakDbfs": -31.78,
+      "rmsDbfs": -49.97,
+      "waveSha256": "e16a2dd7f01ffb1063f242787754ae22b665902e3023d13350aee5bd5a31027c"
+    },
+    "step_grass_3": {
+      "seconds": 0.576,
+      "peakDbfs": -33.87,
+      "rmsDbfs": -51.74,
+      "waveSha256": "05a7f82889f4d46bb24f39bf34b5a24941fd8c8afd180dfe8a62b1d5e1a79ef1"
+    },
+    "step_gravel": {
+      "seconds": 0.576,
+      "peakDbfs": -31.0,
+      "rmsDbfs": -49.39,
+      "waveSha256": "d3a6fcc1acb2d1693f5578c0bc35162097cf20829553a463084229c6f15c2702"
+    },
+    "step_gravel_2": {
+      "seconds": 0.576,
+      "peakDbfs": -30.78,
+      "rmsDbfs": -49.48,
+      "waveSha256": "0edc7b9e15c27db8e32a93192ccf11eab3510e08a4a48b7ab5951878d83768aa"
+    },
+    "step_gravel_3": {
+      "seconds": 0.576,
+      "peakDbfs": -32.49,
+      "rmsDbfs": -49.73,
+      "waveSha256": "a53b587341ee0fa25269ab190f1e11733a98bad0441ca0ca31843925d64970a7"
+    },
+    "step_hard": {
+      "seconds": 0.576,
+      "peakDbfs": -26.64,
+      "rmsDbfs": -45.52,
+      "waveSha256": "bac6f3f5cee32fcf612a6e649aaf3781970c7e03bc9042e3a9e2f76be6066e4d"
+    },
+    "step_hard_2": {
+      "seconds": 0.576,
+      "peakDbfs": -26.74,
+      "rmsDbfs": -45.16,
+      "waveSha256": "3ba4188a0ac0b56af0499b7a776928de7b55ee9cf0f9378d8bf75be5bd4d6fb4"
+    },
+    "step_hard_3": {
+      "seconds": 0.576,
+      "peakDbfs": -27.67,
+      "rmsDbfs": -45.75,
+      "waveSha256": "824abe662c83a29749842caddd1a02d68d9722002bc6aef55de9c5f9354c76f6"
+    },
+    "step_leaves": {
+      "seconds": 0.576,
+      "peakDbfs": -31.66,
+      "rmsDbfs": -52.09,
+      "waveSha256": "2472e8c11ac501b51e6551b34ecd1de54e6724518369ded8c69cf88a379be913"
+    },
+    "step_leaves_2": {
+      "seconds": 0.576,
+      "peakDbfs": -32.26,
+      "rmsDbfs": -53.23,
+      "waveSha256": "d9b330ca398296c4e1a552af4a58ceb26752d619e72f1810020f047144db1470"
+    },
+    "step_leaves_3": {
+      "seconds": 0.576,
+      "peakDbfs": -30.59,
+      "rmsDbfs": -52.5,
+      "waveSha256": "733689e4f04c37cadcdba4eb277be189e9b5aa11e858145ca07c2911434dfd36"
+    },
+    "step_snow": {
+      "seconds": 0.576,
+      "peakDbfs": -33.26,
+      "rmsDbfs": -53.25,
+      "waveSha256": "e01c03847a014f05cb091df49d965c5227c92b45ed0b21a8d77667ac860205c0"
+    },
+    "step_snowCold": {
+      "seconds": 0.576,
+      "peakDbfs": -32.23,
+      "rmsDbfs": -51.55,
+      "waveSha256": "b457b2ebe4248e4473f0272da5495a8ac2c8169ffc540713eecfec930c4df4cd"
+    },
+    "step_snowCold_2": {
+      "seconds": 0.576,
+      "peakDbfs": -29.88,
+      "rmsDbfs": -51.15,
+      "waveSha256": "fbfa37398bc0d49c1654112d8163b5262a97092b59e18a9135fcabfe9278c87e"
+    },
+    "step_snowCold_3": {
+      "seconds": 0.576,
+      "peakDbfs": -30.5,
+      "rmsDbfs": -51.74,
+      "waveSha256": "1d027e8eec34a55fa56c13e6834f3080734a4f3e22fff952ecf0fea6dad206a9"
+    },
+    "step_snow_2": {
+      "seconds": 0.576,
+      "peakDbfs": -34.75,
+      "rmsDbfs": -52.8,
+      "waveSha256": "a3122d3e2ac8d450943c50152dab5465a2d6f94d710f93b3263b147cce18a21c"
+    },
+    "step_snow_3": {
+      "seconds": 0.576,
+      "peakDbfs": -33.76,
+      "rmsDbfs": -52.85,
+      "waveSha256": "90fc38cc9dcf994bb50e5ccf8cb0cccacce5ce4045a34332461de74bb34c87a7"
+    },
+    "step_stair": {
+      "seconds": 0.576,
+      "peakDbfs": -23.91,
+      "rmsDbfs": -40.86,
+      "waveSha256": "6298522aefb7659ad0e75bb5e39e25c1cdf576331d0613bf2a1a914200108249"
+    },
+    "step_stair_2": {
+      "seconds": 0.576,
+      "peakDbfs": -24.25,
+      "rmsDbfs": -41.27,
+      "waveSha256": "11725e54191024d3552fc53890d9d8152d23fb5888963c5da991ec651610d634"
+    },
+    "step_stair_3": {
+      "seconds": 0.576,
+      "peakDbfs": -23.45,
+      "rmsDbfs": -40.52,
+      "waveSha256": "25ef79e18cbdec4b656770341201a32c757b3387fd70f0a0038ab87db357c894"
+    },
+    "step_wet": {
+      "seconds": 0.576,
+      "peakDbfs": -25.89,
+      "rmsDbfs": -45.76,
+      "waveSha256": "dc12fc113be0c2cc3067450c1a8849db85a9fecff7029cd570cb2dc03ea4a846"
+    },
+    "step_wet_2": {
+      "seconds": 0.576,
+      "peakDbfs": -23.57,
+      "rmsDbfs": -45.28,
+      "waveSha256": "5e91ee6624f69ce4de30b013afeceea12e1719a3bce9b09890fb3b347331244c"
+    },
+    "step_wet_3": {
+      "seconds": 0.576,
+      "peakDbfs": -27.9,
+      "rmsDbfs": -46.42,
+      "waveSha256": "dc153ee0be1833b8dceb81ed1ade6c16c887979e95455e0f22098127604480d3"
+    },
+    "step_wood": {
+      "seconds": 0.576,
+      "peakDbfs": -26.22,
+      "rmsDbfs": -43.96,
+      "waveSha256": "e1a79e2914f7cef2ffeeeb8dbb6f8fb8f60d46fde57a57d6b9555b6528bf1c91"
+    },
+    "step_wood_2": {
+      "seconds": 0.576,
+      "peakDbfs": -26.55,
+      "rmsDbfs": -43.91,
+      "waveSha256": "fc4b336a58848180023d645205681fb5b6435864185af8e894a96c09fcf37cfd"
+    },
+    "step_wood_3": {
+      "seconds": 0.576,
+      "peakDbfs": -25.55,
+      "rmsDbfs": -43.25,
+      "waveSha256": "eb39ecdb6fb6135d8dcf3584d3fb110db013f6b687bb3e7cd970f4566e5969be"
+    },
+    "thunder_delay": {
+      "seconds": 9.579,
+      "peakDbfs": -7.03,
+      "rmsDbfs": -36.0,
+      "waveSha256": "c10594a3a375fee9ff2933fcf2a7dd895493d90bda990e4be38f360478b358e7"
+    },
+    "thunder_far_in": {
+      "seconds": 8.576,
+      "peakDbfs": -28.91,
+      "rmsDbfs": -49.55,
+      "waveSha256": "d09d472d2f958fbc7802cd03d4964265ef5483b3d3f7bded6cac282662bf0454"
+    },
+    "thunder_far_in_2": {
+      "seconds": 8.576,
+      "peakDbfs": -27.92,
+      "rmsDbfs": -47.81,
+      "waveSha256": "9625dd006fda45bd85d1e96e5ec769773148136bb533f79a23bf99802e1d02b8"
+    },
+    "thunder_far_in_3": {
+      "seconds": 8.576,
+      "peakDbfs": -27.13,
+      "rmsDbfs": -48.56,
+      "waveSha256": "a21a7e1f8399aed5da0822598581ee1cabee88b02960fda77b5f9a16884faa38"
+    },
+    "thunder_far_in_4": {
+      "seconds": 8.576,
+      "peakDbfs": -27.72,
+      "rmsDbfs": -48.92,
+      "waveSha256": "1f3be4e9cdfc09823f26c7cac8fb59968d9cfabfa050ff504e2e297cc72f8901"
+    },
+    "thunder_near": {
+      "seconds": 8.597,
+      "peakDbfs": -8.25,
+      "rmsDbfs": -34.55,
+      "waveSha256": "929d8c0126919e857543d91874f3114a5ee452e982cb3c5be347001535f2bf37"
+    },
+    "thunder_near_2": {
+      "seconds": 8.576,
+      "peakDbfs": -7.97,
+      "rmsDbfs": -34.62,
+      "waveSha256": "9123e39cd52986728dbb3a653cef4df8b535ff5431c5c1b418f78bddc4f01782"
+    },
+    "thunder_near_3": {
+      "seconds": 8.576,
+      "peakDbfs": -8.0,
+      "rmsDbfs": -34.18,
+      "waveSha256": "10b3f219adb670cd0e3859e1586fb9236c118787fd7bf464926522b04b6d5d69"
+    },
+    "thunder_near_4": {
+      "seconds": 8.576,
+      "peakDbfs": -6.42,
+      "rmsDbfs": -35.14,
+      "waveSha256": "0af641c57af302df3fbd720d6893430665d7c18e670923027b56284fa1e3cd9c"
+    },
+    "wind_in": {
+      "seconds": 2.005,
+      "peakDbfs": -40.57,
+      "rmsDbfs": -54.06,
+      "waveSha256": "d965f0a93dfd474cfd97d4ce4f16c55f46a9e0568071104b3957a6dac9ea3b58"
+    },
+    "wind_out": {
+      "seconds": 2.005,
+      "peakDbfs": -21.59,
+      "rmsDbfs": -35.73,
+      "waveSha256": "862017c7f7ec6f00e28f09c1263925e170cce819916655f1bcde1c36831f6eb8"
+    },
+    "window": {
+      "seconds": 1.984,
+      "peakDbfs": -25.99,
+      "rmsDbfs": -38.61,
+      "waveSha256": "25fa7833b1360f4035cb555a65ca56d468c8492af190c5882536f25e78ca2bd2"
+    }
+  }
+}

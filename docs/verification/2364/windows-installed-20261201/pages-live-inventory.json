@@ -1,0 +1,41 @@
+{
+  "testedAt": "2026-12-01T09:55:58+00:00",
+  "base": "https://solwation.github.io/lunden-3d-apartment/",
+  "artifact": 15471800513,
+  "version": {
+    "version": "0d2f7fc",
+    "content": "c20d99fb871e",
+    "built": "2026-12-01T09:30:30Z"
+  },
+  "requests": {
+    "version.json": {
+      "status": 200,
+      "sha256": "c751ea268f33ffeb846429ff0f0d9a34abf53862784cc9ca5397efc3f15eca75"
+    },
+    "manifest.webmanifest": {
+      "status": 200,
+      "sha256": "328adb653ab589327b1fcbc5190cb4f7170dbe3964af667c4196fe1ef13989df"
+    },
+    "data/changelog.json": {
+      "status": 200,
+      "sha256": "68979fafaec92d9b8911492efde151ac3bc1863ecdca188cb8854ede9436035f"
+    },
+    "index.html": {
+      "status": 200,
+      "sha256": "c0616052865c35edf4eb5066c19dcdc5a269a234de5e99ea0d1bc6c2dadcd438"
+    },
+    "src/bootstrap.js": {
+      "status": 200,
+      "sha256": "180fa167a122b2b25b12e2b8c8d10b426e1e383815efe05eb94aeee0419f6a96"
+    },
+    "unreal/Lunden/Lunden.uproject": {
+      "status": 404
+    },
+    "windows/Lunden-Windows.ucas": {
+      "status": 404
+    },
+    "tools/unreal-engine/release.ps1": {
+      "status": 404
+    }
+  }
+}
