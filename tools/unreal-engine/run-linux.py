@@ -35,9 +35,14 @@ class RunCancelled(Exception):
 def cancellation_signals():
     # Record cancellation rather than exiting between editor completion and the
     # durable result. Polling below observes it without interrupting cleanup.
+    # Also trap SIGHUP when not ignored (e.g. nohup), so a PTY hangup runs
+    # bounded cleanup and releases locks instead of orphaning the editor.
     received = []
     previous = {}
-    for sig in (signal.SIGTERM, signal.SIGINT):
+    watched = [signal.SIGTERM, signal.SIGINT]
+    if hasattr(signal, "SIGHUP") and signal.getsignal(signal.SIGHUP) != signal.SIG_IGN:
+        watched.append(signal.SIGHUP)
+    for sig in watched:
         previous[sig] = signal.signal(sig, lambda signum, frame: received.append(signum))
     try:
         yield received
@@ -313,7 +318,9 @@ def run_process(command, env, timeout, cancelled=(), cleanup_state=None):
         if cleanup_state is not None:
             cleanup_state["cleanupConfirmed"] = False
         try:
-            process = subprocess.Popen(command, cwd=ROOT, env=env, start_new_session=True)
+            # The editor runs -unattended; detach stdin so surviving
+            # owner/sponsor-managed daemons never inherit a caller's PTY/stdin FD.
+            process = subprocess.Popen(command, cwd=ROOT, env=env, stdin=subprocess.DEVNULL, start_new_session=True)
         except BaseException:
             if cleanup_state is not None:
                 cleanup_state["cleanupConfirmed"] = True  # Popen failed and reaped its failed exec.

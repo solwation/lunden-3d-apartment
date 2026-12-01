@@ -204,14 +204,16 @@ class LinuxRunnerTests(unittest.TestCase):
                 except ProcessLookupError:
                     pass
 
-    def supervisor(self, editor_code, *, timeout=5, mode=None, render=False, data=None):
+    def supervisor(self, editor_code, *, timeout=5, mode=None, render=False, data=None, stdin=None, sighup=None):
         self.editor.write_text("#!" + sys.executable + "\n" + editor_code)
         self.editor.chmod(0o755)
         program = self.root / "supervisor.py"
+        sighup_setup = f"signal.signal(signal.SIGHUP,{int(sighup)!r})\n" if sighup is not None else ""
         program.write_text(
-            "import importlib.util,sys\nfrom pathlib import Path\n"
+            "import importlib.util,signal,sys\nfrom pathlib import Path\n"
             "from types import SimpleNamespace\nfrom unittest.mock import patch\n"
-            f"s=importlib.util.spec_from_file_location('runner',{str(Path(runner.__file__).resolve())!r})\n"
+            + sighup_setup
+            + f"s=importlib.util.spec_from_file_location('runner',{str(Path(runner.__file__).resolve())!r})\n"
             "r=importlib.util.module_from_spec(s);s.loader.exec_module(r)\n"
             f"r.PROJECT=Path({str(self.project)!r});r.SETTINGS=Path({str(self.root / 'absent.json')!r})\n"
             f"r.ZEN_GUARD=Path({str(self.root / 'zen.lock')!r})\n"
@@ -219,7 +221,7 @@ class LinuxRunnerTests(unittest.TestCase):
             f"with patch.object(r.Path,'home',return_value=Path({str(self.root)!r})), "
             "patch.object(r.os,'uname',return_value=SimpleNamespace(release='linux')):\n"
             f" sys.exit(r.main({self.arguments + (['--data-dir', str(data)] if data else []) + ['--timeout', str(timeout)] + (['--render'] if render else []) + (mode or ['python', str(self.script)])!r}))\n")
-        return subprocess.Popen([sys.executable, str(program)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        return subprocess.Popen([sys.executable, str(program)], stdin=stdin, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
     def test_different_data_dirs_cannot_launch_a_second_editor_or_take_a_slot(self):
         ready, release = self.root / "ready", self.root / "release"
@@ -381,10 +383,10 @@ class LinuxRunnerTests(unittest.TestCase):
                   "Path(next(a.split('=',1)[1] for a in sys.argv if a.startswith('-abslog='))).write_text('Normal log')\n"
                   f"Path({str(pid_file)!r}).write_text(str(os.getpid()))\n"
                   "time.sleep(30)\n")
-        for sig in (signal.SIGTERM, signal.SIGINT):
+        for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
             with self.subTest(signal=sig):
                 pid_file.unlink(missing_ok=True)
-                p = self.supervisor(editor)
+                p = self.supervisor(editor, sighup=signal.SIG_DFL)
                 try:
                     deadline = runner.time.monotonic() + 5
                     while not pid_file.exists():
@@ -409,6 +411,80 @@ class LinuxRunnerTests(unittest.TestCase):
                     if p.poll() is None:
                         p.kill()
                         p.communicate()
+
+    def test_ignored_sighup_is_preserved_across_run(self):
+        ready, release = self.root / "ready", self.root / "release"
+        editor = ("import sys,time\nfrom pathlib import Path\n"
+                  "Path(next(a.split('=',1)[1] for a in sys.argv if a.startswith('-abslog='))).write_text('Normal log')\n"
+                  f"Path({str(ready)!r}).touch()\n"
+                  f"while not Path({str(release)!r}).exists():time.sleep(.01)\n")
+        p = self.supervisor(editor, sighup=signal.SIG_IGN)
+        try:
+            deadline = runner.time.monotonic() + 5
+            while not ready.exists():
+                self.assertLess(runner.time.monotonic(), deadline)
+                runner.time.sleep(.01)
+            os.kill(p.pid, signal.SIGHUP)
+            runner.time.sleep(.15)
+            self.assertIsNone(p.poll())
+            release.touch()
+            stdout, stderr = p.communicate(timeout=10)
+            self.assertEqual(p.returncode, 0, (stdout, stderr))
+            result = json.loads(next((self.root / "data/runs").glob("*/result.json")).read_text())
+            self.assertTrue(result["completed"])
+            self.assertTrue(result["passed"])
+            self.assertEqual(result["exitCode"], 0)
+            self.assertIsNone(result["signal"])
+        finally:
+            release.touch()
+            if p.poll() is None:
+                p.kill()
+                p.communicate()
+
+    def test_editor_and_detached_daemon_do_not_inherit_caller_stdin(self):
+        service = self.editor.with_name("UnrealTraceServer")
+        shutil.copy2(sys.executable, service)
+        editor_stdin = self.root / "editor-stdin.txt"
+        daemon_info = self.root / "daemon-stdin.json"
+        daemon = ("import json,os,time\nfrom pathlib import Path\n"
+                  f"Path({str(daemon_info)!r}).write_text(json.dumps("
+                  "{'pid':os.getpid(),'fd0':os.readlink('/proc/self/fd/0')}))\n"
+                  "time.sleep(30)\n")
+        editor = ("import os,subprocess,sys,time\nfrom pathlib import Path\n"
+                  "Path(next(a.split('=',1)[1] for a in sys.argv if a.startswith('-abslog='))).write_text('Normal log')\n"
+                  "assert sys.stdin.read() == ''\n"
+                  f"Path({str(editor_stdin)!r}).write_text(os.readlink('/proc/self/fd/0'))\n"
+                  f"subprocess.Popen([{str(service)!r},'-c',{daemon!r},'fork','--sponsor='+str(os.getpid())],"
+                  "start_new_session=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)\n"
+                  f"p=Path({str(daemon_info)!r})\nwhile not p.exists():time.sleep(.01)\n")
+        read_fd, write_fd = os.pipe()
+        p = None
+        try:
+            p = self.supervisor(editor, stdin=read_fd)
+            os.close(read_fd)
+            read_fd = None
+            stdout, stderr = p.communicate(timeout=10)
+            self.assertEqual(p.returncode, 0, (stdout, stderr))
+            self.assertEqual(editor_stdin.read_text(), "/dev/null")
+            info = json.loads(daemon_info.read_text())
+            self.assertEqual(info["fd0"], "/dev/null")
+            self.assertTrue(Path(f"/proc/{info['pid']}").exists())
+        finally:
+            if read_fd is not None:
+                os.close(read_fd)
+            os.close(write_fd)
+            if p is not None and p.poll() is None:
+                p.kill()
+                p.communicate()
+            if daemon_info.exists():
+                daemon_pid = json.loads(daemon_info.read_text())["pid"]
+                try:
+                    os.kill(daemon_pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                deadline = runner.time.monotonic() + 5
+                while not process_has_stopped(daemon_pid) and runner.time.monotonic() < deadline:
+                    runner.time.sleep(.01)
 
     def test_cleanup_failure_still_records_failed_result(self):
         with patch.object(runner, "editor_slot", return_value=runner.contextlib.nullcontext()), \
