@@ -2397,14 +2397,12 @@ release API, throwaway in-memory keys) and `tools/unreal-engine/tests/create-man
 (fake `gh` on `PATH`; the private key reaches only its stdin). The Windows launcher test
 workflow also runs `NodeSignedManifestTests`, so a Node-produced `.sig` must pass the C# reader.
 
-**Rotation needs a launcher update.** Each launcher embeds the public key at build time and
-accepts only manifests signed by that key, including the manifest that offers a launcher
-self-update. `create-manifest-key.sh --rotate` replaces the secret and the variable together. The
+**Rotation needs a launcher transition.** Each launcher embeds one public key (`Lunden.ManifestKey.pem`) at build time and
+accepts only manifests signed by that key, including both self-update manifests and the cached `manifest.json` / `manifest.sig`
+re-verified on every launch and rollback (`UpdateStore.VerifyInstalled`). `create-manifest-key.sh --rotate` replaces the secret and the variable together. The
 old private key is gone, and promotion and the next launcher build immediately use the new
-public key. Installed launchers then reject every new manifest. They must be reinstalled from a
-new installer that embeds the new key. A transition without reinstalling would need one
-last old-key manifest that delivers a launcher with the new key. The current tooling does
-not support that, because it holds only one key. Treat a leaked private key as compromising
+public key. Installed launchers then reject every new manifest and must be reinstalled from a
+new installer that embeds the new key. A zero-reinstall transition therefore requires temporary dual-key support in a bridge launcher release (not just a single-key swap) and is deliberately deferred until a planned non-compromise rotation is scheduled; see [Post-release-1 key rotation, profile transition and pak signing](#post-release-1-key-rotation-profile-transition-and-pak-signing-2378). Treat a leaked private key as compromising
 every installed launcher until users have replaced it.
 
 #### Promote an existing release to latest
@@ -2549,11 +2547,13 @@ are required; add `-ExpectedSubject`, `-ExpectedOrganization`, `-ExpectedRootSha
 **Rotation.** A new leaf or a new Microsoft issuing CA within the same certificate profile needs no
 change and no migration. Changing the identity does: another or recreated certificate profile (new
 profile EKU), another subject name after a new identity validation, or another root.
-Update `publisher-identity.json` from a verified, timestamped signature of the new identity, release a
-launcher signed with the **old** identity that embeds the new one, raise `app.minLauncher` to it, and
-only then sign with the new identity. Installed launchers can only move to the new identity
-through such a transition release or a separately verified installer. No Lunden launcher had been
-released before this change (no `v*` tag or release existed on 2026-11-21), so no installed launcher
+Because `SignerIdentity.Compiled`, `SelfUpdate`, `launcher-release-inputs.mjs` and `package-signed-launcher.ps1`
+currently enforce one single `publisher-identity.json` across both the build artifact and both sides of a launcher
+self-update, moving installed launchers without reinstalling requires a temporary dual-identity bridge release first
+(trusting both old and new identities while signed by the old profile, before switching `signing` to the new profile).
+That dual-identity machinery is deliberately deferred until a profile or identity change is actually planned; see
+[Post-release-1 key rotation, profile transition and pak signing](#post-release-1-key-rotation-profile-transition-and-pak-signing-2378).
+No Lunden launcher had been released before #2277 (no `v*` tag or release existed on 2026-11-21), so no installed launcher
 pins a leaf.
 
 - Start-menu installation by #2250 places `Lunden.exe` in `%LOCALAPPDATA%\Programs\Lunden\`.
@@ -2747,6 +2747,113 @@ signature verifier exercised packaging and rejection of wrong-publisher, unsigne
 inputs. Separately on Windows, SDK SignTool accepted an installed, timestamped Microsoft .NET
 binary and rejected an altered temporary copy. Local Windows policy blocked running the packaging
 script. The protected Windows job repeats the four packaging cases before it attempts Azure login.
+
+### Post-release-1 key rotation, profile transition and pak signing (#2378)
+
+#### Manifest-key and signing-profile transition without reinstall (#2378)
+
+**Decision (2026-12-01):** Keep the single pinned P-256 manifest public key (`Lunden.ManifestKey.pem`) and single
+compiled-in `SignerIdentity` (`unreal/Launcher/publisher-identity.json`) in `Lunden.Launcher`, and **deliberately reject**
+pre-implementing dormant dual-key/dual-identity machinery or running a live key/profile rotation in the `test` channel now.
+Instead, use the concrete two-step bridge rollover plan below if a planned non-compromise rotation is ever scheduled.
+
+**Why a live test-channel rotation and dormant dual-key code are rejected now:**
+
+1. **Shared channel/key state:** `LUNDEN_MANIFEST_PRIVATE_KEY` (environment `signing`) and `LUNDEN_MANIFEST_PUBLIC_KEY`
+   (repository variable) are shared across both `test` and `stable` channels and both Windows and Linux (`sign-manifest.yml`,
+   `promote-unreal-release.yml`, `release.yml`, `carry-release-manifests.mjs`). Running `create-manifest-key.sh --rotate` for
+   a `test`-channel drill immediately invalidates existing installed `stable` Windows and Linux launchers unless dual-key
+   verification has already shipped to `stable` first.
+2. **Protected Azure profile boundary:** Switching `SIGNING_PROFILE`, `SIGNING_ACCOUNT` or `SIGNING_EXPECTED_SUBJECT` in the
+   `signing` environment requires repository-owner/tenant administration outside agent scope ("agents must not query or change
+   the tenant").
+3. **No rotation is currently needed:** Azure Artifact Signing replaces leaf certificates every 72 hours and Microsoft
+   rotates issuing CAs transparently without touching `publisher-identity.json` (`SignerIdentity.cs`), and
+   `LUNDEN_MANIFEST_PRIVATE_KEY` stays isolated inside the `v*`-tag-restricted `signing` environment.
+4. **Compromise recovery never uses soft rollover:** If the manifest private key or signing profile is actually compromised,
+   an overlap window lets the attacker keep signing malicious manifests or binaries until users upgrade. Compromise recovery
+   intentionally requires an immediate hard rotation (`create-manifest-key.sh --rotate`) and a fresh signed installer.
+5. **Minimal trusted computing base:** Keeping one key and one publisher identity avoids unused verification branches and
+   keeps `ReleaseBundleTests` and `launcher-release-inputs.mjs` strict until a transition is needed.
+
+**Why a single-key/single-identity swap cannot migrate existing installs without code changes:**
+
+- **Manifest key (`Program.cs`, `ReleaseManifest.cs`, `UpdateStore.cs`):** `Lunden.Launcher.csproj` embeds one
+  `Lunden.ManifestKey.pem`, `Program.cs` passes that single `ECDsa` key to `ReleaseManifest.Read` (fetching one 64-byte
+  `.sig` via `SignatureSource`), and `Program.cs` (`RunInstalled`) calls `UpdateStore.VerifyInstalled` on **every** launch
+  to re-verify the cached `versions/<id>/manifest.json` and `manifest.sig` for `state.Active` (and `state.Previous` on
+  rollback). Even a launcher signed by the old key that embedded *only* a new key would fail to start or roll back the
+  already-installed game version whose cached `manifest.sig` was signed by the old key. On Linux x86_64, `Program.cs`
+  explicitly forbids launcher self-update (`app.minLauncher` higher than the binary prints a manual-download error), so
+  Linux users always replace `Lunden-linux-x64` manually across a launcher-minimum bump.
+- **Authenticode identity (`SignerIdentity.cs`, `SelfUpdate.cs`, `launcher-release-inputs.mjs`, `package-signed-launcher.ps1`):**
+  `Program.cs`, `SelfUpdate.Start` and `SelfUpdate.Activate` pass a single `SignerIdentity.Compiled` to `Authenticode.Verify`
+  for **both** the running/previous executable (`oldHash`) and the replacement (`newHash`), and `StockRuntime.Verify` uses it
+  for any project-owned PE files under `Lunden/`. At the same time, `release.yml`, `launcher-release-inputs.mjs`,
+  `ReleaseBundleTests.cs` and `package-signed-launcher.ps1` require the signed `Lunden.exe` of a tag to match the exact
+  `publisher-identity.json` compiled into that same tag (`SIGNING_EXPECTED_SUBJECT === signer.commonName`). A single-identity
+  launcher signed by the old profile therefore cannot embed only the new profile without failing CI checks and breaking later
+  self-updates/rollbacks.
+
+**Two-step bridge rollover plan (when a planned non-compromise rotation is needed):**
+
+1. **Step 1 — Ship a bridge launcher (`vBridge`) signed/verified by the `OLD` trust anchor that trusts `[OLD, NEW]`:**
+   - *Manifest key touchpoints:* Keep `LUNDEN_MANIFEST_PRIVATE_KEY` (`OLD`) active while adding a secondary public key input
+     (e.g. `LUNDEN_MANIFEST_PUBLIC_KEY_NEXT` alongside `LUNDEN_MANIFEST_PUBLIC_KEY`, instead of overwriting with
+     `create-manifest-key.sh --rotate`). Update `Lunden.Launcher.csproj`, `Program.cs`, `ReleaseManifest.cs`, `UpdateStore.cs`
+     and `ReleaseBundleTests.cs` so `Lunden.Launcher` embeds `[OLD, NEW]` SPKI PEMs and accepts any manifest whose 64-byte
+     P-256 `.sig` verifies against either key (still enforcing `manifest.Published > state.Active.Published` in `UpdateStore.Apply`
+     to block replay of old-key manifests once a newer release exists).
+   - *Signing profile touchpoints:* Extend `unreal/Launcher/publisher-identity.json`, `SignerIdentity.cs`,
+     `launcher-release-inputs.mjs` and `package-signed-launcher.ps1` to separate the build's active signing identity (`OLD` for
+     `vBridge`) from an optional secondary accepted `SignerIdentity` (`NEW`), so `Authenticode.Verify` accepts either `OLD` or
+     `NEW` during `SelfUpdate.Start`/`SelfUpdate.Activate` and `StockRuntime.Verify`, while `release.yml` still checks the
+     tagged build against the currently configured `SIGNING_EXPECTED_SUBJECT`.
+   - Publish `vBridge` and raise `app.minLauncher` to `vBridge` in manifests signed by `OLD` on `test` first, then `stable`.
+     Existing Windows installs auto-update to `vBridge` and keep launching their cached `OLD`-signed game versions. (Linux
+     users upgrade `Lunden-linux-x64` manually once `minLauncher` rises.)
+2. **Step 2 — Cut over signing to `NEW`:**
+   - *Manifest key:* Switch `LUNDEN_MANIFEST_PRIVATE_KEY` / `LUNDEN_MANIFEST_PUBLIC_KEY` (and `sign-manifest.mjs`,
+     `verify-published.mjs`, `promote-release.mjs`, `carry-release-manifests.mjs`, `make-manifest.mjs`,
+     `make-linux-manifest.mjs`) to `NEW`, re-signing carried manifests if needed so all four channel pairs on `latest` verify
+     under `NEW`. `vBridge` clients accept `NEW`-signed manifests, update `state.Active` to a `NEW`-signed `manifest.sig`, and
+     can still roll back to an `OLD`-signed `state.Previous`.
+   - *Signing profile:* Update `SIGNING_ACCOUNT`, `SIGNING_PROFILE`, `SIGNING_EXPECTED_SUBJECT` (and Azure credentials if the
+     account changed) to `NEW` and build `vNew` signed by `NEW`. `vBridge`'s `Swap.exe` helper accepts both `oldHash` (`OLD`)
+     and `newHash` (`NEW`) during `SelfUpdate.Activate`.
+3. **Step 3 — Cleanup after the transition window (`vClean`):**
+   - Once `app.minLauncher` is at least `vBridge` and players have received at least two `NEW`-signed releases (or no
+     `OLD`-signed `state.Active` / `state.Previous` needs to be retained), publish `vClean` embedding only `NEW` and raise
+     `app.minLauncher` to `vClean`.
+4. **Verification plan in the `test` channel (if ever implemented):**
+   - Run automated unit/integration tests for dual-key and dual-identity acceptance/rejection (`dotnet test unreal/Launcher.Tests`
+     covering `ReleaseBundleTests`, `SelfUpdateTests`, `SignerIdentityTests`, `UpdateStoreTests`, `NodeSignedManifestTests`, plus
+     `tools/unreal-engine/tests/sign-manifest.test.mjs`, `verify-published.test.mjs`, `promote-release.test.mjs`,
+     `launcher-release-inputs.test.mjs`).
+   - Run an isolated loopback `test`-channel upgrade chain `vOld -> vBridge (OLD-signed) -> vNew (NEW-signed) -> vClean`
+     confirming preserved `Saved/` data, working offline launch before and after `vBridge`, and rollback behaviour.
+   - Publish `vBridge` and `vNew` in the real `test` channel (preserving `stable` manifests via `carry-release-manifests.mjs`
+     until `stable` also ships `vBridge`) and verify end-to-end Windows install + self-update before touching `stable`.
+
+#### Pak signing decision: keep `bEnablePakSigning` off (#2378)
+
+**Decision (2026-12-01):** Keep Unreal Engine's built-in pak/IoStore signing (`bEnablePakSigning`) **disabled** (left unset at
+the engine `False` default in `unreal/Lunden/Config/DefaultGame.ini`, with no `DefaultCrypto.ini`) for both release 1 and
+post-release-1 under the content-only stock-runtime architecture.
+
+**Evaluation against the current architecture:**
+
+| Dimension | Existing launcher + P-256 manifest verification | Unreal `bEnablePakSigning` |
+| --- | --- | --- |
+| **Runtime binary model** | `unreal/Lunden/` has no `Source/` directory; `DefaultGame.ini` (`bUsePakFile=True`, `bUseIoStore=True`) packages content-only archives run by Epic's stock `UnrealGame-Win64-Shipping.exe` / `UnrealGame-Linux-Shipping` (`release.ps1`, `release-linux.py`, `-nocompileuat -nocompile -skipbuild`). | Authentic runtime verification of `.pak`/IoStore `.sig` files requires embedding the RSA public key into a **compiled native C++ game binary**; in a content-only stock-runtime build, `.ini` config sits in the same content tree as the `.pak` files and cannot act as an independent trust anchor. |
+| **Stock runtime pin (`StockRuntime.cs`)** | `StockRuntime.cs`, `Unreal-5.8.4-win64.json` and `verify-published.mjs` explicitly require Epic's 14 signed stock binaries on Windows and reject custom game executables (preserving Windows Smart App Control compatibility via Epic's Authenticode signature). | Compiling a custom `Lunden-Win64-Shipping.exe` to hold embedded crypto keys breaks the stock-runtime invariant and would require signing the UE executable itself with `publisher-identity.json` plus shipping a non-stock engine build. |
+| **What is verified and when** | Every file in `Lunden/Content/Paks/` (`.pak`, `.utoc`, `.ucas`, `global.utoc`/`global.ucas`) has its exact byte size and full-file **SHA-256** inside the ECDSA P-256 signed manifest (`ReleaseManifest.Read`). `UpdateStore.Apply` verifies on download/reuse and `UpdateStore.VerifyInstalled` + `CheckTree` re-verify every file (and forbid stray files or reparse points) immediately before **every** online and offline launch. | Verifies per-block RSA signatures inside `FPakPlatformFile`/IoStore at runtime read time. That adds protection only if `.pak` files were shipped without a verifying launcher or tampered with on disk *after* launcher verification — which under `%LOCALAPPDATA%\Programs\Lunden` requires write access to the user's own account anyway. |
+| **Build-PC key boundary (`#2244`)** | All signing secrets stay exclusively in GitHub Actions' `signing` environment (`sign-manifest.yml`, `release.yml`); build PCs hold zero signing keys. | `BuildCookRun` signs `.pak`/IoStore containers during local packaging, which would put a third private signing key (RSA pak key) on the Windows/Linux build PCs or force full Shipping cooks into a protected signing runner. |
+| **Manifest compatibility** | `make-manifest.mjs` and `make-linux-manifest.mjs` already match `\.(?:pak\|sig\|utoc\|ucas)` in `groupFor()`, so the manifest tooling does not block `.sig` sidecars if architecture ever changes. | Adds `.sig` sidecar assets and a third key lifecycle (generation, custody, rotation) for no additional security in the launcher-verified stock-runtime model. |
+
+**When to revisit:** Only reconsider enabling `bEnablePakSigning` if Lunden transitions away from Epic's stock `UnrealGame`
+runtime to a custom C++ Shipping target (signed under `publisher-identity.json` with packaging or pak-signing moved into a
+key-isolated environment) or begins distributing standalone `.pak` mods/updates outside `Lunden.Launcher`.
 
 ## Shared data: web → Unreal (#2245)
 
