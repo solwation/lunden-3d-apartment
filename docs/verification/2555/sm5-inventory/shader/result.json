@@ -1,0 +1,173 @@
+{
+  "scope": "Read-only source generation/count, not a shader compilation or Windows proof",
+  "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+  "measurementsSourceCommit": "ea071ffcc6458f2d77b6500f7547918eb6075144",
+  "measurementsSha256": "5c8da1947e943a3337b47900ffe78ea04877b11c87b51c5f033444ef4b4d4871",
+  "measurementsBytes": 14070741,
+  "differentInputBoundary": "Existing frozen Linux release export; not the original Windows2554 cook export",
+  "inputs": [
+    {
+      "path": "tools/unreal-engine/python/neutral_tonemap.py",
+      "sha256": "4677e7f39ac036e89f7ff9b0b3c8988876199469127f5c3d1edfb8829bd4e7d9",
+      "bytes": 7292
+    },
+    {
+      "path": "tools/unreal-engine/python/patio_glass_material.py",
+      "sha256": "5a5a77bdf6adbce33a715747713b57a9030301c6ee342a914860bea286d9eab2",
+      "bytes": 11428
+    },
+    {
+      "path": "tools/unreal-engine/python/patio_glass_geometry.py",
+      "sha256": "a2d7eadd8eee346be3a64607d866d71c88433586af7433d1aa73305e575b9311",
+      "bytes": 12151
+    },
+    {
+      "path": "tools/unreal-engine/python/patio_glass_lighting.py",
+      "sha256": "a0ead3901707d3c4d8f2db901a3d60861d4c98299b72e76a24de1f8aef7517da",
+      "bytes": 3941
+    },
+    {
+      "path": "tools/unreal-engine/python/patio_glass.hlsl",
+      "sha256": "10165cad409701f21fad3d9907f82fe025244ca32fcfded010bd51b5c021b7c2",
+      "bytes": 2716
+    }
+  ],
+  "generatedHlslSha256": "5430e54b5f0d4dde5cf9d967142810022a8a09089f7525a3ac90dfdbc96ce5e9",
+  "generatedHlslBytes": 371431,
+  "arrays": [
+    {
+      "name": "Walls",
+      "vectors": 41,
+      "width": 4,
+      "scalarComponents": 164
+    },
+    {
+      "name": "Bounds",
+      "vectors": 41,
+      "width": 4,
+      "scalarComponents": 164
+    },
+    {
+      "name": "Origins",
+      "vectors": 514,
+      "width": 2,
+      "scalarComponents": 1028
+    },
+    {
+      "name": "SlopeU",
+      "vectors": 514,
+      "width": 2,
+      "scalarComponents": 1028
+    },
+    {
+      "name": "SlopeV",
+      "vectors": 514,
+      "width": 2,
+      "scalarComponents": 1028
+    },
+    {
+      "name": "DistanceA",
+      "vectors": 514,
+      "width": 4,
+      "scalarComponents": 2056
+    },
+    {
+      "name": "DistanceB",
+      "vectors": 514,
+      "width": 4,
+      "scalarComponents": 2056
+    },
+    {
+      "name": "DistanceC",
+      "vectors": 514,
+      "width": 4,
+      "scalarComponents": 2056
+    },
+    {
+      "name": "Walls",
+      "vectors": 40,
+      "width": 4,
+      "scalarComponents": 160
+    },
+    {
+      "name": "Bounds",
+      "vectors": 40,
+      "width": 4,
+      "scalarComponents": 160
+    },
+    {
+      "name": "Origins",
+      "vectors": 582,
+      "width": 2,
+      "scalarComponents": 1164
+    },
+    {
+      "name": "SlopeU",
+      "vectors": 582,
+      "width": 2,
+      "scalarComponents": 1164
+    },
+    {
+      "name": "SlopeV",
+      "vectors": 582,
+      "width": 2,
+      "scalarComponents": 1164
+    },
+    {
+      "name": "DistanceA",
+      "vectors": 582,
+      "width": 4,
+      "scalarComponents": 2328
+    },
+    {
+      "name": "DistanceB",
+      "vectors": 582,
+      "width": 4,
+      "scalarComponents": 2328
+    },
+    {
+      "name": "DistanceC",
+      "vectors": 582,
+      "width": 4,
+      "scalarComponents": 2328
+    },
+    {
+      "name": "ContactOrigin",
+      "vectors": 42,
+      "width": 3,
+      "scalarComponents": 126
+    },
+    {
+      "name": "ContactX",
+      "vectors": 42,
+      "width": 2,
+      "scalarComponents": 84
+    },
+    {
+      "name": "ContactZ",
+      "vectors": 42,
+      "width": 2,
+      "scalarComponents": 84
+    },
+    {
+      "name": "ContactHalf",
+      "vectors": 42,
+      "width": 2,
+      "scalarComponents": 84
+    },
+    {
+      "name": "ContactSettings",
+      "vectors": 42,
+      "width": 3,
+      "scalarComponents": 126
+    }
+  ],
+  "arrayCount": 21,
+  "totalVectorRows": 6948,
+  "totalScalarComponents": 20880,
+  "fxcLiteralCount": null,
+  "fxcLiteralCountReason": "No FXC/preprocessed compiler artifact read; vector/scalar counts do not equal compiler literal registers",
+  "nativeRuns": 0,
+  "cooks": 0,
+  "productChanges": 0
+}

@@ -1,0 +1,61 @@
+{
+  "source": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+  "files": [
+    {
+      "file": "README.md",
+      "bytes": 1792,
+      "sha256": "9f203e42a065ebfa4f982838e3e2fefc6a916fadea7e3b0ddb9cc4402e8d1039"
+    },
+    {
+      "file": "contract/README.md",
+      "bytes": 5936,
+      "sha256": "c4ca16f3de26957f5917280b096d47d2f0d2358ff6f896f7607e634007ceceb6"
+    },
+    {
+      "file": "contract/context.json",
+      "bytes": 906,
+      "sha256": "02b9d69200c601f190ca870740a114979c86ebb645a678277596b088082841b0"
+    },
+    {
+      "file": "contract/engine-provenance-public.json",
+      "bytes": 3768,
+      "sha256": "aba3c866727df713e3ea569202bd33767cedab416c87f861668d158a7bfe12af"
+    },
+    {
+      "file": "contract/project-source-lines.json",
+      "bytes": 74975,
+      "sha256": "022b02405543113ef8564cb779600aa2235708293c90c7c9ab1bac69edca929b"
+    },
+    {
+      "file": "contract/public-files.json",
+      "bytes": 1189,
+      "sha256": "709de440730020b1ed0ae1894623b88879333c6d90bcfae8df79aaebfdb77c21"
+    },
+    {
+      "file": "contract/scoped-search-receipts.json",
+      "bytes": 2493,
+      "sha256": "80ce11b3d68ead03269195534a4973f885fcfa5c6de1c47b338aca39ea3abf62"
+    },
+    {
+      "file": "root-review.json",
+      "bytes": 787,
+      "sha256": "0f8a1db48a25c301a2528a7c6bfba0350bde808b6186507b75ead6e237d717a1"
+    },
+    {
+      "file": "shader/README.md",
+      "bytes": 4360,
+      "sha256": "5280ed6215600f4bedcd26a4c27a6acc0d0b57c4c1868d1daea96291be38caf5"
+    },
+    {
+      "file": "shader/analyze.py",
+      "bytes": 2652,
+      "sha256": "67381bf86e9085fe944109f5eb1766ca0beab87298293c1025c6875ad356ceb2"
+    },
+    {
+      "file": "shader/result.json",
+      "bytes": 4130,
+      "sha256": "f0f292fca8b683ebcf72bc9394086bbb5b4fa793b8c797b14bb99343cd6fde4f"
+    }
+  ],
+  "nativeOrProductAcceptance": false
+}

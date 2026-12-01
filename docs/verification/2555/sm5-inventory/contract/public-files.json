@@ -1,0 +1,40 @@
+{
+  "at": "2026-12-01T00:13:58.681553+00:00",
+  "source": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+  "files": [
+    {
+      "file": "README.md",
+      "bytes": 5936,
+      "mtimeNs": 1796084038597378040,
+      "sha256": "c4ca16f3de26957f5917280b096d47d2f0d2358ff6f896f7607e634007ceceb6"
+    },
+    {
+      "file": "context.json",
+      "bytes": 906,
+      "mtimeNs": 1796083961097586397,
+      "sha256": "02b9d69200c601f190ca870740a114979c86ebb645a678277596b088082841b0"
+    },
+    {
+      "file": "project-source-lines.json",
+      "bytes": 74975,
+      "mtimeNs": 1796083959365592194,
+      "sha256": "022b02405543113ef8564cb779600aa2235708293c90c7c9ab1bac69edca929b"
+    },
+    {
+      "file": "scoped-search-receipts.json",
+      "bytes": 2493,
+      "mtimeNs": 1796083961073586477,
+      "sha256": "80ce11b3d68ead03269195534a4973f885fcfa5c6de1c47b338aca39ea3abf62"
+    },
+    {
+      "file": "engine-provenance-public.json",
+      "bytes": 3768,
+      "mtimeNs": 1796084038677377864,
+      "sha256": "aba3c866727df713e3ea569202bd33767cedab416c87f861668d158a7bfe12af"
+    }
+  ],
+  "privateExcluded": [
+    "engine-provenance.json"
+  ],
+  "implementationOrNativeAcceptance": false
+}

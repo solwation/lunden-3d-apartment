@@ -1,0 +1,92 @@
+{
+  "searches": [
+    {
+      "argv": [
+        "rg",
+        "--json",
+        "-n",
+        "-i",
+        "D3D|DXGI|DirectX|ShaderModel|FeatureLevel|Win32_Video|VRAM|VideoMemory|graphics.*card|gpu",
+        "unreal/Launcher",
+        "-g",
+        "*.cs",
+        "-g",
+        "*.csproj",
+        "-g",
+        "*.manifest"
+      ],
+      "cwd": "/home/devcontainers/wt/codex-orchestra-20261130",
+      "exitCode": 1,
+      "stderr": "",
+      "matches": []
+    },
+    {
+      "argv": [
+        "rg",
+        "--json",
+        "-n",
+        "-i",
+        "D3D11Targeted|D3D12Targeted|PCD3D_SM5|PCD3D_SM6|DefaultGraphicsRHI|bPreferD3D12",
+        "unreal/Lunden/Config",
+        "-g",
+        "*.ini"
+      ],
+      "cwd": "/home/devcontainers/wt/codex-orchestra-20261130",
+      "exitCode": 0,
+      "stderr": "",
+      "matches": [
+        {
+          "path": "unreal/Lunden/Config/DefaultEngine.ini",
+          "line": 18,
+          "text": "DefaultGraphicsRHI=DefaultGraphicsRHI_DX12"
+        },
+        {
+          "path": "unreal/Lunden/Config/DefaultEngine.ini",
+          "line": 19,
+          "text": "-D3D12TargetedShaderFormats=PCD3D_SM5"
+        },
+        {
+          "path": "unreal/Lunden/Config/DefaultEngine.ini",
+          "line": 20,
+          "text": "+D3D12TargetedShaderFormats=PCD3D_SM6"
+        }
+      ]
+    },
+    {
+      "argv": [
+        "rg",
+        "--json",
+        "-n",
+        "-i",
+        "DX11|D3D11|PCD3D_SM5",
+        "docs/verification",
+        "-g",
+        "README.md",
+        "-g",
+        "*summary*.json",
+        "-g",
+        "*acceptance*.json",
+        "-g",
+        "!**/raw/**",
+        "-m",
+        "2"
+      ],
+      "cwd": "/home/devcontainers/wt/codex-orchestra-20261130",
+      "exitCode": 0,
+      "stderr": "",
+      "matches": [
+        {
+          "path": "docs/verification/1514/README.md",
+          "line": 9,
+          "text": "Chrome155.0.8059.40 with Intel UHD630/ANGLE D3D11 in a new profile. The scenario is"
+        },
+        {
+          "path": "docs/verification/1558/README.md",
+          "line": 49,
+          "text": "**GPU: `ANGLE (NVIDIA, NVIDIA GeForce RTX 3080 Direct3D11 vs_5_0 ps_5_0, D3D11)`.** On this"
+        }
+      ]
+    }
+  ],
+  "negativeScopeLimit": "Absence is only within the listed file scopes/patterns. Browser ANGLE D3D11 evidence is not Windows Unreal D3D11 acceptance; Linux Vulkan SM5 is not Windows FXC/D3D11 acceptance. No full repository or external release-page contract is claimed."
+}

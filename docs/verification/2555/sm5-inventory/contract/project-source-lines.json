@@ -1,0 +1,2051 @@
+{
+  "source": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+  "files": [
+    {
+      "path": "unreal/Lunden/Config/DefaultEngine.ini",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "5e21b931dcee628a60d5b89d005207abb0252aab",
+      "bytes": 3279,
+      "sha256": "2efe0c88f6a855b73be097932d6eb33a24a6cdbfa90b65113e8d2066787670f2",
+      "excerpts": [
+        {
+          "firstLine": 1,
+          "lastLine": 20,
+          "lines": [
+            {
+              "line": 1,
+              "text": "; Lunden (#2243). Minimal project defaults for a UE 5.8 Windows desktop game."
+            },
+            {
+              "line": 2,
+              "text": "; ASSUMPTION: values mirror what a UE 5.x Blank C++ template writes (Lumen GI + reflections, Nanite-capable"
+            },
+            {
+              "line": 3,
+              "text": "; DX12/SM6, virtual shadow maps, desktop/maximum hardware class). They were written without the engine installed;"
+            },
+            {
+              "line": 4,
+              "text": "; phase B (first editor start) confirms them and the editor may append template keys it is missing."
+            },
+            {
+              "line": 5,
+              "text": "; Lighting/look decisions belong to #2246; packaging to #2248."
+            },
+            {
+              "line": 6,
+              "text": ""
+            },
+            {
+              "line": 7,
+              "text": "[/Script/Engine.Engine]"
+            },
+            {
+              "line": 8,
+              "text": "+ActiveGameNameRedirects=(OldGameName=\"TP_Blank\",NewGameName=\"/Script/Lunden\")"
+            },
+            {
+              "line": 9,
+              "text": "+ActiveGameNameRedirects=(OldGameName=\"/Script/TP_Blank\",NewGameName=\"/Script/Lunden\")"
+            },
+            {
+              "line": 10,
+              "text": ""
+            },
+            {
+              "line": 11,
+              "text": "[/Script/HardwareTargeting.HardwareTargetingSettings]"
+            },
+            {
+              "line": 12,
+              "text": "TargetedHardwareClass=Desktop"
+            },
+            {
+              "line": 13,
+              "text": "AppliedTargetedHardwareClass=Desktop"
+            },
+            {
+              "line": 14,
+              "text": "DefaultGraphicsPerformance=Maximum"
+            },
+            {
+              "line": 15,
+              "text": "AppliedDefaultGraphicsPerformance=Maximum"
+            },
+            {
+              "line": 16,
+              "text": ""
+            },
+            {
+              "line": 17,
+              "text": "[/Script/WindowsTargetPlatform.WindowsTargetSettings]"
+            },
+            {
+              "line": 18,
+              "text": "DefaultGraphicsRHI=DefaultGraphicsRHI_DX12"
+            },
+            {
+              "line": 19,
+              "text": "-D3D12TargetedShaderFormats=PCD3D_SM5"
+            },
+            {
+              "line": 20,
+              "text": "+D3D12TargetedShaderFormats=PCD3D_SM6"
+            }
+          ]
+        },
+        {
+          "firstLine": 22,
+          "lastLine": 32,
+          "lines": [
+            {
+              "line": 22,
+              "text": "[/Script/Engine.RendererSettings]"
+            },
+            {
+              "line": 23,
+              "text": "; Lumen for global illumination and reflections (1 = Lumen), virtual shadow maps, mesh distance fields for Lumen."
+            },
+            {
+              "line": 24,
+              "text": "r.DynamicGlobalIlluminationMethod=1"
+            },
+            {
+              "line": 25,
+              "text": "r.ReflectionMethod=1"
+            },
+            {
+              "line": 26,
+              "text": "r.Shadow.Virtual.Enable=1"
+            },
+            {
+              "line": 27,
+              "text": "r.GenerateMeshDistanceFields=True"
+            },
+            {
+              "line": 28,
+              "text": "; ASSUMPTION: no baked lightmaps (Lumen only), so maps produce no lightmap *_BuiltData; #2246 may change this."
+            },
+            {
+              "line": 29,
+              "text": "r.AllowStaticLighting=False"
+            },
+            {
+              "line": 30,
+              "text": "; Nanite needs no project switch in UE 5.8; it is enabled per static mesh (the importer in #2245 decides)."
+            },
+            {
+              "line": 31,
+              "text": "r.DefaultFeature.AutoExposure.ExtendDefaultLuminanceRange=True"
+            },
+            {
+              "line": 32,
+              "text": "r.SkinCache.CompileShaders=True"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "unreal/Lunden/Config/Linux/LinuxEngine.ini",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "fbd758a4e2f6591515ff636c2301c1a17686eb5c",
+      "bytes": 257,
+      "sha256": "b9cf966c210752946536b92c7da821230cdeb3ec2b3636368cb5e7dd71638446",
+      "excerpts": [
+        {
+          "firstLine": 1,
+          "lastLine": 4,
+          "lines": [
+            {
+              "line": 1,
+              "text": "; #2422: cook Vulkan SM6 for ordinary Linux GPUs, retaining the engine's SM5 fallback."
+            },
+            {
+              "line": 2,
+              "text": "; The opt-in Linux development runner supplies its own low profile; Windows keeps DX12/SM6."
+            },
+            {
+              "line": 3,
+              "text": "[/Script/LinuxTargetPlatform.LinuxTargetSettings]"
+            },
+            {
+              "line": 4,
+              "text": "+TargetedRHIs=SF_VULKAN_SM6"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "unreal/Launcher/Program.cs",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "5bb8fa8a0f945864b5ecb092f8cd9f21fec07081",
+      "bytes": 16526,
+      "sha256": "a18a6de51e10f2762321fe66ba2df256025e99a9c27526fbb0c6017b87a52287",
+      "excerpts": [
+        {
+          "firstLine": 19,
+          "lastLine": 31,
+          "lines": [
+            {
+              "line": 19,
+              "text": "            string platform = ReleasePlatform.Current;"
+            },
+            {
+              "line": 20,
+              "text": "            var signer = SignerIdentity.Compiled;"
+            },
+            {
+              "line": 21,
+              "text": "            if (SelfUpdate.IsHelper(args)) return SelfUpdate.Finish(args, signer);"
+            },
+            {
+              "line": 22,
+              "text": "            string image = Environment.ProcessPath ?? throw new IOException(\"Startprogrammets sökväg saknas.\");"
+            },
+            {
+              "line": 23,
+              "text": "            if (args.FirstOrDefault() == UninstallHelper.Switch) return UninstallHelper.Finish(args, image, signer);"
+            },
+            {
+              "line": 24,
+              "text": "            Ui.Init(args);"
+            },
+            {
+              "line": 25,
+              "text": "            if (args.Contains(\"--help\")) {"
+            },
+            {
+              "line": 26,
+              "text": "                Console.WriteLine(\"Lunden [--channel stable|test] [--manifest FIL/URL] [--dry-run] [--offline]\");"
+            },
+            {
+              "line": 27,
+              "text": "                Console.WriteLine(\"Lunden [--install | --uninstall | --dry-run-install] [--quiet] [--channel stable|test]\");"
+            },
+            {
+              "line": 28,
+              "text": "                return 0;"
+            },
+            {
+              "line": 29,
+              "text": "            }"
+            },
+            {
+              "line": 30,
+              "text": "            if (SetupCommand.Parse(args, image) is { } setup) return setup.Run(image, signer, Current.ToString(3));"
+            },
+            {
+              "line": 31,
+              "text": "            var options = Options.Parse(args);"
+            }
+          ]
+        },
+        {
+          "firstLine": 122,
+          "lastLine": 140,
+          "lines": [
+            {
+              "line": 122,
+              "text": "            if (options.DryRun) return state.Active == null ? 1 : 0;"
+            },
+            {
+              "line": 123,
+              "text": "            PlayerBridge? bridge = null;"
+            },
+            {
+              "line": 124,
+              "text": "            Process? game = null;"
+            },
+            {
+              "line": 125,
+              "text": "            try {"
+            },
+            {
+              "line": 126,
+              "text": "                window?.Set(\"Startar \" + SetupLayout.ProductName, \"Kontrollerar spelfilerna…\", null);"
+            },
+            {
+              "line": 127,
+              "text": "                int result = await RunInstalled(store, state, key, userData, async (info, _, pending) => {"
+            },
+            {
+              "line": 128,
+              "text": "                    if (!options.Offline && bridge == null) {"
+            },
+            {
+              "line": 129,
+              "text": "                        try { bridge = PlayerBridge.Open(userData); }"
+            },
+            {
+              "line": 130,
+              "text": "                        catch (Exception ex) when (ExpectedFailure(ex)) {"
+            },
+            {
+              "line": 131,
+              "text": "                            Console.Error.WriteLine(\"Flerspelarläget är inte tillgängligt. Du kan fortfarande spela lokalt.\");"
+            },
+            {
+              "line": 132,
+              "text": "                        }"
+            },
+            {
+              "line": 133,
+              "text": "                    }"
+            },
+            {
+              "line": 134,
+              "text": "                    if (bridge != null) info.ArgumentList.Add(bridge.GameArgument);"
+            },
+            {
+              "line": 135,
+              "text": "                    game?.Dispose();"
+            },
+            {
+              "line": 136,
+              "text": "                    game = Process.Start(info) ?? throw new IOException(\"Spelet kunde inte startas.\");"
+            },
+            {
+              "line": 137,
+              "text": "                    window?.Set(\"Startar \" + SetupLayout.ProductName, \"Spelet öppnas…\", null);"
+            },
+            {
+              "line": 138,
+              "text": "                    if (!pending) return true;"
+            },
+            {
+              "line": 139,
+              "text": "                    var exit = game.WaitForExitAsync();"
+            },
+            {
+              "line": 140,
+              "text": "                    return await Task.WhenAny(exit, Task.Delay(TimeSpan.FromSeconds(FirstStartSeconds))) != exit || game.ExitCode == 0;"
+            }
+          ]
+        },
+        {
+          "firstLine": 181,
+          "lastLine": 212,
+          "lines": [
+            {
+              "line": 181,
+              "text": "    internal static async Task<int> RunInstalled(UpdateStore store, InstallState state, ECDsa key, string userData,"
+            },
+            {
+              "line": 182,
+              "text": "        Func<ProcessStartInfo, Installation, bool, Task<bool>> startGame)"
+            },
+            {
+              "line": 183,
+              "text": "    {"
+            },
+            {
+              "line": 184,
+              "text": "        if (state.Active == null) throw new InvalidOperationException(\"Ingen installerad version finns.\");"
+            },
+            {
+              "line": 185,
+              "text": "        try { store.Prune(state); }"
+            },
+            {
+              "line": 186,
+              "text": "        catch (Exception ex) when (ExpectedFailure(ex)) { Console.Error.WriteLine($\"Kunde inte rensa versioner. {ex.Message}\"); }"
+            },
+            {
+              "line": 187,
+              "text": "        try {"
+            },
+            {
+              "line": 188,
+              "text": "            string entry = await store.VerifyInstalled(state.Active, key, state.Channel, default);"
+            },
+            {
+              "line": 189,
+              "text": "            Directory.CreateDirectory(userData);"
+            },
+            {
+              "line": 190,
+              "text": "            if (await startGame(GameProcess.StartInfo(store.GameFile(state.Active, \"\"), entry, userData), state.Active, state.Pending)) {"
+            },
+            {
+              "line": 191,
+              "text": "                try { store.Confirm(state); }"
+            },
+            {
+              "line": 192,
+              "text": "                catch (Exception ex) when (ExpectedFailure(ex)) {"
+            },
+            {
+              "line": 193,
+              "text": "                    // The game is already running. Recheck it on the next launch."
+            },
+            {
+              "line": 194,
+              "text": "                    Console.Error.WriteLine($\"Spelet startade men statusen kunde inte sparas. {ex.Message}\");"
+            },
+            {
+              "line": 195,
+              "text": "                }"
+            },
+            {
+              "line": 196,
+              "text": "                return 0;"
+            },
+            {
+              "line": 197,
+              "text": "            }"
+            },
+            {
+              "line": 198,
+              "text": "            Console.Error.WriteLine(\"Den uppdaterade versionen avslutades direkt med ett fel.\");"
+            },
+            {
+              "line": 199,
+              "text": "        }"
+            },
+            {
+              "line": 200,
+              "text": "        catch (Exception ex) when (state.Previous != null && ExpectedFailure(ex)) {"
+            },
+            {
+              "line": 201,
+              "text": "            Console.Error.WriteLine($\"Den aktiva versionen kunde inte startas. {ex.Message}\");"
+            },
+            {
+              "line": 202,
+              "text": "        }"
+            },
+            {
+              "line": 203,
+              "text": "        if (state.Previous == null) return 1;"
+            },
+            {
+              "line": 204,
+              "text": "        string previousEntry = await store.VerifyInstalled(state.Previous, key, state.Channel, default);"
+            },
+            {
+              "line": 205,
+              "text": "        store.Rollback(state);"
+            },
+            {
+              "line": 206,
+              "text": "        Console.WriteLine(\"Startar den föregående fungerande versionen.\");"
+            },
+            {
+              "line": 207,
+              "text": "        Directory.CreateDirectory(userData);"
+            },
+            {
+              "line": 208,
+              "text": "        return await startGame(GameProcess.StartInfo(store.GameFile(state.Previous, \"\"), previousEntry, userData), state.Previous, false) ? 0 : 1;"
+            },
+            {
+              "line": 209,
+              "text": "    }"
+            },
+            {
+              "line": 210,
+              "text": ""
+            },
+            {
+              "line": 211,
+              "text": "    static bool ExpectedFailure(Exception ex) => ex is IOException or InvalidDataException or UnauthorizedAccessException"
+            },
+            {
+              "line": 212,
+              "text": "        or CryptographicException or HttpRequestException or JsonException or OperationCanceledException"
+            }
+          ]
+        },
+        {
+          "firstLine": 238,
+          "lastLine": 255,
+          "lines": [
+            {
+              "line": 238,
+              "text": "    sealed record Options(string Source, string Channel, bool DryRun, bool Offline)"
+            },
+            {
+              "line": 239,
+              "text": "    {"
+            },
+            {
+              "line": 240,
+              "text": "        public static Options Parse(string[] args) {"
+            },
+            {
+              "line": 241,
+              "text": "            string? source = null;"
+            },
+            {
+              "line": 242,
+              "text": "            string channel = \"stable\";"
+            },
+            {
+              "line": 243,
+              "text": "            bool dry = false, offline = false;"
+            },
+            {
+              "line": 244,
+              "text": "            for (int i = 0; i < args.Length; i++) {"
+            },
+            {
+              "line": 245,
+              "text": "                switch (args[i]) {"
+            },
+            {
+              "line": 246,
+              "text": "                    case \"--manifest\" when i + 1 < args.Length: source = args[++i]; break;"
+            },
+            {
+              "line": 247,
+              "text": "                    case \"--channel\" when i + 1 < args.Length: channel = args[++i]; break;"
+            },
+            {
+              "line": 248,
+              "text": "                    case \"--dry-run\": dry = true; break;"
+            },
+            {
+              "line": 249,
+              "text": "                    case \"--offline\": offline = true; break;"
+            },
+            {
+              "line": 250,
+              "text": "                    default: throw new ArgumentException(\"Okänt eller ofullständigt argument: \" + args[i]);"
+            },
+            {
+              "line": 251,
+              "text": "                }"
+            },
+            {
+              "line": 252,
+              "text": "            }"
+            },
+            {
+              "line": 253,
+              "text": "            if (channel is not (\"test\" or \"stable\")) throw new ArgumentException(\"Okänd uppdateringskanal.\");"
+            },
+            {
+              "line": 254,
+              "text": "            return new(source ?? Assets + ReleasePlatform.ManifestName(ReleasePlatform.Current, channel), channel, dry, offline);"
+            },
+            {
+              "line": 255,
+              "text": "        }"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "unreal/Launcher/GameProcess.cs",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "18d7d321595959df54f2a95be46db5243521f6f9",
+      "bytes": 2647,
+      "sha256": "fd1d102f9af1e3c0f4dbe940d3049a56cb96867fbfd70219aea592de6d85ec68",
+      "excerpts": [
+        {
+          "firstLine": 8,
+          "lastLine": 20,
+          "lines": [
+            {
+              "line": 8,
+              "text": "    internal static ProcessStartInfo StartInfo(string gameRoot, string entryPoint, string userData)"
+            },
+            {
+              "line": 9,
+              "text": "    {"
+            },
+            {
+              "line": 10,
+              "text": "        if (entryPoint is not (ReleaseManifest.GameExe or ReleaseManifest.StockGameExe or ReleaseManifest.LinuxGame or ReleaseManifest.LinuxProjectGame))"
+            },
+            {
+              "line": 11,
+              "text": "            throw new InvalidDataException(\"Okänd startfil för spelet.\");"
+            },
+            {
+              "line": 12,
+              "text": "        string path = Path.Combine(gameRoot, entryPoint);"
+            },
+            {
+              "line": 13,
+              "text": "        var info = new ProcessStartInfo(path) { UseShellExecute = false, WorkingDirectory = gameRoot };"
+            },
+            {
+              "line": 14,
+              "text": "        if (entryPoint is ReleaseManifest.StockGameExe or ReleaseManifest.LinuxGame) {"
+            },
+            {
+              "line": 15,
+              "text": "            // The project descriptor is mounted from the pak by Unreal, so it is not a loose file."
+            },
+            {
+              "line": 16,
+              "text": "            info.ArgumentList.Add(entryPoint == ReleaseManifest.LinuxGame"
+            },
+            {
+              "line": 17,
+              "text": "                ? \"../../../Lunden/Lunden.uproject\" : @\"..\\..\\..\\Lunden\\Lunden.uproject\");"
+            },
+            {
+              "line": 18,
+              "text": "        }"
+            },
+            {
+              "line": 19,
+              "text": "        info.ArgumentList.Add(\"-UserDir=\" + userData);"
+            },
+            {
+              "line": 20,
+              "text": "        return info;"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "unreal/Launcher/ReleasePlatform.cs",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "2e1198986777473763ea7475ea9bb7256a27bff3",
+      "bytes": 1806,
+      "sha256": "eb73f67db2d657397e43f3734bb149f6be2fa201fbfea8d0ca0480d1fea901f7",
+      "excerpts": [
+        {
+          "firstLine": 5,
+          "lastLine": 13,
+          "lines": [
+            {
+              "line": 5,
+              "text": "internal static class ReleasePlatform"
+            },
+            {
+              "line": 6,
+              "text": "{"
+            },
+            {
+              "line": 7,
+              "text": "    internal static string Current => RuntimeInformation.ProcessArchitecture != Architecture.X64"
+            },
+            {
+              "line": 8,
+              "text": "        ? throw new PlatformNotSupportedException(\"Lunden kräver x86_64.\")"
+            },
+            {
+              "line": 9,
+              "text": "        : OperatingSystem.IsWindows() ? \"win-x64\" : OperatingSystem.IsLinux() ? \"linux-x64\""
+            },
+            {
+              "line": 10,
+              "text": "        : throw new PlatformNotSupportedException(\"Lunden stöder Windows och Linux.\");"
+            },
+            {
+              "line": 11,
+              "text": ""
+            },
+            {
+              "line": 12,
+              "text": "    internal static string ManifestName(string platform, string channel) =>"
+            },
+            {
+              "line": 13,
+              "text": "        \"lunden-manifest\" + (platform == \"linux-x64\" ? \"-linux-x64\" : \"\") + (channel == \"test\" ? \"-test\" : \"\") + \".json\";"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "unreal/Launcher/ReleaseManifest.cs",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "783f43c0a8ea4e378a051fa8521eac154410f693",
+      "bytes": 7107,
+      "sha256": "55c1a43f30f37fc4f16b328e03ed2803b0e4c4c8e6052767c4339a1ebf8a8ef4",
+      "excerpts": [
+        {
+          "firstLine": 9,
+          "lastLine": 18,
+          "lines": [
+            {
+              "line": 9,
+              "text": "internal sealed record ReleaseFile(string Path, Uri Url, long Size, string Sha256, bool Authenticode = false, bool Executable = false);"
+            },
+            {
+              "line": 10,
+              "text": "internal sealed record Package(string Id, ReleaseFile[] Files);"
+            },
+            {
+              "line": 11,
+              "text": "internal sealed record AppRelease(string Version, string ContentAbi, string MinLauncher, ReleaseFile[] Files);"
+            },
+            {
+              "line": 12,
+              "text": "internal sealed record ContentRelease(int Version, string RequiresAbi, Package[] Packages);"
+            },
+            {
+              "line": 13,
+              "text": "internal sealed record LauncherRelease(string Version, Uri Url, long Size, string Sha256);"
+            },
+            {
+              "line": 14,
+              "text": "internal sealed record ReleaseManifest(int FormatVersion, string Channel, DateTimeOffset Published,"
+            },
+            {
+              "line": 15,
+              "text": "    AppRelease App, ContentRelease Content, LauncherRelease Launcher, string? Platform = null)"
+            },
+            {
+              "line": 16,
+              "text": "{"
+            },
+            {
+              "line": 17,
+              "text": "    // Missing platform denotes the already published Windows v1 manifests only."
+            },
+            {
+              "line": 18,
+              "text": "    internal string EffectivePlatform => Platform ?? \"win-x64\";"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "unreal/Launcher/Setup.cs",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "8d686f7af29050bbd233ff0d35b4d86912c46321",
+      "bytes": 12168,
+      "sha256": "754adec6f40a1db21f670510ecc335e402e145518c5ddd3a23896ae66f7b2600",
+      "excerpts": [
+        {
+          "firstLine": 10,
+          "lastLine": 19,
+          "lines": [
+            {
+              "line": 10,
+              "text": "    // #2415: the player-facing name; folders, the registry key and Lunden.exe keep \"Lunden\" so saves and updates stay put."
+            },
+            {
+              "line": 11,
+              "text": "    internal const string ProductName = \"Kv. Lunden Unreal L1007\";"
+            },
+            {
+              "line": 12,
+              "text": "    internal const string SetupFilePrefix = \"Kv-Lunden-Unreal-L1007-Setup\";"
+            },
+            {
+              "line": 13,
+              "text": "    internal string DisplayName => Channel == \"test\" ? ProductName + \" (test)\" : ProductName;"
+            },
+            {
+              "line": 14,
+              "text": "    /// <summary>The Start menu entry of launchers before 0.1.3, renamed on the next start.</summary>"
+            },
+            {
+              "line": 15,
+              "text": "    internal string LegacyShortcut => Path.Combine(StartMenu, (Channel == \"test\" ? \"Lunden (test)\" : \"Lunden\") + \".lnk\");"
+            },
+            {
+              "line": 16,
+              "text": "    internal string LaunchArguments => Channel == \"test\" ? \"--channel test\" : \"\";"
+            },
+            {
+              "line": 17,
+              "text": "    internal string InstallDir => Path.Combine(LocalData, \"Programs\", Name);"
+            },
+            {
+              "line": 18,
+              "text": "    internal string Target => Path.Combine(InstallDir, \"Lunden.exe\");"
+            },
+            {
+              "line": 19,
+              "text": "    internal string UserData => Path.Combine(LocalData, Name);"
+            }
+          ]
+        },
+        {
+          "firstLine": 25,
+          "lastLine": 32,
+          "lines": [
+            {
+              "line": 25,
+              "text": "    internal static SetupLayout Current(string channel)"
+            },
+            {
+              "line": 26,
+              "text": "    {"
+            },
+            {
+              "line": 27,
+              "text": "        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException(\"Installationen kräver Windows.\");"
+            },
+            {
+              "line": 28,
+              "text": "        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);"
+            },
+            {
+              "line": 29,
+              "text": "        string menu = Environment.GetFolderPath(Environment.SpecialFolder.Programs, Environment.SpecialFolderOption.DoNotVerify);"
+            },
+            {
+              "line": 30,
+              "text": "        if (!Path.IsPathFullyQualified(local) || !Path.IsPathFullyQualified(menu))"
+            },
+            {
+              "line": 31,
+              "text": "            throw new InvalidOperationException(\"Windows användarmappar kunde inte hittas.\");"
+            },
+            {
+              "line": 32,
+              "text": "        return new(local, menu, channel);"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "unreal/Launcher/app.manifest",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "2b0bd01f6be5821199af5dc855bc3d8474de175b",
+      "bytes": 1463,
+      "sha256": "16f3ebd69dcd194e93340f90eb6ae18a5e725c2457b18741b6a8e1e693c24cf8",
+      "excerpts": [
+        {
+          "firstLine": 13,
+          "lastLine": 17,
+          "lines": [
+            {
+              "line": 13,
+              "text": "  <compatibility xmlns=\"urn:schemas-microsoft-com:compatibility.v1\">"
+            },
+            {
+              "line": 14,
+              "text": "    <application>"
+            },
+            {
+              "line": 15,
+              "text": "      <supportedOS Id=\"{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}\" />"
+            },
+            {
+              "line": 16,
+              "text": "    </application>"
+            },
+            {
+              "line": 17,
+              "text": "  </compatibility>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "unreal/Launcher/Lunden.Launcher.csproj",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "c5b3981e7a4e3ff274564206065938f0cb944e20",
+      "bytes": 2195,
+      "sha256": "cb05a0b6b69f0afe4177b27e2f69e454280cadbcc0e94ce1006793f69626e4ce",
+      "excerpts": [
+        {
+          "firstLine": 1,
+          "lastLine": 17,
+          "lines": [
+            {
+              "line": 1,
+              "text": "<Project Sdk=\"Microsoft.NET.Sdk\">"
+            },
+            {
+              "line": 2,
+              "text": "  <PropertyGroup>"
+            },
+            {
+              "line": 3,
+              "text": "    <!-- #2420: a Windows program, so no console window opens from the Start menu (Ui.cs attaches to a terminal). -->"
+            },
+            {
+              "line": 4,
+              "text": "    <OutputType>WinExe</OutputType>"
+            },
+            {
+              "line": 5,
+              "text": "    <OutputType Condition=\"'$(RuntimeIdentifier)' == 'linux-x64'\">Exe</OutputType>"
+            },
+            {
+              "line": 6,
+              "text": "    <ApplicationManifest Condition=\"'$(RuntimeIdentifier)' != 'linux-x64'\">app.manifest</ApplicationManifest>"
+            },
+            {
+              "line": 7,
+              "text": "    <TargetFramework>net10.0</TargetFramework>"
+            },
+            {
+              "line": 8,
+              "text": "    <ImplicitUsings>enable</ImplicitUsings>"
+            },
+            {
+              "line": 9,
+              "text": "    <Nullable>enable</Nullable>"
+            },
+            {
+              "line": 10,
+              "text": "    <AssemblyName>Lunden</AssemblyName>"
+            },
+            {
+              "line": 11,
+              "text": "    <Version>0.1.0</Version>"
+            },
+            {
+              "line": 12,
+              "text": "    <!-- #2415: what Explorer, Task Manager and Windows security prompts show for Lunden.exe. -->"
+            },
+            {
+              "line": 13,
+              "text": "    <ApplicationIcon>Lunden.ico</ApplicationIcon>"
+            },
+            {
+              "line": 14,
+              "text": "    <Product>Kv. Lunden Unreal L1007</Product>"
+            },
+            {
+              "line": 15,
+              "text": "    <AssemblyTitle>Kv. Lunden Unreal L1007</AssemblyTitle>"
+            },
+            {
+              "line": 16,
+              "text": "    <Company>Svep Design Center AB</Company>"
+            },
+            {
+              "line": 17,
+              "text": "  </PropertyGroup>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "unreal/Launcher.Tests/StockRuntimeTests.cs",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "1d61005493a666f4334fd689eeddc6a92b1d7c94",
+      "bytes": 7726,
+      "sha256": "984b2608db300bf4a778deb3c83fb8821b52ee1fa402405127ba8d6386faa3be",
+      "excerpts": [
+        {
+          "firstLine": 37,
+          "lastLine": 45,
+          "lines": [
+            {
+              "line": 37,
+              "text": "        Assert.Equal(\"F7B3FA0FD8CB4F4A12021E1E623F2FE7D8FB5BDF88BD1DCFB74C3F109340B3F2\", StockRuntime.Inventory[DirectML].Sha256);"
+            },
+            {
+              "line": 38,
+              "text": "        Assert.Equal(DirectML, Assert.Single(StockRuntime.Inventory.Values, v => v.Type == \"Catalog\").Path);"
+            },
+            {
+              "line": 39,
+              "text": "        Assert.Equal(13, StockRuntime.Inventory.Values.Count(v => v.Type == \"Authenticode\"));"
+            },
+            {
+              "line": 40,
+              "text": "        Assert.Equal(ReleaseManifest.StockGameExe, stock.EntryPoint);"
+            },
+            {
+              "line": 41,
+              "text": "        var info = GameProcess.StartInfo(\"package root\", stock.EntryPoint, \"user data\");"
+            },
+            {
+              "line": 42,
+              "text": "        Assert.Equal(Path.Combine(\"package root\", ReleaseManifest.StockGameExe), info.FileName);"
+            },
+            {
+              "line": 43,
+              "text": "        Assert.Equal(\"package root\", info.WorkingDirectory);"
+            },
+            {
+              "line": 44,
+              "text": "        Assert.Equal([@\"..\\..\\..\\Lunden\\Lunden.uproject\", \"-UserDir=user data\"], info.ArgumentList);"
+            },
+            {
+              "line": 45,
+              "text": "        Assert.False(info.UseShellExecute);"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "unreal/LocalPilot/Starta Lunden.cmd",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "5464279638dadb38d0de53283a697803ccdc6476",
+      "bytes": 205,
+      "sha256": "489e767c14dafda26fd0dd89cd74cefa787091fccc07e7183a1829637232ffee",
+      "excerpts": [
+        {
+          "firstLine": 1,
+          "lastLine": 5,
+          "lines": [
+            {
+              "line": 1,
+              "text": "@echo off"
+            },
+            {
+              "line": 2,
+              "text": "setlocal"
+            },
+            {
+              "line": 3,
+              "text": "pushd \"%~dp0\" || exit /b 1"
+            },
+            {
+              "line": 4,
+              "text": "start \"\" \"Engine\\Binaries\\Win64\\UnrealGame-Win64-Shipping.exe\" \"..\\..\\..\\Lunden\\Lunden.uproject\" \"-UserDir=%~dp0Pilotdata\" -windowed -ResX=1280 -ResY=720"
+            },
+            {
+              "line": 5,
+              "text": "popd"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "unreal/LocalPilot/Spela Lunden.txt",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "095237233c47a805d5d3905897e3ddc7396a3b13",
+      "bytes": 831,
+      "sha256": "930d8be6bf19175b00aa0fd827c88802aa5acc26c37adf17afebf677bb0f6909",
+      "excerpts": [
+        {
+          "firstLine": 1,
+          "lastLine": 14,
+          "lines": [
+            {
+              "line": 1,
+              "text": "Lunden L1007 – lokal Windows-pilot"
+            },
+            {
+              "line": 2,
+              "text": ""
+            },
+            {
+              "line": 3,
+              "text": "1. Högerklicka på zip-filen och välj Extrahera alla."
+            },
+            {
+              "line": 4,
+              "text": "2. Öppna den uppackade mappen Lunden-L1007 och dubbelklicka på Starta Lunden.cmd."
+            },
+            {
+              "line": 5,
+              "text": "   Spelet öppnas i ett 1280 × 720-fönster. Ge första starten tid att läsa in nivån."
+            },
+            {
+              "line": 6,
+              "text": ""
+            },
+            {
+              "line": 7,
+              "text": "Gå med W, A, S och D. Titta med musen. Vänster Skift springer, vänster Ctrl hukar"
+            },
+            {
+              "line": 8,
+              "text": "och mellanslag hoppar. Rikta blicken mot en dörr och tryck E eller vänsterklicka"
+            },
+            {
+              "line": 9,
+              "text": "för att öppna eller stänga. Avsluta med Alt+F4 eller fönstrets stängknapp."
+            },
+            {
+              "line": 10,
+              "text": ""
+            },
+            {
+              "line": 11,
+              "text": "Prova entrén, trappan, övre planet och uteplatsen. Det här är projektets"
+            },
+            {
+              "line": 12,
+              "text": "första Windows-pilot för L1007. Omgivande kvarter och flera ytmaterial är"
+            },
+            {
+              "line": 13,
+              "text": "fortfarande under arbete. Spelet använder den medföljande Win64-motorn"
+            },
+            {
+              "line": 14,
+              "text": "från Epic Games och lägger lokala inställningar i Pilotdata bredvid startfilen."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "README.md",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "b5f9a1d33bdfd054191287830b2ddb1437103539",
+      "bytes": 4381,
+      "sha256": "bb9933ef79db21fd7f7de738b71e1d9ce5f75462322e02900bca689835eb1647",
+      "excerpts": [
+        {
+          "firstLine": 46,
+          "lastLine": 58,
+          "lines": [
+            {
+              "line": 46,
+              "text": "## Windowsversionen av Lunden"
+            },
+            {
+              "line": 47,
+              "text": ""
+            },
+            {
+              "line": 48,
+              "text": "**Beta.** Lunden finns nu också som en tidig betaversion för Windows. Den har ännu färre saker att göra än"
+            },
+            {
+              "line": 49,
+              "text": "webbversionen, men uppdaterar sig själv när nya versioner kommer."
+            },
+            {
+              "line": 50,
+              "text": ""
+            },
+            {
+              "line": 51,
+              "text": "<!-- stable-windows-download -->"
+            },
+            {
+              "line": 52,
+              "text": "[Ladda ned Lunden för Windows (64 bitar)](https://github.com/solwation/lunden-3d-apartment/releases/download/v0.2.0/Kv-Lunden-Unreal-L1007-Setup-0.2.0-win-x64.exe)"
+            },
+            {
+              "line": 53,
+              "text": "<!-- /stable-windows-download -->"
+            },
+            {
+              "line": 54,
+              "text": ""
+            },
+            {
+              "line": 55,
+              "text": "**Om Windows visar en SmartScreen-varning.** En ny signerad fil kan vara ovanlig. Stäng varningen och högerklicka på den"
+            },
+            {
+              "line": 56,
+              "text": "nedladdade filen i Utforskaren. Öppna **Egenskaper → Digitala signaturer**, välj **Svep Design Center AB** och öppna"
+            },
+            {
+              "line": 57,
+              "text": "**Information**. Windows ska ange att den digitala signaturen är giltig. Avbryt installationen om signaturen saknas,"
+            },
+            {
+              "line": 58,
+              "text": "utgivaren skiljer sig eller Windows fortsätter att blockera filen. [Microsofts beskrivning av SmartScreen](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/development/unreal.md",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "57c0d40346af80db0a8e4a9591178b78e5bcbf7e",
+      "bytes": 383136,
+      "sha256": "1fab46ee570fb8834cab4ec7d5a1db4574e9a64889c29e7175fce2c27a2a93f5",
+      "excerpts": [
+        {
+          "firstLine": 174,
+          "lastLine": 195,
+          "lines": [
+            {
+              "line": 174,
+              "text": "The rendering values in `Config/DefaultEngine.ini` are **assumptions** modelled on what a UE 5.x Blank C++ template"
+            },
+            {
+              "line": 175,
+              "text": "writes (Lumen global illumination and reflections, virtual shadow maps, DX12 with SM6, no static lighting). The"
+            },
+            {
+              "line": 176,
+              "text": "5.8.4 editor and commandlets load them without errors or rewrites (phase B). The composed Lunden world's"
+            },
+            {
+              "line": 177,
+              "text": "`BP_LundenSky` Weather component overrides the project defaults for global illumination and reflections"
+            },
+            {
+              "line": 178,
+              "text": "as described under [lighting](#lighting-sky-and-weather-2283). Packaging settings belong to #2248."
+            },
+            {
+              "line": 179,
+              "text": ""
+            },
+            {
+              "line": 180,
+              "text": "## Requirements"
+            },
+            {
+              "line": 181,
+              "text": ""
+            },
+            {
+              "line": 182,
+              "text": "Engine: **Unreal Engine 5.8.x**, locked to **5.8.4** (latest stable hotfix 2026-10-20; 5.9 is only a preview),"
+            },
+            {
+              "line": 183,
+              "text": "installed with the Epic Games Launcher. A source build of the engine is not needed for a client game (a dedicated"
+            },
+            {
+              "line": 184,
+              "text": "server would need one; not planned)."
+            },
+            {
+              "line": 185,
+              "text": ""
+            },
+            {
+              "line": 186,
+              "text": "The editor and its Python tests only need the installed engine. The packaging workstation also has the UE 5.8 Windows toolchain (Epic's"
+            },
+            {
+              "line": 187,
+              "text": "[Visual Studio setup](https://dev.epicgames.com/documentation/unreal-engine/setting-up-visual-studio-development-environment-for-cplusplus-projects-in-unreal-engine)"
+            },
+            {
+              "line": 188,
+              "text": "and [hardware/software specifications](https://dev.epicgames.com/documentation/unreal-engine/hardware-and-software-specifications-for-unreal-engine)):"
+            },
+            {
+              "line": 189,
+              "text": ""
+            },
+            {
+              "line": 190,
+              "text": "- Visual Studio 2022 **17.14+** or Visual Studio 2026 (18.x) with the *Game development with C++*,"
+            },
+            {
+              "line": 191,
+              "text": "  *Desktop development with C++* and *.NET desktop development* workloads;"
+            },
+            {
+              "line": 192,
+              "text": "- MSVC v143 **14.38+** (14.50 recommended), Windows SDK **10.0.22621.0+**, .NET Framework 4.6.2 targeting pack;"
+            },
+            {
+              "line": 193,
+              "text": "- UnrealBuildTool runs on the .NET SDK bundled with the engine; a system .NET is not required."
+            },
+            {
+              "line": 194,
+              "text": ""
+            },
+            {
+              "line": 195,
+              "text": "The development PC (i9-10900K, RTX 3080, 32 GB RAM, Windows 11 Pro) is above Epic's recommendation for the editor."
+            }
+          ]
+        },
+        {
+          "firstLine": 4193,
+          "lastLine": 4203,
+          "lines": [
+            {
+              "line": 4193,
+              "text": "The actual packaged client rendered the START pilot and Swedish welcome menu"
+            },
+            {
+              "line": 4194,
+              "text": "under WSLg with explicitly selected CPU Vulkan/SM5, then closed with game/outer0."
+            },
+            {
+              "line": 4195,
+              "text": "A normal `GameUserSettings.ini` using `FullscreenMode=2` produced an actual640×360"
+            },
+            {
+              "line": 4196,
+              "text": "window; the existing borderless mode1 instead used2560×1440 even with `-nohighdpi`."
+            },
+            {
+              "line": 4197,
+              "text": "The test profile also used `sg.ResolutionQuality=50`; this is an own-window size"
+            },
+            {
+              "line": 4198,
+              "text": "proof, not a full-resolution measurement of every internal rendering stage."
+            },
+            {
+              "line": 4199,
+              "text": "Software Vulkan, SM5 and reduced graphics are diagnostic development settings;"
+            },
+            {
+              "line": 4200,
+              "text": "they do not establish ordinary-GPU performance or VulkanSM6/Lumen/VSM parity."
+            },
+            {
+              "line": 4201,
+              "text": "A normal physical Linux GPU and the current Windows build remain untested here."
+            },
+            {
+              "line": 4202,
+              "text": "The required graphics/driver features must be present; WSL software Vulkan success"
+            },
+            {
+              "line": 4203,
+              "text": "is not a statement of minimum game requirements."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/development/unreal-inventory.md",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "efbc861e892a9af7e1b0520241c940cef53c672f",
+      "bytes": 59495,
+      "sha256": "938ad29998b8473e07ec8e338ed276a14c460b531de8e52528248e3abc37f584",
+      "excerpts": [
+        {
+          "firstLine": 73,
+          "lastLine": 80,
+          "lines": [
+            {
+              "line": 73,
+              "text": "## Release 1 boundary"
+            },
+            {
+              "line": 74,
+              "text": ""
+            },
+            {
+              "line": 75,
+              "text": "Release 1 contains G01–G11 (with the parts named in the group notes), human avatars G15 and the shared-world core of"
+            },
+            {
+              "line": 76,
+              "text": "G16. G12–G14 and G17–G21 are Later. G22–G23 are Not applicable. The owner's decisions of 2026-11-20 set this boundary:"
+            },
+            {
+              "line": 77,
+              "text": "the Windows client shares one world with the web, uses Epic's Mannequin with the web's looks, sends crash reports to"
+            },
+            {
+              "line": 78,
+              "text": "the Worker's `/crash` when G21 is ported, has keyboard and mouse (gamepad Later), uses procedural MetaSounds, and"
+            },
+            {
+              "line": 79,
+              "text": "shows L1007 furnished with all pictures in `textures/`. Sizes are preliminary until the #2246 pilot is finished."
+            },
+            {
+              "line": 80,
+              "text": "[Pilot evidence](../verification/2246/README.md)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/verification/2246/README.md",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "9afacaf7245113c11fe8221a620abf94232cd741",
+      "bytes": 10842,
+      "sha256": "2d8a35fee211248d7a0d9fd731fdc4b2a47f881839e6fcccc69ac627012a1102",
+      "excerpts": [
+        {
+          "firstLine": 62,
+          "lastLine": 69,
+          "lines": [
+            {
+              "line": 62,
+              "text": "UE 5.8.4 rendered these five views on the RTX 3080 using D3D12. The persistent"
+            },
+            {
+              "line": 63,
+              "text": "`/Game/Lunden/Maps/Pilot_L1007` level references both generated zone levels."
+            },
+            {
+              "line": 64,
+              "text": "The editor found 954 tagged apartment actors and 14 tagged patio actors. The"
+            },
+            {
+              "line": 65,
+              "text": "capture excludes 54 collision actors that are normally hidden during play. Each"
+            },
+            {
+              "line": 66,
+              "text": "capture queried the actual camera transform, render-target dimensions and"
+            },
+            {
+              "line": 67,
+              "text": "horizontal FOV. All five matched the foot position plus standing eye height,"
+            },
+            {
+              "line": 68,
+              "text": "yaw, pitch, zero roll, 1440 × 810 aspect and 72° vertical FOV. See the"
+            },
+            {
+              "line": 69,
+              "text": "[measured cameras and sun rotations](unreal-cameras.json)."
+            }
+          ]
+        },
+        {
+          "firstLine": 164,
+          "lastLine": 178,
+          "lines": [
+            {
+              "line": 164,
+              "text": "Epic UE 5.8.4 cooked the playable pilot on 2026-11-21. Preparation verified"
+            },
+            {
+              "line": 165,
+              "text": "the player GameMode, ten interactive door hinges, both streamed zones and the"
+            },
+            {
+              "line": 166,
+              "text": "walkable route. The cook finished with code 0. The local ZIP was 329,894,548"
+            },
+            {
+              "line": 167,
+              "text": "bytes, SHA-256 `b661e8e1d4fe69a27f900e419f59c3e786798bb678ab1d126f7914e66c463a49`."
+            },
+            {
+              "line": 168,
+              "text": "All 28 ZIP entries passed CRC checks and all 14 stock runtime binaries matched"
+            },
+            {
+              "line": 169,
+              "text": "the pinned UE 5.8.4 inventory. The ZIP includes the Swedish controls guide and"
+            },
+            {
+              "line": 170,
+              "text": "double-click launcher. See the [build instructions](../../development/unreal.md#local-playable-l1007-pilot-2246)."
+            },
+            {
+              "line": 171,
+              "text": ""
+            },
+            {
+              "line": 172,
+              "text": "The newly extracted stock Shipping executable ran with D3D12 and"
+            },
+            {
+              "line": 173,
+              "text": "`-RenderOffscreen` for 23.48 seconds. Windows reported 274,724,117 bytes read"
+            },
+            {
+              "line": 174,
+              "text": "by the running process, and the game created its private `Pilotdata` directory."
+            },
+            {
+              "line": 175,
+              "text": "All 140 EnumWindows samples returned zero game windows, including hidden handles."
+            },
+            {
+              "line": 176,
+              "text": "The probe ended its own process with code 234. With no native game window,"
+            },
+            {
+              "line": 177,
+              "text": "the close button and Alt+F4 were untested. This run produced no screenshot."
+            },
+            {
+              "line": 178,
+              "text": "The five editor camera pairs and the recorded PIE route are separate evidence."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/verification/2364/README.md",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "bab9a9007c2a4ae26feb0bf6d7811b61d67094d7",
+      "bytes": 2918,
+      "sha256": "e0d50b0f0e90a95d170a3db0f4e063d4c2f4a851f7281222627e386cf39ed251",
+      "excerpts": [
+        {
+          "firstLine": 1,
+          "lastLine": 16,
+          "lines": [
+            {
+              "line": 1,
+              "text": "# Installed Windows update and restart (#2364)"
+            },
+            {
+              "line": 2,
+              "text": ""
+            },
+            {
+              "line": 3,
+              "text": "The signed Windows test channel updated a separate installation from 0.2.2 / content 4 to 0.2.3 / content 5 on a Dell Precision 3551 with a Quadro P620. The candidate's cooked source is `81da728318d0be5ae13569da7fa380095d753915`. The installed tree was checked using the updater's production manifest, Authenticode and file-verification code."
+            },
+            {
+              "line": 4,
+              "text": ""
+            },
+            {
+              "line": 5,
+              "text": "| Check | Result |"
+            },
+            {
+              "line": 6,
+              "text": "| --- | --- |"
+            },
+            {
+              "line": 7,
+              "text": "| Baseline 0.2.2 installation | 615,614,126 bytes fetched |"
+            },
+            {
+              "line": 8,
+              "text": "| 0.2.2 to 0.2.3 | `Lunden-Windows.pak`, `Lunden-Windows.ucas`, and `Lunden-Windows.utoc` fetched, totaling 387,656,040 bytes |"
+            },
+            {
+              "line": 9,
+              "text": "| Unchanged files | 20 files, totaling 228,836,510 bytes |"
+            },
+            {
+              "line": 10,
+              "text": "| First installed start | Shipping ran offscreen for 30 seconds with D3D12. The launch confirmed the pending update. |"
+            },
+            {
+              "line": 11,
+              "text": "| Second installed start | Shipping ran offscreen for another 30 seconds from the confirmed installation. |"
+            },
+            {
+              "line": 12,
+              "text": "| Saved data | The isolated save marker was unchanged. 0.2.2 remained available for rollback. |"
+            },
+            {
+              "line": 13,
+              "text": ""
+            },
+            {
+              "line": 14,
+              "text": "Both starts used the updater's installed-game path with update networking disabled and separate saved data. The test host stayed connected. SHA-256 of the save marker before and after was `be22a60491d0ff42fe20926997e786da868e379955f4cb37af669733040ab254`. Navigation, the map, settings and sound in a continuous installed play session remain to be verified."
+            },
+            {
+              "line": 15,
+              "text": ""
+            },
+            {
+              "line": 16,
+              "text": "[Candidate verification](../2523/README.md) · [Windows 0.2.3 release](https://github.com/solwation/lunden-3d-apartment/releases/tag/app-v0.2.3)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/verification/2546/README.md",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "d8e44eba82ac41048964c3ff95cdc5a1ead86b64",
+      "bytes": 2120,
+      "sha256": "1b153b58dc30afc7db95baf1e3b4921eabbe93638c9f0a06dde9a20fad732d2e",
+      "excerpts": [
+        {
+          "firstLine": 1,
+          "lastLine": 29,
+          "lines": [
+            {
+              "line": 1,
+              "text": "# Windows 0.2.6 release verification"
+            },
+            {
+              "line": 2,
+              "text": ""
+            },
+            {
+              "line": 3,
+              "text": "The Windows Shipping build contains app 0.2.6 and content 8 from revision"
+            },
+            {
+              "line": 4,
+              "text": "`da7e23fea02c9fee21168635c1b1b40dd7095222`. Unreal Engine 5.8.4 cooked and archived the"
+            },
+            {
+              "line": 5,
+              "text": "package on Windows. The import gate covered 14 zones, and the archive check verified"
+            },
+            {
+              "line": 6,
+              "text": "the stock Shipping executable's hash and Epic Games Authenticode signature."
+            },
+            {
+              "line": 7,
+              "text": "[Build record](windows-build-info.json) ·"
+            },
+            {
+              "line": 8,
+              "text": "[Unreal export](https://github.com/solwation/lunden-3d-apartment/actions/runs/46492508826) ·"
+            },
+            {
+              "line": 9,
+              "text": "[Build script tests](https://github.com/solwation/lunden-3d-apartment/actions/runs/46492508836)"
+            },
+            {
+              "line": 10,
+              "text": ""
+            },
+            {
+              "line": 11,
+              "text": "The signed test manifest was fetched anonymously from the versioned release. Its"
+            },
+            {
+              "line": 12,
+              "text": "signature and all 24 referenced download objects passed verification. The signed"
+            },
+            {
+              "line": 13,
+              "text": "0.2.0 launcher also read the same manifest in a Windows dry run."
+            },
+            {
+              "line": 14,
+              "text": "[Test signature workflow](https://github.com/solwation/lunden-3d-apartment/actions/runs/46492980573) ·"
+            },
+            {
+              "line": 15,
+              "text": "[Versioned release](https://github.com/solwation/lunden-3d-apartment/releases/tag/app-v0.2.6)"
+            },
+            {
+              "line": 16,
+              "text": ""
+            },
+            {
+              "line": 17,
+              "text": "An isolated Windows 11 installation on the RTX 3080 used the 0.2.0 launcher's updater code"
+            },
+            {
+              "line": 18,
+              "text": "to install the previous signed test release, then update from 0.2.5/7 to 0.2.6/8."
+            },
+            {
+              "line": 19,
+              "text": "The updater downloaded five changed files (391,739,163 bytes) and reused 18. The first"
+            },
+            {
+              "line": 20,
+              "text": "hidden D3D12 start confirmed the installation, and the second started the confirmed"
+            },
+            {
+              "line": 21,
+              "text": "version. Both processes ran for 25 seconds with updater HTTP disabled. The previous"
+            },
+            {
+              "line": 22,
+              "text": "installation was retained and the save-directory marker was byte-identical."
+            },
+            {
+              "line": 23,
+              "text": "[Installed test result](windows-test-install.json)"
+            },
+            {
+              "line": 24,
+              "text": ""
+            },
+            {
+              "line": 25,
+              "text": "The packaged gameplay had already been verified in the Windows editor. Those issue comments"
+            },
+            {
+              "line": 26,
+              "text": "include the centre aiming dot in two viewport sizes and the fuse-box power cut and"
+            },
+            {
+              "line": 27,
+              "text": "repair. The complete interactive release route is tracked in a separate issue."
+            },
+            {
+              "line": 28,
+              "text": "[Aiming dot](https://github.com/solwation/lunden-3d-apartment/issues/2537#issuecomment-7284755077) ·"
+            },
+            {
+              "line": 29,
+              "text": "[Fuse box](https://github.com/solwation/lunden-3d-apartment/issues/2531#issuecomment-7288588691) ·"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/verification/2546/windows-test-install.json",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "c956ad97985d44a3caf9fe82b080a569897cd492",
+      "bytes": 964,
+      "sha256": "8977a279def28f9de51523df4327da551f3649c372bbcae5170c1d0c81dbadea",
+      "excerpts": []
+    },
+    {
+      "path": "docs/verification/2546/windows-build-info.json",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "1203bba1c95bdb21f2feb01a3b8b747b306cf7b5",
+      "bytes": 738,
+      "sha256": "8d3e73ddb308c7cf858c437e38567e2cb7b3a61254deb699f9d91003390acbe6",
+      "excerpts": []
+    },
+    {
+      "path": "docs/verification/2332/vatten-capture.json",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "075b3bffd4d2e4f8dc252e5c0e2b6fe8a2403fbb",
+      "bytes": 12462,
+      "sha256": "7779cce7c3be5e63356bba690829e1ca193d75ef00273ab5af5bd0c1fe2a4c59",
+      "excerpts": [
+        {
+          "firstLine": 460,
+          "lastLine": 470,
+          "lines": [
+            {
+              "line": 460,
+              "text": "          31.713,"
+            },
+            {
+              "line": 461,
+              "text": "          30.827"
+            },
+            {
+              "line": 462,
+              "text": "        ]"
+            },
+            {
+              "line": 463,
+              "text": "      }"
+            },
+            {
+              "line": 464,
+              "text": "    }"
+            },
+            {
+              "line": 465,
+              "text": "  },"
+            },
+            {
+              "line": 466,
+              "text": "  \"playRevision\": \"1fb1a820db9b9641e33af097e9c998261f8d30d1\","
+            },
+            {
+              "line": 467,
+              "text": "  \"webRevision\": \"1fb1a820db9b9641e33af097e9c998261f8d30d1\","
+            },
+            {
+              "line": 468,
+              "text": "  \"nativeRhi\": \"D3D12\","
+            },
+            {
+              "line": 469,
+              "text": "  \"web\": {"
+            },
+            {
+              "line": 470,
+              "text": "    \"blandare-av\": {"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "docs/verification/2394/README.md",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "ad87f38f609ac76c9b1ecad4c0c18dc3ecf5ce1c",
+      "bytes": 5332,
+      "sha256": "dc0f946fbc78cabee0031c9beb6810aad645cb1d052cef44fd5cca690b992f9b",
+      "excerpts": [
+        {
+          "firstLine": 40,
+          "lastLine": 48,
+          "lines": [
+            {
+              "line": 40,
+              "text": "including a fresh sync stamp and the release gate: run `20261127T130004705295-2680685`, native/outer exit 0, 368.38 seconds."
+            },
+            {
+              "line": 41,
+              "text": "All 247 authored packages stayed exact/read-only throughout. See `incremental-sync-outcome.json` and the raw step/guard records."
+            },
+            {
+              "line": 42,
+              "text": ""
+            },
+            {
+              "line": 43,
+              "text": "## Limits and remaining differences"
+            },
+            {
+              "line": 44,
+              "text": ""
+            },
+            {
+              "line": 45,
+              "text": "Linux llvmpipe/Vulkan, SM5, ordinary 1024-pixel shadows/three cascades, no Lumen/Nanite/ray tracing/reflections,"
+            },
+            {
+              "line": 46,
+              "text": "FXAA method1 (actual AA quality was not recorded). Grain, aliasing and the diagnostic shadow profile are intentional deviations; this does not prove the full"
+            },
+            {
+              "line": 47,
+              "text": "Windows rendering profile. The actual SceneCapture SeparateTranslucency flag is enabled (#2476)."
+            },
+            {
+              "line": 48,
+              "text": "Static exported door/blind/curtain poses only; live changes remain #2332. Seasonal visibility uses native predicates,"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "tools/unreal-engine/release.ps1",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "e805dd74c6fa70a4a2cfeb5fda2956406563ca6b",
+      "bytes": 9161,
+      "sha256": "24a7742591715f49c3a57cfec1c96d99a0c5dc5c7564aed2308f1e99069013a5",
+      "excerpts": [
+        {
+          "firstLine": 93,
+          "lastLine": 100,
+          "lines": [
+            {
+              "line": 93,
+              "text": "$uatArgs = @('BuildCookRun', \"-project=$($project.UProject)\", '-platform=Win64', '-clientconfig=Shipping',"
+            },
+            {
+              "line": 94,
+              "text": "    '-nocompileuat', '-nocompile', '-skipbuild', '-cook', '-stage', '-pak', '-iostore', '-package', '-nodebuginfo', '-nobootstrapexe', '-archive',"
+            },
+            {
+              "line": 95,
+              "text": "    \"-stagingdirectory=$stage\", \"-archivedirectory=$package\", '-unattended', '-nop4', '-utf8output')"
+            },
+            {
+              "line": 96,
+              "text": "# The stock Shipping target is already built. UAT cooks content without compiling a game executable."
+            },
+            {
+              "line": 97,
+              "text": "$report = Resolve-UnrealForRun -EngineDir $EngineDir -What 'release' -SkipToolchain -Describe {"
+            },
+            {
+              "line": 98,
+              "text": "    param($root)"
+            },
+            {
+              "line": 99,
+              "text": "    Format-UnrealCommand (Join-Path $root 'Engine\\Build\\BatchFiles\\RunUAT.bat') (($uatArgs | ForEach-Object { ConvertTo-UnrealArg $_ }) -join ' ')"
+            },
+            {
+              "line": 100,
+              "text": "}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "tools/unreal-engine/common.ps1",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "e1357ac8941c1453fbb3719fd315511c22874973",
+      "bytes": 14182,
+      "sha256": "42dadcbf97ef132f1da0960d6a5512fc4f54447ccca78c8e67b81c96b3b5637a",
+      "excerpts": [
+        {
+          "firstLine": 1,
+          "lastLine": 18,
+          "lines": [
+            {
+              "line": 1,
+              "text": "# Lunden Unreal tooling (#2243): shared functions, dot-sourced by the tools/unreal-engine/*.ps1 scripts."
+            },
+            {
+              "line": 2,
+              "text": "# Windows PowerShell 5.1+ (powershell.exe) or PowerShell 7 (pwsh). Nothing here installs, deletes or changes"
+            },
+            {
+              "line": 3,
+              "text": "# anything outside unreal/Lunden/Saved (logs and reports)."
+            },
+            {
+              "line": 4,
+              "text": "#"
+            },
+            {
+              "line": 5,
+              "text": "# Exit codes used by all scripts (docs/development/unreal.md \"Scripts\"):"
+            },
+            {
+              "line": 6,
+              "text": "#   0 ok | 1 command failed | 2 engine not found | 3 wrong engine version | 4 toolchain (VS/MSVC/SDK) missing"
+            },
+            {
+              "line": 7,
+              "text": "#   5 project files invalid | 6 project on an unsupported path (WSL/UNC)"
+            },
+            {
+              "line": 8,
+              "text": ""
+            },
+            {
+              "line": 9,
+              "text": "Set-StrictMode -Version 2.0"
+            },
+            {
+              "line": 10,
+              "text": "$ErrorActionPreference = 'Stop'"
+            },
+            {
+              "line": 11,
+              "text": ""
+            },
+            {
+              "line": 12,
+              "text": "$script:UnrealExit = @{ Ok = 0; Failed = 1; EngineMissing = 2; EngineVersion = 3; Toolchain = 4; Project = 5; Path = 6 }"
+            },
+            {
+              "line": 13,
+              "text": ""
+            },
+            {
+              "line": 14,
+              "text": "# Minimums from Epic's UE 5.8 requirements (docs/development/unreal.md \"Requirements\")."
+            },
+            {
+              "line": 15,
+              "text": "$script:UnrealMinVsVersion = [version]'17.14'     # VS 2022 17.14+, or VS 2026 (18.x)"
+            },
+            {
+              "line": 16,
+              "text": "$script:UnrealMinMsvc = [version]'14.38'          # recommended 14.50"
+            },
+            {
+              "line": 17,
+              "text": "$script:UnrealMinWindowsSdk = [version]'10.0.22621.0'"
+            },
+            {
+              "line": 18,
+              "text": "$script:UnrealVsInstallHint = 'Install Visual Studio 2022 Community with: vs_community.exe --config tools\\unreal-engine\\lunden-unreal.vsconfig (bootstrapper https://aka.ms/vs/17/release/vs_community.exe), or add the components to an existing install via the Visual Studio Installer (More > Import configuration).'"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "CLAUDE.md",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "60aff6c91dd5672464c46e8d79912e6a17bd2afc",
+      "bytes": 30321,
+      "sha256": "4e4859dc28b9cd087169347d1346fd75302263052715e28f0d47a4a315a55fcc",
+      "excerpts": [
+        {
+          "firstLine": 22,
+          "lastLine": 35,
+          "lines": [
+            {
+              "line": 22,
+              "text": "  Downstream instructions and its adapted `/orkester` live in its `CLAUDE.md` and `.claude/commands/orkester.md`;"
+            },
+            {
+              "line": 23,
+              "text": "  downstream orchestration is coordinated in its #4. Initial import history remains in this repo's #1064."
+            },
+            {
+              "line": 24,
+              "text": "  This is an agent responsibility, not an automatic synchronization service."
+            },
+            {
+              "line": 25,
+              "text": "- **Carry web changes into Unreal (user, 2026-11-21; #2304).** The user changes only the web version; agents keep"
+            },
+            {
+              "line": 26,
+              "text": "  the Windows Unreal version (#2242) in step for the groups it ports. After a web change in a group marked R1 or"
+            },
+            {
+              "line": 27,
+              "text": "  R1 (part) in the [Unreal inventory](docs/development/unreal-inventory.md#inventory) (for a part group, only its R1"
+            },
+            {
+              "line": 28,
+              "text": "  parts), either make the matching Unreal change in the same work or create a linked porting issue with a Swedish"
+            },
+            {
+              "line": 29,
+              "text": "  `Lapp:` (if the group's release-1 porting issue is still open, a comment on it with the web issue and commit is"
+            },
+            {
+              "line": 30,
+              "text": "  enough). Geometry, measurements, models and other data that reach Unreal through the shared export (#2245) need no"
+            },
+            {
+              "line": 31,
+              "text": "  separate Unreal work: check whether the changed files are export sources (`tools/unreal-engine/sources.mjs`) and,"
+            },
+            {
+              "line": 32,
+              "text": "  where an export exists, run `node tools/unreal-engine/check-export.mjs`; say which in the completion comment."
+            },
+            {
+              "line": 33,
+              "text": "  A change in a Later group stays web-only: record the group as affected in the inventory's"
+            },
+            {
+              "line": 34,
+              "text": "  [affected Later groups](docs/development/unreal-inventory.md#affected-later-groups) list. Not applicable groups"
+            },
+            {
+              "line": 35,
+              "text": "  (G22, G23) need nothing. Report the Unreal outcome in the completion comment, like the public transfer. This rule"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": ".orchestra/project.md",
+      "sourceCommit": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+      "gitBlob": "abbb5eea9d438b3ce4547c2572b61939219d9d14",
+      "bytes": 56880,
+      "sha256": "15013dadb6d55deae6b6a8a07fb2f0638caf63609bdfcea6d39c230c83b48dac",
+      "excerpts": [
+        {
+          "firstLine": 413,
+          "lastLine": 420,
+          "lines": [
+            {
+              "line": 413,
+              "text": "| Share result images | `delivery`: visual implementation issues, before the closing `Fixes #N` push | Push images, comment on the issue with embedded images pinned to the image commit (`![alt](url)`, checked with `tools/comment_images.py --allow-links`, #1996), verify the URLs load | Accessible images in the issue before it can close |"
+            },
+            {
+              "line": 414,
+              "text": "| Publish main | `delivery`: every completed change | Fetch/rebase (`--rebase-merges` for subtree imports), renumber the changelog entry to max id + 1 last, push `main` without force; wait for the Pages/Worker runs the changed files trigger | Delivered commit on `origin/main`; actual run result linked, a skipped run is not reported as passed |"
+            },
+            {
+              "line": 415,
+              "text": "| Complete issue | `follow-up`: every tracked change, before closure | Completion comment with outcome, revision, checks, limits and evidence; remove all recognized work labels (including `integration-ready`) and own owner labels | Closed only when acceptance is met; unmet acceptance stays open with next action and owner |"
+            },
+            {
+              "line": 416,
+              "text": "| Prune issue images | `follow-up`: every resolved issue, in the resolving commit; idle check, at most once per day | Remove `docs/verification/<issue>/before/` and other bug/before screenshots after the pinned completion comment; at the idle check run `python3 tools/image_retention.py --prune` and commit it with a housekeeping issue reference (CLAUDE.md \"Image retention\") | No before-images of resolved issues in the tree; pruned result images older than 30 days after closure |"
+            },
+            {
+              "line": 417,
+              "text": "| Public transfer | `follow-up`: changes in the areas listed under CLAUDE.md \"Update the public downstream\" | Read the public checkout's AGENTS.md and docs/upstream.md; create/reuse its own `priority: low` port issue, cross-linked; exclude personal content, gameplay and services | Port issue or recorded \"not applicable\" reason in the original issue |"
+            },
+            {
+              "line": 418,
+              "text": "| Unreal transfer | `follow-up`: web changes in R1 groups of the [Unreal inventory](../docs/development/unreal-inventory.md#inventory), per CLAUDE.md \"Carry web changes into Unreal\" (#2304) | Make the Unreal change in the same work, or create a linked porting issue (or comment on the group's open porting issue); export-borne data only needs its export-source/`check-export.mjs` check; a Later group is recorded under the inventory's affected Later groups. Original only, never transferred to the public downstream | Unreal commit, porting issue/comment, export check or recorded \"not applicable\" reason in the completion comment |"
+            },
+            {
+              "line": 419,
+              "text": ""
+            },
+            {
+              "line": 420,
+              "text": "`tools/orkester_queue.py` remains an original-only helper (hard-coded #420). It"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

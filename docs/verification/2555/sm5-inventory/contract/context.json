@@ -1,0 +1,26 @@
+{
+  "issue": 2555,
+  "session": "olw-win10-codex-20261130",
+  "worker": "linux_release",
+  "integrationOwner": "Root",
+  "at": "2026-12-01T00:12:41.078449+00:00",
+  "source": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+  "reportedGreenExportCI": 46540155287,
+  "claimComment": 7295958460,
+  "sourceHeadAtRead": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+  "sourceStatusAtRead": "",
+  "nativeBuildCookTestsOrSourceChanges": false,
+  "suppliedCookFinding": {
+    "owner": "Other active Windows orchestra / issue2554; Root owns shader analysis",
+    "platform": "PCD3D_SM5",
+    "compiler": "FXC",
+    "error": "X4600",
+    "indexableLiterals": 5688,
+    "limit": 4096,
+    "material": "M_LundenNeutralTonemap",
+    "reportedFallback": "DefaultMaterial",
+    "independentlyRecompiledOrCookLogAuditedByThisInventory": false
+  },
+  "nextNativeSlotReserved": false,
+  "deadlineStopAt": "2026-12-01T00:22:30Z"
+}

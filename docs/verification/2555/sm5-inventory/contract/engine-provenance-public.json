@@ -1,0 +1,140 @@
+{
+  "distribution": "Installed Linux Unreal 5.8.4, CL58902052; shared Windows RHI source in exact installer member. Not an audit of remote Windows Engine files.",
+  "noEpicCodeIncluded": true,
+  "nativeOrCompileRun": false,
+  "files": [
+    {
+      "path": "/mnt/d/UnrealEngine/5.8.4/Engine/Config/BaseEngine.ini",
+      "bytes": 258388,
+      "sha256": "5442a8b9cf400ca538dd1c9a3a450aa6decdfd34ae44cb4f19427b341dfe4a3b",
+      "lineRanges": [
+        [
+          3411,
+          3414
+        ]
+      ]
+    },
+    {
+      "path": "/mnt/d/UnrealEngine/5.8.4/Engine/Config/Windows/BaseWindowsEngine.ini",
+      "bytes": 2208,
+      "sha256": "e5f5872dadc2e032eaa7ad50c26c0c9ef7fc3f17e10f9305d7485498a0385a76",
+      "lineRanges": [
+        [
+          50,
+          55
+        ]
+      ]
+    },
+    {
+      "path": "/mnt/d/UnrealEngine/5.8.4/Engine/Build/Build.version",
+      "bytes": 215,
+      "sha256": "80a6af0f427f373b43a1c373082acf2b3de07305d215a67c27f18272e6dff24f",
+      "lineRanges": []
+    }
+  ],
+  "windowsDynamicRHI": {
+    "archive": "/mnt/d/UnrealDownloads/Linux_Unreal_Engine_5.8.4.zip",
+    "archiveBytes": 39819212076,
+    "fullArchiveRehashed": false,
+    "member": "Engine/Source/Runtime/RHI/Private/Windows/WindowsDynamicRHI.cpp",
+    "memberCRC32": "e7a773ff",
+    "bytes": 48517,
+    "sha256": "0243d79e26811f593a4e0a22f7c7b92cdf3170b0eb9f400cd4c6b57cb82f3157",
+    "lineRanges": [
+      [
+        624,
+        626
+      ],
+      [
+        1059,
+        1067
+      ],
+      [
+        1092,
+        1105
+      ],
+      [
+        1125,
+        1133
+      ],
+      [
+        1231,
+        1252
+      ],
+      [
+        1317,
+        1326
+      ],
+      [
+        1384,
+        1400
+      ]
+    ]
+  },
+  "paraphrases": [
+    {
+      "source": "Config/BaseEngine.ini",
+      "lines": [
+        3411,
+        3414
+      ],
+      "finding": "The common engine defaults target SM5 for D3D11 and D3D12. Lunden only replaces the D3D12 target list."
+    },
+    {
+      "source": "Config/Windows/BaseWindowsEngine.ini",
+      "lines": [
+        50,
+        55
+      ],
+      "finding": "The Windows platform has separate SM5 and SM6 shader-platform settings."
+    },
+    {
+      "source": "Engine/Source/Runtime/RHI/Private/Windows/WindowsDynamicRHI.cpp",
+      "lines": [
+        1059,
+        1067
+      ],
+      "finding": "Direct command-line switches can force D3D11 or D3D12."
+    },
+    {
+      "source": "Engine/Source/Runtime/RHI/Private/Windows/WindowsDynamicRHI.cpp",
+      "lines": [
+        1092,
+        1105
+      ],
+      "finding": "Cooked runs require a forced RHI/feature-level pair to be configured; a forced feature level can select a compatible configured RHI."
+    },
+    {
+      "source": "Engine/Source/Runtime/RHI/Private/Windows/WindowsDynamicRHI.cpp",
+      "lines": [
+        1125,
+        1133
+      ],
+      "finding": "Explicit SM5 and SM6 feature-level switches are parsed independently."
+    },
+    {
+      "source": "Engine/Source/Runtime/RHI/Private/Windows/WindowsDynamicRHI.cpp",
+      "lines": [
+        1231,
+        1252
+      ],
+      "finding": "When D3D12 is unsupported and not forcibly required, the engine can choose the configured D3D11 feature level."
+    },
+    {
+      "source": "Engine/Source/Runtime/RHI/Private/Windows/WindowsDynamicRHI.cpp",
+      "lines": [
+        1317,
+        1326
+      ],
+      "finding": "Project default, saved preference and command-line selection are distinct inputs."
+    },
+    {
+      "source": "Engine/Source/Runtime/RHI/Private/Windows/WindowsDynamicRHI.cpp",
+      "lines": [
+        1384,
+        1400
+      ],
+      "finding": "Initialization attempts configured fallback after an unsupported feature level or RHI. Actual device support is still required."
+    }
+  ]
+}

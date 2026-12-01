@@ -1,0 +1,18 @@
+{
+  "reviewedSource": "fdaa81cccc347e4ceff4ba555ba6712db97c6792",
+  "projectFilesExactGitBlobShaAndBytes": 26,
+  "ownSourceExcerptLinesIndependentlyMatchedUtf8Sig": 407,
+  "worktreeCrLfOnlyDifferences": [
+    "unreal/LocalPilot/Starta Lunden.cmd",
+    "unreal/LocalPilot/Spela Lunden.txt"
+  ],
+  "excerptBomHandling": "Spela Lunden.txt starts UTF8BOM; decoded excerpt omits BOM, pinned original Git hash includes it",
+  "safeHelperFilesExact": 5,
+  "engineFileHashesChecked": 3,
+  "engineMemberHashAndCrcChecked": true,
+  "fullEpicArchiveRehashed": false,
+  "publicEpicSourceIncluded": false,
+  "nativeBuildCookRun": false,
+  "ownShaderDocFinding": "Corrected call-site reference from guessed134\u2013136 to actual108\u2013115 before publication",
+  "shaderCompilerCountUnknown": true
+}
