@@ -1,0 +1,100 @@
+﻿{
+    "startedAt":  "2026-12-01T08:32:29.4713981Z",
+    "version":  "0.2.8",
+    "content":  10,
+    "source":  "e3570246e766afb610b0f5cedffa60d0699effd9",
+    "maxSeconds":  600,
+    "ownWindowOnly":  true,
+    "globalInput":  false,
+    "desktopCapture":  false,
+    "captures":  [
+
+                 ],
+    "actions":  [
+
+                ],
+    "windows":  [
+                    {
+                        "seconds":  0.49371469999999995,
+                        "rows":  [
+
+                                 ]
+                    },
+                    {
+                        "seconds":  1.5764984,
+                        "rows":  [
+                                     {
+                                         "height":  639,
+                                         "handle":  1158024740,
+                                         "width":  976,
+                                         "class":  "UnrealWindow",
+                                         "visible":  true
+                                     },
+                                     {
+                                         "height":  0,
+                                         "handle":  4981534,
+                                         "width":  0,
+                                         "class":  "IME",
+                                         "visible":  false
+                                     },
+                                     {
+                                         "height":  0,
+                                         "handle":  510855546,
+                                         "width":  0,
+                                         "class":  "MSCTFIME UI",
+                                         "visible":  false
+                                     }
+                                 ]
+                    },
+                    {
+                        "seconds":  3.9339648,
+                        "rows":  [
+                                     {
+                                         "height":  1440,
+                                         "handle":  1158024740,
+                                         "width":  2560,
+                                         "class":  "UnrealWindow",
+                                         "visible":  true
+                                     },
+                                     {
+                                         "height":  0,
+                                         "handle":  4981534,
+                                         "width":  0,
+                                         "class":  "IME",
+                                         "visible":  false
+                                     },
+                                     {
+                                         "height":  0,
+                                         "handle":  510855546,
+                                         "width":  0,
+                                         "class":  "MSCTFIME UI",
+                                         "visible":  false
+                                     }
+                                 ]
+                    }
+                ],
+    "completed":  false,
+    "environment":  {
+                        "gpu":  [
+                                    {
+                                        "Name":  "Intel(R) UHD Graphics 630",
+                                        "DriverVersion":  "31.0.101.2141"
+                                    }
+                                ],
+                        "host":  "OLW-WIN10",
+                        "os":  "10.0.26300",
+                        "freeKiB":  29096672
+                    },
+    "command":  {
+                    "arguments":  "..\\..\\..\\Lunden\\Lunden.uproject -windowed -ForceRes -ResX=960 -ResY=600 -unattended -nosplash -UserDir=\"D:\\LundenWindows\\verification-2364-20261201\\visible-userdata\" -abslog=\"D:\\LundenWindows\\verification-2364-20261201\\visible-evidence\\shipping.log\"",
+                    "exe":  "D:\\LundenWindows\\verification-2364-20261201\\install\\Engine\\Binaries\\Win64\\UnrealGame-Win64-Shipping.exe",
+                    "workingDirectory":  "D:\\LundenWindows\\verification-2364-20261201\\install"
+                },
+    "pid":  19364,
+    "processStartedAt":  "2026-12-01T08:32:29.9273740Z",
+    "error":  "System.Management.Automation.RuntimeException: Unexpected own window dimensions",
+    "nativeExitCode":  0,
+    "processExited":  true,
+    "seconds":  18.0567882,
+    "finishedAt":  "2026-12-01T08:32:47.5336488Z"
+}

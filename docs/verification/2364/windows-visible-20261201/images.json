@@ -1,0 +1,29 @@
+[
+  {
+    "file": "settings-map-volume.png",
+    "sha256": "fa2c2cefeb3e7e1a74c4938c38482d34c5b3192ce0795e878777e07a275bebb8",
+    "width": 2560,
+    "height": 1440,
+    "bytes": 2675272,
+    "crcAndIendEOF": true,
+    "sourceFile": "04-settings-changed.png"
+  },
+  {
+    "file": "game-map-on.png",
+    "sha256": "70d68b3843f0ab51d2da80c9add3c77d7bb17d189f02ce8a051fcade1027ec1f",
+    "width": 2560,
+    "height": 1440,
+    "bytes": 5592913,
+    "crcAndIendEOF": true,
+    "sourceFile": "05-game-started.png"
+  },
+  {
+    "file": "walk-map-off.png",
+    "sha256": "6b899abddb536bcdf57ac98c229d3838e99b2ba98b9694188ae2d51e71d42820",
+    "width": 2560,
+    "height": 1440,
+    "bytes": 5831712,
+    "crcAndIendEOF": true,
+    "sourceFile": "06-walk-map-off.png"
+  }
+]

@@ -1,0 +1,8 @@
+D:\LundenWindows\verification-2364-20261201\visible-probe.ps1 : System.Management.Automation.RuntimeException: 
+Unexpected own window dimensions
+At D:\LundenWindows\verification-2364-20261201\visible-probe.ps1:73 char:20
++ if($receipt.error){Write-Error $receipt.error;exit 1}
++                    ~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,visible-probe.ps1
+ 

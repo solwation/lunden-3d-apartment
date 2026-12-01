@@ -1,0 +1,74 @@
+param([switch]$ValidateOnly)
+$ErrorActionPreference='Stop'
+Add-Type -AssemblyName System.Drawing
+Add-Type @'
+using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
+public static class OwnGame {
+ public delegate bool EnumProc(IntPtr h,IntPtr l);
+ [DllImport("user32.dll")]public static extern bool EnumWindows(EnumProc f,IntPtr l);
+ [DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);
+ [DllImport("user32.dll")]public static extern bool IsWindowVisible(IntPtr h);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern int GetClassName(IntPtr h,StringBuilder s,int n);
+ [DllImport("user32.dll")]public static extern bool GetWindowRect(IntPtr h,out RECT r);
+ [DllImport("user32.dll")]public static extern bool GetClientRect(IntPtr h,out RECT r);
+ [DllImport("user32.dll",SetLastError=true)]public static extern bool PrintWindow(IntPtr h,IntPtr dc,uint flags);
+ [DllImport("user32.dll",SetLastError=true)]public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);
+ [DllImport("user32.dll")]public static extern uint MapVirtualKey(uint key,uint type);
+ public struct RECT{public int Left,Top,Right,Bottom;}
+ public static List<IntPtr> Windows(int pid){var a=new List<IntPtr>();EnumWindows((h,l)=>{uint p;GetWindowThreadProcessId(h,out p);if(p==pid)a.Add(h);return true;},IntPtr.Zero);return a;}
+ public static string Class(IntPtr h){var s=new StringBuilder(256);GetClassName(h,s,256);return s.ToString();}
+}
+'@
+if($ValidateOnly){Write-Output 'TYPE_VALIDATED_NO_GAME_START';exit 0}
+$root='D:\LundenWindows\verification-2364-20261201';$out=Join-Path $root 'visible-evidence';$userData=Join-Path $root 'visible-userdata';$install=Join-Path $root 'install';$actions=Join-Path $root 'actions'
+New-Item -ItemType Directory -Force $out,$userData,$actions|Out-Null
+$proof=Get-Content -Raw (Join-Path $root 'evidence\payload-verification.json')|ConvertFrom-Json
+if($proof.tag -ne 'app-v0.2.8' -or $proof.count -ne 23){throw 'Wrong prepared payload'}
+foreach($f in $proof.files){$file=Join-Path $install $f.path;if((Get-Item $file).Length -ne $f.size -or (Get-FileHash $file -Algorithm SHA256).Hash -ne $f.sha256){throw 'Prepared payload changed'}}
+$exe=Join-Path $install 'Engine\Binaries\Win64\UnrealGame-Win64-Shipping.exe'
+$receipt=[ordered]@{startedAt=[DateTime]::UtcNow.ToString('o');version='0.2.8';content=10;source='e3570246e766afb610b0f5cedffa60d0699effd9';maxSeconds=600;ownWindowOnly=$true;globalInput=$false;desktopCapture=$false;captures=@();actions=@();windows=@();completed=$false}
+$game=$null;$watch=[Diagnostics.Stopwatch]::StartNew();$lastWindows=''
+function SaveReceipt{$receipt|ConvertTo-Json -Depth 9|Set-Content -Encoding UTF8 (Join-Path $out 'result.json')}
+function OwnTarget{
+ if($game.HasExited){throw 'Own game exited'}
+ $h=@([OwnGame]::Windows($game.Id)|Where-Object{[OwnGame]::Class($_) -eq 'UnrealWindow' -and [OwnGame]::IsWindowVisible($_)})
+ if($h.Count -ne 1){throw 'Expected exactly one visible own UnrealWindow'}
+ [uint32]$owner=0;[void][OwnGame]::GetWindowThreadProcessId($h[0],[ref]$owner);if($owner -ne $game.Id){throw 'Own HWND changed owner'}
+ return $h[0]
+}
+function CaptureOwn([string]$name){
+ if($name -notmatch '^[a-z0-9][a-z0-9-]{0,60}\.png$'){throw 'Invalid capture basename'}
+ $h=OwnTarget;$r=New-Object OwnGame+RECT;[void][OwnGame]::GetWindowRect($h,[ref]$r);$w=$r.Right-$r.Left;$height=$r.Bottom-$r.Top
+ if($w -lt 2 -or $height -lt 2 -or $w -gt 4096 -or $height -gt 2304){throw 'Unexpected own window dimensions'}
+ $b=New-Object Drawing.Bitmap $w,$height;$g=[Drawing.Graphics]::FromImage($b);$dc=$g.GetHdc();try{$ok=[OwnGame]::PrintWindow($h,$dc,2)}finally{$g.ReleaseHdc($dc);$g.Dispose()}
+ $b.Save((Join-Path $out $name),[Drawing.Imaging.ImageFormat]::Png);$b.Dispose();$receipt.captures+=@{name=$name;returned=$ok;width=$w;height=$height;pid=$game.Id;handle=$h.ToInt64();seconds=$watch.Elapsed.TotalSeconds};SaveReceipt
+}
+try{
+ $os=Get-CimInstance Win32_OperatingSystem;if($os.FreePhysicalMemory -lt 10MB){throw 'Less than 10GiB Windows memory free'}
+ $receipt.environment=@{host=$env:COMPUTERNAME;os=$os.Version;freeKiB=$os.FreePhysicalMemory;gpu=@(Get-CimInstance Win32_VideoController|Select-Object Name,DriverVersion)}
+ $args='..\..\..\Lunden\Lunden.uproject -windowed -ForceRes -ResX=960 -ResY=600 -unattended -nosplash -UserDir="'+$userData+'" -abslog="'+(Join-Path $out 'shipping.log')+'"'
+ $info=New-Object Diagnostics.ProcessStartInfo;$info.FileName=$exe;$info.Arguments=$args;$info.WorkingDirectory=$install;$info.UseShellExecute=$false;$info.CreateNoWindow=$true;$info.WindowStyle=[Diagnostics.ProcessWindowStyle]::Normal
+ $receipt.command=@{exe=$exe;arguments=$args;workingDirectory=$install};$game=New-Object Diagnostics.Process;$game.StartInfo=$info;[void]$game.Start();$receipt.pid=$game.Id;$receipt.processStartedAt=$game.StartTime.ToUniversalTime().ToString('o');SaveReceipt
+ while([DateTime]::UtcNow -lt [DateTime]::Parse('2026-12-01T08:42:10Z').ToUniversalTime() -and -not $game.HasExited){
+  $rows=@([OwnGame]::Windows($game.Id)|ForEach-Object{$r=New-Object OwnGame+RECT;[void][OwnGame]::GetWindowRect($_,[ref]$r);@{handle=$_.ToInt64();class=[OwnGame]::Class($_);visible=[OwnGame]::IsWindowVisible($_);width=$r.Right-$r.Left;height=$r.Bottom-$r.Top}});$serialized=$rows|ConvertTo-Json -Compress
+  if($serialized -ne $lastWindows){$receipt.windows+=@{seconds=$watch.Elapsed.TotalSeconds;rows=$rows};$lastWindows=$serialized;SaveReceipt}
+  foreach($file in @(Get-ChildItem $actions -Filter '*.json'|Sort-Object Name)){
+   $a=Get-Content -Raw $file.FullName|ConvertFrom-Json;$h=OwnTarget
+   switch($a.action){
+    'capture'{CaptureOwn $a.name}
+    'key'{if($a.key -notin @(13,27,32,65,68,69,75,77,83,87)){throw 'Key outside test whitelist'};$scan=[OwnGame]::MapVirtualKey($a.key,0);$down=[IntPtr](1 -bor ($scan -shl 16));$up=[IntPtr]([long]0xC0000001 -bor ($scan -shl 16));[void][OwnGame]::PostMessage($h,0x100,[IntPtr]$a.key,$down);Start-Sleep -Milliseconds ([Math]::Min(1000,[Math]::Max(30,[int]$a.ms)));[void][OwnGame]::PostMessage($h,0x101,[IntPtr]$a.key,$up)}
+    'click'{$r=New-Object OwnGame+RECT;[void][OwnGame]::GetClientRect($h,[ref]$r);$x=[int]$a.x;$y=[int]$a.y;if($x -lt 0 -or $y -lt 0 -or $x -ge $r.Right -or $y -ge $r.Bottom){throw 'Click outside own client'};$xy=[IntPtr](($y -shl 16) -bor $x);[void][OwnGame]::PostMessage($h,0x200,[IntPtr]::Zero,$xy);[void][OwnGame]::PostMessage($h,0x201,[IntPtr]1,$xy);Start-Sleep -Milliseconds 80;[void][OwnGame]::PostMessage($h,0x202,[IntPtr]::Zero,$xy)}
+    'close'{[void][OwnGame]::PostMessage($h,0x10,[IntPtr]::Zero,[IntPtr]::Zero)}
+    default{throw 'Unknown test action'}
+   }
+   $receipt.actions+=@{file=$file.Name;action=$a.action;seconds=$watch.Elapsed.TotalSeconds};Move-Item $file.FullName ($file.FullName+'.done');SaveReceipt
+  }
+  Start-Sleep -Milliseconds 250
+ }
+ $receipt.completed=$true
+}catch{$receipt.error=$_.Exception.ToString()}
+finally{
+ if($null -ne $game){if(-not $game.HasExited){foreach($h in [OwnGame]::Windows($game.Id)){[void][OwnGame]::PostMessage($h,0x10,[IntPtr]::Zero,[IntPtr]::Zero)};if(-not $game.WaitForExit(5000)){$game.Kill();$game.WaitForExit(5000)|Out-Null;$receipt.forcedOwnStop=$true}};$receipt.nativeExitCode=$game.ExitCode;$receipt.processExited=$game.HasExited;$game.Dispose()};$receipt.seconds=$watch.Elapsed.TotalSeconds;$receipt.finishedAt=[DateTime]::UtcNow.ToString('o');SaveReceipt
+}
+if($receipt.error){Write-Error $receipt.error;exit 1}
+$receipt|ConvertTo-Json -Depth 3 -Compress

@@ -1,0 +1,19 @@
+{
+  "file": "private isolated visible-userdata/Saved/SaveGames/LundenSave.sav",
+  "size": 2506,
+  "sha256": "e6ffcdb64cc269ea3cebe172ae393b5882c2b625f1159e1b3ae46467a0e05ed4",
+  "formatMagic": "GVAS",
+  "placeMap": "L_Lunden",
+  "placeLocationCm": [
+    287.49999965320933,
+    -891.7735070896149,
+    95.84999537467932
+  ],
+  "settings": {
+    "hud.map": "true",
+    "audio.master": "0.5",
+    "mouse.sensitivity": "1.0"
+  },
+  "extraction": "Whitelisted length-prefixed UTF-8 map values and 24-byte Vector payload immediately before PlaceRotation. Validated Vector header, declared size24 and terminating bounds. Raw profile name/id and save bytes remain private.",
+  "reloadedInNewProcess": false
+}

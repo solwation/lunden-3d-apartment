@@ -1,0 +1,242 @@
+﻿{
+    "startedAt":  "2026-12-01T08:34:38.7331636Z",
+    "version":  "0.2.8",
+    "content":  10,
+    "source":  "e3570246e766afb610b0f5cedffa60d0699effd9",
+    "maxSeconds":  600,
+    "ownWindowOnly":  true,
+    "globalInput":  false,
+    "desktopCapture":  false,
+    "captures":  [
+                     {
+                         "handle":  6358400,
+                         "name":  "01-start-menu.png",
+                         "seconds":  13.932834099999999,
+                         "width":  2560,
+                         "pid":  19352,
+                         "returned":  true,
+                         "height":  1440
+                     },
+                     {
+                         "handle":  6358400,
+                         "name":  "02-settings.png",
+                         "seconds":  38.3463151,
+                         "width":  2560,
+                         "pid":  19352,
+                         "returned":  true,
+                         "height":  1440
+                     },
+                     {
+                         "handle":  6358400,
+                         "name":  "03-after-enter.png",
+                         "seconds":  110.38653079999999,
+                         "width":  2560,
+                         "pid":  19352,
+                         "returned":  true,
+                         "height":  1440
+                     },
+                     {
+                         "handle":  6358400,
+                         "name":  "04-settings-changed.png",
+                         "seconds":  142.0064694,
+                         "width":  2560,
+                         "pid":  19352,
+                         "returned":  true,
+                         "height":  1440
+                     },
+                     {
+                         "handle":  6358400,
+                         "name":  "05-game-started.png",
+                         "seconds":  169.71099529999998,
+                         "width":  2560,
+                         "pid":  19352,
+                         "returned":  true,
+                         "height":  1440
+                     },
+                     {
+                         "handle":  6358400,
+                         "name":  "06-walk-map-off.png",
+                         "seconds":  223.8667006,
+                         "width":  2560,
+                         "pid":  19352,
+                         "returned":  true,
+                         "height":  1440
+                     }
+                 ],
+    "actions":  [
+                    {
+                        "seconds":  13.9422336,
+                        "file":  "001-capture.json",
+                        "action":  "capture"
+                    },
+                    {
+                        "seconds":  28.639904599999998,
+                        "file":  "002-settings.json",
+                        "action":  "click"
+                    },
+                    {
+                        "seconds":  38.3494575,
+                        "file":  "003-capture.json",
+                        "action":  "capture"
+                    },
+                    {
+                        "seconds":  86.9688475,
+                        "file":  "004-enter.json",
+                        "action":  "key"
+                    },
+                    {
+                        "seconds":  110.39016269999999,
+                        "file":  "005-capture.json",
+                        "action":  "capture"
+                    },
+                    {
+                        "seconds":  134.0347701,
+                        "file":  "006-minimap.json",
+                        "action":  "click"
+                    },
+                    {
+                        "seconds":  134.1215605,
+                        "file":  "007-enter.json",
+                        "action":  "key"
+                    },
+                    {
+                        "seconds":  134.2150347,
+                        "file":  "008-master-volume.json",
+                        "action":  "click"
+                    },
+                    {
+                        "seconds":  142.0097711,
+                        "file":  "009-capture.json",
+                        "action":  "capture"
+                    },
+                    {
+                        "seconds":  162.0215464,
+                        "file":  "010-back.json",
+                        "action":  "key"
+                    },
+                    {
+                        "seconds":  162.3970507,
+                        "file":  "011-play.json",
+                        "action":  "click"
+                    },
+                    {
+                        "seconds":  162.50763039999998,
+                        "file":  "012-enter.json",
+                        "action":  "key"
+                    },
+                    {
+                        "seconds":  169.7149495,
+                        "file":  "013-capture.json",
+                        "action":  "capture"
+                    },
+                    {
+                        "seconds":  189.1915053,
+                        "file":  "014-forward.json",
+                        "action":  "key"
+                    },
+                    {
+                        "seconds":  190.2112171,
+                        "file":  "015-forward.json",
+                        "action":  "key"
+                    },
+                    {
+                        "seconds":  190.32171,
+                        "file":  "016-map-off.json",
+                        "action":  "key"
+                    },
+                    {
+                        "seconds":  223.86932819999998,
+                        "file":  "017-capture.json",
+                        "action":  "capture"
+                    },
+                    {
+                        "seconds":  373.3924713,
+                        "file":  "018-map-on.json",
+                        "action":  "key"
+                    },
+                    {
+                        "seconds":  373.4864454,
+                        "file":  "019-pause.json",
+                        "action":  "key"
+                    }
+                ],
+    "windows":  [
+                    {
+                        "seconds":  0.2749618,
+                        "rows":  [
+
+                                 ]
+                    },
+                    {
+                        "seconds":  1.0809781999999999,
+                        "rows":  [
+                                     {
+                                         "height":  639,
+                                         "handle":  6358400,
+                                         "width":  976,
+                                         "class":  "UnrealWindow",
+                                         "visible":  true
+                                     },
+                                     {
+                                         "height":  0,
+                                         "handle":  2294788,
+                                         "width":  0,
+                                         "class":  "IME",
+                                         "visible":  false
+                                     },
+                                     {
+                                         "height":  0,
+                                         "handle":  511707514,
+                                         "width":  0,
+                                         "class":  "MSCTFIME UI",
+                                         "visible":  false
+                                     }
+                                 ]
+                    },
+                    {
+                        "seconds":  3.4737375999999998,
+                        "rows":  [
+                                     {
+                                         "height":  1440,
+                                         "handle":  6358400,
+                                         "width":  2560,
+                                         "class":  "UnrealWindow",
+                                         "visible":  true
+                                     },
+                                     {
+                                         "height":  0,
+                                         "handle":  2294788,
+                                         "width":  0,
+                                         "class":  "IME",
+                                         "visible":  false
+                                     },
+                                     {
+                                         "height":  0,
+                                         "handle":  511707514,
+                                         "width":  0,
+                                         "class":  "MSCTFIME UI",
+                                         "visible":  false
+                                     }
+                                 ]
+                    }
+                ],
+    "completed":  false,
+    "environment":  {
+                        "gpu":  [
+                                    {
+                                        "Name":  "Intel(R) UHD Graphics 630",
+                                        "DriverVersion":  "31.0.101.2141"
+                                    }
+                                ],
+                        "host":  "OLW-WIN10",
+                        "os":  "10.0.26300",
+                        "freeKiB":  28106060
+                    },
+    "command":  {
+                    "arguments":  "..\\..\\..\\Lunden\\Lunden.uproject -windowed -ForceRes -ResX=960 -ResY=600 -unattended -nosplash -UserDir=\"D:\\LundenWindows\\verification-2364-20261201\\visible-userdata\" -abslog=\"D:\\LundenWindows\\verification-2364-20261201\\visible-evidence\\shipping.log\"",
+                    "exe":  "D:\\LundenWindows\\verification-2364-20261201\\install\\Engine\\Binaries\\Win64\\UnrealGame-Win64-Shipping.exe",
+                    "workingDirectory":  "D:\\LundenWindows\\verification-2364-20261201\\install"
+                },
+    "pid":  19352,
+    "processStartedAt":  "2026-12-01T08:34:38.9746630Z"
+}

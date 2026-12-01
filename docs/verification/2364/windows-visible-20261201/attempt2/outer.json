@@ -1,0 +1,54 @@
+{
+  "startedAt": "2026-12-01T08:33:39.398929+00:00",
+  "slot": "/home/devcontainers/.local/state/lunden-editor-slots/slot-2",
+  "permission": "Ja, h\u00f6gst 10 minuter",
+  "nativeStarts": 1,
+  "windowsFreeKiBImmediatelyBeforeLaunch": 28624660,
+  "scriptSHA256": "807f4d1b3d40e782419c06f1d97515ee9b6685be285ca8b2d27979914a654aca",
+  "exitCode": 1,
+  "nativeResult": {
+    "startedAt": "2026-12-01T08:33:44.7664742Z",
+    "version": "0.2.8",
+    "content": 10,
+    "source": "e3570246e766afb610b0f5cedffa60d0699effd9",
+    "maxSeconds": 600,
+    "ownWindowOnly": true,
+    "globalInput": false,
+    "desktopCapture": false,
+    "captures": [],
+    "actions": [],
+    "windows": [
+      {
+        "seconds": 0.34793759999999996,
+        "rows": []
+      }
+    ],
+    "completed": false,
+    "environment": {
+      "gpu": [
+        {
+          "Name": "Intel(R) UHD Graphics 630",
+          "DriverVersion": "31.0.101.2141"
+        }
+      ],
+      "host": "OLW-WIN10",
+      "os": "10.0.26300",
+      "freeKiB": 28598328
+    },
+    "command": {
+      "arguments": "..\\..\\..\\Lunden\\Lunden.uproject -windowed -ForceRes -ResX=960 -ResY=600 -unattended -nosplash -UserDir=\"D:\\LundenWindows\\verification-2364-20261201\\visible-userdata\" -abslog=\"D:\\LundenWindows\\verification-2364-20261201\\visible-evidence\\shipping.log\"",
+      "exe": "D:\\LundenWindows\\verification-2364-20261201\\install\\Engine\\Binaries\\Win64\\UnrealGame-Win64-Shipping.exe",
+      "workingDirectory": "D:\\LundenWindows\\verification-2364-20261201\\install"
+    },
+    "pid": 15724,
+    "processStartedAt": "2026-12-01T08:33:45.0849048Z",
+    "error": "System.Management.Automation.RuntimeException: Expected exactly one visible own UnrealWindow",
+    "forcedOwnStop": true,
+    "nativeExitCode": -1,
+    "processExited": true,
+    "seconds": 8.290653899999999,
+    "finishedAt": "2026-12-01T08:33:53.0682201Z"
+  },
+  "seconds": 13.784414502000118,
+  "finishedAt": "2026-12-01T08:33:53.183386+00:00"
+}

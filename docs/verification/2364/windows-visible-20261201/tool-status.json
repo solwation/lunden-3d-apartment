@@ -1,0 +1,10 @@
+{
+  "attempt3TerminalTool": "Codex exec terminal session88863",
+  "observedExitCode": 143,
+  "originalHarnessCompleted": false,
+  "originalOuterReceiptHasNoExitCode": true,
+  "nativeExitNotInferredFromToolExit": true,
+  "independentCloseFile": "attempt3/independent-close.json",
+  "independentlyObservedNativeExit": 0,
+  "signalSenderKnown": false
+}

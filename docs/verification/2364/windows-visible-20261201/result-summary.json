@@ -1,0 +1,49 @@
+{
+  "source": "e3570246e766afb610b0f5cedffa60d0699effd9",
+  "appVersion": "0.2.8",
+  "contentVersion": 10,
+  "manifestSHA256": "de9acc23c566fd5bddf7fa992ce95477ab3281fd076766769c7aed10f10fd2ae",
+  "signatureVerified": true,
+  "payloadFiles": 23,
+  "payloadBytes": 617316141,
+  "allPayloadSHA256Verified": true,
+  "runtimeAuthenticode": "Valid, Epic Games Inc.",
+  "permission": "User answered BoosterAI: Ja, h\u00f6gst 10 minuter",
+  "firstVisibleStart": "2026-12-01T08:32:29.9273740Z",
+  "lastVisibleClose": "2026-12-01T08:42:01.1749545Z",
+  "visiblePeriodSeconds": 571.2475805,
+  "allOwnWindowsClosed": true,
+  "globalInputUsed": false,
+  "desktopImagesCaptured": false,
+  "observed": {
+    "menuReached": true,
+    "settingsMapEnabled": true,
+    "masterVolumeUIChangedFrom100To50": true,
+    "gameplayStarted": true,
+    "walkForward": true,
+    "KTemporarilyHidesMap": true,
+    "actualSaveAfterActions": true,
+    "hudFPSInSavedFrames": 8,
+    "actualWindowPixels": [
+      2560,
+      1440
+    ],
+    "settingsResolutionLabel": [
+      960,
+      600
+    ],
+    "settingsPreset": "L\u00e4gsta",
+    "settingsScaleResolutionQuality": 50
+  },
+  "limits": [
+    "Terminal tool exit143, incomplete original third harness; independent identity-checked CloseMainWindow observed native0. Sender of terminal signal unknown.",
+    "Attempt1 failed own capture sizeguard after borderless resize; attempt2 queued capture before HWND and forced own game stop. Negative results retained.",
+    "No interactive restart or decoded SaveGame reload in this milestone.",
+    "Audio controls and saved value observed; audible output not measured.",
+    "FPS8 is the on-screen readout in the saved frames, not a sampled benchmark; a separate Linux import was running.",
+    "Default RHI selection was used; actual RHI was not independently instrumented.",
+    "No claim of all Windows hardware performance or full web/Unreal parity."
+  ],
+  "publicTransfer": "Not applicable: original Unreal verification only",
+  "unrealFollowUp": "Evidence for original Unreal acceptance; no web feature change."
+}
