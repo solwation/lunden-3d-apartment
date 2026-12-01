@@ -1,0 +1,1712 @@
+{
+  "source": "c6544049917ff269f1e3035d3caf1b3ad0a260f5",
+  "windowsTestedSource": "e10da3400790d4f4fe5b872738af51d9bcf882c2",
+  "exportSource": "e71cda46136775244d6b19d97e4b47cb9a95caf7",
+  "lockedCrops": [
+    {
+      "view": "entrance-c-dusk",
+      "viewport": [
+        1440,
+        810
+      ],
+      "windowRoutine": "Hus C:e:0:25.53",
+      "cropsXYXY": {
+        "narrow-left": [
+          306,
+          418,
+          335,
+          526
+        ],
+        "wide-bottom-right": [
+          373,
+          458,
+          419,
+          529
+        ],
+        "transom-right": [
+          363,
+          400,
+          421,
+          421
+        ]
+      }
+    },
+    {
+      "view": "facade-a-dusk",
+      "viewport": [
+        1440,
+        810
+      ],
+      "cropsXYXY": {
+        "unlit-top-reflecting": [
+          589,
+          59,
+          607,
+          92
+        ],
+        "lit-top-left-wide": [
+          473,
+          59,
+          508,
+          92
+        ],
+        "lit-middle-reflecting": [
+          578,
+          336,
+          594,
+          385
+        ]
+      }
+    }
+  ],
+  "native": [
+    {
+      "name": "entrance-c-dusk-nanite",
+      "house": "C",
+      "nanite": 1,
+      "glowHidden": false,
+      "glass": [
+        {
+          "actor": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_siteneighborglass_l0_xm3059_z3497_y565",
+          "mesh": "/Game/Lunden/Generated/kvarteret/StaticMeshes/mesh_siteneighborglass_l0_xm3059_z3497_y565.mesh_siteneighborglass_l0_xm3059_z3497_y565",
+          "material": "/Game/Lunden/Generated/ImportMaterials/M_LundenSiteGlass.M_LundenSiteGlass"
+        }
+      ],
+      "displayWindowCount": 2,
+      "windowCount": 3,
+      "lights": [
+        {
+          "actor": "Facade_C_window_1272",
+          "xyz": [
+            -5134.9,
+            2600.17,
+            139.7
+          ],
+          "material": "/Game/Lunden/Generated/FacadeLighting/M_Facade_window.M_Facade_window",
+          "defaultPrimitiveData": [
+            -5135.0,
+            2600.169921875,
+            139.6999969482422,
+            1.0,
+            2.220446049250313e-16,
+            77.73999786376953,
+            102.80000305175781,
+            0.0,
+            1.0,
+            18.272586822509766,
+            23.432003021240234,
+            1.0,
+            6.809759616851807,
+            7.653892517089844,
+            1.0,
+            0.7745497822761536,
+            0.4708106517791748,
+            0.0,
+            0.0,
+            0.0,
+            0.62109375,
+            1.0
+          ],
+          "visible": true
+        },
+        {
+          "actor": "Facade_C_window_1273",
+          "xyz": [
+            -5134.9,
+            2600.17,
+            207.65
+          ],
+          "material": "/Game/Lunden/Generated/FacadeLighting/M_FacadeDisplayWindow.M_FacadeDisplayWindow",
+          "defaultPrimitiveData": [
+            -5135.0,
+            2600.169921875,
+            207.64999389648438,
+            1.0,
+            2.220446049250313e-16,
+            77.73999786376953,
+            28.100000381469727,
+            0.0,
+            1.0,
+            18.272586822509766,
+            23.432003021240234,
+            1.0,
+            6.809759616851807,
+            7.653892517089844,
+            1.0,
+            0.7745497822761536,
+            0.4708106517791748,
+            0.0,
+            0.0,
+            0.0,
+            0.59765625,
+            1.0
+          ],
+          "visible": true
+        },
+        {
+          "actor": "Facade_C_window_1274",
+          "xyz": [
+            -5134.9,
+            2665.12,
+            155.0
+          ],
+          "material": "/Game/Lunden/Generated/FacadeLighting/M_FacadeDisplayWindow.M_FacadeDisplayWindow",
+          "defaultPrimitiveData": [
+            -5135.0,
+            2665.1201171875,
+            155.0,
+            1.0,
+            2.220446049250313e-16,
+            47.15999984741211,
+            133.39999389648438,
+            0.0,
+            1.0,
+            18.272586822509766,
+            23.432003021240234,
+            1.0,
+            6.809759616851807,
+            7.653892517089844,
+            1.0,
+            0.7745497822761536,
+            0.4708106517791748,
+            0.0,
+            0.0,
+            0.0,
+            0.55078125,
+            1.0
+          ],
+          "visible": true
+        }
+      ],
+      "rooms": [
+        {
+          "actor": "Facade_C_room_593",
+          "xyz": [
+            -5136.7,
+            2600.17,
+            139.7
+          ],
+          "material": "/Game/Lunden/Generated/FacadeLighting/M_Facade_room.M_Facade_room",
+          "defaultPrimitiveData": [
+            -5136.7998046875,
+            2600.169921875,
+            139.6999969482422,
+            1.0,
+            6.123234262925839e-17,
+            0.388700008392334,
+            0.5139999985694885,
+            3.924999952316284,
+            -1.3348000049591064,
+            1.1563999652862549,
+            -0.6729000210762024,
+            1.6116000413894653,
+            2.0,
+            0.23268593847751617,
+            0.02738334983587265,
+            0.0,
+            0.550000011920929,
+            0.5,
+            0.41999998688697815,
+            0.2800000011920929,
+            0.18000000715255737,
+            0.10000000149011612,
+            0.6200000047683716,
+            0.44999998807907104,
+            0.4000000059604645
+          ],
+          "visible": true
+        }
+      ]
+    },
+    {
+      "name": "entrance-c-dusk-glow-hidden-nanite",
+      "house": "C",
+      "nanite": 1,
+      "glowHidden": true,
+      "glass": [
+        {
+          "actor": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_siteneighborglass_l0_xm3059_z3497_y565",
+          "mesh": "/Game/Lunden/Generated/kvarteret/StaticMeshes/mesh_siteneighborglass_l0_xm3059_z3497_y565.mesh_siteneighborglass_l0_xm3059_z3497_y565",
+          "material": "/Game/Lunden/Generated/ImportMaterials/M_LundenSiteGlass.M_LundenSiteGlass"
+        }
+      ],
+      "displayWindowCount": 2,
+      "windowCount": 3,
+      "lights": [
+        {
+          "actor": "Facade_C_window_1272",
+          "xyz": [
+            -5134.9,
+            2600.17,
+            139.7
+          ],
+          "material": "/Game/Lunden/Generated/FacadeLighting/M_Facade_window.M_Facade_window",
+          "defaultPrimitiveData": [
+            -5135.0,
+            2600.169921875,
+            139.6999969482422,
+            1.0,
+            2.220446049250313e-16,
+            77.73999786376953,
+            102.80000305175781,
+            0.0,
+            1.0,
+            18.272586822509766,
+            23.432003021240234,
+            1.0,
+            6.809759616851807,
+            7.653892517089844,
+            1.0,
+            0.7745497822761536,
+            0.4708106517791748,
+            0.0,
+            0.0,
+            0.0,
+            0.62109375,
+            1.0
+          ],
+          "visible": true
+        },
+        {
+          "actor": "Facade_C_window_1273",
+          "xyz": [
+            -5134.9,
+            2600.17,
+            207.65
+          ],
+          "material": "/Game/Lunden/Generated/FacadeLighting/M_FacadeDisplayWindow.M_FacadeDisplayWindow",
+          "defaultPrimitiveData": [
+            -5135.0,
+            2600.169921875,
+            207.64999389648438,
+            1.0,
+            2.220446049250313e-16,
+            77.73999786376953,
+            28.100000381469727,
+            0.0,
+            1.0,
+            18.272586822509766,
+            23.432003021240234,
+            1.0,
+            6.809759616851807,
+            7.653892517089844,
+            1.0,
+            0.7745497822761536,
+            0.4708106517791748,
+            0.0,
+            0.0,
+            0.0,
+            0.59765625,
+            1.0
+          ],
+          "visible": true
+        },
+        {
+          "actor": "Facade_C_window_1274",
+          "xyz": [
+            -5134.9,
+            2665.12,
+            155.0
+          ],
+          "material": "/Game/Lunden/Generated/FacadeLighting/M_FacadeDisplayWindow.M_FacadeDisplayWindow",
+          "defaultPrimitiveData": [
+            -5135.0,
+            2665.1201171875,
+            155.0,
+            1.0,
+            2.220446049250313e-16,
+            47.15999984741211,
+            133.39999389648438,
+            0.0,
+            1.0,
+            18.272586822509766,
+            23.432003021240234,
+            1.0,
+            6.809759616851807,
+            7.653892517089844,
+            1.0,
+            0.7745497822761536,
+            0.4708106517791748,
+            0.0,
+            0.0,
+            0.0,
+            0.55078125,
+            1.0
+          ],
+          "visible": true
+        }
+      ],
+      "rooms": [
+        {
+          "actor": "Facade_C_room_593",
+          "xyz": [
+            -5136.7,
+            2600.17,
+            139.7
+          ],
+          "material": "/Game/Lunden/Generated/FacadeLighting/M_Facade_room.M_Facade_room",
+          "defaultPrimitiveData": [
+            -5136.7998046875,
+            2600.169921875,
+            139.6999969482422,
+            1.0,
+            6.123234262925839e-17,
+            0.388700008392334,
+            0.5139999985694885,
+            3.924999952316284,
+            -1.3348000049591064,
+            1.1563999652862549,
+            -0.6729000210762024,
+            1.6116000413894653,
+            2.0,
+            0.23268593847751617,
+            0.02738334983587265,
+            0.0,
+            0.550000011920929,
+            0.5,
+            0.41999998688697815,
+            0.2800000011920929,
+            0.18000000715255737,
+            0.10000000149011612,
+            0.6200000047683716,
+            0.44999998807907104,
+            0.4000000059604645
+          ],
+          "visible": true
+        }
+      ]
+    },
+    {
+      "name": "entrance-c-dusk-restored-nanite",
+      "house": "C",
+      "nanite": 1,
+      "glowHidden": false,
+      "glass": [
+        {
+          "actor": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_siteneighborglass_l0_xm3059_z3497_y565",
+          "mesh": "/Game/Lunden/Generated/kvarteret/StaticMeshes/mesh_siteneighborglass_l0_xm3059_z3497_y565.mesh_siteneighborglass_l0_xm3059_z3497_y565",
+          "material": "/Game/Lunden/Generated/ImportMaterials/M_LundenSiteGlass.M_LundenSiteGlass"
+        }
+      ],
+      "displayWindowCount": 2,
+      "windowCount": 3,
+      "lights": [
+        {
+          "actor": "Facade_C_window_1272",
+          "xyz": [
+            -5134.9,
+            2600.17,
+            139.7
+          ],
+          "material": "/Game/Lunden/Generated/FacadeLighting/M_Facade_window.M_Facade_window",
+          "defaultPrimitiveData": [
+            -5135.0,
+            2600.169921875,
+            139.6999969482422,
+            1.0,
+            2.220446049250313e-16,
+            77.73999786376953,
+            102.80000305175781,
+            0.0,
+            1.0,
+            18.272586822509766,
+            23.432003021240234,
+            1.0,
+            6.809759616851807,
+            7.653892517089844,
+            1.0,
+            0.7745497822761536,
+            0.4708106517791748,
+            0.0,
+            0.0,
+            0.0,
+            0.62109375,
+            1.0
+          ],
+          "visible": true
+        },
+        {
+          "actor": "Facade_C_window_1273",
+          "xyz": [
+            -5134.9,
+            2600.17,
+            207.65
+          ],
+          "material": "/Game/Lunden/Generated/FacadeLighting/M_FacadeDisplayWindow.M_FacadeDisplayWindow",
+          "defaultPrimitiveData": [
+            -5135.0,
+            2600.169921875,
+            207.64999389648438,
+            1.0,
+            2.220446049250313e-16,
+            77.73999786376953,
+            28.100000381469727,
+            0.0,
+            1.0,
+            18.272586822509766,
+            23.432003021240234,
+            1.0,
+            6.809759616851807,
+            7.653892517089844,
+            1.0,
+            0.7745497822761536,
+            0.4708106517791748,
+            0.0,
+            0.0,
+            0.0,
+            0.59765625,
+            1.0
+          ],
+          "visible": true
+        },
+        {
+          "actor": "Facade_C_window_1274",
+          "xyz": [
+            -5134.9,
+            2665.12,
+            155.0
+          ],
+          "material": "/Game/Lunden/Generated/FacadeLighting/M_FacadeDisplayWindow.M_FacadeDisplayWindow",
+          "defaultPrimitiveData": [
+            -5135.0,
+            2665.1201171875,
+            155.0,
+            1.0,
+            2.220446049250313e-16,
+            47.15999984741211,
+            133.39999389648438,
+            0.0,
+            1.0,
+            18.272586822509766,
+            23.432003021240234,
+            1.0,
+            6.809759616851807,
+            7.653892517089844,
+            1.0,
+            0.7745497822761536,
+            0.4708106517791748,
+            0.0,
+            0.0,
+            0.0,
+            0.55078125,
+            1.0
+          ],
+          "visible": true
+        }
+      ],
+      "rooms": [
+        {
+          "actor": "Facade_C_room_593",
+          "xyz": [
+            -5136.7,
+            2600.17,
+            139.7
+          ],
+          "material": "/Game/Lunden/Generated/FacadeLighting/M_Facade_room.M_Facade_room",
+          "defaultPrimitiveData": [
+            -5136.7998046875,
+            2600.169921875,
+            139.6999969482422,
+            1.0,
+            6.123234262925839e-17,
+            0.388700008392334,
+            0.5139999985694885,
+            3.924999952316284,
+            -1.3348000049591064,
+            1.1563999652862549,
+            -0.6729000210762024,
+            1.6116000413894653,
+            2.0,
+            0.23268593847751617,
+            0.02738334983587265,
+            0.0,
+            0.550000011920929,
+            0.5,
+            0.41999998688697815,
+            0.2800000011920929,
+            0.18000000715255737,
+            0.10000000149011612,
+            0.6200000047683716,
+            0.44999998807907104,
+            0.4000000059604645
+          ],
+          "visible": true
+        }
+      ]
+    },
+    {
+      "name": "entrance-c-dusk-fallback",
+      "house": "C",
+      "nanite": 0,
+      "glowHidden": false,
+      "glass": [
+        {
+          "actor": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_siteneighborglass_l0_xm3059_z3497_y565",
+          "mesh": "/Game/Lunden/Generated/kvarteret/StaticMeshes/mesh_siteneighborglass_l0_xm3059_z3497_y565.mesh_siteneighborglass_l0_xm3059_z3497_y565",
+          "material": "/Game/Lunden/Generated/ImportMaterials/M_LundenSiteGlass.M_LundenSiteGlass"
+        }
+      ],
+      "displayWindowCount": 2,
+      "windowCount": 3,
+      "lights": [
+        {
+          "actor": "Facade_C_window_1272",
+          "xyz": [
+            -5134.9,
+            2600.17,
+            139.7
+          ],
+          "material": "/Game/Lunden/Generated/FacadeLighting/M_Facade_window.M_Facade_window",
+          "defaultPrimitiveData": [
+            -5135.0,
+            2600.169921875,
+            139.6999969482422,
+            1.0,
+            2.220446049250313e-16,
+            77.73999786376953,
+            102.80000305175781,
+            0.0,
+            1.0,
+            18.272586822509766,
+            23.432003021240234,
+            1.0,
+            6.809759616851807,
+            7.653892517089844,
+            1.0,
+            0.7745497822761536,
+            0.4708106517791748,
+            0.0,
+            0.0,
+            0.0,
+            0.62109375,
+            1.0
+          ],
+          "visible": true
+        },
+        {
+          "actor": "Facade_C_window_1273",
+          "xyz": [
+            -5134.9,
+            2600.17,
+            207.65
+          ],
+          "material": "/Game/Lunden/Generated/FacadeLighting/M_FacadeDisplayWindow.M_FacadeDisplayWindow",
+          "defaultPrimitiveData": [
+            -5135.0,
+            2600.169921875,
+            207.64999389648438,
+            1.0,
+            2.220446049250313e-16,
+            77.73999786376953,
+            28.100000381469727,
+            0.0,
+            1.0,
+            18.272586822509766,
+            23.432003021240234,
+            1.0,
+            6.809759616851807,
+            7.653892517089844,
+            1.0,
+            0.7745497822761536,
+            0.4708106517791748,
+            0.0,
+            0.0,
+            0.0,
+            0.59765625,
+            1.0
+          ],
+          "visible": true
+        },
+        {
+          "actor": "Facade_C_window_1274",
+          "xyz": [
+            -5134.9,
+            2665.12,
+            155.0
+          ],
+          "material": "/Game/Lunden/Generated/FacadeLighting/M_FacadeDisplayWindow.M_FacadeDisplayWindow",
+          "defaultPrimitiveData": [
+            -5135.0,
+            2665.1201171875,
+            155.0,
+            1.0,
+            2.220446049250313e-16,
+            47.15999984741211,
+            133.39999389648438,
+            0.0,
+            1.0,
+            18.272586822509766,
+            23.432003021240234,
+            1.0,
+            6.809759616851807,
+            7.653892517089844,
+            1.0,
+            0.7745497822761536,
+            0.4708106517791748,
+            0.0,
+            0.0,
+            0.0,
+            0.55078125,
+            1.0
+          ],
+          "visible": true
+        }
+      ],
+      "rooms": [
+        {
+          "actor": "Facade_C_room_593",
+          "xyz": [
+            -5136.7,
+            2600.17,
+            139.7
+          ],
+          "material": "/Game/Lunden/Generated/FacadeLighting/M_Facade_room.M_Facade_room",
+          "defaultPrimitiveData": [
+            -5136.7998046875,
+            2600.169921875,
+            139.6999969482422,
+            1.0,
+            6.123234262925839e-17,
+            0.388700008392334,
+            0.5139999985694885,
+            3.924999952316284,
+            -1.3348000049591064,
+            1.1563999652862549,
+            -0.6729000210762024,
+            1.6116000413894653,
+            2.0,
+            0.23268593847751617,
+            0.02738334983587265,
+            0.0,
+            0.550000011920929,
+            0.5,
+            0.41999998688697815,
+            0.2800000011920929,
+            0.18000000715255737,
+            0.10000000149011612,
+            0.6200000047683716,
+            0.44999998807907104,
+            0.4000000059604645
+          ],
+          "visible": true
+        }
+      ]
+    },
+    {
+      "name": "entrance-c-day-nanite",
+      "house": "C",
+      "nanite": 1,
+      "glowHidden": false,
+      "glass": [
+        {
+          "actor": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_siteneighborglass_l0_xm3059_z3497_y565",
+          "mesh": "/Game/Lunden/Generated/kvarteret/StaticMeshes/mesh_siteneighborglass_l0_xm3059_z3497_y565.mesh_siteneighborglass_l0_xm3059_z3497_y565",
+          "material": "/Game/Lunden/Generated/ImportMaterials/M_LundenSiteGlass.M_LundenSiteGlass"
+        }
+      ],
+      "displayWindowCount": 2,
+      "windowCount": 3,
+      "lights": [
+        {
+          "actor": "Facade_C_window_1272",
+          "xyz": [
+            -5134.9,
+            2600.17,
+            139.7
+          ],
+          "material": "/Game/Lunden/Generated/FacadeLighting/M_Facade_window.M_Facade_window",
+          "defaultPrimitiveData": [
+            -5135.0,
+            2600.169921875,
+            139.6999969482422,
+            1.0,
+            2.220446049250313e-16,
+            77.73999786376953,
+            102.80000305175781,
+            0.0,
+            1.0,
+            18.272586822509766,
+            23.432003021240234,
+            1.0,
+            6.809759616851807,
+            7.653892517089844,
+            1.0,
+            0.7745497822761536,
+            0.4708106517791748,
+            0.0,
+            0.0,
+            0.0,
+            0.62109375,
+            1.0
+          ],
+          "visible": true
+        },
+        {
+          "actor": "Facade_C_window_1273",
+          "xyz": [
+            -5134.9,
+            2600.17,
+            207.65
+          ],
+          "material": "/Game/Lunden/Generated/FacadeLighting/M_FacadeDisplayWindow.M_FacadeDisplayWindow",
+          "defaultPrimitiveData": [
+            -5135.0,
+            2600.169921875,
+            207.64999389648438,
+            1.0,
+            2.220446049250313e-16,
+            77.73999786376953,
+            28.100000381469727,
+            0.0,
+            1.0,
+            18.272586822509766,
+            23.432003021240234,
+            1.0,
+            6.809759616851807,
+            7.653892517089844,
+            1.0,
+            0.7745497822761536,
+            0.4708106517791748,
+            0.0,
+            0.0,
+            0.0,
+            0.59765625,
+            1.0
+          ],
+          "visible": true
+        },
+        {
+          "actor": "Facade_C_window_1274",
+          "xyz": [
+            -5134.9,
+            2665.12,
+            155.0
+          ],
+          "material": "/Game/Lunden/Generated/FacadeLighting/M_FacadeDisplayWindow.M_FacadeDisplayWindow",
+          "defaultPrimitiveData": [
+            -5135.0,
+            2665.1201171875,
+            155.0,
+            1.0,
+            2.220446049250313e-16,
+            47.15999984741211,
+            133.39999389648438,
+            0.0,
+            1.0,
+            18.272586822509766,
+            23.432003021240234,
+            1.0,
+            6.809759616851807,
+            7.653892517089844,
+            1.0,
+            0.7745497822761536,
+            0.4708106517791748,
+            0.0,
+            0.0,
+            0.0,
+            0.55078125,
+            1.0
+          ],
+          "visible": true
+        }
+      ],
+      "rooms": [
+        {
+          "actor": "Facade_C_room_593",
+          "xyz": [
+            -5136.7,
+            2600.17,
+            139.7
+          ],
+          "material": "/Game/Lunden/Generated/FacadeLighting/M_Facade_room.M_Facade_room",
+          "defaultPrimitiveData": [
+            -5136.7998046875,
+            2600.169921875,
+            139.6999969482422,
+            1.0,
+            6.123234262925839e-17,
+            0.388700008392334,
+            0.5139999985694885,
+            3.924999952316284,
+            -1.3348000049591064,
+            1.1563999652862549,
+            -0.6729000210762024,
+            1.6116000413894653,
+            2.0,
+            0.23268593847751617,
+            0.02738334983587265,
+            0.0,
+            0.550000011920929,
+            0.5,
+            0.41999998688697815,
+            0.2800000011920929,
+            0.18000000715255737,
+            0.10000000149011612,
+            0.6200000047683716,
+            0.44999998807907104,
+            0.4000000059604645
+          ],
+          "visible": true
+        }
+      ]
+    },
+    {
+      "name": "facade-a-dusk-nanite",
+      "house": "A",
+      "nanite": 1,
+      "glowHidden": false,
+      "glass": [
+        {
+          "actor": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_siteneighborglass_l0_xm3059_z3497_y565",
+          "mesh": "/Game/Lunden/Generated/kvarteret/StaticMeshes/mesh_siteneighborglass_l0_xm3059_z3497_y565.mesh_siteneighborglass_l0_xm3059_z3497_y565",
+          "material": "/Game/Lunden/Generated/ImportMaterials/M_LundenSiteGlass.M_LundenSiteGlass"
+        }
+      ],
+      "displayWindowCount": 104,
+      "windowCount": 252
+    },
+    {
+      "name": "facade-a-dusk-glow-hidden-nanite",
+      "house": "A",
+      "nanite": 1,
+      "glowHidden": true,
+      "glass": [
+        {
+          "actor": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction.Level_kvarteret_interaction:PersistentLevel.mesh_siteneighborglass_l0_xm3059_z3497_y565",
+          "mesh": "/Game/Lunden/Generated/kvarteret/StaticMeshes/mesh_siteneighborglass_l0_xm3059_z3497_y565.mesh_siteneighborglass_l0_xm3059_z3497_y565",
+          "material": "/Game/Lunden/Generated/ImportMaterials/M_LundenSiteGlass.M_LundenSiteGlass"
+        }
+      ],
+      "displayWindowCount": 104,
+      "windowCount": 252
+    }
+  ],
+  "panes": {
+    "C": {
+      "web-evening": {
+        "narrow-left": {
+          "rgb": [
+            117.5421,
+            127.5134,
+            115.092
+          ],
+          "redBlue": 1.021289,
+          "linearY": 0.2157102,
+          "greenRed": 9.9713
+        },
+        "wide-bottom-right": {
+          "rgb": [
+            135.635,
+            120.2694,
+            92.2177
+          ],
+          "redBlue": 1.470813,
+          "linearY": 0.19744107,
+          "greenRed": -15.3656
+        },
+        "transom-right": {
+          "rgb": [
+            130.4007,
+            138.023,
+            121.6149
+          ],
+          "redBlue": 1.072242,
+          "linearY": 0.25036916,
+          "greenRed": 7.6223
+        }
+      },
+      "web-evening-lights-hidden": {
+        "narrow-left": {
+          "rgb": [
+            4.3886,
+            27.205,
+            36.2056
+          ],
+          "redBlue": 0.121212,
+          "linearY": 0.00951679,
+          "greenRed": 22.8164
+        },
+        "wide-bottom-right": {
+          "rgb": [
+            7.2321,
+            6.2514,
+            2.1849
+          ],
+          "redBlue": 3.309978,
+          "linearY": 0.00187163,
+          "greenRed": -0.9807
+        },
+        "transom-right": {
+          "rgb": [
+            3.0517,
+            24.9524,
+            32.3596
+          ],
+          "redBlue": 0.094307,
+          "linearY": 0.00820035,
+          "greenRed": 21.9007
+        }
+      },
+      "web-evening-reflection-hidden": {
+        "narrow-left": {
+          "rgb": [
+            113.1536,
+            105.5725,
+            92.7778
+          ],
+          "redBlue": 1.219619,
+          "linearY": 0.15640185,
+          "greenRed": -7.5811
+        },
+        "wide-bottom-right": {
+          "rgb": [
+            137.8711,
+            120.4262,
+            91.6813
+          ],
+          "redBlue": 1.503809,
+          "linearY": 0.19961765,
+          "greenRed": -17.4449
+        },
+        "transom-right": {
+          "rgb": [
+            127.3489,
+            116.0181,
+            95.3317
+          ],
+          "redBlue": 1.335851,
+          "linearY": 0.18488039,
+          "greenRed": -11.3309
+        }
+      },
+      "web-day": {
+        "narrow-left": {
+          "rgb": [
+            142.2008,
+            180.7548,
+            195.3745
+          ],
+          "redBlue": 0.727837,
+          "linearY": 0.42718722,
+          "greenRed": 38.554
+        },
+        "wide-bottom-right": {
+          "rgb": [
+            128.6277,
+            126.8169,
+            118.3393
+          ],
+          "redBlue": 1.08694,
+          "linearY": 0.21116878,
+          "greenRed": -1.8108
+        },
+        "transom-right": {
+          "rgb": [
+            137.2061,
+            175.2652,
+            190.1388
+          ],
+          "redBlue": 0.72161,
+          "linearY": 0.39838253,
+          "greenRed": 38.0591
+        }
+      },
+      "native-before-evening": {
+        "narrow-left": {
+          "rgb": [
+            119.3068,
+            102.1322,
+            71.8222
+          ],
+          "redBlue": 1.661142,
+          "linearY": 0.14269254,
+          "greenRed": -17.1746
+        },
+        "wide-bottom-right": {
+          "rgb": [
+            124.09,
+            107.9467,
+            77.7348
+          ],
+          "redBlue": 1.596324,
+          "linearY": 0.15841867,
+          "greenRed": -16.1433
+        },
+        "transom-right": {
+          "rgb": [
+            124.9179,
+            107.5575,
+            76.6461
+          ],
+          "redBlue": 1.6298,
+          "linearY": 0.15814217,
+          "greenRed": -17.3604
+        }
+      },
+      "native-after-evening": {
+        "narrow-left": {
+          "rgb": [
+            131.3295,
+            135.401,
+            116.031
+          ],
+          "redBlue": 1.131849,
+          "linearY": 0.23806722,
+          "greenRed": 4.0715
+        },
+        "wide-bottom-right": {
+          "rgb": [
+            124.0049,
+            108.2407,
+            78.3751
+          ],
+          "redBlue": 1.582198,
+          "linearY": 0.15908335,
+          "greenRed": -15.7642
+        },
+        "transom-right": {
+          "rgb": [
+            135.6872,
+            139.5,
+            120.1076
+          ],
+          "redBlue": 1.129714,
+          "linearY": 0.25423529,
+          "greenRed": 3.8128
+        }
+      },
+      "native-after-evening-lights-hidden": {
+        "narrow-left": {
+          "rgb": [
+            3.9371,
+            24.1644,
+            28.9642
+          ],
+          "redBlue": 0.13593,
+          "linearY": 0.00774382,
+          "greenRed": 20.2273
+        },
+        "wide-bottom-right": {
+          "rgb": [
+            7.5622,
+            6.5992,
+            2.094
+          ],
+          "redBlue": 3.611347,
+          "linearY": 0.00196645,
+          "greenRed": -0.963
+        },
+        "transom-right": {
+          "rgb": [
+            3.0,
+            23.6363,
+            29.2151
+          ],
+          "redBlue": 0.102687,
+          "linearY": 0.00747706,
+          "greenRed": 20.6363
+        }
+      },
+      "native-after-evening-restored": {
+        "narrow-left": {
+          "rgb": [
+            131.3295,
+            135.401,
+            116.031
+          ],
+          "redBlue": 1.131849,
+          "linearY": 0.23806722,
+          "greenRed": 4.0715
+        },
+        "wide-bottom-right": {
+          "rgb": [
+            124.0049,
+            108.2407,
+            78.3751
+          ],
+          "redBlue": 1.582198,
+          "linearY": 0.15908335,
+          "greenRed": -15.7642
+        },
+        "transom-right": {
+          "rgb": [
+            135.6872,
+            139.5,
+            120.1076
+          ],
+          "redBlue": 1.129714,
+          "linearY": 0.25423529,
+          "greenRed": 3.8128
+        }
+      },
+      "native-after-evening-fallback": {
+        "narrow-left": {
+          "rgb": [
+            131.3295,
+            135.401,
+            116.031
+          ],
+          "redBlue": 1.131849,
+          "linearY": 0.23806722,
+          "greenRed": 4.0715
+        },
+        "wide-bottom-right": {
+          "rgb": [
+            124.0049,
+            108.2407,
+            78.3751
+          ],
+          "redBlue": 1.582198,
+          "linearY": 0.15908335,
+          "greenRed": -15.7642
+        },
+        "transom-right": {
+          "rgb": [
+            135.6872,
+            139.5,
+            120.1076
+          ],
+          "redBlue": 1.129714,
+          "linearY": 0.25423529,
+          "greenRed": 3.8128
+        }
+      },
+      "native-after-day": {
+        "narrow-left": {
+          "rgb": [
+            131.1536,
+            168.318,
+            182.152
+          ],
+          "redBlue": 0.720023,
+          "linearY": 0.36372528,
+          "greenRed": 37.1644
+        },
+        "wide-bottom-right": {
+          "rgb": [
+            102.2039,
+            102.4182,
+            95.2358
+          ],
+          "redBlue": 1.073167,
+          "linearY": 0.13279776,
+          "greenRed": 0.2143
+        },
+        "transom-right": {
+          "rgb": [
+            125.8826,
+            162.9918,
+            175.8834
+          ],
+          "redBlue": 0.715716,
+          "linearY": 0.33752564,
+          "greenRed": 37.1092
+        }
+      }
+    },
+    "A": {
+      "web-evening": {
+        "unlit-top-reflecting": {
+          "rgb": [
+            1.0556,
+            24.4343,
+            33.67
+          ],
+          "redBlue": 0.03135,
+          "linearY": 0.00794916,
+          "greenRed": 23.3788
+        },
+        "lit-top-left-wide": {
+          "rgb": [
+            189.516,
+            171.2701,
+            137.1671
+          ],
+          "redBlue": 1.381643,
+          "linearY": 0.42730576,
+          "greenRed": -18.2459
+        },
+        "lit-middle-reflecting": {
+          "rgb": [
+            97.1798,
+            107.2985,
+            100.1696
+          ],
+          "redBlue": 0.970153,
+          "linearY": 0.14284606,
+          "greenRed": 10.1186
+        }
+      },
+      "web-evening-lights-hidden": {
+        "unlit-top-reflecting": {
+          "rgb": [
+            1.0556,
+            24.4343,
+            33.67
+          ],
+          "redBlue": 0.03135,
+          "linearY": 0.00794916,
+          "greenRed": 23.3788
+        },
+        "lit-top-left-wide": {
+          "rgb": [
+            12.7965,
+            14.2883,
+            11.413
+          ],
+          "redBlue": 1.121226,
+          "linearY": 0.00431714,
+          "greenRed": 1.4918
+        },
+        "lit-middle-reflecting": {
+          "rgb": [
+            3.0,
+            24.7972,
+            31.3176
+          ],
+          "redBlue": 0.095793,
+          "linearY": 0.0080716,
+          "greenRed": 21.7972
+        }
+      },
+      "native-before-evening": {
+        "unlit-top-reflecting": {
+          "rgb": [
+            0.1431,
+            4.0825,
+            6.0488
+          ],
+          "redBlue": 0.023657,
+          "linearY": 0.00102913,
+          "greenRed": 3.9394
+        },
+        "lit-top-left-wide": {
+          "rgb": [
+            204.11,
+            180.4736,
+            141.5281
+          ],
+          "redBlue": 1.442186,
+          "linearY": 0.48252807,
+          "greenRed": -23.6364
+        },
+        "lit-middle-reflecting": {
+          "rgb": [
+            77.3227,
+            62.9005,
+            42.6862
+          ],
+          "redBlue": 1.811421,
+          "linearY": 0.05526275,
+          "greenRed": -14.4222
+        }
+      },
+      "native-after-evening": {
+        "unlit-top-reflecting": {
+          "rgb": [
+            1.1734,
+            23.7458,
+            32.0724
+          ],
+          "redBlue": 0.036586,
+          "linearY": 0.00759288,
+          "greenRed": 22.5724
+        },
+        "lit-top-left-wide": {
+          "rgb": [
+            204.2502,
+            180.8528,
+            142.1359
+          ],
+          "redBlue": 1.437006,
+          "linearY": 0.48444124,
+          "greenRed": -23.3974
+        },
+        "lit-middle-reflecting": {
+          "rgb": [
+            95.7806,
+            104.3597,
+            95.5995
+          ],
+          "redBlue": 1.001895,
+          "linearY": 0.13496753,
+          "greenRed": 8.5791
+        }
+      },
+      "native-after-evening-lights-hidden": {
+        "unlit-top-reflecting": {
+          "rgb": [
+            1.1734,
+            23.7458,
+            32.0724
+          ],
+          "redBlue": 0.036586,
+          "linearY": 0.00759288,
+          "greenRed": 22.5724
+        },
+        "lit-top-left-wide": {
+          "rgb": [
+            12.7455,
+            14.2658,
+            11.0606
+          ],
+          "redBlue": 1.152329,
+          "linearY": 0.00429959,
+          "greenRed": 1.5203
+        },
+        "lit-middle-reflecting": {
+          "rgb": [
+            2.9758,
+            23.8253,
+            29.2946
+          ],
+          "redBlue": 0.101581,
+          "linearY": 0.00755599,
+          "greenRed": 20.8495
+        }
+      }
+    }
+  },
+  "cropPixelsIdentical": {
+    "native-after-evening-restored": {
+      "narrow-left": true,
+      "wide-bottom-right": true,
+      "transom-right": true
+    },
+    "native-after-evening-fallback": {
+      "narrow-left": true,
+      "wide-bottom-right": true,
+      "transom-right": true
+    }
+  },
+  "surroundings": {
+    "A": {
+      "crops": {
+        "middleBollardPool": [
+          640,
+          642,
+          742,
+          679
+        ],
+        "leftBollardPool": [
+          177,
+          628,
+          214,
+          670
+        ],
+        "darkGroundBeyondPool": [
+          253,
+          693,
+          295,
+          728
+        ],
+        "brickLeftOfCentre": [
+          414,
+          425,
+          462,
+          475
+        ],
+        "houseBWindow": [
+          1248,
+          440,
+          1275,
+          461
+        ]
+      },
+      "captures": {
+        "web": {
+          "middleBollardPool": {
+            "rgb": [
+              89.111,
+              74.5511,
+              58.7589
+            ],
+            "y": 0.07604067
+          },
+          "leftBollardPool": {
+            "rgb": [
+              79.5386,
+              67.0875,
+              51.8404
+            ],
+            "y": 0.0715593
+          },
+          "darkGroundBeyondPool": {
+            "rgb": [
+              0.0905,
+              3.232,
+              1.8905
+            ],
+            "y": 0.00074889
+          },
+          "brickLeftOfCentre": {
+            "rgb": [
+              9.9779,
+              1.5808,
+              0.0942
+            ],
+            "y": 0.00099173
+          },
+          "houseBWindow": {
+            "rgb": [
+              12.6049,
+              17.4321,
+              20.649
+            ],
+            "y": 0.00745601
+          }
+        },
+        "before": {
+          "middleBollardPool": {
+            "rgb": [
+              84.7724,
+              62.8948,
+              26.3802
+            ],
+            "y": 0.0574296
+          },
+          "leftBollardPool": {
+            "rgb": [
+              75.4234,
+              56.1596,
+              23.3346
+            ],
+            "y": 0.0540229
+          },
+          "darkGroundBeyondPool": {
+            "rgb": [
+              11.5388,
+              13.9939,
+              0.0
+            ],
+            "y": 0.00389544
+          },
+          "brickLeftOfCentre": {
+            "rgb": [
+              15.5254,
+              3.7371,
+              0.6692
+            ],
+            "y": 0.0019006
+          },
+          "houseBWindow": {
+            "rgb": [
+              193.3245,
+              169.9312,
+              136.9153
+            ],
+            "y": 0.44501549
+          }
+        },
+        "after": {
+          "middleBollardPool": {
+            "rgb": [
+              86.2907,
+              64.0795,
+              27.0048
+            ],
+            "y": 0.05893722
+          },
+          "leftBollardPool": {
+            "rgb": [
+              75.9627,
+              56.5463,
+              23.3752
+            ],
+            "y": 0.05437418
+          },
+          "darkGroundBeyondPool": {
+            "rgb": [
+              11.4565,
+              13.9197,
+              0.0
+            ],
+            "y": 0.00386879
+          },
+          "brickLeftOfCentre": {
+            "rgb": [
+              15.4933,
+              3.7142,
+              0.6708
+            ],
+            "y": 0.00189302
+          },
+          "houseBWindow": {
+            "rgb": [
+              193.5979,
+              170.3986,
+              137.6596
+            ],
+            "y": 0.44711113
+          }
+        }
+      }
+    },
+    "C": {
+      "crops": {
+        "leftWindowSpill": [
+          93,
+          713,
+          175,
+          744
+        ],
+        "grassBeyondSpill": [
+          350,
+          780,
+          388,
+          804
+        ],
+        "brickLeftOfDoor": [
+          462,
+          482,
+          527,
+          522
+        ],
+        "brickRightOfDoor": [
+          1011,
+          481,
+          1056,
+          525
+        ]
+      },
+      "captures": {
+        "web": {
+          "leftWindowSpill": {
+            "rgb": [
+              38.284,
+              32.5952,
+              20.668
+            ],
+            "y": 0.01579308
+          },
+          "grassBeyondSpill": {
+            "rgb": [
+              3.1491,
+              5.7697,
+              0.0
+            ],
+            "y": 0.00145572
+          },
+          "brickLeftOfDoor": {
+            "rgb": [
+              12.6496,
+              1.0596,
+              5.8427
+            ],
+            "y": 0.00122029
+          },
+          "brickRightOfDoor": {
+            "rgb": [
+              9.4763,
+              1.5475,
+              0.9697
+            ],
+            "y": 0.00097401
+          }
+        },
+        "before": {
+          "leftWindowSpill": {
+            "rgb": [
+              11.6802,
+              11.1149,
+              0.0
+            ],
+            "y": 0.00318958
+          },
+          "grassBeyondSpill": {
+            "rgb": [
+              9.8695,
+              13.068,
+              0.0
+            ],
+            "y": 0.00355249
+          },
+          "brickLeftOfDoor": {
+            "rgb": [
+              14.9888,
+              3.755,
+              0.75
+            ],
+            "y": 0.00185529
+          },
+          "brickRightOfDoor": {
+            "rgb": [
+              15.6712,
+              3.7843,
+              0.7071
+            ],
+            "y": 0.0019187
+          }
+        },
+        "after": {
+          "leftWindowSpill": {
+            "rgb": [
+              11.6802,
+              11.1149,
+              0.0
+            ],
+            "y": 0.00318958
+          },
+          "grassBeyondSpill": {
+            "rgb": [
+              9.8695,
+              13.068,
+              0.0
+            ],
+            "y": 0.00355249
+          },
+          "brickLeftOfDoor": {
+            "rgb": [
+              14.9785,
+              3.7562,
+              0.745
+            ],
+            "y": 0.00185451
+          },
+          "brickRightOfDoor": {
+            "rgb": [
+              15.4722,
+              3.7561,
+              0.6899
+            ],
+            "y": 0.00189473
+          }
+        },
+        "fallback": {
+          "leftWindowSpill": {
+            "rgb": [
+              11.6637,
+              11.1172,
+              0.0
+            ],
+            "y": 0.00318892
+          },
+          "grassBeyondSpill": {
+            "rgb": [
+              9.92,
+              13.0877,
+              0.0
+            ],
+            "y": 0.00356096
+          },
+          "brickLeftOfDoor": {
+            "rgb": [
+              14.8608,
+              3.6985,
+              0.7208
+            ],
+            "y": 0.0018319
+          },
+          "brickRightOfDoor": {
+            "rgb": [
+              14.4131,
+              3.8167,
+              1.1662
+            ],
+            "y": 0.00183667
+          }
+        }
+      }
+    }
+  }
+}
