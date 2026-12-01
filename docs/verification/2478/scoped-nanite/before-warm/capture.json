@@ -1,0 +1,107 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "loadedLevels": [
+    "/Game/Lunden/Generated/Interaction/Level_l1007_interaction",
+    "/Game/Lunden/Generated/L1007World/Level_l1007_collision",
+    "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats",
+    "/Game/Lunden/Generated/l1007-entre/Level_l1007-entre",
+    "/Game/Lunden/Generated/Interaction/Level_hus-l_interaction",
+    "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction",
+    "/Game/Lunden/Generated/ExteriorWorld/Level_exterior_collision",
+    "/Game/Lunden/Generated/gard/Level_gard",
+    "/Game/Lunden/Generated/omgivning/Level_omgivning",
+    "/Game/Lunden/Generated/SiteWorld/Level_site_collision",
+    "/Game/Lunden/Generated/Lighting/Level_lighting",
+    "/Game/Lunden/Generated/FacadeLighting/Level_facade_lighting",
+    "/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage",
+    "/Game/Lunden/Generated/Interaction/Level_lift_buttons",
+    "/Game/Lunden/Avatar/Looks/Level_LundenMirror",
+    "/Game/Lunden/Generated/fond/Level_fond"
+  ],
+  "naniteOffInMemory": 3578,
+  "nanitePreparation": {
+    "mode": "all",
+    "renderCvars": {
+      "r.ShadowQuality": 0,
+      "r.GenerateMeshDistanceFields": 0,
+      "r.RayTracing": 0
+    },
+    "zonesFilter": null,
+    "zonesTouched": [
+      "fixture",
+      "fond",
+      "gard",
+      "hus-l",
+      "kvarteret",
+      "l1007",
+      "l1007-entre",
+      "l1007-tap-levers",
+      "l1007-uteplats",
+      "l1007-window-coverings",
+      "omgivning",
+      "vegetation"
+    ],
+    "cameras": 3,
+    "actorsScanned": 0,
+    "actorsMatched": 0,
+    "meshesConsidered": 3713,
+    "disabled": 3578,
+    "alreadyRaster": 135,
+    "seconds": 56.012
+  },
+  "date": "2026-06-21 14:00",
+  "shots": [
+    {
+      "xyz": [
+        30.0,
+        2640.0,
+        165.0
+      ],
+      "yaw": 66.0,
+      "pitch": -6.000000000000001,
+      "roll": -3.997592582270086e-16,
+      "horizontalFov": 70.0,
+      "width": 1280,
+      "height": 720,
+      "name": "unreal-hus-a-entrance-open",
+      "opened": [
+        "door_husa_l0_x222_z3090"
+      ]
+    },
+    {
+      "xyz": [
+        -7720.0,
+        4400.0,
+        -150.0
+      ],
+      "yaw": 0.0,
+      "pitch": 2.0,
+      "roll": -0.0,
+      "horizontalFov": 70.0,
+      "width": 1280,
+      "height": 720,
+      "name": "unreal-garage-door-open",
+      "opened": [
+        "door_garage_l0_xm7050_z4400"
+      ]
+    },
+    {
+      "xyz": [
+        -1380.0,
+        900.0,
+        165.0
+      ],
+      "yaw": 180.0,
+      "pitch": -4.0,
+      "roll": -0.0,
+      "horizontalFov": 70.0,
+      "width": 1280,
+      "height": 720,
+      "name": "unreal-hus-l-stairwell-door-open",
+      "opened": [
+        "door_husl_l0_xm1612_z948"
+      ]
+    }
+  ]
+}

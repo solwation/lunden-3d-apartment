@@ -1,0 +1,48 @@
+{
+  "views": [
+    {
+      "name": "unreal-garage-door-open",
+      "size": [
+        1280,
+        720
+      ],
+      "sizeMatch": true,
+      "sha256Before": "c2c7e842718ea51c3d67f07f9986b582ff08534c070f796a410cea238caab14a",
+      "sha256After": "c2c7e842718ea51c3d67f07f9986b582ff08534c070f796a410cea238caab14a",
+      "identical": true,
+      "differingPixels": 0,
+      "differingFraction": 0.0,
+      "maxChannelDiff": 0
+    },
+    {
+      "name": "unreal-hus-a-entrance-open",
+      "size": [
+        1280,
+        720
+      ],
+      "sizeMatch": true,
+      "sha256Before": "ce5ce09af458c6cc7228b998598b3c9d3b3d50fdae91b3fe6399375e98c5d19b",
+      "sha256After": "ce5ce09af458c6cc7228b998598b3c9d3b3d50fdae91b3fe6399375e98c5d19b",
+      "identical": true,
+      "differingPixels": 0,
+      "differingFraction": 0.0,
+      "maxChannelDiff": 0
+    },
+    {
+      "name": "unreal-hus-l-stairwell-door-open",
+      "size": [
+        1280,
+        720
+      ],
+      "sizeMatch": true,
+      "sha256Before": "85cae858f34093cf9a0bd00a8ed29b5fcdd8e2c51907e4c4a056838c3186266b",
+      "sha256After": "85cae858f34093cf9a0bd00a8ed29b5fcdd8e2c51907e4c4a056838c3186266b",
+      "identical": true,
+      "differingPixels": 0,
+      "differingFraction": 0.0,
+      "maxChannelDiff": 0
+    }
+  ],
+  "unmatchedFiles": [],
+  "allIdentical": true
+}

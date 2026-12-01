@@ -1,0 +1,16 @@
+{
+  "probe": "tools/unreal-engine/tests/capture_entrances.py (3 views, 1280x720, L_Lunden, Linux low profile, llvmpipe Vulkan SM5)",
+  "source": "g4-issue-2478 c622cd29 on origin/main c55dab14",
+  "runs": [
+    {"name": "before (cold)", "scope": "all", "runDir": "/mnt/d/LundenLinux/runs/20261201T124729678693-587173",
+     "wallSeconds": 368.2, "pythonStartToNaniteDoneSeconds": 80.9, "helperSeconds": 67.55, "pythonStartToFirstPngSeconds": 109.9,
+     "naniteDisabled": 3578, "staticMeshWaitRows": 146},
+    {"name": "after (scoped)", "scope": "auto -> camera", "runDir": "/mnt/d/LundenLinux/runs/20261201T131115457188-963135",
+     "wallSeconds": 282.1, "pythonStartToNaniteDoneSeconds": 66.9, "helperSeconds": 56.97, "pythonStartToFirstPngSeconds": 91.6,
+     "naniteDisabled": 3552, "actorsMatched": 3686, "actorsScanned": 8432, "staticMeshWaitRows": 74},
+    {"name": "before (warm rerun)", "scope": "all", "runDir": "/mnt/d/LundenLinux/runs/20261201T132531856716-1181932",
+     "wallSeconds": 277.6, "pythonStartToNaniteDoneSeconds": 65.8, "helperSeconds": 56.01, "pythonStartToFirstPngSeconds": 91.8,
+     "naniteDisabled": 3578, "staticMeshWaitRows": 77}
+  ],
+  "conclusion": "Scoped and legacy runs are byte-identical, but camera scoping keeps 3552 of 3578 meshes for these views; against the warm legacy rerun there is no measurable gain. The cold-vs-scoped difference is cache warm-up, not the patch."
+}
