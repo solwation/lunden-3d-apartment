@@ -140,6 +140,7 @@ if CAPTURE_MEASURE or CAPTURE_VISITORS:
     sky.light_component.set_editor_property("real_time_capture", True)
 settings_gus = u.GameUserSettings.get_game_user_settings()
 original_level = settings_gus.get_overall_scalability_level()
+original_window_mode = settings_gus.get_fullscreen_mode()
 saved_slot = save_isolation.isolate()
 
 
@@ -631,8 +632,28 @@ def ui_test():
         while gus.get_overall_scalability_level() != 1:  # settle on Låg, which is not the editor's default
             click("BtnQuality")
         quality = gus.get_overall_scalability_level()
+        if u.GameplayStatics.get_platform_name() == "Windows":
+            desktop = gus.get_desktop_resolution()
+            if desktop.x > 1 and desktop.y > 1:
+                modes = u.WindowMode
+                settings = u.get_default_object(u.load_class(
+                    None, "/Game/Lunden/UI/BFL_LundenSettings.BFL_LundenSettings_C"))
+                for start_mode, size, wanted in (
+                    (modes.WINDOWED_FULLSCREEN, (desktop.x - 1, desktop.y), modes.WINDOWED),
+                    (modes.WINDOWED, (desktop.x, desktop.y), modes.WINDOWED_FULLSCREEN),
+                    (modes.FULLSCREEN, (desktop.x - 1, desktop.y), modes.FULLSCREEN),
+                ):
+                    gus.set_fullscreen_mode(start_mode)
+                    settings.call_method("ApplyWindowsResolutionMode", (*size, state["game"]))
+                    actual_mode = gus.get_fullscreen_mode()
+                    if actual_mode != wanted:
+                        raise RuntimeError(f"Resolution {size} from {start_mode}: {actual_mode}, want {wanted}")
+                gus.set_fullscreen_mode(original_window_mode)
+                u.log("LUNDEN_UI_TEST windows resolution modes passed")
         click("BtnResolution")
         resolution = gus.get_screen_resolution()
+        window_mode = gus.get_fullscreen_mode()
+        desktop_after_click = gus.get_desktop_resolution()
         click("BtnFps")
         yield from frames(2)
         fps_visible = str(hud.get_editor_property("Fps").get_visibility())
@@ -689,7 +710,9 @@ def ui_test():
         stored = {k: setting(k) for k in ("graphics.quality", "graphics.resolution", "hud.fps", "hud.map", "mouse.sensitivity",
                                           "mouse.invertY", "audio.master", "audio.music", "audio.effects")}
         result["settings"] = {"qualityBefore": before, "qualityAfterOneClick": after_click, "quality": quality,
-                              "resolution": [resolution.x, resolution.y], "fpsVisibility": fps_visible,
+                              "resolution": [resolution.x, resolution.y], "windowMode": str(window_mode),
+                              "desktopResolution": [desktop_after_click.x, desktop_after_click.y],
+                              "fpsVisibility": fps_visible,
                               "showFps": hud.get_editor_property("ShowFps"), "lookDegrees": look, "invertContext": invert,
                               "saved": stored, "labels": labels()}
         u.log(f"LUNDEN_UI_TEST settings {json.dumps(result['settings'], ensure_ascii=False)}")
@@ -719,15 +742,19 @@ def ui_test():
 
         # Restart: the editor's own values are moved away first, so only the save can bring them back
         gus.set_overall_scalability_level(4)
-        gus.set_screen_resolution(u.IntPoint(1024, 768))
+        other_size = (800, 600) if (resolution.x, resolution.y) == (1024, 768) else (1024, 768)
+        gus.set_screen_resolution(u.IntPoint(*other_size))
         gus.apply_settings(False)
         yield from session()
         pawn, hud = state["pawn"], state["hud"]
         check_map("restartRestoresSavedMap", True, "true")
         result["mapShortcut"] = map_shortcut
         u.log("LUNDEN_UI_TEST mapShortcut " + json.dumps(map_shortcut))
+        desktop_after_restart = gus.get_desktop_resolution()
         back = {"quality": gus.get_overall_scalability_level(), "resolution": [gus.get_screen_resolution().x,
                 gus.get_screen_resolution().y], "lookDegrees": pawn.get_editor_property("LookDegrees"),
+                "windowMode": str(gus.get_fullscreen_mode()),
+                "desktopResolution": [desktop_after_restart.x, desktop_after_restart.y],
                 "invertContext": state["input"].has_mapping_context(u.load_object(None, IMC_INVERT)),
                 "showMap": hud.get_editor_property("ShowMap"),
                 "showFps": hud.get_editor_property("ShowFps"), "fpsVisibility": str(hud.get_editor_property("Fps").get_visibility()),
@@ -749,4 +776,5 @@ def ui_test():
     finally:
         levels.editor_request_end_play()
         yield from save_isolation.restore_after_play(saved_slot, editor)
-        u.GameUserSettings.get_game_user_settings().set_overall_scalability_level(original_level)
+        settings_gus.set_overall_scalability_level(original_level)
+        settings_gus.set_fullscreen_mode(original_window_mode)

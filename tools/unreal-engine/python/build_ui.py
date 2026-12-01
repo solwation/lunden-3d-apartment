@@ -599,6 +599,29 @@ def library(values, extensions):
         done = h.g.add_return_node()
         h.ret(done, Next=out(get, "Item"))
 
+    # Borderless Windows uses the desktop-sized viewport. Choose a real window for a smaller pixel size.
+    g, p, _ = function(bp, "ApplyWindowsResolutionMode", [("Width", INT), ("Height", INT)])
+    gus = g.pure("GameUserSettings:GetGameUserSettings")
+    platform = g.pure("GameplayStatics:GetPlatformName")
+    g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=platform, B="Windows"))
+    mode = g.pure("GameUserSettings:GetFullscreenMode", target=gus)
+    # EWindowMode::Fullscreen is 0. Keep exclusive mode when it was chosen outside this menu.
+    g.branch(g.pure("KismetMathLibrary:NotEqual_ByteByte", A=mode, B=0))
+    desktop = g.named("Utilities|Struct|BreakIntPoint")
+    link(g.pure("GameUserSettings:GetDesktopResolution", target=gus),
+         either(desktop, ("IntPoint", "InIntPoint"), BP.find_input_pin))
+    desktop_width, desktop_height = out(desktop, "X"), out(desktop, "Y")
+    width_fits = g.pure("KismetMathLibrary:LessEqual_IntInt", A=p["Width"], B=desktop_width)
+    height_fits = g.pure("KismetMathLibrary:LessEqual_IntInt", A=p["Height"], B=desktop_height)
+    g.branch(g.pure("KismetMathLibrary:BooleanAND", A=width_fits, B=height_fits))
+    matches_width = g.pure("KismetMathLibrary:EqualEqual_IntInt", A=p["Width"], B=desktop_width)
+    matches_height = g.pure("KismetMathLibrary:EqualEqual_IntInt", A=p["Height"], B=desktop_height)
+    smaller = g.branch(g.pure("KismetMathLibrary:BooleanAND", A=matches_width, B=matches_height))
+    g.run("GameUserSettings:SetFullscreenMode", target=gus, InFullscreenMode="WindowedFullscreen")
+    windowed = Graph(g.g, smaller)
+    windowed.x, windowed.y = g.x, 550
+    windowed.run("GameUserSettings:SetFullscreenMode", target=gus, InFullscreenMode="Windowed")
+
     # ApplyGraphics(): the saved scalability level (else the current one) and the saved resolution, applied at once
     g, _, _ = function(bp, "ApplyGraphics")
     gus = g.pure("GameUserSettings:GetGameUserSettings")
@@ -626,6 +649,7 @@ def library(values, extensions):
     feed(make, "X", width)
     feed(make, "Y", height)
     g.run("GameUserSettings:SetScreenResolution", target=gus, Resolution=either(make, ("IntPoint", "ReturnValue"), BP.find_output_pin))
+    g.run(lib + ":ApplyWindowsResolutionMode", Width=width, Height=height)
     g.run("GameUserSettings:ApplySettings", target=gus, bCheckForCommandLineOverrides=False)
     skip = Graph(g.g, no_resolution)
     skip.x, skip.y = g.x - 300, 500
