@@ -36,8 +36,9 @@ for i,r in enumerate(rows):
         differences["position (actual, expected)"] = [position, r["xyz"]]
     if len(values) < len(r["values"]) or any(not math.isclose(x,y,abs_tol=.005) for x,y in zip(values,r["values"])):
         differences["custom primitive data (actual, expected)"] = [list(values), r["values"]]
-    if material_name != "M_Facade_" + r["kind"]:
-        differences["material"] = material_name
+    expected_material = builder.DISPLAY_WINDOW.rsplit("/", 1)[-1] if r.get("plainGlazing") else "M_Facade_" + r["kind"]
+    if material_name != expected_material:
+        differences["material (actual, expected)"] = [material_name, expected_material]
     if collision != u.CollisionEnabled.NO_COLLISION:
         differences["collision"] = str(collision)
     if differences:

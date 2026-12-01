@@ -1,0 +1,15 @@
+[2026.12.01-06.56.30:180][  0]LogPython: LUNDEN_FACADE_OK unchanged
+UnrealEditor-Cmd exit code 0; python errors 0
+[2026.12.01-06.57.26:349][  0]LogPython: Error: RuntimeError: Facade_A_window_764: {'material': 'M_FacadeDisplayWindow'}
+UnrealEditor-Cmd exit code -1; python errors 8
+[2026.12.01-06.59.50:775][  0]LogPython: LUNDEN_FACADE_LIGHTING_OK 1497 saved faces, 3 ground glows, display wash, bollard bands, 2 near/far pergolas and seven controller steps
+UnrealEditor-Cmd exit code 0; python errors 0
+[2026.12.01-06.57.59:728][  0]LogD3D12RHI: Display: Creating D3D12 RHI with Max Feature Level SM6
+[2026.12.01-06.57.59:728][  0]LogD3D12RHI: Display: Creating D3D12 RHI with Max Feature Level SM6
+[2026.12.01-06.58.51:340][  0]LogPython: LUNDEN_GARAGE_SAVED_OK 14 saved rooms, no G window-light planes, 12 saved-map day and dusk captures
+UnrealEditor-Cmd exit code 0
+Unreal export is current: 15 files, 9446 nodes (9446 ids, each in one zone), 328 sources (exported from e3570246, HEAD c6b6ab59)
+facade-lighting.test.mjs: 1 passed, 0 failed.
+5,553 saved package and export checksums identical before and after the Windows checks.
+[2026.12.01-07.05.34:283][  0]LogPython: LUNDEN_GARAGE_SAVED_OK 14 saved rooms, no G window-light planes, 4 saved-map Nanite fallback captures
+Windows Nanite-off comparison exit 0. All 5,553 saved package and export checksums still identical.

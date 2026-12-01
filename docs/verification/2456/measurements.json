@@ -1,0 +1,1090 @@
+{
+  "retaining-wall-day": [
+    {
+      "actor": "Facade_G_room_665",
+      "boxXYXY": [
+        231,
+        435,
+        309,
+        487
+      ],
+      "native": {
+        "pixels": 4056,
+        "visibleRGB": [
+          118.372041,
+          120.227564,
+          115.460799
+        ],
+        "hiddenRGB": [
+          108.31287,
+          148.282544,
+          158.808679
+        ],
+        "visibleLinearY": 0.190677,
+        "hiddenLinearY": 0.273959,
+        "changedPixels": 4056,
+        "changedByAtLeastEight": 4056,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 4056,
+        "visibleRGB": [
+          145.097633,
+          144.849852,
+          139.527613
+        ],
+        "hiddenRGB": [
+          103.594921,
+          146.155325,
+          160.183185
+        ],
+        "visibleLinearY": 0.288162,
+        "hiddenLinearY": 0.266287,
+        "changedPixels": 4056,
+        "changedByAtLeastEight": 4056,
+        "restoredChangedPixels": 0
+      }
+    },
+    {
+      "actor": "Facade_G_room_666",
+      "boxXYXY": [
+        326,
+        417,
+        374,
+        485
+      ],
+      "native": {
+        "pixels": 3264,
+        "visibleRGB": [
+          139.501225,
+          146.90962,
+          147.560049
+        ],
+        "hiddenRGB": [
+          134.108762,
+          171.793505,
+          181.497549
+        ],
+        "visibleLinearY": 0.28981,
+        "hiddenLinearY": 0.379959,
+        "changedPixels": 3264,
+        "changedByAtLeastEight": 3264,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 3264,
+        "visibleRGB": [
+          169.140012,
+          175.840993,
+          178.216912
+        ],
+        "hiddenRGB": [
+          132.165748,
+          169.36826,
+          181.983456
+        ],
+        "visibleLinearY": 0.436988,
+        "hiddenLinearY": 0.36914,
+        "changedPixels": 3264,
+        "changedByAtLeastEight": 3264,
+        "restoredChangedPixels": 0
+      }
+    },
+    {
+      "actor": "Facade_G_room_667",
+      "boxXYXY": [
+        710,
+        435,
+        784,
+        487
+      ],
+      "native": {
+        "pixels": 3848,
+        "visibleRGB": [
+          80.995062,
+          84.087318,
+          83.397869
+        ],
+        "hiddenRGB": [
+          123.530665,
+          163.192308,
+          171.16736
+        ],
+        "visibleLinearY": 0.091547,
+        "hiddenLinearY": 0.339847,
+        "changedPixels": 3848,
+        "changedByAtLeastEight": 3848,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 3848,
+        "visibleRGB": [
+          101.18841,
+          101.036902,
+          99.816788
+        ],
+        "hiddenRGB": [
+          125.293399,
+          167.059252,
+          179.447245
+        ],
+        "visibleLinearY": 0.136415,
+        "hiddenLinearY": 0.362063,
+        "changedPixels": 3848,
+        "changedByAtLeastEight": 3848,
+        "restoredChangedPixels": 0
+      }
+    },
+    {
+      "actor": "Facade_G_room_668",
+      "boxXYXY": [
+        803,
+        417,
+        848,
+        485
+      ],
+      "native": {
+        "pixels": 3060,
+        "visibleRGB": [
+          143.282353,
+          146.339216,
+          141.768627
+        ],
+        "hiddenRGB": [
+          142.164052,
+          179.469935,
+          186.0
+        ],
+        "visibleLinearY": 0.285105,
+        "hiddenLinearY": 0.417414,
+        "changedPixels": 3060,
+        "changedByAtLeastEight": 3060,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 3060,
+        "visibleRGB": [
+          174.606863,
+          176.362418,
+          171.87451
+        ],
+        "hiddenRGB": [
+          145.251634,
+          182.48366,
+          191.202614
+        ],
+        "visibleLinearY": 0.432909,
+        "hiddenLinearY": 0.434923,
+        "changedPixels": 3060,
+        "changedByAtLeastEight": 3060,
+        "restoredChangedPixels": 0
+      }
+    },
+    {
+      "actor": "Facade_G_room_669",
+      "boxXYXY": [
+        1037,
+        435,
+        1115,
+        487
+      ],
+      "native": {
+        "pixels": 4056,
+        "visibleRGB": [
+          118.900148,
+          117.933432,
+          102.088018
+        ],
+        "hiddenRGB": [
+          105.953156,
+          145.263807,
+          154.518738
+        ],
+        "visibleLinearY": 0.183049,
+        "hiddenLinearY": 0.261862,
+        "changedPixels": 4056,
+        "changedByAtLeastEight": 4056,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 4056,
+        "visibleRGB": [
+          146.073471,
+          142.446252,
+          122.862673
+        ],
+        "hiddenRGB": [
+          101.549803,
+          141.605523,
+          153.070266
+        ],
+        "visibleLinearY": 0.27808,
+        "hiddenLinearY": 0.248652,
+        "changedPixels": 4056,
+        "changedByAtLeastEight": 4056,
+        "restoredChangedPixels": 0
+      }
+    },
+    {
+      "actor": "Facade_G_room_670",
+      "boxXYXY": [
+        1132,
+        417,
+        1182,
+        485
+      ],
+      "native": {
+        "pixels": 3400,
+        "visibleRGB": [
+          128.758824,
+          130.450588,
+          125.125588
+        ],
+        "hiddenRGB": [
+          138.147353,
+          174.940588,
+          183.258824
+        ],
+        "visibleLinearY": 0.236568,
+        "hiddenLinearY": 0.396109,
+        "changedPixels": 3400,
+        "changedByAtLeastEight": 3400,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 3400,
+        "visibleRGB": [
+          155.888235,
+          155.224118,
+          149.728235
+        ],
+        "hiddenRGB": [
+          136.193529,
+          173.246765,
+          184.934706
+        ],
+        "visibleLinearY": 0.35234,
+        "hiddenLinearY": 0.388441,
+        "changedPixels": 3400,
+        "changedByAtLeastEight": 3400,
+        "restoredChangedPixels": 0
+      }
+    }
+  ],
+  "retaining-wall-dusk": [
+    {
+      "actor": "Facade_G_room_665",
+      "boxXYXY": [
+        231,
+        435,
+        309,
+        487
+      ],
+      "native": {
+        "pixels": 4056,
+        "visibleRGB": [
+          8.586292,
+          8.57002,
+          5.279832
+        ],
+        "hiddenRGB": [
+          1.564349,
+          19.761341,
+          25.067308
+        ],
+        "visibleLinearY": 0.002569,
+        "hiddenLinearY": 0.005775,
+        "changedPixels": 4056,
+        "changedByAtLeastEight": 4056,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 4056,
+        "visibleRGB": [
+          7.509122,
+          7.736193,
+          6.210306
+        ],
+        "hiddenRGB": [
+          1.581854,
+          21.607742,
+          32.31854
+        ],
+        "visibleLinearY": 0.002354,
+        "hiddenLinearY": 0.006825,
+        "changedPixels": 4056,
+        "changedByAtLeastEight": 4056,
+        "restoredChangedPixels": 0
+      }
+    },
+    {
+      "actor": "Facade_G_room_666",
+      "boxXYXY": [
+        326,
+        417,
+        374,
+        485
+      ],
+      "native": {
+        "pixels": 3264,
+        "visibleRGB": [
+          10.352941,
+          14.775735,
+          15.808824
+        ],
+        "hiddenRGB": [
+          3.696998,
+          23.656863,
+          29.087623
+        ],
+        "visibleLinearY": 0.004478,
+        "hiddenLinearY": 0.007544,
+        "changedPixels": 3264,
+        "changedByAtLeastEight": 3264,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 3264,
+        "visibleRGB": [
+          10.462929,
+          15.167892,
+          17.661152
+        ],
+        "hiddenRGB": [
+          3.703125,
+          24.689645,
+          34.598039
+        ],
+        "visibleLinearY": 0.00466,
+        "hiddenLinearY": 0.008269,
+        "changedPixels": 3264,
+        "changedByAtLeastEight": 3264,
+        "restoredChangedPixels": 0
+      }
+    },
+    {
+      "actor": "Facade_G_room_667",
+      "boxXYXY": [
+        710,
+        435,
+        784,
+        487
+      ],
+      "native": {
+        "pixels": 3848,
+        "visibleRGB": [
+          2.622141,
+          2.163202,
+          1.493763
+        ],
+        "hiddenRGB": [
+          2.461538,
+          22.49974,
+          27.519231
+        ],
+        "visibleLinearY": 0.000672,
+        "hiddenLinearY": 0.006976,
+        "changedPixels": 3848,
+        "changedByAtLeastEight": 3848,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 3848,
+        "visibleRGB": [
+          1.741164,
+          1.678274,
+          2.904626
+        ],
+        "hiddenRGB": [
+          3.061071,
+          25.198805,
+          35.842256
+        ],
+        "visibleLinearY": 0.00054,
+        "hiddenLinearY": 0.008623,
+        "changedPixels": 3848,
+        "changedByAtLeastEight": 3848,
+        "restoredChangedPixels": 0
+      }
+    },
+    {
+      "actor": "Facade_G_room_668",
+      "boxXYXY": [
+        803,
+        417,
+        848,
+        485
+      ],
+      "native": {
+        "pixels": 3060,
+        "visibleRGB": [
+          12.153922,
+          13.304248,
+          9.570588
+        ],
+        "hiddenRGB": [
+          4.152614,
+          24.941503,
+          29.381373
+        ],
+        "visibleLinearY": 0.003973,
+        "hiddenLinearY": 0.008105,
+        "changedPixels": 3060,
+        "changedByAtLeastEight": 3060,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 3060,
+        "visibleRGB": [
+          10.969281,
+          12.615359,
+          10.563725
+        ],
+        "hiddenRGB": [
+          4.914379,
+          27.114052,
+          36.041503
+        ],
+        "visibleLinearY": 0.003736,
+        "hiddenLinearY": 0.009495,
+        "changedPixels": 3060,
+        "changedByAtLeastEight": 3060,
+        "restoredChangedPixels": 0
+      }
+    },
+    {
+      "actor": "Facade_G_room_669",
+      "boxXYXY": [
+        1037,
+        435,
+        1115,
+        487
+      ],
+      "native": {
+        "pixels": 4056,
+        "visibleRGB": [
+          15.590483,
+          13.753945,
+          2.786489
+        ],
+        "hiddenRGB": [
+          1.517012,
+          19.186884,
+          24.121302
+        ],
+        "visibleLinearY": 0.004573,
+        "hiddenLinearY": 0.005541,
+        "changedPixels": 4056,
+        "changedByAtLeastEight": 4056,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 4056,
+        "visibleRGB": [
+          14.718935,
+          12.990385,
+          3.041174
+        ],
+        "hiddenRGB": [
+          1.558185,
+          20.341223,
+          30.088264
+        ],
+        "visibleLinearY": 0.004316,
+        "hiddenLinearY": 0.006229,
+        "changedPixels": 4056,
+        "changedByAtLeastEight": 4056,
+        "restoredChangedPixels": 0
+      }
+    },
+    {
+      "actor": "Facade_G_room_670",
+      "boxXYXY": [
+        1132,
+        417,
+        1182,
+        485
+      ],
+      "native": {
+        "pixels": 3400,
+        "visibleRGB": [
+          11.530294,
+          11.222059,
+          7.414118
+        ],
+        "hiddenRGB": [
+          3.755,
+          23.946471,
+          28.976765
+        ],
+        "visibleLinearY": 0.003639,
+        "hiddenLinearY": 0.007659,
+        "changedPixels": 3400,
+        "changedByAtLeastEight": 3400,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 3400,
+        "visibleRGB": [
+          10.524412,
+          10.518529,
+          8.022353
+        ],
+        "hiddenRGB": [
+          3.792647,
+          25.364706,
+          35.010882
+        ],
+        "visibleLinearY": 0.003388,
+        "hiddenLinearY": 0.00859,
+        "changedPixels": 3400,
+        "changedByAtLeastEight": 3400,
+        "restoredChangedPixels": 0
+      }
+    }
+  ],
+  "box-wall-b-day": [
+    {
+      "actor": "Facade_G_room_671",
+      "boxXYXY": [
+        329,
+        434,
+        410,
+        489
+      ],
+      "native": {
+        "pixels": 4455,
+        "visibleRGB": [
+          116.159596,
+          114.921212,
+          109.215713
+        ],
+        "hiddenRGB": [
+          113.412121,
+          138.383838,
+          141.591246
+        ],
+        "visibleLinearY": 0.190879,
+        "hiddenLinearY": 0.266924,
+        "changedPixels": 3667,
+        "changedByAtLeastEight": 3632,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 4455,
+        "visibleRGB": [
+          138.845118,
+          137.007407,
+          131.782941
+        ],
+        "hiddenRGB": [
+          118.165208,
+          145.425814,
+          151.059259
+        ],
+        "visibleLinearY": 0.290622,
+        "hiddenLinearY": 0.302734,
+        "changedPixels": 3636,
+        "changedByAtLeastEight": 3635,
+        "restoredChangedPixels": 30
+      }
+    },
+    {
+      "actor": "Facade_G_room_672",
+      "boxXYXY": [
+        428,
+        415,
+        478,
+        487
+      ],
+      "native": {
+        "pixels": 3600,
+        "visibleRGB": [
+          84.685833,
+          85.203333,
+          76.663889
+        ],
+        "hiddenRGB": [
+          101.870278,
+          123.122778,
+          124.321944
+        ],
+        "visibleLinearY": 0.103078,
+        "hiddenLinearY": 0.225653,
+        "changedPixels": 2767,
+        "changedByAtLeastEight": 2713,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 3600,
+        "visibleRGB": [
+          104.954167,
+          104.693611,
+          95.819444
+        ],
+        "hiddenRGB": [
+          112.360833,
+          135.885278,
+          138.776667
+        ],
+        "visibleLinearY": 0.160476,
+        "hiddenLinearY": 0.27718,
+        "changedPixels": 2724,
+        "changedByAtLeastEight": 2724,
+        "restoredChangedPixels": 62
+      }
+    },
+    {
+      "actor": "Facade_G_room_673",
+      "boxXYXY": [
+        651,
+        434,
+        729,
+        489
+      ],
+      "native": {
+        "pixels": 4290,
+        "visibleRGB": [
+          133.801399,
+          139.648019,
+          143.265501
+        ],
+        "hiddenRGB": [
+          112.184382,
+          149.787413,
+          159.261072
+        ],
+        "visibleLinearY": 0.264805,
+        "hiddenLinearY": 0.283427,
+        "changedPixels": 4290,
+        "changedByAtLeastEight": 4290,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 4290,
+        "visibleRGB": [
+          164.055478,
+          169.344522,
+          174.8662
+        ],
+        "hiddenRGB": [
+          113.24965,
+          151.536597,
+          163.660373
+        ],
+        "visibleLinearY": 0.409096,
+        "hiddenLinearY": 0.293461,
+        "changedPixels": 4290,
+        "changedByAtLeastEight": 4290,
+        "restoredChangedPixels": 5
+      }
+    },
+    {
+      "actor": "Facade_G_room_674",
+      "boxXYXY": [
+        750,
+        415,
+        797,
+        487
+      ],
+      "native": {
+        "pixels": 3384,
+        "visibleRGB": [
+          109.21513,
+          114.010934,
+          111.847222
+        ],
+        "hiddenRGB": [
+          113.194444,
+          151.781619,
+          161.343972
+        ],
+        "visibleLinearY": 0.169191,
+        "hiddenLinearY": 0.291259,
+        "changedPixels": 3384,
+        "changedByAtLeastEight": 3384,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 3384,
+        "visibleRGB": [
+          134.836288,
+          138.62234,
+          136.263593
+        ],
+        "hiddenRGB": [
+          115.019208,
+          154.871749,
+          167.91844
+        ],
+        "visibleLinearY": 0.259979,
+        "hiddenLinearY": 0.307764,
+        "changedPixels": 3384,
+        "changedByAtLeastEight": 3384,
+        "restoredChangedPixels": 0
+      }
+    },
+    {
+      "actor": "Facade_G_room_675",
+      "boxXYXY": [
+        971,
+        434,
+        1051,
+        489
+      ],
+      "native": {
+        "pixels": 4400,
+        "visibleRGB": [
+          68.253182,
+          59.766136,
+          49.297273
+        ],
+        "hiddenRGB": [
+          71.467955,
+          86.100227,
+          82.496591
+        ],
+        "visibleLinearY": 0.055574,
+        "hiddenLinearY": 0.120722,
+        "changedPixels": 2506,
+        "changedByAtLeastEight": 2470,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 4400,
+        "visibleRGB": [
+          88.675909,
+          78.753409,
+          67.243182
+        ],
+        "hiddenRGB": [
+          90.56,
+          105.647273,
+          102.221591
+        ],
+        "visibleLinearY": 0.096086,
+        "hiddenLinearY": 0.182313,
+        "changedPixels": 2472,
+        "changedByAtLeastEight": 2472,
+        "restoredChangedPixels": 0
+      }
+    },
+    {
+      "actor": "Facade_G_room_676",
+      "boxXYXY": [
+        1068,
+        415,
+        1119,
+        487
+      ],
+      "native": {
+        "pixels": 3672,
+        "visibleRGB": [
+          107.966503,
+          109.19744,
+          103.264978
+        ],
+        "hiddenRGB": [
+          100.849946,
+          141.012255,
+          152.171024
+        ],
+        "visibleLinearY": 0.154439,
+        "hiddenLinearY": 0.248656,
+        "changedPixels": 3672,
+        "changedByAtLeastEight": 3672,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 3672,
+        "visibleRGB": [
+          134.612473,
+          134.534858,
+          127.821623
+        ],
+        "hiddenRGB": [
+          113.706155,
+          155.562092,
+          169.537582
+        ],
+        "visibleLinearY": 0.243178,
+        "hiddenLinearY": 0.309105,
+        "changedPixels": 3672,
+        "changedByAtLeastEight": 3672,
+        "restoredChangedPixels": 0
+      }
+    }
+  ],
+  "box-wall-b-dusk": [
+    {
+      "actor": "Facade_G_room_671",
+      "boxXYXY": [
+        329,
+        434,
+        410,
+        489
+      ],
+      "native": {
+        "pixels": 4455,
+        "visibleRGB": [
+          8.028732,
+          9.176207,
+          8.463973
+        ],
+        "hiddenRGB": [
+          3.028956,
+          18.263973,
+          21.441077
+        ],
+        "visibleLinearY": 0.002793,
+        "hiddenLinearY": 0.005626,
+        "changedPixels": 3614,
+        "changedByAtLeastEight": 3601,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 4455,
+        "visibleRGB": [
+          7.779574,
+          9.260157,
+          9.478788
+        ],
+        "hiddenRGB": [
+          3.145006,
+          19.907744,
+          24.48193
+        ],
+        "visibleLinearY": 0.002848,
+        "hiddenLinearY": 0.006479,
+        "changedPixels": 3636,
+        "changedByAtLeastEight": 3613,
+        "restoredChangedPixels": 0
+      }
+    },
+    {
+      "actor": "Facade_G_room_672",
+      "boxXYXY": [
+        428,
+        415,
+        478,
+        487
+      ],
+      "native": {
+        "pixels": 3600,
+        "visibleRGB": [
+          5.772222,
+          7.370833,
+          4.958056
+        ],
+        "hiddenRGB": [
+          2.616667,
+          15.851389,
+          18.466944
+        ],
+        "visibleLinearY": 0.002138,
+        "hiddenLinearY": 0.004724,
+        "changedPixels": 2694,
+        "changedByAtLeastEight": 2694,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 3600,
+        "visibleRGB": [
+          5.662778,
+          7.540833,
+          5.680556
+        ],
+        "hiddenRGB": [
+          3.066111,
+          18.151389,
+          21.825278
+        ],
+        "visibleLinearY": 0.002182,
+        "hiddenLinearY": 0.005833,
+        "changedPixels": 2724,
+        "changedByAtLeastEight": 2702,
+        "restoredChangedPixels": 4
+      }
+    },
+    {
+      "actor": "Facade_G_room_673",
+      "boxXYXY": [
+        651,
+        434,
+        729,
+        489
+      ],
+      "native": {
+        "pixels": 4290,
+        "visibleRGB": [
+          9.334033,
+          12.948252,
+          16.130536
+        ],
+        "hiddenRGB": [
+          2.557809,
+          21.102098,
+          25.0662
+        ],
+        "visibleLinearY": 0.003946,
+        "hiddenLinearY": 0.006341,
+        "changedPixels": 4290,
+        "changedByAtLeastEight": 4268,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 4290,
+        "visibleRGB": [
+          9.485781,
+          13.362238,
+          16.979254
+        ],
+        "hiddenRGB": [
+          2.770396,
+          21.639161,
+          26.68042
+        ],
+        "visibleLinearY": 0.004097,
+        "hiddenLinearY": 0.006654,
+        "changedPixels": 4290,
+        "changedByAtLeastEight": 4288,
+        "restoredChangedPixels": 9
+      }
+    },
+    {
+      "actor": "Facade_G_room_674",
+      "boxXYXY": [
+        750,
+        415,
+        797,
+        487
+      ],
+      "native": {
+        "pixels": 3384,
+        "visibleRGB": [
+          5.682624,
+          8.429374,
+          6.95656
+        ],
+        "hiddenRGB": [
+          2.835993,
+          22.234338,
+          26.922872
+        ],
+        "visibleLinearY": 0.002396,
+        "hiddenLinearY": 0.006885,
+        "changedPixels": 3384,
+        "changedByAtLeastEight": 3231,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 3384,
+        "visibleRGB": [
+          4.948877,
+          8.23818,
+          8.132683
+        ],
+        "hiddenRGB": [
+          3.388889,
+          24.320626,
+          32.877364
+        ],
+        "visibleLinearY": 0.002347,
+        "hiddenLinearY": 0.008149,
+        "changedPixels": 3384,
+        "changedByAtLeastEight": 3241,
+        "restoredChangedPixels": 21
+      }
+    },
+    {
+      "actor": "Facade_G_room_675",
+      "boxXYXY": [
+        971,
+        434,
+        1051,
+        489
+      ],
+      "native": {
+        "pixels": 4400,
+        "visibleRGB": [
+          3.445,
+          1.732955,
+          0.596136
+        ],
+        "hiddenRGB": [
+          1.679545,
+          10.492273,
+          12.335
+        ],
+        "visibleLinearY": 0.000612,
+        "hiddenLinearY": 0.002964,
+        "changedPixels": 2451,
+        "changedByAtLeastEight": 2451,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 4400,
+        "visibleRGB": [
+          2.5675,
+          1.150682,
+          1.196818
+        ],
+        "hiddenRGB": [
+          1.473182,
+          11.200227,
+          14.799773
+        ],
+        "visibleLinearY": 0.000442,
+        "hiddenLinearY": 0.003365,
+        "changedPixels": 2472,
+        "changedByAtLeastEight": 2462,
+        "restoredChangedPixels": 0
+      }
+    },
+    {
+      "actor": "Facade_G_room_676",
+      "boxXYXY": [
+        1068,
+        415,
+        1119,
+        487
+      ],
+      "native": {
+        "pixels": 3672,
+        "visibleRGB": [
+          7.608932,
+          7.211329,
+          3.114924
+        ],
+        "hiddenRGB": [
+          1.760076,
+          19.961329,
+          24.6122
+        ],
+        "visibleLinearY": 0.00214,
+        "hiddenLinearY": 0.005872,
+        "changedPixels": 3672,
+        "changedByAtLeastEight": 3672,
+        "restoredChangedPixels": 0
+      },
+      "web": {
+        "pixels": 3672,
+        "visibleRGB": [
+          7.286765,
+          7.0128,
+          3.31073
+        ],
+        "hiddenRGB": [
+          1.837418,
+          20.501634,
+          26.493736
+        ],
+        "visibleLinearY": 0.002083,
+        "hiddenLinearY": 0.006183,
+        "changedPixels": 3672,
+        "changedByAtLeastEight": 3672,
+        "restoredChangedPixels": 4
+      }
+    }
+  ]
+}

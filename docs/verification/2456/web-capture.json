@@ -1,0 +1,1467 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 810
+  },
+  "shots": [
+    {
+      "name": "retaining-wall-day",
+      "garageRoomsHidden": false,
+      "facade": {
+        "wallLight": {
+          "doorLampWash": 0,
+          "doorLampPools": 0,
+          "loggiaLampWash": 0,
+          "loggiaLampPools": 0
+        },
+        "husLEmission": 0,
+        "schedule": {
+          "A": {
+            "on": 0,
+            "total": 252
+          },
+          "B": {
+            "on": 0,
+            "total": 197
+          },
+          "C": {
+            "on": 0,
+            "total": 200
+          }
+        }
+      },
+      "eye": [
+        -56,
+        -1.38,
+        58.5
+      ],
+      "yaw": 0,
+      "pitch": 5,
+      "day": [
+        2026,
+        6,
+        21,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          5199.651452730978,
+          0.5615735151150147,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.07818742179702069,
+          0.2746773120495699,
+          0.6307571363387763
+        ],
+        "horizon": [
+          0.623960391667596,
+          0.7454042095350284,
+          0.8387990117372213
+        ]
+      },
+      "pool": [],
+      "dark": false,
+      "smallLampsOn": [],
+      "forced": false,
+      "moon": {
+        "illum": 0.4584773242846291,
+        "elong": 1.4876552237745946,
+        "dir": [
+          0.7190308315424737,
+          0.17379231682673568,
+          -0.6728973873506529
+        ]
+      },
+      "sun": [
+        0.3290249069149738,
+        0.832794289174853,
+        0.44519241070277027
+      ]
+    },
+    {
+      "name": "retaining-wall-day-rooms-hidden",
+      "garageRoomsHidden": true,
+      "facade": {
+        "wallLight": {
+          "doorLampWash": 0,
+          "doorLampPools": 0,
+          "loggiaLampWash": 0,
+          "loggiaLampPools": 0
+        },
+        "husLEmission": 0,
+        "schedule": {
+          "A": {
+            "on": 0,
+            "total": 252
+          },
+          "B": {
+            "on": 0,
+            "total": 197
+          },
+          "C": {
+            "on": 0,
+            "total": 200
+          }
+        }
+      },
+      "eye": [
+        -56,
+        -1.38,
+        58.5
+      ],
+      "yaw": 0,
+      "pitch": 5,
+      "day": [
+        2026,
+        6,
+        21,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          5199.601660265285,
+          0.6417983016544895,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.07818742179702069,
+          0.2746773120495699,
+          0.6307571363387763
+        ],
+        "horizon": [
+          0.623960391667596,
+          0.7454042095350284,
+          0.8387990117372213
+        ]
+      },
+      "pool": [],
+      "dark": false,
+      "smallLampsOn": [],
+      "forced": false,
+      "moon": {
+        "illum": 0.4584773242846291,
+        "elong": 1.4876552237745946,
+        "dir": [
+          0.7190308315424737,
+          0.17379231682673568,
+          -0.6728973873506529
+        ]
+      },
+      "sun": [
+        0.3290249069149738,
+        0.832794289174853,
+        0.44519241070277027
+      ]
+    },
+    {
+      "name": "retaining-wall-day-restored",
+      "garageRoomsHidden": false,
+      "facade": {
+        "wallLight": {
+          "doorLampWash": 0,
+          "doorLampPools": 0,
+          "loggiaLampWash": 0,
+          "loggiaLampPools": 0
+        },
+        "husLEmission": 0,
+        "schedule": {
+          "A": {
+            "on": 0,
+            "total": 252
+          },
+          "B": {
+            "on": 0,
+            "total": 197
+          },
+          "C": {
+            "on": 0,
+            "total": 200
+          }
+        }
+      },
+      "eye": [
+        -56,
+        -1.38,
+        58.5
+      ],
+      "yaw": 0,
+      "pitch": 5,
+      "day": [
+        2026,
+        6,
+        21,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          5199.551867799592,
+          0.7220230881939642,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.07818742179702069,
+          0.2746773120495699,
+          0.6307571363387763
+        ],
+        "horizon": [
+          0.623960391667596,
+          0.7454042095350284,
+          0.8387990117372213
+        ]
+      },
+      "pool": [],
+      "dark": false,
+      "smallLampsOn": [],
+      "forced": false,
+      "moon": {
+        "illum": 0.4584773242846291,
+        "elong": 1.4876552237745946,
+        "dir": [
+          0.7190308315424737,
+          0.17379231682673568,
+          -0.6728973873506529
+        ]
+      },
+      "sun": [
+        0.3290249069149738,
+        0.832794289174853,
+        0.44519241070277027
+      ]
+    },
+    {
+      "name": "retaining-wall-dusk",
+      "garageRoomsHidden": false,
+      "facade": {
+        "wallLight": {
+          "doorLampWash": 0.26,
+          "doorLampPools": 0.45,
+          "loggiaLampWash": 0.26,
+          "loggiaLampPools": 0.45
+        },
+        "husLEmission": 0.6,
+        "schedule": {
+          "A": {
+            "on": 117,
+            "total": 252
+          },
+          "B": {
+            "on": 95,
+            "total": 197
+          },
+          "C": {
+            "on": 98,
+            "total": 200
+          }
+        }
+      },
+      "eye": [
+        -56,
+        -1.38,
+        58.5
+      ],
+      "yaw": 0,
+      "pitch": 5,
+      "day": [
+        2026,
+        6,
+        21,
+        23,
+        true
+      ],
+      "daylight": 0,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          5199.491686594671,
+          0.7625671482164762,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.004161398203548648,
+          0.0086487178384471,
+          0.029430779556778
+        ],
+        "horizon": [
+          0.04573561536169834,
+          0.026452805187852278,
+          0.03017780732761741
+        ]
+      },
+      "pool": [
+        {
+          "position": [
+            0.9920000000000001,
+            1.92,
+            10.55
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            0.5904766127539817,
+            1.3,
+            8.596598156852593
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            4.55,
+            0.94,
+            12.3
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            0.58,
+            1.5,
+            5.551550000000001
+          ],
+          "level": 0,
+          "share": 1
+        }
+      ],
+      "dark": true,
+      "smallLampsOn": [
+        "golvlampan",
+        "spotsen",
+        "l\u00e5nglampan",
+        "rottinglampan",
+        "Hue Go-lampan",
+        "lampan",
+        "nattlampan",
+        "nattlampan",
+        "garderobsspegeln",
+        "l\u00e4slampan",
+        "l\u00e4slampan",
+        "l\u00e4slampan",
+        "l\u00e4slampan",
+        "enh\u00f6rningslampan",
+        "d\u00f6dsstj\u00e4rnan",
+        "sminkspegeln",
+        "b\u00e4nkbelysningen",
+        "spegeln i toaletten",
+        "spegelns nattlampa"
+      ],
+      "forced": false,
+      "moon": {
+        "illum": 0.4973847702848856,
+        "elong": 1.5655658435154791,
+        "dir": [
+          -0.07454395363387128,
+          0.2579402265825497,
+          0.9632808720654502
+        ]
+      },
+      "sun": [
+        -0.9930835520165312,
+        -0.10886784793957205,
+        -0.043964194513670785
+      ]
+    },
+    {
+      "name": "retaining-wall-dusk-rooms-hidden",
+      "garageRoomsHidden": true,
+      "facade": {
+        "wallLight": {
+          "doorLampWash": 0.26,
+          "doorLampPools": 0.45,
+          "loggiaLampWash": 0.26,
+          "loggiaLampPools": 0.45
+        },
+        "husLEmission": 0.6,
+        "schedule": {
+          "A": {
+            "on": 117,
+            "total": 252
+          },
+          "B": {
+            "on": 95,
+            "total": 197
+          },
+          "C": {
+            "on": 98,
+            "total": 200
+          }
+        }
+      },
+      "eye": [
+        -56,
+        -1.38,
+        58.5
+      ],
+      "yaw": 0,
+      "pitch": 5,
+      "day": [
+        2026,
+        6,
+        21,
+        23,
+        true
+      ],
+      "daylight": 0,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          5199.431505389749,
+          0.8031112082389882,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.004161398203548648,
+          0.0086487178384471,
+          0.029430779556778
+        ],
+        "horizon": [
+          0.04573561536169834,
+          0.026452805187852278,
+          0.03017780732761741
+        ]
+      },
+      "pool": [
+        {
+          "position": [
+            0.9920000000000001,
+            1.92,
+            10.55
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            0.5904766127539817,
+            1.3,
+            8.596598156852593
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            4.55,
+            0.94,
+            12.3
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            0.58,
+            1.5,
+            5.551550000000001
+          ],
+          "level": 0,
+          "share": 1
+        }
+      ],
+      "dark": true,
+      "smallLampsOn": [
+        "golvlampan",
+        "spotsen",
+        "l\u00e5nglampan",
+        "rottinglampan",
+        "Hue Go-lampan",
+        "lampan",
+        "nattlampan",
+        "nattlampan",
+        "garderobsspegeln",
+        "l\u00e4slampan",
+        "l\u00e4slampan",
+        "l\u00e4slampan",
+        "l\u00e4slampan",
+        "enh\u00f6rningslampan",
+        "d\u00f6dsstj\u00e4rnan",
+        "sminkspegeln",
+        "b\u00e4nkbelysningen",
+        "spegeln i toaletten",
+        "spegelns nattlampa"
+      ],
+      "forced": false,
+      "moon": {
+        "illum": 0.4973847702848856,
+        "elong": 1.5655658435154791,
+        "dir": [
+          -0.07454395363387128,
+          0.2579402265825497,
+          0.9632808720654502
+        ]
+      },
+      "sun": [
+        -0.9930835520165312,
+        -0.10886784793957205,
+        -0.043964194513670785
+      ]
+    },
+    {
+      "name": "retaining-wall-dusk-restored",
+      "garageRoomsHidden": false,
+      "facade": {
+        "wallLight": {
+          "doorLampWash": 0.26,
+          "doorLampPools": 0.45,
+          "loggiaLampWash": 0.26,
+          "loggiaLampPools": 0.45
+        },
+        "husLEmission": 0.6,
+        "schedule": {
+          "A": {
+            "on": 117,
+            "total": 252
+          },
+          "B": {
+            "on": 95,
+            "total": 197
+          },
+          "C": {
+            "on": 98,
+            "total": 200
+          }
+        }
+      },
+      "eye": [
+        -56,
+        -1.38,
+        58.5
+      ],
+      "yaw": 0,
+      "pitch": 5,
+      "day": [
+        2026,
+        6,
+        21,
+        23,
+        true
+      ],
+      "daylight": 0,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          5199.371324184827,
+          0.8436552682615002,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.004161398203548648,
+          0.0086487178384471,
+          0.029430779556778
+        ],
+        "horizon": [
+          0.04573561536169834,
+          0.026452805187852278,
+          0.03017780732761741
+        ]
+      },
+      "pool": [
+        {
+          "position": [
+            0.9920000000000001,
+            1.92,
+            10.55
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            0.5904766127539817,
+            1.3,
+            8.596598156852593
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            4.55,
+            0.94,
+            12.3
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            0.58,
+            1.5,
+            5.551550000000001
+          ],
+          "level": 0,
+          "share": 1
+        }
+      ],
+      "dark": true,
+      "smallLampsOn": [
+        "golvlampan",
+        "spotsen",
+        "l\u00e5nglampan",
+        "rottinglampan",
+        "Hue Go-lampan",
+        "lampan",
+        "nattlampan",
+        "nattlampan",
+        "garderobsspegeln",
+        "l\u00e4slampan",
+        "l\u00e4slampan",
+        "l\u00e4slampan",
+        "l\u00e4slampan",
+        "enh\u00f6rningslampan",
+        "d\u00f6dsstj\u00e4rnan",
+        "sminkspegeln",
+        "b\u00e4nkbelysningen",
+        "spegeln i toaletten",
+        "spegelns nattlampa"
+      ],
+      "forced": false,
+      "moon": {
+        "illum": 0.4973847702848856,
+        "elong": 1.5655658435154791,
+        "dir": [
+          -0.07454395363387128,
+          0.2579402265825497,
+          0.9632808720654502
+        ]
+      },
+      "sun": [
+        -0.9930835520165312,
+        -0.10886784793957205,
+        -0.043964194513670785
+      ]
+    },
+    {
+      "name": "box-wall-b-day",
+      "garageRoomsHidden": false,
+      "facade": {
+        "wallLight": {
+          "doorLampWash": 0,
+          "doorLampPools": 0,
+          "loggiaLampWash": 0,
+          "loggiaLampPools": 0
+        },
+        "husLEmission": 0,
+        "schedule": {
+          "A": {
+            "on": 0,
+            "total": 252
+          },
+          "B": {
+            "on": 0,
+            "total": 197
+          },
+          "C": {
+            "on": 0,
+            "total": 200
+          }
+        }
+      },
+      "eye": [
+        -16.5,
+        -1.38,
+        39
+      ],
+      "yaw": 0,
+      "pitch": 5,
+      "day": [
+        2026,
+        6,
+        21,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          5199.321531719134,
+          0.9238800548009749,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.07818742179702069,
+          0.2746773120495699,
+          0.6307571363387763
+        ],
+        "horizon": [
+          0.623960391667596,
+          0.7454042095350284,
+          0.8387990117372213
+        ]
+      },
+      "pool": [
+        {
+          "position": [
+            0.46950000000000003,
+            1.5799999999999998,
+            15.22295
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            5.2787,
+            1.5799999999999998,
+            15.22295
+          ],
+          "level": 0,
+          "share": 1
+        }
+      ],
+      "dark": false,
+      "smallLampsOn": [],
+      "forced": false,
+      "moon": {
+        "illum": 0.4584773242846291,
+        "elong": 1.4876552237745946,
+        "dir": [
+          0.7190308315424737,
+          0.17379231682673568,
+          -0.6728973873506529
+        ]
+      },
+      "sun": [
+        0.3290249069149738,
+        0.832794289174853,
+        0.44519241070277027
+      ]
+    },
+    {
+      "name": "box-wall-b-day-rooms-hidden",
+      "garageRoomsHidden": true,
+      "facade": {
+        "wallLight": {
+          "doorLampWash": 0,
+          "doorLampPools": 0,
+          "loggiaLampWash": 0,
+          "loggiaLampPools": 0
+        },
+        "husLEmission": 0,
+        "schedule": {
+          "A": {
+            "on": 0,
+            "total": 252
+          },
+          "B": {
+            "on": 0,
+            "total": 197
+          },
+          "C": {
+            "on": 0,
+            "total": 200
+          }
+        }
+      },
+      "eye": [
+        -16.5,
+        -1.38,
+        39
+      ],
+      "yaw": 0,
+      "pitch": 5,
+      "day": [
+        2026,
+        6,
+        21,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          5199.271739253441,
+          1.0041048413404496,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.07818742179702069,
+          0.2746773120495699,
+          0.6307571363387763
+        ],
+        "horizon": [
+          0.623960391667596,
+          0.7454042095350284,
+          0.8387990117372213
+        ]
+      },
+      "pool": [
+        {
+          "position": [
+            0.46950000000000003,
+            1.5799999999999998,
+            15.22295
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            5.2787,
+            1.5799999999999998,
+            15.22295
+          ],
+          "level": 0,
+          "share": 1
+        }
+      ],
+      "dark": false,
+      "smallLampsOn": [],
+      "forced": false,
+      "moon": {
+        "illum": 0.4584773242846291,
+        "elong": 1.4876552237745946,
+        "dir": [
+          0.7190308315424737,
+          0.17379231682673568,
+          -0.6728973873506529
+        ]
+      },
+      "sun": [
+        0.3290249069149738,
+        0.832794289174853,
+        0.44519241070277027
+      ]
+    },
+    {
+      "name": "box-wall-b-day-restored",
+      "garageRoomsHidden": false,
+      "facade": {
+        "wallLight": {
+          "doorLampWash": 0,
+          "doorLampPools": 0,
+          "loggiaLampWash": 0,
+          "loggiaLampPools": 0
+        },
+        "husLEmission": 0,
+        "schedule": {
+          "A": {
+            "on": 0,
+            "total": 252
+          },
+          "B": {
+            "on": 0,
+            "total": 197
+          },
+          "C": {
+            "on": 0,
+            "total": 200
+          }
+        }
+      },
+      "eye": [
+        -16.5,
+        -1.38,
+        39
+      ],
+      "yaw": 0,
+      "pitch": 5,
+      "day": [
+        2026,
+        6,
+        21,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          5199.2219467877485,
+          1.0843296278799244,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.07818742179702069,
+          0.2746773120495699,
+          0.6307571363387763
+        ],
+        "horizon": [
+          0.623960391667596,
+          0.7454042095350284,
+          0.8387990117372213
+        ]
+      },
+      "pool": [],
+      "dark": false,
+      "smallLampsOn": [],
+      "forced": false,
+      "moon": {
+        "illum": 0.4584773242846291,
+        "elong": 1.4876552237745946,
+        "dir": [
+          0.7190308315424737,
+          0.17379231682673568,
+          -0.6728973873506529
+        ]
+      },
+      "sun": [
+        0.3290249069149738,
+        0.832794289174853,
+        0.44519241070277027
+      ]
+    },
+    {
+      "name": "box-wall-b-dusk",
+      "garageRoomsHidden": false,
+      "facade": {
+        "wallLight": {
+          "doorLampWash": 0.26,
+          "doorLampPools": 0.45,
+          "loggiaLampWash": 0.26,
+          "loggiaLampPools": 0.45
+        },
+        "husLEmission": 0.6,
+        "schedule": {
+          "A": {
+            "on": 117,
+            "total": 252
+          },
+          "B": {
+            "on": 95,
+            "total": 197
+          },
+          "C": {
+            "on": 98,
+            "total": 200
+          }
+        }
+      },
+      "eye": [
+        -16.5,
+        -1.38,
+        39
+      ],
+      "yaw": 0,
+      "pitch": 5,
+      "day": [
+        2026,
+        6,
+        21,
+        23,
+        true
+      ],
+      "daylight": 0,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          5199.161765582827,
+          1.1248736879024364,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.004161398203548648,
+          0.0086487178384471,
+          0.029430779556778
+        ],
+        "horizon": [
+          0.04573561536169834,
+          0.026452805187852278,
+          0.03017780732761741
+        ]
+      },
+      "pool": [
+        {
+          "position": [
+            4.55,
+            0.94,
+            12.3
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            0.46950000000000003,
+            1.5799999999999998,
+            15.22295
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            5.2787,
+            1.5799999999999998,
+            15.22295
+          ],
+          "level": 0,
+          "share": 1
+        }
+      ],
+      "dark": true,
+      "smallLampsOn": [
+        "golvlampan",
+        "spotsen",
+        "l\u00e5nglampan",
+        "rottinglampan",
+        "Hue Go-lampan",
+        "lampan",
+        "nattlampan",
+        "nattlampan",
+        "garderobsspegeln",
+        "l\u00e4slampan",
+        "l\u00e4slampan",
+        "l\u00e4slampan",
+        "l\u00e4slampan",
+        "enh\u00f6rningslampan",
+        "d\u00f6dsstj\u00e4rnan",
+        "sminkspegeln",
+        "b\u00e4nkbelysningen",
+        "spegeln i toaletten",
+        "spegelns nattlampa"
+      ],
+      "forced": false,
+      "moon": {
+        "illum": 0.4973847702848856,
+        "elong": 1.5655658435154791,
+        "dir": [
+          -0.07454395363387128,
+          0.2579402265825497,
+          0.9632808720654502
+        ]
+      },
+      "sun": [
+        -0.9930835520165312,
+        -0.10886784793957205,
+        -0.043964194513670785
+      ]
+    },
+    {
+      "name": "box-wall-b-dusk-rooms-hidden",
+      "garageRoomsHidden": true,
+      "facade": {
+        "wallLight": {
+          "doorLampWash": 0.26,
+          "doorLampPools": 0.45,
+          "loggiaLampWash": 0.26,
+          "loggiaLampPools": 0.45
+        },
+        "husLEmission": 0.6,
+        "schedule": {
+          "A": {
+            "on": 117,
+            "total": 252
+          },
+          "B": {
+            "on": 95,
+            "total": 197
+          },
+          "C": {
+            "on": 98,
+            "total": 200
+          }
+        }
+      },
+      "eye": [
+        -16.5,
+        -1.38,
+        39
+      ],
+      "yaw": 0,
+      "pitch": 5,
+      "day": [
+        2026,
+        6,
+        21,
+        23,
+        true
+      ],
+      "daylight": 0,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          5199.101584377905,
+          1.1654177479249483,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.004161398203548648,
+          0.0086487178384471,
+          0.029430779556778
+        ],
+        "horizon": [
+          0.04573561536169834,
+          0.026452805187852278,
+          0.03017780732761741
+        ]
+      },
+      "pool": [
+        {
+          "position": [
+            4.55,
+            0.94,
+            12.3
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            0.46950000000000003,
+            1.5799999999999998,
+            15.22295
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            5.2787,
+            1.5799999999999998,
+            15.22295
+          ],
+          "level": 0,
+          "share": 1
+        }
+      ],
+      "dark": true,
+      "smallLampsOn": [
+        "golvlampan",
+        "spotsen",
+        "l\u00e5nglampan",
+        "rottinglampan",
+        "Hue Go-lampan",
+        "lampan",
+        "nattlampan",
+        "nattlampan",
+        "garderobsspegeln",
+        "l\u00e4slampan",
+        "l\u00e4slampan",
+        "l\u00e4slampan",
+        "l\u00e4slampan",
+        "enh\u00f6rningslampan",
+        "d\u00f6dsstj\u00e4rnan",
+        "sminkspegeln",
+        "b\u00e4nkbelysningen",
+        "spegeln i toaletten",
+        "spegelns nattlampa"
+      ],
+      "forced": false,
+      "moon": {
+        "illum": 0.4973847702848856,
+        "elong": 1.5655658435154791,
+        "dir": [
+          -0.07454395363387128,
+          0.2579402265825497,
+          0.9632808720654502
+        ]
+      },
+      "sun": [
+        -0.9930835520165312,
+        -0.10886784793957205,
+        -0.043964194513670785
+      ]
+    },
+    {
+      "name": "box-wall-b-dusk-restored",
+      "garageRoomsHidden": false,
+      "facade": {
+        "wallLight": {
+          "doorLampWash": 0.26,
+          "doorLampPools": 0.45,
+          "loggiaLampWash": 0.26,
+          "loggiaLampPools": 0.45
+        },
+        "husLEmission": 0.6,
+        "schedule": {
+          "A": {
+            "on": 117,
+            "total": 252
+          },
+          "B": {
+            "on": 95,
+            "total": 197
+          },
+          "C": {
+            "on": 98,
+            "total": 200
+          }
+        }
+      },
+      "eye": [
+        -16.5,
+        -1.38,
+        39
+      ],
+      "yaw": 0,
+      "pitch": 5,
+      "day": [
+        2026,
+        6,
+        21,
+        23,
+        true
+      ],
+      "daylight": 0,
+      "overcast": 0,
+      "weather": "clear",
+      "sky": {
+        "procedural": [
+          1,
+          0.92,
+          0.16
+        ],
+        "deck": [
+          5199.041403172983,
+          1.2059618079474603,
+          1200,
+          0
+        ],
+        "zenith": [
+          0.004161398203548648,
+          0.0086487178384471,
+          0.029430779556778
+        ],
+        "horizon": [
+          0.04573561536169834,
+          0.026452805187852278,
+          0.03017780732761741
+        ]
+      },
+      "pool": [
+        {
+          "position": [
+            4.55,
+            0.94,
+            12.3
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            0.46950000000000003,
+            1.5799999999999998,
+            15.22295
+          ],
+          "level": 0,
+          "share": 1
+        },
+        {
+          "position": [
+            5.2787,
+            1.5799999999999998,
+            15.22295
+          ],
+          "level": 0,
+          "share": 1
+        }
+      ],
+      "dark": true,
+      "smallLampsOn": [
+        "golvlampan",
+        "spotsen",
+        "l\u00e5nglampan",
+        "rottinglampan",
+        "Hue Go-lampan",
+        "lampan",
+        "nattlampan",
+        "nattlampan",
+        "garderobsspegeln",
+        "l\u00e4slampan",
+        "l\u00e4slampan",
+        "l\u00e4slampan",
+        "l\u00e4slampan",
+        "enh\u00f6rningslampan",
+        "d\u00f6dsstj\u00e4rnan",
+        "sminkspegeln",
+        "b\u00e4nkbelysningen",
+        "spegeln i toaletten",
+        "spegelns nattlampa"
+      ],
+      "forced": false,
+      "moon": {
+        "illum": 0.4973847702848856,
+        "elong": 1.5655658435154791,
+        "dir": [
+          -0.07454395363387128,
+          0.2579402265825497,
+          0.9632808720654502
+        ]
+      },
+      "sun": [
+        -0.9930835520165312,
+        -0.10886784793957205,
+        -0.043964194513670785
+      ]
+    }
+  ],
+  "garageRooms": [
+    {
+      "x": -65.76051330566406,
+      "y": -1.4589900970458984,
+      "z": 52.571998596191406,
+      "depth": 4.365029811859131
+    },
+    {
+      "x": -64.92100524902344,
+      "y": -1.350000023841858,
+      "z": 52.571998596191406,
+      "depth": 4.556449890136719
+    },
+    {
+      "x": -60.7605094909668,
+      "y": -1.4589900970458984,
+      "z": 52.571998596191406,
+      "depth": 4.709071636199951
+    },
+    {
+      "x": -59.9210090637207,
+      "y": -1.350000023841858,
+      "z": 52.571998596191406,
+      "depth": 4.187119960784912
+    },
+    {
+      "x": -55.72051239013672,
+      "y": -1.4589900970458984,
+      "z": 52.571998596191406,
+      "depth": 3.5298633575439453
+    },
+    {
+      "x": -54.881011962890625,
+      "y": -1.350000023841858,
+      "z": 52.571998596191406,
+      "depth": 3.4478774070739746
+    },
+    {
+      "x": -52.235008239746094,
+      "y": -1.4589900970458984,
+      "z": 52.571998596191406,
+      "depth": 4.297618865966797
+    },
+    {
+      "x": -51.37051010131836,
+      "y": -1.350000023841858,
+      "z": 52.571998596191406,
+      "depth": 2.801017999649048
+    },
+    {
+      "x": -20.020511627197266,
+      "y": -1.4589900970458984,
+      "z": 33.37200164794922,
+      "depth": 4.117331027984619
+    },
+    {
+      "x": -19.18100929260254,
+      "y": -1.350000023841858,
+      "z": 33.37200164794922,
+      "depth": 3.378505229949951
+    },
+    {
+      "x": -16.80051040649414,
+      "y": -1.4589900970458984,
+      "z": 33.37200164794922,
+      "depth": 3.4761769771575928
+    },
+    {
+      "x": -15.961009979248047,
+      "y": -1.350000023841858,
+      "z": 33.37200164794922,
+      "depth": 2.915647506713867
+    },
+    {
+      "x": -13.580510139465332,
+      "y": -1.4589900970458984,
+      "z": 33.37200164794922,
+      "depth": 4.581178665161133
+    },
+    {
+      "x": -12.741009712219238,
+      "y": -1.350000023841858,
+      "z": 33.37200164794922,
+      "depth": 3.250041961669922
+    }
+  ]
+}
