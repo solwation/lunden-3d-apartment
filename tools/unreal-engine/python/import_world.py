@@ -24,6 +24,7 @@ Import (default):
      material keys listed in tools/unreal-engine/material-map.json are replaced by hand-made materials;
      the web's unlit signs and labels (measurements.json materials[].unlit) go onto the unlit label master with their
      power-cut share (material-map.json `unlitLabel`, #2435);
+     standard lit glTF translucency uses the common forward master (material-map.json `gltfTranslucency`, #2459);
      every mesh's complex collision is double-sided (Interchange leaves it single-sided, #2299);
      a node with `castShadow: false` gets Cast Shadow off, except explicit architectural casters (#2426, #2438);
      prepare_nanite_materials.prepare_zone moves meshes with unsupported material slots to the raster path and
@@ -58,7 +59,7 @@ import start_night
 import patio_glass_material
 
 SUPPORTED_FORMAT_VERSION = 1
-IMPORTER_VERSION = 9  # bump when the importer's output changes for the same export (forces a re-import)
+IMPORTER_VERSION = 10  # bump when the importer's output changes for the same export (forces a re-import)
 GENERATED_ROOT = "/Game/Lunden/Generated"
 TOLERANCE_CM = 1.0
 ID_KINDS = ("door", "window", "light", "furniture", "interactive")
@@ -643,23 +644,58 @@ def instance_overrides(table, zone):
     return [(re.compile(e["match"]), e) for e in entries if not e.get("zones") or zone in e["zones"]]
 
 
-def overridden_instances(zone, table):
-    """(instance, entry) once per imported instance of the zone whose key an instanceOverrides entry matches (first
-    match wins). A rule's hand-made material is not the import's to change."""
-    entries, seen = instance_overrides(table, zone), set()
-    if not entries:
-        return
+def imported_instances(zone):
+    """Yield each instance owned by this zone once. Authored replacements have their own rules."""
+    prefix, seen = f"{GENERATED_ROOT}/{zone}/", set()
     for _, mesh in zone_meshes(zone):
         for slot in mesh.static_materials:
             mi = slot.material_interface
-            if not isinstance(mi, unreal.MaterialInstanceConstant) or mi.get_path_name() in seen:
+            if not isinstance(mi, unreal.MaterialInstanceConstant):
                 continue
-            seen.add(mi.get_path_name())
-            if not mi.get_path_name().startswith(f"{GENERATED_ROOT}/{zone}/"):
+            path = mi.get_path_name()
+            if path.startswith(prefix) and path not in seen:
+                seen.add(path)
+                yield mi
+
+
+def overridden_instances(zone, table):
+    """Yield the first zone-scoped instanceOverrides entry matching each imported instance."""
+    entries = instance_overrides(table, zone)
+    if not entries:
+        return
+    for mi in imported_instances(zone):
+        entry = next((e for rx, e in entries if rx.search(mi.get_name())), None)
+        if entry is not None:
+            yield mi, entry
+
+
+def apply_gltf_translucency(zone, table, check_only=False):
+    """#2459: move the standard lit alpha-blended glTF instances to the common forward master."""
+    target_path = table["gltfTranslucency"]["master"]
+    source_path = table["materials"][target_path.split(".")[0]]["from"]
+    target = eal.load_asset(target_path)
+    if target is None:
+        raise RuntimeError(f"Missing generated translucent master {target_path}")
+    blend = unreal.BlendMode.BLEND_TRANSLUCENT
+    count, missing = 0, []
+    for mi in imported_instances(zone):
+        base = mi.get_base_material().get_path_name()
+        if mi.get_blend_mode() != blend or base not in (source_path, target_path):
+            continue
+        if base == source_path:
+            if check_only:
+                missing.append(mi.get_name())
                 continue
-            entry = next((e for rx, e in entries if rx.search(mi.get_name())), None)
-            if entry is not None:
-                yield mi, entry
+            overrides = effective_overrides(mi)
+            unreal.MaterialEditingLibrary.set_material_instance_parent(mi, target)
+            mi.set_editor_property("base_property_overrides", overrides)
+            unreal.MaterialEditingLibrary.update_material_instance(mi)
+            if mi.get_blend_mode() != blend:
+                raise RuntimeError(f"{mi.get_path_name()}: translucent blend lost on {target_path}")
+        count += 1
+    if missing:
+        raise RuntimeError(f"{zone}: {len(missing)} standard translucent instances still on {source_path}: {missing[:3]}")
+    unreal.log(f"LUNDEN_IMPORT_GLTF_TRANSLUCENCY zone {zone}: {count} translucent instances on {target_path}")
 
 
 def apply_instance_overrides(zone, table):
@@ -756,7 +792,8 @@ def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, labels, gar
     apply_vertex_color(zone, table)  # after the rules: a key a rule maps keeps its hand-made material
     apply_unlit_labels(zone, table, labels)  # #2424/#2435: plain, vertex-coloured and textured Basic
     garage_materials.apply(zone, table, garage_data or {})  # #2404: actual Basic bake, maps and cut-outs remain unlit
-    apply_instance_overrides(zone, table)  # #2440: before prepare_zone, which reads the blend mode for Nanite
+    apply_instance_overrides(zone, table)  # #2440: beer becomes opaque before the translucent master selection
+    apply_gltf_translucency(zone, table)  # before prepare_zone, which reads the blend mode for Nanite
     start_night.apply(zone, by_id, GENERATED_ROOT)
     double = apply_double_sided(zone)
     shadows = apply_shadows(by_id, extras)
@@ -976,6 +1013,7 @@ def main(argv):
         if zone in stair_daylight.SOURCE_BY_ZONE:
             check_stair_daylight(zone, node_extras(glb_path))
         check_instance_overrides(zone, table)
+        apply_gltf_translucency(zone, table, check_only=True)
         if zone == "fixture":
             check_fixture(measurements)
         log_measures(zone, measure)

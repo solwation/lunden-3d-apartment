@@ -40,6 +40,8 @@
      `gltf-surface-forward` copy of that master under /Game/Lunden/Generated/. Every translucent key with an emissive
      colour (a glowing translucent fitting: the patio beer) has a rule or an override: on Interchange's translucent
      instance the translucency volume lit the beer at about 0.3 of an opaque surface (grey-brown instead of golden).
+ 13. (#2459) the shared glTF translucency target is a generated ForwardShading copy of the standard lit master.
+     The native import check verifies the saved alpha-blended instances.
 --table prints one line per key: key, nodes, rule material or "default: <reason>".
 Exit 0 when all hold, 1 otherwise; prints MATERIAL_COVERAGE_OK.
 """
@@ -558,6 +560,13 @@ def main(argv):
     # 12. #2440: overrides on Interchange's own instances
     overridden = instance_override_check(export_dir, table, rule_rx, errors)
     print(f"instance overrides (#2440): {len(overridden)} key(s) changed on Interchange's instance ({', '.join(sorted(overridden))})")
+
+    # #2459: the shared rule must point to a generated copy of the lit standard glTF master.
+    forward_target = (table.get("gltfTranslucency") or {}).get("master", "")
+    forward_spec = mats.get(forward_target.split(".")[0], {})
+    if not (forward_target.startswith("/Game/Lunden/Generated/") and forward_spec.get("graph") == GLTF_FORWARD
+            and forward_spec.get("from") == GLTF_DEFAULT):
+        errors.append("gltfTranslucency.master must name a generated gltf-surface-forward copy of Interchange M_Default")
 
     # 7. #2321: vertex colours drawn in every zone
     vc_keys = vertex_color_check(export_dir, table, rule_rx, errors)

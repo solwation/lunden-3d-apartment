@@ -25,10 +25,9 @@ Every entry under `materials` becomes one asset in /Game/Lunden/Materials/:
                          .display_gain, 2^-EXPOSURE_BIAS) x `color` x (emergency + (1 - emergency) x PowerAvailable);
                          with `opacity` it is translucent (a transparent pane: colour x opacity over the scene).
                          Built under /Game/Lunden/Generated/ by import_world.py itself (no versioned asset, no LFS lock);
-  - "graph": "gltf-surface-forward"  (#2440) a copy of Interchange's glTF master `from` whose translucency lighting is
-                         Surface ForwardShading instead of the translucency volume: the importer re-parents the imported
-                         instances that material-map.json `instanceOverrides` lists onto it; generated like the
-                         baked-light masters;
+  - "graph": "gltf-surface-forward"  (#2440/#2459) a copy of Interchange's glTF master `from` using Surface
+                         ForwardShading. The importer assigns it to the standard lit alpha-blended glTF instances
+                         (material-map.json `gltfTranslucency`). Generated like the baked-light masters;
   - "graph": "gltf-unlit-label"  (#2435) a copy of Interchange's unlit glTF master `from` (M_Unlit) whose EmissiveColor is
                          multiplied by the display gain and (PowerCut + (1 - PowerCut) x PowerAvailable), PowerCut a scalar
                          parameter (default 1): the web's unlit signs and labels with their image (MeshBasicMaterial with a
