@@ -38,13 +38,13 @@ The frosted pane also becomes dark in the game viewport when direct lighting is 
 from about 198 / 189 / 170 to 71 / 72 / 69 sRGB. With its glass hidden and direct light disabled, the same
 pixels are still about 181 / 182 / 178. Toggling Lumen's translucency volume changes the glass contribution
 by less than 0.04 sRGB levels per channel with direct lighting either enabled or disabled, after subtracting
-the hidden-glass control. This records the small contribution of that volume in the tested configuration.
+the hidden-glass control. This records the small contribution of that volume in the tested configuration. The natural-light check continues in [#2577](https://github.com/solwation/lunden-3d-apartment/issues/2577).
 With normal lighting the game result remains much brighter than the earlier diagnostic SceneCapture2D.
 
 The seasonal June game view contains both beers. The four glass parts use the shared master and the two
 beer meshes use the intended opaque blend. On 594 interior beer pixels, the game is about 169 / 113 / 21
 sRGB and the web is 167 / 126 / 58. Hiding only the glass changes red and green, while blue stays about 21.
-The remaining beer colour difference is visible with the opaque control. It is tracked separately.
+The remaining beer colour difference is visible with the opaque control. It is tracked in [#2578](https://github.com/solwation/lunden-3d-apartment/issues/2578).
 [Exact control measurements](lighting-controls.json).
 
 ## Images
@@ -58,9 +58,9 @@ The remaining beer colour difference is visible with the opaque control. It is t
 
 [Shower with direct light disabled](unreal-shower-direct-off.png) and
 [the same shot with its glass hidden](unreal-shower-direct-off-no-glass.png).
-[Volume control for Bestå](before/unreal-besta-volume.png),
-[volume control for the entrance](before/unreal-entry-glass-volume.png) and
-[volume control for the shower](before/unreal-shower-glass-volume.png).
+[Volume control for Bestå](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0d2f7fc63910e93163d230e0b5f71f4246189979/docs/verification/2459/before/unreal-besta-volume.png),
+[volume control for the entrance](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0d2f7fc63910e93163d230e0b5f71f4246189979/docs/verification/2459/before/unreal-entry-glass-volume.png) and
+[volume control for the shower](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/0d2f7fc63910e93163d230e0b5f71f4246189979/docs/verification/2459/before/unreal-shower-glass-volume.png).
 
 ## Checks
 
