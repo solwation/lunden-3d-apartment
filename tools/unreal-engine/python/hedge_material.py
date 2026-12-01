@@ -10,6 +10,7 @@ import json
 import math
 from pathlib import Path
 import re
+import struct
 
 DIR = '/Game/Lunden/Generated/HedgeMaterials'
 KEY = re.compile(r'^std_(78a64b_r95|48733c_r92)_m0_vc_tex$')
@@ -20,7 +21,7 @@ SIGNATURE_TAG = 'Lunden.HedgeSignature'
 def entries(materials):
     result = {}
     for key, material in materials.items():
-        if not KEY.fullmatch(key):
+        if not KEY.fullmatch(key) and 'hedgeClump' not in material:
             continue
         profile = material.get('hedgeClump')
         validate(profile)
@@ -49,6 +50,20 @@ def signature(data):
                           + json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 
+def import_signature(data):
+    """Cross-language stamp: normalised helper plus exact exported float64 coefficients."""
+    helper = Path(__file__).read_bytes().replace(b'\r\n', b'\n')
+    digest = hashlib.sha256(b'hedgeImport-v1\0' + hashlib.sha256(helper).digest())
+    for key, profile in sorted(data.items()):
+        validate(profile)
+        for value in (key, profile['source'], profile['reference']):
+            digest.update(value.encode('utf-8') + b'\0')
+        numbers = [profile[name] for name in ('uvScale','mean','jitter','edge','creviceDark','dome')]
+        numbers += profile['fade'] + profile['aa']
+        digest.update(struct.pack('>10d', *numbers))
+    return digest.hexdigest()
+
+
 def expected_keys(glb, data):
     """Exact exported material names, including the texture suffix, actually used by this zone."""
     result = set()
@@ -60,7 +75,7 @@ def expected_keys(glb, data):
             if 'material' not in primitive:
                 continue
             key = materials[primitive['material']].get('name', '')
-            if KEY.fullmatch(key):
+            if key in data or KEY.fullmatch(key):
                 if key not in data:
                     raise RuntimeError('GLB hedge has no source profile: ' + key)
                 result.add(key)

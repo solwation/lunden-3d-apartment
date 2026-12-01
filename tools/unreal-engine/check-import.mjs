@@ -15,6 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { ROOT, sha256, sha256File } from './sources.mjs';
 
@@ -42,13 +43,32 @@ export function builderInputs(root = ROOT) {
 }
 
 /** The importer's own version, material-map hash and the locked engine, read from the checkout. */
-export function importerFacts(root = ROOT) {
+export function hedgeImportSignature(materials, helper) {
+  const normalised = Buffer.from(helper.toString('latin1').replace(/\r\n/g, '\n'), 'latin1');
+  const hash = createHash('sha256').update('hedgeImport-v1\0').update(createHash('sha256').update(normalised).digest());
+  const keys = Object.keys(materials).filter(key => materials[key].hedgeClump !== undefined
+    || /^std_(78a64b_r95|48733c_r92)_m0_vc_tex$/.test(key)).sort();
+  for (const key of keys) {
+    const p = materials[key].hedgeClump;
+    if (!p || p.source !== 'src/hedgeclump.js#CLUMP_COLOR' || p.reference !== 'side') throw Error(`Missing source hedgeClump profile: ${key}`);
+    for (const value of [key, p.source, p.reference]) hash.update(value + '\0');
+    const values = ['uvScale', 'mean', 'jitter', 'edge', 'creviceDark', 'dome'].map(name => p[name]).concat(p.fade, p.aa);
+    if (values.length !== 10 || !values.every(Number.isFinite)) throw Error(`Invalid hedgeClump coefficients: ${key}`);
+    const bytes = Buffer.alloc(80);
+    values.forEach((value, i) => bytes.writeDoubleBE(value, i * 8));
+    hash.update(bytes);
+  }
+  return hash.digest('hex');
+}
+
+export function importerFacts(root = ROOT, materials = {}) {
   const src = fs.readFileSync(path.join(root, 'tools/unreal-engine/python/import_world.py'), 'utf8');
   const m = src.match(/^IMPORTER_VERSION\s*=\s*(\d+)/m);
   if (!m) throw new Error('tools/unreal-engine/python/import_world.py has no IMPORTER_VERSION');
   return {
     importerVersion: Number(m[1]),
     materialMap: textSha(path.join(root, 'tools/unreal-engine/material-map.json')),
+    hedgeImport: hedgeImportSignature(materials, fs.readFileSync(path.join(root, 'tools/unreal-engine/python/hedge_material.py'))),
     engine: fs.readFileSync(path.join(root, 'unreal/Lunden/ENGINE_VERSION'), 'utf8').trim(),
   };
 }
@@ -74,6 +94,7 @@ export function zoneProblems(entry, manifest, generated, facts) {
   }
   if (stamp.importerVersion !== facts.importerVersion) out.push(`${zone}: imported by importer v${stamp.importerVersion}, the checkout has v${facts.importerVersion}`);
   if (stamp.materialMap !== facts.materialMap) out.push(`${zone}: imported with another material-map.json`);
+  if (stamp.hedgeImport !== facts.hedgeImport) out.push(`${zone}: imported with another hedge helper or source profile (hedgeImport)`);
   if (!(stamp.engine === facts.engine || String(stamp.engine ?? '').startsWith(`${facts.engine}-`))) out.push(`${zone}: imported on engine ${stamp.engine}, the project is locked to ${facts.engine}`);
   if (out.length) return out;
   const listed = stamp.files ?? {};
@@ -131,7 +152,8 @@ export function main(args = process.argv.slice(2), log = console.log) {
   }
   // 2. per zone, 3. the sync chain
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-  const facts = importerFacts();
+  const materials = JSON.parse(fs.readFileSync(path.join(dir, 'measurements.json'), 'utf8')).materials ?? {};
+  const facts = importerFacts(ROOT, materials);
   const zones = manifest.files.filter((f) => f.kind === 'glb');
   const problems = zones.flatMap((e) => zoneProblems(e, manifest, generated, facts));
   const current = zones.filter((e) => !problems.some((p) => p.startsWith(`${e.zone}:`))).map((e) => e.zone);

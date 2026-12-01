@@ -5,10 +5,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { createHash } from 'node:crypto';
-import { zoneProblems, syncProblems, importerFacts, builderInputs, SYNC_STAMP } from '../check-import.mjs';
+import { spawnSync } from 'node:child_process';
+import { zoneProblems, syncProblems, importerFacts, hedgeImportSignature, builderInputs, SYNC_STAMP } from '../check-import.mjs';
+import { hedgeProfile } from '../hedge-texture.js';
+import { ROOT } from '../sources.mjs';
 
 const sha = (b) => createHash('sha256').update(b).digest('hex');
-const facts = { importerVersion: 6, materialMap: 'm'.repeat(64), engine: '5.8.4' };
+const facts = { importerVersion: 6, materialMap: 'm'.repeat(64), hedgeImport: 'h'.repeat(64), engine: '5.8.4' };
 const manifest = { sourceCommit: 'b'.repeat(40) };
 const entry = (zone, glbSha) => ({ zone, path: `${zone}.glb`, kind: 'glb', sha256: glbSha });
 
@@ -20,7 +23,7 @@ function importZone(generated, zone, glbSha, over = {}) {
     fs.writeFileSync(path.join(dir, rel), text);
     files[rel] = sha(text);
   }
-  const stamp = { importerVersion: 6, materialMap: facts.materialMap, engine: '5.8.4-58902052+++UE5+Release-5.8',
+  const stamp = { importerVersion: 6, materialMap: facts.materialMap, hedgeImport: facts.hedgeImport, engine: '5.8.4-58902052+++UE5+Release-5.8',
     export: { path: `${zone}.glb`, sha256: glbSha, sourceCommit: 'a'.repeat(40) }, files, ...over };
   fs.writeFileSync(path.join(dir, 'import-stamp.json'), JSON.stringify(stamp));
   return dir;
@@ -64,5 +67,57 @@ test('the checkout facts and builder-input hash are read from the repository', (
   assert.ok(Number.isInteger(f.importerVersion) && f.importerVersion >= 6);
   assert.match(f.engine, /^\d+\.\d+\.\d+$/);
   assert.match(f.materialMap, /^[0-9a-f]{64}$/);
+  assert.match(f.hedgeImport, /^[0-9a-f]{64}$/);
   assert.match(builderInputs(), /^[0-9a-f]{64}$/);
+});
+
+test('a Python hedge stamp passes JS and rejects missing, old, changed-helper and changed-profile signatures', (t) => {
+  const g = fs.mkdtempSync(path.join(os.tmpdir(), 'hedge-gate-'));
+  t.after(() => fs.rmSync(g, { recursive: true, force: true }));
+  const materials = Object.fromEntries(['patio-hedge', 'boxwood'].map((name, i) =>
+    [i ? 'std_48733c_r92_m0_vc_tex' : 'std_78a64b_r95_m0_vc_tex', {hedgeClump: hedgeProfile({name})}]));
+  const current = importerFacts(ROOT, materials);
+  const code = `import ast,hashlib,json,re,sys,types
+from pathlib import Path
+sys.path.insert(0,'tools/unreal-engine/python')
+import hedge_material as h
+data=json.load(sys.stdin)
+normal=lambda p:Path(p).read_bytes().replace(b'\\r\\n',b'\\n')
+stamp={'importerVersion':int(re.search(r'^IMPORTER_VERSION\\s*=\\s*(\\d+)',Path('tools/unreal-engine/python/import_world.py').read_text(),re.M)[1]),
+       'materialMap':hashlib.sha256(normal('tools/unreal-engine/material-map.json')).hexdigest(),
+       'hedgeImport':h.import_signature(h.entries(data['materials'])),
+       'engine':Path('unreal/Lunden/ENGINE_VERSION').read_text().strip(),
+       'export':{'sha256':'H1'},'files':{}}
+# Execute the real production stamp predicate without importing Unreal.
+tree=ast.parse(Path('tools/unreal-engine/python/import_world.py').read_text())
+fn=next(node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name=='stamp_current')
+env={'IMPORTER_VERSION':stamp['importerVersion'],'read_stamp':lambda zone:stamp,'package_files':lambda zone:{},
+     'unreal':types.SimpleNamespace(SystemLibrary=types.SimpleNamespace(get_engine_version=lambda:stamp['engine']))}
+exec(compile(ast.Module(body=[fn],type_ignores=[]),'stamp_current','exec'),env)
+assert env['stamp_current']('fixture',{'sha256':'H1'},stamp['materialMap'],stamp['hedgeImport'])[0]
+assert not env['stamp_current']('fixture',{'sha256':'H1'},stamp['materialMap'],'changed-helper-or-profile')[0]
+target=Path(data['generated'])/'fixture';target.mkdir()
+(target/'import-stamp.json').write_text(json.dumps(stamp))
+print(json.dumps(stamp))`;
+  const result = spawnSync('python3', ['-c', code], {cwd: ROOT, encoding: 'utf8', input: JSON.stringify({materials, generated:g})});
+  assert.equal(result.status, 0, result.stderr);
+  const stamp = JSON.parse(result.stdout), row = entry('fixture', 'H1');
+  assert.equal(stamp.materialMap, current.materialMap, 'materialMap retains its raw normalised file hash');
+  assert.equal(stamp.hedgeImport, current.hedgeImport, 'Python and JS hash identical float64 source coefficients');
+  assert.deepEqual(zoneProblems(row, manifest, g, current), []);
+  const stampPath = path.join(g, 'fixture/import-stamp.json');
+  for (const old of [undefined, 'old-folded-material-map-signature']) {
+    fs.writeFileSync(stampPath, JSON.stringify({...stamp, hedgeImport:old}));
+    assert.match(zoneProblems(row, manifest, g, current).join('\n'), /hedgeImport/);
+  }
+  fs.writeFileSync(stampPath, JSON.stringify(stamp));
+  const helper = fs.readFileSync(path.join(ROOT, 'tools/unreal-engine/python/hedge_material.py'));
+  assert.equal(hedgeImportSignature(materials, Buffer.from(helper.toString().replace(/\n/g, '\r\n'))), current.hedgeImport);
+  const changedHelper = hedgeImportSignature(materials, Buffer.concat([helper, Buffer.from('\n# changed generator\n')]));
+  assert.match(zoneProblems(row, manifest, g, {...current, hedgeImport:changedHelper}).join('\n'), /hedgeImport/);
+  const changedMaterials = structuredClone(materials);
+  changedMaterials.std_78a64b_r95_m0_vc_tex.hedgeClump.mean += Number.EPSILON;
+  const changedProfile = importerFacts(ROOT, changedMaterials);
+  assert.notEqual(changedProfile.hedgeImport, current.hedgeImport);
+  assert.match(zoneProblems(row, manifest, g, changedProfile).join('\n'), /hedgeImport/);
 });

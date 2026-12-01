@@ -3993,8 +3993,11 @@ UVs. The export's material `hedgeClump` profile carries `HEDGE_CLUMP`, the UV-to
 parent chain under `Generated/HedgeMaterials` and multiplies only its BaseColor output by the
 continuous source Worley field, including its distance/pixel fade (#2461). Imported instances,
 textures, vertex shading, PBR values, hedge geometry and collision remain intact. The helper and
-source profile participate in the import stamp; `--check` validates the actual generated graph
-and parent chain. This replaces the old mirrored two-tile bake, which repeated at 1.92 m on the
+source profile participate in the separate `hedgeImport` stamp (normalised helper and exact
+float64 coefficients, checked identically by Python and `check-import.mjs`); `materialMap` retains
+its file hash. Import and `--check` require the exact GLB material keys in each target zone,
+including texture suffixes, and validate the actual generated graph and parent chain. This
+replaces the old mirrored two-tile bake, which repeated at 1.92 m on the
 patio. As in that bake, the reference is a side face (`low=up=0`); the web's extra slope/foot
 modulation, fine bump relief and stem shading are not ported by this change. Source clump sizes
 (21 cm patio, 13 cm boxwood) and other visual assumptions remain unchanged. Pure contract check:

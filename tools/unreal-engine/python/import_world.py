@@ -194,16 +194,16 @@ def content_fingerprint(zone):
     return hashlib.sha256(text.encode("utf-8")).hexdigest(), len(actors), len(meshes)
 
 
-def stamp_current(zone, glb_entry, map_sha):
+def stamp_current(zone, glb_entry, map_sha, hedge_sha):
     """(True, why) when the zone needs no re-import: same export file, importer, engine, material map, and every
     package file byte-identical to what the last import wrote (a hand edit or a lost file forces a re-import)."""
     stamp = read_stamp(zone)
     if not stamp:
         return False, "no earlier import"
     want = {"glb": glb_entry["sha256"], "importerVersion": IMPORTER_VERSION, "engine": unreal.SystemLibrary.get_engine_version(),
-            "materialMap": map_sha}
+            "materialMap": map_sha, "hedgeImport": hedge_sha}
     have = {"glb": stamp.get("export", {}).get("sha256"), "importerVersion": stamp.get("importerVersion"),
-            "engine": stamp.get("engine"), "materialMap": stamp.get("materialMap")}
+            "engine": stamp.get("engine"), "materialMap": stamp.get("materialMap"), "hedgeImport": stamp.get("hedgeImport")}
     changed = [k for k in want if want[k] != have[k]]
     if changed:
         return False, "changed: " + ", ".join(changed)
@@ -771,7 +771,7 @@ def clear_zone(zone):
         raise RuntimeError(f"{folder} still lists {len(left)} assets after clearing, e.g. {left[0]}")
 
 
-def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, labels, garage_data=None, hedges=None):
+def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, hedge_sha, labels, garage_data=None, hedges=None):
     folder, stamp_file = f"{GENERATED_ROOT}/{zone}", os.path.join(zone_disk_dir(zone), STAMP)
     clear_zone(zone)
     # the actors go into a fresh blank (not World Partition) map, saved as Level_<zone> only after the import worked:
@@ -806,7 +806,7 @@ def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, labels, gar
     fingerprint, n_actors, n_assets = content_fingerprint(zone)
     files = package_files(zone)
     stamp = {"formatVersion": 1, "importer": "tools/unreal-engine/python/import_world.py", "importerVersion": IMPORTER_VERSION,
-             "engine": unreal.SystemLibrary.get_engine_version(), "materialMap": map_sha,
+             "engine": unreal.SystemLibrary.get_engine_version(), "materialMap": map_sha, "hedgeImport": hedge_sha,
              "export": {"path": glb_entry["path"], "sha256": glb_entry["sha256"], "sourceCommit": manifest["sourceCommit"],
                         "sourceDirty": manifest["sourceDirty"], "sourceHash": manifest.get("sourceHash")},
              "level": level_path(zone), "actors": n_actors, "assets": n_assets, "contentFingerprint": fingerprint,
@@ -919,8 +919,8 @@ def check_shadows(zone, glb_path):
     unreal.log(f"LUNDEN_IMPORT_SHADOW zone {zone}: {total} mesh actors, {off} without cast shadow under source/architecture policy, {total - off} casting")
 
 
-def check_stamp(zone, glb_entry, map_sha):
-    ok, why = stamp_current(zone, glb_entry, map_sha)
+def check_stamp(zone, glb_entry, map_sha, hedge_sha):
+    ok, why = stamp_current(zone, glb_entry, map_sha, hedge_sha)
     if not ok:
         raise RuntimeError(f"{zone}: the import does not match the export ({why}): run import_world.py")
     unreal.log(f"LUNDEN_IMPORT_STAMP zone {zone}: {why}, {len(read_stamp(zone)['files'])} package files byte-identical")
@@ -969,7 +969,7 @@ def main(argv):
     patio_glass_material.prepare_textures(measurements.get("site"), check_only=check_only)
     table, map_sha = material_map()
     hedges = hedge_material.entries(measurements.get("materials", {}))
-    map_sha = hashlib.sha256((map_sha + hedge_material.signature(hedges)).encode()).hexdigest()
+    hedge_sha = hedge_material.import_signature(hedges)
     # All source profiles must be represented by an actual GLB primitive somewhere
     # in the complete export, even when this invocation imports only a zone subset.
     hedge_inventory = {entry["zone"]: hedge_material.expected_keys(glb_json(os.path.join(export_dir, entry["path"])), hedges)
@@ -997,14 +997,14 @@ def main(argv):
     for entry in entries:
         zone, glb_path = entry["zone"], os.path.join(export_dir, entry["path"])
         if check_only:
-            check_stamp(zone, entry, map_sha)
+            check_stamp(zone, entry, map_sha, hedge_sha)
         else:
-            current, why = stamp_current(zone, entry, map_sha)
+            current, why = stamp_current(zone, entry, map_sha, hedge_sha)
             if current and not force:
                 unreal.log(f"LUNDEN_IMPORT zone {zone}: skipped, {why} ({len(read_stamp(zone)['files'])} package files byte-identical)")
             else:
                 unreal.log(f"LUNDEN_IMPORT zone {zone}: importing ({'forced' if force else why})")
-                import_zone(zone, glb_path, entry, manifest, table, map_sha, labels, garage_data, hedges=hedges)
+                import_zone(zone, glb_path, entry, manifest, table, map_sha, hedge_sha, labels, garage_data, hedges=hedges)
         load_level(zone)
         check_ids(zone, glb_path)
         check_collision(zone, glb_path)
