@@ -1,0 +1,15 @@
+{
+  "before": 5545,
+  "after": 5551,
+  "generatedPackagesAdded": [
+    "Content/Lunden/Generated/hus-l/Materials/StartNight/M_LundenGltfVertexColor_StartNight.uasset",
+    "Content/Lunden/Generated/hus-l/Materials/StartNight/std_fffffe_r110_m0_vc_tex_StartNight.uasset",
+    "Content/Lunden/Generated/l1007-entre/Materials/StartNight/MI_LundenAsphalt_StartNight.uasset",
+    "Content/Lunden/Generated/l1007-entre/Materials/StartNight/M_LundenTiled_StartNight.uasset",
+    "Content/Lunden/Generated/omgivning/Materials/StartNight/MI_LundenAsphalt_StartNight.uasset",
+    "Content/Lunden/Generated/omgivning/Materials/StartNight/M_LundenTiled_StartNight.uasset"
+  ],
+  "removed": [],
+  "changedGeneratedFiles": 5123,
+  "authoredOrExportDifferences": 0
+}

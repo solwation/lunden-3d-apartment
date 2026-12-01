@@ -1,0 +1,45 @@
+{
+  "sourceCommit": "33d1b7f0865af3f5e50fca901bdc12f2f1c61d05",
+  "previousSourceCommit": "e9b3bb2ffe6d4447ba4437753b9dd3c35899a03e",
+  "canonical": {
+    "exit": 0,
+    "zones": 14,
+    "unrealSteps": 15
+  },
+  "captures": {
+    "reference": {
+      "native": 0,
+      "runner": 0,
+      "outer": 0
+    },
+    "naniteCandidate": {
+      "native": 0,
+      "runner": 0,
+      "outer": 0
+    },
+    "nanitePrevious": {
+      "native": 0,
+      "runner": 0,
+      "outer": 0
+    }
+  },
+  "protectedAuthoredPackages": 259,
+  "unchangedAfterReferenceCapture": {
+    "files": 5551,
+    "added": [],
+    "removed": [],
+    "changes": []
+  },
+  "unchangedAfterPreviousNaniteCapture": {
+    "files": 5545,
+    "added": [],
+    "removed": [],
+    "changes": []
+  },
+  "unchangedAfterCandidateNaniteCapture": {
+    "files": 5551,
+    "added": [],
+    "removed": [],
+    "changes": []
+  }
+}

@@ -1,0 +1,347 @@
+{
+  "baselineToSaved": {
+    "start-night-f024": {
+      "changed": 48678,
+      "width": 640,
+      "height": 360,
+      "maxDelta": [
+        14,
+        15,
+        15
+      ],
+      "meanAbsoluteStep": 1.4901793981481481,
+      "bounds": [
+        0,
+        34,
+        640,
+        360
+      ],
+      "beforeSHA256": "50bf6115dbd7008556c227e67ffa6d3a008f606a87b4f42474615c510f84e20b",
+      "afterSHA256": "23c565fd742ca5514e588276a5070a9f6600a9ab7f52701befb17447081b62b8"
+    },
+    "start-night-f192": {
+      "changed": 48678,
+      "width": 640,
+      "height": 360,
+      "maxDelta": [
+        14,
+        15,
+        15
+      ],
+      "meanAbsoluteStep": 1.4901793981481481,
+      "bounds": [
+        0,
+        34,
+        640,
+        360
+      ],
+      "beforeSHA256": "50bf6115dbd7008556c227e67ffa6d3a008f606a87b4f42474615c510f84e20b",
+      "afterSHA256": "23c565fd742ca5514e588276a5070a9f6600a9ab7f52701befb17447081b62b8"
+    },
+    "start-day-f024": {
+      "changed": 0,
+      "width": 640,
+      "height": 360,
+      "maxDelta": [
+        0,
+        0,
+        0
+      ],
+      "meanAbsoluteStep": 0.0,
+      "bounds": null,
+      "beforeSHA256": "6e8174c26c0001ff89df79ae7151d814d9d60fe93a47c24237d7dd9c82987164",
+      "afterSHA256": "6e8174c26c0001ff89df79ae7151d814d9d60fe93a47c24237d7dd9c82987164"
+    },
+    "start-day-f192": {
+      "changed": 0,
+      "width": 640,
+      "height": 360,
+      "maxDelta": [
+        0,
+        0,
+        0
+      ],
+      "meanAbsoluteStep": 0.0,
+      "bounds": null,
+      "beforeSHA256": "6e8174c26c0001ff89df79ae7151d814d9d60fe93a47c24237d7dd9c82987164",
+      "afterSHA256": "6e8174c26c0001ff89df79ae7151d814d9d60fe93a47c24237d7dd9c82987164"
+    },
+    "living-room-day-f024": {
+      "changed": 0,
+      "width": 640,
+      "height": 360,
+      "maxDelta": [
+        0,
+        0,
+        0
+      ],
+      "meanAbsoluteStep": 0.0,
+      "bounds": null,
+      "beforeSHA256": "ecbb95030b6e0071b4e7b8709bce2a38e1fc9aeb17b594d28c34242ea7ad7192",
+      "afterSHA256": "ecbb95030b6e0071b4e7b8709bce2a38e1fc9aeb17b594d28c34242ea7ad7192"
+    },
+    "living-room-day-f192": {
+      "changed": 0,
+      "width": 640,
+      "height": 360,
+      "maxDelta": [
+        0,
+        0,
+        0
+      ],
+      "meanAbsoluteStep": 0.0,
+      "bounds": null,
+      "beforeSHA256": "ecbb95030b6e0071b4e7b8709bce2a38e1fc9aeb17b594d28c34242ea7ad7192",
+      "afterSHA256": "ecbb95030b6e0071b4e7b8709bce2a38e1fc9aeb17b594d28c34242ea7ad7192"
+    },
+    "living-room-evening-f024": {
+      "changed": 1712,
+      "width": 640,
+      "height": 360,
+      "maxDelta": [
+        16,
+        15,
+        18
+      ],
+      "meanAbsoluteStep": 0.003993055555555555,
+      "bounds": [
+        1,
+        0,
+        640,
+        360
+      ],
+      "beforeSHA256": "db4d299ae3d9ed52376cf044e58da6bae81b59a79bca5eececf68b9cdba7a28e",
+      "afterSHA256": "605c015f380d06b2b0948d55b8342e8823d7b130a63fcb0b3aee12bd33a1dd2f"
+    },
+    "living-room-evening-f192": {
+      "changed": 1712,
+      "width": 640,
+      "height": 360,
+      "maxDelta": [
+        16,
+        15,
+        18
+      ],
+      "meanAbsoluteStep": 0.003993055555555555,
+      "bounds": [
+        1,
+        0,
+        640,
+        360
+      ],
+      "beforeSHA256": "db4d299ae3d9ed52376cf044e58da6bae81b59a79bca5eececf68b9cdba7a28e",
+      "afterSHA256": "605c015f380d06b2b0948d55b8342e8823d7b130a63fcb0b3aee12bd33a1dd2f"
+    },
+    "upper-floor-evening-f024": {
+      "changed": 2320,
+      "width": 640,
+      "height": 360,
+      "maxDelta": [
+        14,
+        14,
+        14
+      ],
+      "meanAbsoluteStep": 0.004616608796296297,
+      "bounds": [
+        0,
+        0,
+        640,
+        360
+      ],
+      "beforeSHA256": "198db665bd1fe3b63cfa4a40deed1f444ba2972cfba05a79f0db3623f4b047ef",
+      "afterSHA256": "df7a012b19aef0902f9b41d9501c57d08c9f0a90455ffedc4e295e63e8d0b61a"
+    },
+    "upper-floor-evening-f192": {
+      "changed": 2320,
+      "width": 640,
+      "height": 360,
+      "maxDelta": [
+        14,
+        14,
+        14
+      ],
+      "meanAbsoluteStep": 0.004616608796296297,
+      "bounds": [
+        0,
+        0,
+        640,
+        360
+      ],
+      "beforeSHA256": "198db665bd1fe3b63cfa4a40deed1f444ba2972cfba05a79f0db3623f4b047ef",
+      "afterSHA256": "df7a012b19aef0902f9b41d9501c57d08c9f0a90455ffedc4e295e63e8d0b61a"
+    },
+    "stairs-evening-f024": {
+      "changed": 1346,
+      "width": 640,
+      "height": 360,
+      "maxDelta": [
+        6,
+        5,
+        6
+      ],
+      "meanAbsoluteStep": 0.002388599537037037,
+      "bounds": [
+        175,
+        0,
+        640,
+        360
+      ],
+      "beforeSHA256": "76b8e1470e22e3c01152dd2c248cfb11cbed67d96479ed9494a3adff1bceaa2f",
+      "afterSHA256": "b3d91d62f9cf32d6a28ace52a30de855f2081c413ffd4cc74c3ff71fbebb7739"
+    },
+    "stairs-evening-f192": {
+      "changed": 1346,
+      "width": 640,
+      "height": 360,
+      "maxDelta": [
+        6,
+        5,
+        6
+      ],
+      "meanAbsoluteStep": 0.002388599537037037,
+      "bounds": [
+        175,
+        0,
+        640,
+        360
+      ],
+      "beforeSHA256": "76b8e1470e22e3c01152dd2c248cfb11cbed67d96479ed9494a3adff1bceaa2f",
+      "afterSHA256": "b3d91d62f9cf32d6a28ace52a30de855f2081c413ffd4cc74c3ff71fbebb7739"
+    }
+  },
+  "transientToSaved": {
+    "day": {
+      "changed": 0,
+      "width": 640,
+      "height": 360,
+      "maxDelta": [
+        0,
+        0,
+        0
+      ],
+      "meanAbsoluteStep": 0.0,
+      "bounds": null,
+      "beforeSHA256": "6e8174c26c0001ff89df79ae7151d814d9d60fe93a47c24237d7dd9c82987164",
+      "afterSHA256": "6e8174c26c0001ff89df79ae7151d814d9d60fe93a47c24237d7dd9c82987164"
+    },
+    "night": {
+      "changed": 12,
+      "width": 640,
+      "height": 360,
+      "maxDelta": [
+        1,
+        1,
+        1
+      ],
+      "meanAbsoluteStep": 1.8807870370370372e-05,
+      "bounds": [
+        62,
+        139,
+        343,
+        181
+      ],
+      "beforeSHA256": "0c78f0cabe19e19979d88eb42ff2c46e67f09327cfd39676763538e2931e44b5",
+      "afterSHA256": "23c565fd742ca5514e588276a5070a9f6600a9ab7f52701befb17447081b62b8"
+    },
+    "dayIdentityInProbe": {
+      "changed": 0,
+      "width": 640,
+      "height": 360,
+      "maxDelta": [
+        0,
+        0,
+        0
+      ],
+      "meanAbsoluteStep": 0.0,
+      "bounds": null,
+      "beforeSHA256": "6e8174c26c0001ff89df79ae7151d814d9d60fe93a47c24237d7dd9c82987164",
+      "afterSHA256": "6e8174c26c0001ff89df79ae7151d814d9d60fe93a47c24237d7dd9c82987164"
+    }
+  },
+  "savedFrameAdvance": {
+    "start-night": {
+      "changed": 0,
+      "width": 640,
+      "height": 360,
+      "maxDelta": [
+        0,
+        0,
+        0
+      ],
+      "meanAbsoluteStep": 0.0,
+      "bounds": null,
+      "beforeSHA256": "23c565fd742ca5514e588276a5070a9f6600a9ab7f52701befb17447081b62b8",
+      "afterSHA256": "23c565fd742ca5514e588276a5070a9f6600a9ab7f52701befb17447081b62b8"
+    },
+    "start-day": {
+      "changed": 0,
+      "width": 640,
+      "height": 360,
+      "maxDelta": [
+        0,
+        0,
+        0
+      ],
+      "meanAbsoluteStep": 0.0,
+      "bounds": null,
+      "beforeSHA256": "6e8174c26c0001ff89df79ae7151d814d9d60fe93a47c24237d7dd9c82987164",
+      "afterSHA256": "6e8174c26c0001ff89df79ae7151d814d9d60fe93a47c24237d7dd9c82987164"
+    },
+    "living-room-day": {
+      "changed": 0,
+      "width": 640,
+      "height": 360,
+      "maxDelta": [
+        0,
+        0,
+        0
+      ],
+      "meanAbsoluteStep": 0.0,
+      "bounds": null,
+      "beforeSHA256": "ecbb95030b6e0071b4e7b8709bce2a38e1fc9aeb17b594d28c34242ea7ad7192",
+      "afterSHA256": "ecbb95030b6e0071b4e7b8709bce2a38e1fc9aeb17b594d28c34242ea7ad7192"
+    },
+    "living-room-evening": {
+      "changed": 0,
+      "width": 640,
+      "height": 360,
+      "maxDelta": [
+        0,
+        0,
+        0
+      ],
+      "meanAbsoluteStep": 0.0,
+      "bounds": null,
+      "beforeSHA256": "605c015f380d06b2b0948d55b8342e8823d7b130a63fcb0b3aee12bd33a1dd2f",
+      "afterSHA256": "605c015f380d06b2b0948d55b8342e8823d7b130a63fcb0b3aee12bd33a1dd2f"
+    },
+    "upper-floor-evening": {
+      "changed": 0,
+      "width": 640,
+      "height": 360,
+      "maxDelta": [
+        0,
+        0,
+        0
+      ],
+      "meanAbsoluteStep": 0.0,
+      "bounds": null,
+      "beforeSHA256": "df7a012b19aef0902f9b41d9501c57d08c9f0a90455ffedc4e295e63e8d0b61a",
+      "afterSHA256": "df7a012b19aef0902f9b41d9501c57d08c9f0a90455ffedc4e295e63e8d0b61a"
+    },
+    "stairs-evening": {
+      "changed": 0,
+      "width": 640,
+      "height": 360,
+      "maxDelta": [
+        0,
+        0,
+        0
+      ],
+      "meanAbsoluteStep": 0.0,
+      "bounds": null,
+      "beforeSHA256": "b3d91d62f9cf32d6a28ace52a30de855f2081c413ffd4cc74c3ff71fbebb7739",
+      "afterSHA256": "b3d91d62f9cf32d6a28ace52a30de855f2081c413ffd4cc74c3ff71fbebb7739"
+    }
+  }
+}

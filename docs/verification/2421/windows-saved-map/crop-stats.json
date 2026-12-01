@@ -1,0 +1,742 @@
+{
+ "crops": {
+  "stairs-evening": {
+   "frame": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "shaft-wall": [
+    0.37,
+    0.22,
+    0.43,
+    0.46
+   ],
+   "riser": [
+    0.455,
+    0.875,
+    0.54,
+    0.92
+   ],
+   "tread": [
+    0.46,
+    0.84,
+    0.53,
+    0.853
+   ],
+   "hall-door": [
+    0.12,
+    0.07,
+    0.29,
+    0.24
+   ]
+  },
+  "living-room-day": {
+   "frame": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "rug": [
+    0.385,
+    0.9,
+    0.45,
+    0.985
+   ],
+   "curtain": [
+    0.445,
+    0.24,
+    0.473,
+    0.666
+   ],
+   "coffee-table": [
+    0.177,
+    0.808,
+    0.211,
+    0.832
+   ],
+   "cabinet-front": [
+    0.765,
+    0.3,
+    0.809,
+    0.409
+   ],
+   "sofa": [
+    0.221,
+    0.72,
+    0.348,
+    0.744
+   ]
+  },
+  "living-room-evening": {
+   "frame": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "rug": [
+    0.385,
+    0.9,
+    0.45,
+    0.985
+   ],
+   "curtain": [
+    0.445,
+    0.24,
+    0.473,
+    0.666
+   ],
+   "coffee-table": [
+    0.177,
+    0.808,
+    0.211,
+    0.832
+   ],
+   "cabinet-front": [
+    0.765,
+    0.3,
+    0.809,
+    0.409
+   ],
+   "sofa": [
+    0.221,
+    0.72,
+    0.348,
+    0.744
+   ],
+   "spot-1": [
+    0.6996185,
+    0.3153762,
+    0.7037851,
+    0.3277218
+   ],
+   "spot-2": [
+    0.7388803,
+    0.294855,
+    0.743047,
+    0.3072007
+   ],
+   "spot-3": [
+    0.7928169,
+    0.2666638,
+    0.7969836,
+    0.2790094
+   ]
+  },
+  "upper-floor-evening": {
+   "frame": [
+    0,
+    0,
+    1,
+    1
+   ],
+   "curtain": [
+    0.352,
+    0.283,
+    0.374,
+    0.583
+   ]
+  },
+  "start-night": {
+   "court": [
+    0.05,
+    0.805,
+    0.11,
+    0.854
+   ],
+   "entry-wash-1": [
+    0.317,
+    0.59,
+    0.344,
+    0.63
+   ],
+   "entry-wash-2": [
+    0.491,
+    0.59,
+    0.516,
+    0.63
+   ],
+   "entry-wash-3": [
+    0.669,
+    0.59,
+    0.693,
+    0.63
+   ],
+   "sky": [
+    0.02,
+    0.02,
+    0.2,
+    0.3
+   ],
+   "upper-render": [
+    0.43,
+    0.1,
+    0.487,
+    0.19
+   ],
+   "left-window": [
+    0,
+    0.57,
+    0.018,
+    0.611
+   ]
+  }
+ },
+ "stats": {
+  "stairs-evening": {
+   "web": {
+    "frame": {
+     "srgb": [
+      119.3,
+      106.8,
+      90.8
+     ],
+     "luminance": 0.1845,
+     "warmth": 1.314
+    },
+    "shaft-wall": {
+     "srgb": [
+      44.8,
+      45.9,
+      47.8
+     ],
+     "luminance": 0.0271,
+     "warmth": 0.936
+    },
+    "riser": {
+     "srgb": [
+      84.5,
+      77.4,
+      68.1
+     ],
+     "luminance": 0.0769,
+     "warmth": 1.24
+    },
+    "tread": {
+     "srgb": [
+      60.2,
+      43.5,
+      29.4
+     ],
+     "luminance": 0.0283,
+     "warmth": 2.049
+    },
+    "hall-door": {
+     "srgb": [
+      239.2,
+      215.7,
+      181.4
+     ],
+     "luminance": 0.7085,
+     "warmth": 1.318
+    }
+   },
+   "unreal": {
+    "frame": {
+     "srgb": [
+      115,
+      107.1,
+      95
+     ],
+     "luminance": 0.1693,
+     "warmth": 1.211
+    },
+    "shaft-wall": {
+     "srgb": [
+      74,
+      75,
+      74
+     ],
+     "luminance": 0.0698,
+     "warmth": 1
+    },
+    "riser": {
+     "srgb": [
+      88.9,
+      86.7,
+      81.4
+     ],
+     "luminance": 0.0949,
+     "warmth": 1.091
+    },
+    "tread": {
+     "srgb": [
+      70.1,
+      58.6,
+      47.7
+     ],
+     "luminance": 0.0461,
+     "warmth": 1.47
+    },
+    "hall-door": {
+     "srgb": [
+      223.8,
+      201.5,
+      166.9
+     ],
+     "luminance": 0.6158,
+     "warmth": 1.341
+    }
+   }
+  },
+  "living-room-day": {
+   "web": {
+    "frame": {
+     "srgb": [
+      185.7,
+      176.6,
+      159.4
+     ],
+     "luminance": 0.5075,
+     "warmth": 1.165
+    },
+    "rug": {
+     "srgb": [
+      146.4,
+      146.8,
+      128.7
+     ],
+     "luminance": 0.3477,
+     "warmth": 1.138
+    },
+    "curtain": {
+     "srgb": [
+      184.1,
+      181.3,
+      160.6
+     ],
+     "luminance": 0.5053,
+     "warmth": 1.146
+    },
+    "coffee-table": {
+     "srgb": [
+      147.7,
+      108.7,
+      61.1
+     ],
+     "luminance": 0.1749,
+     "warmth": 2.418
+    },
+    "cabinet-front": {
+     "srgb": [
+      106.6,
+      61.6,
+      19.6
+     ],
+     "luminance": 0.0655,
+     "warmth": 5.445
+    },
+    "sofa": {
+     "srgb": [
+      177.8,
+      186.1,
+      154.6
+     ],
+     "luminance": 0.474,
+     "warmth": 1.15
+    }
+   },
+   "unreal": {
+    "frame": {
+     "srgb": [
+      182.7,
+      174.3,
+      155
+     ],
+     "luminance": 0.4991,
+     "warmth": 1.179
+    },
+    "rug": {
+     "srgb": [
+      128.8,
+      132.8,
+      114.8
+     ],
+     "luminance": 0.2855,
+     "warmth": 1.121
+    },
+    "curtain": {
+     "srgb": [
+      160.8,
+      156.6,
+      131.7
+     ],
+     "luminance": 0.3617,
+     "warmth": 1.221
+    },
+    "coffee-table": {
+     "srgb": [
+      161.5,
+      119.5,
+      66
+     ],
+     "luminance": 0.2135,
+     "warmth": 2.449
+    },
+    "cabinet-front": {
+     "srgb": [
+      112.4,
+      65.3,
+      22.8
+     ],
+     "luminance": 0.0735,
+     "warmth": 4.924
+    },
+    "sofa": {
+     "srgb": [
+      183.7,
+      190.6,
+      148.8
+     ],
+     "luminance": 0.5035,
+     "warmth": 1.234
+    }
+   }
+  },
+  "living-room-evening": {
+   "web": {
+    "frame": {
+     "srgb": [
+      115.2,
+      99.6,
+      76.5
+     ],
+     "luminance": 0.1667,
+     "warmth": 1.505
+    },
+    "rug": {
+     "srgb": [
+      110,
+      93.2,
+      59.9
+     ],
+     "luminance": 0.134,
+     "warmth": 1.838
+    },
+    "curtain": {
+     "srgb": [
+      90.2,
+      78.5,
+      53.7
+     ],
+     "luminance": 0.0963,
+     "warmth": 1.68
+    },
+    "coffee-table": {
+     "srgb": [
+      109,
+      69.2,
+      20.4
+     ],
+     "luminance": 0.0761,
+     "warmth": 5.333
+    },
+    "cabinet-front": {
+     "srgb": [
+      149.3,
+      98.7,
+      42.5
+     ],
+     "luminance": 0.1583,
+     "warmth": 3.512
+    },
+    "sofa": {
+     "srgb": [
+      106.7,
+      98.6,
+      61.5
+     ],
+     "luminance": 0.1241,
+     "warmth": 1.735
+    },
+    "spot-1": {
+     "srgb": [
+      176.3,
+      124.8,
+      68.3
+     ],
+     "luminance": 0.2432,
+     "warmth": 2.58
+    },
+    "spot-2": {
+     "srgb": [
+      183.5,
+      124.7,
+      65.3
+     ],
+     "luminance": 0.2551,
+     "warmth": 2.809
+    },
+    "spot-3": {
+     "srgb": [
+      167.5,
+      118.3,
+      64.5
+     ],
+     "luminance": 0.2166,
+     "warmth": 2.597
+    }
+   },
+   "unreal": {
+    "frame": {
+     "srgb": [
+      112.8,
+      98.6,
+      75.4
+     ],
+     "luminance": 0.1614,
+     "warmth": 1.495
+    },
+    "rug": {
+     "srgb": [
+      101.6,
+      91.5,
+      62.1
+     ],
+     "luminance": 0.1265,
+     "warmth": 1.636
+    },
+    "curtain": {
+     "srgb": [
+      85.8,
+      73.1,
+      41.8
+     ],
+     "luminance": 0.0783,
+     "warmth": 2.053
+    },
+    "coffee-table": {
+     "srgb": [
+      100.9,
+      63.7,
+      13.4
+     ],
+     "luminance": 0.0643,
+     "warmth": 7.544
+    },
+    "cabinet-front": {
+     "srgb": [
+      144.3,
+      87.3,
+      35
+     ],
+     "luminance": 0.1322,
+     "warmth": 4.121
+    },
+    "sofa": {
+     "srgb": [
+      104.9,
+      100.8,
+      63.9
+     ],
+     "luminance": 0.1289,
+     "warmth": 1.642
+    },
+    "spot-1": {
+     "srgb": [
+      176.5,
+      122.8,
+      78.5
+     ],
+     "luminance": 0.2398,
+     "warmth": 2.248
+    },
+    "spot-2": {
+     "srgb": [
+      188.3,
+      128.4,
+      81.2
+     ],
+     "luminance": 0.2701,
+     "warmth": 2.32
+    },
+    "spot-3": {
+     "srgb": [
+      180,
+      125.3,
+      80.7
+     ],
+     "luminance": 0.2505,
+     "warmth": 2.231
+    }
+   }
+  },
+  "upper-floor-evening": {
+   "web": {
+    "frame": {
+     "srgb": [
+      110,
+      97.7,
+      82.6
+     ],
+     "luminance": 0.171,
+     "warmth": 1.332
+    },
+    "curtain": {
+     "srgb": [
+      40.5,
+      22.9,
+      27.5
+     ],
+     "luminance": 0.0151,
+     "warmth": 1.471
+    }
+   },
+   "unreal": {
+    "frame": {
+     "srgb": [
+      108.7,
+      97.9,
+      83.5
+     ],
+     "luminance": 0.1556,
+     "warmth": 1.303
+    },
+    "curtain": {
+     "srgb": [
+      42.1,
+      22.7,
+      25.1
+     ],
+     "luminance": 0.0133,
+     "warmth": 1.68
+    }
+   }
+  },
+  "start-night": {
+   "web": {
+    "court": {
+     "srgb": [
+      0.6,
+      4.7,
+      21.3
+     ],
+     "luminance": 0.0016,
+     "warmth": 0.03
+    },
+    "entry-wash-1": {
+     "srgb": [
+      53.4,
+      36.5,
+      25.3
+     ],
+     "luminance": 0.0222,
+     "warmth": 2.111
+    },
+    "entry-wash-2": {
+     "srgb": [
+      38.8,
+      26.1,
+      18.4
+     ],
+     "luminance": 0.0139,
+     "warmth": 2.107
+    },
+    "entry-wash-3": {
+     "srgb": [
+      30.9,
+      20.2,
+      14
+     ],
+     "luminance": 0.01,
+     "warmth": 2.212
+    },
+    "sky": {
+     "srgb": [
+      23.2,
+      26.7,
+      37.3
+     ],
+     "luminance": 0.0237,
+     "warmth": 0.621
+    },
+    "upper-render": {
+     "srgb": [
+      5.9,
+      6.8,
+      5
+     ],
+     "luminance": 0.002,
+     "warmth": 1.167
+    },
+    "left-window": {
+     "srgb": [
+      214.1,
+      202.2,
+      187.9
+     ],
+     "luminance": 0.614,
+     "warmth": 1.139
+    }
+   },
+   "unreal": {
+    "court": {
+     "srgb": [
+      0.6,
+      6.3,
+      18.3
+     ],
+     "luminance": 0.0019,
+     "warmth": 0.032
+    },
+    "entry-wash-1": {
+     "srgb": [
+      58.2,
+      37.9,
+      25.8
+     ],
+     "luminance": 0.0245,
+     "warmth": 2.255
+    },
+    "entry-wash-2": {
+     "srgb": [
+      44.9,
+      28.1,
+      19.3
+     ],
+     "luminance": 0.016,
+     "warmth": 2.329
+    },
+    "entry-wash-3": {
+     "srgb": [
+      35.6,
+      21.9,
+      15.2
+     ],
+     "luminance": 0.0116,
+     "warmth": 2.344
+    },
+    "sky": {
+     "srgb": [
+      23.5,
+      26.6,
+      36.4
+     ],
+     "luminance": 0.0235,
+     "warmth": 0.644
+    },
+    "upper-render": {
+     "srgb": [
+      5.7,
+      6.9,
+      6.3
+     ],
+     "luminance": 0.0021,
+     "warmth": 0.911
+    },
+    "left-window": {
+     "srgb": [
+      167.7,
+      155.7,
+      140
+     ],
+     "luminance": 0.3418,
+     "warmth": 1.198
+    }
+   }
+  }
+ }
+}
