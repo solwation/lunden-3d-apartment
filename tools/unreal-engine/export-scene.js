@@ -1710,6 +1710,7 @@ function measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, m
   }));
   interactionData({ world, doors, windows, atomOf, lightsInfo, P });
   doors.push(...entranceDoors({ coreDoors, garage, byZone, atomOf, P }));
+  doors.push(...visitDoors({ units: world.units, atomOf, P }));
   const lights = [];
   const stairProfiles = lightsInfo.stairLight?.profiles;
   const atomAbove = (o) => { for (; o; o = o.parent) if (atomOf.has(o)) return atomOf.get(o); return null; };
@@ -2008,6 +2009,43 @@ function entranceDoors({ coreDoors, garage, byZone, atomOf, P }) {
           }) },
         parts: atoms.map((a) => a.id),
         check: 'checkClosed = the closed door\'s bottom edge centre; checkOpen = the same edge with the door tipped up under the ceiling (the web\'s open sections span g.xd … g.xd + h at the ceiling)' });
+    }
+  }
+  return rows;
+}
+
+/** #2601: the doors of the flats one can visit (VISIT_UNITS: L1004, L1201; src/visitunit.js). The same classes as L1007's,
+ *  in the flat's own frame (`ox`, `oz`), exported as several nodes each, so a row names its nodes (`parts`) like a
+ *  stairwell door's. Every door starts shut, as on the web. */
+function visitDoors({ units, atomOf, P }) {
+  const rows = [], taken = new Map();
+  for (const unit of units ?? []) {
+    const own = [];
+    for (const [i, d] of unit.doors.entries()) {
+      const parts = [];
+      d.object.traverse((o) => { const a = atomOf.get(o); if (a?.id) parts.push(a); });
+      if (!parts.length) continue; // the zone is not in this export
+      const c = new THREE.Box3().setFromObject(d.object), mid = c.getCenter(new THREE.Vector3());
+      const at = d.kind === 'swing' ? { x: d.hinge[0] + unit.ox, z: d.hinge[1] + unit.oz } : { x: mid.x, z: mid.z };
+      const level = unit.levelAt(d.object.position.y), base = `door_${unit.id.toLowerCase()}_l${level}_${tag('x', at.x)}_${tag('z', at.z)}`;
+      taken.set(base, (taken.get(base) ?? 0) + 1);
+      const row = { id: taken.get(base) > 1 ? `${base}_${taken.get(base)}` : base, zone: parts[0].zone, kind: d.kind, level,
+        source: `src/world.js visitFlatParts(${unit.id}).doors[${i}]`, name: d.name ?? null, initiallyOpen: d.target === 1,
+        seconds: r4(d.kind === 'swing' ? SWING_SECONDS : SLIDE_SECONDS), parts: parts.map((a) => a.id) };
+      if (d.kind === 'swing') Object.assign(row, { hinge: P(at.x, d.object.position.y, at.z), width: r4(d.len), height: C.DOOR_HEIGHT,
+        closed: { webRotationY: r4(d.closedAngle), unrealYaw: roundCm(webRotationYToUnrealYaw(d.closedAngle)) },
+        open: { webRotationY: r4(d.openAngle), unrealYaw: roundCm(webRotationYToUnrealYaw(d.openAngle)) } });
+      else {
+        const spot = (pos) => (d.along ? P(pos + unit.ox, d.y, d.face + unit.oz) : P(d.face + unit.ox, d.y, pos + unit.oz));
+        Object.assign(row, { centre: P(mid.x, mid.y, mid.z), size: [r4(c.max.x - c.min.x), r4(c.max.y - c.min.y), r4(c.max.z - c.min.z)],
+          closedCentre: spot(d.closedPos), openCentre: spot(d.openPos) });
+      }
+      rows.push(row); own.push([d, row]);
+    }
+    for (const [d, row] of own) if (d.kind === 'wardrobe') { // as interactionData: opening one panel slides its partner back
+      const other = own.find(([e]) => e !== d && e.kind === 'wardrobe' && e.along === d.along && Math.abs(e.face - d.face) < 0.1
+        && Math.abs(e.y - d.y) < 0.5 && Math.abs(e.closedPos - d.openPos) < 0.01 && Math.abs(e.openPos - d.closedPos) < 0.01);
+      row.partner = other ? other[1].id : null;
     }
   }
   return rows;

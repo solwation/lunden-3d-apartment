@@ -1661,6 +1661,12 @@ Further work in #2332 includes held intermediate movement and cover persistence,
 the cloth, splash, storage and switch sounds and appliance-specific
 and stored-item behaviour.
 
+**The flats one can visit (#2601).** L1004 and L1201 (`VISIT_UNITS`) have 25 door rows in `measurements.json` (`visitDoors`
+in export-scene.js: the web's `VisitUnit.doors` with the flat's offset). A leaf is several exported nodes (`parts`), so
+`build_interaction.py` hangs them on one interactable like a stairwell door; sliding and wardrobe panels work as L1007's.
+`build_exterior.py` copies every other node of the flats (source `src/world.js (visitFlatParts)`) as player collision.
+`test_visits` walks through every door and up both stairs. Lamps, switches, taps, cupboards and windows: #2602.
+
 **Lifts (#2329).** `measurements.json` `interaction.lifts` (export-scene.js `liftMotion`, from `src/core.js` Lift's own
 spec and poses) names each lift's car nodes, door panels with their travel, stops and rates. `build_interaction.py`
 (`lift_control.py`) hangs them on one generated `BP_LundenLift` per house in `Level_hus-l_interaction` /

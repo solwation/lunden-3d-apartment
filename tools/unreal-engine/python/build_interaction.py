@@ -955,6 +955,21 @@ def build_entrances(cls, m, controller, lift_class=None):
                     attach(leaf, hinge)
                 box(actors, hinge, d["id"] + " collision", "door-leaf:" + d["id"],
                     (xyz[0] + w * math.cos(r) / 2, xyz[1] + w * math.sin(r) / 2, xyz[2] + h / 2), (w / 2, LEAF_HALF, h / 2), yaw(heading))
+            elif d["kind"] in ("sliding", "wardrobe"):  # #2601: a visitable flat's sliding panel (several nodes)
+                c0, c1 = d["closedCentre"]["unreal"], d["openCentre"]["unreal"]
+                centre = c1 if d["initiallyOpen"] else c0
+                off = math.dist(leaf_centre(parts), centre)
+                if off > LEAF_CHECK:
+                    raise RuntimeError(f"{d['id']}: the panel is {off:.1f} cm from its exported centre {centre}")
+                partner = [u.Name("interact:" + d["partner"])] if d.get("partner") else []
+                hinge = interactable(actors, cls, d["id"], KIND_MOVE, centre, yaw(0), OpenRotation=yaw(0), ClosedRotation=yaw(0),
+                                     OpenLocation=u.Vector(*c1), ClosedLocation=u.Vector(*c0), TargetOpen=d["initiallyOpen"],
+                                     Seconds=d["seconds"], PartnerTags=partner)
+                for leaf in parts:
+                    movable(leaf)
+                    attach(leaf, hinge)
+                sx, sy, sz = d["size"]
+                box(actors, hinge, d["id"] + " collision", "door-leaf:" + d["id"], centre, (50 * sx, 50 * sz, 50 * sy))
             elif d["kind"] == "overhead":  # the garage door: tipped up about its top edge (see export-scene.js entranceDoors)
                 pivot = d["pivot"]["unreal"]
                 q, err = sash_rotation(d)

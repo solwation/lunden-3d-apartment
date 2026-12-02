@@ -406,6 +406,8 @@ def run():
         selected, sampled = [], set()
         for i in OUTSIDE:
             d = DOORS[i]
+            if "visitFlatParts" in d["source"]:  # #2601: E at the flats' doors is test_visits.py
+                continue
             kind = (d.get("house"), d.get("leafType"))
             if not d.get("leafType") or kind not in sampled:
                 selected.append(i)

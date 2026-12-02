@@ -8,7 +8,7 @@ Reads the imported zones /Game/Lunden/Generated/hus-l/Level_hus-l and /Game/Lund
 which compose_world.py streams next to them:
 
 - a collision copy of every imported mesh of Hus L's stairwell (export `source` src/core.js: walls, flights, landings,
-  the lift shaft), of Hus A/B/C's stairwells, which open onto the garage on våning −1 (src/corehouse.js), of the garage
+  the lift shaft), of the flats one can visit in it (#2601, `source` src/world.js visitFlatParts: L1004 and L1201), of Hus A/B/C's stairwells, which open onto the garage on våning −1 (src/corehouse.js), of the garage
   (src/garage.js: floor, walls, ramps, doors), and (#2302) of the buildings'
   outsides: Hus L's façades, loftgång, roofs, terraces, the neighbours' patios and the portik (src/exterior.js) and Hus
   A/B/C's façades, loggias and roofs (src/surroundings.js), placed on the imported actor's transform
@@ -40,7 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from exterior_geometry import geometry_fingerprint  # noqa: E402
 from prepare_nanite_materials import static_mesh_editor  # noqa: E402  set_editor_property leaves the fallback (#2297)
 
-SOURCES = {"hus-l": ("/Game/Lunden/Generated/hus-l/Level_hus-l", {"source:src/core.js", "source:src/exterior.js"}),
+SOURCES = {"hus-l": ("/Game/Lunden/Generated/hus-l/Level_hus-l", {"source:src/core.js", "source:src/exterior.js", "source:src/world.js (visitFlatParts)"}),
            "kvarteret": ("/Game/Lunden/Generated/kvarteret/Level_kvarteret",
                          {"source:src/garage.js", "source:src/corehouse.js", "source:src/surroundings.js"})}
 FOLDER = "/Game/Lunden/Generated/ExteriorWorld"

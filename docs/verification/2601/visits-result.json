@@ -1,0 +1,234 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "flats": {
+  "L1004": {
+   "doors": {
+    "door_l1004_l0_xm2402_z0": {
+     "openSideFloor": 3.0,
+     "farSideFloor": 2.3,
+     "heldShut": true,
+     "eOpens": true,
+     "throughOpen": 54.1
+    },
+    "door_l1004_l0_xm2387_z1270": {
+     "openSideFloor": 2.1,
+     "farSideFloor": 2.3,
+     "heldShut": true,
+     "eOpens": true,
+     "throughOpen": 55.1
+    },
+    "door_l1004_l0_xm2397_z305": {
+     "openSideFloor": 2.3,
+     "farSideFloor": 2.6,
+     "heldShut": true,
+     "throughOpen": 53.4
+    },
+    "door_l1004_l0_xm2267_z525": {
+     "openSideFloor": 2.3,
+     "farSideFloor": 2.6,
+     "heldShut": true,
+     "throughOpen": 54.7
+    },
+    "door_l1004_l0_xm2147_z570": {
+     "openSideFloor": 2.3,
+     "farSideFloor": 2.3,
+     "heldShut": true,
+     "throughOpen": 53.2
+    },
+    "door_l1004_l0_xm2340_z496": {
+     "openSideFloor": 1.6,
+     "farSideFloor": 1.6,
+     "heldShut": true,
+     "throughOpen": 52.9
+    },
+    "door_l1004_l1_xm2227_z501": {
+     "openSideFloor": 2.4,
+     "farSideFloor": 2.4,
+     "heldShut": true,
+     "throughOpen": 53.2
+    },
+    "door_l1004_l1_xm2207_z501": {
+     "openSideFloor": 2.4,
+     "farSideFloor": 2.4,
+     "heldShut": true,
+     "throughOpen": 53.0
+    },
+    "door_l1004_l1_xm2328_z705": {
+     "openSideFloor": 2.4,
+     "farSideFloor": 2.5,
+     "heldShut": true,
+     "throughOpen": 52.8
+    },
+    "door_l1004_l1_xm2207_z780": {
+     "openSideFloor": 2.4,
+     "farSideFloor": 2.4,
+     "heldShut": true,
+     "throughOpen": 53.1
+    },
+    "door_l1004_l1_xm2051_z413": {
+     "openSideFloor": 1.4,
+     "farSideFloor": 1.4,
+     "heldShut": true,
+     "throughOpen": 54.3
+    }
+   },
+   "wardrobes": {
+    "door_l1004_l0_xm2398_z210": {
+     "openOffCm": 0.0,
+     "partnerShut": true
+    },
+    "door_l1004_l0_xm2401_z270": {
+     "openOffCm": 0.0,
+     "partnerShut": true
+    },
+    "door_l1004_l1_xm2428_z417": {
+     "openOffCm": 0.0,
+     "partnerShut": true
+    },
+    "door_l1004_l1_xm2367_z420": {
+     "openOffCm": 0.0,
+     "partnerShut": true
+    },
+    "door_l1004_l1_xm2044_z854": {
+     "openOffCm": 0.0,
+     "partnerShut": true
+    },
+    "door_l1004_l1_xm1969_z852": {
+     "openOffCm": 0.0,
+     "partnerShut": true
+    }
+   },
+   "climb": [
+    22.5,
+    42.8,
+    63.1,
+    83.4,
+    103.7,
+    124.0,
+    164.6,
+    207.8,
+    225.6,
+    245.9,
+    286.5,
+    306.8,
+    327.4,
+    327.4
+   ],
+   "upperFloor": 325,
+   "picture": {
+    "unreal": [
+     -2092.5,
+     900.0,
+     162.2
+    ],
+    "yaw": -90.0,
+    "pitch": -3.07,
+    "fov": 90.0
+   }
+  },
+  "L1201": {
+   "doors": {
+    "door_l1201_l0_xm4067_z169": {
+     "openSideFloor": 2.2,
+     "farSideFloor": 2.4,
+     "heldShut": true,
+     "eOpens": true,
+     "throughOpen": 52.7
+    },
+    "door_l1201_l0_xm4031_z489": {
+     "openSideFloor": 2.4,
+     "farSideFloor": 2.5,
+     "heldShut": true,
+     "throughOpen": 55.0
+    },
+    "door_l1201_l0_xm3919_z783": {
+     "openSideFloor": 2.4,
+     "farSideFloor": 2.4,
+     "heldShut": true,
+     "throughOpen": 54.6
+    },
+    "door_l1201_l1_xm3848_z616": {
+     "openSideFloor": 2.4,
+     "farSideFloor": 2.4,
+     "heldShut": true,
+     "throughOpen": 53.9
+    },
+    "door_l1201_l1_xm3828_z616": {
+     "openSideFloor": 2.4,
+     "farSideFloor": 2.4,
+     "heldShut": true,
+     "throughOpen": 54.0
+    },
+    "door_l1201_l1_xm3726_z756": {
+     "openSideFloor": 2.4,
+     "farSideFloor": 2.5,
+     "heldShut": true,
+     "throughOpen": 53.2
+    },
+    "door_l1201_l1_xm3742_z1057": {
+     "openSideFloor": 8.4,
+     "farSideFloor": 2.4,
+     "heldShut": true,
+     "throughOpen": 53.2
+    },
+    "door_l1201_l1_xm4007_z521": {
+     "openSideFloor": 1.4,
+     "farSideFloor": 1.4,
+     "heldShut": true,
+     "throughOpen": 54.0
+    }
+   },
+   "wardrobes": {},
+   "climb": [
+    20.9,
+    39.7,
+    58.4,
+    77.2,
+    97.6,
+    133.4,
+    152.2,
+    198.1,
+    208.4,
+    227.1,
+    264.6,
+    283.4,
+    302.4,
+    302.4
+   ],
+   "upperFloor": 300,
+   "picture": {
+    "unreal": [
+     -3751.8,
+     1057.0,
+     802.2
+    ],
+    "yaw": -90.0,
+    "pitch": -3.07,
+    "fov": 90.0
+   }
+  }
+ },
+ "routes": {
+  "L1004": {
+   "atDoor": [
+    -2352,
+    -106,
+    3
+   ],
+   "eOpens": true,
+   "insideCm": 94.1,
+   "floor": 2.3
+  },
+  "L1201": {
+   "atDoor": [
+    -4008,
+    70,
+    642
+   ],
+   "eOpens": true,
+   "insideCm": 92.4,
+   "floor": 2.2
+  }
+ },
+ "problems": []
+}
