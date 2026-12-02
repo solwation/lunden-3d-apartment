@@ -7,7 +7,7 @@ closing and ended by itself).
 **Cause.** `M_LundenNeutralTonemap` had no valid `PCD3D_SM5` variant (FXC X4600, 5,688 literals against 4,096), so a
 client that runs D3D11/SM5 drew the engine's default post-process material: the stone frame and a dark tone curve.
 The same signed 0.2.8 (content 10) shows the frame with `-dx11` and no frame with `-dx12` on the same PC
-(`before/entrance-d3d11.png`, `before/entrance-d3d12.png`).
+(images in the issue comment, pinned to `b971551f`).
 
 **Fix.** The patio glass AO tables are read from the float32 texture `T_PatioAOData` instead of shader arrays. The
 rebuilt Lighting group is committed with the code. `build_lighting.py --check` passed in a separate process.
