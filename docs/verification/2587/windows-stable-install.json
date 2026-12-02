@@ -1,0 +1,52 @@
+{
+  "channel": "stable",
+  "baseline": {
+    "AppVersion": "0.2.8",
+    "ContentVersion": 10
+  },
+  "candidate": {
+    "AppVersion": "0.2.9",
+    "ContentVersion": 11
+  },
+  "manifestSha256": "5da19c071090047044ea1d72b40c4ddef4a176f1ab19562847409dd85fa4fe38",
+  "baselineManifestSha256": "de9acc23c566fd5bddf7fa992ce95477ab3281fd076766769c7aed10f10fd2ae",
+  "downloadedFiles": [
+    {
+      "Path": "Lunden/Content/Paks/Lunden-Windows.pak",
+      "Size": 11450093
+    },
+    {
+      "Path": "Lunden/Content/Paks/Lunden-Windows.ucas",
+      "Size": 375744720
+    },
+    {
+      "Path": "Lunden/Content/Paks/Lunden-Windows.utoc",
+      "Size": 1359310
+    }
+  ],
+  "downloadedBytes": 388554123,
+  "reusedFiles": 20,
+  "starts": [
+    {
+      "pending": true,
+      "seconds": 25.0771174,
+      "d3d12": true,
+      "mainWindowHandle": 0
+    },
+    {
+      "pending": false,
+      "seconds": 25.0607937,
+      "d3d12": true,
+      "mainWindowHandle": 0
+    }
+  ],
+  "updaterHttpRequestsOffline": 0,
+  "verifiedPrevious": true,
+  "preservedSave": true,
+  "preservedSettings": true,
+  "settingsFile": "Saved/Config/Windows/GameUserSettings.ini",
+  "useVSync": true,
+  "legacySlotUnchangedByUpdater": true,
+  "legacySlotMigratedByGame": true,
+  "migratedNameLookAndIdPersisted": true
+}

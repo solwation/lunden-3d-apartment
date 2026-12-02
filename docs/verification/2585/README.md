@@ -19,5 +19,9 @@ tonemap compiled for both `PCD3D_SM6` and `PCD3D_SM5`.
 client windows including the window frame. The frame is gone with D3D11 in both levels, outdoors, indoors and in
 every new start. Outdoor D3D11 and D3D12 look alike.
 
-**Not verified here.** The published signed update (#2587) and Intel UHD 630 on OLW-WIN10.
-Separate findings: see the issue comment.
+**Signed client.** `signed-*` are the 0.2.9/11 test-channel installation from the signed manifest (#2587), updated from
+the signed 0.2.8 install. Three starts (entrance D3D11, hall level 0 D3D11, entrance D3D12) closed with native exit 0.
+No frame in any image. D3D11 and D3D12 look alike at the entrance.
+
+**Not verified.** Intel UHD 630 on OLW-WIN10 cannot be reached from here.
+Separate findings, all present without this change or only in the D3D11 fallback: #2590, #2591, #2592.
