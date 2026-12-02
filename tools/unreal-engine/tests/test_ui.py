@@ -218,7 +218,8 @@ def ui_test():
                 for row in page.get_all_children() if isinstance(row, u.HorizontalBox)
             ]
             expected_keys = ["W A S D", "Mus", "Vänster Shift", "Vänster Ctrl", "Mellanslag",
-                             "E eller vänsterklick", "Q", "K", "Esc"]
+                             "E eller vänsterklick", "Q", "K", "Esc",
+                             "Handkontroll, spakar", "X, A, B, LB", "Start", "Styrkors upp, höger"]
             if ([keys for keys, _ in actual] != expected_keys or any(not action for _, action in actual)
                     or dict(actual).get("K") != "Visa/dölj kartan tillfälligt"):
                 raise RuntimeError(f"Unexpected Windows controls: {actual}")

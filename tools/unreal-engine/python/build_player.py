@@ -63,6 +63,7 @@ BINDINGS = {
     "LookX": "MouseX", "LookY": "MouseY", "Jump": "SpaceBar",
     "Run": "LeftShift", "Crouch": "LeftControl",
 }
+GAMEPAD = {"Jump": "Gamepad_FaceButton_Bottom", "Crouch": "Gamepad_FaceButton_Right", "Run": "Gamepad_LeftShoulder"}  # #2334
 PILOT = "/Game/Lunden/Blueprints/Pilot"
 MOVES = {  # leaves first, so each referencer is still loaded when its dependency moves
     **{f"{PILOT}/IA_Lunden{name}": f"{INPUT}/IA_Lunden{name}" for name in BINDINGS},
@@ -265,16 +266,19 @@ def input_assets():
             action.set_editor_property("value_type", u.InputActionValueType.AXIS1D)
         save(action)
         actions[name] = action
-    if ASSETS.does_asset_exist(MAPPING):
-        return actions, ASSETS.load_asset(MAPPING)
-    mapping = create(MAPPING, u.InputMappingContext, u.InputMappingContext_Factory())
-    for name, key_name in BINDINGS.items():
+    fresh = not ASSETS.does_asset_exist(MAPPING)
+    mapping = create(MAPPING, u.InputMappingContext, u.InputMappingContext_Factory()) if fresh else ASSETS.load_asset(MAPPING)
+    rows = mapping.get_editor_property("default_key_mappings").get_editor_property("mappings")
+    mapped = {row.get_editor_property("key").export_text() for row in rows}
+    missing = [(name, key_name) for name, key_name in [*(BINDINGS.items() if fresh else ()), *GAMEPAD.items()] if key_name not in mapped]
+    for name, key_name in missing:
         key = u.Key()
         key.import_text(key_name)
         if key.export_text() != key_name:
             raise RuntimeError(f"Unreal did not recognize {key_name}")
         mapping.map_key(actions[name], key)
-    save(mapping)
+    if missing:
+        save(mapping)
     return actions, mapping
 
 

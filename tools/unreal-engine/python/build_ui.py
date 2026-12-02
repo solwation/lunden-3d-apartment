@@ -496,9 +496,11 @@ def input_assets():
         save(mapping)
     mapping = ASSETS.load_asset(IMC_UI)
     rows = mapping.get_editor_property("default_key_mappings").get_editor_property("mappings")
-    mapped = [row.get_editor_property("action") for row in rows]
-    missing = [(ASSETS.load_asset(path), name) for path, name in ((IA_MEASURE, "Q"), (IA_MAP, "K"))]
-    missing = [(action, name) for action, name in missing if action not in mapped]
+    mapped = {row.get_editor_property("key").export_text() for row in rows}
+    missing = [(ASSETS.load_asset(path), name) for path, name in (
+        (IA_MEASURE, "Q"), (IA_MAP, "K"), (IA_MENU, "Gamepad_Special_Right"), (IA_MAP, "Gamepad_DPad_Up"),
+        (IA_MEASURE, "Gamepad_DPad_Right"))]  # the pad keys: #2334
+    missing = [(action, name) for action, name in missing if name not in mapped]
     if missing:
         for action, name in missing:
             mapping.map_key(action, key(name))
@@ -508,6 +510,11 @@ def input_assets():
         mapping.map_key(ASSETS.load_asset(IA_MEASURE_PICK), key("LeftMouseButton"))
         mapping.map_key(ASSETS.load_asset(IA_MEASURE_SUPPRESS_USE), key("E"))
         save(mapping)
+    measuring = ASSETS.load_asset(IMC_MEASURE)
+    rows = measuring.get_editor_property("default_key_mappings").get_editor_property("mappings")
+    if "Gamepad_RightTrigger" not in {row.get_editor_property("key").export_text() for row in rows}:  # #2334
+        measuring.map_key(ASSETS.load_asset(IA_MEASURE_PICK), key("Gamepad_RightTrigger"))
+        save(measuring)
     if not ASSETS.does_asset_exist(IMC_INVERT):
         look_y = ASSETS.load_asset(LOOK_Y)
         if not look_y:
@@ -1256,6 +1263,10 @@ def add_controls_page(tree):
         ("Q", "Mät avstånd med två klick"),
         ("K", "Visa/dölj kartan tillfälligt"),
         ("Esc", "Öppna pausmenyn"),
+        ("Handkontroll, spakar", "Gå och titta"),
+        ("X, A, B, LB", "Använd, hoppa, huka dig, spring"),
+        ("Start", "Öppna pausmenyn"),
+        ("Styrkors upp, höger", "Kartan, mät (RT sätter punkt)"),
     )
     for i, (keys, action) in enumerate(rows):
         name = f"Control{i}"
@@ -1540,7 +1551,7 @@ def menu(extensions, privacy):
     link(owner(g), inp(made, "OwningPlayer"))
     g.run("/Script/UMG.UserWidget:AddToViewport", target=out(made, "ReturnValue"), ZOrder=20)
 
-    # OnKeyDown: Escape = Back(); every other key goes on to the focused widget's default handling
+    # OnKeyDown: Escape (pad: B or Start) = Back(); every other key goes on to the focused widget's default handling
     graph = BP.add_function_override(wbp, "OnKeyDown")
     if not graph:
         raise RuntimeError("Could not override OnKeyDown")
@@ -1556,10 +1567,13 @@ def menu(extensions, privacy):
             editor.remove_nodes([node])
     g = Graph(editor, out(entry, "then"))
     pressed = g.pure("KismetInputLibrary:GetKey", Input=out(entry, "InKeyEvent"))
-    escape = g.call("KismetInputLibrary:EqualEqual_KeyKey")
-    feed(escape, "A", pressed)
-    feed(escape, "B", "Escape")
-    other = g.branch(out(escape, "ReturnValue"))
+    back = None
+    for name in ("Escape", "Gamepad_FaceButton_Right", "Gamepad_Special_Right"):  # the pad's B and Start (#2334) go back too
+        same = g.call("KismetInputLibrary:EqualEqual_KeyKey")
+        feed(same, "A", pressed)
+        feed(same, "B", name)
+        back = out(same, "ReturnValue") if back is None else g.pure("KismetMathLibrary:BooleanOR", A=back, B=out(same, "ReturnValue"))
+    other = g.branch(back)
     g.run(me + ":Back")
     g.ret(result, ReturnValue=g.pure("/Script/UMG.WidgetBlueprintLibrary:Handled"))
     keys = Graph(editor, other)

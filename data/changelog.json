@@ -1,4 +1,5 @@
 [
+  {"id": 1800, "date": "2026-12-02", "text": "Unreal-versionen för Windows går att spela med handkontroll.", "issues": [2334]},
   {"id": 1799, "date": "2026-12-02", "text": "Det går att gå in i grannlägenheterna L1004 och L1201 i Unreal-versionen för Windows.", "issues": [2601]},
   {"id": 1798, "date": "2026-12-02", "text": "Det går att kalla på och åka hissarna i alla fyra husen i Unreal-versionen för Windows.", "issues": [2329]},
   {"id": 1797, "date": "2026-12-02", "text": "Lampor och andra självlysande ytor lyser med webbens styrka i Unreal-versionen.", "issues": [2460]},

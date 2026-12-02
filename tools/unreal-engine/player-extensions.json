@@ -26,6 +26,13 @@
     },
     {
       "target": "character",
+      "name": "Gamepad",
+      "class": "/Game/Lunden/Player/BPC_LundenGamepad.BPC_LundenGamepad_C",
+      "owner": "#2334",
+      "what": "gamepad movement, look, use (X) and standing up; jump, crouch, run, menu, map and measuring are rows of the input contexts (build_gamepad.py)"
+    },
+    {
+      "target": "character",
       "name": "StepSurface",
       "class": "/Game/Lunden/Player/BPC_LundenStepSurface.BPC_LundenStepSurface_C",
       "owner": "#2300",

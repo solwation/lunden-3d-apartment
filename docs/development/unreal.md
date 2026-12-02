@@ -1098,7 +1098,14 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   `Visitors` row of the existing local `peers.csv` table. The HUD hides the count on pause, offline, and when running
   with an older launcher whose table lacks that row. Build `build_network.py` before `build_ui.py` to supply the
   pawn component's `OnlineVisitors` property. The web's separate site-visitor count stays on the web service.
-- **Remaining G08 work:** inventory bar (#2337), gamepad (#2334), the web's player switch (#2336), presence (#2349)
+- **Gamepad (#2334).** `build_gamepad.py` writes `Player/BPC_LundenGamepad` (a `player-extensions.json` row on the
+  character): the left stick walks (analogue), the right stick looks (dead zone 0.2, squared, 160 / 110 degrees a second,
+  *guess*: the web has no gamepad), X is E (`UseDoor` and the rest), A and B stand up from a rest. Jump (A), crouch (B) and
+  run (LB) are rows of `IMC_LundenPlayer`, Start (menu), D-pad up (map) and right (measure) of `IMC_LundenUI` and RT (pick)
+  of `IMC_LundenMeasure`. In the menu Slate's own pad navigation moves the focus and A presses; B and Start go back
+  (`OnKeyDown`). Build order: `build_gamepad.py`, `build_player.py`, `build_ui.py` (two runs). `test_gamepad` injects the
+  pad keys; the menu's navigation needs a real pad and is not tested.
+- **Remaining G08 work:** inventory bar (#2337), the web's player switch (#2336), presence (#2349)
   and leaderboard (#2343) on the start screen, auto graphics and the 30/60 FPS target (#2525), and compass visibility
   during calendar events (#2359). Touch remains part of the web UI. Chat is tracked with multiplayer in #2293.
 

@@ -52,7 +52,7 @@ except Exception:
     entries = mapping.get_editor_property("mappings")
 bound = sorted(m.action.get_path_name() for m in entries if m.action)
 want = sorted(f"/Game/Lunden/Player/Input/IA_Lunden{n}.IA_Lunden{n}"
-              for n in ("Forward", "Back", "Left", "Right", "LookX", "LookY", "Jump", "Run", "Crouch"))
+              for n in ("Forward", "Back", "Left", "Right", "LookX", "LookY", "Jump", "Run", "Crouch", "Jump", "Run", "Crouch"))  # the last three: the pad (#2334)
 if bound != want:
     raise RuntimeError(f"IMC_LundenPlayer binds {bound}, expected {want}")
 

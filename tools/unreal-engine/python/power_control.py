@@ -117,7 +117,9 @@ def update_input(bp):
     player = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
     e = g.pure("PlayerController:IsInputKeyDown", target=player, Key="E")
     mouse = g.pure("PlayerController:IsInputKeyDown", target=player, Key="LeftMouseButton")
-    g.branch(g.op("Not_PreBool", A=g.op("BooleanOR", A=e, B=mouse)))
+    pad = g.pure("PlayerController:IsInputKeyDown", target=player, Key="Gamepad_FaceButton_Left")  # #2334
+    held = g.op("BooleanOR", A=g.op("BooleanOR", A=e, B=mouse), B=pad)
+    g.branch(g.op("Not_PreBool", A=held))
     g.set("UseLatched", False)
     g.set("Holding", False)
 
