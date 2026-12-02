@@ -1,6 +1,6 @@
 # Emissive intensity in Unreal (#2460)
 
-Source: UE 5.8.4 CL 58902052, Windows, D3D12/SM6, PIE at 1440x810. `before/` is the imported state of 2026-12-01 (base
+Source: UE 5.8.4 CL 58902052, Windows, D3D12/SM6, PIE at 1440x810. The before images (issue comment, pinned to `5e525513`) show the imported state of 2026-12-01 (base
 `08001ff1`), `unreal-*` the candidate. `web-*` is the web client with the same cameras, clear weather, 21 June.
 
 - Import: 14 zones re-imported at importer 11, 25 emissive keys checked in L1007 and 1 on the patio
