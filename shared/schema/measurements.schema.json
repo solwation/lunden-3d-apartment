@@ -351,6 +351,15 @@
                 "openRotationDelta": { "$ref": "#/$defs/quat" } } }, "outlet": { "$ref": "#/$defs/point" }, "landing": { "$ref": "#/$defs/point" }, "pick": { "$ref": "#/$defs/point" } } } },
         "liftButtons": { "type": "array", "description": "the lifts' car buttons (one per stop) and landing call buttons, src/liftpanel.js; house l/a/b/c", "items": { "type": "object", "required": ["id", "house", "kind", "stop", "position"],
           "properties": { "id": { "type": "string" }, "house": { "type": "string" }, "kind": { "enum": ["car", "call"] }, "stop": { "type": "integer" }, "position": { "$ref": "#/$defs/point" } } } },
+        "lifts": { "type": "array", "description": "#2329: the moving lifts, src/core.js Lift; stops hold only the height, travel is a panel's displacement from shut to open and doorway the box round the landing door at floor height 0", "items": { "type": "object",
+          "required": ["house", "zone", "start", "stops", "speed", "accel", "doorTime", "wait", "rescue", "doorway", "car", "carDoors", "landing"],
+          "properties": { "house": { "type": "string" }, "zone": { "type": "string" }, "start": { "type": "integer" }, "stops": { "type": "array", "items": { "$ref": "#/$defs/point" } },
+            "speed": { "type": "number" }, "accel": { "type": "number" }, "doorTime": { "type": "number" }, "wait": { "type": "number" }, "rescue": { "type": "number" },
+            "doorway": { "type": "object", "required": ["min", "max"], "properties": { "min": { "$ref": "#/$defs/point" }, "max": { "$ref": "#/$defs/point" } } },
+            "car": { "type": "array", "items": { "type": "string" } },
+            "carDoors": { "type": "array", "items": { "type": "object", "required": ["id", "travel"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "travel": { "$ref": "#/$defs/point" } } } },
+            "landing": { "type": "array", "items": { "type": "array", "items": { "type": "object", "required": ["id", "travel"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "travel": { "$ref": "#/$defs/point" } } } } },
+            "source": { "type": "string" } } } },
         "source": { "type": "string" }
       }
     },

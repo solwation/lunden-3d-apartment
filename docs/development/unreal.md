@@ -698,7 +698,7 @@ open the map (see [Parallel work](#parallel-work-levels-and-blueprints)).
 | `/Game/Lunden/Generated/SiteWorld/Level_site_collision` | #2280 | `build_site.py` | walkable ground collision of `l1007-entre`, `gard` and `omgivning` (complex-as-simple full-mesh copies) |
 | `/Game/Lunden/Generated/Lighting/Level_lighting` | #2283 | `build_lighting.py` | `BP_LundenSky` (sun, moon, sky, fog, clouds, weather) and 36 `BP_LundenLamp`s tagged `lamp:<id>` ([Lighting](#lighting-sky-and-weather-2283)) |
 | `/Game/Lunden/Generated/VegetationWorld/Level_vegetation_foliage` | #2281 | `build_vegetation.py` | the site's trees, shrubs, courtyard plantings and vines, river bank growth and entrance boxwood as foliage instances with wind; a copy of L1007's patio hedge |
-| `/Game/Lunden/Generated/Interaction/Level_lift_buttons` | #2285 | `build_interaction.py` | the four lifts' 49 car and call buttons as interactables (state and `ChangeCount` until the lifts are ported) |
+| `/Game/Lunden/Generated/Interaction/Level_lift_buttons` | #2285 | `build_interaction.py` | the four lifts' 49 car and call buttons as interactables (they call the lifts of #2329) |
 | `/Game/Lunden/Avatar/Looks/Level_LundenMirror` | #2291 | `build_avatar_looks.py` | the hall mirror `BP_LundenMirror` at the glass of `HALL_WALL.tall`: the player's own figure in the current look |
 
 `world-levels.json` format (version 1): `map`, `gameMode` (class path; #2284's `BP_LundenGameMode` since 2026-11-21), `playerStart` (always `measurements.json#/spawn/start`) and `levels`, an ordered list of
@@ -1661,16 +1661,22 @@ Further work in #2332 includes held intermediate movement and cover persistence,
 the cloth, splash, storage and switch sounds and appliance-specific
 and stored-item behaviour.
 
-**Lift buttons.** The lifts (Hus L's `src/core.js`, Hus A/B/C's `src/corehouse.js`) are not ported yet. Their button
-panels are: `measurements.json` `interaction.liftButtons` (49 buttons: each lift's car buttons, one per stop, and its
-landing call buttons; `src/liftpanel.js` targets) become interactables in their own sub-level
+**Lifts (#2329).** `measurements.json` `interaction.lifts` (export-scene.js `liftMotion`, from `src/core.js` Lift's own
+spec and poses) names each lift's car nodes, door panels with their travel, stops and rates. `build_interaction.py`
+(`lift_control.py`) hangs them on one generated `BP_LundenLift` per house in `Level_hus-l_interaction` /
+`Level_kvarteret_interaction` (tag `lift-control:<house>`): the actor is the car, its nodes follow it with blocking boxes,
+and every door panel hangs on its own box. `build_exterior.py` leaves these nodes out of its collision copies. The
+functions transcribe the web's `update`, `rescue` and `place`: close, accelerate, brake, open and wait; the doors never
+shut on a visitor in the doorway; with `PowerAvailable` 0 the car creeps down to the stop below and stays open. The
+player rides on the car's floor box as a movement base. Each client runs its own lifts, as each web client does.
+
+Their 49 buttons (`interaction.liftButtons`, `src/liftpanel.js` targets) are interactables in their own sub-level
 `/Game/Lunden/Generated/Interaction/Level_lift_buttons` (an additive `world-levels.json` row), `Kind` 3, ids
-`lift_<house>_<car|call>_<stop>[_<n>]`, tags `house:<l|a|b|c>`, `lift:<car|call>`, `stop:<k>`. A press (E, or
-`OpenDoor` by id) sets `TargetOpen` (the lit ring), raises `ChangeCount` and sends the change event; nothing else moves.
-**Hook for the lift port:** listen to the change event (ids `lift_…`) or read `TargetOpen`/`ChangeCount` of the buttons
-tagged with its house, call `CloseDoor` on a button when the car
-arrives (the web clears the ring then). Differences from the web, until then: E toggles (the web keeps a lit button lit),
-and the plates have no lit look or click sound. The car buttons sit where the car rests in the export.
+`lift_<house>_<car|call>_<stop>[_<n>]`, tags `house:<l|a|b|c>`, `lift-house:<…>`, `lift:<car|call>`, `stop:<k>`. The lift
+is an interaction listener: a press reaches it as the change event, and it attaches the car's buttons once their level
+has loaded. The last pressed button stays on until the car arrives (a second press lights it again). `test_lifts` rides
+every lift with the player's keys. Not ported: the lit ring and pressed look, the floor indicators, the sounds, the dark
+car lamp in a power cut and the saved position (#2597, #2598, #2599).
 
 **Level.** `/Game/Lunden/Generated/Interaction/Level_l1007_interaction` is a copy of the importer's `Level_l1007`
 where each door leaf and sash hangs on its interactable at the hinge/pivot with a blocking box (closed doors block
@@ -1694,7 +1700,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-
 opened and closed by id, every hinge/pivot is within 1 cm and every yaw / sash angle within 1° of `measurements.json`,
 sliders' boxes and sashes' check points within 1 cm of the open/closed points, `ChangeCount` 1 after open + repeated
 open and 2 after close; a wardrobe panel closes its partner; E opens the front door; a Hall switch turns both Hall
-lamps (#2283's real `BP_LundenLamp`s in `Level_lighting`) on and off and leaves the Badrum lamp off; the kitchen tap shows and hides its water; all 49 lift buttons sit within 1 cm of the export and are lit once after two presses.
+lamps (#2283's real `BP_LundenLamp`s in `Level_lighting`) on and off and leaves the Badrum lamp off; the kitchen tap shows and hides its water; all 49 lift buttons sit within 1 cm of the export and a call lights that stop alone.
 Since #2312 a `BP_LundenInteractionListener` placed before Play must hear every interactable exactly once per real
 change (its calls equal `ChangeCount` and alternate with the state), and a door, a sash, the switch and the tap
 exactly `[open, closed]` for open + repeated open + close. Results:

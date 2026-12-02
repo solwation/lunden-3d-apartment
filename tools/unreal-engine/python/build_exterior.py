@@ -68,10 +68,15 @@ def package_files():
 
 
 def door_parts():
-    """#2314: the exported nodes of the leaves that open (measurements.json doors with `parts`), by zone."""
-    doors = json.loads(MEASUREMENTS.read_text(encoding="utf-8"))["doors"]
-    return {z: sorted(p for d in doors if d["zone"] == z for p in [*d.get("parts", []),
-                   *(b["part"] for b in d.get("control", {}).get("buttons", []))]) for z in SOURCES}
+    """The exported nodes that move, by zone: the leaves that open (#2314, measurements.json doors with `parts`) and the
+    lifts' cars and doors (#2329)."""
+    m = json.loads(MEASUREMENTS.read_text(encoding="utf-8"))
+    parts = {z: [p for d in m["doors"] if d["zone"] == z for p in [*d.get("parts", []),
+                 *(b["part"] for b in d.get("control", {}).get("buttons", []))]] for z in SOURCES}
+    for row in m.get("interaction", {}).get("lifts", []):
+        if row["zone"] in parts:
+            parts[row["zone"]] += [*row["car"], *(d["id"] for d in row["carDoors"]), *(d["id"] for s in row["landing"] for d in s)]
+    return {z: sorted(p) for z, p in parts.items()}
 
 
 def inputs():

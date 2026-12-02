@@ -46,6 +46,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import garage_control
+import lift_control
 import power_control
 import tap_audio
 import storage_audio
@@ -273,6 +274,9 @@ def check():
     problems = []
     graphs_for = {LISTENER: [EVENT], DOOR: ["EventGraph"]}
     measurements = PROJECT / "Import/measurements.json"
+    lifts = measurements.is_file() and json.loads(measurements.read_text(encoding="utf-8"))["interaction"].get("lifts")
+    if lifts:
+        graphs_for[lift_control.PATH] = ["EventGraph", EVENT, *lift_control.FUNCTIONS]
     if measurements.is_file() and any(d.get("control") for d in json.loads(measurements.read_text(encoding="utf-8"))["doors"]):
         graphs_for[garage_control.PATH] = ["EventGraph", garage_control.VEHICLE, garage_control.STEP, garage_control.VISITOR]
     for path, graphs in graphs_for.items():
@@ -280,8 +284,9 @@ def check():
         if not bp:
             problems.append(path + " is missing")
             continue
-        if ASSETS.get_metadata_tag(bp, SPEC_TAG) != SPEC:
-            problems.append(f"{path}: spec {ASSETS.get_metadata_tag(bp, SPEC_TAG)} != {SPEC}")
+        want = lift_control.SIGNATURE if path == lift_control.PATH else SPEC
+        if ASSETS.get_metadata_tag(bp, SPEC_TAG) != want:
+            problems.append(f"{path}: spec {ASSETS.get_metadata_tag(bp, SPEC_TAG)} != {want}")
         BP.compile_blueprint(bp)
         for name in graphs:
             ed = GRAPH.get_graph_editor_by_name(bp, name)
@@ -901,7 +906,7 @@ def leaf_centre(parts):
     return [(p + q) / 2 for p, q in zip(lo, hi)]
 
 
-def build_entrances(cls, m, controller):
+def build_entrances(cls, m, controller, lift_class=None):
     """#2314: the doors of the other zones (measurements.json doors outside l1007). A row with `parts` names the leaf's
     exported nodes (makeDoor's frame bars, fill and handle; the garage door's sections), otherwise the leaf is the node
     `id` (a world door). Each zone's imported level is copied (as Level_l1007_interaction is) and the leaf hangs on an
@@ -981,6 +986,10 @@ def build_entrances(cls, m, controller):
             if extra_tags:
                 hinge.tags = list(hinge.tags) + extra_tags
             counts[d["kind"]] = counts.get(d["kind"], 0) + 1
+        for row in m["interaction"].get("lifts", []):
+            if row["zone"] == zone:
+                lift_control.spawn(actors, lift_class, row, m["interaction"]["liftButtons"], by_id, box, movable, attach)
+                counts["lift"] = counts.get("lift", 0) + 1
         if not levels.save_map(world, target):
             raise RuntimeError("Could not save " + target)
         u.log(f"LUNDEN_INTERACTION_ENTRANCES {target}: {json.dumps(counts)} {sorted(d['id'] for d in rows)}")
@@ -989,8 +998,8 @@ def build_entrances(cls, m, controller):
 
 
 def build_lift_level(cls, m):
-    """The lifts' car and call buttons (src/liftpanel.js) as interactables in their own sub-level. The lifts themselves
-    are not ported yet: a press only sets the button's state (lit) and raises ChangeCount, the hook a ported lift binds to."""
+    """The lifts' car and call buttons (src/liftpanel.js) as interactables in their own sub-level. A press
+    sets the button's state (lit) and raises the change event, which the house's BP_LundenLift (#2329) answers."""
     rows = (m.get("interaction") or {}).get("liftButtons", [])
     levels = u.EditorLoadingAndSavingUtils
     world = levels.new_blank_map(False)
@@ -999,7 +1008,8 @@ def build_lift_level(cls, m):
         xyz = b["position"]["unreal"]
         a = interactable(actors, cls, b["id"], KIND_BUTTON, xyz, yaw(0), TargetOpen=False, Seconds=BUTTON_SECONDS,
                          OpenLocation=u.Vector(*xyz), ClosedLocation=u.Vector(*xyz), OpenRotation=yaw(0), ClosedRotation=yaw(0))
-        a.tags = list(a.tags) + [u.Name(f"house:{b['house']}"), u.Name(f"lift:{b['kind']}"), u.Name(f"stop:{b['stop']}")]
+        a.tags = list(a.tags) + [u.Name(f"house:{b['house']}"), u.Name(f"lift:{b['kind']}"), u.Name(f"stop:{b['stop']}"),
+                                  u.Name("lift-house:" + b["house"])]
         box(actors, a, b["id"] + " use", "liftbutton-use:" + b["id"], xyz, (BUTTON_BOX, BUTTON_BOX, BUTTON_BOX))
     if not levels.save_map(world, LIFTS):
         raise RuntimeError("Could not save " + LIFTS)
@@ -1017,7 +1027,7 @@ def main(argv):
         raise RuntimeError("measurements.json has no #2285 interaction data: export again (export-world.mjs)")
     # Drop the generated garage controller after its map and before rebuilding the class it calls.
     # Its old OpenDoor/CloseDoor call sites would otherwise be compiled while those events are being rebuilt.
-    generated = (TARGET, LIFTS) + tuple(t for _, t in ENTRANCE_LEVELS.values()) + (garage_control.PATH,)
+    generated = (TARGET, LIFTS) + tuple(t for _, t in ENTRANCE_LEVELS.values()) + (garage_control.PATH, lift_control.PATH)
     for package in generated:
         if ASSETS.does_asset_exist(package) and not ASSETS.delete_asset(package):
             raise RuntimeError("Could not delete the previous " + package)
@@ -1025,7 +1035,8 @@ def main(argv):
     cls = build_class(listener)
     build_level(cls, m, listener.generated_class())
     control = garage_control.controller(cls, SPEC) if any(d.get("control") for d in m["doors"]) else None
-    build_entrances(cls, m, control)
+    lift = lift_control.controller(cls, listener.generated_class()) if m["interaction"].get("lifts") else None
+    build_entrances(cls, m, control, lift)
     build_lift_level(cls, m)
     u.log("LUNDEN_INTERACTION_OK")
 

@@ -2036,7 +2036,7 @@ function interactionExtras({ world, atomOf, lightsInfo, lights, lifts, P, storag
     return { id, name: t.name ?? null, level: lv, shower: !!t.shower, outlet: P(x, y, z),
       landing: P(x + dir.x * k, y - len, z + dir.z * k), radius: r4(Math.max(t.r ?? 0, 0.009)), pick: P(...pick) };
   });
-  // the lifts' car buttons (one per stop) and landing call buttons (src/liftpanel.js; the lift itself is not ported yet)
+  // the lifts' car buttons (one per stop) and landing call buttons (src/liftpanel.js)
   const liftButtons = [];
   for (const [house, lift] of lifts) {
     const seen = new Map();
@@ -2049,11 +2049,42 @@ function interactionExtras({ world, atomOf, lightsInfo, lights, lifts, P, storag
         name: t.name ?? null, position: P(p.x, p.y, p.z) });
     }
   }
+  const liftRows = lifts.map(([house, lift]) => liftMotion(house, lift, atomOf, P)).filter(Boolean);
   const cabinet = storageRows && world.lids.find((lid) => lid.fuse);
   const power = cabinet && powerMeasurement(cabinet, interactionNodes, storageRows, P);
-  return { switches, taps, liftButtons, ...(storageRows && { storage: storageRows }), ...(power && { power }),
+  return { switches, taps, liftButtons, ...(liftRows.length && { lifts: liftRows }), ...(storageRows && { storage: storageRows }), ...(power && { power }),
     source: 'src/lights.js Switch/switchSpots (room lamps and rocker poses), src/water.js Tap + world.taps (taps), '
       + 'src/doors.js, src/liftpanel.js (lift buttons) (#2285), src/openables.js Openable with src/interior.js and src/furniture.js (storage poses, #2332)' };
+}
+
+/** #2329: what a lift moves and how (src/core.js Lift): its nodes, stops and rates from its own spec; the doors' travel is
+ *  sampled from the built lift (Lift.place), so the turned shaft of Hus C needs no rule of its own. */
+function liftMotion(house, lift, atomOf, P) {
+  if (!lift) return null;
+  const S = lift.S, ids = (root) => {
+    const found = [];
+    root.traverse((o) => { const a = atomOf.get(o); if (a?.id) found.push(a); });
+    return found;
+  };
+  const doorParts = [...lift.carDoors, ...lift.landing.flat()], atoms = doorParts.map((o) => ids(o));
+  const all = ids(lift.car);
+  if (!all.length) return null; // the zone is not in this export
+  if (atoms.some((a) => a.length !== 1)) throw new Error(`Lift ${house}: a door panel is not one exported node`);
+  const at = (o) => o.getWorldPosition(new THREE.Vector3());
+  const rest = { doors: lift.doors, at: lift.at };
+  const pose = (k, doors) => { lift.at = k; lift.doors = doors; lift.place(); lift.car.parent.updateWorldMatrix(true, true); return [...lift.carDoors, ...lift.landing[k]].map(at); };
+  const shut = pose(rest.at, 0), open = pose(rest.at, 1);
+  lift.at = rest.at; lift.doors = rest.doors; lift.place(); lift.car.parent.updateWorldMatrix(true, true);
+  const travel = open.map((p, i) => { const d = p.sub(shut[i]); return P(d.x, d.y, d.z); });
+  // the part of the landing and the car where a standing visitor keeps the doors open (Lift.inDoorway)
+  const corners = [-1, 1].flatMap((a) => [-1, 1].map((b) => lift.wpt(a < 0 ? S.door[0] - 0.25 : S.door[1] + 0.25, 0, S.z0 + b * 0.45)));
+  const xs = corners.map((c) => c.x), zs = corners.map((c) => c.z), k = S.start ?? 1;
+  return { house, zone: all[0].zone, start: k, stops: S.Y.map((y) => P(0, y, 0)), speed: S.speed, accel: S.accel, doorTime: S.doorTime,
+    wait: S.wait, rescue: S.rescue, doorway: { min: P(Math.min(...xs), -1.3, Math.min(...zs)), max: P(Math.max(...xs), 1.3, Math.max(...zs)) },
+    car: all.map((a) => a.id).filter((id) => !atoms.slice(0, 2).some(([a]) => a.id === id)),
+    carDoors: atoms.slice(0, 2).map(([a], i) => ({ id: a.id, travel: travel[i] })),
+    landing: S.Y.map((_, j) => [0, 1].map((i) => ({ id: atoms[2 + 2 * j + i][0].id, travel: travel[2 + i] }))),
+    source: house === 'l' ? 'src/core.js Lift, src/config.js STAIRCORE.lift' : 'src/core.js Lift, src/corehouse.js, src/config.js CORE_' + house.toUpperCase() };
 }
 
 /** #2387: src/patio.js cushionsOut's months as one inclusive date window for BPC_LundenSeasons. */

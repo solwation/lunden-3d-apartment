@@ -17,7 +17,8 @@
    #2332: compare the actual imported rockers and storage pivots to their web poses in both states. A representative
    drawer opens and closes via E. Storage pick boxes respond to Visibility, never to Pawn.
    Curtains and blinds use the actual folded and drawn meshes. Exactly one pose and its pick boxes respond at a time.
-5. The four lifts' 49 buttons (Level_lift_buttons) sit within 1 cm of the export and light once on two presses.
+5. The four lifts' 49 buttons (Level_lift_buttons) sit within 1 cm of the export; a call lights that stop's button alone
+   (the rides are test_lifts.py).
 6. The change event (#2312): a BP_LundenInteractionListener placed before Play receives OnInteractableChanged exactly once
    per real change: for every interactable its calls equal its ChangeCount and alternate with the state, and a door, a
    window sash, a switch and a tap each get exactly [open, closed] for open + repeated open + close.
@@ -543,19 +544,23 @@ def run():
                 problems.append(f"{ident}: incomplete spatial setup for {expected}")
             evidence["tapAudio"][ident] = {"sound": sound.get_name() if sound else None,
                                             "locationCm": xyz(source.get_actor_location())}
-        # 5. the lifts' buttons: each sets its state and counts exactly once per change (the lifts are not ported yet)
+        # 5. the lifts' buttons: in place, and each press lights only its own button of its lift (#2329)
         for b in LIFT_BUTTONS:
             a = act[b["id"]]
             if math.dist(xyz(a.get_actor_location()), b["position"]["unreal"]) > 1:
                 problems.append(f"{b['id']} at {xyz(a.get_actor_location())} vs {b['position']['unreal']}")
-            a.call_method("OpenDoor")
-            a.call_method("OpenDoor")
-        yield from seconds(0.3)
-        pressed = {b["id"]: (act[b["id"]].get_editor_property("TargetOpen"), count(act[b["id"]])) for b in LIFT_BUTTONS}
-        bad = {k: v for k, v in pressed.items() if v != (True, 1)}
-        if bad:
-            problems.append(f"lift buttons not lit once: {bad}")
-        evidence["liftButtons"] = {"count": len(LIFT_BUTTONS), "litOnceAfterTwoPresses": len(pressed) - len(bad)}
+        unlit = []
+        for house in sorted({b["house"] for b in LIFT_BUTTONS}):
+            rows = [b for b in LIFT_BUTTONS if b["house"] == house and b["kind"] == "call"]
+            act[rows[-1]["id"]].call_method("OpenDoor")
+            act[rows[-1]["id"]].call_method("OpenDoor")
+            yield from seconds(0.3)
+            lit = {(b["kind"], b["stop"]) for b in LIFT_BUTTONS if b["house"] == house and act[b["id"]].get_editor_property("TargetOpen")}
+            if lit != {("call", rows[-1]["stop"])}:
+                unlit.append((house, sorted(lit)))
+        if unlit:
+            problems.append(f"lift buttons lit wrongly: {unlit}")
+        evidence["liftButtons"] = {"count": len(LIFT_BUTTONS), "housesLitWrongly": len(unlit)}
         # 6. the change event (#2312): one call per real change for every interactable, alternating with the state
         sample = {"door": next(i for i in simple if i in DOORS), "sash": next(i for i in simple if i in SASHES),
                   "switch": sw["id"], "tap": tap["id"]}
