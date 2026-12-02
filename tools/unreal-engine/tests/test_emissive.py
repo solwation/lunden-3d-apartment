@@ -254,8 +254,19 @@ def check(world, by_tag, drivers, phase, exclude_late=False):
                                           'mids': [mid.get_path_name() for mid in cached]}
     for node, index, original in UNTOUCHED:
         actor = one(by_tag, LATE_TAG if exclude_late and node == LATE_NODE else node)
-        require(actor.get_component_by_class(u.StaticMeshComponent).get_material(index) == original,
-                f'UNRELATED_SLOT_CHANGED: {node}:{index}')
+        material = actor.get_component_by_class(u.StaticMeshComponent).get_material(index)
+        if material != original:
+            # The cabinet washes (build_cabinet_washes.py) recolour BESTÅ's veneer doors with a MID of the same
+            # instance, under the same lamp root. Anything else, and any emissive change, is a leak from a shade.
+            require(isinstance(material, u.MaterialInstanceDynamic) and material.get_editor_property('parent') == original,
+                    f'UNRELATED_SLOT_CHANGED: {node}:{index}')
+            for name in ('EmissiveFactor', 'EmissiveStrength'):
+                kind = 'vector' if name == 'EmissiveFactor' else 'scalar'
+                base = getattr(u.MaterialEditingLibrary, 'get_material_instance_' + kind + '_parameter_value')(original, name)
+                live = getattr(material, 'get_' + kind + '_parameter_value')(name)
+                values = lambda v: rgb(v) if kind == 'vector' else [float(v)]
+                close(values(live), values(base), f'UNRELATED_EMISSIVE_CHANGED: {node}:{index}:{name}')
+            RESULT.setdefault('foreignMids', {})[f'{node}:{index}'] = original.get_path_name()
     RESULT['phases'].append(row_result)
     return row_result
 
