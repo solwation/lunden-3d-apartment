@@ -1,0 +1,140 @@
+{
+  "phase": "after",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "realPIE": true,
+  "lampCount": 38,
+  "materials": {
+    "/Game/Lunden/Generated/l1007-uteplats/Materials/std_d88a1c_r20_m0_a88_e6a3a05": {
+      "exists": true,
+      "class": "MaterialInstanceConstant",
+      "EmissiveFactor": [
+        0.2110164314508438,
+        0.0619475319981575,
+        0.0022219475358724594,
+        1.0
+      ],
+      "EmissiveStrength": 1.0
+    },
+    "/Game/Lunden/Generated/l1007/Materials/std_f6f8f8_r40_m0_effffff": {
+      "exists": true,
+      "class": "MaterialInstanceConstant",
+      "EmissiveFactor": [
+        1.0541417598724365,
+        1.0541417598724365,
+        1.0541417598724365,
+        1.0
+      ],
+      "EmissiveStrength": 1.0
+    },
+    "/Game/Lunden/Generated/l1007/Materials/std_fff6e6_r40_m0_effe2b0": {
+      "exists": true,
+      "class": "MaterialInstanceConstant",
+      "EmissiveFactor": [
+        0.23425370454788208,
+        0.17815569043159485,
+        0.10170210152864456,
+        1.0
+      ],
+      "EmissiveStrength": 1.0
+    },
+    "/Game/Lunden/Generated/l1007/Materials/std_f6f4f0_r55_m0_effc98a": {
+      "exists": true,
+      "class": "MaterialInstanceConstant",
+      "EmissiveFactor": [
+        0.23425370454788208,
+        0.13682253658771515,
+        0.05953606963157654,
+        1.0
+      ],
+      "EmissiveStrength": 1.0
+    },
+    "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r100_m0_efff2dc": {
+      "exists": true,
+      "class": "MaterialInstanceConstant",
+      "EmissiveFactor": [
+        0.23425370454788208,
+        0.20799928903579712,
+        0.1676538586616516,
+        1.0
+      ],
+      "EmissiveStrength": 1.0
+    }
+  },
+  "shots": {
+    "floorlamp-evening": {
+      "camera": {
+        "id": "floorlamp",
+        "xyz": [
+          240.0,
+          940.0,
+          162.0
+        ],
+        "yaw": -156.16,
+        "pitch": -9.2
+      },
+      "hour": 22.0,
+      "lamps": "all",
+      "file": "floorlamp-evening.png"
+    },
+    "floorlamp-day-off": {
+      "camera": {
+        "id": "floorlamp",
+        "xyz": [
+          240.0,
+          940.0,
+          162.0
+        ],
+        "yaw": -156.16,
+        "pitch": -9.2
+      },
+      "hour": 14.0,
+      "lamps": "none",
+      "file": "floorlamp-day-off.png"
+    },
+    "symfonisk-evening": {
+      "camera": {
+        "id": "symfonisk",
+        "xyz": [
+          320.0,
+          1120.0,
+          162.0
+        ],
+        "yaw": 39.17,
+        "pitch": -21.3
+      },
+      "hour": 22.0,
+      "lamps": "all",
+      "file": "symfonisk-evening.png"
+    },
+    "bedroom-evening": {
+      "camera": {
+        "id": "bedroom",
+        "xyz": [
+          360.0,
+          260.0,
+          487.0
+        ],
+        "yaw": -78.0,
+        "pitch": -18.0
+      },
+      "hour": 22.0,
+      "lamps": "all",
+      "file": "bedroom-evening.png"
+    },
+    "patio-beer": {
+      "camera": {
+        "id": "patio-beer",
+        "xyz": [
+          100.0,
+          1320.0,
+          162.0
+        ],
+        "yaw": 36.0,
+        "pitch": -6.0
+      },
+      "hour": 14.0,
+      "lamps": "none",
+      "file": "patio-beer.png"
+    }
+  }
+}

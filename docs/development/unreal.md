@@ -76,6 +76,10 @@ tools/unreal-engine/python/import_world.py    Interchange scene import of the ex
                                    (level + actors with id names/tags), stamp-based idempotency; --check = headless checks
 tools/unreal-engine/python/build_materials.py        builds the hand-made materials that material-map.json lists (#2282);
                                    create_base_materials.py is the kept entry point that calls it
+tools/unreal-engine/emissive-source.mjs       export check: every emissive GLB material carries its source intensity (#2460)
+tools/unreal-engine/python/emissive_import.py  importer: GLB emissive to locked-exposure units, with its import-stamp signature (#2460)
+tools/unreal-engine/python/lamp_emissive.py    BP_LundenLamp drives its exported shade slots from K and Supply (#2460)
+tools/unreal-engine/tests/test_emissive.py     PIE test on L_Lunden: exact shade slots, fade, power cut and late geometry (#2460)
 tools/unreal-engine/python/collection_ids.py         collection parameter GUIDs for spec hashes and the unresolved-read check (#2408)
 tools/unreal-engine/python/ground_litter.py          autumn leaf litter HLSL, gravel HLSL and their exported textures for build_materials.py (#2433)
 tools/unreal-engine/tests/leaf-litter.test.mjs       the export's leaf litter and gravel map against src/config.js, and their masters (Node, #2433)
@@ -3411,6 +3415,13 @@ whose Nanite fallback was reduced (all but `fixture` and `l1007-entre`), so the 
   `l1007.glb`; the import skipped `fixture` and `l1007-uteplats` (`changed: glb` for l1007) and the front door
   `door_l0_x80_z0` went from `size [100.39, 13.40, 209.70] cm` to `[100.39, 13.40, 219.70] cm` with the same id.
   Importing the original export again restored 209.70 cm and fingerprint `6f9231fb7625c1f3`.
+
+**Emissive intensity (#2460).** The export writes the web material’s `emissiveIntensity` to the GLB and to
+`measurements.json`, and `check-export.mjs` compares the two. `emissive_import.py` multiplies each imported instance by
+`river_material.display_gain()` (the locked exposure) and stamps every zone, so a changed helper or `EXPOSURE_BIAS`
+re-imports it. A web `FloorLamp`’s shade varies with its switch, so `measurements.json` also carries its source endpoints
+and exported nodes (`lights[].sourceEmissive`) and `BP_LundenLamp` writes them to those slots’ dynamic instances only.
+Verification: [#2460](../verification/2460/README.md).
 
 ### Surface materials (#2282)
 
