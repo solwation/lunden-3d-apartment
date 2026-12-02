@@ -21,8 +21,32 @@ def check(measurements, sky, *, stale):
         raise AssertionError(result.stderr)
 
 
+def source_emissive_signature(measurements):
+    """#2460: the real standalone gate resolves the builder's source-lamp dependency."""
+    data = json.loads(measurements.read_bytes())
+    rows = [row for row in data['lights'] if row.get('sourceEmissive')]
+    assert rows, 'Current FloorLamp source bindings required for this regression'
+    original = lighting['lighting_signature'](measurements)
+    with TemporaryDirectory() as directory:
+        copy = Path(directory) / 'measurements.json'
+        source = rows[0]['sourceEmissive']
+        idle = source['idle']
+        source['idle'] = idle + (source['lit'] - idle) / 10
+        copy.write_text(json.dumps(data))
+        assert lighting['lighting_signature'](copy) != original, 'Lamp endpoints must invalidate saved Lighting'
+        source['idle'] = idle
+        # A hedge-only export change does not require another authored Lighting build.
+        material = next(iter(data['materials'].values()))
+        material['hedgeClump'] = {'test': 'unrelated material input'}
+        copy.write_text(json.dumps(data))
+        assert lighting['lighting_signature'](copy) == original, 'Unrelated material inputs changed Lighting signature'
+    print(f'Lighting source-emissive signature OK: {len(rows)} real bindings, changed endpoint, unrelated hedge input')
+
+
 def exercise(measurements, sky):
     data = json.loads(measurements.read_bytes())
+    if any(row.get('sourceEmissive') for row in data['lights']):
+        source_emissive_signature(measurements)
     with TemporaryDirectory() as directory:
         copy = Path(directory) / "measurements.json"
         # An unrelated scene edit changes the whole export file, but keeps the versioned Lighting current.

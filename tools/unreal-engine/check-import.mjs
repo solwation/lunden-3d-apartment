@@ -42,7 +42,6 @@ export function builderInputs(root = ROOT) {
   }).join(''));
 }
 
-/** The importer's own version, material-map hash and the locked engine, read from the checkout. */
 export function hedgeImportSignature(materials, helper) {
   const normalised = Buffer.from(helper.toString('latin1').replace(/\r\n/g, '\n'), 'latin1');
   const hash = createHash('sha256').update('hedgeImport-v1\0').update(createHash('sha256').update(normalised).digest());
@@ -68,6 +67,19 @@ export function instancedUsageSignature(helper) {
   return createHash('sha256').update('instancedUsage-v1\0').update(normalised).digest('hex');
 }
 
+/** Static emissive conversion inputs, identical to emissive_import.signature(). */
+export function emissiveInputs(root = ROOT) {
+  const files = ['emissive_import.py', 'river_material.py'];
+  let text = files.map(name => `${textSha(path.join(root, 'tools/unreal-engine/python', name))}  tools/unreal-engine/python/${name}\n`).join('');
+  const lighting = fs.readFileSync(path.join(root, 'tools/unreal-engine/python/build_lighting.py'), 'utf8');
+  const match = lighting.match(/^EXPOSURE_BIAS\s*=\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?)\s*(?:#.*)?$/m);
+  if (!match || !Number.isFinite(Number(match[1]))) throw new Error('Missing/invalid literal EXPOSURE_BIAS');
+  const bias = Buffer.alloc(8); bias.writeDoubleBE(Number(match[1]));
+  text += `exposureBiasFloat64BE=${bias.toString('hex')}\n`;
+  return sha256(text);
+}
+
+/** The importer version, material/conversion hashes and locked engine, read from the checkout. */
 export function importerFacts(root = ROOT, materials = {}) {
   const src = fs.readFileSync(path.join(root, 'tools/unreal-engine/python/import_world.py'), 'utf8');
   const m = src.match(/^IMPORTER_VERSION\s*=\s*(\d+)/m);
@@ -77,6 +89,7 @@ export function importerFacts(root = ROOT, materials = {}) {
     materialMap: textSha(path.join(root, 'tools/unreal-engine/material-map.json')),
     hedgeImport: hedgeImportSignature(materials, fs.readFileSync(path.join(root, 'tools/unreal-engine/python/hedge_material.py'))),
     instancedUsage: instancedUsageSignature(fs.readFileSync(path.join(root, 'tools/unreal-engine/python/instanced_materials.py'))),
+    emissiveImport: emissiveInputs(root),
     engine: fs.readFileSync(path.join(root, 'unreal/Lunden/ENGINE_VERSION'), 'utf8').trim(),
   };
 }
@@ -104,6 +117,7 @@ export function zoneProblems(entry, manifest, generated, facts) {
   if (stamp.materialMap !== facts.materialMap) out.push(`${zone}: imported with another material-map.json`);
   if (stamp.hedgeImport !== facts.hedgeImport) out.push(`${zone}: imported with another hedge helper or source profile (hedgeImport)`);
   if (INSTANCED_ZONES.includes(zone) && stamp.instancedUsage !== facts.instancedUsage) out.push(`${zone}: imported without the current instanced-material usage rule (instancedUsage, #2550)`);
+  if (stamp.emissiveImport !== facts.emissiveImport) out.push(`${zone}: imported with another emissive conversion or locked exposure`);
   if (!(stamp.engine === facts.engine || String(stamp.engine ?? '').startsWith(`${facts.engine}-`))) out.push(`${zone}: imported on engine ${stamp.engine}, the project is locked to ${facts.engine}`);
   if (out.length) return out;
   const listed = stamp.files ?? {};

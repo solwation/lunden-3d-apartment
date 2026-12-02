@@ -61,9 +61,10 @@ import start_night
 import patio_glass_material
 import hedge_material
 import instanced_materials
+import emissive_import
 
 SUPPORTED_FORMAT_VERSION = 1
-IMPORTER_VERSION = 10  # bump when the importer's output changes for the same export (forces a re-import)
+IMPORTER_VERSION = 11  # #2460: source emissive intensity and locked-exposure display units
 GENERATED_ROOT = "/Game/Lunden/Generated"
 TOLERANCE_CM = 1.0
 ID_KINDS = ("door", "window", "light", "furniture", "interactive")
@@ -203,16 +204,18 @@ def instanced_signature(zone):
 
 
 def stamp_current(zone, glb_entry, map_sha, hedge_sha):
-    """(True, why) when the zone needs no re-import: same export file, importer, engine, material map, and every
+    """(True, why) when the zone needs no re-import: same export file, importer, engine, material/conversion inputs, and every
     package file byte-identical to what the last import wrote (a hand edit or a lost file forces a re-import)."""
     stamp = read_stamp(zone)
     if not stamp:
         return False, "no earlier import"
     want = {"glb": glb_entry["sha256"], "importerVersion": IMPORTER_VERSION, "engine": unreal.SystemLibrary.get_engine_version(),
-            "materialMap": map_sha, "hedgeImport": hedge_sha, "instancedUsage": instanced_signature(zone)}
+            "materialMap": map_sha, "hedgeImport": hedge_sha, "instancedUsage": instanced_signature(zone),
+            "emissiveImport": emissive_import.signature()}
     have = {"glb": stamp.get("export", {}).get("sha256"), "importerVersion": stamp.get("importerVersion"),
             "engine": stamp.get("engine"), "materialMap": stamp.get("materialMap"), "hedgeImport": stamp.get("hedgeImport"),
-            "instancedUsage": stamp.get("instancedUsage")}
+            "instancedUsage": stamp.get("instancedUsage"),
+            "emissiveImport": stamp.get("emissiveImport")}
     changed = [k for k in want if want[k] != have[k]]
     if changed:
         return False, "changed: " + ", ".join(changed)
@@ -648,6 +651,62 @@ def check_unlit_labels(zone, table, labels):
     return seen
 
 
+def emissive_instances(zone, sources, glb_path):
+    """Each actual imported emissive once; mapped/custom materials retain their own graph contract."""
+    seen, seen_keys = set(), set()
+    wanted = {m["name"] for m in glb_json(glb_path).get("materials", []) if m.get("name") in sources}
+    for _, mesh in zone_meshes(zone):
+        for slot in mesh.static_materials:
+            mi = slot.material_interface
+            if mi is None or mi.get_name() not in wanted or mi.get_path_name() in seen:
+                continue
+            seen.add(mi.get_path_name())
+            seen_keys.add(mi.get_name())
+            if not isinstance(mi, unreal.MaterialInstanceConstant) or not mi.get_path_name().startswith(f"{GENERATED_ROOT}/{zone}/"):
+                raise RuntimeError(f"{mi.get_path_name()}: source emissive key replaced by a custom material")
+            yield mi, sources[mi.get_name()]
+    if wanted != seen_keys:
+        raise RuntimeError(f"{zone}: imported source emissive keys missing: {sorted(wanted - seen_keys)}")
+
+
+def apply_emissive(zone, sources, glb_path):
+    """#2460: reconstruct source radiance, not a cumulative correction of Interchange's current factor."""
+    count = 0
+    edit = unreal.MaterialEditingLibrary
+    for mi, rgb in emissive_instances(zone, sources, glb_path):
+        vectors = set(map(str, edit.get_vector_parameter_names(mi)))
+        scalars = set(map(str, edit.get_scalar_parameter_names(mi)))
+        if "EmissiveFactor" not in vectors or "EmissiveStrength" not in scalars:
+            raise RuntimeError(f"{mi.get_path_name()}: glTF emissive factor/strength inputs are missing")
+        # Source GLBs may fold intensity into Factor, Strength, or both. Write both from the descriptor once.
+        # UE's setters return False when a parameter already holds the requested value (e.g. EmissiveStrength == 1.0),
+        # so verify the stored values explicitly after updating the instance.
+        edit.set_material_instance_vector_parameter_value(mi, "EmissiveFactor", unreal.LinearColor(*rgb, 1))
+        edit.set_material_instance_scalar_parameter_value(mi, "EmissiveStrength", 1.0)
+        edit.update_material_instance(mi)
+        actual_v = edit.get_material_instance_vector_parameter_value(mi, "EmissiveFactor")
+        actual_s = edit.get_material_instance_scalar_parameter_value(mi, "EmissiveStrength")
+        if any(abs(a - b) > 1e-5 * max(1.0, abs(b)) for a, b in zip((actual_v.r, actual_v.g, actual_v.b), rgb)) or abs(actual_s - 1.0) > 1e-5:
+            raise RuntimeError(f"{mi.get_path_name()}: could not preserve the source emissive radiance ({(actual_v.r, actual_v.g, actual_v.b)} x {actual_s}, wanted {rgb} x 1.0)")
+        count += 1
+    unreal.log(f"LUNDEN_IMPORT_EMISSIVE zone {zone}: {count} source factors in display units")
+    return count
+
+
+def check_emissive(zone, sources, glb_path):
+    count = 0
+    edit = unreal.MaterialEditingLibrary
+    for mi, want in emissive_instances(zone, sources, glb_path):
+        value = edit.get_material_instance_vector_parameter_value(mi, "EmissiveFactor")
+        actual = (value.r, value.g, value.b)
+        strength = edit.get_material_instance_scalar_parameter_value(mi, "EmissiveStrength")
+        if any(abs(a - b) > 1e-5 * max(1.0, abs(b)) for a, b in zip(actual, want)) or abs(strength - 1) > 1e-5:
+            raise RuntimeError(f"{mi.get_path_name()}: emissive {actual} x {strength}, wanted source {want} x 1")
+        count += 1
+    unreal.log(f"LUNDEN_IMPORT_EMISSIVE zone {zone}: {count} source emissives checked")
+    return count
+
+
 def instance_overrides(table, zone):
     """#2440: material-map.json `instanceOverrides.entries` that apply to the zone, with their key regex."""
     entries = (table.get("instanceOverrides") or {}).get("entries", [])
@@ -781,7 +840,7 @@ def clear_zone(zone):
 
 
 def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, hedge_sha, labels, garage_data=None, hedges=None,
-                instanced_skip=()):
+                instanced_skip=(), emissives=None):
     folder, stamp_file = f"{GENERATED_ROOT}/{zone}", os.path.join(zone_disk_dir(zone), STAMP)
     clear_zone(zone)
     # the actors go into a fresh blank (not World Partition) map, saved as Level_<zone> only after the import worked:
@@ -805,6 +864,7 @@ def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, hedge_sha, 
     garage_materials.apply(zone, table, garage_data or {})  # #2404: actual Basic bake, maps and cut-outs remain unlit
     apply_instance_overrides(zone, table)  # #2440: beer becomes opaque before the translucent master selection
     hedge_material.process(zone, hedges or {}, glb_path)
+    apply_emissive(zone, emissives or {}, glb_path)
     apply_gltf_translucency(zone, table)  # before prepare_zone, which reads the blend mode for Nanite
     start_night.apply(zone, by_id, GENERATED_ROOT)
     double = apply_double_sided(zone)
@@ -820,6 +880,7 @@ def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, hedge_sha, 
     stamp = {"formatVersion": 1, "importer": "tools/unreal-engine/python/import_world.py", "importerVersion": IMPORTER_VERSION,
              "engine": unreal.SystemLibrary.get_engine_version(), "materialMap": map_sha, "hedgeImport": hedge_sha,
              **({"instancedUsage": instanced_signature(zone)} if instanced_signature(zone) else {}),
+             "emissiveImport": emissive_import.signature(),
              "export": {"path": glb_entry["path"], "sha256": glb_entry["sha256"], "sourceCommit": manifest["sourceCommit"],
                         "sourceDirty": manifest["sourceDirty"], "sourceHash": manifest.get("sourceHash")},
              "level": level_path(zone), "actors": n_actors, "assets": n_assets, "contentFingerprint": fingerprint,
@@ -996,6 +1057,7 @@ def main(argv):
     if any(e["zone"] in ("fond", "omgivning") for e in entries):
         prepare_landscape_materials(table, check_only, measurements["site"].get("riverSurface"))
     labels = unlit_labels(measurements)
+    emissives = emissive_import.values(measurements.get("materials", {}))
     garage_data = garage_materials.entries(measurements)
     if any(entry["zone"] in stair_daylight.SOURCE_BY_ZONE for entry in entries):
         data = measurements["site"].get("stairDaylight")
@@ -1020,7 +1082,7 @@ def main(argv):
             else:
                 unreal.log(f"LUNDEN_IMPORT zone {zone}: importing ({'forced' if force else why})")
                 import_zone(zone, glb_path, entry, manifest, table, map_sha, hedge_sha, labels, garage_data, hedges=hedges,
-                            instanced_skip=instanced_skip)
+                            instanced_skip=instanced_skip, emissives=emissives)
         load_level(zone)
         check_ids(zone, glb_path)
         check_collision(zone, glb_path)
@@ -1042,6 +1104,7 @@ def main(argv):
         if zone in instanced_materials.ZONES:
             instanced_materials.prepare_zone(zone, instanced_skip, check_only=True)
         apply_gltf_translucency(zone, table, check_only=True)
+        check_emissive(zone, emissives, glb_path)
         if zone == "fixture":
             check_fixture(measurements)
         log_measures(zone, measure)

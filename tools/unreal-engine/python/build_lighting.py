@@ -54,6 +54,7 @@ import patio_glass_material
 import window_light
 import build_window_light
 import parasol_control
+import lamp_emissive
 
 DIR = "/Game/Lunden/Lighting"
 SKY = DIR + "/BP_LundenSky"
@@ -190,8 +191,11 @@ def lamp_rows(m):
     for l in m["lights"]:
         if l.get("patioBulbs"):
             patio_tone.validate_source(l["patioBulbs"])
+        if l.get("sourceEmissive"):
+            lamp_emissive.validate(l["sourceEmissive"])
         rows.append({"id": l["id"], "kind": l["kind"], "level": l["level"], "room": l.get("room"), "name": l.get("name"),
                      "stairVisibility": l.get("stairVisibility"), "seasonTags": season_tags({}, l), "patioBulbs": l.get("patioBulbs"), "patioDusk": l.get("patioDusk"),
+                     "sourceEmissive": l.get("sourceEmissive"),
                      "xyz": l["position"]["unreal"], "candela": patio_tone.lamp_candela(l, EXPOSURE_BIAS, CANDELA_PER_WEB),
                      "radius": 100.0 * (l.get("distance") or LAMP_RANGE), "colour": l.get("color") or LAMP_COLOUR,
                      # the ceiling lamps (the room switches) are by hand only; a small lamp follows the dusk unless `auto: false`
@@ -214,6 +218,7 @@ def spec_of(m):
             "patioGlass": patio_glass_geometry.lighting_signature(m),
             "patioTone": hashlib.sha256(Path(patio_tone.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
             "parasolController": hashlib.sha256(Path(parasol_control.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
+            "lampEmissive": hashlib.sha256(Path(lamp_emissive.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
             "windowShader": hashlib.sha256(Path(window_light.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
             "windowBuilder": hashlib.sha256(Path(build_window_light.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
             "exposureBias": EXPOSURE_BIAS, "hemiShare": HEMI_SHARE, "hemiNightSky": HEMI_NIGHT_SKY, "skyLuminance": SKY_LUMINANCE, "skyOvercast": SKY_OVERCAST, "wet": WET_RATE, "sunSpecularScale": SUN_SPECULAR_SCALE, "worldEnvironmentReflection": "none", "fogGrey": FOG_GREY, "fog": FOG,
@@ -951,6 +956,7 @@ def build_lamp(spec, mpc):
                    "BulbIdle": ("real", 0.0),
                    "BulbBoost": ("real", 0.0), "BulbColour": ("vector", u.Vector(0, 0, 0))})
     patio_string_function(bp, mpc)
+    lamp_emissive.build(bp)
     parasol_control.build(bp, spec["parasols"], mpc, LAMP)
     G = Graph(bp)
 
@@ -982,6 +988,7 @@ def build_lamp(spec, mpc):
         env.feed(vis, "bNewVisibility", env.run("v = K * Supply > 0.0001")["v"])
         chain.then(vis)
         chain.then(G.call(LAMP + ".BP_LundenLamp_C:ApplyPatioBulbs"))
+        chain.then(G.call(LAMP + ".BP_LundenLamp_C:" + lamp_emissive.APPLY))
 
     for name, value in (("TurnOn", True), ("TurnOff", False), ("Toggle", None)):
         start = G.custom(name)
@@ -1029,6 +1036,11 @@ moving = (kNew - K) * (kNew - K) > 0.0000000001
         connect(tick, "DeltaSeconds", parasol, "Elapsed")
         connect(tick, "then", parasol, "execute")
         previous = parasol
+    # Geometry can stream in after the lighting BeginPlay. Retry unresolved exact shade nodes
+    # even while K is stationary; already-bound slots reuse their original MID.
+    shade_tick = G.call(LAMP + ".BP_LundenLamp_C:" + lamp_emissive.APPLY)
+    connect(previous, "then", shade_tick, "execute")
+    previous = shade_tick
     grid = G.call("KismetMaterialLibrary:GetScalarParameterValue", ParameterName="PowerAvailable")
     constant(grid, "Collection", mpc.get_path_name())
     connect(previous, "then", grid, "execute")
@@ -1482,6 +1494,7 @@ def build_level(spec, sky_bp, lamp_bp):
             lamp.set_editor_property("BulbColour", u.Vector(colour.r, colour.g, colour.b))
             lamp.set_editor_property("BulbIdle", row["patioBulbs"]["idle"])
             lamp.set_editor_property("BulbBoost", row["patioBulbs"]["boost"])
+        lamp_emissive.configure(lamp, row["sourceEmissive"])
         # Every actor property above can reconstruct its component. Persist all
         # component fields only after the final actor-property write.
         light = lamp.get_component_by_class(u.PointLightComponent)

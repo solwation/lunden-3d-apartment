@@ -5,8 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
-import { zoneProblems, syncProblems, importerFacts, hedgeImportSignature, instancedUsageSignature, builderInputs, SYNC_STAMP } from '../check-import.mjs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { zoneProblems, syncProblems, importerFacts, emissiveInputs, hedgeImportSignature, instancedUsageSignature, builderInputs, SYNC_STAMP } from '../check-import.mjs';
 import { hedgeProfile } from '../hedge-texture.js';
 import { ROOT } from '../sources.mjs';
 
@@ -67,6 +68,7 @@ test('the checkout facts and builder-input hash are read from the repository', (
   assert.ok(Number.isInteger(f.importerVersion) && f.importerVersion >= 6);
   assert.match(f.engine, /^\d+\.\d+\.\d+$/);
   assert.match(f.materialMap, /^[0-9a-f]{64}$/);
+  assert.match(f.emissiveImport, /^[0-9a-f]{64}$/);
   assert.match(f.hedgeImport, /^[0-9a-f]{64}$/);
   assert.match(builderInputs(), /^[0-9a-f]{64}$/);
 });
@@ -81,18 +83,19 @@ test('a Python hedge stamp passes JS and rejects missing, old, changed-helper an
 from pathlib import Path
 sys.path.insert(0,'tools/unreal-engine/python')
 import hedge_material as h
+import emissive_import as em
 data=json.load(sys.stdin)
 normal=lambda p:Path(p).read_bytes().replace(b'\\r\\n',b'\\n')
 stamp={'importerVersion':int(re.search(r'^IMPORTER_VERSION\\s*=\\s*(\\d+)',Path('tools/unreal-engine/python/import_world.py').read_text(),re.M)[1]),
        'materialMap':hashlib.sha256(normal('tools/unreal-engine/material-map.json')).hexdigest(),
-       'hedgeImport':h.import_signature(h.entries(data['materials'])),
+       'hedgeImport':h.import_signature(h.entries(data['materials'])),'emissiveImport':em.signature(),
        'engine':Path('unreal/Lunden/ENGINE_VERSION').read_text().strip(),
        'export':{'sha256':'H1'},'files':{}}
 # Execute the real production stamp predicate without importing Unreal.
 tree=ast.parse(Path('tools/unreal-engine/python/import_world.py').read_text())
 fn=next(node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name=='stamp_current')
 env={'IMPORTER_VERSION':stamp['importerVersion'],'read_stamp':lambda zone:stamp,'package_files':lambda zone:{},
-     'instanced_signature':lambda zone:None,
+     'instanced_signature':lambda zone:None,'emissive_import':em,
      'unreal':types.SimpleNamespace(SystemLibrary=types.SimpleNamespace(get_engine_version=lambda:stamp['engine']))}
 exec(compile(ast.Module(body=[fn],type_ignores=[]),'stamp_current','exec'),env)
 assert env['stamp_current']('fixture',{'sha256':'H1'},stamp['materialMap'],stamp['hedgeImport'])[0]
@@ -140,4 +143,30 @@ test('#2550: the foliage zone needs the Python instanced-usage signature; other 
   assert.deepEqual(zoneProblems(entry('vegetation', 'v1'), manifest, g, facts2), []);
   importZone(g, 'fixture', 'f1');
   assert.deepEqual(zoneProblems(entry('fixture', 'f1'), manifest, g, facts2), []);
+});
+
+test('emissive conversion stamps agree with Python, normalize CRLF, and invalidate on helper or exposure changes', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'emissive-gate-'));
+  t.after(() => fs.rmSync(root, {recursive: true, force: true}));
+  const py = path.join(root, 'tools/unreal-engine/python');
+  fs.mkdirSync(py, {recursive: true});
+  const actual = fileURLToPath(new URL('../python/', import.meta.url));
+  for (const name of ['emissive_import.py', 'river_material.py', 'build_lighting.py']) fs.copyFileSync(path.join(actual, name), path.join(py, name));
+  const python = () => execFileSync('python3', ['-B', '-c', 'import emissive_import; print(emissive_import.signature())'],
+    {env: {...process.env, PYTHONPATH: py}, encoding: 'utf8'}).trim();
+  const first = emissiveInputs(root);
+  assert.equal(first, python());
+  for (const name of ['emissive_import.py', 'river_material.py', 'build_lighting.py']) {
+    const file = path.join(py, name); fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/\r?\n/g, '\r\n'));
+  }
+  assert.equal(emissiveInputs(root), first); assert.equal(python(), first);
+  const lighting = path.join(py, 'build_lighting.py');
+  fs.writeFileSync(lighting, fs.readFileSync(lighting, 'utf8').replace(/^EXPOSURE_BIAS\s*=.*$/m, 'EXPOSURE_BIAS = -3'));
+  const changedBias = emissiveInputs(root); assert.notEqual(changedBias, first); assert.equal(changedBias, python());
+  fs.appendFileSync(path.join(py, 'emissive_import.py'), '\n# changed conversion implementation\n');
+  assert.notEqual(emissiveInputs(root), changedBias); assert.equal(emissiveInputs(root), python());
+  const g = path.join(root, 'generated');
+  importZone(g, 'fixture', 'f1', {emissiveImport: first});
+  assert.deepEqual(zoneProblems(entry('fixture', 'f1'), manifest, g, {...facts, emissiveImport: first}), []);
+  assert.match(zoneProblems(entry('fixture', 'f1'), manifest, g, {...facts, emissiveImport: changedBias})[0], /another emissive conversion or locked exposure/);
 });

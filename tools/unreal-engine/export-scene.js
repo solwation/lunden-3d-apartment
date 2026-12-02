@@ -434,7 +434,7 @@ function materialInfo(m) {
   if (m.side === THREE.DoubleSide) key += '_ds';
   return { key, info: { type, color: '#' + color, roughness: r4(rough), metalness: r4(metal), opacity: transparent ? r4(m.opacity) : 1,
     emissive: emissive ? hex(m.emissive) : null,
-    // #2460: the web's emissiveIntensity, as data only; the GLB keeps the raw colour until Unreal's import applies it
+    // #2460: source intensity in both the descriptor and GLB; import converts to the locked native exposure
     ...(emissive ? { emissiveIntensity: r4(m.emissiveIntensity ?? 1) } : {}), vertexColors: !!m.vertexColors, textured, doubleSided: m.side === THREE.DoubleSide,
     hint: m.userData?.roomProbe ?? (m.userData?.skin ? 'tile' : null),
     map: m.map?.name || null, // #2308: the colour map's name (e.g. src/grass.js's 'shared-grass-detail' on the lawns)
@@ -909,12 +909,22 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const originalSuffix = bulb ? 'patio_string_bulb' : riverSuffix || siteSuffix || bark || trimSuffix || LEAF_VARIANTS.get(m.name) || tex?.id;
     const suffix = [originalSuffix, garageBake ? `garage_baked_p${Math.round(powerCut * 1000000)}` : null].filter(Boolean).join('_');
     const key = suffix ? `${base}_${suffix}` : base;
+    // #2460: bind a FloorLamp's actual shade, including its exported texture suffix.
+    // A material key alone is shared by other objects; the runtime also scopes it to this lamp's node.
+    lightsInfo.materialKeys ??= new Map();
+    if (!lightsInfo.materialKeys.has(m)) lightsInfo.materialKeys.set(m, new Set());
+    lightsInfo.materialKeys.get(m).add(key);
     let em = materials.get(key);
     if (!em) {
       em = bulb ? new THREE.MeshBasicMaterial({ name: key, color: m.color }) : unlit ? new THREE.MeshBasicMaterial({ name: key, color: new THREE.Color(info.color),
         transparent: info.opacity < 1, opacity: info.opacity, side: info.doubleSided ? THREE.DoubleSide : THREE.FrontSide, vertexColors: info.vertexColors }) : new THREE.MeshStandardMaterial({ name: key, color: new THREE.Color(info.color), roughness: info.roughness, metalness: info.metalness,
         transparent: info.opacity < 1, opacity: info.opacity, side: info.doubleSided ? THREE.DoubleSide : THREE.FrontSide, vertexColors: info.vertexColors });
-      if (info.emissive) em.emissive = new THREE.Color(info.emissive);
+      if (info.emissive) {
+        em.emissive = new THREE.Color(info.emissive);
+        // #2460: keep the actual source radiance in the GLB too. Its hash then changes when only the
+        // intensity changes; the importer converts these source units to the locked native exposure.
+        em.emissiveIntensity = info.emissiveIntensity;
+      }
       if (hedge) em.map = hedgeTexture(m);
       else if (siteMap) { em.map = m.map; em.alphaTest = m.alphaTest; }
       else if (bark) {
@@ -986,6 +996,14 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const parasols = parasolProfiles(), parasolNodes = new Map(parasols.map(p => [p.canopy, null]));
   const lobeSeeds = new Map(), perennialColors = new Map();
   const perennialColor = new THREE.Color();
+  lightsInfo.materialNodes = new Map();
+  const noteMaterialNode = (mesh, id) => {
+    if (!mesh.isMesh) return;
+    for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      if (!lightsInfo.materialNodes.has(material)) lightsInfo.materialNodes.set(material, new Set());
+      lightsInfo.materialNodes.get(material).add(id);
+    }
+  };
   const noteSeed = (id, mesh, i) => { const sd = crownSeeds(mesh)?.[i]; if (sd) lobeSeeds.set(id, [sd.r1, sd.r2, sd.r3, sd.r4].map((v) => r4(v ?? 0))); };
   const subtree = (o, atomId, counter, keys, furnish) => { // o's visible exported content, local transforms kept
     const n = o.isMesh && !o.isInstancedMesh ? meshNode(o, furnish) : new THREE.Group();
@@ -1001,6 +1019,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
           const node = meshNode(c, furnish); if (!node) continue;
           c.getMatrixAt(i, im); node.matrix.copy(c.matrix).multiply(im); node.matrix.decompose(node.position, node.quaternion, node.scale);
           node.name = `${atomId}__${counter.n++}`; node.userData = { id: node.name, kind: 'part', parent: atomId };
+          noteMaterialNode(c, node.name);
           noteSeed(node.name, c, i);
           if (c.material === lightsInfo.patioBulb) node.userData.patioStringBulb = true;
           (Array.isArray(node.material) ? node.material : [node.material]).forEach((m) => keys.add(m.name));
@@ -1012,6 +1031,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       if (!s) continue;
       s.position.copy(c.position); s.quaternion.copy(c.quaternion); s.scale.copy(c.scale);
       s.name = `${atomId}__${counter.n++}`; s.userData = { id: s.name, kind: 'part', parent: atomId };
+      noteMaterialNode(c, s.name);
       noteInteractionNode(c, s.name, atomId);
       const season = seasons.get(c); // #2387: a seasonal part inside an all-year piece (the sofa's cushions)
       if (season) s.userData.seasonal = season;
@@ -1041,6 +1061,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       if (!node) continue;
       worldMatrix(a).decompose(node.position, node.quaternion, node.scale);
       node.name = a.id;
+      noteMaterialNode(a.object, node.name);
       noteInteractionNode(a.object, node.name, a.id);
       node.userData = { id: a.id, kind: a.kind, zone: zoneId, level: a.level, source: a.source ?? null, name: a.name ?? null,
         webId: a.webId ?? null, materialKeys: [...keys].sort() };
@@ -1710,6 +1731,23 @@ function measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, m
     const row = { id: a?.id ?? null, kind: 'lamp', name: l.name ?? null, level: l.level ?? levelOf(p.y), room: l.room ?? null,
       objectPosition: P(p.x, p.y, p.z), position, ...(profile ? { stairVisibility: profile } : {}), seasonal: seasons.get(a?.object),
       intensity: r4(pools.reduce((sum, x) => sum + (x.intensity ?? 0), 0)), distance: pools[0].range ?? null, color: hex(pools[0].color), auto: l.auto !== false };
+    const floor = l.lamp, shade = l.shade, shadeKeys = lightsInfo.materialKeys?.get(shade);
+    if (a && floor && shade?.emissive && shadeKeys?.size) {
+      // Call the source behaviour, after export materials have been cloned. Restore the complete
+      // live fade state (and its glow surfaces), so measuring the endpoints never changes the snapshot.
+      const on = floor.room.on, k = floor.k;
+      let idle, lit;
+      try {
+        floor.set(false); idle = shade.emissiveIntensity;
+        floor.set(true); lit = shade.emissiveIntensity;
+      } finally {
+        floor.room.on = on; floor.k = k; floor.show();
+      }
+      const keys = [...shadeKeys].filter(key => materialTable[key]?.emissive && !materialTable[key]?.unlit).sort();
+      const nodes = [...(lightsInfo.materialNodes?.get(shade) ?? [])].filter(id => id === a.id || id.startsWith(a.id + '__')).sort();
+      if (keys.length && nodes.length) row.sourceEmissive = { node: a.id, nodes, keys, colour: shade.emissive.toArray(), idle, lit,
+        source: 'src/lights.js#FloorLamp.show' };
+    }
     if (wanted.includes('l1007') && l.cabinetDoorMaterial) {
       // BESTÅ's real switchable additive fans are renderer surfaces, so they stay out of the collision GLB.
       // Preserve their positions, original canvas UVs and linear tint for the native furnishing material.

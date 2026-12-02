@@ -12,6 +12,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { ROOT, sourceList, sha256, sha256File } from './sources.mjs';
 import { validate, glbJson } from './json-schema.mjs';
+import { emissiveProblems } from './emissive-source.mjs';
 
 export const SUPPORTED_FORMAT_VERSION = 1;
 
@@ -39,6 +40,10 @@ function main() {
     if (recordedHash !== manifest.sourceHash) problems.push('export-manifest.json: sourceHash differs from its listed sources');
   }
   const nodeSchema = schema('node-extras.schema.json'), measureSchema = schema('measurements.schema.json');
+  const measurement = manifest.files?.find(f => f.kind === 'measurements');
+  const measurementPath = measurement && path.join(dir, measurement.path);
+  const sourceMaterials = measurementPath && fs.existsSync(measurementPath) && sha256File(measurementPath) === measurement.sha256
+    ? JSON.parse(fs.readFileSync(measurementPath, 'utf8')).materials ?? {} : {};
   let nodes = 0;
   const zoneOfId = new Map(); // every node id across all zone GLBs → its zone (#2279: a node is in exactly one zone)
   for (const f of manifest.files ?? []) {
@@ -54,6 +59,7 @@ function main() {
       }
     } else if (f.kind === 'glb') {
       const j = glbJson(fs.readFileSync(abs)), ids = new Set();
+      problems.push(...emissiveProblems(j, sourceMaterials).map(e => `${f.path}: ${e}`));
       const root = j.nodes?.[j.scenes?.[j.scene ?? 0]?.nodes?.[0]];
       if (root?.extras?.kind !== 'zone' || root.extras.formatVersion > SUPPORTED_FORMAT_VERSION) problems.push(`${f.path}: root node is not a zone of a supported format`);
       for (const [i, n] of (j.nodes ?? []).entries()) {
