@@ -26,3 +26,8 @@ cannot cut it for these views (99 % of meshes stay selected), and a distance cut
 r.Nanite=0 then renders the coarse fallback. The remaining levers are outside camera scoping: full-detail fallback
 meshes persisted at Generated import, or reusing one prepared editor session for several probes. No further native
 A/B was run on 2026-12-03: it would repeat these three runs at an unchanged mesh count.
+
+The camera-scoped helper (`capture_nanite.py` and its use in four capture scripts) was **not integrated**, since it
+changes no images and saves no time; its two commits are kept as a patch outside the repository
+(`~/.local/state/orkester-archive/2478-camera-scoped-nanite-code.patch` on `olw-win10`). The capture scripts on
+`main` keep their existing all-Generated Nanite-off path.
