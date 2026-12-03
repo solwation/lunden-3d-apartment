@@ -1,0 +1,147 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "export": "42ca0da1ece5108e16586cd9f6d2e1394f923a9b",
+  "date": "2026-06-21",
+  "hour": 14.0,
+  "foliage": {
+    "SM_Veg_other_mesh_courtyard-shrubs_l0_xm2215_z3806_ym267": {
+      "instances": 12,
+      "materials": [
+        "/Game/Lunden/Vegetation/MI_LundenPerennial"
+      ],
+      "visible": true
+    },
+    "SM_Veg_other_mesh_l0_xm1927_z1938_y284": {
+      "instances": 193,
+      "materials": [
+        "/Game/Lunden/Vegetation/MI_LundenVine"
+      ],
+      "visible": true
+    },
+    "SM_Veg_hedge_mesh_l0_xm2010_zm320_y33": {
+      "instances": 1,
+      "materials": [
+        "/Game/Lunden/Generated/vegetation/Materials/std_48733c_r92_m0_vc_tex"
+      ],
+      "visible": true
+    },
+    "SM_Veg_other_mesh_park-shore-growth_l0_x4085_z13774_ym649": {
+      "instances": 1,
+      "materials": [
+        "/Game/Lunden/Generated/vegetation/Materials/std_6e8342_r100_m0_ds"
+      ],
+      "visible": true
+    },
+    "SM_Veg_trunk_mesh_tree-birches-1-0_l0_xm664_z10908_ym57": {
+      "instances": 15,
+      "materials": [
+        "/Game/Lunden/Generated/vegetation/Materials/std_f2efe8_r100_m0_tex_birch"
+      ],
+      "visible": true
+    },
+    "SM_Veg_crown_mesh_tree-crowns-1-1_l0_xm1930_zm1925_y430": {
+      "instances": 3129,
+      "materials": [
+        "/Game/Lunden/Vegetation/MI_LundenLeaf"
+      ],
+      "visible": true
+    },
+    "SM_Veg_trunk_mesh_tree-trunks-1-1_l0_xm1939_zm1917_y206": {
+      "instances": 812,
+      "materials": [
+        "/Game/Lunden/Generated/vegetation/Materials/std_8a735f_r100_m0_tex_bark"
+      ],
+      "visible": true
+    }
+  },
+  "targets": {
+    "/Game/Lunden/Generated/vegetation/Materials/std_48733c_r92_m0_vc_tex": {
+      "mesh": "SM_Veg_hedge_mesh_l0_xm2010_zm320_y33",
+      "instances": 1,
+      "visible": true,
+      "usage": true,
+      "override": true
+    },
+    "/Game/Lunden/Generated/vegetation/Materials/std_6e8342_r100_m0_ds": {
+      "mesh": "SM_Veg_other_mesh_park-shore-growth_l0_x4085_z13774_ym649",
+      "instances": 1,
+      "visible": true,
+      "usage": true,
+      "override": true
+    },
+    "/Game/Lunden/Generated/vegetation/Materials/std_f2efe8_r100_m0_tex_birch": {
+      "mesh": "SM_Veg_trunk_mesh_tree-birches-1-0_l0_xm664_z10908_ym57",
+      "instances": 15,
+      "visible": true,
+      "usage": true,
+      "override": true
+    },
+    "/Game/Lunden/Generated/vegetation/Materials/std_8a735f_r100_m0_tex_bark": {
+      "mesh": "SM_Veg_trunk_mesh_tree-trunks-1-1_l0_xm1939_zm1917_y206",
+      "instances": 812,
+      "visible": true,
+      "usage": true,
+      "override": true
+    }
+  },
+  "views": {
+    "hedge": {
+      "subject": "Entrance boxwood hedge (std_48733c_r92_m0_vc_tex) outside Hus L",
+      "eyeCm": [
+        220.0,
+        -640.0,
+        125.0
+      ],
+      "aimCm": [
+        -180.0,
+        -320.0,
+        32.0
+      ],
+      "horizontalFov": 72.0,
+      "size": [
+        960,
+        540
+      ],
+      "file": "/home/devcontainers/wt/opus-2550-20261203/unreal/Lunden/Saved/Automation/veg-2550-a1f158cb202d4709b74ab591617746b8/hedge.png"
+    },
+    "bark-and-shrub": {
+      "subject": "River park tree bark trunks (std_8a735f_r100_m0_tex_bark) and shore-growth shrubs (std_6e8342_r100_m0_ds)",
+      "eyeCm": [
+        150.0,
+        11420.0,
+        -390.0
+      ],
+      "aimCm": [
+        460.0,
+        12180.0,
+        -520.0
+      ],
+      "horizontalFov": 75.0,
+      "size": [
+        960,
+        540
+      ],
+      "file": "/home/devcontainers/wt/opus-2550-20261203/unreal/Lunden/Saved/Automation/veg-2550-a1f158cb202d4709b74ab591617746b8/bark-and-shrub.png"
+    },
+    "birch-and-shrub": {
+      "subject": "River park birch bark trunks (std_f2efe8_r100_m0_tex_birch) and shore-growth shrubs (std_6e8342_r100_m0_ds)",
+      "eyeCm": [
+        420.0,
+        12620.0,
+        -420.0
+      ],
+      "aimCm": [
+        790.0,
+        13120.0,
+        -450.0
+      ],
+      "horizontalFov": 72.0,
+      "size": [
+        960,
+        540
+      ],
+      "file": "/home/devcontainers/wt/opus-2550-20261203/unreal/Lunden/Saved/Automation/veg-2550-a1f158cb202d4709b74ab591617746b8/birch-and-shrub.png"
+    }
+  }
+}
