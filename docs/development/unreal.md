@@ -464,6 +464,11 @@ The Linux development runner and Shipping cook also share an atomic
 directories and user homes in the same Linux filesystem must serialize: UE's
 separate Zen data paths otherwise still compete for port 8558. A competing call
 fails before taking a PC slot or starting an editor; it never stops the holder.
+`--wait-zen SECONDS` (#2589) queues FIFO instead: each waiter takes a ticket in
+`/tmp/lunden-unreal-zen-8558.lock.queue` (arrival time, PID and start ticks), polls
+every second and only the oldest live ticket may take the guard, so no waiter starves.
+Tickets of dead owners are removed; the guard itself is never removed. A call
+without `--wait-zen` still fails at once and does not pass a live queue.
 The receipt records the guard, owner, data path and cleanup outcome. Normal,
 timeout and handled cancellation cleanup releases only the invocation's own
 guard. A hard-killed supervisor or unconfirmed native cleanup leaves the guard

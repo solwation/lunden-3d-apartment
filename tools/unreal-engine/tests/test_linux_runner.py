@@ -9,6 +9,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -258,6 +259,66 @@ class LinuxRunnerTests(unittest.TestCase):
             if first.poll() is None:
                 first.terminate()
                 first.communicate(timeout=5)
+
+    def test_waiters_take_the_guard_in_ticket_order(self):
+        import threading
+        runner.ZEN_POLL_SECONDS = 0.02
+        self.addCleanup(setattr, runner, "ZEN_POLL_SECONDS", 1.0)
+        order, threads = [], []
+        def waiter(name):
+            with runner.zen_guard(name, None, {}, wait_seconds=10):
+                order.append(name)
+                time.sleep(0.05)
+        with runner.zen_guard("holder", None, {}):
+            for name in ("first", "second", "third"):
+                thread = threading.Thread(target=waiter, args=(name,))
+                thread.start()
+                threads.append(thread)
+                time.sleep(0.15)
+        for thread in threads:
+            thread.join(10)
+        self.assertEqual(order, ["first", "second", "third"])
+        self.assertFalse(runner.ZEN_GUARD.exists())
+        self.assertEqual(list(runner.zen_queue_dir().glob("*.ticket")), [])
+
+    def test_abandoned_ticket_is_removed_but_live_guard_is_kept(self):
+        runner.ZEN_POLL_SECONDS = 0.02
+        self.addCleanup(setattr, runner, "ZEN_POLL_SECONDS", 1.0)
+        queue = runner.zen_queue_dir()
+        queue.mkdir()
+        dead = queue / f"{1:020d}-999999.ticket"
+        dead.write_text("999999 1\n")
+        state = {}
+        with runner.zen_guard("holder", None, state):
+            marker = (runner.ZEN_GUARD / "owner.json").read_bytes()
+            with self.assertRaisesRegex(RuntimeError, "guard is occupied"):
+                with runner.zen_guard("waiter", None, {}, wait_seconds=0.2):
+                    self.fail("Live guard must not be taken")
+            self.assertEqual((runner.ZEN_GUARD / "owner.json").read_bytes(), marker)
+        self.assertFalse(dead.exists())
+        self.assertEqual(list(queue.glob("*.ticket")), [])
+
+    def test_non_waiting_call_does_not_jump_a_live_queue(self):
+        queue = runner.zen_queue_dir()
+        queue.mkdir()
+        ahead = queue / f"{1:020d}-{os.getpid()}.ticket"
+        ahead.write_text(f"{os.getpid()} {runner.process_start_ticks(os.getpid())}\n")
+        with self.assertRaisesRegex(RuntimeError, "guard is occupied"):
+            with runner.zen_guard("late", None, {}):
+                self.fail("A non-waiting call must not pass a live queued caller")
+        self.assertTrue(ahead.exists())
+        self.assertFalse(runner.ZEN_GUARD.exists())
+
+    def test_cancelled_waiter_stops_queueing_and_leaves_no_ticket(self):
+        runner.ZEN_POLL_SECONDS = 0.02
+        self.addCleanup(setattr, runner, "ZEN_POLL_SECONDS", 1.0)
+        with runner.zen_guard("holder", None, {}):
+            started = time.monotonic()
+            with self.assertRaises(runner.RunCancelled):
+                with runner.zen_guard("waiter", None, {}, wait_seconds=30, cancelled=[15]):
+                    self.fail("A cancelled waiter must not take the guard")
+            self.assertLess(time.monotonic() - started, 5)
+        self.assertEqual(list(runner.zen_queue_dir().glob("*.ticket")), [])
 
     def test_unknown_cleanup_keeps_guard_and_cannot_delete_another_owner(self):
         state = {}

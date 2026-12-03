@@ -25,6 +25,7 @@ PROJECT = ROOT / "unreal/Lunden"
 SETTINGS = Path.home() / ".config/lunden-unreal/linux.json"
 STOP_GRACE_SECONDS = 10
 ZEN_GUARD = Path("/tmp/lunden-unreal-zen-8558.lock")
+ZEN_POLL_SECONDS = 1.0
 
 
 class RunCancelled(Exception):
@@ -157,8 +158,73 @@ def write_result(run, result):
     temporary.replace(run / "result.json")
 
 
+def process_start_ticks(pid):
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(')', 1)[1].split()[19]
+    except (OSError, IndexError):
+        return None
+
+
+def zen_queue_dir():
+    return ZEN_GUARD.with_name(ZEN_GUARD.name + ".queue")
+
+
+def live_tickets(queue, own=None):
+    """Ticket names in FIFO order; tickets of dead owners are removed (never the guard itself)."""
+    tickets = []
+    for path in sorted(queue.glob("[0-9]*.ticket")):
+        if path.name != own:
+            try:
+                pid, ticks = path.read_text().split()
+                alive = process_start_ticks(int(pid)) == ticks
+            except (OSError, ValueError):
+                alive = time.time() - path.stat().st_mtime < 5 if path.exists() else False
+            if not alive:
+                # Another user's dead ticket in the sticky /tmp queue may not be removable; skip it.
+                with contextlib.suppress(OSError):
+                    path.unlink(missing_ok=True)
+                continue
+        tickets.append(path.name)
+    return tickets
+
+
 @contextlib.contextmanager
-def zen_guard(owner, data, state):
+def zen_ticket(wait_seconds, cancelled=()):
+    """#2589: FIFO ticket so that waiting callers take the guard in arrival order.
+
+    Yields once this caller is first in line (or immediately when not waiting and nobody
+    else is queued). Raises RuntimeError when the wait budget ends first. The ticket
+    is only a place in line; the atomic guard directory still decides who may start.
+    """
+    queue = zen_queue_dir()
+    queue.mkdir(exist_ok=True)
+    with contextlib.suppress(OSError):
+        queue.chmod(0o1777)
+    name = f"{time.time_ns():020d}-{os.getpid()}.ticket"
+    ticket = queue / name
+    temporary = queue / f".{name}.tmp"
+    temporary.write_text(f"{os.getpid()} {process_start_ticks(os.getpid())}\n")
+    temporary.replace(ticket)
+    try:
+        deadline = time.monotonic() + max(wait_seconds, 0)
+        while True:
+            if cancelled:
+                raise RunCancelled()
+            line = live_tickets(queue, own=name)
+            if line and line[0] == name and (wait_seconds > 0 or not ZEN_GUARD.exists()):
+                yield
+                return
+            if time.monotonic() >= deadline:
+                raise RuntimeError(f"Linux Zen serialization guard is occupied or queued: {ZEN_GUARD}. "
+                                   "No editor started. Retry after its owner finishes; a stale guard "
+                                   "requires checking that owner's editor/services before manual recovery.")
+            time.sleep(ZEN_POLL_SECONDS)
+    finally:
+        ticket.unlink(missing_ok=True)
+
+
+@contextlib.contextmanager
+def zen_guard(owner, data, state, wait_seconds=0, cancelled=()):
     """#2528: serialize cooperating Linux editors/cooks across checkouts and users.
 
     A directory survives a killed supervisor. Never infer that a stale PID makes
@@ -167,12 +233,20 @@ def zen_guard(owner, data, state):
     state.update(path=str(ZEN_GUARD), port=8558, owner=owner,
                  dataDir=str(data) if data is not None else None,
                  acquired=False, released=False, cleanupConfirmed=True)
-    try:
-        ZEN_GUARD.mkdir(mode=0o700)
-    except FileExistsError:
-        raise RuntimeError(f"Linux Zen serialization guard is occupied: {ZEN_GUARD}. "
-                           "No editor started. Retry after its owner finishes; a stale guard "
-                           "requires checking that owner's editor/services before manual recovery.")
+    deadline = time.monotonic() + max(wait_seconds, 0)
+    with zen_ticket(wait_seconds, cancelled):  # keep the place in line until the guard is ours
+        while True:
+            if cancelled:
+                raise RunCancelled()
+            try:
+                ZEN_GUARD.mkdir(mode=0o700)
+                break
+            except FileExistsError:
+                if time.monotonic() >= deadline:
+                    raise RuntimeError(f"Linux Zen serialization guard is occupied: {ZEN_GUARD}. "
+                                       "No editor started. Retry after its owner finishes; a stale guard "
+                                       "requires checking that owner's editor/services before manual recovery.")
+                time.sleep(ZEN_POLL_SECONDS)
     identity = ZEN_GUARD.stat()
     marker = ZEN_GUARD / "owner.json"
     marker_bytes = None
@@ -363,6 +437,8 @@ def main(argv=None):
     parser.add_argument("--shader-reserved-threads", type=int, metavar="COUNT",
                         help="Reserve threads from local shader compilation for this rendered run")
     parser.add_argument("--timeout", type=int, default=300)
+    parser.add_argument("--wait-zen", type=int, default=0, metavar="SECONDS",
+                        help="Queue (FIFO) for up to SECONDS for the shared Zen guard instead of failing at once (#2589)")
     parser.add_argument("--owner", default="local-linux #2467")
     commands = parser.add_subparsers(dest="mode", required=True)
     commands.add_parser("check")
@@ -465,7 +541,7 @@ def main(argv=None):
     result["zenGuard"] = guard = {}
     with cancellation_signals() as cancelled:
         try:
-            with zen_guard(args.owner, data, guard):
+            with zen_guard(args.owner, data, guard, args.wait_zen, cancelled):
                 write_result(run, result)
                 with editor_slot(args.owner):
                     code = run_process(command, env, args.timeout, cancelled=cancelled, cleanup_state=guard)
