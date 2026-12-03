@@ -38,6 +38,7 @@ import { stairLampProfiles } from './export-stair-light.js';
 import { stairRise, stairRiser, N_TREADS } from '../../src/stairs.js';
 import { hedgeTexture, hedgeProfile } from './hedge-texture.js';
 import { husLLayout } from '../../src/exterior.js';
+import { restPose } from '../../src/holdable.js';
 import { fallDamage } from '../../src/falldamage.js';
 import { parkedVehicles, recordParkedPart, parkedCollision, parkedMaterial } from './export-parked-vehicles.js';
 import { riverBedGeometry, riverGeometry, riverMaterialData } from './export-river.js';
@@ -560,7 +561,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   // zones stays the same. Not given main.js's bullet marks or hoop (the ball only keeps them for play; the hoop outside
   // is not exported). One node each for the bowl (its fruit as parts), the holder (with the web's saved-layout id) and
   // the ball, which is its own node although the web hangs it in the holder (it leaves the holder in play).
-  const loose = { root: new THREE.Group(), of: new Map(), carryables: [], error: null };
+  const loose = { root: new THREE.Group(), of: new Map(), carryables: [], holdables: [], error: null };
   try {
     const [{ FruitBowl }, { Basketball }] = await Promise.all([import('../../src/fruit.js'), import('../../src/basket.js')]);
     const camera = new THREE.PerspectiveCamera();
@@ -568,6 +569,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const ball = new Basketball(loose.root, camera, { marks: null, hoop: {}, world });
     const holder = ball.holderMovable();
     loose.carryables.push(bowl.carryable, ball);
+    loose.holdables.push(ball);
     loose.of.set(bowl.group, { type: 'fruitbowl', name: 'fruktskålen', webId: null, source: 'src/config.js#FRUIT' });
     loose.of.set(holder.object, { type: holder.item.type, name: holder.name, webId: holder.id, source: 'src/config.js#BASKET.ball' });
     loose.of.set(ball.model, { type: 'basketball', name: ball.name, webId: null, source: 'src/config.js#BASKET.ball' });
@@ -585,6 +587,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const { Remote } = await import('../../src/remote.js');
     const remote = new Remote(loose.root, camera, () => null);
     loose.carryables.push(remote);
+    loose.holdables.push(remote);
     loose.of.set(remote.model, { type: 'remote', name: remote.name, webId: null, source: 'src/config.js#REMOTE' });
     // #2445: the snowman on the lawn beyond the patio hedge (src/patio.js Patio, which main.js builds next to the world):
     // the same class, so it stands where the game stands it. Its season window is set with the others below. It stands
@@ -1207,7 +1210,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   // ---- measurement data ----
   const measurements = measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, materialTable, commit, ZONES, wanted, lifts: extra.lifts ?? [],
     coreDoors: extra.coreDoors ?? [], garage: extra.garage ?? null,
-    storage, interactionNodes });
+    storage, interactionNodes, holdables: loose.holdables });
   if (windowCoverings) {
     measurements.zones.push({ id: COVERINGS_ZONE, what: 'alternate folds of L1007 window coverings', status: 'exported', box: null });
     measurements.interaction.windowCoverings = windowCoverings.rows;
@@ -1681,7 +1684,7 @@ function fixtureScene(W, D, unique) {
   return root;
 }
 
-function measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, materialTable, commit, ZONES, wanted, lifts, coreDoors = [], garage = null, storage, interactionNodes }) {
+function measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, materialTable, commit, ZONES, wanted, lifts, coreDoors = [], garage = null, storage, interactionNodes, holdables = [] }) {
   const P = (x, y, z) => ({ web: [r4(x), r4(y), r4(z)], unreal: webToUnrealRounded([x, y, z]) });
   const atomOf = new Map();
   for (const list of byZone.values()) for (const a of list) if (a.instance === undefined) atomOf.set(a.object, a);
@@ -1711,6 +1714,7 @@ function measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, m
   interactionData({ world, doors, windows, atomOf, lightsInfo, P });
   doors.push(...entranceDoors({ coreDoors, garage, byZone, atomOf, P }));
   doors.push(...visitDoors({ units: world.units, atomOf, P }));
+  const carry = carryData({ holdables, world, atomOf, P });
   const lights = [];
   const stairProfiles = lightsInfo.stairLight?.profiles;
   const atomAbove = (o) => { for (; o; o = o.parent) if (atomOf.has(o)) return atomOf.get(o); return null; };
@@ -1827,7 +1831,7 @@ function measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, m
     stair: { foot: P(C.STAIR.aX0, C.LEVELS[0].floor, (C.STAIR.aZ[0] + C.STAIR.aZ[1]) / 2), rise: r4(stairRise()), riser: r4(stairRiser()), treads: N_TREADS,
       flights: C.STAIR.treads, hole: C.STAIR.hole, railHeight: C.STAIR.railHeight, source: 'src/config.js#STAIR, src/stairs.js' },
     doors, windows, lights,
-    interaction: interactionExtras({ world, atomOf, lightsInfo, lights, lifts, P, storageRows, interactionNodes }),
+    interaction: { ...interactionExtras({ world, atomOf, lightsInfo, lights, lifts, P, storageRows, interactionNodes }), ...(carry.items.length && { carry }) },
     terrain: null, // filled in by tools/unreal-engine/export-world.mjs (a reference to data/elevation.json, not a copy)
     site: { sourceAmbient: sourceAmbientContract(), geo: C.SITE.geo, planNorthDeg: C.DAY?.planNorth ?? null, source: 'src/config.js#SITE.geo, DAY.planNorth',
       // #2283: the observer src/daycycle.js puts the sun and moon over (not the OSM anchor above), for Unreal's sun
@@ -2012,6 +2016,36 @@ function entranceDoors({ coreDoors, garage, byZone, atomOf, P }) {
     }
   }
   return rows;
+}
+
+/** #2613: what can be held in the hand (src/holdable.js): each Holdable's node, its pose in the view, how it lies put down
+ *  and its grab box, and the tops it can be put on (world.cupSurfaces, main.js snapSpot). Camera space becomes Unreal's
+ *  (forward, right, up); a model's own axes follow the same x, z, y swap as every node. */
+function carryData({ holdables, world, atomOf, P }) {
+  const cm = (v) => v.map((x) => r4(100 * x)), axes = (q, map) => Object.fromEntries([['x', [1, 0, 0]], ['y', [0, 0, 1]], ['z', [0, 1, 0]]]
+    .map(([k, e]) => [k, map(new THREE.Vector3(...e).applyQuaternion(q)).map(r4)]));
+  const view = (v) => [-v.z, v.x, v.y], swap = (v) => [v.x, v.z, v.y];
+  const items = holdables.flatMap((h) => {
+    const id = atomOf.get(h.model)?.id;
+    if (!id) return []; // the zone is not in this export
+    const rest = h.rest ?? restPose(h.model), q = new THREE.Quaternion().setFromEuler(h.heldPose.rot);
+    const parent = h.model.parent, pos = h.model.position.clone(), quat = h.model.quaternion.clone();
+    h.model.removeFromParent(); h.model.position.set(0, 0, 0); h.model.quaternion.identity(); h.model.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(h.model), c = box.getCenter(new THREE.Vector3()), half = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+    h.model.position.copy(pos); h.model.quaternion.copy(quat); parent.add(h.model); h.model.updateWorldMatrix(true, true);
+    return [{ id, name: h.name, held: { location: cm(view(h.heldPose.pos)), axes: axes(q, view) },
+      rest: { lift: r4(100 * rest.lift), axes: axes(rest.q, swap) }, grab: { centre: cm(swap(c)), half: cm(swap(half)) } }];
+  });
+  const surfaces = world.cupSurfaces.filter((m) => !m.userData.soft).map((m) => {
+    const b = new THREE.Box3().setFromObject(m), y = m.userData.surface;
+    return { min: P(b.min.x, y, b.min.z), max: P(b.max.x, y, b.max.z) };
+  });
+  const G = C.LIFE.place, hole = C.STAIR.hole;
+  const rugs = C.FURNITURE.filter((it) => it.type === 'rug').map((it) => ({ level: it.level, round: it.shape === 'round', centre: P(it.x, C.LEVELS[it.level].floor + it.h + 0.002, it.z),
+    half: it.shape === 'round' ? [r4(50 * it.d), r4(50 * it.d)] : [r4(50 * it.w), r4(50 * it.d)], yaw: it.rot ?? 0 })); // src/rugs.js
+  return { items, surfaces, rugs, reach: r4(100 * C.HOLD.reach), grid: r4(100 * G.grid), floorGrid: r4(100 * G.floorGrid), margin: r4(100 * G.margin), turn: G.turn,
+    floors: C.LEVELS.slice(0, 2).map((l) => P(0, l.floor, 0)), hole: { min: P(hole.x0, 0, hole.z0), max: P(hole.x1, 0, hole.z1) },
+    source: 'src/holdable.js Holdable/restPose, src/main.js floorSpot + snapSpot, src/rugs.js, src/config.js HOLD, LIFE.place' };
 }
 
 /** #2601: the doors of the flats one can visit (VISIT_UNITS: L1004, L1201; src/visitunit.js). The same classes as L1007's,

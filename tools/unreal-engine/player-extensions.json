@@ -33,6 +33,13 @@
     },
     {
       "target": "character",
+      "name": "Hand",
+      "class": "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C",
+      "owner": "#2613",
+      "what": "take a thing with E, hold it in the view and put it home or down on a top or the floor (src/holdable.js, build_hand.py)"
+    },
+    {
+      "target": "character",
       "name": "StepSurface",
       "class": "/Game/Lunden/Player/BPC_LundenStepSurface.BPC_LundenStepSurface_C",
       "owner": "#2300",

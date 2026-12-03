@@ -859,6 +859,16 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
 - **Outdoor sprint.** Shift sets `Running`. Every frame `UpdateSprint` sets `MaxWalkSpeed` to `RunOutdoorSpeed`
   (`runOutdoor`, 480 cm/s) when `FeetInfo` says outdoors, else `RunSpeed` (320). That is `src/player.js` `runSpeed`:
   outdoors and not in the garage or a stairwell.
+- **`BPC_LundenHand`** (character, row `Hand`, `build_hand.py`, #2613). One thing in the hand, after `src/holdable.js`:
+  the basketball and the TV remote, the web Holdables the export builds (`interaction.carry`: pose in the view, rest pose
+  and lift, grab box, tops, rugs, floors, grids). `TryUse()` runs first on E, the left mouse button and the pad's X, through
+  the controller's `UseDoor` and `BPC_LundenRest.Use`; when it answers Used neither a door nor a seat reacts. Empty hand:
+  the grab box under the view (`build_interaction.py`, tag `carry:<id>`). Full hand: home when the view is on its home,
+  else the nearest top, else the floor of the flat, on the web's 5 / 10 cm grid and 45° turn, not past the first thing hit.
+  The held thing hangs on the player camera manager. Not done: five places (#2614), storage (#2615), sharing (#2616),
+  outdoors, the ghost preview and R turn, throwing the ball, the remote's buttons (#2354), saving what is held (#2336).
+  Build order: `build_hand.py`, `build_gamepad.py`, `build_player.py`, `build_interaction.py`, `build_ui.py` (two runs).
+  `test_hand` takes, holds, puts home, puts down and takes again.
 - **`BPC_LundenRest`** (character, row `Rest`). E calls `Use()`. When the player is not resting, `PickSpot()` takes the
   spot whose aim point lies nearest the view ray: within `Reach` (`HOLD.reach`, 220 cm), within `PickRadius` of the ray
   and not behind the first thing a visibility trace hits. `BeginRest` then stops walking and collision and glides the

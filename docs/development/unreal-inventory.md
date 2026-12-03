@@ -275,7 +275,7 @@ The initial reconciliation covered the closing or latest comments for #2243–#2
 | Settings, name, player id, look code and last position saved across updates | G10 | D | #2288 `96ddd108` | |
 | Several profiles, saved home, resumed life, reset | G10/G13 | O | — | #2336 |
 | L1007 furniture, curtains, fixtures and all wall pictures | G11 | D+O | #2289; [fruit bowl and basketball within 1 cm, paired Windows views](https://github.com/solwation/lunden-3d-apartment/blob/b17915b106ffe6c054bc1e38f2c1ca210861c9dd/docs/verification/2310/README.md); [matched patio pictures and 82 string lights in PIE](https://github.com/solwation/lunden-3d-apartment/blob/7ec498bf96345f34ef6fcbeb9da07b9e85660029/docs/verification/2373/README.md) (#2373); [static remote, Windows comparison](https://github.com/solwation/lunden-3d-apartment/blob/01e0b851907c469cd9999bb18fc8f7f1232cfc4a/docs/verification/2429/README.md) (#2429). | The [web remote shadow](https://github.com/solwation/lunden-3d-apartment/issues/2507#issuecomment-7245224592) (#2507) fixes the reference. Matching the Unreal remote casing against it remains #2446. |
-| Pick up, carry five things, containers, hand over | G12 | O | — | #2337 |
+| Pick up, carry five things, containers, hand over | G12 | O | #2613 (one thing: basketball, TV remote) | #2337: five places #2614, storage #2615, sharing #2616 |
 | Rearrange furniture, shared layouts, material library | G12/G11 | O | — | #2339 |
 | Drawings, paper, posters, shared pictures | G12 | O | — | #2340 |
 | Cooking, drinks, serving, kitchen appliances | G13 | O | — | #2341 |

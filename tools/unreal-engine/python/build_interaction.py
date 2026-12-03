@@ -639,6 +639,9 @@ def box(actors, parent, label, tag, centre, extent, rotation=None):
     return b
 
 
+GRAB_MIN = 3.0  # cm: half of the smallest grab box side, so a flat thing can be aimed at (*guess*)
+
+
 def visibility_pick(actors, parent, label, tag, centre, extent, rotation):
     proxy = box(actors, parent, label, tag, centre, extent, rotation)
     comp = proxy.get_component_by_class(u.BoxComponent)
@@ -823,6 +826,15 @@ def build_level(cls, m, listener):
             centre = c1 if d["initiallyOpen"] else c0
             box(actors, hinge, d["id"] + " collision", "door-leaf:" + d["id"], centre, (50 * sx, 50 * sz, 50 * sy))
         counts[d["kind"]] += 1
+    for c in m["interaction"].get("carry", {}).get("items", []):  # #2613: what can be held (build_hand.py)
+        thing = by_id.get(c["id"])
+        if thing is None:
+            raise RuntimeError("Imported holdable missing: " + c["id"])
+        movable(thing)
+        t = thing.get_actor_transform()
+        centre = u.MathLibrary.transform_location(t, u.Vector(*c["grab"]["centre"]))
+        visibility_pick(actors, thing, c["id"] + " grab", "carry:" + c["id"], (centre.x, centre.y, centre.z),
+                        [max(h, GRAB_MIN) for h in c["grab"]["half"]], thing.get_actor_rotation())
     for w in m["windows"]:
         for s in w.get("sashes", []):
             sash = by_id.get(s["id"])

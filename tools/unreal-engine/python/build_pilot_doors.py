@@ -93,21 +93,60 @@ def interaction_target(graph, entry, door, controller=None):
     return cast, BP.find_output_pin(blocked, "else")
 
 
+HAND = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"  # #2613, build_hand.py
+HAND_TAG = "Lunden.HandGate"
+
+
 def controller_class(door, path):
     """The door use (E / left mouse) on a PlayerController. Since #2284 the controller is the production
     /Game/Lunden/Player/BP_LundenPlayerController, which build_player.py creates through this function."""
     bp, fresh = blueprint(path, u.PlayerController)
-    if not fresh:
+    hand = u.load_class(None, HAND) if ASSETS.does_asset_exist(HAND.split(".")[0]) else None
+    gated = ASSETS.get_metadata_tag(bp, HAND_TAG) == "1"
+    if not fresh and (gated or not hand):
         return bp.generated_class()
+    if not fresh:
+        BP.remove_function_graph(bp, "UseDoor")
+        BP.compile_blueprint(bp)
     BP.add_function_graph(bp, "UseDoor")
     graph = GRAPH.get_graph_editor_by_name(bp, "UseDoor")
-    cast, _ = interaction_target(graph, graph.find_graph_entry_pin(), door)
+    entry = graph.find_graph_entry_pin()
+    if hand:  # #2613: the hand first (take, put down); its Used stops the door
+        comp = call(graph, "Actor:GetComponentByClass", -650, 700)
+        connect(call(graph, "Controller:K2_GetPawn", -950, 700), "ReturnValue", comp, "self")
+        BP.find_input_pin(comp, "ComponentClass").set_pin_value(HAND)
+        as_hand = graph.create_node_from_name("Utilities|Casting|CastToActorComponent", u.Vector2D(-450, 0), [])
+        if not as_hand or not graph.retarget_node_class(as_hand, u.ActorComponent.static_class(), hand):
+            raise RuntimeError("Could not cast to the hand")
+        use = call(graph, HAND + ":TryUse", -200, 0)
+        fork = graph.add_branch_node()
+        merge = graph.add_branch_node()  # both ways on to the door end here
+        BP.find_input_pin(merge, "Condition").set_pin_value("true")
+        connect(comp, "ReturnValue", as_hand, "Object")
+        if not entry.try_create_connection(BP.find_input_pin(as_hand, "execute")):
+            raise RuntimeError("Could not wire the hand")
+        pin, = [str(x.get_pin_name()) for x in BP.list_output_pins(as_hand) if str(x.get_pin_name()).startswith("As")]
+        connect(as_hand, "then", use, "execute")
+        connect(as_hand, pin, use, "self")
+        connect(use, "then", fork, "execute")
+        connect(use, "Used", fork, "Condition")
+        connect(as_hand, "CastFailed", merge, "execute")
+        connect(fork, "else", merge, "execute")
+        entry = BP.find_output_pin(merge, "then")
+    cast, _ = interaction_target(graph, entry, door)
     toggle = call(graph, door.get_path_name() + ":ToggleDoor", 1860, 0)
     connect(cast, "then", toggle, "execute")
     result, = [str(pin.get_pin_name()) for pin in BP.list_output_pins(cast) if str(pin.get_pin_name()).startswith("As")]
     connect(cast, result, toggle, "self")
     BP.compile_blueprint(bp)
+    if hand:
+        ASSETS.set_metadata_tag(bp, HAND_TAG, "1")
     events = GRAPH.get_graph_editor_by_name(bp, "EventGraph")
+    if not fresh:
+        compile_save(bp, graph)
+        if events.list_nodes_with_errors():
+            raise RuntimeError("Controller input failed to compile")
+        return bp.generated_class()
     for row, key in enumerate(("Input|KeyboardEvents|E", "Input|MouseEvents|LeftMouseButton")):
         pressed = events.create_node_from_name(key, u.Vector2D(0, row * 220), [])
         use = call(events, bp.generated_class().get_path_name() + ":UseDoor", 310, row * 220)

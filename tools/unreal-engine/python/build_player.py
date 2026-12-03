@@ -297,13 +297,13 @@ def configure_camera(controller, limit):
 
 
 def controller_asset():
-    if ASSETS.does_asset_exist(CONTROLLER):
-        return ASSETS.load_asset(CONTROLLER)
     if ASSETS.does_asset_exist(DOOR):
         # The pilot door use (E / left mouse) until #2285 replaces it with a player extension.
         sys.path.insert(0, str(Path(__file__).parent))
         from build_pilot_doors import controller_class
         controller_class(u.load_class(None, DOOR + ".BP_LundenSwingDoor_C"), CONTROLLER)
+        return ASSETS.load_asset(CONTROLLER)
+    if ASSETS.does_asset_exist(CONTROLLER):
         return ASSETS.load_asset(CONTROLLER)
     bp = new_blueprint(CONTROLLER, u.PlayerController)
     BP.compile_blueprint(bp)

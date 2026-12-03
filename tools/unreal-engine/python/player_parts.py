@@ -434,6 +434,7 @@ REST_VARIABLES = {
     "SavedPitchMin": REAL, "SavedPitchMax": REAL, "SavedYawMin": REAL, "SavedYawMax": REAL,
 }
 CAMERA = "/Script/Engine.PlayerCameraManager"
+HAND = "/Game/Lunden/Player/BPC_LundenHand"  # #2613, build_hand.py
 
 
 def build_rest(path):
@@ -570,6 +571,10 @@ def build_rest(path):
     standing = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Spot"), B=0))
     g.run(me + ":StandUp")
     other = g.fork(standing, 500)
+    hand = other.pure("Actor:GetComponentByClass", target=other.pure("ActorComponent:GetOwner"), ComponentClass=class_path(HAND))
+    hand = cast_component(other, hand, HAND)  # #2613: a thing taken or put down with this press comes first
+    used = other.pure(class_path(HAND) + ":TryUse", target=hand, result="Used")
+    other = other.fork(other.branch(used), 700)
     pick = other.node_of(me + ":PickSpot")
     other.run(me + ":BeginRest", Index=out(pick, "Index"))
 
