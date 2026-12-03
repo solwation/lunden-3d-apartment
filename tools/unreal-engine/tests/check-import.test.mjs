@@ -170,3 +170,24 @@ test('emissive conversion stamps agree with Python, normalize CRLF, and invalida
   assert.deepEqual(zoneProblems(entry('fixture', 'f1'), manifest, g, {...facts, emissiveImport: first}), []);
   assert.match(zoneProblems(entry('fixture', 'f1'), manifest, g, {...facts, emissiveImport: changedBias})[0], /another emissive conversion or locked exposure/);
 });
+
+test('#2568: a change to any facade shader alone needs a new sync', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'builder-inputs-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const dir = (p) => { fs.mkdirSync(path.join(root, p), { recursive: true }); return path.join(root, p); };
+  const facade = dir('tools/unreal-engine/facade');
+  dir('tools/unreal-engine/backdrop-textures');
+  fs.writeFileSync(path.join(dir('tools/unreal-engine/python'), 'build_facade.py'), 'print(1)\n');
+  const shaders = ['room', 'window', 'lens', 'wash', 'band', 'display_wash', 'pergola', 'site_glass', 'window_display'];
+  for (const name of shaders) fs.writeFileSync(path.join(facade, `${name}.hlsl`), `// ${name}\n`);
+  const base = builderInputs(root);
+  for (const name of shaders) {
+    const file = path.join(facade, `${name}.hlsl`), before = fs.readFileSync(file);
+    fs.writeFileSync(file, `${before}float changed;\n`);
+    assert.notEqual(builderInputs(root), base, `${name}.hlsl changed but the builder inputs did not`);
+    fs.writeFileSync(file, before);
+  }
+  assert.equal(builderInputs(root), base);
+  fs.writeFileSync(path.join(facade, 'future.hlsl'), '// new\n');
+  assert.notEqual(builderInputs(root), base, 'a new facade shader must count too');
+});

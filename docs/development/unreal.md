@@ -3279,8 +3279,9 @@ reports "Nytt startprogram krävs: 0.1.3." and self-updates on its next start. W
 unless it exits 0: (1) the export in `Import/` is current for the checkout (`check-export.mjs`); (2) every zone's
 `import-stamp.json` names that zone's GLB SHA-256, the checkout's `IMPORTER_VERSION`, material map and locked engine,
 and every package file it lists is byte-identical (no lost, edited or stray file); (3) `sync-stamp.json` records a
-complete `sync-import.ps1` run for this export manifest with the current `tools/unreal-engine/python/*.py`,
-`world-levels.json` and `material-map.json`, so a value that only reaches `measurements.json` (START, lamps) cannot ship
+complete `sync-import.ps1` run for this export manifest with the current `tools/unreal-engine/python/*.py` and
+`*.hlsl`, every `tools/unreal-engine/facade/*.hlsl` (#2568), the backdrop canvases, `world-levels.json` and
+`material-map.json`, so a value that only reaches `measurements.json` (START, lamps) cannot ship
 stale either. Exit 1 lists the stale zones and the current ones that the next import skips; exit 2 means no current
 export. Both end with the fix: `sync-import.ps1`, or `release.ps1 … -SyncImport`, which runs it first and checks again.
 `build-info.json` records `import` (`gate`, `exportCommit`, `sourceHash`, `exportManifestSha256`). `-SkipImportGate`

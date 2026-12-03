@@ -29,11 +29,13 @@ const textSha = (abs) => sha256(Buffer.from(fs.readFileSync(abs).toString('latin
 /** What the importer and the derived-level builders are built from: a change makes the last sync stale. */
 export function builderInputs(root = ROOT) {
   const py = path.join(root, 'tools/unreal-engine/python');
-  const canvases = 'tools/unreal-engine/backdrop-textures';
+  const canvases = 'tools/unreal-engine/backdrop-textures', facade = 'tools/unreal-engine/facade';
   const files = [
     ...fs.readdirSync(path.join(root, canvases)).filter((f) => f.endsWith('.png')).map((f) => `${canvases}/${f}`),
     ...fs.readdirSync(py).filter((f) => /\.(?:py|hlsl)$/.test(f)).map((f) => `tools/unreal-engine/python/${f}`),
-    ...['room', 'window', 'lens', 'wash'].map((kind) => `tools/unreal-engine/facade/${kind}.hlsl`),
+    // #2568: every facade shader, as build_facade.py hashes facade.SHADERS/*.hlsl (band, display_wash, pergola, site_glass,
+    // window_display were missing, so a change to one alone kept an old sync stamp)
+    ...fs.readdirSync(path.join(root, facade)).filter((f) => f.endsWith('.hlsl')).map((f) => `${facade}/${f}`),
     'tools/unreal-engine/world-levels.json', 'tools/unreal-engine/material-map.json',
   ].filter((p) => fs.existsSync(path.join(root, p))).sort();
   return sha256(files.map((p) => {
