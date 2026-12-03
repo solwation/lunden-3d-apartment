@@ -1935,7 +1935,7 @@ the export and the pictures section of `notices.mjs`.
   by `PowerCut` + (1 − `PowerCut`) × `MPC_LundenWeather.PowerAvailable`, with the instance's `PowerCut` set from the
   export. `prepare_generated_materials` builds it with the stairwell masters before any zone import (Git-ignored, no LFS
   lock). `import_world.py --check` fails when a label instance is not unlit on that master, lost its texture or has
-  another power share; `tests/test_materials.py` (point 10) and `tests/sign-textures.mjs` fail when such a key is exported
+  another power share; `tests/test_materials.py` (point 11) and `tests/sign-textures.mjs` fail when such a key is exported
   lit, lacks `KHR_materials_unlit` or its image, or a rule would replace it. The tap water keys `build_interaction.py`
   draws with its own `tap_visuals` material (the roles in `interaction.tapVisuals` on the taps' meshes: the Basic splash
   ring) are not labels: the test requires them *without* `unlit`/`powerCut`, as `check-export.mjs` does (#2561,
