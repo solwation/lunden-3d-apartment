@@ -131,5 +131,34 @@ class SaveIsolation(unittest.TestCase):
         self.assertEqual(self.file.read_bytes(), b"user")
 
 
+
+class SlotsIsolation(unittest.TestCase):
+    """#2624: the player list and every player's slot go aside together, and slots made by the test are removed."""
+
+    def test_all_slots(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+            for name, text in (("LundenSave.sav", "first"), ("LundenPlayers.sav", "list"), ("LundenSave-b.sav", "second"),
+                               ("Other.sav", "not ours")):
+                (folder / name).write_text(text)
+            iso = m.SlotsIsolation(folder).start()
+            self.assertEqual(sorted(f.name for f in folder.glob("*.sav")), ["Other.sav"])
+            for name in ("LundenSave.sav", "LundenPlayers.sav", "LundenSave-new.sav"):
+                (folder / name).write_text("test")
+            iso.restore()
+            self.assertEqual({f.name: f.read_text() for f in folder.glob("*.sav")},
+                             {"LundenSave.sav": "first", "LundenPlayers.sav": "list", "LundenSave-b.sav": "second", "Other.sav": "not ours"})
+            self.assertEqual(list(folder.glob("*.before-test")), [])
+
+    def test_stopped_run(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+            (folder / "LundenPlayers.sav.before-test").write_text("user")
+            (folder / "LundenPlayers.sav").write_text("left by a stopped test")
+            iso = m.SlotsIsolation(folder).start()
+            self.assertFalse((folder / "LundenPlayers.sav").exists())
+            iso.restore()
+            self.assertEqual((folder / "LundenPlayers.sav").read_text(), "user")
+
 if __name__ == "__main__":
     unittest.main()

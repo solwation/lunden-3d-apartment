@@ -1013,9 +1013,19 @@ In the editor it is `unreal/Lunden/Saved/SaveGames/LundenSave.sav`. #2288 owns `
   player id. A new version adds a step there, keeps old field names and types (a renamed field reads as empty) and a
   frozen file of the old layout under `tests/`, as `save-v0.sav` is for version 0. A save from a newer build (after a
   launcher rollback) is read as far as this build knows it; fields it does not know are dropped at its next write.
-- **Not in the save:** the home and life simulation (G13, later), cloud storage, several local profiles (the web's
-  `lunden.players.v1`; one player per Windows user for now) and the web's two-minute "Ladda om" record (the game
-  always resumes at the last place).
+- **Several players (#2624).** `SG_LundenPlayers` in the slot `LundenPlayers` is the web's `lunden.players.v1`: the
+  active id, every id and name, `Legacy` (the first player, whose save keeps the slot `LundenSave`, as the web's legacy
+  profile keeps its keys) and the settings, which every player shares as on the web. The other players' saves are
+  `LundenSave-<id>`. `SlotName()` reads the list, so `LoadSave`, `WriteSave` and every getter and setter work on the
+  active player. `LoadPlayers()` makes the list from the existing save on first use (its settings move into the list).
+  `ListPlayers`, `SelectPlayer(Id)`, `CreatePlayer(Name)` (a name already there, any case, gives that player),
+  `RemovePlayer(Id)` (not the active one; deletes its slot) and `SetPlayerName` (also renames in the list).
+  `WBP_LundenPlayers` (`build_players.py`, `ui-extensions.json` row `Players`, "Byt spelare") lists up to 8 players;
+  a switch or a new player restarts the map as that player, Ta bort asks for a second click. Unlike the web, the active
+  player cannot be removed. `save_isolation.isolate()` moves every `Lunden*.sav` aside. `test_players` checks the list
+  in the editor and the window in Play In Editor.
+- **Not in the save:** the home and life simulation (G13, later; #2626), cloud storage and the web's two-minute
+  "Ladda om" record (the game always resumes at the last place).
 
 ```text
 git lfs lock unreal/Lunden/Content/Lunden/Save/SG_LundenSave.uasset unreal/Lunden/Content/Lunden/Save/BFL_LundenSave.uasset unreal/Lunden/Content/Lunden/Save/BPC_LundenSave.uasset

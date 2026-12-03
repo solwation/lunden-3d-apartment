@@ -15,7 +15,8 @@
 Run like the other PIE tests: copy this file to unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_save
 Writes Saved/save-result.json and logs LUNDEN_SAVE_TEST lines, then LUNDEN_SAVE_TEST_OK.
-The test deletes and rewrites the editor's own slot (unreal/Lunden/Saved/SaveGames/LundenSave.sav).
+The test deletes and rewrites the editor's own slot (unreal/Lunden/Saved/SaveGames/LundenSave.sav) and deletes its player list
+(LundenPlayers.sav) and other players' slots (LundenSave-<id>.sav, #2624).
 """
 import json
 import math
@@ -85,6 +86,8 @@ for absent in (b"SaveVersion", b"PlayerId"):
     if absent in fixture:
         raise RuntimeError(f"save-v0.sav is not a version-0 file: it stores {absent.decode()}")
 FILE.parent.mkdir(parents=True, exist_ok=True)
+for left in [*FILE.parent.glob("LundenSave-*.sav"), FILE.parent / "LundenPlayers.sav"]:  # #2624: the player list and other players
+    left.unlink(missing_ok=True)
 FILE.write_bytes(fixture)
 if disk().get_editor_property("SaveVersion") != 0:
     raise RuntimeError("save-v0.sav does not read as version 0")

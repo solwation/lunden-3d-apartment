@@ -9,7 +9,8 @@ Each PIE test calls, just before levels.editor_request_begin_play():
 and ends its latent command's finally with:
     levels.editor_request_end_play()
     yield from save_isolation.restore_after_play(saved_slot, editor)
-isolate() moves an existing slot file aside to LundenSave.sav.before-test, so the game starts with no save.
+isolate() moves every existing Lunden slot file (LundenSave, LundenPlayers, LundenSave-<id>, #2624) aside to
+<name>.sav.before-test, so the game starts with no save.
 restore_after_play() waits until PIE has ended (EndPlay writes the slot one last time), removes the file the test wrote
 and puts the moved file back, also when the test failed. If an editor stopped between the two, the next isolate() finds
 the .before-test file, keeps it as the user's file and deletes the slot left by the stopped test.
@@ -67,9 +68,46 @@ def slot_file(slot=SLOT):
     return Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) / "SaveGames" / (slot + ".sav")
 
 
+class SlotsIsolation:
+    """#2624: every Lunden slot at once: the player list (LundenPlayers), the first player's LundenSave and the other
+    players' LundenSave-<id>. Each existing file is moved aside; restore() deletes every slot the test wrote (also
+    LundenSave-<id> files that did not exist before) and puts the moved ones back."""
+
+    def __init__(self, folder):
+        self.folder = Path(folder)
+        self.parts = []
+
+    def slots(self):
+        return sorted(f for f in self.folder.glob("Lunden*.sav"))
+
+    def start(self):
+        self.folder.mkdir(parents=True, exist_ok=True)
+        names = {f.name for f in self.slots()} | {f.name[:-len(BACKUP_SUFFIX)] for f in self.folder.glob("Lunden*.sav" + BACKUP_SUFFIX)}
+        self.parts = [SaveIsolation(self.folder / n).start() for n in sorted(names)]
+        return self
+
+    def restore(self):
+        kept = {part.file.name for part in self.parts if part.backup.exists()}
+        for f in self.slots():
+            if f.name not in kept:
+                f.unlink()
+        for part in self.parts:
+            part.restore()
+        self.parts = []
+
+    def __enter__(self):
+        return self.start()
+
+    def __exit__(self, *exc):
+        self.restore()
+        return False
+
+
 def isolate(file=None):
-    """Move the slot file aside before PIE starts; returns the SaveIsolation to restore."""
-    return SaveIsolation(file if file is not None else slot_file()).start()
+    """Move the slot files aside before PIE starts; returns the isolation to restore. With `file`, only that slot."""
+    if file is not None:
+        return SaveIsolation(file).start()
+    return SlotsIsolation(slot_file().parent).start()
 
 
 def restore_after_play(isolation, editor, timeout=30.0, clock=time.monotonic):

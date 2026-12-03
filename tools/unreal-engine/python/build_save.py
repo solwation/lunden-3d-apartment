@@ -42,8 +42,12 @@ import sys
 
 import unreal as u
 
+sys.path.insert(0, str(Path(__file__).parent))
+
 DIR = "/Game/Lunden/Save"
 SAVE = DIR + "/SG_LundenSave"
+PLAYERS = DIR + "/SG_LundenPlayers"  # #2624: the player list, slot LundenPlayers
+REGISTRY = "LundenPlayers"
 LIBRARY = DIR + "/BFL_LundenSave"
 COMPONENT = DIR + "/BPC_LundenSave"
 SPEC_TAG = "Lunden.SpecHash"
@@ -69,7 +73,10 @@ SAVE_VARIABLES = {
 }
 LIBRARY_FUNCTIONS = ("CurrentVersion", "SlotName", "NewPlayerId", "WriteSave", "MigrateSave", "LoadSave",
                      "GetSetting", "SetSetting", "GetPlayerName", "SetPlayerName", "GetLookCode", "SetLookCode",
-                     "GetPlayerId")
+                     "GetPlayerId", "SlotFor", "LoadPlayers", "WritePlayers", "ListPlayers", "SelectPlayer", "CreatePlayer",
+                     "RemovePlayer", "RenameInRegistry")
+PLAYERS_VARIABLES = {"Active": STRING, "Legacy": STRING, "Ids": BP.get_array_type(STRING), "Names": BP.get_array_type(STRING),
+                     "Settings": BP.get_map_type(STRING, STRING)}
 COMPONENT_FUNCTIONS = ("RestorePlace", "SavePlace", "TryRestore", "AutoSave")
 
 
@@ -235,9 +242,23 @@ def save_class():
     return bp
 
 
+def players_class():
+    """#2624: SG_LundenPlayers, the list of players on this computer (src/playerprofiles.js lunden.players.v1): the active
+    id, every id and name, the id of the first player whose save keeps the old slot name LundenSave (the web's legacy
+    profile keeps its old keys) and the settings, shared by every player as on the web."""
+    bp = blueprint(PLAYERS, u.SaveGame)
+    have = {str(n) for n in BP.list_member_variable_names(bp)}
+    for name, kind in PLAYERS_VARIABLES.items():
+        if name not in have and not BP.add_member_variable(bp, name, kind):
+            raise RuntimeError("Could not add the variable " + name)
+        BP.set_blueprint_variable_instance_editable(bp, name, True)
+    BP.compile_blueprint(bp)
+    return bp
+
+
 # BFL_LundenSave -----------------------------------------------------------------------------------------------------
 
-def library(save_bp):
+def library(save_bp, players_bp):
     bp = blueprint(LIBRARY, factory=u.BlueprintFunctionLibraryFactory())
     remove_functions(bp, LIBRARY_FUNCTIONS)
     sg = save_bp.generated_class()
@@ -245,10 +266,14 @@ def library(save_bp):
     lib = class_path(LIBRARY)
     sg_ref = BP.get_object_reference_type(sg)
 
-    for name, output, text, kind in (("CurrentVersion", "Version", VERSION, INT), ("SlotName", "Slot", SLOT, STRING)):
+    for name, output, text, kind in (("CurrentVersion", "Version", VERSION, INT),):
         g, _, result = function(bp, name, [], [(output, kind)], pure=True)
         link(start(g), inp(result, "execute"))
         value(result, output, text)
+
+    pl = players_bp.generated_class()
+    pl_path = pl.get_path_name()
+    registry_functions_head(bp, pl, lib)
 
     # NewPlayerId: a new GUID as lower-case 8-4-4-4-12 hex, the shape of the web's crypto.randomUUID() (lunden.playerId)
     g, _, result = function(bp, "NewPlayerId", [], [("Id", STRING)])
@@ -283,7 +308,7 @@ def library(save_bp):
     write = g.call("GameplayStatics:SaveGameToSlot")
     link(start(g), inp(write, "execute"))
     link(p["Save"], inp(write, "SaveGameObject"))
-    value(write, "SlotName", SLOT)
+    link(out(g.call(lib + ":SlotName", 250, 250), "Slot"), inp(write, "SlotName"))
     value(write, "UserIndex", USER)
     g.at(result)
     link(out(write, "then"), inp(result, "execute"))
@@ -329,7 +354,7 @@ def library(save_bp):
     # LoadSave() -> Save: the slot if it holds an SG_LundenSave (migrated and written back when older), else a new one
     g, _, result = function(bp, "LoadSave", [], [("Save", sg_ref)])
     exists = g.call("GameplayStatics:DoesSaveGameExist", 250, 200)
-    value(exists, "SlotName", SLOT)
+    link(out(g.call(lib + ":SlotName", 100, 350), "Slot"), inp(exists, "SlotName"))
     value(exists, "UserIndex", USER)
     link(start(g), inp(exists, "execute"))
     there = g.branch(500, 0)
@@ -337,7 +362,7 @@ def library(save_bp):
     link(out(exists, "ReturnValue"), inp(there, "Condition"))
     read = g.call("GameplayStatics:LoadGameFromSlot", 750, 0)
     link(out(there, "then"), inp(read, "execute"))
-    value(read, "SlotName", SLOT)
+    link(out(g.call(lib + ":SlotName", 600, 250), "Slot"), inp(read, "SlotName"))
     value(read, "UserIndex", USER)
     loaded = g.cast(sg, 1000, 0)
     link(out(read, "then"), inp(loaded, "execute"))
@@ -385,6 +410,8 @@ def library(save_bp):
     link(as_new, inp(fresh_out, "Save"))
     BP.compile_blueprint(bp)
 
+    registry_functions(bp, save_bp, players_bp, lib)
+
     # Getters and setters over LoadSave/WriteSave
     def loaded_save(g):
         node = g.call(lib + ":LoadSave", 250, 0)
@@ -410,44 +437,169 @@ def library(save_bp):
         write = g.call(lib + ":WriteSave", 800, 0)
         link(out(put, "then"), inp(write, "execute"))
         link(out(load, "Save"), inp(write, "Save"))
-        g.at(result, 1050, 0)
-        link(out(write, "then"), inp(result, "execute"))
+        g.at(result, 1300, 0)
+        if field == "PlayerName":  # #2624: the player list shows the name too
+            rename = g.call(lib + ":RenameInRegistry", 1050, 0)
+            link(out(write, "then"), inp(rename, "execute"))
+            ident = g.get("PlayerId", sg_path, 800, 300)
+            link(out(load, "Save"), inp(ident, "self"))
+            link(out(ident, "PlayerId"), inp(rename, "Id"))
+            link(p[field], inp(rename, "Name"))
+            link(out(rename, "then"), inp(result, "execute"))
+        else:
+            link(out(write, "then"), inp(result, "execute"))
         link(out(write, "Success"), inp(result, "Success"))
 
-    g, p, result = function(bp, "GetSetting", [("Key", STRING), ("Default", STRING)], [("Value", STRING), ("Found", BOOL)])
-    load = loaded_save(g)
-    settings = g.get("Settings", sg_path, 500, 200)
-    link(out(load, "Save"), inp(settings, "self"))
-    find = g.call("/Script/Engine.BlueprintMapLibrary:Map_Find", 750, 200)
-    link(out(settings, "Settings"), inp(find, "TargetMap"))
-    link(p["Key"], inp(find, "Key"))
-    pick = g.call("KismetMathLibrary:SelectString", 1000, 200)
-    link(out(find, "Value"), inp(pick, "A"))
-    link(p["Default"], inp(pick, "B"))
-    link(out(find, "ReturnValue"), inp(pick, "bPickA"))
-    g.at(result, 1250, 0)
-    link(out(load, "then"), inp(result, "execute"))
-    link(out(pick, "ReturnValue"), inp(result, "Value"))
-    link(out(find, "ReturnValue"), inp(result, "Found"))
-
-    g, p, result = function(bp, "SetSetting", [("Key", STRING), ("Value", STRING)], [("Success", BOOL)])
-    load = loaded_save(g)
-    settings = g.get("Settings", sg_path, 500, 200)
-    link(out(load, "Save"), inp(settings, "self"))
-    add = g.call("/Script/Engine.BlueprintMapLibrary:Map_Add", 750, 0)
-    link(out(load, "then"), inp(add, "execute"))
-    link(out(settings, "Settings"), inp(add, "TargetMap"))
-    link(p["Key"], inp(add, "Key"))
-    link(p["Value"], inp(add, "Value"))
-    write = g.call(lib + ":WriteSave", 1050, 0)
-    link(out(add, "then"), inp(write, "execute"))
-    link(out(load, "Save"), inp(write, "Save"))
-    g.at(result, 1300, 0)
-    link(out(write, "then"), inp(result, "execute"))
-    link(out(write, "Success"), inp(result, "Success"))
+    settings_functions(bp, pl_path, lib)
 
     compiled(bp, LIBRARY_FUNCTIONS)
     return bp
+
+
+# #2624: several players ----------------------------------------------------------------------------------------------
+
+def pg(bp, name, inputs=(), outputs=(), pure=False):
+    import player_parts as pp
+    return pp.function(bp, name, inputs, outputs, pure)
+
+
+def registry_functions_head(bp, pl, lib):
+    """SlotFor(Id, Legacy) and SlotName(): the slot of a player and of the active one. The first player (and every save
+    from before the list) keeps LundenSave; the others get LundenSave-<id>."""
+    import player_parts as pp
+    g, p = pg(bp, "SlotFor", [("Id", STRING), ("Legacy", STRING)], [("Slot", STRING)], pure=True)
+    old = g.op("BooleanOR", A=g.pure("KismetStringLibrary:IsEmpty", InString=p["Id"]),
+               B=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=p["Id"], B=p["Legacy"]))
+    g.ret(Slot=g.op("SelectString", A=SLOT, B=g.pure("KismetStringLibrary:Concat_StrStr", A=SLOT + "-", B=p["Id"]), bPickA=old))
+    BP.compile_blueprint(bp)
+    g, _ = pg(bp, "SlotName", [], [("Slot", STRING)], pure=True)
+    none = g.branch(g.pure("GameplayStatics:DoesSaveGameExist", SlotName=REGISTRY, UserIndex=USER))
+    list_ = g.cast(g.pure("GameplayStatics:LoadGameFromSlot", SlotName=REGISTRY, UserIndex=USER), ["CastToSaveGame"], u.SaveGame.static_class(), pl)
+    g.ret(Slot=g.pure(lib + ":SlotFor", result="Slot", Id=g.get("Active", pl.get_path_name(), list_), Legacy=g.get("Legacy", pl.get_path_name(), list_)))
+    pp.Graph(g.g, none).ret(Slot=SLOT)
+    BP.compile_blueprint(bp)
+
+
+def registry_functions(bp, save_bp, players_bp, lib):
+    """LoadPlayers() -> Players (made from the old save on first use), WritePlayers(Players), ListPlayers() -> Ids, Names,
+    Active, SelectPlayer(Id) -> Done, CreatePlayer(Name) -> Id (an existing name, any case, gives its id, as the web),
+    RemovePlayer(Id) -> Done (never the active player) and RenameInRegistry(Id, Name)."""
+    import player_parts as pp
+    sg, pl = save_bp.generated_class(), players_bp.generated_class()
+    sp, pp_path = sg.get_path_name(), pl.get_path_name()
+    ref = BP.get_object_reference_type(pl)
+
+    g, p = pg(bp, "WritePlayers", [("Players", ref)], [("Success", BOOL)])
+    g.ret(Success=g.pure("GameplayStatics:SaveGameToSlot", SaveGameObject=p["Players"], SlotName=REGISTRY, UserIndex=USER))
+    BP.compile_blueprint(bp)
+
+    g, _ = pg(bp, "LoadPlayers", [], [("Players", ref)])
+    none = g.branch(g.pure("GameplayStatics:DoesSaveGameExist", SlotName=REGISTRY, UserIndex=USER))
+    node = g.call("GameplayStatics:LoadGameFromSlot")
+    g.step(node)
+    pp.feed(node, "SlotName", REGISTRY)
+    pp.feed(node, "UserIndex", USER)
+    cast = g.g.create_node_from_name("Utilities|Casting|CastToSaveGame", u.Vector2D(0, 0), [])
+    g.g.retarget_node_class(cast, u.SaveGame.static_class(), pl)
+    g.step(cast)
+    pp.link(pp.out(node, "ReturnValue"), pp.inp(cast, "Object"))
+    g.ret(Players=pp.cast_out(cast))
+    h = pp.Graph(g.g, none)
+    h.y = 600
+    merge = h.named("Utilities|FlowControl|Sequence")
+    h.step(merge, exec_out="then_0")
+    pp.link(pp.out(cast, "CastFailed"), pp.inp(merge, "execute"))
+    made = h.node_of("GameplayStatics:CreateSaveGameObject", SaveGameClass=pp_path)
+    fresh = h.cast(pp.out(made, "ReturnValue"), ["CastToSaveGame"], u.SaveGame.static_class(), pl)
+    old = h.node_of(lib + ":LoadSave")
+    first = pp.out(old, "Save")
+    ident = h.get("PlayerId", sp, first)
+    for field, src in (("Active", ident), ("Legacy", ident), ("Settings", h.get("Settings", sp, first))):
+        h.set(field, src, pp_path, fresh)
+    h.run("KismetArrayLibrary:Array_Add", TargetArray=h.get("Ids", pp_path, fresh), NewItem=h.get("PlayerId", sp, first))
+    h.run("KismetArrayLibrary:Array_Add", TargetArray=h.get("Names", pp_path, fresh), NewItem=h.get("PlayerName", sp, first))
+    h.run(lib + ":WritePlayers", Players=fresh)
+    h.ret(Players=fresh)
+    BP.compile_blueprint(bp)
+
+    def players(h):
+        return pp.out(h.node_of(lib + ":LoadPlayers"), "Players")
+
+    g, _ = pg(bp, "ListPlayers", [], [("Ids", BP.get_array_type(STRING)), ("Names", BP.get_array_type(STRING)), ("Active", STRING)])
+    them = players(g)
+    g.ret(Ids=g.get("Ids", pp_path, them), Names=g.get("Names", pp_path, them), Active=g.get("Active", pp_path, them))
+
+    g, p = pg(bp, "SelectPlayer", [("Id", STRING)], [("Done", BOOL)])
+    them = players(g)
+    missing = g.branch(g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("Ids", pp_path, them), ItemToFind=p["Id"]))
+    g.set("Active", p["Id"], pp_path, them)
+    g.run(lib + ":WritePlayers", Players=them)
+    g.ret(Done=True)
+    pp.Graph(g.g, missing).ret(Done=False)
+
+    g, p = pg(bp, "RenameInRegistry", [("Id", STRING), ("Name", STRING)])
+    them = players(g)
+    at = g.pure("KismetArrayLibrary:Array_Find", TargetArray=g.get("Ids", pp_path, them), ItemToFind=p["Id"])
+    g.branch(g.op("GreaterEqual_IntInt", A=at, B=0))
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("Names", pp_path, them), Index=at, Item=p["Name"], bSizeToFit=False)
+    g.run(lib + ":WritePlayers", Players=them)
+    BP.compile_blueprint(bp)
+
+    g, p = pg(bp, "RemovePlayer", [("Id", STRING)], [("Done", BOOL)])
+    them = players(g)
+    at = g.pure("KismetArrayLibrary:Array_Find", TargetArray=g.get("Ids", pp_path, them), ItemToFind=p["Id"])
+    other = g.pure("KismetStringLibrary:NotEqual_StrStr", A=p["Id"], B=g.get("Active", pp_path, them))
+    no = g.branch(g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=at, B=0), B=other))
+    g.run("GameplayStatics:DeleteGameInSlot", SlotName=g.pure(lib + ":SlotFor", result="Slot", Id=p["Id"], Legacy=g.get("Legacy", pp_path, them)),
+          UserIndex=USER)
+    for field in ("Names", "Ids"):  # Names first: `at` is a pure Find in Ids, evaluated again at each use
+        g.run("KismetArrayLibrary:Array_Remove", TargetArray=g.get(field, pp_path, them), IndexToRemove=at)
+    g.run(lib + ":WritePlayers", Players=them)
+    g.ret(Done=True)
+    pp.Graph(g.g, no).ret(Done=False)
+
+    g, p = pg(bp, "CreatePlayer", [("Name", STRING)], [("Id", STRING)])
+    them = players(g)
+    element, index, done = g.loop(g.get("Names", pp_path, them))
+    g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.pure("KismetStringLibrary:ToLower", SourceString=element), B=g.pure("KismetStringLibrary:ToLower", SourceString=p["Name"])))
+    g.ret(Id=g.item(g.get("Ids", pp_path, them), index))
+    h = pp.Graph(g.g, done)
+    h.y = 700
+    made = h.node_of("GameplayStatics:CreateSaveGameObject", SaveGameClass=sp)
+    fresh = h.cast(pp.out(made, "ReturnValue"), ["CastToSaveGame"], u.SaveGame.static_class(), sg)
+    new_id = pp.out(h.node_of(lib + ":NewPlayerId"), "Id")
+    h.set("PlayerId", new_id, sp, fresh)
+    h.set("PlayerName", p["Name"], sp, fresh)
+    h.set("SaveVersion", VERSION, sp, fresh)
+    ident = h.get("PlayerId", sp, fresh)
+    h.run("GameplayStatics:SaveGameToSlot", SaveGameObject=fresh, UserIndex=USER,
+          SlotName=h.pure(lib + ":SlotFor", result="Slot", Id=ident, Legacy=h.get("Legacy", pp_path, them)))
+    h.run("KismetArrayLibrary:Array_Add", TargetArray=h.get("Ids", pp_path, them), NewItem=h.get("PlayerId", sp, fresh))
+    h.run("KismetArrayLibrary:Array_Add", TargetArray=h.get("Names", pp_path, them), NewItem=p["Name"])
+    h.run(lib + ":WritePlayers", Players=them)
+    h.ret(Id=h.get("PlayerId", sp, fresh))
+    BP.compile_blueprint(bp)
+
+
+def settings_functions(bp, pl_path, lib):
+    """GetSetting(Key, Default) -> Value, Found and SetSetting(Key, Value) -> Success on the player list: the settings
+    are shared by every player, as the web keeps them outside a profile (src/playerprofiles.js PERSONAL)."""
+    import player_parts as pp
+    g, p = pg(bp, "GetSetting", [("Key", STRING), ("Default", STRING)], [("Value", STRING), ("Found", BOOL)])
+    them = pp.out(g.node_of(lib + ":LoadPlayers"), "Players")
+    find = g.call("/Script/Engine.BlueprintMapLibrary:Map_Find")
+    pp.link(g.get("Settings", pl_path, them), pp.inp(find, "TargetMap"))
+    pp.link(p["Key"], pp.inp(find, "Key"))
+    g.ret(Value=g.op("SelectString", A=pp.out(find, "Value"), B=p["Default"], bPickA=pp.out(find, "ReturnValue")),
+          Found=pp.out(find, "ReturnValue"))
+    g, p = pg(bp, "SetSetting", [("Key", STRING), ("Value", STRING)], [("Success", BOOL)])
+    them = pp.out(g.node_of(lib + ":LoadPlayers"), "Players")
+    add = g.call("/Script/Engine.BlueprintMapLibrary:Map_Add")
+    g.step(add)
+    pp.link(g.get("Settings", pl_path, them), pp.inp(add, "TargetMap"))
+    pp.link(p["Key"], pp.inp(add, "Key"))
+    pp.link(p["Value"], pp.inp(add, "Value"))
+    g.ret(Success=pp.out(g.node_of(lib + ":WritePlayers", Players=them), "Success"))
 
 
 # BPC_LundenSave -----------------------------------------------------------------------------------------------------
@@ -648,7 +800,7 @@ def main(argv):
         u.log("LUNDEN_SAVE_OK")
         return
     spec = hashlib.sha256(Path(__file__).read_text(encoding="utf-8").encode()).hexdigest()
-    present = all(ASSETS.does_asset_exist(p) for p in (SAVE, LIBRARY, COMPONENT))
+    present = all(ASSETS.does_asset_exist(p) for p in (SAVE, PLAYERS, LIBRARY, COMPONENT))
     stored = ASSETS.get_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG) if present else ""
     if "--check" in argv:
         if stored != spec:
@@ -659,7 +811,9 @@ def main(argv):
     else:
         save_bp = save_class()
         save(save_bp)
-        lib = library(save_bp)
+        players_bp = players_class()
+        save(players_bp)
+        lib = library(save_bp, players_bp)
         save(lib)
         comp = component(save_bp)
         ASSETS.set_metadata_tag(comp, SPEC_TAG, spec)

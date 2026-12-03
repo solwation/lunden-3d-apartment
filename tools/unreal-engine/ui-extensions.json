@@ -19,6 +19,13 @@
       "what": "the look menu: type or paste a look code (a web code works), step through sample looks, apply it to the player's figure (seen in the hall mirror) and save it"
     },
     {
+      "name": "Players",
+      "label": "Byt spelare",
+      "widget": "/Game/Lunden/Save/WBP_LundenPlayers.WBP_LundenPlayers_C",
+      "owner": "#2624",
+      "what": "the players on this computer: switch (restarts the map as that player), make a new one, remove another one (build_players.py)"
+    },
+    {
       "name": "Privacy",
       "label": "Integritet och cookies",
       "page": "Privacy",
