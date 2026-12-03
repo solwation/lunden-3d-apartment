@@ -100,7 +100,9 @@ export class Lift {
     this.rot = spec.rot ?? 0; this.cs = Math.cos(this.rot); this.sn = Math.sin(this.rot);
     if (this.rot) { const frame = new THREE.Group(); frame.rotation.y = this.rot; group.add(frame); group = frame; }
     Object.assign(this, { y: Y[spec.start ?? 1], at: spec.start ?? 1, target: null, v: 0, doors: 0, waitT: 0, open: false, hum: null, rides: 0, onArrive: null, carrying: false, powered: true });
-    const W = L.x1 - L.x0, D = L.z1 - L.z0, cx = (L.x0 + L.x1) / 2, cz = (L.z0 + L.z1) / 2, [d0, d1] = L.door, dw = (d1 - d0) / 2;
+    // D is the car's depth: A, B and C build the car towards −z (dz −1), so z1 < z0 (#2600: a negative depth turned the
+    // floor, ceiling and side walls inside out and 10 cm too long, showing a light line along the floor's long sides)
+    const W = L.x1 - L.x0, D = Math.abs(L.z1 - L.z0), cx = (L.x0 + L.x1) / 2, cz = (L.z0 + L.z1) / 2, [d0, d1] = L.door, dw = (d1 - d0) / 2;
     this.car = new THREE.Group(); group.add(this.car);
     const steel = new THREE.MeshStandardMaterial({ color: 0xd3d7da, roughness: 0.4, metalness: 0.35 });
     const basic = (hex) => new THREE.MeshBasicMaterial({ color: hex });
