@@ -552,6 +552,28 @@ export class Core {
     return x >= X1 - 0.02 && x < P0 && between(z, OP0, OP1) && y > -0.6 && y < 2;
   }
 
+  /** The rectangular branches of contains(), clipped to the height at which the garage affects exposure. */
+  garageExposureBoxes(feetLimit) {
+    const low = Y[0] - 0.4, high = Math.min(CEIL, feetLimit), boxes = [];
+    const add = (x0, x1, z0, z1, from, to, includeX = false, includeY = false) => {
+      const bottom = Math.max(from, low), top = Math.min(to, high);
+      if (bottom < top && x0 < x1 && z0 < z1) {
+        boxes.push({ min: [x0, bottom, z0], max: [x1, top, z1], includeMin: [includeX, includeY && from > low, false] });
+      }
+    };
+    add(L.x0, L.x1, L.z0 - 0.01, L.z1, low, high);
+    add(X0, Math.min(X1, XS), ZTMIN - 0.01, FOOT + 0.01, low, Y[3] + 0.3);
+    const middle = Y[1] - 1.0, upper = Y[3] - 0.6;
+    add(X0, X1, N[0] - 0.02, L.z0 + 0.01, low, middle);
+    add(X0, X1, N[1] - 0.02, L.z0 + 0.01, middle, upper, false, true);
+    add(X0, X1, N[3] - 0.02, L.z0 + 0.01, upper, high, false, true);
+    add(LD0 - 0.02, LD1 + 0.02, LOFT - 0.03, N[3] + 0.01, upper, high);
+    add(X1 - 0.02, P0, OP0, OP1, -0.6, 2, true);
+    return [{ house: 'Hus L', boxes }, ...this.parts.map(part => ({
+      house: part.house, boxes: part.garageExposureBoxes(feetLimit)
+    }))];
+  }
+
   /** Every floor / flight surface at (x, z) (the player takes the highest it can step onto). */
   heights(x, z) {
     const out = [];

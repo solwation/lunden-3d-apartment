@@ -55,6 +55,7 @@ import window_light
 import build_window_light
 import parasol_control
 import lamp_emissive
+import garage_camera_exposure
 
 DIR = "/Game/Lunden/Lighting"
 SKY = DIR + "/BP_LundenSky"
@@ -205,6 +206,7 @@ def lamp_rows(m):
 
 def spec_of(m):
     sky = m["site"]["sky"]
+    garage = garage_camera_exposure.checked(m["site"]["garageExposure"]) if "garageExposure" in m["site"] else None
     daylight = m["site"].get("windowDaylight")
     if not daylight or not daylight.get("runtimeColors"):
         raise RuntimeError("Re-export L1007 window daylight and source runtime colours before building shared lighting (#2394)")
@@ -213,6 +215,8 @@ def spec_of(m):
     parasols = (m.get("furnishing") or {}).get("parasols", [])
     parasol_control.validate(parasols)
     return {"sky": sky, "boxes": boxes, "soffit": soffit, "lamps": lamp_rows(m), "sunLux": SUN_LUX,
+            **({"garageExposure": garage, "garageCameraBuilder": hashlib.sha256(
+                Path(garage_camera_exposure.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()} if garage is not None else {}),
             "windowDaylight": daylight, "parasols": parasols,
             "flashLight": float(m["site"]["sourceAmbient"]["flashLight"]),
             "patioGlass": patio_glass_geometry.lighting_signature(m),
@@ -532,7 +536,8 @@ expo = (1 + (ExpRatio - 1) * clear) / ExpRatio
 fill = (ambient + HemiShare * hemi * (1 + (HemiNight - 1) * (1 - day))) * expo
 windowSky = (RawHemiOvercast + (RawHemiClear - RawHemiOvercast) * clear) * day * (1 - 0.3 * oc)
 windowSun = (sunOut + moonOut) * SunClear / max(SunLux, 0.0001)
-expoW = loge(expo * ExpRatio) / loge(ExpRatio)
+cameraRatio = expo * ExpRatio - (ExpRatio - 1) * clear * CameraUnder
+expoW = loge(cameraRatio) / loge(ExpRatio)
 grey = FogGrey * oc * (0.15 + 0.85 * day)
 streak = 0.06 + 0.54 * day
 windX = 0 - WindSpeed * sind(WindFromDeg - PlanNorth)
@@ -1184,6 +1189,9 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
         "CloudCover": ("real", 0.0), "DuskLight": ("real", 0.0),
     })
     G = Graph(bp)
+    garage = spec.get("garageExposure")
+    garage_camera_exposure.rebuild(bp, garage)
+    G = Graph(bp)
 
     # UpdateSky: the web's sun and moon for Year/Month/Day/Hour, then lights, fog and the weather collection
     start = G.custom("UpdateSky")
@@ -1209,6 +1217,7 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
                  "ClearThr": float(clouds["clearThr"]), "ThrA": float(clouds["thr"][0]), "ThrB": float(clouds["thr"][1]),
                  "Ramp": float(clouds["ramp"]), "CloudLo": float(CLOUD_RANGE[0]), "CloudHi": float(CLOUD_RANGE[1]),
                  "ExpRatio": float(light["exposureClear"] / light["exposureOvercast"]),
+                 "CameraUnder": (G.get(garage_camera_exposure.UNDER), garage_camera_exposure.UNDER) if garage is not None else 0.0,
                  "RawHemiClear": float(light["hemiClear"]), "RawHemiOvercast": float(light["hemiOvercast"]),
                  "FlashT": (G.get("FlashT"), "FlashT"), "FlashK": (G.get("FlashK"), "FlashK"),
                  "FlashLight": float(spec["flashLight"])})
@@ -1397,6 +1406,10 @@ h = Hour + dt * TimeScale / 3600
 wet = clamp(Wet + dt * select(Rain > 0.05, WetSoak * Rain, 0 - WetDry), 0, 1)
 """)
     c = Chain(tick)
+    if garage is not None:
+        advance = G.call(bp.generated_class().get_path_name() + ":" + garage_camera_exposure.ADVANCE)
+        connect(tick, "DeltaSeconds", advance, "DeltaSeconds")
+        c.then(advance)
     for name, key in (("CloudDirectionX", "directionX"), ("CloudDirectionY", "directionY"),
                       ("CloudOffsetX", "offsetX"), ("CloudOffsetY", "offsetY")):
         setter = G.place(G.g.add_set_member_variable_node(name))
@@ -1438,6 +1451,7 @@ wet = clamp(Wet + dt * select(Rain > 0.05, WetSoak * Rain, 0 - WetDry), 0, 1)
     broken = G.g.list_nodes_with_errors()
     if broken:
         raise RuntimeError("BP_LundenSky failed to compile: " + ", ".join(n.get_name() for n in broken))
+    garage_camera_exposure.defaults(bp, garage)
     return bp
 
 

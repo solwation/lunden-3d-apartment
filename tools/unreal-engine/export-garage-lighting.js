@@ -1,3 +1,31 @@
+import { GARAGE, SITE } from '../../src/config.js';
+import { webToUnreal } from './coordinates.mjs';
+
+/** Feet-based garage exposure. The export only measures the regular garage and four assembled cores. */
+export function garageExposureContract(core) {
+  const { feetAboveFloor, entranceDistance, easePerSecond, snap } = GARAGE.exposure;
+  const feetLimit = GARAGE.floor + feetAboveFloor;
+  const cores = core.garageExposureBoxes(feetLimit);
+  if (cores.length !== 4 || cores.some(({ boxes }) => !boxes.length)) throw Error('Garage exposure requires the four basement cores');
+  return {
+    version: 1,
+    feetBelowCm: feetLimit * 100,
+    entranceXCm: SITE.terrain.garageDoor.x * 100,
+    entranceLengthCm: entranceDistance * 100,
+    dim: GARAGE.lights.dim,
+    easePerSecond,
+    snap,
+    garage: GARAGE.rects.map(({ id, x0, x1, z0, z1 }) => ({ id, min: [x0 * 100, z0 * 100], max: [x1 * 100, z1 * 100] })),
+    cores: cores.map(({ house, boxes }) => ({
+      house,
+      boxes: boxes.map(({ min, max, includeMin }) => ({
+        min: webToUnreal(min), max: webToUnreal(max), includeMin: [includeMin[0], includeMin[2], includeMin[1]]
+      }))
+    })),
+    source: 'src/garage.js Garage.update/inside; src/player.js below/inCore; src/core.js and src/corehouse.js contains',
+  };
+}
+
 // #2404: the garage's fluorescent lighting is already baked into MeshBasic vertex colours.
 // Observe the real setLevel endpoints without changing the export scene or its geometry.
 export function garageLightingMaterials(garage) {

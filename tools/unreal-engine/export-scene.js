@@ -13,7 +13,7 @@ import { rugPoolProfile, rugPoolRow } from './export-rug-pool.js';
 import { displayPoolProfile, displayPoolRows } from './export-display-pools.js';
 import { indoorHaloRows } from './export-indoor-halos.js';
 import { parasolRows } from './export-parasols.js';
-import { garageLightingMaterials } from './export-garage-lighting.js';
+import { garageExposureContract, garageLightingMaterials } from './export-garage-lighting.js';
 import { architectureShadow, copyArchitectureShadow, applyShadowExtras } from './export-shadow-policy.js';
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
@@ -1448,6 +1448,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     measurements.site.riverSwim = riverSwimMeasurements();
   }
   if (wanted.includes('l1007')) measurements.interaction.changelogNote = changelogNoteMeasurements();
+  if (extra.core && !extra.error) measurements.site.garageExposure = garageExposureContract(extra.core);
   return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, atoms: atoms.length, split, unassigned, player: playerReport } };
 }
 

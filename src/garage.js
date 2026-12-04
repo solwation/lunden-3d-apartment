@@ -1382,7 +1382,8 @@ export class Garage {
       d.angle += Math.sign(d.target - d.angle) * Math.min(Math.abs(d.target - d.angle), ST.speed * dt);
       this.place(d);
     }
-    const p = player.pos, below = !!player.below || (!!player.inCore && p.y < F + 1.5); // (the stairwell's foot is the basement too, #448)
+    const E = G.exposure;
+    const p = player.pos, below = !!player.below || (!!player.inCore && p.y < F + E.feetAboveFloor); // (the stairwell's foot is the basement too, #448)
     const atDoor = p.y < F + 1.5 && Math.hypot(p.x - GD.x, p.z - (GD.z0 + GD.z1) / 2) < LI.sensor;
     const park = this.parkEntrance(p);
     for (const d of this.cageDoors) if (d.rect?.door?.park) d.pivot.visible = park?.area === d.rect.area; // exterior leaves remain drawn; courtyard/far picks stay disabled
@@ -1423,9 +1424,9 @@ export class Garage {
       if (!b.atSource) b.updateLighting();
     }
     // the daylight down here: none deep inside, some by the open door
-    const want = below ? LI.dim * THREE.MathUtils.clamp((p.x - GD.x) / 7, 0, 1) : 0;
-    this.under += (want - this.under) * Math.min(1, dt * 4);
-    if (Math.abs(want - this.under) < 1e-3) this.under = want;
+    const want = below ? LI.dim * THREE.MathUtils.clamp((p.x - GD.x) / E.entranceDistance, 0, 1) : 0;
+    this.under += (want - this.under) * Math.min(1, dt * E.easePerSecond);
+    if (Math.abs(want - this.under) < E.snap) this.under = want;
     // the tubes' light on the lit materials (the cars, #440): the visitor's area's tubes, as far in as the daylight is cut
     const here = below ? this.areas[this.areaAt(p.x, p.z) ?? 'entrance'] : null;
     this.lit = here ? here.level * (this.under / LI.dim) : 0;

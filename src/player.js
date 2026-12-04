@@ -142,7 +142,7 @@ export class Player {
   /** Down in the garage, the förråd corridor or the lift lobby under the courtyard (#357, garage.js): its walls collide. */
   get below() {
     const p = this.pos;
-    return !this.inCore && !!this.world.garage?.inside(p.x, p.z) && p.y < GARAGE.floor + 1.5;
+    return !this.inCore && !!this.world.garage?.inside(p.x, p.z) && p.y < GARAGE.floor + GARAGE.exposure.feetAboveFloor;
   }
 
   /** In Hus L's stairwell, its lift or the passage from the portik (#415, core.js): its walls collide. */

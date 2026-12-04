@@ -2702,6 +2702,7 @@ export const RIVER_DRIFT = {
 // rectangle (garage.js), so a doorway is a small rectangle through the wall.
 export const GARAGE = {
   floor: -3,          // = SITE.terrain.park: the drive is level with the door (#346)
+  exposure: { feetAboveFloor: 1.5, entranceDistance: 7, easePerSecond: 4, snap: 0.001 },
   parkDoorMaterial: { color: 0x7d858b, roughness: .7 }, // *guess*: existing steel colour, daylight-lit park leaves (#729)
   // #1152: A/B exterior park doors are glazed per user; rail/pane sizes and tint are visual guesses, not surveyed.
   parkDoorGlass: { stile: .12, rail: .08, bottom: .16, thickness: .012, color: 0x9fb4bf, opacity: .35, roughness: .05, metalness: .3 },

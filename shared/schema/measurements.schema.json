@@ -314,6 +314,43 @@
           }
         },
         "sourceAmbient": {"type": "object", "required": ["version", "space", "colors", "clear", "overcast", "nightAmbient", "flashLight", "garageCarLight", "hemiDirection", "fillDirection", "source"], "properties": {"version": {"const": 1}, "space": {"const": "linear-srgb"}, "colors": {"type": "object", "required": ["ambient", "skyDay", "skyNight", "ground", "fill"], "properties": {"ambient": {"$ref": "#/$defs/vec3"}, "skyDay": {"$ref": "#/$defs/vec3"}, "skyNight": {"$ref": "#/$defs/vec3"}, "ground": {"$ref": "#/$defs/vec3"}, "fill": {"$ref": "#/$defs/vec3"}}}, "clear": {"type": "object", "required": ["ambient", "hemi", "fill"], "properties": {"ambient": {"type": "number", "minimum": 0}, "hemi": {"type": "number", "minimum": 0}, "fill": {"type": "number", "minimum": 0}}}, "overcast": {"type": "object", "required": ["ambient", "hemi", "fill"], "properties": {"ambient": {"type": "number", "minimum": 0}, "hemi": {"type": "number", "minimum": 0}, "fill": {"type": "number", "minimum": 0}}}, "nightAmbient": {"type": "number", "minimum": 0}, "flashLight": {"type": "number", "minimum": 0}, "garageCarLight": {"type": "number", "minimum": 0}, "hemiDirection": {"$ref": "#/$defs/vec3"}, "fillDirection": {"$ref": "#/$defs/vec3"}, "source": {"type": "string", "minLength": 1}}},
+        "garageExposure": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "#2495: exact feet coverage for camera exposure only. Coordinates are Unreal centimetres. Garage rectangles are closed in plan, the cutoff is strictly below feetBelowCm. Core maxima are open on every axis; includeMin records each minimum independently.",
+          "required": ["version", "feetBelowCm", "entranceXCm", "entranceLengthCm", "dim", "easePerSecond", "snap", "garage", "cores", "source"],
+          "properties": {
+            "version": { "const": 1 },
+            "feetBelowCm": { "type": "number" },
+            "entranceXCm": { "type": "number" },
+            "entranceLengthCm": { "type": "number", "minimum": 0.001 },
+            "dim": { "type": "number", "minimum": 0, "maximum": 1 },
+            "easePerSecond": { "type": "number", "minimum": 0.001 },
+            "snap": { "type": "number", "minimum": 0.000001, "maximum": 1 },
+            "garage": { "type": "array", "minItems": 1, "items": {
+              "type": "object", "additionalProperties": false, "required": ["id", "min", "max"],
+              "properties": {
+                "id": { "type": "string", "minLength": 1 },
+                "min": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+                "max": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } }
+              }
+            } },
+            "cores": { "type": "array", "minItems": 4, "maxItems": 4, "items": {
+              "type": "object", "additionalProperties": false, "required": ["house", "boxes"],
+              "properties": {
+                "house": { "enum": ["Hus L", "Hus A", "Hus B", "Hus C"] },
+                "boxes": { "type": "array", "minItems": 1, "items": {
+                  "type": "object", "additionalProperties": false, "required": ["min", "max", "includeMin"],
+                  "properties": {
+                    "min": { "$ref": "#/$defs/vec3" }, "max": { "$ref": "#/$defs/vec3" },
+                    "includeMin": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "boolean" } }
+                  }
+                } }
+              }
+            } },
+            "source": { "type": "string", "minLength": 1 }
+          }
+        },
         "windowDaylight": {
           "type": "object", "description": "#2394: L1007's actual window/well sources and 32-ray visibility from src/windowlight.js. Transmission and doors are explicitly an export snapshot, not live parity.",
           "required": ["version", "region", "runtimeCoverage", "coordinates", "config", "box", "bands", "sources", "segments", "snapshot", "limitations", "provenance"],

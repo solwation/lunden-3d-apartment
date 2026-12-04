@@ -368,6 +368,22 @@ export class CoreHouse {
     return this.floors.some((f) => y > Y[f.s] - 0.4 && y < Y[f.s + 1] - 0.2 && inR(f.r, x, z));
   }
 
+  /** The open rectangles used by contains(), with each opening and landing's real available height. */
+  garageExposureBoxes(feetLimit) {
+    const { Y, B } = this, low = Y[0] - 0.4, high = Math.min(this.CEILTOP, feetLimit), boxes = [];
+    const add = ([x0, x1, z0, z1], from, to) => {
+      const bottom = Math.max(from, low), top = Math.min(to, high);
+      if (bottom < top && x0 < x1 && z0 < z1) {
+        boxes.push({ min: [x0, bottom, z0], max: [x1, top, z1], includeMin: [false, false, false] });
+      }
+    };
+    add(this.car, low, high);
+    add([B.x0 - 0.02, B.x1 + 0.02, B.z0 - 0.02, B.z1 + 0.02], low, high);
+    for (const { r, j } of this.zones) add(r, Y[j] - 0.4, Y[j] + 2.7);
+    for (const { r, s } of this.floors) add(r, Y[s] - 0.4, Y[s + 1] - 0.2);
+    return boxes;
+  }
+
   /** Every floor / flight surface at (x, z) (the player takes the highest it can step onto). */
   heights(x, z) {
     const { Y, B, ST } = this, NS = Y.length, out = [];
