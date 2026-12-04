@@ -1,0 +1,16 @@
+{
+  "sourceRevision": "6b070489422b6a6038bd9dfe2044150d40de8e0a",
+  "rhiRevision": "70c01749f912ccdae78b6a6305bc0061bcd233f7",
+  "authoredBaseRevision": "cd95435e06aa3bdc006e04d6a9c2f8af411311ae",
+  "unchangedAuthoredPackages": 287,
+  "generatedSitePackages": 38,
+  "siteStampSha256": "ebab62f3a55b263114c9491c70c754955f90f71f21cd641b843e97421c4439f7",
+  "materialPackageSha256": "c30b432a72f46a830b105bb01efb4841ec56830b0945147687426895f5cd3dad",
+  "exportSourceHash": "6f3ea3380b89a69b01453792400ba6954e98ffc8ecdf35d2b0850ec0b90e96b4",
+  "exportManifestSha256": "b60188fc350432991a1c1eee51040d7b471d092fb19f20f6ae89eb99a2cf9a2d",
+  "courtGeometrySha256": "26a0ff53fba2266ace7e759e8e8b893636de2fb40a092c7e4f9f36d048aec46d",
+  "materialSaveAndReopen": [
+    "LUNDEN_BOULE_BOARD_MATERIAL_OK persisted Nanite usage",
+    "LUNDEN_BOULE_BOARD_MATERIAL_OK persisted Nanite usage"
+  ]
+}

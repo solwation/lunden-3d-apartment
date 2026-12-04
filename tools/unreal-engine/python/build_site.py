@@ -19,7 +19,8 @@ from `spawn.rest.outdoorBlockers`. The water surface, kerbs and parked cars get 
 The folder is SiteWorld, next to L1007World: Generated/<zone>/ belongs to the importer. Nothing here is versioned
 (Content/Lunden/Generated/ is ignored). The build is skipped when the zones' import fingerprints, the collision list,
 this script and every output package are unchanged. The optional mallards (#2345) load with this level and
-add their independent skeletal assets plus their sampled local route to the build inputs.
+add their independent skeletal assets plus their sampled local route to the build inputs. The local boule court
+(#2350) adds a generated game actor and a scoreboard over the imported courtyard lectern.
 """
 import hashlib
 import json
@@ -30,8 +31,12 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from import_world import clear_zone, node_extras  # noqa: E402
 from prepare_nanite_materials import static_mesh_editor  # noqa: E402  set_editor_property leaves the fallback (#2297)
 import river_ducks  # noqa: E402
+import courtyard_boule  # noqa: E402
+import boule_physics  # noqa: E402
+import boule_rules  # noqa: E402
 
 FOLDER = "/Game/Lunden/Generated/SiteWorld"
 TARGET = FOLDER + "/Level_site_collision"
@@ -79,6 +84,9 @@ def inputs(collision, blockers, ducks):
         stamps[zone] = {"fingerprint": stamp["contentFingerprint"], "glb": stamp["export"]["sha256"]}
     listed = hashlib.sha256(json.dumps([collision, blockers], sort_keys=True).encode()).hexdigest()
     wanted = {"zones": stamps, "collision": listed, "builder": text_sha(__file__), "engine": u.SystemLibrary.get_engine_version()}
+    wanted["courtyardBoule"] = {Path(module.__file__).stem: text_sha(module.__file__)
+                                for module in (courtyard_boule, boule_physics, boule_rules)}
+    wanted["courtyardBoule"]["contract"] = text_sha(courtyard_boule.CONTRACT_FILE)
     if ducks:
         wanted["riverDucks"] = {
             "route": hashlib.sha256(json.dumps(ducks, sort_keys=True).encode()).hexdigest(),
@@ -114,13 +122,10 @@ def collect(collision):
     return found
 
 
-def build(found, blockers, ducks):
+def build(found, blockers, ducks, scoreboard):
     tools = u.AssetToolsHelpers.get_asset_tools()
     assets = u.EditorAssetLibrary
-    if assets.does_directory_exist(FOLDER):
-        for path in assets.list_assets(FOLDER, recursive=True, include_folder=False):
-            if not assets.delete_asset(path.split(".")[0]):
-                raise RuntimeError("Cannot clear " + path)
+    clear_zone("SiteWorld")
     world = u.EditorLoadingAndSavingUtils.new_blank_map(False)
     if not world:
         raise RuntimeError("Cannot create a blank map")
@@ -165,6 +170,7 @@ def build(found, blockers, ducks):
             actor.set_actor_hidden_in_game(True)
             actor.tags = [u.Name(t) for t in ("kind:collision", "derived:outdoor-rest-collision", "source:" + box["id"])]
     river_ducks.build(ducks, FOLDER, spawner)
+    courtyard_boule.build(FOLDER, spawner, scoreboard)
     if not u.EditorLoadingAndSavingUtils.save_map(world, TARGET):
         raise RuntimeError("Cannot save " + TARGET)
     u.EditorLoadingAndSavingUtils.new_blank_map(False)
@@ -180,12 +186,17 @@ def main(argv):
         u.log(f"LUNDEN_SITE_BUILD skipped, unchanged since the imports of {', '.join(ZONES)}")
     else:
         found = collect(collision)
-        triangles = build(found, blockers, ducks)
+        scoreboard = [ident for ident, extras in node_extras(Path(export_dir) / "gard.glb").items()
+                      if extras.get("name") == "boule-scoreboard"]
+        if len(scoreboard) != 1:
+            raise RuntimeError(f"Expected one courtyard boule scoreboard, found {len(scoreboard)}")
+        triangles = build(found, blockers, ducks, scoreboard[0])
         files = {p.relative_to(out_dir).as_posix(): sha(p) for p in package_files()}
         stamp_path.write_text(json.dumps({"inputs": wanted, "files": files}, indent=1, sort_keys=True) + "\n",
                               encoding="utf-8")
         u.log(f"LUNDEN_SITE_BUILD {TARGET}: {len(found)} walkable meshes with complex collision ({triangles} triangles) "
               f"from {', '.join(ZONES)}, {len(blockers)} outdoor seat blockers, {len(files)} packages")
+    courtyard_boule.check_board_material(FOLDER)
     u.log("LUNDEN_SITE_BUILD_OK")
 
 

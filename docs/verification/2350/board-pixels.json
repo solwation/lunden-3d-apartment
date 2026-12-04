@@ -1,0 +1,52 @@
+{
+  "bakedTexture": {
+    "size": [
+      960,
+      600
+    ],
+    "sha256": "fd6daaf1d6cbe8a864764c28915dbc952d98faffdff8fd7e702a29629be9370d",
+    "oldButtonsBox": {
+      "rectangle": [
+        396,
+        324,
+        565,
+        343
+      ],
+      "lightPixels": 329
+    },
+    "currentScoreBox": {
+      "rectangle": [
+        421,
+        268,
+        545,
+        321
+      ],
+      "lightPixels": 294
+    }
+  },
+  "dynamicFace": {
+    "size": [
+      960,
+      600
+    ],
+    "sha256": "f334cfbb3614e8146886d0b8350ba771e535a8a2544325843726756bf4f05fca",
+    "oldButtonsBox": {
+      "rectangle": [
+        396,
+        324,
+        565,
+        343
+      ],
+      "lightPixels": 0
+    },
+    "currentScoreBox": {
+      "rectangle": [
+        421,
+        268,
+        545,
+        321
+      ],
+      "lightPixels": 1245
+    }
+  }
+}

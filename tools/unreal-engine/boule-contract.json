@@ -1,0 +1,396 @@
+{
+  "formatVersion": 1,
+  "sources": {
+    "src/config.js": "c2e5ac22a46cb28eeea826aa586d9059a6946fc0f800dff276eb15d30da65ef6",
+    "src/boule.js": "820a06f368b8240f0a1773fc8eec08e8a14d8aaf4d8c18dd886e264999595dc0",
+    "src/boulerules.js": "bdb528c50847460548aaa142887a0be6c91b942ff74b5d6a85746c0a73a4c732",
+    "src/boulephysics.js": "0e5e7d68f6315dbcf33847c3221aff5c65d1688e5dc948e0adaa645ecde6f6f1",
+    "src/boulesync.js": "b66961b002dde5a40192e92c58401c39c6340f91cba675e81030d7edb2aca0db",
+    "tools/unreal-engine/coordinates.mjs": "d59d8b3a3af1ff3688e3723fcfd13cd9cc634f69a5297fff2bd65608e2c889d0",
+    "tools/unreal-engine/boule-contract.mjs": "58c3626dba97becc65290d8ff102542f497e40d2c922d6ed29b4feab1c9fe8f9"
+  },
+  "court": {
+    "x0": -3640,
+    "x1": -3320.0000000000005,
+    "y0": 2000,
+    "y1": 2880
+  },
+  "circle": [
+    -3479.9999999999995,
+    2070,
+    3
+  ],
+  "desk": [
+    -3285,
+    2120,
+    105
+  ],
+  "deskTiltDeg": 24.064227395494576,
+  "constants": {
+    "balls": 3,
+    "target": 13,
+    "friction": 160,
+    "bounce": 0.55,
+    "edgeBounce": 0.3,
+    "stopSpeed": 2,
+    "scatter": 0.025,
+    "flight": 0.45,
+    "flightPerCm": 0.0007000000000000001,
+    "arc": 0.25,
+    "step": 0.004166666666666667,
+    "maxFrame": 0.1,
+    "maxSeconds": 12,
+    "ballRadius": 3.75,
+    "jackRadius": 1.5,
+    "ballMass": 0.7,
+    "jackMass": 0.015,
+    "edge": 8,
+    "circleReach": 100,
+    "jackMin": 400,
+    "jackMax": 800,
+    "roll": 50,
+    "minLand": 40,
+    "reach": 1100,
+    "tieTolerance": 0.01
+  },
+  "physics": [
+    {
+      "name": "gravel",
+      "steps": 240,
+      "start": [
+        {
+          "id": 1,
+          "position": [
+            -3479.9999999999995,
+            2370,
+            3
+          ],
+          "velocity": [
+            0,
+            120,
+            0
+          ]
+        }
+      ],
+      "end": [
+        {
+          "id": 1,
+          "position": [
+            -3479.9999999999995,
+            2414.7416666666663,
+            3
+          ],
+          "velocity": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "boule-to-boule",
+      "steps": 480,
+      "start": [
+        {
+          "id": 1,
+          "position": [
+            -3479.9999999999995,
+            2370,
+            3
+          ],
+          "velocity": [
+            0,
+            200,
+            0
+          ]
+        },
+        {
+          "id": 2,
+          "position": [
+            -3479.9999999999995,
+            2420,
+            3
+          ],
+          "velocity": [
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "end": [
+        {
+          "id": 1,
+          "position": [
+            -3479.9999999999995,
+            2416.773888888889,
+            3
+          ],
+          "velocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": 2,
+          "position": [
+            -3479.9999999999995,
+            2469.197083333333,
+            3
+          ],
+          "velocity": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "boule-to-jack",
+      "steps": 480,
+      "start": [
+        {
+          "id": 0,
+          "position": [
+            -3479.9999999999995,
+            2410,
+            3
+          ],
+          "velocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": 1,
+          "position": [
+            -3479.9999999999995,
+            2370,
+            3
+          ],
+          "velocity": [
+            0,
+            150,
+            0
+          ]
+        }
+      ],
+      "end": [
+        {
+          "id": 0,
+          "position": [
+            -3479.9999999999995,
+            2490.8670745920754,
+            3
+          ],
+          "velocity": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": 1,
+          "position": [
+            -3479.9999999999995,
+            2437.7460596348096,
+            3
+          ],
+          "velocity": [
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "edge",
+      "steps": 40,
+      "start": [
+        {
+          "id": 1,
+          "position": [
+            -3333,
+            2370,
+            3
+          ],
+          "velocity": [
+            300,
+            0,
+            0
+          ]
+        }
+      ],
+      "end": [
+        {
+          "id": 1,
+          "position": [
+            -3343.878333333333,
+            2370,
+            3
+          ],
+          "velocity": [
+            -64.2666666666665,
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  ],
+  "end": [
+    {
+      "aim": [
+        -3479.9999999999995,
+        2270,
+        3
+      ],
+      "phase": "jack",
+      "turn": 0,
+      "left": [
+        3,
+        3
+      ],
+      "scores": [
+        0,
+        0
+      ],
+      "last": null
+    },
+    {
+      "aim": [
+        -3479.9999999999995,
+        2620,
+        3
+      ],
+      "phase": "ball",
+      "turn": 0,
+      "left": [
+        3,
+        3
+      ],
+      "scores": [
+        0,
+        0
+      ],
+      "last": null
+    },
+    {
+      "aim": [
+        -3544.9999999999995,
+        2629.9999999999995,
+        3
+      ],
+      "phase": "ball",
+      "turn": 1,
+      "left": [
+        2,
+        3
+      ],
+      "scores": [
+        0,
+        0
+      ],
+      "last": null
+    },
+    {
+      "aim": [
+        -3404.9999999999995,
+        2370,
+        3
+      ],
+      "phase": "ball",
+      "turn": 1,
+      "left": [
+        2,
+        2
+      ],
+      "scores": [
+        0,
+        0
+      ],
+      "last": null
+    },
+    {
+      "aim": [
+        -3379,
+        2810,
+        3
+      ],
+      "phase": "ball",
+      "turn": 1,
+      "left": [
+        2,
+        1
+      ],
+      "scores": [
+        0,
+        0
+      ],
+      "last": null
+    },
+    {
+      "aim": [
+        -3573.9999999999995,
+        2340,
+        3
+      ],
+      "phase": "ball",
+      "turn": 0,
+      "left": [
+        2,
+        0
+      ],
+      "scores": [
+        0,
+        0
+      ],
+      "last": null
+    },
+    {
+      "aim": [
+        -3565,
+        2650,
+        3
+      ],
+      "phase": "ball",
+      "turn": 0,
+      "left": [
+        1,
+        0
+      ],
+      "scores": [
+        0,
+        0
+      ],
+      "last": null
+    },
+    {
+      "aim": [
+        -3434.9999999999995,
+        2629.9999999999995,
+        3
+      ],
+      "phase": "done",
+      "turn": 0,
+      "left": [
+        0,
+        0
+      ],
+      "scores": [
+        3,
+        0
+      ],
+      "last": {
+        "team": 0,
+        "points": 3,
+        "mene": 1
+      }
+    }
+  ]
+}
