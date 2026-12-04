@@ -1,0 +1,25 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "civilMidnightMs": 1796428800000,
+  "stockRate": 1.0,
+  "pausedRelativeToMidnightMs": {
+    "min": -1,
+    "max": -1,
+    "frames": 12
+  },
+  "paused-before-midnight": [
+    1280,
+    720
+  ],
+  "runningAfterMidnight": {
+    "expectedMs": 1796428800683,
+    "observedMs": 1796428800675,
+    "errorMs": -8
+  },
+  "serverSetDaylightMs": 1796392800000,
+  "paused-in-daylight": [
+    1280,
+    720
+  ],
+  "fallbackAdvanceMs": 500
+}

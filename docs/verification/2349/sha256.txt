@@ -1,0 +1,3 @@
+eca83929769ea29ce6164cb7499759b437b06e135afc7d5f332392ff4a0701e3  paused-before-midnight.png
+1ad2b258ef29bac7bcd5f2d52a269f131439538cee76a5fdd5b11ce7e7a0ec08  paused-in-daylight.png
+b68874ad3ce0e070be9595dd63bf3aea44f773591ec86be042351bdb21bf0de3  world-clock.json

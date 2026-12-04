@@ -84,6 +84,8 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
     readonly Queue<string> events = new();
     long eventNumber;
     readonly SharedRoom shared = new();
+    RoomClock? clock;
+    internal string? ClockPacket() { lock (gate) return clock?.Packet(); }
     internal void OfferShared(string packet)
     {
         lock (gate) if (ownId.Length != 0 && Active() != null && shared.Offer(packet)) changed = Environment.TickCount64;
@@ -167,6 +169,18 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
             if (frame == null || generation != connectionGeneration) return;
             if (kind == "w" && (!m.TryGetProperty("i", out var own) || own.ValueKind != JsonValueKind.String ||
                 own.GetString() is not { Length: > 0 and <= 80 } idValue || idValue.Any(char.IsControl))) return;
+            if (kind == "w")
+            {
+                // A fresh welcome reanchors even the same revision after time spent away.
+                if (!m.TryGetProperty("tm", out var anchor))
+                    clock = null; // Legacy rooms have no authority for the Windows clock.
+                else if (RoomClock.Read(anchor, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) is { } welcomeClock)
+                    clock = welcomeClock;
+            }
+            else if (kind == "tm" && ownId.Length != 0 && !m.TryGetProperty("why", out _) &&
+                     RoomClock.Read(m, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) is { } sample &&
+                     (clock == null || sample.Revision > clock.Value.Revision))
+                clock = sample;
             shared.Receive(kind, m, i => peers.TryGetValue(i, out var peer) ? peer.Name : "");
             if (!m.TryGetProperty("i", out var key) || key.ValueKind != JsonValueKind.String) return;
             string id = key.GetString()!;

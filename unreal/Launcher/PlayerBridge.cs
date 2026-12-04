@@ -48,6 +48,7 @@ internal static class PresencePacket
 
 internal sealed class PlayerBridge : IAsyncDisposable
 {
+    const string ClockFile = "world-time.csv";
     static readonly Uri Players = new("wss://lunden-l1007.olw.workers.dev/players");
     readonly PlayerRoom room;
     readonly CancellationTokenSource stop = new();
@@ -89,7 +90,8 @@ internal sealed class PlayerBridge : IAsyncDisposable
     {
         string output = Path.Combine(DirectoryPath, "peers.csv");
         string temporary = output + ".tmp";
-        string? lastOutput = null;
+        string clockFile = Path.Combine(DirectoryPath, ClockFile);
+        string? lastOutput = null, lastClock = null;
         var ct = stop.Token;
         while (!ct.IsCancellationRequested)
         {
@@ -156,6 +158,20 @@ internal sealed class PlayerBridge : IAsyncDisposable
                     }
                     File.Delete(file.FullName);
                 }
+                // Keep the last authority on disk through transport gaps and local pauses.
+                string? clock = room.ClockPacket();
+                if (clock != lastClock)
+                {
+                    if (clock == null)
+                        File.Delete(clockFile);
+                    else
+                    {
+                        string pending = clockFile + ".tmp";
+                        await File.WriteAllTextAsync(pending, PresencePacket.Write(clock), new UTF8Encoding(true), ct);
+                        File.Move(pending, clockFile, true);
+                    }
+                    lastClock = clock;
+                }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or MalformedLineException)
             {
@@ -176,7 +192,7 @@ internal sealed class PlayerBridge : IAsyncDisposable
             await layout.Close();
             foreach (string file in Directory.EnumerateFiles(DirectoryPath, "game-*.csv"))
                 if (PacketNumber(Path.GetFileName(file)) > 0) File.Delete(file);
-            foreach (string file in new[] { "peers.csv", "peers.csv.tmp" })
+            foreach (string file in new[] { "peers.csv", "peers.csv.tmp", ClockFile, ClockFile + ".tmp" })
                 File.Delete(Path.Combine(DirectoryPath, file));
             Directory.Delete(DirectoryPath);
         }

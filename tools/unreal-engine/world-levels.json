@@ -51,9 +51,9 @@
     {
       "package": "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction",
       "owner": "#2279 (line), #2314 (package swap)",
-      "builder": "import_world.py --zones kvarteret, then build_interaction.py and build_courtyard_cat.py",
+      "builder": "import_world.py --zones kvarteret, then build_interaction.py, build_courtyard_cat.py and build_world_clock.py",
       "streaming": "always",
-      "what": "Hus A/B/C (facades, loggias, roofs, stairwells, lifts, entrance shells) and the garage under the courtyard, as imported; #2314's copy whose entrance doors of Hus A/B/C and garage door open, with #2344's named courtyard cat"
+      "what": "Hus A/B/C (facades, loggias, roofs, stairwells, lifts, entrance shells) and the garage under the courtyard, as imported; #2314's copy whose entrance doors of Hus A/B/C and garage door open, with #2344's named courtyard cat and #2349's shared world clock"
     },
     {
       "package": "/Game/Lunden/Generated/ExteriorWorld/Level_exterior_collision",

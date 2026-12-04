@@ -132,6 +132,38 @@ public sealed partial class PlayerBridgeTests
         }
     }
 
+    static string ReadClock(PlayerBridge bridge)
+    {
+        try {
+            using var stream = File.Open(Path.Combine(bridge.DirectoryPath, "world-time.csv"), FileMode.Open,
+                FileAccess.Read, FileShare.Read | FileShare.Delete);
+            return PresencePacket.Read(stream) ?? "";
+        } catch (FileNotFoundException) { return ""; }
+    }
+
+    static async Task<string[]> WaitForClock(PlayerBridge bridge, long revision, CancellationToken ct,
+        Func<string[], bool>? accept = null)
+    {
+        while (true)
+        {
+            ct.ThrowIfCancellationRequested();
+            var fields = ReadClock(bridge).Split('\t');
+            if (fields.Length == 6 && fields[1] == revision.ToString(CultureInfo.InvariantCulture) &&
+                (accept == null || accept(fields))) return fields;
+            await Task.Delay(50, ct);
+        }
+    }
+
+    static async Task<JsonElement> SetRoomClock(ClientWebSocket web, long q, long stamp, int paused, CancellationToken ct)
+    {
+        var request = JsonSerializer.SerializeToUtf8Bytes(new { t = "tm", v = 2, k = "set", q, stamp, p = paused, s = 0 });
+        await web.SendAsync(request.AsMemory(), WebSocketMessageType.Text, true, ct);
+        var response = await WaitFor(web, e => e.GetProperty("t").GetString() == "tm", ct);
+        Assert.False(response.TryGetProperty("why", out var why), why.ValueKind == JsonValueKind.String ? why.GetString() : null);
+        Assert.Equal(q + 1, response.GetProperty("q").GetInt64());
+        return response;
+    }
+
     static async Task DeleteFixtureDirectory(DirectoryInfo directory)
     {
         // On Windows the editor and crash reporter can still be releasing the log handle immediately
@@ -203,11 +235,43 @@ public sealed partial class PlayerBridgeTests
                     Assert.Equal("1203101", payload.RootElement.GetProperty("av").GetString());
                 }
                 Assert.InRange(double.Parse(peer[11], CultureInfo.InvariantCulture), -22.93, -22.90);
+                // The published browser welcome and tm messages stay the real room v2 contract.
+                var initialClock = welcome.GetProperty("tm");
+                Assert.Equal(2, initialClock.GetProperty("v").GetInt32());
+                long initialRevision = initialClock.GetProperty("q").GetInt64();
+                await WaitForClock(bridge, initialRevision, ct);
+                var midnight = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(1), TimeSpan.Zero);
+                long beforeMidnight = midnight.ToUnixTimeMilliseconds() - 150;
+                var stopped = await SetRoomClock(web, initialRevision, beforeMidnight, 1, ct);
+                Assert.Equal(beforeMidnight, stopped.GetProperty("stamp").GetInt64());
+                long pausedRevision = initialRevision + 1;
+                var paused = await WaitForClock(bridge, pausedRevision, ct);
+                Assert.Equal(new[] { "1", pausedRevision.ToString(CultureInfo.InvariantCulture), beforeMidnight.ToString(CultureInfo.InvariantCulture) }, paused[..3]);
+                Assert.Equal(new[] { "1", "0" }, paused[4..]);
                 await Sync(bridge, "away");
                 await WaitFor(web, e => e.TryGetProperty("aw", out var value) && value.GetInt32() == 1, ct);
                 await Until(() => Sync(bridge, "away", "Visitors"), r => r[0] == "0", ct);
+                Assert.Equal(string.Join('\t', paused), ReadClock(bridge));
+                await Until(() => Sync(bridge, Frame()), r => r[0] == "1\t" + nativeId, ct);
+                var pausedWelcome = await WaitForClock(bridge, pausedRevision, ct, f => f[3] != paused[3]);
+                Assert.Equal(paused[..3], pausedWelcome[..3]);
+                Assert.Equal(paused[4..], pausedWelcome[4..]);
+                paused = pausedWelcome;
+                await WaitFor(web, e => e.GetProperty("t").GetString() == "s" && e.GetProperty("i").GetString() == nativeId &&
+                    (!e.TryGetProperty("aw", out var away) || away.GetInt32() == 0), ct);
+                await Sync(bridge, "away");
+                await WaitFor(web, e => e.TryGetProperty("aw", out var away) && away.GetInt32() == 1, ct);
+                await Until(() => Sync(bridge, "away", "Visitors"), r => r[0] == "0", ct);
+                await Task.Delay(260, ct); // Worker's published time-control interval
+                var resumed = await SetRoomClock(web, pausedRevision, beforeMidnight, 0, ct);
+                Assert.Equal(0, resumed.GetProperty("p").GetInt32());
+                await Task.Delay(300, ct); // reconnect after the running timeline crosses midnight
+                Assert.Equal(string.Join('\t', paused), ReadClock(bridge));
                 rows = await Until(() => Sync(bridge, Frame(x: 210)), r => r[0] == "1\t" + nativeId && r.Length == 2, ct);
                 Assert.Equal(nativeId, rows[0][2..]);
+                var running = await WaitForClock(bridge, pausedRevision + 1, ct);
+                Assert.True(long.Parse(running[2], CultureInfo.InvariantCulture) >= midnight.ToUnixTimeMilliseconds());
+                Assert.Equal(new[] { "0", "0" }, running[4..]);
                 await WaitFor(web, e => e.GetProperty("t").GetString() == "s" && e.GetProperty("i").GetString() == nativeId &&
                     e.GetProperty("p")[0].GetDouble() == 2.1, ct);
                 await web.CloseAsync(WebSocketCloseStatus.NormalClosure, "", ct);
