@@ -827,7 +827,9 @@ function* levelParts(floor, li, group, how = OURS) {
 
   // Floor of this level (upper level has the stair opening); the sheets' edges tucked into the stairwell's walls (#1164)
   const sheetHole = tuckOpening(opening, wallBoxes);
-  group.add(...plateAround(0, W, 0, D, li === 1 ? sheetHole : null, y0 + 0.002, M.floor));
+  const floorPlates = plateAround(0, W, 0, D, li === 1 ? sheetHole : null, y0 + 0.002, M.floor);
+  if (!std) for (const mesh of floorPlates) mesh.userData.l1007Parquet = true; // #2487: export the source finish on these plates
+  group.add(...floorPlates);
   if(li===0)opaqueRects.push({x0:0,x1:W,z0:0,z1:D,y0:y0+.002,y1:y0+.002}); // #1383: the actual unbroken ground-floor plate
   // Ceiling: underside of the slab / roof
   group.add(...plateAround(0, W, 0, D, li === 0 ? sheetHole : null, yC - 0.002, M.ceiling, true));

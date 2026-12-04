@@ -899,7 +899,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   world.object.updateMatrixWorld(true); // apply the canopy after the furniture IDs have been assigned
 
   // ---- build the export scenes ----
-  const materials = new Map(), matCache = new Map(), furnishCache = new Map(), geoCache = new Map(), materialTable = {};
+  const materials = new Map(), matCache = new Map(), furnishCache = new Map(), parquetCache = new Map(), geoCache = new Map(), materialTable = {};
   const textures = new Map(), textureOfMap = new Map(); // #2289: furnishing textures by id, and by web texture
   // #2318: every web material one key collapses (`looks`: surface class, colour-map name, and `mapIndex`, the colour map's
   // first-use order in this export, since canvas maps have no name: an untagged material drawing the same canvas as a tagged
@@ -915,8 +915,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   };
   // `furnish` (#2289): a furniture/appliance/lamp/curtain mesh keeps its base-colour image (FURNISH_KINDS)
   const curtains = wanted.includes('l1007') ? curtainProfiles(world.blinds) : new Map();
-  const exportMaterial = (m, furnish = false, bark = null, garageSource = null) => {
-    const cache = furnish ? furnishCache : matCache;
+  const exportMaterial = (m, furnish = false, bark = null, garageSource = null, l1007Parquet = false) => {
+    const cache = l1007Parquet ? parquetCache : furnish ? furnishCache : matCache;
     if (cache.has(m)) { noteLook(m, cache.get(m).name); return cache.get(m); }
     let garageBake = extra.garageBake?.get(m);
     if (!garageBake && garageSource && extra.garageBake?.has(garageSource)) {
@@ -936,7 +936,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     // In particular the pilot ground builder loads the original patio-hedge material path.
     const hedge = m.name === 'patio-hedge' || m.name === 'boxwood';
     const standardParquet = m.map?.name === 'standard-parquet';
-    const directMap = standardParquet || m.map?.name === 'site-slatted-rail' || m.map?.name === 'site-house-letters' || m.map?.name === 'parked-bicycle-spokes'
+    const directMap = standardParquet || l1007Parquet || m.map?.name === 'site-slatted-rail' || m.map?.name === 'site-house-letters' || m.map?.name === 'parked-bicycle-spokes'
       || m.map?.name === 'garage-cage-mesh' // #2399: the storage cages' wire mesh
       || m.map?.name === 'site-opening-soldiers'; // #2425: the A/B/C windows' soldier courses (openingTexture)
     // #2400: an unlit web material (MeshBasicMaterial) with a colour map is a sign, label or pictogram whose image is its whole
@@ -950,7 +950,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const unlit = !!garageBake || !!m.isMeshBasicMaterial;
     const powerCut = unlit ? r4(garageBake?.powerCut ?? extra.labelPower?.get(m) ?? 1) : null;
     const bulb = m === lightsInfo.patioBulb;
-    const mapSuffix = directMap ? m.map.name.replaceAll('-', '_') : null;
+    const mapSuffix = l1007Parquet ? 'l1007_ek_chalk' : directMap ? m.map.name.replaceAll('-', '_') : null;
     const carTrim = m.roughnessMap?.name === 'car-trim-surface' && m.roughnessMap === m.metalnessMap;
     // Keep the packed car trim map distinct from otherwise identical untextured material factors.
     const trimSuffix = carTrim ? 'car_trim_surface' : null;
@@ -984,9 +984,9 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       } else if (tex) { em.map = tex.out; em.userData.texture = tex.id; }
       // The source already stores roughness in G and metalness in B, sampled at each trim part's constant UV.
       if (carTrim) em.roughnessMap = em.metalnessMap = m.roughnessMap;
-      // #2605: the grayscale canvas already supplies glTF's green roughness channel. The zero metalness
+      // #2605/#2487: the grayscale canvas already supplies glTF's green roughness channel. The zero metalness
       // ignores blue, so reusing the same map also avoids GLTFExporter's new texture/UUID for a channel merge.
-      if (standardParquet) em.roughnessMap = em.metalnessMap = m.roughnessMap;
+      if (standardParquet || l1007Parquet) em.roughnessMap = em.metalnessMap = m.roughnessMap;
       const curtain = curtains.get(m);
       if (curtain) {
         em.emissiveMap = em.map; // same sRGB texels, sampler, UV channel and transform
@@ -1023,7 +1023,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const cloth = furnish || !!mesh.userData?.door;
     const trunk = mesh.geometry.userData.bark; // trunkGeometry marks both detailed species and the plain far LOD
     const originals = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    const em = ms.map((m, i) => exportMaterial(m, cloth, trunk === 'bark' || trunk === 'birch' ? trunk : null, originals[i]));
+    const em = ms.map((m, i) => exportMaterial(m, cloth, trunk === 'bark' || trunk === 'birch' ? trunk : null, originals[i],
+      mesh.userData.l1007Parquet));
     const n = new THREE.Mesh(g, Array.isArray(mesh.material) ? em : em[0]);
     if (architectureShadow(mesh)) architectureShadows.add(n);
     if (!mesh.castShadow) noShadow.add(n); // #2426: written as extras.castShadow once the node's extras are final

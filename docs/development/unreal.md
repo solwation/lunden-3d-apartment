@@ -3584,6 +3584,9 @@ The export's keys describe a look (`std_<colour>_r<roughness>_m<metalness>` plus
 - **Visit-flat parquet (#2605).** The Hus L export embeds the colour and roughness canvases from
   `parquetSurface(STANDARD.parquet)` with the source 1.2 × 4.4 m repeat. Interchange keeps them on its imported
   material for the standard three-stave oak floors and stair treads in L1004 and L1201.
+- **L1007 parquet (#2487).** Interchange uses the source Ek Chalk colour and roughness canvases on the five L1007
+  floor plates, with their existing metre UVs and 1.08 × 4 m texture repeat. The distinct export key keeps the
+  stair treads on their existing procedural material and the visit-flat finish on its own source textures.
 - `rules`: key → material. The tile key `std_ffffff_r100_m0_tex` is shared by the hall and wet-room floors, the wall
   tiles, the splashback, the patio paving and the screen walls, so its rules add a `mesh` selector (the StaticMesh
   name is the id of the first export node that uses it). The last rule for that key has no selector and catches any

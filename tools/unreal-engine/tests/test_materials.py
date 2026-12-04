@@ -420,16 +420,14 @@ def catch_all_check(by_node, rule_rx, errors):
     return len(checked)
 
 
-def standard_parquet_check(export_dir, rule_rx, errors):
-    """#2605: the visit flats keep both source maps on the native glTF instance."""
-    data = glb_json(os.path.join(export_dir, "hus-l.glb"))
-    key = "std_ffffff_r75_m0_tex_standard_parquet"
+def parquet_check(export_dir, rule_rx, errors, zone, key, roughness, tile_size):
+    """Keep distinct source colour and roughness maps on the native glTF instance."""
+    data = glb_json(os.path.join(export_dir, f"{zone}.glb"))
     materials = data.get("materials", [])
     slots = [i for i, material in enumerate(materials) if material.get("name") == key]
-    legacy = any(material.get("name") == "std_ffffff_r75_m0_tex" for material in materials)
-    if len(slots) != 1 or legacy:
-        errors.append("Hus L: expected one textured standard parquet material and no untextured parquet fallback")
-        return 0
+    if len(slots) != 1:
+        errors.append(f"{zone}: expected one textured parquet material {key}")
+        return data, set()
     slot = slots[0]
     pbr = materials[slot].get("pbrMetallicRoughness", {})
     texture_ids = set()
@@ -447,19 +445,44 @@ def standard_parquet_check(export_dir, rule_rx, errors):
         if (image.get("mimeType") != "image/png" or "bufferView" not in image
             or sampler.get("wrapS") != 10497 or sampler.get("wrapT") != 10497
             or len(scale) != 2 or any(abs(actual - expected) > 1e-6
-                                     for actual, expected in zip(scale, (1 / 1.2, 1 / 4.4)))):
-            errors.append(f"{key}: {channel} must tile its embedded source image every 1.2 by 4.4 metres")
+                                     for actual, expected in zip(scale, (1 / tile_size[0], 1 / tile_size[1])))):
+            errors.append(f"{key}: {channel} must tile its embedded source image every {tile_size} metres")
         texture_ids.add(texture["source"])
-    if len(texture_ids) != 2 or pbr.get("metallicFactor") != 0 or pbr.get("roughnessFactor") != 0.75:
+    if len(texture_ids) != 2 or pbr.get("metallicFactor") != 0 or pbr.get("roughnessFactor") != roughness:
         errors.append(f"{key}: expected distinct colour and roughness images on the source non-metallic finish")
     meshes = {mesh["name"] for mesh in data["meshes"]
               if any(p.get("material") == slot for p in mesh["primitives"])}
+    for name in meshes:
+        if any(rx.search(key) and (mx is None or mx.search(name)) for rx, mx, _ in rule_rx):
+            errors.append(f"{name}: a material rule replaces the source parquet from glTF")
+    return data, meshes
+
+
+def standard_parquet_check(export_dir, rule_rx, errors):
+    """#2605: visit flats use the standard three-stave finish, including stair treads."""
+    data, meshes = parquet_check(export_dir, rule_rx, errors, "hus-l",
+                                 "std_ffffff_r75_m0_tex_standard_parquet", .75, (1.2, 4.4))
+    if any(m.get("name") == "std_ffffff_r75_m0_tex" for m in data.get("materials", [])):
+        errors.append("Hus L: unexpectedly falling back to untextured standard parquet")
     for name in ("mesh_l0_xm2195_z635_y0", "mesh_l1_xm3860_z712_y640"):
         if name not in meshes:
             errors.append(f"{name}: visit-flat floor lost the source standard parquet")
-    for name in meshes:
-        if any(rx.search(key) and (mx is None or mx.search(name)) for rx, mx, _ in rule_rx):
-            errors.append(f"{name}: a material rule replaces the standard parquet from glTF")
+    return len(meshes)
+
+
+def l1007_parquet_check(export_dir, rule_rx, errors):
+    """#2487: five Ek Chalk floor plates carry the source finish; the stairs retain their existing look."""
+    data, meshes = parquet_check(export_dir, rule_rx, errors, "l1007",
+                                 "std_ffffff_r70_m0_tex_l1007_ek_chalk", .70, (1.08, 4.0))
+    floor_plates = {"mesh_l0_x288_z635_y0", "mesh_l1_x288_z285_y325", "mesh_l1_x288_z1015_y325",
+                    "mesh_l1_x193_z665_y325", "mesh_l1_x565_z665_y325"}
+    if meshes != floor_plates:
+        errors.append(f"L1007 Ek Chalk must cover exactly the floor plates: unexpected/missing {sorted(meshes ^ floor_plates)}")
+    legacy = {i for i, m in enumerate(data.get("materials", [])) if m.get("name") == "std_ffffff_r70_m0_tex"}
+    tread_meshes = {mesh["name"] for mesh in data["meshes"]
+                   if any(p.get("material") in legacy for p in mesh["primitives"])}
+    if len(tread_meshes) != 15 or tread_meshes & floor_plates:
+        errors.append("L1007: the 15 existing stair treads must keep the original procedural material")
     return len(meshes)
 
 
@@ -659,6 +682,8 @@ def main(argv):
     print(f"explicit shared-key catch-alls (#2442): {catches} mesh/key pairs")
     parquet = standard_parquet_check(export_dir, rule_rx, errors)
     print(f"standard parquet (#2605): {parquet} Hus L meshes with both source maps")
+    parquet = l1007_parquet_check(export_dir, rule_rx, errors)
+    print(f"Ek Chalk parquet (#2487): {parquet} L1007 floor plates with both source maps")
 
     # 1. coverage, per (key, mesh) so mesh selectors count
     nodes = scope_nodes(export_dir, table["scope"])
