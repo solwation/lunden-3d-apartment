@@ -75,3 +75,35 @@ test('missing world or non-finite transmission fails instead of inventing defaul
   w.blinds.list[0].cover = NaN;
   assert.throws(() => windowDaylight(w), /non-finite/);
 });
+
+test('visit regions keep separate world bounds and export their own door occlusion', () => {
+  const w = world();
+  const visit = (id, ox, floor) => ({
+    id, ox, oz: 0, doors: [], t: 0,
+    box: { x0: ox, x1: ox + 10, z0: 0, z1: 20 },
+    levels: [{ floor, ceiling: 3, top: floor + 3, rect: { x0: 0, x1: 10, z0: 0, z1: 20 } }],
+    openings: [{ north: [{ win: {}, x0: 2, x1: 4, y0: floor + 0.8, y1: floor + 2, glass: 0.1, inner: 0.4 }], south: [] }],
+    walls: [[]],
+    doorSegments() { return this.t ? [] : [[ox, 3, ox + 10, 3]]; },
+  });
+  w.units = [visit('L1004', -24, 0), visit('L1201', -41, 6.4)];
+  const closed = windowDaylight(w);
+  const [first, second] = closed.visitRegions;
+  assert.equal(first.region, 'L1004');
+  assert.equal(second.region, 'L1201');
+  assert.equal(first.box.x0, -24);
+  assert.equal(second.box.x0, -41);
+  assert.equal(first.sources[0].x, -21);
+  assert(Math.abs(second.sources[0].y - 7.8) < 1e-12);
+  assert.equal(first.sources[0].pass, 1);
+  assert.equal(second.sources[0].pass, 1);
+  assert.deepEqual(first.sources[0].blindIds, []);
+  assert.equal(first.sources[0].reach.length, WINDOW_LIGHT.rays);
+  assert.notEqual(first.sources[0].id, second.sources[0].id);
+  w.units[0].t = 1;
+  const open = windowDaylight(w);
+  assert.deepEqual(open.sources, closed.sources);
+  assert.deepEqual(open.visitRegions[1], second);
+  assert.equal(open.visitRegions[0].sources[0].id, first.sources[0].id);
+  assert(Math.max(...open.visitRegions[0].sources[0].reach) > Math.max(...first.sources[0].reach));
+});

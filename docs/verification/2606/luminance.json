@@ -1,0 +1,893 @@
+{
+  "l1004-living-day": {
+    "web": {
+      "betweenOpenings": {
+        "Y": 0.744336,
+        "medianY": 0.749272,
+        "p10Y": 0.712135,
+        "p90Y": 0.772084,
+        "meanSrgb": [
+          228.42,
+          223.28,
+          215.37
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "sideWall": {
+        "Y": 0.790418,
+        "medianY": 0.801808,
+        "p10Y": 0.749031,
+        "p90Y": 0.817049,
+        "meanSrgb": [
+          238.34,
+          228.54,
+          216.8
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "parquet": {
+        "Y": 0.579281,
+        "medianY": 0.593217,
+        "p10Y": 0.513105,
+        "p90Y": 0.626826,
+        "meanSrgb": [
+          227.17,
+          195.18,
+          154.06
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    },
+    "webNoWindow": {
+      "betweenOpenings": {
+        "Y": 0.634698,
+        "medianY": 0.634698,
+        "p10Y": 0.634698,
+        "p90Y": 0.634698,
+        "meanSrgb": [
+          207.0,
+          209.0,
+          209.0
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "sideWall": {
+        "Y": 0.641632,
+        "medianY": 0.648973,
+        "p10Y": 0.608154,
+        "p90Y": 0.662924,
+        "meanSrgb": [
+          207.94,
+          209.9,
+          210.88
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "parquet": {
+        "Y": 0.335778,
+        "medianY": 0.338854,
+        "p10Y": 0.289123,
+        "p90Y": 0.378887,
+        "meanSrgb": [
+          172.16,
+          154.08,
+          126.81
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    },
+    "unreal": {
+      "betweenOpenings": {
+        "Y": 0.747069,
+        "medianY": 0.747077,
+        "p10Y": 0.747077,
+        "p90Y": 0.747077,
+        "meanSrgb": [
+          222.02,
+          224.98,
+          223.11
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "sideWall": {
+        "Y": 0.906086,
+        "medianY": 0.906106,
+        "p10Y": 0.906106,
+        "p90Y": 0.906106,
+        "meanSrgb": [
+          249.0,
+          244.0,
+          230.97
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "parquet": {
+        "Y": 0.652296,
+        "medianY": 0.660605,
+        "p10Y": 0.609418,
+        "p90Y": 0.685908,
+        "meanSrgb": [
+          235.62,
+          206.99,
+          166.94
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    },
+    "unrealAfter": {
+      "betweenOpenings": {
+        "Y": 0.705353,
+        "medianY": 0.708393,
+        "p10Y": 0.680604,
+        "p90Y": 0.726268,
+        "meanSrgb": [
+          221.46,
+          218.36,
+          211.83
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "sideWall": {
+        "Y": 0.885442,
+        "medianY": 0.886708,
+        "p10Y": 0.880804,
+        "p90Y": 0.887256,
+        "meanSrgb": [
+          250.0,
+          240.76,
+          225.28
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "parquet": {
+        "Y": 0.671808,
+        "medianY": 0.673903,
+        "p10Y": 0.643779,
+        "p90Y": 0.698281,
+        "meanSrgb": [
+          242.24,
+          208.85,
+          164.84
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    }
+  },
+  "l1004-living-evening": {
+    "web": {
+      "betweenOpenings": {
+        "Y": 0.039485,
+        "medianY": 0.039064,
+        "p10Y": 0.03042,
+        "p90Y": 0.049333,
+        "meanSrgb": [
+          66.26,
+          54.01,
+          32.79
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "sideWall": {
+        "Y": 0.020412,
+        "medianY": 0.020651,
+        "p10Y": 0.0172,
+        "p90Y": 0.023476,
+        "meanSrgb": [
+          47.51,
+          37.67,
+          20.22
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "parquet": {
+        "Y": 0.01477,
+        "medianY": 0.014661,
+        "p10Y": 0.012597,
+        "p90Y": 0.016926,
+        "meanSrgb": [
+          45.49,
+          29.37,
+          2.52
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    },
+    "unreal": {
+      "betweenOpenings": {
+        "Y": 0.021661,
+        "medianY": 0.021921,
+        "p10Y": 0.017522,
+        "p90Y": 0.025685,
+        "meanSrgb": [
+          47.25,
+          39.36,
+          24.56
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "sideWall": {
+        "Y": 0.013569,
+        "medianY": 0.013506,
+        "p10Y": 0.012176,
+        "p90Y": 0.014956,
+        "meanSrgb": [
+          36.03,
+          30.08,
+          18.9
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "parquet": {
+        "Y": 0.011669,
+        "medianY": 0.011767,
+        "p10Y": 0.010327,
+        "p90Y": 0.013107,
+        "meanSrgb": [
+          38.48,
+          25.93,
+          3.18
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    },
+    "unrealAfter": {
+      "betweenOpenings": {
+        "Y": 0.021666,
+        "medianY": 0.021921,
+        "p10Y": 0.017522,
+        "p90Y": 0.025685,
+        "meanSrgb": [
+          47.25,
+          39.37,
+          24.54
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "sideWall": {
+        "Y": 0.013584,
+        "medianY": 0.013506,
+        "p10Y": 0.012143,
+        "p90Y": 0.014956,
+        "meanSrgb": [
+          36.05,
+          30.1,
+          18.9
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "parquet": {
+        "Y": 0.011681,
+        "medianY": 0.011767,
+        "p10Y": 0.010327,
+        "p90Y": 0.013107,
+        "meanSrgb": [
+          38.5,
+          25.95,
+          3.16
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    }
+  },
+  "l1004-hall-day": {
+    "web": {
+      "doorPanel": {
+        "Y": 0.729939,
+        "medianY": 0.731564,
+        "p10Y": 0.716785,
+        "p90Y": 0.74116,
+        "meanSrgb": [
+          225.36,
+          221.58,
+          215.02
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "recessWall": {
+        "Y": 0.252151,
+        "medianY": 0.253295,
+        "p10Y": 0.234003,
+        "p90Y": 0.265766,
+        "meanSrgb": [
+          137.29,
+          137.73,
+          135.19
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    },
+    "webNoWindow": {
+      "doorPanel": {
+        "Y": 0.635194,
+        "medianY": 0.635195,
+        "p10Y": 0.635195,
+        "p90Y": 0.635195,
+        "meanSrgb": [
+          207.0,
+          209.0,
+          210.0
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "recessWall": {
+        "Y": 0.425525,
+        "medianY": 0.426788,
+        "p10Y": 0.394937,
+        "p90Y": 0.450005,
+        "meanSrgb": [
+          172.81,
+          174.76,
+          174.98
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    },
+    "unreal": {
+      "doorPanel": {
+        "Y": 0.747234,
+        "medianY": 0.747077,
+        "p10Y": 0.747077,
+        "p90Y": 0.747077,
+        "meanSrgb": [
+          222.07,
+          225.0,
+          223.06
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "recessWall": {
+        "Y": 0.747254,
+        "medianY": 0.747077,
+        "p10Y": 0.747077,
+        "p90Y": 0.747077,
+        "meanSrgb": [
+          222.07,
+          225.0,
+          223.07
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    },
+    "unrealAfter": {
+      "doorPanel": {
+        "Y": 0.690355,
+        "medianY": 0.691843,
+        "p10Y": 0.680057,
+        "p90Y": 0.700116,
+        "meanSrgb": [
+          218.45,
+          216.52,
+          210.6
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "recessWall": {
+        "Y": 0.465773,
+        "medianY": 0.465343,
+        "p10Y": 0.465343,
+        "p90Y": 0.466159,
+        "meanSrgb": [
+          181.07,
+          182.07,
+          179.15
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    }
+  },
+  "l1004-hall-evening": {
+    "web": {
+      "doorPanel": {
+        "Y": 0.125971,
+        "medianY": 0.12515,
+        "p10Y": 0.107582,
+        "p90Y": 0.145156,
+        "meanSrgb": [
+          113.23,
+          97.1,
+          71.22
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "recessWall": {
+        "Y": 0.000927,
+        "medianY": 0.000954,
+        "p10Y": 0.00089,
+        "p90Y": 0.000954,
+        "meanSrgb": [
+          2.57,
+          3.0,
+          4.99
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    },
+    "unreal": {
+      "doorPanel": {
+        "Y": 0.057808,
+        "medianY": 0.05756,
+        "p10Y": 0.04914,
+        "p90Y": 0.067413,
+        "meanSrgb": [
+          78.28,
+          66.32,
+          45.43
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "recessWall": {
+        "Y": 0.00343,
+        "medianY": 0.003329,
+        "p10Y": 0.00328,
+        "p90Y": 0.003631,
+        "meanSrgb": [
+          10.16,
+          11.55,
+          11.34
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    },
+    "unrealAfter": {
+      "doorPanel": {
+        "Y": 0.057784,
+        "medianY": 0.05756,
+        "p10Y": 0.04914,
+        "p90Y": 0.067413,
+        "meanSrgb": [
+          78.27,
+          66.31,
+          45.43
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "recessWall": {
+        "Y": 0.003416,
+        "medianY": 0.003304,
+        "p10Y": 0.00328,
+        "p90Y": 0.003583,
+        "meanSrgb": [
+          10.12,
+          11.51,
+          11.31
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    }
+  },
+  "l1201-living-day": {
+    "web": {
+      "betweenOpenings": {
+        "Y": 0.85949,
+        "medianY": 0.86163,
+        "p10Y": 0.853475,
+        "p90Y": 0.868026,
+        "meanSrgb": [
+          244.7,
+          237.71,
+          228.11
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "leftWall": {
+        "Y": 0.79812,
+        "medianY": 0.79647,
+        "p10Y": 0.788681,
+        "p90Y": 0.804303,
+        "meanSrgb": [
+          236.34,
+          230.16,
+          221.33
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    },
+    "webNoWindow": {
+      "betweenOpenings": {
+        "Y": 0.628863,
+        "medianY": 0.627876,
+        "p10Y": 0.627876,
+        "p90Y": 0.634698,
+        "meanSrgb": [
+          206.14,
+          208.14,
+          208.22
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "leftWall": {
+        "Y": 0.624708,
+        "medianY": 0.62645,
+        "p10Y": 0.621098,
+        "p90Y": 0.62837,
+        "meanSrgb": [
+          205.48,
+          207.48,
+          208.19
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    },
+    "unreal": {
+      "betweenOpenings": {
+        "Y": 0.74743,
+        "medianY": 0.747077,
+        "p10Y": 0.747077,
+        "p90Y": 0.747077,
+        "meanSrgb": [
+          222.07,
+          225.03,
+          223.11
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "leftWall": {
+        "Y": 0.74731,
+        "medianY": 0.747077,
+        "p10Y": 0.747077,
+        "p90Y": 0.747077,
+        "meanSrgb": [
+          222.05,
+          225.02,
+          223.09
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    },
+    "unrealAfter": {
+      "betweenOpenings": {
+        "Y": 0.843768,
+        "medianY": 0.842931,
+        "p10Y": 0.841176,
+        "p90Y": 0.849263,
+        "meanSrgb": [
+          240.96,
+          236.12,
+          228.39
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "leftWall": {
+        "Y": 0.772548,
+        "medianY": 0.770944,
+        "p10Y": 0.76989,
+        "p90Y": 0.778099,
+        "meanSrgb": [
+          231.24,
+          227.28,
+          219.4
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    }
+  },
+  "l1201-living-evening": {
+    "web": {
+      "betweenOpenings": {
+        "Y": 0.083465,
+        "medianY": 0.083403,
+        "p10Y": 0.075905,
+        "p90Y": 0.091094,
+        "meanSrgb": [
+          94.13,
+          79.51,
+          55.48
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "leftWall": {
+        "Y": 0.038556,
+        "medianY": 0.038664,
+        "p10Y": 0.036449,
+        "p90Y": 0.040768,
+        "meanSrgb": [
+          65.65,
+          53.58,
+          32.6
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    },
+    "unreal": {
+      "betweenOpenings": {
+        "Y": 0.039891,
+        "medianY": 0.039836,
+        "p10Y": 0.037128,
+        "p90Y": 0.04395,
+        "meanSrgb": [
+          65.06,
+          55.0,
+          35.78
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "leftWall": {
+        "Y": 0.021633,
+        "medianY": 0.021879,
+        "p10Y": 0.02033,
+        "p90Y": 0.022844,
+        "meanSrgb": [
+          47.24,
+          39.49,
+          24.56
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    },
+    "unrealAfter": {
+      "betweenOpenings": {
+        "Y": 0.03989,
+        "medianY": 0.039836,
+        "p10Y": 0.037128,
+        "p90Y": 0.04395,
+        "meanSrgb": [
+          65.04,
+          55.0,
+          35.79
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "leftWall": {
+        "Y": 0.021624,
+        "medianY": 0.021879,
+        "p10Y": 0.02033,
+        "p90Y": 0.022844,
+        "meanSrgb": [
+          47.24,
+          39.48,
+          24.55
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    }
+  },
+  "l1201-hall-day": {
+    "web": {
+      "partition": {
+        "Y": 0.739493,
+        "medianY": 0.740641,
+        "p10Y": 0.725755,
+        "p90Y": 0.754064,
+        "meanSrgb": [
+          226.66,
+          222.85,
+          216.31
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "recessWall": {
+        "Y": 0.370073,
+        "medianY": 0.370166,
+        "p10Y": 0.36519,
+        "p90Y": 0.374114,
+        "meanSrgb": [
+          163.6,
+          164.08,
+          161.11
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    },
+    "webNoWindow": {
+      "partition": {
+        "Y": 0.626,
+        "medianY": 0.62837,
+        "p10Y": 0.61485,
+        "p90Y": 0.635195,
+        "meanSrgb": [
+          205.66,
+          207.64,
+          208.64
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "recessWall": {
+        "Y": 0.628882,
+        "medianY": 0.627876,
+        "p10Y": 0.62645,
+        "p90Y": 0.633262,
+        "meanSrgb": [
+          205.86,
+          208.2,
+          208.48
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    },
+    "unreal": {
+      "partition": {
+        "Y": 0.747401,
+        "medianY": 0.747077,
+        "p10Y": 0.747077,
+        "p90Y": 0.747077,
+        "meanSrgb": [
+          222.04,
+          225.04,
+          223.12
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "recessWall": {
+        "Y": 0.747329,
+        "medianY": 0.747077,
+        "p10Y": 0.747077,
+        "p90Y": 0.747077,
+        "meanSrgb": [
+          222.03,
+          225.03,
+          223.1
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    },
+    "unrealAfter": {
+      "partition": {
+        "Y": 0.703767,
+        "medianY": 0.701625,
+        "p10Y": 0.701625,
+        "p90Y": 0.708393,
+        "meanSrgb": [
+          220.29,
+          218.32,
+          213.03
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "recessWall": {
+        "Y": 0.465653,
+        "medianY": 0.465343,
+        "p10Y": 0.465343,
+        "p90Y": 0.465343,
+        "meanSrgb": [
+          181.04,
+          182.05,
+          179.12
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    }
+  },
+  "l1201-hall-evening": {
+    "web": {
+      "partition": {
+        "Y": 0.034195,
+        "medianY": 0.033991,
+        "p10Y": 0.030117,
+        "p90Y": 0.039064,
+        "meanSrgb": [
+          61.91,
+          50.17,
+          29.72
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "recessWall": {
+        "Y": 0.450424,
+        "medianY": 0.447743,
+        "p10Y": 0.400949,
+        "p90Y": 0.504749,
+        "meanSrgb": [
+          199.67,
+          175.53,
+          138.29
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    },
+    "unreal": {
+      "partition": {
+        "Y": 0.019634,
+        "medianY": 0.019429,
+        "p10Y": 0.017484,
+        "p90Y": 0.022161,
+        "meanSrgb": [
+          44.84,
+          37.3,
+          23.24
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "recessWall": {
+        "Y": 0.211766,
+        "medianY": 0.212262,
+        "p10Y": 0.18829,
+        "p90Y": 0.239067,
+        "meanSrgb": [
+          142.16,
+          124.53,
+          94.4
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    },
+    "unrealAfter": {
+      "partition": {
+        "Y": 0.019629,
+        "medianY": 0.019429,
+        "p10Y": 0.017484,
+        "p90Y": 0.022161,
+        "meanSrgb": [
+          44.84,
+          37.29,
+          23.24
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      },
+      "recessWall": {
+        "Y": 0.211803,
+        "medianY": 0.212262,
+        "p10Y": 0.18829,
+        "p90Y": 0.239067,
+        "meanSrgb": [
+          142.17,
+          124.55,
+          94.4
+        ],
+        "whiteClipPct": 0.0,
+        "blackClipPct": 0.0
+      }
+    }
+  }
+}

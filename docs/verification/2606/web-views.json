@@ -1,0 +1,631 @@
+{
+  "l1004-living-day": {
+    "unrealEyeCm": [
+      -2092.5,
+      900,
+      162.20000000000002
+    ],
+    "yaw": 108,
+    "pitch": -3.07,
+    "horizontalFov": 90,
+    "region": "L1004",
+    "windowCount": 8,
+    "windowUniforms": [
+      0.6000000238418579,
+      0,
+      8,
+      1
+    ],
+    "windowGeometry": [
+      [
+        "north",
+        0,
+        -20.9726,
+        1.7000000000000002,
+        0.1
+      ],
+      [
+        "south",
+        0,
+        -20.9786,
+        1.6,
+        12.598600000000001
+      ],
+      [
+        "north",
+        1,
+        -23.03025,
+        4.825,
+        0.1
+      ],
+      [
+        "north",
+        1,
+        -20.973399999999998,
+        4.725,
+        0.1
+      ],
+      [
+        "south",
+        1,
+        -23.368199999999998,
+        4.800000000000001,
+        12.598600000000001
+      ],
+      [
+        "south",
+        1,
+        -20.9784,
+        4.725,
+        12.598600000000001
+      ],
+      [
+        "well",
+        1,
+        -20.965,
+        3.85,
+        6.654999999999999
+      ],
+      [
+        "well",
+        1,
+        -19.335,
+        3.85,
+        6.654999999999999
+      ]
+    ],
+    "cameraRoom": "Vardagsrum",
+    "unit": "L1004",
+    "daylight": 1,
+    "exposure": 1.5750000000000002,
+    "indoorExposureBlend": 1,
+    "at": [
+      2026,
+      10,
+      15,
+      14
+    ],
+    "lamps": []
+  },
+  "l1004-hall-day": {
+    "unrealEyeCm": [
+      -2375,
+      120,
+      162.20000000000002
+    ],
+    "yaw": 90,
+    "pitch": -4,
+    "horizontalFov": 90,
+    "region": "L1004",
+    "windowCount": 8,
+    "windowUniforms": [
+      0.6000000238418579,
+      0,
+      8,
+      1
+    ],
+    "windowGeometry": [
+      [
+        "north",
+        0,
+        -20.9726,
+        1.7000000000000002,
+        0.1
+      ],
+      [
+        "south",
+        0,
+        -20.9786,
+        1.6,
+        12.598600000000001
+      ],
+      [
+        "north",
+        1,
+        -23.03025,
+        4.825,
+        0.1
+      ],
+      [
+        "north",
+        1,
+        -20.973399999999998,
+        4.725,
+        0.1
+      ],
+      [
+        "south",
+        1,
+        -23.368199999999998,
+        4.800000000000001,
+        12.598600000000001
+      ],
+      [
+        "south",
+        1,
+        -20.9784,
+        4.725,
+        12.598600000000001
+      ],
+      [
+        "well",
+        1,
+        -20.965,
+        3.85,
+        6.654999999999999
+      ],
+      [
+        "well",
+        1,
+        -19.335,
+        3.85,
+        6.654999999999999
+      ]
+    ],
+    "cameraRoom": "Hall",
+    "unit": "L1004",
+    "daylight": 1,
+    "exposure": 1.5750000000000002,
+    "indoorExposureBlend": 1,
+    "at": [
+      2026,
+      10,
+      15,
+      14
+    ],
+    "lamps": []
+  },
+  "l1201-living-day": {
+    "unrealEyeCm": [
+      -3751.8,
+      1057,
+      802.2
+    ],
+    "yaw": 105,
+    "pitch": -3.07,
+    "horizontalFov": 90,
+    "region": "L1201",
+    "windowCount": 8,
+    "windowUniforms": [
+      0.6000000238418579,
+      0,
+      8,
+      1
+    ],
+    "windowGeometry": [
+      [
+        "north",
+        0,
+        -37.62499999999999,
+        7.8999999999999995,
+        1.6700000000000002
+      ],
+      [
+        "south",
+        0,
+        -40.019999999999996,
+        7.949999999999999,
+        12.569
+      ],
+      [
+        "south",
+        0,
+        -37.629999999999995,
+        7.85,
+        12.569
+      ],
+      [
+        "north",
+        1,
+        -39.86449999999999,
+        10.899999999999999,
+        1.6700000000000002
+      ],
+      [
+        "north",
+        1,
+        -37.52499999999999,
+        10.899999999999999,
+        1.6700000000000002
+      ],
+      [
+        "south",
+        1,
+        -40.314499999999995,
+        11.149999999999999,
+        10.669
+      ],
+      [
+        "well",
+        1,
+        -41.27499999999999,
+        9.999999999999998,
+        9.09
+      ],
+      [
+        "well",
+        1,
+        -39.724999999999994,
+        9.999999999999998,
+        9.09
+      ]
+    ],
+    "cameraRoom": "Vardagsrum",
+    "unit": "L1201",
+    "daylight": 1,
+    "exposure": 1.5750000000000002,
+    "indoorExposureBlend": 1,
+    "at": [
+      2026,
+      10,
+      15,
+      14
+    ],
+    "lamps": []
+  },
+  "l1201-hall-day": {
+    "unrealEyeCm": [
+      -4045.0000000000005,
+      259,
+      802.2
+    ],
+    "yaw": 64,
+    "pitch": -4,
+    "horizontalFov": 90,
+    "region": "L1201",
+    "windowCount": 8,
+    "windowUniforms": [
+      0.6000000238418579,
+      0,
+      8,
+      1
+    ],
+    "windowGeometry": [
+      [
+        "north",
+        0,
+        -37.62499999999999,
+        7.8999999999999995,
+        1.6700000000000002
+      ],
+      [
+        "south",
+        0,
+        -40.019999999999996,
+        7.949999999999999,
+        12.569
+      ],
+      [
+        "south",
+        0,
+        -37.629999999999995,
+        7.85,
+        12.569
+      ],
+      [
+        "north",
+        1,
+        -39.86449999999999,
+        10.899999999999999,
+        1.6700000000000002
+      ],
+      [
+        "north",
+        1,
+        -37.52499999999999,
+        10.899999999999999,
+        1.6700000000000002
+      ],
+      [
+        "south",
+        1,
+        -40.314499999999995,
+        11.149999999999999,
+        10.669
+      ],
+      [
+        "well",
+        1,
+        -41.27499999999999,
+        9.999999999999998,
+        9.09
+      ],
+      [
+        "well",
+        1,
+        -39.724999999999994,
+        9.999999999999998,
+        9.09
+      ]
+    ],
+    "cameraRoom": "Hall",
+    "unit": "L1201",
+    "daylight": 1,
+    "exposure": 1.5750000000000002,
+    "indoorExposureBlend": 1,
+    "at": [
+      2026,
+      10,
+      15,
+      14
+    ],
+    "lamps": []
+  },
+  "l1004-living-evening": {
+    "unrealEyeCm": [
+      -2092.5,
+      900,
+      162.20000000000002
+    ],
+    "yaw": 108,
+    "pitch": -3.07,
+    "horizontalFov": 90,
+    "region": null,
+    "windowCount": 0,
+    "windowUniforms": [
+      0.6000000238418579,
+      0,
+      0,
+      0
+    ],
+    "windowGeometry": [],
+    "cameraRoom": "Vardagsrum",
+    "unit": "L1004",
+    "daylight": 0,
+    "exposure": 1,
+    "indoorExposureBlend": 1,
+    "at": [
+      2026,
+      10,
+      15,
+      20
+    ],
+    "lamps": [
+      [
+        "L1004",
+        0,
+        "Vardagsrum"
+      ]
+    ]
+  },
+  "l1004-hall-evening": {
+    "unrealEyeCm": [
+      -2375,
+      120,
+      162.20000000000002
+    ],
+    "yaw": 90,
+    "pitch": -4,
+    "horizontalFov": 90,
+    "region": null,
+    "windowCount": 0,
+    "windowUniforms": [
+      0.6000000238418579,
+      0,
+      0,
+      0
+    ],
+    "windowGeometry": [],
+    "cameraRoom": "Hall",
+    "unit": "L1004",
+    "daylight": 0,
+    "exposure": 1,
+    "indoorExposureBlend": 1,
+    "at": [
+      2026,
+      10,
+      15,
+      20
+    ],
+    "lamps": [
+      [
+        "L1004",
+        0,
+        "Hall"
+      ],
+      [
+        "L1004",
+        0,
+        "Hall"
+      ]
+    ]
+  },
+  "l1201-living-evening": {
+    "unrealEyeCm": [
+      -3751.8,
+      1057,
+      802.2
+    ],
+    "yaw": 105,
+    "pitch": -3.07,
+    "horizontalFov": 90,
+    "region": null,
+    "windowCount": 0,
+    "windowUniforms": [
+      0.6000000238418579,
+      0,
+      0,
+      0
+    ],
+    "windowGeometry": [],
+    "cameraRoom": "Vardagsrum",
+    "unit": "L1201",
+    "daylight": 0,
+    "exposure": 1,
+    "indoorExposureBlend": 1,
+    "at": [
+      2026,
+      10,
+      15,
+      20
+    ],
+    "lamps": [
+      [
+        "L1201",
+        0,
+        "Vardagsrum"
+      ]
+    ]
+  },
+  "l1201-hall-evening": {
+    "unrealEyeCm": [
+      -4045.0000000000005,
+      259,
+      802.2
+    ],
+    "yaw": 64,
+    "pitch": -4,
+    "horizontalFov": 90,
+    "region": null,
+    "windowCount": 0,
+    "windowUniforms": [
+      0.6000000238418579,
+      0,
+      0,
+      0
+    ],
+    "windowGeometry": [],
+    "cameraRoom": "Hall",
+    "unit": "L1201",
+    "daylight": 0,
+    "exposure": 1,
+    "indoorExposureBlend": 1,
+    "at": [
+      2026,
+      10,
+      15,
+      20
+    ],
+    "lamps": [
+      [
+        "L1201",
+        0,
+        "Hall"
+      ]
+    ]
+  },
+  "l1004-living-day-no-window": {
+    "unrealEyeCm": [
+      -2092.5,
+      900,
+      162.20000000000002
+    ],
+    "yaw": 108,
+    "pitch": -3.07,
+    "horizontalFov": 90,
+    "region": null,
+    "windowCount": 0,
+    "windowUniforms": [
+      0.6000000238418579,
+      0,
+      0,
+      0
+    ],
+    "windowGeometry": [],
+    "cameraRoom": "Vardagsrum",
+    "unit": "L1004",
+    "daylight": 1,
+    "exposure": 1.5,
+    "indoorExposureBlend": 1,
+    "at": [
+      2026,
+      10,
+      15,
+      14
+    ],
+    "lamps": []
+  },
+  "l1004-hall-day-no-window": {
+    "unrealEyeCm": [
+      -2375,
+      120,
+      162.20000000000002
+    ],
+    "yaw": 90,
+    "pitch": -4,
+    "horizontalFov": 90,
+    "region": null,
+    "windowCount": 0,
+    "windowUniforms": [
+      0.6000000238418579,
+      0,
+      0,
+      0
+    ],
+    "windowGeometry": [],
+    "cameraRoom": "Hall",
+    "unit": "L1004",
+    "daylight": 1,
+    "exposure": 1.5,
+    "indoorExposureBlend": 1,
+    "at": [
+      2026,
+      10,
+      15,
+      14
+    ],
+    "lamps": []
+  },
+  "l1201-living-day-no-window": {
+    "unrealEyeCm": [
+      -3751.8,
+      1057,
+      802.2
+    ],
+    "yaw": 105,
+    "pitch": -3.07,
+    "horizontalFov": 90,
+    "region": null,
+    "windowCount": 0,
+    "windowUniforms": [
+      0.6000000238418579,
+      0,
+      0,
+      0
+    ],
+    "windowGeometry": [],
+    "cameraRoom": "Vardagsrum",
+    "unit": "L1201",
+    "daylight": 1,
+    "exposure": 1.5,
+    "indoorExposureBlend": 1,
+    "at": [
+      2026,
+      10,
+      15,
+      14
+    ],
+    "lamps": []
+  },
+  "l1201-hall-day-no-window": {
+    "unrealEyeCm": [
+      -4045.0000000000005,
+      259,
+      802.2
+    ],
+    "yaw": 64,
+    "pitch": -4,
+    "horizontalFov": 90,
+    "region": null,
+    "windowCount": 0,
+    "windowUniforms": [
+      0.6000000238418579,
+      0,
+      0,
+      0
+    ],
+    "windowGeometry": [],
+    "cameraRoom": "Hall",
+    "unit": "L1201",
+    "daylight": 1,
+    "exposure": 1.5,
+    "indoorExposureBlend": 1,
+    "at": [
+      2026,
+      10,
+      15,
+      14
+    ],
+    "lamps": []
+  }
+}

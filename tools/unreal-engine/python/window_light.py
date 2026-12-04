@@ -1,4 +1,4 @@
-"""#2394: web window/sun-bounce irradiance from the explicit L1007 export snapshot.
+"""#2394/#2606: web window and sun-bounce irradiance from the export snapshot.
 
 No Unreal import or native lighting/exposure conversion. Sources are src/windowlight.js
 and src/sunbounce.js; config, geometry, transmission and ray reach come from the export.
@@ -26,7 +26,7 @@ def validate(data):
             raise ValueError("windowDaylight: expected L1007 export-snapshot version 1")
         if data["coordinates"] != {"units": "metres", "axes": "x east, y up, z south"}:
             raise ValueError("windowDaylight: expected web metres and axes")
-        cfg, box, sources = data["config"], data["box"], data["sources"]
+        cfg = data["config"]
         if cfg["rays"] != 32:
             raise ValueError("windowDaylight: expected the web's 32 visibility rays")
         if isinstance(cfg["max"], bool) or not isinstance(cfg["max"], int) or cfg["max"] < 1:
@@ -42,49 +42,61 @@ def validate(data):
             raise ValueError("windowDaylight: packed sRGB warm colour must be an integer")
         vector(cfg["tint"], "tint", 3, 0)
         vector(cfg["floor"], "floor", 3, 0, 255)
-        for axis in ("x", "y", "z"):
-            lo, hi = number(box[axis + "0"], axis + "0"), number(box[axis + "1"], axis + "1")
-            if hi <= lo:
-                raise ValueError("windowDaylight: empty region box")
-        if not isinstance(sources, list) or not sources:
-            raise ValueError("windowDaylight: nonempty sources required")
-        ids = set()
-        for s in sources:
-            if not isinstance(s["id"], str) or not s["id"] or s["id"] in ids:
-                raise ValueError("windowDaylight: missing/duplicate source id")
-            ids.add(s["id"])
-            if s["kind"] not in ("window", "well") or s["facade"] not in ("north", "south", "well"):
-                raise ValueError("windowDaylight: unsupported source kind/facade")
-            if (s["kind"] == "well") != (s["facade"] == "well"):
-                raise ValueError("windowDaylight: inconsistent well source")
-            if isinstance(s["level"], bool) or s["level"] not in (0, 1):
-                raise ValueError("windowDaylight: unsupported L1007 level")
-            for key in ("x", "y", "z", "nx", "nz", "ox", "oz", "y0", "y1"):
-                number(s[key], key)
-            if abs(s["nx"] ** 2 + s["nz"] ** 2 - 1) > 1e-6:
-                raise ValueError("windowDaylight: source normal must be unit length")
-            for key in ("hw", "hh"):
-                number(s[key], key, 1e-12)
-            number(s["pass"], "pass", 0, 1)
-            number(s["share"], "share", 0, 1)
-            if s["y1"] <= s["y0"]:
-                raise ValueError("windowDaylight: empty source band")
-            vector(s["reach"], "reach", 32, 0)
+        visits = data.get("visitRegions", [])
+        if not isinstance(visits, list):
+            raise ValueError("windowDaylight: expected a list of visit regions")
+        regions = [data, *visits]
+        names = [row["region"] for row in regions]
+        if any(not isinstance(name, str) or not name for name in names) or len(set(names)) != len(names):
+            raise ValueError("windowDaylight: missing/duplicate region")
+        for region in regions:
+            box, sources = region["box"], region["sources"]
+            for axis in ("x", "y", "z"):
+                lo, hi = number(box[axis + "0"], axis + "0"), number(box[axis + "1"], axis + "1")
+                if hi <= lo:
+                    raise ValueError("windowDaylight: empty region box")
+            if not isinstance(sources, list) or not sources:
+                raise ValueError("windowDaylight: nonempty sources required")
+            ids = set()
+            for s in sources:
+                if not isinstance(s["id"], str) or not s["id"] or s["id"] in ids:
+                    raise ValueError("windowDaylight: missing/duplicate source id")
+                ids.add(s["id"])
+                if s["kind"] not in ("window", "well") or s["facade"] not in ("north", "south", "well"):
+                    raise ValueError("windowDaylight: unsupported source kind/facade")
+                if (s["kind"] == "well") != (s["facade"] == "well"):
+                    raise ValueError("windowDaylight: inconsistent well source")
+                if isinstance(s["level"], bool) or s["level"] not in (0, 1):
+                    raise ValueError("windowDaylight: unsupported region level")
+                for key in ("x", "y", "z", "nx", "nz", "ox", "oz", "y0", "y1"):
+                    number(s[key], key)
+                if abs(s["nx"] ** 2 + s["nz"] ** 2 - 1) > 1e-6:
+                    raise ValueError("windowDaylight: source normal must be unit length")
+                for key in ("hw", "hh"):
+                    number(s[key], key, 1e-12)
+                number(s["pass"], "pass", 0, 1)
+                number(s["share"], "share", 0, 1)
+                if s["y1"] <= s["y0"]:
+                    raise ValueError("windowDaylight: empty source band")
+                vector(s["reach"], "reach", 32, 0)
     except (KeyError, TypeError) as exc:
         raise ValueError("windowDaylight: missing or invalid contract field: " + str(exc)) from exc
     return data
 
 
-def hlsl(data):
+def hlsl(data, include_visits=False):
     """Return a WebWindowDaylight struct definition, with no globals or instance.
 
     irradiance returns only ADDED linear web sky/warm/sun irradiance. Call active()
     before applying base_factor()/tint() to an existing ambient contribution.
-    Static reach/pass are export-snapshot inputs; live changes are not represented.
+    Static reach/pass are export-snapshot inputs. The opaque postprocess also opts in
+    to visit receivers, scoped to a player camera inside that apartment.
     Runtime skyRgb/sunRgb must be linear; sunDirWeb and nWeb must be unit vectors.
     """
     validate(data)
-    cfg, sources, box = data["config"], data["sources"], data["box"]
+    cfg, box = data["config"], data["box"]
+    visits = data.get("visitRegions", []) if include_visits else []
+    sources = [*data["sources"], *(source for region in visits for source in region["sources"])]
 
     def f(value):
         result = format(float(value), ".17g")
@@ -96,6 +108,17 @@ def hlsl(data):
     def array(rows):
         return ",\n            ".join(v(row) for row in rows)
 
+    def bounds(box, end):
+        return v([box[axis + end] for axis in "xyz"])
+
+    visit_ranges = []
+    first = len(data["sources"])
+    for region in visits:
+        last = first + len(region["sources"])
+        lo, hi = (bounds(region["box"], end) for end in ("0", "1"))
+        visit_ranges.append(f"        if (in_box(cameraWeb,{lo},{hi}) && in_box(pWeb,{lo},{hi})) return int2({first},{last});")
+        first = last
+
     def linear(value):
         value /= 255
         return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
@@ -103,9 +126,9 @@ def hlsl(data):
     warm = [linear((int(cfg["warm"]) >> shift) & 255) for shift in (16, 8, 0)]
     floor = [(component / 255) ** 2.2 * cfg["sunGain"] for component in cfg["floor"]]
     replacements = {
-        "COUNT": str(len(sources)), "MAX": str(min(cfg["max"], len(sources))),
-        "BOXMIN": v([box["x0"], box["y0"], box["z0"]]),
-        "BOXMAX": v([box["x1"], box["y1"], box["z1"]]),
+        "COUNT": str(len(sources)), "MAX": str(min(cfg["max"], max(len(region["sources"]) for region in [data, *visits]))),
+        "HOMECOUNT": str(len(data["sources"])), "VISITRANGES": "\n".join(visit_ranges),
+        "BOXMIN": bounds(box, "0"), "BOXMAX": bounds(box, "1"),
         "CENTRES": array([[s["x"], s["y"], s["z"], s["pass"]] for s in sources]),
         "GLASS": array([[s["nx"], s["nz"], s["hw"], s["hh"]] for s in sources]),
         "BANDS": array([[s["ox"], s["oz"], s["y0"], s["y1"]] for s in sources]),
@@ -117,8 +140,7 @@ def hlsl(data):
                  "sunMinHeight", "sunClip", "sunMaxArea", "sunBeyond"):
         replacements[name] = f(cfg[name])
     replacements["SPREAD_PI"] = f(math.pi / cfg["spread"] ** 2)
-    replacements["PRESERVE_ORDER"] = "true" if len(sources) <= cfg["max"] else "false"
-    template = r"""// Generated from the real L1007 export-snapshot; web metres/axes, linear irradiance.
+    template = r"""// Generated from the export snapshot; web metres/axes, linear irradiance.
 // src/windowlight.js WindowLight.update/windowLight and src/sunbounce.js.
 struct WebWindowDaylight
 {
@@ -131,12 +153,24 @@ struct WebWindowDaylight
         // (1-base_factor)/(1-config.base) simplifies to dayShare, including base=1.
         return lerp(float3(1,1,1), @@TINT@@, saturate(dayShare));
     }
-    bool active(float3 pWeb, float3 cameraWeb, float dayShare)
+    bool in_box(float3 p, float3 lo, float3 hi)
     {
+        return all(p >= lo) && all(p <= hi);
+    }
+    int2 source_range(float3 pWeb, float3 cameraWeb, float dayShare)
+    {
+        if (dayShare <= 0.001) return int2(0,0);
+        // Apply visit lighting only while looking at that apartment from inside it.
+@@VISITRANGES@@
         float3 lo = @@BOXMIN@@, hi = @@BOXMAX@@;
         float3 outside = max(max(lo - cameraWeb, cameraWeb - hi), 0.0);
-        return dayShare > 0.001 && length(outside) <= @@near@@
-            && all(pWeb >= lo) && all(pWeb <= hi);
+        // L1007 also receives its existing window light when viewed from nearby outside.
+        if (length(outside) <= @@near@@ && in_box(pWeb,lo,hi)) return int2(0,@@HOMECOUNT@@);
+        return int2(0,0);
+    }
+    bool active(float3 pWeb, float3 cameraWeb, float dayShare)
+    {
+        return source_range(pWeb,cameraWeb,dayShare).y > 0;
     }
     float ray_reach(int i, float angle, float reaches[@@COUNT@@ * 32])
     {
@@ -148,7 +182,14 @@ struct WebWindowDaylight
                       float skyStrength, float3 skyRgb, float3 sunDirWeb,
                       float sunIntensity, float3 sunRgb)
     {
-        if (!active(pWeb, cameraWeb, dayShare)) return float3(0,0,0);
+        return region_irradiance(source_range(pWeb,cameraWeb,dayShare),pWeb,nWeb,cameraWeb,
+                                 skyStrength,skyRgb,sunDirWeb,sunIntensity,sunRgb);
+    }
+    float3 region_irradiance(int2 range, float3 pWeb, float3 nWeb, float3 cameraWeb,
+                             float skyStrength, float3 skyRgb, float3 sunDirWeb,
+                             float sunIntensity, float3 sunRgb)
+    {
+        if (range.y == 0) return float3(0,0,0);
         const float4 centres[@@COUNT@@] = { @@CENTRES@@ };
         const float4 glass[@@COUNT@@] = { @@GLASS@@ };
         const float4 bands[@@COUNT@@] = { @@BANDS@@ };
@@ -158,9 +199,9 @@ struct WebWindowDaylight
         int selected[@@MAX@@];
         float distances[@@MAX@@];
         for (int j = 0; j < @@MAX@@; ++j) { selected[j] = -1; distances[j] = 3.402823466e+38; }
-        for (int i = 0; i < @@COUNT@@; ++i)
+        for (int i = range.x; i < range.y; ++i)
         {
-            if (@@PRESERVE_ORDER@@) { selected[i] = i; continue; }
+            if (range.y - range.x <= @@MAX@@) { selected[i - range.x] = i; continue; }
             float dist = dot(centres[i].xyz-cameraWeb, centres[i].xyz-cameraWeb);
             for (int j = 0; j < @@MAX@@; ++j)
             {

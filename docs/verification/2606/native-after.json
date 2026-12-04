@@ -1,0 +1,221 @@
+{
+  "method": "possessed pawn player camera, HighResShot game viewport",
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "export": "5216f336705510e56bd2d1c8d85c2a583bccd744",
+  "date": [
+    2026,
+    10,
+    15
+  ],
+  "passed": true,
+  "views": {
+    "l1004-living-day": {
+      "pawn": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.BP_LundenPlayer_C_0",
+      "cameraManager": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.BP_LundenCameraManager_C_0",
+      "eye": [
+        -2092.5,
+        900.0,
+        162.19999408721924
+      ],
+      "yaw": 108.0,
+      "pitch": -3.069999933242798,
+      "horizontalFov": 90.0,
+      "width": 960,
+      "height": 540,
+      "mode": "day",
+      "hour": 14,
+      "lamps": [],
+      "daylight": 1.0,
+      "vegetationMonth": 10.0,
+      "ambientFill": 1.058500051498413,
+      "windowSkyStrength": 1.5,
+      "windowSunStrength": 3.0
+    },
+    "l1004-hall-day": {
+      "pawn": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.BP_LundenPlayer_C_0",
+      "cameraManager": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.BP_LundenCameraManager_C_0",
+      "eye": [
+        -2375.0,
+        120.0,
+        162.19999408721924
+      ],
+      "yaw": 90.0,
+      "pitch": -4.0,
+      "horizontalFov": 90.0,
+      "width": 960,
+      "height": 540,
+      "mode": "day",
+      "hour": 14,
+      "lamps": [],
+      "daylight": 1.0,
+      "vegetationMonth": 10.0,
+      "ambientFill": 1.058500051498413,
+      "windowSkyStrength": 1.5,
+      "windowSunStrength": 3.0
+    },
+    "l1201-living-day": {
+      "pawn": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.BP_LundenPlayer_C_0",
+      "cameraManager": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.BP_LundenCameraManager_C_0",
+      "eye": [
+        -3751.8,
+        1057.0,
+        802.2000246047974
+      ],
+      "yaw": 105.0,
+      "pitch": -3.069999933242798,
+      "horizontalFov": 90.0,
+      "width": 960,
+      "height": 540,
+      "mode": "day",
+      "hour": 14,
+      "lamps": [],
+      "daylight": 1.0,
+      "vegetationMonth": 10.0,
+      "ambientFill": 1.058500051498413,
+      "windowSkyStrength": 1.5,
+      "windowSunStrength": 3.0
+    },
+    "l1201-hall-day": {
+      "pawn": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.BP_LundenPlayer_C_0",
+      "cameraManager": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.BP_LundenCameraManager_C_0",
+      "eye": [
+        -4045.0000000000005,
+        259.0,
+        802.2000246047974
+      ],
+      "yaw": 64.0,
+      "pitch": -4.0,
+      "horizontalFov": 90.0,
+      "width": 960,
+      "height": 540,
+      "mode": "day",
+      "hour": 14,
+      "lamps": [],
+      "daylight": 1.0,
+      "vegetationMonth": 10.0,
+      "ambientFill": 1.058500051498413,
+      "windowSkyStrength": 1.5,
+      "windowSunStrength": 3.0
+    },
+    "l1007-control-day": {
+      "pawn": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.BP_LundenPlayer_C_0",
+      "cameraManager": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.BP_LundenCameraManager_C_0",
+      "eye": [
+        249.99999999999955,
+        819.9999999999999,
+        161.99999713897705
+      ],
+      "yaw": 97.0,
+      "pitch": -4.0,
+      "horizontalFov": 90.0,
+      "width": 960,
+      "height": 540,
+      "mode": "day",
+      "hour": 14,
+      "lamps": [],
+      "daylight": 1.0,
+      "vegetationMonth": 10.0,
+      "ambientFill": 1.058500051498413,
+      "windowSkyStrength": 1.5,
+      "windowSunStrength": 3.0
+    },
+    "l1004-living-evening": {
+      "pawn": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.BP_LundenPlayer_C_0",
+      "cameraManager": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.BP_LundenCameraManager_C_0",
+      "eye": [
+        -2092.5,
+        900.0,
+        162.19999408721924
+      ],
+      "yaw": 108.0,
+      "pitch": -3.069999933242798,
+      "horizontalFov": 90.0,
+      "width": 960,
+      "height": 540,
+      "mode": "evening",
+      "hour": 20,
+      "lamps": [
+        "light_taklampan-l1004-vardagsrum_l0_xm2193_z1002"
+      ],
+      "daylight": 0.0,
+      "vegetationMonth": 10.0,
+      "ambientFill": 0.030002223327755928,
+      "windowSkyStrength": 0.0,
+      "windowSunStrength": 0.0
+    },
+    "l1004-hall-evening": {
+      "pawn": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.BP_LundenPlayer_C_0",
+      "cameraManager": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.BP_LundenCameraManager_C_0",
+      "eye": [
+        -2375.0,
+        120.0,
+        162.19999408721924
+      ],
+      "yaw": 90.0,
+      "pitch": -4.0,
+      "horizontalFov": 90.0,
+      "width": 960,
+      "height": 540,
+      "mode": "evening",
+      "hour": 20,
+      "lamps": [
+        "light_taklampan-l1004-hall_l0_xm2366_z175",
+        "light_taklampan-l1004-hall_l0_xm2195_z634"
+      ],
+      "daylight": 0.0,
+      "vegetationMonth": 10.0,
+      "ambientFill": 0.030002223327755928,
+      "windowSkyStrength": 0.0,
+      "windowSunStrength": 0.0
+    },
+    "l1201-living-evening": {
+      "pawn": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.BP_LundenPlayer_C_0",
+      "cameraManager": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.BP_LundenCameraManager_C_0",
+      "eye": [
+        -3751.8,
+        1057.0,
+        802.2000246047974
+      ],
+      "yaw": 105.0,
+      "pitch": -3.069999933242798,
+      "horizontalFov": 90.0,
+      "width": 960,
+      "height": 540,
+      "mode": "evening",
+      "hour": 20,
+      "lamps": [
+        "light_taklampan-l1201-vardagsrum_l1_xm3825_z1033"
+      ],
+      "daylight": 0.0,
+      "vegetationMonth": 10.0,
+      "ambientFill": 0.030002223327755928,
+      "windowSkyStrength": 0.0,
+      "windowSunStrength": 0.0
+    },
+    "l1201-hall-evening": {
+      "pawn": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.BP_LundenPlayer_C_0",
+      "cameraManager": "/Game/Lunden/Maps/UEDPIE_0_L_Lunden.L_Lunden:PersistentLevel.BP_LundenCameraManager_C_0",
+      "eye": [
+        -4045.0000000000005,
+        259.0,
+        802.2000246047974
+      ],
+      "yaw": 64.0,
+      "pitch": -4.0,
+      "horizontalFov": 90.0,
+      "width": 960,
+      "height": 540,
+      "mode": "evening",
+      "hour": 20,
+      "lamps": [
+        "light_taklampan-l1201-hall_l1_xm4028_z254"
+      ],
+      "daylight": 0.0,
+      "vegetationMonth": 10.0,
+      "ambientFill": 0.030002223327755928,
+      "windowSkyStrength": 0.0,
+      "windowSunStrength": 0.0
+    }
+  }
+}

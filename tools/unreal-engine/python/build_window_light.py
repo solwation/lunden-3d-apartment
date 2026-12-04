@@ -60,7 +60,7 @@ DIFFUSE_GAIN = 1.12  # guess
 def code(data):
     """Keep the replacement and the window correction in one diffuse pass."""
     colors = _colors(data)
-    return window_light.hlsl(data) + r'''
+    return window_light.hlsl(data, include_visits=True) + r'''
 if (ShadingModel.r < 0.5) return Scene.rgb;
 float3 normal = normalize(N.rgb);
 uint width, height, mipCount;
@@ -74,12 +74,13 @@ WebWindowDaylight win;
 float3 p = float3(WPos.x,WPos.z,WPos.y)*0.01;
 float3 camera = float3(Cam.x,Cam.z,Cam.y)*0.01;
 // GBuffer default-lit ID is 1. Window visibility is already in its irradiance.
-if (ShadingModel.r <= 1.5 && win.active(p,camera,DayShare)) {
+int2 windowSources = win.source_range(p,camera,DayShare);
+if (ShadingModel.r <= 1.5 && windowSources.y > 0) {
     float3 nWeb = float3(normal.x,normal.z,normal.y);
     float3 sunDirWeb = float3(SunDirNative.x,SunDirNative.z,SunDirNative.y);
     float3 skyRgb = lerp(''' + _rgb(colors['skyNight']) + ',' + _rgb(colors['skyDay']) + r''',DayShare);
     float3 sunRgb = sunDirWeb.y < -0.02 ? ''' + _rgb(colors['moon']) + ' : lerp(' + _rgb(colors['sunLow']) + ',' + _rgb(colors['sunHigh']) + r''',smoothstep(0.05,0.4,sunDirWeb.y));
-    float3 windowLight = win.irradiance(p,nWeb,camera,DayShare,SkyStrength,skyRgb,sunDirWeb,SunIntensity,sunRgb);
+    float3 windowLight = win.region_irradiance(windowSources,p,nWeb,camera,SkyStrength,skyRgb,sunDirWeb,SunIntensity,sunRgb);
     irradiance += H*win.base_factor(DayShare)*win.tint(DayShare)+windowLight*''' + _float(1 / math.pi) + r'''-baseDiffuse;
 }
 return Scene.rgb + Diffuse.rgb*MaterialAO.r*irradiance*View.OneOverPreExposure;

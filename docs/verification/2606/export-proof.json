@@ -1,0 +1,57 @@
+{
+  "unchangedExportFiles": {
+    "campus.glb": "7ca8fb39bc36bff78cf7d2639e125beb1dab5c2fc387acacf6a3cc3606d63016",
+    "fixture.glb": "4636b1948a94ae9ead1697597026fb784135703be441a97ddd400a0c1446e649",
+    "fond.glb": "0f8bbe62e1b0fb1f86de0181f9202a4b2771ba66ce010ab3b5805f65b3abc039",
+    "gard.glb": "8e938c1899898e88d1c542ecb46c10775448615f719e8b06e614cae29c6c3594",
+    "hus-l-visit-taps.glb": "ad808e0a0ef2290cd466321240aa7500e4568479bffb40bab1a72e0a4ff37b9b",
+    "hus-l.glb": "654158cd512a77f7f0a4b58760d6caa375ca61dd720e0cc415e86789aa57b9aa",
+    "kvarteret.glb": "8ad62127533ce3e3096fc7da2a98bfab07e522330fb8d57ce439525a200e974b",
+    "l1007-entre.glb": "4738e1b53b2c981cdb5e68f27da6eec734c5db294de770929e3dc15cc4b320c3",
+    "l1007-showers.glb": "57bfc0c5526c62070b9679d0982e6ed2dbf16a2299b90d42699862148a41c002",
+    "l1007-tap-levers.glb": "70c946651743b104ad79cc152554dfc0b681714e4cfa9ac0cb9b00f9a2b2a6ab",
+    "l1007-tap-water.glb": "d14c2aea351c8962d5c777f8ab2fa491373b4723c181b5516f7b151ab428791a",
+    "l1007-uteplats.glb": "6770f362039e8b3bda62e80c98ef756bb7717feacfe10931703bdbb075b20979",
+    "l1007-window-coverings.glb": "4b8028e85a034657ce67cf97b50cb26af9c5b4d81c0a87b362d8681d67bc3c67",
+    "l1007.glb": "1fa155e117774d3df709ef55c6684872740aa1c2b3a3ad38b1b5969b8de0b5a1",
+    "omgivning.glb": "9d0deb4a7a336181c412ddeeb1622ebf640abe992436a879f703446e03fd998b",
+    "vegetation.glb": "a49a6a5d0f744dc5e96205585f8a94151c0e752ad41f41f21572cbe9db7136a7"
+  },
+  "metadataDifference": "measurements.site.windowDaylight and sourceCommit only",
+  "unchangedL1007Fields": [
+    "region",
+    "box",
+    "bands",
+    "sources",
+    "segments",
+    "snapshot",
+    "runtimeColors",
+    "config"
+  ],
+  "visits": {
+    "L1004": {
+      "box": {
+        "x0": -24.825,
+        "x1": -19.072,
+        "z0": 0.13,
+        "z1": 12.568600000000002,
+        "y0": -0.1,
+        "y1": 6.1499999999999995
+      },
+      "windows": 8,
+      "raysPerWindow": 32
+    },
+    "L1201": {
+      "box": {
+        "x0": -41.733,
+        "x1": -35.72599999999999,
+        "z0": 1.7000000000000002,
+        "z1": 12.539000000000001,
+        "y0": 6.3,
+        "y1": 11.999999999999998
+      },
+      "windows": 8,
+      "raysPerWindow": 32
+    }
+  }
+}
