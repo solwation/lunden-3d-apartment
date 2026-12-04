@@ -40,6 +40,7 @@ Import (default):
      hashes and content fingerprint; logs LUNDEN_IMPORT_OK / LUNDEN_CHECK_OK.
 Any failure raises, so run-python.ps1 exits non-zero.
 """
+from functools import partial
 import hashlib
 import json
 import os
@@ -55,6 +56,7 @@ from prepare_nanite_materials import prepare_zone, static_mesh_editor
 from season_tags import season_tags
 from build_materials import prepare_generated_materials, prepare_landscape_materials
 import site_glass
+import import_courtyard_cat
 import garage_materials
 import stair_daylight
 import start_night
@@ -203,7 +205,7 @@ def instanced_signature(zone):
     return instanced_materials.signature() if zone in instanced_materials.ZONES else None
 
 
-def stamp_current(zone, glb_entry, map_sha, hedge_sha):
+def stamp_current(zone, glb_entry, map_sha, hedge_sha, asset_importer=None):
     """(True, why) when the zone needs no re-import: same export file, importer, engine, material/conversion inputs, and every
     package file byte-identical to what the last import wrote (a hand edit or a lost file forces a re-import)."""
     stamp = read_stamp(zone)
@@ -216,6 +218,8 @@ def stamp_current(zone, glb_entry, map_sha, hedge_sha):
             "engine": stamp.get("engine"), "materialMap": stamp.get("materialMap"), "hedgeImport": stamp.get("hedgeImport"),
             "instancedUsage": stamp.get("instancedUsage"),
             "emissiveImport": stamp.get("emissiveImport")}
+    if asset_importer is not None:
+        want["assetImporter"], have["assetImporter"] = asset_importer, stamp.get("assetImporter")
     changed = [k for k in want if want[k] != have[k]]
     if changed:
         return False, "changed: " + ", ".join(changed)
@@ -839,9 +843,61 @@ def clear_zone(zone):
         raise RuntimeError(f"{folder} still lists {len(left)} assets after clearing, e.g. {left[0]}")
 
 
+def write_import_stamp(zone, glb_entry, manifest, map_sha, hedge_sha, content, asset_importer=None):
+    fingerprint, n_actors, n_assets = content
+    directory = zone_disk_dir(zone)
+    files = package_files(zone)
+    if not files:
+        raise RuntimeError(f"{zone}: cannot stamp an import without package files")
+    stamp = {"formatVersion": 1, "importer": "tools/unreal-engine/python/import_world.py", "importerVersion": IMPORTER_VERSION,
+             "engine": unreal.SystemLibrary.get_engine_version(), "materialMap": map_sha, "hedgeImport": hedge_sha,
+             **({"instancedUsage": instanced_signature(zone)} if instanced_signature(zone) else {}),
+             **({"assetImporter": asset_importer} if asset_importer is not None else {}),
+             "emissiveImport": emissive_import.signature(),
+             "export": {"path": glb_entry["path"], "sha256": glb_entry["sha256"], "sourceCommit": manifest["sourceCommit"],
+                        "sourceDirty": manifest["sourceDirty"], "sourceHash": manifest.get("sourceHash")},
+             "level": None if asset_importer is not None else level_path(zone), "actors": n_actors, "assets": n_assets,
+             "contentFingerprint": fingerprint,
+             "bytes": sum(os.path.getsize(os.path.join(directory, p)) for p in files), "files": files}
+    stamp_file = os.path.join(directory, STAMP)
+    with open(stamp_file + ".tmp", "w", encoding="utf-8", newline="\n") as f:
+        json.dump(stamp, f, indent=1, sort_keys=True)
+        f.write("\n")
+    os.replace(stamp_file + ".tmp", stamp_file)
+    return stamp
+
+
+def import_skeletal_zone(zone, glb_path, glb_entry, manifest, map_sha, hedge_sha, adapter, rebuild, inspect,
+                         force=False, check_only=False):
+    """Run an art adapter under the ordinary manifest, hash and package-stamp contract.
+
+    The adapter imports and inspects a folder of skeletal art. Its runtime actors are built separately into a
+    derived level, so loading or rebinding those actors never changes the stamped zone's package files.
+    """
+    with open(adapter, "rb") as f:
+        signature = hashlib.sha256(f.read().replace(b"\r\n", b"\n")).hexdigest()
+    folder = f"{GENERATED_ROOT}/{zone}"
+    if check_only:
+        check_stamp(zone, glb_entry, map_sha, hedge_sha, signature)
+    else:
+        current, why = stamp_current(zone, glb_entry, map_sha, hedge_sha, signature)
+        if force or not current:
+            unreal.log(f"LUNDEN_IMPORT zone {zone}: importing skeletal assets ({'forced' if force else why})")
+            clear_zone(zone)
+            rebuild(glb_path, folder)
+            stamp = write_import_stamp(zone, glb_entry, manifest, map_sha, hedge_sha, inspect(folder), signature)
+            unreal.log(f"LUNDEN_IMPORT zone {zone}: imported {len(stamp['files'])} skeletal package files")
+            return
+        unreal.log(f"LUNDEN_IMPORT zone {zone}: skipped, {why} ({len(read_stamp(zone)['files'])} package files byte-identical)")
+    fingerprint, _, _ = inspect(folder)
+    if fingerprint != read_stamp(zone)["contentFingerprint"]:
+        raise RuntimeError(f"{zone}: current skeletal assets differ from their import fingerprint")
+    unreal.log(f"LUNDEN_IMPORT_FINGERPRINT zone {zone}: {fingerprint[:16]} matches the stamp")
+
+
 def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, hedge_sha, labels, garage_data=None, hedges=None,
                 instanced_skip=(), emissives=None):
-    folder, stamp_file = f"{GENERATED_ROOT}/{zone}", os.path.join(zone_disk_dir(zone), STAMP)
+    folder = f"{GENERATED_ROOT}/{zone}"
     clear_zone(zone)
     # the actors go into a fresh blank (not World Partition) map, saved as Level_<zone> only after the import worked:
     # LevelEditorSubsystem.new_level would save an empty level at once and refuse the path after a failed import
@@ -875,21 +931,11 @@ def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, hedge_sha, 
     if not unreal.EditorLoadingAndSavingUtils.save_map(world, level_path(zone)):
         raise RuntimeError(f"could not save {level_path(zone)}")
     eal.save_directory(folder, only_if_is_dirty=False, recursive=True)
-    fingerprint, n_actors, n_assets = content_fingerprint(zone)
-    files = package_files(zone)
-    stamp = {"formatVersion": 1, "importer": "tools/unreal-engine/python/import_world.py", "importerVersion": IMPORTER_VERSION,
-             "engine": unreal.SystemLibrary.get_engine_version(), "materialMap": map_sha, "hedgeImport": hedge_sha,
-             **({"instancedUsage": instanced_signature(zone)} if instanced_signature(zone) else {}),
-             "emissiveImport": emissive_import.signature(),
-             "export": {"path": glb_entry["path"], "sha256": glb_entry["sha256"], "sourceCommit": manifest["sourceCommit"],
-                        "sourceDirty": manifest["sourceDirty"], "sourceHash": manifest.get("sourceHash")},
-             "level": level_path(zone), "actors": n_actors, "assets": n_assets, "contentFingerprint": fingerprint,
-             "bytes": sum(os.path.getsize(os.path.join(zone_disk_dir(zone), p)) for p in files), "files": files}
-    with open(stamp_file, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(stamp, f, indent=1, sort_keys=True)
-        f.write("\n")
+    content = content_fingerprint(zone)
+    stamp = write_import_stamp(zone, glb_entry, manifest, map_sha, hedge_sha, content)
+    fingerprint, n_actors, n_assets = content
     unreal.log(f"LUNDEN_IMPORT zone {zone}: imported {glb_entry['path']} ({glb_entry['sha256'][:12]}) -> {folder}: "
-               f"{n_actors} actors, {n_assets} assets, {len(files)} files, {stamp['bytes']} bytes, {collisions} collision boxes, "
+               f"{n_actors} actors, {n_assets} assets, {len(stamp['files'])} files, {stamp['bytes']} bytes, {collisions} collision boxes, "
                f"{materials} material slots mapped, {double} meshes made double-sided, {shadows} actors without cast shadow, fingerprint {fingerprint[:16]}")
     return stamp
 
@@ -993,8 +1039,8 @@ def check_shadows(zone, glb_path):
     unreal.log(f"LUNDEN_IMPORT_SHADOW zone {zone}: {total} mesh actors, {off} without cast shadow under source/architecture policy, {total - off} casting")
 
 
-def check_stamp(zone, glb_entry, map_sha, hedge_sha):
-    ok, why = stamp_current(zone, glb_entry, map_sha, hedge_sha)
+def check_stamp(zone, glb_entry, map_sha, hedge_sha, asset_importer=None):
+    ok, why = stamp_current(zone, glb_entry, map_sha, hedge_sha, asset_importer)
     if not ok:
         raise RuntimeError(f"{zone}: the import does not match the export ({why}): run import_world.py")
     unreal.log(f"LUNDEN_IMPORT_STAMP zone {zone}: {why}, {len(read_stamp(zone)['files'])} package files byte-identical")
@@ -1034,6 +1080,8 @@ def main(argv):
     if "--zones" in args:
         i = args.index("--zones")
         zones = set(args[i + 1].split(","))
+        if "gard" in zones:
+            zones.add(import_courtyard_cat.ZONE)
         del args[i:i + 2]
     export_dir = args[0] if args else os.path.join(project_dir(), "Import")
     manifest = read_manifest(export_dir)
@@ -1073,6 +1121,12 @@ def main(argv):
         garage_materials.prepare(table, garage_data)
     for entry in entries:
         zone, glb_path = entry["zone"], os.path.join(export_dir, entry["path"])
+        if zone == import_courtyard_cat.ZONE:
+            cat = measurements["interaction"]["courtyardCat"]
+            import_skeletal_zone(zone, glb_path, entry, manifest, map_sha, hedge_sha, import_courtyard_cat.__file__,
+                                 partial(import_courtyard_cat.import_assets, spec=cat, overrides=effective_overrides),
+                                 partial(import_courtyard_cat.fingerprint, spec=cat), force, check_only)
+            continue
         if check_only:
             check_stamp(zone, entry, map_sha, hedge_sha)
         else:

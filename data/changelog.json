@@ -1,4 +1,5 @@
 [
+  {"id": 1817, "date": "2026-12-04", "text": "I Windows-versionen går katten Kanel runt på innergården och vilar vid gungan.", "issues": [2344]},
   {"id": 1816, "date": "2026-12-04", "text": "I Windows-versionen går det att fylla vattenkannan och vattna växter i L1007. Vattenmängden och den våta jorden sparas efter omstart.", "issues": [2342]},
   {"id": 1815, "date": "2026-12-04", "text": "I Windows-versionen går det att flytta garderobsblomman och välja tyg till den runda sovrumsmattan i det delade hemmet.", "issues": [2339]},
   {"id": 1814, "date": "2026-12-04", "text": "Windows-spelets meny har topplistor för klara vardagsuppdrag och utmärkelser.", "issues": [2343]},

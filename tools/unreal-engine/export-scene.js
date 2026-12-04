@@ -1276,10 +1276,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     material.name = key;
     return material;
   };
-  const writeInteractionZone = async ({ root, zone, triangles, what }) => {
-    const buf = canonicalImages(await exporter.parseAsync(root, { binary: true, onlyVisible: true, trs: true }));
+  const writeInteractionZone = async ({ root, zone, triangles, what, animations = [] }) => {
+    const buf = canonicalImages(await exporter.parseAsync(root, { binary: true, onlyVisible: true, trs: true, animations }));
     glbs[`${zone}.glb`] = glbBase64(buf);
-    zoneReport.push({ zone, nodes: root.children.length + 1, triangles, bytes: buf.byteLength });
+    let nodes = 0;
+    root.traverse(() => nodes++);
+    zoneReport.push({ zone, nodes, triangles, bytes: buf.byteLength });
     measurements.zones.push({ id: zone, what, status: 'exported', box: null });
   };
   if (wanted.includes('l1007') && measurements.interaction.taps.length) {
@@ -1370,6 +1372,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   }
   // Creating variant textures consumes Three's seeded UUIDs. Keep them out of the existing export sequence.
   if (wanted.includes('l1007')) measurements.interaction.furnitureMaterials = editableRug(byZone.get('l1007'));
+  if (wanted.includes('gard')) {
+    const { COURTYARD_CAT_ZONE, exportCourtyardCat } = await import('./export-courtyard-cat.js');
+    const { root, animations, triangles, rows } = exportCourtyardCat(FORMAT_VERSION, nameInteractionMaterial);
+    await writeInteractionZone({ root, zone: COURTYARD_CAT_ZONE, triangles, animations, what: 'Kanel, animated courtyard cat' });
+    measurements.interaction.courtyardCat = rows;
+  }
   return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, atoms: atoms.length, split, unassigned, player: playerReport } };
 }
 

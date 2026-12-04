@@ -394,6 +394,28 @@
             } }
           }
         },
+        "courtyardCat": {
+          "type": "object", "additionalProperties": false,
+          "description": "#2344: the named courtyard cat's source identity, skeletal clips and patrol in Unreal centimetres.",
+          "required": ["version", "model", "name", "breed", "coat", "area", "speedCm", "dryWeatherMax", "route", "clips", "source"],
+          "properties": {
+            "version": { "const": 1 }, "model": { "const": "gard-kanel" }, "name": { "type": "string" },
+            "breed": { "type": "string" }, "coat": { "type": "string" }, "area": { "type": "string" },
+            "speedCm": { "type": "number", "minimum": 0.001 },
+            "dryWeatherMax": { "type": "number", "minimum": 0, "maximum": 1 },
+            "route": { "type": "array", "minItems": 2, "items": {
+              "type": "object", "additionalProperties": false, "required": ["world", "unreal", "restSeconds"],
+              "properties": { "world": { "$ref": "#/$defs/vec3" }, "unreal": { "$ref": "#/$defs/vec3" },
+                "restSeconds": { "type": "number", "minimum": 0 } }
+            } },
+            "clips": { "type": "array", "minItems": 2, "maxItems": 2, "items": {
+              "type": "object", "additionalProperties": false, "required": ["name", "seconds"],
+              "properties": { "name": { "enum": ["Kanel_Walk", "Kanel_Rest"] },
+                "seconds": { "type": "number", "minimum": 0.001 } }
+            } },
+            "source": { "type": "string" }
+          }
+        },
         "windowCoverings": { "type": "array", "description": "#2332: the exact source alternate of each original L1007 curtain and pleated blind part. Bounds are in Unreal centimetres.", "items": {
           "type": "object", "required": ["id", "kind", "name", "level", "room", "roomNormal", "drawn", "parts"],
           "properties": {
