@@ -1,0 +1,5 @@
+[
+  {"id":"campus-schoolyard","x":60,"z":-108,"feetY":6.78906,"yawDeg":129,"pitchDeg":-3,"lighting":"day"},
+  {"id":"campus-parking","x":59,"z":12,"feetY":-0.32334,"yawDeg":0,"pitchDeg":-4,"lighting":"day"},
+  {"id":"campus-football","x":-252,"z":-10,"feetY":2.2708,"yawDeg":42,"pitchDeg":-3,"lighting":"day"}
+]

@@ -1,6 +1,6 @@
 """#2279: render the START and courtyard views of the world map with the buildings' zones streamed in (verification).
 
-    UnrealEditor-Cmd.exe <uproject> -run=pythonscript "-script=<this file> <scene.json> <out dir> [view id,…]"
+    UnrealEditor-Cmd.exe <uproject> -run=pythonscript "-script=<this file> <scene.json> <out dir> [view id,…] [fallback zone,…]"
         -AllowCommandletRendering -RenderOffScreen -unattended -nosplash -nosound
 
 scene.json: `node tools/unreal-engine/pilot-scene.mjs measurements.json scene.json` for the cameras (the #2279 pair: the
@@ -25,7 +25,7 @@ MAP = "/Game/Lunden/Maps/L_Lunden"
 ZONES = ["l1007-entre", "hus-l", "kvarteret", "gard", "omgivning"]  # (#2280: the ground zones, full meshes too)
 
 
-def run(scene_path, out_dir, ids=None):
+def run(scene_path, out_dir, ids=None, fallback_zones=None):
     scene = json.loads(Path(scene_path).read_text(encoding="utf-8"))
     wanted = ids.split(",") if ids else [c["id"] for c in scene["cameras"]]
     if not u.EditorLoadingAndSavingUtils.load_map(MAP):
@@ -37,7 +37,7 @@ def run(scene_path, out_dir, ids=None):
         # A one-shot commandlet capture draws Nanite meshes as coarse loose panels (docs/verification/2279; still so
         # with the full fallback of importer version 5, #2298): draw the full meshes instead, in memory only (never
         # saved). set_nanite_settings rebuilds the render data; set_editor_property only flipped the flag (#2297).
-        for zone in ZONES:
+        for zone in (fallback_zones.split(",") if fallback_zones else ZONES):
             for path in u.EditorAssetLibrary.list_assets(f"/Game/Lunden/Generated/{zone}/StaticMeshes", recursive=True, include_folder=False):
                 mesh = u.EditorAssetLibrary.load_asset(path)
                 settings = mesh.get_editor_property("nanite_settings") if isinstance(mesh, u.StaticMesh) else None

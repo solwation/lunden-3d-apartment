@@ -75,17 +75,20 @@ export function recordParkedPart(parked, atom, matrix) {
 }
 
 export function parkedCollision(root, parked, zone) {
+  return footprintCollision(root, parked.footprints.filter(row => row.zone === zone), 'Web parked vehicle or rack footprint');
+}
+
+export function footprintCollision(root, footprints, source) {
   const cube = new THREE.BoxGeometry(), material = new THREE.MeshStandardMaterial({name:'collision',color:0xff00ff});
   let triangles = 0;
-  for (const {id,zone:target,foot,base,top} of parked.footprints) {
-    if (target !== zone) continue;
+  for (const {id,zone,foot,base,top} of footprints) {
     const [a,b,,d] = foot, x=(a[0]+foot[2][0])/2, z=(a[1]+foot[2][1])/2;
     const block = new THREE.Mesh(cube,material);
     block.name = id;
     block.scale.set(Math.hypot(b[0]-a[0],b[1]-a[1]),top-base,Math.hypot(d[0]-a[0],d[1]-a[1]));
     block.position.set(x,(base+top)/2,z);
     block.rotation.y = Math.atan2(a[1]-b[1], b[0]-a[0]);
-    block.userData = {id, kind:'collision', zone, source:'Web parked vehicle or rack footprint', materialKeys:['collision'],
+    block.userData = {id, kind:'collision', zone, source, materialKeys:['collision'],
       box: {x0:Math.min(...foot.map(p=>p[0])),x1:Math.max(...foot.map(p=>p[0])),
         y0:base,y1:top,z0:Math.min(...foot.map(p=>p[1])),z1:Math.max(...foot.map(p=>p[1]))}};
     root.add(block); triangles += 12;

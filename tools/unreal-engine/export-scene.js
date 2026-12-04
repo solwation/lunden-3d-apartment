@@ -40,6 +40,7 @@ import { hedgeTexture, hedgeProfile } from './hedge-texture.js';
 import { husLLayout } from '../../src/exterior.js';
 import { restPose } from '../../src/holdable.js';
 import { fallDamage } from '../../src/falldamage.js';
+import { CAMPUS_OBJECTS, addFootballNets, campusData, campusCollision } from './export-campus.js';
 import { parkedVehicles, recordParkedPart, parkedCollision, parkedMaterial } from './export-parked-vehicles.js';
 import { riverBedGeometry, riverGeometry, riverMaterialData } from './export-river.js';
 import { facadeLightingData } from './export-facade-lighting.js';
@@ -99,12 +100,18 @@ export function zoneTable(W, D, patio, husL = husLLayout(W)) {
     // east (the campus with its façades and windows, src/campusfacades.js) and south backdrops, the edge's houses and
     // land beyond the terrain (src/edgebackdrop.js), HepCat, the clock tower and Nordic Wellness. Built by the web's own
     // builders (src/sitebackdrop.js, src/southbackdrop.js, src/edgebackdrop.js, src/surroundings.js); `only` keeps their
-    // trees, the web's far LOD stand-ins and the later school yards, football site and campus car parks out. Not split:
+    // trees, the web's far LOD stand-ins and separately exported football site out. The east access batches
+    // include the yards and parking surfaces. Not split:
     // each backdrop mesh is one node. Listed last so every earlier zone's GLB and ids stay byte-identical. The box is a
     // guard round the edge backdrop's land (the furthest content), not a cut.
     { id: 'fond', what: 'the backdrop houses and land round the quarter: west, north, east (campus), south and edge backdrops, HepCat, the clock tower, Nordic Wellness (#2323)',
       status: 'exported', from: ['world', 'surroundings', 'surroundings-site'], only: BACKDROP,
       box: { x0: -3000, x1: 3000, z0: -3000, z1: 3000, y0: -100, y1: 300 } },
+    // #2603: schoolyard paving and parking already ship in fond, and parked cars in omgivning.
+    { id: 'campus', what: 'the static football site, its obstacles and the schoolyard approach (#2603)',
+      status: 'exported', from: ['world'], only: CAMPUS_OBJECTS, box: {
+        x0: C.SITE.backgroundGround.x0, x1: C.SITE.backgroundGround.x1,
+        z0: C.SITE.backgroundGround.z0, z1: C.SITE.backgroundGround.z1, y0: -30, y1: 40 } },
   ];
 }
 
@@ -149,7 +156,7 @@ const VEGETATION = { test({ object: o, kind }) {
 }, toString: () => `${VEGETATION_NAME} or a leaf material (src/foliage.js), not ${BACKDROP_NAME}, fallen leaves or furniture` };
 /** #2323: the backdrop houses and land (by the name of the object or one of its parents), never their trees (instanced
  *  trunks and crowns, a leaf material), the web's far LOD stand-ins (`… far`, `…-far`, src/sitebackdrop.js BatchLod),
- *  the school yards, the football site or the east campus car parks (G02 *Later*), fallen leaves or furniture. */
+ *  separately named school/football/car objects, fallen leaves or furniture. */
 const BACKDROP_HOUSES_NAME = /^(west-|north-|east-|south-|edge-|hepcat-|tower-clock|nordic-wellness)/;
 const BACKDROP_LEAVE_NAME = /^(east-lot-cars|school-|football|tree-)|-(trunks|crowns)$|[ -]far$/;
 const BACKDROP = { test({ object: o, kind }) {
@@ -480,7 +487,7 @@ function plainGeometry(g, keepColor) {
   return out;
 }
 
-export const DEFAULT_ZONES = ['l1007', 'l1007-uteplats', 'fixture', 'l1007-entre', 'hus-l', 'kvarteret', 'gard', 'omgivning', 'vegetation', 'fond'];
+export const DEFAULT_ZONES = ['l1007', 'l1007-uteplats', 'fixture', 'l1007-entre', 'hus-l', 'kvarteret', 'gard', 'omgivning', 'vegetation', 'fond', 'campus'];
 
 /** Convert GLB bytes without a whole-buffer array of one-character strings. */
 function glbBase64(buffer) {
@@ -687,6 +694,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     if (o.isMesh) return atoms.push({ object: o, kind: ctx.kind ?? null });
     for (const c of o.children) visit(c, ctx);
   };
+  const campus = wanted.includes('campus') ? campusData(world.football) : null;
+  if (campus) addFootballNets(world.football.object);
   visit(scene, {});
 
   // ---- zone, kind, id and source for each atom ----
@@ -752,6 +761,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     a.group = group;
     place(a, zone, box);
   }
+  if (campus && byZone.get('campus').length !== 2) throw Error('Campus export needs the football pitch and net meshes');
   const ids = new Set();
   const unique = (id) => { let u = id, n = 2; while (ids.has(u)) u = `${id}_${n++}`; ids.add(u); return u; };
   const pos = (p) => `${tag('x', p.x)}_${tag('z', p.z)}`;
@@ -801,7 +811,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
         && Math.abs(w.z0 - b.min.z) < 0.003 && Math.abs(w.z1 - b.max.z) < 0.003 && b.max.y - b.min.y > 2);
       a.kind = pw ? 'wall' : 'structure';
       a.name = a.object.name || null;
-      a.source = pw ? `data/plan.json#/floors/${pw.li}/walls/${pw.i}` : ZONES.find((z) => z.id === a.zone)?.split ? (GROUP_SOURCE[a.group] ?? null) : null;
+      a.source = a.zone === 'campus' ? 'src/footballmodel.js' : pw ? `data/plan.json#/floors/${pw.li}/walls/${pw.i}` : ZONES.find((z) => z.id === a.zone)?.split ? (GROUP_SOURCE[a.group] ?? null) : null;
       a.id = unique(`${pw ? 'wall' : 'mesh'}_${slug(a.name) ? slug(a.name) + '_' : ''}${lv}_${pos(c)}_${tag('y', c.y)}`);
     }
   }
@@ -1098,6 +1108,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const zone = ZONES.find((z) => z.id === zoneId);
     lookAtom = null;
     tris += parkedCollision(root, parked, zoneId);
+    if (zoneId === 'campus') tris += campusCollision(root, campus);
     if (zone.collision) tris += addCollision(root, world, zoneId, W, D, unique);
     roots[zoneId] = { root, triangles: Math.round(tris) };
   }
@@ -1335,6 +1346,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     blockers: parked.footprints.filter(v => wanted.includes(v.zone)),
   };
   for (const v of measurements.site.parkedVehicles.vehicles) if (!v.parts.length) throw Error('Missing parked vehicle: ' + v.id);
+  if (campus) measurements.site.campus = campus;
   measurements.site.riverSurface = riverMaterialData();
   measurements.site.leafLitter = leafLitterData(); // #2433
   measurements.site.gravelSurface = gravelSurfaceData(); // #2433

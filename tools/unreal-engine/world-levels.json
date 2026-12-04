@@ -117,6 +117,13 @@
       "builder": "import_world.py --zones fond",
       "streaming": "always",
       "what": "the backdrop houses and land round the quarter as imported from the web: the west, north, east (campus) and south backdrops, the edge's houses and land beyond the terrain, HepCat, the clock tower's hands and Nordic Wellness's lettering"
+    },
+    {
+      "package": "/Game/Lunden/Generated/campus/Level_campus",
+      "owner": "#2603",
+      "builder": "import_world.py --zones campus",
+      "streaming": "always",
+      "what": "the static football field, goals, nets and sidelines (benches and drinking fountain), with obstacle collision; the schoolyard surfaces and parking remain in fond, with parked vehicles and terrain collision in the existing levels"
     }
   ]
 }
