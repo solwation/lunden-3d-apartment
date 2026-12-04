@@ -4002,11 +4002,15 @@ equivalent input in these collections.
 **Display units and one reflection (#2410).** The sky term is in the web's radiance units, so the graph multiplies it by
 `river_material.display_gain()` = 2^−`EXPOSURE_BIAS` (read from `build_lighting.py`, part of the spec hash): the game's
 locked exposure is the web's exposure × 2^`EXPOSURE_BIAS`, and Unreal shows emissive as three.js does at exposure 1.
-Without it the reflected sky reached the screen at 0.17 of the web. The web has no environment map, so the water takes
-no reflection of Unreal's own: Metallic 0 and Specular 0, with the web's metalness folded into the diffuse colour
-(`COLORS.water` × (1 − 0.2)); on the edge mesh only the masked water (`WATER_SPECULAR`), while land and lying snow keep
-the engine default until #2424. The sun's glint on the ripples is not carried (#2362). Measured within ±4 % per channel of
+Without it the reflected sky reached the screen at 0.17 of the web. The water uses Metallic 0 with the web's metalness
+folded into the diffuse colour (`COLORS.water` × (1 − 0.2)). The base water colour measured within ±4 % per channel of
 the web in the valley and bridge views ([#2410](../verification/2410/README.md)).
+
+The authored world provides diffuse environment lighting and disables environment reflections (#2424). The near river
+uses a dielectric specular response for the existing directional light (#2362). The far water mask keeps Specular 0
+and the surrounding land retains its default specular response, including when snow lies. The bank tint and reflected
+sky still come from the river graph. The dots and leaves drifting past the bridge belong to the separate river habitat
+effect ([#2665](https://github.com/solwation/lunden-3d-apartment/issues/2665)).
 
 Run the two WSL checks after a world export. The first compares both GLBs with the source geometry and material
 keys. The second needs Linux DXC and VkRunner. It compiles the generated material bodies to Direct3D SM6 and

@@ -1,0 +1,56 @@
+{
+  "web-north-bank-no-glint.png": {
+    "width": 1440,
+    "height": 810,
+    "bytes": 1693891,
+    "sha256": "44dedee3734e05c390cdee28f2a7ecd077cc13baccb41433d2dc172cabb32fe7"
+  },
+  "web-north-bank.png": {
+    "width": 1440,
+    "height": 810,
+    "bytes": 1727434,
+    "sha256": "0cd280284c51e2aa6a183b76f0e9b6d2a7c1b9b0515876b15937b11cff3d258d"
+  },
+  "web-river-bridge.png": {
+    "width": 1440,
+    "height": 810,
+    "bytes": 1851813,
+    "sha256": "e228822db9a2a38c7c834236ff5d28bf6a5713b0156751bc18ba11b7cc23cb91"
+  },
+  "web-river-valley.png": {
+    "width": 1440,
+    "height": 810,
+    "bytes": 2159846,
+    "sha256": "8e85a88ccfd66984d629f3f3b67e72f403668851e651c8aaf3f02abda06729b7"
+  },
+  "windows-north-bank-after.png": {
+    "width": 1440,
+    "height": 810,
+    "bytes": 1332265,
+    "sha256": "2fc7091995ea2240c8d1a87c06202e8525e168f30f5499736141f3868e478683"
+  },
+  "windows-north-bank-before.png": {
+    "width": 1440,
+    "height": 810,
+    "bytes": 1317728,
+    "sha256": "39d53182174dc538dab14255e079ec5fa3accae9f8e1fd922aeac844dbdcd443"
+  },
+  "windows-river-bridge.png": {
+    "width": 1440,
+    "height": 810,
+    "bytes": 1689605,
+    "sha256": "4cce396a368f7729ac3265a9d96fc82512ca80e1db6bde936dfe36b87236eff9"
+  },
+  "windows-river-valley.png": {
+    "width": 1440,
+    "height": 810,
+    "bytes": 1662595,
+    "sha256": "4f2a4cfa9feb342ee4385bb3222e8fd397d205f8f1fb325afd76316fe35b8f84"
+  },
+  "windows-water-visibility-control.png": {
+    "width": 1440,
+    "height": 810,
+    "bytes": 1151148,
+    "sha256": "afc872d475d14db329e0668e448a69fe2ac8b89280dc2a36cd6f84d74533ecd0"
+  }
+}

@@ -1,0 +1,208 @@
+{
+  "mode": "baked candidate",
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "renderer": "PIE game viewport D3D12",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "waterActor": "/Game/Lunden/Generated/omgivning/UEDPIE_0_Level_omgivning.Level_omgivning:PersistentLevel.mesh_bridges-water_l0_xm500_z19012_ym705",
+  "savedMaterialSha256": "701f821bd8555c9ca482bd5e906e6d1485a0722cb1a857fd058ece19fb360b83",
+  "cameraResults": [
+    {
+      "xyz": [
+        5200.0,
+        9200.0,
+        162.0
+      ],
+      "yaw": 145.00000000000003,
+      "pitch": -14.0,
+      "horizontalFov": 104.50486755371094,
+      "view": "river",
+      "mode": "candidate",
+      "hour": 14.0,
+      "specular": 0.2,
+      "material": "/Game/Lunden/Generated/RiverMaterials/M_LundenRiverFlow.M_LundenRiverFlow",
+      "sunSpecular": 0.5,
+      "gameTime": 1.6352092176675797,
+      "sunVector": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    {
+      "xyz": [
+        1800.0,
+        12350.0,
+        -118.0
+      ],
+      "yaw": 180.0,
+      "pitch": -17.999999999999996,
+      "horizontalFov": 104.50486755371094,
+      "view": "river-bridge",
+      "mode": "candidate",
+      "hour": 14.0,
+      "specular": 0.2,
+      "material": "/Game/Lunden/Generated/RiverMaterials/M_LundenRiverFlow.M_LundenRiverFlow",
+      "sunSpecular": 0.5,
+      "gameTime": 2.0859533175826073,
+      "sunVector": [
+        -0.32902490691497244,
+        -0.4451924107027697,
+        -0.8327942891748524
+      ]
+    },
+    {
+      "xyz": [
+        1550.0,
+        12025.0,
+        -482.69191568801773
+      ],
+      "yaw": 121.99828338623048,
+      "pitch": -28.786066055297855,
+      "horizontalFov": 104.50486755371094,
+      "view": "river-sun-angle",
+      "mode": "candidate",
+      "hour": 18.0,
+      "specular": 0.2,
+      "material": "/Game/Lunden/Generated/RiverMaterials/M_LundenRiverFlow.M_LundenRiverFlow",
+      "sunSpecular": 0.5,
+      "gameTime": 2.431715313345194,
+      "sunVector": [
+        0.46441161979798495,
+        -0.7432634533680627,
+        -0.48154053441428335
+      ]
+    },
+    {
+      "xyz": [
+        1550.0,
+        12025.0,
+        -482.69191568801773
+      ],
+      "yaw": 121.99828338623048,
+      "pitch": -28.786066055297855,
+      "horizontalFov": 104.50486755371094,
+      "view": "river-sun-angle",
+      "mode": "calibration-0",
+      "hour": 18.0,
+      "specular": 0.0,
+      "material": "/Game/Lunden/Generated/RiverSurface2362Probe/M_ProbeWaterSpecular_0.M_ProbeWaterSpecular_0",
+      "sunSpecular": 0.5,
+      "gameTime": 2.431715313345194,
+      "sunVector": [
+        0.46441161979798495,
+        -0.7432634533680627,
+        -0.48154053441428335
+      ]
+    },
+    {
+      "xyz": [
+        1550.0,
+        12025.0,
+        -482.69191568801773
+      ],
+      "yaw": 121.99828338623048,
+      "pitch": -28.786066055297855,
+      "horizontalFov": 104.50486755371094,
+      "view": "river-sun-angle",
+      "mode": "calibration-15",
+      "hour": 18.0,
+      "specular": 0.15,
+      "material": "/Game/Lunden/Generated/RiverSurface2362Probe/M_ProbeWaterSpecular_15.M_ProbeWaterSpecular_15",
+      "sunSpecular": 0.5,
+      "gameTime": 2.431715313345194,
+      "sunVector": [
+        0.46441161979798495,
+        -0.7432634533680627,
+        -0.48154053441428335
+      ]
+    },
+    {
+      "xyz": [
+        1550.0,
+        12025.0,
+        -482.69191568801773
+      ],
+      "yaw": 121.99828338623048,
+      "pitch": -28.786066055297855,
+      "horizontalFov": 104.50486755371094,
+      "view": "river-sun-angle",
+      "mode": "calibration-25",
+      "hour": 18.0,
+      "specular": 0.25,
+      "material": "/Game/Lunden/Generated/RiverSurface2362Probe/M_ProbeWaterSpecular_25.M_ProbeWaterSpecular_25",
+      "sunSpecular": 0.5,
+      "gameTime": 2.431715313345194,
+      "sunVector": [
+        0.46441161979798495,
+        -0.7432634533680627,
+        -0.48154053441428335
+      ]
+    },
+    {
+      "xyz": [
+        1550.0,
+        12025.0,
+        -482.69191568801773
+      ],
+      "yaw": 121.99828338623048,
+      "pitch": -28.786066055297855,
+      "horizontalFov": 104.50486755371094,
+      "view": "river-sun-angle",
+      "mode": "calibration-50",
+      "hour": 18.0,
+      "specular": 0.5,
+      "material": "/Game/Lunden/Generated/RiverSurface2362Probe/M_ProbeWaterSpecular_50.M_ProbeWaterSpecular_50",
+      "sunSpecular": 0.5,
+      "gameTime": 2.431715313345194,
+      "sunVector": [
+        0.46441161979798495,
+        -0.7432634533680627,
+        -0.48154053441428335
+      ]
+    },
+    {
+      "xyz": [
+        1550.0,
+        12025.0,
+        -482.69191568801773
+      ],
+      "yaw": 121.99828338623048,
+      "pitch": -28.786066055297855,
+      "horizontalFov": 104.50486755371094,
+      "view": "river-sun-angle",
+      "mode": "candidate-no-sun-specular",
+      "hour": 18.0,
+      "specular": 0.2,
+      "material": "/Game/Lunden/Generated/RiverMaterials/M_LundenRiverFlow.M_LundenRiverFlow",
+      "sunSpecular": 0.0,
+      "gameTime": 2.431715313345194,
+      "sunVector": [
+        0.46441161979798495,
+        -0.7432634533680627,
+        -0.48154053441428335
+      ]
+    },
+    {
+      "xyz": [
+        1550.0,
+        12025.0,
+        -482.69191568801773
+      ],
+      "yaw": 121.99828338623048,
+      "pitch": -28.786066055297855,
+      "horizontalFov": 104.50486755371094,
+      "view": "river-sun-angle",
+      "mode": "candidate-restored",
+      "hour": 18.0,
+      "specular": 0.2,
+      "material": "/Game/Lunden/Generated/RiverMaterials/M_LundenRiverFlow.M_LundenRiverFlow",
+      "sunSpecular": 0.5,
+      "gameTime": 2.431715313345194,
+      "sunVector": [
+        0.46441161979798495,
+        -0.7432634533680627,
+        -0.48154053441428335
+      ]
+    }
+  ]
+}

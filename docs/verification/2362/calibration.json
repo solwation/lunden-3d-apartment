@@ -1,0 +1,123 @@
+{
+  "method": "Rec. 709 luma differences in original gamma-encoded PNG pixels, x/y right/bottom excluded.",
+  "roi": [
+    540,
+    295,
+    900,
+    515
+  ],
+  "away": [
+    200,
+    495,
+    420,
+    625
+  ],
+  "native": {
+    "0.15": {
+      "sunRegion": {
+        "n": 69810,
+        "above3": 30618,
+        "above10": 19089,
+        "peak": 132.397,
+        "mean": 17.869403652769158,
+        "residual3": 30644
+      },
+      "away": {
+        "n": 28600,
+        "above3": 0,
+        "above10": 0,
+        "peak": 1.4304,
+        "mean": 0.004807132867132851,
+        "residual3": 0
+      }
+    },
+    "0.2": {
+      "sunRegion": {
+        "n": 69810,
+        "above3": 32614,
+        "above10": 21421,
+        "peak": 133.1122,
+        "mean": 19.337130961176946,
+        "residual3": 32644
+      },
+      "away": {
+        "n": 28600,
+        "above3": 0,
+        "above10": 0,
+        "peak": 1.4304,
+        "mean": 0.006285104895104911,
+        "residual3": 0
+      }
+    },
+    "0.25": {
+      "sunRegion": {
+        "n": 69810,
+        "above3": 33867,
+        "above10": 22911,
+        "peak": 133.40099999999998,
+        "mean": 20.50472496776583,
+        "residual3": 33888
+      },
+      "away": {
+        "n": 28600,
+        "above3": 0,
+        "above10": 0,
+        "peak": 1.4304,
+        "mean": 0.008344342657342735,
+        "residual3": 0
+      }
+    },
+    "0.5": {
+      "sunRegion": {
+        "n": 69810,
+        "above3": 36202,
+        "above10": 25697,
+        "peak": 133.40099999999998,
+        "mean": 22.714049096114003,
+        "residual3": 36219
+      },
+      "away": {
+        "n": 28600,
+        "above3": 0,
+        "above10": 0,
+        "peak": 1.4304,
+        "mean": 0.013261307692307779,
+        "residual3": 0
+      }
+    }
+  },
+  "web": {
+    "sunRegion": {
+      "n": 79200,
+      "above3": 8189,
+      "above10": 3490,
+      "peak": 161.4836,
+      "mean": 3.1444922121213907,
+      "residual3": 8189
+    },
+    "away": {
+      "n": 28600,
+      "above3": 0,
+      "above10": 0,
+      "peak": 1,
+      "mean": 0.01545911188811199,
+      "residual3": 0
+    }
+  },
+  "candidateNoSunComparedTo0": {
+    "n": 69810,
+    "above3": 0,
+    "above10": 0,
+    "peak": 0,
+    "mean": 0,
+    "residual3": 0
+  },
+  "candidateRestore": {
+    "n": 69810,
+    "above3": 0,
+    "above10": 0,
+    "peak": 0,
+    "mean": 0,
+    "residual3": 0
+  }
+}
