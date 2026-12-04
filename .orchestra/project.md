@@ -243,16 +243,11 @@ before closing it. Follow the wider web port separately in #2327.
 
 This policy applies to the original project's signed stable channels for installed
 Unreal launchers on Windows and Linux x86_64 (#2510, #2513, user decisions 2026-11-28).
-For each platform, start a new release when any of the following applies to verified,
-unreleased Unreal changes on `main`:
-
-- Three substantial player-facing changes have landed for that platform (#2522,
-  user direction 2026-11-29). Use the delivered changes, so a single change tracked
-  across several issues counts once.
-- Significant development is ongoing and a daily update is due. Publish at least
-  once a day during that work when a new deliverable, verified candidate exists.
-- The implementation backlog drains.
-- Important fixes are ready, for example a couple of significant bugs have been fixed.
+After the Windows 0.2.14 release (#2657), batch verified, unreleased Unreal
+changes on `main` for a regular release roughly once a day per platform,
+measured from that platform's last stable promotion (user direction 2026-12-04).
+Publish when the daily update is due and a verified candidate is available.
+A verified critical bug fix can trigger an earlier release.
 
 At session start or resume, after an Unreal delivery, whenever the implementation queue
 drains, and at idle polls, the conductor compares each platform's installed stable channel
@@ -260,10 +255,11 @@ with the verified Unreal changes on `main`. Read `lunden-manifest.json` for Wind
 `lunden-manifest-linux-x64.json` for Linux on GitHub latest. Find each payload's promotion
 time and exact source revision in its release record. Carrying a platform's payload into
 a newer GitHub release leaves its daily check tied to the last update of that payload.
-Check existing release issues and conductor status for an active candidate. Assess
-significant changes and fixes from the delivered issues or changelog. Record the last
-published revision, why a release is due or what blocks it, and the next action per
-platform in session status. Run these checks inside active sessions on the existing polls.
+Check existing release issues and conductor status for an active candidate. Review
+the delivered issues or changelog for unreleased changes and any critical bug fix.
+Record the last published revision, why a release is due or what blocks it, and the
+next action per platform in session status. Run these checks inside active sessions
+on the existing polls.
 
 When due, create or reuse an original release issue covering the platform or platforms
 being updated. Start it when a release owner and slot are available. Record the
