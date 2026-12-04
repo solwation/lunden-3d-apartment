@@ -1,0 +1,1548 @@
+{
+  "base": "05e5d74a313586703b96ee685bda014ffe3df9eb",
+  "scene": {
+    "panel": "door_l0_x95_z1270__1",
+    "room": "L:0:Vardagsrum",
+    "viewport": [
+      640,
+      360
+    ],
+    "eyeUnrealCm": [
+      250,
+      820,
+      162
+    ],
+    "yawUnrealDeg": 97,
+    "pitchDeg": -4,
+    "horizontalUnrealFovDeg": 104.50486755371094,
+    "eyeWebM": [
+      2.5,
+      1.62,
+      8.2
+    ],
+    "yawWebDeg": 173,
+    "verticalWebFovDeg": 72,
+    "stockRuntime": "UE 5.8.4 / D3D12 / SM6",
+    "worldDate": "2026-06-21",
+    "stockClearHours": [
+      14,
+      22
+    ]
+  },
+  "rectanglesPx": {
+    "patio-paving": [
+      329,
+      216,
+      350,
+      230
+    ],
+    "courtyard-lawn": [
+      326,
+      187,
+      349,
+      193
+    ],
+    "far-brick": [
+      329,
+      143,
+      350,
+      151
+    ],
+    "inside-ceiling": [
+      321,
+      45,
+      349,
+      54
+    ],
+    "inside-wall": [
+      298,
+      77,
+      312,
+      96
+    ]
+  },
+  "webStockOptics": {
+    "day": {
+      "patio-paving": {
+        "stock": {
+          "meanY": 0.7709429159270426,
+          "meanGreenShare": 0.3395718304440759,
+          "medianRGB": [
+            231.0,
+            226.5,
+            217.0
+          ]
+        },
+        "hidden": {
+          "meanY": 0.7840963367654213,
+          "meanGreenShare": 0.3382625982313398,
+          "medianRGB": [
+            236.0,
+            227.5,
+            214.0
+          ]
+        },
+        "restored": {
+          "meanY": 0.7709429159270426,
+          "meanGreenShare": 0.3395718304440759,
+          "medianRGB": [
+            231.0,
+            226.5,
+            217.0
+          ]
+        },
+        "visibleOverHiddenY": 0.983224738821457,
+        "restoredOverStockY": 1.0,
+        "deltaRestoredY": 0.0,
+        "deltaHideY": 0.013153420838378782
+      },
+      "courtyard-lawn": {
+        "stock": {
+          "meanY": 0.42089504788517246,
+          "meanGreenShare": 0.6064188221209964,
+          "medianRGB": [
+            130.0,
+            189.0,
+            93.0
+          ]
+        },
+        "hidden": {
+          "meanY": 0.40035045659925905,
+          "meanGreenShare": 0.6418866015372636,
+          "medianRGB": [
+            124.0,
+            186.0,
+            77.0
+          ]
+        },
+        "restored": {
+          "meanY": 0.42089504788517246,
+          "meanGreenShare": 0.6064188221209964,
+          "medianRGB": [
+            130.0,
+            189.0,
+            93.0
+          ]
+        },
+        "visibleOverHiddenY": 1.0513165176841,
+        "restoredOverStockY": 1.0,
+        "deltaRestoredY": 0.0,
+        "deltaHideY": -0.020544591285913405
+      },
+      "far-brick": {
+        "stock": {
+          "meanY": 0.1608936252418646,
+          "meanGreenShare": 0.26690370461586255,
+          "medianRGB": [
+            140.0,
+            103.0,
+            93.0
+          ]
+        },
+        "hidden": {
+          "meanY": 0.13100508638917394,
+          "meanGreenShare": 0.2443959261312204,
+          "medianRGB": [
+            135.0,
+            90.0,
+            77.0
+          ]
+        },
+        "restored": {
+          "meanY": 0.1608936252418646,
+          "meanGreenShare": 0.26690370461586255,
+          "medianRGB": [
+            140.0,
+            103.0,
+            93.0
+          ]
+        },
+        "visibleOverHiddenY": 1.228147926744626,
+        "restoredOverStockY": 1.0,
+        "deltaRestoredY": 0.0,
+        "deltaHideY": -0.02988853885269066
+      },
+      "inside-ceiling": {
+        "stock": {
+          "meanY": 0.8140621235815975,
+          "meanGreenShare": 0.33511592904442383,
+          "medianRGB": [
+            244.0,
+            231.0,
+            216.0
+          ]
+        },
+        "hidden": {
+          "meanY": 0.8140621235815975,
+          "meanGreenShare": 0.33511592904442383,
+          "medianRGB": [
+            244.0,
+            231.0,
+            216.0
+          ]
+        },
+        "restored": {
+          "meanY": 0.8140621235815975,
+          "meanGreenShare": 0.33511592904442383,
+          "medianRGB": [
+            244.0,
+            231.0,
+            216.0
+          ]
+        },
+        "visibleOverHiddenY": 1.0,
+        "restoredOverStockY": 1.0,
+        "deltaRestoredY": 0.0,
+        "deltaHideY": 0.0
+      },
+      "inside-wall": {
+        "stock": {
+          "meanY": 0.5123646041007102,
+          "meanGreenShare": 0.3607285975138331,
+          "medianRGB": [
+            185.5,
+            184.5,
+            168.5
+          ]
+        },
+        "hidden": {
+          "meanY": 0.5123646041007102,
+          "meanGreenShare": 0.3607285975138331,
+          "medianRGB": [
+            185.5,
+            184.5,
+            168.5
+          ]
+        },
+        "restored": {
+          "meanY": 0.5123646041007102,
+          "meanGreenShare": 0.3607285975138331,
+          "medianRGB": [
+            185.5,
+            184.5,
+            168.5
+          ]
+        },
+        "visibleOverHiddenY": 1.0,
+        "restoredOverStockY": 1.0,
+        "deltaRestoredY": 0.0,
+        "deltaHideY": 0.0
+      }
+    },
+    "evening": {
+      "patio-paving": {
+        "stock": {
+          "meanY": 0.18693562700825095,
+          "meanGreenShare": 0.33992510713477736,
+          "medianRGB": [
+            127.0,
+            120.0,
+            110.0
+          ]
+        },
+        "hidden": {
+          "meanY": 0.07750566627478588,
+          "meanGreenShare": 0.3206602772105576,
+          "medianRGB": [
+            87.0,
+            77.5,
+            70.0
+          ]
+        },
+        "restored": {
+          "meanY": 0.18693562700825095,
+          "meanGreenShare": 0.33992510713477736,
+          "medianRGB": [
+            127.0,
+            120.0,
+            110.0
+          ]
+        },
+        "visibleOverHiddenY": 2.4118962650484925,
+        "restoredOverStockY": 1.0,
+        "deltaRestoredY": 0.0,
+        "deltaHideY": -0.10942996073346507
+      },
+      "courtyard-lawn": {
+        "stock": {
+          "meanY": 0.06306988244535312,
+          "meanGreenShare": 0.507226272231844,
+          "medianRGB": [
+            48.0,
+            73.0,
+            51.0
+          ]
+        },
+        "hidden": {
+          "meanY": 0.013911733290890205,
+          "meanGreenShare": 0.8524823281335132,
+          "medianRGB": [
+            2.0,
+            33.0,
+            3.0
+          ]
+        },
+        "restored": {
+          "meanY": 0.06306988244535312,
+          "meanGreenShare": 0.507226272231844,
+          "medianRGB": [
+            48.0,
+            73.0,
+            51.0
+          ]
+        },
+        "visibleOverHiddenY": 4.533574726209929,
+        "restoredOverStockY": 1.0,
+        "deltaRestoredY": 0.0,
+        "deltaHideY": -0.04915814915446292
+      },
+      "far-brick": {
+        "stock": {
+          "meanY": 0.048996376798541116,
+          "meanGreenShare": 0.3036519767005755,
+          "medianRGB": [
+            73.0,
+            59.0,
+            52.0
+          ]
+        },
+        "hidden": {
+          "meanY": 0.0071060643819181495,
+          "meanGreenShare": 0.154488164372507,
+          "medianRGB": [
+            39.0,
+            13.0,
+            4.0
+          ]
+        },
+        "restored": {
+          "meanY": 0.048996376798541116,
+          "meanGreenShare": 0.3036519767005755,
+          "medianRGB": [
+            73.0,
+            59.0,
+            52.0
+          ]
+        },
+        "visibleOverHiddenY": 6.895008849513894,
+        "restoredOverStockY": 1.0,
+        "deltaRestoredY": 0.0,
+        "deltaHideY": -0.041890312416622964
+      },
+      "inside-ceiling": {
+        "stock": {
+          "meanY": 0.228113573237499,
+          "meanGreenShare": 0.33475534313434746,
+          "medianRGB": [
+            144.0,
+            129.0,
+            110.0
+          ]
+        },
+        "hidden": {
+          "meanY": 0.228113573237499,
+          "meanGreenShare": 0.33475534313434746,
+          "medianRGB": [
+            144.0,
+            129.0,
+            110.0
+          ]
+        },
+        "restored": {
+          "meanY": 0.228113573237499,
+          "meanGreenShare": 0.33475534313434746,
+          "medianRGB": [
+            144.0,
+            129.0,
+            110.0
+          ]
+        },
+        "visibleOverHiddenY": 1.0,
+        "restoredOverStockY": 1.0,
+        "deltaRestoredY": 0.0,
+        "deltaHideY": 0.0
+      },
+      "inside-wall": {
+        "stock": {
+          "meanY": 0.09317711683738732,
+          "meanGreenShare": 0.3632027199877688,
+          "medianRGB": [
+            82.0,
+            70.5,
+            50.0
+          ]
+        },
+        "hidden": {
+          "meanY": 0.09317711683738732,
+          "meanGreenShare": 0.3632027199877688,
+          "medianRGB": [
+            82.0,
+            70.5,
+            50.0
+          ]
+        },
+        "restored": {
+          "meanY": 0.09317711683738732,
+          "meanGreenShare": 0.3632027199877688,
+          "medianRGB": [
+            82.0,
+            70.5,
+            50.0
+          ]
+        },
+        "visibleOverHiddenY": 1.0,
+        "restoredOverStockY": 1.0,
+        "deltaRestoredY": 0.0,
+        "deltaHideY": 0.0
+      }
+    }
+  },
+  "unrealStockOptics": {
+    "day": {
+      "patio-paving": {
+        "outsideCenter": {
+          "meanY": 0.7659822248484548,
+          "meanGreenShare": 0.33822755834035934,
+          "medianRGB": [
+            243,
+            233,
+            219
+          ]
+        },
+        "stock": {
+          "meanY": 0.7720985285404315,
+          "meanGreenShare": 0.33952599940226147,
+          "medianRGB": [
+            237.0,
+            229.0,
+            215.0
+          ]
+        },
+        "hidden": {
+          "meanY": 0.8061361374407935,
+          "meanGreenShare": 0.339435202587729,
+          "medianRGB": [
+            241.0,
+            233.0,
+            219.0
+          ]
+        },
+        "restored": {
+          "meanY": 0.7736795416889732,
+          "meanGreenShare": 0.33966099014259254,
+          "medianRGB": [
+            237.0,
+            229.0,
+            215.0
+          ]
+        },
+        "visibleOverHiddenY": 0.9577768477066172,
+        "restoredOverStockY": 1.0020476831519554,
+        "deltaRestoredY": 0.0015810131485417545,
+        "deltaHideY": 0.034037608900362004
+      },
+      "courtyard-lawn": {
+        "outsideCenter": {
+          "meanY": 0.2395654247653902,
+          "meanGreenShare": 0.7224556924975077,
+          "medianRGB": [
+            68,
+            129,
+            36
+          ]
+        },
+        "stock": {
+          "meanY": 0.20793886628033517,
+          "meanGreenShare": 0.7319657089019471,
+          "medianRGB": [
+            62.0,
+            122.0,
+            31.0
+          ]
+        },
+        "hidden": {
+          "meanY": 0.23286822848467734,
+          "meanGreenShare": 0.7234454455352788,
+          "medianRGB": [
+            67.0,
+            127.0,
+            35.0
+          ]
+        },
+        "restored": {
+          "meanY": 0.20920201658406967,
+          "meanGreenShare": 0.7313948019223981,
+          "medianRGB": [
+            62.0,
+            122.0,
+            31.0
+          ]
+        },
+        "visibleOverHiddenY": 0.892946485802023,
+        "restoredOverStockY": 1.0060746234041287,
+        "deltaRestoredY": 0.0012631503037345004,
+        "deltaHideY": 0.024929362204342165
+      },
+      "far-brick": {
+        "outsideCenter": {
+          "meanY": 0.1320533202421929,
+          "meanGreenShare": 0.26457415610483376,
+          "medianRGB": [
+            131,
+            93,
+            80
+          ]
+        },
+        "stock": {
+          "meanY": 0.09986291512726311,
+          "meanGreenShare": 0.25912456752242635,
+          "medianRGB": [
+            116.0,
+            79.0,
+            68.0
+          ]
+        },
+        "hidden": {
+          "meanY": 0.11495817070562102,
+          "meanGreenShare": 0.2622863839254103,
+          "medianRGB": [
+            122.0,
+            85.0,
+            74.0
+          ]
+        },
+        "restored": {
+          "meanY": 0.10068845096771772,
+          "meanGreenShare": 0.2594616919274678,
+          "medianRGB": [
+            116.0,
+            79.0,
+            68.0
+          ]
+        },
+        "visibleOverHiddenY": 0.8686891459241026,
+        "restoredOverStockY": 1.0082666907870912,
+        "deltaRestoredY": 0.0008255358404546109,
+        "deltaHideY": 0.015095255578357905
+      },
+      "inside-ceiling": {
+        "stock": {
+          "meanY": 0.8058686705059827,
+          "meanGreenShare": 0.33767706464139,
+          "medianRGB": [
+            242.0,
+            231.0,
+            215.0
+          ]
+        },
+        "hidden": {
+          "meanY": 0.8057101727888425,
+          "meanGreenShare": 0.33755232700161003,
+          "medianRGB": [
+            241.0,
+            231.0,
+            215.0
+          ]
+        },
+        "restored": {
+          "meanY": 0.8058104514874216,
+          "meanGreenShare": 0.3376689581041022,
+          "medianRGB": [
+            241.0,
+            231.0,
+            215.0
+          ]
+        },
+        "visibleOverHiddenY": 1.0001967180290048,
+        "restoredOverStockY": 0.9999277561956534,
+        "deltaRestoredY": -5.821901856106759e-05,
+        "deltaHideY": -0.00015849771714016025
+      },
+      "inside-wall": {
+        "stock": {
+          "meanY": 0.4051490153570184,
+          "meanGreenShare": 0.3633501297857894,
+          "medianRGB": [
+            164.0,
+            160.0,
+            135.0
+          ]
+        },
+        "hidden": {
+          "meanY": 0.4045574390836078,
+          "meanGreenShare": 0.3635511752461717,
+          "medianRGB": [
+            165.0,
+            160.0,
+            135.0
+          ]
+        },
+        "restored": {
+          "meanY": 0.40334168091104905,
+          "meanGreenShare": 0.36268699049822545,
+          "medianRGB": [
+            166.0,
+            161.0,
+            137.0
+          ]
+        },
+        "visibleOverHiddenY": 1.0014622800528663,
+        "restoredOverStockY": 0.995539087156915,
+        "deltaRestoredY": -0.0018073344459693663,
+        "deltaHideY": -0.00059157627341061
+      }
+    },
+    "evening": {
+      "patio-paving": {
+        "outsideCenter": {
+          "meanY": 0.11011832762457442,
+          "meanGreenShare": 0.3306153981056032,
+          "medianRGB": [
+            110,
+            94,
+            74
+          ]
+        },
+        "stock": {
+          "meanY": 0.09025053651076044,
+          "meanGreenShare": 0.3312026833524182,
+          "medianRGB": [
+            99.0,
+            82.0,
+            63.0
+          ]
+        },
+        "hidden": {
+          "meanY": 0.09878399284626212,
+          "meanGreenShare": 0.3308104003723053,
+          "medianRGB": [
+            102.0,
+            87.0,
+            68.0
+          ]
+        },
+        "restored": {
+          "meanY": 0.0904676531875474,
+          "meanGreenShare": 0.3311074771110651,
+          "medianRGB": [
+            99.0,
+            82.0,
+            63.0
+          ]
+        },
+        "visibleOverHiddenY": 0.9136149887281604,
+        "restoredOverStockY": 1.0024057106492776,
+        "deltaRestoredY": 0.00021711667678696311,
+        "deltaHideY": 0.008533456335501677
+      },
+      "courtyard-lawn": {
+        "outsideCenter": {
+          "meanY": 0.022636099972135112,
+          "meanGreenShare": 0.819766266654138,
+          "medianRGB": [
+            18,
+            48,
+            1
+          ]
+        },
+        "stock": {
+          "meanY": 0.021160588246175616,
+          "meanGreenShare": 0.7889964016716439,
+          "medianRGB": [
+            19.0,
+            46.0,
+            1.0
+          ]
+        },
+        "hidden": {
+          "meanY": 0.02243256314741358,
+          "meanGreenShare": 0.8051971934702961,
+          "medianRGB": [
+            18.0,
+            48.0,
+            1.0
+          ]
+        },
+        "restored": {
+          "meanY": 0.021199722057347964,
+          "meanGreenShare": 0.7895155265896482,
+          "medianRGB": [
+            19.0,
+            46.0,
+            1.0
+          ]
+        },
+        "visibleOverHiddenY": 0.943297834809188,
+        "restoredOverStockY": 1.0018493725560498,
+        "deltaRestoredY": 3.9133811172348265e-05,
+        "deltaHideY": 0.0012719749012379648
+      },
+      "far-brick": {
+        "outsideCenter": {
+          "meanY": 0.011150812395349548,
+          "meanGreenShare": 0.19978592483391294,
+          "medianRGB": [
+            45,
+            20,
+            8
+          ]
+        },
+        "stock": {
+          "meanY": 0.009965975214800908,
+          "meanGreenShare": 0.22298849478415086,
+          "medianRGB": [
+            41.0,
+            20.0,
+            7.0
+          ]
+        },
+        "hidden": {
+          "meanY": 0.009700864502172082,
+          "meanGreenShare": 0.19865278928195132,
+          "medianRGB": [
+            42.0,
+            18.0,
+            7.0
+          ]
+        },
+        "restored": {
+          "meanY": 0.009973877344892657,
+          "meanGreenShare": 0.22183731058328138,
+          "medianRGB": [
+            41.0,
+            20.0,
+            7.0
+          ]
+        },
+        "visibleOverHiddenY": 1.027328565672623,
+        "restoredOverStockY": 1.000792910871383,
+        "deltaRestoredY": 7.90213009174874e-06,
+        "deltaHideY": -0.00026511071262882643
+      },
+      "inside-ceiling": {
+        "stock": {
+          "meanY": 0.22929755898168414,
+          "meanGreenShare": 0.3367718994489826,
+          "medianRGB": [
+            143.0,
+            129.0,
+            110.0
+          ]
+        },
+        "hidden": {
+          "meanY": 0.22918338273532043,
+          "meanGreenShare": 0.33659798519610246,
+          "medianRGB": [
+            143.0,
+            129.0,
+            110.0
+          ]
+        },
+        "restored": {
+          "meanY": 0.2293644315659377,
+          "meanGreenShare": 0.3367126506178334,
+          "medianRGB": [
+            143.0,
+            129.0,
+            110.0
+          ]
+        },
+        "visibleOverHiddenY": 1.0004981872812986,
+        "restoredOverStockY": 1.000291641064783,
+        "deltaRestoredY": 6.68725842535578e-05,
+        "deltaHideY": -0.00011417624636370083
+      },
+      "inside-wall": {
+        "stock": {
+          "meanY": 0.09974555314253111,
+          "meanGreenShare": 0.3638043180739365,
+          "medianRGB": [
+            91.5,
+            78.0,
+            47.0
+          ]
+        },
+        "hidden": {
+          "meanY": 0.09983596551259236,
+          "meanGreenShare": 0.36440094466056977,
+          "medianRGB": [
+            90.5,
+            77.0,
+            46.0
+          ]
+        },
+        "restored": {
+          "meanY": 0.09936742616012358,
+          "meanGreenShare": 0.3641921983181623,
+          "medianRGB": [
+            91.5,
+            77.5,
+            47.0
+          ]
+        },
+        "visibleOverHiddenY": 0.9990943907879587,
+        "restoredOverStockY": 0.9962090843100824,
+        "deltaRestoredY": -0.0003781269824075367,
+        "deltaHideY": 9.041237006124359e-05
+      }
+    }
+  },
+  "sourceRoom": {
+    "zone": {
+      "key": "L:0:Vardagsrum",
+      "x": 2.8996024018175954,
+      "y": 1.3,
+      "z": 10.020001622849774
+    },
+    "native": [
+      289.96024018175956,
+      1002.0001622849774,
+      130
+    ],
+    "near": 0.05,
+    "far": 18,
+    "size": 64,
+    "window": {
+      "opacity": [
+        0.1,
+        0.34
+      ],
+      "gain": 3,
+      "unlit": 0.3,
+      "edge": [
+        0.06,
+        0.4
+      ]
+    },
+    "viewGateMaxY": 1270.4600000052155,
+    "material": {
+      "base": [
+        0.3967552307153359,
+        0.6038273388475408,
+        0.7681511472425809
+      ],
+      "opacity": 0.1,
+      "roughness": 0.02
+    },
+    "sampleDay": {
+      "opacity": 0.1,
+      "scale": 1
+    },
+    "sampleLit": {
+      "opacity": 0.31735146738623315,
+      "scale": 2.8112622282186095
+    },
+    "sampleUnlit": {
+      "opacity": 0.16520544021586994,
+      "scale": 1.5433786684655828
+    },
+    "lights": [
+      "furn_floorlamp_l0_x39_z882",
+      "furn_besta_l0_x42_z1055",
+      "furn_xmastree_l0_x82_z846",
+      "furn_tubelamp_l0_x539_z796",
+      "furn_symfonisk_l0_x455_z1230",
+      "room_vardagsrum_l0_x364_z1056"
+    ]
+  },
+  "candidate": {
+    "measurements": {
+      "day": {
+        "patio-paving": {
+          "stock": {
+            "y": 0.7737531668817483,
+            "greenShare": 0.33961713237647134
+          },
+          "candidate": {
+            "y": 0.8064601727568205,
+            "greenShare": 0.3395665788219002
+          },
+          "restored": {
+            "y": 0.7722727337940887,
+            "greenShare": 0.33985483783543924
+          },
+          "bMinusA": 0.03270700587507214,
+          "restoreAbs": 0.0014804330876596605
+        },
+        "courtyard-lawn": {
+          "stock": {
+            "y": 0.20782301113909984,
+            "greenShare": 0.731644259207082
+          },
+          "candidate": {
+            "y": 0.23295447130541846,
+            "greenShare": 0.7239791905962867
+          },
+          "restored": {
+            "y": 0.20771560709012477,
+            "greenShare": 0.731637146025619
+          },
+          "bMinusA": 0.02513146016631862,
+          "restoreAbs": 0.00010740404897507938
+        },
+        "far-brick": {
+          "stock": {
+            "y": 0.09987083787535904,
+            "greenShare": 0.2590798671445323
+          },
+          "candidate": {
+            "y": 0.1150631862882877,
+            "greenShare": 0.26198660729977497
+          },
+          "restored": {
+            "y": 0.09984362397741621,
+            "greenShare": 0.2588872137205239
+          },
+          "bMinusA": 0.015192348412928658,
+          "restoreAbs": 2.7213897942829357e-05
+        },
+        "inside-ceiling": {
+          "stock": {
+            "y": 0.8060717664049796,
+            "greenShare": 0.3379109354595972
+          },
+          "candidate": {
+            "y": 0.8056791719368571,
+            "greenShare": 0.3378074476031979
+          },
+          "restored": {
+            "y": 0.8062961448427969,
+            "greenShare": 0.33767029892802214
+          },
+          "bMinusA": -0.0003925944681224536,
+          "restoreAbs": 0.00022437843781730749
+        },
+        "inside-wall": {
+          "stock": {
+            "y": 0.4051882594221916,
+            "greenShare": 0.3635106713793599
+          },
+          "candidate": {
+            "y": 0.40488340284423685,
+            "greenShare": 0.36355394674796193
+          },
+          "restored": {
+            "y": 0.4049579549060478,
+            "greenShare": 0.36334284939746975
+          },
+          "bMinusA": -0.0003048565779547596,
+          "restoreAbs": 0.00023030451614380887
+        }
+      },
+      "evening": {
+        "patio-paving": {
+          "stock": {
+            "y": 0.0904535970415605,
+            "greenShare": 0.3310134924177229
+          },
+          "candidate": {
+            "y": 0.0926718423254259,
+            "greenShare": 0.34132229916378076
+          },
+          "restored": {
+            "y": 0.09052041066652691,
+            "greenShare": 0.3312444226933028
+          },
+          "bMinusA": 0.002218245283865397,
+          "restoreAbs": 6.681362496641086e-05
+        },
+        "courtyard-lawn": {
+          "stock": {
+            "y": 0.02115596821026393,
+            "greenShare": 0.788895994178139
+          },
+          "candidate": {
+            "y": 0.02702501185569138,
+            "greenShare": 0.6179238438898882
+          },
+          "restored": {
+            "y": 0.02115825751322779,
+            "greenShare": 0.7886203580055066
+          },
+          "bMinusA": 0.005869043645427452,
+          "restoreAbs": 2.2893029638614004e-06
+        },
+        "far-brick": {
+          "stock": {
+            "y": 0.010013510603440466,
+            "greenShare": 0.22336629678690342
+          },
+          "candidate": {
+            "y": 0.021986551787408222,
+            "greenShare": 0.34373026517242755
+          },
+          "restored": {
+            "y": 0.009983424154807534,
+            "greenShare": 0.22352924411762232
+          },
+          "bMinusA": 0.011973041183967756,
+          "restoreAbs": 3.00864486329315e-05
+        },
+        "inside-ceiling": {
+          "stock": {
+            "y": 0.2294695757377894,
+            "greenShare": 0.3368932921816254
+          },
+          "candidate": {
+            "y": 0.2294195562664926,
+            "greenShare": 0.3369184281826659
+          },
+          "restored": {
+            "y": 0.22903157473989877,
+            "greenShare": 0.33636942852165264
+          },
+          "bMinusA": -5.001947129679163e-05,
+          "restoreAbs": 0.0004380009978906252
+        },
+        "inside-wall": {
+          "stock": {
+            "y": 0.0992281102714658,
+            "greenShare": 0.36433923729265333
+          },
+          "candidate": {
+            "y": 0.09997413115259038,
+            "greenShare": 0.36422091381261507
+          },
+          "restored": {
+            "y": 0.10005041573809555,
+            "greenShare": 0.36475337466830066
+          },
+          "bMinusA": 0.0007460208811245761,
+          "restoreAbs": 0.0008223054666297441
+        }
+      },
+      "unlit": {
+        "patio-paving": {
+          "stock": {
+            "y": 0.0889644951529909,
+            "greenShare": 0.33036883076184326
+          },
+          "candidate": {
+            "y": 0.08470710603526575,
+            "greenShare": 0.33104958736845724
+          },
+          "restored": {
+            "y": 0.08887577408900693,
+            "greenShare": 0.33030086819482507
+          },
+          "bMinusA": -0.004257389117725149,
+          "restoreAbs": 8.872106398397084e-05
+        },
+        "courtyard-lawn": {
+          "stock": {
+            "y": 0.02032863761552332,
+            "greenShare": 0.8050508605067084
+          },
+          "candidate": {
+            "y": 0.019312046061546607,
+            "greenShare": 0.7968026805454538
+          },
+          "restored": {
+            "y": 0.020322004201809494,
+            "greenShare": 0.8051624234680124
+          },
+          "bMinusA": -0.0010165915539767124,
+          "restoreAbs": 6.633413713826031e-06
+        },
+        "far-brick": {
+          "stock": {
+            "y": 0.008527264930794202,
+            "greenShare": 0.19499766473101074
+          },
+          "candidate": {
+            "y": 0.008596345451733,
+            "greenShare": 0.211314483788808
+          },
+          "restored": {
+            "y": 0.008537922766143954,
+            "greenShare": 0.1953870131318169
+          },
+          "bMinusA": 6.908052093879818e-05,
+          "restoreAbs": 1.0657835349751899e-05
+        },
+        "inside-ceiling": {
+          "stock": {
+            "y": 0.12696915640934367,
+            "greenShare": 0.3385755586749378
+          },
+          "candidate": {
+            "y": 0.12700207360709556,
+            "greenShare": 0.33873709900751026
+          },
+          "restored": {
+            "y": 0.12697023165954127,
+            "greenShare": 0.3385836267704523
+          },
+          "bMinusA": 3.2917197751891614e-05,
+          "restoreAbs": 1.0752501976019069e-06
+        },
+        "inside-wall": {
+          "stock": {
+            "y": 0.08024742953082349,
+            "greenShare": 0.368469841002164
+          },
+          "candidate": {
+            "y": 0.0801077787197134,
+            "greenShare": 0.3678847352562004
+          },
+          "restored": {
+            "y": 0.08007521860512665,
+            "greenShare": 0.367630343864764
+          },
+          "bMinusA": -0.00013965081111008693,
+          "restoreAbs": 0.0001722109256968446
+        }
+      },
+      "evening-missing-probe": {
+        "patio-paving": {
+          "stock": {
+            "y": 0.09060015964683509,
+            "greenShare": 0.3311989559861516
+          },
+          "candidate": {
+            "y": 0.09035776863724705,
+            "greenShare": 0.331105303983193
+          },
+          "restored": {
+            "y": 0.09031350315670664,
+            "greenShare": 0.33089948263250324
+          },
+          "bMinusA": -0.00024239100958803328,
+          "restoreAbs": 0.00028665649012844796
+        },
+        "courtyard-lawn": {
+          "stock": {
+            "y": 0.02118095388405622,
+            "greenShare": 0.7888638205636835
+          },
+          "candidate": {
+            "y": 0.021142656922797966,
+            "greenShare": 0.7890061649028166
+          },
+          "restored": {
+            "y": 0.021178093054328953,
+            "greenShare": 0.7893271964525679
+          },
+          "bMinusA": -3.8296961258253714e-05,
+          "restoreAbs": 2.860829727266423e-06
+        },
+        "far-brick": {
+          "stock": {
+            "y": 0.010046797248533645,
+            "greenShare": 0.22362697560589095
+          },
+          "candidate": {
+            "y": 0.010052052126925677,
+            "greenShare": 0.2236271788565314
+          },
+          "restored": {
+            "y": 0.009973362020855844,
+            "greenShare": 0.22230085160237778
+          },
+          "bMinusA": 5.254878392032397e-06,
+          "restoreAbs": 7.343522767780039e-05
+        },
+        "inside-ceiling": {
+          "stock": {
+            "y": 0.2292624925784116,
+            "greenShare": 0.3365073447671885
+          },
+          "candidate": {
+            "y": 0.2293231830894112,
+            "greenShare": 0.33668118815663606
+          },
+          "restored": {
+            "y": 0.22924869218191185,
+            "greenShare": 0.336432803763339
+          },
+          "bMinusA": 6.069051099957812e-05,
+          "restoreAbs": 1.380039649975795e-05
+        },
+        "inside-wall": {
+          "stock": {
+            "y": 0.09927384933909832,
+            "greenShare": 0.36398841355789113
+          },
+          "candidate": {
+            "y": 0.09911520764402079,
+            "greenShare": 0.3639031746838343
+          },
+          "restored": {
+            "y": 0.10000798743175715,
+            "greenShare": 0.36410915319061293
+          },
+          "bMinusA": -0.00015864169507752435,
+          "restoreAbs": 0.0007341380926588342
+        }
+      },
+      "evening-exterior": {
+        "center-door": {
+          "stock": {
+            "y": 0.15484419644041542,
+            "greenShare": 0.33972005198951655
+          },
+          "candidate": {
+            "y": 0.15486903059638427,
+            "greenShare": 0.3397626050843432
+          },
+          "restored": {
+            "y": 0.15494349436063032,
+            "greenShare": 0.3397204548619444
+          },
+          "bMinusA": 2.4834155968850302e-05,
+          "restoreAbs": 9.929792021490247e-05
+        },
+        "full": {
+          "stock": {
+            "y": 0.068418469775922,
+            "greenShare": 0.2655747036932503
+          },
+          "candidate": {
+            "y": 0.06840524245589735,
+            "greenShare": 0.26548391225331414
+          },
+          "restored": {
+            "y": 0.06834339754339994,
+            "greenShare": 0.26571955785673995
+          },
+          "bMinusA": -1.3227320024650213e-05,
+          "restoreAbs": 7.507223252206652e-05
+        }
+      }
+    },
+    "controls": {
+      "day:stock-restored": true,
+      "day:no-op": false,
+      "evening:stock-restored": true,
+      "evening:interior": true,
+      "unlit:stock-restored": true,
+      "unlit:interior": true,
+      "evening-missing-probe:stock-restored": true,
+      "evening-missing-probe:no-op": true,
+      "evening-exterior:stock-restored": true,
+      "evening-exterior:no-op": true
+    },
+    "eveningTowardWeb": {
+      "patio-paving": {
+        "webStock": {
+          "y": 0.18693562700825095,
+          "greenShare": 0.33992510713477736
+        },
+        "nativeStock": {
+          "y": 0.0904535970415605,
+          "greenShare": 0.3310134924177229
+        },
+        "nativeCandidate": {
+          "y": 0.0926718423254259,
+          "greenShare": 0.34132229916378076
+        },
+        "towardWebY": 0.002218245283865397,
+        "stockAbsDeltaY": 0.09648202996669045,
+        "candidateAbsDeltaY": 0.09426378468282505,
+        "unlitGainRelativeToLit": -1.9192598531333054
+      },
+      "courtyard-lawn": {
+        "webStock": {
+          "y": 0.06306988244535312,
+          "greenShare": 0.507226272231844
+        },
+        "nativeStock": {
+          "y": 0.02115596821026393,
+          "greenShare": 0.788895994178139
+        },
+        "nativeCandidate": {
+          "y": 0.02702501185569138,
+          "greenShare": 0.6179238438898882
+        },
+        "towardWebY": 0.005869043645427452,
+        "stockAbsDeltaY": 0.041913914235089195,
+        "candidateAbsDeltaY": 0.03604487058966174,
+        "unlitGainRelativeToLit": -0.17321247129738673
+      },
+      "far-brick": {
+        "webStock": {
+          "y": 0.048996376798541116,
+          "greenShare": 0.3036519767005755
+        },
+        "nativeStock": {
+          "y": 0.010013510603440466,
+          "greenShare": 0.22336629678690342
+        },
+        "nativeCandidate": {
+          "y": 0.021986551787408222,
+          "greenShare": 0.34373026517242755
+        },
+        "towardWebY": 0.011973041183967754,
+        "stockAbsDeltaY": 0.03898286619510065,
+        "candidateAbsDeltaY": 0.027009825011132894,
+        "unlitGainRelativeToLit": 0.005769672038821596
+      }
+    }
+  },
+  "gpuReadback": {
+    "measurements": {
+      "day-ready": {
+        "patio-paving": {
+          "stock": {
+            "y": 0.77133508654272,
+            "greenShare": 0.33948235712421404
+          },
+          "candidate": {
+            "y": 0.7701706590399765,
+            "greenShare": 0.33957267556929055
+          },
+          "restored": {
+            "y": 0.7727999103894673,
+            "greenShare": 0.33963894246517196
+          },
+          "restoreAbs": 0.0014648238467472874,
+          "bMinusA": -0.0011644275027434814
+        },
+        "courtyard-lawn": {
+          "stock": {
+            "y": 0.2089940112335703,
+            "greenShare": 0.7318617272381231
+          },
+          "candidate": {
+            "y": 0.20886376805197465,
+            "greenShare": 0.7316798150250133
+          },
+          "restored": {
+            "y": 0.20781913846054503,
+            "greenShare": 0.7316126877453966
+          },
+          "restoreAbs": 0.0011748727730252762,
+          "bMinusA": -0.0001302431815956573
+        },
+        "far-brick": {
+          "stock": {
+            "y": 0.10040258600856765,
+            "greenShare": 0.25956755737201764
+          },
+          "candidate": {
+            "y": 0.10060731799325733,
+            "greenShare": 0.26001997356409084
+          },
+          "restored": {
+            "y": 0.09982335218196507,
+            "greenShare": 0.2591494301018962
+          },
+          "restoreAbs": 0.0005792338266025765,
+          "bMinusA": 0.00020473198468967668
+        },
+        "inside-ceiling": {
+          "stock": {
+            "y": 0.8061598614135851,
+            "greenShare": 0.33787003857724707
+          },
+          "candidate": {
+            "y": 0.8060266491778716,
+            "greenShare": 0.3377565820078382
+          },
+          "restored": {
+            "y": 0.8062030937874959,
+            "greenShare": 0.3377505194966365
+          },
+          "restoreAbs": 4.3232373910795374e-05,
+          "bMinusA": -0.00013321223571349794
+        },
+        "inside-wall": {
+          "stock": {
+            "y": 0.4035941428570904,
+            "greenShare": 0.3632741439292831
+          },
+          "candidate": {
+            "y": 0.40296490111989597,
+            "greenShare": 0.36332543757606384
+          },
+          "restored": {
+            "y": 0.4048573303422079,
+            "greenShare": 0.3634851780614698
+          },
+          "restoreAbs": 0.0012631874851175007,
+          "bMinusA": -0.0006292417371944192
+        }
+      },
+      "day-missing-probe": {
+        "patio-paving": {
+          "stock": {
+            "y": 0.7742385919333543,
+            "greenShare": 0.33946770099494944
+          },
+          "candidate": {
+            "y": 0.7739750765360573,
+            "greenShare": 0.33958171735419623
+          },
+          "restored": {
+            "y": 0.7738927126264002,
+            "greenShare": 0.3396830819457554
+          },
+          "restoreAbs": 0.00034587930695406666,
+          "bMinusA": -0.00026351539729696505
+        },
+        "courtyard-lawn": {
+          "stock": {
+            "y": 0.208623744845979,
+            "greenShare": 0.7316093114780681
+          },
+          "candidate": {
+            "y": 0.20807858132804757,
+            "greenShare": 0.7318350571820369
+          },
+          "restored": {
+            "y": 0.20889174719582737,
+            "greenShare": 0.7318625064214097
+          },
+          "restoreAbs": 0.0002680023498483619,
+          "bMinusA": -0.0005451635179314351
+        },
+        "far-brick": {
+          "stock": {
+            "y": 0.09976018580027782,
+            "greenShare": 0.25936972648738194
+          },
+          "candidate": {
+            "y": 0.0999002818519283,
+            "greenShare": 0.2588845067975358
+          },
+          "restored": {
+            "y": 0.10000291413327998,
+            "greenShare": 0.2592311053870912
+          },
+          "restoreAbs": 0.00024272833300216512,
+          "bMinusA": 0.00014009605165048178
+        },
+        "inside-ceiling": {
+          "stock": {
+            "y": 0.8055423086502066,
+            "greenShare": 0.33758751953840177
+          },
+          "candidate": {
+            "y": 0.806522384476085,
+            "greenShare": 0.3379704012357722
+          },
+          "restored": {
+            "y": 0.8055991733565985,
+            "greenShare": 0.3376113042535146
+          },
+          "restoreAbs": 5.686470639187924e-05,
+          "bMinusA": 0.0009800758258784459
+        },
+        "inside-wall": {
+          "stock": {
+            "y": 0.4045904911114029,
+            "greenShare": 0.36353552480360646
+          },
+          "candidate": {
+            "y": 0.40481776850786466,
+            "greenShare": 0.3635688529412134
+          },
+          "restored": {
+            "y": 0.4030893252446228,
+            "greenShare": 0.3628881348183603
+          },
+          "restoreAbs": 0.0015011658667800631,
+          "bMinusA": 0.00022727739646177803
+        }
+      }
+    },
+    "controls": {
+      "day-ready:stock-restored": true,
+      "day-ready:no-op": true,
+      "day-missing-probe:stock-restored": true,
+      "day-missing-probe:no-op": true
+    },
+    "gpu": {
+      "day": {
+        "probeTerms": {
+          "gpu": [
+            1.0,
+            1.0,
+            0.0
+          ],
+          "expected": [
+            1.0,
+            1.0,
+            0.0
+          ],
+          "matched": true
+        },
+        "missingProbeTerms": {
+          "gpu": [
+            1.0,
+            1.0,
+            0.0
+          ],
+          "expected": [
+            1.0,
+            1.0,
+            0.0
+          ],
+          "matched": true
+        }
+      },
+      "evening": {
+        "probeTerms": {
+          "gpu": [
+            0.12451171875,
+            1.0,
+            0.9052734375
+          ],
+          "expected": [
+            0.12452149391174316,
+            1.0,
+            0.9056311141093047
+          ],
+          "matched": true
+        },
+        "missingProbeTerms": {
+          "gpu": [
+            0.12451171875,
+            1.0,
+            0.0
+          ],
+          "expected": [
+            0.12452149391174316,
+            1.0,
+            0.0
+          ],
+          "matched": true
+        }
+      },
+      "unlit": {
+        "probeTerms": {
+          "gpu": [
+            0.12451171875,
+            1.0,
+            0.271484375
+          ],
+          "expected": [
+            0.12452149391174316,
+            1.0,
+            0.2716893342327914
+          ],
+          "matched": true
+        },
+        "missingProbeTerms": {
+          "gpu": [
+            0.12451171875,
+            1.0,
+            0.0
+          ],
+          "expected": [
+            0.12452149391174316,
+            1.0,
+            0.0
+          ],
+          "matched": true
+        }
+      }
+    }
+  },
+  "packages": {
+    "baselineAuthoredCount": 295,
+    "baselineGeneratedFileCount": 6644,
+    "privatePrototypeGeneratedAdditionCount": 5,
+    "checkedFinalGeneratedInventorySha256": "9fa018c99a97a14dfa7c5a375a0f1bfc49aaae2f3455b8bd652e0c4a8c3697dd"
+  }
+}
