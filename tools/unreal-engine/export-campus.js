@@ -8,10 +8,10 @@ import { renderedTerrainY } from '../../src/surroundings.js';
 import { webToUnrealRounded } from './coordinates.mjs';
 import { footprintCollision } from './export-parked-vehicles.js';
 
-const FOOTBALL_NAME = /^football-static$/;
+const CAMPUS_MESH_NAMES = /^(football-static|school-swing-seats)$/;
 export const CAMPUS_OBJECTS = {
-  test: ({ object }) => FOOTBALL_NAME.test(object.name),
-  toString: () => String(FOOTBALL_NAME),
+  test: ({ object }) => CAMPUS_MESH_NAMES.test(object.name),
+  toString: () => String(CAMPUS_MESH_NAMES),
 };
 
 export function addFootballNets(football) {

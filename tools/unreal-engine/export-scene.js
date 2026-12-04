@@ -771,6 +771,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     a.kind = pw ? 'wall' : 'structure';
     a.name = a.object.name || null;
     a.source = a.zone === 'campus' ? 'src/footballmodel.js' : pw ? `data/plan.json#/floors/${pw.li}/walls/${pw.i}` : ZONES.find((z) => z.id === a.zone)?.split ? (GROUP_SOURCE[a.group] ?? null) : null;
+    if (a.name === 'school-swing-seats') a.source = 'src/outdoorseats.js';
     a.id = unique(`${pw ? 'wall' : 'mesh'}_${slug(a.name) ? slug(a.name) + '_' : ''}${lv}_${pos(c)}_${tag('y', c.y)}`);
   };
   for (const list of byZone.values()) for (const a of list) {
@@ -1337,7 +1338,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     // Three mesh/geometry allocations draw UUIDs from Math.random. Leave the existing zones' seeded resources
     // (including the tap splash canvas) untouched by constructing the new zone after their GLBs are written.
     const campusZone = ZONES.find(z => z.id === 'campus'), list = byZone.get('campus');
-    if (list.length !== 1) throw Error('Campus export needs the source football pitch mesh');
+    if (!list.some(({ object }) => object.name === 'football-static')) throw Error('Campus export needs the source football pitch mesh');
     const net = addFootballNets(world.football.object);
     const atom = { object: net };
     place(atom, campusZone, visibleBox(net));
@@ -1395,7 +1396,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const atomIdOf = new Map(); // web object -> exported node id (furniture: the piece, whose parts carry parent:<id>)
     for (const list of byZone.values()) for (const a of list) if (a.instance === undefined && a.id) atomIdOf.set(a.object, a.id);
     const idOf = (o) => { for (; o; o = o.parent) if (atomIdOf.has(o)) return atomIdOf.get(o); return null; };
-    const p = playerData({ world, core: extra.core ?? null, garage: extra.garage ?? null, idOf });
+    const p = playerData({ world, core: extra.core ?? null, garage: extra.garage ?? null, idOf, byZone });
     Object.assign(measurements.spawn, { surface: p.surface, rest: p.rest, respawn: p.respawn });
     playerReport = p.report;
   } catch (e) { playerReport = { error: String(e?.stack ?? e) }; }

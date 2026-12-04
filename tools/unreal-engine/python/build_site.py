@@ -13,7 +13,8 @@ therefore writes /Game/Lunden/Generated/SiteWorld/Level_site_collision, which co
 zones: for every walkable node that the export lists in measurements.json `ground.collision` (terrain, asphalt,
 paving, park paths, the road bridge's asphalt, the timber bridge, the bus platform) a copy of its imported mesh with
 Nanite off (the full mesh), complex-as-simple and double-sided collision, placed with the imported actor's transform
-and hidden in game. The water surface, kerbs, street furniture and parked cars get no collision here.
+and hidden in game. #2604 adds simple blockers around courtyard seating, the swing frame and the two bus shelters
+from `spawn.rest.outdoorBlockers`. The water surface, kerbs and parked cars get no collision here.
 
 The folder is SiteWorld, next to L1007World: Generated/<zone>/ belongs to the importer. Nothing here is versioned
 (Content/Lunden/Generated/ is ignored). The build is skipped when the zones' import fingerprints, the collision list,
@@ -57,15 +58,15 @@ def level(zone):
     return f"/Game/Lunden/Generated/{zone}/Level_{zone}"
 
 
-def ground_list(export_dir):
+def collision_rows(export_dir):
     measurements = json.loads((Path(export_dir) / "measurements.json").read_text(encoding="utf-8"))
     ground = measurements.get("ground")
     if not ground or not ground.get("collision"):
         raise RuntimeError("measurements.json has no `ground.collision`: export with the zones gard and omgivning (#2280)")
-    return ground["collision"]
+    return ground["collision"], measurements["spawn"].get("rest", {}).get("outdoorBlockers", [])
 
 
-def inputs(collision):
+def inputs(collision, blockers):
     stamps = {}
     for zone in ZONES:
         path = content / f"Lunden/Generated/{zone}/import-stamp.json"
@@ -73,7 +74,7 @@ def inputs(collision):
             raise RuntimeError(f"Zone {zone} is not imported: run import_world.py --zones {','.join(ZONES)}")
         stamp = json.loads(path.read_text(encoding="utf-8"))
         stamps[zone] = {"fingerprint": stamp["contentFingerprint"], "glb": stamp["export"]["sha256"]}
-    listed = hashlib.sha256(json.dumps(collision, sort_keys=True).encode()).hexdigest()
+    listed = hashlib.sha256(json.dumps([collision, blockers], sort_keys=True).encode()).hexdigest()
     return {"zones": stamps, "collision": listed, "builder": text_sha(__file__), "engine": u.SystemLibrary.get_engine_version()}
 
 
@@ -103,7 +104,7 @@ def collect(collision):
     return found
 
 
-def build(found):
+def build(found, blockers):
     tools = u.AssetToolsHelpers.get_asset_tools()
     assets = u.EditorAssetLibrary
     if assets.does_directory_exist(FOLDER):
@@ -141,6 +142,18 @@ def build(found):
         actor.set_actor_hidden_in_game(True)
         actor.tags = [u.Name(t) for t in TAGS + ["zone:" + zone, "source:" + node]]
         actor.set_actor_transform(transform, False, False)
+    if blockers:
+        cube = assets.load_asset("/Engine/BasicShapes/Cube.Cube")  # simple 100 cm cube
+        for box in blockers:
+            actor = spawner.spawn_actor_from_class(u.StaticMeshActor, u.Vector(*box["centre"]["unreal"]),
+                                                   u.Rotator(yaw=box["yaw"]))
+            actor.set_actor_label("Outdoor seat collision " + box["id"])
+            comp = actor.static_mesh_component
+            comp.set_static_mesh(cube)
+            comp.set_collision_profile_name("BlockAll")
+            actor.set_actor_scale3d(u.Vector(*(v / 50 for v in box["extentCm"])))
+            actor.set_actor_hidden_in_game(True)
+            actor.tags = [u.Name(t) for t in ("kind:collision", "derived:outdoor-rest-collision", "source:" + box["id"])]
     if not u.EditorLoadingAndSavingUtils.save_map(world, TARGET):
         raise RuntimeError("Cannot save " + TARGET)
     u.EditorLoadingAndSavingUtils.new_blank_map(False)
@@ -150,18 +163,18 @@ def build(found):
 def main(argv):
     args = [a for a in argv if a and a != "--force"]
     export_dir = args[0] if args else os.path.join(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()), "Import")
-    collision = ground_list(export_dir)
-    wanted = inputs(collision)
+    collision, blockers = collision_rows(export_dir)
+    wanted = inputs(collision, blockers)
     if "--force" not in argv and unchanged(wanted):
         u.log(f"LUNDEN_SITE_BUILD skipped, unchanged since the imports of {', '.join(ZONES)}")
     else:
         found = collect(collision)
-        triangles = build(found)
+        triangles = build(found, blockers)
         files = {p.relative_to(out_dir).as_posix(): sha(p) for p in package_files()}
         stamp_path.write_text(json.dumps({"inputs": wanted, "files": files}, indent=1, sort_keys=True) + "\n",
                               encoding="utf-8")
         u.log(f"LUNDEN_SITE_BUILD {TARGET}: {len(found)} walkable meshes with complex collision ({triangles} triangles) "
-              f"from {', '.join(ZONES)}, {len(files)} packages")
+              f"from {', '.join(ZONES)}, {len(blockers)} outdoor seat blockers, {len(files)} packages")
     u.log("LUNDEN_SITE_BUILD_OK")
 
 

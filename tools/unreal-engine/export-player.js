@@ -9,7 +9,9 @@ import { stepInfo } from '../../src/stepsurface.js';
 import { Player } from '../../src/player.js';
 import { restAnchor } from '../../src/rest.js';
 import { safeRespawnPoint } from '../../src/respawn.js';
-import { groundY } from '../../src/surroundings.js';
+import { groundY, renderedTerrainY } from '../../src/surroundings.js';
+import { B as BUS, busStopSegments } from '../../src/busstopgeo.js';
+import { schoolWallPlan } from '../../src/schoolwall.js';
 import { parkDeckAt } from '../../src/riverpark.js';
 import { webToUnrealRounded, webYawToUnrealYaw, webPitchToUnrealPitch, roundCm } from './coordinates.mjs';
 
@@ -312,22 +314,105 @@ export function networkRestRoot(sp) {
   return { baseCm: webToUnrealRounded(root), perBodyScaleCm: webToUnrealRounded(full.map((v, i) => v - root[i])) };
 }
 
-/** Rest spots (src/rest.js restTarget): every furniture target with `kind: 'rest'` whose piece is an exported node. */
-function restData(world, idOf) {
+/** Outdoor pick meshes are invisible in the web scene. Associate their anchors with the exported visible batch instead. */
+function outdoorRestTargets(world, byZone) {
+  const visuals = new Map();
+  for (const list of byZone.values()) for (const atom of list) {
+    const obj = atom.splitFrom ?? atom.object;
+    let family = obj.userData.unrealRestFamily;
+    if (['bus-stop-furniture', 'school-swing-seats', 'football-static'].includes(obj.name)) family = obj.name;
+    else if (/^(west|north|east|south)-access(-\d+)?$/.test(obj.name)) family = 'school-bench';
+    if (!family) for (let parent = obj.parent; parent; parent = parent.parent) {
+      if (parent.name === 'patio-decor' || parent.name === 'terrace-decor') { family = parent.name; break; }
+    }
+    if (!family) continue;
+    if (!visuals.has(family)) visuals.set(family, []);
+    visuals.get(family).push(atom);
+  }
+  const targets = [];
+  const add = (target, id, type, family) => {
+    const { x, y, z } = target.pickable.position;
+    const atom = visuals.get(family)?.find(({ box }) => x >= box.min.x - 0.1 && x <= box.max.x + 0.1
+      && z >= box.min.z - 0.1 && z <= box.max.z + 0.1 && y >= box.min.y - 0.1 && y <= box.max.y + 1);
+    targets.push({ target, item: atom?.id, outdoor: { id, type, zone: atom?.zone } });
+  };
+  for (const target of world.courtyardTargets ?? []) {
+    if (target.kind !== 'rest') continue;
+    const { x, z } = target.pickable.position;
+    const type = target.swing ? 'swing' : target.pickable.geometry.parameters.width > 1.6 ? 'pergola-bench' : 'bench';
+    add(target, `courtyard-${type}-${r4(x)}-${r4(z)}`, type, target.swing ? 'courtyard-swing' : 'courtyard-bench');
+  }
+  for (const target of world.outdoorTargets ?? []) {
+    if (target.kind !== 'rest') continue;
+    const id = target.seatId ?? target.id;
+    if (target.pickable.userData.seasonHidden || target.pickable.parent?.visible === false) continue;
+    if (id === 'school-wall-bench') add(target, id, 'bus-bench', id);
+    else if (id === 'south-bus-bench') add(target, id, 'bus-bench', 'bus-stop-furniture');
+    else if (id.startsWith('patio-')) add(target, id, 'patio', 'patio-decor');
+    else if (id.startsWith('terrace-')) add(target, id, 'terrace', 'terrace-decor');
+    else if (id.startsWith('school-')) add(target, id, 'school-bench', 'school-bench');
+    else if (id.startsWith('swing-')) add(target, id, 'swing', 'school-swing-seats');
+    else if (id.startsWith('football-')) add(target, id, 'football-bench', 'football-static');
+  }
+  return targets;
+}
+
+/** Drawn surfaces stay separate from gameplay blockers so roofs never become ground-height probe hits. */
+function outdoorRestBlockers(targets) {
+  const out = [];
+  const box = (id, x, z, y0, y1, width, depth, yaw = 0) => out.push({ id, centre: P(x, (y0 + y1) / 2, z),
+    extentCm: [width, depth, y1 - y0].map((v) => roundCm(v * 50)), yaw: roundCm(webYawToUnrealYaw(deg(yaw) + 90)) });
+  const rect = (id, r, y0, y1) => box(id, (r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, y0, y1, r.x1 - r.x0, r.z1 - r.z0);
+  const present = targets.filter((s) => s.item);
+  const has = (id) => present.some((s) => s.outdoor.id === id);
+  for (const { target, outdoor: { id, type } } of present) {
+    if (!['bench', 'pergola-bench'].includes(type)) continue;
+    const { width, depth } = target.pickable.geometry.parameters;
+    const { x, z } = target.pickable.position;
+    box(id, x, z, 0, target.spots[0].y, width, depth, target.pickable.rotation.y);
+  }
+  const swing = C.COURTYARD.swing;
+  if (present.some(({ outdoor }) => outdoor.id.startsWith('courtyard-swing-'))) {
+    // The A-frame's two ground outlines in courtyard.js; the middle stays open for a seated approach.
+    for (const side of [-1, 1]) box(`courtyard-swing-frame-${side}`, swing.x + side * (swing.len / 2 - 0.05),
+      swing.z, 0, swing.h, 0.2, 2 * (swing.spread + 0.06));
+  }
+  if (has('south-bus-bench')) {
+    const floor = renderedTerrainY(...BUS.shelter.at) + BUS.lift;
+    for (const [i, [x0, z0, x1, z1]] of busStopSegments().entries()) {
+      box(`south-bus-wall-${i}`, (x0 + x1) / 2, (z0 + z1) / 2, floor - 0.1, floor + BUS.shelter.h,
+        Math.hypot(x1 - x0, z1 - z0), BUS.shelter.post, Math.atan2(z0 - z1, x1 - x0));
+    }
+    const { target } = present.find((s) => s.outdoor.id === 'south-bus-bench');
+    const { x, z } = target.pickable.position;
+    box('south-bus-bench', x, z, floor, floor + BUS.shelter.bench.h, BUS.shelter.bench.len, BUS.shelter.bench.depth, target.pickable.rotation.y);
+  }
+  if (has('school-wall-bench')) {
+    const { rects, h, shelter: { bench, roof, post } } = schoolWallPlan();
+    rects.forEach((r, i) => rect(`school-wall-${i}`, r, 0, h));
+    rect('school-wall-bench', bench, 0, bench.h);
+    box('school-wall-post', post.x, post.z, 0, roof.y0, post.s, post.s);
+  }
+  return out;
+}
+
+/** Rest spots (src/rest.js restTarget), using the web's neutral swing pose when exporting the scene at rest. */
+function restData(world, idOf, byZone) {
   const spots = [], skipped = [];
-  for (const t of world.furnitureTargets ?? []) {
-    if (t.kind !== 'rest') continue;
-    const id = idOf(t.pickable);
-    if (!id) { skipped.push(t.name); continue; }
+  const outdoorTargets = outdoorRestTargets(world, byZone);
+  const indoorTargets = (world.furnitureTargets ?? []).filter((t) => t.kind === 'rest').map((target) => ({ target, item: idOf(target.pickable) }));
+  for (const { target: t, item, outdoor } of [...indoorTargets, ...outdoorTargets]) {
+    if (!item) { skipped.push(outdoor?.id ?? t.name); continue; }
     t.spots.forEach((sp, index) => {
-      if (sp.follow || sp.gymPose || sp.closed) { skipped.push(`${t.name}#${index}`); return; } // moving seats, the gym, the car
+      if ((sp.follow && outdoor?.type !== 'swing') || sp.gymPose || sp.closed) { skipped.push(`${t.name}#${index}`); return; }
       const lim = C.REST[sp.kind];
       const look = sp.lookPos, eye = sp.pos, dx = look ? look.x - eye.x : 0, dz = look ? look.z - eye.z : 0;
       const startYaw = look ? Math.atan2(-dx, -dz) : sp.yaw; // Rest.begin
       const startPitch = sp.kind === 'lie' ? lim.startPitch : look ? Math.atan2(look.y - eye.y, Math.hypot(dx, dz)) : 0;
       const pitchDeg = webPitchToUnrealPitch(deg(startPitch));
-      const aim = sp.aimPos ?? sp.pos;
-      spots.push({ networkRoot: networkRestRoot(sp), item: id, name: t.name, verb: t.verbText ?? null, index, kind: sp.kind, eye: P(eye.x, eye.y, eye.z), aim: P(aim.x, aim.y, aim.z),
+      // The web's invisible pick bounds are at the furniture. When they have no aim point, use the seat top for the native sight ray.
+      const aim = sp.aimPos ?? (outdoor ? { x: eye.x, y: eye.y - C.REST.sitEye, z: eye.z } : eye);
+      spots.push({ networkRoot: networkRestRoot(sp), item, ...(outdoor ? { outdoor } : {}), name: t.name, verb: t.verbText ?? null, index, kind: sp.kind, eye: P(eye.x, eye.y, eye.z), aim: P(aim.x, aim.y, aim.z),
         yaw: roundCm(webYawToUnrealYaw(deg(sp.yaw))), startYaw: roundCm(webYawToUnrealYaw(deg(startYaw))),
         // A bed faces its upper stop exactly. Measured seat directions are rounded like their yaw.
         startPitch: sp.kind === 'lie' ? pitchDeg : roundCm(pitchDeg) });
@@ -335,13 +420,13 @@ function restData(world, idOf) {
   }
   const R = C.REST;
   return {
-    source: 'src/rest.js (Rest, restTarget, chooseSpot), src/config.js REST, HOLD.reach; src/main.js sitOrLie / standUp',
+    source: 'src/rest.js (Rest, restTarget, chooseSpot), src/config.js REST, HOLD.reach; src/main.js sitOrLie / standUp; src/courtyard.js, src/outdoorseats.js and src/footballmodel.js (outdoor seats)',
     move: R.move, sitEye: roundCm(R.sitEye * 100), lieEye: roundCm(R.lieEye * 100), reach: roundCm(C.HOLD.reach * 100),
     limits: Object.fromEntries(['sit', 'lie'].map((k) => [k, { yaw: roundCm(deg(R[k].yaw)), pitch: R[k].pitch.map(deg) }])),
     networkBodyScales: { minHeightCm: C.AVATAR_HEIGHT.min,
       byHeight: Array.from({ length: C.AVATAR_HEIGHT.max - C.AVATAR_HEIGHT.min + 1 }, (_, i) => C.avatarProportions(C.AVATAR_HEIGHT.min + i).body),
       seeded: C.AVATAR_SEEDED_TALL },
-    spots, skipped,
+    spots, skipped, outdoorBlockers: outdoorRestBlockers(outdoorTargets),
   };
 }
 
@@ -364,10 +449,10 @@ function respawnData(player) {
   };
 }
 
-export function playerData({ world, core, garage, idOf }) {
+export function playerData({ world, core, garage, idOf, byZone }) {
   const pw = { ...world, core, garage };
   const player = new Player(pw, new THREE.PerspectiveCamera());
   const S = surfaceData(world, core, garage, player);
   const surface = { ...S.data, control: controlPoints(world, core, garage, S) };
-  return { surface, rest: restData(world, idOf), respawn: respawnData(player), report: S.report };
+  return { surface, rest: restData(world, idOf, byZone), respawn: respawnData(player), report: S.report };
 }

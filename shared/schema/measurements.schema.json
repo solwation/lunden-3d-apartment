@@ -54,7 +54,15 @@
         "player": { "type": "object", "required": ["eye", "radius", "walk", "run", "source"] },
         "fall": { "type": "object", "description": "#2284: the web fall-damage rule (src/config.js FALL, COMBAT.lives) with sample results of src/falldamage.js: drops in metres, damage in lives (null = not reported)", "required": ["hurt", "fatal", "free", "lives", "samples", "source"] },
         "surface": { "type": "object", "description": "#2300: the footstep surface under the feet, src/stepsurface.js stepInfo sampled by tools/unreal-engine/export-player.js: a ground raster and height-dependent boxes (Unreal cm), the stair levels, named control points and random samples with the web's answers", "required": ["surfaces", "wheres", "grid", "boxes", "levels", "floorTol", "control", "samples", "check", "source"] },
-        "rest": { "type": "object", "description": "#2300: rest spots of the exported furniture (src/rest.js restTarget) with eye, aim, yaw and start view in Unreal terms, and the REST limits (degrees, cm)", "required": ["move", "reach", "limits", "spots", "source"] },
+        "rest": { "type": "object", "description": "#2300 and #2604: rest spots of the exported furniture and outdoor seats (src/rest.js restTarget) with eye, aim, yaw and start view in Unreal terms, and the REST limits (degrees, cm)", "required": ["move", "reach", "limits", "spots", "source"],
+          "properties": {
+            "spots": { "type": "array", "items": { "type": "object", "properties": {
+              "outdoor": { "type": "object", "required": ["id", "type", "zone"], "properties": {
+                "id": { "type": "string" }, "type": { "enum": ["bench", "pergola-bench", "swing", "bus-bench", "patio", "terrace", "school-bench", "football-bench"] }, "zone": { "type": "string" } } }
+            } } },
+            "outdoorBlockers": { "type": "array", "items": { "type": "object", "required": ["id", "centre", "extentCm", "yaw"], "properties": {
+              "id": { "type": "string" }, "centre": { "$ref": "#/$defs/point" }, "extentCm": { "$ref": "#/$defs/vec3" }, "yaw": { "type": "number" } } } }
+          } },
         "respawn": { "type": "object", "description": "#2300: the wake points a death may use (src/respawn.js grid candidates the web accepts), the wake yaw and the src/fall.js blackout timings", "required": ["yaw", "points", "blackout", "source"] }
       }
     },

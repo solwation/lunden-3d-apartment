@@ -2167,7 +2167,8 @@ export function* surroundingsParts({ grass, husL = null }) {
     const sg = schoolGrounds();
     mesh(sg.wall, new THREE.MeshStandardMaterial({ map: historicBrick, roughness: 0.95 }));
     mesh(sg.coping, new THREE.MeshStandardMaterial({ color: 0x1f2124, roughness: 0.5, metalness: 0.3 }), SEASON.snow.roof);
-    mesh(sg.frame, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.2 }));
+    const schoolFrames = mesh(sg.frame, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.2 }));
+    if (schoolFrames) schoolFrames.userData.unrealRestFamily = 'school-wall-bench';
     if (sg.timber.length) mesh(sg.timber, new THREE.MeshStandardMaterial({ color: 0x4a443d, roughness: 0.9 }), SEASON.snow.roof); // #1702: the shelter's roof, one extra draw call
     const glassMat = new THREE.MeshStandardMaterial({ color: 0xdfe8ec, roughness: 0.05, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
     const gm = new THREE.Mesh(mergeGeometries(sg.panes), glassMat);

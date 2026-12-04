@@ -907,6 +907,26 @@ floor, both at −3 m).
 
 Results: [docs/verification/2300/](../verification/2300/README.md).
 
+### Outdoor seats (#2604)
+
+`spawn.rest.spots` includes the web's courtyard park benches, pergola benches and swings, both Sankt Lars bus shelter
+benches, the rendered schoolyard benches and swings, and the furnished patios and roof terraces. The football spectator
+benches are included when the football mesh is exported. Each outdoor row carries the seat id, type, and zone of its
+visible batch. A partial export without that batch leaves its seats out. The L1007 furniture and patio seats are still
+read from their existing individual furniture targets.
+
+In Unreal, aim at a seat and press E to sit at the web's exported eye height and facing. Press E again to stand back
+where you were. The swings use their neutral pose in Unreal. The school swing seats and chains are in the campus zone.
+`build_site.py` adds the exported bench, courtyard swing
+frame and shelter blockers to the derived site collision. The shelter fronts and the path between the swing frame's
+ends remain open.
+
+Rebuild the site collision and player from the same full export. `build_player.py` also updates the network presence
+component with the new seat anchors. Run `test_outdoor_rest.py` on `L_Lunden` to trace the swing frame and shelter walls,
+press E at a courtyard bench, a swing, both shelters and a football bench, and compare the seated eye and facing with
+`spawn.rest`. The test writes
+`Saved/outdoor-rest-result.json`. For native screenshots, run with `-WithRhi` and set `LUNDEN_OUTDOOR_REST_SHOTS`.
+
 ## Seasons (#2295)
 
 The web shows the Christmas tree only from `XMAS_TREE.season.from` to `.to`, inclusive across the new year (1 Dec –

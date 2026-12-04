@@ -486,6 +486,7 @@ export function buildCourtyard() {
     mesh.castShadow = k === 'wood' || k === 'metal';
     mesh.receiveShadow = true;
     group.add(mesh);
+    if (k === 'wood') mesh.userData.unrealRestFamily = 'courtyard-bench';
     if (k === 'metal') metalBatch = mesh;
   }
   const add = (list, mat, shadow = true) => { const mesh = new THREE.Mesh(mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g))), mat); mesh.castShadow = shadow; mesh.receiveShadow = true; group.add(mesh); return mesh; };
@@ -493,6 +494,7 @@ export function buildCourtyard() {
   // #906: keep the same two batches/materials. Each existing bicycle owns only its
   // contiguous vertex ranges; the toy tail, colours, UVs and all other bikes stay untouched.
   const solidBikes = add([...bikes, ...toys], new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.3 }));
+  solidBikes.userData.unrealRestFamily = 'courtyard-swing';
   // Capture only the two seats and four chains; the rest of either merged batch never changes for swings.
   const capture = (mesh, start, count) => {
     const a = mesh.geometry.attributes;
