@@ -8,8 +8,8 @@ Unreal 5.8.4 D3D12, Hög, VSM, Nanite and TSR 4 at 100%. The living room was mea
 
 | Camera | Web | Unreal legacy | Unreal source textures |
 | --- | --- | --- | --- |
-| Living room, day | [Original JPG](web-living-room-day.jpg) | [Original PNG](living-room-day-legacy.png) | [Original PNG](living-room-day-stock.png) |
-| Upper floor, evening | [Original JPG](web-upper-floor-evening.jpg) | [Original PNG](upper-floor-evening-legacy.png) | [Original PNG](upper-floor-evening-stock.png) |
+| Living room, day | [Original JPG](web-living-room-day.jpg) | [Original PNG](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/92b11c46a33cf0e14dddec66269db369d2c91300/docs/verification/2487/living-room-day-legacy.png) | [Original PNG](living-room-day-stock.png) |
+| Upper floor, evening | [Original JPG](web-upper-floor-evening.jpg) | [Original PNG](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/92b11c46a33cf0e14dddec66269db369d2c91300/docs/verification/2487/upper-floor-evening-legacy.png) | [Original PNG](upper-floor-evening-stock.png) |
 
 Before taking the captures, the running game verified all five material slots and the unchanged Hus L control. It read back the separate imported textures, colour sRGB true at 324 × 1200 and roughness sRGB false at 162 × 600, with 1.08 × 4 m repeat and the 0.70 roughness and 0 metal factors. Neutral material copies and restore controls kept external RGB error at or below 1.384 of 255.
 
@@ -34,6 +34,6 @@ The private native chain ran 17 stock processes with zero errors, from the targe
 
 The initial staged 6,644 Generated packages all matched the frozen donor hashes. The L1007 rebuild made 2,627 expected replacements and 37 additions with no removals. The additions were three imported floor files, 31 stock-generated round-rug options from unchanged source swatches, and three ordinary Silvia material instances. The 295 authored files remained byte-identical. After the two game probes, all 6,681 Generated files and all 295 authored files retained their pre-play hashes.
 
-This private overlay verifies composition while preserving unrelated export inputs. The integrated comparison uses the full official export from main and compares it to `99a73ead`. Expect one changed zone, L1007, and the added parquet entry in measurements. Verify the five floor bindings, original UV and PBR factors, both unchanged Silvia accessors and binding specification, unchanged east and west metadata, and the 22 other original GLBs. Exposure differences and the separate yard surface issue fall outside the five apartment plates. [Yard surface](https://github.com/solwation/lunden-3d-apartment/issues/2497)
+The final main export from `2cde1d77` passed the 24-file, 10,053-node, 380-source check. All 22 GLBs outside L1007, including both tap-water zones, are byte-identical to the earlier official archive. In L1007 only the five parquet bindings changed, and all 2,660 nodes semantically match the tested import. The two Silvia streams and binding, East and West AO, and the rest of the site metadata are identical. Measurements add the parquet entry. The first official raw export exposed a shift in the seeded water-canvas sequence. Isolating the new material's UUID allocation restored both tap zones byte for byte. [Final export](https://github.com/solwation/lunden-3d-apartment/actions/runs/47417346606), [Pages](https://github.com/solwation/lunden-3d-apartment/actions/runs/47416362855), [yard surface](https://github.com/solwation/lunden-3d-apartment/issues/2497).
 
 The scoped parquet contract passed all five L1007 plates and all 40 standard Hus L floor meshes. The broad material test still reports the same 12 existing Kanel and duck vertex-colour diagnostics as the unmodified export.
