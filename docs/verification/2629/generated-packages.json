@@ -1,0 +1,47 @@
+[
+  {
+    "zone": "campus",
+    "level": "/Game/Lunden/Generated/campus/Level_campus",
+    "contentFingerprint": "bf6f53cb329d0c79fc88d64064c7f16206fc209cc196e328b4393f43e54a23c1",
+    "actors": 16,
+    "files": 10,
+    "importerVersion": 11,
+    "glbSha256": "7ca8fb39bc36bff78cf7d2639e125beb1dab5c2fc387acacf6a3cc3606d63016"
+  },
+  {
+    "zone": "kvarteret",
+    "level": "/Game/Lunden/Generated/kvarteret/Level_kvarteret",
+    "contentFingerprint": "d48d634ea81ab513f495710f7ba0860743a0247e2b5917efb6d56daf23e23aa8",
+    "actors": 478,
+    "files": 466,
+    "importerVersion": 11,
+    "glbSha256": "8ad62127533ce3e3096fc7da2a98bfab07e522330fb8d57ce439525a200e974b"
+  },
+  {
+    "zone": "l1007",
+    "level": "/Game/Lunden/Generated/l1007/Level_l1007",
+    "contentFingerprint": "e323582b73d24798288a3dea9e5e619afa3ea3bc6d79fee032296680d994435e",
+    "actors": 2653,
+    "files": 2595,
+    "importerVersion": 11,
+    "glbSha256": "1fa155e117774d3df709ef55c6684872740aa1c2b3a3ad38b1b5969b8de0b5a1"
+  },
+  {
+    "zone": "hus-l",
+    "level": "/Game/Lunden/Generated/hus-l/Level_hus-l",
+    "contentFingerprint": "ac5289a7a8926762b5ff31294181ffd3b058835b6397464c6c8d7036af0250c7",
+    "actors": 1424,
+    "files": 1364,
+    "importerVersion": 11,
+    "glbSha256": "b16ecc1a644f471dc62ac8c011a02fad20e3ff9fcfa93dfb6606ffe0a37be58b"
+  },
+  {
+    "zone": "hus-l-visit-taps",
+    "level": "/Game/Lunden/Generated/hus-l-visit-taps/Level_hus-l-visit-taps",
+    "contentFingerprint": "ff5d9d3e0aa2840e95a4ef9092c98506fe682a73663f5b5aa84b38ece7c139fa",
+    "actors": 31,
+    "files": 37,
+    "importerVersion": 11,
+    "glbSha256": "ad808e0a0ef2290cd466321240aa7500e4568479bffb40bab1a72e0a4ff37b9b"
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "carryMeasurementsSha256": "11a5c4bb57d68ed70f7d398c1670d8934a946686fb85d581954231a23161fdd9",
+  "geometrySha256": {
+    "furn_basketball_l1_x33_z1108": "196cce9910e1738626f851bf8eeb8d7c027d5d9418b3eb3ec93aca3230ec10d4",
+    "furn_remote_l0_x398_z1072": "cc4475ab46f5912af73e69d0235311aafe9e2ea1e4ce2560ec47ce922e2d760c"
+  },
+  "matchesScopedStage": "2604 combined prior source with unchanged 2613 carry",
+  "materialKeyChanges": {
+    "furn_basketball_l1_x33_z1108": {
+      "reference": [
+        "std_ffffff_r75_m0_tex_t3b96b087ed"
+      ],
+      "candidate": [
+        "std_ffffff_r75_m0_tex_tc9296f7232"
+      ]
+    }
+  }
+}

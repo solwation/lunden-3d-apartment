@@ -1,0 +1,29 @@
+[
+  {
+    "house": "A",
+    "floorNode": "mesh_l0_x20_z3575_y3",
+    "widthCm": 110.0,
+    "depthCm": 240.0,
+    "thicknessCm": 5.0,
+    "outwardTriangles": 48,
+    "floorAndSideWallsShareDepth": true
+  },
+  {
+    "house": "B",
+    "floorNode": "mesh_l0_xm3212_z4023_y3",
+    "widthCm": 166.0,
+    "depthCm": 232.0,
+    "thicknessCm": 5.0,
+    "outwardTriangles": 48,
+    "floorAndSideWallsShareDepth": true
+  },
+  {
+    "house": "C",
+    "floorNode": "mesh_l0_xm6394_z2412_y3",
+    "widthCm": 125.0,
+    "depthCm": 198.0,
+    "thicknessCm": 5.0,
+    "outwardTriangles": 48,
+    "floorAndSideWallsShareDepth": true
+  }
+]
