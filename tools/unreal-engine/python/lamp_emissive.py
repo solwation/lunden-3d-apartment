@@ -12,26 +12,26 @@ APPLY = "ApplySourceEmissive"
 
 
 def validate(row):
-    if not isinstance(row, dict) or row.get("source") != "src/lights.js#FloorLamp.show":
-        raise ValueError("Invalid FloorLamp emissive source")
+    if not isinstance(row, dict) or row.get("source") not in {"src/lights.js#FloorLamp.show", "src/visitlights.js#fittingMaterial"}:
+        raise ValueError("Invalid lamp emissive source")
     node = row.get("node")
     if not isinstance(node, str) or not node:
-        raise ValueError("Missing FloorLamp emissive root node")
+        raise ValueError("Missing lamp emissive root node")
     for field in ("keys", "nodes"):
         items = row.get(field)
         if (not isinstance(items, list) or not items
                 or any(not isinstance(item, str) or not item for item in items) or len(set(items)) != len(items)):
-            raise ValueError("Invalid FloorLamp emissive " + field)
+            raise ValueError("Invalid lamp emissive " + field)
     if any(item != node and not item.startswith(node + "__") for item in row["nodes"]):
-        raise ValueError("FloorLamp emissive node belongs to a different root")
+        raise ValueError("lamp emissive node belongs to a different root")
     colour = row.get("colour")
     if not isinstance(colour, list) or len(colour) != 3:
-        raise ValueError("Invalid FloorLamp emissive linear colour")
+        raise ValueError("Invalid lamp emissive linear colour")
     for value in [*colour, row.get("idle"), row.get("lit")]:
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
-            raise ValueError("Invalid FloorLamp emissive coefficient")
+            raise ValueError("Invalid lamp emissive coefficient")
     if row["lit"] < row["idle"]:
-        raise ValueError("FloorLamp emissive lit endpoint is below idle")
+        raise ValueError("lamp emissive lit endpoint is below idle")
     return row
 
 

@@ -193,7 +193,7 @@ def lamp_rows(m):
             patio_tone.validate_source(l["patioBulbs"])
         if l.get("sourceEmissive"):
             lamp_emissive.validate(l["sourceEmissive"])
-        rows.append({"id": l["id"], "kind": l["kind"], "level": l["level"], "room": l.get("room"), "name": l.get("name"),
+        rows.append({"id": l["id"], "kind": l["kind"], "level": l["level"], "room": l.get("room"), "name": l.get("name"), **({"unit": l["unit"]} if "unit" in l else {}),
                      "stairVisibility": l.get("stairVisibility"), "seasonTags": season_tags({}, l), "patioBulbs": l.get("patioBulbs"), "patioDusk": l.get("patioDusk"),
                      "sourceEmissive": l.get("sourceEmissive"),
                      "xyz": l["position"]["unreal"], "candela": patio_tone.lamp_candela(l, EXPOSURE_BIAS, CANDELA_PER_WEB),
@@ -1474,6 +1474,8 @@ def build_level(spec, sky_bp, lamp_bp):
         tags = [f"lamp:{row['id']}", f"kind:{row['kind']}", f"level:{row['level']}"]
         if row["room"]:
             tags.append(f"room:{row['room']}")
+        if row.get("unit"):
+            tags.append(f"unit:{row['unit']}")
         if row["auto"]:
             tags.append("auto:dusk")
         if row["patioBulbs"]:

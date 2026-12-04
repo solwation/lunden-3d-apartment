@@ -1717,7 +1717,14 @@ and stored-item behaviour.
 in export-scene.js: the web's `VisitUnit.doors` with the flat's offset). A leaf is several exported nodes (`parts`), so
 `build_interaction.py` hangs them on one interactable like a stairwell door; sliding and wardrobe panels work as L1007's.
 `build_exterior.py` copies every other node of the flats (source `src/world.js (visitFlatParts)`) as player collision.
-`test_visits` walks through every door and up both stairs. Lamps, switches, taps, cupboards and windows: #2602.
+`test_visits` walks through every door and up both stairs.
+
+**Visit lighting and kitchen fittings (#2602).** `interaction.visits` groups the switches, taps, cupboards and drawers
+by flat in `measurements.json`. Hus L's interaction level uses each flat's source switch rockers and unbatched kitchen
+fronts. Switches that serve the same room share their state. The room's point light and exported shade follow the
+switch and the power supply. `hus-l-visit-taps.glb` supplies mixer levers, streams, sprays and splash rings using the
+standard interiors' outlet geometry. The web visit taps are fixtures. Unreal gives them the running water and sound
+used by the L1007 interaction. `test_visit_interactions` presses E in both kitchens and captures matching evening views.
 
 **Lifts (#2329).** `measurements.json` `interaction.lifts` (export-scene.js `liftMotion`, from `src/core.js` Lift's own
 spec and poses) names each lift's car nodes, door panels with their travel, stops and rates. `build_interaction.py`

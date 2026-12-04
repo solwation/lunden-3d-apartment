@@ -61,6 +61,7 @@ export class VisitUnit {
     this.openings = built.map((l) => l.openings); // its windows, plan coordinates (the windows' sky light, windowlight.js #2152)
     this.doors = doors;
     this.lids = lids;
+    this.taps = built.flatMap((l) => l.taps); // source outlets in plan coordinates
     this.doorLevel = new Map(doors.map((d) => [d, this.levelAt(d.object.position.y)]));
     for (const d of doors) { // the leaf's collision and its doorway in world coordinates (sounds, the visitor's tests)
       const seg = d.segment.bind(d), at = d.segmentAt.bind(d), opening = d.opening.bind(d);

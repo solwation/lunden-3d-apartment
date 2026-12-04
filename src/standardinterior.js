@@ -171,7 +171,7 @@ function drawers(ctx, F, u0, u1, yb, yt) {
   for (const dh of [0.2, 0.4, 0.4].map((k) => k * (yt - yb))) { opening(ctx, F, u0, u1, y - dh, y, 'top', { drawer: F.depth - 0.08 }); y -= dh; }
 }
 
-function kitchen(B, floor, y0, yC, handled, area, open) {
+function kitchen(B, floor, y0, yC, handled, area, open, taps) {
   const cabs = floor.cabinets.filter((c) => inside(c, area));
   if (!cabs.length) return [];
   const fixtures = floor.fixtures.filter((f) => inside(f, area));
@@ -234,7 +234,10 @@ function kitchen(B, floor, y0, yC, handled, area, open) {
   else B.box(eFront - 0.02, eastWall, runZ0, southWall, yt, top, M.counter);
   const retX0 = ret.length ? Math.min(...ret.map((c) => c.x0)) : eFront, retFront = ret.length ? Math.min(...ret.map((c) => c.z0)) : southWall - depth;
   if (retX0 < eFront) B.box(retX0, eFront - 0.02, retFront - 0.02, southWall, yt, top, M.counter);
-  if (sinkF) { sinkBowl(B, hole, top, K.sink.depth, M.steel, 'x1'); mixer(B, eastWall - 0.06, sinkC[1], top, [-1, 0], M.chrome); }
+  if (sinkF) {
+    const basin = sinkBowl(B, hole, top, K.sink.depth, M.steel, 'x1');
+    taps.push({ ...mixer(B, eastWall - 0.06, sinkC[1], top, [-1, 0], M.chrome), basin, name: 'köksblandaren' });
+  }
   const hob = hobCab ? [hobCab.z0, hobCab.z1] : null;
   if (hob) { const hz = (hob[0] + hob[1]) / 2, hx0 = eFront + 0.04; B.box(hx0, hx0 + K.hob.d, hz - K.hob.w / 2, hz + K.hob.w / 2, top, top + K.hob.t, M.glass); }
   // wall cabinets (+ a hood over the hob, the boxing above it) and the splashback between them and the worktop
@@ -260,7 +263,7 @@ function kitchen(B, floor, y0, yC, handled, area, open) {
 /** A galley kitchen (#573, L1201): a column of tall units against one wall (K, F, a tall cupboard, U/M) facing the
  * base run across the floor (hob, sink, dishwasher) against the opposite wall — `tallDir` / `baseDir` = which way each
  * faces ('e' / 'w'). Same fronts and appliances as `kitchen`; wall cabinets over the base run, a hood over the hob. */
-function galley(B, floor, y0, yC, handled, area, { tallDir = 'e', baseDir = 'w' } = {}, open) {
+function galley(B, floor, y0, yC, handled, area, { tallDir = 'e', baseDir = 'w' } = {}, open, taps) {
   const cabs = floor.cabinets.filter((c) => inside(c, area));
   if (!cabs.length) return [];
   const fixtures = floor.fixtures.filter((f) => inside(f, area));
@@ -309,7 +312,10 @@ function galley(B, floor, y0, yC, handled, area, { tallDir = 'e', baseDir = 'w' 
   const hole = sinkF && { x0: sx - K.sink.d / 2 + 0.02, x1: sx + K.sink.d / 2 - 0.02, z0: sinkC[1] - K.sink.w / 2 + 0.02, z1: sinkC[1] + K.sink.w / 2 - 0.02 };
   const [wx0, wx1] = [Math.min(back, front0), Math.max(back, front0)];
   if (hole) slabWithHole(B, wx0, wx1, z0, z1, yt, top, hole, M.counter); else B.box(wx0, wx1, z0, z1, yt, top, M.counter);
-  if (sinkF) { sinkBowl(B, hole, top, K.sink.depth, M.steel, baseDir === 'w' ? 'x1' : 'x0'); mixer(B, back + out * 0.06, sinkC[1], top, [out, 0], M.chrome); }
+  if (sinkF) {
+    const basin = sinkBowl(B, hole, top, K.sink.depth, M.steel, baseDir === 'w' ? 'x1' : 'x0');
+    taps.push({ ...mixer(B, back + out * 0.06, sinkC[1], top, [out, 0], M.chrome), basin, name: 'köksblandaren' });
+  }
   const hobCab = hobF && base.find((c) => inside(hobF, c, 0.05)), hob = hobCab ? [hobCab.z0, hobCab.z1] : null;
   if (hob) { const hz = (hob[0] + hob[1]) / 2, hc = front0 - out * (0.06 + K.hob.d / 2); B.box(hc - K.hob.d / 2, hc + K.hob.d / 2, hz - K.hob.w / 2, hz + K.hob.w / 2, top, top + K.hob.t, M.glass); }
   const Wc = S.wallCabinets, wd = Wc.depth, yW = y0 + Wc.bottom, yHood = y0 + Wc.hood;
@@ -339,7 +345,7 @@ function machines(B, cabs, y0, dir) {
   }
 }
 
-function laundry(B, floor, room, y0, handled) {
+function laundry(B, floor, room, y0, handled, taps) {
   const cabs = floor.cabinets.filter((c) => (c.label === 'TT' || c.label === 'TM') && inside(c, room));
   if (!cabs.length) return [];
   const sinkF = floor.fixtures.find((f) => f.kind === 'sink' && inside(f, room));
@@ -355,8 +361,8 @@ function laundry(B, floor, room, y0, handled) {
     const F = frame(B, { ...run, z0: sinkF.z0, z1: run.z1 }, 'e');
     F.box(F.u0, F.u1, -F.depth, -FT, y0, yt, M.carcass);
     front(F, F.u0, F.u1, y0 + 0.1, yt, 'v-lo');
-    sinkBowl(B, s, yt + 0.03, LAUNDRY_SINK.depth, M.steel, 'x0');
-    mixer(B, run.x0 + 0.06, centre(sinkF)[1], yt + 0.03, [1, 0], M.chrome, { h: 0.28, r: 0.08 });
+    const basin = sinkBowl(B, s, yt + 0.03, LAUNDRY_SINK.depth, M.steel, 'x0');
+    taps.push({ ...mixer(B, run.x0 + 0.06, centre(sinkF)[1], yt + 0.03, [1, 0], M.chrome, { h: 0.28, r: 0.08 }), basin, name: 'blandaren' });
   }
   floorDrain(B, ...laundryDrainAt(run, room, 'e'), y0 + 0.004, M.steel, M.glass); // #1072
   return [run];
@@ -375,7 +381,7 @@ function mirrorPick(open, x0, x1, z0, z1, y0, y1, level) {
 
 /** A wet room laid out from its plan (#573): the vanity on whichever wall its sink touches, the shower's glass on its
  * open sides and a slide-bar shower set on the wall across from the opening, washer / dryer where drawn. */
-function wetRoom(B, floor, room, y0, handled, open) {
+function wetRoom(B, floor, room, y0, handled, open, taps) {
   const rects = [], near = (a, b) => Math.abs(a - b) < 0.1;
   const sinkF = floor.fixtures.find((f) => f.kind === 'sink' && inside(f, room));
   const shower = floor.fixtures.find((f) => f.kind === 'shower' && inside(f, room));
@@ -389,7 +395,7 @@ function wetRoom(B, floor, room, y0, handled, open) {
     const r = { x0: Math.min(wx, fx), x1: Math.max(wx, fx), z0: cz - w / 2, z1: cz + w / 2 };
     B.box(r.x0, r.x1, r.z0, r.z1, y0 + 0.4, y0 + 0.76, M.vanity);
     B.box(r.x0 - 0.005, r.x1 + 0.005, r.z0, r.z1, y0 + 0.76, y0 + 0.86, M.porcelain);
-    mixer(B, wx + s * 0.06, cz, y0 + 0.86, [s, 0], M.chrome, { h: 0.14, r: 0.05, tube: 0.009 });
+    taps.push({ ...mixer(B, wx + s * 0.06, cz, y0 + 0.86, [s, 0], M.chrome, { h: 0.14, r: 0.05, tube: 0.009 }), name: 'blandaren' });
     B.box(Math.min(wx, wx + s * 0.007), Math.max(wx, wx + s * 0.007), cz - w / 2 + 0.05, cz + w / 2 - 0.05, y0 + 1.15, y0 + 1.95, M.mirror);
     mirrorPick(open, Math.min(wx, wx + s * 0.02), Math.max(wx, wx + s * 0.02), cz - w / 2 + 0.05, cz + w / 2 - 0.05, y0 + 1.15, y0 + 1.95, room.level);
     rects.push(r);
@@ -407,7 +413,9 @@ function wetRoom(B, floor, room, y0, handled, open) {
     const at = (o, u = 0) => (along ? [wall + s * o, c + u] : [c + u, wall + s * o]);
     const bar = new THREE.CylinderGeometry(0.011, 0.011, 0.8, 12); { const [x, z] = at(0.05); bar.translate(x, y0 + 1.55, z); } B.add(bar, M.chrome);
     { const [x, z] = at(0.07); B.add(new THREE.CylinderGeometry(0.03, 0.03, 0.26, 16).rotateX(along ? Math.PI / 2 : 0).rotateZ(along ? 0 : Math.PI / 2).translate(x, y0 + 1.0, z), M.chrome); }
-    { const [x, z] = at(0.16); B.add(new THREE.CylinderGeometry(0.055, 0.05, 0.02, 24).translate(x, y0 + 1.85, z), M.chrome); }
+    const [x, z] = at(0.16), [mx, mz] = at(0.10);
+    B.add(new THREE.CylinderGeometry(0.055, 0.05, 0.02, 24).translate(x, y0 + 1.85, z), M.chrome);
+    taps.push({ pos: [x, y0 + 1.84, z], dir: [0, -1, 0], r: 0.05, basin: y0 + 0.005, pick: [mx, y0 + 1.0, mz], shower: true, name: 'duschen' });
     B.box(q.x0, q.x1, q.z0, q.z1, y0 + 0.001, y0 + 0.005, M.wet);
     floorDrain(B, ...showerDrainAt(q), y0 + 0.005, M.steel, M.glass); // #1072
   } else if (cabs.length) { // no shower: the drain in front of the machines (#1072)
@@ -417,8 +425,8 @@ function wetRoom(B, floor, room, y0, handled, open) {
   return rects;
 }
 
-function bathroom(B, floor, room, y0, handled, open) {
-  if (room.generic) return wetRoom(B, floor, room, y0, handled, open);
+function bathroom(B, floor, room, y0, handled, open, taps) {
+  if (room.generic) return wetRoom(B, floor, room, y0, handled, open, taps);
   const rects = [];
   const sinkF = floor.fixtures.find((f) => f.kind === 'sink' && inside(f, room));
   const shower = floor.fixtures.find((f) => f.kind === 'shower' && inside(f, room));
@@ -431,7 +439,7 @@ function bathroom(B, floor, room, y0, handled, open) {
     B.box(r.x1 - FT, r.x1, r.z0 + GAP, r.z1 - GAP, y0 + 0.4 + GAP, y0 + 0.76 - GAP, M.vanity);
     B.box(r.x0, r.x1 + 0.01, r.z0, r.z1, y0 + 0.76, y0 + 0.86, M.porcelain);
     B.box(r.x0 + 0.12, r.x1 - 0.05, cz - w / 2 + 0.06, cz + w / 2 - 0.06, y0 + 0.86, y0 + 0.862, M.chrome); // the bowl's rim
-    mixer(B, r.x0 + 0.06, cz, y0 + 0.86, [1, 0], M.chrome, { h: 0.14, r: 0.05, tube: 0.009 });
+    taps.push({ ...mixer(B, r.x0 + 0.06, cz, y0 + 0.86, [1, 0], M.chrome, { h: 0.14, r: 0.05, tube: 0.009 }), name: 'blandaren' });
     B.box(room.x0 + 0.005, room.x0 + 0.012, cz - w / 2 + 0.05, cz + w / 2 - 0.05, y0 + 1.15, y0 + 1.95, M.mirror);
     mirrorPick(open, room.x0 + 0.005, room.x0 + 0.025, cz - w / 2 + 0.05, cz + w / 2 - 0.05, y0 + 1.15, y0 + 1.95, room.level);
     rects.push(r);
@@ -441,7 +449,7 @@ function bathroom(B, floor, room, y0, handled, open) {
     const s = shower;
     if (up) glassPanel(B, [s.x0, s.z1], [s.x0 + 0.78, s.z1], y0);
     else { const zOpen = Math.abs(s.z0 - room.z0) < 0.05 ? s.z1 : s.z0; glassPanel(B, [s.x0, zOpen], [s.x1, zOpen], y0); glassPanel(B, [s.x1, s.z0], [s.x1, s.z1], y0); }
-    showerSet(B, room.x0, (s.z0 + s.z1) / 2, y0, false);
+    taps.push(...showerSet(B, room.x0, (s.z0 + s.z1) / 2, y0, false));
     B.box(s.x0, s.x1, s.z0, s.z1, y0 + 0.001, y0 + 0.005, M.wet);
     floorDrain(B, ...showerDrainAt(s), y0 + 0.005, M.steel, M.glass); // #1072
   }
@@ -451,15 +459,15 @@ function bathroom(B, floor, room, y0, handled, open) {
 /** The fixed interior of one level of a standard flat, into `group` (plan coordinates). Returns collision rectangles.
  * `fit` (a flat with a plan of its own, #573): { level, area, layout: 'galley' + tallDir / baseDir, tiled } — the
  * kitchen's level and rectangle, its layout, the wet rooms; default the shared sheet's (L1004: the corner kitchen).
- * `opens`: the level's E targets, where the kitchen's opening doors and drawers go (#621). */
-export function buildStandardInterior(group, floor, li, y0, yC, wallBoxes, handled, doorways = [], fit = null, opens = [], floorHole = null) {
+ * `opens`: the level's E targets (kitchen fronts, #621). `taps`: outlets and controls in plan coordinates. */
+export function buildStandardInterior(group, floor, li, y0, yC, wallBoxes, handled, doorways = [], fit = null, opens = [], floorHole = null, taps = []) {
   const B = new Batch(), rects = [], f = fit ?? { level: K.level, area: K.area, tiled: S.tiled }, open = { group, list: opens };
-  if (li === f.level) rects.push(...(f.layout === 'galley' ? galley(B, floor, y0, yC, handled, f.area, f, open) : kitchen(B, floor, y0, yC, handled, f.area, open)));
+  if (li === f.level) rects.push(...(f.layout === 'galley' ? galley(B, floor, y0, yC, handled, f.area, f, open, taps) : kitchen(B, floor, y0, yC, handled, f.area, open, taps)));
   const tiled = f.tiled.filter((r) => r.level === li).map((r) => ({ ...r, floor: 'wet', generic: !!fit }));
   for (const room of tiled) {
     B.box(room.x0, room.x1, room.z0, room.z1, y0 + 0.001, y0 + 0.004, M.wet);
-    if (room.wallTile) { tileWalls(B, room, wallBoxes, y0, room.wallTile, M.wetWall); rects.push(...bathroom(B, floor, room, y0, handled, open)); }
-    else rects.push(...laundry(B, floor, room, y0, handled));
+    if (room.wallTile) { tileWalls(B, room, wallBoxes, y0, room.wallTile, M.wetWall); rects.push(...bathroom(B, floor, room, y0, handled, open, taps)); }
+    else rects.push(...laundry(B, floor, room, y0, handled, taps));
   }
   doorwayTiles(B, tiled, doorways, y0, { wet: M.wet });
   skirting(B, [...wallBoxes, ...floor.windows], li, floor.size, y0, tiled, M.skirting, floorHole); // (none over the stair opening, #1135)

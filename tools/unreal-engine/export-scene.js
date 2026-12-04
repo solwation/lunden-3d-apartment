@@ -52,6 +52,7 @@ export const FORMAT_VERSION = 1;
 const SHOWER_ZONE = 'l1007-showers';
 const TAP_LEVER_ZONE = 'l1007-tap-levers';
 const TAP_WATER_ZONE = 'l1007-tap-water';
+const VISIT_TAP_ZONE = 'hus-l-visit-taps';
 
 /** Export zones (plan metres; `y` absolute). An exported object (an atom: a mesh, a door, a piece of furniture …) belongs
  *  to the first zone whose box holds the centre of its world bounding box and whose `from` accepts the builder it comes
@@ -505,7 +506,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const plan = await fetch(new URL('../../data/plan.json', import.meta.url)).then((r) => r.json());
   const planCopy = JSON.parse(JSON.stringify(plan)); // buildWorld applies CABINET_FIXES to the plan it gets
   // ---- the synchronous part: build, then collect everything before any await ----
-  const world = buildWorld(plan);
+  const includeVisits = wanted.includes('hus-l');
+  const world = buildWorld(plan, { batchVisitFronts: !includeVisits });
   const W = planCopy.floors[0].size.x, D = planCopy.floors[0].size.z, patio = planCopy.floors[0].site.patio;
   const ZONES = zoneTable(W, D, patio);
   let lightsInfo = { lamps: [], group: null, error: null };
@@ -618,6 +620,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   if (lightsInfo.group) scene.add(lightsInfo.group);
   for (const o of extra.objects) scene.add(o);
   scene.add(loose.root);
+  const visitLights = includeVisits ? await exportVisitLights(world) : null;
+  const visitStorage = new Map((includeVisits ? world.units : []).map(unit => [unit, storageTargets(unit.lids)]));
   scene.updateMatrixWorld(true);
   if (!extra.garage) throw Error(extra.error || "Garage missing from parked vehicle export");
   const parked = parkedVehicles(world, extra.garage);
@@ -644,13 +648,15 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const doorOf = new Map(); // object → { kind, owner }
   world.doors.forEach((d, i) => doorOf.set(d.object, { kind: 'door', owner: d, index: i }));
   for (const l of world.lids ?? []) if (l?.object && !doorOf.has(l.object)) doorOf.set(l.object, { kind: l.name === 'fönstret' ? 'window' : 'interactive', owner: l });
+  for (const targets of visitStorage.values()) for (const owner of targets) doorOf.set(owner.object, { kind: 'interactive', owner });
   const furnitureOf = new Map();
   for (const m of world.furniture.movable ?? []) if (!furnitureOf.has(m.object)) furnitureOf.set(m.object, m);
   const furnitureRoots = new Set(world.furniture.object.children);
   const furnitureIndex = (item) => C.FURNITURE.indexOf(item);
   const lampOf = new Map();
   for (const l of world.lamps ?? []) if (l?.object) lampOf.set(l.object, l);
-  const lightGroupKids = new Set(lightsInfo.group ? lightsInfo.group.children : []);
+  const visitFixtures = new Set(visitLights ? [...visitLights.fixtures.values(), ...visitLights.switches.map(s => s.object)] : []);
+  const lightGroupKids = new Set([...lightsInfo.group?.children ?? [], ...visitFixtures]);
   const planWalls = planCopy.floors.flatMap((f, li) => f.walls.map((w, i) => {
     const xs = w.outer.map((p) => p[0]), zs = w.outer.map((p) => p[1]);
     return { li, i, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
@@ -813,7 +819,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     } else if (a.kind === 'light') {
       a.name = a.lamp?.name ?? a.object.name ?? null;
       a.id = unique(`light_${slug(a.name) || (a.fixture ? 'fixture' : 'lamp')}_${lv}_${pos(c)}`);
-      a.source = a.fixture ? 'src/lights.js (ceiling fixture)' : 'world.lamps';
+      a.source = visitFixtures.has(a.object) ? 'src/visitlights.js' : a.fixture ? 'src/lights.js (ceiling fixture)' : 'world.lamps';
     } else {
       identifyStructure(a);
     }
@@ -991,14 +997,16 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     if (!mesh.castShadow) noShadow.add(n); // #2426: written as extras.castShadow once the node's extras are final
     return n;
   };
-  const storage = storageTargets(world), interactionNodes = new Map();
+  const storage = storageTargets(world.lids, world.furnitureTargets), interactionNodes = new Map();
+  for (const targets of visitStorage.values()) for (const target of targets) interactionNodes.set(target.object, null);
+  for (const control of visitLights?.switches ?? []) interactionNodes.set(control.rocker, null);
   for (const target of storage) interactionNodes.set(target.object, null);
   for (const { control } of lightsInfo.switches ?? []) interactionNodes.set(control.rocker, null);
   const coverings = wanted.includes('l1007') ? [...world.blinds.list, ...world.blinds.curtains] : [];
   for (const covering of coverings) for (const part of windowCoveringParts(covering)) interactionNodes.set(part, null);
   const fuseCabinet = wanted.includes('l1007') ? world.lids.find((lid) => lid.fuse) : null;
   if (fuseCabinet) interactionNodes.set(fuseCabinet.fuse.leds, null);
-  const apartmentIds = new Set((byZone.get('l1007') ?? []).map((a) => a.id));
+  const apartmentIds = new Set(['l1007', 'hus-l'].flatMap(zone => (byZone.get(zone) ?? []).map(a => a.id)));
   const noteInteractionNode = (o, id, atomId) => {
     if (!apartmentIds.has(atomId)) return;
     if (interactionNodes.has(o)) interactionNodes.set(o, id);
@@ -1225,7 +1233,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   // ---- measurement data ----
   const measurements = measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, materialTable, commit, ZONES, wanted, lifts: extra.lifts ?? [],
     coreDoors: extra.coreDoors ?? [], garage: extra.garage ?? null,
-    storage, interactionNodes, holdables: loose.holdables });
+    storage, visitStorage, visitLights, interactionNodes, holdables: loose.holdables });
   if (windowCoverings) {
     measurements.zones.push({ id: COVERINGS_ZONE, what: 'alternate folds of L1007 window coverings', status: 'exported', box: null });
     measurements.interaction.windowCoverings = windowCoverings.rows;
@@ -1239,100 +1247,22 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     material.name = key;
     return material;
   };
-  if (wanted.includes('l1007')) {
-    const root = new THREE.Group();
-    root.name = SHOWER_ZONE;
-    root.userData = { id: SHOWER_ZONE, zone: SHOWER_ZONE, kind: 'zone', formatVersion: FORMAT_VERSION };
-    const material = showerSprayMaterial();
-    let triangles = 0;
-    measurements.interaction.taps.forEach((row, i) => {
-      if (!row.shower) return;
-      const spec = world.taps[i];
-      const stream = showerStream(spec, material);
-      row.stream = row.id + '_spray';
-      stream.name = row.stream;
-      stream.userData = { id: row.stream, zone: SHOWER_ZONE, kind: 'interactive', castShadow: false };
-      stream.position.fromArray(spec.pos);
-      root.add(stream);
-      triangles += stream.geometry.index.count / 3;
-    });
-    if (root.children.length) {
-      nameInteractionMaterial(material, `${SHOWER_ZONE}_material_0`);
-      const buf = canonicalImages(await exporter.parseAsync(root, { binary: true, onlyVisible: true, trs: true }));
-      glbs[`${SHOWER_ZONE}.glb`] = glbBase64(buf);
-      zoneReport.push({ zone: SHOWER_ZONE, nodes: root.children.length + 1, triangles, bytes: buf.byteLength });
-      measurements.zones.push({ id: SHOWER_ZONE, what: 'L1007 shower sprays for the interaction level', status: 'exported', box: null });
-    }
-  }
-  if (wanted.includes('l1007') && world.taps?.some(spec => spec.lever)) {
-    const { tapLeverFrame, tapLeverRotation } = await import('../../src/water.js');
-    const root = new THREE.Group();
-    root.name = TAP_LEVER_ZONE;
-    root.userData = { id: TAP_LEVER_ZONE, zone: TAP_LEVER_ZONE, kind: 'zone', formatVersion: FORMAT_VERSION };
-    const leverMaterials = new Map();
-    let triangles = 0;
-    measurements.interaction.taps.forEach((row, i) => {
-      const spec = world.taps[i].lever;
-      if (!spec) return;
-      const frame = tapLeverFrame(spec), mesh = frame.children[0];
-      const closed = mesh.getWorldQuaternion(new THREE.Quaternion());
-      mesh.rotation.x = tapLeverRotation(1);
-      const delta = mesh.getWorldQuaternion(new THREE.Quaternion()).multiply(closed.clone().invert());
-      row.lever = { id: row.id + '_lever', seconds: C.TAP_LEVER.seconds,
-        openRotationDelta: [-delta.x, -delta.z, -delta.y, delta.w] };
-      mesh.name = row.lever.id;
-      mesh.userData = { id: row.lever.id, zone: TAP_LEVER_ZONE, kind: 'interactive' };
-      if (!leverMaterials.has(mesh.material)) {
-        const key = `${TAP_LEVER_ZONE}_material_${leverMaterials.size}`;
-        leverMaterials.set(mesh.material, nameInteractionMaterial(mesh.material.clone(), key));
-      }
-      mesh.material = leverMaterials.get(mesh.material);
-      mesh.position.copy(frame.position);
-      mesh.quaternion.copy(closed);
-      root.add(mesh);
-      triangles += mesh.geometry.attributes.position.count / 3;
-    });
+  const writeTapZone = async ({ root, zone, triangles, what }) => {
     const buf = canonicalImages(await exporter.parseAsync(root, { binary: true, onlyVisible: true, trs: true }));
-    glbs[`${TAP_LEVER_ZONE}.glb`] = glbBase64(buf);
-    zoneReport.push({ zone: TAP_LEVER_ZONE, nodes: root.children.length + 1, triangles, bytes: buf.byteLength });
-    measurements.zones.push({ id: TAP_LEVER_ZONE, what: 'L1007 mixer levers for the interaction level', status: 'exported', box: null });
-  }
+    glbs[`${zone}.glb`] = glbBase64(buf);
+    zoneReport.push({ zone, nodes: root.children.length + 1, triangles, bytes: buf.byteLength });
+    measurements.zones.push({ id: zone, what, status: 'exported', box: null });
+  };
   if (wanted.includes('l1007') && measurements.interaction.taps.length) {
-    const { tapBasinStream, tapSplashRing, TAP_WATER_MOTION } = await import('../../src/water.js');
-    const root = new THREE.Group();
-    root.name = TAP_WATER_ZONE;
-    root.userData = { id: TAP_WATER_ZONE, zone: TAP_WATER_ZONE, kind: 'zone', formatVersion: FORMAT_VERSION };
-    const materials = {};
-    let triangles = 0;
-    measurements.interaction.taps.forEach((row, i) => {
-      const spec = world.taps[i], splash = tapSplashRing(spec);
-      const pieces = spec.shower ? { splash } : { stream: tapBasinStream(spec), splash };
-      for (const [role, mesh] of Object.entries(pieces)) {
-        const id = `${row.id}_${role}`;
-        row[role] = id;
-        materials[role] ??= nameInteractionMaterial(mesh.material.clone(), `lunden_tap_${role}`);
-        mesh.material = materials[role];
-        mesh.name = id;
-        mesh.userData = { id, zone: TAP_WATER_ZONE, kind: 'interactive', castShadow: false };
-        mesh.position.add(new THREE.Vector3().fromArray(spec.pos));
-        if (role === 'splash') {
-          const centre = mesh.position.toArray();
-          row.splashCentre = { web: centre.map(r4), unreal: webToUnrealRounded(centre) };
-        }
-        root.add(mesh);
-        triangles += mesh.geometry.index.count / 3;
-      }
-    });
-    const { stream, splash } = materials;
-    measurements.interaction.tapVisuals = {
-      ...TAP_WATER_MOTION,
-      stream: stream ? { tint: stream.color.toArray(), opacity: stream.opacity, roughness: stream.roughness } : null,
-      splash: { tint: splash.color.toArray(), opacity: splash.opacity },
-    };
-    const buf = canonicalImages(await exporter.parseAsync(root, { binary: true, onlyVisible: true, trs: true }));
-    glbs[`${TAP_WATER_ZONE}.glb`] = glbBase64(buf);
-    zoneReport.push({ zone: TAP_WATER_ZONE, nodes: root.children.length + 1, triangles, bytes: buf.byteLength });
-    measurements.zones.push({ id: TAP_WATER_ZONE, what: 'L1007 basin streams and splash rings for the interaction level', status: 'exported', box: null });
+    measurements.interaction.tapVisuals = await exportTapZones(measurements.interaction.taps, world.taps,
+      { spray: SHOWER_ZONE, lever: TAP_LEVER_ZONE, water: TAP_WATER_ZONE, description: 'L1007' }, writeTapZone, nameInteractionMaterial);
+  }
+  if (measurements.interaction.visits) {
+    const sets = world.units.map(unit => ({ rows: measurements.interaction.visits[unit.id].taps,
+      specs: unit.taps.map(tap => visitTapSpec(tap, unit)) }));
+    const visuals = await exportTapZones(sets.flatMap(set => set.rows), sets.flatMap(set => set.specs),
+      { spray: VISIT_TAP_ZONE, lever: VISIT_TAP_ZONE, water: VISIT_TAP_ZONE, description: 'Hus L visit' }, writeTapZone, nameInteractionMaterial);
+    measurements.interaction.tapVisuals ??= visuals;
   }
   if (campus) {
     // Three mesh/geometry allocations draw UUIDs from Math.random. Leave the existing zones' seeded resources
@@ -1714,7 +1644,7 @@ function fixtureScene(W, D, unique) {
   return root;
 }
 
-function measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, materialTable, commit, ZONES, wanted, lifts, coreDoors = [], garage = null, storage, interactionNodes, holdables = [] }) {
+function measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, materialTable, commit, ZONES, wanted, lifts, coreDoors = [], garage = null, storage, visitStorage, visitLights, interactionNodes, holdables = [] }) {
   const P = (x, y, z) => ({ web: [r4(x), r4(y), r4(z)], unreal: webToUnrealRounded([x, y, z]) });
   const atomOf = new Map();
   for (const list of byZone.values()) for (const a of list) if (a.instance === undefined) atomOf.set(a.object, a);
@@ -1813,6 +1743,19 @@ function measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, m
     lights.push(row);
     lightsInfo.exportedPoolLamps?.set(l.poolLamp, row);
   }
+  for (const room of visitLights?.rooms ?? []) {
+    const { lamp, unit, level, name } = room;
+    const fixture = atomOf.get(visitLights.fixtures.get(room));
+    if (!fixture) throw Error(`Missing fixture in ${unit.id} ${name}`);
+    const shade = visitLights.shade;
+    const keys = [...(lightsInfo.materialKeys?.get(shade) ?? [])].filter(key => materialTable[key]?.emissive);
+    const nodes = [...(lightsInfo.materialNodes?.get(shade) ?? [])].filter(id => id.startsWith(fixture.id + '__'));
+    if (!keys.length || nodes.length !== 1) throw Error(`Missing glow material in ${fixture.id}`);
+    lights.push({ id: fixture.id, kind: 'room', unit: unit.id, name: null, level, room: name,
+      position: P(...lamp.pos), intensity: lamp.intensity, distance: lamp.range, color: hex(new THREE.Color(lamp.color)),
+      sourceEmissive: { node: fixture.id, nodes, keys, colour: shade.emissive.toArray(),
+        idle: 0, lit: C.VISIT_LIGHTS.glow.intensity, source: 'src/visitlights.js#fittingMaterial' } });
+  }
   for (const [index, l] of (lightsInfo.patioStrings ?? []).entries()) {
     const { on, off, fade, bulbIdle, bulbBoost } = C.PATIO.stringLights;
     lights.push({ id: null, kind: 'lamp', name: 'ljusslingan', room: null, level: l.level, auto: true,
@@ -1861,7 +1804,7 @@ function measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, m
     stair: { foot: P(C.STAIR.aX0, C.LEVELS[0].floor, (C.STAIR.aZ[0] + C.STAIR.aZ[1]) / 2), rise: r4(stairRise()), riser: r4(stairRiser()), treads: N_TREADS,
       flights: C.STAIR.treads, hole: C.STAIR.hole, railHeight: C.STAIR.railHeight, source: 'src/config.js#STAIR, src/stairs.js' },
     doors, windows, lights,
-    interaction: { ...interactionExtras({ world, atomOf, lightsInfo, lights, lifts, P, storageRows, interactionNodes }), ...(carry.items.length && { carry }) },
+    interaction: { ...interactionExtras({ world, atomOf, lightsInfo, lights, lifts, P, storageRows, visitStorage, visitLights, interactionNodes }), ...(carry.items.length && { carry }) },
     terrain: null, // filled in by tools/unreal-engine/export-world.mjs (a reference to data/elevation.json, not a copy)
     site: { sourceAmbient: sourceAmbientContract(), geo: C.SITE.geo, planNorthDeg: C.DAY?.planNorth ?? null, source: 'src/config.js#SITE.geo, DAY.planNorth',
       // #2283: the observer src/daycycle.js puts the sun and moon over (not the OSM anchor above), for Unreal's sun
@@ -2115,29 +2058,154 @@ function visitDoors({ units, atomOf, P }) {
   return rows;
 }
 
+/** Exact stream, spray, splash ring and lever meshes, grouped by the importing level. */
+async function exportTapZones(rows, specs, zones, write, nameInteractionMaterial) {
+  const { tapLeverFrame, tapLeverRotation, tapBasinStream, tapSplashRing, TAP_WATER_MOTION }
+    = await import('../../src/water.js');
+  const results = new Map(), materials = {};
+  const level = (zone, what) => {
+    if (!results.has(zone)) {
+      const root = new THREE.Group();
+      root.name = zone;
+      root.userData = { id: zone, zone, kind: 'zone', formatVersion: FORMAT_VERSION };
+      results.set(zone, { root, zone, what: zone === VISIT_TAP_ZONE ? 'Hus L visit tap levers, streams, sprays and splash rings' : what, triangles: 0 });
+    }
+    return results.get(zone);
+  };
+  const emit = (result, mesh, id, castShadow = false) => {
+    mesh.name = id;
+    mesh.userData = { id, zone: result.zone, kind: 'interactive', ...(!castShadow && { castShadow }) };
+    result.root.add(mesh);
+    result.triangles += (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3;
+  };
+  const leverMaterials = new Map();
+  for (const [i, row] of rows.entries()) {
+    const spec = specs[i];
+    if (row.shower) {
+      const result = level(zones.spray, zones.description + ' shower sprays for the interaction level');
+      materials.spray ??= nameInteractionMaterial(showerSprayMaterial(), zones.spray + '_material_0');
+      const mesh = showerStream(spec, materials.spray);
+      mesh.position.fromArray(spec.pos);
+      row.stream = row.id + '_spray';
+      emit(result, mesh, row.stream);
+    }
+    if (spec.lever) {
+      const result = level(zones.lever, zones.description + ' mixer levers for the interaction level');
+      const frame = tapLeverFrame(spec.lever), mesh = frame.children[0];
+      const closed = mesh.getWorldQuaternion(new THREE.Quaternion());
+      mesh.rotation.x = tapLeverRotation(1);
+      const delta = mesh.getWorldQuaternion(new THREE.Quaternion()).multiply(closed.clone().invert());
+      row.lever = { id: row.id + '_lever', seconds: C.TAP_LEVER.seconds, openRotationDelta: [-delta.x, -delta.z, -delta.y, delta.w] };
+      if (!leverMaterials.has(mesh.material)) {
+        const key = zones.lever + (zones.lever === zones.spray ? '_lever_material_' : '_material_') + leverMaterials.size;
+        leverMaterials.set(mesh.material, nameInteractionMaterial(mesh.material.clone(), key));
+      }
+      mesh.material = leverMaterials.get(mesh.material);
+      mesh.position.copy(frame.position);
+      mesh.quaternion.copy(closed);
+      emit(result, mesh, row.lever.id, true);
+    }
+    const result = level(zones.water, zones.description + ' basin streams and splash rings for the interaction level');
+    const splash = tapSplashRing(spec);
+    const pieces = row.shower ? { splash } : { stream: tapBasinStream(spec), splash };
+    for (const [role, mesh] of Object.entries(pieces)) {
+      row[role] = row.id + '_' + role;
+      materials[role] ??= nameInteractionMaterial(mesh.material.clone(), (zones.water === VISIT_TAP_ZONE ? 'lunden_visit_tap_' : 'lunden_tap_') + role);
+      mesh.material = materials[role];
+      mesh.position.add(new THREE.Vector3().fromArray(spec.pos));
+      if (role === 'splash') {
+        const centre = mesh.position.toArray();
+        row.splashCentre = { web: centre.map(r4), unreal: webToUnrealRounded(centre) };
+      }
+      emit(result, mesh, row[role]);
+    }
+  }
+  for (const zone of new Set([zones.spray, zones.lever, zones.water])) if (results.has(zone)) await write(results.get(zone));
+  const { stream, splash } = materials;
+  return { ...TAP_WATER_MOTION,
+    stream: stream ? { tint: stream.color.toArray(), opacity: stream.opacity, roughness: stream.roughness } : null,
+    splash: { tint: splash.color.toArray(), opacity: splash.opacity } };
+}
+
+function visitTapSpec(tap, unit) {
+  const offset = ([x, y, z]) => [x + unit.ox, y, z + unit.oz];
+  return { ...tap, pos: offset(tap.pos), ...(tap.pick && { pick: offset(tap.pick) }),
+    ...(tap.lever && { lever: { ...tap.lever, pos: offset(tap.lever.pos) } }) };
+}
+
+/** Split the renderer's batched fittings into one controllable bulb/shade per measured room. */
+async function exportVisitLights(world) {
+  const { VisitLights } = await import('../../src/visitlights.js');
+  const lights = new VisitLights(new THREE.Group(), world.units);
+  const shade = lights.meshes[0].material.clone();
+  // Retain an emissive GLB slot at import. BP_LundenLamp writes the exact source's zero/full values in play.
+  shade.emissive.setHex(C.VISIT_LIGHTS.glow.color);
+  shade.emissiveIntensity = 0.0001;
+  lights.fixtures = new Map();
+  lights.shade = shade;
+  for (const room of lights.rooms) {
+    const fixture = new THREE.Group();
+    fixture.name = `taklampan ${room.unit.id} ${room.name}`;
+    const { geometry, material, userData: { mask } } = room.mesh;
+    const end = room.first + room.count;
+    let start = room.first;
+    while (start < end) {
+      const lit = mask[start];
+      let stop = start + 1;
+      while (stop < end && mask[stop] === lit) stop++;
+      const part = new THREE.BufferGeometry();
+      for (const name of ['position', 'normal']) {
+        const { array, itemSize } = geometry.getAttribute(name);
+        part.setAttribute(name, new THREE.BufferAttribute(array.slice(start * itemSize, stop * itemSize), itemSize));
+      }
+      fixture.add(new THREE.Mesh(part, lit ? shade : material));
+      start = stop;
+    }
+    room.unit.object.add(fixture);
+    lights.fixtures.set(room, fixture);
+  }
+  for (const mesh of lights.meshes) mesh.removeFromParent();
+  return lights;
+}
+
 /** The room switches and the taps (main.js builds them next to the world; not nodes of their own in a tap's case). */
-function interactionExtras({ world, atomOf, lightsInfo, lights, lifts, P, storageRows, interactionNodes }) {
+function interactionExtras({ world, atomOf, lightsInfo, lights, lifts, P, storageRows, visitStorage, visitLights, interactionNodes }) {
   const atomAbove = (o) => { for (; o; o = o.parent) if (atomOf.has(o)) return atomOf.get(o); return null; };
-  const switches = (lightsInfo.switches ?? []).map((s) => {
+  const switchRow = (s) => {
     const p = s.object.getWorldPosition(new THREE.Vector3()), ry = s.object.rotation.y, n = [Math.sin(ry), Math.cos(ry)];
     // the room's ceiling/pendant light points (#2283's lamp:<id> actors) are what a switch turns on and off
-    const lamps = lights.filter((l) => l.kind === 'room' && l.room === s.room && l.level === s.level).map((l) => l.id);
-    const rocker = switchMotion(s.control, interactionNodes.get(s.control.rocker));
+    const lamps = lights.filter((l) => l.kind === 'room' && l.room === s.room && l.level === s.level && l.unit === s.unit).map((l) => l.id);
+    const rocker = switchMotion(s.control, interactionNodes.get(s.control.rocker), s.setOn);
     return { id: atomAbove(s.object)?.id ?? null, level: s.level, room: s.room, lamps, position: P(p.x, p.y, p.z),
       ...(rocker && { rocker }),
       normal: { web: [r4(n[0]), 0, r4(n[1])], unreal: [r4(n[0]), r4(n[1]), 0] } };
-  });
+  };
   const ids = new Set();
-  const taps = (world.taps ?? []).map((t) => {
+  const tapRow = (t, unit) => {
     const [x, y, z] = t.pos, len = Math.max(0.05, y - t.basin), dir = new THREE.Vector3(...t.dir).normalize();
-    const k = len / Math.max(0.2, -dir.y), lv = levelOf(y), pick = t.lever?.pos ?? t.pick ?? t.pos;
+    const k = len / Math.max(0.2, -dir.y), lv = unit ? unit.levelAt(y) : levelOf(y), pick = t.lever?.pos ?? t.pick ?? t.pos;
     const base = `tap_${slug(t.name) || 'tap'}_l${lv}_${tag('x', x)}_${tag('z', z)}`;
     let id = base, n = 2;
     while (ids.has(id)) id = `${base}_${n++}`;
     ids.add(id);
     return { id, name: t.name ?? null, level: lv, shower: !!t.shower, outlet: P(x, y, z),
       landing: P(x + dir.x * k, y - len, z + dir.z * k), radius: r4(Math.max(t.r ?? 0, 0.009)), pick: P(...pick) };
-  });
+  };
+  const switches = (lightsInfo.switches ?? []).map(switchRow);
+  const taps = (world.taps ?? []).map(t => tapRow(t));
+  const visits = Object.fromEntries([...visitStorage].map(([unit, targets]) => {
+    const switches = visitLights.switches.filter(control => control.unit === unit).map(control => {
+      const { name: room, level } = control.room.list[0];
+      const setOn = (on) => { if (control.room.on !== on) control.room.toggle(); };
+      const row = switchRow({ object: control.object, control, unit: unit.id, room, level, setOn });
+      if (!row.id || !row.rocker || !row.lamps.length) throw Error(`Incomplete switch in ${unit.id} ${room}`);
+      return row;
+    });
+    const taps = unit.taps.map(tap => tapRow(visitTapSpec(tap, unit), unit));
+    const storage = storageMotion(targets, interactionNodes, mesh => !webOnly(mesh), P);
+    if (storage.length !== targets.length) throw Error(`Missing exported fronts in ${unit.id}`);
+    return [unit.id, { switches, taps, storage }];
+  }));
   // the lifts' car buttons (one per stop) and landing call buttons (src/liftpanel.js)
   const liftButtons = [];
   for (const [house, lift] of lifts) {
@@ -2154,7 +2222,7 @@ function interactionExtras({ world, atomOf, lightsInfo, lights, lifts, P, storag
   const liftRows = lifts.map(([house, lift]) => liftMotion(house, lift, atomOf, P)).filter(Boolean);
   const cabinet = storageRows && world.lids.find((lid) => lid.fuse);
   const power = cabinet && powerMeasurement(cabinet, interactionNodes, storageRows, P);
-  return { switches, taps, liftButtons, ...(liftRows.length && { lifts: liftRows }), ...(storageRows && { storage: storageRows }), ...(power && { power }),
+  return { switches, taps, ...(visitLights && { visits }), liftButtons, ...(liftRows.length && { lifts: liftRows }), ...(storageRows && { storage: storageRows }), ...(power && { power }),
     source: 'src/lights.js Switch/switchSpots (room lamps and rocker poses), src/water.js Tap + world.taps (taps), '
       + 'src/doors.js, src/liftpanel.js (lift buttons) (#2285), src/openables.js Openable with src/interior.js and src/furniture.js (storage poses, #2332)' };
 }

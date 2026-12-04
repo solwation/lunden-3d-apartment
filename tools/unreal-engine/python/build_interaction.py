@@ -73,6 +73,7 @@ CYLINDER = "/Engine/BasicShapes/Cylinder.Cylinder"  # 100 cm across, 100 cm high
 SHOWER_ZONE = "/Game/Lunden/Generated/l1007-showers/Level_l1007-showers"
 TAP_LEVER_ZONE = "/Game/Lunden/Generated/l1007-tap-levers/Level_l1007-tap-levers"
 TAP_WATER_ZONE = "/Game/Lunden/Generated/l1007-tap-water/Level_l1007-tap-water"
+VISIT_TAP_ZONE = "/Game/Lunden/Generated/hus-l-visit-taps/Level_hus-l-visit-taps"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 USE_BOX = 6.0       # cm, half size of a switch's / tap's use box (the web picks the switch plate / tap lever)
 LEAF_HALF = 2.5     # cm, half thickness of a door leaf's / sash's blocking box (the pilot's)
@@ -405,7 +406,9 @@ def build_class(listener):
     rocker_valid = gr.call("KismetSystemLibrary:IsValid")
     connect(rocker, "SwitchRocker", rocker_valid, "Object")
     b_rocker = gr.branch()
-    connect(lamps, "Completed", b_rocker, "execute")
+    switch_effects = gr.named("Utilities|FlowControl|Sequence")
+    connect(lamps, "Completed", switch_effects, "execute")
+    connect(switch_effects, "then_0", b_rocker, "execute")
     connect(rocker_valid, "ReturnValue", b_rocker, "Condition")
     rocker_pose = gr.call("KismetMathLibrary:SelectRotator")
     connect(gr.get("RockerOn"), "RockerOn", rocker_pose, "A")
@@ -415,6 +418,21 @@ def build_class(listener):
     connect(b_rocker, "then", rock, "execute")
     connect(rocker, "SwitchRocker", rock, "self")
     connect(rocker_pose, "ReturnValue", rock, "NewRotation")
+
+    # Multiple physical rockers in one visit room share their state. The Apply guard stops already-updated peers.
+    gr.row()
+
+    def switch_peer(cast, typed):
+        active = gr.branch()
+        connect(cast, "then", active, "execute")
+        connect(gr.get("TargetOpen"), "TargetOpen", active, "Condition")
+        for pin, event in (("then", "OpenDoor"), ("else", "CloseDoor")):
+            call = gr.call(bp.generated_class().get_path_name() + ":" + event)
+            connect(active, pin, call, "execute")
+            connect(cast, typed, call, "self")
+
+    peers = for_each_tag(gr, "PartnerTags", bp, switch_peer)
+    connect(switch_effects, "then_1", peers, "Exec")
 
     # tap: the water stream shows while the tap is on
     gr.row()
@@ -770,6 +788,50 @@ def build_tap_lever(actors, row, meshes):
     return dict(TapLever=lever, Seconds=detail["seconds"], ClosedRotation=closed, OpenRotation=opened)
 
 
+def build_switches(actors, cls, by_id, rows, unit=None):
+    for i, sw in enumerate(rows):
+        sid = sw["id"] or f"switch_{i}"
+        xyz = sw["position"]["unreal"]
+        peers = [u.Name("interact:" + peer["id"]) for peer in rows
+                 if unit and peer is not sw and peer["lamps"] == sw["lamps"]]
+        a = interactable(actors, cls, sid, KIND_SWITCH, xyz, yaw(0), TargetOpen=False,
+                         LampTags=[u.Name("lamp:" + lamp) for lamp in sw["lamps"]], PartnerTags=peers)
+        a.tags = list(a.tags) + [u.Name(f"room:{sw['room']}"), u.Name(f"level:{sw['level']}")]
+        if detail := sw.get("rocker"):
+            rocker = by_id[detail["id"]]
+            closed, opened = rotation_stops(rocker, detail["openRotationDelta"], detail["exportedOn"])
+            movable(rocker)
+            rocker.set_actor_rotation(closed, False)
+            a.set_editor_property("SwitchRocker", rocker)
+            a.set_editor_property("RockerOff", closed)
+            a.set_editor_property("RockerOn", opened)
+        n = sw["normal"]["unreal"]
+        box(actors, a, sid + " use", "switch-use:" + sid, [p + 1.0 * k for p, k in zip(xyz, n)], (USE_BOX, USE_BOX, USE_BOX))
+        if unit:
+            a.tags = list(a.tags) + [u.Name("unit:" + unit)]
+
+
+def build_taps(actors, cls, taps, water_meshes, water_materials, water_spec, levers, unit=None):
+    sounds = {shower: tap_audio.sound(PROJECT, shower) for shower in sorted({bool(t.get("shower")) for t in taps})}
+    for t in taps:
+        out = t["outlet"]["unreal"]
+        water = build_water(actors, t, water_meshes, water_materials)
+        splash = {}
+        if t.get("splash"):
+            ring = build_water(actors, t, water_meshes, water_materials, "splash")
+            if water_spec:
+                ring.static_mesh_component.set_editor_property("bounds_scale", 1 + water_spec["splashAmplitude"])
+            splash["WaterSplash"] = ring
+        shower = bool(t.get("shower"))
+        sound = tap_audio.voice(actors, u.Vector(*out), sounds[shower], shower, t["id"])
+        motion = build_tap_lever(actors, t, levers) if t.get("lever") else {}
+        tap = interactable(actors, cls, t["id"], KIND_TAP, t["pick"]["unreal"], yaw(0),
+                           TargetOpen=False, Water=water, WaterVoice=sound, **motion, **splash)
+        box(actors, tap, t["id"] + " use", "tap-use:" + t["id"], t["pick"]["unreal"], (USE_BOX, USE_BOX, USE_BOX))
+        if unit:
+            tap.tags = list(tap.tags) + [u.Name("unit:" + unit)]
+
+
 def build_level(cls, m, listener):
     levels = u.EditorLoadingAndSavingUtils
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
@@ -868,40 +930,11 @@ def build_level(cls, m, listener):
     if spec := extra.get("power"):
         power_control.build(actors, cls, listener, PROJECT, spec, storage[spec["cabinet"]],
                             by_id[spec["leds"]], interactable, visibility_pick)
-    for i, sw in enumerate(extra.get("switches", [])):
-        sid = sw["id"] or f"switch_{i}"
-        xyz = sw["position"]["unreal"]
-        a = interactable(actors, cls, sid, KIND_SWITCH, xyz, yaw(0), TargetOpen=False,
-                         LampTags=[u.Name("lamp:" + lamp) for lamp in sw["lamps"]])
-        a.tags = list(a.tags) + [u.Name(f"room:{sw['room']}"), u.Name(f"level:{sw['level']}")]
-        if detail := sw.get("rocker"):
-            rocker = by_id[detail["id"]]
-            closed, opened = rotation_stops(rocker, detail["openRotationDelta"], detail["exportedOn"])
-            movable(rocker)
-            rocker.set_actor_rotation(closed, False)
-            a.set_editor_property("SwitchRocker", rocker)
-            a.set_editor_property("RockerOff", closed)
-            a.set_editor_property("RockerOn", opened)
-        n = sw["normal"]["unreal"]
-        box(actors, a, sid + " use", "switch-use:" + sid, [p + 1.0 * k for p, k in zip(xyz, n)], (USE_BOX, USE_BOX, USE_BOX))
-        counts["switch"] += 1
-    sounds = {shower: tap_audio.sound(PROJECT, shower) for shower in sorted({bool(t.get("shower")) for t in taps})}
-    for t in taps:
-        out = t["outlet"]["unreal"]
-        water = build_water(actors, t, water_meshes, water_materials)
-        splash = {}
-        if t.get("splash"):
-            ring = build_water(actors, t, water_meshes, water_materials, "splash")
-            if water_spec:
-                ring.static_mesh_component.set_editor_property("bounds_scale", 1 + water_spec["splashAmplitude"])
-            splash["WaterSplash"] = ring
-        shower = bool(t.get("shower"))
-        sound = tap_audio.voice(actors, u.Vector(*out), sounds[shower], shower, t["id"])
-        motion = build_tap_lever(actors, t, levers) if t.get("lever") else {}
-        tap = interactable(actors, cls, t["id"], KIND_TAP, t["pick"]["unreal"], yaw(0),
-                           TargetOpen=False, Water=water, WaterVoice=sound, **motion, **splash)
-        box(actors, tap, t["id"] + " use", "tap-use:" + t["id"], t["pick"]["unreal"], (USE_BOX, USE_BOX, USE_BOX))
-        counts["tap"] += 1
+    switches = extra.get("switches", [])
+    build_switches(actors, cls, by_id, switches)
+    counts["switch"] = len(switches)
+    build_taps(actors, cls, taps, water_meshes, water_materials, water_spec, levers)
+    counts["tap"] = len(taps)
     if not levels.save_map(world, TARGET):
         raise RuntimeError("Could not save " + TARGET)
     u.log("LUNDEN_INTERACTION_LEVEL " + TARGET + " " + json.dumps(counts))
@@ -926,6 +959,14 @@ def build_entrances(cls, m, controller, lift_class=None):
     The imported levels are not edited; build_exterior.py leaves these parts out of its collision copies."""
     levels = u.EditorLoadingAndSavingUtils
     done = {}
+    interaction = m["interaction"]
+    visits = interaction.get("visits", {})
+    visit_taps = [tap for visit in visits.values() for tap in visit["taps"]]
+    tap_mesh_ids = {tap[role] for tap in visit_taps for role in ("stream", "splash") if role in tap}
+    tap_mesh_ids.update(tap["lever"]["id"] for tap in visit_taps if tap.get("lever"))
+    visit_meshes = imported_water_meshes(VISIT_TAP_ZONE, tap_mesh_ids, levels, u.get_editor_subsystem(u.EditorActorSubsystem))
+    water_spec = interaction.get("tapVisuals")
+    visit_materials = tap_visuals.materials(water_spec) if visit_taps else {}
     for zone, (source, target) in ENTRANCE_LEVELS.items():
         rows = [d for d in m["doors"] if d["zone"] == zone]
         if not rows:
@@ -1017,6 +1058,14 @@ def build_entrances(cls, m, controller, lift_class=None):
             if row["zone"] == zone:
                 lift_control.spawn(actors, lift_class, row, m["interaction"]["liftButtons"], by_id, box, movable, attach)
                 counts["lift"] = counts.get("lift", 0) + 1
+        if zone == "hus-l" and visits:
+            for unit, visit in visits.items():
+                build_switches(actors, cls, by_id, visit["switches"], unit)
+                build_taps(actors, cls, visit["taps"], visit_meshes, visit_materials, water_spec, visit_meshes, unit)
+                storage = build_storage(actors, cls, by_id, visit["storage"])
+                for pivot in storage.values():
+                    pivot.tags = list(pivot.tags) + [u.Name("unit:" + unit)]
+                counts[unit] = {kind: len(visit[kind]) for kind in ("switches", "taps", "storage")}
         if not levels.save_map(world, target):
             raise RuntimeError("Could not save " + target)
         u.log(f"LUNDEN_INTERACTION_ENTRANCES {target}: {json.dumps(counts)} {sorted(d['id'] for d in rows)}")

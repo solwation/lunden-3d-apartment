@@ -337,9 +337,13 @@ def separately_built_keys(interaction, by_node, errors):
     for it, except a shower's stream (the shower spray keeps its imported material). The exporter names these through
     nameInteractionMaterial, which keeps the source descriptor nested and omits the powered label flag (check-export.mjs
     rejects `unlit` on lunden_tap_splash), so they are not powered unlit labels."""
-    spec = (interaction or {}).get("tapVisuals") or {}
+    interaction = interaction or {}
+    spec = interaction.get("tapVisuals") or {}
     keys = set()
-    for row in (interaction or {}).get("taps", []):
+    taps = list(interaction.get("taps", []))
+    for unit in interaction.get("visits", {}).values():
+        taps.extend(unit["taps"])
+    for row in taps:
         for role in ("stream", "splash"):
             nid = row.get(role)
             if not spec.get(role) or not nid or (row.get("shower") and role != "splash"):

@@ -109,8 +109,9 @@
       "type": "array",
       "items": { "type": "object", "required": ["id", "kind", "level", "position"],
         "properties": { "kind": { "enum": ["lamp", "room"], "description": "lamp = a light-giving object or patio fence-string light; room = a room's ceiling/pendant light point (src/lights.js)" },
+          "unit": { "type": "string", "description": "Unit id for a visit room lamp (src/visitlights.js)." },
           "sourceEmissive": {
-            "description": "#2460: exact FloorLamp shade slots and source linear colour/intensity endpoints. Native follows this lamp's K and Supply, retaining the idle glow when off.",
+            "description": "Exact shade slots and source linear colour/intensity endpoints for home floor lamps (#2460) and visit fittings (#2602).",
             "type": "object", "additionalProperties": false,
             "required": ["node", "nodes", "keys", "colour", "idle", "lit", "source"],
             "properties": {
@@ -120,7 +121,7 @@
               "colour": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number", "minimum": 0 } },
               "idle": { "type": "number", "minimum": 0 },
               "lit": { "type": "number", "minimum": 0 },
-              "source": { "const": "src/lights.js#FloorLamp.show" }
+              "source": { "enum": ["src/lights.js#FloorLamp.show", "src/visitlights.js#fittingMaterial"] }
             }
           },
           "stairVisibility": { "description": "Lamp wash anchors within range of the stair and passage. An anchor outside both bounds retains only its weight in a multi-anchor lamp.",
@@ -339,7 +340,7 @@
               "properties": { "id": { "type": "string" }, "exportedOn": { "type": "boolean" }, "openRotationDelta": { "$ref": "#/$defs/quat" } } } } } },
         "storage": { "type": "array", "items": { "type": "object", "required": ["id", "name", "mode", "initiallyOpen", "seconds", "closed", "open", "openRotationDelta", "pick"], "additionalProperties": false,
           "properties": {
-            "id": { "type": "string", "description": "Existing pivot in l1007.glb" }, "name": { "type": "string" },
+            "id": { "type": "string", "description": "Existing pivot in the apartment zone GLB" }, "name": { "type": "string" },
             "mode": { "enum": ["drawer", "hinge", "flap"] }, "initiallyOpen": { "type": "boolean" }, "seconds": { "type": "number", "exclusiveMinimum": 0 },
             "closed": { "$ref": "#/$defs/point" }, "open": { "$ref": "#/$defs/point" }, "openRotationDelta": { "$ref": "#/$defs/quat" },
             "pick": { "type": "object", "required": ["centre", "halfCm", "rotation"], "additionalProperties": false,
@@ -375,6 +376,13 @@
             "lever": { "type": "object", "required": ["id", "seconds", "openRotationDelta"], "additionalProperties": false,
               "properties": { "id": { "type": "string" }, "seconds": { "type": "number", "exclusiveMinimum": 0 },
                 "openRotationDelta": { "$ref": "#/$defs/quat" } } }, "outlet": { "$ref": "#/$defs/point" }, "landing": { "$ref": "#/$defs/point" }, "pick": { "$ref": "#/$defs/point" } } } },
+        "visits": { "type": "object", "description": "#2602: Hus L visit switches, taps and storage grouped by visit unit id, separate from L1007.",
+          "additionalProperties": { "type": "object", "required": ["switches", "taps", "storage"],
+            "properties": {
+              "switches": { "$ref": "#/properties/interaction/properties/switches" },
+              "taps": { "$ref": "#/properties/interaction/properties/taps" },
+              "storage": { "$ref": "#/properties/interaction/properties/storage" }
+            } } },
         "liftButtons": { "type": "array", "description": "the lifts' car buttons (one per stop) and landing call buttons, src/liftpanel.js; house l/a/b/c", "items": { "type": "object", "required": ["id", "house", "kind", "stop", "position"],
           "properties": { "id": { "type": "string" }, "house": { "type": "string" }, "kind": { "enum": ["car", "call"] }, "stop": { "type": "integer" }, "position": { "$ref": "#/$defs/point" } } } },
         "carry": { "type": "object", "description": "#2613: what can be held in the hand (src/holdable.js) and the tops it can be put on; cm, Unreal axes; held is camera space (forward, right, up)", "additionalProperties": false,

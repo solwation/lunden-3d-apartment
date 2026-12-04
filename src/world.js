@@ -751,7 +751,7 @@ function* levelParts(floor, li, group, how = OURS) {
   const handled = new Set();
   const taps = []; // tap/shower outlets for running water (main.js)
   const appliances = [...windows]; // things that open with E but aren't doors (the fridge, the windows)
-  const fitted = std ? buildStandardInterior(group, floor, li, y0, yC, wallBoxes, handled, doorways, how.kitchen, appliances, li === 1 ? opening : null) // Peab's standard (#574; its kitchen fronts open, #621)
+  const fitted = std ? buildStandardInterior(group, floor, li, y0, yC, wallBoxes, handled, doorways, how.kitchen, appliances, li === 1 ? opening : null, taps) // Peab's standard (#574; its kitchen fronts open, #621)
     : buildInterior(group, floor, li, y0, yC, wallBoxes, handled, taps, appliances, doorways, li === 1 ? opening : null); // (no skirting over the stair opening, #1135)
   for (const r of fitted) segments.push(...rectSegments(r));
 
@@ -1006,7 +1006,7 @@ function buildVisitFlat(plan, U, ox) {
 }
 
 /** buildVisitFlat in parts (#1133, #1161): yields between its lower level, upper level and static merge. */
-function* visitFlatParts(plan, U, ox) {
+function* visitFlatParts(plan, U, ox, batchVisitFronts = true) {
   const own = U.plan === 'L1201', P = own ? L1201 : null;
   if (own) plan = L1201_PLAN;
   const oz = own ? HUS_L.loftgangDepth : 0;
@@ -1055,7 +1055,7 @@ function* visitFlatParts(plan, U, ox) {
   const box3 = new THREE.Box3(), mid = new THREE.Vector3();
   mergeStatic(group, moving.concat(edges ? [edges] : []), (o) => { box3.setFromObject(o).getCenter(mid); return mid.y < L[1].floor - 0.05 ? 'l0' : 'l1'; });
   for (const d of doors) mergeStatic(d.object, d.keep ?? [], () => '', { tagged: true });
-  batchFronts(group, lids.filter((l) => l.batchFront)); // its kitchen's opening fronts: one mesh + one set of edges (#621)
+  if (batchVisitFronts) batchFronts(group, lids.filter((l) => l.batchFront)); // its kitchen's opening fronts: one mesh + one set of edges (#621)
   const rect = (f) => ({ x0: Math.min(0, ...f.walls.flatMap((w) => w.outer.map((q) => q[0]))), x1: f.size.x, z0: 0, z1: f.size.z });
   const levels = L.map((v, i) => ({ ...v, rect: rect(plan.floors[i]), hole: i === 1 ? (own ? P.hole : STAIR.hole) : null }));
   return new VisitUnit({ id: U.id, ox, oz, object: group, levels, built: [l0, l1], doors, lids, roomMaps, ground: !own,
@@ -1066,7 +1066,7 @@ function* visitFlatParts(plan, U, ox) {
 
 /** The world in parts (#1133): yields a rough share (0–1) of the build between its long synchronous parts, so a
  *  caller can let the page paint (the loading card's heartbeat) in between. `buildWorld` runs it straight through. */
-function* worldParts(plan) {
+function* worldParts(plan, { batchVisitFronts = true } = {}) {
   mirrorLamps.length = 0; // filled by buildInterior
   interiorLoose.length = 0;
   cupSurfaces.length = 0;
@@ -1105,7 +1105,7 @@ function* worldParts(plan) {
     const U = VISIT_UNITS[ui];
     const ox = slots.find((u) => u.lower === U.slot || u.upper === U.slot).ox;
     let unit;
-    for (const parts = visitFlatParts(plan, U, ox);;) {
+    for (const parts = visitFlatParts(plan, U, ox, batchVisitFronts);;) {
       const r = parts.next();
       if (r.done) { unit = r.value; break; }
       yield 0.15 + (0.15 / VISIT_UNITS.length) * (ui + r.value);
@@ -1372,8 +1372,8 @@ function* worldParts(plan) {
 }
 
 /** Builds the whole world in one synchronous call (tests, tools). */
-export function buildWorld(plan) {
-  const parts = worldParts(plan);
+export function buildWorld(plan, options) {
+  const parts = worldParts(plan, options);
   for (;;) { const r = parts.next(); if (r.done) return r.value; }
 }
 

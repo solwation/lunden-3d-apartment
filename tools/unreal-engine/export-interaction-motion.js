@@ -8,9 +8,9 @@ const position = (o) => o.getWorldPosition(new THREE.Vector3());
 const rotation = (o) => o.getWorldQuaternion(new THREE.Quaternion());
 
 /** Rigid furniture fronts, by the existing GLB node identity of each source Openable. */
-export function storageTargets(world) {
+export function storageTargets(lids, furniture = []) {
   const other = new Set(['fönstret', 'brevinkastet', 'diskmaskinen']);
-  return [...new Set([...world.lids, ...world.furnitureTargets])].filter((o) =>
+  return [...new Set([...lids, ...furniture])].filter((o) =>
     o instanceof Openable && ['cabinet', 'keybox'].includes(o.kind)
     && !other.has(o.name) && !o.pickSurface && !o.coldDrawer && !o.laundry);
 }
@@ -52,11 +52,11 @@ export function storageMotion(targets, nodes, isExported, point) {
 }
 
 /** Sample both of the actual room-switch rocker's local poses without changing the exported state. */
-export function switchMotion(control, id) {
+export function switchMotion(control, id, setOn = (on) => { control.room.on = on; }) {
   if (!id) return undefined;
   const original = control.room.on;
   const pose = (on) => {
-    control.room.on = on;
+    setOn(on);
     control.update();
     return rotation(control.rocker);
   };

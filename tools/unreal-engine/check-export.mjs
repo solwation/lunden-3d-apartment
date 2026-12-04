@@ -54,8 +54,8 @@ function main() {
       const m = JSON.parse(fs.readFileSync(abs, 'utf8'));
       if (m.formatVersion > SUPPORTED_FORMAT_VERSION) problems.push(`${f.path}: formatVersion ${m.formatVersion} unknown`);
       problems.push(...validate(m, measureSchema).map((e) => `${f.path} ${e}`));
-      if (m.materials?.lunden_tap_splash?.unlit) {
-        problems.push(`${f.path}: lunden_tap_splash must omit the powered unlit-label flag`);
+      for (const key of ['lunden_tap_splash', 'lunden_visit_tap_splash']) {
+        if (m.materials?.[key]?.unlit) problems.push(`${f.path}: ${key} must omit the powered unlit-label flag`);
       }
     } else if (f.kind === 'glb') {
       const j = glbJson(fs.readFileSync(abs)), ids = new Set();
