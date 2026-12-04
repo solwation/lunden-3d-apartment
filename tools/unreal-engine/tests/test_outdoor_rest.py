@@ -93,6 +93,15 @@ def test_outdoor_rest():
             raise RuntimeError(f"No native PIE screenshot at {target}")
 
         yield from wait(1)
+        if SHOT_DIR:
+            sky, = u.GameplayStatics.get_all_actors_with_tag(game, "lunden:sky")
+            lighting = {"UseClock": False, "TimeScale": 0.0, "Year": 2026, "Month": 6, "Day": 15, "Hour": 14.0,
+                        "Rain": 0.0, "Snow": 0.0, "Wet": 0.0}
+            for name, value in lighting.items():
+                sky.set_editor_property(name, value)
+            sky.call_method("UpdateSky")
+            result["captureLighting"] = lighting
+            yield from wait(0.75)
         boxes = {b["id"]: b for b in M["outdoorBlockers"]}
         for id in ("courtyard-swing-frame--1", "south-bus-wall-0", "school-wall-2"):
             box = boxes[id]
@@ -123,13 +132,15 @@ def test_outdoor_rest():
             eye = spot["eye"]["unreal"]
             yaw = math.radians(spot["yaw"])
             approach = u.Vector(aim.x + 120 * math.cos(yaw), aim.y + 120 * math.sin(yaw), aim.z)
-            floor, actor = trace(approach + u.Vector(0, 0, 80), approach - u.Vector(0, 0, 200))
+            floor, actor = trace(approach + u.Vector(0, 0, 80), approach - u.Vector(0, 0, 200), False)
             if floor is None or "derived:site-collision" not in tags(actor):
                 raise RuntimeError(f"{label}: approach does not stand on the site floor: {tags(actor)}")
             pawn.set_actor_location(floor + u.Vector(0, 0, half + 5), False, True)
             movement.stop_movement_immediately()
             yield from wait(0.65)
             here = pawn.get_actor_location()
+            if movement.is_falling() or abs(here.z - half - floor.z) > 5:
+                raise RuntimeError(f"{label}: walking capsule did not settle on the approach floor")
             view, _ = pawn.get_actor_eyes_view_point()
             pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(view, aim))
             yield from wait(0.2)
