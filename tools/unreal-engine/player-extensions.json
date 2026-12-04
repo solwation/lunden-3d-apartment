@@ -25,6 +25,13 @@
       "what": "the compass, the frame rate, the start and pause menu (Esc) and the saved graphics, mouse and volume settings (build_ui.py)"
     },
     {
+      "target": "controller",
+      "name": "Drawings",
+      "class": "/Game/Lunden/Drawings/BPC_LundenDrawings.BPC_LundenDrawings_C",
+      "owner": "#2340",
+      "what": "shows shared wall and ceiling drawings from the local launcher snapshot (build_drawings.py)"
+    },
+    {
       "target": "character",
       "name": "Gamepad",
       "class": "/Game/Lunden/Player/BPC_LundenGamepad.BPC_LundenGamepad_C",

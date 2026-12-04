@@ -1,0 +1,39 @@
+{
+  "sourceCommit": "12b21e40fe1665ba04768afd9c3e3c713b565369",
+  "exportSourceSha256": "e20056c51842c195866e593f360720c28c6857316a37e7adbcb821eedd51e5af",
+  "windowsEngine": "5.8.4",
+  "rhi": "D3D12",
+  "audio": "disabled",
+  "playerSpecPrefix": "3dbab9c3addb3ed2",
+  "worker": "original cloudflare/dev.mjs local loopback test fixture",
+  "launcherTests": {
+    "passed": 2,
+    "failed": 0
+  },
+  "workerTests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "automation": {
+    "succeeded": 0,
+    "succeededWithWarnings": 1,
+    "failed": 0,
+    "notRun": 0
+  },
+  "automationWarning": "The editor’s own connectivity probe timed out. The loopback Worker calls succeeded.",
+  "positionsUseWebAxisOrder": true,
+  "initialPositionCm": [
+    287.5,
+    163.2,
+    -1122.0
+  ],
+  "movedPositionCm": [
+    269.5,
+    163.2,
+    -1122.0
+  ],
+  "registeredByProductionPlayer": true,
+  "workerRevision": 1,
+  "removed": true,
+  "captureSha256": "75137e94e3a30ae1cf82fb1324f2674ec0d8ed49d50f08872d1a58892e5d7932"
+}

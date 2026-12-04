@@ -1,4 +1,5 @@
 [
+  {"id": 1812, "date": "2026-12-04", "text": "Delade väggteckningar från webben kan visas i Windows med den uppdaterade startappen.", "issues": [2340]},
   {"id": 1811, "date": "2026-12-04", "text": "I Unreal-versionen för Windows går det att bära fem föremål, byta aktiv plats och få tillbaka inventariet efter omstart.", "issues": [2614]},
   {"id": 1810, "date": "2026-12-04", "text": "Dagsljuset hos grannarna ger nu tydligare fönsterljus och väggskuggor i Unreal-versionen för Windows.", "issues": [2606]},
   {"id": 1809, "date": "2026-12-04", "text": "I Unreal-versionen för Windows hörs andra spelares fotsteg från deras håll och dämpas med avstånd och stängda dörrar.", "issues": [2335]},

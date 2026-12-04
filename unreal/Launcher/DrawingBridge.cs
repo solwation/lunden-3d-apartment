@@ -1,0 +1,224 @@
+using System.Globalization;
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.VisualBasic.FileIO;
+
+namespace Lunden.Launcher;
+
+// The stock game exchanges one request and one acknowledgement per numbered string-table
+// file. Images travel as separate bounded PNG/JPEG files, outside the string table.
+internal sealed class DrawingBridge : IAsyncDisposable
+{
+    static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
+    static readonly UTF8Encoding CsvEncoding = new(encoderShouldEmitUTF8Identifier: true);
+    const string RequestPrefix = "drawing-request-";
+    const string ResponsePrefix = "drawing-response-";
+    readonly HttpClient http;
+    readonly DrawingCloud service;
+    readonly DrawingSnapshot snapshot;
+    readonly CancellationTokenSource stop = new();
+    readonly Task exchange;
+    readonly Dictionary<long, string> pendingReplies = new();
+    internal string DirectoryPath { get; }
+
+    internal string GameArgument => "-LundenDrawingsBridge=" + DirectoryPath.Replace("%", "%25")
+        .Replace(" ", "%20").Replace(",", "%2C").Replace(")", "%29");
+
+    DrawingBridge(string directory, HttpClient http, DrawingCloud service)
+    {
+        DirectoryPath = directory;
+        this.http = http;
+        this.service = service;
+        snapshot = new DrawingSnapshot(directory, service);
+        exchange = Exchange();
+    }
+
+    internal static DrawingBridge Open(string userData, Uri? testWorld = null)
+    {
+        var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+        {
+            Timeout = TimeSpan.FromSeconds(8)
+        };
+        try
+        {
+            var service = new DrawingCloud(http, testWorld);
+            string directory = Path.Combine(userData, "Drawings", Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(directory);
+            return new DrawingBridge(directory, http, service);
+        }
+        catch
+        {
+            http.Dispose();
+            throw;
+        }
+    }
+
+    async Task Exchange()
+    {
+        var ct = stop.Token;
+        DateTime cleanAt = DateTime.UtcNow.AddMinutes(1);
+        while (!ct.IsCancellationRequested)
+        {
+            try
+            {
+                foreach (var request in new DirectoryInfo(DirectoryPath).EnumerateFiles(RequestPrefix + "*.csv")
+                    .Select(file => (File: file, Number: RequestNumber(file.Name))).Where(row => row.Number > 0)
+                    .OrderBy(row => row.Number))
+                {
+                    if (DateTime.UtcNow - request.File.LastWriteTimeUtc > TimeSpan.FromMinutes(1))
+                    {
+                        File.Delete(request.File.FullName);
+                        pendingReplies.Remove(request.Number);
+                        continue;
+                    }
+                    await Acknowledge(request.File, request.Number, ct);
+                }
+                if (DateTime.UtcNow >= cleanAt)
+                {
+                    CleanOldReplies();
+                    cleanAt = DateTime.UtcNow.AddMinutes(1);
+                }
+            }
+            catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+            {
+                // A game process still holds a string table or image file. Try the read again
+                // without holding up later passes after the other process releases it.
+            }
+            await Task.Delay(150, ct);
+        }
+    }
+
+    async Task Acknowledge(FileInfo request, long number, CancellationToken ct)
+    {
+        string numberText = number.ToString(CultureInfo.InvariantCulture);
+        string response = Path.Combine(DirectoryPath, ResponsePrefix + numberText + ".csv");
+        string temporary = response + ".tmp";
+        if (!File.Exists(response))
+        {
+            if (!pendingReplies.TryGetValue(number, out string? reply))
+            {
+                string? packet = null;
+                if (request.Length is > 0 and <= 4096)
+                {
+                    using var input = new FileStream(request.FullName, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+                    try { packet = PresencePacket.Read(input); }
+                    catch (MalformedLineException) { }
+                }
+                if (packet == null && DateTime.UtcNow - request.LastWriteTimeUtc < TimeSpan.FromSeconds(2))
+                    return; // the game may still be exporting
+                reply = await Reply(packet, numberText, ct);
+                pendingReplies.Add(number, reply);
+            }
+            // Keep the accepted reply in memory until its acknowledgement is fully written.
+            // Retrying a failed local write does not repeat the outgoing mutation.
+            await File.WriteAllTextAsync(temporary, PresencePacket.Write(reply), CsvEncoding, ct);
+            File.Move(temporary, response);
+        }
+        pendingReplies.Remove(number);
+        string image = Path.Combine(DirectoryPath, "drawing-input-" + numberText + ".png");
+        File.Delete(request.FullName);
+        File.Delete(image);
+    }
+
+    async Task<string> Reply(string? packet, string number, CancellationToken ct)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        deadline.CancelAfter(TimeSpan.FromSeconds(8));
+        var requestToken = deadline.Token;
+        try
+        {
+            string[] fields = (packet ?? "").Split('\t', 2);
+            string argument = fields.Length == 2 ? fields[1] : "";
+            switch (fields[0])
+            {
+                case "snapshot" when argument.Length == 0:
+                    return await snapshot.Poll(requestToken);
+                case "list" when argument.Length == 0:
+                    return Ok(await service.List(requestToken));
+                case "image":
+                    var drawing = await service.ReadImage(argument, requestToken);
+                    return drawing?.FitsViewer() != true ? "missing" : Ok(new { image = SaveImage(drawing, number) });
+                case "put":
+                    var placement = JsonSerializer.Deserialize<DrawingPlacement>(argument, Json);
+                    if (placement == null) return "bad-request";
+                    string input = Path.Combine(DirectoryPath, "drawing-input-" + number + ".png");
+                    var payload = File.Exists(input) ? await ReadImage(input, requestToken) : null;
+                    return Ok(await service.Put(placement, payload, requestToken));
+                case "delete":
+                    await service.Delete(argument, requestToken);
+                    return "ok";
+                case "paper" when argument.Length == 0:
+                    var paper = await service.ReadPaper(requestToken);
+                    return paper is { } value && value.Image.FitsViewer() ?
+                        Ok(new { image = SaveImage(value.Image, number), value.Updated }) : "missing";
+                case "put-paper" when long.TryParse(argument, NumberStyles.None, CultureInfo.InvariantCulture, out long updated):
+                    string paperInput = Path.Combine(DirectoryPath, "drawing-input-" + number + ".png");
+                    return Ok(new { updated = await service.PutPaper(await ReadImage(paperInput, requestToken), updated, requestToken) });
+                default:
+                    return "bad-request";
+            }
+        }
+        catch (HttpRequestException failure)
+        {
+            int code = (int?)failure.StatusCode ?? 0;
+            return code == 0 || code == 429 || code >= 500 ? "retry" : $"rejected\t{code}";
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return "retry"; }
+        catch (Exception failure) when (failure is ArgumentException or InvalidDataException or JsonException or FileNotFoundException)
+        {
+            return "bad-request";
+        }
+    }
+
+    static long RequestNumber(string name) =>
+        long.TryParse(Path.GetFileNameWithoutExtension(name).AsSpan(RequestPrefix.Length), NumberStyles.None,
+            CultureInfo.InvariantCulture, out long value) ? value : -1;
+
+    static string Ok<T>(T value) => "ok\t" + JsonSerializer.Serialize(value, Json);
+
+    static async Task<DrawingImage> ReadImage(string file, CancellationToken ct)
+    {
+        await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        if (stream.Length is < 4 or > DrawingImage.MaxBytes) throw new InvalidDataException("Invalid drawing input size.");
+        byte[] bytes = new byte[(int)stream.Length];
+        await stream.ReadExactlyAsync(bytes, ct);
+        return new DrawingImage("image/png", bytes);
+    }
+
+    string SaveImage(DrawingImage image, string number)
+    {
+        string basename = "drawing-image-" + number + (image.MediaType == "image/png" ? ".png" : ".jpg");
+        string path = Path.Combine(DirectoryPath, basename);
+        File.WriteAllBytes(path + ".tmp", image.Bytes);
+        File.Move(path + ".tmp", path, true);
+        return basename;
+    }
+
+    void CleanOldReplies()
+    {
+        DateTime cutoff = DateTime.UtcNow.AddMinutes(-5);
+        var directory = new DirectoryInfo(DirectoryPath);
+        foreach (string pattern in new[] { ResponsePrefix + "*", "drawing-image-*", "drawing-input-*" })
+            foreach (var file in directory.EnumerateFiles(pattern))
+                if (file.LastWriteTimeUtc < cutoff) file.Delete();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        stop.Cancel();
+        try { await exchange; }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+        finally
+        {
+            stop.Dispose();
+            http.Dispose();
+            try { Directory.Delete(DirectoryPath, recursive: true); }
+            catch (Exception failure) when (failure is IOException or UnauthorizedAccessException) { }
+        }
+    }
+}

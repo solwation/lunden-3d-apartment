@@ -1,0 +1,249 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Json;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
+using Lunden.Launcher;
+using Xunit;
+
+namespace Lunden.Launcher.Tests;
+
+public sealed class DrawingCloudTests
+{
+    // A one-pixel PNG. Every write goes to the isolated local Worker with a fresh in-memory store.
+    const string Png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0psAAAAASUVORK5CYII=";
+
+    const string ReplacementPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMwClgAAAHaASOtMiGfAAAAAElFTkSuQmCC";
+
+    static string WorkerRoot()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+            if (File.Exists(Path.Combine(dir.FullName, "cloudflare", "dev.mjs"))) return dir.FullName;
+        throw new FileNotFoundException("The repository's local Worker fixture is required.");
+    }
+
+    static async Task<string> GameCommand(DrawingBridge bridge, long number, string packet, CancellationToken ct,
+        byte[]? image = null)
+    {
+        if (image != null)
+            await File.WriteAllBytesAsync(Path.Combine(bridge.DirectoryPath, $"drawing-input-{number}.png"), image, ct);
+        string request = Path.Combine(bridge.DirectoryPath, $"drawing-request-{number}.csv");
+        string response = Path.Combine(bridge.DirectoryPath, $"drawing-response-{number}.csv");
+        await File.WriteAllTextAsync(request, PresencePacket.Write(packet), Encoding.Unicode, ct);
+        while (!File.Exists(response)) await Task.Delay(25, ct);
+        using var input = new FileStream(response, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        return PresencePacket.Read(input)!;
+    }
+
+    static async Task VerifyStockViewer(string engine, Uri endpoint, CancellationToken ct)
+    {
+        string root = WorkerRoot();
+        string project = Path.Combine(root, "unreal", "Lunden");
+        string source = Path.Combine(root, "tools", "unreal-engine", "tests", "test_drawings.py");
+        string staged = Path.Combine(project, "Content", "Python", "test_drawings.py");
+        Directory.CreateDirectory(Path.GetDirectoryName(staged)!);
+        bool ownsScript = !File.Exists(staged);
+        if (ownsScript) File.Copy(source, staged);
+        else if (!File.ReadAllBytes(source).SequenceEqual(File.ReadAllBytes(staged)))
+            throw new IOException("A different drawing automation script is already staged.");
+
+        var profile = Directory.CreateTempSubdirectory("lunden-drawings-pie-");
+        string evidence = Environment.GetEnvironmentVariable("LUNDEN_TEST_DRAWINGS_OUTPUT") ?? profile.FullName;
+        try
+        {
+            Directory.CreateDirectory(evidence);
+            string report = Path.Combine(evidence, "drawings-automation");
+            string log = Path.Combine(evidence, "drawings-pie.log");
+            string capture = Path.Combine(evidence, "native-shared-drawing.png");
+            if (File.Exists(capture)) throw new IOException("Choose a fresh drawing evidence directory.");
+            await using var native = DrawingBridge.Open(profile.FullName, endpoint);
+            var info = new ProcessStartInfo(engine)
+            {
+                UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = root
+            };
+            info.Environment["LUNDEN_DRAWINGS_TEST_URL"] = endpoint.ToString();
+            info.Environment["LUNDEN_DRAWINGS_TEST_CAPTURE"] = capture;
+            foreach (string value in new[] {
+                Path.Combine(project, "Lunden.uproject"), "-EnablePlugins=PythonAutomationTest",
+                "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_drawings; Quit", "-TestExit=Automation Test Queue Empty",
+                "-ReportExportPath=" + report, "-abslog=" + log, "-UserDir=" + profile.FullName,
+                "-unattended", "-d3d12", "-RenderOffScreen", "-nosplash", "-nosound", "-nop4", native.GameArgument
+            }) info.ArgumentList.Add(value);
+            using var editor = Process.Start(info) ?? throw new IOException("Could not start the stock drawing viewer.");
+            try { await editor.WaitForExitAsync(ct); }
+            finally
+            {
+                if (!editor.HasExited) { editor.Kill(entireProcessTree: true); await editor.WaitForExitAsync(); }
+            }
+            Assert.True(editor.ExitCode == 0, $"Drawing automation exited {editor.ExitCode}. Log: {log}");
+            using var result = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(report, "index.json"), ct));
+            var summary = result.RootElement;
+            Assert.Equal(0, summary.GetProperty("failed").GetInt32());
+            Assert.Equal(0, summary.GetProperty("notRun").GetInt32());
+            Assert.True(summary.GetProperty("succeeded").GetInt32() + summary.GetProperty("succeededWithWarnings").GetInt32() > 0);
+            Assert.True(File.Exists(capture), "The native screenshot was not written.");
+            Assert.Contains("LUNDEN_DRAWINGS_PIE_OK", await File.ReadAllTextAsync(log, ct));
+        }
+        finally
+        {
+            if (ownsScript) File.Delete(staged);
+            if (evidence != profile.FullName) profile.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task DrawingAndPaperRoundTripBetweenLauncherAndWebProtocol()
+    {
+        string? engine = Environment.GetEnvironmentVariable("LUNDEN_TEST_DRAWINGS_EDITOR");
+        if (engine != null && (!OperatingSystem.IsWindows() || !File.Exists(engine) ||
+            !Path.GetFileName(engine).Equals("UnrealEditor-Cmd.exe", StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("LUNDEN_TEST_DRAWINGS_EDITOR must point to the stock Windows UnrealEditor-Cmd.exe.");
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(engine == null ? 25 : 230));
+        var ct = deadline.Token;
+        using var reservation = new TcpListener(IPAddress.Loopback, 0);
+        reservation.Start();
+        int port = ((IPEndPoint)reservation.LocalEndpoint).Port;
+        reservation.Stop();
+        var start = new ProcessStartInfo("node")
+        {
+            WorkingDirectory = WorkerRoot(),
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true
+        };
+        start.Environment["LUNDEN_DEV_LOOPBACK"] = "1";
+        start.ArgumentList.Add("cloudflare/dev.mjs");
+        start.ArgumentList.Add(port.ToString(CultureInfo.InvariantCulture));
+        using var worker = Process.Start(start)!;
+        try
+        {
+            Assert.Contains($"localhost:{port}", await worker.StandardOutput.ReadLineAsync(ct));
+            var endpoint = new Uri($"http://127.0.0.1:{port}/");
+            using var nativeHttp = new HttpClient();
+            using var browser = new HttpClient { BaseAddress = endpoint };
+            browser.DefaultRequestHeaders.Add("Origin", "https://solwation.github.io");
+            var native = new DrawingCloud(nativeHttp, endpoint);
+            var image = DrawingImage.Parse("data:image/png;base64," + Png);
+            long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+            Assert.Empty(await native.List(ct));
+            var drawing = new DrawingPlacement("synthetic-one", "wall", 1, [1.5, 2, 3.25], [0, -1, 0], .125,
+                now, now, [0, 0, -1]);
+            var created = await native.Put(drawing, image, ct);
+            Assert.Equal(1, created.Revision);
+            using (var published = await browser.GetAsync("drawings", ct))
+            {
+                published.EnsureSuccessStatusCode();
+                Assert.Contains("https://solwation.github.io", published.Headers.GetValues("Access-Control-Allow-Origin"));
+                var list = await published.Content.ReadFromJsonAsync<JsonElement>(ct);
+                var webRow = Assert.Single(list.EnumerateArray());
+                Assert.Equal(drawing.Id, webRow.GetProperty("id").GetString());
+                Assert.Equal(new[] { 1.5, 2, 3.25 }, webRow.GetProperty("pos").EnumerateArray().Select(p => p.GetDouble()));
+                Assert.Equal(new[] { 0d, 0, -1 }, webRow.GetProperty("up").EnumerateArray().Select(p => p.GetDouble()));
+            }
+            Assert.Equal(image.Bytes, await browser.GetByteArrayAsync("drawings/synthetic-one", ct));
+
+            using (var moved = await browser.PutAsJsonAsync("drawings/synthetic-one", drawing with
+            {
+                Surface = "fridge", Pos = [.12, .15, .41], Up = null, Updated = now + 10
+            }, new JsonSerializerOptions(JsonSerializerDefaults.Web)
+            {
+                DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
+            }, ct))
+                moved.EnsureSuccessStatusCode();
+
+            using var restartedHttp = new HttpClient();
+            var restarted = new DrawingCloud(restartedHttp, endpoint);
+            var movedRow = Assert.Single(await restarted.List(ct));
+            Assert.Equal("fridge", movedRow.Surface);
+            Assert.Equal(new[] { .12, .15, .41 }, movedRow.Pos);
+            Assert.Equal(now + 10, movedRow.Updated);
+            Assert.Equal(2, movedRow.Revision);
+            Assert.Equal(image.Bytes, (await restarted.ReadImage(drawing.Id, ct))!.Bytes);
+            var rejectedOlder = await restarted.Put(drawing, null, ct);
+            Assert.Equal(movedRow.Updated, rejectedOlder.Updated);
+
+            Assert.Null(await restarted.ReadPaper(ct));
+            Assert.Equal(now, await restarted.PutPaper(image, now, ct));
+            using (var oldPaper = await browser.GetAsync("paper", ct))
+                Assert.Equal(image.Encode(), (await oldPaper.Content.ReadFromJsonAsync<JsonElement>(ct)).GetProperty("image").GetString());
+            var secondImage = DrawingImage.Parse("data:image/png;base64," + ReplacementPng);
+            using (var replacement = await browser.PutAsJsonAsync("paper", new { image = secondImage.Encode(), updated = now + 20 }, ct))
+                replacement.EnsureSuccessStatusCode();
+            var receivedPaper = (await restarted.ReadPaper(ct))!.Value;
+            Assert.Equal(now + 20, receivedPaper.Updated);
+            Assert.Equal(secondImage.Bytes, receivedPaper.Image.Bytes);
+            Assert.Equal(now + 20, await restarted.PutPaper(image, now, ct));
+
+            await restarted.Delete(drawing.Id, ct);
+            using (var gone = await browser.GetAsync("drawings/synthetic-one", ct))
+                Assert.Equal(HttpStatusCode.NotFound, gone.StatusCode);
+            Assert.Null(await restarted.ReadImage(drawing.Id, ct));
+            Assert.Empty(await restarted.List(ct));
+
+            var syntheticProfile = Directory.CreateTempSubdirectory("lunden-drawings-");
+            try
+            {
+                string firstSession;
+                await using (var bridge = DrawingBridge.Open(syntheticProfile.FullName, endpoint))
+                {
+                    firstSession = bridge.DirectoryPath;
+                    var placement = drawing with { Id = "synthetic-file-drawing", Updated = now + 30 };
+                    var serialized = JsonSerializer.Serialize(placement, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+                    Assert.StartsWith("ok\t", await GameCommand(bridge, 1, "put\t" + serialized, ct, secondImage.Bytes));
+                    Assert.Equal(secondImage.Bytes, await browser.GetByteArrayAsync("drawings/synthetic-file-drawing", ct));
+                }
+                Assert.False(Directory.Exists(firstSession));
+
+                await using (var resumed = DrawingBridge.Open(syntheticProfile.FullName, endpoint))
+                {
+                    Assert.NotEqual(firstSession, resumed.DirectoryPath);
+                    Assert.Contains("synthetic-file-drawing", await GameCommand(resumed, 1, "list", ct));
+                    string reply = await GameCommand(resumed, 2, "image\tsynthetic-file-drawing", ct);
+                    Assert.StartsWith("ok\t", reply);
+                    using var data = JsonDocument.Parse(reply[3..]);
+                    string name = data.RootElement.GetProperty("image").GetString()!;
+                    Assert.Equal(secondImage.Bytes, await File.ReadAllBytesAsync(Path.Combine(resumed.DirectoryPath, name), ct));
+                    string snapshot = await GameCommand(resumed, 3, "snapshot", ct);
+                    var rows = snapshot.Split('\n');
+                    Assert.Equal("ok", rows[0]);
+                    var pose = rows[1].Split('\t');
+                    Assert.Equal(13, pose.Length);
+                    Assert.Equal("synthetic-file-drawing", pose[0]);
+                    Assert.Equal(new[] { "150", "325", "200" }, pose[2..5]);
+                    Assert.Equal(secondImage.Bytes, await File.ReadAllBytesAsync(Path.Combine(resumed.DirectoryPath, pose[1]), ct));
+
+                    Assert.StartsWith("ok\t", await GameCommand(resumed, 4, $"put-paper\t{now + 40}", ct, image.Bytes));
+                    using (var replaced = await browser.GetAsync("paper", ct))
+                        Assert.Equal(image.Encode(), (await replaced.Content.ReadFromJsonAsync<JsonElement>(ct)).GetProperty("image").GetString());
+
+                    Assert.Equal("ok", await GameCommand(resumed, 5, "delete\tsynthetic-file-drawing", ct));
+                    using var removed = await browser.GetAsync("drawings/synthetic-file-drawing", ct);
+                    Assert.Equal(HttpStatusCode.NotFound, removed.StatusCode);
+                    Assert.Equal("ok", await GameCommand(resumed, 6, "snapshot", ct));
+                }
+            }
+            finally { syntheticProfile.Delete(recursive: true); }
+            if (engine != null) await VerifyStockViewer(engine, endpoint, ct);
+        }
+        finally
+        {
+            if (!worker.HasExited) { worker.Kill(entireProcessTree: true); await worker.WaitForExitAsync(); }
+        }
+    }
+
+    [Fact]
+    public async Task RejectsUnsafeAddressesAndOversizeImagesBeforeAnyWrite()
+    {
+        using var http = new HttpClient();
+        Assert.Throws<ArgumentException>(() => new DrawingCloud(http, new Uri("https://example.test/")));
+        var local = new DrawingCloud(http, new Uri("http://127.0.0.1:1/"));
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await Assert.ThrowsAsync<ArgumentException>(() => local.ReadImage("../paper", deadline.Token));
+        var invalid = new DrawingImage("image/png", new byte[DrawingImage.MaxBytes + 1]);
+        await Assert.ThrowsAsync<InvalidDataException>(() => local.PutPaper(invalid,
+            DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), deadline.Token));
+    }
+}

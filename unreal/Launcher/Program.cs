@@ -121,6 +121,7 @@ internal static class Program
             }
             if (options.DryRun) return state.Active == null ? 1 : 0;
             PlayerBridge? bridge = null;
+            DrawingBridge? drawings = null;
             Process? game = null;
             try {
                 window?.Set("Startar " + SetupLayout.ProductName, "Kontrollerar spelfilerna…", null);
@@ -131,7 +132,14 @@ internal static class Program
                             Console.Error.WriteLine("Flerspelarläget är inte tillgängligt. Du kan fortfarande spela lokalt.");
                         }
                     }
+                    if (!options.Offline && drawings == null) {
+                        try { drawings = DrawingBridge.Open(userData); }
+                        catch (Exception ex) when (ExpectedFailure(ex)) {
+                            Console.Error.WriteLine("Delade teckningar är inte tillgängliga.");
+                        }
+                    }
                     if (bridge != null) info.ArgumentList.Add(bridge.GameArgument);
+                    if (drawings != null) info.ArgumentList.Add(drawings.GameArgument);
                     game?.Dispose();
                     game = Process.Start(info) ?? throw new IOException("Spelet kunde inte startas.");
                     window?.Set("Startar " + SetupLayout.ProductName, "Spelet öppnas…", null);
@@ -139,7 +147,7 @@ internal static class Program
                     var exit = game.WaitForExitAsync();
                     return await Task.WhenAny(exit, Task.Delay(TimeSpan.FromSeconds(FirstStartSeconds))) != exit || game.ExitCode == 0;
                 });
-                // Confirm (or roll back) the update first. The bridge owns only the running game's lifetime.
+                // Confirm (or roll back) the update first. Both bridges follow the running game's lifetime.
                 lease?.Dispose();
                 maintenance?.Dispose();
                 if (window != null) {
@@ -148,11 +156,15 @@ internal static class Program
                     window = null;
                     if (result != 0) return Ui.Fail("Spelet kunde inte startas", "Den installerade versionen startade inte.");
                 }
-                if (result == 0 && bridge != null && game != null) await game.WaitForExitAsync();
+                if (result == 0 && (bridge != null || drawings != null) && game != null) await game.WaitForExitAsync();
                 return result;
             } finally {
                 game?.Dispose();
-                if (bridge != null) await bridge.DisposeAsync();
+                try {
+                    if (bridge != null) await bridge.DisposeAsync();
+                } finally {
+                    if (drawings != null) await drawings.DisposeAsync();
+                }
             }
         }
         catch (Exception ex) when (ExpectedFailure(ex) || Ui.Windowed) {
