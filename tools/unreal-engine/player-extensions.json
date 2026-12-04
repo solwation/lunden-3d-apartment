@@ -32,6 +32,13 @@
       "what": "shows shared wall and ceiling drawings from the local launcher snapshot (build_drawings.py)"
     },
     {
+      "target": "controller",
+      "name": "Bestiary",
+      "class": "/Game/Lunden/Bestiary/BPC_LundenBestiary.BPC_LundenBestiary_C",
+      "owner": "#2347",
+      "what": "observes visible world animals and saves first-sight photos for the current local profile (build_bestiary.py)"
+    },
+    {
       "target": "character",
       "name": "Gamepad",
       "class": "/Game/Lunden/Player/BPC_LundenGamepad.BPC_LundenGamepad_C",

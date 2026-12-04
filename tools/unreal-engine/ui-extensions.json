@@ -33,6 +33,13 @@
       "what": "the shared rankings for completed everyday tasks and total medals (build_boards.py)"
     },
     {
+      "name": "Bestiary",
+      "label": "Djurbok",
+      "widget": "/Game/Lunden/Bestiary/WBP_LundenBestiary.WBP_LundenBestiary_C",
+      "owner": "#2347",
+      "what": "the active local player's observed creatures and world photos (build_bestiary.py)"
+    },
+    {
       "name": "Privacy",
       "label": "Integritet och cookies",
       "page": "Privacy",

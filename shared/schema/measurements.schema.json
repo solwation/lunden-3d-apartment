@@ -435,6 +435,40 @@
             } }
           }
         },
+        "bestiary": {
+          "type": "object", "additionalProperties": false,
+          "description": "#2347: web catalogue details and observation settings for the living courtyard cat's Unreal bestiary entry.",
+          "required": ["version", "observeSeconds", "maxDistanceCm", "frameLimit", "photo", "entry", "source"],
+          "properties": {
+            "version": { "const": 1 },
+            "observeSeconds": { "type": "number", "exclusiveMinimum": 0 },
+            "maxDistanceCm": { "type": "number", "exclusiveMinimum": 0 },
+            "frameLimit": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+            "photo": { "type": "object", "additionalProperties": false, "required": ["width", "height", "radiusCm", "minFov", "maxFov"],
+              "properties": {
+                "width": { "type": "integer", "minimum": 1, "maximum": 1024 },
+                "height": { "type": "integer", "minimum": 1, "maximum": 1024 },
+                "radiusCm": { "type": "number", "exclusiveMinimum": 0 },
+                "minFov": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 180 },
+                "maxFov": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 180 }
+              }
+            },
+            "entry": { "type": "object", "additionalProperties": false,
+              "required": ["id", "actorTag", "actorName", "aimCm", "number", "name", "variant", "family", "facts", "info"],
+              "properties": {
+                "id": { "type": "string" }, "actorTag": { "type": "string" }, "actorName": { "type": "string" },
+                "aimCm": { "type": "number", "minimum": 0 }, "number": { "type": "integer", "minimum": 1 },
+                "name": { "type": "string" }, "variant": { "type": "string" }, "family": { "type": "string" },
+                "facts": { "type": "array", "items": { "type": "string" } },
+                "info": { "type": "object", "additionalProperties": false, "required": ["size", "weight", "where", "when", "likes"],
+                  "properties": { "size": { "type": "string" }, "weight": { "type": "string" }, "where": { "type": "string" },
+                    "when": { "type": "string" }, "likes": { "type": "string" } }
+                }
+              }
+            },
+            "source": { "type": "string" }
+          }
+        },
         "courtyardCat": {
           "type": "object", "additionalProperties": false,
           "description": "#2344: the named courtyard cat's source identity, skeletal clips and patrol in Unreal centimetres.",

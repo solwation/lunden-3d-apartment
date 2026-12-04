@@ -1,14 +1,16 @@
 import * as THREE from 'three';
 
+export const CAT_PHOTO_FRAME = Object.freeze({ width: 320, height: 240, radius: 0.3, minFov: 12, maxFov: 60 });
+
 // A snapshot of a cat for its binder card (#1249): moved here from the old cork board's src/catboard.js (#1255).
 /**
  * Photograph `target` (world position) from the visitor's eye: a 4:3 render to an offscreen
  * target, returned as a JPEG data URL.
  */
-export function snapshot(renderer, scene, camera, target, w = 320, h = 240) {
+export function snapshot(renderer, scene, camera, target, w = CAT_PHOTO_FRAME.width, h = CAT_PHOTO_FRAME.height) {
   // frame about 0.6 m around the cat, whatever the distance
-  const fov = THREE.MathUtils.radToDeg(2 * Math.atan(0.3 / camera.position.distanceTo(target)));
-  const cam = new THREE.PerspectiveCamera(THREE.MathUtils.clamp(fov, 12, 60), w / h, 0.05, 100);
+  const fov = THREE.MathUtils.radToDeg(2 * Math.atan(CAT_PHOTO_FRAME.radius / camera.position.distanceTo(target)));
+  const cam = new THREE.PerspectiveCamera(THREE.MathUtils.clamp(fov, CAT_PHOTO_FRAME.minFov, CAT_PHOTO_FRAME.maxFov), w / h, 0.05, 100);
   cam.position.copy(camera.position);
   cam.lookAt(target);
   const rt = new THREE.WebGLRenderTarget(w, h);

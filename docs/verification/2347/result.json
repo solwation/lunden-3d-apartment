@@ -1,0 +1,36 @@
+{
+  "discover": {
+    "engine": "5.8.4-58902052+++UE5+Release-5.8",
+    "phase": "discover",
+    "lookToSavedPhotoMs": 1062.9999999982829,
+    "photo": {
+      "size": [
+        320,
+        240
+      ],
+      "bytes": 307254,
+      "sampledColours": 1820,
+      "sha256": "dcda09b872540a72af2401a9b8ba8ae064ecc3a57bae813f9ae072ceca8e9260"
+    },
+    "maxObservedFrameMs": 31.9999999992433,
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  "restart": {
+    "engine": "5.8.4-58902052+++UE5+Release-5.8",
+    "phase": "restart",
+    "viewportA": [
+      1280,
+      720
+    ],
+    "viewportB": [
+      1280,
+      720
+    ],
+    "persistedA": true,
+    "independentB": true,
+    "removedA": true
+  }
+}

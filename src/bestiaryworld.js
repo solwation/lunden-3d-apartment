@@ -3,9 +3,11 @@ import { BREEDS } from './cat.js';
 import { catEntryId } from './bestiary.js';
 import { BESTIARY as C, GULL_SURFACE } from './config.js';
 const visible = o => { if(!o)return false;for(let p=o;p;p=p.parent)if(!p.visible||p.userData.seasonHidden)return false;return true; };
+export const CAT_AIM_HEIGHT = 0.25;
+export const BESTIARY_FRAME_LIMIT = 0.98;
 export function observable(point,camera,maxDistance=C.seenDistance) {
  if(point.distanceTo(camera.position)>maxDistance)return false;
- const v=point.clone().project(camera);return v.z>-1&&v.z<1&&Math.abs(v.x)<.98&&Math.abs(v.y)<.98;
+ const v=point.clone().project(camera);return v.z>-1&&v.z<1&&Math.abs(v.x)<BESTIARY_FRAME_LIMIT&&Math.abs(v.y)<BESTIARY_FRAME_LIMIT;
 }
 // The candidates are actual drawn world instances, never thumbnails or invisible interaction pick boxes.
 export class BestiaryObserver {
@@ -13,8 +15,8 @@ export class BestiaryObserver {
  candidates(){
   const a=this.actors(),out=[],v=new THREE.Vector3();
   const add=(id,o,lift=0)=>{if(visible(o)){o.getWorldPosition(v);out.push({id,point:v.clone().add(new THREE.Vector3(0,lift,0))});}};
-  if(a.cat?.breed&&a.cat.variant)add(catEntryId(a.cat.breed,a.cat.variant,a.cat.kitten),a.cat.object,.25);
-  for(const c of a.outdoorCats?.cats??[]){add(catEntryId(c.breed,c.coat,false),c.group,.25);add(`butterfly:${c.spec.zone==='innergården'?'yellow':'orange'}`,c.bfMesh);}
+  if(a.cat?.breed&&a.cat.variant)add(catEntryId(a.cat.breed,a.cat.variant,a.cat.kitten),a.cat.object,CAT_AIM_HEIGHT);
+  for(const c of a.outdoorCats?.cats??[]){add(catEntryId(c.breed,c.coat,false),c.group,CAT_AIM_HEIGHT);add(`butterfly:${c.spec.zone==='innergården'?'yellow':'orange'}`,c.bfMesh);}
   for(const s of a.squirrels?.animals??[])add(`squirrel:${s.spec.name}`,s.group,.12*s.spec.scale);
   for(const d of a.ducks?.animals??[])add(`duck:${d.brain.female?'female':'male'}`,d.mesh,.4);
   if(visible(a.paddock?.mesh))for(const p of a.paddock.ponies)if(!p.gone)out.push({id:`pony:${p.name}`,point:new THREE.Vector3(p.x,p.y+1,p.z)});

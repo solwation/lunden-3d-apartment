@@ -1374,9 +1374,11 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   if (wanted.includes('l1007')) measurements.interaction.furnitureMaterials = editableRug(byZone.get('l1007'));
   if (wanted.includes('gard')) {
     const { COURTYARD_CAT_ZONE, exportCourtyardCat } = await import('./export-courtyard-cat.js');
+    const { exportBestiary } = await import('./export-bestiary.js');
     const { root, animations, triangles, rows } = exportCourtyardCat(FORMAT_VERSION, nameInteractionMaterial);
     await writeInteractionZone({ root, zone: COURTYARD_CAT_ZONE, triangles, animations, what: 'Kanel, animated courtyard cat' });
     measurements.interaction.courtyardCat = rows;
+    measurements.interaction.bestiary = exportBestiary(rows);
   }
   if (wanted.includes('paddock')) {
     const { exportPaddock } = await import('./export-paddock.js');

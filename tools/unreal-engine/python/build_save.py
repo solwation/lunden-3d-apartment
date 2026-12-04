@@ -85,7 +85,7 @@ SAVE_VARIABLES = {
 LIBRARY_FUNCTIONS = ("CurrentVersion", "SlotName", "NewPlayerId", "WriteSave", "MigrateSave", "LoadSave",
                      "GetSetting", "SetSetting", "GetPlayerName", "SetPlayerName", "GetLookCode", "SetLookCode",
                      "GetPlayerId", "SlotFor", "LoadPlayers", "WritePlayers", "ListPlayers", "SelectPlayer", "CreatePlayer",
-                     "RemovePlayer", "RenameInRegistry")
+                     "RemoveBestiary", "RemovePlayer", "RenameInRegistry")
 PLAYERS_VARIABLES = {"Active": STRING, "Legacy": STRING, "Ids": BP.get_array_type(STRING), "Names": BP.get_array_type(STRING),
                      "Settings": BP.get_map_type(STRING, STRING)}
 COMPONENT_FUNCTIONS = ("RestorePlace", "SavePlace", "TryRestore", "AutoSave")
@@ -536,6 +536,7 @@ def registry_functions(bp, save_bp, players_bp, lib):
     Active, SelectPlayer(Id) -> Done, CreatePlayer(Name) -> Id (an existing name, any case, gives its id, as the web),
     RemovePlayer(Id) -> Done (never the active player) and RenameInRegistry(Id, Name)."""
     import player_parts as pp
+    from bestiary_store import build_remove
     sg, pl = save_bp.generated_class(), players_bp.generated_class()
     sp, pp_path = sg.get_path_name(), pl.get_path_name()
     ref = BP.get_object_reference_type(pl)
@@ -596,11 +597,14 @@ def registry_functions(bp, save_bp, players_bp, lib):
     g.run(lib + ":WritePlayers", Players=them)
     BP.compile_blueprint(bp)
 
+    build_remove(bp)
     g, p = pg(bp, "RemovePlayer", [("Id", STRING)], [("Done", BOOL)])
     them = players(g)
     at = g.pure("KismetArrayLibrary:Array_Find", TargetArray=g.get("Ids", pp_path, them), ItemToFind=p["Id"])
     other = g.pure("KismetStringLibrary:NotEqual_StrStr", A=p["Id"], B=g.get("Active", pp_path, them))
     no = g.branch(g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=at, B=0), B=other))
+    remove_book = pp.out(g.node_of(lib + ":RemoveBestiary", Id=p["Id"]), "Done")
+    g.fork(g.branch(remove_book), 700).ret(Done=False)
     g.run("GameplayStatics:DeleteGameInSlot", SlotName=g.pure(lib + ":SlotFor", result="Slot", Id=p["Id"], Legacy=g.get("Legacy", pp_path, them)),
           UserIndex=USER)
     for field in ("Names", "Ids"):  # Names first: `at` is a pure Find in Ids, evaluated again at each use
@@ -850,7 +854,8 @@ def main(argv):
         v0_fixture(argv[argv.index("--v0-fixture") + 1])
         u.log("LUNDEN_SAVE_OK")
         return
-    spec = hashlib.sha256(Path(__file__).read_text(encoding="utf-8").encode()).hexdigest()
+    sources = (Path(__file__), Path(__file__).with_name("bestiary_store.py"))
+    spec = hashlib.sha256("".join(path.read_text(encoding="utf-8") for path in sources).encode()).hexdigest()
     present = all(ASSETS.does_asset_exist(p) for p in (SAVE, PLAYERS, LIBRARY, COMPONENT))
     stored = ASSETS.get_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG) if present else ""
     if "--check" in argv:

@@ -1,0 +1,24 @@
+{
+  "base": "50b2c3739aea0634f04a925397dd7adcfd0e7ab4",
+  "total": 286,
+  "unchanged": 277,
+  "changed": {
+    "unreal/Lunden/Content/Lunden/Player/BP_LundenGameMode.uasset": "f34e9b2bf37e8b743eaa92bba0748f88309f0552abed6b7f21958b4a8d44d453",
+    "unreal/Lunden/Content/Lunden/Player/BP_LundenPlayer.uasset": "5ba32f03ea793ab26aad08c5048cb4c6031480b53116e43f0c9573971dd4f107",
+    "unreal/Lunden/Content/Lunden/Player/BP_LundenPlayerController.uasset": "141eb4d19fe6957a5a4827bfddaae630af79c7b24b54d6e7d9abc55ab3fee251",
+    "unreal/Lunden/Content/Lunden/Save/BFL_LundenSave.uasset": "686ca9c36a450cc38f0eefc121037c9ade9d4f19803bee1dbe57a6a237abbe27",
+    "unreal/Lunden/Content/Lunden/Save/BPC_LundenSave.uasset": "9b035660337ccd314fcf0f4eaf44979c4447dbd0e49a7d4309abb0be680ef224",
+    "unreal/Lunden/Content/Lunden/UI/BFL_LundenSettings.uasset": "3beab8d773fc612d25db3320c4a82f98846a648ffd556f8f1b1fa7225acd115d",
+    "unreal/Lunden/Content/Lunden/UI/BPC_LundenUI.uasset": "a9d084103e0e4ec34e8ba725c5810214bcefd617ff15f6d26952a077aa207432",
+    "unreal/Lunden/Content/Lunden/UI/WBP_LundenHud.uasset": "d9632baaa2e39d6fe93343594d9b37bf127586542b33d26eebaef0f23b378f0a",
+    "unreal/Lunden/Content/Lunden/UI/WBP_LundenMenu.uasset": "c26da3880124016231bedb4a67fd749742d5c97e450ef46bb3782e7aca08f84b"
+  },
+  "missing": [],
+  "new": {
+    "unreal/Lunden/Content/Lunden/Bestiary/BPC_LundenBestiary.uasset": "8d695bf38c91e92b920254ac8460907b3590e0f4613e4e9666b288c287850194",
+    "unreal/Lunden/Content/Lunden/Bestiary/BP_LundenBestiaryCamera.uasset": "303169b8f5192e99294071d84bb550a45645549a433c3e7a94fc6ad3066ecdf8",
+    "unreal/Lunden/Content/Lunden/Bestiary/SG_LundenBestiary.uasset": "e8e94c2dc4abf82f85a6febe7c6805087e27901385e060009fb7b1da838690ae",
+    "unreal/Lunden/Content/Lunden/Bestiary/WBP_LundenBestiary.uasset": "ca0fa3629a185ecabcf65a9a5ed4c190e9aca4a72de1eb9e6504d208c66ba7f5"
+  },
+  "unexpected": []
+}
