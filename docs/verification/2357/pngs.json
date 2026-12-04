@@ -1,0 +1,20 @@
+{
+  "yard-bike-ready.png": {
+    "width": 1280,
+    "height": 720,
+    "bytes": 894792,
+    "sha256": "efd5a49e6b7dc582269b5c2949005a01122337b4a3a460678cc4851a3dcdb53a"
+  },
+  "yard-bike-riding.png": {
+    "width": 1280,
+    "height": 720,
+    "bytes": 1092481,
+    "sha256": "e2ec554273fc9af55d8f74485ae44b9da4c059b3b3abba7d572abc315e98fcfb"
+  },
+  "yard-bike-parked.png": {
+    "width": 1280,
+    "height": 720,
+    "bytes": 977530,
+    "sha256": "c3af3d5403dabe2db016920b84bacf8317c3b49c0249884bdbec0814ec3e7a4c"
+  }
+}

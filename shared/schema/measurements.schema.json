@@ -524,6 +524,38 @@
             "source": { "type": "string" }
           }
         },
+        "yardBicycle": {
+          "description": "#2357: existing street bicycle, its rack exit and shared handling settings in Unreal centimetres.",
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "webId", "rack", "parts", "home", "yaw", "pick", "departure", "motion"],
+          "properties": {
+            "id": { "const": "yard-bicycle-0" },
+            "webId": { "type": "string" },
+            "rack": { "type": "string" },
+            "parts": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "type": "string" } },
+            "home": { "$ref": "#/$defs/vec3" },
+            "yaw": { "type": "number" },
+            "pick": { "$ref": "#/$defs/vec3" },
+            "departure": { "$ref": "#/$defs/vec3" },
+            "motion": {
+              "type": "object", "additionalProperties": false,
+              "required": ["maxDt", "turn", "speed", "reverse", "pedal", "brake", "rolling", "coast", "drag", "cap",
+                "radius", "rear", "front", "maxRise", "maxDrop", "standDrop", "stand", "mountReach"],
+              "properties": {
+                "maxDt": { "type": "number", "minimum": 0.001 }, "turn": { "type": "number", "minimum": 0.001 },
+                "speed": { "type": "number", "minimum": 0.001 }, "reverse": { "type": "number", "minimum": 0.001 },
+                "pedal": { "type": "number", "minimum": 0.001 }, "brake": { "type": "number", "minimum": 0.001 },
+                "rolling": { "type": "number", "minimum": 0 }, "coast": { "type": "number", "minimum": 0 },
+                "drag": { "type": "number", "minimum": 0 }, "cap": { "type": "number", "minimum": 0.001 },
+                "radius": { "type": "number", "minimum": 0.001 },
+                "rear": { "type": "number", "maximum": -0.001 }, "front": { "type": "number", "minimum": 0.001 },
+                "maxRise": { "type": "number", "minimum": 0.001 }, "maxDrop": { "type": "number", "minimum": 0.001 },
+                "standDrop": { "type": "number", "minimum": 0.001 }, "mountReach": { "type": "number", "minimum": 0.001 },
+                "stand": { "type": "array", "minItems": 1, "items": { "type": "number", "minimum": 0.001 } }
+              }
+            }
+          }
+        },
         "clubhouse": {
           "type": "object", "additionalProperties": false,
           "description": "#2352: the playhouse portals, navigable clubhouse shell and static BIO in Unreal centimetres.",

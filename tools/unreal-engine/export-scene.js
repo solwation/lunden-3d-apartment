@@ -1414,6 +1414,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const { root, triangles } = fishingProps(rows, FORMAT_VERSION, nameInteractionMaterial);
     await writeInteractionZone({ root, zone: rows.zone, triangles, what: 'the web fishing rod, float and adult perch for local fishing' });
     measurements.interaction.riverFishing = rows;
+    const { yardBicycleMeasurements } = await import('./export-yard-bicycle.js');
+    measurements.interaction.yardBicycle = yardBicycleMeasurements(world.bicycles, parked);
   }
   return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, atoms: atoms.length, split, unassigned, player: playerReport } };
 }

@@ -1,0 +1,109 @@
+{
+  "sourceBike": "yard-0-2",
+  "rack": "parked_yard_rack_68",
+  "daylight": {
+    "UseClock": false,
+    "Year": 2026,
+    "Month": 6,
+    "Day": 15,
+    "Hour": 14.0,
+    "TimeScale": 0.0,
+    "Rain": 0.0,
+    "Snow": 0.0,
+    "Wet": 0.0
+  },
+  "shots": {
+    "yard-bike-ready": [
+      1280,
+      720
+    ],
+    "yard-bike-riding": [
+      1280,
+      720
+    ],
+    "yard-bike-parked": [
+      1280,
+      720
+    ]
+  },
+  "walkingBeforeCm": 20.339,
+  "mounted": [
+    -5637.0,
+    310.0,
+    1.6
+  ],
+  "firstMountParts": {
+    "boundToSource": true,
+    "copiesReused": true,
+    "sourceHidden": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "ridingVisible": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "rackContactCm": 25.989,
+  "routeCm": 574.962,
+  "turnDegrees": 91.207,
+  "routeEnd": [
+    -5650.878,
+    -264.834,
+    1.2
+  ],
+  "parked": [
+    -5647.507,
+    -424.823,
+    1.2
+  ],
+  "standingOffsetCm": 90.0,
+  "parkedParts": {
+    "boundToSource": true,
+    "copiesReused": true,
+    "sourceHidden": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "ridingVisible": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "walkingAfterCm": 20.387,
+  "remountParts": {
+    "boundToSource": true,
+    "copiesReused": true,
+    "sourceHidden": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "ridingVisible": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "savedStanding": [
+    -5647.507,
+    -424.823,
+    96.2
+  ],
+  "restoredStanding": [
+    -5647.507,
+    -424.823,
+    95.85
+  ],
+  "restoreErrorCm": 0.35
+}
