@@ -23,3 +23,5 @@ For the street-side camera, the preselected ray groups use the car triangles and
 | Tyre | 242 / 0 | 249 | 0 |
 
 The street-side view keeps the paint, glass and trim visible in every frame. Its restored lit capture agrees within one byte for 95% of the 350 samples. The native Automation test passed with four original 640×360 PNGs and one incidental engine HTTP timeout warning. The camera, all mask coordinates, individual channel errors and original-image hashes are included. [Roughness original](parked-street-roughness.png), [metallic original](parked-street-metallic.png), [restored lit original](parked-street-restored.png), [camera and masks](street-camera.json), [pixel measurements](street-buffer.json), [test receipt](verification.json)
+
+The implementation and native verification were accepted after the [published issue receipt](https://github.com/solwation/lunden-3d-apartment/issues/2494#issuecomment-7424320398) with the four original renders pinned to the evidence revision.
