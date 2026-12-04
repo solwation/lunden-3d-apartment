@@ -1,6 +1,6 @@
 """#2279: render the START and courtyard views of the world map with the buildings' zones streamed in (verification).
 
-    UnrealEditor-Cmd.exe <uproject> -run=pythonscript "-script=<this file> <scene.json> <out dir> [view id,…] [fallback zone,…]"
+    UnrealEditor-Cmd.exe <uproject> -run=pythonscript "-script=<this file> <scene.json> <out dir> [view id,…] [fallback zone,…] [authored-lighting]"
         -AllowCommandletRendering -RenderOffScreen -unattended -nosplash -nosound
 
 scene.json: `node tools/unreal-engine/pilot-scene.mjs measurements.json scene.json` for the cameras (the #2279 pair: the
@@ -25,7 +25,11 @@ MAP = "/Game/Lunden/Maps/L_Lunden"
 ZONES = ["l1007-entre", "hus-l", "kvarteret", "gard", "omgivning"]  # (#2280: the ground zones, full meshes too)
 
 
-def run(scene_path, out_dir, ids=None, fallback_zones=None):
+def run(scene_path, out_dir, ids=None, fallback_zones=None, lighting=None):
+    if lighting not in (None, "authored-lighting"):
+        raise ValueError(f"Unknown lighting option: {lighting}")
+    # #2424: the production sky has a disabled SkyLight and its own diffuse environment lighting.
+    authored = lighting == "authored-lighting"
     scene = json.loads(Path(scene_path).read_text(encoding="utf-8"))
     wanted = ids.split(",") if ids else [c["id"] for c in scene["cameras"]]
     if not u.EditorLoadingAndSavingUtils.load_map(MAP):
@@ -53,10 +57,10 @@ def run(scene_path, out_dir, ids=None, fallback_zones=None):
     for cam in [c for c in scene["cameras"] if c["id"] in wanted]:
         preset = scene["lighting"][cam["lighting"]]
         hidden = light.use(cam["lighting"], preset)
-        lights = count_lights(world, light)
+        lights = count_lights(world, light, expected_skylights=0 if authored else 1)
         obs = render_view(world, out_dir, cam["id"], u.Vector(*cam["xyz"]),
                           u.Rotator(roll=0, pitch=cam["pitch"], yaw=cam["yaw"]), scene["width"], scene["height"],
-                          scene["horizontalFov"], light.bias(preset), excluded + hidden, lumen=True)
+                          scene["horizontalFov"], light.bias(preset), excluded + hidden, lumen=None if authored else True)
         if math.dist(obs["xyz"], cam["xyz"]) > 0.01 or any(abs(obs[k] - cam[k]) > 0.001 for k in ("pitch", "yaw")):
             raise RuntimeError("Camera transform mismatch: " + cam["id"])
         observed.append({**obs, "id": cam["id"], "lighting": cam["lighting"], "light": light.kind,

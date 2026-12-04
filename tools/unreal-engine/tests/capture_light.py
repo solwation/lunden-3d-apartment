@@ -155,7 +155,7 @@ def light_roles(light):
     return bindings, properties
 
 
-def count_lights(world, light):
+def count_lights(world, light, *, expected_skylights=1):
     """Count every visible emitter, separately identifying the validated atmosphere-only role."""
     bindings, atmosphere = light_roles(light)
     counts = {"directional": 0, "sky": 0, "surfaceDirectional": 0, "atmosphereDirectional": 0, "owners": [],
@@ -179,6 +179,6 @@ def count_lights(world, light):
                         counts["atmosphereDirectional" if roles[0] == "SunAtmosphere" else "surfaceDirectional"] += 1
     # Sun/Moon are surface emitters; the separately validated SunAtmosphere remains in the total.
     max_surface = 2 if isinstance(light, MapLight) else 1
-    if stray or counts["sky"] != 1 or not 1 <= counts["surfaceDirectional"] <= max_surface:
+    if stray or counts["sky"] != expected_skylights or not 1 <= counts["surfaceDirectional"] <= max_surface:
         raise RuntimeError(f"{world.get_name()} has unexpected lighting: {counts}, extra components {stray}")
     return counts
