@@ -41,6 +41,7 @@ import { husLLayout } from '../../src/exterior.js';
 import { pocketable, restPose } from '../../src/holdable.js';
 import { inventoryIcon, INVENTORY_KEYS } from '../../src/inventoryhud.js';
 import { MATERIAL_VERSION, materialChoices } from '../../src/materialcatalog.js';
+import { exportWateringCan, WATERING_CAN_ID, wateringRandom, wateringRows, wateringSoil } from './export-watering.js';
 import { fallDamage } from '../../src/falldamage.js';
 import { CAMPUS_OBJECTS, addFootballNets, campusData, campusCollision } from './export-campus.js';
 import { parkedVehicles, recordParkedPart, parkedCollision, parkedMaterial } from './export-parked-vehicles.js';
@@ -614,6 +615,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     loose.of.set(patio.object, { type: 'snowman', name: 'snögubben', webId: null, source: 'src/config.js#PATIO.snowman', zone: 'l1007-uteplats' });
     loose.snowman = patio.object;
   } catch (e) { loose.error = String(e?.stack ?? e); }
+  if (wanted.includes('l1007')) {
+    const can = await exportWateringCan();
+    loose.root.add(can.object);
+    loose.holdables.push(can.holdable);
+    loose.of.set(can.object, { id: WATERING_CAN_ID, type: 'watering-can', name: can.holdable.name,
+      webId: null, source: 'src/wateringmodels.js#wateringCan' });
+  }
   // main.js adds Hoop outside buildWorld. Keep the static court paint at the same world transform,
   // including its clearance above the car park. The scoring volumes and the hoop stay in the game.
   const { Hoop } = await import('../../src/basket.js');
@@ -1033,6 +1041,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const lobeSeeds = new Map(), perennialColors = new Map();
   const perennialColor = new THREE.Color();
   lightsInfo.materialNodes = new Map();
+  const wateringSoilIds = new Map();
   const noteMaterialNode = (mesh, id) => {
     if (!mesh.isMesh) return;
     for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
@@ -1069,6 +1078,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       s.name = `${atomId}__${counter.n++}`; s.userData = { id: s.name, kind: 'part', parent: atomId };
       noteMaterialNode(c, s.name);
       noteInteractionNode(c, s.name, atomId);
+      if (c.isMesh && wateringSoil(c.material)) wateringSoilIds.set(c, s.name);
       const season = seasons.get(c); // #2387: a seasonal part inside an all-year piece (the sofa's cushions)
       if (season) s.userData.seasonal = season;
       if (beerParts.has(c)) beerParts.set(c, s.name);
@@ -1093,7 +1103,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
         node = meshNode(a.object, furnish, material);
         node && (Array.isArray(node.material) ? node.material : [node.material]).forEach((m) => keys.add(m.name));
       }
-      else node = subtree(a.object, a.id, counter, keys, furnish);
+      else if (a.id === WATERING_CAN_ID) {
+        const sceneRandom = Math.random;
+        Math.random = wateringRandom(2343);
+        try { node = subtree(a.object, a.id, counter, keys, furnish); }
+        finally { Math.random = sceneRandom; }
+      } else node = subtree(a.object, a.id, counter, keys, furnish);
       if (!node) continue;
       worldMatrix(a).decompose(node.position, node.quaternion, node.scale);
       node.name = a.id;
@@ -1246,6 +1261,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const measurements = measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, materialTable, commit, ZONES, wanted, lifts: extra.lifts ?? [],
     coreDoors: extra.coreDoors ?? [], garage: extra.garage ?? null,
     storage, visitStorage, visitLights, interactionNodes, holdables: loose.holdables });
+  if (wanted.includes('l1007')) measurements.interaction.watering = wateringRows({ world,
+    atoms: new Set(byZone.get('l1007').map(a => a.object)), soilIds: wateringSoilIds, taps: measurements.interaction.taps });
   if (windowCoverings) {
     measurements.zones.push({ id: COVERINGS_ZONE, what: 'alternate folds of L1007 window coverings', status: 'exported', box: null });
     measurements.interaction.windowCoverings = windowCoverings.rows;
@@ -2068,7 +2085,7 @@ function carryData({ holdables, world, atomOf, P }) {
     model.removeFromParent(); model.position.set(0, 0, 0); model.quaternion.identity(); model.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(h.model), c = box.getCenter(new THREE.Vector3()), half = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
     h.model.position.copy(pos); h.model.quaternion.copy(quat); parent.add(h.model); h.model.updateWorldMatrix(true, true);
-    return [{ id, name: h.name, pocketable: pocketable(h), icon: inventoryIcon(h),
+    return [{ id, name: h.name, pocketable: h.carryPocketable ?? pocketable(h), icon: h.carryIcon ?? inventoryIcon(h),
       held: { location: cm(view(viewPos)), axes: axes(viewRot, view) },
       rest: { lift: r4(100 * rest.lift), axes: axes(rest.q, swap) }, grab: { centre: cm(swap(c)), half: cm(swap(half)) } }];
   });

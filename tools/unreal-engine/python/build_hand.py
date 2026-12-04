@@ -17,6 +17,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).parent))
 import player_parts as pp  # noqa: E402
 import hand_inventory as inventory  # noqa: E402
+import watering_hand  # noqa: E402
 
 PATH = "/Game/Lunden/Player/BPC_LundenHand"
 COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"
@@ -98,7 +99,7 @@ def kitchen_actor(g, coffee):
     return g.cast(found, ["CastToActor"], u.Actor.static_class(), coffee), absent
 
 
-def build(bp, carry, plan, hud, icons, coffee=None):
+def build(bp, carry, plan, hud, icons, coffee=None, watering=False):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
@@ -280,6 +281,8 @@ def build(bp, carry, plan, hud, icons, coffee=None):
         h.step(converge, exec_out="then_0")
         pp.link(same, pp.inp(converge, "execute"))
         pp.link(missing, pp.inp(converge, "execute"))
+    if watering:
+        h = watering_hand.try_use(h, acted)
     taken = h.pure(me + ":TryTake", result="Targeted")
     place = h.branch(taken)
     acted(h)
@@ -340,7 +343,10 @@ def main(argv):
             raise RuntimeError("Build the kitchen Blueprint before the hand (build_coffee.py)")
     if len(carry["keys"]) != inventory.SLOTS:
         raise RuntimeError("The web's inventory keys must name all five slots")
+    watering = bool(m["interaction"].get("watering"))
     sources = (Path(__file__), Path(pp.__file__), Path(inventory.__file__))
+    if watering:
+        sources += (Path(watering_hand.__file__),)
     files = inventory.icon_files(carry["items"])
     image_hashes = {symbol: hashlib.sha256(file.read_bytes()).hexdigest() for symbol, file in files.items()}
     spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n")
@@ -360,7 +366,7 @@ def main(argv):
         hud = inventory.widget(carry["keys"])
         if not pp.ASSETS.save_loaded_asset(hud, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + inventory.WIDGET)
-        build(bp, carry, m["plan"], hud, icons, coffee)
+        build(bp, carry, m["plan"], hud, icons, coffee, watering)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)

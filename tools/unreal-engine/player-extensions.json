@@ -47,6 +47,13 @@
     },
     {
       "target": "character",
+      "name": "Watering",
+      "class": "/Game/Lunden/Watering/BPC_LundenWatering.BPC_LundenWatering_C",
+      "owner": "#2342",
+      "what": "fills the watering can under a running basin tap and saves the watered living-room pots (src/watering.js, build_watering.py)"
+    },
+    {
+      "target": "character",
       "name": "StepSurface",
       "class": "/Game/Lunden/Player/BPC_LundenStepSurface.BPC_LundenStepSurface_C",
       "owner": "#2300",

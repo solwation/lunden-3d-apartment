@@ -1,0 +1,26 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    "a profile with no watering keys starts with an empty can and dry plants",
+    "the normal coffee actor loads its earlier profile value",
+    "normal E takes the exported watering can",
+    "normal E opens the basin tap while holding the can",
+    "fill does not commit before its duration",
+    "the running tap fills the can to configured capacity",
+    "normal E closes the tap with a full can",
+    "dry soil starts without the wet material",
+    "watering does not commit before its duration",
+    "normal E waters exactly one plant and consumes one dose",
+    "the watered plant shows the configured wet soil material",
+    "other plants keep their dry soil",
+    "a wet plant will not consume a second dose",
+    "the same profile saves watering while preserving the original coffee value",
+    "the coffee actor fills and transfers a fresh jug",
+    "a later coffee write preserves the saved watering",
+    "normal restart restores the dose and same watered plant",
+    "normal restart restores the same visible wet soil",
+    "normal restart keeps the later coffee value"
+  ],
+  "plant": "furniture:f-zzplant-0-0.37-11.4-0-0",
+  "waterMl": 880
+}

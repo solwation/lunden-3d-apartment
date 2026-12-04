@@ -333,6 +333,40 @@
       "description": "#2285: room switches, taps and lift buttons for Unreal's interaction builder (tools/unreal-engine/python/build_interaction.py). #2332 adds optional L1007 storage and switch rocker poses.",
       "required": ["switches", "taps", "source"],
       "properties": {
+        "watering": {
+          "type": "object", "description": "#2342: L1007 watering can, basin taps and living-room plant soil, from src/watering.js.",
+          "required": ["can", "capacityMl", "initialMl", "doseMl", "pourSeconds", "fillSeconds", "wetDarkening", "wetRoughness", "pickMarginCm", "taps", "plants"],
+          "additionalProperties": false,
+          "properties": {
+            "can": { "type": "string", "pattern": "\\S" },
+            "capacityMl": { "type": "integer", "minimum": 1 },
+            "initialMl": { "type": "integer", "minimum": 0 },
+            "doseMl": { "type": "integer", "minimum": 1 },
+            "pourSeconds": { "type": "number", "minimum": 0.001 },
+            "fillSeconds": { "type": "number", "minimum": 0.001 },
+            "wetDarkening": { "type": "number", "minimum": 0, "maximum": 1 },
+            "wetRoughness": { "type": "number", "minimum": 0, "maximum": 1 },
+            "pickMarginCm": { "type": "number", "minimum": 0 },
+            "taps": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "\\S" } },
+            "plants": { "type": "array", "minItems": 1, "items": {
+              "type": "object", "required": ["id", "centreCm", "halfCm", "soil"], "additionalProperties": false,
+              "properties": {
+                "id": { "type": "string", "pattern": "\\S" },
+                "centreCm": { "$ref": "#/$defs/vec3" },
+                "halfCm": { "$ref": "#/$defs/vec3" },
+                "soil": { "type": "array", "minItems": 1, "items": {
+                  "type": "object", "required": ["actorId", "centreCm", "dryColour", "dryRoughness"], "additionalProperties": false,
+                  "properties": {
+                    "actorId": { "type": "string", "pattern": "\\S" },
+                    "centreCm": { "$ref": "#/$defs/vec3" },
+                    "dryColour": { "$ref": "#/$defs/vec3" },
+                    "dryRoughness": { "type": "number", "minimum": 0, "maximum": 1 }
+                  }
+                } }
+              }
+            } }
+          }
+        },
         "switches": { "type": "array", "items": { "type": "object", "required": ["id", "level", "room", "lamps", "position", "normal"],
           "properties": { "id": { "type": ["string", "null"] }, "level": { "type": "integer" }, "room": { "type": "string" },
             "lamps": { "type": "array", "items": { "type": "string" }, "description": "ids of the room's lights (measurements.json lights, kind room) = #2283's lamp:<id> actor tags" }, "position": { "$ref": "#/$defs/point" },

@@ -1,0 +1,47 @@
+{
+  "soil-before": {
+    "size": [
+      960,
+      600
+    ],
+    "uniqueRgbSamples": 493,
+    "sha256": "38580a0b0bb3fd18680d83cbea91de3e81dcbf12b1d5ee5eba274ca6a9a0b607",
+    "soilRgbMean": [
+      80.119,
+      52.0476,
+      25.881
+    ],
+    "soilLuma": 56.1264,
+    "soilSampleCount": 252
+  },
+  "soil-after": {
+    "size": [
+      960,
+      600
+    ],
+    "uniqueRgbSamples": 495,
+    "sha256": "7ca5ab0f9320e4a32dad0413675fd812f3945bc5be953e8885acb0ede0c9bae6",
+    "soilRgbMean": [
+      59.123,
+      33.9921,
+      8.3373
+    ],
+    "soilLuma": 37.4826,
+    "soilSampleCount": 252
+  },
+  "soil-after-restart": {
+    "size": [
+      960,
+      600
+    ],
+    "uniqueRgbSamples": 495,
+    "sha256": "7ca5ab0f9320e4a32dad0413675fd812f3945bc5be953e8885acb0ede0c9bae6",
+    "soilRgbMean": [
+      59.123,
+      33.9921,
+      8.3373
+    ],
+    "soilLuma": 37.4826,
+    "soilSampleCount": 252
+  }
+}
