@@ -266,7 +266,7 @@ def icon_textures(files, check):
     return textures
 
 
-def widget(keys):
+def widget(keys, flashlight_action):
     assets = pp.ASSETS
     fresh = not assets.does_asset_exist(WIDGET)
     folder, name = WIDGET.rsplit("/", 1)
@@ -323,10 +323,39 @@ def widget(keys):
         if pp.BP.find_graph(wbp, "UpdateRow"):
             pp.BP.remove_function_graph(wbp, "UpdateRow")
 
-    g, p = pp.function(wbp, "UpdateRow", [("Active", pp.INT), ("Visible", pp.BOOL),
+    widgets = u.EditorUtilityLibrary
+    hint = widgets.find_source_widget_by_name(wbp, "FlashlightHint")
+    if not hint:
+        # TextBlock itself is not a generated widget member in this editor. Use the same
+        # widget tree as football_ui.py and drive visibility on the reflected wrapper.
+        hint = add(u.InvalidationBox, "FlashlightHint", "Inventory", -142, -96, 284, 23)
+        hint.set_editor_property("can_cache", False)
+        label = widgets.add_source_widget(wbp, u.TextBlock, "FlashlightHintText", "FlashlightHint")
+        if not label:
+            raise RuntimeError("Could not add the inventory flashlight label")
+        font = label.get_editor_property("font")
+        font.set_editor_property("size", 13)
+        label.set_editor_property("font", font)
+        label.set_editor_property("justification", u.TextJustify.CENTER)
+        label.set_color_and_opacity(u.SlateColor(u.LinearColor(1.0, 1.0, 1.0, 1.0)))
+        label.set_shadow_color_and_opacity(u.LinearColor(0, 0, 0, 1.0))
+        label.set_shadow_offset(u.Vector2D(1, 1))
+    else:
+        label = widgets.find_source_widget_by_name(wbp, "FlashlightHintText")
+    label.set_text(u.Text(f"Vänsterklick · {flashlight_action}"))
+    hint.set_visibility(u.SlateVisibility.COLLAPSED)
+
+    g, p = pp.function(wbp, "UpdateRow", [("Active", pp.INT), ("Visible", pp.BOOL), ("Flashlight", pp.BOOL),
                                          *((f"Item{i}", TEXTURE) for i in range(SLOTS))])
     hidden = g.branch(p["Visible"])
     g.run(UMG + "Widget:SetVisibility", InVisibility="HitTestInvisible")
+    no_lamp = g.branch(p["Flashlight"])
+    g.run(UMG + "Widget:SetVisibility", target=g.get("FlashlightHint"), InVisibility="HitTestInvisible")
+    after_hint = g.named("Utilities|FlowControl|Sequence")
+    g.step(after_hint, exec_out="then_0")
+    without = g.fork(no_lamp, 1100)
+    without.run(UMG + "Widget:SetVisibility", target=without.get("FlashlightHint"), InVisibility="Collapsed")
+    pp.link(without.exec, pp.inp(after_hint, "execute"))
     for slot in range(SLOTS):
         active = g.op("EqualEqual_IntInt", A=p["Active"], B=slot)
         icon = p[f"Item{slot}"]
@@ -377,7 +406,7 @@ def widget_functions(bp, me, widget_class):
         # Texture 0 is null; inventory item 0 starts at texture 1.
         values[f"Item{slot}"] = g.item(g.get("ItemIconTextures"), g.op("Add_IntInt", A=element, B=1))
     g.run(widget_class + ":UpdateRow", target=g.get("InventoryHud"), Active=g.get("ActiveSlot"),
-          Visible=g.op("Not_PreBool", A=filled), **values)
+          Visible=g.op("Not_PreBool", A=filled), Flashlight=g.pure(me + ":IsFlashlightHeld", result="Active"), **values)
 
 
 def tick(ev, me, keys):

@@ -1,0 +1,17 @@
+{
+  "newNodes": [
+    "furn_flashlight_l1007",
+    "furn_flashlight_l1007__1",
+    "furn_flashlight_l1007__2",
+    "furn_flashlight_l1007__3",
+    "furn_flashlight_l1007__4"
+  ],
+  "unchangedSupportZones": [
+    "l1007-coffee.glb",
+    "l1007-showers.glb",
+    "l1007-tap-levers.glb",
+    "l1007-tap-water.glb",
+    "l1007-window-coverings.glb"
+  ],
+  "unchangedL1007Nodes": 2655
+}

@@ -41,6 +41,7 @@ import { husLLayout } from '../../src/exterior.js';
 import { pocketable, restPose } from '../../src/holdable.js';
 import { inventoryIcon, INVENTORY_KEYS } from '../../src/inventoryhud.js';
 import { MATERIAL_VERSION, materialChoices } from '../../src/materialcatalog.js';
+import { exportFlashlight, FLASHLIGHT_ID, flashlightRow } from './export-flashlight.js';
 import { exportWateringCan, WATERING_CAN_ID, wateringRandom, wateringRows, wateringSoil } from './export-watering.js';
 import { fallDamage } from '../../src/falldamage.js';
 import { CAMPUS_OBJECTS, addFootballNets, campusData, campusCollision } from './export-campus.js';
@@ -621,6 +622,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     loose.holdables.push(can.holdable);
     loose.of.set(can.object, { id: WATERING_CAN_ID, type: 'watering-can', name: can.holdable.name,
       webId: null, source: 'src/wateringmodels.js#wateringCan' });
+    const { flashlight, profile } = await exportFlashlight();
+    loose.root.add(flashlight.model);
+    loose.holdables.push(flashlight);
+    loose.of.set(flashlight.model, { id: FLASHLIGHT_ID, type: 'flashlight', name: flashlight.name,
+      webId: null, source: 'src/config.js#TOYS.flashlight' });
+    loose.flashlight = { flashlight, profile };
   }
   // main.js adds Hoop outside buildWorld. Keep the static court paint at the same world transform,
   // including its clearance above the car park. The scoring volumes and the hoop stay in the game.
@@ -1103,9 +1110,10 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
         node = meshNode(a.object, furnish, material);
         node && (Array.isArray(node.material) ? node.material : [node.material]).forEach((m) => keys.add(m.name));
       }
-      else if (a.id === WATERING_CAN_ID) {
+      else if (a.id === WATERING_CAN_ID || a.id === FLASHLIGHT_ID) {
+        // New loose props cannot perturb the existing seeded geometry (e.g. the tap splash).
         const sceneRandom = Math.random;
-        Math.random = wateringRandom(2343);
+        Math.random = wateringRandom(a.id === WATERING_CAN_ID ? 2343 : 2357);
         try { node = subtree(a.object, a.id, counter, keys, furnish); }
         finally { Math.random = sceneRandom; }
       } else node = subtree(a.object, a.id, counter, keys, furnish);
@@ -1263,6 +1271,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     storage, visitStorage, visitLights, interactionNodes, holdables: loose.holdables });
   if (wanted.includes('l1007')) measurements.interaction.watering = wateringRows({ world,
     atoms: new Set(byZone.get('l1007').map(a => a.object)), soilIds: wateringSoilIds, taps: measurements.interaction.taps });
+  if (loose.flashlight) measurements.interaction.flashlight = flashlightRow(loose.flashlight, lightsInfo.materialKeys);
   if (windowCoverings) {
     measurements.zones.push({ id: COVERINGS_ZONE, what: 'alternate folds of L1007 window coverings', status: 'exported', box: null });
     measurements.interaction.windowCoverings = windowCoverings.rows;

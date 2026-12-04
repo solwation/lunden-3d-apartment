@@ -1,0 +1,29 @@
+{
+  "held-in-hall.png": {
+    "size": [
+      1280,
+      720
+    ],
+    "bytes": 607330,
+    "chunksWithValidCRC": 77,
+    "sha256": "f229ba09117b4cb50a33b34b274e013d21516b0b18407ca80925398a24beea4f"
+  },
+  "beam-on.png": {
+    "size": [
+      960,
+      600
+    ],
+    "bytes": 492070,
+    "chunksWithValidCRC": 62,
+    "sha256": "bf7e67fed090e065c5221cfd6858cee28b3a08221325e09c9679ae2b1a8a3fc1"
+  },
+  "beam-off.png": {
+    "size": [
+      960,
+      600
+    ],
+    "bytes": 539445,
+    "chunksWithValidCRC": 68,
+    "sha256": "f13eab6f0e286b4b2bf6cf8b5af8c2a3c9db0644e120417373ffcdd20e787236"
+  }
+}

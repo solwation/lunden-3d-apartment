@@ -95,6 +95,7 @@ def interaction_target(graph, entry, door, controller=None):
 
 HAND = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"  # #2613, build_hand.py
 HAND_TAG = "Lunden.HandGate"
+FLASHLIGHT_TAG = "Lunden.FlashlightClick"
 FURNITURE = "/Game/Lunden/Furniture/BP_LundenFurnitureLayout.BP_LundenFurnitureLayout_C"
 FURNITURE_TAG = "Lunden.FurnitureGate"
 
@@ -123,6 +124,58 @@ def furniture_input(graph, entry, furniture):
     return BP.find_output_pin(through, "then")
 
 
+def primary_click(bp, hand, already_wired, fresh):
+    import player_parts as pp
+
+    if "UsePrimaryClick" in map(str, BP.list_graph_names(bp)):
+        graph = GRAPH.get_graph_editor_by_name(bp, "UsePrimaryClick")
+        graph.remove_nodes([node for node in graph.list_all_nodes() if node.get_class().get_name() != "K2Node_FunctionEntry"])
+        g = pp.Graph(graph, graph.find_graph_entry_pin(), bp)
+    else:
+        g, _ = pp.function(bp, "UsePrimaryClick")
+    pawn = g.pure("Controller:K2_GetPawn")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pawn))
+    comp = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=HAND)
+    as_hand = g.cast(comp, ["CastToActorComponent"], u.ActorComponent.static_class(), hand)
+    # The cast and an unused click reconnect to the stock parameterless keyboard/gamepad route.
+    cast, = [node for node in g.g.list_all_nodes() if node.get_class().get_name() == "K2Node_DynamicCast"]
+    click = g.run(HAND + ":TryFlashlightClick", target=as_hand)
+    unused = g.branch(pp.out(click, "Used"))
+    fallback = g.fork(unused, 650).run(bp.generated_class().get_path_name() + ":UseDoor")
+    pp.link(pp.out(cast, "CastFailed"), pp.inp(fallback, "execute"))
+    if already_wired:
+        return
+    events = GRAPH.get_graph_editor_by_name(bp, "EventGraph")
+    if not fresh:
+        # Replace our two legacy bindings and calls. Other input and lifecycle nodes stay intact.
+        keys, calls = {}, []
+        for node in events.list_all_nodes():
+            kind = node.get_class().get_name()
+            if kind not in {"K2Node_InputKey", "K2Node_CallFunction"}:
+                continue
+            title = str(BP.get_node_title(node)).partition("\n")[0].lower()
+            name = "".join(character for character in title if character.isalpha())
+            if kind == "K2Node_InputKey" and name in {"e", "leftmousebutton"}:
+                if name in keys:
+                    raise RuntimeError("The controller has duplicate legacy use key: " + title)
+                keys[name] = node
+            if kind == "K2Node_CallFunction" and name == "usedoor":
+                calls.append(node)
+        if set(keys) != {"e", "leftmousebutton"} or len(calls) != 2:
+            raise RuntimeError(f"Expected the two owned legacy UseDoor bindings: keys={list(keys)}, calls={len(calls)}")
+        events.remove_nodes([*keys.values(), *calls])
+    BP.compile_blueprint(bp)
+    bind_use_events(bp, events, mouse="UsePrimaryClick")
+
+
+def bind_use_events(bp, events, mouse):
+    for row, (key, method) in enumerate((("Input|KeyboardEvents|E", "UseDoor"),
+                                         ("Input|MouseEvents|LeftMouseButton", mouse))):
+        pressed = events.create_node_from_name(key, u.Vector2D(0, row * 220), [])
+        use = call(events, bp.generated_class().get_path_name() + ":" + method, 310, row * 220)
+        connect(pressed, "Pressed", use, "execute")
+
+
 def controller_class(door, path):
     """The door use (E / left mouse) on a PlayerController. Since #2284 the controller is the production
     /Game/Lunden/Player/BP_LundenPlayerController, which build_player.py creates through this function."""
@@ -132,13 +185,16 @@ def controller_class(door, path):
     gated = ASSETS.get_metadata_tag(bp, HAND_TAG) == "1"
     gate_version = "2" if furniture else "0"
     saved_version = ASSETS.get_metadata_tag(bp, FURNITURE_TAG) or "0"
-    if not fresh and (gated or not hand) and saved_version == gate_version:
+    wired = ASSETS.get_metadata_tag(bp, FLASHLIGHT_TAG) == "1"
+    hand_bp = ASSETS.load_asset(HAND.split(".")[0]) if hand else None
+    flashlight = hand_bp is not None and "TryFlashlightClick" in map(str, BP.list_graph_names(hand_bp))
+    if not fresh and (gated or not hand) and saved_version == gate_version and (wired or not flashlight):
         return bp.generated_class()
-    graph = GRAPH.get_graph_editor_by_name(bp, "UseDoor")
-    if not graph:
+    existing = "UseDoor" in map(str, BP.list_graph_names(bp))
+    if not existing:
         BP.add_function_graph(bp, "UseDoor")
-        graph = GRAPH.get_graph_editor_by_name(bp, "UseDoor")
-    else:
+    graph = GRAPH.get_graph_editor_by_name(bp, "UseDoor")
+    if existing:
         # Keep the function entry so existing E, mouse and gamepad callers remain valid during compilation.
         graph.remove_nodes([node for node in graph.list_all_nodes() if node.get_class().get_name() != "K2Node_FunctionEntry"])
     entry = graph.find_graph_entry_pin()
@@ -175,16 +231,12 @@ def controller_class(door, path):
     if hand:
         ASSETS.set_metadata_tag(bp, HAND_TAG, "1")
     ASSETS.set_metadata_tag(bp, FURNITURE_TAG, gate_version)
+    if flashlight:
+        primary_click(bp, hand, wired, fresh)
+        ASSETS.set_metadata_tag(bp, FLASHLIGHT_TAG, "1")
     events = GRAPH.get_graph_editor_by_name(bp, "EventGraph")
-    if not fresh:
-        compile_save(bp, graph)
-        if events.list_nodes_with_errors():
-            raise RuntimeError("Controller input failed to compile")
-        return bp.generated_class()
-    for row, key in enumerate(("Input|KeyboardEvents|E", "Input|MouseEvents|LeftMouseButton")):
-        pressed = events.create_node_from_name(key, u.Vector2D(0, row * 220), [])
-        use = call(events, bp.generated_class().get_path_name() + ":UseDoor", 310, row * 220)
-        connect(pressed, "Pressed", use, "execute")
+    if fresh and not flashlight:
+        bind_use_events(bp, events, mouse="UseDoor")
     compile_save(bp, graph)
     if events.list_nodes_with_errors():
         raise RuntimeError("Controller input failed to compile")

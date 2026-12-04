@@ -1,0 +1,20 @@
+{
+  "size": [
+    960,
+    600
+  ],
+  "regionPx": {
+    "x": [
+      230,
+      691
+    ],
+    "y": [
+      144,
+      366
+    ]
+  },
+  "medianLumaGain": 0.0,
+  "p95LumaGain": 49.574799999999996,
+  "brightenedByMoreThan3": 10297,
+  "pixelsCompared": 102342
+}

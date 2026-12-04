@@ -703,6 +703,16 @@
             } } },
         "liftButtons": { "type": "array", "description": "the lifts' car buttons (one per stop) and landing call buttons, src/liftpanel.js; house l/a/b/c", "items": { "type": "object", "required": ["id", "house", "kind", "stop", "position"],
           "properties": { "id": { "type": "string" }, "house": { "type": "string" }, "kind": { "enum": ["car", "call"] }, "stop": { "type": "integer" }, "position": { "$ref": "#/$defs/point" } } } },
+        "flashlight": { "type": "object", "description": "L1007 handheld flashlight. Distances are Unreal centimetres, angles are cone half angles, the beam uses packed sRGB and the lens uses linear RGB.", "additionalProperties": false,
+          "required": ["id", "lensMaterial", "intensityCd", "rangeCm", "outerDeg", "innerDeg", "decay", "tint", "lensTint", "forwardCm", "downCm", "aimCm", "castShadow", "cooldown", "useLabel", "source"],
+          "properties": {
+            "id": { "type": "string" }, "lensMaterial": { "type": "string" }, "intensityCd": { "type": "number", "exclusiveMinimum": 0 },
+            "rangeCm": { "type": "number", "exclusiveMinimum": 0 }, "outerDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 90 },
+            "innerDeg": { "type": "number", "minimum": 0, "maximum": 90 }, "decay": { "type": "number", "minimum": 0 },
+            "tint": { "type": "integer", "minimum": 0, "maximum": 16777215 }, "lensTint": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number", "minimum": 0, "maximum": 1 } },
+            "forwardCm": { "type": "number", "minimum": 0 }, "downCm": { "type": "number", "minimum": 0 }, "aimCm": { "type": "number", "exclusiveMinimum": 0 },
+            "castShadow": { "type": "boolean" }, "cooldown": { "type": "number", "minimum": 0 }, "useLabel": { "type": "string" }, "source": { "type": "string" }
+          } },
         "carry": { "type": "object", "description": "#2613/#2614: hand and inventory items (src/holdable.js) and the tops they can be put on; cm, Unreal axes; held is camera space (forward, right, up)", "additionalProperties": false,
           "required": ["items", "surfaces", "rugs", "reach", "grid", "floorGrid", "margin", "turn", "floors", "hole", "source"],
           "properties": { "reach": { "type": "number" }, "grid": { "type": "number" }, "floorGrid": { "type": "number" }, "margin": { "type": "number" }, "turn": { "type": "number" }, "source": { "type": "string" },

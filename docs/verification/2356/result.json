@@ -1,0 +1,244 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "profile": {
+    "id": "furn_flashlight_l1007",
+    "lensMaterial": "bas_333333_r100_m0",
+    "cooldown": 0.2,
+    "useLabel": "Tänd / släck",
+    "source": "src/toys.js#Flashlight; src/config.js#TOYS.flashlight",
+    "intensityCd": 9,
+    "rangeCm": 1400,
+    "outerDeg": 24.064227395494576,
+    "innerDeg": 13.235325067522018,
+    "decay": 1.6,
+    "tint": 16773334,
+    "lensTint": [
+      1,
+      0.8962693533719567,
+      0.6307571363387763
+    ],
+    "forwardCm": 20,
+    "downCm": 15,
+    "aimCm": 600,
+    "castShadow": false
+  },
+  "checks": [
+    {
+      "name": "cabinet starts shut",
+      "pass": true
+    },
+    {
+      "name": "stock E opens the actual hall electrical cabinet",
+      "pass": true
+    },
+    {
+      "name": "stock Hand trace reaches the real flashlight grab box",
+      "pass": true,
+      "actual": "TriggerBox_30",
+      "home": [
+        30.000001192092896,
+        66.50000214576721,
+        177.60000228881836
+      ],
+      "eye": [
+        125.48000000000002,
+        66.49000000000001,
+        161.99999713897705
+      ]
+    },
+    {
+      "name": "E takes the flashlight and lights the lens and beam",
+      "pass": true,
+      "held": true,
+      "switch": true,
+      "emitting": true,
+      "visible": true,
+      "litLens": true
+    },
+    {
+      "name": "flashlight icon uses the cooked texture",
+      "pass": true
+    },
+    {
+      "name": "real spotlight follows the web camera ray and cm offsets",
+      "pass": true,
+      "origin": [
+        140.85444170496905,
+        79.14687455168949,
+        145.14795263538
+      ],
+      "direction": [
+        0.7703109200517629,
+        0.634151721928255,
+        -0.06687809824176878
+      ]
+    },
+    {
+      "name": "actual spotlight recreates source cone, colour, range and intensity",
+      "pass": true
+    },
+    {
+      "name": "the initial left mouse down turns off the beam immediately",
+      "pass": true,
+      "held": true,
+      "switch": false,
+      "emitting": false,
+      "visible": false,
+      "litLens": false
+    },
+    {
+      "name": "a held press past the source cooldown does not update the click time",
+      "pass": true
+    },
+    {
+      "name": "one held left mouse press toggles off once and leaves the lamp in hand",
+      "pass": true,
+      "held": true,
+      "switch": false,
+      "emitting": false,
+      "visible": false,
+      "litLens": false
+    },
+    {
+      "name": "off lamp stows in inactive inventory place",
+      "pass": true,
+      "held": false,
+      "switch": false,
+      "emitting": false,
+      "visible": false,
+      "litLens": false
+    },
+    {
+      "name": "off bit survives taking the lamp out again",
+      "pass": true,
+      "held": true,
+      "switch": false,
+      "emitting": false,
+      "visible": false,
+      "litLens": false
+    },
+    {
+      "name": "the next left mouse press turns the lamp back on",
+      "pass": true,
+      "held": true,
+      "switch": true,
+      "emitting": true,
+      "visible": true,
+      "litLens": true
+    },
+    {
+      "name": "on bit is retained but beam and lens are dark in the pocket",
+      "pass": true,
+      "held": false,
+      "switch": true,
+      "emitting": false,
+      "visible": false,
+      "litLens": false
+    },
+    {
+      "name": "pocket hides the model and preserves the disabled pickup box",
+      "pass": true
+    },
+    {
+      "name": "on bit and beam resume when the lamp is selected",
+      "pass": true,
+      "held": true,
+      "switch": true,
+      "emitting": true,
+      "visible": true,
+      "litLens": true
+    },
+    {
+      "name": "left mouse over the original E target never puts the item back",
+      "pass": true,
+      "held": true,
+      "switch": false,
+      "emitting": false,
+      "visible": false,
+      "litLens": false
+    },
+    {
+      "name": "a new click over the same E target relights it",
+      "pass": true,
+      "held": true,
+      "switch": true,
+      "emitting": true,
+      "visible": true,
+      "litLens": true
+    },
+    {
+      "name": "normal E can put the flashlight down away from the electrical cabinet",
+      "pass": true,
+      "held": false,
+      "switch": false,
+      "emitting": false,
+      "visible": false,
+      "litLens": false
+    },
+    {
+      "name": "placement moves the actual lamp and enables its normal pickup collider",
+      "pass": true,
+      "position": [
+        200.0,
+        150.0,
+        2.6347999999999985
+      ]
+    },
+    {
+      "name": "the placed lamp is reachable again through the stock trace",
+      "pass": true,
+      "actual": "TriggerBox_30"
+    },
+    {
+      "name": "picking up the placed lamp starts it lit again",
+      "pass": true,
+      "held": true,
+      "switch": true,
+      "emitting": true,
+      "visible": true,
+      "litLens": true
+    },
+    {
+      "name": "E returns the flashlight to its normal home and switches it off",
+      "pass": true,
+      "held": false,
+      "switch": false,
+      "emitting": false,
+      "visible": false,
+      "litLens": false
+    },
+    {
+      "name": "home pose and stock pickup collider are restored",
+      "pass": true
+    },
+    {
+      "name": "open cabinet exposes the existing breaker to the hand trace",
+      "pass": true,
+      "actual": "TriggerBox_110"
+    },
+    {
+      "name": "ordinary left mouse still operates the existing breaker after return",
+      "pass": true,
+      "before": 0,
+      "after": 1
+    },
+    {
+      "name": "the returned item can be taken again",
+      "pass": true,
+      "held": true,
+      "switch": true,
+      "emitting": true,
+      "visible": true,
+      "litLens": true
+    },
+    {
+      "name": "fresh local PIE restores the saved selected flashlight through the stock inventory",
+      "pass": true,
+      "held": true,
+      "switch": true,
+      "emitting": true,
+      "visible": true,
+      "litLens": true
+    }
+  ]
+}

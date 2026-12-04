@@ -36,17 +36,19 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
              "HomeReady": pp.BOOL, "HomeProfile": inventory.STRING,
              "SlotItems": pp.array(pp.INT), "EmptySlots": pp.array(pp.INT), "ActiveSlot": pp.INT,
              "SlotActors": pp.array(ACTOR), "SlotBoxes": pp.array(ACTOR), "TakeSlot": pp.INT, "ReleaseItem": pp.INT,
+             "FlashlightIndex": pp.INT, "FlashlightOwned": pp.BOOL, "FlashlightOn": pp.BOOL,
+             "FlashlightClickHeld": pp.BOOL, "FlashlightCooldown": pp.REAL, "LastFlashlightClick": pp.REAL,
              "Pocketable": pp.array(pp.BOOL), "ItemIconTextures": pp.array(inventory.TEXTURE), "InventoryDirty": pp.BOOL,
              "Count": pp.INT, "Along": pp.REAL, "DX": pp.REAL, "DY": pp.REAL, "Radius": pp.REAL, "Rel": pp.VEC}  # (the last five: one promotable output per use)
 
-FUNCTIONS = ("Look", "FindSpot", "CacheHome", "Take", "Release", "TryUse") + inventory.FUNCTIONS
+FUNCTIONS = ("Look", "FindSpot", "CacheHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick") + inventory.FUNCTIONS
 
 
 def rotator(axes):
     return u.MathLibrary.make_rotation_from_axes(u.Vector(*axes["x"]), u.Vector(*axes["y"]), u.Vector(*axes["z"]))
 
 
-def defaults(bp, c, plan, icons):
+def defaults(bp, c, plan, icons, flashlight):
     for r in c["rugs"]:
         if r["yaw"]:
             raise RuntimeError("A turned rug: FindSpot only knows straight ones")
@@ -67,6 +69,8 @@ def defaults(bp, c, plan, icons):
             "Turn": float(c["turn"]), "Held": -1,
             "SlotItems": [-1] * inventory.SLOTS, "EmptySlots": [-1] * inventory.SLOTS,
             "Pocketable": [i["pocketable"] for i in items], "ItemIconTextures": [None, *(icons.get(i["icon"], fallback) for i in items)],
+            "FlashlightIndex": next((i for i, item in enumerate(items) if item["id"] == flashlight.get("id")), -1),
+            "FlashlightCooldown": float(flashlight.get("cooldown", 0.0)), "LastFlashlightClick": -1.0,
             "InventoryDirty": True, "LastUse": -1.0, "HomeLocation": [u.Vector()] * n, "HomeRotation": [u.Rotator()] * n,
             "HomeKnown": [False] * n}.items():
         d.set_editor_property(name, v)
@@ -99,7 +103,7 @@ def kitchen_actor(g, coffee):
     return g.cast(found, ["CastToActor"], u.Actor.static_class(), coffee), absent
 
 
-def build(bp, carry, plan, hud, icons, coffee=None, watering=False):
+def build(bp, carry, plan, hud, icons, coffee, watering, flashlight):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
@@ -205,6 +209,28 @@ def build(bp, carry, plan, hud, icons, coffee=None, watering=False):
     put(g, "HomeKnown", p["Index"], True)
 
     inventory.visibility_function(bp)
+    g, _ = pp.function(bp, "IsFlashlightHeld", outputs=[("Active", pp.BOOL)], pure=True)
+    g.ret(Active=both(g, g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0),
+                      g.op("EqualEqual_IntInt", A=g.get("Held"), B=g.get("FlashlightIndex"))))
+
+    g, _ = pp.function(bp, "TryFlashlightClick", outputs=[("Used", pp.BOOL)])
+    unrelated = g.branch(g.pure(me + ":IsFlashlightHeld", result="Active"))
+    g.fork(unrelated, 650).ret(Used=False)
+    # Consume the held lamp's click even during cooldown, so it cannot fall through to putting the lamp down.
+    repeated = g.branch(g.op("Not_PreBool", A=g.get("FlashlightClickHeld")))
+    g.fork(repeated, 750).ret(Used=True)
+    g.set("FlashlightClickHeld", True)
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    now = g.pure("GameplayStatics:GetTimeSeconds")
+    skip = g.branch(both(g, g.get("HomeReady"),
+                         g.op("Not_PreBool", A=g.pure("GameplayStatics:IsGamePaused")),
+                         g.op("Not_PreBool", A=g.get("bShowMouseCursor", "/Script/Engine.PlayerController", pc)),
+                         g.op("GreaterEqual_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now, B=g.get("LastFlashlightClick")),
+                              B=g.get("FlashlightCooldown"))))
+    g.fork(skip, 900).ret(Used=True)
+    g.set("LastFlashlightClick", now)
+    g.set("FlashlightOn", g.op("Not_PreBool", A=g.get("FlashlightOn")))
+    g.ret(Used=True)
 
     # Take(Index, Thing, Box)
     g, p = pp.function(bp, "Take", [("Index", pp.INT), ("Thing", ACTOR), ("Box", ACTOR)])
@@ -219,6 +245,13 @@ def build(bp, carry, plan, hud, icons, coffee=None, watering=False):
           ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
     g.run("Actor:K2_SetActorRelativeLocation", target=p["Thing"], NewRelativeLocation=g.item(g.get("HeldLocation"), p["Index"]), bSweep=False, bTeleport=True)
     g.run("Actor:K2_SetActorRelativeRotation", target=p["Thing"], NewRelativeRotation=g.item(g.get("HeldRotation"), p["Index"]), bSweep=False, bTeleport=True)
+    first_lift = g.branch(both(g, g.op("EqualEqual_IntInt", A=p["Index"], B=g.get("FlashlightIndex")),
+                               g.op("Not_PreBool", A=g.get("FlashlightOwned"))))
+    g.set("FlashlightOwned", True)
+    g.set("FlashlightOn", True)
+    onward = g.named("Utilities|FlowControl|Sequence")
+    g.step(onward, exec_out="then_0")
+    pp.link(first_lift, pp.inp(onward, "execute"))
     if coffee:
         kitchen, _ = kitchen_actor(g, coffee)
         g.run(pp.class_path(COFFEE) + ":RefreshMovedCoffee", target=kitchen, Thing=p["Thing"])
@@ -237,6 +270,12 @@ def build(bp, carry, plan, hud, icons, coffee=None, watering=False):
     put(g, "SlotItems", g.get("ActiveSlot"), -1)
     g.set("InventoryDirty", True)
     g.run(me + ":RememberHome", Placed=True, Index=g.get("ReleaseItem"), Thing=g.get("HeldActor"), Returned=p["Returned"])
+    other = g.branch(g.op("EqualEqual_IntInt", A=g.get("ReleaseItem"), B=g.get("FlashlightIndex")))
+    g.set("FlashlightOn", False)
+    g.set("FlashlightOwned", False)
+    onward = g.named("Utilities|FlowControl|Sequence")
+    g.step(onward, exec_out="then_0")
+    pp.link(other, pp.inp(onward, "execute"))
     if coffee:
         kitchen, _ = kitchen_actor(g, coffee)
         g.run(pp.class_path(COFFEE) + ":RefreshMovedCoffee", target=kitchen, Thing=g.get("HeldActor"))
@@ -320,9 +359,19 @@ def build(bp, carry, plan, hud, icons, coffee=None, watering=False):
     ev.run("KismetSystemLibrary:K2_SetTimer", FunctionName="RestoreHome", Time=0.1, bLooping=True)
     pp.event(ev, bp, "AddEvent|EventTick", "ReceiveTick", 450)
     ev.run(me + ":UpdateInventoryHud")
+    if flashlight:
+        tick = ev.named("Utilities|FlowControl|Sequence")
+        ev.step(tick, exec_out="then_1")
+        release = ev.fork(pp.out(tick, "then_0"), 1000)
+        release.branch(release.get("FlashlightClickHeld"))
+        pc = release.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+        release.branch(release.pure("KismetSystemLibrary:IsValid", Object=pc))
+        down = release.pure("PlayerController:IsInputKeyDown", target=pc, Key="LeftMouseButton")
+        release.branch(release.op("Not_PreBool", A=down))
+        release.set("FlashlightClickHeld", False)
     inventory.tick(ev, me, carry["keys"])
     pp.compiled(bp)
-    defaults(bp, carry, plan, icons)
+    defaults(bp, carry, plan, icons, flashlight)
     return bp
 
 
@@ -330,6 +379,7 @@ def main(argv):
     args = [a for a in argv if not a.startswith("--")]
     m = json.loads((Path(args[0]) if args else REPO / "unreal/Lunden/Import/measurements.json").read_text(encoding="utf-8"))
     carry = m["interaction"]["carry"]
+    flashlight = m["interaction"].get("flashlight", {})
     coffee = m["interaction"].get("coffee")
     if coffee:
         items = [coffee["jug"], coffee["scoop"], *coffee["cups"]]
@@ -350,7 +400,7 @@ def main(argv):
     files = inventory.icon_files(carry["items"])
     image_hashes = {symbol: hashlib.sha256(file.read_bytes()).hexdigest() for symbol, file in files.items()}
     spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n")
-                          + json.dumps([carry, m["plan"]["size"], image_hashes], sort_keys=True).encode()).hexdigest()
+                          + json.dumps([carry, m["plan"]["size"], image_hashes, flashlight], sort_keys=True).encode()).hexdigest()
     exists = all(pp.ASSETS.does_asset_exist(p) for p in (PATH, inventory.WIDGET))
     stored = pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(PATH), SPEC_TAG) if exists else ""
     check = "--check" in argv
@@ -363,10 +413,10 @@ def main(argv):
     else:
         # Disconnect the previous Hand graphs before replacing the widget function they call.
         bp = pp.fresh_component(PATH, FUNCTIONS)
-        hud = inventory.widget(carry["keys"])
+        hud = inventory.widget(carry["keys"], flashlight.get("useLabel", ""))
         if not pp.ASSETS.save_loaded_asset(hud, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + inventory.WIDGET)
-        build(bp, carry, m["plan"], hud, icons, coffee, watering)
+        build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)
