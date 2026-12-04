@@ -26,6 +26,13 @@
       "what": "the players on this computer: switch (restarts the map as that player), make a new one, remove another one (build_players.py)"
     },
     {
+      "name": "Boards",
+      "label": "Topplistor",
+      "widget": "/Game/Lunden/UI/Boards/WBP_LundenBoards.WBP_LundenBoards_C",
+      "owner": "#2343",
+      "what": "the shared rankings for completed everyday tasks and total medals (build_boards.py)"
+    },
+    {
       "name": "Privacy",
       "label": "Integritet och cookies",
       "page": "Privacy",

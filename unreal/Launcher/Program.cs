@@ -122,6 +122,7 @@ internal static class Program
             if (options.DryRun) return state.Active == null ? 1 : 0;
             PlayerBridge? bridge = null;
             DrawingBridge? drawings = null;
+            BoardsBridge? boards = null;
             Process? game = null;
             try {
                 window?.Set("Startar " + SetupLayout.ProductName, "Kontrollerar spelfilerna…", null);
@@ -138,8 +139,15 @@ internal static class Program
                             Console.Error.WriteLine("Delade teckningar är inte tillgängliga.");
                         }
                     }
+                    if (!options.Offline && boards == null) {
+                        try { boards = BoardsBridge.Open(userData); }
+                        catch (Exception ex) when (ExpectedFailure(ex)) {
+                            Console.Error.WriteLine("Topplistor är inte tillgängliga.");
+                        }
+                    }
                     if (bridge != null) info.ArgumentList.Add(bridge.GameArgument);
                     if (drawings != null) info.ArgumentList.Add(drawings.GameArgument);
+                    if (boards != null) info.ArgumentList.Add(boards.GameArgument);
                     game?.Dispose();
                     game = Process.Start(info) ?? throw new IOException("Spelet kunde inte startas.");
                     window?.Set("Startar " + SetupLayout.ProductName, "Spelet öppnas…", null);
@@ -147,7 +155,7 @@ internal static class Program
                     var exit = game.WaitForExitAsync();
                     return await Task.WhenAny(exit, Task.Delay(TimeSpan.FromSeconds(FirstStartSeconds))) != exit || game.ExitCode == 0;
                 });
-                // Confirm (or roll back) the update first. Both bridges follow the running game's lifetime.
+                // Confirm (or roll back) the update first. The bridges follow the running game's lifetime.
                 lease?.Dispose();
                 maintenance?.Dispose();
                 if (window != null) {
@@ -156,14 +164,18 @@ internal static class Program
                     window = null;
                     if (result != 0) return Ui.Fail("Spelet kunde inte startas", "Den installerade versionen startade inte.");
                 }
-                if (result == 0 && (bridge != null || drawings != null) && game != null) await game.WaitForExitAsync();
+                if (result == 0 && (bridge != null || drawings != null || boards != null) && game != null) await game.WaitForExitAsync();
                 return result;
             } finally {
                 game?.Dispose();
                 try {
                     if (bridge != null) await bridge.DisposeAsync();
                 } finally {
-                    if (drawings != null) await drawings.DisposeAsync();
+                    try {
+                        if (drawings != null) await drawings.DisposeAsync();
+                    } finally {
+                        if (boards != null) await boards.DisposeAsync();
+                    }
                 }
             }
         }
