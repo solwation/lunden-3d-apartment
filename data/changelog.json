@@ -1,4 +1,9 @@
 [
+  {"id": 1808, "date": "2026-12-04", "text": "Golv och trappsteg hos grannarna har nu trestavig ekparkett i Unreal-versionen för Windows.", "issues": [2605]},
+  {"id": 1807, "date": "2026-12-04", "text": "I Unreal-versionen för Windows sparas flyttade föremål och föremålet i handen för varje spelare.", "issues": [2626]},
+  {"id": 1806, "date": "2026-12-04", "text": "I Unreal-versionen för Windows går det att tända lampor, öppna skåp och lådor och använda kranar hos grannarna.", "issues": [2602]},
+  {"id": 1805, "date": "2026-12-04", "text": "I Unreal-versionen för Windows går det att slå sig ned på bänkar och flera andra sittplatser utomhus.", "issues": [2604]},
+  {"id": 1804, "date": "2026-12-04", "text": "I Unreal-versionen för Windows går det att gå från Kvarteret Lunden till idrottsplatsen vid skolan.", "issues": [2603]},
   {"id": 1803, "date": "2026-12-03", "text": "Hisskorgarna i Hus A, B och C har inte längre en ljus linje längs golvet.", "issues": [2600]},
   {"id": 1802, "date": "2026-12-03", "text": "I Unreal-versionen för Windows kan flera spelare dela samma dator och byta spelare i menyn.", "issues": [2624]},
   {"id": 1801, "date": "2026-12-03", "text": "I Unreal-versionen för Windows går det att ta upp fjärrkontrollen och basketbollen och lägga ned dem igen.", "issues": [2613]},
