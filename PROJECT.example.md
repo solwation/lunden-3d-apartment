@@ -23,11 +23,16 @@ not executable code. Keep project details here, never in the shared instructions
   ownership for finished handoffs, distinct from an active implementation claim>.
 - Integration queue and recovery: <where owner, branch/checkout, commit, evidence and
   next action are recorded; how the owner resumes a waiting handoff or PR>.
-- Capacity: <concurrent active issue workers, includes helpers; integration-ready
-  waits and parent summary labels use no slot>; whether the conductor's own
-  implementation counts as a slot; direct conductor implementation: <allowed?>.
-  Optional dynamic capacity: <baseline/ceiling or dynamic scaling rules between
-  dispatches based on integration queue depth, rate limits and system load>.
+- Capacity: <`auto (ceiling N)`: the conductor runs
+  [`scripts/capacity.py`](scripts/capacity.py) `--ceiling N` before every new dispatch
+  and keeps the active agents below its `slots`; optional threshold overrides
+  `--cpu`, `--mem-percent`, `--mem-gb` and `--fallback` (default: CPU under
+  50/70/85 %, free memory 30/20/12 % and 6/4/2.5 GB, fallback 2 capped at N); or a
+  plain number for a fixed limit without measurement; or your own measurement>.
+  Active issue workers include helpers; integration-ready waits and parent summary
+  labels use no slot. Whether the conductor's own implementation counts as a slot;
+  direct conductor implementation: <allowed?>. Other dynamic scaling rules between
+  dispatches: <e.g. integration queue depth, rate limits, or core default>.
   Expensive shared verification: <browser/e2e/device runs and how they are queued>.
 - Per-worktree isolation: <port range or allocation, server/config overrides, no
   `reuseExistingServer` across checkouts, check that the server serves this revision>.

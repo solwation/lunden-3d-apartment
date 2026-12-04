@@ -304,6 +304,14 @@ between dispatches:
   throttling; integration queue depth is low; and the conductor has verified headroom to
   integrate incoming handoffs promptly.
 
+Measure local load with [`scripts/capacity.py`](scripts/capacity.py), the default
+capacity evaluation: run it with the host's ceiling and thresholds before every new
+dispatch, and start another agent only while fewer agents than its `slots` are active.
+Never stop a running agent because the number fell. When the result holds back or
+widens a dispatch, note its measured line in the status comment. The other signals
+above can lower the number further. A host policy may opt out or name its own
+measurement instead.
+
 One integration owner combines and publishes each issue. A helper needs no child issue
 for tests, docs or review and verifies on the owner's exact revision. Keep coupled edits
 together; serialise overlapping writes and integration. Create child issues only for
