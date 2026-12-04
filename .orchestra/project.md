@@ -476,7 +476,19 @@ and after each Unreal delivery, run the
 
 ## Shared version and maintenance
 
-Shared release: **v0.15.5**, commit **8e8c6f560b07102c03d8a8e0fb7a983f9a3e3c4a**. Imported with
+Shared release: **v0.16.0**, commit **2cf39f16db703fdd3f653c869300ce39bd75f7f2**. Imported with
+`git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git 2cf39f16db703fdd3f653c869300ce39bd75f7f2 --squash`
+in [original #2628](https://github.com/solwation/lunden-3d-apartment/issues/2628),
+paired with [public #364](https://github.com/solwation/kvarteret-lunden/issues/364).
+The [reviewed v0.15.5..v0.16.0 diff](https://github.com/solwation/dirigenten-och-orkestern/compare/8e8c6f560b07102c03d8a8e0fb7a983f9a3e3c4a...2cf39f16db703fdd3f653c869300ce39bd75f7f2)
+groups the core startup reading, removes duplicated instructions and checks the canonical Issueflow change
+commit first. The bundled snapshot is byte-identical. The stable release and exact tag were checked on 2026-12-04.
+The optional queue waiter detects changes. This host continues to use the conductor's existing interruptible
+polling with complete reads of both queues, status updates and separate report intake under
+[local queue rules](#checkpoint-questions-and-stop) and [intake hooks](#queue-intake-hooks).
+This is a development tooling change.
+
+Previous Shared release: **v0.15.5**, commit **8e8c6f560b07102c03d8a8e0fb7a983f9a3e3c4a**. Imported with
 `git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git 8e8c6f560b07102c03d8a8e0fb7a983f9a3e3c4a --squash`
 in [original #2538](https://github.com/solwation/lunden-3d-apartment/issues/2538),
 paired with [public #361](https://github.com/solwation/kvarteret-lunden/issues/361).
