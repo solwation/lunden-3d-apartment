@@ -1408,6 +1408,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     await writeInteractionZone({ root, zone: FOOTBALL_BALL_ZONE, triangles, what: 'the web football ball used by the local campus game' });
     measurements.interaction.football = footballMeasurements(world.football);
   }
+  if (wanted.includes('omgivning')) {
+    const { fishingMeasurements, fishingProps } = await import('./export-river-fishing.js');
+    const rows = fishingMeasurements(renderedTerrainY);
+    const { root, triangles } = fishingProps(rows, FORMAT_VERSION, nameInteractionMaterial);
+    await writeInteractionZone({ root, zone: rows.zone, triangles, what: 'the web fishing rod, float and adult perch for local fishing' });
+    measurements.interaction.riverFishing = rows;
+  }
   return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, atoms: atoms.length, split, unassigned, player: playerReport } };
 }
 

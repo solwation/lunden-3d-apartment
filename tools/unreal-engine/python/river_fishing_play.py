@@ -1,0 +1,232 @@
+"""One rod, one local catch and the line's real-time state under the bridge."""
+
+import math
+
+import player_parts as pp
+from river_fishing_input import (ACTOR, ME, add, and_, controller, eye, forward, game_time, horizontal,
+                                 location, not_, pawn, scale, subtract, view, xyz, z)
+
+HOME, ROD, FLIGHT, WAIT, BITE, FISH = range(6)
+METHODS = ("SetPhase", "LandNearPlayer", "Reel", "PutRod", "TryCast", "PlanBite", "LandCatch",
+           "UseFishing", "DrawRod", "DrawLine", "FishingFrame")
+
+
+def at(g, phase):
+    return g.op("EqualEqual_IntInt", A=g.get("Phase"), B=phase)
+
+
+def set_location(g, prop, value):
+    g.run("Actor:K2_SetActorLocation", g.get(prop), NewLocation=value, bSweep=False, bTeleport=True)
+
+
+def visible(g, prop, show):
+    g.run("Actor:SetActorHiddenInGame", g.get(prop), bNewHidden=not show)
+
+
+def age(g):
+    return g.op("Subtract_DoubleDouble", A=game_time(g), B=g.get("StateSince"))
+
+
+def phase(g, value):
+    g.run(ME + "SetPhase", Phase=value)
+
+
+def set_phase(bp):
+    g, p = pp.function(bp, "SetPhase", [("Phase", pp.INT)])
+    g.set("Phase", p["Phase"])
+    g.set("StateSince", game_time(g))
+
+
+def land_near_player(bp):
+    g, p = pp.function(bp, "LandNearPlayer", [("Item", ACTOR), ("Side", pp.REAL)])
+    who = pawn(g)
+    pc = controller(g)
+    rot = g.pure("Controller:GetControlRotation", pc)
+    xy = location(g, who)
+    facing = g.op("Vector_Normal2D", A=g.op("GetForwardVector", InRot=rot))
+    right = horizontal(g, g.op("GetRightVector", InRot=rot))
+    ground_xy = add(g, add(g, xy, scale(g, facing, 35)), scale(g, right, p["Side"]))
+    capsule = g.get("CapsuleComponent", "/Script/Engine.Character", who)
+    half = g.pure("CapsuleComponent:GetScaledCapsuleHalfHeight", capsule)
+    foot = g.op("Subtract_DoubleDouble", A=z(g, xy), B=half)
+    ground = add(g, horizontal(g, ground_xy), g.op("MakeVector", X=0, Y=0, Z=foot))
+    height = add(g, ground, "0,0,4")
+    yaw = g.pure("KismetMathLibrary:BreakRotator", result="Yaw", InRot=rot)
+    orientation = g.op("MakeRotator", Roll=0, Pitch=0, Yaw=g.op("Add_DoubleDouble", A=yaw, B=90))
+    g.run("Actor:K2_SetActorLocationAndRotation", p["Item"], NewLocation=height, NewRotation=orientation,
+          bSweep=False, bTeleport=True)
+
+
+def reel_and_place(bp):
+    g, _ = pp.function(bp, "Reel")
+    visible(g, "Float", False)
+    visible(g, "Line", False)
+    g.set("BiteAt", 0)
+    phase(g, ROD)
+
+    g, _ = pp.function(bp, "PutRod")
+    g.run(ME + "Reel")
+    g.run(ME + "LandNearPlayer", Item=g.get("Rod"), Side=45)
+    phase(g, HOME)
+
+
+def cast(bp, spec):
+    g, _ = pp.function(bp, "TryCast")
+    target = g.node_of(ME + "CastTarget")
+    dry = g.fork(g.branch(pp.out(target, "Valid")), 400)
+    dry.run(ME + "PutRod")
+    g.set("WaterPoint", pp.out(target, "Point"))
+    rod = g.get("Rod")
+    tip = add(g, location(g, rod), scale(g, g.pure("Actor:GetActorForwardVector", rod), spec["rodTipCm"]))
+    g.set("FlightFrom", tip)
+    g.set("CastTime", game_time(g))
+    visible(g, "Float", True)
+    visible(g, "Line", True)
+    phase(g, FLIGHT)
+
+
+def plan_bite(bp, spec):
+    g, _ = pp.function(bp, "PlanBite")
+    bite = spec["bite"]
+    distance = g.op("Vector_Distance2D", V1=g.get("WaterPoint"), V2=xyz(bite["spotCm"]))
+    near = g.op("Less_DoubleDouble", A=distance, B=bite["radiusCm"])
+    no_fish = g.fork(g.branch(near), 340)
+    no_fish.set("BiteAt", 0)
+    weight = g.op("Subtract_DoubleDouble", A=1, B=g.op("Divide_DoubleDouble", A=distance, B=bite["radiusCm"]))
+    rate = g.op("Multiply_DoubleDouble", A=bite["localRate"], B=weight)
+    uniform = g.op("RandomFloatInRange", Min=.000001, Max=1)
+    negative_log = g.op("Multiply_DoubleDouble", A=-1, B=g.op("Loge", A=uniform))
+    delay = g.op("Divide_DoubleDouble", A=negative_log, B=rate)
+    wait_until = g.op("Add_DoubleDouble", A=g.get("StateSince"), B=bite["minSeconds"])
+    earliest = g.op("FMax", A=wait_until, B=g.get("ShyUntil"))
+    g.set("BiteAt", g.op("Add_DoubleDouble", A=earliest, B=delay))
+
+
+def catch_fish(bp):
+    g, _ = pp.function(bp, "LandCatch")
+    g.run(ME + "PutRod")
+    g.set("Catches", g.op("Add_IntInt", A=g.get("Catches"), B=1))
+    visible(g, "Catch", True)
+    phase(g, FISH)
+
+
+def use_fishing(bp):
+    g, _ = pp.function(bp, "UseFishing")
+    pc = controller(g)
+    pressed = g.pure("PlayerController:IsInputKeyDown", pc, Key="E")
+    clicked = g.pure("PlayerController:IsInputKeyDown", pc, Key="LeftMouseButton")
+    released = g.fork(g.branch(g.op("BooleanOR", A=pressed, B=clicked)), 180)
+    released.branch(released.get("UseLatched"))
+    released.set("UseLatched", False)
+    g.branch(not_(g, g.get("UseLatched")))
+    g.set("UseLatched", True)
+    allowed = g.node_of(ME + "InputAllowed", CheckHandUse=True)
+    g.branch(pp.out(allowed, "Allowed"))
+
+    dropped = g.fork(g.branch(at(g, FISH)), 360)
+    g.run(ME + "LandNearPlayer", Item=g.get("Catch"), Side=50)
+    phase(g, HOME)
+    g = dropped
+    idle_rod = g.fork(g.branch(at(g, BITE)), 580)
+    g.run(ME + "LandCatch")
+    g = idle_rod
+    idle = g.fork(g.branch(at(g, WAIT)), 780)
+    g.run(ME + "Reel")
+    g = idle
+    on_ground = g.fork(g.branch(at(g, ROD)), 1000)
+    g.run(ME + "TryCast")
+    g = on_ground
+    g.branch(at(g, HOME))
+    first = g.fork(g.branch(g.op("Greater_IntInt", A=g.get("Catches"), B=0)), 1420)
+    aim = g.node_of(ME + "AimedAt", Item=g.get("Catch"), Radius=20)
+    g.branch(pp.out(aim, "Aimed"))
+    phase(g, FISH)
+    aim = first.node_of(ME + "AimedAt", Item=first.get("Rod"), Radius=27)
+    first.branch(pp.out(aim, "Aimed"))
+    phase(first, ROD)
+
+
+def hand_pose(g, side):
+    rot = view(g)
+    right = g.op("GetRightVector", InRot=rot)
+    up = g.op("GetUpVector", InRot=rot)
+    return add(g, add(g, eye(g), scale(g, forward(g), 40)), add(g, scale(g, right, side), scale(g, up, -21)))
+
+
+def draw_rod(bp):
+    g, _ = pp.function(bp, "DrawRod")
+    fish = g.fork(g.branch(g.op("InRange_FloatFloat", Value=g.op("Conv_IntToDouble", InInt=g.get("Phase")),
+                               Min=ROD, Max=BITE, InclusiveMin=True, InclusiveMax=True)), 360)
+    rod_pose = hand_pose(g, 17)
+    facing = add(g, forward(g), "0,0,0.65")
+    rotate = g.op("MakeRotFromX", X=facing)
+    g.run("Actor:K2_SetActorLocationAndRotation", g.get("Rod"), NewLocation=rod_pose, NewRotation=rotate,
+          bSweep=False, bTeleport=True)
+    fish.branch(at(fish, FISH))
+    pose = hand_pose(fish, 19)
+    rotate = fish.op("MakeRotFromX", X=forward(fish))
+    fish.run("Actor:K2_SetActorLocationAndRotation", fish.get("Catch"), NewLocation=pose, NewRotation=rotate,
+             bSweep=False, bTeleport=True)
+
+
+def draw_line(bp, spec):
+    g, p = pp.function(bp, "DrawLine", [("End", pp.VEC)])
+    rod = g.get("Rod")
+    tip = add(g, location(g, rod), scale(g, g.pure("Actor:GetActorForwardVector", rod), spec["rodTipCm"]))
+    delta = subtract(g, p["End"], tip)
+    midpoint = g.op("VLerp", A=tip, B=p["End"], Alpha=.5)
+    length = g.op("VSize", A=delta)
+    scale3d = g.op("MakeVector", X=.005, Y=.005, Z=g.op("Divide_DoubleDouble", A=length, B=100))
+    transform = g.op("MakeTransform", Location=midpoint, Rotation=g.op("MakeRotFromZ", Z=delta), Scale=scale3d)
+    g.run("Actor:K2_SetActorTransform", g.get("Line"), NewTransform=transform, bSweep=False, bTeleport=True)
+    set_location(g, "Float", p["End"])
+
+
+def fishing_frame(bp, spec):
+    g, _ = pp.function(bp, "FishingFrame")
+    flight, bite = spec["cast"], spec["bite"]
+    floating = g.fork(g.branch(at(g, FLIGHT)), 420)
+    ratio = g.op("Divide_DoubleDouble", A=age(g), B=flight["flightSeconds"])
+    arc = g.op("Multiply_DoubleDouble", A=flight["arcCm"],
+               B=g.op("Sin", A=g.op("Multiply_DoubleDouble", A=math.pi, B=ratio)))
+    point = g.op("VLerp", A=g.get("FlightFrom"), B=g.get("WaterPoint"), Alpha=ratio)
+    landed = g.fork(g.branch(g.op("Less_DoubleDouble", A=ratio, B=1)), 750)
+    g.run(ME + "DrawLine", End=add(g, point, g.op("MakeVector", X=0, Y=0, Z=arc)))
+    landed.run(ME + "DrawLine", End=landed.get("WaterPoint"))
+    phase(landed, WAIT)
+    landed.run(ME + "PlanBite")
+
+    g = floating
+    g.branch(g.op("BooleanOR", A=at(g, WAIT), B=at(g, BITE)))
+    distance = g.op("Vector_Distance2D", V1=location(g, pawn(g)), V2=g.get("WaterPoint"))
+    ahead = g.fork(g.branch(g.op("Greater_DoubleDouble", A=distance, B=flight["reachCm"])), 780)
+    g.run(ME + "Reel")
+    g = ahead
+    wobble = g.op("Sin", A=g.op("Multiply_DoubleDouble", A=2 * math.pi * bite["bobHz"], B=age(g)))
+    bob = g.op("Multiply_DoubleDouble", A=bite["bobCm"], B=wobble)
+    dip = g.op("SelectFloat", A=bite["dipCm"], B=0, bPickA=at(g, BITE))
+    height = g.op("Subtract_DoubleDouble", A=bob, B=dip)
+    g.run(ME + "DrawLine", End=add(g, g.get("WaterPoint"), g.op("MakeVector", X=0, Y=0, Z=height)))
+    waiting = g.fork(g.branch(at(g, BITE)), 1180)
+    g.branch(g.op("Greater_DoubleDouble", A=age(g), B=bite["windowSeconds"]))
+    g.set("Misses", g.op("Add_IntInt", A=g.get("Misses"), B=1))
+    g.set("ShyUntil", g.op("Add_DoubleDouble", A=game_time(g), B=bite["shySeconds"]))
+    phase(g, WAIT)
+    g.run(ME + "PlanBite")
+    g = waiting
+    g.branch(and_(g, g.op("Greater_DoubleDouble", A=g.get("BiteAt"), B=0),
+                  g.op("GreaterEqual_DoubleDouble", A=game_time(g), B=g.get("BiteAt"))))
+    phase(g, BITE)
+
+
+def build(bp, spec):
+    set_phase(bp)
+    land_near_player(bp)
+    reel_and_place(bp)
+    cast(bp, spec)
+    plan_bite(bp, spec)
+    catch_fish(bp)
+    use_fishing(bp)
+    draw_rod(bp)
+    draw_line(bp, spec)
+    fishing_frame(bp, spec)

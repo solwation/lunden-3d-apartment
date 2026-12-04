@@ -1,0 +1,35 @@
+{
+  "rodGeometry": {
+    "position": {
+      "vertices": 480,
+      "sha256": "9c0e7fd048e2cd579c4ab9347ed857248acc732b1b33de1f540204622f0b2b8c"
+    },
+    "normal": {
+      "vertices": 480,
+      "sha256": "7760fb60d2ecd908e9362fedf37c2f63b79f32107d2f5fb2abc2a6094c81c2b5"
+    },
+    "color": {
+      "vertices": 480,
+      "sha256": "16ed96c2268330aac121b8ca2488c3e2100fcb205fe6f260d0ef71f90d078d70"
+    }
+  },
+  "floatGeometry": {
+    "position": {
+      "vertices": 288,
+      "sha256": "f94683d1113a42a056601a3c3d30f3833d72f43b6a20f1fed104913a6f7d0841"
+    },
+    "normal": {
+      "vertices": 288,
+      "sha256": "50854c19cd1cf96d9a4186a95e66fabeedd9a7b656b829d9e59fd51af8c59219"
+    },
+    "color": {
+      "vertices": 288,
+      "sha256": "a042f71db2095111682ccf1ef81285dbf8b4181cf70744b5221e2656adcf1d53"
+    }
+  },
+  "tipWebMetres": [
+    0,
+    0,
+    -1.88
+  ]
+}

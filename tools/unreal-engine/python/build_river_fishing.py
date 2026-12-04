@@ -1,0 +1,200 @@
+"""Build and check the isolated local fishing sub-level from the stock river export."""
+
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+import unreal as u
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import player_parts as pp
+from build_drawings import save
+from build_pilot_doors import blueprint
+import river_fishing_input as inputs
+import river_fishing_play as play
+import river_fishing_ui as ui
+
+ASSETS = u.EditorAssetLibrary
+LEVELS = u.EditorLoadingAndSavingUtils
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+FOLDER, CONTROL, ME = inputs.FOLDER, inputs.CONTROL, inputs.ME
+LEVEL = FOLDER + "/Level_RiverFishing"
+DISK = PROJECT / "Content" / FOLDER.removeprefix("/Game/")
+STAMP = DISK / "fishing-stamp.json"
+TAG = "river-fishing:station"
+PROP_TAGS = {"Rod": "river-fishing:rod", "Float": "river-fishing:float", "Catch": "river-fishing:catch", "Line": "river-fishing:line"}
+METHODS = inputs.METHODS + play.METHODS + ("RefreshFishingPrompt", "SetFishingPrompt", "LeaveFishing", "TickFishing")
+
+
+def leave_fishing(bp, spec):
+    g, _ = pp.function(bp, "LeaveFishing")
+    g.run(ME + "SetFishingPrompt", Show=False)
+    fish = g.fork(g.branch(play.at(g, play.FISH)), 400)
+    g.run(ME + "LandNearPlayer", Item=g.get("Catch"), Side=50)
+    play.phase(g, play.HOME)
+    fish.branch(inputs.not_(fish, play.at(fish, play.HOME)))
+    fish.run(ME + "Reel")
+    rotation = fish.op("MakeRotator", Roll=0, Pitch=0, Yaw=spec["homeYaw"])
+    fish.run("Actor:K2_SetActorLocationAndRotation", fish.get("Rod"), NewLocation=inputs.xyz(spec["homeCm"]),
+             NewRotation=rotation, bSweep=False, bTeleport=True)
+    play.phase(fish, play.HOME)
+
+
+def tick(bp, spec):
+    g, _ = pp.function(bp, "TickFishing")
+    who = inputs.pawn(g)
+    g.branch(inputs.valid(g, who))
+    g.branch(g.pure("Pawn:IsLocallyControlled", who))
+    pos = inputs.location(g, who)
+    range_to_home = g.op("Vector_Distance2D", V1=pos, V2=inputs.xyz(spec["homeCm"]))
+    in_range = g.op("LessEqual_DoubleDouble", A=range_to_home, B=spec["drawDistanceCm"])
+    g.run("Actor:SetActorHiddenInGame", g.get("Rod"), bNewHidden=inputs.not_(g, in_range))
+    g.fork(g.branch(in_range), 380).run(ME + "LeaveFishing")
+    g.run(ME + "DrawRod")
+    g.run(ME + "FishingFrame")
+    g.run(ME + "UseFishing")
+    has_catch = g.op("Greater_IntInt", A=g.get("Catches"), B=0)
+    rod_dist = g.op("Vector_Distance", V1=pos, V2=inputs.location(g, g.get("Rod")))
+    fish_dist = g.op("Vector_Distance", V1=pos, V2=inputs.location(g, g.get("Catch")))
+    distance = g.op("SelectFloat", A=fish_dist, B=rod_dist, bPickA=has_catch)
+    nearby = g.op("LessEqual_DoubleDouble", A=distance, B=280)
+    active = inputs.not_(g, play.at(g, play.HOME))
+    g.run(ME + "SetFishingPrompt", Show=g.op("BooleanOR", A=nearby, B=active))
+
+
+def controller_class(spec):
+    board = ui.make_panel()
+    bp, fresh = blueprint(CONTROL, u.Actor)
+    if not fresh:
+        graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
+        graph.remove_nodes(list(graph.list_all_nodes()))
+        for name in METHODS:
+            if pp.BP.find_graph(bp, name):
+                pp.BP.remove_function_graph(bp, name)
+    pp.variables(bp, {**dict.fromkeys(PROP_TAGS, inputs.ACTOR), "Board": pp.BP.get_object_reference_type(board),
+                      "LastPrompt": pp.STRING, "Phase": pp.INT, "UseLatched": pp.BOOL,
+                      "Misses": pp.INT, "Catches": pp.INT,
+                      "StateSince": pp.REAL, "CastTime": pp.REAL, "BiteAt": pp.REAL, "ShyUntil": pp.REAL,
+                      "WaterPoint": pp.VEC, "FlightFrom": pp.VEC})
+    for role in PROP_TAGS:
+        pp.BP.set_blueprint_variable_instance_editable(bp, role, True)
+    inputs.build(bp, spec)
+    play.build(bp, spec)
+    ui.refresh(bp, spec)
+    ui.build(bp)
+    leave_fishing(bp, spec)
+    tick(bp, spec)
+    g = pp.events(bp)
+    pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
+    for role in PROP_TAGS:
+        g.run("Actor:SetActorEnableCollision", g.get(role), bNewActorEnableCollision=False)
+    pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 600)
+    g.run(ME + "TickFishing")
+    pp.event(g, bp, "AddEvent|EventEndPlay", "ReceiveEndPlay", 1100)
+    g.branch(inputs.valid(g, g.get("Board")))
+    g.run(ui.UMG + "Widget:RemoveFromParent", g.get("Board"))
+    pp.compiled(bp)
+    save(bp)
+    return bp.generated_class()
+
+
+def imported_props(spec):
+    zone = spec["zone"]
+    world = LEVELS.load_map(f"/Game/Lunden/Generated/{zone}/Level_{zone}")
+    if not world:
+        raise RuntimeError(f"Import the stock {zone} GLB first")
+    actors = u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors()
+    named = {actor.get_name(): actor for actor in actors if isinstance(actor, u.StaticMeshActor)}
+    wanted = {role.capitalize(): named[id].static_mesh_component.static_mesh for role, id in spec["nodes"].items()}
+    colour_master = "/Game/Lunden/Materials/M_LundenGltfVertexColor.M_LundenGltfVertexColor"
+    for role, mesh in wanted.items():
+        slots = mesh.static_materials
+        if len(slots) != 1 or slots[0].material_interface.get_base_material().get_path_name() != colour_master:
+            raise RuntimeError(f"The fishing {role} should retain its web vertex colours")
+    wanted["Line"] = ASSETS.load_asset("/Engine/BasicShapes/Cylinder.Cylinder")
+    return wanted
+
+
+def build_level(spec):
+    meshes = imported_props(spec)
+    controller = controller_class(spec)
+    spawner = u.get_editor_subsystem(u.EditorActorSubsystem)
+    if ASSETS.does_asset_exist(LEVEL):
+        world = LEVELS.load_map(LEVEL)
+        for old in spawner.get_all_level_actors():
+            if any(old.actor_has_tag(tag) for tag in (TAG, *PROP_TAGS.values())) and not spawner.destroy_actor(old):
+                raise RuntimeError("Could not replace the previous generated fishing actors")
+    else:
+        world = LEVELS.new_blank_map(False)
+    home = u.Vector(*spec["homeCm"])
+    actor = spawner.spawn_actor_from_class(controller, home)
+    actor.set_actor_label("Local river fishing")
+    actor.tags = [u.Name(TAG)]
+    props = {}
+    for role, mesh in meshes.items():
+        prop = spawner.spawn_actor_from_class(u.StaticMeshActor, home, u.Rotator(yaw=spec["homeYaw"]))
+        prop.set_actor_label("River fishing " + role.lower())
+        prop.tags = [u.Name(PROP_TAGS[role])]
+        comp = prop.static_mesh_component
+        comp.set_static_mesh(mesh)
+        comp.set_editor_property("mobility", u.ComponentMobility.MOVABLE)
+        comp.set_collision_profile_name("NoCollision")
+        prop.set_actor_enable_collision(False)
+        prop.set_actor_hidden_in_game(True)
+        props[role] = prop
+    actor.set_editor_properties(props)
+    if not world or not LEVELS.save_map(world, LEVEL):
+        raise RuntimeError("Could not save the generated river fishing level")
+
+
+def packages():
+    return {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in sorted(DISK.iterdir()) if path.suffix in (".uasset", ".umap")} if DISK.is_dir() else {}
+
+
+def validate_level():
+    if not LEVELS.load_map(LEVEL):
+        raise RuntimeError("Could not reopen the river fishing level")
+    actors = u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors()
+    station, = [a for a in actors if a.actor_has_tag(TAG)]
+    dependencies = [(LEVEL, CONTROL), (CONTROL, ui.WIDGET)]
+    for role, tag in PROP_TAGS.items():
+        prop, = [a for a in actors if a.actor_has_tag(tag)]
+        if station.get_editor_property(role) != prop or prop.get_actor_enable_collision():
+            raise RuntimeError(f"Invalid placed fishing prop {role}")
+        mesh = prop.static_mesh_component.static_mesh
+        dependencies.append((LEVEL, mesh.get_path_name().split(".")[0]))
+    registry = u.AssetRegistryHelpers.get_asset_registry()
+    registry.scan_paths_synchronous([FOLDER], True)
+    hard = u.AssetRegistryDependencyOptions(include_hard_package_references=True)
+    for package, dependency in dependencies:
+        if dependency not in [str(item) for item in registry.get_dependencies(package, hard) or []]:
+            raise RuntimeError(f"Missing fishing cook dependency {package} to {dependency}")
+
+
+def main(argv):
+    args = [arg for arg in argv if not arg.startswith("--")]
+    path = Path(args[0]) if args else PROJECT / "Import/measurements.json"
+    spec = json.loads(path.read_text(encoding="utf-8"))["interaction"]["riverFishing"]
+    if spec["version"] != 1:
+        raise RuntimeError("Invalid fishing measurement version")
+    fingerprint = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
+    fingerprint.update(path.with_name(spec["zone"] + ".glb").read_bytes())
+    for module in (__file__, inputs.__file__, play.__file__, ui.__file__, pp.__file__):
+        fingerprint.update(Path(module).read_text(encoding="utf-8").encode())
+    signature = fingerprint.hexdigest()
+    state = json.loads(STAMP.read_text(encoding="utf-8")) if STAMP.is_file() else {}
+    exact = state.get("signature") == signature and state.get("files") == packages()
+    if "--check" in argv:
+        if not exact:
+            raise RuntimeError("River fishing assets are missing or stale")
+        validate_level()
+    elif "--force" in argv or not exact:
+        build_level(spec)
+        STAMP.write_text(json.dumps({"signature": signature, "files": packages()}, indent=2) + "\n", encoding="utf-8")
+    u.log(f"LUNDEN_RIVER_FISHING_OK {signature[:16]}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

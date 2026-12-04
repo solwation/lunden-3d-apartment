@@ -461,6 +461,35 @@
             "source": { "type": "string" }
           }
         },
+        "riverFishing": {
+          "type": "object", "additionalProperties": false,
+          "description": "#2355: local fishing props, rod location and real river segment under the road bridge.",
+          "required": ["version", "zone", "nodes", "homeCm", "homeYaw", "rodTipCm", "channel", "cast", "bite", "catch", "drawDistanceCm", "source"],
+          "properties": {
+            "version": { "const": 1 }, "zone": { "const": "river-fishing-props" },
+            "nodes": { "type": "object", "additionalProperties": false, "required": ["rod", "float", "catch"],
+              "properties": { "rod": { "const": "river_fishing_rod" }, "float": { "const": "river_fishing_float" },
+                "catch": { "const": "river_fishing_perch" } } },
+            "homeCm": { "$ref": "#/$defs/vec3" }, "homeYaw": { "type": "number" },
+            "rodTipCm": { "type": "number", "exclusiveMinimum": 0 },
+            "channel": { "type": "object", "additionalProperties": false, "required": ["startCm", "endCm", "halfWidthsCm"],
+              "properties": { "startCm": { "$ref": "#/$defs/vec3" }, "endCm": { "$ref": "#/$defs/vec3" },
+                "halfWidthsCm": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "exclusiveMinimum": 0 } } } },
+            "cast": { "type": "object", "additionalProperties": false, "required": ["minCm", "maxCm", "edgeCm", "flightSeconds", "arcCm", "reachCm"],
+              "properties": { "minCm": { "type": "number", "exclusiveMinimum": 0 }, "maxCm": { "type": "number", "exclusiveMinimum": 0 },
+                "edgeCm": { "type": "number", "minimum": 0 }, "flightSeconds": { "type": "number", "exclusiveMinimum": 0 },
+                "arcCm": { "type": "number", "minimum": 0 }, "reachCm": { "type": "number", "exclusiveMinimum": 0 } } },
+            "bite": { "type": "object", "additionalProperties": false, "required": ["minSeconds", "windowSeconds", "shySeconds", "radiusCm", "spotCm", "localRate", "bobCm", "bobHz", "dipCm"],
+              "properties": { "minSeconds": { "type": "number", "exclusiveMinimum": 0 }, "windowSeconds": { "type": "number", "exclusiveMinimum": 0 },
+                "shySeconds": { "type": "number", "exclusiveMinimum": 0 },
+                "radiusCm": { "type": "number", "exclusiveMinimum": 0 }, "spotCm": { "$ref": "#/$defs/vec3" }, "localRate": { "type": "number", "exclusiveMinimum": 0 },
+                "bobCm": { "type": "number", "minimum": 0 }, "bobHz": { "type": "number", "minimum": 0 },
+                "dipCm": { "type": "number", "minimum": 0 } } },
+            "catch": { "type": "object", "additionalProperties": false, "required": ["species", "lengthCm"],
+              "properties": { "species": { "const": "abborre" }, "lengthCm": { "type": "integer", "minimum": 1 } } },
+            "drawDistanceCm": { "type": "number", "exclusiveMinimum": 0 }, "source": { "type": "string" }
+          }
+        },
         "bestiary": {
           "type": "object", "additionalProperties": false,
           "description": "#2347: web catalogue details and observation settings for the living courtyard cat's Unreal bestiary entry.",

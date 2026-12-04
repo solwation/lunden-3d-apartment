@@ -138,6 +138,13 @@
       "builder": "import_world.py --zones paddock",
       "streaming": "always",
       "what": "the paddock's timber fence, closed gate, walkable stile, trough and shelter from src/paddock.js"
+    },
+    {
+      "package": "/Game/Lunden/Generated/RiverFishing/Level_RiverFishing",
+      "owner": "#2355",
+      "builder": "build_river_fishing.py (after import_world.py --zones river-fishing-props)",
+      "streaming": "always",
+      "what": "the local fishing rod, float, line and single catch on the real Höje å bank under the road bridge"
     }
   ]
 }

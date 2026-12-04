@@ -1,0 +1,29 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "species": "abborre",
+  "lengthCm": 23,
+  "flightSeconds": 0.7081812992691994,
+  "firstBiteSeconds": 56.985674008727074,
+  "missSeconds": 1.6312156021595001,
+  "landedAtCm": [
+    3102.73,
+    12144.30760908821,
+    -699.3082184219563
+  ],
+  "measuringGate": true,
+  "approachGroundCm": [
+    2380.0,
+    11050.0,
+    -548.3421390958941
+  ],
+  "catchAndPutDown": true,
+  "takeAgain": true,
+  "rodViewport": [
+    1014,
+    550
+  ],
+  "catchViewport": [
+    1280,
+    720
+  ]
+}
