@@ -40,6 +40,7 @@ import { hedgeTexture, hedgeProfile } from './hedge-texture.js';
 import { husLLayout } from '../../src/exterior.js';
 import { pocketable, restPose } from '../../src/holdable.js';
 import { inventoryIcon, INVENTORY_KEYS } from '../../src/inventoryhud.js';
+import { MATERIAL_VERSION, materialChoices } from '../../src/materialcatalog.js';
 import { fallDamage } from '../../src/falldamage.js';
 import { CAMPUS_OBJECTS, addFootballNets, campusData, campusCollision } from './export-campus.js';
 import { parkedVehicles, recordParkedPart, parkedCollision, parkedMaterial } from './export-parked-vehicles.js';
@@ -1350,6 +1351,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     await writeInteractionZone({ root, zone: COFFEE_ZONE, triangles, what: 'L1007 coffee brewer, its tools and serving cabinet' });
     measurements.interaction.coffee = { original, ...rows };
   }
+  // Creating variant textures consumes Three's seeded UUIDs. Keep them out of the existing export sequence.
+  if (wanted.includes('l1007')) measurements.interaction.furnitureMaterials = editableRug(byZone.get('l1007'));
   return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, atoms: atoms.length, split, unassigned, player: playerReport } };
 }
 
@@ -1383,6 +1386,42 @@ function canonicalImages(buf) {
   rv.setUint32(12, jsonBytes.length, true); rv.setUint32(16, 0x4e4f534a, true); ru.set(jsonBytes, 20);
   rv.setUint32(20 + jsonBytes.length, binLen, true); rv.setUint32(24 + jsonBytes.length, 0x004e4942, true); ru.set(out, 28 + jsonBytes.length);
   return res;
+}
+
+/** Read the real flat textile variants of the round bedroom rug after exporting the original GLBs. */
+function editableRug(atoms) {
+  const part = atoms.find(a => a.webId === 'f-rug-1-1.65-2.25-0-0');
+  const surface = part?.object.userData.materialSurfaces?.find(row => row.id === 'textile');
+  const mesh = part?.object.children.find(child => child.isMesh);
+  if (!part?.webId || !surface || !mesh) throw Error('Missing round bedroom rug material surface');
+  const original = surface.choice;
+  const choices = [];
+  try {
+    for (const choice of materialChoices('matta', part.webId)) {
+      if (choice.id === 'original') {
+        choices.push({ id: choice.id, name: choice.name, png: null, repeat: null });
+        continue;
+      }
+      surface.apply(choice.id);
+      const map = mesh.material.map;
+      const image = map?.image;
+      if (!image?.toDataURL || surface.choice !== choice.id) throw Error('Missing rug textile ' + choice.id);
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width; canvas.height = image.height;
+      const paint = canvas.getContext('2d');
+      if (map.flipY) { // the same row order as GLTFExporter.processImage
+        paint.translate(0, canvas.height);
+        paint.scale(1, -1);
+      }
+      paint.drawImage(image, 0, 0);
+      const png = canvas.toDataURL('image/png').split(',')[1];
+      choices.push({ id: choice.id, name: choice.name, png, repeat: [map.repeat.x, map.repeat.y] });
+    }
+  } finally {
+    surface.apply(original);
+  }
+  return { version: MATERIAL_VERSION, id: part.webId, model: part.id, surface: surface.id, choices,
+    source: 'src/furniture.js bindRugMaterials; src/materialcatalog.js materialChoices' };
 }
 
 /** Longest side of a texture image in the GLB (#2289): the web's largest canvases are 2048 px. */

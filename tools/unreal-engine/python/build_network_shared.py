@@ -24,11 +24,15 @@ DOOR = "/Game/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor"
 INTERACTION = "/Game/Lunden/Interaction/BP_LundenInteractionListener"
 TAG = "Lunden.SharedBuild"
 ME = pp.class_path(SHARED) + ":"
+FURNITURE = "/Game/Lunden/Furniture/BP_LundenFurnitureLayout"
+FURNITURE_CLASS = pp.class_path(FURNITURE)
+FURNITURE_COMMAND = "/möblera"
 NET = pp.class_path(net.COMPONENT)
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 I64 = pp.BP.get_basic_type_by_name("int64")
 FUNCTIONS = ("SendShared", "SendChat", "SendTyping", "LocalDoor", "ApplyDoorState", "ReadRoomHeader",
-             "ReadRoomEvent", "ReceiveShared", "RefreshShared", "StartListeners", "MountChat", "SendLanding", "RoomIdentity")
+             "ReadRoomEvent", "ReceiveShared", "RefreshShared", "StartListeners", "MountChat", "SendLanding", "RoomIdentity",
+             "ReadFurnitureNotice")
 
 
 def valid(g, obj):
@@ -43,7 +47,12 @@ def decoded(g, data):
     return net.replace(g, data, [("%22", '"'), ("%27", "'"), ("%5C", "\\"), ("%25", "%")])
 
 
-def outgoing(bp):
+def furniture_actor(g):
+    found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=FURNITURE_CLASS)
+    return g.cast(found, ["CastToActor"], u.Actor.static_class(), ref(FURNITURE))
+
+
+def outgoing(bp, furniture):
     g, p = pp.function(bp, "SendShared", [("Command", pp.STRING)], [("Sent", pp.BOOL)])
     offline = g.branch(g.get("Joined"))
     g.fork(offline, 450).ret(Sent=False)
@@ -53,6 +62,17 @@ def outgoing(bp):
     g.ret(Sent=g.pure(NET + ":WritePacket", transport, result="Written", Packet=p["Command"]))
 
     g, p = pp.function(bp, "SendChat", [("Line", pp.STRING)], [("Sent", pp.BOOL)])
+    text = g.pure(S + "TrimTrailing", SourceString=g.pure(S + "Trim", SourceString=p["Line"]))
+    bare = string_eq(g, text, FURNITURE_COMMAND)
+    args = g.pure(S + "StartsWith", SourceString=text, InPrefix=FURNITURE_COMMAND + " ")
+    chat_line = g.branch(g.op("BooleanOR", A=bare, B=args))
+    # A recognized game command stays local even if its argument is wrong or the editor is unavailable.
+    if furniture:
+        target = furniture_actor(g)
+        suffix = g.pure(S + "RightChop", SourceString=text, Count=len(FURNITURE_COMMAND))
+        g.run(FURNITURE_CLASS + ":FurnitureCommand", target, Argument=suffix)
+    g.ret(Sent=True)
+    g = g.fork(chat_line, 390)
     line = net.replace(g, p["Line"], [("\r", " "), ("\n", " "), ("\t", " "), ("%", "%25"),
                                         ("\\", "%5C"), ("'", "%27"), ('"', "%22")])
     g.ret(Sent=g.pure(ME + "SendShared", result="Sent", Command=net.join(g, ["shared\tm\t", line])))
@@ -197,7 +217,17 @@ def listener(path, parent, method):
     return bp
 
 
-def lifecycle(bp):
+def furniture_notice(bp):
+    g, _ = pp.function(bp, "ReadFurnitureNotice")
+    target = furniture_actor(g)
+    when = g.get("StatusAt", FURNITURE_CLASS, target)
+    g.branch(g.op("Greater_DoubleDouble", A=when, B=g.get("FurnitureNoticeAt")))
+    g.set("FurnitureNoticeAt", when)
+    g.set("NoticeAt", when)
+    g.set("ChatNotice", g.get("StatusText", FURNITURE_CLASS, target))
+
+
+def lifecycle(bp, furniture):
     g, _ = pp.function(bp, "StartListeners")
     pawn = pp.owner_character(g)
     g.branch(g.op("EqualEqual_ObjectObject", A=pawn, B=g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)))
@@ -219,6 +249,8 @@ def lifecycle(bp):
     # Streamed-in actors receive the current door snapshot even if it never changes again.
     g.run(net.K + "K2_SetTimer", FunctionName="ApplyDoorState", Time=2.0, bLooping=True, bMaxOncePerFrame=True)
     g.run(net.K + "K2_SetTimer", FunctionName="MountChat", Time=0.5, bLooping=True)
+    if furniture:
+        g.run(net.K + "K2_SetTimer", FunctionName="ReadFurnitureNotice", Time=0.20, bLooping=True)
     pp.event(g, bp, "AddEvent|EventEndPlay", "ReceiveEndPlay", 650)
     # Every successfully spawned listener belongs to this pawn and is removed on map travel.
     for prop in ("RoomListener", "DoorListener"):
@@ -237,7 +269,8 @@ def main(argv):
     ids = door_ids(json.loads(data.read_text(encoding="utf-8")))
     ext = json.loads((root / "tools/unreal-engine/ui-extensions.json").read_text(encoding="utf-8"))
     row, = [r for r in ext.get("hudWidgets", []) if r["owner"] == "#2293"]
-    spec = hashlib.sha256(Path(life.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(chat.__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(row, sort_keys=True).encode() + Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
+    furniture = pp.ASSETS.does_asset_exist(FURNITURE)
+    spec = hashlib.sha256(bytes([furniture]) + Path(life.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(chat.__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(row, sort_keys=True).encode() + Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
     paths = (SHARED, CHANGES, WELCOME, chat.WIDGET)
     assets = pp.ASSETS
     ready = all(assets.does_asset_exist(p) and assets.get_metadata_tag(assets.load_asset(p), TAG) == spec for p in paths)
@@ -252,11 +285,13 @@ def main(argv):
         pp.variables(bp, {"DoorIds": pp.BP.get_map_type(pp.STRING, pp.STRING), "OpenDoors": STRINGS,
                           "Joined": pp.BOOL, "RoomId": pp.STRING, "FallPending": pp.BOOL, "FallAt": pp.REAL, "ApplyingDoors": pp.BOOL, "DoorRevision": pp.STRING,
                           "DoorListener": ACTOR, "RoomListener": ACTOR, "Previous": pp.STRING,
-                          "ChatLines": STRINGS, "ChatNotice": pp.STRING, "NoticeAt": pp.REAL,
+                          "ChatLines": STRINGS, "ChatNotice": pp.STRING, "NoticeAt": pp.REAL, "FurnitureNoticeAt": pp.REAL,
                           "ChatWidget": pp.BP.get_object_reference_type(u.UserWidget.static_class()), "TypingNames": pp.STRING,
                           "RoomLives": pp.INT, "RoomMaxLives": pp.INT, "LastEvent": I64,
                           "LastLifeEvent": I64, "Recoveries": pp.INT, "FallNumber": pp.INT, "LifeBeforeRecovery": pp.INT, "WasRevived": pp.BOOL})
-        outgoing(bp)
+        outgoing(bp, furniture)
+        if furniture:
+            furniture_notice(bp)
         life.transport(bp, ME)
         doors(bp)
         incoming(bp)
@@ -265,7 +300,7 @@ def main(argv):
         welcome = listener(WELCOME, net.network_events.LISTENER, "OnWelcome")
         widget = chat.build(SHARED)
         chat.mount(bp, row)
-        lifecycle(bp)
+        lifecycle(bp, furniture)
         u.get_default_object(bp.generated_class()).set_editor_property("DoorIds", ids)
         for asset in (bp, change, welcome, widget):
             assets.set_metadata_tag(asset, TAG, spec)

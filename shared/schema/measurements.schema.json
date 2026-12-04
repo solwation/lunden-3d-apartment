@@ -346,6 +346,20 @@
             "pick": { "type": "object", "required": ["centre", "halfCm", "rotation"], "additionalProperties": false,
               "properties": { "centre": { "$ref": "#/$defs/point" }, "halfCm": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number", "exclusiveMinimum": 0 } }, "rotation": { "$ref": "#/$defs/quat" } } }
           } } },
+        "furnitureMaterials": {
+          "type": "object", "additionalProperties": false,
+          "description": "#2339: round bedroom rug's flat textile choices from the existing web catalogue and its actual canvas maps.",
+          "required": ["version", "id", "model", "surface", "choices", "source"],
+          "properties": {
+            "version": { "const": 1 }, "id": { "type": "string" }, "model": { "type": "string" },
+            "surface": { "const": "textile" }, "source": { "type": "string" },
+            "choices": { "type": "array", "minItems": 2, "items": {
+              "type": "object", "additionalProperties": false, "required": ["id", "name", "png", "repeat"],
+              "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "png": { "type": ["string", "null"] },
+                "repeat": { "type": ["array", "null"], "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0.0001 } } }
+            } }
+          }
+        },
         "windowCoverings": { "type": "array", "description": "#2332: the exact source alternate of each original L1007 curtain and pleated blind part. Bounds are in Unreal centimetres.", "items": {
           "type": "object", "required": ["id", "kind", "name", "level", "room", "roomNormal", "drawn", "parts"],
           "properties": {

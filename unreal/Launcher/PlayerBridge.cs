@@ -51,16 +51,18 @@ internal sealed class PlayerBridge : IAsyncDisposable
     static readonly Uri Players = new("wss://lunden-l1007.olw.workers.dev/players");
     readonly PlayerRoom room;
     readonly CancellationTokenSource stop = new();
+    readonly FurnitureLayoutBridge layout;
     readonly Task exchange;
     internal string DirectoryPath { get; }
     // FParse::Value also treats comma and ')' as separators in an unquoted value.
     internal string GameArgument => "-LundenPlayersBridge=" + DirectoryPath.Replace("%", "%25")
         .Replace(" ", "%20").Replace(",", "%2C").Replace(")", "%29");
 
-    PlayerBridge(string directory, PlayerRoom room)
+    PlayerBridge(string directory, PlayerRoom room, Uri? layoutEndpoint)
     {
         this.room = room;
         DirectoryPath = directory;
+        layout = new FurnitureLayoutBridge(directory, stop.Token, endpoint: layoutEndpoint);
         exchange = ExchangeFiles();
     }
 
@@ -71,7 +73,12 @@ internal sealed class PlayerBridge : IAsyncDisposable
         // Each game gets its own pair of transient files, including simultaneous launches.
         string directory = Path.Combine(userData, "Multiplayer", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
-        return new PlayerBridge(directory, new PlayerRoom(testRoom ?? Players, Path.Combine(userData, "multiplayer-cap-month.txt")));
+        Uri? layoutEndpoint = testRoom == null ? null : new UriBuilder(testRoom)
+        {
+            Scheme = "http", Path = "/furniture", Query = "", Fragment = ""
+        }.Uri;
+        return new PlayerBridge(directory,
+            new PlayerRoom(testRoom ?? Players, Path.Combine(userData, "multiplayer-cap-month.txt")), layoutEndpoint);
     }
 
     static long PacketNumber(string name) =>
@@ -118,6 +125,18 @@ internal sealed class PlayerBridge : IAsyncDisposable
                         room.Away();
                         table = room.Table(null);
                     }
+                    else if (packet == "furniture")
+                    {
+                        File.Delete(file.FullName);
+                        _ = layout.Refresh();
+                        continue;
+                    }
+                    else if (packet?.StartsWith("furniture-edit\t", StringComparison.Ordinal) == true)
+                    {
+                        File.Delete(file.FullName);
+                        _ = layout.OfferEdit(packet);
+                        continue;
+                    }
                     else if (packet?.StartsWith("shared\t", StringComparison.Ordinal) == true)
                     {
                         // A Windows sharing retry must not send a chat line or a fall twice.
@@ -154,6 +173,7 @@ internal sealed class PlayerBridge : IAsyncDisposable
         await room.DisposeAsync();
         try
         {
+            await layout.Close();
             foreach (string file in Directory.EnumerateFiles(DirectoryPath, "game-*.csv"))
                 if (PacketNumber(Path.GetFileName(file)) > 0) File.Delete(file);
             foreach (string file in new[] { "peers.csv", "peers.csv.tmp" })

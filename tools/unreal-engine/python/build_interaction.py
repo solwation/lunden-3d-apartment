@@ -45,6 +45,7 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import furniture_layout
 import garage_control
 import lift_control
 import power_control
@@ -935,6 +936,7 @@ def build_level(cls, m, listener):
     counts["switch"] = len(switches)
     build_taps(actors, cls, taps, water_meshes, water_materials, water_spec, levers)
     counts["tap"] = len(taps)
+    furniture_layout.bind(actors, by_id, m)
     if not levels.save_map(world, TARGET):
         raise RuntimeError("Could not save " + TARGET)
     u.log("LUNDEN_INTERACTION_LEVEL " + TARGET + " " + json.dumps(counts))

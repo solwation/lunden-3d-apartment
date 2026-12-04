@@ -1,0 +1,153 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "piece": "f-zzplant-0-0.37-11.4-0-0",
+  "originalCm": [
+    37.00000047683716,
+    1139.9999618530273,
+    0.0
+  ],
+  "destinationCm": [
+    87.00000047683716,
+    1089.9999618530273,
+    0.0
+  ],
+  "turnDegrees": 45,
+  "accepted": 12,
+  "rejectedStale": 11,
+  "restored": 13,
+  "viewportImages": {
+    "before": [
+      1280,
+      720
+    ],
+    "after": [
+      1280,
+      720
+    ],
+    "preview": [
+      1280,
+      720
+    ],
+    "confirmed": [
+      1280,
+      720
+    ],
+    "fabricOriginal": [
+      1280,
+      720
+    ],
+    "fabricPreview": [
+      1280,
+      720
+    ],
+    "fabricApplied": [
+      1280,
+      720
+    ]
+  },
+  "edit": {
+    "base": 13,
+    "accepted": 14,
+    "previewMatchesPlacement": true,
+    "invalidAimBlocked": true,
+    "floorGridCm": 10,
+    "selectedPart": "furn_zzplant_l0_x35_z1140__4",
+    "simpleTraceHit": "L1007 collision col_l0_x10_z635_y150",
+    "transform": [
+      130.0,
+      1060.0,
+      0.0,
+      0.0,
+      -0.0,
+      0.9238795325112865,
+      0.3826834323650902
+    ],
+    "realInput": "E"
+  },
+  "fabric": {
+    "material": "f-rug-1-1.65-2.25-0-0",
+    "choice": "rug-sand",
+    "base": 2,
+    "accepted": 3,
+    "cancelRestoredOriginal": true,
+    "realInput": "E",
+    "capturedPatchRGB": {
+      "rug-original.png": {
+        "size": [
+          1280,
+          720
+        ],
+        "centre": [
+          246,
+          178,
+          166
+        ],
+        "rugPatchMean": [
+          245.225,
+          178.481,
+          165.509
+        ]
+      },
+      "rug-preview.png": {
+        "size": [
+          1280,
+          720
+        ],
+        "centre": [
+          246,
+          229,
+          196
+        ],
+        "rugPatchMean": [
+          246.0,
+          227.616,
+          196.087
+        ]
+      },
+      "rug-applied.png": {
+        "size": [
+          1280,
+          720
+        ],
+        "centre": [
+          246,
+          229,
+          196
+        ],
+        "rugPatchMean": [
+          246.0,
+          227.675,
+          196.092
+        ]
+      }
+    }
+  },
+  "verifiedPackages": {
+    "unreal/Lunden/Content/Lunden/Furniture/BP_LundenFurnitureLayout.uasset": "d1a0353f5a74dd0059171e028316f37724429b9f7ba3e08b1531a146f50e878e",
+    "unreal/Lunden/Content/Lunden/Furniture/ST_LundenFurnitureLayout.uasset": "15f76fe3c8752b60de8a3b1b00d91266f897cfa9e5d04fbc0d39f07241541f7f",
+    "unreal/Lunden/Content/Lunden/Player/BP_LundenPlayerController.uasset": "877cb5e820bff5b7f02d1b3a6ec10a6af2ec4c72d70e329db98ff259ee95f330",
+    "unreal/Lunden/Content/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor.uasset": "20cb2847b4ca972e90e6ea8aa76718183fbf729840062fe0bbdcb80faf6754ec",
+    "unreal/Lunden/Content/Lunden/Interaction/BP_LundenInteractionListener.uasset": "0feabaa082a82a1076f4bd00ea761f33ffd6b7b09444352d41ee754607a4c13e",
+    "unreal/Lunden/Content/Lunden/Network/Shared/BPC_LundenSharedRoom.uasset": "e01e914b1deea667470022e57f034c79bf2d207efd7a810a286762587b6dd872",
+    "unreal/Lunden/Content/Lunden/Network/Shared/BP_LundenSharedDoorListener.uasset": "b27252780cacb2d13652f912af75e3f1fbf5eb84cceedb8a61f657cb911d66f7",
+    "unreal/Lunden/Content/Lunden/Network/Shared/BP_LundenSharedWelcomeListener.uasset": "d42a8f7ddb7a4633e9b80462c1ab093f35cfa9d26c3a8a301ff5e8ebf0ee8880",
+    "unreal/Lunden/Content/Lunden/Network/Shared/WBP_LundenSharedChat.uasset": "e1b1b1980b0a4429b2a8d95391d19454c83eb79fab077daa745d6dfc0fdd4970"
+  },
+  "nativeSource": "ddd71de90ed8b8d754293df69fe186e56974ad44",
+  "export": {
+    "sourceCommit": "439570aea5d515b73d2bf302f899394c2ba50ec2",
+    "sourceHash": "c752b48e8d40017f49cef3145fdb53edcda2888c07a146c4b44d070093e60ab1",
+    "byteIdenticalGlbs": {
+      "l1007-coffee.glb": "0df9d2817d09a3afc591f11ef611aa48d88b9f87aae2d9896846f07c2dc08ea6",
+      "l1007-showers.glb": "57bfc0c5526c62070b9679d0982e6ed2dbf16a2299b90d42699862148a41c002",
+      "l1007-tap-levers.glb": "70c946651743b104ad79cc152554dfc0b681714e4cfa9ac0cb9b00f9a2b2a6ab",
+      "l1007-tap-water.glb": "017ca9985e636cd73f35195d243453e6e80610da3a1f5156577dfa7986ed6d72",
+      "l1007-window-coverings.glb": "4b8028e85a034657ce67cf97b50cb26af9c5b4d81c0a87b362d8681d67bc3c67",
+      "l1007.glb": "77b5405cd0af11202047c585e0045483481d50f74797d6fabf330da8e2fc4d24"
+    },
+    "coffeeMeasurementsExact": true,
+    "furnitureMaterialMeasurementsExact": true,
+    "rugChoiceCount": 15,
+    "rugId": "f-rug-1-1.65-2.25-0-0"
+  }
+}

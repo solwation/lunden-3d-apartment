@@ -1,0 +1,28 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "piece": "f-zzplant-0-0.37-11.4-0-0",
+  "originalCm": [
+    37.00000047683716,
+    1139.9999618530273,
+    0.0
+  ],
+  "destinationCm": [
+    87.00000047683716,
+    1089.9999618530273,
+    0.0
+  ],
+  "turnDegrees": 45,
+  "accepted": 12,
+  "rejectedStale": 11,
+  "restored": 13,
+  "viewportImages": {
+    "before": [
+      1280,
+      720
+    ],
+    "after": [
+      1280,
+      720
+    ]
+  }
+}

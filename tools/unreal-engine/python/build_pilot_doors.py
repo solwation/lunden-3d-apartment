@@ -95,6 +95,32 @@ def interaction_target(graph, entry, door, controller=None):
 
 HAND = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"  # #2613, build_hand.py
 HAND_TAG = "Lunden.HandGate"
+FURNITURE = "/Game/Lunden/Furniture/BP_LundenFurnitureLayout.BP_LundenFurnitureLayout_C"
+FURNITURE_TAG = "Lunden.FurnitureGate"
+
+
+def furniture_input(graph, entry, furniture):
+    receiver = call(graph, "GameplayStatics:GetActorOfClass", -1600, 340)
+    value(receiver, "ActorClass", FURNITURE)
+    if not entry.try_create_connection(BP.find_input_pin(receiver, "execute")):
+        raise RuntimeError("Could not wire the furniture lookup")
+    selected = graph.create_node_from_name("Utilities|Casting|CastToActor", u.Vector2D(-1330, 0), [])
+    if not selected or not graph.retarget_node_class(selected, u.Actor.static_class(), furniture):
+        raise RuntimeError("Could not cast to the furniture editor")
+    connect(receiver, "ReturnValue", selected, "Object")
+    connect(receiver, "then", selected, "execute")
+    owner, = [str(pin.get_pin_name()) for pin in BP.list_output_pins(selected) if str(pin.get_pin_name()).startswith("As")]
+    use = call(graph, FURNITURE + ":TryFurniture", -1100, 0)
+    connect(selected, "then", use, "execute")
+    connect(selected, owner, use, "self")
+    taken = pos(graph.add_branch_node(), -910, 0)
+    connect(use, "then", taken, "execute")
+    connect(use, "Used", taken, "Condition")
+    through = pos(graph.add_branch_node(), -770, 0)
+    value(through, "Condition", "true")
+    connect(taken, "else", through, "execute")
+    connect(selected, "CastFailed", through, "execute")
+    return BP.find_output_pin(through, "then")
 
 
 def controller_class(door, path):
@@ -102,15 +128,22 @@ def controller_class(door, path):
     /Game/Lunden/Player/BP_LundenPlayerController, which build_player.py creates through this function."""
     bp, fresh = blueprint(path, u.PlayerController)
     hand = u.load_class(None, HAND) if ASSETS.does_asset_exist(HAND.split(".")[0]) else None
+    furniture = u.load_class(None, FURNITURE) if ASSETS.does_asset_exist(FURNITURE.split(".")[0]) else None
     gated = ASSETS.get_metadata_tag(bp, HAND_TAG) == "1"
-    if not fresh and (gated or not hand):
+    gate_version = "2" if furniture else "0"
+    saved_version = ASSETS.get_metadata_tag(bp, FURNITURE_TAG) or "0"
+    if not fresh and (gated or not hand) and saved_version == gate_version:
         return bp.generated_class()
-    if not fresh:
-        BP.remove_function_graph(bp, "UseDoor")
-        BP.compile_blueprint(bp)
-    BP.add_function_graph(bp, "UseDoor")
     graph = GRAPH.get_graph_editor_by_name(bp, "UseDoor")
+    if not graph:
+        BP.add_function_graph(bp, "UseDoor")
+        graph = GRAPH.get_graph_editor_by_name(bp, "UseDoor")
+    else:
+        # Keep the function entry so existing E, mouse and gamepad callers remain valid during compilation.
+        graph.remove_nodes([node for node in graph.list_all_nodes() if node.get_class().get_name() != "K2Node_FunctionEntry"])
     entry = graph.find_graph_entry_pin()
+    if furniture:
+        entry = furniture_input(graph, entry, furniture)
     if hand:  # #2613: the hand first (take, put down); its Used stops the door
         comp = call(graph, "Actor:GetComponentByClass", -650, 700)
         connect(call(graph, "Controller:K2_GetPawn", -950, 700), "ReturnValue", comp, "self")
@@ -141,6 +174,7 @@ def controller_class(door, path):
     BP.compile_blueprint(bp)
     if hand:
         ASSETS.set_metadata_tag(bp, HAND_TAG, "1")
+    ASSETS.set_metadata_tag(bp, FURNITURE_TAG, gate_version)
     events = GRAPH.get_graph_editor_by_name(bp, "EventGraph")
     if not fresh:
         compile_save(bp, graph)
