@@ -140,7 +140,7 @@ tools/unreal-engine/avatar-extensions.json    components other issues add to BP_
 tools/unreal-engine/tests/test_avatar_rig.py  PIE test: hit zones = web contract (1 cm), seven anim states, planted feet
 tools/unreal-engine/tests/capture_avatar_rig.py  PIE pictures of the poses and the hit zones (GPU, -RenderOffScreen)
 unreal/Lunden/Content/Lunden/Avatar/          Rig/ (Mannequin, web retarget source, IK Rigs, retargeter, BP_LundenAvatar) and
-                                   Animation/ (template clips, AS_LundenSit, ABP_LundenAvatar) (LFS; made by build_avatar_rig.py)
+                                   Animation/ (template clips, AS_LundenSit, AS_LundenLie, ABP_LundenAvatar) (LFS; made by build_avatar_rig.py)
 tools/unreal-engine/python/build_avatar_looks.py  the looks /Game/Lunden/Avatar/Looks/: BPC_LundenLook, pieces, material, retargeter (#2291)
 tools/unreal-engine/avatar-looks.mjs          writes/checks avatar-looks.json: the look code's digits, tags, fields and palettes (Node)
 tools/unreal-engine/avatar-parts.mjs          writes/checks avatar-parts.json and the piece GLBs: the web's figure in pieces (Node)
@@ -2114,15 +2114,16 @@ and `tests/capture_avatar_rig.py`.
 
 ```text
 node tools/unreal-engine/avatar-contract.mjs [--check]
+node tools/unreal-engine/avatar-lie.mjs
 git lfs lock <every .uasset under unreal/Lunden/Content/Lunden/Avatar/>
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_avatar_rig.py [--force | --check]
 copy tools\unreal-engine\tests\test_avatar_rig.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_avatar_rig
 ```
 
-Not ported here: looks, height and the mirror (#2291); gestures, carrying, facial motion, the web's foot IK on
-stairs and slopes (`avatarfootik.js`, `avatarstairs.js`), turning steps, idle sway and the lying pose (lie shows the
-sitting pose; its hit zones are right). The template walk is a brisk 3 m/s stride, so at the web's 1.6 m/s the steps
+The looks, height and mirror came in #2291. The ordinary lying pose came in #2348. Gestures, carrying, facial
+motion, the web's foot IK on stairs and slopes (`avatarfootik.js`, `avatarstairs.js`), turning steps and idle sway
+remain in the porting backlog. The template walk is a brisk 3 m/s stride, so at the web's 1.6 m/s the steps
 are longer and slower than the web's (`AVATAR_GAIT.stepHz`); stride warping would need another Epic plugin.
 Results: [docs/verification/2290/](../verification/2290/README.md).
 
@@ -2204,6 +2205,19 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-
 and saves codes, refuses an invalid one, checks the child's head bone, the figure at the player's feet and the capture
 at the reflected camera, and that the chosen look is back after a second PIE start. After `build_avatar_rig.py` rebuilds `BP_LundenAvatar`, rebuild the looks with `--force` (the
 component calls the avatar's functions). Results: [docs/verification/2291/](../verification/2291/README.md).
+
+## Avatars: lying down (#2348)
+
+`avatar-lie.mjs` samples the web's `applyRestPose` with pose 2 on the web rig. It writes the transient `AvatarLie.glb`
+and source receipt under `unreal/Lunden/Saved/avatar-lie/`. Run it before rebuilding the avatar rig. The Unreal rig
+builder imports the clip, retargets it through the existing Web-to-Mannequin chains and saves `AS_LundenLie`.
+`--lie-only` and the looks builder's `--mirror-only` rebuild this slice from current rig and looks packages.
+Both builders' `--check` modes validate the regular package set.
+
+The L1007 bed keeps the existing rest action. `E` lies down and a second `E` restores walking. The mirror and the
+first-person body use the published resting anchor and the chosen appearance. The first-person body hides the head
+and arms from its own camera. Peers use pose 2 with the same rig and appearance path. `test_avatar_lie.py` opens the
+ordinary map with an isolated save and checks the real E input, the three bodies and the return to walking.
 
 ## Pilot camera references (#2246)
 

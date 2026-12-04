@@ -47,6 +47,8 @@ RTG = LOOKS + "/RTG_LundenMannequinToWeb"
 ABP = LOOKS + "/ABP_LundenLook"
 ABP_CLASS = ABP + ".ABP_LundenLook_C"
 AVATAR_CLASS = "/Game/Lunden/Avatar/Rig/BP_LundenAvatar.BP_LundenAvatar_C"
+REST_CLASS = "/Game/Lunden/Player/BPC_LundenRest.BPC_LundenRest_C"
+NETWORK_CLASS = "/Game/Lunden/Network/BPC_LundenNetwork.BPC_LundenNetwork_C"
 LOOK_SKELETON = LOOKS + "/SK_LundenLook"  # the web rig's bones (models/avatar-rigged.glb), the looks' own copy
 IK_LOOK = LOOKS + "/IK_LundenLook"
 MANNY_MESH = "/Game/Lunden/Avatar/Rig/Mannequin/SKM_Manny_Simple"
@@ -951,6 +953,18 @@ def apply_look(bp, avatar_cls):
 
 # The player's own figure, the mirror and the look menu ----------------------------------------------------------------
 
+def spawn_avatar(fn, avatar_class):
+    names = [str(n) for n in fn.g.list_available_nodes([])]
+    spawn_name = next((n for n in names if n.replace(" ", "").lower().endswith("spawnactorfromclass")), None)
+    if not spawn_name:
+        raise RuntimeError("No Spawn Actor from Class node")
+    spawn = fn.place(fn.g.create_node_from_name(spawn_name, u.Vector2D(0, 0), []))
+    fn.wire(spawn, {"Class": AVATAR_CLASS, "SpawnTransform": fn.f(M + "MakeTransform", Scale="1,1,1")})
+    fn.then(spawn)
+    made = cast(fn, out(spawn, "ReturnValue"), avatar_class)
+    fn.exec_call("Actor:SetActorEnableCollision", self_=made, bNewActorEnableCollision=False)
+    return made
+
 SAVE_LIB = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
 MIRROR = LOOKS + "/BP_LundenMirror"
 MIRROR_CLASS = MIRROR + ".BP_LundenMirror_C"
@@ -999,18 +1013,10 @@ def self_avatar(bp):
     fn.cur = have
     fn.finish(Avatar=fn.lget("Found"))
     fn.cur = none
-    names = [str(n) for n in fn.g.list_available_nodes([])]
-    spawn_name = [n for n in names if n.replace(" ", "").lower().endswith("spawnactorfromclass")]
-    if not spawn_name:
-        raise RuntimeError("No Spawn Actor from Class node")
-    spawn = fn.place(fn.g.create_node_from_name(spawn_name[0], u.Vector2D(0, 0), []))
-    fn.wire(spawn, {"Class": AVATAR_CLASS, "SpawnTransform": fn.f(M + "MakeTransform", Scale="1,1,1")})
-    fn.then(spawn)
-    made = cast(fn, out(spawn, "ReturnValue"), avatar_cls)
+    made = spawn_avatar(fn, avatar_cls)
     fn.set("Found", made, local=True)
     look = other_get(fn, made, "Look", AVATAR_CLASS)
     other_set(fn, look, "CaptureOnly", COMPONENT_CLASS, True)
-    fn.exec_call("Actor:SetActorEnableCollision", self_=made, bNewActorEnableCollision=False)
     fn.exec_call("PrimitiveComponent:SetVisibleInSceneCaptureOnly", self_=other_get(fn, made, "Body", AVATAR_CLASS), bValue=True)
     saved = out(fn.exec_call(SAVE_LIB + ":GetLookCode"), "LookCode")
     code = fn.f(M + "SelectString", A=PLAIN_LOOK, B=saved, bPickA=fn.f(M + "EqualEqual_IntInt", A=fn.f(S + "Len", S=saved), B=0))
@@ -1062,18 +1068,124 @@ def build_mirror_material():
     return mat
 
 
+def build_mirror_motion(bp):
+    pawn_ref = BP.get_object_reference_type(u.Pawn.static_class())
+    fn = Fn(bp, "RestTransform", [("Pawn", pawn_ref)],
+            [("Active", BOOL), ("Settled", BOOL), ("Feet", VECTOR), ("Yaw", REAL), ("Pose", INT)])
+    pawn = fn.params["Pawn"]
+    valid_node = "/Script/Engine.KismetSystemLibrary:IsValid"
+    rest = fn.f("Actor:GetComponentByClass", self_=pawn, ComponentClass=REST_CLASS)
+    net = fn.f("Actor:GetComponentByClass", self_=pawn, ComponentClass=NETWORK_CLASS)
+    has_rest, no_rest = fn.branch(fn.all(fn.f(valid_node, Object=rest), fn.f(valid_node, Object=net)))
+    fn.cur = no_rest
+    fn.finish(Active=False)
+    fn.cur = has_rest
+    rest = cast(fn, rest, u.load_class(None, REST_CLASS))
+    net = cast(fn, net, u.load_class(None, NETWORK_CLASS))
+    spot = other_get(fn, rest, "Spot", REST_CLASS)
+    bases = other_get(fn, net, "RootBases", NETWORK_CLASS)
+    offsets = other_get(fn, net, "RootOffsets", NETWORK_CLASS)
+    headings = other_get(fn, rest, "SpotYaw", REST_CLASS)
+    lies = other_get(fn, rest, "SpotLie", REST_CLASS)
+    valid = fn.all(*(fn.f(A + "Array_IsValidIndex", TargetArray=array, IndexToTest=spot)
+                     for array in (bases, offsets, headings, lies)))
+    ready, not_ready = fn.branch(valid)
+    fn.cur = not_ready
+    fn.finish(fresh=True, Active=False)
+    fn.cur = ready
+    height = other_get(fn, fn.get("Avatar"), "HeightScale", AVATAR_CLASS)
+    feet = fn.f(M + "Add_VectorVector", A=get_at(fn, bases, spot),
+                B=fn.f(M + "Multiply_VectorFloat", A=get_at(fn, offsets, spot), B=height))
+    pose = fn.f(M + "SelectInt", A=2, B=1, bPickA=get_at(fn, lies, spot))
+    settled = fn.f(M + "GreaterEqual_DoubleDouble", A=other_get(fn, rest, "Alpha", REST_CLASS), B=1)
+    fn.finish(fresh=True, Active=True, Settled=settled, Feet=feet, Yaw=get_at(fn, headings, spot), Pose=pose)
+    compiled(bp, ["RestTransform"])
+
+
+def build_first_person_rest(bp, avatar_cls):
+    me = MIRROR_CLASS + ":"
+    component_ref = BP.get_object_reference_type(u.SkeletalMeshComponent.static_class())
+    fn = Fn(bp, "HideRestUpperBody", [("Mesh", component_ref)])
+    mesh = fn.params["Mesh"]
+    valid_node = "/Script/Engine.KismetSystemLibrary:IsValid"
+    fn.cur, _ = fn.branch(fn.f(valid_node, Object=mesh))
+    fn.exec_call("PrimitiveComponent:SetHiddenInSceneCapture", self_=mesh, bValue=True)
+    for bone in ("head", "shoulderL", "shoulderR"):
+        fn.exec_call("SkinnedMeshComponent:HideBoneByName", self_=mesh, BoneName=bone, PhysBodyOption="PBO_None")
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+    fn = Fn(bp, "PrepareRestBody", [("Pawn", BP.get_object_reference_type(u.Pawn.static_class()))])
+    have, spawn = fn.branch(fn.f(valid_node, Object=fn.get("FirstPersonRest")))
+    fn.cur = spawn
+    body = spawn_avatar(fn, avatar_cls)
+    fn.exec_call("Actor:SetActorHiddenInGame", self_=body, bNewHidden=True)
+    fn.exec_call("Actor:SetOwner", self_=body, NewOwner=fn.params["Pawn"])
+    fn.set("FirstPersonRest", body)
+    fn.finish()
+    fn.cur = have
+    fn.finish(fresh=True)
+    BP.compile_blueprint(bp)
+
+    fn = Fn(bp, "DressRestBody", [], [("Ready", BOOL)])
+    target = fn.get("FirstPersonRest")
+    target_look = other_get(fn, target, "Look", AVATAR_CLASS)
+    code = other_get(fn, fn.get("Avatar"), "LookCode", AVATAR_CLASS)
+    avatar_code = other_get(fn, target, "LookCode", AVATAR_CLASS)
+    same = fn.f(S + "EqualEqual_StrStr", A=code, B=avatar_code)
+    unchanged, changed = fn.branch(fn.all(same, fn.f(valid_node, Object=other_get(fn, target_look, "Figure", COMPONENT_CLASS))))
+    fn.cur = unchanged
+    fn.finish(Ready=True)
+    fn.cur = changed
+    applied = fn.exec_call(COMPONENT_CLASS + ":ApplyLook", self_=target_look, Code=code)
+    ready, failed = fn.branch(out(applied, "Applied"))
+    fn.cur = failed
+    fn.finish(fresh=True, Ready=False)
+    fn.cur = ready
+    fn.exec_call(me + "HideRestUpperBody", Mesh=other_get(fn, target_look, "Figure", COMPONENT_CLASS))
+    pieces = fn.macro("ForEachLoop", Array=other_get(fn, target_look, "PieceComps", COMPONENT_CLASS))
+    fn.cur = out(pieces, "LoopBody")
+    fn.exec_call(me + "HideRestUpperBody", Mesh=out(pieces, "Array Element"))
+    fn.cur = out(pieces, "Completed")
+    fn.finish(fresh=True, Ready=True)
+    BP.compile_blueprint(bp)
+
+    fn = Fn(bp, "UpdateRestBody", [("Pawn", BP.get_object_reference_type(u.Pawn.static_class())),
+                                  ("Visible", BOOL), ("Feet", VECTOR), ("Yaw", REAL)])
+    show, hide = fn.branch(fn.params["Visible"])
+    fn.cur = hide
+    fn.cur, _ = fn.branch(fn.f(valid_node, Object=fn.get("FirstPersonRest")))
+    fn.exec_call("Actor:SetActorHiddenInGame", self_=fn.get("FirstPersonRest"), bNewHidden=True)
+    fn.finish()
+    fn.cur = show
+    fn.exec_call(me + "PrepareRestBody", Pawn=fn.params["Pawn"])
+    dressed = fn.exec_call(me + "DressRestBody")
+    fn.cur, _ = fn.branch(out(dressed, "Ready"))
+    body = fn.get("FirstPersonRest")
+    fn.exec_call("Actor:K2_SetActorLocationAndRotation", self_=body, NewLocation=fn.params["Feet"],
+                 NewRotation=fn.f(M + "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=fn.params["Yaw"]), bSweep=False, bTeleport=True)
+    fn.exec_call(AVATAR_CLASS + ":SetMotion", self_=body, InSpeed=0.0, InCrouch=0.0, InAirborne=False, InPose=2)
+    fn.exec_call("Actor:SetActorHiddenInGame", self_=body, bNewHidden=False)
+    fn.finish(fresh=True)
+    compiled(bp, ["HideRestUpperBody", "PrepareRestBody", "DressRestBody", "UpdateRestBody"])
+
+
 def build_mirror(looks):
     m = looks["mirror"]
     bp = blueprint(MIRROR, u.Actor)
-    remove_functions(bp, ("SelfAvatar", "Setup", "Update"))
+    rest_functions = ("RestTransform", "HideRestUpperBody", "PrepareRestBody", "DressRestBody", "UpdateRestBody")
+    remove_functions(bp, ("SelfAvatar", "Setup", "Update") + rest_functions)
     avatar_cls = u.load_class(None, AVATAR_CLASS)
     variables(bp, {"Glass": BP.get_object_reference_type(u.StaticMeshComponent),
                    "Capture": BP.get_object_reference_type(u.SceneCaptureComponent2D),
-                   "Avatar": BP.get_object_reference_type(avatar_cls), "GlassWidth": REAL, "GlassHeight": REAL,
+                   "Avatar": BP.get_object_reference_type(avatar_cls), "FirstPersonRest": BP.get_object_reference_type(avatar_cls),
+                   "GlassWidth": REAL, "GlassHeight": REAL,
                    "Reflected": VECTOR})
     BP.compile_blueprint(bp)
     self_avatar(bp)
     BP.compile_blueprint(bp)
+    build_mirror_motion(bp)
+    build_first_person_rest(bp, avatar_cls)
     me = MIRROR_CLASS + ":"
 
     # Setup(): the glass (a plane facing the actor's +X), its render target and the capture with a clip plane at the glass
@@ -1123,11 +1235,18 @@ def build_mirror(looks):
                              fn.f("/Script/Engine.KismetSystemLibrary:IsValid", Object=fn.get("Capture"))))
     fn.cur = ok
     yaw = fn.f(M + "BreakRotator", pin="Yaw", InRot=fn.f("Pawn:GetControlRotation", self_=pawn))
-    fn.exec_call("Actor:K2_SetActorLocationAndRotation", self_=fn.get("Avatar"), NewLocation=fn.f("Pawn:GetNavAgentLocation", self_=pawn),
-                 NewRotation=fn.f(M + "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=yaw), bSweep=False, bTeleport=True)
+    rest = fn.exec_call(me + "RestTransform", Pawn=pawn)
+    active = out(rest, "Active")
+    feet = fn.f(M + "SelectVector", A=out(rest, "Feet"), B=fn.f("Pawn:GetNavAgentLocation", self_=pawn), bPickA=active)
+    body_yaw = fn.f(M + "SelectFloat", A=out(rest, "Yaw"), B=yaw, bPickA=active)
+    pose = fn.f(M + "SelectInt", A=out(rest, "Pose"), B=0, bPickA=active)
+    fn.exec_call("Actor:K2_SetActorLocationAndRotation", self_=fn.get("Avatar"), NewLocation=feet,
+                 NewRotation=fn.f(M + "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=body_yaw), bSweep=False, bTeleport=True)
     vel = fn.f("Actor:GetVelocity", self_=pawn)
     fn.exec_call(AVATAR_CLASS + ":SetMotion", self_=fn.get("Avatar"), InSpeed=fn.f(M + "VSizeXY", A=vel), InCrouch=0.0,
-                 InAirborne=False, InPose=0)
+                 InAirborne=False, InPose=pose)
+    is_lying = fn.f(M + "EqualEqual_IntInt", A=pose, B=2)
+    fn.exec_call(me + "UpdateRestBody", Pawn=pawn, Visible=fn.all(is_lying, out(rest, "Settled")), Feet=feet, Yaw=body_yaw)
     cam = fn.f("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
     loc = fn.f("PlayerCameraManager:GetCameraLocation", self_=cam)
     rot = fn.f("PlayerCameraManager:GetCameraRotation", self_=cam)
@@ -1148,7 +1267,7 @@ def build_mirror(looks):
     fn.finish()
     BP.compile_blueprint(bp)
     events_graph(bp, [("ReceiveBeginPlay", me + "Setup", None), ("ReceiveTick", me + "Update", "DeltaSeconds")])
-    compiled(bp, ["SelfAvatar", "Setup", "Update"])
+    compiled(bp, ["SelfAvatar", "Setup", "Update", *rest_functions])
     d = u.get_default_object(bp.generated_class())
     tick = d.get_editor_property("primary_actor_tick")
     tick.set_editor_property("tick_group", u.TickingGroup.TG_POST_UPDATE_WORK)  # after the camera has moved this frame
@@ -1309,6 +1428,16 @@ def main(argv):
     assets = [COMPONENT, MATERIAL, LOOK_SKELETON, IK_LOOK, RTG, ABP, MIRROR_MATERIAL, MIRROR, MENU, MIRROR_LEVEL] + [PIECES + "/" + p["name"] for p in parts["pieces"]]
     missing = [p for p in assets if not ASSETS.does_asset_exist(p)]
     have = ASSETS.get_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG) if not missing else None
+    if "--mirror-only" in argv:
+        if missing:
+            raise RuntimeError(f"Build the existing avatar looks before updating the mirror: {missing}")
+        build_mirror(data)
+        ASSETS.set_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG, spec)
+        for package in (MIRROR, COMPONENT):
+            if not ASSETS.save_asset(package, only_if_is_dirty=False):
+                raise RuntimeError(f"Could not save {package}")
+        u.log("LUNDEN_AVATAR_MIRROR_BUILD_OK")
+        return
     if check:
         if missing or have != spec:
             raise RuntimeError(f"avatar looks out of date: missing {missing}, spec {have} != {spec}")

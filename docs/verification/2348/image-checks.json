@@ -1,0 +1,50 @@
+{
+  "images": {
+    "first-person": {
+      "size": [
+        960,
+        600
+      ],
+      "sampledRgbColors": 753,
+      "figureCrop": [
+        180,
+        465,
+        760,
+        585
+      ],
+      "orangeShirtPixels": 55716,
+      "sha256": "8ea316d750a9f56f98b70fa5402ef00892ea07ee45f21dbca533af44a0aaf0c7"
+    },
+    "mirror-body": {
+      "size": [
+        960,
+        600
+      ],
+      "sampledRgbColors": 2075,
+      "figureCrop": [
+        430,
+        80,
+        741,
+        354
+      ],
+      "orangeShirtPixels": 13033,
+      "sha256": "9772faa62111afc518492c355ed8fa5a78bc5f4a16f1110658e71b9a3daf74c1"
+    },
+    "peer-body": {
+      "size": [
+        960,
+        600
+      ],
+      "sampledRgbColors": 2075,
+      "figureCrop": [
+        430,
+        80,
+        741,
+        354
+      ],
+      "orangeShirtPixels": 13033,
+      "sha256": "0e3f2d3509bef90e5d9259ea59e312d345b6bd7a779a6d62c29d9ecd9470154f"
+    }
+  },
+  "mirrorPeerShirtPixelOverlap": 1.0
+}

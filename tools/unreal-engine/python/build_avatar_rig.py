@@ -31,6 +31,7 @@ BP_LundenAvatar (Actor) is what other areas spawn. Its interface:
 Values come from tools/unreal-engine/avatar-contract.json (written from src/config.js by avatar-contract.mjs).
 
 Run (Windows checkout; lock every .uasset under Avatar/Rig and Avatar/Animation first):
+    node tools/unreal-engine/avatar-lie.mjs
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_avatar_rig.py [--force | --check]
 A run whose inputs are unchanged (metadata Lunden.SpecHash on BP_LundenAvatar) saves nothing; --check fails when an
 asset is missing or was built from other inputs. Writes Saved/avatar-rig-build.json and logs LUNDEN_AVATAR_RIG_OK.
@@ -58,6 +59,9 @@ CONTENT = PROJECT / "Content"
 CONTRACT_FILE = REPO / "tools/unreal-engine/avatar-contract.json"
 EXTENSIONS_FILE = REPO / "tools/unreal-engine/avatar-extensions.json"
 GLB = REPO / "models/avatar-rigged.glb"
+LIE_GLB = PROJECT / "Saved/avatar-lie/AvatarLie.glb"
+LIE_INPUTS = ("tools/unreal-engine/avatar-lie.mjs", "tools/buildavatarglb.mjs", "src/config.js",
+              "src/olof.js", "src/remote-pose.js")
 TEMPLATE = Path(u.Paths.convert_relative_path_to_full(u.Paths.engine_dir())).parent / \
     "Templates/TemplateResources/High/Characters/Content/Mannequins"
 
@@ -85,6 +89,7 @@ IK_WEB = RIG + "/IK_LundenWeb"
 IK_MANNY = RIG + "/IK_LundenMannequin"
 RTG = RIG + "/RTG_LundenWebToMannequin"
 SIT = ANIM + "/AS_LundenSit"
+LIE = ANIM + "/AS_LundenLie"
 
 # The web rig's retarget chains (models/avatar-rigged.glb), named like the Mannequin template's auto chains.
 WEB_CHAINS = [("Spine", "torso", "torso"), ("Head", "head", "head"),
@@ -442,6 +447,58 @@ def retarget():
     sit = ASSETS.load_asset(SIT)
     sit.set_preview_skeletal_mesh(ASSETS.load_asset(MESH))
     save(SIT)
+
+
+def lying_inputs():
+    return {name: hashlib.sha256((REPO / name).read_bytes().replace(b"\r\n", b"\n")).hexdigest() for name in LIE_INPUTS}
+
+
+def retarget_lie():
+    """Retarget the source rest pose without modifying the existing web rig or sit clip."""
+    receipt = LIE_GLB.with_suffix(".glb.json")
+    if not LIE_GLB.is_file() or not receipt.is_file():
+        raise RuntimeError("Run node tools/unreal-engine/avatar-lie.mjs before building the lying pose")
+    inputs = json.loads(receipt.read_text(encoding="utf-8"))
+    if inputs != {"glb": hashlib.sha256(LIE_GLB.read_bytes()).hexdigest(), "inputs": lying_inputs()}:
+        raise RuntimeError("The lying pose predates its web inputs; rerun node tools/unreal-engine/avatar-lie.mjs")
+    incoming, outgoing = RIG + "/_LieSource", ANIM + "/_LieRetarget"
+    for folder in (incoming, outgoing):
+        if ASSETS.does_directory_exist(folder):
+            raise RuntimeError(f"Remove the earlier temporary lying pose import at {folder}")
+    try:
+        task = u.AssetImportTask()
+        task.filename = str(LIE_GLB)
+        task.destination_path = incoming
+        task.automated = True
+        task.save = False
+        TOOLS.import_asset_tasks([task])
+        assets = REG.get_assets_by_path(incoming, recursive=True)
+        meshes = [a for a in assets if str(a.asset_class_path.asset_name) == "SkeletalMesh"]
+        # With one animation, Interchange names the clip after the GLB with an _Anim suffix.
+        clips = [a for a in assets if str(a.asset_class_path.asset_name) == "AnimSequence"]
+        if len(meshes) != 1 or len(clips) != 1:
+            raise RuntimeError(f"Expected a single lying mesh and clip, got {len(meshes)} meshes and {len(clips)} clips")
+        length = u.AnimationLibrary.get_sequence_length(clips[0].get_asset())
+        if abs(length - 1.0) > 0.05:
+            raise RuntimeError(f"Expected a one-second lying clip, got {length:.3f}s")
+        target = ASSETS.load_asset(MESH)
+        retargeted = u.IKRetargetBatchOperation.duplicate_and_retarget(
+            clips, meshes[0].get_asset(), target, ASSETS.load_asset(RTG), "", "", "", "", outgoing, False, False, True)
+        if len(retargeted) != 1:
+            raise RuntimeError(f"Expected one retargeted lying clip, got {retargeted}")
+        sequence = retargeted[0].get_asset()
+        sequence.set_preview_skeletal_mesh(target)
+        sequence.clear_retarget_source_asset()
+        if ASSETS.does_asset_exist(LIE):
+            if not ASSETS.consolidate_assets(sequence, [ASSETS.load_asset(LIE)]):
+                raise RuntimeError("Could not replace the earlier lying clip")
+        if not TOOLS.rename_assets([u.AssetRenameData(asset=sequence, new_package_path=ANIM, new_name="AS_LundenLie")]):
+            raise RuntimeError("Could not save the retargeted lying clip")
+        save(LIE)
+    finally:
+        for folder in (outgoing, incoming):
+            if ASSETS.does_directory_exist(folder):
+                ASSETS.delete_directory(folder)
 
 
 
@@ -819,7 +876,8 @@ def update_zones_graph(bp):
 # 6. ABP_LundenAvatar --------------------------------------------------------------------------------------------------
 
 ABP_VARS = {"Speed": REAL, "Moving": BOOL, "Running": BOOL, "WalkTime": REAL, "JogTime": REAL,
-            "WalkNatural": REAL, "JogNatural": REAL, "WalkLength": REAL, "JogLength": REAL, "RunSwitch": REAL, "Airborne": BOOL, "Sitting": BOOL, "PelvisOffset": VECTOR, "SpineLean": ROTATOR}
+            "WalkNatural": REAL, "JogNatural": REAL, "WalkLength": REAL, "JogLength": REAL, "RunSwitch": REAL,
+            "Airborne": BOOL, "Sitting": BOOL, "Pose": INT, "PelvisOffset": VECTOR, "SpineLean": ROTATOR}
 
 
 def anim_node(graph, name, x, y, **props):
@@ -869,7 +927,7 @@ def abp_event_graph(abp):
     link(out(owner, "ReturnValue"), inp(cast, "Object"))
     typed = [p for p in BP.list_output_pins(cast) if str(p.get_pin_name()).startswith("As")][0]
     sets = []
-    sources = {"Speed": "Speed", "Moving": "Moving", "Airborne": "Airborne", "Sitting": "Sitting",
+    sources = {"Speed": "Speed", "Moving": "Moving", "Airborne": "Airborne", "Sitting": "Sitting", "Pose": "Pose",
                "PelvisOffset": "MeshPelvisOffset", "SpineLean": "MeshSpineLean"}
     for i, (mine, theirs) in enumerate(sources.items()):
         getter = g.get(theirs, class_path(BP_PATH), x=800 + i * 280, y=250)
@@ -975,19 +1033,30 @@ def abp_anim_graph(abp):
     data = air.get_editor_property("node")
     data.set_editor_property("child_upate_mode", u.BlendListChildUpdateMode.RESET_CHILD_ON_ACTIVATE)  # the jump restarts
     air.set_editor_property("node", data)
-    sit = anim_node(g, "Animation|Sequences|SequencePlayer", -600, 700, sequence=ASSETS.load_asset(SIT), loop_animation=True)
-    sit_cs = g.named("Animation|ConvertSpaces|LocalToComponent", -300, 700)
+    sit = anim_node(g, "Animation|Sequences|SequencePlayer", -1200, 700, sequence=ASSETS.load_asset(SIT), loop_animation=True)
+    sit_cs = g.named("Animation|ConvertSpaces|LocalToComponent", -900, 700)
     link(out(sit, "Pose"), inp(sit_cs, "LocalPose"))
-    turn = anim_node(g, "Animation|SkeletalControls|Transform(Modify)Bone", 0, 700, bone_to_modify=bone("pelvis"),
+    turn = anim_node(g, "Animation|SkeletalControls|Transform(Modify)Bone", -600, 700, bone_to_modify=bone("pelvis"),
                      rotation_mode=u.BoneModificationMode.BMM_ADDITIVE,
                      rotation_space=u.BoneControlSpace.BCS_COMPONENT_SPACE,
                      translation_mode=u.BoneModificationMode.BMM_IGNORE, scale_mode=u.BoneModificationMode.BMM_IGNORE)
     link(out(sit_cs, "ComponentPose"), inp(turn, "ComponentPose"))
-    value(turn, "Rotation", "0,180,0")  # K2 pin default text: Pitch,Yaw,Roll  # the retargeted pose faces -Y (see retarget())
-    sit_ls = g.named("Animation|ConvertSpaces|ComponentToLocal", 300, 700)
+    value(turn, "Rotation", "0,180,0")  # The retargeted sit clip faces -Y (see retarget()).
+    sit_ls = g.named("Animation|ConvertSpaces|ComponentToLocal", -300, 700)
     link(out(turn, "Pose"), inp(sit_ls, "ComponentPose"))
+    # The lying clip already points its feet towards +Y and its head towards the pillow.
+    lie = anim_node(g, "Animation|Sequences|SequencePlayer", -600, 940, sequence=ASSETS.load_asset(LIE), loop_animation=True)
+    is_lying = g.call("KismetMathLibrary:EqualEqual_IntInt", -600, 1140)
+    link(var("Pose", -850, 1140), inp(is_lying, "A"))
+    value(is_lying, "B", 2)
+    rest = anim_node(g, "Animation|Blends|BlendPosesbybool", 300, 700)
+    link(out(lie, "Pose"), inp(rest, "BlendPose_0"))
+    link(out(sit_ls, "Pose"), inp(rest, "BlendPose_1"))
+    link(out(is_lying, "ReturnValue"), inp(rest, "bActiveValue"))
+    value(rest, "BlendTime_0", 0.3)
+    value(rest, "BlendTime_1", 0.3)
     seated = anim_node(g, "Animation|Blends|BlendPosesbybool", 600, 100)
-    link(out(sit_ls, "Pose"), inp(seated, "BlendPose_0"))
+    link(out(rest, "Pose"), inp(seated, "BlendPose_0"))
     link(out(air, "Pose"), inp(seated, "BlendPose_1"))
     link(var("Sitting", 0, 700), inp(seated, "bActiveValue"))
     value(seated, "BlendTime_0", 0.3)
@@ -1001,13 +1070,23 @@ def spec_hash(contract_text, rows_text, glb_hash):
     h = hashlib.sha256()
     # line endings normalised, so a CRLF (autocrlf) checkout hashes the script like LF (#2309)
     for part in (Path(__file__).read_bytes().replace(b"\r\n", b"\n"), contract_text.encode(), rows_text.encode(), glb_hash.encode(),
-                 u.SystemLibrary.get_engine_version().encode()):
+                 json.dumps(lying_inputs(), sort_keys=True).encode(), u.SystemLibrary.get_engine_version().encode()):
         h.update(hashlib.sha256(part).digest())
     return h.hexdigest()
 
 
 def all_assets():
-    return list(MANNEQUIN.values()) + [NEUTRAL, WEB_MESH, WEB_SIT, IK_WEB, IK_MANNY, RTG, SIT, ABP_PATH, BP_PATH]
+    return list(MANNEQUIN.values()) + [NEUTRAL, WEB_MESH, WEB_SIT, IK_WEB, IK_MANNY, RTG, SIT, LIE, ABP_PATH, BP_PATH]
+
+
+def build_animation(gait):
+    abp = anim_blueprint()
+    abp_event_graph(abp)
+    abp_anim_graph(abp)
+    compiled(abp, ["EventGraph", "AnimGraph"])
+    default = u.get_default_object(abp.generated_class())
+    for name, val in gait.items():
+        default.set_editor_property(name, val)
 
 
 def main(argv):
@@ -1019,6 +1098,16 @@ def main(argv):
     spec = spec_hash(contract_text, rows_text, glb_hash)
     missing = [p for p in all_assets() if not ASSETS.does_asset_exist(p)]
     have = ASSETS.get_metadata_tag(ASSETS.load_asset(BP_PATH), SPEC_TAG) if not missing else None
+    if "--lie-only" in argv:
+        required = [p for p in missing if p != LIE]
+        if required:
+            raise RuntimeError(f"Build the existing avatar rig before adding the lying pose: {required}")
+        retarget_lie()
+        build_animation(gait_speeds(contract))
+        ASSETS.set_metadata_tag(ASSETS.load_asset(BP_PATH), SPEC_TAG, spec)
+        save(ABP_PATH, BP_PATH)
+        u.log("LUNDEN_AVATAR_LIE_BUILD_OK")
+        return
     if check:
         if missing or have != spec:
             raise RuntimeError(f"avatar rig out of date: missing {missing}, spec {have} != {spec}")
@@ -1032,18 +1121,13 @@ def main(argv):
     mannequin()
     web_source(glb_hash)
     retarget()
+    retarget_lie()
     clips()
     gait = gait_speeds(contract)
     scale = contract["motion"]["standardHeight"] * 100 / mesh_height()
     report["mesh"] = {"heightCm": round(mesh_height(), 2), "scale": round(scale, 5)}
     bp, templates = avatar_blueprint(contract, rows)
-    abp = anim_blueprint()
-    abp_event_graph(abp)
-    abp_anim_graph(abp)
-    compiled(abp, ["EventGraph", "AnimGraph"])
-    abp_default = u.get_default_object(abp.generated_class())
-    for name, v in gait.items():
-        abp_default.set_editor_property(name, v)
+    build_animation(gait)
     zones = configure_components(bp, templates, contract, scale)
     update_zones_graph(bp)
     BP.compile_blueprint(bp)
