@@ -35,7 +35,7 @@ A second Windows D3D12 session held the camera, clear weather, geometry, materia
 | --- | ---: | ---: | ---: |
 | [Hög, stock TSR](control/high-tsr.png) | .297 | .115 | 1.000 |
 | [Låg, stock TSR](control/low-normal.png) | .292 | .127 | 1.000 |
-| [Hög, temporary FXAA](control/high-fxaa.png) | .179 | .187 | .730 |
+| [Hög, temporary FXAA](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/b097ee6f338b24bdff61b7d541e3f763a3c882a7/docs/verification/2483/control/high-fxaa.png) | .179 | .187 | .730 |
 | [Hög, restored TSR](control/high-tsr-restored.png) | .296 | .117 | 1.000 |
 | [Låg, repeated](control/low-restored.png) | .296 | .122 | 1.000 |
 
