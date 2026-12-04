@@ -420,6 +420,49 @@ def catch_all_check(by_node, rule_rx, errors):
     return len(checked)
 
 
+def standard_parquet_check(export_dir, rule_rx, errors):
+    """#2605: the visit flats keep both source maps on the native glTF instance."""
+    data = glb_json(os.path.join(export_dir, "hus-l.glb"))
+    key = "std_ffffff_r75_m0_tex_standard_parquet"
+    materials = data.get("materials", [])
+    slots = [i for i, material in enumerate(materials) if material.get("name") == key]
+    legacy = any(material.get("name") == "std_ffffff_r75_m0_tex" for material in materials)
+    if len(slots) != 1 or legacy:
+        errors.append("Hus L: expected one textured standard parquet material and no untextured parquet fallback")
+        return 0
+    slot = slots[0]
+    pbr = materials[slot].get("pbrMetallicRoughness", {})
+    texture_ids = set()
+    for channel in ("baseColorTexture", "metallicRoughnessTexture"):
+        binding = pbr.get(channel, {})
+        index = binding.get("index")
+        try:
+            texture = data["textures"][index]
+            sampler = data["samplers"][texture["sampler"]]
+            image = data["images"][texture["source"]]
+        except (KeyError, IndexError, TypeError):
+            errors.append(f"{key}: missing embedded {channel} texture, sampler or image")
+            continue
+        scale = binding.get("extensions", {}).get("KHR_texture_transform", {}).get("scale", [])
+        if (image.get("mimeType") != "image/png" or "bufferView" not in image
+            or sampler.get("wrapS") != 10497 or sampler.get("wrapT") != 10497
+            or len(scale) != 2 or any(abs(actual - expected) > 1e-6
+                                     for actual, expected in zip(scale, (1 / 1.2, 1 / 4.4)))):
+            errors.append(f"{key}: {channel} must tile its embedded source image every 1.2 by 4.4 metres")
+        texture_ids.add(texture["source"])
+    if len(texture_ids) != 2 or pbr.get("metallicFactor") != 0 or pbr.get("roughnessFactor") != 0.75:
+        errors.append(f"{key}: expected distinct colour and roughness images on the source non-metallic finish")
+    meshes = {mesh["name"] for mesh in data["meshes"]
+              if any(p.get("material") == slot for p in mesh["primitives"])}
+    for name in ("mesh_l0_xm2195_z635_y0", "mesh_l1_xm3860_z712_y640"):
+        if name not in meshes:
+            errors.append(f"{name}: visit-flat floor lost the source standard parquet")
+    for name in meshes:
+        if any(rx.search(key) and (mx is None or mx.search(name)) for rx, mx, _ in rule_rx):
+            errors.append(f"{name}: a material rule replaces the standard parquet from glTF")
+    return len(meshes)
+
+
 def main(argv):
     args = [a for a in argv if not a.startswith("--")]
     export_dir = args[0] if args else os.path.join(ROOT, "unreal", "Lunden", "Import")
@@ -614,6 +657,8 @@ def main(argv):
     # 13. Unknown siblings of a shared patterned key may not silently become wall tiles.
     catches = catch_all_check(zone_meshes(export_dir), rule_rx, errors)
     print(f"explicit shared-key catch-alls (#2442): {catches} mesh/key pairs")
+    parquet = standard_parquet_check(export_dir, rule_rx, errors)
+    print(f"standard parquet (#2605): {parquet} Hus L meshes with both source maps")
 
     # 1. coverage, per (key, mesh) so mesh selectors count
     nodes = scope_nodes(export_dir, table["scope"])

@@ -908,7 +908,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     // The rail and sign need distinct keys; the hedge tints already identify them.
     // In particular the pilot ground builder loads the original patio-hedge material path.
     const hedge = m.name === 'patio-hedge' || m.name === 'boxwood';
-    const siteMap = m.map?.name === 'site-slatted-rail' || m.map?.name === 'site-house-letters' || m.map?.name === 'parked-bicycle-spokes'
+    const standardParquet = m.map?.name === 'standard-parquet';
+    const directMap = standardParquet || m.map?.name === 'site-slatted-rail' || m.map?.name === 'site-house-letters' || m.map?.name === 'parked-bicycle-spokes'
       || m.map?.name === 'garage-cage-mesh' // #2399: the storage cages' wire mesh
       || m.map?.name === 'site-opening-soldiers'; // #2425: the A/B/C windows' soldier courses (openingTexture)
     // #2400: an unlit web material (MeshBasicMaterial) with a colour map is a sign, label or pictogram whose image is its whole
@@ -916,19 +917,19 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     // markings, the stairwells' floor numbers): it keeps that image like a furnishing texture, one key per canvas, since each
     // house paints its own atlas under the same plain key
     const label = !!(m.isMeshBasicMaterial && m.map);
-    const tex = (furnish || label) && !hedge && !siteMap ? furnishingTexture(m.map, textures, textureOfMap) : null;
+    const tex = (furnish || label) && !hedge && !directMap ? furnishingTexture(m.map, textures, textureOfMap) : null;
     // #2424/#2435: every Basic material stays unlit, including plain colours and vertex colours without a map.
     // Interchange receives KHR_materials_unlit; the importer retains display gain and the source power-cut share.
     const unlit = !!garageBake || !!m.isMeshBasicMaterial;
     const powerCut = unlit ? r4(garageBake?.powerCut ?? extra.labelPower?.get(m) ?? 1) : null;
     const bulb = m === lightsInfo.patioBulb;
-    const siteSuffix = siteMap ? m.map.name.replaceAll('-', '_') : null;
+    const mapSuffix = directMap ? m.map.name.replaceAll('-', '_') : null;
     const carTrim = m.roughnessMap?.name === 'car-trim-surface' && m.roughnessMap === m.metalnessMap;
     // Keep the packed car trim map distinct from otherwise identical untextured material factors.
     const trimSuffix = carTrim ? 'car_trim_surface' : null;
     const river = m.userData.riverSurface;
     const riverSuffix = river && (river.flow ? 'river_flow' : 'river_edge');
-    const originalSuffix = bulb ? 'patio_string_bulb' : riverSuffix || siteSuffix || bark || trimSuffix || LEAF_VARIANTS.get(m.name) || tex?.id;
+    const originalSuffix = bulb ? 'patio_string_bulb' : riverSuffix || mapSuffix || bark || trimSuffix || LEAF_VARIANTS.get(m.name) || tex?.id;
     const suffix = [originalSuffix, garageBake ? `garage_baked_p${Math.round(powerCut * 1000000)}` : null].filter(Boolean).join('_');
     const key = suffix ? `${base}_${suffix}` : base;
     // #2460: bind a FloorLamp's actual shade, including its exported texture suffix.
@@ -948,7 +949,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
         em.emissiveIntensity = info.emissiveIntensity;
       }
       if (hedge) em.map = hedgeTexture(m);
-      else if (siteMap) { em.map = m.map; em.alphaTest = m.alphaTest; }
+      else if (directMap) { em.map = m.map; em.alphaTest = m.alphaTest; }
       else if (bark) {
         // Original trunk maps from foliage.js/barksurface.js. glTF reads roughness from G and metalness from B (zero).
         em.map = m.map;
@@ -956,6 +957,9 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       } else if (tex) { em.map = tex.out; em.userData.texture = tex.id; }
       // The source already stores roughness in G and metalness in B, sampled at each trim part's constant UV.
       if (carTrim) em.roughnessMap = em.metalnessMap = m.roughnessMap;
+      // #2605: the grayscale canvas already supplies glTF's green roughness channel. The zero metalness
+      // ignores blue, so reusing the same map also avoids GLTFExporter's new texture/UUID for a channel merge.
+      if (standardParquet) em.roughnessMap = em.metalnessMap = m.roughnessMap;
       const curtain = curtains.get(m);
       if (curtain) {
         em.emissiveMap = em.map; // same sRGB texels, sampler, UV channel and transform

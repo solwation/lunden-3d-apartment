@@ -78,7 +78,10 @@ const M = {
 };
 // Peab's standard finish for the visitable flats (#574, STANDARD): its own parquet and limestone window boards; walls,
 // ceilings, doors, frames, glass and the stair's white parts are the same white as ours
-const SM = { ...M, floor: mat(0xffffff, { ...parquetSurface(STANDARD.parquet), roughness: 0.75 }), sill: mat(STANDARD.sill, { roughness: 0.55 }) };
+const standardParquet = parquetSurface(STANDARD.parquet);
+standardParquet.map.name = 'standard-parquet';
+standardParquet.roughnessMap.name = 'standard-parquet-roughness';
+const SM = { ...M, floor: mat(0xffffff, { ...standardParquet, roughness: 0.75 }), sill: mat(STANDARD.sill, { roughness: 0.55 }) };
 /** How a level is built: ours (L1007, every choice we made), or a visitable flat in the standard finish (#574). */
 const OURS = { standard: false, mats: M, plate: undefined, ox: 0 };
 

@@ -3507,8 +3507,8 @@ Verification: [#2460](../verification/2460/README.md).
 
 ### Surface materials (#2282)
 
-The export's keys describe a look (`std_<colour>_r<roughness>_m<metalness>` plus suffixes), not a surface, and its
-canvas textures do not travel. `tools/unreal-engine/material-map.json` therefore holds three lists:
+The export's keys describe a look (`std_<colour>_r<roughness>_m<metalness>` plus suffixes).
+`tools/unreal-engine/material-map.json` holds three lists that map these keys to Unreal materials:
 
 - `materials`: every hand-made asset in `/Game/Lunden/Materials/`. Three masters cover the building and ground
   surfaces: `M_LundenSurface` (plain opaque PBR), `M_LundenTiled` (tiles, slabs, planks, boards, bricks and fine
@@ -3529,6 +3529,9 @@ canvas textures do not travel. `tools/unreal-engine/material-map.json` therefore
   instance after changing its spec, use `build_materials.build_entries` with the instance and its generated master.
   Existing mesh bindings and geometry stay valid. The maps include the original roughness, but the web's
   sub-millimetre bump-normal relief is not ported here. Peab-derived visual dimensions remain *guess*.
+- **Visit-flat parquet (#2605).** The Hus L export embeds the colour and roughness canvases from
+  `parquetSurface(STANDARD.parquet)` with the source 1.2 × 4.4 m repeat. Interchange keeps them on its imported
+  material for the standard three-stave oak floors and stair treads in L1004 and L1201.
 - `rules`: key → material. The tile key `std_ffffff_r100_m0_tex` is shared by the hall and wet-room floors, the wall
   tiles, the splashback, the patio paving and the screen walls, so its rules add a `mesh` selector (the StaticMesh
   name is the id of the first export node that uses it). The last rule for that key has no selector and catches any

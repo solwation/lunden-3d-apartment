@@ -160,6 +160,7 @@
   { "match": "^std_c8845e_r22_m90_ds$", "mesh": "^furn_fruitbowl_", "material": "/Game/Lunden/Materials/MI_LundenCopperWire.MI_LundenCopperWire", "note": "#2395: the fruit bowl's copper wire (src/fruit.js), double-sided and on the raster path; tests/test_furnishing.py checks it" }
  ],
  "defaults": [
+  { "match": "^std_ffffff_r75_m0_tex_standard_parquet$", "reason": "#2605: keep Interchange's textured instance with the source standard three-stave parquet colour and roughness canvases on the visit-flat floors and stair treads" },
   { "match": "^std_(78a64b_r95|48733c_r92)_m0_vc_tex$", "reason": "patio hedge and boxwood (#2325): the textured Interchange branch multiplies the leaf map and clump shading by the vertex colour (#2321). The pilot planting uses the patio material by its original path" },
   { "match": "_(site_slatted_rail|site_house_letters|garage_cage_mesh|site_opening_soldiers)$", "reason": "image from the GLB: slat cut-out or letter atlas (#2325), the storage cages' wire mesh (#2399), the A/B/C windows' soldier courses (#2425); keep its Interchange material instance" },
   { "match": "_a\\d+", "reason": "transparent fittings (front-door glazing, shower screen, glass shelf, curtains): Interchange's translucent instance keeps tint and opacity; textiles are #2289; those meshes use the raster path (#2276)" },
