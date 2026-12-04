@@ -1,0 +1,90 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "cases": [
+    {
+      "case": "sofa",
+      "entryCm": [
+        457.36,
+        1011.47,
+        94.64999851584435
+      ],
+      "expectedCm": [
+        271.95,
+        1087.78,
+        94.65
+      ],
+      "actualCm": [
+        271.95,
+        1087.78,
+        94.65
+      ],
+      "floorActor": "StaticMeshActor_9",
+      "clearanceCm": 2.1500015258789062,
+      "mode": "<MovementMode.MOVE_WALKING: 1>"
+    },
+    {
+      "case": "bed",
+      "entryCm": [
+        303.0,
+        210.0,
+        419.64999866485596
+      ],
+      "expectedCm": [
+        303.0,
+        210.0,
+        419.64999866485596
+      ],
+      "actualCm": [
+        303.0,
+        210.0,
+        419.64999866485596
+      ],
+      "floorActor": "StaticMeshActor_37",
+      "clearanceCm": 2.1499979496002197,
+      "mode": "<MovementMode.MOVE_WALKING: 1>"
+    },
+    {
+      "case": "blocked-bed",
+      "entryCm": [
+        303.0,
+        210.0,
+        419.64999866485596
+      ],
+      "expectedCm": [
+        342.62,
+        128.28,
+        419.65
+      ],
+      "actualCm": [
+        342.62,
+        128.28,
+        419.65
+      ],
+      "floorActor": "StaticMeshActor_37",
+      "clearanceCm": 2.1500015258789062,
+      "mode": "<MovementMode.MOVE_WALKING: 1>"
+    },
+    {
+      "case": "courtyard-bench",
+      "entryCm": [
+        -3608.0,
+        2220.0,
+        93.64999866485596
+      ],
+      "expectedCm": [
+        -3608.0,
+        2220.0,
+        93.64999866485596
+      ],
+      "actualCm": [
+        -3608.0,
+        2220.0,
+        93.64999866485596
+      ],
+      "floorActor": "StaticMeshActor_7",
+      "clearanceCm": 2.1500015258789062,
+      "mode": "<MovementMode.MOVE_WALKING: 1>"
+    }
+  ]
+}

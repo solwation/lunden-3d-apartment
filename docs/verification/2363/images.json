@@ -1,0 +1,26 @@
+[
+  {
+    "file": "bed-occupied-entry.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "98691a7c373b154a5e6f8de2099da6d5a30915c09e182157a434371e03eb2db2"
+  },
+  {
+    "file": "blocked-bed-standing.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "067758bc7914b05563c964079965563d07d5474f818fb3a076593d5271968015"
+  },
+  {
+    "file": "sofa-seated.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "0f5fc6dedd788bdae18f5837f91c65bd8bdf3fa10d1f0d1cd28613b11b24fddf"
+  },
+  {
+    "file": "sofa-standing.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "c1a18cc1b5a395690dc555e92487f55c9188d4741c7330657176c6d08c32aea1"
+  }
+]

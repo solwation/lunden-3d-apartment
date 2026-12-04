@@ -63,6 +63,15 @@
             "outdoorBlockers": { "type": "array", "items": { "type": "object", "required": ["id", "centre", "extentCm", "yaw"], "properties": {
               "id": { "type": "string" }, "centre": { "$ref": "#/$defs/point" }, "extentCm": { "$ref": "#/$defs/vec3" }, "yaw": { "type": "number" } } } }
           } },
+        "restExit": { "type": "object", "description": "#2363: source-checked floor candidates for supported indoor rest spots (Unreal cm).", "required": ["source", "rows"],
+          "properties": {
+            "source": { "type": "string" },
+            "rows": { "type": "array", "items": { "type": "object", "required": ["spot", "item", "eye", "preserveEntry", "candidates"],
+              "properties": {
+                "spot": { "type": "integer", "minimum": 0 }, "item": { "type": "string" }, "eye": { "$ref": "#/$defs/vec3" },
+                "preserveEntry": { "type": "boolean" }, "candidates": { "type": "array", "items": { "$ref": "#/$defs/vec3" } }
+              } } }
+          } },
         "respawn": { "type": "object", "description": "#2300: the wake points a death may use (src/respawn.js grid candidates the web accepts), the wake yaw and the src/fall.js blackout timings", "required": ["yaw", "points", "blackout", "source"] }
       }
     },

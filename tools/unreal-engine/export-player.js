@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import * as C from '../../src/config.js';
 import { stepInfo } from '../../src/stepsurface.js';
-import { Player } from '../../src/player.js';
+import { crosses, inPoly, Player } from '../../src/player.js';
 import { restAnchor } from '../../src/rest.js';
 import { safeRespawnPoint } from '../../src/respawn.js';
 import { groundY, renderedTerrainY } from '../../src/surroundings.js';
@@ -449,10 +449,64 @@ function respawnData(player) {
   };
 }
 
+/** Fixed indoor routes out of the selected sofa and bed. The native capsule rechecks the live scene. */
+export function restExitData(player, rest, idOf = () => null) {
+  const rows = [];
+  const furniture = new Map((player.world.furnitureTargets ?? []).filter((target) => target.kind === 'rest')
+    .map((target) => [idOf(target.pickable), target.pickable]));
+  for (const [spot, row] of rest.spots.entries()) {
+    if (!/^furn_(?:sofa|bed)_l[01]_/.test(row.item)) continue;
+    const level = Number(row.item.match(/_l([01])_/)[1]);
+    const floor = C.LEVELS[level].floor;
+    const [x, , z] = row.eye.web;
+    player.pos.set(x, floor, z);
+    const obstacles = player.obstacles(level);
+    const piece = furniture.get(row.item);
+    // The chaise's cushion and arm use separate collision rectangles. Permit a route to leave any
+    // rectangle belonging to this same piece, while rejecting every other obstacle along the route.
+    const pieceFootprints = (piece?.userData.footprint ?? []).filter((rect) => !rect.solid).map((rect) => {
+      const { x: px, z: pz } = piece.position;
+      const c = Math.cos(piece.rotation.y), s = Math.sin(piece.rotation.y);
+      const toWorld = (lx, lz) => [px + c * lx + s * lz, pz - s * lx + c * lz];
+      return [toWorld(rect.x0, rect.z0), toWorld(rect.x1, rect.z0),
+        toWorld(rect.x1, rect.z1), toWorld(rect.x0, rect.z1)];
+    });
+    const ownFootprints = obstacles.filter((quad) => inPoly(quad, x, z)
+      || pieceFootprints.some((corners) => quad.length === corners.length && quad.every(([qx, qz], index) =>
+        Math.hypot(qx - corners[index][0], qz - corners[index][1]) < 0.0001)));
+    const walls = player.world.levels[level].fixedSegments;
+    const candidates = [];
+    for (let angle = 0; angle < 40; ++angle) {
+      const bearing = angle * Math.PI / 20;
+      // These radii cover standSpot's preferred ring and its farther search.
+      for (const distance of [0.55, 0.7, 0.85, 1, 1.2, 1.4, 1.6, 1.8, 2]) {
+        const toX = r4(x + Math.cos(bearing) * distance);
+        const toZ = r4(z + Math.sin(bearing) * distance);
+        if (!player.isFree(toX, toZ, level) || walls.some((wall) => crosses(x, z, toX, toZ, wall))) continue;
+        const steps = Math.ceil(distance / 0.05);
+        let leftSeat = false, blocked = false;
+        for (let step = 1; step < steps; ++step) {
+          const pointX = x + (toX - x) * step / steps;
+          const pointZ = z + (toZ - z) * step / steps;
+          const touching = obstacles.filter((quad) => inPoly(quad, pointX, pointZ));
+          if (!touching.length) leftSeat = true;
+          else if (leftSeat || touching.some((quad) => !ownFootprints.includes(quad))) { blocked = true; break; }
+        }
+        if (!blocked) candidates.push(P(toX, floor, toZ).unreal);
+      }
+    }
+    rows.push({ spot, item: row.item, eye: row.eye.unreal,
+      preserveEntry: row.item.startsWith('furn_bed_') || !candidates.length, candidates });
+  }
+  return { source: 'src/main.js standSpot / standFree; src/player.js isFree / obstacles', rows };
+}
+
 export function playerData({ world, core, garage, idOf, byZone }) {
   const pw = { ...world, core, garage };
   const player = new Player(pw, new THREE.PerspectiveCamera());
   const S = surfaceData(world, core, garage, player);
   const surface = { ...S.data, control: controlPoints(world, core, garage, S) };
-  return { surface, rest: restData(world, idOf, byZone), respawn: respawnData(player), report: S.report };
+  const rest = restData(world, idOf, byZone);
+  const respawn = respawnData(player);
+  return { surface, rest, restExit: restExitData(player, rest, idOf), respawn, report: S.report };
 }

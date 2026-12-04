@@ -881,10 +881,13 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   and not behind the first thing a visibility trace hits. `BeginRest` then stops walking and collision and glides the
   eye to the spot over `REST.move` with smoothstep, turning to the spot's start view (`Rest.begin`). After that it
   clamps the camera manager's view to the spot's yaw ± the kind's yaw and its pitch range (`Rest.clampLook`). E,
-  Space or Ctrl stand up where the player stood, facing the way they look; after lying down the view is level, as in
-  `standUp`. The keys are read with `WasInputKeyJustPressed`, so E still opens doors through the controller.
-  *Assumptions:* `PickRadius` 40 cm stands in for the web's ray hit on the piece. Getting up puts the player back
-  where they stood, not at the web's `standSpot` next to the seat. Moving seats, the outdoor gym and the car are not
+  Space or Ctrl get up facing the current view, with level pitch after lying down. The keys are read with
+  `WasInputKeyJustPressed`, so E still opens doors through the controller. After a player rebuild, run
+  `build_rest_exit.py` from the same export or use the standard `sync-import.ps1`. Its independent `--check`
+  verifies the saved rest component. The L1007 sofa prefers a clear position toward the seated view. A safe bed entry
+  stays the first choice, and a blocked entry can fall back to a checked nearby point. The original safe entry still
+  works on other seats. The live standing capsule must reach walkable ground before enabling movement.
+  *Assumptions:* `PickRadius` 40 cm stands in for the web's ray hit on the piece. Moving seats, the outdoor gym and the car are not
   included. Of the web's rest targets, 34 spots (7 for lying) on 20 exported pieces are in `spawn.rest`; four targets (two café chairs
   and two cushion-box entries) have no exported node and are skipped (`spawn.rest.skipped`).
 - **Death.** A landing that kills (#2284's rule) calls `Die()`, which is also #2293's hook for other deaths. `Die()`
