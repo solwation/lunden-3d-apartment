@@ -1,0 +1,254 @@
+{
+  "observations": {
+    "web": {
+      "farVsNearDb": -17.341279479633634,
+      "closedVsOpenDb": -4.78460061737542,
+      "leftCaseLeftPercent": 100.0,
+      "rightCaseRightPercent": 100.0,
+      "frontLeftCaseLeftPercent": 99.1285103758797,
+      "wetTailPercent": 0.01263609435625853,
+      "dryTailPercent": 0
+    },
+    "windows": {
+      "farVsNearDb": -16.928355986673008,
+      "closedVsOpenDb": -6.1159254744890115,
+      "leftCaseLeftPercent": 100.0,
+      "rightCaseRightPercent": 100.0,
+      "frontLeftCaseLeftPercent": 100.0,
+      "wetTailPercent": 1.3871205296745268,
+      "dryTailPercent": 0.0010946545102791796
+    }
+  },
+  "positions": {
+    "near_left": {
+      "distanceCm": 246.13517019017644,
+      "listenerCm": [
+        287.5,
+        -1200.0,
+        167.3499984741211
+      ],
+      "sourceCm": [
+        287.5,
+        -1385.0,
+        5.0
+      ],
+      "yaw": 0.0,
+      "profile": "hard",
+      "zone": "open"
+    },
+    "near_right": {
+      "distanceCm": 246.13517019017644,
+      "listenerCm": [
+        287.5,
+        -1570.0,
+        167.3499984741211
+      ],
+      "sourceCm": [
+        287.5,
+        -1385.0,
+        5.0
+      ],
+      "yaw": 0.0,
+      "profile": "hard",
+      "zone": "open"
+    },
+    "far_left": {
+      "distanceCm": 880.1036995744007,
+      "listenerCm": [
+        287.5,
+        -520.0,
+        167.3499984741211
+      ],
+      "sourceCm": [
+        287.5,
+        -1385.0,
+        5.0
+      ],
+      "yaw": 0.0,
+      "profile": "hard",
+      "zone": "open"
+    },
+    "near_front_left": {
+      "distanceCm": 248.61118640267804,
+      "listenerCm": [
+        252.5,
+        -1200.0,
+        167.3499984741211
+      ],
+      "sourceCm": [
+        287.5,
+        -1385.0,
+        5.0
+      ],
+      "yaw": 0.0,
+      "profile": "hard",
+      "zone": "open"
+    },
+    "door_closed": {
+      "distanceCm": 265.4383582011973,
+      "listenerCm": [
+        130.665,
+        409.97,
+        167.3499984741211
+      ],
+      "sourceCm": [
+        130.665,
+        199.97000000000003,
+        5.0
+      ],
+      "yaw": -90.0,
+      "profile": "hard",
+      "zone": "bright",
+      "door": "door_l0_x85_z305"
+    },
+    "door_open": {
+      "distanceCm": 265.4383582011973,
+      "listenerCm": [
+        130.665,
+        409.97,
+        167.3499984741211
+      ],
+      "sourceCm": [
+        130.665,
+        199.97000000000003,
+        5.0
+      ],
+      "yaw": -90.0,
+      "profile": "hard",
+      "zone": "bright",
+      "door": "door_l0_x85_z305"
+    },
+    "door_open_dry": {
+      "distanceCm": 265.4383582011973,
+      "listenerCm": [
+        130.665,
+        409.97,
+        167.3499984741211
+      ],
+      "sourceCm": [
+        130.665,
+        199.97000000000003,
+        5.0
+      ],
+      "yaw": -90.0,
+      "profile": "hard",
+      "zone": "open",
+      "door": "door_l0_x85_z305"
+    }
+  },
+  "renders": {
+    "web": {
+      "near_left": {
+        "rms": 0.0010705398607521789,
+        "stereoBalanceDb": -169.1653818155566,
+        "highFrequencyRatio": 0.0002943045176187634,
+        "tailFraction": 0,
+        "occlusion": null,
+        "rightFraction": 1.2118861395690374e-17
+      },
+      "near_right": {
+        "rms": 0.0010705403656238786,
+        "stereoBalanceDb": 169.16538591186256,
+        "highFrequencyRatio": 0.0002943045236428488,
+        "tailFraction": 0,
+        "occlusion": null,
+        "rightFraction": 1.0
+      },
+      "far_left": {
+        "rms": 0.00014539145025363535,
+        "stereoBalanceDb": -151.82410233592296,
+        "highFrequencyRatio": 0.0002943045261603743,
+        "tailFraction": 0,
+        "occlusion": null,
+        "rightFraction": 6.57036908549325e-16
+      },
+      "near_front_left": {
+        "rms": 0.0010566198679797937,
+        "stereoBalanceDb": -20.559363591921297,
+        "highFrequencyRatio": 0.00029430451139563337,
+        "tailFraction": 0,
+        "occlusion": null,
+        "rightFraction": 0.008714896241203056
+      },
+      "door_closed": {
+        "rms": 0.00047808527232853754,
+        "stereoBalanceDb": 0.04726210031636907,
+        "highFrequencyRatio": 0.00031236399091235273,
+        "tailFraction": 0.00012664393165198254,
+        "occlusion": {
+          "gain": 0.5011872336272722,
+          "hz": 2200,
+          "parts": [
+            "door"
+          ]
+        },
+        "rightFraction": 0.5027205983415829
+      },
+      "door_open": {
+        "rms": 0.0008293453158417593,
+        "stereoBalanceDb": 0.04708322379248792,
+        "highFrequencyRatio": 0.0003065758050824945,
+        "tailFraction": 0.0001263609435625853,
+        "occlusion": {
+          "gain": 0.8709635899560807,
+          "hz": 9000,
+          "parts": [
+            "openDoor"
+          ]
+        },
+        "rightFraction": 0.5027103016848544
+      },
+      "door_open_dry": {
+        "rms": 0.0008444982463486072,
+        "stereoBalanceDb": 0,
+        "highFrequencyRatio": 0.0002988828265832555,
+        "tailFraction": 0,
+        "occlusion": {
+          "gain": 0.8709635899560807,
+          "hz": 9000,
+          "parts": [
+            "openDoor"
+          ]
+        },
+        "rightFraction": 0.5
+      }
+    },
+    "windows": {
+      "near_left": {
+        "rms": 0.0009507986973346082,
+        "rightFraction": 0.0,
+        "tailFraction": 0.0
+      },
+      "near_right": {
+        "rms": 0.0009119352727726329,
+        "rightFraction": 1.0,
+        "tailFraction": 0.0
+      },
+      "far_left": {
+        "rms": 0.000135416248669346,
+        "rightFraction": 0.0,
+        "tailFraction": 0.0
+      },
+      "near_front_left": {
+        "rms": 0.0009386951061077523,
+        "rightFraction": 0.0,
+        "tailFraction": 0.0
+      },
+      "door_closed": {
+        "rms": 0.0004515100922893046,
+        "rightFraction": 0.4689806135655677,
+        "tailFraction": 0.00908682405436105
+      },
+      "door_open": {
+        "rms": 0.0009129851969055704,
+        "rightFraction": 0.4646826585379747,
+        "tailFraction": 0.013871205296745268
+      },
+      "door_open_dry": {
+        "rms": 0.0008676421717637319,
+        "rightFraction": 0.4992555023206796,
+        "tailFraction": 1.0946545102791796e-05
+      }
+    }
+  }
+}
