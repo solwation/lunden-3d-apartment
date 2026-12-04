@@ -1,0 +1,349 @@
+{
+  "validClassicSun": true,
+  "a1a2Stable": false,
+  "controlsStable": true,
+  "classicModeExceedsBrightThreshold": false,
+  "necessaryVisualShapeReview": true,
+  "exterior": [
+    {
+      "name": "A north upper soldier head strong-wave-left",
+      "numbers": {
+        "a1": {
+          "n": 18,
+          "medianRgb": [
+            96.5,
+            50.5,
+            35.5
+          ],
+          "medianY": 0.04907412939261688,
+          "p90Y": 0.0697344808934546,
+          "brightNeutralCount": 0
+        },
+        "b": {
+          "n": 18,
+          "medianRgb": [
+            100.5,
+            54.0,
+            39.5
+          ],
+          "medianY": 0.05469087063332426,
+          "p90Y": 0.07377928721388774,
+          "brightNeutralCount": 0
+        },
+        "a2": {
+          "n": 18,
+          "medianRgb": [
+            99.0,
+            50.0,
+            34.5
+          ],
+          "medianY": 0.048365511794437675,
+          "p90Y": 0.09087929582706387,
+          "brightNeutralCount": 0
+        }
+      }
+    },
+    {
+      "name": "A north plain brick higher than soldier strong-wave-left",
+      "numbers": {
+        "a1": {
+          "n": 31,
+          "medianRgb": [
+            124,
+            84,
+            70
+          ],
+          "medianY": 0.10847791817779984,
+          "p90Y": 0.2282925909392596,
+          "brightNeutralCount": 11
+        },
+        "b": {
+          "n": 31,
+          "medianRgb": [
+            125,
+            84,
+            70
+          ],
+          "medianY": 0.10847791817779984,
+          "p90Y": 0.23211563663242138,
+          "brightNeutralCount": 11
+        },
+        "a2": {
+          "n": 31,
+          "medianRgb": [
+            125,
+            84,
+            72
+          ],
+          "medianY": 0.11166418532999632,
+          "p90Y": 0.22202405428723646,
+          "brightNeutralCount": 11
+        }
+      }
+    },
+    {
+      "name": "A north physical frame face strong-wave-left",
+      "numbers": {
+        "a1": {
+          "n": 7,
+          "medianRgb": [
+            227,
+            231,
+            235
+          ],
+          "medianY": 0.7948087972358553,
+          "p90Y": 0.8093399880305543,
+          "brightNeutralCount": 7
+        },
+        "b": {
+          "n": 7,
+          "medianRgb": [
+            225,
+            229,
+            235
+          ],
+          "medianY": 0.7804433288892578,
+          "p90Y": 0.8093399880305543,
+          "brightNeutralCount": 7
+        },
+        "a2": {
+          "n": 7,
+          "medianRgb": [
+            225,
+            229,
+            235
+          ],
+          "medianY": 0.7804433288892578,
+          "p90Y": 0.8093399880305543,
+          "brightNeutralCount": 7
+        }
+      }
+    },
+    {
+      "name": "C east far soldier head far-left",
+      "numbers": {
+        "a1": {
+          "n": 1,
+          "medianRgb": [
+            141,
+            101,
+            82
+          ],
+          "medianY": 0.15579277218352464,
+          "p90Y": 0.15579277218352464,
+          "brightNeutralCount": 0
+        },
+        "b": {
+          "n": 1,
+          "medianRgb": [
+            139,
+            103,
+            86
+          ],
+          "medianY": 0.15861348901806518,
+          "p90Y": 0.15861348901806518,
+          "brightNeutralCount": 0
+        },
+        "a2": {
+          "n": 1,
+          "medianRgb": [
+            143,
+            106,
+            86
+          ],
+          "medianY": 0.16819593601925154,
+          "p90Y": 0.16819593601925154,
+          "brightNeutralCount": 0
+        }
+      }
+    },
+    {
+      "name": "C east far soldier head far-right",
+      "numbers": {
+        "a1": {
+          "n": 4,
+          "medianRgb": [
+            139.0,
+            86.5,
+            68.5
+          ],
+          "medianY": 0.1379451546425152,
+          "p90Y": 0.20029400890166238,
+          "brightNeutralCount": 0
+        },
+        "b": {
+          "n": 4,
+          "medianRgb": [
+            132.0,
+            79.5,
+            62.5
+          ],
+          "medianY": 0.1168310711070272,
+          "p90Y": 0.163015345781259,
+          "brightNeutralCount": 0
+        },
+        "a2": {
+          "n": 4,
+          "medianRgb": [
+            137.0,
+            84.0,
+            64.5
+          ],
+          "medianY": 0.1278909490774593,
+          "p90Y": 0.17700874985878629,
+          "brightNeutralCount": 0
+        }
+      }
+    },
+    {
+      "name": "A north near soldier head near-left",
+      "numbers": {
+        "a1": {
+          "n": 99,
+          "medianRgb": [
+            98,
+            28,
+            4
+          ],
+          "medianY": 0.03389302080230266,
+          "p90Y": 0.3340744903951786,
+          "brightNeutralCount": 20
+        },
+        "b": {
+          "n": 99,
+          "medianRgb": [
+            97,
+            28,
+            4
+          ],
+          "medianY": 0.03435943932141509,
+          "p90Y": 0.3340744903951786,
+          "brightNeutralCount": 20
+        },
+        "a2": {
+          "n": 99,
+          "medianRgb": [
+            97,
+            28,
+            4
+          ],
+          "medianY": 0.03435943932141509,
+          "p90Y": 0.3340744903951786,
+          "brightNeutralCount": 20
+        }
+      }
+    },
+    {
+      "name": "L west no-soldier frame right-control",
+      "numbers": {
+        "a1": {
+          "n": 14,
+          "medianRgb": [
+            234.0,
+            230.0,
+            229.0
+          ],
+          "medianY": 0.7964821069921406,
+          "p90Y": 0.8760952449356603,
+          "brightNeutralCount": 14
+        },
+        "b": {
+          "n": 14,
+          "medianRgb": [
+            242.0,
+            238.0,
+            231.0
+          ],
+          "medianY": 0.8579793978566135,
+          "p90Y": 0.8832122967285881,
+          "brightNeutralCount": 14
+        },
+        "a2": {
+          "n": 14,
+          "medianRgb": [
+            229.0,
+            230.0,
+            229.0
+          ],
+          "medianY": 0.7902465590517014,
+          "p90Y": 0.8760952449356603,
+          "brightNeutralCount": 14
+        }
+      }
+    }
+  ],
+  "suncast": {
+    "houseShadow": {
+      "rect": [
+        607,
+        617,
+        639,
+        723
+      ],
+      "b": {
+        "n": 3392,
+        "medianRgb": [
+          171.0,
+          175.0,
+          175.0
+        ],
+        "medianY": 0.42413016608409926,
+        "p90Y": 0.43583191031425883,
+        "brightNeutralCount": 3392
+      },
+      "bSunShadowOff": {
+        "n": 3392,
+        "medianRgb": [
+          241.0,
+          233.0,
+          219.0
+        ],
+        "medianY": 0.8209307213354884,
+        "p90Y": 0.8358582117047817,
+        "brightNeutralCount": 3392
+      },
+      "deltaY": 0.39680055525138913
+    },
+    "sunlit": {
+      "rect": [
+        650,
+        790,
+        680,
+        801
+      ],
+      "b": {
+        "n": 330,
+        "medianRgb": [
+          241.0,
+          235.0,
+          219.0
+        ],
+        "medianY": 0.8344514689609771,
+        "p90Y": 0.8358582117047817,
+        "brightNeutralCount": 330
+      },
+      "bSunShadowOff": {
+        "n": 330,
+        "medianRgb": [
+          241.0,
+          235.0,
+          219.0
+        ],
+        "medianY": 0.8344514689609771,
+        "p90Y": 0.8358582117047817,
+        "brightNeutralCount": 330
+      },
+      "deltaY": 0.0
+    }
+  },
+  "primaryClassicDelta": {
+    "a1": {
+      "count": 0,
+      "p90Y": 0.004044806320433136
+    },
+    "a2": {
+      "count": 0,
+      "p90Y": -0.017100008613176135
+    }
+  }
+}

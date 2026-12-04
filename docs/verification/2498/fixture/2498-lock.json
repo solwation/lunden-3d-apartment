@@ -1,0 +1,8 @@
+{
+  "viewport": [1440,810],
+  "horizontalFovDeg": 104.50486755371094,
+  "cameras": [
+    {"id":"entrance-a","xyz":[650.0,2700.0,162.0],"yaw":155.0,"pitch":5.0},
+    {"id":"courtyard","xyz":[1250.0,2600.0,562.0],"yaw":-170.0,"pitch":-14.0}
+  ]
+}

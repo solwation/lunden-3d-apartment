@@ -1,0 +1,17 @@
+4769e57a20c063d733641b80e2441cc644beebeca503edb40d2a51dc48111599  ./README.md
+8e78605cc7a67f379be0f32cfa046077be8270b67d0a4e4eda8bacf57fd43dd8  ./fixture/2498-lock.json
+ee43c49563d60320d604523c2c0e306ad6894fc95c9f6672f1242afb1c5656e0  ./fixture/2498-native.ps1
+dcf3cba2c54074913772f30ed50791b7b535152c91b1e0e7934a86bc00b55db0  ./fixture/test_window_soldier_shadow.py
+6f7b2d86f607900634018efafa22cc983f6663f2e21a8c468e555d546f3ae06d  ./measurements/a1-b-a2.json
+c9e4574b57ac02a7f25b47e5b7d362486320235b3a726eb72323228b1fe7d8cc  ./measurements/external-image-sha256.json
+a841131c0580950673a51e63631bc50d3851f7a69e9d4ba050ea3f589ecf67c8  ./measurements/historical-and-previous-windows.json
+4432ca94f3a70a865b4e559df1db990a40f3b629f5d832da863750e5bef822fa  ./measurements/paving-rays.json
+ff324a6768eb5c51b9b7c5b7365cf1dce0e6f61d76eee706fce33ced92b0ad96  ./native/capture.json
+5342b3fd78f0ff24974c91672c7073a3b44a1a15295b73b493c32cc26f9d08c3  ./native/courtyard-a1.png
+aa5da57ecfa1bdd21d102554988d3a233d85c29ba502a5157fde62c411125ba9  ./native/courtyard-a2.png
+33660145d0372416c8c69f71c209c092af457204ea77c39972fc738807a8dee8  ./native/courtyard-b-aux-sun-shadow-off.png
+e48a7f23b194bab0542e1cd55583383f07935879588b69a1196a86b2c59c7e4f  ./native/courtyard-b.png
+f92186f1818cc817bee85b70689a897e6086ca88cb7b1d3bd906a39e2f5aa21e  ./native/entrance-a-a1.png
+aeb81ea24142970bd804e0ba90cf0a88a26a97383bc9ac3ef4b294f6116a6b53  ./native/entrance-a-a2.png
+2890f2186e4153995763d4ac861fbf2e824e252b67b778d047ac365fc4b29135  ./native/entrance-a-b.png
+63dad00b343b3aeabd145e2ffec5fc8c70a196a4cc6c92e065452f9ace6141f6  ./test-plan.md

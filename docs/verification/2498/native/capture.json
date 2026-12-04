@@ -1,0 +1,431 @@
+{
+  "renderer": "Normal PIE GameViewport D3D12",
+  "viewport": [
+    1440,
+    810
+  ],
+  "quality": {
+    "quality": 3,
+    "virtualShadowMaps": 1,
+    "label": "Grafikniv\u00e5: H\u00f6g",
+    "saved": "3",
+    "name": "G\u00e5rdsplattor 2498"
+  },
+  "settings": {
+    "r.Shadow.Virtual.Enable": 1,
+    "r.Shadow.Classic.ProjectEnabled": 1,
+    "r.Shadow.CSM.MaxCascades": 10,
+    "r.ShadowQuality": 5,
+    "r.Shadow.MaxCSMResolution": 2048,
+    "r.AntiAliasingMethod": 4,
+    "r.Nanite": 1,
+    "r.ScreenPercentage": 100,
+    "sg.AntiAliasingQuality": 3,
+    "sg.ShadowQuality": 3,
+    "r.DynamicGlobalIlluminationMethod": 1,
+    "r.ReflectionMethod": 1,
+    "r.TemporalAA.Upsampling": 1
+  },
+  "scene": {
+    "mpc": {
+      "Hour": 14.0,
+      "DuskLight": 1.0,
+      "Rain": 0.0,
+      "PowerAvailable": 1.0
+    },
+    "lampsOff": 62,
+    "bias": [
+      -2.549999952316284,
+      -1.96503746509552
+    ],
+    "blend": [
+      1.0,
+      1.0
+    ]
+  },
+  "shots": [
+    {
+      "name": "entrance-a",
+      "sequence": "a1",
+      "pose": {
+        "xyz": [
+          650.0,
+          2700.0,
+          162.0
+        ],
+        "yaw": 155.0,
+        "pitch": 5.000000000000002,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.Shadow.Classic.ProjectEnabled": 1,
+        "r.Shadow.CSM.MaxCascades": 10,
+        "r.ShadowQuality": 5,
+        "r.Shadow.MaxCSMResolution": 2048,
+        "r.AntiAliasingMethod": 4,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "sg.ShadowQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.TemporalAA.Upsampling": 1
+      },
+      "sun": {
+        "name": "Sun",
+        "rotation": [
+          -56.386858,
+          -126.466708,
+          -1e-06
+        ],
+        "intensity": 20.0,
+        "casts": true,
+        "movableDistance": 40000.0
+      }
+    },
+    {
+      "name": "courtyard",
+      "sequence": "a1",
+      "pose": {
+        "xyz": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "yaw": -170.0,
+        "pitch": -13.999999999999996,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.Shadow.Classic.ProjectEnabled": 1,
+        "r.Shadow.CSM.MaxCascades": 10,
+        "r.ShadowQuality": 5,
+        "r.Shadow.MaxCSMResolution": 2048,
+        "r.AntiAliasingMethod": 4,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "sg.ShadowQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.TemporalAA.Upsampling": 1
+      },
+      "sun": {
+        "name": "Sun",
+        "rotation": [
+          -56.386858,
+          -126.466708,
+          -1e-06
+        ],
+        "intensity": 20.0,
+        "casts": true,
+        "movableDistance": 40000.0
+      }
+    },
+    {
+      "name": "entrance-a",
+      "sequence": "b",
+      "pose": {
+        "xyz": [
+          650.0,
+          2700.0,
+          162.0
+        ],
+        "yaw": 155.0,
+        "pitch": 5.000000000000002,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 0,
+        "r.Shadow.Classic.ProjectEnabled": 1,
+        "r.Shadow.CSM.MaxCascades": 10,
+        "r.ShadowQuality": 5,
+        "r.Shadow.MaxCSMResolution": 2048,
+        "r.AntiAliasingMethod": 4,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "sg.ShadowQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.TemporalAA.Upsampling": 1
+      },
+      "sun": {
+        "name": "Sun",
+        "rotation": [
+          -56.386858,
+          -126.466708,
+          -1e-06
+        ],
+        "intensity": 20.0,
+        "casts": true,
+        "movableDistance": 40000.0
+      }
+    },
+    {
+      "name": "courtyard",
+      "sequence": "b",
+      "pose": {
+        "xyz": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "yaw": -170.0,
+        "pitch": -13.999999999999996,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 0,
+        "r.Shadow.Classic.ProjectEnabled": 1,
+        "r.Shadow.CSM.MaxCascades": 10,
+        "r.ShadowQuality": 5,
+        "r.Shadow.MaxCSMResolution": 2048,
+        "r.AntiAliasingMethod": 4,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "sg.ShadowQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.TemporalAA.Upsampling": 1
+      },
+      "sun": {
+        "name": "Sun",
+        "rotation": [
+          -56.386858,
+          -126.466708,
+          -1e-06
+        ],
+        "intensity": 20.0,
+        "casts": true,
+        "movableDistance": 40000.0
+      }
+    },
+    {
+      "name": "courtyard",
+      "sequence": "b-aux-sun-shadow-off",
+      "pose": {
+        "xyz": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "yaw": -170.0,
+        "pitch": -13.999999999999996,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 0,
+        "r.Shadow.Classic.ProjectEnabled": 1,
+        "r.Shadow.CSM.MaxCascades": 10,
+        "r.ShadowQuality": 5,
+        "r.Shadow.MaxCSMResolution": 2048,
+        "r.AntiAliasingMethod": 4,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "sg.ShadowQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.TemporalAA.Upsampling": 1
+      },
+      "sun": {
+        "name": "Sun",
+        "rotation": [
+          -56.386858,
+          -126.466708,
+          -1e-06
+        ],
+        "intensity": 20.0,
+        "casts": false,
+        "movableDistance": 40000.0
+      }
+    },
+    {
+      "name": "entrance-a",
+      "sequence": "a2",
+      "pose": {
+        "xyz": [
+          650.0,
+          2700.0,
+          162.0
+        ],
+        "yaw": 155.0,
+        "pitch": 5.000000000000002,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.Shadow.Classic.ProjectEnabled": 1,
+        "r.Shadow.CSM.MaxCascades": 10,
+        "r.ShadowQuality": 5,
+        "r.Shadow.MaxCSMResolution": 2048,
+        "r.AntiAliasingMethod": 4,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "sg.ShadowQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.TemporalAA.Upsampling": 1
+      },
+      "sun": {
+        "name": "Sun",
+        "rotation": [
+          -56.386858,
+          -126.466708,
+          -1e-06
+        ],
+        "intensity": 20.0,
+        "casts": true,
+        "movableDistance": 40000.0
+      }
+    },
+    {
+      "name": "courtyard",
+      "sequence": "a2",
+      "pose": {
+        "xyz": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "yaw": -170.0,
+        "pitch": -13.999999999999996,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.Shadow.Classic.ProjectEnabled": 1,
+        "r.Shadow.CSM.MaxCascades": 10,
+        "r.ShadowQuality": 5,
+        "r.Shadow.MaxCSMResolution": 2048,
+        "r.AntiAliasingMethod": 4,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "sg.ShadowQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.TemporalAA.Upsampling": 1
+      },
+      "sun": {
+        "name": "Sun",
+        "rotation": [
+          -56.386858,
+          -126.466708,
+          -1e-06
+        ],
+        "intensity": 20.0,
+        "casts": true,
+        "movableDistance": 40000.0
+      }
+    }
+  ],
+  "meshes": {
+    "mesh_l0_xm3059_z3498_y605": {
+      "mesh": "/Game/Lunden/Generated/kvarteret/StaticMeshes/mesh_l0_xm3059_z3498_y605.mesh_l0_xm3059_z3498_y605",
+      "material": "/Game/Lunden/Generated/kvarteret/Materials/std_ffffff_r60_m0_tex_site_opening_soldiers.std_ffffff_r60_m0_tex_site_opening_soldiers",
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "cast": false
+    },
+    "mesh_l0_xm3059_z3497_y600": {
+      "mesh": "/Game/Lunden/Generated/kvarteret/StaticMeshes/mesh_l0_xm3059_z3497_y600.mesh_l0_xm3059_z3497_y600",
+      "material": "/Game/Lunden/Materials/MI_LundenFacadeBrickAHus.MI_LundenFacadeBrickAHus",
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "cast": true
+    },
+    "mesh_l0_xm3059_z3497_y600_2": {
+      "mesh": "/Game/Lunden/Generated/kvarteret/StaticMeshes/mesh_l0_xm3059_z3497_y600_2.mesh_l0_xm3059_z3497_y600_2",
+      "material": "/Game/Lunden/Generated/kvarteret/Materials/std_ffffff_r99_m0_vc_tex_ds.std_ffffff_r99_m0_vc_tex_ds",
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "cast": true
+    },
+    "mesh_l0_xm2640_z3230_ym42": {
+      "mesh": "/Game/Lunden/Generated/gard/StaticMeshes/mesh_l0_xm2640_z3230_ym42.mesh_l0_xm2640_z3230_ym42",
+      "material": "/Game/Lunden/Materials/MI_LundenExposedPatioPaving.MI_LundenExposedPatioPaving",
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "cast": false
+    }
+  },
+  "sunlight": {
+    "name": "Sun",
+    "rotation": [
+      -56.386858,
+      -126.466708,
+      -1e-06
+    ],
+    "intensity": 20.0,
+    "casts": true,
+    "movableDistance": 40000.0
+  },
+  "atlases": [
+    {
+      "asset": "/Game/Lunden/Generated/kvarteret/Textures/site-opening-soldiers.site-opening-soldiers",
+      "size": [
+        256,
+        320
+      ],
+      "srgb": true
+    }
+  ]
+}
