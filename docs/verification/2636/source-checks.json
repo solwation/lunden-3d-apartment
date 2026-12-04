@@ -1,0 +1,97 @@
+{
+  "pin": "624110428c04eaf611f55970e610badaa34e6a83",
+  "previousWindowsPin": "59abdf121b4e51cac4d9b642b0dc4a0b3c67d762",
+  "checks": {
+    "unrealExport": {
+      "conclusion": "success",
+      "headSha": "624110428c04eaf611f55970e610badaa34e6a83",
+      "status": "completed",
+      "url": "https://github.com/solwation/lunden-3d-apartment/actions/runs/47299435112"
+    },
+    "pages": {
+      "conclusion": "success",
+      "headSha": "624110428c04eaf611f55970e610badaa34e6a83",
+      "status": "completed",
+      "url": "https://github.com/solwation/lunden-3d-apartment/actions/runs/47299435140"
+    }
+  },
+  "export": {
+    "artifactId": 15823096555,
+    "runId": 47297942509,
+    "exportedFrom": "12b21e40fe1665ba04768afd9c3e3c713b565369",
+    "sourceHash": "e20056c51842c195866e593f360720c28c6857316a37e7adbcb821eedd51e5af",
+    "manifestSha256": "57fa2b6ce70aa907761963dfe73323754de568e721f86b28f8eaef7bd4f021ff",
+    "files": 17,
+    "sources": 331,
+    "nodes": 9717,
+    "detail": [
+      {
+        "path": "hus-l.glb",
+        "kind": "glb",
+        "zone": "hus-l",
+        "sha256": "0349ef90f856f57ea8b29188cd50f65a7c810cdd411635b08a3361762ab6e117",
+        "bytes": 23186412,
+        "nodes": 1423,
+        "triangles": 244535
+      },
+      {
+        "path": "l1007.glb",
+        "kind": "glb",
+        "zone": "l1007",
+        "sha256": "62b12c3293fc440825461c20f8683e5ff9d3a7a538233fd51908c19b31c22556",
+        "bytes": 107526388,
+        "nodes": 2652,
+        "triangles": 893450
+      },
+      {
+        "path": "measurements.json",
+        "kind": "measurements",
+        "zone": null,
+        "sha256": "66cc84375b50b2971176f736b8e52199ca871558b4dd4cb964174516c884748e",
+        "bytes": 14518035,
+        "nodes": null,
+        "triangles": null
+      }
+    ],
+    "windowRegions": [
+      {
+        "region": "L1004",
+        "box": {
+          "x0": -24.825,
+          "x1": -19.072,
+          "z0": 0.13,
+          "z1": 12.568600000000002,
+          "y0": -0.1,
+          "y1": 6.1499999999999995
+        },
+        "sources": 8,
+        "rayCounts": [
+          32
+        ]
+      },
+      {
+        "region": "L1201",
+        "box": {
+          "x0": -41.733,
+          "x1": -35.72599999999999,
+          "z0": 1.7000000000000002,
+          "z1": 12.539000000000001,
+          "y0": 6.3,
+          "y1": 11.999999999999998
+        },
+        "sources": 8,
+        "rayCounts": [
+          32
+        ]
+      }
+    ]
+  },
+  "tests": {
+    "toolsPassed": 55,
+    "toolsSkippedOnLinux": 1,
+    "materialsParquetMeshes": 40,
+    "authoredPackages": 275,
+    "hydratedPackages": 15,
+    "skySpec": "0798d98575a9305a76617ba7a703bc766c459d6176576a30cdee99a365a109bd"
+  }
+}

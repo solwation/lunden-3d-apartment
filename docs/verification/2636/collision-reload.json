@@ -1,0 +1,86 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "collisionLevel": "/Game/Lunden/Generated/L1007World/Level_l1007_collision",
+  "boxActors": 54,
+  "treadActors": [
+    {
+      "source": "mesh_l0_x364_z713_y10",
+      "package": "/Game/Lunden/Generated/L1007World/Collision_mesh_l0_x364_z713_y10"
+    },
+    {
+      "source": "mesh_l0_x393_z713_y20",
+      "package": "/Game/Lunden/Generated/L1007World/Collision_mesh_l0_x393_z713_y20"
+    },
+    {
+      "source": "mesh_l0_x399_z618_y292",
+      "package": "/Game/Lunden/Generated/L1007World/Collision_mesh_l0_x399_z618_y292"
+    },
+    {
+      "source": "mesh_l0_x422_z713_y30",
+      "package": "/Game/Lunden/Generated/L1007World/Collision_mesh_l0_x422_z713_y30"
+    },
+    {
+      "source": "mesh_l0_x425_z618_y272",
+      "package": "/Game/Lunden/Generated/L1007World/Collision_mesh_l0_x425_z618_y272"
+    },
+    {
+      "source": "mesh_l0_x450_z713_y41",
+      "package": "/Game/Lunden/Generated/L1007World/Collision_mesh_l0_x450_z713_y41"
+    },
+    {
+      "source": "mesh_l0_x451_z618_y252",
+      "package": "/Game/Lunden/Generated/L1007World/Collision_mesh_l0_x451_z618_y252"
+    },
+    {
+      "source": "mesh_l0_x483_z621_y231",
+      "package": "/Game/Lunden/Generated/L1007World/Collision_mesh_l0_x483_z621_y231"
+    },
+    {
+      "source": "mesh_l0_x483_z710_y89",
+      "package": "/Game/Lunden/Generated/L1007World/Collision_mesh_l0_x483_z710_y89"
+    },
+    {
+      "source": "mesh_l0_x507_z621_y211",
+      "package": "/Game/Lunden/Generated/L1007World/Collision_mesh_l0_x507_z621_y211"
+    },
+    {
+      "source": "mesh_l0_x507_z623_y191",
+      "package": "/Game/Lunden/Generated/L1007World/Collision_mesh_l0_x507_z623_y191"
+    },
+    {
+      "source": "mesh_l0_x507_z648_y170",
+      "package": "/Game/Lunden/Generated/L1007World/Collision_mesh_l0_x507_z648_y170"
+    },
+    {
+      "source": "mesh_l0_x507_z683_y150",
+      "package": "/Game/Lunden/Generated/L1007World/Collision_mesh_l0_x507_z683_y150"
+    },
+    {
+      "source": "mesh_l0_x507_z708_y130",
+      "package": "/Game/Lunden/Generated/L1007World/Collision_mesh_l0_x507_z708_y130"
+    },
+    {
+      "source": "mesh_l0_x507_z710_y109",
+      "package": "/Game/Lunden/Generated/L1007World/Collision_mesh_l0_x507_z710_y109"
+    }
+  ],
+  "sourceGlbSha256": "62b12c3293fc440825461c20f8683e5ff9d3a7a538233fd51908c19b31c22556",
+  "collisionPackageSha256": {
+    "Collision_mesh_l0_x364_z713_y10.uasset": "46a21d30da69db639ece95ce89723cdc7e7e77104a85a257b8c7d5aa466c511c",
+    "Collision_mesh_l0_x393_z713_y20.uasset": "0f2980cefb13ab55e90031a3a8f925d1b030e1b0d5816a9c66316bdbb38a7e28",
+    "Collision_mesh_l0_x399_z618_y292.uasset": "aa40c37ec57de37e34958014342e873cad9d7db2cb5a96888270fd707da99234",
+    "Collision_mesh_l0_x422_z713_y30.uasset": "7693c3b0f239530b57465cfa73d33d2dcc1925a59df970fc3e2f4537bdd1bbe2",
+    "Collision_mesh_l0_x425_z618_y272.uasset": "1715d8025ada3b7c488910d71949f5ed009f431cc2a23f0d23a9cdfa5f9b36d9",
+    "Collision_mesh_l0_x450_z713_y41.uasset": "e36395865ab9437056fac6212170baaf7be26c913366210d9b54e23168120b59",
+    "Collision_mesh_l0_x451_z618_y252.uasset": "4bce464554e033e0699ae253e56ef082921fe163bfd415970d1fb46de6b55f6c",
+    "Collision_mesh_l0_x483_z621_y231.uasset": "b8ab7a7fc2483ff3629c2e8937690b0978fbd69434e1d179a7d5a94465a8f013",
+    "Collision_mesh_l0_x483_z710_y89.uasset": "07222b03b3eaee161a0fe338d97ad1448f04a416e5814d57f856e3035b5aeb29",
+    "Collision_mesh_l0_x507_z621_y211.uasset": "9abbb8d806a30e415ee70090999bf458148eb71d1ffab5675ab0e4404951ea56",
+    "Collision_mesh_l0_x507_z623_y191.uasset": "118692bce856cfc2734faecf8aaee4fa1d941038cc31c9e2cf411e327ab9cbd3",
+    "Collision_mesh_l0_x507_z648_y170.uasset": "92fa87efbd51d5b9598084da6b91db937ba2212c91ad52e67afe0a3cfed845e7",
+    "Collision_mesh_l0_x507_z683_y150.uasset": "a07a68a29376c2b3106231c3713b89b3517bc3a334ee5fb907c0ca63b8b02b07",
+    "Collision_mesh_l0_x507_z708_y130.uasset": "8c7536386fdb9efe4a72c2884caeefd1343f7f5427643ba22f10429bcb96d094",
+    "Collision_mesh_l0_x507_z710_y109.uasset": "53ccfbb7c093cc8b792b9885c14109ffa27aa95d22d2540d38f266ac36230b49",
+    "Level_l1007_collision.umap": "f2313861034a55c14419af88f49090d6f2b7e32650fffcb1541b8736a8be711f"
+  }
+}

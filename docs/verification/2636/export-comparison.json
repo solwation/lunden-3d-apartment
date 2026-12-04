@@ -1,0 +1,60 @@
+{
+  "beforeCommit": "3bc259920a32db7eb8e2a73ec4007352300611dc",
+  "afterCommit": "12b21e40fe1665ba04768afd9c3e3c713b565369",
+  "unchangedGlbCount": 14,
+  "changedGlbs": {
+    "hus-l.glb": {
+      "before": {
+        "path": "hus-l.glb",
+        "kind": "glb",
+        "zone": "hus-l",
+        "sha256": "2b928ff625b764c598329b89330380752e8316a533c13dd51f21ab6feba5c13f",
+        "bytes": 23186440,
+        "nodes": 1423,
+        "triangles": 244535
+      },
+      "after": {
+        "path": "hus-l.glb",
+        "kind": "glb",
+        "zone": "hus-l",
+        "sha256": "0349ef90f856f57ea8b29188cd50f65a7c810cdd411635b08a3361762ab6e117",
+        "bytes": 23186412,
+        "nodes": 1423,
+        "triangles": 244535
+      }
+    },
+    "l1007.glb": {
+      "before": {
+        "path": "l1007.glb",
+        "kind": "glb",
+        "zone": "l1007",
+        "sha256": "a1a181c5d470b4988095d659b004a4990fe335879232d2a0187a66fd4cd22b07",
+        "bytes": 107525692,
+        "nodes": 2652,
+        "triangles": 893450
+      },
+      "after": {
+        "path": "l1007.glb",
+        "kind": "glb",
+        "zone": "l1007",
+        "sha256": "62b12c3293fc440825461c20f8683e5ff9d3a7a538233fd51908c19b31c22556",
+        "bytes": 107526388,
+        "nodes": 2652,
+        "triangles": 893450
+      }
+    }
+  },
+  "windowDaylightExact": true,
+  "priorCarryFieldsAndItemsExact": true,
+  "addedCarryIds": [
+    "furn_fruit_0",
+    "furn_fruit_1",
+    "furn_fruit_2",
+    "furn_fruit_3",
+    "furn_fruit_4",
+    "furn_fruit_5",
+    "furn_fruit_6",
+    "furn_fruit_7",
+    "furn_fruit_8"
+  ]
+}

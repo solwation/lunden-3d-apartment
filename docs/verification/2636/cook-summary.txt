@@ -1,0 +1,5 @@
+LogCook: Display: Cooked packages 6963 Packages Remain 0 Total 6963
+LogInit: Display: Success - 0 error(s), 0 warning(s)
+LogIoStore: Display:       Lunden-Windows             214            6956               0
+BUILD SUCCESSFUL
+AutomationTool exiting with ExitCode=0 (Success)
