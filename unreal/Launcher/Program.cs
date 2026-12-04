@@ -166,14 +166,21 @@ internal static class Program
                 // Confirm (or roll back) the update first. The bridges follow the running game's lifetime.
                 lease?.Dispose();
                 maintenance?.Dispose();
+                var gameWindow = Task.CompletedTask;
+                Task? gameExit = null;
+                bool hasBridges = bridge != null || drawings != null || boards != null || news != null;
+                if (result == 0 && game != null && (hasBridges || OperatingSystem.IsWindows())) {
+                    gameExit = game.WaitForExitAsync();
+                    gameWindow = WindowsGameWindow.Watch(game.Id, gameExit);
+                }
                 if (window != null) {
                     if (result == 0 && game != null) await WaitForWindow(game);
                     window.Dispose();
                     window = null;
                     if (result != 0) return Ui.Fail("Spelet kunde inte startas", "Den installerade versionen startade inte.");
                 }
-                if (result == 0 && (bridge != null || drawings != null || boards != null || news != null) && game != null)
-                    await game.WaitForExitAsync();
+                if (hasBridges && gameExit != null) await gameExit;
+                await gameWindow;
                 return result;
             } finally {
                 game?.Dispose();
