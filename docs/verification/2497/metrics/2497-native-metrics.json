@@ -1,0 +1,146 @@
+[
+  {
+    "camera": "entrance-a",
+    "frame": "entrance-a-first.png",
+    "size": [
+      1440,
+      810
+    ],
+    "regions": [
+      {
+        "rectangle": [
+          1035,
+          632,
+          1134,
+          693
+        ],
+        "samplePixels": 5415,
+        "thresholds": {
+          "0.015": {
+            "smallComponentCount": 1,
+            "smallComponentPixels": 1,
+            "largerComponentCount": 5
+          },
+          "0.025": {
+            "smallComponentCount": 3,
+            "smallComponentPixels": 20,
+            "largerComponentCount": 6
+          },
+          "0.04": {
+            "smallComponentCount": 7,
+            "smallComponentPixels": 47,
+            "largerComponentCount": 4
+          }
+        }
+      }
+    ]
+  },
+  {
+    "camera": "entrance-a",
+    "frame": "entrance-a-repeat.png",
+    "size": [
+      1440,
+      810
+    ],
+    "regions": [
+      {
+        "rectangle": [
+          1035,
+          632,
+          1134,
+          693
+        ],
+        "samplePixels": 5415,
+        "thresholds": {
+          "0.015": {
+            "smallComponentCount": 1,
+            "smallComponentPixels": 1,
+            "largerComponentCount": 5
+          },
+          "0.025": {
+            "smallComponentCount": 3,
+            "smallComponentPixels": 20,
+            "largerComponentCount": 6
+          },
+          "0.04": {
+            "smallComponentCount": 7,
+            "smallComponentPixels": 47,
+            "largerComponentCount": 4
+          }
+        }
+      }
+    ]
+  },
+  {
+    "camera": "courtyard",
+    "frame": "courtyard-first.png",
+    "size": [
+      1440,
+      810
+    ],
+    "regions": [
+      {
+        "rectangle": [
+          607,
+          617,
+          639,
+          723
+        ],
+        "samplePixels": 2856,
+        "thresholds": {
+          "0.015": {
+            "smallComponentCount": 2,
+            "smallComponentPixels": 8,
+            "largerComponentCount": 0
+          },
+          "0.025": {
+            "smallComponentCount": 1,
+            "smallComponentPixels": 5,
+            "largerComponentCount": 1
+          },
+          "0.04": {
+            "smallComponentCount": 6,
+            "smallComponentPixels": 18,
+            "largerComponentCount": 2
+          }
+        }
+      }
+    ]
+  },
+  {
+    "camera": "courtyard",
+    "frame": "courtyard-repeat.png",
+    "size": [
+      1440,
+      810
+    ],
+    "regions": [
+      {
+        "rectangle": [
+          607,
+          617,
+          639,
+          723
+        ],
+        "samplePixels": 2856,
+        "thresholds": {
+          "0.015": {
+            "smallComponentCount": 2,
+            "smallComponentPixels": 8,
+            "largerComponentCount": 0
+          },
+          "0.025": {
+            "smallComponentCount": 1,
+            "smallComponentPixels": 5,
+            "largerComponentCount": 1
+          },
+          "0.04": {
+            "smallComponentCount": 6,
+            "smallComponentPixels": 18,
+            "largerComponentCount": 2
+          }
+        }
+      }
+    ]
+  }
+]

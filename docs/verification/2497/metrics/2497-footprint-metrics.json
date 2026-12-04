@@ -1,0 +1,218 @@
+[
+  {
+    "camera": "entrance-a",
+    "frame": "entrance-a-stock.png",
+    "size": [
+      1440,
+      810
+    ],
+    "regions": [
+      {
+        "rectangle": [
+          1035,
+          632,
+          1134,
+          693
+        ],
+        "samplePixels": 5415,
+        "thresholds": {
+          "0.015": {
+            "smallComponentCount": 1,
+            "smallComponentPixels": 5,
+            "largerComponentCount": 6
+          },
+          "0.025": {
+            "smallComponentCount": 8,
+            "smallComponentPixels": 48,
+            "largerComponentCount": 4
+          },
+          "0.04": {
+            "smallComponentCount": 12,
+            "smallComponentPixels": 53,
+            "largerComponentCount": 2
+          }
+        }
+      }
+    ]
+  },
+  {
+    "camera": "entrance-a",
+    "frame": "entrance-a-footprint.png",
+    "size": [
+      1440,
+      810
+    ],
+    "regions": [
+      {
+        "rectangle": [
+          1035,
+          632,
+          1134,
+          693
+        ],
+        "samplePixels": 5415,
+        "thresholds": {
+          "0.015": {
+            "smallComponentCount": 0,
+            "smallComponentPixels": 0,
+            "largerComponentCount": 0
+          },
+          "0.025": {
+            "smallComponentCount": 1,
+            "smallComponentPixels": 2,
+            "largerComponentCount": 1
+          },
+          "0.04": {
+            "smallComponentCount": 1,
+            "smallComponentPixels": 1,
+            "largerComponentCount": 2
+          }
+        }
+      }
+    ]
+  },
+  {
+    "camera": "entrance-a",
+    "frame": "entrance-a-restored.png",
+    "size": [
+      1440,
+      810
+    ],
+    "regions": [
+      {
+        "rectangle": [
+          1035,
+          632,
+          1134,
+          693
+        ],
+        "samplePixels": 5415,
+        "thresholds": {
+          "0.015": {
+            "smallComponentCount": 6,
+            "smallComponentPixels": 37,
+            "largerComponentCount": 1
+          },
+          "0.025": {
+            "smallComponentCount": 9,
+            "smallComponentPixels": 47,
+            "largerComponentCount": 2
+          },
+          "0.04": {
+            "smallComponentCount": 12,
+            "smallComponentPixels": 46,
+            "largerComponentCount": 3
+          }
+        }
+      }
+    ]
+  },
+  {
+    "camera": "courtyard",
+    "frame": "courtyard-stock.png",
+    "size": [
+      1440,
+      810
+    ],
+    "regions": [
+      {
+        "rectangle": [
+          607,
+          617,
+          639,
+          723
+        ],
+        "samplePixels": 2856,
+        "thresholds": {
+          "0.015": {
+            "smallComponentCount": 0,
+            "smallComponentPixels": 0,
+            "largerComponentCount": 2
+          },
+          "0.025": {
+            "smallComponentCount": 1,
+            "smallComponentPixels": 1,
+            "largerComponentCount": 2
+          },
+          "0.04": {
+            "smallComponentCount": 4,
+            "smallComponentPixels": 23,
+            "largerComponentCount": 0
+          }
+        }
+      }
+    ]
+  },
+  {
+    "camera": "courtyard",
+    "frame": "courtyard-footprint.png",
+    "size": [
+      1440,
+      810
+    ],
+    "regions": [
+      {
+        "rectangle": [
+          607,
+          617,
+          639,
+          723
+        ],
+        "samplePixels": 2856,
+        "thresholds": {
+          "0.015": {
+            "smallComponentCount": 0,
+            "smallComponentPixels": 0,
+            "largerComponentCount": 0
+          },
+          "0.025": {
+            "smallComponentCount": 0,
+            "smallComponentPixels": 0,
+            "largerComponentCount": 0
+          },
+          "0.04": {
+            "smallComponentCount": 1,
+            "smallComponentPixels": 4,
+            "largerComponentCount": 3
+          }
+        }
+      }
+    ]
+  },
+  {
+    "camera": "courtyard",
+    "frame": "courtyard-restored.png",
+    "size": [
+      1440,
+      810
+    ],
+    "regions": [
+      {
+        "rectangle": [
+          607,
+          617,
+          639,
+          723
+        ],
+        "samplePixels": 2856,
+        "thresholds": {
+          "0.015": {
+            "smallComponentCount": 0,
+            "smallComponentPixels": 0,
+            "largerComponentCount": 0
+          },
+          "0.025": {
+            "smallComponentCount": 0,
+            "smallComponentPixels": 0,
+            "largerComponentCount": 1
+          },
+          "0.04": {
+            "smallComponentCount": 1,
+            "smallComponentPixels": 6,
+            "largerComponentCount": 1
+          }
+        }
+      }
+    ]
+  }
+]

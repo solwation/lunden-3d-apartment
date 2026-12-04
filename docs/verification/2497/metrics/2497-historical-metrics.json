@@ -1,0 +1,182 @@
+[
+  {
+    "camera": "entrance-a",
+    "frame": "web-entrance-a.jpg",
+    "size": [
+      1440,
+      810
+    ],
+    "regions": [
+      {
+        "rectangle": [
+          1035,
+          632,
+          1134,
+          693
+        ],
+        "samplePixels": 5415,
+        "thresholds": {
+          "0.015": {
+            "smallComponentCount": 85,
+            "smallComponentPixels": 173,
+            "largerComponentCount": 1
+          },
+          "0.025": {
+            "smallComponentCount": 22,
+            "smallComponentPixels": 27,
+            "largerComponentCount": 0
+          },
+          "0.04": {
+            "smallComponentCount": 8,
+            "smallComponentPixels": 37,
+            "largerComponentCount": 3
+          }
+        }
+      }
+    ]
+  },
+  {
+    "camera": "entrance-a",
+    "frame": "unreal-entrance-a.png",
+    "size": [
+      1440,
+      810
+    ],
+    "regions": [
+      {
+        "rectangle": [
+          1035,
+          632,
+          1134,
+          693
+        ],
+        "samplePixels": 5415,
+        "thresholds": {
+          "0.015": {
+            "smallComponentCount": 0,
+            "smallComponentPixels": 0,
+            "largerComponentCount": 30
+          },
+          "0.025": {
+            "smallComponentCount": 28,
+            "smallComponentPixels": 198,
+            "largerComponentCount": 3
+          },
+          "0.04": {
+            "smallComponentCount": 33,
+            "smallComponentPixels": 165,
+            "largerComponentCount": 0
+          }
+        }
+      }
+    ]
+  },
+  {
+    "camera": "courtyard",
+    "frame": "web-courtyard.jpg",
+    "size": [
+      1440,
+      810
+    ],
+    "regions": [
+      {
+        "rectangle": [
+          607,
+          617,
+          639,
+          723
+        ],
+        "samplePixels": 2856,
+        "thresholds": {
+          "0.015": {
+            "smallComponentCount": 28,
+            "smallComponentPixels": 50,
+            "largerComponentCount": 0
+          },
+          "0.025": {
+            "smallComponentCount": 6,
+            "smallComponentPixels": 14,
+            "largerComponentCount": 1
+          },
+          "0.04": {
+            "smallComponentCount": 6,
+            "smallComponentPixels": 29,
+            "largerComponentCount": 0
+          }
+        }
+      }
+    ]
+  },
+  {
+    "camera": "courtyard",
+    "frame": "unreal-courtyard.png",
+    "size": [
+      1440,
+      810
+    ],
+    "regions": [
+      {
+        "rectangle": [
+          607,
+          617,
+          639,
+          723
+        ],
+        "samplePixels": 2856,
+        "thresholds": {
+          "0.015": {
+            "smallComponentCount": 0,
+            "smallComponentPixels": 0,
+            "largerComponentCount": 10
+          },
+          "0.025": {
+            "smallComponentCount": 1,
+            "smallComponentPixels": 1,
+            "largerComponentCount": 10
+          },
+          "0.04": {
+            "smallComponentCount": 11,
+            "smallComponentPixels": 60,
+            "largerComponentCount": 1
+          }
+        }
+      }
+    ]
+  },
+  {
+    "camera": "entrance-a",
+    "frame": "2411-unreal-entrance-a.png",
+    "size": [
+      640,
+      360
+    ],
+    "regions": [
+      {
+        "rectangle": [
+          460,
+          281,
+          504,
+          308
+        ],
+        "samplePixels": 920,
+        "thresholds": {
+          "0.015": {
+            "smallComponentCount": 13,
+            "smallComponentPixels": 31,
+            "largerComponentCount": 0
+          },
+          "0.025": {
+            "smallComponentCount": 13,
+            "smallComponentPixels": 24,
+            "largerComponentCount": 1
+          },
+          "0.04": {
+            "smallComponentCount": 14,
+            "smallComponentPixels": 26,
+            "largerComponentCount": 1
+          }
+        }
+      }
+    ]
+  }
+]

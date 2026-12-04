@@ -1,0 +1,186 @@
+{
+  "renderer": "Normal PIE GameViewport D3D12",
+  "viewport": [
+    1440,
+    810
+  ],
+  "quality": {
+    "quality": 3,
+    "virtualShadowMaps": 1,
+    "label": "Grafikniv\u00e5: H\u00f6g",
+    "saved": "3",
+    "name": "G\u00e5rdsplattor 2497"
+  },
+  "settings": {
+    "r.AntiAliasingMethod": 4,
+    "r.Shadow.Virtual.Enable": 1,
+    "r.Nanite": 1,
+    "r.ScreenPercentage": 100,
+    "sg.AntiAliasingQuality": 3,
+    "sg.ShadowQuality": 3,
+    "r.DynamicGlobalIlluminationMethod": 1,
+    "r.ReflectionMethod": 1,
+    "r.TemporalAA.Upsampling": 1,
+    "aaName": "TSR"
+  },
+  "rendererBeforeProfile": {
+    "r.AntiAliasingMethod": 4,
+    "r.Shadow.Virtual.Enable": 1,
+    "r.Nanite": 1,
+    "r.ScreenPercentage": 50,
+    "sg.AntiAliasingQuality": 0,
+    "sg.ShadowQuality": 0,
+    "r.DynamicGlobalIlluminationMethod": 1,
+    "r.ReflectionMethod": 1,
+    "r.TemporalAA.Upsampling": 1,
+    "aaName": "TSR"
+  },
+  "shots": [
+    {
+      "name": "entrance-a",
+      "sequence": "first",
+      "pose": {
+        "xyz": [
+          650.0,
+          2700.0,
+          162.0
+        ],
+        "yaw": 155.0,
+        "pitch": 5.000000000000002,
+        "horizontalFov": 104.50486755371094
+      },
+      "scene": {
+        "mpc": {
+          "Hour": 14.0,
+          "DuskLight": 1.0,
+          "Rain": 0.0,
+          "PowerAvailable": 1.0
+        },
+        "lampsOff": 62,
+        "bias": [
+          -2.549999952316284,
+          -1.96503746509552
+        ],
+        "blend": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "entrance-a",
+      "sequence": "repeat",
+      "pose": {
+        "xyz": [
+          650.0,
+          2700.0,
+          162.0
+        ],
+        "yaw": 155.0,
+        "pitch": 5.000000000000002,
+        "horizontalFov": 104.50486755371094
+      },
+      "scene": {
+        "mpc": {
+          "Hour": 14.0,
+          "DuskLight": 1.0,
+          "Rain": 0.0,
+          "PowerAvailable": 1.0
+        },
+        "lampsOff": 62,
+        "bias": [
+          -2.549999952316284,
+          -1.96503746509552
+        ],
+        "blend": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "courtyard",
+      "sequence": "first",
+      "pose": {
+        "xyz": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "yaw": -170.0,
+        "pitch": -13.999999999999996,
+        "horizontalFov": 104.50486755371094
+      },
+      "scene": {
+        "mpc": {
+          "Hour": 14.0,
+          "DuskLight": 1.0,
+          "Rain": 0.0,
+          "PowerAvailable": 1.0
+        },
+        "lampsOff": 62,
+        "bias": [
+          -2.549999952316284,
+          -1.96503746509552
+        ],
+        "blend": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "courtyard",
+      "sequence": "repeat",
+      "pose": {
+        "xyz": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "yaw": -170.0,
+        "pitch": -13.999999999999996,
+        "horizontalFov": 104.50486755371094
+      },
+      "scene": {
+        "mpc": {
+          "Hour": 14.0,
+          "DuskLight": 1.0,
+          "Rain": 0.0,
+          "PowerAvailable": 1.0
+        },
+        "lampsOff": 62,
+        "bias": [
+          -2.549999952316284,
+          -1.96503746509552
+        ],
+        "blend": [
+          1.0,
+          1.0
+        ]
+      }
+    }
+  ],
+  "paving": {
+    "mesh": "/Game/Lunden/Generated/gard/StaticMeshes/mesh_l0_xm2640_z3230_ym42.mesh_l0_xm2640_z3230_ym42",
+    "material": "/Game/Lunden/Materials/MI_LundenExposedPatioPaving.MI_LundenExposedPatioPaving",
+    "master": "/Game/Lunden/Materials/M_LundenTiled.M_LundenTiled",
+    "renders": true,
+    "size": [
+      0.4000000059604645,
+      0.4000000059604645
+    ],
+    "scalar": {
+      "Joint": 0.00800000037997961,
+      "Bond": 0.5,
+      "Stagger": 0.0,
+      "Variation": 0.05000000074505806,
+      "Grain": 0.0,
+      "FilterBrick": 0.0,
+      "LitterShare": 0.8999999761581421,
+      "Roughness": 0.9300000071525574,
+      "JointRoughness": 0.9900000095367432
+    },
+    "naniteAsset": true
+  }
+}

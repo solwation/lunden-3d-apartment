@@ -1,0 +1,170 @@
+[
+  {
+    "camera": "entrance-a",
+    "frame": "entrance-a-stock.png",
+    "values": {
+      "face": {
+        "pixels": 2595,
+        "medianY": 0.4279885427614998,
+        "meanY": 0.4282474473459228
+      },
+      "seam": {
+        "pixels": 185,
+        "medianY": 0.23349621811181087,
+        "meanY": 0.24731032076264792
+      },
+      "grass": {
+        "pixels": 2397,
+        "medianY": 0.16986139393209793,
+        "meanY": 0.17095433590766515
+      },
+      "brick": {
+        "pixels": 4182,
+        "medianY": 0.06536717751085389,
+        "meanY": 0.15505154184244194
+      }
+    },
+    "faceMinusSeamMedian": 0.1944923246496889,
+    "seamRelativeToFace": 0.5455665158820119
+  },
+  {
+    "camera": "entrance-a",
+    "frame": "entrance-a-footprint.png",
+    "values": {
+      "face": {
+        "pixels": 2595,
+        "medianY": 0.4279885427614998,
+        "meanY": 0.42833262563574936
+      },
+      "seam": {
+        "pixels": 185,
+        "medianY": 0.34467575853322535,
+        "meanY": 0.3266920364883558
+      },
+      "grass": {
+        "pixels": 2397,
+        "medianY": 0.16986139393209793,
+        "meanY": 0.17094905341864267
+      },
+      "brick": {
+        "pixels": 4182,
+        "medianY": 0.06538837393696431,
+        "meanY": 0.15509935773753294
+      }
+    },
+    "faceMinusSeamMedian": 0.08331278422827443,
+    "seamRelativeToFace": 0.8053387511480624
+  },
+  {
+    "camera": "entrance-a",
+    "frame": "entrance-a-restored.png",
+    "values": {
+      "face": {
+        "pixels": 2595,
+        "medianY": 0.4279885427614998,
+        "meanY": 0.4282564822201887
+      },
+      "seam": {
+        "pixels": 185,
+        "medianY": 0.2253841988642941,
+        "meanY": 0.23835160566153485
+      },
+      "grass": {
+        "pixels": 2397,
+        "medianY": 0.16986139393209793,
+        "meanY": 0.1709245765387189
+      },
+      "brick": {
+        "pixels": 4182,
+        "medianY": 0.06536717751085389,
+        "meanY": 0.15511770468656566
+      }
+    },
+    "faceMinusSeamMedian": 0.2026043438972057,
+    "seamRelativeToFace": 0.5266126925035265
+  },
+  {
+    "camera": "courtyard",
+    "frame": "courtyard-stock.png",
+    "values": {
+      "face": {
+        "pixels": 1245,
+        "medianY": 0.42572544574949495,
+        "meanY": 0.4273718565681007
+      },
+      "seam": {
+        "pixels": 131,
+        "medianY": 0.3075714405193003,
+        "meanY": 0.3030067559504122
+      },
+      "grass": {
+        "pixels": 1596,
+        "medianY": 0.17021180414497966,
+        "meanY": 0.1700633740236549
+      },
+      "brick": {
+        "pixels": 1800,
+        "medianY": 0.3077463631150301,
+        "meanY": 0.33887954211703974
+      }
+    },
+    "faceMinusSeamMedian": 0.11815400523019465,
+    "seamRelativeToFace": 0.7224643102500414
+  },
+  {
+    "camera": "courtyard",
+    "frame": "courtyard-footprint.png",
+    "values": {
+      "face": {
+        "pixels": 1245,
+        "medianY": 0.42572544574949495,
+        "meanY": 0.4273442025330766
+      },
+      "seam": {
+        "pixels": 131,
+        "medianY": 0.3238855674007236,
+        "meanY": 0.32645494713465706
+      },
+      "grass": {
+        "pixels": 1596,
+        "medianY": 0.17021180414497966,
+        "meanY": 0.17013319470429814
+      },
+      "brick": {
+        "pixels": 1800,
+        "medianY": 0.3077463631150301,
+        "meanY": 0.33858939753669104
+      }
+    },
+    "faceMinusSeamMedian": 0.10183987834877134,
+    "seamRelativeToFace": 0.7607850802305675
+  },
+  {
+    "camera": "courtyard",
+    "frame": "courtyard-restored.png",
+    "values": {
+      "face": {
+        "pixels": 1245,
+        "medianY": 0.42572544574949495,
+        "meanY": 0.42740908448022047
+      },
+      "seam": {
+        "pixels": 131,
+        "medianY": 0.27414225608350173,
+        "meanY": 0.2778693720867257
+      },
+      "grass": {
+        "pixels": 1596,
+        "medianY": 0.17021180414497966,
+        "meanY": 0.17016428665166042
+      },
+      "brick": {
+        "pixels": 1800,
+        "medianY": 0.3077463631150301,
+        "meanY": 0.3390783081441055
+      }
+    },
+    "faceMinusSeamMedian": 0.1515831896659932,
+    "seamRelativeToFace": 0.6439414388324167
+  }
+]
