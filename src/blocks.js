@@ -6,8 +6,8 @@ export const SHAPES = {
   S:[[1,0],[2,0],[0,1],[1,1]], Z:[[0,0],[1,0],[1,1],[2,1]], J:[[0,0],[0,1],[1,1],[2,1]], L:[[2,0],[0,1],[1,1],[2,1]],
 };
 export const COLORS = { I:'#58d9ec', O:'#ffd25e', T:'#c89aff', S:'#73e66b', Z:'#f17a7a', J:'#6f8cff', L:'#ffa65a' };
-const BOX = { I:4, O:4 };
-const KICKS = [[0,0],[-1,0],[1,0],[-2,0],[2,0],[0,-1]];
+export const BOX = { I:4, O:4 };
+export const KICKS = [[0,0],[-1,0],[1,0],[-2,0],[2,0],[0,-1]];
 
 /** Line clears score lineScores[n] × level; the level rises every linesPerLevel lines and gravity speeds up. */
 export class BlocksGame {

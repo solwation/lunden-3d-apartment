@@ -1,0 +1,202 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "screen": "pc-lime",
+  "shots": {
+    "lime-ready": [
+      1280,
+      720
+    ],
+    "lime-playing": [
+      1280,
+      720
+    ],
+    "lime-record": [
+      1280,
+      720
+    ]
+  },
+  "use": [
+    {
+      "expected": true,
+      "startedAt": 2.206,
+      "frames": [
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "expected": false,
+      "startedAt": 5.923,
+      "frames": [
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "expected": true,
+      "startedAt": 6.66,
+      "frames": [
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "expected": false,
+      "startedAt": 7.239,
+      "frames": [
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "expected": true,
+      "startedAt": 7.432,
+      "frames": [
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "expected": false,
+      "startedAt": 7.669,
+      "frames": [
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    }
+  ],
+  "walkingBeforeCm": 23.954,
+  "movement": {
+    "spawnX": 3,
+    "startX": 3,
+    "dx": -1,
+    "targetX": 2,
+    "directX": 2,
+    "restoredX": 3,
+    "session": true,
+    "physicalLeft": [
+      3,
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+    ]
+  },
+  "firstDrop": {
+    "before": {
+      "Score": 1,
+      "Pieces": 0,
+      "Piece": 1,
+      "PieceY": 2,
+      "Running": true
+    },
+    "targetY": 18,
+    "frames": [
+      [
+        false,
+        1,
+        0,
+        2
+      ],
+      [
+        false,
+        1,
+        0,
+        2
+      ],
+      [
+        true,
+        33,
+        1,
+        0
+      ],
+      [
+        true,
+        33,
+        1,
+        0
+      ]
+    ],
+    "after": {
+      "Score": 33,
+      "Pieces": 1,
+      "Piece": 4,
+      "PieceY": 0,
+      "Running": true
+    }
+  },
+  "firstDropScore": 33,
+  "round": {
+    "Score": 187,
+    "Lines": 0,
+    "Level": 1,
+    "Pieces": 11,
+    "BestScore": 187
+  },
+  "walkingAfterCm": 21.903,
+  "savedRecord": 187,
+  "preparedLineClear": {
+    "score": 136,
+    "lines": 1,
+    "pieces": 1,
+    "seededBottomHoles": [
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  "quickUseSeconds": 0.237
+}

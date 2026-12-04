@@ -503,13 +503,7 @@
             "version": { "const": 1 },
             "arrived": { "$ref": "#/$defs/vec3" }, "outside": { "$ref": "#/$defs/vec3" },
             "entrance": { "$ref": "#/$defs/clubhousePortal" }, "exit": { "$ref": "#/$defs/clubhousePortal" },
-            "boxes": { "type": "array", "minItems": 1, "items": {
-              "type": "object", "additionalProperties": false, "required": ["role", "colour", "min", "max", "blocks"],
-              "properties": {
-                "role": { "type": "string" }, "colour": { "$ref": "#/$defs/clubhouseColor" },
-                "min": { "$ref": "#/$defs/vec3" }, "max": { "$ref": "#/$defs/vec3" }, "blocks": { "type": "boolean" }
-              }
-            } },
+            "boxes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/clubhouseBox" } },
             "ceilingLights": { "type": "array", "minItems": 1, "items": {
               "type": "object", "additionalProperties": false, "required": ["at", "colour"],
               "properties": { "at": { "$ref": "#/$defs/vec3" }, "colour": { "$ref": "#/$defs/clubhouseColor" } }
@@ -522,6 +516,46 @@
               }
             } },
             "source": { "type": "string" }
+          }
+        },
+        "clubhouseBlocks": {
+          "type": "object", "additionalProperties": false,
+          "description": "#2353: the Lime physical monitor and the web Klossar rules used in Unreal.",
+          "required": ["version", "station", "label", "title", "board", "boxes", "screen", "canvas", "rules", "source"],
+          "properties": {
+            "version": { "const": 1 }, "station": { "const": "pc-lime" }, "board": { "const": "klossar" },
+            "label": { "type": "string" }, "title": { "type": "string" }, "source": { "type": "string" },
+            "boxes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/clubhouseBox" } },
+            "canvas": { "$ref": "#/$defs/clubhouseSize2" },
+            "screen": { "type": "object", "additionalProperties": false,
+              "required": ["centre", "yaw", "sizeCm", "approach"], "properties": {
+                "centre": { "$ref": "#/$defs/vec3" }, "approach": { "$ref": "#/$defs/vec3" },
+                "yaw": { "type": "number", "minimum": -180, "maximum": 180 },
+                "sizeCm": { "$ref": "#/$defs/clubhouseSize2" }
+              }
+            },
+            "rules": { "type": "object", "additionalProperties": false,
+              "required": ["cols", "rows", "startMs", "levelFactor", "minMs", "linesPerLevel", "lineScores", "softDrop", "hardDrop", "kicks", "pieces"],
+              "properties": {
+                "cols": { "type": "integer", "minimum": 4 }, "rows": { "type": "integer", "minimum": 4 },
+                "startMs": { "type": "integer", "minimum": 1 }, "minMs": { "type": "integer", "minimum": 1 },
+                "levelFactor": { "type": "number", "minimum": 0.001, "maximum": 1 },
+                "linesPerLevel": { "type": "integer", "minimum": 1 },
+                "lineScores": { "type": "array", "minItems": 5, "maxItems": 5, "items": { "type": "integer", "minimum": 0 } },
+                "softDrop": { "type": "integer", "minimum": 0 }, "hardDrop": { "type": "integer", "minimum": 0 },
+                "kicks": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/clubhouseCell2" } },
+                "pieces": { "type": "array", "minItems": 7, "maxItems": 7, "items": {
+                  "type": "object", "additionalProperties": false, "required": ["id", "colour", "box", "turns"],
+                  "properties": {
+                    "id": { "enum": ["I", "O", "T", "S", "Z", "J", "L"] }, "colour": { "$ref": "#/$defs/clubhouseColor" },
+                    "box": { "type": "integer", "minimum": 3, "maximum": 4 },
+                    "turns": { "type": "array", "minItems": 4, "maxItems": 4, "items": {
+                      "type": "array", "minItems": 4, "maxItems": 4, "items": { "$ref": "#/$defs/clubhouseCell2" }
+                    } }
+                  }
+                } }
+              }
+            }
           }
         },
         "courtyardCat": {
@@ -693,6 +727,14 @@
   },
   "$defs": {
     "clubhouseColor": { "type": "integer", "minimum": 0, "maximum": 16777215 },
+    "clubhouseBox": { "type": "object", "additionalProperties": false, "required": ["role", "colour", "min", "max", "blocks"],
+      "properties": {
+        "role": { "type": "string" }, "colour": { "$ref": "#/$defs/clubhouseColor" },
+        "min": { "$ref": "#/$defs/vec3" }, "max": { "$ref": "#/$defs/vec3" }, "blocks": { "type": "boolean" }
+      }
+    },
+    "clubhouseSize2": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0.001 } },
+    "clubhouseCell2": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer" } },
     "clubhousePortal": {
       "type": "object", "additionalProperties": false, "required": ["center", "extent"],
       "properties": { "center": { "$ref": "#/$defs/vec3" }, "extent": { "$ref": "#/$defs/vec3" } }

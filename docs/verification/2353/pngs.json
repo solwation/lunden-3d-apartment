@@ -1,0 +1,20 @@
+{
+  "lime-playing.png": {
+    "width": 1280,
+    "height": 720,
+    "bytes": 612111,
+    "sha256": "c3250199e45ab9292007166a064595571a86383a0deb731c8ee07a5bfd35733c"
+  },
+  "lime-ready.png": {
+    "width": 1280,
+    "height": 720,
+    "bytes": 585360,
+    "sha256": "1fab9d92045eef4632b623cd9946ff9eaa2c7335f1168df04e80994ff8829503"
+  },
+  "lime-record.png": {
+    "width": 1280,
+    "height": 720,
+    "bytes": 660050,
+    "sha256": "c964f81114190618017a540ef87e052a41e0559fc9cd1266c3a404cf19adec07"
+  }
+}

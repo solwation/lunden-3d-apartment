@@ -1,0 +1,144 @@
+"""Pay the draw cost for the physical Lime monitor only while it is in use."""
+
+import unreal as u
+import player_parts as pp
+from clubhouse_blocks_rules import arithmetic, column_row
+from build_clubhouse import rgb_linear
+
+RENDER = "KismetRenderingLibrary:"
+CANVAS = "Canvas:"
+FORMAT = "RTF_RGBA8_SRGB"
+MEL = u.MaterialEditingLibrary
+SECONDARY_TEXT = 0x9FB0C8
+PRIMARY_TEXT = 0xE9F1FF
+
+
+def color(code):
+    value = rgb_linear(code)
+    return f"(R={value.r},G={value.g},B={value.b},A=1)"
+
+
+def create_material(package):
+    folder, name = package.rsplit("/", 1)
+    if pp.ASSETS.does_asset_exist(package):
+        return pp.ASSETS.load_asset(package)
+    material = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+    material.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
+    frame = MEL.create_material_expression(material, u.MaterialExpressionTextureSampleParameter2D, -350, 0)
+    frame.set_editor_properties({"parameter_name": "Board",
+                                 "texture": u.load_asset("/Engine/EngineResources/DefaultTexture"),
+                                 "sampler_type": u.MaterialSamplerType.SAMPLERTYPE_COLOR})
+    if not MEL.connect_material_property(frame, "RGB", u.MaterialProperty.MP_EMISSIVE_COLOR):
+        raise RuntimeError("Could not bind the Lime monitor canvas material")
+    MEL.recompile_material(material)
+    if not pp.ASSETS.save_loaded_asset(material, only_if_is_dirty=False):
+        raise RuntimeError("Could not save the Lime monitor material")
+    return material
+
+
+def vector2(g, x, y):
+    if isinstance(x, (int, float)) and isinstance(y, (int, float)):
+        return f"(X={x},Y={y})"
+    return g.op("MakeVector2D", X=x, Y=y)
+
+
+def rectangle(g, canvas, x, y, w, h, shade):
+    g.run(CANVAS + "K2_DrawTexture", canvas, ScreenPosition=vector2(g, x, y),
+          ScreenSize=vector2(g, w, h), RenderColor=shade)
+
+
+def text(g, canvas, words, x, y, size, shade=PRIMARY_TEXT):
+    g.run(CANVAS + "K2_DrawText", canvas, RenderFont=g.get("Font"), RenderText=words,
+          ScreenPosition=vector2(g, x, y), Scale=vector2(g, size, size), RenderColor=color(shade))
+
+
+def coordinate(g, value, cell, offset):
+    scaled = g.op("Multiply_DoubleDouble", A=value, B=cell)
+    return g.op("Add_DoubleDouble", A=scaled, B=offset)
+
+
+def tinted(g, index, alpha=1):
+    tint = g.item(g.get("Palette"), index)
+    if alpha == 1:
+        return tint
+    channels = g.node_of("KismetMathLibrary:BreakColor", InColor=tint)
+    return g.op("MakeColor", R=pp.out(channels, "R"), G=pp.out(channels, "G"), B=pp.out(channels, "B"), A=alpha)
+
+
+def caption(g, label, value):
+    digits = g.pure("KismetStringLibrary:Conv_IntToString", InInt=value)
+    return g.pure("KismetStringLibrary:Concat_StrStr", A=label, B=digits)
+
+
+def install(bp, spec, method):
+    w, h = spec["canvas"]
+    cols, rows = spec["rules"]["cols"], spec["rules"]["rows"]
+    cell = int(h * .92 / rows)
+    bw, bh = cell * cols, cell * rows
+    ox, oy = round(w * .36 - bw / 2), round((h - bh) / 2)
+    sidebar = ox + bw + round(w * .05)
+
+    g, _ = pp.function(bp, "InitMonitor")
+    target = g.pure(RENDER + "CreateRenderTarget2D", Width=w, Height=h, Format=FORMAT)
+    g.set("RenderTarget", target)
+    component = g.pure("Actor:GetComponentByClass", g.get("Surface"), ComponentClass="/Script/Engine.StaticMeshComponent")
+    picked = g.cast(component, ("CastToActorComponent",), u.ActorComponent.static_class(), u.StaticMeshComponent.static_class())
+    mid = g.pure("PrimitiveComponent:CreateDynamicMaterialInstance", picked, ElementIndex=0)
+    g.run("MaterialInstanceDynamic:SetTextureParameterValue", mid, ParameterName="Board", Value=g.get("RenderTarget"))
+
+    g, _ = pp.function(bp, "DrawMonitor")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("RenderTarget")))
+    drawing = g.node_of(RENDER + "BeginDrawCanvasToRenderTarget", TextureRenderTarget=g.get("RenderTarget"))
+    canvas = pp.out(drawing, "Canvas")
+    rectangle(g, canvas, 0, 0, w, h, color(0x0A1220))
+    rectangle(g, canvas, 0, 0, w, max(3, h // 42), color(0x94E76B))
+    idle = g.branch(g.get("Session"))
+    rested = g.fork(idle, 1100)
+    text(rested, canvas, "KLOSSAR", round(w * .23), round(h * .23), 4.2, 0x94E76B)
+    text(rested, canvas, "E   ·   DATOR LIME", round(w * .23), round(h * .55), 2.5)
+    rested.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
+
+    rectangle(g, canvas, ox - 2, oy - 2, bw + 4, bh + 4, color(0x94E76B))
+    rectangle(g, canvas, ox, oy, bw, bh, color(0x111C2E))
+    i, done = g.count(0, cols * rows - 1)
+    value = g.item(g.get("Cells"), i)
+    g.branch(arithmetic(g, "Greater", value, 0))
+    x, y = arithmetic(g, "Percent", i, cols), arithmetic(g, "Divide", i, cols)
+    rectangle(g, canvas, coordinate(g, x, cell, ox + 1), coordinate(g, y, cell, oy + 1),
+              cell - 2, cell - 2, tinted(g, arithmetic(g, "Subtract", value, 1)))
+
+    g = g.fork(done, 1800)
+    stopped = g.branch(g.get("Running"))
+    running = g
+    ghost = running.pure(method + "FindDrop", result="LandingY")
+    i, ghosts_done = running.count(0, 3)
+    x, y = column_row(running, running.get("Piece"), running.get("Turn"), i, running.get("PieceX"), ghost)
+    running.branch(arithmetic(running, "GreaterEqual", y, 0))
+    rectangle(running, canvas, coordinate(running, x, cell, ox + 1), coordinate(running, y, cell, oy + 1),
+              cell - 2, cell - 2, tinted(running, running.get("Piece"), .25))
+    running = running.fork(ghosts_done, 2600)
+    i, piece_done = running.count(0, 3)
+    x, y = column_row(running, running.get("Piece"), running.get("Turn"), i, running.get("PieceX"), running.get("PieceY"))
+    running.branch(arithmetic(running, "GreaterEqual", y, 0))
+    rectangle(running, canvas, coordinate(running, x, cell, ox + 1), coordinate(running, y, cell, oy + 1),
+              cell - 2, cell - 2, tinted(running, running.get("Piece")))
+    running = running.fork(piece_done, 3400)
+    text(running, canvas, "Nästa", sidebar, oy, 1.9, SECONDARY_TEXT)
+    i, preview_done = running.count(0, 3)
+    x, y = column_row(running, running.get("Next"), 0, i, 0, 0)
+    preview_cell = cell * .8
+    rectangle(running, canvas, coordinate(running, x, preview_cell, sidebar), coordinate(running, y, preview_cell, oy + round(h / 12)),
+              preview_cell - 2, preview_cell - 2, tinted(running, running.get("Next")))
+    running = running.fork(preview_done, 4200)
+    for row, name, label in ((.36, "Score", "Poäng  "), (.57, "Lines", "Rader  "), (.76, "Level", "Nivå  ")):
+        text(running, canvas, caption(running, label, running.get(name)), sidebar, oy + h * row, 2.1)
+    running.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
+
+    paused = g.fork(stopped, 5000)
+    text(paused, canvas, "KLOSSAR", sidebar, oy + h * .04, 2.55, 0x94E76B)
+    text(paused, canvas, caption(paused, "Poäng  ", paused.get("Score")), sidebar, oy + h * .24, 1.95)
+    text(paused, canvas, caption(paused, "Rekord  ", paused.get("BestScore")), sidebar, oy + h * .40, 1.95)
+    text(paused, canvas, "Mellanslag · spela", sidebar, oy + h * .61, 1.65, SECONDARY_TEXT)
+    text(paused, canvas, "Pilar · flytta och vrid", sidebar, oy + h * .72, 1.65, SECONDARY_TEXT)
+    text(paused, canvas, "E · lämna", sidebar, oy + h * .83, 1.65, SECONDARY_TEXT)
+    paused.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))

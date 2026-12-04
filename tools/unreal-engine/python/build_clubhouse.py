@@ -145,6 +145,7 @@ def solid(actors, cube, row, index, shared_mats):
         shared_mats[shade] = material(shade)
     component.set_material(0, shared_mats[shade])
     component.set_collision_profile_name("BlockAll" if row["blocks"] else "NoCollision")
+    return actor
 
 
 def lights(actors, spec, cube):

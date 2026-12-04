@@ -1398,7 +1398,9 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   }
   if (wanted.includes('gard')) {
     const { clubhouseMeasurements } = await import('./export-clubhouse.js');
+    const { clubhouseBlocksMeasurements } = await import('./export-clubhouse-blocks.js');
     measurements.interaction.clubhouse = clubhouseMeasurements();
+    measurements.interaction.clubhouseBlocks = clubhouseBlocksMeasurements();
   }
   if (campus) {
     const { FOOTBALL_BALL_ZONE, exportFootballBall, footballMeasurements } = await import('./export-football.js');
