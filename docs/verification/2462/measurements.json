@@ -1,0 +1,3704 @@
+{
+  "sourceCommit": "c1dc2436d05925ed232f7556126aca72abc9b1e9",
+  "patioGLBSha256": "6770f362039e8b3bda62e80c98ef756bb7717feacfe10931703bdbb075b20979",
+  "materialMapSha256": "92a25125518aba24feec49a767a5abd36740e33d535413e11bcc0c5e1ec0c801",
+  "testedAuthoritativeAssets": 295,
+  "render": {
+    "size": [
+      1440,
+      810
+    ],
+    "hours": 14,
+    "dates": [
+      "2026-01-15",
+      "2026-06-21"
+    ],
+    "web": {
+      "poseMeters": [
+        1.4,
+        1.62,
+        13.4
+      ],
+      "yawDegrees": 180,
+      "pitchDegrees": -12,
+      "verticalFovDegrees": 72
+    },
+    "unreal": {
+      "poseCentimeters": [
+        140,
+        1340,
+        162
+      ],
+      "yawDegrees": 90,
+      "pitchDegrees": -12,
+      "horizontalFovDegrees": 104.50486444392199
+    }
+  },
+  "luminance": "Linear sRGB Rec.709 (0.2126 R + 0.7152 G + 0.0722 B) after inverse sRGB OETF",
+  "meanRatioAcceptance": [
+    0.8,
+    1.25
+  ],
+  "controlTolerance": {
+    "relative": 0.05,
+    "absoluteFloor": 4e-05,
+    "statistics": [
+      "mean",
+      "p50"
+    ]
+  },
+  "material": {
+    "meshParts": [
+      "furn_weberkettle_l0_x278_z1596__1",
+      "furn_weberkettle_l0_x278_z1596__2"
+    ],
+    "enamelLinearRgb": [
+      0.00699541,
+      0.00749903,
+      0.00856813
+    ],
+    "roughness": 0.38,
+    "metalness": 0.15,
+    "enamelVertices": [
+      3024,
+      2880
+    ],
+    "otherVertices": 9036
+  },
+  "webFill": {
+    "directionWebUnit": [
+      0.7155417527999327,
+      0.5366563145999496,
+      -0.4472135954999579
+    ],
+    "colorLinearRgb": [
+      0.9046611743890203,
+      0.9215818562755338,
+      1.0
+    ],
+    "clearIntensity": 0.35,
+    "overcastIntensity": 0.9,
+    "predictedHotspot": [
+      431,
+      466
+    ]
+  },
+  "stock": {
+    "resolution": [
+      1440,
+      810
+    ],
+    "regions": {
+      "lid": [
+        478,
+        452,
+        42,
+        14
+      ],
+      "bowl": [
+        479,
+        508,
+        42,
+        14
+      ],
+      "leftGlint": [
+        427,
+        466,
+        12,
+        10
+      ],
+      "table": [
+        340,
+        473,
+        24,
+        7
+      ]
+    },
+    "seasons": {
+      "january": {
+        "web": {
+          "lid": {
+            "n": 1837,
+            "mean": 0.0008739484880589683,
+            "p10": 0.0006301827232440963,
+            "p50": 0.0009337097067929339,
+            "p90": 0.00095562435500516,
+            "p99": 0.001866764057470705
+          },
+          "bowl": {
+            "n": 1837,
+            "mean": 0.00043751043632177716,
+            "p10": 0.0002828264432708068,
+            "p50": 0.0003266557396952589,
+            "p90": 0.0005863534268196443,
+            "p99": 0.0006301827232440963
+          },
+          "leftGlint": {
+            "n": 373,
+            "mean": 0.00941896395839765,
+            "p10": 0.0017866690706476532,
+            "p50": 0.005602075705083556,
+            "p90": 0.02378458672792227,
+            "p99": 0.035817587172962836
+          },
+          "table": {
+            "n": 515,
+            "mean": 0.01279709162722652,
+            "p10": 0.012344593196202324,
+            "p50": 0.013037473173261888,
+            "p90": 0.013037473173261888,
+            "p99": 0.01375277492840949
+          }
+        },
+        "unreal": {
+          "lid": {
+            "n": 1837,
+            "mean": 0.0005858650077867902,
+            "p10": 0.0005644387786074181,
+            "p50": 0.0005863534268196443,
+            "p90": 0.0005863534268196443,
+            "p99": 0.0006082680750318703
+          },
+          "bowl": {
+            "n": 1837,
+            "mean": 0.0003441558389387286,
+            "p10": 0.0003035269835488375,
+            "p50": 0.0003035269835488375,
+            "p90": 0.0003035269835488375,
+            "p99": 0.0003254416317610636
+          },
+          "leftGlint": {
+            "n": 373,
+            "mean": 0.000548668395387106,
+            "p10": 0.0003473562799732896,
+            "p50": 0.0005644387786074181,
+            "p90": 0.0005863534268196443,
+            "p99": 0.0005863534268196443
+          },
+          "table": {
+            "n": 515,
+            "mean": 0.015059549899393673,
+            "p10": 0.01449070343341888,
+            "p50": 0.0152514608800771,
+            "p90": 0.015531285611919337,
+            "p99": 0.016111371735371905
+          }
+        },
+        "ratios": {
+          "lid": 0.6279825759053378,
+          "bowl": 0.9291953168556032,
+          "leftGlint": 0.10075529291673493,
+          "table": 1.169817239689958
+        },
+        "meanRatios": {
+          "lid": 0.6703656059729459,
+          "bowl": 0.786623153111738,
+          "leftGlint": 0.05825145926988399,
+          "table": 1.1767947232130187
+        }
+      },
+      "june": {
+        "web": {
+          "lid": {
+            "n": 1837,
+            "mean": 0.02130651781666212,
+            "p10": 0.0006301827232440963,
+            "p50": 0.002627858687226644,
+            "p90": 0.05434146487907429,
+            "p99": 0.30485223333099065
+          },
+          "bowl": {
+            "n": 1837,
+            "mean": 0.0004469568834054241,
+            "p10": 0.0002828264432708068,
+            "p50": 0.0005437382383293875,
+            "p90": 0.0005863534268196443,
+            "p99": 0.0006301827232440963
+          },
+          "leftGlint": {
+            "n": 373,
+            "mean": 0.010653596361608767,
+            "p10": 0.001866764057470705,
+            "p50": 0.0065620479051475816,
+            "p90": 0.02642534184384516,
+            "p99": 0.03832413283261917
+          },
+          "table": {
+            "n": 515,
+            "mean": 0.012689733576650535,
+            "p10": 0.012215474836781036,
+            "p50": 0.012904867085205192,
+            "p90": 0.013037473173261888,
+            "p99": 0.01375277492840949
+          }
+        },
+        "unreal": {
+          "lid": {
+            "n": 1837,
+            "mean": 0.009183879734997976,
+            "p10": 0.0005863534268196443,
+            "p50": 0.0013212529593880896,
+            "p90": 0.020055395015155016,
+            "p99": 0.1345853299533146
+          },
+          "bowl": {
+            "n": 1837,
+            "mean": 0.0003093247620089067,
+            "p10": 0.0003035269835488375,
+            "p50": 0.0003035269835488375,
+            "p90": 0.0003254416317610636,
+            "p99": 0.0003254416317610636
+          },
+          "leftGlint": {
+            "n": 373,
+            "mean": 0.0007449136445388168,
+            "p10": 0.0005425241303951921,
+            "p50": 0.000607053967097675,
+            "p90": 0.0012567231226856066,
+            "p99": 0.0018199477933588295
+          },
+          "table": {
+            "n": 515,
+            "mean": 0.015327554137635192,
+            "p10": 0.013804150369164983,
+            "p50": 0.015325771082390565,
+            "p90": 0.01603524677965925,
+            "p99": 0.018747895788595426
+          }
+        },
+        "ratios": {
+          "lid": 0.5027869138513291,
+          "bowl": 0.5582226191805293,
+          "leftGlint": 0.09250983471508538,
+          "table": 1.1875961977137155
+        },
+        "meanRatios": {
+          "lid": 0.43103616527220606,
+          "bowl": 0.6920684600539544,
+          "leftGlint": 0.06992133165690254,
+          "table": 1.207870444643402
+        }
+      }
+    }
+  },
+  "neutral": [
+    {
+      "season": "january",
+      "variant": "mic-copy",
+      "region": "lid",
+      "stat": "mean",
+      "stock": 0.0005858292190308641,
+      "candidate": 0.0005862172775357977,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "mic-copy",
+      "region": "lid",
+      "stat": "p50",
+      "stock": 0.0005863534268196443,
+      "candidate": 0.0005863534268196443,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "mic-copy",
+      "region": "bowl",
+      "stat": "mean",
+      "stock": 0.0003032168143308142,
+      "candidate": 0.0003031571664042703,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "mic-copy",
+      "region": "bowl",
+      "stat": "p50",
+      "stock": 0.0003035269835488375,
+      "candidate": 0.0003035269835488375,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "mic-copy",
+      "region": "leftGlint",
+      "stat": "mean",
+      "stock": 0.0005618834557287587,
+      "candidate": 0.0005597905029092208,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "mic-copy",
+      "region": "leftGlint",
+      "stat": "p50",
+      "stock": 0.0005644387786074181,
+      "candidate": 0.0005644387786074181,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "mic-copy",
+      "region": "chrome",
+      "stat": "mean",
+      "stock": 0.35879482075572566,
+      "candidate": 0.35703246571425495,
+      "tolerance": 0.017939741037786283,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "mic-copy",
+      "region": "chrome",
+      "stat": "p50",
+      "stock": 0.3697397478654412,
+      "candidate": 0.3697397478654412,
+      "tolerance": 0.01848698739327206,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "mic-copy",
+      "region": "handle",
+      "stat": "mean",
+      "stock": 3.334004287718021e-05,
+      "candidate": 3.2186640339694626e-05,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "mic-copy",
+      "region": "handle",
+      "stat": "p50",
+      "stock": 2.191464821222607e-05,
+      "candidate": 2.191464821222607e-05,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "mic-copy",
+      "region": "table",
+      "stat": "mean",
+      "stock": 0.015015440248660089,
+      "candidate": 0.014747017209350446,
+      "tolerance": 0.0007507720124330045,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "mic-copy",
+      "region": "table",
+      "stat": "p50",
+      "stock": 0.0152514608800771,
+      "candidate": 0.0152514608800771,
+      "tolerance": 0.000762573044003855,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "neutral-graph",
+      "region": "lid",
+      "stat": "mean",
+      "stock": 0.0005858292190308641,
+      "candidate": 0.000585651398813284,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "neutral-graph",
+      "region": "lid",
+      "stat": "p50",
+      "stock": 0.0005863534268196443,
+      "candidate": 0.0005863534268196443,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "neutral-graph",
+      "region": "bowl",
+      "stat": "mean",
+      "stock": 0.0003032168143308142,
+      "candidate": 0.0003031571664042703,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "neutral-graph",
+      "region": "bowl",
+      "stat": "p50",
+      "stock": 0.0003035269835488375,
+      "candidate": 0.0003035269835488375,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "neutral-graph",
+      "region": "leftGlint",
+      "stat": "mean",
+      "stock": 0.0005618834557287587,
+      "candidate": 0.0005597849694414245,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "neutral-graph",
+      "region": "leftGlint",
+      "stat": "p50",
+      "stock": 0.0005644387786074181,
+      "candidate": 0.0005644387786074181,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "neutral-graph",
+      "region": "chrome",
+      "stat": "mean",
+      "stock": 0.35879482075572566,
+      "candidate": 0.3575327182792856,
+      "tolerance": 0.017939741037786283,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "neutral-graph",
+      "region": "chrome",
+      "stat": "p50",
+      "stock": 0.3697397478654412,
+      "candidate": 0.3697397478654412,
+      "tolerance": 0.01848698739327206,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "neutral-graph",
+      "region": "handle",
+      "stat": "mean",
+      "stock": 3.334004287718021e-05,
+      "candidate": 3.449344541466579e-05,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "neutral-graph",
+      "region": "handle",
+      "stat": "p50",
+      "stock": 2.191464821222607e-05,
+      "candidate": 2.191464821222607e-05,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "neutral-graph",
+      "region": "table",
+      "stat": "mean",
+      "stock": 0.015015440248660089,
+      "candidate": 0.014758685590300306,
+      "tolerance": 0.0007507720124330045,
+      "ok": true
+    },
+    {
+      "season": "january",
+      "variant": "neutral-graph",
+      "region": "table",
+      "stat": "p50",
+      "stock": 0.0152514608800771,
+      "candidate": 0.0152514608800771,
+      "tolerance": 0.000762573044003855,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "mic-copy",
+      "region": "lid",
+      "stat": "mean",
+      "stock": 0.009158532102460714,
+      "candidate": 0.009186985087433543,
+      "tolerance": 0.0004579266051230357,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "mic-copy",
+      "region": "lid",
+      "stat": "p50",
+      "stock": 0.0013212529593880896,
+      "candidate": 0.0013212529593880896,
+      "tolerance": 6.606264796940448e-05,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "mic-copy",
+      "region": "bowl",
+      "stat": "mean",
+      "stock": 0.00030865670523161533,
+      "candidate": 0.0003095514241297734,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "mic-copy",
+      "region": "bowl",
+      "stat": "p50",
+      "stock": 0.0003035269835488375,
+      "candidate": 0.0003035269835488375,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "mic-copy",
+      "region": "leftGlint",
+      "stat": "mean",
+      "stock": 0.0007528278054803782,
+      "candidate": 0.0007504998430285375,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "mic-copy",
+      "region": "leftGlint",
+      "stat": "p50",
+      "stock": 0.000607053967097675,
+      "candidate": 0.000607053967097675,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "mic-copy",
+      "region": "chrome",
+      "stat": "mean",
+      "stock": 0.8691225076851876,
+      "candidate": 0.8676086348431826,
+      "tolerance": 0.043456125384259386,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "mic-copy",
+      "region": "chrome",
+      "stat": "p50",
+      "stock": 0.9144271105752617,
+      "candidate": 0.9144271105752617,
+      "tolerance": 0.04572135552876309,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "mic-copy",
+      "region": "handle",
+      "stat": "mean",
+      "stock": 0.00015791071194650255,
+      "candidate": 0.000183068306351382,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "mic-copy",
+      "region": "handle",
+      "stat": "p50",
+      "stock": 0.00023899714684635464,
+      "candidate": 0.00023899714684635464,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "mic-copy",
+      "region": "table",
+      "stat": "mean",
+      "stock": 0.01498713789903157,
+      "candidate": 0.014958749853609581,
+      "tolerance": 0.0007493568949515786,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "mic-copy",
+      "region": "table",
+      "stat": "p50",
+      "stock": 0.015325771082390565,
+      "candidate": 0.015325771082390565,
+      "tolerance": 0.0007662885541195283,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "neutral-graph",
+      "region": "lid",
+      "stat": "mean",
+      "stock": 0.009158532102460714,
+      "candidate": 0.009168100954486665,
+      "tolerance": 0.0004579266051230357,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "neutral-graph",
+      "region": "lid",
+      "stat": "p50",
+      "stock": 0.0013212529593880896,
+      "candidate": 0.0012567231226856066,
+      "tolerance": 6.606264796940448e-05,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "neutral-graph",
+      "region": "bowl",
+      "stat": "mean",
+      "stock": 0.00030865670523161533,
+      "candidate": 0.0003089668744496435,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "neutral-graph",
+      "region": "bowl",
+      "stat": "p50",
+      "stock": 0.0003035269835488375,
+      "candidate": 0.0003035269835488375,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "neutral-graph",
+      "region": "leftGlint",
+      "stat": "mean",
+      "stock": 0.0007528278054803782,
+      "candidate": 0.000746496379077697,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "neutral-graph",
+      "region": "leftGlint",
+      "stat": "p50",
+      "stock": 0.000607053967097675,
+      "candidate": 0.000607053967097675,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "neutral-graph",
+      "region": "chrome",
+      "stat": "mean",
+      "stock": 0.8691225076851876,
+      "candidate": 0.8674639532911123,
+      "tolerance": 0.043456125384259386,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "neutral-graph",
+      "region": "chrome",
+      "stat": "p50",
+      "stock": 0.9144271105752617,
+      "candidate": 0.9144271105752617,
+      "tolerance": 0.04572135552876309,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "neutral-graph",
+      "region": "handle",
+      "stat": "mean",
+      "stock": 0.00015791071194650255,
+      "candidate": 0.00019680050609130728,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "neutral-graph",
+      "region": "handle",
+      "stat": "p50",
+      "stock": 0.00023899714684635464,
+      "candidate": 0.00023899714684635464,
+      "tolerance": 4e-05,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "neutral-graph",
+      "region": "table",
+      "stat": "mean",
+      "stock": 0.01498713789903157,
+      "candidate": 0.014778527049484664,
+      "tolerance": 0.0007493568949515786,
+      "ok": true
+    },
+    {
+      "season": "june",
+      "variant": "neutral-graph",
+      "region": "table",
+      "stat": "p50",
+      "stock": 0.015325771082390565,
+      "candidate": 0.0152514608800771,
+      "tolerance": 0.0007662885541195283,
+      "ok": true
+    }
+  ],
+  "fill": {
+    "seasons": {
+      "january": {
+        "stock-before": {
+          "enamelRatio": {
+            "lid": 0.6701894387856728,
+            "bowl": 0.6931868067126665,
+            "leftGlint": 0.0592157238835901
+          },
+          "lid": {
+            "web": {
+              "p99": 0.001866764057470705,
+              "brightTailCentroid": [
+                445.8004722156062,
+                458.1644299722947
+              ]
+            },
+            "unreal": {
+              "p99": 0.0006082680750318703,
+              "brightTailCentroid": [
+                476.78994222967526,
+                445.1436518279928
+              ]
+            }
+          },
+          "leftGlint": {
+            "web": {
+              "p99": 0.035817587172962836,
+              "brightTailCentroid": [
+                430.6886468204042,
+                465.01588482172696
+              ]
+            },
+            "unreal": {
+              "p99": 0.0005863534268196443,
+              "brightTailCentroid": [
+                428.684210526316,
+                464.9473684210525
+              ]
+            }
+          },
+          "controls": {}
+        },
+        "neutral": {
+          "enamelRatio": {
+            "lid": 0.6704189212195778,
+            "bowl": 0.6930777388201694,
+            "leftGlint": 0.05896856692852339
+          },
+          "lid": {
+            "web": {
+              "p99": 0.001866764057470705,
+              "brightTailCentroid": [
+                445.8004722156062,
+                458.1644299722947
+              ]
+            },
+            "unreal": {
+              "p99": 0.0006082680750318703,
+              "brightTailCentroid": [
+                472.88185769765516,
+                444.98091376510024
+              ]
+            }
+          },
+          "leftGlint": {
+            "web": {
+              "p99": 0.035817587172962836,
+              "brightTailCentroid": [
+                430.6886468204042,
+                465.01588482172696
+              ]
+            },
+            "unreal": {
+              "p99": 0.0005863534268196443,
+              "brightTailCentroid": [
+                430.0991668570063,
+                464.19637049847177
+              ]
+            }
+          },
+          "controls": {
+            "lid": {
+              "mean": 0.0005859116025659746,
+              "p50": 0.0005863534268196443
+            },
+            "bowl": {
+              "mean": 0.00030322874391612304,
+              "p50": 0.0003035269835488375
+            },
+            "leftGlint": {
+              "mean": 0.0005554228065781214,
+              "p50": 0.0005644387786074181
+            },
+            "chrome": {
+              "mean": 0.3578132173154531,
+              "p50": 0.3697397478654412
+            },
+            "handle": {
+              "mean": 3.334004287718021e-05,
+              "p50": 2.191464821222607e-05
+            },
+            "table": {
+              "mean": 0.014724510558199469,
+              "p50": 0.0152514608800771
+            }
+          }
+        },
+        "web-fill": {
+          "enamelRatio": {
+            "lid": 0.846773258407725,
+            "bowl": 0.6943320195838859,
+            "leftGlint": 1.2702218008062556
+          },
+          "lid": {
+            "web": {
+              "p99": 0.001866764057470705,
+              "brightTailCentroid": [
+                445.8004722156062,
+                458.1644299722947
+              ]
+            },
+            "unreal": {
+              "p99": 0.002019316719402351,
+              "brightTailCentroid": [
+                444.8122053716847,
+                457.7524978723435
+              ]
+            }
+          },
+          "leftGlint": {
+            "web": {
+              "p99": 0.035817587172962836,
+              "brightTailCentroid": [
+                430.6886468204042,
+                465.01588482172696
+              ]
+            },
+            "unreal": {
+              "p99": 0.051409084617136225,
+              "brightTailCentroid": [
+                431.3012775232556,
+                464.9983099063389
+              ]
+            }
+          },
+          "controls": {
+            "chrome": {
+              "mean": 0.35490682266274837,
+              "p50": 0.3606183552572086
+            },
+            "handle": {
+              "mean": 3.449344541466579e-05,
+              "p50": 2.191464821222607e-05
+            },
+            "table": {
+              "mean": 0.015056325175931664,
+              "p50": 0.0152514608800771
+            }
+          }
+        },
+        "native-lobe": {
+          "enamelRatio": {
+            "lid": 0.6714511951437144,
+            "bowl": 0.6930232048739209,
+            "leftGlint": 0.05966637408948321
+          },
+          "lid": {
+            "web": {
+              "p99": 0.001866764057470705,
+              "brightTailCentroid": [
+                445.8004722156062,
+                458.1644299722947
+              ]
+            },
+            "unreal": {
+              "p99": 0.0006082680750318703,
+              "brightTailCentroid": [
+                477.4609392202655,
+                446.41295337853785
+              ]
+            }
+          },
+          "leftGlint": {
+            "web": {
+              "p99": 0.035817587172962836,
+              "brightTailCentroid": [
+                430.6886468204042,
+                465.01588482172696
+              ]
+            },
+            "unreal": {
+              "p99": 0.0005863534268196443,
+              "brightTailCentroid": [
+                429.521356087056,
+                463.7236162321488
+              ]
+            }
+          },
+          "controls": {
+            "chrome": {
+              "mean": 0.3564725465079682,
+              "p50": 0.3697397478654412
+            },
+            "handle": {
+              "mean": 3.449344541466579e-05,
+              "p50": 2.191464821222607e-05
+            },
+            "table": {
+              "mean": 0.015054535223002898,
+              "p50": 0.0152514608800771
+            }
+          }
+        },
+        "stock-after": {
+          "enamelRatio": {
+            "lid": 0.671111225368919,
+            "bowl": 0.6928323360620509,
+            "leftGlint": 0.05894302875880946
+          },
+          "lid": {
+            "web": {
+              "p99": 0.001866764057470705,
+              "brightTailCentroid": [
+                445.8004722156062,
+                458.1644299722947
+              ]
+            },
+            "unreal": {
+              "p99": 0.0006082680750318703,
+              "brightTailCentroid": [
+                475.47586152135864,
+                445.4487913230168
+              ]
+            }
+          },
+          "leftGlint": {
+            "web": {
+              "p99": 0.035817587172962836,
+              "brightTailCentroid": [
+                430.6886468204042,
+                465.01588482172696
+              ]
+            },
+            "unreal": {
+              "p99": 0.0005863534268196443,
+              "brightTailCentroid": [
+                429.8421052631579,
+                463.78947368421046
+              ]
+            }
+          },
+          "controls": {
+            "lid": {
+              "mean": 0.0005865166407305682,
+              "p50": 0.0005863534268196443
+            },
+            "bowl": {
+              "mean": 0.000303121377648344,
+              "p50": 0.0003035269835488375
+            },
+            "leftGlint": {
+              "mean": 0.0005551822634780225,
+              "p50": 0.0005644387786074181
+            },
+            "chrome": {
+              "mean": 0.35776158047857803,
+              "p50": 0.3697397478654412
+            },
+            "handle": {
+              "mean": 3.449344541466579e-05,
+              "p50": 2.191464821222607e-05
+            },
+            "table": {
+              "mean": 0.014731755849425597,
+              "p50": 0.0152514608800771
+            }
+          }
+        }
+      },
+      "june": {
+        "stock-before": {
+          "enamelRatio": {
+            "lid": 0.43005207457558325,
+            "bowl": 0.6909474512909815,
+            "leftGlint": 0.07013405611950563
+          },
+          "lid": {
+            "web": {
+              "p99": 0.30485223333099065,
+              "brightTailCentroid": [
+                463.2986777922726,
+                440.94766254243166
+              ]
+            },
+            "unreal": {
+              "p99": 0.13586830357287624,
+              "brightTailCentroid": [
+                458.76947731289766,
+                442.9583982825099
+              ]
+            }
+          },
+          "leftGlint": {
+            "web": {
+              "p99": 0.03832413283261917,
+              "brightTailCentroid": [
+                430.6823192380039,
+                464.99853955113565
+              ]
+            },
+            "unreal": {
+              "p99": 0.0016247799429369271,
+              "brightTailCentroid": [
+                428.6002719412513,
+                457.44312453020297
+              ]
+            }
+          },
+          "controls": {}
+        },
+        "neutral": {
+          "enamelRatio": {
+            "lid": 0.4308840725351729,
+            "bowl": 0.6916947904662968,
+            "leftGlint": 0.07004572772864232
+          },
+          "lid": {
+            "web": {
+              "p99": 0.30485223333099065,
+              "brightTailCentroid": [
+                463.2986777922726,
+                440.94766254243166
+              ]
+            },
+            "unreal": {
+              "p99": 0.13233691257164484,
+              "brightTailCentroid": [
+                458.930345010727,
+                442.912092632644
+              ]
+            }
+          },
+          "leftGlint": {
+            "web": {
+              "p99": 0.03832413283261917,
+              "brightTailCentroid": [
+                430.6823192380039,
+                464.99853955113565
+              ]
+            },
+            "unreal": {
+              "p99": 0.0018199477933588295,
+              "brightTailCentroid": [
+                429.1489440114501,
+                457.4864567104169
+              ]
+            }
+          },
+          "controls": {
+            "lid": {
+              "mean": 0.009180639168386595,
+              "p50": 0.0012567231226856066
+            },
+            "bowl": {
+              "mean": 0.00030915774781458387,
+              "p50": 0.0003035269835488375
+            },
+            "leftGlint": {
+              "mean": 0.0007462389100761021,
+              "p50": 0.000607053967097675
+            },
+            "chrome": {
+              "mean": 0.8677452291426626,
+              "p50": 0.9144271105752617
+            },
+            "handle": {
+              "mean": 0.00016824660449156034,
+              "p50": 0.00023899714684635464
+            },
+            "table": {
+              "mean": 0.014782510350965157,
+              "p50": 0.0152514608800771
+            }
+          }
+        },
+        "web-fill": {
+          "enamelRatio": {
+            "lid": 0.4430437217133306,
+            "bowl": 0.7018896709119891,
+            "leftGlint": 1.2330972376717044
+          },
+          "lid": {
+            "web": {
+              "p99": 0.30485223333099065,
+              "brightTailCentroid": [
+                463.2986777922726,
+                440.94766254243166
+              ]
+            },
+            "unreal": {
+              "p99": 0.13555924288853563,
+              "brightTailCentroid": [
+                458.8435824584946,
+                442.95351283844053
+              ]
+            }
+          },
+          "leftGlint": {
+            "web": {
+              "p99": 0.03832413283261917,
+              "brightTailCentroid": [
+                430.6823192380039,
+                464.99853955113565
+              ]
+            },
+            "unreal": {
+              "p99": 0.05346607342362942,
+              "brightTailCentroid": [
+                431.16235406589817,
+                464.85647423913707
+              ]
+            }
+          },
+          "controls": {
+            "chrome": {
+              "mean": 0.868456681435001,
+              "p50": 0.9144271105752617
+            },
+            "handle": {
+              "mean": 0.00017048950914894229,
+              "p50": 0.00023899714684635464
+            },
+            "table": {
+              "mean": 0.01481771540315542,
+              "p50": 0.0152514608800771
+            }
+          }
+        },
+        "native-lobe": {
+          "enamelRatio": {
+            "lid": 0.3004196472576573,
+            "bowl": 0.6926823458051061,
+            "leftGlint": 0.060206644647541795
+          },
+          "lid": {
+            "web": {
+              "p99": 0.30485223333099065,
+              "brightTailCentroid": [
+                463.2986777922726,
+                440.94766254243166
+              ]
+            },
+            "unreal": {
+              "p99": 0.10886128269021968,
+              "brightTailCentroid": [
+                459.096760796788,
+                442.75741585764973
+              ]
+            }
+          },
+          "leftGlint": {
+            "web": {
+              "p99": 0.03832413283261917,
+              "brightTailCentroid": [
+                430.6823192380039,
+                464.99853955113565
+              ]
+            },
+            "unreal": {
+              "p99": 0.0012567231226856066,
+              "brightTailCentroid": [
+                428.25278607103996,
+                457.5378330868608
+              ]
+            }
+          },
+          "controls": {
+            "chrome": {
+              "mean": 0.8690431511673611,
+              "p50": 0.9144271105752617
+            },
+            "handle": {
+              "mean": 0.00013390652007910873,
+              "p50": 4.382929642445214e-05
+            },
+            "table": {
+              "mean": 0.014917918413022804,
+              "p50": 0.0152514608800771
+            }
+          }
+        },
+        "stock-after": {
+          "enamelRatio": {
+            "lid": 0.4299600475662938,
+            "bowl": 0.6927357271747715,
+            "leftGlint": 0.06982230975624945
+          },
+          "lid": {
+            "web": {
+              "p99": 0.30485223333099065,
+              "brightTailCentroid": [
+                463.2986777922726,
+                440.94766254243166
+              ]
+            },
+            "unreal": {
+              "p99": 0.13492137661863304,
+              "brightTailCentroid": [
+                458.88469211840004,
+                442.9493765424674
+              ]
+            }
+          },
+          "leftGlint": {
+            "web": {
+              "p99": 0.03832413283261917,
+              "brightTailCentroid": [
+                430.6823192380039,
+                464.99853955113565
+              ]
+            },
+            "unreal": {
+              "p99": 0.0018199477933588295,
+              "brightTailCentroid": [
+                428.70715677814076,
+                457.38962698651267
+              ]
+            }
+          },
+          "controls": {
+            "lid": {
+              "mean": 0.009160951413924132,
+              "p50": 0.0013212529593880896
+            },
+            "bowl": {
+              "mean": 0.00030962300164162604,
+              "p50": 0.0003035269835488375
+            },
+            "leftGlint": {
+              "mean": 0.0007438587051782995,
+              "p50": 0.000607053967097675
+            },
+            "chrome": {
+              "mean": 0.8687692957673472,
+              "p50": 0.9144271105752617
+            },
+            "handle": {
+              "mean": 0.00014533191474406284,
+              "p50": 0.00023899714684635464
+            },
+            "table": {
+              "mean": 0.014909301752040907,
+              "p50": 0.0152514608800771
+            }
+          }
+        }
+      }
+    },
+    "validation": [
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "lid",
+        "stat": "mean",
+        "stock": 0.0005857110467398272,
+        "candidate": 0.0005859116025659746,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "lid",
+        "stat": "p50",
+        "stock": 0.0005863534268196443,
+        "candidate": 0.0005863534268196443,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "bowl",
+        "stat": "mean",
+        "stock": 0.00030327646225735815,
+        "candidate": 0.00030322874391612304,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "bowl",
+        "stat": "p50",
+        "stock": 0.0003035269835488375,
+        "candidate": 0.0003035269835488375,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "leftGlint",
+        "stat": "mean",
+        "stock": 0.0005577507690299621,
+        "candidate": 0.0005554228065781214,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "leftGlint",
+        "stat": "p50",
+        "stock": 0.0005644387786074181,
+        "candidate": 0.0005644387786074181,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "chrome",
+        "stat": "mean",
+        "stock": 0.3556790450958747,
+        "candidate": 0.3578132173154531,
+        "tolerance": 0.017783952254793737,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "chrome",
+        "stat": "p50",
+        "stock": 0.3677771692480149,
+        "candidate": 0.3697397478654412,
+        "tolerance": 0.018388858462400747,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "handle",
+        "stat": "mean",
+        "stock": 3.449344541466579e-05,
+        "candidate": 3.334004287718021e-05,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "handle",
+        "stat": "p50",
+        "stock": 2.191464821222607e-05,
+        "candidate": 2.191464821222607e-05,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "table",
+        "stat": "mean",
+        "stock": 0.014913485981659176,
+        "candidate": 0.014724510558199469,
+        "tolerance": 0.0007456742990829589,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "table",
+        "stat": "p50",
+        "stock": 0.0152514608800771,
+        "candidate": 0.0152514608800771,
+        "tolerance": 0.000762573044003855,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "web-fill",
+        "region": "chrome",
+        "stat": "mean",
+        "stock": 0.3556790450958747,
+        "candidate": 0.35490682266274837,
+        "tolerance": 0.017783952254793737,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "web-fill",
+        "region": "chrome",
+        "stat": "p50",
+        "stock": 0.3677771692480149,
+        "candidate": 0.3606183552572086,
+        "tolerance": 0.018388858462400747,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "web-fill",
+        "region": "handle",
+        "stat": "mean",
+        "stock": 3.449344541466579e-05,
+        "candidate": 3.449344541466579e-05,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "web-fill",
+        "region": "handle",
+        "stat": "p50",
+        "stock": 2.191464821222607e-05,
+        "candidate": 2.191464821222607e-05,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "web-fill",
+        "region": "table",
+        "stat": "mean",
+        "stock": 0.014913485981659176,
+        "candidate": 0.015056325175931664,
+        "tolerance": 0.0007456742990829589,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "web-fill",
+        "region": "table",
+        "stat": "p50",
+        "stock": 0.0152514608800771,
+        "candidate": 0.0152514608800771,
+        "tolerance": 0.000762573044003855,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "native-lobe",
+        "region": "chrome",
+        "stat": "mean",
+        "stock": 0.3556790450958747,
+        "candidate": 0.3564725465079682,
+        "tolerance": 0.017783952254793737,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "native-lobe",
+        "region": "chrome",
+        "stat": "p50",
+        "stock": 0.3677771692480149,
+        "candidate": 0.3697397478654412,
+        "tolerance": 0.018388858462400747,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "native-lobe",
+        "region": "handle",
+        "stat": "mean",
+        "stock": 3.449344541466579e-05,
+        "candidate": 3.449344541466579e-05,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "native-lobe",
+        "region": "handle",
+        "stat": "p50",
+        "stock": 2.191464821222607e-05,
+        "candidate": 2.191464821222607e-05,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "native-lobe",
+        "region": "table",
+        "stat": "mean",
+        "stock": 0.014913485981659176,
+        "candidate": 0.015054535223002898,
+        "tolerance": 0.0007456742990829589,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "native-lobe",
+        "region": "table",
+        "stat": "p50",
+        "stock": 0.0152514608800771,
+        "candidate": 0.0152514608800771,
+        "tolerance": 0.000762573044003855,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "lid",
+        "stat": "mean",
+        "stock": 0.0005857110467398272,
+        "candidate": 0.0005865166407305682,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "lid",
+        "stat": "p50",
+        "stock": 0.0005863534268196443,
+        "candidate": 0.0005863534268196443,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "bowl",
+        "stat": "mean",
+        "stock": 0.00030327646225735815,
+        "candidate": 0.000303121377648344,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "bowl",
+        "stat": "p50",
+        "stock": 0.0003035269835488375,
+        "candidate": 0.0003035269835488375,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "leftGlint",
+        "stat": "mean",
+        "stock": 0.0005577507690299621,
+        "candidate": 0.0005551822634780225,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "leftGlint",
+        "stat": "p50",
+        "stock": 0.0005644387786074181,
+        "candidate": 0.0005644387786074181,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "chrome",
+        "stat": "mean",
+        "stock": 0.3556790450958747,
+        "candidate": 0.35776158047857803,
+        "tolerance": 0.017783952254793737,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "chrome",
+        "stat": "p50",
+        "stock": 0.3677771692480149,
+        "candidate": 0.3697397478654412,
+        "tolerance": 0.018388858462400747,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "handle",
+        "stat": "mean",
+        "stock": 3.449344541466579e-05,
+        "candidate": 3.449344541466579e-05,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "handle",
+        "stat": "p50",
+        "stock": 2.191464821222607e-05,
+        "candidate": 2.191464821222607e-05,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "table",
+        "stat": "mean",
+        "stock": 0.014913485981659176,
+        "candidate": 0.014731755849425597,
+        "tolerance": 0.0007456742990829589,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "table",
+        "stat": "p50",
+        "stock": 0.0152514608800771,
+        "candidate": 0.0152514608800771,
+        "tolerance": 0.000762573044003855,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "lid",
+        "stat": "mean",
+        "stock": 0.009162912189037172,
+        "candidate": 0.009180639168386595,
+        "tolerance": 0.00045814560945185863,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "lid",
+        "stat": "p50",
+        "stock": 0.0012567231226856066,
+        "candidate": 0.0012567231226856066,
+        "tolerance": 6.283615613428033e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "bowl",
+        "stat": "mean",
+        "stock": 0.00030882371942593816,
+        "candidate": 0.00030915774781458387,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "bowl",
+        "stat": "p50",
+        "stock": 0.0003035269835488375,
+        "candidate": 0.0003035269835488375,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "leftGlint",
+        "stat": "mean",
+        "stock": 0.0007471799250996302,
+        "candidate": 0.0007462389100761021,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "leftGlint",
+        "stat": "p50",
+        "stock": 0.000607053967097675,
+        "candidate": 0.000607053967097675,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "chrome",
+        "stat": "mean",
+        "stock": 0.8683811722685202,
+        "candidate": 0.8677452291426626,
+        "tolerance": 0.043419058613426015,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "chrome",
+        "stat": "p50",
+        "stock": 0.9144271105752617,
+        "candidate": 0.9144271105752617,
+        "tolerance": 0.04572135552876309,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "handle",
+        "stat": "mean",
+        "stock": 0.0001762117915440577,
+        "candidate": 0.00016824660449156034,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "handle",
+        "stat": "p50",
+        "stock": 0.00023899714684635464,
+        "candidate": 0.00023899714684635464,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "table",
+        "stat": "mean",
+        "stock": 0.015065188576760253,
+        "candidate": 0.014782510350965157,
+        "tolerance": 0.0007532594288380127,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "table",
+        "stat": "p50",
+        "stock": 0.015325771082390565,
+        "candidate": 0.0152514608800771,
+        "tolerance": 0.0007662885541195283,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "web-fill",
+        "region": "chrome",
+        "stat": "mean",
+        "stock": 0.8683811722685202,
+        "candidate": 0.868456681435001,
+        "tolerance": 0.043419058613426015,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "web-fill",
+        "region": "chrome",
+        "stat": "p50",
+        "stock": 0.9144271105752617,
+        "candidate": 0.9144271105752617,
+        "tolerance": 0.04572135552876309,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "web-fill",
+        "region": "handle",
+        "stat": "mean",
+        "stock": 0.0001762117915440577,
+        "candidate": 0.00017048950914894229,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "web-fill",
+        "region": "handle",
+        "stat": "p50",
+        "stock": 0.00023899714684635464,
+        "candidate": 0.00023899714684635464,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "web-fill",
+        "region": "table",
+        "stat": "mean",
+        "stock": 0.015065188576760253,
+        "candidate": 0.01481771540315542,
+        "tolerance": 0.0007532594288380127,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "web-fill",
+        "region": "table",
+        "stat": "p50",
+        "stock": 0.015325771082390565,
+        "candidate": 0.0152514608800771,
+        "tolerance": 0.0007662885541195283,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "native-lobe",
+        "region": "chrome",
+        "stat": "mean",
+        "stock": 0.8683811722685202,
+        "candidate": 0.8690431511673611,
+        "tolerance": 0.043419058613426015,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "native-lobe",
+        "region": "chrome",
+        "stat": "p50",
+        "stock": 0.9144271105752617,
+        "candidate": 0.9144271105752617,
+        "tolerance": 0.04572135552876309,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "native-lobe",
+        "region": "handle",
+        "stat": "mean",
+        "stock": 0.0001762117915440577,
+        "candidate": 0.00013390652007910873,
+        "tolerance": 4e-05,
+        "ok": false
+      },
+      {
+        "season": "june",
+        "variant": "native-lobe",
+        "region": "handle",
+        "stat": "p50",
+        "stock": 0.00023899714684635464,
+        "candidate": 4.382929642445214e-05,
+        "tolerance": 4e-05,
+        "ok": false
+      },
+      {
+        "season": "june",
+        "variant": "native-lobe",
+        "region": "table",
+        "stat": "mean",
+        "stock": 0.015065188576760253,
+        "candidate": 0.014917918413022804,
+        "tolerance": 0.0007532594288380127,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "native-lobe",
+        "region": "table",
+        "stat": "p50",
+        "stock": 0.015325771082390565,
+        "candidate": 0.0152514608800771,
+        "tolerance": 0.0007662885541195283,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "lid",
+        "stat": "mean",
+        "stock": 0.009162912189037172,
+        "candidate": 0.009160951413924132,
+        "tolerance": 0.00045814560945185863,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "lid",
+        "stat": "p50",
+        "stock": 0.0012567231226856066,
+        "candidate": 0.0013212529593880896,
+        "tolerance": 6.283615613428033e-05,
+        "ok": false
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "bowl",
+        "stat": "mean",
+        "stock": 0.00030882371942593816,
+        "candidate": 0.00030962300164162604,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "bowl",
+        "stat": "p50",
+        "stock": 0.0003035269835488375,
+        "candidate": 0.0003035269835488375,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "leftGlint",
+        "stat": "mean",
+        "stock": 0.0007471799250996302,
+        "candidate": 0.0007438587051782995,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "leftGlint",
+        "stat": "p50",
+        "stock": 0.000607053967097675,
+        "candidate": 0.000607053967097675,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "chrome",
+        "stat": "mean",
+        "stock": 0.8683811722685202,
+        "candidate": 0.8687692957673472,
+        "tolerance": 0.043419058613426015,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "chrome",
+        "stat": "p50",
+        "stock": 0.9144271105752617,
+        "candidate": 0.9144271105752617,
+        "tolerance": 0.04572135552876309,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "handle",
+        "stat": "mean",
+        "stock": 0.0001762117915440577,
+        "candidate": 0.00014533191474406284,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "handle",
+        "stat": "p50",
+        "stock": 0.00023899714684635464,
+        "candidate": 0.00023899714684635464,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "table",
+        "stat": "mean",
+        "stock": 0.015065188576760253,
+        "candidate": 0.014909301752040907,
+        "tolerance": 0.0007532594288380127,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "table",
+        "stat": "p50",
+        "stock": 0.015325771082390565,
+        "candidate": 0.0152514608800771,
+        "tolerance": 0.0007662885541195283,
+        "ok": true
+      }
+    ]
+  },
+  "combined": {
+    "seasons": {
+      "january": {
+        "stock-before": {
+          "enamelRatio": {
+            "lid": 0.6709064721345159,
+            "bowl": 0.693132272766418,
+            "leftGlint": 0.059376140911752806
+          },
+          "lid": {
+            "web": {
+              "p99": 0.001866764057470705,
+              "brightTailCentroid": [
+                445.8004722156062,
+                458.1644299722947
+              ]
+            },
+            "unreal": {
+              "p99": 0.0006082680750318703,
+              "brightTailCentroid": [
+                476.8749883816269,
+                444.60029082076255
+              ]
+            }
+          },
+          "leftGlint": {
+            "web": {
+              "p99": 0.035817587172962836,
+              "brightTailCentroid": [
+                430.6886468204042,
+                465.01588482172696
+              ]
+            },
+            "unreal": {
+              "p99": 0.0005863534268196443,
+              "brightTailCentroid": [
+                431.10526315789485,
+                464.6315789473684
+              ]
+            }
+          },
+          "controls": {}
+        },
+        "neutral": {
+          "enamelRatio": {
+            "lid": 0.6704449360349539,
+            "bowl": 0.692941403954548,
+            "leftGlint": 0.059357427895649816
+          },
+          "lid": {
+            "web": {
+              "p99": 0.001866764057470705,
+              "brightTailCentroid": [
+                445.8004722156062,
+                458.1644299722947
+              ]
+            },
+            "unreal": {
+              "p99": 0.0006082680750318703,
+              "brightTailCentroid": [
+                477.72926339663485,
+                444.58192610808226
+              ]
+            }
+          },
+          "leftGlint": {
+            "web": {
+              "p99": 0.035817587172962836,
+              "brightTailCentroid": [
+                430.6886468204042,
+                465.01588482172696
+              ]
+            },
+            "unreal": {
+              "p99": 0.0005863534268196443,
+              "brightTailCentroid": [
+                430.4210526315791,
+                464.6315789473684
+              ]
+            }
+          },
+          "controls": {
+            "lid": {
+              "mean": 0.0005859343381745397,
+              "p50": 0.0005863534268196443
+            },
+            "bowl": {
+              "mean": 0.00030316909598957913,
+              "p50": 0.0003035269835488375
+            },
+            "leftGlint": {
+              "mean": 0.0005590854740123129,
+              "p50": 0.0005644387786074181
+            },
+            "chrome": {
+              "mean": 0.35589695172298325,
+              "p50": 0.3677771692480149
+            },
+            "handle": {
+              "mean": 2.3068050749711657e-05,
+              "p50": 2.191464821222607e-05
+            },
+            "table": {
+              "mean": 0.014886552488168864,
+              "p50": 0.0152514608800771
+            }
+          }
+        },
+        "combined": {
+          "enamelRatio": {
+            "lid": 1.1719667021825633,
+            "bowl": 0.9358453441454677,
+            "leftGlint": 1.0651469074499187
+          },
+          "lid": {
+            "web": {
+              "p99": 0.001866764057470705,
+              "brightTailCentroid": [
+                445.8004722156062,
+                458.1644299722947
+              ]
+            },
+            "unreal": {
+              "p99": 0.0020838465561048335,
+              "brightTailCentroid": [
+                444.62462825870364,
+                457.46949089365717
+              ]
+            }
+          },
+          "leftGlint": {
+            "web": {
+              "p99": 0.035817587172962836,
+              "brightTailCentroid": [
+                430.6886468204042,
+                465.01588482172696
+              ]
+            },
+            "unreal": {
+              "p99": 0.039883722580271404,
+              "brightTailCentroid": [
+                431.0187989173862,
+                465.0016959258838
+              ]
+            }
+          },
+          "controls": {
+            "chrome": {
+              "mean": 0.3574446438575279,
+              "p50": 0.3697397478654412
+            },
+            "handle": {
+              "mean": 3.449344541466579e-05,
+              "p50": 2.191464821222607e-05
+            },
+            "table": {
+              "mean": 0.014786454530383592,
+              "p50": 0.0152514608800771
+            }
+          }
+        },
+        "stock-after": {
+          "enamelRatio": {
+            "lid": 0.6714375449280877,
+            "bowl": 0.6930504718470449,
+            "leftGlint": 0.05952467007742349
+          },
+          "lid": {
+            "web": {
+              "p99": 0.001866764057470705,
+              "brightTailCentroid": [
+                445.8004722156062,
+                458.1644299722947
+              ]
+            },
+            "unreal": {
+              "p99": 0.0006082680750318703,
+              "brightTailCentroid": [
+                476.1216283122436,
+                446.3418805178332
+              ]
+            }
+          },
+          "leftGlint": {
+            "web": {
+              "p99": 0.035817587172962836,
+              "brightTailCentroid": [
+                430.6886468204042,
+                465.01588482172696
+              ]
+            },
+            "unreal": {
+              "p99": 0.0005863534268196443,
+              "brightTailCentroid": [
+                431.42105263157896,
+                464.1052631578948
+              ]
+            }
+          },
+          "controls": {
+            "lid": {
+              "mean": 0.0005868018272159279,
+              "p50": 0.0005863534268196443
+            },
+            "bowl": {
+              "mean": 0.0003032168143308142,
+              "p50": 0.0003035269835488375
+            },
+            "leftGlint": {
+              "mean": 0.0005606607220947629,
+              "p50": 0.0005644387786074181
+            },
+            "chrome": {
+              "mean": 0.3575457314649034,
+              "p50": 0.3697397478654412
+            },
+            "handle": {
+              "mean": 3.449344541466579e-05,
+              "p50": 2.191464821222607e-05
+            },
+            "table": {
+              "mean": 0.014795759541002996,
+              "p50": 0.0152514608800771
+            }
+          }
+        }
+      },
+      "june": {
+        "stock-before": {
+          "enamelRatio": {
+            "lid": 0.42969053105467697,
+            "bowl": 0.6906538537578221,
+            "leftGlint": 0.07042270450161586
+          },
+          "lid": {
+            "web": {
+              "p99": 0.30485223333099065,
+              "brightTailCentroid": [
+                463.2986777922726,
+                440.94766254243166
+              ]
+            },
+            "unreal": {
+              "p99": 0.1345853299533146,
+              "brightTailCentroid": [
+                458.8842324435343,
+                442.91778157096417
+              ]
+            }
+          },
+          "leftGlint": {
+            "web": {
+              "p99": 0.03832413283261917,
+              "brightTailCentroid": [
+                430.6823192380039,
+                464.99853955113565
+              ]
+            },
+            "unreal": {
+              "p99": 0.0018199477933588295,
+              "brightTailCentroid": [
+                428.55445500275147,
+                457.4316772541404
+              ]
+            }
+          },
+          "controls": {}
+        },
+        "neutral": {
+          "enamelRatio": {
+            "lid": 0.43148449311629483,
+            "bowl": 0.6903602562246625,
+            "leftGlint": 0.07040046200125318
+          },
+          "lid": {
+            "web": {
+              "p99": 0.30485223333099065,
+              "brightTailCentroid": [
+                463.2986777922726,
+                440.94766254243166
+              ]
+            },
+            "unreal": {
+              "p99": 0.13492137661863304,
+              "brightTailCentroid": [
+                458.9353642832378,
+                442.9089095584722
+              ]
+            }
+          },
+          "leftGlint": {
+            "web": {
+              "p99": 0.03832413283261917,
+              "brightTailCentroid": [
+                430.6823192380039,
+                464.99853955113565
+              ]
+            },
+            "unreal": {
+              "p99": 0.0018199477933588295,
+              "brightTailCentroid": [
+                429.00002648550594,
+                457.42200680677524
+              ]
+            }
+          },
+          "controls": {
+            "lid": {
+              "mean": 0.00919343204019576,
+              "p50": 0.0012567231226856066
+            },
+            "bowl": {
+              "mean": 0.00030856126854914516,
+              "p50": 0.0003035269835488375
+            },
+            "leftGlint": {
+              "mean": 0.0007500181058321271,
+              "p50": 0.000607053967097675
+            },
+            "chrome": {
+              "mean": 0.8679602262246804,
+              "p50": 0.9144271105752617
+            },
+            "handle": {
+              "mean": 0.0001819149038138964,
+              "p50": 0.00023899714684635464
+            },
+            "table": {
+              "mean": 0.014820509131739485,
+              "p50": 0.0152514608800771
+            }
+          }
+        },
+        "combined": {
+          "enamelRatio": {
+            "lid": 0.481429345977948,
+            "bowl": 1.0134790176467807,
+            "leftGlint": 1.0581390437680447
+          },
+          "lid": {
+            "web": {
+              "p99": 0.30485223333099065,
+              "brightTailCentroid": [
+                463.2986777922726,
+                440.94766254243166
+              ]
+            },
+            "unreal": {
+              "p99": 0.14083558946104544,
+              "brightTailCentroid": [
+                458.9168552399272,
+                442.9312928675422
+              ]
+            }
+          },
+          "leftGlint": {
+            "web": {
+              "p99": 0.03832413283261917,
+              "brightTailCentroid": [
+                430.6823192380039,
+                464.99853955113565
+              ]
+            },
+            "unreal": {
+              "p99": 0.043863512886625544,
+              "brightTailCentroid": [
+                431.01977616347943,
+                464.8970185435674
+              ]
+            }
+          },
+          "controls": {
+            "chrome": {
+              "mean": 0.8681075899996996,
+              "p50": 0.9144271105752617
+            },
+            "handle": {
+              "mean": 0.00015791071194650255,
+              "p50": 0.00023899714684635464
+            },
+            "table": {
+              "mean": 0.014991247782020016,
+              "p50": 0.015325771082390565
+            }
+          }
+        },
+        "stock-after": {
+          "enamelRatio": {
+            "lid": 0.42838644069181897,
+            "bowl": 0.6918549345752928,
+            "leftGlint": 0.07037910553455885
+          },
+          "lid": {
+            "web": {
+              "p99": 0.30485223333099065,
+              "brightTailCentroid": [
+                463.2986777922726,
+                440.94766254243166
+              ]
+            },
+            "unreal": {
+              "p99": 0.13233691257164484,
+              "brightTailCentroid": [
+                458.8983553713322,
+                442.95796042623783
+              ]
+            }
+          },
+          "leftGlint": {
+            "web": {
+              "p99": 0.03832413283261917,
+              "brightTailCentroid": [
+                430.6823192380039,
+                464.99853955113565
+              ]
+            },
+            "unreal": {
+              "p99": 0.0018199477933588295,
+              "brightTailCentroid": [
+                428.74481081948926,
+                457.47681783778444
+              ]
+            }
+          },
+          "controls": {
+            "lid": {
+              "mean": 0.009127423331016711,
+              "p50": 0.0013212529593880896
+            },
+            "bowl": {
+              "mean": 0.0003092293253264365,
+              "p50": 0.0003035269835488375
+            },
+            "leftGlint": {
+              "mean": 0.0007497905826562557,
+              "p50": 0.000607053967097675
+            },
+            "chrome": {
+              "mean": 0.8700840505132781,
+              "p50": 0.9144271105752617
+            },
+            "handle": {
+              "mean": 0.0001442424126241665,
+              "p50": 0.00023899714684635464
+            },
+            "table": {
+              "mean": 0.01515388603433861,
+              "p50": 0.015380850453893216
+            }
+          }
+        }
+      }
+    },
+    "validation": [
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "lid",
+        "stat": "mean",
+        "stock": 0.0005863376969509366,
+        "candidate": 0.0005859343381745397,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "lid",
+        "stat": "p50",
+        "stock": 0.0005863534268196443,
+        "candidate": 0.0005863534268196443,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "bowl",
+        "stat": "mean",
+        "stock": 0.0003032526030867406,
+        "candidate": 0.00030316909598957913,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "bowl",
+        "stat": "p50",
+        "stock": 0.0003035269835488375,
+        "candidate": 0.0003035269835488375,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "leftGlint",
+        "stat": "mean",
+        "stock": 0.0005592617312365399,
+        "candidate": 0.0005590854740123129,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "leftGlint",
+        "stat": "p50",
+        "stock": 0.0005644387786074181,
+        "candidate": 0.0005644387786074181,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "chrome",
+        "stat": "mean",
+        "stock": 0.3576961511812133,
+        "candidate": 0.35589695172298325,
+        "tolerance": 0.017884807559060665,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "chrome",
+        "stat": "p50",
+        "stock": 0.3697397478654412,
+        "candidate": 0.3677771692480149,
+        "tolerance": 0.01848698739327206,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "handle",
+        "stat": "mean",
+        "stock": 3.103323780220905e-05,
+        "candidate": 2.3068050749711657e-05,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "handle",
+        "stat": "p50",
+        "stock": 2.191464821222607e-05,
+        "candidate": 2.191464821222607e-05,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "table",
+        "stat": "mean",
+        "stock": 0.014979942817831764,
+        "candidate": 0.014886552488168864,
+        "tolerance": 0.0007489971408915883,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "neutral",
+        "region": "table",
+        "stat": "p50",
+        "stock": 0.0152514608800771,
+        "candidate": 0.0152514608800771,
+        "tolerance": 0.000762573044003855,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "combined",
+        "region": "chrome",
+        "stat": "mean",
+        "stock": 0.3576961511812133,
+        "candidate": 0.3574446438575279,
+        "tolerance": 0.017884807559060665,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "combined",
+        "region": "chrome",
+        "stat": "p50",
+        "stock": 0.3697397478654412,
+        "candidate": 0.3697397478654412,
+        "tolerance": 0.01848698739327206,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "combined",
+        "region": "handle",
+        "stat": "mean",
+        "stock": 3.103323780220905e-05,
+        "candidate": 3.449344541466579e-05,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "combined",
+        "region": "handle",
+        "stat": "p50",
+        "stock": 2.191464821222607e-05,
+        "candidate": 2.191464821222607e-05,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "combined",
+        "region": "table",
+        "stat": "mean",
+        "stock": 0.014979942817831764,
+        "candidate": 0.014786454530383592,
+        "tolerance": 0.0007489971408915883,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "combined",
+        "region": "table",
+        "stat": "p50",
+        "stock": 0.0152514608800771,
+        "candidate": 0.0152514608800771,
+        "tolerance": 0.000762573044003855,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "lid",
+        "stat": "mean",
+        "stock": 0.0005863376969509366,
+        "candidate": 0.0005868018272159279,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "lid",
+        "stat": "p50",
+        "stock": 0.0005863534268196443,
+        "candidate": 0.0005863534268196443,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "bowl",
+        "stat": "mean",
+        "stock": 0.0003032526030867406,
+        "candidate": 0.0003032168143308142,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "bowl",
+        "stat": "p50",
+        "stock": 0.0003035269835488375,
+        "candidate": 0.0003035269835488375,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "leftGlint",
+        "stat": "mean",
+        "stock": 0.0005592617312365399,
+        "candidate": 0.0005606607220947629,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "leftGlint",
+        "stat": "p50",
+        "stock": 0.0005644387786074181,
+        "candidate": 0.0005644387786074181,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "chrome",
+        "stat": "mean",
+        "stock": 0.3576961511812133,
+        "candidate": 0.3575457314649034,
+        "tolerance": 0.017884807559060665,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "chrome",
+        "stat": "p50",
+        "stock": 0.3697397478654412,
+        "candidate": 0.3697397478654412,
+        "tolerance": 0.01848698739327206,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "handle",
+        "stat": "mean",
+        "stock": 3.103323780220905e-05,
+        "candidate": 3.449344541466579e-05,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "handle",
+        "stat": "p50",
+        "stock": 2.191464821222607e-05,
+        "candidate": 2.191464821222607e-05,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "table",
+        "stat": "mean",
+        "stock": 0.014979942817831764,
+        "candidate": 0.014795759541002996,
+        "tolerance": 0.0007489971408915883,
+        "ok": true
+      },
+      {
+        "season": "january",
+        "variant": "stock-after",
+        "region": "table",
+        "stat": "p50",
+        "stock": 0.0152514608800771,
+        "candidate": 0.0152514608800771,
+        "tolerance": 0.000762573044003855,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "lid",
+        "stat": "mean",
+        "stock": 0.009155208955567483,
+        "candidate": 0.00919343204019576,
+        "tolerance": 0.00045776044777837415,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "lid",
+        "stat": "p50",
+        "stock": 0.0012567231226856066,
+        "candidate": 0.0012567231226856066,
+        "tolerance": 6.283615613428033e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "bowl",
+        "stat": "mean",
+        "stock": 0.0003086924939875417,
+        "candidate": 0.00030856126854914516,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "bowl",
+        "stat": "p50",
+        "stock": 0.0003035269835488375,
+        "candidate": 0.0003035269835488375,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "leftGlint",
+        "stat": "mean",
+        "stock": 0.0007502550684530641,
+        "candidate": 0.0007500181058321271,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "leftGlint",
+        "stat": "p50",
+        "stock": 0.000607053967097675,
+        "candidate": 0.000607053967097675,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "chrome",
+        "stat": "mean",
+        "stock": 0.8681909987598493,
+        "candidate": 0.8679602262246804,
+        "tolerance": 0.04340954993799247,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "chrome",
+        "stat": "p50",
+        "stock": 0.9144271105752617,
+        "candidate": 0.9144271105752617,
+        "tolerance": 0.04572135552876309,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "handle",
+        "stat": "mean",
+        "stock": 0.0002161910878087588,
+        "candidate": 0.0001819149038138964,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "handle",
+        "stat": "p50",
+        "stock": 0.00023899714684635464,
+        "candidate": 0.00023899714684635464,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "table",
+        "stat": "mean",
+        "stock": 0.015074947410332112,
+        "candidate": 0.014820509131739485,
+        "tolerance": 0.0007537473705166056,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "neutral",
+        "region": "table",
+        "stat": "p50",
+        "stock": 0.015325771082390565,
+        "candidate": 0.0152514608800771,
+        "tolerance": 0.0007662885541195283,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "combined",
+        "region": "chrome",
+        "stat": "mean",
+        "stock": 0.8681909987598493,
+        "candidate": 0.8681075899996996,
+        "tolerance": 0.04340954993799247,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "combined",
+        "region": "chrome",
+        "stat": "p50",
+        "stock": 0.9144271105752617,
+        "candidate": 0.9144271105752617,
+        "tolerance": 0.04572135552876309,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "combined",
+        "region": "handle",
+        "stat": "mean",
+        "stock": 0.0002161910878087588,
+        "candidate": 0.00015791071194650255,
+        "tolerance": 4e-05,
+        "ok": false
+      },
+      {
+        "season": "june",
+        "variant": "combined",
+        "region": "handle",
+        "stat": "p50",
+        "stock": 0.00023899714684635464,
+        "candidate": 0.00023899714684635464,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "combined",
+        "region": "table",
+        "stat": "mean",
+        "stock": 0.015074947410332112,
+        "candidate": 0.014991247782020016,
+        "tolerance": 0.0007537473705166056,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "combined",
+        "region": "table",
+        "stat": "p50",
+        "stock": 0.015325771082390565,
+        "candidate": 0.015325771082390565,
+        "tolerance": 0.0007662885541195283,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "lid",
+        "stat": "mean",
+        "stock": 0.009155208955567483,
+        "candidate": 0.009127423331016711,
+        "tolerance": 0.00045776044777837415,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "lid",
+        "stat": "p50",
+        "stock": 0.0012567231226856066,
+        "candidate": 0.0013212529593880896,
+        "tolerance": 6.283615613428033e-05,
+        "ok": false
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "bowl",
+        "stat": "mean",
+        "stock": 0.0003086924939875417,
+        "candidate": 0.0003092293253264365,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "bowl",
+        "stat": "p50",
+        "stock": 0.0003035269835488375,
+        "candidate": 0.0003035269835488375,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "leftGlint",
+        "stat": "mean",
+        "stock": 0.0007502550684530641,
+        "candidate": 0.0007497905826562557,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "leftGlint",
+        "stat": "p50",
+        "stock": 0.000607053967097675,
+        "candidate": 0.000607053967097675,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "chrome",
+        "stat": "mean",
+        "stock": 0.8681909987598493,
+        "candidate": 0.8700840505132781,
+        "tolerance": 0.04340954993799247,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "chrome",
+        "stat": "p50",
+        "stock": 0.9144271105752617,
+        "candidate": 0.9144271105752617,
+        "tolerance": 0.04572135552876309,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "handle",
+        "stat": "mean",
+        "stock": 0.0002161910878087588,
+        "candidate": 0.0001442424126241665,
+        "tolerance": 4e-05,
+        "ok": false
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "handle",
+        "stat": "p50",
+        "stock": 0.00023899714684635464,
+        "candidate": 0.00023899714684635464,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "table",
+        "stat": "mean",
+        "stock": 0.015074947410332112,
+        "candidate": 0.01515388603433861,
+        "tolerance": 0.0007537473705166056,
+        "ok": true
+      },
+      {
+        "season": "june",
+        "variant": "stock-after",
+        "region": "table",
+        "stat": "p50",
+        "stock": 0.015325771082390565,
+        "candidate": 0.015380850453893216,
+        "tolerance": 0.0007662885541195283,
+        "ok": true
+      }
+    ]
+  },
+  "sun": {
+    "frames": {
+      "stock-before": {
+        "web": {
+          "lid": {
+            "n": 1837,
+            "mean": 0.02130651781666212,
+            "p10": 0.0006301827232440963,
+            "p50": 0.002627858687226644,
+            "p90": 0.05434146487907429,
+            "p99": 0.30485223333099065,
+            "brightTailCentroid": [
+              463.2986777922726,
+              440.94766254243166
+            ]
+          },
+          "bowl": {
+            "n": 1837,
+            "mean": 0.0004469568834054241,
+            "p10": 0.0002828264432708068,
+            "p50": 0.0005437382383293875,
+            "p90": 0.0005863534268196443,
+            "p99": 0.0006301827232440963,
+            "brightTailCentroid": [
+              480.27704420518063,
+              504.7616585747997
+            ]
+          },
+          "leftGlint": {
+            "n": 373,
+            "mean": 0.010653596361608767,
+            "p10": 0.001866764057470705,
+            "p50": 0.0065620479051475816,
+            "p90": 0.02642534184384516,
+            "p99": 0.03832413283261917,
+            "brightTailCentroid": [
+              430.6823192380039,
+              464.99853955113565
+            ]
+          },
+          "table": {
+            "n": 515,
+            "mean": 0.012689733576650535,
+            "p10": 0.012215474836781036,
+            "p50": 0.012904867085205192,
+            "p90": 0.013037473173261888,
+            "p99": 0.01375277492840949,
+            "brightTailCentroid": [
+              341.6358193416784,
+              468.5903774131519
+            ]
+          },
+          "chrome": {
+            "n": 69,
+            "mean": 0.8822113145395561,
+            "p10": 0.898158541491302,
+            "p50": 0.9298052345590513,
+            "p90": 0.9394467490467957,
+            "p99": 0.9666516536051993,
+            "brightTailCentroid": [
+              473.0025574174747,
+              426.2396268434796
+            ]
+          },
+          "handle": {
+            "n": 19,
+            "mean": 0.00045635761229699637,
+            "p10": 0,
+            "p50": 0.00028161233533661144,
+            "p90": 0.00121410793419535,
+            "p99": 0.0017773326048685727,
+            "brightTailCentroid": [
+              475,
+              418.00000000000006
+            ]
+          }
+        },
+        "unreal": {
+          "lid": {
+            "n": 1837,
+            "mean": 0.00918021088551048,
+            "p10": 0.0005863534268196443,
+            "p50": 0.0012567231226856066,
+            "p90": 0.020055395015155016,
+            "p99": 0.1345853299533146,
+            "brightTailCentroid": [
+              458.8498541946705,
+              442.95163489358504
+            ]
+          },
+          "bowl": {
+            "n": 1837,
+            "mean": 0.0003091816069852014,
+            "p10": 0.0003035269835488375,
+            "p50": 0.0003035269835488375,
+            "p90": 0.0003254416317610636,
+            "p99": 0.0003254416317610636,
+            "brightTailCentroid": [
+              465.2934782608704,
+              511.65217391304395
+            ]
+          },
+          "leftGlint": {
+            "n": 373,
+            "mean": 0.0007389837200494938,
+            "p10": 0.0005425241303951921,
+            "p50": 0.000607053967097675,
+            "p90": 0.0012567231226856066,
+            "p99": 0.0018199477933588295,
+            "brightTailCentroid": [
+              428.92754390064437,
+              457.4796752520679
+            ]
+          },
+          "table": {
+            "n": 515,
+            "mean": 0.01508906172111598,
+            "p10": 0.01375277492840949,
+            "p50": 0.015380850453893216,
+            "p90": 0.015905857205843133,
+            "p99": 0.016111371735371905,
+            "brightTailCentroid": [
+              333.5769230769229,
+              474.92307692307674
+            ]
+          },
+          "chrome": {
+            "n": 69,
+            "mean": 0.8678117551454732,
+            "p10": 0.883212296728588,
+            "p50": 0.9144271105752617,
+            "p90": 0.9181220371681467,
+            "p99": 0.9181220371681467,
+            "brightTailCentroid": [
+              469.50000000000006,
+              427
+            ]
+          },
+          "handle": {
+            "n": 19,
+            "mean": 0.00019560237326150928,
+            "p10": 2.191464821222607e-05,
+            "p50": 0.00023899714684635464,
+            "p90": 0.0002609117950585807,
+            "p99": 0.0002609117950585807,
+            "brightTailCentroid": [
+              477,
+              418
+            ]
+          }
+        },
+        "ratios": {
+          "lid": 0.47823086104067153,
+          "bowl": 0.5582226191805293,
+          "leftGlint": 0.09250983471508538,
+          "table": 1.1918643061056102,
+          "chrome": 0.9834609191127188,
+          "handle": 0.8486742832507006
+        },
+        "meanRatios": {
+          "lid": 0.43086397150882033,
+          "bowl": 0.6917481718359622,
+          "leftGlint": 0.06936471919590373,
+          "table": 1.189076321419409,
+          "chrome": 0.9836778794867322,
+          "handle": 0.4286164358626098
+        }
+      },
+      "sun-full-specular": {
+        "web": {
+          "lid": {
+            "n": 1837,
+            "mean": 0.02130651781666212,
+            "p10": 0.0006301827232440963,
+            "p50": 0.002627858687226644,
+            "p90": 0.05434146487907429,
+            "p99": 0.30485223333099065,
+            "brightTailCentroid": [
+              463.2986777922726,
+              440.94766254243166
+            ]
+          },
+          "bowl": {
+            "n": 1837,
+            "mean": 0.0004469568834054241,
+            "p10": 0.0002828264432708068,
+            "p50": 0.0005437382383293875,
+            "p90": 0.0005863534268196443,
+            "p99": 0.0006301827232440963,
+            "brightTailCentroid": [
+              480.27704420518063,
+              504.7616585747997
+            ]
+          },
+          "leftGlint": {
+            "n": 373,
+            "mean": 0.010653596361608767,
+            "p10": 0.001866764057470705,
+            "p50": 0.0065620479051475816,
+            "p90": 0.02642534184384516,
+            "p99": 0.03832413283261917,
+            "brightTailCentroid": [
+              430.6823192380039,
+              464.99853955113565
+            ]
+          },
+          "table": {
+            "n": 515,
+            "mean": 0.012689733576650535,
+            "p10": 0.012215474836781036,
+            "p50": 0.012904867085205192,
+            "p90": 0.013037473173261888,
+            "p99": 0.01375277492840949,
+            "brightTailCentroid": [
+              341.6358193416784,
+              468.5903774131519
+            ]
+          },
+          "chrome": {
+            "n": 69,
+            "mean": 0.8822113145395561,
+            "p10": 0.898158541491302,
+            "p50": 0.9298052345590513,
+            "p90": 0.9394467490467957,
+            "p99": 0.9666516536051993,
+            "brightTailCentroid": [
+              473.0025574174747,
+              426.2396268434796
+            ]
+          },
+          "handle": {
+            "n": 19,
+            "mean": 0.00045635761229699637,
+            "p10": 0,
+            "p50": 0.00028161233533661144,
+            "p90": 0.00121410793419535,
+            "p99": 0.0017773326048685727,
+            "brightTailCentroid": [
+              475,
+              418.00000000000006
+            ]
+          }
+        },
+        "unreal": {
+          "lid": {
+            "n": 1837,
+            "mean": 0.02109265239413335,
+            "p10": 0.0005863534268196443,
+            "p50": 0.0025577067335391204,
+            "p90": 0.05263426131615563,
+            "p99": 0.287516663487646,
+            "brightTailCentroid": [
+              458.88157089891007,
+              442.9996778551463
+            ]
+          },
+          "bowl": {
+            "n": 1837,
+            "mean": 0.00030911002947334876,
+            "p10": 0.0003035269835488375,
+            "p50": 0.0003035269835488375,
+            "p90": 0.0003254416317610636,
+            "p99": 0.0003254416317610636,
+            "brightTailCentroid": [
+              466.1304347826096,
+              511.29347826086996
+            ]
+          },
+          "leftGlint": {
+            "n": 373,
+            "mean": 0.0010742495838357857,
+            "p10": 0.0005644387786074181,
+            "p50": 0.000628968615309901,
+            "p90": 0.0021880046136101496,
+            "p99": 0.0031360530655347306,
+            "brightTailCentroid": [
+              428.92305414361323,
+              457.3733605891531
+            ]
+          },
+          "table": {
+            "n": 515,
+            "mean": 0.015004707206516563,
+            "p10": 0.01375277492840949,
+            "p50": 0.015325771082390565,
+            "p90": 0.015905857205843133,
+            "p99": 0.016111371735371905,
+            "brightTailCentroid": [
+              332.9187495308021,
+              474.84095817452294
+            ]
+          },
+          "chrome": {
+            "n": 69,
+            "mean": 0.8762580815143757,
+            "p10": 0.8881985256482958,
+            "p50": 0.9181220371681467,
+            "p90": 0.9302891673155964,
+            "p99": 0.9340233380140539,
+            "brightTailCentroid": [
+              469.5,
+              426.25
+            ]
+          },
+          "handle": {
+            "n": 19,
+            "mean": 0.00018646461354624951,
+            "p10": 2.191464821222607e-05,
+            "p50": 0.00023899714684635464,
+            "p90": 0.0002609117950585807,
+            "p99": 0.0002609117950585807,
+            "brightTailCentroid": [
+              472.00000000000006,
+              417
+            ]
+          }
+        },
+        "ratios": {
+          "lid": 0.9733045182267546,
+          "bowl": 0.5582226191805293,
+          "leftGlint": 0.09584943974829996,
+          "table": 1.1875961977137155,
+          "chrome": 0.9874347906887777,
+          "handle": 0.8486742832507006
+        },
+        "meanRatios": {
+          "lid": 0.9899624413351334,
+          "bowl": 0.691588027726966,
+          "leftGlint": 0.1008344550866358,
+          "table": 1.1824288599821864,
+          "chrome": 0.9932519194357787,
+          "handle": 0.4085931920971197
+        }
+      },
+      "stock-after": {
+        "web": {
+          "lid": {
+            "n": 1837,
+            "mean": 0.02130651781666212,
+            "p10": 0.0006301827232440963,
+            "p50": 0.002627858687226644,
+            "p90": 0.05434146487907429,
+            "p99": 0.30485223333099065,
+            "brightTailCentroid": [
+              463.2986777922726,
+              440.94766254243166
+            ]
+          },
+          "bowl": {
+            "n": 1837,
+            "mean": 0.0004469568834054241,
+            "p10": 0.0002828264432708068,
+            "p50": 0.0005437382383293875,
+            "p90": 0.0005863534268196443,
+            "p99": 0.0006301827232440963,
+            "brightTailCentroid": [
+              480.27704420518063,
+              504.7616585747997
+            ]
+          },
+          "leftGlint": {
+            "n": 373,
+            "mean": 0.010653596361608767,
+            "p10": 0.001866764057470705,
+            "p50": 0.0065620479051475816,
+            "p90": 0.02642534184384516,
+            "p99": 0.03832413283261917,
+            "brightTailCentroid": [
+              430.6823192380039,
+              464.99853955113565
+            ]
+          },
+          "table": {
+            "n": 515,
+            "mean": 0.012689733576650535,
+            "p10": 0.012215474836781036,
+            "p50": 0.012904867085205192,
+            "p90": 0.013037473173261888,
+            "p99": 0.01375277492840949,
+            "brightTailCentroid": [
+              341.6358193416784,
+              468.5903774131519
+            ]
+          },
+          "chrome": {
+            "n": 69,
+            "mean": 0.8822113145395561,
+            "p10": 0.898158541491302,
+            "p50": 0.9298052345590513,
+            "p90": 0.9394467490467957,
+            "p99": 0.9666516536051993,
+            "brightTailCentroid": [
+              473.0025574174747,
+              426.2396268434796
+            ]
+          },
+          "handle": {
+            "n": 19,
+            "mean": 0.00045635761229699637,
+            "p10": 0,
+            "p50": 0.00028161233533661144,
+            "p90": 0.00121410793419535,
+            "p99": 0.0017773326048685727,
+            "brightTailCentroid": [
+              475,
+              418.00000000000006
+            ]
+          }
+        },
+        "unreal": {
+          "lid": {
+            "n": 1837,
+            "mean": 0.009168972799635453,
+            "p10": 0.0005863534268196443,
+            "p50": 0.0012567231226856066,
+            "p90": 0.019836581316930047,
+            "p99": 0.13492137661863304,
+            "brightTailCentroid": [
+              458.85138852505133,
+              442.9347021832924
+            ]
+          },
+          "bowl": {
+            "n": 1837,
+            "mean": 0.0003090145927908786,
+            "p10": 0.0003035269835488375,
+            "p50": 0.0003035269835488375,
+            "p90": 0.0003254416317610636,
+            "p99": 0.0003254416317610636,
+            "brightTailCentroid": [
+              464.46739130434855,
+              511.59782608695696
+            ]
+          },
+          "leftGlint": {
+            "n": 373,
+            "mean": 0.0007465443900482847,
+            "p10": 0.0005425241303951921,
+            "p50": 0.000607053967097675,
+            "p90": 0.0012567231226856066,
+            "p99": 0.0018199477933588295,
+            "brightTailCentroid": [
+              429.6253318071309,
+              457.52062738272065
+            ]
+          },
+          "table": {
+            "n": 515,
+            "mean": 0.014979720586332247,
+            "p10": 0.013683832995474378,
+            "p50": 0.0152514608800771,
+            "p90": 0.015905857205843133,
+            "p99": 0.016111371735371905,
+            "brightTailCentroid": [
+              334.54467698155986,
+              476.9234370857413
+            ]
+          },
+          "chrome": {
+            "n": 69,
+            "mean": 0.867618390225197,
+            "p10": 0.8643193457438569,
+            "p50": 0.9144271105752617,
+            "p90": 0.9181220371681467,
+            "p99": 0.9181220371681467,
+            "brightTailCentroid": [
+              468.49999999999994,
+              427
+            ]
+          },
+          "handle": {
+            "n": 19,
+            "mean": 0.00016021751702147372,
+            "p10": 2.191464821222607e-05,
+            "p50": 0.00023899714684635464,
+            "p90": 0.0002609117950585807,
+            "p99": 0.0002609117950585807,
+            "brightTailCentroid": [
+              471.99999999999994,
+              417
+            ]
+          }
+        },
+        "ratios": {
+          "lid": 0.47823086104067153,
+          "bowl": 0.5582226191805293,
+          "leftGlint": 0.09250983471508538,
+          "table": 1.1818378894860655,
+          "chrome": 0.9834609191127188,
+          "handle": 0.8486742832507006
+        },
+        "meanRatios": {
+          "lid": 0.43033652324290805,
+          "bowl": 0.6913745022483045,
+          "leftGlint": 0.07007440161132136,
+          "table": 1.1804598178400965,
+          "chrome": 0.9834586973961273,
+          "handle": 0.35107887477771393
+        }
+      }
+    },
+    "restore": [
+      {
+        "name": "lid",
+        "stat": "mean",
+        "before": 0.00918021088551048,
+        "after": 0.009168972799635453,
+        "tolerance": 0.00045901054427552405,
+        "ok": true
+      },
+      {
+        "name": "lid",
+        "stat": "p50",
+        "before": 0.0012567231226856066,
+        "after": 0.0012567231226856066,
+        "tolerance": 6.283615613428033e-05,
+        "ok": true
+      },
+      {
+        "name": "bowl",
+        "stat": "mean",
+        "before": 0.0003091816069852014,
+        "after": 0.0003090145927908786,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "name": "bowl",
+        "stat": "p50",
+        "before": 0.0003035269835488375,
+        "after": 0.0003035269835488375,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "name": "leftGlint",
+        "stat": "mean",
+        "before": 0.0007389837200494938,
+        "after": 0.0007465443900482847,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "name": "leftGlint",
+        "stat": "p50",
+        "before": 0.000607053967097675,
+        "after": 0.000607053967097675,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "name": "chrome",
+        "stat": "mean",
+        "before": 0.8678117551454732,
+        "after": 0.867618390225197,
+        "tolerance": 0.04339058775727366,
+        "ok": true
+      },
+      {
+        "name": "chrome",
+        "stat": "p50",
+        "before": 0.9144271105752617,
+        "after": 0.9144271105752617,
+        "tolerance": 0.04572135552876309,
+        "ok": true
+      },
+      {
+        "name": "handle",
+        "stat": "mean",
+        "before": 0.00019560237326150928,
+        "after": 0.00016021751702147372,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "name": "handle",
+        "stat": "p50",
+        "before": 0.00023899714684635464,
+        "after": 0.00023899714684635464,
+        "tolerance": 4e-05,
+        "ok": true
+      },
+      {
+        "name": "table",
+        "stat": "mean",
+        "before": 0.01508906172111598,
+        "after": 0.014979720586332247,
+        "tolerance": 0.0007544530860557991,
+        "ok": true
+      },
+      {
+        "name": "table",
+        "stat": "p50",
+        "before": 0.015380850453893216,
+        "after": 0.0152514608800771,
+        "tolerance": 0.0007690425226946608,
+        "ok": true
+      }
+    ]
+  }
+}

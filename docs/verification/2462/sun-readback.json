@@ -1,0 +1,347 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "resolution": [
+    1440,
+    810
+  ],
+  "camera": {
+    "id": "patio-snowman",
+    "lighting": "day",
+    "xyz": [
+      140,
+      1340,
+      162
+    ],
+    "yaw": 90,
+    "pitch": -12
+  },
+  "fov": 104.50486444392199,
+  "shots": {
+    "stock-before": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "date": "2026-06-21",
+      "time": 14,
+      "snow": 0.0
+    },
+    "sun-full-specular": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "date": "2026-06-21",
+      "time": 14,
+      "snow": 0.0
+    },
+    "stock-after": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "date": "2026-06-21",
+      "time": 14,
+      "snow": 0.0
+    }
+  },
+  "profile": {
+    "overall": 3,
+    "shadowQuality": 5,
+    "virtualShadows": 1,
+    "nanite": 1
+  },
+  "materials": {
+    "furn_weberkettle_l0_x278_z1596__1": {
+      "instance": "/Game/Lunden/Generated/l1007-uteplats/Materials/std_ffffff_r38_m15_vc.std_ffffff_r38_m15_vc",
+      "master": "/Game/Lunden/Materials/M_LundenGltfVertexColor.M_LundenGltfVertexColor",
+      "scalars": [
+        "(AtlasData=(bIsUsedAsAtlasPosition=False,Curve=None,Atlas=None),ParameterInfo=(Name=\"MetallicFactor\",Association=GlobalParameter,Index=-1),ParameterValue=0.150000,ExpressionGUID=29EEEB0449E1B51BB331378FAF36D088)",
+        "(AtlasData=(bIsUsedAsAtlasPosition=False,Curve=None,Atlas=None),ParameterInfo=(Name=\"RoughnessFactor\",Association=GlobalParameter,Index=-1),ParameterValue=0.380000,ExpressionGUID=40115F5D47B8A5BE97E75284751FEDAD)"
+      ],
+      "vectors": []
+    },
+    "furn_weberkettle_l0_x278_z1596__2": {
+      "instance": "/Game/Lunden/Generated/l1007-uteplats/Materials/std_ffffff_r38_m15_vc.std_ffffff_r38_m15_vc",
+      "master": "/Game/Lunden/Materials/M_LundenGltfVertexColor.M_LundenGltfVertexColor",
+      "scalars": [
+        "(AtlasData=(bIsUsedAsAtlasPosition=False,Curve=None,Atlas=None),ParameterInfo=(Name=\"MetallicFactor\",Association=GlobalParameter,Index=-1),ParameterValue=0.150000,ExpressionGUID=29EEEB0449E1B51BB331378FAF36D088)",
+        "(AtlasData=(bIsUsedAsAtlasPosition=False,Curve=None,Atlas=None),ParameterInfo=(Name=\"RoughnessFactor\",Association=GlobalParameter,Index=-1),ParameterValue=0.380000,ExpressionGUID=40115F5D47B8A5BE97E75284751FEDAD)"
+      ],
+      "vectors": []
+    }
+  },
+  "lightStates": {
+    "stock-before": {
+      "SunSpecularScale": 0.5,
+      "directionals": {
+        "Sun": {
+          "affects_world": true,
+          "cast_shadows": true,
+          "cast_cloud_shadows": false,
+          "cast_volumetric_shadow": true,
+          "cast_shadows_on_clouds": false,
+          "cast_shadows_on_atmosphere": false,
+          "affect_global_illumination": true,
+          "affect_reflection": true,
+          "affect_translucent_lighting": true,
+          "intensity": 20.0,
+          "diffuse_scale": 1.0,
+          "indirect_lighting_intensity": 1.0,
+          "volumetric_scattering_intensity": 1.0,
+          "shadow_bias": 0.5,
+          "shadow_slope_bias": 0.5,
+          "shadow_resolution_scale": 1.0,
+          "light_source_angle": 0.5357000231742859,
+          "light_source_soft_angle": 0.0,
+          "atmosphere_sun_light": false,
+          "atmosphere_sun_light_index": 0,
+          "light_color": "(B=220,G=241,R=255,A=255)",
+          "lighting_channels": "(bChannel0=True,bChannel1=False,bChannel2=False)",
+          "relative_rotation": "(Pitch=-56.386858,Yaw=-126.466708,Roll=-0.000001)",
+          "relative_location": "(X=0.000000,Y=0.000000,Z=0.000000)",
+          "worldTransform": "(Rotation=(X=0.421826,Y=0.212771,Z=-0.786919,W=0.396926),Translation=(X=0.000000,Y=0.000000,Z=0.000000),Scale3D=(X=1.000000,Y=1.000000,Z=1.000000))"
+        },
+        "Moon": {
+          "affects_world": true,
+          "cast_shadows": true,
+          "cast_cloud_shadows": false,
+          "cast_volumetric_shadow": true,
+          "cast_shadows_on_clouds": false,
+          "cast_shadows_on_atmosphere": false,
+          "affect_global_illumination": true,
+          "affect_reflection": true,
+          "affect_translucent_lighting": true,
+          "intensity": 0.0,
+          "diffuse_scale": 1.0,
+          "indirect_lighting_intensity": 1.0,
+          "volumetric_scattering_intensity": 1.0,
+          "shadow_bias": 0.5,
+          "shadow_slope_bias": 0.5,
+          "shadow_resolution_scale": 1.0,
+          "light_source_angle": 0.5357000231742859,
+          "light_source_soft_angle": 0.0,
+          "atmosphere_sun_light": true,
+          "atmosphere_sun_light_index": 1,
+          "light_color": "(B=255,G=180,R=159,A=255)",
+          "lighting_channels": "(bChannel0=True,bChannel1=False,bChannel2=False)",
+          "relative_rotation": "(Pitch=-10.008386,Yaw=136.898291,Roll=0.000000)",
+          "relative_location": "(X=0.000000,Y=0.000000,Z=0.000000)",
+          "worldTransform": "(Rotation=(X=-0.081131,Y=0.032041,Z=0.926547,W=0.365927),Translation=(X=0.000000,Y=0.000000,Z=0.000000),Scale3D=(X=1.000000,Y=1.000000,Z=1.000000))"
+        },
+        "SunAtmosphere": {
+          "affects_world": true,
+          "cast_shadows": false,
+          "cast_cloud_shadows": false,
+          "cast_volumetric_shadow": false,
+          "cast_shadows_on_clouds": false,
+          "cast_shadows_on_atmosphere": false,
+          "affect_global_illumination": false,
+          "affect_reflection": false,
+          "affect_translucent_lighting": false,
+          "intensity": 20.0,
+          "diffuse_scale": 0.0,
+          "indirect_lighting_intensity": 0.0,
+          "volumetric_scattering_intensity": 0.0,
+          "shadow_bias": 0.5,
+          "shadow_slope_bias": 0.5,
+          "shadow_resolution_scale": 1.0,
+          "light_source_angle": 0.5357000231742859,
+          "light_source_soft_angle": 0.0,
+          "atmosphere_sun_light": true,
+          "atmosphere_sun_light_index": 0,
+          "light_color": "(B=220,G=241,R=255,A=255)",
+          "lighting_channels": "(bChannel0=False,bChannel1=False,bChannel2=False)",
+          "relative_rotation": "(Pitch=-56.386858,Yaw=-126.466708,Roll=-0.000001)",
+          "relative_location": "(X=0.000000,Y=0.000000,Z=0.000000)",
+          "worldTransform": "(Rotation=(X=0.421826,Y=0.212771,Z=-0.786919,W=0.396926),Translation=(X=0.000000,Y=0.000000,Z=0.000000),Scale3D=(X=1.000000,Y=1.000000,Z=1.000000))"
+        }
+      },
+      "MoonAndAtmosphere": {
+        "Moon": 1.0,
+        "SunAtmosphere": 0.0
+      }
+    },
+    "sun-full-specular": {
+      "SunSpecularScale": 1.0,
+      "directionals": {
+        "Sun": {
+          "affects_world": true,
+          "cast_shadows": true,
+          "cast_cloud_shadows": false,
+          "cast_volumetric_shadow": true,
+          "cast_shadows_on_clouds": false,
+          "cast_shadows_on_atmosphere": false,
+          "affect_global_illumination": true,
+          "affect_reflection": true,
+          "affect_translucent_lighting": true,
+          "intensity": 20.0,
+          "diffuse_scale": 1.0,
+          "indirect_lighting_intensity": 1.0,
+          "volumetric_scattering_intensity": 1.0,
+          "shadow_bias": 0.5,
+          "shadow_slope_bias": 0.5,
+          "shadow_resolution_scale": 1.0,
+          "light_source_angle": 0.5357000231742859,
+          "light_source_soft_angle": 0.0,
+          "atmosphere_sun_light": false,
+          "atmosphere_sun_light_index": 0,
+          "light_color": "(B=220,G=241,R=255,A=255)",
+          "lighting_channels": "(bChannel0=True,bChannel1=False,bChannel2=False)",
+          "relative_rotation": "(Pitch=-56.386858,Yaw=-126.466708,Roll=-0.000001)",
+          "relative_location": "(X=0.000000,Y=0.000000,Z=0.000000)",
+          "worldTransform": "(Rotation=(X=0.421826,Y=0.212771,Z=-0.786919,W=0.396926),Translation=(X=0.000000,Y=0.000000,Z=0.000000),Scale3D=(X=1.000000,Y=1.000000,Z=1.000000))"
+        },
+        "Moon": {
+          "affects_world": true,
+          "cast_shadows": true,
+          "cast_cloud_shadows": false,
+          "cast_volumetric_shadow": true,
+          "cast_shadows_on_clouds": false,
+          "cast_shadows_on_atmosphere": false,
+          "affect_global_illumination": true,
+          "affect_reflection": true,
+          "affect_translucent_lighting": true,
+          "intensity": 0.0,
+          "diffuse_scale": 1.0,
+          "indirect_lighting_intensity": 1.0,
+          "volumetric_scattering_intensity": 1.0,
+          "shadow_bias": 0.5,
+          "shadow_slope_bias": 0.5,
+          "shadow_resolution_scale": 1.0,
+          "light_source_angle": 0.5357000231742859,
+          "light_source_soft_angle": 0.0,
+          "atmosphere_sun_light": true,
+          "atmosphere_sun_light_index": 1,
+          "light_color": "(B=255,G=180,R=159,A=255)",
+          "lighting_channels": "(bChannel0=True,bChannel1=False,bChannel2=False)",
+          "relative_rotation": "(Pitch=-10.008386,Yaw=136.898291,Roll=0.000000)",
+          "relative_location": "(X=0.000000,Y=0.000000,Z=0.000000)",
+          "worldTransform": "(Rotation=(X=-0.081131,Y=0.032041,Z=0.926547,W=0.365927),Translation=(X=0.000000,Y=0.000000,Z=0.000000),Scale3D=(X=1.000000,Y=1.000000,Z=1.000000))"
+        },
+        "SunAtmosphere": {
+          "affects_world": true,
+          "cast_shadows": false,
+          "cast_cloud_shadows": false,
+          "cast_volumetric_shadow": false,
+          "cast_shadows_on_clouds": false,
+          "cast_shadows_on_atmosphere": false,
+          "affect_global_illumination": false,
+          "affect_reflection": false,
+          "affect_translucent_lighting": false,
+          "intensity": 20.0,
+          "diffuse_scale": 0.0,
+          "indirect_lighting_intensity": 0.0,
+          "volumetric_scattering_intensity": 0.0,
+          "shadow_bias": 0.5,
+          "shadow_slope_bias": 0.5,
+          "shadow_resolution_scale": 1.0,
+          "light_source_angle": 0.5357000231742859,
+          "light_source_soft_angle": 0.0,
+          "atmosphere_sun_light": true,
+          "atmosphere_sun_light_index": 0,
+          "light_color": "(B=220,G=241,R=255,A=255)",
+          "lighting_channels": "(bChannel0=False,bChannel1=False,bChannel2=False)",
+          "relative_rotation": "(Pitch=-56.386858,Yaw=-126.466708,Roll=-0.000001)",
+          "relative_location": "(X=0.000000,Y=0.000000,Z=0.000000)",
+          "worldTransform": "(Rotation=(X=0.421826,Y=0.212771,Z=-0.786919,W=0.396926),Translation=(X=0.000000,Y=0.000000,Z=0.000000),Scale3D=(X=1.000000,Y=1.000000,Z=1.000000))"
+        }
+      },
+      "MoonAndAtmosphere": {
+        "Moon": 1.0,
+        "SunAtmosphere": 0.0
+      }
+    },
+    "stock-after": {
+      "SunSpecularScale": 0.5,
+      "directionals": {
+        "Sun": {
+          "affects_world": true,
+          "cast_shadows": true,
+          "cast_cloud_shadows": false,
+          "cast_volumetric_shadow": true,
+          "cast_shadows_on_clouds": false,
+          "cast_shadows_on_atmosphere": false,
+          "affect_global_illumination": true,
+          "affect_reflection": true,
+          "affect_translucent_lighting": true,
+          "intensity": 20.0,
+          "diffuse_scale": 1.0,
+          "indirect_lighting_intensity": 1.0,
+          "volumetric_scattering_intensity": 1.0,
+          "shadow_bias": 0.5,
+          "shadow_slope_bias": 0.5,
+          "shadow_resolution_scale": 1.0,
+          "light_source_angle": 0.5357000231742859,
+          "light_source_soft_angle": 0.0,
+          "atmosphere_sun_light": false,
+          "atmosphere_sun_light_index": 0,
+          "light_color": "(B=220,G=241,R=255,A=255)",
+          "lighting_channels": "(bChannel0=True,bChannel1=False,bChannel2=False)",
+          "relative_rotation": "(Pitch=-56.386858,Yaw=-126.466708,Roll=-0.000001)",
+          "relative_location": "(X=0.000000,Y=0.000000,Z=0.000000)",
+          "worldTransform": "(Rotation=(X=0.421826,Y=0.212771,Z=-0.786919,W=0.396926),Translation=(X=0.000000,Y=0.000000,Z=0.000000),Scale3D=(X=1.000000,Y=1.000000,Z=1.000000))"
+        },
+        "Moon": {
+          "affects_world": true,
+          "cast_shadows": true,
+          "cast_cloud_shadows": false,
+          "cast_volumetric_shadow": true,
+          "cast_shadows_on_clouds": false,
+          "cast_shadows_on_atmosphere": false,
+          "affect_global_illumination": true,
+          "affect_reflection": true,
+          "affect_translucent_lighting": true,
+          "intensity": 0.0,
+          "diffuse_scale": 1.0,
+          "indirect_lighting_intensity": 1.0,
+          "volumetric_scattering_intensity": 1.0,
+          "shadow_bias": 0.5,
+          "shadow_slope_bias": 0.5,
+          "shadow_resolution_scale": 1.0,
+          "light_source_angle": 0.5357000231742859,
+          "light_source_soft_angle": 0.0,
+          "atmosphere_sun_light": true,
+          "atmosphere_sun_light_index": 1,
+          "light_color": "(B=255,G=180,R=159,A=255)",
+          "lighting_channels": "(bChannel0=True,bChannel1=False,bChannel2=False)",
+          "relative_rotation": "(Pitch=-10.008386,Yaw=136.898291,Roll=0.000000)",
+          "relative_location": "(X=0.000000,Y=0.000000,Z=0.000000)",
+          "worldTransform": "(Rotation=(X=-0.081131,Y=0.032041,Z=0.926547,W=0.365927),Translation=(X=0.000000,Y=0.000000,Z=0.000000),Scale3D=(X=1.000000,Y=1.000000,Z=1.000000))"
+        },
+        "SunAtmosphere": {
+          "affects_world": true,
+          "cast_shadows": false,
+          "cast_cloud_shadows": false,
+          "cast_volumetric_shadow": false,
+          "cast_shadows_on_clouds": false,
+          "cast_shadows_on_atmosphere": false,
+          "affect_global_illumination": false,
+          "affect_reflection": false,
+          "affect_translucent_lighting": false,
+          "intensity": 20.0,
+          "diffuse_scale": 0.0,
+          "indirect_lighting_intensity": 0.0,
+          "volumetric_scattering_intensity": 0.0,
+          "shadow_bias": 0.5,
+          "shadow_slope_bias": 0.5,
+          "shadow_resolution_scale": 1.0,
+          "light_source_angle": 0.5357000231742859,
+          "light_source_soft_angle": 0.0,
+          "atmosphere_sun_light": true,
+          "atmosphere_sun_light_index": 0,
+          "light_color": "(B=220,G=241,R=255,A=255)",
+          "lighting_channels": "(bChannel0=False,bChannel1=False,bChannel2=False)",
+          "relative_rotation": "(Pitch=-56.386858,Yaw=-126.466708,Roll=-0.000001)",
+          "relative_location": "(X=0.000000,Y=0.000000,Z=0.000000)",
+          "worldTransform": "(Rotation=(X=0.421826,Y=0.212771,Z=-0.786919,W=0.396926),Translation=(X=0.000000,Y=0.000000,Z=0.000000),Scale3D=(X=1.000000,Y=1.000000,Z=1.000000))"
+        }
+      },
+      "MoonAndAtmosphere": {
+        "Moon": 1.0,
+        "SunAtmosphere": 0.0
+      }
+    }
+  }
+}
