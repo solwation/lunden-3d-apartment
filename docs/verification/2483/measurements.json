@@ -1,0 +1,174 @@
+{
+  "mesh": "mesh_loftrails_l0_xm1667_zm25_y375",
+  "bars": [
+    -7.095000000000001,
+    -6.975,
+    -6.855,
+    -6.734999999999999,
+    -6.615,
+    -6.495,
+    -2.295,
+    -2.175,
+    -2.0549999999999997,
+    -1.935,
+    -1.815,
+    -1.695,
+    -1.575,
+    1.065,
+    1.185,
+    1.305,
+    1.425,
+    5.025,
+    5.145,
+    5.265000000000001,
+    5.385,
+    5.505,
+    5.625,
+    5.745,
+    5.865
+  ],
+  "blankWallBands": [
+    [
+      0.407,
+      0.438
+    ],
+    [
+      0.544,
+      0.556
+    ],
+    [
+      0.634,
+      0.66
+    ],
+    [
+      0.782,
+      0.807
+    ]
+  ],
+  "yMin": 6.56,
+  "yMax": 7.3,
+  "z": 0.03,
+  "historical": {
+    "web-clear": {
+      "width": 1440,
+      "height": 810,
+      "bars": 25,
+      "signedBarGap": -0.5387988698423358,
+      "absoluteBarGap": 0.5920528025904668,
+      "sameContrastSignFraction": 1,
+      "alongBarContrastVariation": 0.0811288106986436
+    },
+    "CPU-clear": {
+      "width": 640,
+      "height": 360,
+      "bars": 25,
+      "signedBarGap": -0.06321142190873821,
+      "absoluteBarGap": 0.11262127875156981,
+      "sameContrastSignFraction": 0.7297297297297297,
+      "alongBarContrastVariation": 0.17254401944395023
+    },
+    "web-rain": {
+      "width": 1440,
+      "height": 810,
+      "bars": 25,
+      "signedBarGap": -0.5381142885895754,
+      "absoluteBarGap": 0.5953168957220815,
+      "sameContrastSignFraction": 1,
+      "alongBarContrastVariation": 0.08103482007183803
+    },
+    "CPU-rain": {
+      "width": 640,
+      "height": 360,
+      "bars": 25,
+      "signedBarGap": -0.06086631286580039,
+      "absoluteBarGap": 0.14981151610620516,
+      "sameContrastSignFraction": 0.7837837837837838,
+      "alongBarContrastVariation": 0.17499746093670143
+    }
+  },
+  "current": {
+    "web-clear": {
+      "width": 1440,
+      "height": 810,
+      "bars": 25,
+      "signedBarGap": -0.5387988698423358,
+      "absoluteBarGap": 0.5920528025904668,
+      "sameContrastSignFraction": 1,
+      "alongBarContrastVariation": 0.0811288106986436
+    },
+    "Windows-clear": {
+      "width": 1440,
+      "height": 810,
+      "bars": 25,
+      "signedBarGap": -0.5134391139772636,
+      "absoluteBarGap": 0.5865719233369996,
+      "sameContrastSignFraction": 1,
+      "alongBarContrastVariation": 0.06702202365402203
+    },
+    "web-rain": {
+      "width": 1440,
+      "height": 810,
+      "bars": 25,
+      "signedBarGap": -0.5381142885895754,
+      "absoluteBarGap": 0.5953168957220815,
+      "sameContrastSignFraction": 1,
+      "alongBarContrastVariation": 0.08227059343813883
+    },
+    "Windows-rain": {
+      "width": 1440,
+      "height": 810,
+      "bars": 25,
+      "signedBarGap": -0.5877555914572982,
+      "absoluteBarGap": 0.5877555914572982,
+      "sameContrastSignFraction": 1,
+      "alongBarContrastVariation": 0.06955261697543025
+    }
+  },
+  "windows640Control": {
+    "high-tsr": {
+      "width": 640,
+      "height": 360,
+      "bars": 25,
+      "signedBarGap": -0.28612283750779155,
+      "absoluteBarGap": 0.29673404018118615,
+      "sameContrastSignFraction": 1,
+      "alongBarContrastVariation": 0.11489185394824232
+    },
+    "low-normal": {
+      "width": 640,
+      "height": 360,
+      "bars": 25,
+      "signedBarGap": -0.2548015818708323,
+      "absoluteBarGap": 0.2915130598945223,
+      "sameContrastSignFraction": 1,
+      "alongBarContrastVariation": 0.12706644802953207
+    },
+    "high-fxaa": {
+      "width": 640,
+      "height": 360,
+      "bars": 25,
+      "signedBarGap": -0.07896519566724915,
+      "absoluteBarGap": 0.17861767016199118,
+      "sameContrastSignFraction": 0.7297297297297297,
+      "alongBarContrastVariation": 0.18677281359632122
+    },
+    "high-tsr-restored": {
+      "width": 640,
+      "height": 360,
+      "bars": 25,
+      "signedBarGap": -0.287446001039667,
+      "absoluteBarGap": 0.29593244179080425,
+      "sameContrastSignFraction": 1,
+      "alongBarContrastVariation": 0.11667167454948493
+    },
+    "low-restored": {
+      "width": 640,
+      "height": 360,
+      "bars": 25,
+      "signedBarGap": -0.255375968756867,
+      "absoluteBarGap": 0.2960294049447243,
+      "sameContrastSignFraction": 1,
+      "alongBarContrastVariation": 0.12215587970816574
+    }
+  }
+}

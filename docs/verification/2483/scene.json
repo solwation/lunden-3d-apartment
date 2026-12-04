@@ -1,0 +1,42 @@
+{
+  "width": 1440,
+  "height": 810,
+  "horizontalFov": 104.50486444392202,
+  "cameras": [
+    {
+      "xyz": [
+        287.5,
+        -1200,
+        162.0
+      ],
+      "yaw": 90,
+      "pitch": 8
+    }
+  ],
+  "shots": [
+    {
+      "name": "start-day",
+      "camera": "start",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "clear"
+    },
+    {
+      "name": "start-overcast",
+      "camera": "start",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "lamps": "none",
+      "weather": "rain"
+    }
+  ]
+}

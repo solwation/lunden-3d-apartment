@@ -1,0 +1,303 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "resolution": [
+    640,
+    360
+  ],
+  "camera": {
+    "xyz": [
+      287.5,
+      -1200,
+      162.0
+    ],
+    "yaw": 90,
+    "pitch": 8
+  },
+  "fov": 104.50486444392202,
+  "shots": {
+    "high-tsr": {
+      "resolution": [
+        640,
+        360
+      ],
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": {
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0,
+        "Overcast": 0.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 20.0,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      },
+      "profile": {
+        "overall": 3,
+        "resolutionPercent": 100.0,
+        "r.ShadowQuality": 5,
+        "r.Shadow.Virtual.Enable": 1,
+        "r.Nanite": 1,
+        "r.AntiAliasingMethod": 4,
+        "sg.AntiAliasingQuality": 3,
+        "sg.ShadowQuality": 3,
+        "sg.PostProcessQuality": 3,
+        "sg.GlobalIlluminationQuality": 3,
+        "sg.ReflectionQuality": 3,
+        "r.Lumen.DiffuseIndirect.Allow": 1,
+        "sg.FoliageQuality": 3,
+        "sg.ShadingQuality": 3
+      },
+      "viewportBefore": [
+        1142,
+        640
+      ],
+      "viewportAfter": [
+        1142,
+        640
+      ]
+    },
+    "low-normal": {
+      "resolution": [
+        640,
+        360
+      ],
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": {
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0,
+        "Overcast": 0.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 20.0,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      },
+      "profile": {
+        "overall": 1,
+        "resolutionPercent": 71.0,
+        "r.ShadowQuality": 3,
+        "r.Shadow.Virtual.Enable": 1,
+        "r.Nanite": 1,
+        "r.AntiAliasingMethod": 4,
+        "sg.AntiAliasingQuality": 1,
+        "sg.ShadowQuality": 1,
+        "sg.PostProcessQuality": 1,
+        "sg.GlobalIlluminationQuality": 1,
+        "sg.ReflectionQuality": 1,
+        "r.Lumen.DiffuseIndirect.Allow": 1,
+        "sg.FoliageQuality": 1,
+        "sg.ShadingQuality": 1
+      },
+      "viewportBefore": [
+        1142,
+        640
+      ],
+      "viewportAfter": [
+        1142,
+        640
+      ]
+    },
+    "high-fxaa": {
+      "resolution": [
+        640,
+        360
+      ],
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": {
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0,
+        "Overcast": 0.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 20.0,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      },
+      "profile": {
+        "overall": 3,
+        "resolutionPercent": 100.0,
+        "r.ShadowQuality": 5,
+        "r.Shadow.Virtual.Enable": 1,
+        "r.Nanite": 1,
+        "r.AntiAliasingMethod": 1,
+        "sg.AntiAliasingQuality": 3,
+        "sg.ShadowQuality": 3,
+        "sg.PostProcessQuality": 3,
+        "sg.GlobalIlluminationQuality": 3,
+        "sg.ReflectionQuality": 3,
+        "r.Lumen.DiffuseIndirect.Allow": 1,
+        "sg.FoliageQuality": 3,
+        "sg.ShadingQuality": 3
+      },
+      "viewportBefore": [
+        1142,
+        640
+      ],
+      "viewportAfter": [
+        1142,
+        640
+      ]
+    },
+    "high-tsr-restored": {
+      "resolution": [
+        640,
+        360
+      ],
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": {
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0,
+        "Overcast": 0.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 20.0,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      },
+      "profile": {
+        "overall": 3,
+        "resolutionPercent": 100.0,
+        "r.ShadowQuality": 5,
+        "r.Shadow.Virtual.Enable": 1,
+        "r.Nanite": 1,
+        "r.AntiAliasingMethod": 4,
+        "sg.AntiAliasingQuality": 3,
+        "sg.ShadowQuality": 3,
+        "sg.PostProcessQuality": 3,
+        "sg.GlobalIlluminationQuality": 3,
+        "sg.ReflectionQuality": 3,
+        "r.Lumen.DiffuseIndirect.Allow": 1,
+        "sg.FoliageQuality": 3,
+        "sg.ShadingQuality": 3
+      },
+      "viewportBefore": [
+        1142,
+        640
+      ],
+      "viewportAfter": [
+        1142,
+        640
+      ]
+    },
+    "low-restored": {
+      "resolution": [
+        640,
+        360
+      ],
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": {
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0,
+        "Overcast": 0.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 20.0,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      },
+      "profile": {
+        "overall": 1,
+        "resolutionPercent": 71.0,
+        "r.ShadowQuality": 3,
+        "r.Shadow.Virtual.Enable": 1,
+        "r.Nanite": 1,
+        "r.AntiAliasingMethod": 4,
+        "sg.AntiAliasingQuality": 1,
+        "sg.ShadowQuality": 1,
+        "sg.PostProcessQuality": 1,
+        "sg.GlobalIlluminationQuality": 1,
+        "sg.ReflectionQuality": 1,
+        "r.Lumen.DiffuseIndirect.Allow": 1,
+        "sg.FoliageQuality": 1,
+        "sg.ShadingQuality": 1
+      },
+      "viewportBefore": [
+        1142,
+        640
+      ],
+      "viewportAfter": [
+        1142,
+        640
+      ]
+    }
+  },
+  "profile": {
+    "overall": 3,
+    "resolutionPercent": 100.0,
+    "r.ShadowQuality": 5,
+    "r.Shadow.Virtual.Enable": 1,
+    "r.Nanite": 1,
+    "r.AntiAliasingMethod": 4,
+    "sg.AntiAliasingQuality": 3,
+    "sg.ShadowQuality": 3,
+    "sg.PostProcessQuality": 3,
+    "sg.GlobalIlluminationQuality": 3,
+    "sg.ReflectionQuality": 3,
+    "r.Lumen.DiffuseIndirect.Allow": 1,
+    "sg.FoliageQuality": 3,
+    "sg.ShadingQuality": 3
+  },
+  "materials": {
+    "mesh_loftrails_l0_xm1667_zm25_y375": {
+      "instance": "/Game/Lunden/Generated/hus-l/Materials/std_8fa396_r58_m30.std_8fa396_r58_m30",
+      "master": "/InterchangeAssets/gltf/M_Default.M_Default",
+      "baseColor": [
+        0.2746773064136505,
+        0.366252601146698,
+        0.3049873113632202
+      ],
+      "pbr": {
+        "RoughnessFactor": 0.5799999833106995,
+        "MetallicFactor": 0.30000001192092896
+      },
+      "scalars": [
+        "(AtlasData=(bIsUsedAsAtlasPosition=False,Curve=None,Atlas=None),ParameterInfo=(Name=\"MetallicFactor\",Association=GlobalParameter,Index=-1),ParameterValue=0.300000,ExpressionGUID=29EEEB0449E1B51BB331378FAF36D088)",
+        "(AtlasData=(bIsUsedAsAtlasPosition=False,Curve=None,Atlas=None),ParameterInfo=(Name=\"RoughnessFactor\",Association=GlobalParameter,Index=-1),ParameterValue=0.580000,ExpressionGUID=40115F5D47B8A5BE97E75284751FEDAD)"
+      ],
+      "vectors": [
+        "(ParameterInfo=(Name=\"BaseColorFactor\",Association=GlobalParameter,Index=-1),ParameterValue=(R=0.274677,G=0.366253,B=0.304987,A=1.000000),ExpressionGUID=DC3C0774410FED4FBC260AB66692B27F)"
+      ]
+    }
+  }
+}

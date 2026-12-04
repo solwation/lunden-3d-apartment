@@ -1,0 +1,100 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "resolution": [
+    1440,
+    810
+  ],
+  "camera": {
+    "xyz": [
+      287.5,
+      -1200,
+      162.0
+    ],
+    "yaw": 90,
+    "pitch": 8
+  },
+  "fov": 104.50486444392202,
+  "shots": {
+    "start-day": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": {
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0,
+        "Overcast": 0.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 20.0,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      }
+    },
+    "start-overcast": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14.0,
+      "weather": {
+        "Rain": 1.0,
+        "Snow": 0.0,
+        "Wet": 1.0,
+        "Overcast": 1.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 2.200000047683716,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      }
+    }
+  },
+  "profile": {
+    "overall": 3,
+    "shadowQuality": 5,
+    "virtualShadows": 1,
+    "nanite": 1,
+    "antiAliasingMethod": 4,
+    "resolutionPercent": 100.0
+  },
+  "materials": {
+    "mesh_loftrails_l0_xm1667_zm25_y375": {
+      "instance": "/Game/Lunden/Generated/hus-l/Materials/std_8fa396_r58_m30.std_8fa396_r58_m30",
+      "master": "/InterchangeAssets/gltf/M_Default.M_Default",
+      "baseColor": [
+        0.2746773064136505,
+        0.366252601146698,
+        0.3049873113632202
+      ],
+      "pbr": {
+        "RoughnessFactor": 0.5799999833106995,
+        "MetallicFactor": 0.30000001192092896
+      },
+      "scalars": [
+        "(AtlasData=(bIsUsedAsAtlasPosition=False,Curve=None,Atlas=None),ParameterInfo=(Name=\"MetallicFactor\",Association=GlobalParameter,Index=-1),ParameterValue=0.300000,ExpressionGUID=29EEEB0449E1B51BB331378FAF36D088)",
+        "(AtlasData=(bIsUsedAsAtlasPosition=False,Curve=None,Atlas=None),ParameterInfo=(Name=\"RoughnessFactor\",Association=GlobalParameter,Index=-1),ParameterValue=0.580000,ExpressionGUID=40115F5D47B8A5BE97E75284751FEDAD)"
+      ],
+      "vectors": [
+        "(ParameterInfo=(Name=\"BaseColorFactor\",Association=GlobalParameter,Index=-1),ParameterValue=(R=0.274677,G=0.366253,B=0.304987,A=1.000000),ExpressionGUID=DC3C0774410FED4FBC260AB66692B27F)"
+      ]
+    }
+  }
+}
