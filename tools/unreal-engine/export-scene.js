@@ -11,6 +11,7 @@ import { storageTargets, storageMotion, switchMotion, powerMeasurement } from '.
 import { COVERINGS_ZONE, windowCoveringParts, windowCoveringPoses } from './export-window-coverings.js';
 import { rugPoolProfile, rugPoolRow } from './export-rug-pool.js';
 import { displayPoolProfile, displayPoolRows } from './export-display-pools.js';
+import { indoorHaloRows } from './export-indoor-halos.js';
 import { parasolRows } from './export-parasols.js';
 import { garageLightingMaterials } from './export-garage-lighting.js';
 import { architectureShadow, copyArchitectureShadow, applyShadowExtras } from './export-shadow-policy.js';
@@ -529,7 +530,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const floorRooms = new Map(L.floorLamps.filter(f => f.room.lamps[0]).map(f => [f.spec, L.lampRoom(f.room.lamps[0])]));
     const rugPool = wanted.includes('l1007') ? rugPoolProfile(L) : null;
     const displayPools = wanted.includes('l1007') ? displayPoolProfile(L) : null;
-    lightsInfo = { lamps, group, switches, stairLight, floorRooms, rugPool, displayPools,
+    lightsInfo = { lamps, group, switches, stairLight, floorRooms, rugPool, displayPools, halos: L.halos,
       exportedPoolLamps: new Map(), exportedFloorRooms: new Map(), error: null };
   } catch (e) { lightsInfo.error = String(e?.message ?? e); }
   // #2279: the garage under the courtyard and the four stairwells/lifts (Hus L's and Hus A/B/C's), which main.js builds
@@ -1351,6 +1352,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     if (!lightsInfo.rugPool) throw Error('Missing living-room rug floor pool: ' + lightsInfo.error);
     measurements.furnishing.rugFloorPool = rugPoolRow(lightsInfo.rugPool, byZone.get('l1007'), roots.l1007.root, measurements.lights);
     measurements.furnishing.displayPools = displayPoolRows(lightsInfo.displayPools, lightsInfo.exportedPoolLamps, measurements.furnishing.rugFloorPool);
+    measurements.furnishing.indoorHalos = indoorHaloRows(lightsInfo.halos, lightsInfo.exportedPoolLamps);
   }
   // #2468: the pints are gathered from every built piece, but only an exported slat table (`l1007-uteplats`) names them;
   // a partial export without that zone leaves the rows out, while a table exported with only some pints still fails.

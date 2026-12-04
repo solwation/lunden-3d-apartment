@@ -1,0 +1,57 @@
+{
+  "browserSource": "055a13493ba393680b77700cc3622b98326bf4e6",
+  "browserKey": "93001551151e49c885b19aff9a3ecd867eb0b5eee63dfd6172b49e9458a923d2",
+  "sameScopeReference": "417da13cbdcf4b4ee60f84e16b78156aa5a27c08",
+  "sameScopeGlbs": {
+    "l1007-coffee.glb": "0df9d2817d09a3afc591f11ef611aa48d88b9f87aae2d9896846f07c2dc08ea6",
+    "l1007-showers.glb": "57bfc0c5526c62070b9679d0982e6ed2dbf16a2299b90d42699862148a41c002",
+    "l1007-tap-levers.glb": "70c946651743b104ad79cc152554dfc0b681714e4cfa9ac0cb9b00f9a2b2a6ab",
+    "l1007-tap-water.glb": "017ca9985e636cd73f35195d243453e6e80610da3a1f5156577dfa7986ed6d72",
+    "l1007-window-coverings.glb": "4b8028e85a034657ce67cf97b50cb26af9c5b4d81c0a87b362d8681d67bc3c67",
+    "l1007.glb": "e96dcd547dee401af7f3c4010f9b7f75b4597a2d818231af8c5eed11a5724264"
+  },
+  "fullImportGlbs": {
+    "campus-football-ball.glb": "72b03b1b12effd34807d1fff9abe36919daed5df86868bb34401342e6f98714a",
+    "campus.glb": "7ca8fb39bc36bff78cf7d2639e125beb1dab5c2fc387acacf6a3cc3606d63016",
+    "fixture.glb": "4636b1948a94ae9ead1697597026fb784135703be441a97ddd400a0c1446e649",
+    "fond.glb": "180353de517b98879d9dd635fec21dfb5561a3d26e80cefa85783ebf5551b574",
+    "gard-kanel.glb": "0586153fa8173829297772699c7206cd0c4bb9416921232a57e5bf58553a7e82",
+    "gard.glb": "26a0ff53fba2266ace7e759e8e8b893636de2fb40a092c7e4f9f36d048aec46d",
+    "hus-l-visit-taps.glb": "ad808e0a0ef2290cd466321240aa7500e4568479bffb40bab1a72e0a4ff37b9b",
+    "hus-l.glb": "0349ef90f856f57ea8b29188cd50f65a7c810cdd411635b08a3361762ab6e117",
+    "kvarteret.glb": "3ff4415645402f8f047c23cf44fa372f9668a9d305082f238a20fe5d6fbeba86",
+    "l1007-coffee.glb": "eb9b309ac892dafbd17561d4c38f61b9b13e19f9c21c7f1ebd579f179bb51fb5",
+    "l1007-entre.glb": "4738e1b53b2c981cdb5e68f27da6eec734c5db294de770929e3dc15cc4b320c3",
+    "l1007-showers.glb": "57bfc0c5526c62070b9679d0982e6ed2dbf16a2299b90d42699862148a41c002",
+    "l1007-tap-levers.glb": "70c946651743b104ad79cc152554dfc0b681714e4cfa9ac0cb9b00f9a2b2a6ab",
+    "l1007-tap-water.glb": "d14c2aea351c8962d5c777f8ab2fa491373b4723c181b5516f7b151ab428791a",
+    "l1007-uteplats.glb": "6770f362039e8b3bda62e80c98ef756bb7717feacfe10931703bdbb075b20979",
+    "l1007-window-coverings.glb": "4b8028e85a034657ce67cf97b50cb26af9c5b4d81c0a87b362d8681d67bc3c67",
+    "l1007.glb": "93dcdc89276bc3502fcc459651b83b06935ca126cd3069ad6a16bfd00b45d478",
+    "omgivning.glb": "9d0deb4a7a336181c412ddeeb1622ebf640abe992436a879f703446e03fd998b",
+    "paddock.glb": "9538111039012fec6d65e48267b563ff94db9a8269972efd852cfdf036a698f3",
+    "river-duck-female.glb": "e293da983c3d521e645eba1dcae7a41c3e7311926a7a896948a7826a4ce717c6",
+    "river-duck-male.glb": "90207085ea7ca97481738f3daac296705ac866a9002143e8de3e1b48eb2273d3",
+    "river-fishing-props.glb": "05b7a37bbf1f04a8b14c021f451f322dc4e438d1a71fc236ef62c5d8c06722ff",
+    "vegetation.glb": "a49a6a5d0f744dc5e96205585f8a94151c0e752ad41f41f21572cbe9db7136a7"
+  },
+  "fullImportCommit": "5dba035aa948615fdb674a16262dbe70c398b42a",
+  "fullImportKey": "d47323489c38bb2c2b5a48f3e6026a5d4dc1c9f858571e7cb8ce5c83396bc8d6",
+  "overlay": "Only furnishing.indoorHalos from the verified scoped export; manifest and GLB unchanged",
+  "anchors": [
+    {
+      "lamp": "room_sovrum-4_l1_x143_z1001",
+      "center": [
+        142.83,
+        1001.38,
+        580
+      ],
+      "colour": [
+        1,
+        0.76052450467022,
+        0.4793201830913402
+      ]
+    }
+  ],
+  "measurementsSHA256": "144b1905ba00992586337d847f5f476147495938b42a9ac702736f8a32d0777e"
+}

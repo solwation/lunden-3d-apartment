@@ -1,0 +1,106 @@
+{
+  "cameraProjection": {
+    "centrePx": [
+      629.8888701985687,
+      107.47531250391236
+    ],
+    "radiusPx": 126.04812975518148
+  },
+  "raw8BitCodeValueDifferences": {
+    "evening": {
+      "p90CoreLumaGain": 30.4172,
+      "meanCoreRGBGain": [
+        19.06397727272727,
+        21.321704545454544,
+        17.150340909090907
+      ],
+      "p90FadingEdgeLumaGain": 5.1404,
+      "p95CoreAbsoluteLumaChange": 33.8476,
+      "p95OutsideAbsoluteLumaChange": 1.6753500000000456,
+      "outsidePixels": 24512
+    },
+    "activePassZero": {
+      "p90CoreLumaGain": 1.4304,
+      "meanCoreRGBGain": [
+        0.040568181818181816,
+        0.025795454545454545,
+        0.03840909090909091
+      ],
+      "p90FadingEdgeLumaGain": 0.8595999999999999,
+      "p95CoreAbsoluteLumaChange": 1.7191999999999998,
+      "p95OutsideAbsoluteLumaChange": 2.1444,
+      "outsidePixels": 24512
+    },
+    "baselineRepeat": {
+      "p90CoreLumaGain": 1.4304,
+      "meanCoreRGBGain": [
+        0.04238636363636364,
+        0.03147727272727273,
+        0.017954545454545456
+      ],
+      "p90FadingEdgeLumaGain": 0.9278,
+      "p95CoreAbsoluteLumaChange": 1.8556,
+      "p95OutsideAbsoluteLumaChange": 2.4297400000000007,
+      "outsidePixels": 24512
+    },
+    "occluded": {
+      "p90CoreLumaGain": 0.2848,
+      "meanCoreRGBGain": [
+        -0.026704545454545453,
+        -0.030113636363636363,
+        -0.011818181818181818
+      ],
+      "p90FadingEdgeLumaGain": 0.1444,
+      "p95CoreAbsoluteLumaChange": 0.7874,
+      "p95OutsideAbsoluteLumaChange": 0.7874,
+      "outsidePixels": 24512
+    },
+    "day": {
+      "p90CoreLumaGain": 1.0051999999999999,
+      "meanCoreRGBGain": [
+        0.019545454545454546,
+        0.007045454545454546,
+        -0.02772727272727273
+      ],
+      "p90FadingEdgeLumaGain": 1.4304,
+      "p95CoreAbsoluteLumaChange": 1.4304,
+      "p95OutsideAbsoluteLumaChange": 4.4252,
+      "outsidePixels": 24512
+    },
+    "dim": {
+      "p90CoreLumaGain": 27.4176,
+      "meanCoreRGBGain": [
+        18.279090909090908,
+        18.507386363636364,
+        14.762727272727274
+      ],
+      "p90FadingEdgeLumaGain": 4.2138,
+      "p95CoreAbsoluteLumaChange": 30.203400000000002,
+      "p95OutsideAbsoluteLumaChange": 2.0,
+      "outsidePixels": 24512
+    }
+  },
+  "checks": {
+    "visibleCentredAdditiveHalo": true,
+    "warmTint": true,
+    "activePassAtZeroUnchanged": true,
+    "radialFalloff": true,
+    "dimmerAttenuates": true,
+    "unchangedOutsideHalo": true,
+    "opaqueSceneDepth": true,
+    "daylightSuppression": true
+  },
+  "images": {
+    "day-before.png": "4864c15bdcfc6fcf6dfb5fcc7d9dc73a4a2865cb3dcc756d8ec55a220e67a9fd",
+    "day-halo.png": "2936536368889faf9af3b47cdaa1c17608077d103a9e9742486fa84bb6d4036f",
+    "dimming-before.png": "0ed1a3cb5e324d75637482b76c3843bdd715f0b991f66bcb9e47ab2f0d2072a2",
+    "dimming-halo.png": "a55ee324e39b72c335f61912dbf36232e38efb9935fcbbcc2fa94785a9695d43",
+    "evening-before.png": "57ec5e90ae58c0d8d2fe004daeda9078c4c368393cf6a4db83c0f70a9fdeac77",
+    "evening-halo.png": "c83ff1784371dde07c2462a8b16f816deb368240423d66c61c7df011b7e50e5d",
+    "evening-pass-zero.png": "22bacac51500fd85d124f5005b86ddae9ef2356ce0193ffd8b97d94362de9308",
+    "evening-restore.png": "6c1a6a0edbe47ed0a304a2ce894fe95a64f688bdd48cfbfd9c8b790b6114ce72",
+    "occluded-before.png": "1966647f717d05d988266d2d83b11b2ec002062ba10477dba846cf66e2eac739",
+    "occluded-halo.png": "7ff597a070f9e9dca854989a253bef76686dd0bd6d3091f06c18d06bd77e9466",
+    "outage.png": "a737af0b8fae65a65c9a58e97d6d7903681dafa92cc472b0c1b7dee3fb07788d"
+  }
+}

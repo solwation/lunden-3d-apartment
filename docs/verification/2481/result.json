@@ -1,0 +1,304 @@
+{
+  "passed": true,
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "sourceCommit": "5dba035aa948615fdb674a16262dbe70c398b42a",
+  "anchor": {
+    "lamp": "room_sovrum-4_l1_x143_z1001",
+    "center": [
+      142.83,
+      1001.38,
+      580
+    ],
+    "colour": [
+      1,
+      0.76052450467022,
+      0.4793201830913402
+    ]
+  },
+  "date": [
+    2026,
+    6,
+    21
+  ],
+  "cameraEye": [
+    175.0,
+    795.0,
+    487.0
+  ],
+  "cameraRotation": [
+    -3,
+    100,
+    0
+  ],
+  "horizontalFov": 104.50486755371094,
+  "states": {
+    "stock-off": {
+      "hour": 22.0,
+      "daylight": 0.12452149391174316,
+      "overcast": 0.0,
+      "enabled": true,
+      "grid": 1.0,
+      "supply": 1.0,
+      "lampOn": false,
+      "dimmer": 0.0,
+      "lampCandela": 0.0,
+      "haloFade": 0.0,
+      "panel": [
+        175.0,
+        795.0,
+        2400.0
+      ]
+    },
+    "evening-before": {
+      "hour": 22.0,
+      "daylight": 0.12452149391174316,
+      "overcast": 0.0,
+      "enabled": false,
+      "grid": 1.0,
+      "supply": 1.0,
+      "lampOn": true,
+      "dimmer": 1.0,
+      "lampCandela": 6.71999979019165,
+      "haloFade": 1.0,
+      "panel": [
+        175.0,
+        795.0,
+        2400.0
+      ]
+    },
+    "evening-pass-zero": {
+      "hour": 22.0,
+      "daylight": 0.12452149391174316,
+      "overcast": 0.0,
+      "enabled": true,
+      "grid": 1.0,
+      "supply": 1.0,
+      "lampOn": true,
+      "dimmer": 1.0,
+      "lampCandela": 6.71999979019165,
+      "haloFade": 0.0,
+      "panel": [
+        175.0,
+        795.0,
+        2400.0
+      ],
+      "fixtureGlowOverride": 0
+    },
+    "evening-halo": {
+      "hour": 22.0,
+      "daylight": 0.12452149391174316,
+      "overcast": 0.0,
+      "enabled": true,
+      "grid": 1.0,
+      "supply": 1.0,
+      "lampOn": true,
+      "dimmer": 1.0,
+      "lampCandela": 6.71999979019165,
+      "haloFade": 1.0,
+      "panel": [
+        175.0,
+        795.0,
+        2400.0
+      ]
+    },
+    "evening-restore": {
+      "hour": 22.0,
+      "daylight": 0.12452149391174316,
+      "overcast": 0.0,
+      "enabled": false,
+      "grid": 1.0,
+      "supply": 1.0,
+      "lampOn": true,
+      "dimmer": 1.0,
+      "lampCandela": 6.71999979019165,
+      "haloFade": 1.0,
+      "panel": [
+        175.0,
+        795.0,
+        2400.0
+      ]
+    },
+    "dimming-halo": {
+      "hour": 22.0,
+      "daylight": 0.12452149391174316,
+      "overcast": 0.0,
+      "enabled": true,
+      "grid": 1.0,
+      "supply": 1.0,
+      "lampOn": false,
+      "dimmer": 0.7112378999590874,
+      "lampCandela": 4.7795186042785645,
+      "haloFade": 0.711237907409668,
+      "panel": [
+        175.0,
+        795.0,
+        2400.0
+      ]
+    },
+    "dimming-before": {
+      "hour": 22.0,
+      "daylight": 0.12452149391174316,
+      "overcast": 0.0,
+      "enabled": false,
+      "grid": 1.0,
+      "supply": 1.0,
+      "lampOn": false,
+      "dimmer": 0.7112378999590874,
+      "lampCandela": 4.7795186042785645,
+      "haloFade": 0.711237907409668,
+      "panel": [
+        175.0,
+        795.0,
+        2400.0
+      ]
+    },
+    "outage": {
+      "hour": 22.0,
+      "daylight": 0.12452149391174316,
+      "overcast": 0.0,
+      "enabled": true,
+      "grid": 0.0,
+      "supply": 0.0,
+      "lampOn": true,
+      "dimmer": 1.0,
+      "lampCandela": 0.0,
+      "haloFade": 0.0,
+      "panel": [
+        175.0,
+        795.0,
+        2400.0
+      ]
+    },
+    "power-restored": {
+      "hour": 22.0,
+      "daylight": 0.12452149391174316,
+      "overcast": 0.0,
+      "enabled": true,
+      "grid": 1.0,
+      "supply": 1.0,
+      "lampOn": true,
+      "dimmer": 1.0,
+      "lampCandela": 6.71999979019165,
+      "haloFade": 1.0,
+      "panel": [
+        175.0,
+        795.0,
+        2400.0
+      ]
+    },
+    "occluded-halo": {
+      "hour": 22.0,
+      "daylight": 0.12452149391174316,
+      "overcast": 0.0,
+      "enabled": true,
+      "grid": 1.0,
+      "supply": 1.0,
+      "lampOn": true,
+      "dimmer": 1.0,
+      "lampCandela": 6.71999979019165,
+      "haloFade": 1.0,
+      "panel": [
+        149.264,
+        960.104,
+        561.4000000000001
+      ]
+    },
+    "occluded-before": {
+      "hour": 22.0,
+      "daylight": 0.12452149391174316,
+      "overcast": 0.0,
+      "enabled": false,
+      "grid": 1.0,
+      "supply": 1.0,
+      "lampOn": true,
+      "dimmer": 1.0,
+      "lampCandela": 6.71999979019165,
+      "haloFade": 1.0,
+      "panel": [
+        149.264,
+        960.104,
+        561.4000000000001
+      ]
+    },
+    "day-halo": {
+      "hour": 12.0,
+      "daylight": 1.0,
+      "overcast": 0.0,
+      "enabled": true,
+      "grid": 1.0,
+      "supply": 1.0,
+      "lampOn": true,
+      "dimmer": 1.0,
+      "lampCandela": 6.71999979019165,
+      "haloFade": 1.0,
+      "panel": [
+        175.0,
+        795.0,
+        2400.0
+      ]
+    },
+    "day-before": {
+      "hour": 12.0,
+      "daylight": 1.0,
+      "overcast": 0.0,
+      "enabled": false,
+      "grid": 1.0,
+      "supply": 1.0,
+      "lampOn": true,
+      "dimmer": 1.0,
+      "lampCandela": 6.71999979019165,
+      "haloFade": 1.0,
+      "panel": [
+        175.0,
+        795.0,
+        2400.0
+      ]
+    }
+  },
+  "shots": {
+    "evening-before": [
+      1280,
+      720
+    ],
+    "evening-pass-zero": [
+      1280,
+      720
+    ],
+    "evening-halo": [
+      1280,
+      720
+    ],
+    "evening-restore": [
+      1280,
+      720
+    ],
+    "dimming-halo": [
+      1280,
+      720
+    ],
+    "dimming-before": [
+      1280,
+      720
+    ],
+    "outage": [
+      1280,
+      720
+    ],
+    "occluded-halo": [
+      1280,
+      720
+    ],
+    "occluded-before": [
+      1280,
+      720
+    ],
+    "day-halo": [
+      1280,
+      720
+    ],
+    "day-before": [
+      1280,
+      720
+    ]
+  }
+}
