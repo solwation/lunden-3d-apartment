@@ -4,6 +4,7 @@ import ast
 import hashlib
 import io
 import json
+import math
 from pathlib import Path
 import re
 import struct
@@ -47,11 +48,18 @@ def lighting_signature(measurements):
     # neutral_tonemap.py (#2396) builds an editor material and imports `unreal`; the specification only hashes its file.
     neutral_tonemap = types.SimpleNamespace(__file__=str(TOOLS / "python/neutral_tonemap.py"))
     build_window_light = types.SimpleNamespace(__file__=str(TOOLS / "python/build_window_light.py"))
+    # The garage contract validator is pure, but its module's Blueprint tools require Unreal.
+    garage_path = TOOLS / "python/garage_camera_exposure.py"
+    garage_tree = ast.parse(garage_path.read_bytes(), filename=str(garage_path))
+    garage_tree.body = [node for node in garage_tree.body if isinstance(node, ast.FunctionDef) and node.name == "checked"]
+    garage_ns = {"math": math}
+    exec(compile(garage_tree, str(garage_path), "exec"), garage_ns)
+    garage_camera_exposure = types.SimpleNamespace(__file__=str(garage_path), checked=garage_ns["checked"])
     ns = dict(__file__=str(builder), Path=Path, hashlib=hashlib, json=json, season_tags=season_tags,
               sky_clouds=sky_clouds, stair_lamp=stair_lamp, neutral_tonemap=neutral_tonemap,
               window_light=window_light, build_window_light=build_window_light,
               parasol_control=parasol_control, patio_tone=patio_tone, patio_glass_geometry=patio_glass_geometry,
-              lamp_emissive=lamp_emissive)
+              lamp_emissive=lamp_emissive, garage_camera_exposure=garage_camera_exposure)
     exec(compile(tree, str(builder), "exec"), ns)
     return ns["spec_hash"](ns["spec_of"](ns["load_measurements"](measurements)))
 

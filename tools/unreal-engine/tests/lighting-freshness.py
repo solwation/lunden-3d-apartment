@@ -94,6 +94,24 @@ def exercise(measurements, sky):
             copy.write_text(json.dumps(data))
             check(copy, sky, stale=True)
             env["paintedNight"] = paint
+        if "garageExposure" in data["site"]:
+            garage = data["site"].pop("garageExposure")
+            copy.write_text(json.dumps(data))
+            check(copy, sky, stale=True)
+            data["site"]["garageExposure"] = garage
+            garage["entranceLengthCm"] += 1
+            copy.write_text(json.dumps(data))
+            check(copy, sky, stale=True)
+            garage["entranceLengthCm"] -= 1
+            data["site"]["garageExposure"] = None
+            copy.write_text(json.dumps(data))
+            try:
+                lighting["lighting_signature"](copy)
+            except RuntimeError as error:
+                assert "garageExposure needs version 1" in str(error), error
+            else:
+                raise AssertionError("Accepted invalid garage exposure measurements")
+            data["site"]["garageExposure"] = garage
         data["lights"][0]["position"]["unreal"][0] += 10
         copy.write_text(json.dumps(data))
         check(copy, sky, stale=True)
