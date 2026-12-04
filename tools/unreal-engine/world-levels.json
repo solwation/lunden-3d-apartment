@@ -131,6 +131,13 @@
       "builder": "import_world.py --zones campus",
       "streaming": "always",
       "what": "the static football field, goals, nets and sidelines (benches and drinking fountain), with obstacle collision; the schoolyard surfaces and parking remain in fond, with parked vehicles and terrain collision in the existing levels"
+    },
+    {
+      "package": "/Game/Lunden/Generated/paddock/Level_paddock",
+      "owner": "#2346",
+      "builder": "import_world.py --zones paddock",
+      "streaming": "always",
+      "what": "the paddock's timber fence, closed gate, walkable stile, trough and shelter from src/paddock.js"
     }
   ]
 }

@@ -931,6 +931,18 @@ def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, hedge_sha, 
     if not unreal.EditorLoadingAndSavingUtils.save_map(world, level_path(zone)):
         raise RuntimeError(f"could not save {level_path(zone)}")
     eal.save_directory(folder, only_if_is_dirty=False, recursive=True)
+    render_only = [node_id for node_id, ex in extras.items() if ex.get("noCollision") is True]
+    if render_only:
+        # Change the completed level, after Interchange and the mesh rebuild have finished
+        # registering their collision bodies. The component profile remains as imported.
+        world = unreal.EditorLoadingAndSavingUtils.load_map(level_path(zone))
+        if not world:
+            raise RuntimeError(f"could not reopen {level_path(zone)} for render collision policy")
+        actors = {actor.get_name(): actor for actor in level_actors()}
+        for node_id in render_only:
+            actors[node_id].set_actor_enable_collision(False)
+        if not unreal.EditorLoadingAndSavingUtils.save_map(world, level_path(zone)):
+            raise RuntimeError(f"could not save render collision policy for {level_path(zone)}")
     content = content_fingerprint(zone)
     stamp = write_import_stamp(zone, glb_entry, manifest, map_sha, hedge_sha, content)
     fingerprint, n_actors, n_assets = content
@@ -1006,6 +1018,11 @@ def check_collision(zone, glb_path):
             bad.append(i)
     if bad:
         raise RuntimeError(f"{zone}: {len(bad)} of {len(want)} collision actors lack a hidden BlockAll mesh with one simple box, e.g. {bad[:5]}")
+    for node_id, ex in extras.items():
+        if ex.get("noCollision") is not True:
+            continue
+        if actors[node_id].get_actor_enable_collision():
+            raise RuntimeError(f"{zone}: {node_id} render mesh must leave collision to the explicit blockers")
     if want:
         unreal.log(f"LUNDEN_IMPORT_COLLISION zone {zone}: {len(want)} collision actors, each a hidden BlockAll mesh with one simple box")
 

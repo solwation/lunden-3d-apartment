@@ -439,33 +439,45 @@ export const PONY_STATES = ['idle', 'graze', 'walk', 'watch', 'pet', 'feed'];
 const NET = { every: 1, grass: 30, stale: 3500, jump: 6 }; // s between snapshots / masks, ms without a snapshot before simulating locally again, m beyond which a pony is placed, not glided
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
+function treeNear(trees, x, z, r) {
+  return trees.some(t => Math.abs(t.x - x) < r && Math.abs(t.z - z) < r && Math.hypot(t.x - x, t.z - z) < r);
+}
+
+/** Shared placement for the web paddock and the static Unreal export. */
+export function paddockLayout(ground, trees) {
+  const xs = fenceLine.map((q) => q[0]), zs = fenceLine.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  const nearbyTrees = trees.filter((t) => t.x > x0 - 5 && t.x < x1 + 5 && t.z > z0 - 5 && t.z < z1 + 5);
+  const waypoints = [];
+  const g = P.waypoint, h = 0.5;
+  for (let x = Math.ceil(x0 / g) * g; x < x1; x += g) for (let z = Math.ceil(z0 / g) * g; z < z1; z += g) {
+    if (!insideFence(x, z, P.keep) || treeNear(nearbyTrees, x, z, P.treeClear)) continue;
+    const r = riverAt(x, z);
+    if (r.distance < r.width / 2 + P.riverClear) continue;
+    const sx = (ground(x + h, z) - ground(x - h, z)) / (2 * h), sz = (ground(x, z + h) - ground(x, z - h)) / (2 * h);
+    if (Math.hypot(sx, sz) <= P.maxSlope) waypoints.push([x, z]);
+  }
+  // the gate, the trough and the shelter stand on waypoints near the footpath side
+  const a = posts[gateSpan], b = posts[(gateSpan + 1) % posts.length], gm = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+  let nx = dz / l, nz = -dx / l; if (!insideFence(gm[0] + nx, gm[1] + nz)) { nx = -nx; nz = -nz; }
+  const gate = { x: gm[0], z: gm[1], nx, nz };
+  const near = (px, pz, not) => waypoints.filter((w) => !not || Math.hypot(w[0] - not[0], w[1] - not[1]) > 9).sort((u, v) => Math.hypot(u[0] - px, u[1] - pz) - Math.hypot(v[0] - px, v[1] - pz))[0];
+  const tw = near(gm[0] + nx * 9, gm[1] + nz * 9);
+  // #1335/#1336: the shelter stands on flat ground well inside the fence (not on the slope), in view from the gate: the nearest flat site to the old spot, within 45 m of the gate
+  const clearSite = (x, z) => !treeNear(nearbyTrees, x, z, P.shelter.edge - 1) && (() => { const r = riverAt(x, z); return r.distance >= r.width / 2 + P.riverClear + 3; })();
+  const sw = shelterSite(ground, { target: [gm[0] + nx * 12 - nz * 16, gm[1] + nz * 12 + nx * 16], face: gm, not: tw, bbox: [gm[0] - 45, gm[1] - 45, gm[0] + 45, gm[1] + 45], clear: clearSite });
+  const face = (w) => Math.atan2(gm[0] - w[0], gm[1] - w[1]);
+  const spots = relocateShelter(ground, { trough: tw && { x: tw[0], z: tw[1], yaw: face(tw) + Math.PI / 2 }, shelter: sw && { x: sw.x, z: sw.z, yaw: sw.yaw } }, clearSite);
+  const start = [near(gm[0] + nx * 14, gm[1] + nz * 14), near(gm[0] + nx * 18 + nz * 12, gm[1] + nz * 18 - nx * 12)];
+  return { trees: nearbyTrees, waypoints, gate, spots, start };
+}
+
 export class Paddock {
   /** `ground(x, z)` → the surface y; `trees`: [{x, z}] trunks to keep clear of (surroundings' treeFeet). */
   constructor({ scene, camera, ground, trees = [] }) {
     Object.assign(this, { camera, ground, time: 0 });
-    const xs = fenceLine.map((q) => q[0]), zs = fenceLine.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
-    this.trees = trees.filter((t) => t.x > x0 - 5 && t.x < x1 + 5 && t.z > z0 - 5 && t.z < z1 + 5);
-    this.waypoints = [];
-    const g = P.waypoint, h = 0.5;
-    for (let x = Math.ceil(x0 / g) * g; x < x1; x += g) for (let z = Math.ceil(z0 / g) * g; z < z1; z += g) {
-      if (!insideFence(x, z, P.keep) || this.treeNear(x, z, P.treeClear)) continue;
-      const r = riverAt(x, z);
-      if (r.distance < r.width / 2 + P.riverClear) continue;
-      const sx = (ground(x + h, z) - ground(x - h, z)) / (2 * h), sz = (ground(x, z + h) - ground(x, z - h)) / (2 * h);
-      if (Math.hypot(sx, sz) <= P.maxSlope) this.waypoints.push([x, z]);
-    }
-    // the gate, the trough and the shelter stand on waypoints near the footpath side
-    const a = posts[gateSpan], b = posts[(gateSpan + 1) % posts.length], gm = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
-    let nx = dz / l, nz = -dx / l; if (!insideFence(gm[0] + nx, gm[1] + nz)) { nx = -nx; nz = -nz; }
-    this.gate = { x: gm[0], z: gm[1], nx, nz };
-    const near = (px, pz, not) => this.waypoints.filter((w) => !not || Math.hypot(w[0] - not[0], w[1] - not[1]) > 9).sort((u, v) => Math.hypot(u[0] - px, u[1] - pz) - Math.hypot(v[0] - px, v[1] - pz))[0];
-    const tw = near(gm[0] + nx * 9, gm[1] + nz * 9);
-    // #1335/#1336: the shelter stands on flat ground well inside the fence (not on the slope), in view from the gate: the nearest flat site to the old spot, within 45 m of the gate
-    const clearSite = (x, z) => !this.treeNear(x, z, P.shelter.edge - 1) && (() => { const r = riverAt(x, z); return r.distance >= r.width / 2 + P.riverClear + 3; })();
-    const sw = shelterSite(ground, { target: [gm[0] + nx * 12 - nz * 16, gm[1] + nz * 12 + nx * 16], face: gm, not: tw, bbox: [gm[0] - 45, gm[1] - 45, gm[0] + 45, gm[1] + 45], clear: clearSite });
-    const face = (w) => Math.atan2(gm[0] - w[0], gm[1] - w[1]);
-    this.spots = relocateShelter(ground, { trough: tw && { x: tw[0], z: tw[1], yaw: face(tw) + Math.PI / 2 }, shelter: sw && { x: sw.x, z: sw.z, yaw: sw.yaw } }, clearSite);
+    const { trees: nearbyTrees, waypoints, gate, spots, start } = paddockLayout(ground, trees);
+    Object.assign(this, { trees: nearbyTrees, waypoints, gate, spots });
     this.fence = new THREE.Mesh(fenceGeometry(ground, this.spots), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     this.fence.name = 'paddock-fence'; this.fence.raycast = () => {}; this.fence.userData.noDetail = true; // the fence is seen from afar; fence collision is farwalk.js's
     scene.add(this.fence);
@@ -486,7 +498,6 @@ export class Paddock {
     this.mesh.visible = false;
     scene.add(this.mesh);
     this.blankets = ponyBlankets(this.mesh); // #1397: shared actual torso matrices and parent culling.
-    const start = [near(gm[0] + nx * 14, gm[1] + nz * 14), near(gm[0] + nx * 18 + nz * 12, gm[1] + nz * 18 - nx * 12)];
     this.ponies = animals.map((a, i) => {
       const w = start[i] ?? this.waypoints[i] ?? [centre.x, centre.z], rnd = mulberry(a.seed * 1000 + 1280);
       return { name: a.name, rnd, x: w[0], z: w[1], y: ground(w[0], w[1]), yaw: rnd() * 6.283, state: 'graze', left: 2 + rnd() * 8, target: null, goal: null, phase: rnd() * 6.283, amp: 0, neck: 1.2, tail: 0, tailT: rnd() * 6, chew: rnd() * 6, ear: 0, earP: -1, earT: 2 + rnd() * 6, headYaw: 0, petT: 0, scale: P.pony.withers / 1.32, motion: newPonyMotion(a.seed), windL: { x: 0, z: 0, power: 0 }, drift: null, legSpeed: P.pony.speed }; // motion: #2127
@@ -781,11 +792,10 @@ export class Paddock {
   }
   /** What pony `p` faces while watched / petted: the player who patted it (#1644), else this camera. */
   lookAt(p) { return p.state === 'pet' && p.face ? { x: p.face[0], z: p.face[1] } : this.camera.position; }
-  treeNear(x, z, r) { for (const t of this.trees) if (Math.abs(t.x - x) < r && Math.abs(t.z - z) < r && Math.hypot(t.x - x, t.z - z) < r) return true; return false; }
   /** Is the straight walk (x0, z0) → (x1, z1) inside the fence (at least `keep` - 0.8 m from it) and clear of trunks? */
   clear(x0, z0, x1, z1) {
     const len = Math.hypot(x1 - x0, z1 - z0), k = Math.max(1, Math.ceil(len / 1.5));
-    for (let i = 1; i <= k; i++) { const x = x0 + (x1 - x0) * i / k, z = z0 + (z1 - z0) * i / k; if (!insideFence(x, z, P.keep - 0.8) || this.treeNear(x, z, 1.6)) return false; }
+    for (let i = 1; i <= k; i++) { const x = x0 + (x1 - x0) * i / k, z = z0 + (z1 - z0) * i / k; if (!insideFence(x, z, P.keep - 0.8) || treeNear(this.trees, x, z, 1.6)) return false; }
     return true;
   }
   /** The next place to walk to on the way to (gx, gz): the goal itself when the way is clear, else the clear waypoint that gets nearest. */

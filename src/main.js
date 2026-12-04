@@ -108,7 +108,7 @@ import { FishQuest } from './fishquest.js'; // #1754: the hidden fishing quest
 import { Minimap } from './minimap.js';
 import { Compass } from './compass.js';
 import { Measure } from './measure.js';
-import { cloudTexture, groundY, renderedTerrainY, lampGroundY, treeFeet, southTreeFeet, aoTrees, treeForms } from './surroundings.js';
+import { cloudTexture, groundY, renderedTerrainY, parkGround, lampGroundY, treeFeet, southTreeFeet, aoTrees, treeForms } from './surroundings.js';
 import { Squirrels } from './squirrels.js';
 import { Mussels } from './mussels.js';
 import { Hearts } from './pingping.js'; // #1946: the hearts of a fed fish
@@ -361,7 +361,6 @@ await beerShelfData;
 await loadingStep('Bygger huset', 0.25); // each awaited step paints once before the long synchronous block (#1130)
 const world = await buildWorldSliced(plan, (share) => loadingYield(0.25 + 0.17 * share)); // in parts, the heartbeat painted between them (#1133)
 scene.add(world.object);
-const parkGround = (x, z) => (z > SITE.backgroundGround.z1 ? -3.01 : Math.max(groundY(x, z), renderedTerrainY(x, z))); // the river park's and the paddock's ground (#1672: the squirrels run on it too)
 const paddock = params0.has('nopaddock') ? null : new Paddock({ scene, camera, ground: parkGround, trees: treeFeet }); // #1280: the fenced pony paddock and its two ponies (southbackdrop.js's far ground level)
 if (paddock) paddock.onPet = () => bump('ponyPets'); // #1320: a pat of a pony is worth a point
 await loadingYield(0.43);

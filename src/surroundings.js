@@ -272,6 +272,8 @@ let terrainSurface = (x,z) => terrainY(x,z)-.01;
 const surfaceBuildCache = createStartupPointCache('drawn terrain');
 const sampleTerrainSurface = (x,z) => terrainSurface(x,z);
 export const renderedTerrainY = (x,z) => surfaceBuildCache.read(x,z,sampleTerrainSurface);
+/** The river park and paddock surface, including the terrain as drawn (#1672). */
+export const parkGround = (x, z) => z > S.backgroundGround.z1 ? -3.01 : Math.max(groundY(x, z), renderedTerrainY(x, z));
 /** #1378: the visible highest grass triangle, including the timber bridge earth fill. Only new lamp fittings use this. */
 export const lampGroundY = (x,z) => Math.max(renderedTerrainY(x,z),renderedParkFillY(x,z)??-Infinity);
 /** #1309: the terrain mesh's grid lines ({X, Z}, sorted; set by terrainGeometry) so a surface laid on it can be cut along the same

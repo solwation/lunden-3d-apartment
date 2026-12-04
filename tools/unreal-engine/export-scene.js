@@ -491,7 +491,7 @@ function plainGeometry(g, keepColor) {
   return out;
 }
 
-export const DEFAULT_ZONES = ['l1007', 'l1007-uteplats', 'fixture', 'l1007-entre', 'hus-l', 'kvarteret', 'gard', 'omgivning', 'vegetation', 'fond', 'campus'];
+export const DEFAULT_ZONES = ['l1007', 'l1007-uteplats', 'fixture', 'l1007-entre', 'hus-l', 'kvarteret', 'gard', 'omgivning', 'vegetation', 'fond', 'campus', 'paddock'];
 
 /** Convert GLB bytes without a whole-buffer array of one-character strings. */
 function glbBase64(buffer) {
@@ -1377,6 +1377,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const { root, animations, triangles, rows } = exportCourtyardCat(FORMAT_VERSION, nameInteractionMaterial);
     await writeInteractionZone({ root, zone: COURTYARD_CAT_ZONE, triangles, animations, what: 'Kanel, animated courtyard cat' });
     measurements.interaction.courtyardCat = rows;
+  }
+  if (wanted.includes('paddock')) {
+    const { exportPaddock } = await import('./export-paddock.js');
+    const { root, triangles, rows } = exportPaddock(FORMAT_VERSION, nameInteractionMaterial);
+    await writeInteractionZone({ root, zone: 'paddock', triangles, what: 'the web paddock fence, stile, trough and shelter with walking collision' });
+    measurements.site.paddock = rows;
   }
   return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, atoms: atoms.length, split, unassigned, player: playerReport } };
 }

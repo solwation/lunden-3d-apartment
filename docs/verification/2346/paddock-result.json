@@ -1,0 +1,334 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "transientStream": false,
+  "levels": [
+    "Level_paddock",
+    "Level_omgivning",
+    "Level_site_collision"
+  ],
+  "material": "/Game/Lunden/Generated/paddock/Materials/paddock-timber_vc.paddock-timber_vc",
+  "blockers": [
+    "paddock-fence-0",
+    "paddock-fence-1",
+    "paddock-fence-2",
+    "paddock-fence-3",
+    "paddock-gate",
+    "paddock-fence-5",
+    "paddock-fence-6",
+    "paddock-fence-7",
+    "paddock-fence-8",
+    "paddock-fence-9",
+    "paddock-fence-10",
+    "paddock-fence-11",
+    "paddock-fence-12",
+    "paddock-fence-13",
+    "paddock-fence-14",
+    "paddock-fence-15",
+    "paddock-fence-16",
+    "paddock-fence-17",
+    "paddock-fence-18",
+    "paddock-fence-19",
+    "paddock-fence-20",
+    "paddock-fence-21",
+    "paddock-fence-22",
+    "paddock-fence-23",
+    "paddock-fence-24",
+    "paddock-fence-25",
+    "paddock-fence-26",
+    "paddock-fence-27",
+    "paddock-fence-28",
+    "paddock-fence-29",
+    "paddock-fence-30",
+    "paddock-fence-31",
+    "paddock-fence-32",
+    "paddock-fence-33",
+    "paddock-fence-34",
+    "paddock-fence-35",
+    "paddock-fence-36",
+    "paddock-fence-37",
+    "paddock-fence-38",
+    "paddock-fence-39",
+    "paddock-fence-40",
+    "paddock-fence-41",
+    "paddock-fence-42",
+    "paddock-fence-43",
+    "paddock-fence-44",
+    "paddock-fence-45",
+    "paddock-fence-46",
+    "paddock-fence-47",
+    "paddock-fence-48",
+    "paddock-fence-49",
+    "paddock-fence-50",
+    "paddock-fence-51",
+    "paddock-fence-52",
+    "paddock-fence-53",
+    "paddock-fence-54",
+    "paddock-fence-55",
+    "paddock-fence-56",
+    "paddock-fence-57",
+    "paddock-fence-58",
+    "paddock-fence-59",
+    "paddock-fence-60",
+    "paddock-fence-61",
+    "paddock-fence-62",
+    "paddock-fence-63",
+    "paddock-fence-64",
+    "paddock-fence-65",
+    "paddock-fence-66",
+    "paddock-fence-67",
+    "paddock-fence-68",
+    "paddock-fence-69",
+    "paddock-fence-70",
+    "paddock-fence-71",
+    "paddock-fence-72",
+    "paddock-fence-73",
+    "paddock-fence-74",
+    "paddock-fence-75",
+    "paddock-fence-76",
+    "paddock-fence-77",
+    "paddock-fence-78",
+    "paddock-fence-79",
+    "paddock-fence-80",
+    "paddock-fence-81",
+    "paddock-fence-82",
+    "paddock-fence-83",
+    "paddock-fence-84",
+    "paddock-fence-85",
+    "paddock-fence-86",
+    "paddock-fence-87",
+    "paddock-fence-88",
+    "paddock-fence-89",
+    "paddock-fence-90",
+    "paddock-fence-91",
+    "paddock-fence-92",
+    "paddock-fence-93",
+    "paddock-fence-94",
+    "paddock-fence-95",
+    "paddock-fence-96",
+    "paddock-fence-97",
+    "paddock-fence-98",
+    "paddock-fence-99",
+    "paddock-fence-100",
+    "paddock-fence-101",
+    "paddock-fence-102",
+    "paddock-fence-103",
+    "paddock-fence-104",
+    "paddock-fence-105",
+    "paddock-fence-106",
+    "paddock-fence-107",
+    "paddock-fence-108",
+    "paddock-fence-109",
+    "paddock-fence-110",
+    "paddock-fence-111",
+    "paddock-fence-112",
+    "paddock-fence-113",
+    "paddock-fence-114",
+    "paddock-fence-115",
+    "paddock-fence-116",
+    "paddock-fence-117",
+    "paddock-fence-118",
+    "paddock-fence-119",
+    "paddock-fence-120",
+    "paddock-fence-121",
+    "paddock-fence-122",
+    "paddock-fence-123",
+    "paddock-fence-124",
+    "paddock-fence-125",
+    "paddock-fence-126",
+    "paddock-fence-127",
+    "paddock-fence-128",
+    "paddock-fence-129",
+    "paddock-fence-130",
+    "paddock-fence-131",
+    "paddock-fence-132",
+    "paddock-fence-133",
+    "paddock-fence-134",
+    "paddock-fence-135",
+    "paddock-fence-136",
+    "paddock-fence-137",
+    "paddock-fence-138",
+    "paddock-fence-139",
+    "paddock-fence-140",
+    "paddock-fence-141",
+    "paddock-fence-142",
+    "paddock-fence-143",
+    "paddock-fence-144",
+    "paddock-fence-145",
+    "paddock-fence-146",
+    "paddock-fence-147",
+    "paddock-fence-148",
+    "paddock-fence-149",
+    "paddock-fence-150",
+    "paddock-fence-151",
+    "paddock-fence-152",
+    "paddock-fence-153",
+    "paddock-fence-154",
+    "paddock-fence-155",
+    "paddock-fence-156",
+    "paddock-fence-157",
+    "paddock-fence-158",
+    "paddock-fence-159",
+    "paddock-fence-160",
+    "paddock-fence-161",
+    "paddock-fence-162",
+    "paddock-fence-163",
+    "paddock-fence-164",
+    "paddock-fence-165",
+    "paddock-stile-side-0",
+    "paddock-stile-side-1",
+    "paddock-stile-tread-0",
+    "paddock-stile-tread-1",
+    "paddock-stile-tread-2",
+    "paddock-stile-tread-3",
+    "paddock-stile-tread-4"
+  ],
+  "checkpoints": [
+    {
+      "name": "north ramp",
+      "targetCm": [
+        -13719.6,
+        18658.8,
+        -318.41
+      ],
+      "feetCm": [
+        -13728.72,
+        18640.12,
+        -314.59
+      ],
+      "highestFeetCm": -304.58
+    },
+    {
+      "name": "north bridge deck",
+      "targetCm": [
+        -13105,
+        19916,
+        -300
+      ],
+      "feetCm": [
+        -13114.14,
+        19897.31,
+        -295.01
+      ],
+      "highestFeetCm": -295.01
+    },
+    {
+      "name": "timber bridge",
+      "targetCm": [
+        -12756.5,
+        20561,
+        -300
+      ],
+      "feetCm": [
+        -12766.36,
+        20542.7,
+        -297.85
+      ],
+      "highestFeetCm": -294.79
+    },
+    {
+      "name": "south bridge deck",
+      "targetCm": [
+        -12408,
+        21206,
+        -300
+      ],
+      "feetCm": [
+        -12417.56,
+        21188.3,
+        -297.85
+      ],
+      "highestFeetCm": -297.85
+    },
+    {
+      "name": "south path turn",
+      "targetCm": [
+        -12176,
+        21485,
+        -345.18
+      ],
+      "feetCm": [
+        -12189.11,
+        21468.9,
+        -335.5
+      ],
+      "highestFeetCm": -294.85
+    },
+    {
+      "name": "south path approach",
+      "targetCm": [
+        -11620,
+        21998,
+        -439.65
+      ],
+      "feetCm": [
+        -11635.3,
+        21983.78,
+        -429.94
+      ],
+      "highestFeetCm": -335.5
+    },
+    {
+      "name": "stile approach",
+      "targetCm": [
+        -11489.98,
+        22421.41,
+        -324.07
+      ],
+      "feetCm": [
+        -11496.26,
+        22402.49,
+        -323.32
+      ],
+      "highestFeetCm": -323.32
+    },
+    {
+      "name": "stile tread 3",
+      "targetCm": [
+        -11663.47,
+        22520.9,
+        -203.55
+      ],
+      "feetCm": [
+        -11657.13,
+        22516.41,
+        -201.4
+      ],
+      "highestFeetCm": -201.4
+    },
+    {
+      "name": "inside paddock",
+      "targetCm": [
+        -11836.97,
+        22620.39,
+        -315.38
+      ],
+      "feetCm": [
+        -11819.51,
+        22610.3,
+        -314.23
+      ],
+      "highestFeetCm": -201.4
+    },
+    {
+      "name": "inside approach to closed gate",
+      "targetCm": [
+        -11903.669979942233,
+        22385.266497826295,
+        -339.24720787685544
+      ],
+      "feetCm": [
+        -11896.46,
+        22404.55,
+        -327.47
+      ],
+      "highestFeetCm": -314.23
+    }
+  ],
+  "capsuleRadiusCm": 22.0,
+  "closedGateGapCm": 28.536378006191953,
+  "closedGateFeetCm": [
+    -11838.0,
+    22321.01,
+    -351.29
+  ]
+}
