@@ -16,7 +16,8 @@ if (process.env.THREE_DIR) {
     }`));
 }
 const { windowDaylight } = await import('../export-window-light.js');
-const { LEVELS, WINDOW_LIGHT } = await import('../../../src/config.js');
+const { LEVELS, STAIR, WINDOW_LIGHT } = await import('../../../src/config.js');
+const { stairHeight, N_TREADS } = await import('../../../src/stairs.js');
 
 function world() {
   const door = { kind: 'swing', t: 0, object: { position: { y: LEVELS[0].floor } },
@@ -58,6 +59,18 @@ test('snapshot is detached JSON data with real bands, full rays, stable ids and 
   assert.notEqual(WINDOW_LIGHT.tint[0], -100);
   assert.equal(w.blinds.curtains[0].spec.glass[0], 2);
   assert.notEqual(windowDaylight(w).runtimeColors.sunHigh[0], -100);
+});
+
+test('stair diffuse geometry matches the real stair-side wall and the source tread top heights', () => {
+  const { shaft, floor, riser, flights } = windowDaylight(world()).stairDiffuse;
+  assert.deepEqual(shaft, [STAIR.handrail.innerA.from, STAIR.handrail.innerA.to,
+    STAIR.handrail.innerA.face, LEVELS[0].floor, LEVELS[0].floor + LEVELS[0].ceiling]);
+  assert.equal(flights[0][4], 1);
+  assert.equal(flights.at(-1)[5], N_TREADS);
+  for (const [x0, z0, x1, z1, first, last] of flights) {
+    const height = stairHeight((x0 + x1) / 2, (z0 + z1) / 2);
+    assert.ok(height !== null && height >= floor + riser * first && height <= floor + riser * last);
+  }
 });
 
 test('current door pose changes exported visibility without changing glass identity', () => {

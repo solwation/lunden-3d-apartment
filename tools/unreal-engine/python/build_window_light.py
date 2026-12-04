@@ -57,6 +57,38 @@ def _rgb(value):
 DIFFUSE_GAIN = 1.12  # guess
 
 
+def stair_diffuse(data):
+    """Reduce only the night hemisphere contribution on the measured stair-side receivers."""
+    stair = data.get("stairDiffuse")
+    if stair is None:  # Older exports keep their original diffuse light.
+        return ""
+    x0, x1, face, y0, y1 = map(_float, stair["shaft"])
+    floor, riser = _float(stair["floor"]), _float(stair["riser"])
+    flights = []
+    for lo_x, lo_z, hi_x, hi_z, first, last in stair["flights"]:
+        lo = f"float2({_float(lo_x)},{_float(lo_z)})"
+        hi = f"float2({_float(hi_x)},{_float(hi_z)})"
+        flights.append(f"(all(stairP.xz >= {lo}) && all(stairP.xz <= {hi}) && tread >= {int(first)} && tread <= {int(last)})")
+    in_flight = " ||\n         ".join(flights)
+    return f'''
+// L1007 #2480: match the actual stair-facing wall and top of each tread.
+// The reverse wall face, risers, floor beyond the last step and direct light keep their normal lighting.
+if (DayShare < 1.0 && ShadingModel.r <= 1.5) {{
+    float3 stairP = float3(WPos.x,WPos.z,WPos.y)*0.01;
+    if (normal.y > 0.9 && abs(stairP.z - {face}) < 0.006 &&
+        stairP.x >= {x0} && stairP.x <= {x1} && stairP.y >= {y0} && stairP.y <= {y1}) {{
+        H *= lerp(0.55,1.0,saturate(DayShare));
+    }} else if (normal.z > 0.85) {{
+        float tread = round((stairP.y - {floor}) / {riser});
+        if (abs(stairP.y - ({floor} + tread*{riser})) < 0.006 &&
+            ({in_flight})) {{
+            H *= lerp(0.58,1.0,saturate(DayShare));
+        }}
+    }}
+}}
+'''
+
+
 def code(data):
     """Keep the replacement and the window correction in one diffuse pass."""
     colors = _colors(data)
@@ -67,7 +99,7 @@ uint width, height, mipCount;
 Cube.GetDimensions(0,width,height,mipCount);
 // SetupAmbientCubemapParameters: log2(surfaceWidth)+1-GDiffuseConvolveMipLevel(4).
 float diffuseMip = log2((float)width)+1.0-4.0;
-float3 H = TextureCubeSampleLevel(Cube,CubeSampler,normal,diffuseMip).rgb*AmbientFill;
+float3 H = TextureCubeSampleLevel(Cube,CubeSampler,normal,diffuseMip).rgb*AmbientFill;''' + stair_diffuse(data) + r'''
 float3 baseDiffuse = H*ScreenAO.r;
 float3 irradiance = baseDiffuse*''' + _float(DIFFUSE_GAIN) + r''';
 WebWindowDaylight win;

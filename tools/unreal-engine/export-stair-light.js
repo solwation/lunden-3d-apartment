@@ -1,5 +1,24 @@
 // #2369. Preserve the sampled visibility polygons that the actual apartment lamp shaders use at the stairs.
 import { EXTRA_ROOMS, LEVELS, PLAYER, STAIR } from '../../src/config.js';
+import { stairRiser } from '../../src/stairs.js';
+
+/** Source geometry for the native diffuse-fill receivers, in web metres. */
+export function stairDiffuseReceivers() {
+  const [centreX] = STAIR.center;
+  const { a, w, b } = STAIR.treads;
+  const { face, from, to } = STAIR.handrail.innerA;
+  const { floor, ceiling } = LEVELS[0];
+  return {
+    shaft: [from, to, face, floor, floor + ceiling],
+    floor,
+    riser: stairRiser(),
+    flights: [
+      [STAIR.aX0, STAIR.aZ[0], centreX, STAIR.aZ[1], 1, a],
+      [centreX, STAIR.winderZ[0], STAIR.winderX1, STAIR.winderZ[1], a + 1, a + w],
+      [STAIR.bX1, STAIR.bZ[0], centreX, STAIR.bZ[1], a + w + 1, a + w + b],
+    ],
+  };
+}
 
 export function stairLampProfiles(world, lights) {
   const { hole } = world.openings.slab; // opening extended to the plan's actual inner wall faces by slabOpening()

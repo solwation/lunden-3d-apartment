@@ -1,0 +1,182 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "renderer": "Normal PIE GameViewport D3D12",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "viewport": [
+    640,
+    360
+  ],
+  "qualityFromMenu": {
+    "quality": 3,
+    "virtualShadowMaps": 1,
+    "label": "Grafiknivå: Hög",
+    "saved": "3"
+  },
+  "profile": {
+    "r.LightFunctionQuality": 1,
+    "r.AntiAliasingMethod": 4,
+    "r.ShadowQuality": 5,
+    "r.Shadow.Virtual.Enable": 1
+  },
+  "shaderSha256": {
+    "saved": "678e99fa76b67d7b48be24ced609e76482e60e8581be748dbc85a6f301e36d9b"
+  },
+  "shots": [
+    {
+      "name": "stairs-evening",
+      "mode": "saved",
+      "pose": {
+        "xyz": [
+          215.0,
+          738.0,
+          162.0
+        ],
+        "yaw": -6.999999999999999,
+        "pitch": 8.000000000000002,
+        "horizontalFov": 104.50486755371094
+      },
+      "light": {
+        "ambient": 0.15501858294010162,
+        "dayShare": 0.12452149391174316,
+        "visibleLights": 62,
+        "hour": 22.0,
+        "exposure": [
+          -2.549999952316284,
+          -1.96503746509552,
+          0.1489633023738861
+        ]
+      },
+      "material": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight"
+    },
+    {
+      "name": "stairs-evening-lamps-off",
+      "mode": "saved",
+      "pose": {
+        "xyz": [
+          215.0,
+          738.0,
+          162.0
+        ],
+        "yaw": -6.999999999999999,
+        "pitch": 8.000000000000002,
+        "horizontalFov": 104.50486755371094
+      },
+      "light": {
+        "ambient": 0.15501858294010162,
+        "dayShare": 0.12452149391174316,
+        "visibleLights": 0,
+        "hour": 22.0,
+        "exposure": [
+          -2.549999952316284,
+          -1.96503746509552,
+          0.1489633023738861
+        ]
+      },
+      "material": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight"
+    },
+    {
+      "name": "living-room-day",
+      "mode": "saved",
+      "pose": {
+        "xyz": [
+          250.0,
+          819.9999999999999,
+          162.0
+        ],
+        "yaw": 97.00000000000006,
+        "pitch": -4.000000000000002,
+        "horizontalFov": 104.50486755371094
+      },
+      "light": {
+        "ambient": 1.058500051498413,
+        "dayShare": 1.0,
+        "visibleLights": 0,
+        "hour": 14.0,
+        "exposure": [
+          -2.549999952316284,
+          -1.96503746509552,
+          1.0
+        ]
+      },
+      "material": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight"
+    },
+    {
+      "name": "living-room-evening",
+      "mode": "saved",
+      "pose": {
+        "xyz": [
+          250.0,
+          819.9999999999999,
+          162.0
+        ],
+        "yaw": 97.00000000000006,
+        "pitch": -4.000000000000002,
+        "horizontalFov": 104.50486755371094
+      },
+      "light": {
+        "ambient": 0.15501858294010162,
+        "dayShare": 0.12452149391174316,
+        "visibleLights": 62,
+        "hour": 22.0,
+        "exposure": [
+          -2.549999952316284,
+          -1.96503746509552,
+          0.1489633023738861
+        ]
+      },
+      "material": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight"
+    },
+    {
+      "name": "upper-floor-evening",
+      "mode": "saved",
+      "pose": {
+        "xyz": [
+          175.0,
+          795.0,
+          487.0
+        ],
+        "yaw": 99.99999999999999,
+        "pitch": -3.0000000000000004,
+        "horizontalFov": 104.50486755371094
+      },
+      "light": {
+        "ambient": 0.15501858294010162,
+        "dayShare": 0.12452149391174316,
+        "visibleLights": 62,
+        "hour": 22.0,
+        "exposure": [
+          -2.549999952316284,
+          -1.96503746509552,
+          0.1489633023738861
+        ]
+      },
+      "material": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight"
+    },
+    {
+      "name": "stairs-day",
+      "mode": "saved",
+      "pose": {
+        "xyz": [
+          215.0,
+          738.0,
+          162.0
+        ],
+        "yaw": -6.999999999999999,
+        "pitch": 8.000000000000002,
+        "horizontalFov": 104.50486755371094
+      },
+      "light": {
+        "ambient": 1.058500051498413,
+        "dayShare": 1.0,
+        "visibleLights": 0,
+        "hour": 14.0,
+        "exposure": [
+          -2.549999952316284,
+          -1.96503746509552,
+          1.0
+        ]
+      },
+      "material": "/Game/Lunden/Lighting/M_LundenWindowDaylight.M_LundenWindowDaylight"
+    }
+  ]
+}

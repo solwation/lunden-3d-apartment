@@ -2,6 +2,7 @@
 import { WINDOW_LIGHT, BLINDS, LEVELS } from '../../src/config.js';
 import { homeRegion, visitRegion, castWindow, windowPass } from '../../src/windowlight.js';
 import { dayCycleLightColors } from '../../src/daycycle.js';
+import { stairDiffuseReceivers } from './export-stair-light.js';
 
 const snapshot = (value) => {
   // JSON.stringify would silently turn NaN/Infinity into null and lose undefined fields.
@@ -82,7 +83,7 @@ export function windowDaylight(world) {
     version: 1, runtimeCoverage: 'export-snapshot',
     coordinates: { units: 'metres', axes: 'x east, y up, z south' },
     config: WINDOW_LIGHT, blindDimming: BLINDS.dim, runtimeColors: dayCycleLightColors(),
-    ...home, visitRegions: visits, snapshot: { doors, blinds, curtains },
+    ...home, visitRegions: visits, stairDiffuse: stairDiffuseReceivers(), snapshot: { doors, blinds, curtains },
     limitations: [
       'Visibility rays and blind/curtain transmission use the current export pose; live changes require recomputation.',
       'Select the nearest config.max source centres for each camera; sky/sun colour and intensity remain runtime inputs.',

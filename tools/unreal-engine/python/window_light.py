@@ -42,6 +42,24 @@ def validate(data):
             raise ValueError("windowDaylight: packed sRGB warm colour must be an integer")
         vector(cfg["tint"], "tint", 3, 0)
         vector(cfg["floor"], "floor", 3, 0, 255)
+        if "stairDiffuse" in data:
+            stair = data["stairDiffuse"]
+            vector(stair["shaft"], "stairDiffuse.shaft", 5)
+            x0, x1, _, y0, y1 = stair["shaft"]
+            if x1 <= x0 or y1 <= y0:
+                raise ValueError("windowDaylight: empty stair shaft face")
+            number(stair["floor"], "stairDiffuse.floor")
+            number(stair["riser"], "stairDiffuse.riser", 1e-12)
+            flights = stair["flights"]
+            if not isinstance(flights, list) or len(flights) != 3:
+                raise ValueError("windowDaylight: expected three stair flights")
+            next_tread = 1
+            for flight in flights:
+                vector(flight, "stairDiffuse.flight", 6)
+                x0, z0, x1, z1, first, last = flight
+                if x1 <= x0 or z1 <= z0 or first != next_tread or last < first or int(last) != last:
+                    raise ValueError("windowDaylight: invalid stair flight bounds or tread range")
+                next_tread = int(last) + 1
         visits = data.get("visitRegions", [])
         if not isinstance(visits, list):
             raise ValueError("windowDaylight: expected a list of visit regions")
