@@ -1,0 +1,8489 @@
+[
+  {
+    "x": 20,
+    "physicalFasciaBelowOverlay": [
+      62,
+      63,
+      64
+    ],
+    "ordinaryCeilingAboveY": 60,
+    "ordinaryCeilingBelowY": 65,
+    "sourceFascia": [
+      [
+        61,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.90706,
+            2.996,
+            12.08675
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        62,
+        {
+          "axis": "other",
+          "point": [
+            3.90512,
+            2.98866,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        63,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.9028,
+            2.982,
+            12.09066
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        64,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.89679,
+            2.982,
+            12.10706
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.91186,
+          2.998,
+          12.07476
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.88179,
+          2.998,
+          12.15682
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 22,
+    "physicalFasciaBelowOverlay": [
+      63,
+      64,
+      65
+    ],
+    "ordinaryCeilingAboveY": 61,
+    "ordinaryCeilingBelowY": 66,
+    "sourceFascia": [
+      [
+        62,
+        {
+          "axis": "other",
+          "point": [
+            3.89567,
+            2.99594,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        63,
+        {
+          "axis": "other",
+          "point": [
+            3.89405,
+            2.98794,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        64,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.89129,
+            2.982,
+            12.09221
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        65,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.88518,
+            2.982,
+            12.10872
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.90051,
+          2.998,
+          12.07603
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.86994,
+          2.998,
+          12.1586
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 24,
+    "physicalFasciaBelowOverlay": [
+      64,
+      65,
+      66
+    ],
+    "ordinaryCeilingAboveY": 62,
+    "ordinaryCeilingBelowY": 67,
+    "sourceFascia": [
+      [
+        63,
+        {
+          "axis": "other",
+          "point": [
+            3.88449,
+            2.99525,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        64,
+        {
+          "axis": "other",
+          "point": [
+            3.88287,
+            2.98721,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        65,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.87965,
+            2.982,
+            12.09379
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        66,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.87344,
+            2.982,
+            12.11039
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.88903,
+          2.998,
+          12.07733
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.85796,
+          2.998,
+          12.1604
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 26,
+    "physicalFasciaBelowOverlay": [
+      65,
+      66
+    ],
+    "ordinaryCeilingAboveY": 63,
+    "ordinaryCeilingBelowY": 67,
+    "sourceFascia": [
+      [
+        64,
+        {
+          "axis": "other",
+          "point": [
+            3.87319,
+            2.99456,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        65,
+        {
+          "axis": "other",
+          "point": [
+            3.87157,
+            2.98648,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        66,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.86788,
+            2.982,
+            12.09538
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.87743,
+          2.998,
+          12.07863
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.8523,
+          2.998,
+          12.14512
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 28,
+    "physicalFasciaBelowOverlay": [
+      66,
+      67
+    ],
+    "ordinaryCeilingAboveY": 64,
+    "ordinaryCeilingBelowY": 68,
+    "sourceFascia": [
+      [
+        65,
+        {
+          "axis": "other",
+          "point": [
+            3.86179,
+            2.99386,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        66,
+        {
+          "axis": "other",
+          "point": [
+            3.86015,
+            2.98574,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        67,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.85597,
+            2.982,
+            12.09699
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.86569,
+          2.998,
+          12.07995
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.84015,
+          2.998,
+          12.14686
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 30,
+    "physicalFasciaBelowOverlay": [
+      67,
+      68
+    ],
+    "ordinaryCeilingAboveY": 64,
+    "ordinaryCeilingBelowY": 69,
+    "sourceFascia": [
+      [
+        65,
+        {
+          "axis": "other",
+          "point": [
+            3.85419,
+            2.99736,
+            12.08
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        66,
+        {
+          "axis": "other",
+          "point": [
+            3.85026,
+            2.99316,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        67,
+        {
+          "axis": "other",
+          "point": [
+            3.84862,
+            2.98499,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        68,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.84392,
+            2.982,
+            12.09862
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.86013,
+          2.998,
+          12.06493
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.82785,
+          2.998,
+          12.14861
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 32,
+    "physicalFasciaBelowOverlay": [
+      67,
+      68,
+      69
+    ],
+    "ordinaryCeilingAboveY": 65,
+    "ordinaryCeilingBelowY": 70,
+    "sourceFascia": [
+      [
+        66,
+        {
+          "axis": "other",
+          "point": [
+            3.84258,
+            2.99669,
+            12.08
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        67,
+        {
+          "axis": "other",
+          "point": [
+            3.83861,
+            2.99244,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        68,
+        {
+          "axis": "other",
+          "point": [
+            3.83697,
+            2.98424,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        69,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.83174,
+            2.982,
+            12.10026
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.84822,
+          2.998,
+          12.06619
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.81541,
+          2.998,
+          12.15039
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 34,
+    "physicalFasciaBelowOverlay": [
+      68,
+      69,
+      70
+    ],
+    "ordinaryCeilingAboveY": 66,
+    "ordinaryCeilingBelowY": 71,
+    "sourceFascia": [
+      [
+        67,
+        {
+          "axis": "other",
+          "point": [
+            3.83085,
+            2.99602,
+            12.08
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        68,
+        {
+          "axis": "other",
+          "point": [
+            3.82684,
+            2.99172,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        69,
+        {
+          "axis": "other",
+          "point": [
+            3.82519,
+            2.98347,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        70,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.81941,
+            2.982,
+            12.10193
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.83618,
+          2.998,
+          12.06745
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.80283,
+          2.998,
+          12.15219
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 36,
+    "physicalFasciaBelowOverlay": [
+      69,
+      70,
+      71
+    ],
+    "ordinaryCeilingAboveY": 67,
+    "ordinaryCeilingBelowY": 72,
+    "sourceFascia": [
+      [
+        68,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.81859,
+            2.996,
+            12.08135
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        69,
+        {
+          "axis": "other",
+          "point": [
+            3.81495,
+            2.99099,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        70,
+        {
+          "axis": "other",
+          "point": [
+            3.81329,
+            2.9827,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        71,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.80694,
+            2.982,
+            12.10362
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.82401,
+          2.998,
+          12.06873
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.7901,
+          2.998,
+          12.15401
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 38,
+    "physicalFasciaBelowOverlay": [
+      70,
+      71,
+      72
+    ],
+    "ordinaryCeilingAboveY": 68,
+    "ordinaryCeilingBelowY": 73,
+    "sourceFascia": [
+      [
+        69,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.80618,
+            2.996,
+            12.08275
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        70,
+        {
+          "axis": "other",
+          "point": [
+            3.80293,
+            2.99026,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        71,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.80122,
+            2.982,
+            12.08816
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        72,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.79432,
+            2.982,
+            12.10532
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.81169,
+          2.998,
+          12.07003
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.77721,
+          2.998,
+          12.15585
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 40,
+    "physicalFasciaBelowOverlay": [
+      71,
+      72,
+      73
+    ],
+    "ordinaryCeilingAboveY": 69,
+    "ordinaryCeilingBelowY": 74,
+    "sourceFascia": [
+      [
+        70,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.79363,
+            2.996,
+            12.08416
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        71,
+        {
+          "axis": "other",
+          "point": [
+            3.79078,
+            2.98951,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        72,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.78856,
+            2.982,
+            12.08977
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        73,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.78155,
+            2.982,
+            12.10705
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.79923,
+          2.998,
+          12.07134
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.76417,
+          2.998,
+          12.15771
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 42,
+    "physicalFasciaBelowOverlay": [
+      72,
+      73,
+      74
+    ],
+    "ordinaryCeilingAboveY": 70,
+    "ordinaryCeilingBelowY": 75,
+    "sourceFascia": [
+      [
+        71,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.78093,
+            2.996,
+            12.08559
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        72,
+        {
+          "axis": "other",
+          "point": [
+            3.7785,
+            2.98876,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        73,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.77576,
+            2.982,
+            12.09141
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        74,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.76863,
+            2.982,
+            12.10879
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.78662,
+          2.998,
+          12.07266
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.75098,
+          2.998,
+          12.15959
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 44,
+    "physicalFasciaBelowOverlay": [
+      73,
+      74,
+      75
+    ],
+    "ordinaryCeilingAboveY": 71,
+    "ordinaryCeilingBelowY": 76,
+    "sourceFascia": [
+      [
+        72,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.76807,
+            2.996,
+            12.08704
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        73,
+        {
+          "axis": "other",
+          "point": [
+            3.76609,
+            2.988,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        74,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.7628,
+            2.982,
+            12.09306
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        75,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.75555,
+            2.982,
+            12.11056
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.77387,
+          2.998,
+          12.074
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.73762,
+          2.998,
+          12.1615
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 46,
+    "physicalFasciaBelowOverlay": [
+      74,
+      75
+    ],
+    "ordinaryCeilingAboveY": 72,
+    "ordinaryCeilingBelowY": 76,
+    "sourceFascia": [
+      [
+        73,
+        {
+          "axis": "other",
+          "point": [
+            3.75523,
+            2.99575,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        74,
+        {
+          "axis": "other",
+          "point": [
+            3.75355,
+            2.98723,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        75,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.74969,
+            2.982,
+            12.09473
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.76097,
+          2.998,
+          12.07536
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.73166,
+          2.998,
+          12.14539
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 48,
+    "physicalFasciaBelowOverlay": [
+      75,
+      76
+    ],
+    "ordinaryCeilingAboveY": 73,
+    "ordinaryCeilingBelowY": 77,
+    "sourceFascia": [
+      [
+        74,
+        {
+          "axis": "other",
+          "point": [
+            3.74256,
+            2.99502,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        75,
+        {
+          "axis": "other",
+          "point": [
+            3.74086,
+            2.98646,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        76,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.73642,
+            2.982,
+            12.09643
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.74791,
+          2.998,
+          12.07673
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.7181,
+          2.998,
+          12.14722
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 50,
+    "physicalFasciaBelowOverlay": [
+      76,
+      77
+    ],
+    "ordinaryCeilingAboveY": 74,
+    "ordinaryCeilingBelowY": 78,
+    "sourceFascia": [
+      [
+        75,
+        {
+          "axis": "other",
+          "point": [
+            3.72974,
+            2.99428,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        76,
+        {
+          "axis": "other",
+          "point": [
+            3.72805,
+            2.98567,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        77,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.72299,
+            2.982,
+            12.09814
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.7347,
+          2.998,
+          12.07812
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.70438,
+          2.998,
+          12.14908
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 52,
+    "physicalFasciaBelowOverlay": [
+      77,
+      78
+    ],
+    "ordinaryCeilingAboveY": 75,
+    "ordinaryCeilingBelowY": 79,
+    "sourceFascia": [
+      [
+        76,
+        {
+          "axis": "other",
+          "point": [
+            3.71679,
+            2.99354,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        77,
+        {
+          "axis": "other",
+          "point": [
+            3.71508,
+            2.98488,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        78,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.70939,
+            2.982,
+            12.09988
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.72132,
+          2.998,
+          12.07953
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.69049,
+          2.998,
+          12.15095
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 54,
+    "physicalFasciaBelowOverlay": [
+      77,
+      78,
+      79
+    ],
+    "ordinaryCeilingAboveY": 75,
+    "ordinaryCeilingBelowY": 80,
+    "sourceFascia": [
+      [
+        76,
+        {
+          "axis": "other",
+          "point": [
+            3.70811,
+            2.99753,
+            12.08
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        77,
+        {
+          "axis": "other",
+          "point": [
+            3.70369,
+            2.99278,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        78,
+        {
+          "axis": "other",
+          "point": [
+            3.70198,
+            2.98407,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        79,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.69563,
+            2.982,
+            12.10163
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.71539,
+          2.998,
+          12.06351
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.67643,
+          2.998,
+          12.15285
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 56,
+    "physicalFasciaBelowOverlay": [
+      78,
+      79,
+      80
+    ],
+    "ordinaryCeilingAboveY": 76,
+    "ordinaryCeilingBelowY": 81,
+    "sourceFascia": [
+      [
+        77,
+        {
+          "axis": "other",
+          "point": [
+            3.69491,
+            2.99682,
+            12.08
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        78,
+        {
+          "axis": "other",
+          "point": [
+            3.69045,
+            2.99202,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        79,
+        {
+          "axis": "other",
+          "point": [
+            3.68873,
+            2.98326,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        80,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.68169,
+            2.982,
+            12.10341
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.70182,
+          2.998,
+          12.06484
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.6622,
+          2.998,
+          12.15478
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 58,
+    "physicalFasciaBelowOverlay": [
+      79,
+      80,
+      81
+    ],
+    "ordinaryCeilingAboveY": 77,
+    "ordinaryCeilingBelowY": 82,
+    "sourceFascia": [
+      [
+        78,
+        {
+          "axis": "other",
+          "point": [
+            3.68156,
+            2.9961,
+            12.08
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        79,
+        {
+          "axis": "other",
+          "point": [
+            3.67705,
+            2.99125,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        80,
+        {
+          "axis": "other",
+          "point": [
+            3.67533,
+            2.98244,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        81,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.66758,
+            2.982,
+            12.10521
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.68809,
+          2.998,
+          12.06618
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.64778,
+          2.998,
+          12.15673
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 60,
+    "physicalFasciaBelowOverlay": [
+      80,
+      81,
+      82
+    ],
+    "ordinaryCeilingAboveY": 78,
+    "ordinaryCeilingBelowY": 83,
+    "sourceFascia": [
+      [
+        79,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.66761,
+            2.996,
+            12.08128
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        80,
+        {
+          "axis": "other",
+          "point": [
+            3.66351,
+            2.99047,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        81,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.6615,
+            2.982,
+            12.08879
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        82,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.6533,
+            2.982,
+            12.10704
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.67418,
+          2.998,
+          12.06754
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.63318,
+          2.998,
+          12.1587
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 62,
+    "physicalFasciaBelowOverlay": [
+      81,
+      82,
+      83
+    ],
+    "ordinaryCeilingAboveY": 79,
+    "ordinaryCeilingBelowY": 84,
+    "sourceFascia": [
+      [
+        80,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.65342,
+            2.996,
+            12.08277
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        81,
+        {
+          "axis": "other",
+          "point": [
+            3.64982,
+            2.98968,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        82,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.64718,
+            2.982,
+            12.09051
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        83,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.63883,
+            2.982,
+            12.10888
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.66011,
+          2.998,
+          12.06891
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.6184,
+          2.998,
+          12.1607
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 64,
+    "physicalFasciaBelowOverlay": [
+      82,
+      83,
+      84
+    ],
+    "ordinaryCeilingAboveY": 80,
+    "ordinaryCeilingBelowY": 85,
+    "sourceFascia": [
+      [
+        81,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.63905,
+            2.996,
+            12.08428
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        82,
+        {
+          "axis": "other",
+          "point": [
+            3.63596,
+            2.98888,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        83,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.63267,
+            2.982,
+            12.09225
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        84,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.62418,
+            2.982,
+            12.11075
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.64586,
+          2.998,
+          12.07031
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.60343,
+          2.998,
+          12.16272
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 66,
+    "physicalFasciaBelowOverlay": [
+      83,
+      84
+    ],
+    "ordinaryCeilingAboveY": 81,
+    "ordinaryCeilingBelowY": 85,
+    "sourceFascia": [
+      [
+        82,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.62451,
+            2.996,
+            12.08581
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        83,
+        {
+          "axis": "other",
+          "point": [
+            3.62195,
+            2.98807,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        84,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.61799,
+            2.982,
+            12.09402
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.63143,
+          2.998,
+          12.07172
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.59712,
+          2.998,
+          12.14569
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 68,
+    "physicalFasciaBelowOverlay": [
+      84,
+      85
+    ],
+    "ordinaryCeilingAboveY": 82,
+    "ordinaryCeilingBelowY": 86,
+    "sourceFascia": [
+      [
+        83,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.60977,
+            2.996,
+            12.08736
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        84,
+        {
+          "axis": "other",
+          "point": [
+            3.60778,
+            2.98725,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        85,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.60311,
+            2.982,
+            12.0958
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.61682,
+          2.998,
+          12.07314
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.58192,
+          2.998,
+          12.14763
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 70,
+    "physicalFasciaBelowOverlay": [
+      85,
+      86
+    ],
+    "ordinaryCeilingAboveY": 83,
+    "ordinaryCeilingBelowY": 87,
+    "sourceFascia": [
+      [
+        84,
+        {
+          "axis": "other",
+          "point": [
+            3.59521,
+            2.99554,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        85,
+        {
+          "axis": "other",
+          "point": [
+            3.59345,
+            2.98643,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        86,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.58804,
+            2.982,
+            12.09761
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.60203,
+          2.998,
+          12.07459
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.56651,
+          2.998,
+          12.14959
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 72,
+    "physicalFasciaBelowOverlay": [
+      86,
+      87
+    ],
+    "ordinaryCeilingAboveY": 84,
+    "ordinaryCeilingBelowY": 88,
+    "sourceFascia": [
+      [
+        85,
+        {
+          "axis": "other",
+          "point": [
+            3.58071,
+            2.99476,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        86,
+        {
+          "axis": "other",
+          "point": [
+            3.57895,
+            2.98559,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        87,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.57278,
+            2.982,
+            12.09945
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.58705,
+          2.998,
+          12.07605
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.55091,
+          2.998,
+          12.15158
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 74,
+    "physicalFasciaBelowOverlay": [
+      87,
+      88
+    ],
+    "ordinaryCeilingAboveY": 85,
+    "ordinaryCeilingBelowY": 89,
+    "sourceFascia": [
+      [
+        86,
+        {
+          "axis": "other",
+          "point": [
+            3.56605,
+            2.99397,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        87,
+        {
+          "axis": "other",
+          "point": [
+            3.56427,
+            2.98475,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        88,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.55731,
+            2.982,
+            12.1013
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.57188,
+          2.998,
+          12.07754
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.5351,
+          2.998,
+          12.1536
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 76,
+    "physicalFasciaBelowOverlay": [
+      88,
+      89
+    ],
+    "ordinaryCeilingAboveY": 86,
+    "ordinaryCeilingBelowY": 90,
+    "sourceFascia": [
+      [
+        87,
+        {
+          "axis": "other",
+          "point": [
+            3.55121,
+            2.99317,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        88,
+        {
+          "axis": "other",
+          "point": [
+            3.54943,
+            2.98389,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        89,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.54165,
+            2.982,
+            12.10318
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.55651,
+          2.998,
+          12.07904
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.51909,
+          2.998,
+          12.15564
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 78,
+    "physicalFasciaBelowOverlay": [
+      88,
+      89,
+      90
+    ],
+    "ordinaryCeilingAboveY": 86,
+    "ordinaryCeilingBelowY": 91,
+    "sourceFascia": [
+      [
+        87,
+        {
+          "axis": "other",
+          "point": [
+            3.54117,
+            2.99772,
+            12.08
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        88,
+        {
+          "axis": "other",
+          "point": [
+            3.53619,
+            2.99235,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        89,
+        {
+          "axis": "other",
+          "point": [
+            3.53441,
+            2.98303,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        90,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.52577,
+            2.982,
+            12.10509
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.55016,
+          2.998,
+          12.06189
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.50286,
+          2.998,
+          12.15771
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 80,
+    "physicalFasciaBelowOverlay": [
+      89,
+      90,
+      91
+    ],
+    "ordinaryCeilingAboveY": 87,
+    "ordinaryCeilingBelowY": 92,
+    "sourceFascia": [
+      [
+        88,
+        {
+          "axis": "other",
+          "point": [
+            3.52602,
+            2.99696,
+            12.08
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        89,
+        {
+          "axis": "other",
+          "point": [
+            3.521,
+            2.99153,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        90,
+        {
+          "axis": "other",
+          "point": [
+            3.51921,
+            2.98215,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        91,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.50969,
+            2.982,
+            12.10702
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.53455,
+          2.998,
+          12.0633
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.48641,
+          2.998,
+          12.15981
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 82,
+    "physicalFasciaBelowOverlay": [
+      90,
+      91,
+      92
+    ],
+    "ordinaryCeilingAboveY": 88,
+    "ordinaryCeilingBelowY": 93,
+    "sourceFascia": [
+      [
+        89,
+        {
+          "axis": "other",
+          "point": [
+            3.5107,
+            2.99619,
+            12.08
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        90,
+        {
+          "axis": "other",
+          "point": [
+            3.50562,
+            2.9907,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        91,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.5032,
+            2.982,
+            12.08951
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        92,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.49339,
+            2.982,
+            12.10898
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.51874,
+          2.998,
+          12.06473
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.46974,
+          2.998,
+          12.16194
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 84,
+    "physicalFasciaBelowOverlay": [
+      91,
+      92,
+      93
+    ],
+    "ordinaryCeilingAboveY": 89,
+    "ordinaryCeilingBelowY": 94,
+    "sourceFascia": [
+      [
+        90,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.49469,
+            2.996,
+            12.0812
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        91,
+        {
+          "axis": "other",
+          "point": [
+            3.49006,
+            2.98986,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        92,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.48686,
+            2.982,
+            12.09135
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        93,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.47687,
+            2.982,
+            12.11096
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.50272,
+          2.998,
+          12.06618
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.45285,
+          2.998,
+          12.1641
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 86,
+    "physicalFasciaBelowOverlay": [
+      92,
+      93
+    ],
+    "ordinaryCeilingAboveY": 90,
+    "ordinaryCeilingBelowY": 94,
+    "sourceFascia": [
+      [
+        91,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.47831,
+            2.996,
+            12.0828
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        92,
+        {
+          "axis": "other",
+          "point": [
+            3.47431,
+            2.98901,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        93,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.4703,
+            2.982,
+            12.09321
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.48649,
+          2.998,
+          12.06764
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.44615,
+          2.998,
+          12.14602
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 88,
+    "physicalFasciaBelowOverlay": [
+      93,
+      94
+    ],
+    "ordinaryCeilingAboveY": 91,
+    "ordinaryCeilingBelowY": 95,
+    "sourceFascia": [
+      [
+        92,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.46171,
+            2.996,
+            12.08442
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        93,
+        {
+          "axis": "other",
+          "point": [
+            3.45837,
+            2.98815,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        94,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.45351,
+            2.982,
+            12.0951
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.47005,
+          2.998,
+          12.06913
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.42898,
+          2.998,
+          12.14808
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 90,
+    "physicalFasciaBelowOverlay": [
+      94,
+      95
+    ],
+    "ordinaryCeilingAboveY": 92,
+    "ordinaryCeilingBelowY": 96,
+    "sourceFascia": [
+      [
+        93,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.44489,
+            2.996,
+            12.08607
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        94,
+        {
+          "axis": "other",
+          "point": [
+            3.44223,
+            2.98728,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        95,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.43649,
+            2.982,
+            12.09702
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.45338,
+          2.998,
+          12.07063
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.41157,
+          2.998,
+          12.15017
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 92,
+    "physicalFasciaBelowOverlay": [
+      95,
+      96
+    ],
+    "ordinaryCeilingAboveY": 93,
+    "ordinaryCeilingBelowY": 97,
+    "sourceFascia": [
+      [
+        94,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.42784,
+            2.996,
+            12.08773
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        95,
+        {
+          "axis": "other",
+          "point": [
+            3.42589,
+            2.9864,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        96,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.41924,
+            2.982,
+            12.09896
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.43649,
+          2.998,
+          12.07216
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.39392,
+          2.998,
+          12.15229
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 94,
+    "physicalFasciaBelowOverlay": [
+      96,
+      97
+    ],
+    "ordinaryCeilingAboveY": 94,
+    "ordinaryCeilingBelowY": 98,
+    "sourceFascia": [
+      [
+        95,
+        {
+          "axis": "other",
+          "point": [
+            3.41119,
+            2.9953,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        96,
+        {
+          "axis": "other",
+          "point": [
+            3.40935,
+            2.9855,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        97,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.40175,
+            2.982,
+            12.10093
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.41937,
+          2.998,
+          12.07371
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.37603,
+          2.998,
+          12.15444
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 96,
+    "physicalFasciaBelowOverlay": [
+      97,
+      98
+    ],
+    "ordinaryCeilingAboveY": 95,
+    "ordinaryCeilingBelowY": 99,
+    "sourceFascia": [
+      [
+        96,
+        {
+          "axis": "other",
+          "point": [
+            3.39445,
+            2.99446,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        97,
+        {
+          "axis": "other",
+          "point": [
+            3.3926,
+            2.9846,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        98,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.38402,
+            2.982,
+            12.10293
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.40201,
+          2.998,
+          12.07527
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.35788,
+          2.998,
+          12.15662
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 98,
+    "physicalFasciaBelowOverlay": [
+      98,
+      99
+    ],
+    "ordinaryCeilingAboveY": 96,
+    "ordinaryCeilingBelowY": 100,
+    "sourceFascia": [
+      [
+        97,
+        {
+          "axis": "other",
+          "point": [
+            3.37749,
+            2.9936,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        98,
+        {
+          "axis": "other",
+          "point": [
+            3.37564,
+            2.98368,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        99,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.36603,
+            2.982,
+            12.10495
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.38442,
+          2.998,
+          12.07686
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.33948,
+          2.998,
+          12.15883
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 100,
+    "physicalFasciaBelowOverlay": [
+      98,
+      99,
+      100
+    ],
+    "ordinaryCeilingAboveY": 97,
+    "ordinaryCeilingBelowY": 101,
+    "sourceFascia": [
+      [
+        98,
+        {
+          "axis": "other",
+          "point": [
+            3.36032,
+            2.99274,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        99,
+        {
+          "axis": "other",
+          "point": [
+            3.35847,
+            2.98275,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        100,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.34779,
+            2.982,
+            12.10701
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.36658,
+          2.998,
+          12.07847
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.32081,
+          2.998,
+          12.16107
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 102,
+    "physicalFasciaBelowOverlay": [
+      99,
+      100,
+      101
+    ],
+    "ordinaryCeilingAboveY": 97,
+    "ordinaryCeilingBelowY": 102,
+    "sourceFascia": [
+      [
+        98,
+        {
+          "axis": "other",
+          "point": [
+            3.34855,
+            2.99795,
+            12.08
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        99,
+        {
+          "axis": "other",
+          "point": [
+            3.34294,
+            2.99186,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        100,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.34089,
+            2.982,
+            12.08838
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        101,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.3293,
+            2.982,
+            12.10909
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.35975,
+          2.998,
+          12.06002
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.30188,
+          2.998,
+          12.16334
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 104,
+    "physicalFasciaBelowOverlay": [
+      100,
+      101,
+      102
+    ],
+    "ordinaryCeilingAboveY": 98,
+    "ordinaryCeilingBelowY": 103,
+    "sourceFascia": [
+      [
+        99,
+        {
+          "axis": "other",
+          "point": [
+            3.33099,
+            2.99713,
+            12.08
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        100,
+        {
+          "axis": "other",
+          "point": [
+            3.32533,
+            2.99097,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        101,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.32235,
+            2.982,
+            12.09033
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        102,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.31053,
+            2.982,
+            12.1112
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.34161,
+          2.998,
+          12.06152
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.28267,
+          2.998,
+          12.16565
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 106,
+    "physicalFasciaBelowOverlay": [
+      101,
+      102
+    ],
+    "ordinaryCeilingAboveY": 99,
+    "ordinaryCeilingBelowY": 103,
+    "sourceFascia": [
+      [
+        100,
+        {
+          "axis": "other",
+          "point": [
+            3.31321,
+            2.99629,
+            12.08
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        101,
+        {
+          "axis": "other",
+          "point": [
+            3.30749,
+            2.99007,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        102,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.30353,
+            2.982,
+            12.09231
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.32323,
+          2.998,
+          12.06305
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.27554,
+          2.998,
+          12.14639
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 108,
+    "physicalFasciaBelowOverlay": [
+      102,
+      103
+    ],
+    "ordinaryCeilingAboveY": 100,
+    "ordinaryCeilingBelowY": 104,
+    "sourceFascia": [
+      [
+        101,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.29466,
+            2.996,
+            12.08111
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        102,
+        {
+          "axis": "other",
+          "point": [
+            3.28942,
+            2.98916,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        103,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.28445,
+            2.982,
+            12.09431
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.30458,
+          2.998,
+          12.0646
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.256,
+          2.998,
+          12.14859
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 110,
+    "physicalFasciaBelowOverlay": [
+      103,
+      104
+    ],
+    "ordinaryCeilingAboveY": 101,
+    "ordinaryCeilingBelowY": 105,
+    "sourceFascia": [
+      [
+        102,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.27555,
+            2.996,
+            12.08283
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        103,
+        {
+          "axis": "other",
+          "point": [
+            3.27111,
+            2.98824,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        104,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.26508,
+            2.982,
+            12.09635
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.28566,
+          2.998,
+          12.06617
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.23617,
+          2.998,
+          12.15083
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 112,
+    "physicalFasciaBelowOverlay": [
+      104,
+      105
+    ],
+    "ordinaryCeilingAboveY": 102,
+    "ordinaryCeilingBelowY": 106,
+    "sourceFascia": [
+      [
+        103,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.25617,
+            2.996,
+            12.08458
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        104,
+        {
+          "axis": "other",
+          "point": [
+            3.25256,
+            2.98731,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        105,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.24544,
+            2.982,
+            12.09841
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.26648,
+          2.998,
+          12.06776
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.21605,
+          2.998,
+          12.15309
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 114,
+    "physicalFasciaBelowOverlay": [
+      105,
+      106
+    ],
+    "ordinaryCeilingAboveY": 103,
+    "ordinaryCeilingBelowY": 107,
+    "sourceFascia": [
+      [
+        104,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.2365,
+            2.996,
+            12.08636
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        105,
+        {
+          "axis": "other",
+          "point": [
+            3.23377,
+            2.98636,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        106,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.2255,
+            2.982,
+            12.10051
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.24701,
+          2.998,
+          12.06938
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.19564,
+          2.998,
+          12.15539
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 116,
+    "physicalFasciaBelowOverlay": [
+      106,
+      107
+    ],
+    "ordinaryCeilingAboveY": 104,
+    "ordinaryCeilingBelowY": 108,
+    "sourceFascia": [
+      [
+        105,
+        {
+          "axis": "other",
+          "point": [
+            3.21663,
+            2.99592,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        106,
+        {
+          "axis": "other",
+          "point": [
+            3.21472,
+            2.9854,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        107,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.20526,
+            2.982,
+            12.10264
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.22727,
+          2.998,
+          12.07102
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.17491,
+          2.998,
+          12.15772
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 118,
+    "physicalFasciaBelowOverlay": [
+      107,
+      108
+    ],
+    "ordinaryCeilingAboveY": 105,
+    "ordinaryCeilingBelowY": 109,
+    "sourceFascia": [
+      [
+        106,
+        {
+          "axis": "other",
+          "point": [
+            3.19734,
+            2.99502,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        107,
+        {
+          "axis": "other",
+          "point": [
+            3.19542,
+            2.98443,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        108,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.18473,
+            2.982,
+            12.1048
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.20723,
+          2.998,
+          12.07268
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.15387,
+          2.998,
+          12.16009
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 120,
+    "physicalFasciaBelowOverlay": [
+      108,
+      109
+    ],
+    "ordinaryCeilingAboveY": 106,
+    "ordinaryCeilingBelowY": 110,
+    "sourceFascia": [
+      [
+        107,
+        {
+          "axis": "other",
+          "point": [
+            3.17778,
+            2.9941,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        108,
+        {
+          "axis": "other",
+          "point": [
+            3.17586,
+            2.98344,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        109,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.16388,
+            2.982,
+            12.10699
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.1869,
+          2.998,
+          12.07437
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.13252,
+          2.998,
+          12.16249
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 122,
+    "physicalFasciaBelowOverlay": [
+      109,
+      110
+    ],
+    "ordinaryCeilingAboveY": 107,
+    "ordinaryCeilingBelowY": 111,
+    "sourceFascia": [
+      [
+        108,
+        {
+          "axis": "other",
+          "point": [
+            3.15796,
+            2.99318,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        109,
+        {
+          "axis": "other",
+          "point": [
+            3.15603,
+            2.98244,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        110,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.14271,
+            2.982,
+            12.10921
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.16626,
+          2.998,
+          12.07608
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.11083,
+          2.998,
+          12.16494
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 124,
+    "physicalFasciaBelowOverlay": [
+      109,
+      110,
+      111
+    ],
+    "ordinaryCeilingAboveY": 108,
+    "ordinaryCeilingBelowY": 112,
+    "sourceFascia": [
+      [
+        109,
+        {
+          "axis": "other",
+          "point": [
+            3.13786,
+            2.99224,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        110,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.13529,
+            2.982,
+            12.08917
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        111,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.12122,
+            2.982,
+            12.11147
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.14532,
+          2.998,
+          12.07782
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.08881,
+          2.998,
+          12.16742
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 126,
+    "physicalFasciaBelowOverlay": [
+      110,
+      111
+    ],
+    "ordinaryCeilingAboveY": 109,
+    "ordinaryCeilingBelowY": 112,
+    "sourceFascia": [
+      [
+        110,
+        {
+          "axis": "other",
+          "point": [
+            3.11749,
+            2.99128,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        111,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.11374,
+            2.982,
+            12.09127
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.12406,
+          2.998,
+          12.07958
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.08118,
+          2.998,
+          12.14682
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 128,
+    "physicalFasciaBelowOverlay": [
+      111,
+      112
+    ],
+    "ordinaryCeilingAboveY": 109,
+    "ordinaryCeilingBelowY": 113,
+    "sourceFascia": [
+      [
+        110,
+        {
+          "axis": "other",
+          "point": [
+            3.10324,
+            2.99732,
+            12.08
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        111,
+        {
+          "axis": "other",
+          "point": [
+            3.09683,
+            2.99032,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        112,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.09186,
+            2.982,
+            12.09341
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.1166,
+          2.998,
+          12.05945
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.05876,
+          2.998,
+          12.14918
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 130,
+    "physicalFasciaBelowOverlay": [
+      112,
+      113
+    ],
+    "ordinaryCeilingAboveY": 110,
+    "ordinaryCeilingBelowY": 114,
+    "sourceFascia": [
+      [
+        111,
+        {
+          "axis": "other",
+          "point": [
+            3.08236,
+            2.99642,
+            12.08
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        112,
+        {
+          "axis": "other",
+          "point": [
+            3.07588,
+            2.98934,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        113,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.06964,
+            2.982,
+            12.09558
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.09496,
+          2.998,
+          12.06109
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.03598,
+          2.998,
+          12.15157
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 132,
+    "physicalFasciaBelowOverlay": [
+      113,
+      114
+    ],
+    "ordinaryCeilingAboveY": 111,
+    "ordinaryCeilingBelowY": 115,
+    "sourceFascia": [
+      [
+        112,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.06061,
+            2.996,
+            12.081
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        113,
+        {
+          "axis": "other",
+          "point": [
+            3.05464,
+            2.98835,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        114,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.04707,
+            2.982,
+            12.09779
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.07299,
+          2.998,
+          12.06276
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          3.01285,
+          2.998,
+          12.15401
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 134,
+    "physicalFasciaBelowOverlay": [
+      114,
+      115
+    ],
+    "ordinaryCeilingAboveY": 112,
+    "ordinaryCeilingBelowY": 116,
+    "sourceFascia": [
+      [
+        113,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.03804,
+            2.996,
+            12.08287
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        114,
+        {
+          "axis": "other",
+          "point": [
+            3.0331,
+            2.98734,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        115,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.02414,
+            2.982,
+            12.10003
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.05067,
+          2.998,
+          12.06445
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          2.98934,
+          2.998,
+          12.15648
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 136,
+    "physicalFasciaBelowOverlay": [
+      115,
+      116
+    ],
+    "ordinaryCeilingAboveY": 113,
+    "ordinaryCeilingBelowY": 117,
+    "sourceFascia": [
+      [
+        114,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.01512,
+            2.996,
+            12.08477
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        115,
+        {
+          "axis": "other",
+          "point": [
+            3.01124,
+            2.98632,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        116,
+        {
+          "axis": "ceiling",
+          "point": [
+            3.00084,
+            2.982,
+            12.10231
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.02801,
+          2.998,
+          12.06616
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          2.96546,
+          2.998,
+          12.15899
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 138,
+    "physicalFasciaBelowOverlay": [
+      116,
+      117
+    ],
+    "ordinaryCeilingAboveY": 114,
+    "ordinaryCeilingBelowY": 118,
+    "sourceFascia": [
+      [
+        115,
+        {
+          "axis": "ceiling",
+          "point": [
+            2.99183,
+            2.996,
+            12.08671
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        116,
+        {
+          "axis": "other",
+          "point": [
+            2.98907,
+            2.98528,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        117,
+        {
+          "axis": "ceiling",
+          "point": [
+            2.97718,
+            2.982,
+            12.10462
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          3.00499,
+          2.998,
+          12.0679
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          2.94119,
+          2.998,
+          12.16154
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 140,
+    "physicalFasciaBelowOverlay": [
+      117,
+      118
+    ],
+    "ordinaryCeilingAboveY": 115,
+    "ordinaryCeilingBelowY": 119,
+    "sourceFascia": [
+      [
+        116,
+        {
+          "axis": "other",
+          "point": [
+            2.96858,
+            2.99567,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        117,
+        {
+          "axis": "other",
+          "point": [
+            2.96658,
+            2.98423,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        118,
+        {
+          "axis": "ceiling",
+          "point": [
+            2.95312,
+            2.982,
+            12.10697
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          2.98161,
+          2.998,
+          12.06967
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          2.91652,
+          2.998,
+          12.16413
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 142,
+    "physicalFasciaBelowOverlay": [
+      118,
+      119
+    ],
+    "ordinaryCeilingAboveY": 116,
+    "ordinaryCeilingBelowY": 120,
+    "sourceFascia": [
+      [
+        117,
+        {
+          "axis": "other",
+          "point": [
+            2.94576,
+            2.99469,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        118,
+        {
+          "axis": "other",
+          "point": [
+            2.94376,
+            2.98316,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        119,
+        {
+          "axis": "ceiling",
+          "point": [
+            2.92868,
+            2.982,
+            12.10936
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          2.95786,
+          2.998,
+          12.07147
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          2.89145,
+          2.998,
+          12.16677
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 144,
+    "physicalFasciaBelowOverlay": [
+      119,
+      120
+    ],
+    "ordinaryCeilingAboveY": 117,
+    "ordinaryCeilingBelowY": 121,
+    "sourceFascia": [
+      [
+        118,
+        {
+          "axis": "other",
+          "point": [
+            2.92261,
+            2.99369,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        119,
+        {
+          "axis": "other",
+          "point": [
+            2.92061,
+            2.98208,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        120,
+        {
+          "axis": "ceiling",
+          "point": [
+            2.90383,
+            2.982,
+            12.11179
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          2.93372,
+          2.998,
+          12.0733
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          2.86596,
+          2.998,
+          12.16945
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 146,
+    "physicalFasciaBelowOverlay": [
+      119,
+      120
+    ],
+    "ordinaryCeilingAboveY": 118,
+    "ordinaryCeilingBelowY": 121,
+    "sourceFascia": [
+      [
+        119,
+        {
+          "axis": "other",
+          "point": [
+            2.89912,
+            2.99268,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        120,
+        {
+          "axis": "ceiling",
+          "point": [
+            2.89579,
+            2.982,
+            12.09009
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          2.90919,
+          2.998,
+          12.07516
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          2.85776,
+          2.998,
+          12.14731
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 148,
+    "physicalFasciaBelowOverlay": [
+      120,
+      121
+    ],
+    "ordinaryCeilingAboveY": 119,
+    "ordinaryCeilingBelowY": 122,
+    "sourceFascia": [
+      [
+        120,
+        {
+          "axis": "other",
+          "point": [
+            2.87528,
+            2.99165,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        121,
+        {
+          "axis": "ceiling",
+          "point": [
+            2.87046,
+            2.982,
+            12.09238
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          2.88427,
+          2.998,
+          12.07704
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          2.83177,
+          2.998,
+          12.14985
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 150,
+    "physicalFasciaBelowOverlay": [
+      121,
+      122
+    ],
+    "ordinaryCeilingAboveY": 120,
+    "ordinaryCeilingBelowY": 123,
+    "sourceFascia": [
+      [
+        121,
+        {
+          "axis": "other",
+          "point": [
+            2.85107,
+            2.9906,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        122,
+        {
+          "axis": "ceiling",
+          "point": [
+            2.84471,
+            2.982,
+            12.0947
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          2.85893,
+          2.998,
+          12.07896
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          2.80535,
+          2.998,
+          12.15243
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 152,
+    "physicalFasciaBelowOverlay": [
+      122,
+      123
+    ],
+    "ordinaryCeilingAboveY": 120,
+    "ordinaryCeilingBelowY": 124,
+    "sourceFascia": [
+      [
+        121,
+        {
+          "axis": "other",
+          "point": [
+            2.83376,
+            2.99755,
+            12.08
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        122,
+        {
+          "axis": "other",
+          "point": [
+            2.8265,
+            2.98954,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        123,
+        {
+          "axis": "ceiling",
+          "point": [
+            2.81852,
+            2.982,
+            12.09707
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          2.85079,
+          2.998,
+          12.05701
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          2.77847,
+          2.998,
+          12.15506
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 154,
+    "physicalFasciaBelowOverlay": [
+      123,
+      124
+    ],
+    "ordinaryCeilingAboveY": 121,
+    "ordinaryCeilingBelowY": 125,
+    "sourceFascia": [
+      [
+        122,
+        {
+          "axis": "other",
+          "point": [
+            2.80889,
+            2.99657,
+            12.08
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        123,
+        {
+          "axis": "other",
+          "point": [
+            2.80155,
+            2.98847,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        124,
+        {
+          "axis": "ceiling",
+          "point": [
+            2.79189,
+            2.982,
+            12.09947
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          2.82497,
+          2.998,
+          12.05878
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          2.75113,
+          2.998,
+          12.15773
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 156,
+    "physicalFasciaBelowOverlay": [
+      124,
+      125
+    ],
+    "ordinaryCeilingAboveY": 122,
+    "ordinaryCeilingBelowY": 126,
+    "sourceFascia": [
+      [
+        123,
+        {
+          "axis": "ceiling",
+          "point": [
+            2.78305,
+            2.996,
+            12.08087
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        124,
+        {
+          "axis": "other",
+          "point": [
+            2.77621,
+            2.98738,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        125,
+        {
+          "axis": "ceiling",
+          "point": [
+            2.7648,
+            2.982,
+            12.10192
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          2.79871,
+          2.998,
+          12.06057
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          2.72332,
+          2.998,
+          12.16045
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 158,
+    "physicalFasciaBelowOverlay": [
+      125,
+      126
+    ],
+    "ordinaryCeilingAboveY": 123,
+    "ordinaryCeilingBelowY": 127,
+    "sourceFascia": [
+      [
+        124,
+        {
+          "axis": "ceiling",
+          "point": [
+            2.756,
+            2.996,
+            12.08292
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        125,
+        {
+          "axis": "other",
+          "point": [
+            2.75048,
+            2.98627,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        126,
+        {
+          "axis": "ceiling",
+          "point": [
+            2.73724,
+            2.982,
+            12.10441
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          2.772,
+          2.998,
+          12.0624
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          2.69502,
+          2.998,
+          12.16321
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 160,
+    "physicalFasciaBelowOverlay": [
+      126,
+      127
+    ],
+    "ordinaryCeilingAboveY": 124,
+    "ordinaryCeilingBelowY": 128,
+    "sourceFascia": [
+      [
+        125,
+        {
+          "axis": "ceiling",
+          "point": [
+            2.72849,
+            2.996,
+            12.085
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        126,
+        {
+          "axis": "other",
+          "point": [
+            2.72435,
+            2.98514,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        127,
+        {
+          "axis": "ceiling",
+          "point": [
+            2.70919,
+            2.982,
+            12.10695
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          2.74484,
+          2.998,
+          12.06426
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          2.66622,
+          2.998,
+          12.16603
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  },
+  {
+    "x": 162,
+    "physicalFasciaBelowOverlay": [
+      127,
+      128
+    ],
+    "ordinaryCeilingAboveY": 125,
+    "ordinaryCeilingBelowY": 129,
+    "sourceFascia": [
+      [
+        126,
+        {
+          "axis": "ceiling",
+          "point": [
+            2.70049,
+            2.996,
+            12.08712
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y300",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        127,
+        {
+          "axis": "other",
+          "point": [
+            2.69781,
+            2.984,
+            12.088
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ],
+      [
+        128,
+        {
+          "axis": "ceiling",
+          "point": [
+            2.68065,
+            2.982,
+            12.10952
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ],
+          "names": [
+            "mesh_l0_x288_z1210_y299",
+            "l1007"
+          ],
+          "material": "std_f3f2ee_r40_m10"
+        }
+      ]
+    ],
+    "ceilingTouches": [
+      {
+        "axis": "ceiling",
+        "point": [
+          2.71721,
+          2.998,
+          12.06615
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      },
+      {
+        "axis": "ceiling",
+        "point": [
+          2.63691,
+          2.998,
+          12.16889
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "names": [
+          "mesh_l0_x288_z1015_y300",
+          "l1007"
+        ],
+        "material": "std_fbfbf9_r85_m0"
+      }
+    ]
+  }
+]

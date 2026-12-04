@@ -1,0 +1,642 @@
+{
+  "sourceMaskSha256": "810a8f27762ec1fa00c6eb4d518ec2124e7437f5ad626a1814ba3a6c0a489e96",
+  "sourcePlane": 2.993000030517578,
+  "method": "Actual PNG source rows/UV, 2x2 sRGB-decoded bilinear interpolation re-encoded for display. Browser known readback calibrates quantization and mips on same fixed camera.",
+  "toleranceDisplayFactor": 0.035,
+  "requireNativeAABAYTolerance": 0.003,
+  "bins": [
+    {
+      "interval": [
+        0.73,
+        0.79
+      ],
+      "samples": [
+        {
+          "pixel": [
+            474,
+            47
+          ],
+          "uv": [
+            0.051119956294343134,
+            0.867470258827024
+          ],
+          "world": [
+            0.28606,
+            2.998,
+            11.02626
+          ],
+          "texels": [
+            195,
+            200,
+            195,
+            200
+          ],
+          "expectedDisplayFactor": 0.7708286504836904,
+          "extraDecodeFactor": 0.5555587176072452,
+          "sourceGradient": 5,
+          "webObserved": 0.7708333333333334
+        },
+        {
+          "pixel": [
+            448,
+            64
+          ],
+          "uv": [
+            0.04796267254354709,
+            0.9080665736649312
+          ],
+          "world": [
+            0.26783,
+            2.998,
+            11.54367
+          ],
+          "texels": [
+            190,
+            195,
+            190,
+            195
+          ],
+          "expectedDisplayFactor": 0.7565391573160863,
+          "extraDecodeFactor": 0.5327664254342019,
+          "sourceGradient": 5,
+          "webObserved": 0.7565217391304347
+        },
+        {
+          "pixel": [
+            476,
+            45
+          ],
+          "uv": [
+            0.05357754578550037,
+            0.8635872422225362
+          ],
+          "world": [
+            0.30025,
+            2.998,
+            10.97677
+          ],
+          "texels": [
+            195,
+            200,
+            195,
+            200
+          ],
+          "expectedDisplayFactor": 0.7819252006553479,
+          "extraDecodeFactor": 0.5736434579810369,
+          "sourceGradient": 5,
+          "webObserved": 0.7819548872180451
+        },
+        {
+          "pixel": [
+            512,
+            25
+          ],
+          "uv": [
+            0.046509594613257585,
+            0.8294505910954287
+          ],
+          "world": [
+            0.25944,
+            2.998,
+            10.54169
+          ],
+          "texels": [
+            190,
+            195,
+            190,
+            195
+          ],
+          "expectedDisplayFactor": 0.7499385210381462,
+          "extraDecodeFactor": 0.5224257854257356,
+          "sourceGradient": 5,
+          "webObserved": 0.75
+        },
+        {
+          "pixel": [
+            498,
+            34
+          ],
+          "uv": [
+            0.04534055098638568,
+            0.8432675081301894
+          ],
+          "world": [
+            0.25269,
+            2.998,
+            10.71779
+          ],
+          "texels": [
+            185,
+            190,
+            185,
+            190
+          ],
+          "expectedDisplayFactor": 0.7445903142471276,
+          "extraDecodeFactor": 0.514133800136772,
+          "sourceGradient": 5,
+          "webObserved": 0.7445255474452555
+        },
+        {
+          "pixel": [
+            490,
+            38
+          ],
+          "uv": [
+            0.04816703868868914,
+            0.8502395197582916
+          ],
+          "world": [
+            0.26901,
+            2.998,
+            10.80665
+          ],
+          "texels": [
+            190,
+            195,
+            190,
+            195
+          ],
+          "expectedDisplayFactor": 0.7574614811554378,
+          "extraDecodeFactor": 0.5342207705128661,
+          "sourceGradient": 5,
+          "webObserved": 0.7573529411764706
+        },
+        {
+          "pixel": [
+            507,
+            29
+          ],
+          "uv": [
+            0.04383031981211575,
+            0.8352394164152734
+          ],
+          "world": [
+            0.24397,
+            2.998,
+            10.61547
+          ],
+          "texels": [
+            185,
+            190,
+            185,
+            190
+          ],
+          "expectedDisplayFactor": 0.7378207655596625,
+          "extraDecodeFactor": 0.5037489302338146,
+          "sourceGradient": 5,
+          "webObserved": 0.7377049180327869
+        },
+        {
+          "pixel": [
+            505,
+            29
+          ],
+          "uv": [
+            0.04739633585319583,
+            0.8354379218104917
+          ],
+          "world": [
+            0.26456,
+            2.998,
+            10.618
+          ],
+          "texels": [
+            190,
+            195,
+            190,
+            195
+          ],
+          "expectedDisplayFactor": 0.7539755257742967,
+          "extraDecodeFactor": 0.5287361640721415,
+          "sourceGradient": 5,
+          "webObserved": 0.7540983606557377
+        }
+      ],
+      "medianWeb": 0.7553100498930863,
+      "medianSource": 0.7552573415451915,
+      "medianDoubleDecode": 0.5307512947531717
+    },
+    {
+      "interval": [
+        0.81,
+        0.85
+      ],
+      "samples": [
+        {
+          "pixel": [
+            489,
+            34
+          ],
+          "uv": [
+            0.062013710980304164,
+            0.8441949127829482
+          ],
+          "world": [
+            0.34896,
+            2.998,
+            10.72961
+          ],
+          "texels": [
+            205,
+            209,
+            205,
+            209
+          ],
+          "expectedDisplayFactor": 0.816893823732976,
+          "extraDecodeFactor": 0.6328586782621957,
+          "sourceGradient": 4,
+          "webObserved": 0.8169014084507042
+        },
+        {
+          "pixel": [
+            498,
+            27
+          ],
+          "uv": [
+            0.0653909481246005,
+            0.8334261912439314
+          ],
+          "world": [
+            0.36846,
+            2.998,
+            10.59236
+          ],
+          "texels": [
+            209,
+            212,
+            209,
+            212
+          ],
+          "expectedDisplayFactor": 0.8267553670938577,
+          "extraDecodeFactor": 0.6501739504148947,
+          "sourceGradient": 3,
+          "webObserved": 0.8267716535433071
+        },
+        {
+          "pixel": [
+            464,
+            48
+          ],
+          "uv": [
+            0.06857767445562891,
+            0.8705035468029687
+          ],
+          "world": [
+            0.38686,
+            2.998,
+            11.06492
+          ],
+          "texels": [
+            212,
+            216,
+            212,
+            216
+          ],
+          "expectedDisplayFactor": 0.8367719778961155,
+          "extraDecodeFactor": 0.6680412319936285,
+          "sourceGradient": 4,
+          "webObserved": 0.8367346938775511
+        },
+        {
+          "pixel": [
+            481,
+            36
+          ],
+          "uv": [
+            0.07119633217982177,
+            0.8480590988361111
+          ],
+          "world": [
+            0.40198,
+            2.998,
+            10.77886
+          ],
+          "texels": [
+            212,
+            216,
+            212,
+            216
+          ],
+          "expectedDisplayFactor": 0.8462269806172109,
+          "extraDecodeFactor": 0.6851665317580391,
+          "sourceGradient": 4,
+          "webObserved": 0.8461538461538461
+        },
+        {
+          "pixel": [
+            482,
+            38
+          ],
+          "uv": [
+            0.0634650569941095,
+            0.8510908175994453
+          ],
+          "world": [
+            0.35734,
+            2.998,
+            10.8175
+          ],
+          "texels": [
+            209,
+            212,
+            209,
+            212
+          ],
+          "expectedDisplayFactor": 0.821510139644896,
+          "extraDecodeFactor": 0.6409302413210692,
+          "sourceGradient": 3,
+          "webObserved": 0.8214285714285714
+        },
+        {
+          "pixel": [
+            502,
+            26
+          ],
+          "uv": [
+            0.06111138249200761,
+            0.8317149648922669
+          ],
+          "world": [
+            0.34375,
+            2.998,
+            10.57055
+          ],
+          "texels": [
+            205,
+            209,
+            205,
+            209
+          ],
+          "expectedDisplayFactor": 0.8136425991093861,
+          "extraDecodeFactor": 0.6272097400592471,
+          "sourceGradient": 4,
+          "webObserved": 0.8137254901960784
+        },
+        {
+          "pixel": [
+            476,
+            40
+          ],
+          "uv": [
+            0.0690851259855155,
+            0.8549785418417644
+          ],
+          "world": [
+            0.38979,
+            2.998,
+            10.86705
+          ],
+          "texels": [
+            212,
+            216,
+            212,
+            216
+          ],
+          "expectedDisplayFactor": 0.8386151473541352,
+          "extraDecodeFactor": 0.6713598251358059,
+          "sourceGradient": 4,
+          "webObserved": 0.8387096774193549
+        },
+        {
+          "pixel": [
+            495,
+            28
+          ],
+          "uv": [
+            0.06796457602020274,
+            0.8350644492092113
+          ],
+          "world": [
+            0.38332,
+            2.998,
+            10.61324
+          ],
+          "texels": [
+            212,
+            216,
+            212,
+            216
+          ],
+          "expectedDisplayFactor": 0.8345379377918787,
+          "extraDecodeFactor": 0.6640317372075161,
+          "sourceGradient": 4,
+          "webObserved": 0.8346456692913385
+        }
+      ],
+      "medianWeb": 0.8307086614173228,
+      "medianSource": 0.8306466524428682,
+      "medianDoubleDecode": 0.6571028438112054
+    },
+    {
+      "interval": [
+        0.88,
+        0.92
+      ],
+      "samples": [
+        {
+          "pixel": [
+            469,
+            36
+          ],
+          "uv": [
+            0.09378052313450094,
+            0.8493152535307534
+          ],
+          "world": [
+            0.53238,
+            2.998,
+            10.79487
+          ],
+          "texels": [
+            229,
+            231,
+            229,
+            231
+          ],
+          "expectedDisplayFactor": 0.8993261762547919,
+          "extraDecodeFactor": 0.7860795604256191,
+          "sourceGradient": 2,
+          "webObserved": 0.8993288590604027
+        },
+        {
+          "pixel": [
+            475,
+            28
+          ],
+          "uv": [
+            0.10335975320891283,
+            0.8370330264289851
+          ],
+          "world": [
+            0.58769,
+            2.998,
+            10.63833
+          ],
+          "texels": [
+            233,
+            235,
+            233,
+            235
+          ],
+          "expectedDisplayFactor": 0.9166857189012646,
+          "extraDecodeFactor": 0.8208353746912991,
+          "sourceGradient": 2,
+          "webObserved": 0.9166666666666666
+        },
+        {
+          "pixel": [
+            480,
+            26
+          ],
+          "uv": [
+            0.09947506453472989,
+            0.8338483094361349
+          ],
+          "world": [
+            0.56526,
+            2.998,
+            10.59774
+          ],
+          "texels": [
+            231,
+            233,
+            231,
+            233
+          ],
+          "expectedDisplayFactor": 0.9096483157185087,
+          "extraDecodeFactor": 0.8066399397441784,
+          "sourceGradient": 2,
+          "webObserved": 0.9096774193548387
+        },
+        {
+          "pixel": [
+            466,
+            41
+          ],
+          "uv": [
+            0.08568208165412677,
+            0.8577332945793592
+          ],
+          "world": [
+            0.48562,
+            2.998,
+            10.90216
+          ],
+          "texels": [
+            224,
+            227,
+            224,
+            227
+          ],
+          "expectedDisplayFactor": 0.8818946830366754,
+          "extraDecodeFactor": 0.7520590732461921,
+          "sourceGradient": 3,
+          "webObserved": 0.8819444444444444
+        },
+        {
+          "pixel": [
+            463,
+            37
+          ],
+          "uv": [
+            0.10245569280413197,
+            0.8515152896105642
+          ],
+          "world": [
+            0.58247,
+            2.998,
+            10.82291
+          ],
+          "texels": [
+            233,
+            235,
+            233,
+            235
+          ],
+          "expectedDisplayFactor": 0.9150435602760495,
+          "extraDecodeFactor": 0.8175099843542638,
+          "sourceGradient": 2,
+          "webObserved": 0.9150943396226415
+        },
+        {
+          "pixel": [
+            458,
+            46
+          ],
+          "uv": [
+            0.08710571700418397,
+            0.8674451514252572
+          ],
+          "world": [
+            0.49384,
+            2.998,
+            11.02594
+          ],
+          "texels": [
+            224,
+            227,
+            224,
+            227
+          ],
+          "expectedDisplayFactor": 0.8857664220116519,
+          "extraDecodeFactor": 0.7595396258546605,
+          "sourceGradient": 3,
+          "webObserved": 0.8857142857142857
+        },
+        {
+          "pixel": [
+            460,
+            43
+          ],
+          "uv": [
+            0.09181652984135631,
+            0.8618305087051695
+          ],
+          "world": [
+            0.52104,
+            2.998,
+            10.95438
+          ],
+          "texels": [
+            227,
+            229,
+            227,
+            229
+          ],
+          "expectedDisplayFactor": 0.8957710410586934,
+          "extraDecodeFactor": 0.7790697930396474,
+          "sourceGradient": 2,
+          "webObserved": 0.8958333333333334
+        },
+        {
+          "pixel": [
+            450,
+            49
+          ],
+          "uv": [
+            0.09473480911732521,
+            0.8740570287592678
+          ],
+          "world": [
+            0.53789,
+            2.998,
+            11.11021
+          ],
+          "texels": [
+            229,
+            231,
+            229,
+            231
+          ],
+          "expectedDisplayFactor": 0.9010596021156625,
+          "extraDecodeFactor": 0.7895106981950124,
+          "sourceGradient": 2,
+          "webObserved": 0.900990099009901
+        }
+      ],
+      "medianWeb": 0.9001594790351519,
+      "medianSource": 0.9001928891852272,
+      "medianDoubleDecode": 0.7877951293103158
+    }
+  ]
+}

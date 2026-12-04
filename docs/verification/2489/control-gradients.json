@@ -1,0 +1,28 @@
+{
+  "adjacent-ceiling": {
+    "count": 810,
+    "idealLod": [
+      -0.7313652415038213,
+      -0.5579225746653964,
+      -0.3741835808123787
+    ],
+    "belowOneTextureTexel": 810,
+    "maxDerivativeTexels": [
+      0.41185981105844055,
+      0.7715419037154286
+    ]
+  },
+  "above-pendant": {
+    "count": 1203,
+    "idealLod": [
+      -0.6723491898294837,
+      -0.42985872565520694,
+      -0.17879481366288738
+    ],
+    "belowOneTextureTexel": 1203,
+    "maxDerivativeTexels": [
+      0.38868511929478633,
+      0.8834406893079426
+    ]
+  }
+}

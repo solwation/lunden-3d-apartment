@@ -1,0 +1,40 @@
+{
+  "adjacent-ceiling": {
+    "pixels": 810,
+    "actualGroundCeilingFactor": [
+      0.996078431372549,
+      1.0,
+      1.0
+    ],
+    "14": {
+      "deltaYExpectedFromExactCanvas": -0.002302052768678033,
+      "deltaYMeasured": -0.01632860066680061,
+      "changedYOver005": 0
+    },
+    "22": {
+      "deltaYExpectedFromExactCanvas": -0.0006889045388413757,
+      "deltaYMeasured": -0.007897463822969329,
+      "changedYOver005": 0
+    },
+    "independentWebEveningEffectY": -0.00102060843097095
+  },
+  "above-pendant": {
+    "pixels": 1203,
+    "actualGroundCeilingFactor": [
+      0.996078431372549,
+      0.996078431372549,
+      1.0
+    ],
+    "14": {
+      "deltaYExpectedFromExactCanvas": -0.0045090374684315735,
+      "deltaYMeasured": -0.01610232988900601,
+      "changedYOver005": 0
+    },
+    "22": {
+      "deltaYExpectedFromExactCanvas": -0.004934299497816693,
+      "deltaYMeasured": -0.010314539673214593,
+      "changedYOver005": 15
+    },
+    "independentWebEveningEffectY": -0.0007275184873497012
+  }
+}

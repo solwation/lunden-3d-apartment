@@ -1,0 +1,436 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "renderer": "Normal PIE GameViewport D3D12",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "viewport": [
+    640,
+    360
+  ],
+  "lampActors": 62,
+  "profile": {
+    "r.LightFunctionQuality": 1,
+    "r.AntiAliasingMethod": 4,
+    "r.ShadowQuality": 5,
+    "r.Shadow.Virtual.Enable": 1,
+    "r.AmbientOcclusionLevels": -1
+  },
+  "qualityAtStart": -1,
+  "qualityFromMenu": {
+    "quality": 3,
+    "virtualShadowMaps": 1,
+    "label": "Grafikniv\u00e5: H\u00f6g",
+    "saved": "3",
+    "name": "H\u00f6rnkontroll 2489"
+  },
+  "silvia": "/Game/Lunden/Generated/Silvia/Material_e7aa0196185f/std_c98a66_r25_m85.std_c98a66_r25_m85",
+  "shots": [
+    {
+      "xyz": [
+        250.0,
+        820.0,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "horizontalFov": 104.50486755371094,
+      "name": "original-14",
+      "mode": "stock",
+      "hour": 14,
+      "daylight": 1.0,
+      "windowAmbient": 1.058500051498413,
+      "visibleLights": 0,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallAO_ProbeWest.M_LivingWallAO_ProbeWest"
+    },
+    {
+      "xyz": [
+        250.0,
+        820.0,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "horizontalFov": 104.50486755371094,
+      "name": "original-14",
+      "mode": "stock-repeat",
+      "hour": 14,
+      "daylight": 1.0,
+      "windowAmbient": 1.058500051498413,
+      "visibleLights": 0,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallAO_ProbeWest.M_LivingWallAO_ProbeWest"
+    },
+    {
+      "xyz": [
+        250.0,
+        820.0,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "horizontalFov": 104.50486755371094,
+      "name": "original-14",
+      "mode": "neutral",
+      "hour": 14,
+      "daylight": 1.0,
+      "windowAmbient": 1.058500051498413,
+      "visibleLights": 0,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallAO_ProbeNeutral.M_LivingWallAO_ProbeNeutral"
+    },
+    {
+      "xyz": [
+        250.0,
+        820.0,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "horizontalFov": 104.50486755371094,
+      "name": "original-14",
+      "mode": "candidate",
+      "hour": 14,
+      "daylight": 1.0,
+      "windowAmbient": 1.058500051498413,
+      "visibleLights": 0,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallCeilingAO.M_LivingWallCeilingAO"
+    },
+    {
+      "xyz": [
+        250.0,
+        820.0,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "horizontalFov": 104.50486755371094,
+      "name": "original-14",
+      "mode": "mask",
+      "hour": 14,
+      "daylight": 1.0,
+      "windowAmbient": 1.058500051498413,
+      "visibleLights": 0,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallAO_ProbeMask.M_LivingWallAO_ProbeMask"
+    },
+    {
+      "xyz": [
+        250.0,
+        820.0,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "horizontalFov": 104.50486755371094,
+      "name": "original-14",
+      "mode": "restored",
+      "hour": 14,
+      "daylight": 1.0,
+      "windowAmbient": 1.058500051498413,
+      "visibleLights": 0,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallAO_ProbeWest.M_LivingWallAO_ProbeWest"
+    },
+    {
+      "xyz": [
+        250.0,
+        820.0,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "horizontalFov": 104.50486755371094,
+      "name": "original-22",
+      "mode": "stock",
+      "hour": 22,
+      "daylight": 0.12452149391174316,
+      "windowAmbient": 0.15501858294010162,
+      "visibleLights": 62,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallAO_ProbeWest.M_LivingWallAO_ProbeWest"
+    },
+    {
+      "xyz": [
+        250.0,
+        820.0,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "horizontalFov": 104.50486755371094,
+      "name": "original-22",
+      "mode": "stock-repeat",
+      "hour": 22,
+      "daylight": 0.12452149391174316,
+      "windowAmbient": 0.15501858294010162,
+      "visibleLights": 62,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallAO_ProbeWest.M_LivingWallAO_ProbeWest"
+    },
+    {
+      "xyz": [
+        250.0,
+        820.0,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "horizontalFov": 104.50486755371094,
+      "name": "original-22",
+      "mode": "neutral",
+      "hour": 22,
+      "daylight": 0.12452149391174316,
+      "windowAmbient": 0.15501858294010162,
+      "visibleLights": 62,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallAO_ProbeNeutral.M_LivingWallAO_ProbeNeutral"
+    },
+    {
+      "xyz": [
+        250.0,
+        820.0,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "horizontalFov": 104.50486755371094,
+      "name": "original-22",
+      "mode": "candidate",
+      "hour": 22,
+      "daylight": 0.12452149391174316,
+      "windowAmbient": 0.15501858294010162,
+      "visibleLights": 62,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallCeilingAO.M_LivingWallCeilingAO"
+    },
+    {
+      "xyz": [
+        250.0,
+        820.0,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "horizontalFov": 104.50486755371094,
+      "name": "original-22",
+      "mode": "mask",
+      "hour": 22,
+      "daylight": 0.12452149391174316,
+      "windowAmbient": 0.15501858294010162,
+      "visibleLights": 62,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallAO_ProbeMask.M_LivingWallAO_ProbeMask"
+    },
+    {
+      "xyz": [
+        250.0,
+        820.0,
+        162.0
+      ],
+      "yaw": 97.00000000000006,
+      "pitch": -4.000000000000002,
+      "horizontalFov": 104.50486755371094,
+      "name": "original-22",
+      "mode": "restored",
+      "hour": 22,
+      "daylight": 0.12452149391174316,
+      "windowAmbient": 0.15501858294010162,
+      "visibleLights": 62,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallAO_ProbeWest.M_LivingWallAO_ProbeWest"
+    },
+    {
+      "xyz": [
+        465.0,
+        930.0,
+        162.0
+      ],
+      "yaw": 159.67686462402344,
+      "pitch": 14.016407966613775,
+      "horizontalFov": 104.50486755371094,
+      "name": "alternate-14",
+      "mode": "stock",
+      "hour": 14,
+      "daylight": 1.0,
+      "windowAmbient": 1.058500051498413,
+      "visibleLights": 0,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallAO_ProbeWest.M_LivingWallAO_ProbeWest"
+    },
+    {
+      "xyz": [
+        465.0,
+        930.0,
+        162.0
+      ],
+      "yaw": 159.67686462402344,
+      "pitch": 14.016407966613775,
+      "horizontalFov": 104.50486755371094,
+      "name": "alternate-14",
+      "mode": "stock-repeat",
+      "hour": 14,
+      "daylight": 1.0,
+      "windowAmbient": 1.058500051498413,
+      "visibleLights": 0,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallAO_ProbeWest.M_LivingWallAO_ProbeWest"
+    },
+    {
+      "xyz": [
+        465.0,
+        930.0,
+        162.0
+      ],
+      "yaw": 159.67686462402344,
+      "pitch": 14.016407966613775,
+      "horizontalFov": 104.50486755371094,
+      "name": "alternate-14",
+      "mode": "neutral",
+      "hour": 14,
+      "daylight": 1.0,
+      "windowAmbient": 1.058500051498413,
+      "visibleLights": 0,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallAO_ProbeNeutral.M_LivingWallAO_ProbeNeutral"
+    },
+    {
+      "xyz": [
+        465.0,
+        930.0,
+        162.0
+      ],
+      "yaw": 159.67686462402344,
+      "pitch": 14.016407966613775,
+      "horizontalFov": 104.50486755371094,
+      "name": "alternate-14",
+      "mode": "candidate",
+      "hour": 14,
+      "daylight": 1.0,
+      "windowAmbient": 1.058500051498413,
+      "visibleLights": 0,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallCeilingAO.M_LivingWallCeilingAO"
+    },
+    {
+      "xyz": [
+        465.0,
+        930.0,
+        162.0
+      ],
+      "yaw": 159.67686462402344,
+      "pitch": 14.016407966613775,
+      "horizontalFov": 104.50486755371094,
+      "name": "alternate-14",
+      "mode": "mask",
+      "hour": 14,
+      "daylight": 1.0,
+      "windowAmbient": 1.058500051498413,
+      "visibleLights": 0,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallAO_ProbeMask.M_LivingWallAO_ProbeMask"
+    },
+    {
+      "xyz": [
+        465.0,
+        930.0,
+        162.0
+      ],
+      "yaw": 159.67686462402344,
+      "pitch": 14.016407966613775,
+      "horizontalFov": 104.50486755371094,
+      "name": "alternate-14",
+      "mode": "restored",
+      "hour": 14,
+      "daylight": 1.0,
+      "windowAmbient": 1.058500051498413,
+      "visibleLights": 0,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallAO_ProbeWest.M_LivingWallAO_ProbeWest"
+    },
+    {
+      "xyz": [
+        465.0,
+        930.0,
+        162.0
+      ],
+      "yaw": 159.67686462402344,
+      "pitch": 14.016407966613775,
+      "horizontalFov": 104.50486755371094,
+      "name": "alternate-22",
+      "mode": "stock",
+      "hour": 22,
+      "daylight": 0.12452149391174316,
+      "windowAmbient": 0.15501858294010162,
+      "visibleLights": 62,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallAO_ProbeWest.M_LivingWallAO_ProbeWest"
+    },
+    {
+      "xyz": [
+        465.0,
+        930.0,
+        162.0
+      ],
+      "yaw": 159.67686462402344,
+      "pitch": 14.016407966613775,
+      "horizontalFov": 104.50486755371094,
+      "name": "alternate-22",
+      "mode": "stock-repeat",
+      "hour": 22,
+      "daylight": 0.12452149391174316,
+      "windowAmbient": 0.15501858294010162,
+      "visibleLights": 62,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallAO_ProbeWest.M_LivingWallAO_ProbeWest"
+    },
+    {
+      "xyz": [
+        465.0,
+        930.0,
+        162.0
+      ],
+      "yaw": 159.67686462402344,
+      "pitch": 14.016407966613775,
+      "horizontalFov": 104.50486755371094,
+      "name": "alternate-22",
+      "mode": "neutral",
+      "hour": 22,
+      "daylight": 0.12452149391174316,
+      "windowAmbient": 0.15501858294010162,
+      "visibleLights": 62,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallAO_ProbeNeutral.M_LivingWallAO_ProbeNeutral"
+    },
+    {
+      "xyz": [
+        465.0,
+        930.0,
+        162.0
+      ],
+      "yaw": 159.67686462402344,
+      "pitch": 14.016407966613775,
+      "horizontalFov": 104.50486755371094,
+      "name": "alternate-22",
+      "mode": "candidate",
+      "hour": 22,
+      "daylight": 0.12452149391174316,
+      "windowAmbient": 0.15501858294010162,
+      "visibleLights": 62,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallCeilingAO.M_LivingWallCeilingAO"
+    },
+    {
+      "xyz": [
+        465.0,
+        930.0,
+        162.0
+      ],
+      "yaw": 159.67686462402344,
+      "pitch": 14.016407966613775,
+      "horizontalFov": 104.50486755371094,
+      "name": "alternate-22",
+      "mode": "mask",
+      "hour": 22,
+      "daylight": 0.12452149391174316,
+      "windowAmbient": 0.15501858294010162,
+      "visibleLights": 62,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallAO_ProbeMask.M_LivingWallAO_ProbeMask"
+    },
+    {
+      "xyz": [
+        465.0,
+        930.0,
+        162.0
+      ],
+      "yaw": 159.67686462402344,
+      "pitch": 14.016407966613775,
+      "horizontalFov": 104.50486755371094,
+      "name": "alternate-22",
+      "mode": "restored",
+      "hour": 22,
+      "daylight": 0.12452149391174316,
+      "windowAmbient": 0.15501858294010162,
+      "visibleLights": 62,
+      "ao": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallAO_ProbeWest.M_LivingWallAO_ProbeWest"
+    }
+  ]
+}
