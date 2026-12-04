@@ -1,0 +1,78 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "shots": {
+    "freezer-note": [
+      1280,
+      720
+    ],
+    "installed-offline": [
+      1280,
+      720
+    ],
+    "published-new": [
+      1280,
+      720
+    ],
+    "offline-repeat": [
+      1280,
+      720
+    ]
+  },
+  "samples": [
+    {
+      "visit": "cold-offline",
+      "top": [
+        [
+          "2026-12-04",
+          "I en kommande Windows-version kan du ta ficklampan ur elskåpet i L1007 och tända och släcka den med vänsterklick."
+        ],
+        [
+          "2026-12-04",
+          "I en kommande Windows-version följer julgranen i L1007 den delade världstiden och står framme från 1 december till 6 januari."
+        ],
+        [
+          "2026-12-04",
+          "I en kommande Windows-version kan du simma vid ytan i Höje å öster om bilbron och gå upp på andra stranden."
+        ]
+      ]
+    },
+    {
+      "visit": "published-with-new",
+      "top": [
+        [
+          "2026-12-04   Nytt",
+          "I en kommande Windows-version kan du ta ficklampan ur elskåpet i L1007 och tända och släcka den med vänsterklick."
+        ],
+        [
+          "2026-12-04",
+          "I en kommande Windows-version följer julgranen i L1007 den delade världstiden och står framme från 1 december till 6 januari."
+        ],
+        [
+          "2026-12-04",
+          "I en kommande Windows-version kan du simma vid ytan i Höje å öster om bilbron och gå upp på andra stranden."
+        ]
+      ]
+    },
+    {
+      "visit": "cached-repeat",
+      "top": [
+        [
+          "2026-12-04",
+          "I en kommande Windows-version kan du ta ficklampan ur elskåpet i L1007 och tända och släcka den med vänsterklick."
+        ],
+        [
+          "2026-12-04",
+          "I en kommande Windows-version följer julgranen i L1007 den delade världstiden och står framme från 1 december till 6 januari."
+        ],
+        [
+          "2026-12-04",
+          "I en kommande Windows-version kan du simma vid ytan i Höje å öster om bilbron och gå upp på andra stranden."
+        ]
+      ]
+    }
+  ],
+  "walkingBeforeReopenCm": 18.217,
+  "reopenedSameVisitWithNew": true,
+  "walkingAfterCm": 13.51
+}

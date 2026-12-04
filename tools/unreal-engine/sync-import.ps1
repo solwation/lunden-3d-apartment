@@ -180,7 +180,7 @@ if ($Zones) { $zoneArgs = @('--zones', $Zones) }
 Invoke-UnrealStep 'import' 'import_world.py' $zoneArgs
 if (-not $ImportOnly) {
     # 3. derived levels (each skips when unchanged), 4. the world map
-    foreach ($b in 'build_l1007', 'build_exterior', 'build_site', 'build_lighting', 'build_facade', 'build_vegetation', 'build_interaction', 'build_courtyard_cat', 'build_world_clock', 'build_clubhouse', 'build_clubhouse_blocks', 'build_curtains', 'build_cabinet_washes', 'build_rug_pool', 'build_patio_glass', 'build_coffee', 'build_lounge_tv', 'build_flashlight', 'build_river_fishing', 'build_yard_bicycle') {
+    foreach ($b in 'build_l1007', 'build_exterior', 'build_site', 'build_lighting', 'build_facade', 'build_vegetation', 'build_interaction', 'build_courtyard_cat', 'build_world_clock', 'build_clubhouse', 'build_clubhouse_blocks', 'build_curtains', 'build_cabinet_washes', 'build_rug_pool', 'build_patio_glass', 'build_coffee', 'build_lounge_tv', 'build_flashlight', 'build_river_fishing', 'build_yard_bicycle', 'build_changelog_note') {
         Invoke-UnrealStep $b "$b.py"
     }
     Invoke-UnrealStep 'compose-check' 'compose_world.py' @('--check')
@@ -191,6 +191,7 @@ if (-not $ImportOnly) {
     Invoke-UnrealStep 'flashlight-check' 'build_flashlight.py' @('--check')
     Invoke-UnrealStep 'river-fishing-check' 'build_river_fishing.py' @('--check')
     Invoke-UnrealStep 'yard-bicycle-check' 'build_yard_bicycle.py' @('--check')
+    Invoke-UnrealStep 'changelog-note-check' 'build_changelog_note.py' @('--check')
 }
 # 5. quick tests
 Invoke-UnrealStep 'import-check' 'import_world.py' (@('--check') + $zoneArgs)

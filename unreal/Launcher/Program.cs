@@ -123,6 +123,7 @@ internal static class Program
             PlayerBridge? bridge = null;
             DrawingBridge? drawings = null;
             BoardsBridge? boards = null;
+            ChangelogBridge? news = null;
             Process? game = null;
             try {
                 window?.Set("Startar " + SetupLayout.ProductName, "Kontrollerar spelfilerna…", null);
@@ -145,9 +146,16 @@ internal static class Program
                             Console.Error.WriteLine("Topplistor är inte tillgängliga.");
                         }
                     }
+                    if (news == null) {
+                        try { news = ChangelogBridge.Open(userData, options.Offline); }
+                        catch (Exception ex) when (ExpectedFailure(ex)) {
+                            Console.Error.WriteLine("Spelet visar den installerade ändringshistoriken.");
+                        }
+                    }
                     if (bridge != null) info.ArgumentList.Add(bridge.GameArgument);
                     if (drawings != null) info.ArgumentList.Add(drawings.GameArgument);
                     if (boards != null) info.ArgumentList.Add(boards.GameArgument);
+                    if (news != null) info.ArgumentList.Add(news.GameArgument);
                     game?.Dispose();
                     game = Process.Start(info) ?? throw new IOException("Spelet kunde inte startas.");
                     window?.Set("Startar " + SetupLayout.ProductName, "Spelet öppnas…", null);
@@ -164,7 +172,8 @@ internal static class Program
                     window = null;
                     if (result != 0) return Ui.Fail("Spelet kunde inte startas", "Den installerade versionen startade inte.");
                 }
-                if (result == 0 && (bridge != null || drawings != null || boards != null) && game != null) await game.WaitForExitAsync();
+                if (result == 0 && (bridge != null || drawings != null || boards != null || news != null) && game != null)
+                    await game.WaitForExitAsync();
                 return result;
             } finally {
                 game?.Dispose();
@@ -174,7 +183,11 @@ internal static class Program
                     try {
                         if (drawings != null) await drawings.DisposeAsync();
                     } finally {
-                        if (boards != null) await boards.DisposeAsync();
+                        try {
+                            if (boards != null) await boards.DisposeAsync();
+                        } finally {
+                            if (news != null) await news.DisposeAsync();
+                        }
                     }
                 }
             }

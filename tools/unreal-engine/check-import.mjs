@@ -37,6 +37,7 @@ export function builderInputs(root = ROOT) {
     // window_display were missing, so a change to one alone kept an old sync stamp)
     ...fs.readdirSync(path.join(root, facade)).filter((f) => f.endsWith('.hlsl')).map((f) => `${facade}/${f}`),
     'tools/unreal-engine/world-levels.json', 'tools/unreal-engine/material-map.json', 'tools/unreal-engine/boule-contract.json',
+    'data/changelog.json', // the standalone freezer note bakes a readable local fallback from this file
   ].filter((p) => fs.existsSync(path.join(root, p))).sort();
   return sha256(files.map((p) => {
     const abs = path.join(root, p);

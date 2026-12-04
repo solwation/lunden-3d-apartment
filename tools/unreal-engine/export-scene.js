@@ -50,6 +50,7 @@ import { riverBedGeometry, riverGeometry, riverMaterialData } from './export-riv
 import { facadeLightingData } from './export-facade-lighting.js';
 import { windowDaylight } from './export-window-light.js';
 import { patioGlassData } from './export-patio-glass.js';
+import { changelogNoteMeasurements } from './export-changelog-note.js';
 import { webToUnrealRounded, webYawToUnrealYaw, webPitchToUnrealPitch, webRotationYToUnrealYaw, roundCm } from './coordinates.mjs';
 
 export const FORMAT_VERSION = 1;
@@ -1428,6 +1429,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const { riverSwimMeasurements } = await import('./export-river-swim.js');
     measurements.site.riverSwim = riverSwimMeasurements();
   }
+  if (wanted.includes('l1007')) measurements.interaction.changelogNote = changelogNoteMeasurements();
   return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, atoms: atoms.length, split, unassigned, player: playerReport } };
 }
 

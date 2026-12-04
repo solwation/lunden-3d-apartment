@@ -1,0 +1,26 @@
+{
+  "freezer-note.png": {
+    "width": 1280,
+    "height": 720,
+    "bytes": 542006,
+    "sha256": "0c535dfd69089ea27b7585ff8d2d9010d25017f2e150a2cddf7e4bb0763709b4"
+  },
+  "installed-offline.png": {
+    "width": 1280,
+    "height": 720,
+    "bytes": 394558,
+    "sha256": "a5a49559483eaa02e5c84560706098290ea85d602e68e5d3fa281d5605f16a26"
+  },
+  "published-new.png": {
+    "width": 1280,
+    "height": 720,
+    "bytes": 375148,
+    "sha256": "9afc8c28eddbae38a94e033fecb1383f458a4ae23f1d20a9428034426b91c465"
+  },
+  "offline-repeat.png": {
+    "width": 1280,
+    "height": 720,
+    "bytes": 374952,
+    "sha256": "762c297d9ef4f30538bda5ee175834a42cce89ee056ca54d6ade423d9a668f23"
+  }
+}

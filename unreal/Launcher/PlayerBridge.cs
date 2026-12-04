@@ -21,7 +21,7 @@ internal static class PresencePacket
         "Key,SourceString\n" + Row("Packet", packet) + (events == null ? "" : Row("Events", events)) + (shared == null ? "" : Row("Shared", shared)) +
         (visitors is int count ? Row("Visitors", count.ToString(System.Globalization.CultureInfo.InvariantCulture)) : "");
 
-    static string Row(string key, string packet)
+    internal static string Row(string key, string packet)
     {
         foreach (var (plain, escaped) in Escapes) packet = packet.Replace(plain, escaped);
         return "\"" + key + "\",\"" + packet.Replace("\"", "\"\"") + "\"\n";

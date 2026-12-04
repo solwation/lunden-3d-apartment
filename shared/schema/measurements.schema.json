@@ -397,6 +397,16 @@
       "description": "#2285: room switches, taps and lift buttons for Unreal's interaction builder (tools/unreal-engine/python/build_interaction.py). #2332 adds optional L1007 storage and switch rocker poses.",
       "required": ["switches", "taps", "source"],
       "properties": {
+        "changelogNote": {
+          "type": "object", "description": "#2361: changelog note fitted to the north-facing L1007 freezer door.",
+          "required": ["centreCm", "widthCm", "angleDeg", "limit"], "additionalProperties": false,
+          "properties": {
+            "centreCm": { "$ref": "#/$defs/vec3" },
+            "widthCm": { "type": "number", "minimum": 1 },
+            "angleDeg": { "type": "number" },
+            "limit": { "type": "integer", "minimum": 1, "maximum": 100 }
+          }
+        },
         "watering": {
           "type": "object", "description": "#2342: L1007 watering can, basin taps and living-room plant soil, from src/watering.js.",
           "required": ["can", "capacityMl", "initialMl", "doseMl", "pourSeconds", "fillSeconds", "wetDarkening", "wetRoughness", "pickMarginCm", "taps", "plants"],
