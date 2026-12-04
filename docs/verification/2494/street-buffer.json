@@ -1,0 +1,127 @@
+{
+  "targets": {
+    "roughness": {
+      "black": {
+        "n": 230,
+        "sourceByte": 184,
+        "source": 0.7215686274509804,
+        "medianRGB": [
+          220.0,
+          220.0,
+          220.0
+        ],
+        "medianGray": 0.8627450980392157,
+        "nongray": 0
+      },
+      "rim": {
+        "n": 63,
+        "sourceByte": 107,
+        "source": 0.4196078431372549,
+        "medianRGB": [
+          172,
+          172,
+          172
+        ],
+        "medianGray": 0.6745098039215687,
+        "nongray": 0
+      },
+      "tyre": {
+        "n": 57,
+        "sourceByte": 242,
+        "source": 0.9490196078431372,
+        "medianRGB": [
+          249,
+          249,
+          249
+        ],
+        "medianGray": 0.9764705882352941,
+        "nongray": 0
+      }
+    },
+    "metallic": {
+      "black": {
+        "n": 230,
+        "sourceByte": 0,
+        "source": 0.0,
+        "medianRGB": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "medianGray": 0.0,
+        "nongray": 0
+      },
+      "rim": {
+        "n": 63,
+        "sourceByte": 191,
+        "source": 0.7490196078431373,
+        "medianRGB": [
+          224,
+          224,
+          224
+        ],
+        "medianGray": 0.8784313725490196,
+        "nongray": 0
+      },
+      "tyre": {
+        "n": 57,
+        "sourceByte": 0,
+        "source": 0.0,
+        "medianRGB": [
+          0,
+          0,
+          0
+        ],
+        "medianGray": 0.0,
+        "nongray": 0
+      }
+    }
+  },
+  "expectedOrdering": true,
+  "commonTransfer": "sRGBInverse",
+  "evaluation": {
+    "identity": {
+      "maxAbsError": 0.25490196078431376,
+      "absoluteErrors": {
+        "roughness": {
+          "black": 0.14117647058823535,
+          "rim": 0.25490196078431376,
+          "tyre": 0.027450980392156876
+        },
+        "metallic": {
+          "black": 0.0,
+          "rim": 0.12941176470588234,
+          "tyre": 0.0
+        }
+      }
+    },
+    "sRGBInverse": {
+      "maxAbsError": 0.007065229653351157,
+      "absoluteErrors": {
+        "roughness": {
+          "black": 0.0058751269444996534,
+          "rim": 0.007065229653351157,
+          "tyre": 0.0017130711099373475
+        },
+        "metallic": {
+          "black": 0.0,
+          "rim": 0.003615398302749817,
+          "tyre": 0.0
+        }
+      }
+    }
+  },
+  "grayscaleControls": true,
+  "passPreregistered": true,
+  "stockRestored": {
+    "n": 350,
+    "medianMaxChannelDifference": 1.0,
+    "p95MaxChannelDifference": 1
+  },
+  "sha256": {
+    "stock": "2a34d46fa07b4b86e95c63d42461ea837cbd4ca0980dd8787c71a0844c0a0dd4",
+    "roughness": "667efed8e01b78c7b7e197fb392be908bd29125cb95273a9c37baae87ec2e5ff",
+    "metallic": "34d91220d61f0d66a258e3b7e2e2b20d320cf23721a0cbc41a87ce46eb93b85c",
+    "restored": "c3c5f83960a4dac3065f8e7d310102ecf4fcf229ca21c7923fe494116b201250"
+  }
+}

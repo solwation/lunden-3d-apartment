@@ -1,0 +1,1027 @@
+{
+  "sourceCommit": "2cde1d77c400c64c589b268ceb9359a3517c446d",
+  "sourceHash": "b21f885ef5f7e5a845c56157d64590dffced912715e985b5c4107201761ade4e",
+  "zoneHash": "9d0deb4a7a336181c412ddeeb1622ebf640abe992436a879f703446e03fd998b",
+  "imageSha256": "8feb86a26064c64abd872458c7951d2b632202ba96572ee1f70b3295379ce733",
+  "textureSize": [
+    9,
+    1
+  ],
+  "sampler": {
+    "magFilter": 9728,
+    "minFilter": 9728,
+    "wrapS": 33071,
+    "wrapT": 33071
+  },
+  "parts": [
+    {
+      "name": "black",
+      "u": 0.05555555555555555,
+      "rgba": [
+        255,
+        184,
+        0,
+        255
+      ],
+      "vertices": 178740
+    },
+    {
+      "name": "roof",
+      "u": 0.16666666666666666,
+      "rgba": [
+        255,
+        51,
+        13,
+        255
+      ],
+      "vertices": 18900
+    },
+    {
+      "name": "lens",
+      "u": 0.2777777777777778,
+      "rgba": [
+        255,
+        31,
+        51,
+        255
+      ],
+      "vertices": 29160
+    },
+    {
+      "name": "led",
+      "u": 0.3888888888888889,
+      "rgba": [
+        255,
+        77,
+        0,
+        255
+      ],
+      "vertices": 58320
+    },
+    {
+      "name": "blink",
+      "u": 0.5,
+      "rgba": [
+        255,
+        77,
+        0,
+        255
+      ],
+      "vertices": 29160
+    },
+    {
+      "name": "tail",
+      "u": 0.6111111111111112,
+      "rgba": [
+        255,
+        77,
+        0,
+        255
+      ],
+      "vertices": 43740
+    },
+    {
+      "name": "chrome",
+      "u": 0.7222222222222222,
+      "rgba": [
+        255,
+        64,
+        230,
+        255
+      ],
+      "vertices": 14580
+    },
+    {
+      "name": "rim",
+      "u": 0.8333333333333334,
+      "rgba": [
+        255,
+        107,
+        191,
+        255
+      ],
+      "vertices": 84240
+    },
+    {
+      "name": "tyre",
+      "u": 0.9444444444444444,
+      "rgba": [
+        255,
+        242,
+        0,
+        255
+      ],
+      "vertices": 90720
+    }
+  ],
+  "trimNodes": 45,
+  "uniqueTrimAccessors": 10,
+  "controls": {
+    "paint": 45,
+    "glass": 45,
+    "garageCars": 23,
+    "housePackedTrimMaterials": 0
+  },
+  "vehicleCards": [
+    {
+      "id": "street-car-compact-0",
+      "trimNode": "parked_street_car_compact_0_2",
+      "feet": [
+        -61.75,
+        0,
+        -13.66266
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "street-car-compact-1",
+      "trimNode": "parked_street_car_compact_1_2",
+      "feet": [
+        -56.75,
+        0,
+        -13.73899
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "street-car-compact-2",
+      "trimNode": "parked_street_car_compact_2_2",
+      "feet": [
+        -46.75,
+        0,
+        -13.79266
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "street-car-compact-3",
+      "trimNode": "parked_street_car_compact_3_2",
+      "feet": [
+        -36.75,
+        0,
+        -13.77648
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "street-car-compact-4",
+      "trimNode": "parked_street_car_compact_4_2",
+      "feet": [
+        -26.75,
+        0,
+        -13.9371
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "street-car-compact-5",
+      "trimNode": "parked_street_car_compact_5_2",
+      "feet": [
+        -19.25,
+        0,
+        -13.94045
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "street-car-small-0",
+      "trimNode": "parked_street_car_small_0_2",
+      "feet": [
+        -51.75,
+        0,
+        -13.87195
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "street-car-small-1",
+      "trimNode": "parked_street_car_small_1_2",
+      "feet": [
+        -41.75,
+        0,
+        -13.86907
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "street-car-small-2",
+      "trimNode": "parked_street_car_small_2_2",
+      "feet": [
+        -29.25,
+        0,
+        -13.8556
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "street-car-small-3",
+      "trimNode": "parked_street_car_small_3_2",
+      "feet": [
+        -16.75,
+        0,
+        -13.86416
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "street-car-estate-0",
+      "trimNode": "parked_street_car_estate_0_2",
+      "feet": [
+        -66.75,
+        0,
+        -13.68307
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "street-car-estate-1",
+      "trimNode": "parked_street_car_estate_1_2",
+      "feet": [
+        -64.25,
+        0,
+        -13.91074
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "street-car-estate-2",
+      "trimNode": "parked_street_car_estate_2_2",
+      "feet": [
+        -59.25,
+        0,
+        -13.70793
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "street-car-estate-3",
+      "trimNode": "parked_street_car_estate_3_2",
+      "feet": [
+        -39.25,
+        0,
+        -13.66071
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "street-car-estate-4",
+      "trimNode": "parked_street_car_estate_4_2",
+      "feet": [
+        -24.25,
+        0,
+        -13.9245
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "street-car-suv-0",
+      "trimNode": "parked_street_car_suv_0_2",
+      "feet": [
+        -54.25,
+        0,
+        -13.8243
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "street-car-suv-1",
+      "trimNode": "parked_street_car_suv_1_2",
+      "feet": [
+        -44.25,
+        0,
+        -13.94829
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "street-car-suv-2",
+      "trimNode": "parked_street_car_suv_2_2",
+      "feet": [
+        -31.75,
+        0,
+        -13.78143
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "street-car-van-0",
+      "trimNode": "parked_street_car_van_0_2",
+      "feet": [
+        -69.25,
+        0,
+        -13.87916
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-compact-0",
+      "trimNode": "parked_eastlot_car_compact_0_2",
+      "feet": [
+        66.31322,
+        0.05393,
+        5.21026
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-compact-1",
+      "trimNode": "parked_eastlot_car_compact_1_2",
+      "feet": [
+        82.09781,
+        0.94808,
+        -3.5937
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-compact-2",
+      "trimNode": "parked_eastlot_car_compact_2_2",
+      "feet": [
+        57.88765,
+        -0.17706,
+        -1.41776
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-compact-3",
+      "trimNode": "parked_eastlot_car_compact_3_2",
+      "feet": [
+        201.62773,
+        -0.67164,
+        -14.49823
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-compact-4",
+      "trimNode": "parked_eastlot_car_compact_4_2",
+      "feet": [
+        201.28938,
+        -0.51478,
+        -16.77494
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-compact-5",
+      "trimNode": "parked_eastlot_car_compact_5_2",
+      "feet": [
+        200.92513,
+        -0.34605,
+        -19.22594
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-compact-6",
+      "trimNode": "parked_eastlot_car_compact_6_2",
+      "feet": [
+        31.9,
+        -2.99,
+        63.42618
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-compact-7",
+      "trimNode": "parked_eastlot_car_compact_7_2",
+      "feet": [
+        31.9,
+        -2.99,
+        65.85086
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-compact-8",
+      "trimNode": "parked_eastlot_car_compact_8_2",
+      "feet": [
+        31.9,
+        -2.98863,
+        70.97099
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-small-0",
+      "trimNode": "parked_eastlot_car_small_0_2",
+      "feet": [
+        73.90533,
+        0.32297,
+        5.32954
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-small-1",
+      "trimNode": "parked_eastlot_car_small_1_2",
+      "feet": [
+        82.24353,
+        1.51075,
+        -11.08614
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-estate-0",
+      "trimNode": "parked_eastlot_car_estate_0_2",
+      "feet": [
+        46.61842,
+        0.02973,
+        -11.20688
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-estate-1",
+      "trimNode": "parked_eastlot_car_estate_1_2",
+      "feet": [
+        58.01738,
+        0.21363,
+        -8.81837
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-estate-2",
+      "trimNode": "parked_eastlot_car_estate_2_2",
+      "feet": [
+        202.34872,
+        -2.28299,
+        4.30734
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-estate-3",
+      "trimNode": "parked_eastlot_car_estate_3_2",
+      "feet": [
+        202.33186,
+        -2.00807,
+        1.86762
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-estate-4",
+      "trimNode": "parked_eastlot_car_estate_4_2",
+      "feet": [
+        202.3147,
+        -1.7554,
+        -0.61472
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-estate-5",
+      "trimNode": "parked_eastlot_car_estate_5_2",
+      "feet": [
+        202.29846,
+        -1.54532,
+        -2.9638
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-estate-6",
+      "trimNode": "parked_eastlot_car_estate_6_2",
+      "feet": [
+        31.9,
+        -2.99,
+        68.45759
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-estate-7",
+      "trimNode": "parked_eastlot_car_estate_7_2",
+      "feet": [
+        31.9,
+        -2.98444,
+        73.46481
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-estate-8",
+      "trimNode": "parked_eastlot_car_estate_8_2",
+      "feet": [
+        31.9,
+        -2.97467,
+        75.90397
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-suv-0",
+      "trimNode": "parked_eastlot_car_suv_0_2",
+      "feet": [
+        82.14536,
+        1.07503,
+        -6.03868
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-suv-1",
+      "trimNode": "parked_eastlot_car_suv_1_2",
+      "feet": [
+        72.49865,
+        0.84755,
+        1.41254
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-suv-2",
+      "trimNode": "parked_eastlot_car_suv_2_2",
+      "feet": [
+        67.34113,
+        0.42695,
+        1.31949
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-suv-3",
+      "trimNode": "parked_eastlot_car_suv_3_2",
+      "feet": [
+        67.56143,
+        1.08422,
+        -11.24867
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-suv-4",
+      "trimNode": "parked_eastlot_car_suv_4_2",
+      "feet": [
+        57.92922,
+        -0.0682,
+        -3.78923
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    },
+    {
+      "id": "eastlot-car-van-0",
+      "trimNode": "parked_eastlot_car_van_0_2",
+      "feet": [
+        31.9,
+        -2.99,
+        60.79819
+      ],
+      "counts": {
+        "black": 3972,
+        "roof": 420,
+        "lens": 648,
+        "led": 1296,
+        "blink": 648,
+        "tail": 972,
+        "chrome": 324,
+        "rim": 1872,
+        "tyre": 2016
+      }
+    }
+  ]
+}

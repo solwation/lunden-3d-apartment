@@ -1,0 +1,157 @@
+{
+  "targets": {
+    "roughness": {
+      "black": {
+        "n": 451,
+        "sourceByte": 184,
+        "source": 0.7215686274509804,
+        "medianRGB": [
+          246,
+          246,
+          246
+        ],
+        "medianGray": 0.9647058823529412,
+        "nongray": 0
+      },
+      "rim": {
+        "n": 48,
+        "sourceByte": 107,
+        "source": 0.4196078431372549,
+        "medianRGB": [
+          246.0,
+          246.0,
+          246.0
+        ],
+        "medianGray": 0.9647058823529412,
+        "nongray": 0
+      },
+      "tyre": {
+        "n": 82,
+        "sourceByte": 242,
+        "source": 0.9490196078431372,
+        "medianRGB": [
+          246.0,
+          246.0,
+          246.0
+        ],
+        "medianGray": 0.9647058823529412,
+        "nongray": 0
+      },
+      "chrome": {
+        "n": 242,
+        "sourceByte": 64,
+        "source": 0.25098039215686274,
+        "medianRGB": [
+          246.0,
+          246.0,
+          246.0
+        ],
+        "medianGray": 0.9647058823529412,
+        "nongray": 0
+      }
+    },
+    "metallic": {
+      "black": {
+        "n": 451,
+        "sourceByte": 0,
+        "source": 0.0,
+        "medianRGB": [
+          0,
+          0,
+          0
+        ],
+        "medianGray": 0.0,
+        "nongray": 0
+      },
+      "rim": {
+        "n": 48,
+        "sourceByte": 191,
+        "source": 0.7490196078431373,
+        "medianRGB": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "medianGray": 0.0,
+        "nongray": 0
+      },
+      "tyre": {
+        "n": 82,
+        "sourceByte": 0,
+        "source": 0.0,
+        "medianRGB": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "medianGray": 0.0,
+        "nongray": 0
+      },
+      "chrome": {
+        "n": 242,
+        "sourceByte": 230,
+        "source": 0.9019607843137255,
+        "medianRGB": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "medianGray": 0.0,
+        "nongray": 0
+      }
+    }
+  },
+  "expectedOrdering": false,
+  "commonTransfer": "identity",
+  "evaluation": {
+    "identity": {
+      "maxAbsError": 0.9019607843137255,
+      "absoluteErrors": {
+        "roughness": {
+          "black": 0.2431372549019608,
+          "rim": 0.5450980392156863,
+          "tyre": 0.015686274509803977,
+          "chrome": 0.7137254901960784
+        },
+        "metallic": {
+          "black": 0.0,
+          "rim": 0.7490196078431373,
+          "tyre": 0.0,
+          "chrome": 0.9019607843137255
+        }
+      }
+    },
+    "sRGBInverse": {
+      "maxAbsError": 0.9019607843137255,
+      "absoluteErrors": {
+        "roughness": {
+          "black": 0.20001322882631423,
+          "rim": 0.5019740131400396,
+          "tyre": 0.027437751565842605,
+          "chrome": 0.6706014641204319
+        },
+        "metallic": {
+          "black": 0.0,
+          "rim": 0.7490196078431373,
+          "tyre": 0.0,
+          "chrome": 0.9019607843137255
+        }
+      }
+    }
+  },
+  "grayscaleControls": true,
+  "passPreregistered": false,
+  "stockRestored": {
+    "n": 581,
+    "medianMaxChannelDifference": 1,
+    "p95MaxChannelDifference": 2
+  },
+  "sha256": {
+    "stock": "4a240eed308490f5cfb635e386d25ef711e9b9977cd2cf9e2b792254418670c2",
+    "roughness": "493f6c1f387c33d70e77bdd75e7416f5a98a867ee7b6e01dc99ace441d1caec6",
+    "metallic": "944e36b752e82fc9a35f28a2fa03a80e26cd65c219ea91bf838191a358d9fb0a",
+    "diagnostic-chrome-roughness": "8c91eb743e08ec9827891b7e49c09b2617ff282b7c7e471fc5726c54aa114e04",
+    "diagnostic-chrome-metallic": "538af38b1039b67710b190930763158f5b1e03ce7a778127cb5041d75d0ea230",
+    "restored": "5bf144b351eff7c1547bc4394022d98389f4bc9714c73c5c6ea53391653eb649"
+  }
+}

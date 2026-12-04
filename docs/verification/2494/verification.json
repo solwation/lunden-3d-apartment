@@ -1,0 +1,51 @@
+{
+  "sourceHead": "fb3b33271120447ee692de82d1ee77c92b484ed5",
+  "exportCorrection": "3216c92e202bd09c3c031951a976cba4528aefc",
+  "exportSourceHead": "2cde1d77c400c64c589b268ceb9359a3517c446d",
+  "cold": {
+    "command": "import_world.py --check --zones omgivning",
+    "result": "LUNDEN_CHECK_OK",
+    "exit": 0,
+    "rawLogSha256": "db99ae57ecdd8816e6fead7bd4834eb2622914382d6d5f529eb4b4100d997821",
+    "fingerprints": {
+      "omgivning": "1e3e5d4ba539bb00",
+      "river-duck-female": "fb5ed4d2dd991c16",
+      "river-duck-male": "282fe7aee181e246"
+    }
+  },
+  "windows": {
+    "editorExit": 0,
+    "automationSucceeded": 1,
+    "automationFailed": 0,
+    "originalFrames": 4,
+    "automationWarnings": [
+      "LogHttp: HTTP request timed out after 3.00 seconds URL=https://www.google.com/generate_204"
+    ],
+    "rawReportSha256": "ac9fa2da26da91788805dd162821d9ca90ead166668b734a6c6af6054cf4d289",
+    "rawWrapperLogSha256": "02990f2eed5112e6ca96771676bf41f321a76555399a394ad9680df8c16e7071",
+    "releasedUtc": "2026-12-04T21:06:04Z",
+    "sound": "NoSound",
+    "viewport": "RenderOffscreen",
+    "rawCaptureJsonSha256": "48efb1710c95413bb678ec66793e1869d2230a267e6549fdba0705bc23d78553",
+    "captureJsonSha256": "e11aae04b3f0c647ab7aa85509fb7e25be22907534daa5143a78dc60990f2684"
+  },
+  "content": {
+    "authored": 295,
+    "generated": 6681,
+    "allContentFilesIncludingMetadata": 6982,
+    "packageWrites": 0,
+    "inventorySha256": "cb1689ac000e5f7d5e9965c4079bd272a04eef9b4fed3893900d92756345cc92",
+    "zoneReceiptSha256": "46388022ba98ee80fd1940fce59eeac0112a258702948d46b226655469fb81b1",
+    "zoneOverlaySha256": "47d9233ffbe472b9b200f7fbe6ac6b369f561b6a6c68a05febb37b2f8e16c197",
+    "importedMaterialSha256": "c5468366c120f4227e48ba020950460ec8058d4814b046b6dcd7cb0666942fa6",
+    "importedTextureSha256": "2597132d3a54ad50dc0cf8abc390e3ec062f533cc7302854a080e472d01eab9c"
+  },
+  "fixtureSha256": "4eae39e2a562dc9197b062bfa384893c0835f3dc3896f2a5a22d66ec170283d0",
+  "streetCameraSha256": "be706ad77c0efebb606f8666e3568badc020adf734a8357141237c17c65bb3e5",
+  "originalPngSha256": {
+    "parked-street-metallic.png": "34d91220d61f0d66a258e3b7e2e2b20d320cf23721a0cbc41a87ce46eb93b85c",
+    "parked-street-restored.png": "c3c5f83960a4dac3065f8e7d310102ecf4fcf229ca21c7923fe494116b201250",
+    "parked-street-roughness.png": "667efed8e01b78c7b7e197fb392be908bd29125cb95273a9c37baae87ec2e5ff",
+    "parked-street-stock.png": "2a34d46fa07b4b86e95c63d42461ea837cbd4ca0980dd8787c71a0844c0a0dd4"
+  }
+}

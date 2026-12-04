@@ -1,0 +1,131 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "renderer": "Normal PIE GameViewport D3D12",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "viewport": [
+    640,
+    360
+  ],
+  "target": "parked_street_car_compact_2",
+  "quality": {
+    "quality": 3,
+    "virtualShadowMaps": 1,
+    "label": "Grafikniv\u00e5: H\u00f6g",
+    "saved": "3",
+    "name": "Registrerat prov 2494"
+  },
+  "shots": [
+    {
+      "xyz": [
+        -4825.0,
+        -1065.0,
+        130.0
+      ],
+      "yaw": -58.52316284179684,
+      "pitch": -14.81855869293212,
+      "horizontalFov": 84.3420181274414,
+      "mode": "stock",
+      "purpose": "normal game view",
+      "paintVisible": true,
+      "glassVisible": true,
+      "trimVisible": true
+    },
+    {
+      "xyz": [
+        -4825.0,
+        -1065.0,
+        130.0
+      ],
+      "yaw": -58.52316284179684,
+      "pitch": -14.81855869293212,
+      "horizontalFov": 84.3420181274414,
+      "mode": "roughness",
+      "purpose": "stock GBuffer",
+      "paintVisible": true,
+      "glassVisible": true,
+      "trimVisible": true
+    },
+    {
+      "xyz": [
+        -4825.0,
+        -1065.0,
+        130.0
+      ],
+      "yaw": -58.52316284179684,
+      "pitch": -14.81855869293212,
+      "horizontalFov": 84.3420181274414,
+      "mode": "metallic",
+      "purpose": "stock GBuffer",
+      "paintVisible": true,
+      "glassVisible": true,
+      "trimVisible": true
+    },
+    {
+      "xyz": [
+        -4825.0,
+        -1065.0,
+        130.0
+      ],
+      "yaw": -58.52316284179684,
+      "pitch": -14.81855869293212,
+      "horizontalFov": 84.3420181274414,
+      "mode": "restored",
+      "purpose": "normal game view restored",
+      "paintVisible": true,
+      "glassVisible": true,
+      "trimVisible": true
+    }
+  ],
+  "binding": {
+    "material": "/Game/Lunden/Generated/omgivning/Materials/std_ffffff_r100_m100_vc_tex_car_trim_surface.std_ffffff_r100_m100_vc_tex_car_trim_surface",
+    "master": "/Game/Lunden/Materials/M_LundenGltfVertexColor.M_LundenGltfVertexColor",
+    "texture": "/Game/Lunden/Generated/omgivning/Textures/car-trim-surface.car-trim-surface",
+    "srgb": false,
+    "sampler": "nearest",
+    "mips": "none",
+    "clamp": true,
+    "compression": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+    "readback": {
+      "expectedPath": "/Game/Lunden/Generated/omgivning/Textures/car-trim-surface.car-trim-surface",
+      "effective": "/Game/Lunden/Generated/omgivning/Textures/car-trim-surface.car-trim-surface",
+      "effectiveClass": "Texture2D",
+      "stored": [
+        {
+          "name": "MetallicRoughnessTexture",
+          "association": "<MaterialParameterAssociation.GLOBAL_PARAMETER: 2>",
+          "index": -1,
+          "value": "/Game/Lunden/Generated/omgivning/Textures/car-trim-surface.car-trim-surface"
+        }
+      ]
+    },
+    "materialInputs": {
+      "RoughnessFactor": {
+        "factor": 1.0,
+        "root": "MaterialExpressionMaterialFunctionCall",
+        "output": "Roughness"
+      },
+      "MetallicFactor": {
+        "factor": 1.0,
+        "root": "MaterialExpressionMaterialFunctionCall",
+        "output": "Metallic"
+      }
+    },
+    "uvInstances": {
+      "black": 3972,
+      "roof": 420,
+      "lens": 648,
+      "led": 1296,
+      "blink": 648,
+      "tail": 972,
+      "chrome": 324,
+      "rim": 1872,
+      "tyre": 2016
+    },
+    "uvMaxError": 2.6490953208835322e-08
+  },
+  "controlMaterials": {
+    "paint": "/Game/Lunden/Generated/omgivning/Materials/std_26436a_r20_m12.std_26436a_r20_m12",
+    "glass": "/Game/Lunden/Generated/omgivning/Materials/std_33495c_r5_m55.std_33495c_r5_m55",
+    "garage": "/Game/Lunden/Generated/kvarteret/Materials/std_ffffff_r30_m45_vc.std_ffffff_r30_m45_vc"
+  }
+}
