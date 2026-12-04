@@ -21,6 +21,7 @@ The folder is SiteWorld, next to L1007World: Generated/<zone>/ belongs to the im
 this script and every output package are unchanged. The optional mallards (#2345) load with this level and
 add their independent skeletal assets plus their sampled local route to the build inputs. The local boule court
 (#2350) adds a generated game actor and a scoreboard over the imported courtyard lectern.
+The local river swim actor (#2358) uses the exported reach in the same streamed world.
 """
 import hashlib
 import json
@@ -34,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from import_world import clear_zone, node_extras  # noqa: E402
 from prepare_nanite_materials import static_mesh_editor  # noqa: E402  set_editor_property leaves the fallback (#2297)
 import river_ducks  # noqa: E402
+import river_swim  # noqa: E402
 import courtyard_boule  # noqa: E402
 import boule_physics  # noqa: E402
 import boule_rules  # noqa: E402
@@ -71,10 +73,10 @@ def collision_rows(export_dir):
     if not ground or not ground.get("collision"):
         raise RuntimeError("measurements.json has no `ground.collision`: export with the zones gard and omgivning (#2280)")
     return (ground["collision"], measurements["spawn"].get("rest", {}).get("outdoorBlockers", []),
-            measurements["site"].get("riverDucks"))
+            measurements["site"].get("riverDucks"), measurements["site"].get("riverSwim"))
 
 
-def inputs(collision, blockers, ducks):
+def inputs(collision, blockers, ducks, swim):
     stamps = {}
     for zone in ZONES:
         path = content / f"Lunden/Generated/{zone}/import-stamp.json"
@@ -93,6 +95,8 @@ def inputs(collision, blockers, ducks):
             "builder": text_sha(river_ducks.__file__),
             "models": {zone: sha(content / f"Lunden/Generated/{zone}/import-stamp.json") for zone in river_ducks.ZONES},
         }
+    if swim:
+        wanted["riverSwim"] = {"reach": swim, "builder": text_sha(river_swim.__file__)}
     return wanted
 
 
@@ -122,7 +126,7 @@ def collect(collision):
     return found
 
 
-def build(found, blockers, ducks, scoreboard):
+def build(found, blockers, ducks, scoreboard, swim):
     tools = u.AssetToolsHelpers.get_asset_tools()
     assets = u.EditorAssetLibrary
     clear_zone("SiteWorld")
@@ -171,6 +175,8 @@ def build(found, blockers, ducks, scoreboard):
             actor.tags = [u.Name(t) for t in ("kind:collision", "derived:outdoor-rest-collision", "source:" + box["id"])]
     river_ducks.build(ducks, FOLDER, spawner)
     courtyard_boule.build(FOLDER, spawner, scoreboard)
+    if swim:
+        river_swim.build(swim, spawner)
     if not u.EditorLoadingAndSavingUtils.save_map(world, TARGET):
         raise RuntimeError("Cannot save " + TARGET)
     u.EditorLoadingAndSavingUtils.new_blank_map(False)
@@ -180,8 +186,8 @@ def build(found, blockers, ducks, scoreboard):
 def main(argv):
     args = [a for a in argv if a and a != "--force"]
     export_dir = args[0] if args else os.path.join(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()), "Import")
-    collision, blockers, ducks = collision_rows(export_dir)
-    wanted = inputs(collision, blockers, ducks)
+    collision, blockers, ducks, swim = collision_rows(export_dir)
+    wanted = inputs(collision, blockers, ducks, swim)
     if "--force" not in argv and unchanged(wanted):
         u.log(f"LUNDEN_SITE_BUILD skipped, unchanged since the imports of {', '.join(ZONES)}")
     else:
@@ -190,7 +196,7 @@ def main(argv):
                       if extras.get("name") == "boule-scoreboard"]
         if len(scoreboard) != 1:
             raise RuntimeError(f"Expected one courtyard boule scoreboard, found {len(scoreboard)}")
-        triangles = build(found, blockers, ducks, scoreboard[0])
+        triangles = build(found, blockers, ducks, scoreboard[0], swim)
         files = {p.relative_to(out_dir).as_posix(): sha(p) for p in package_files()}
         stamp_path.write_text(json.dumps({"inputs": wanted, "files": files}, indent=1, sort_keys=True) + "\n",
                               encoding="utf-8")

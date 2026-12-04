@@ -1416,6 +1416,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     measurements.interaction.riverFishing = rows;
     const { yardBicycleMeasurements } = await import('./export-yard-bicycle.js');
     measurements.interaction.yardBicycle = yardBicycleMeasurements(world.bicycles, parked);
+    const { riverSwimMeasurements } = await import('./export-river-swim.js');
+    measurements.site.riverSwim = riverSwimMeasurements();
   }
   return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, atoms: atoms.length, split, unassigned, player: playerReport } };
 }

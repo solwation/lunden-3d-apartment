@@ -1,0 +1,19 @@
+{
+  "entryGroundCm": -549.8818040828389,
+  "roadDeckCm": -297.75,
+  "fishingPathCm": -548.3421390958941,
+  "currentCmPerSec": 35.000000000012136,
+  "floatingEyeCm": 13.425585176063692,
+  "blockedAcrossCm": 125.09701547611363,
+  "exitGroundCm": -550.4924353968652,
+  "standingEyeBeforeCm": 67.3499984741211,
+  "standingEyeAfterCm": 67.3499984741211,
+  "surfaceImage": [
+    1280,
+    720
+  ],
+  "bankImage": [
+    1280,
+    720
+  ]
+}

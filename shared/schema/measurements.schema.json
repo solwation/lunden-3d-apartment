@@ -137,6 +137,29 @@
     "site": {
       "type": "object", "required": ["geo", "planNorthDeg", "source"],
       "properties": {
+        "riverSwim": {
+          "type": "object", "additionalProperties": false,
+          "description": "The first local swimming reach and dry exit profiles from the web's real Höje å water and walking rules.",
+          "required": ["version", "startCm", "endCm", "downstream", "crossStream", "wetHalfCm", "bankOffsetCm", "entryDepthCm", "bankDryCm", "exitReachCm", "strokeCmPerSec", "currentCmPerSec", "climbCmPerSec", "eyeCm", "bobCm", "bobHz"],
+          "properties": {
+            "version": { "const": 1 },
+            "startCm": { "$ref": "#/$defs/vec3" },
+            "endCm": { "$ref": "#/$defs/vec3" },
+            "downstream": { "$ref": "#/$defs/vec3" },
+            "crossStream": { "$ref": "#/$defs/vec3" },
+            "wetHalfCm": { "type": "number", "exclusiveMinimum": 0 },
+            "bankOffsetCm": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "exclusiveMinimum": 0 } },
+            "entryDepthCm": { "type": "number", "exclusiveMinimum": 0 },
+            "bankDryCm": { "type": "number", "exclusiveMinimum": 0 },
+            "exitReachCm": { "type": "number", "exclusiveMinimum": 0 },
+            "strokeCmPerSec": { "type": "number", "exclusiveMinimum": 0 },
+            "currentCmPerSec": { "type": "number", "minimum": 0 },
+            "climbCmPerSec": { "type": "number", "exclusiveMinimum": 0 },
+            "eyeCm": { "type": "number", "exclusiveMinimum": 0 },
+            "bobCm": { "type": "number", "minimum": 0 },
+            "bobHz": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
         "riverDucks": {
           "type": "object", "additionalProperties": false,
           "description": "Daytime mallard positions from the web's actual local flock and drawn terrain.",
