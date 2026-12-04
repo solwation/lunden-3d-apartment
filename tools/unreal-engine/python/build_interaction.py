@@ -113,7 +113,20 @@ def value(node, name, text):
 class G:
     def __init__(self, bp):
         self.bp, self.g, self.x, self.y = bp, GRAPH.get_graph_editor_by_name(bp, "EventGraph"), 0, 0
-        self.g.remove_nodes(list(self.g.list_all_nodes()))
+        # Saved room and watering components call these events. Keep the existing nodes
+        # in place so their functions stay available during Blueprint recompilation.
+        event_names = {"Apply", "OpenDoor", "CloseDoor", "ToggleDoor"}
+        self.events = {}
+        replace = []
+        for node in self.g.list_all_nodes():
+            if node.get_class().get_name() == "K2Node_CustomEvent":
+                title = str(BP.get_node_title(node)).partition("\n")[0]
+                name = title.replace(" ", "")
+                if name in event_names:
+                    self.events[name] = node
+                    continue
+            replace.append(node)
+        self.g.remove_nodes(replace)
 
     def at(self, node):
         if not node:
@@ -139,7 +152,8 @@ class G:
 
     def custom(self, name):
         self.row()
-        return self.at(self.g.add_custom_event_node(name))
+        existing = self.events.get(name)
+        return self.at(existing if existing is not None else self.g.add_custom_event_node(name))
 
     def branch(self):
         return self.at(self.g.add_branch_node())
