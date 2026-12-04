@@ -1,0 +1,35 @@
+{
+  "before": {
+    "launcher": {
+      "publisher": "Svep Design Center AB",
+      "sha256": "314FA0884926CA9ED1D4E09584302A5E0DFC35362A86D829F94775BA35D0F163",
+      "signature": "Valid"
+    },
+    "game": {
+      "publisher": "Epic Games Inc.",
+      "sha256": "E083AD2F827B2FBAB8EB4E04D6D1D541BE3D42D4883AADDF26BAB3DF62195953",
+      "signature": "Valid"
+    }
+  },
+  "native": {
+    "Pid": 33248,
+    "Title": "Kv. Lunden Unreal L1007",
+    "Desktop": "Lunden2417-df60fc093970445083dfab262765b07d",
+    "InputDesktopBefore": "Default",
+    "InputDesktopAfter": "Default",
+    "LargeSet": true,
+    "SmallSet": true
+  },
+  "after": {
+    "launcher": {
+      "publisher": "Svep Design Center AB",
+      "sha256": "314FA0884926CA9ED1D4E09584302A5E0DFC35362A86D829F94775BA35D0F163",
+      "signature": "Valid"
+    },
+    "game": {
+      "publisher": "Epic Games Inc.",
+      "sha256": "E083AD2F827B2FBAB8EB4E04D6D1D541BE3D42D4883AADDF26BAB3DF62195953",
+      "signature": "Valid"
+    }
+  }
+}

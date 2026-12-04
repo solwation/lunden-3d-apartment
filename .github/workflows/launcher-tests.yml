@@ -23,6 +23,7 @@ on:
       - 'tools/unreal-engine/package-signed-launcher.ps1'
       - 'tools/unreal-engine/tests/signed-launcher-package-test.ps1'
       - 'tools/unreal-engine/tests/launcher-dialogs.ps1'
+      - 'tools/unreal-engine/tests/launcher-game-window/**'
       - 'tools/unreal-engine/release-notes.mjs'
       - 'tools/unreal-engine/release-notes/**'
       - 'tools/unreal-engine/tests/release-notes.test.mjs'
@@ -106,6 +107,8 @@ jobs:
         env:
           LUNDEN_TEST_BROWSER_PEERS: '1'
         run: dotnet test unreal/Launcher.Tests/Lunden.Launcher.Tests.csproj --configuration Release --no-build --filter FullyQualifiedName~LauncherAndWebPeer --logger "console;verbosity=normal"
+      - name: Verify the stock game window icon and its restoration (#2417)
+        run: dotnet run --project tools/unreal-engine/tests/launcher-game-window/WindowProbe.csproj --configuration Release
       - name: Verify Windows Authenticode acceptance and rejection
         shell: pwsh
         run: ./unreal/Launcher.Tests/Test-Authenticode.ps1

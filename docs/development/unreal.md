@@ -2766,8 +2766,14 @@ as product and file description. The setup filename comes from `setupName()` in
 `tools/unreal-engine/launcher-release-inputs.mjs`, which the packaging, manifest, notes and download tools share.
 `Lunden.exe`, the install folder `%LOCALAPPDATA%\Programs\Lunden`, the user folder and the registry key keep the old name, so
 saves and updates need no migration. An installation from an older launcher still has `Lunden.lnk`; the installed
-launcher renames it (and rewrites the Apps entry) on its next start, and uninstalling removes either name. The game
-window's own icon comes from Epic's stock `UnrealGame-Win64-Shipping.exe` and is unchanged.
+launcher renames it (and rewrites the Apps entry) on its next start, and uninstalling removes either name.
+
+**Windows game window identity (#2417).** `Config/Windows/WindowsGame.ini` supplies the display title
+**Kv. Lunden Unreal L1007**. After selecting and launching the verified game, the Windows launcher applies its own
+large and small icons to the owned `UnrealWindow`. It checks for the stock engine restoring its small icon when
+returning from fullscreen and keeps both icon handles alive while the game runs. The Epic binary keeps its
+original embedded resources and signature. The [native HWND verification](../verification/2417/README.md) records
+both icon sizes, the title and the signed binaries. Explorer taskbar pinning is a separate check.
 
 **Dialogs instead of a console (#2420).** `Lunden.exe` is a GUI-subsystem program (`OutputType` WinExe,
 `app.manifest`: Common Controls 6, per-monitor DPI, `asInvoker` so the "...-Setup-..." name never triggers installer
