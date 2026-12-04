@@ -14,3 +14,7 @@ The probe read two icons from the signed 0.2.2 launcher resource group 32512 the
 | 16 × 16 | ![Default small game icon](epic-small.png) | ![Lunden small game icon](window-small.png) | ![Signed launcher small icon](launcher-small.png) |
 
 The stock Epic and Lunden launcher executable hashes and Authenticode signatures matched before and after. See the [native receipt](window-probe.json). This verification covered HWND title and icon readback. Explorer taskbar pinning requires a separate shell check. The WSL launcher suite passed 76 tests with seven platform or fixture skips.
+
+## Production watcher build
+
+A private Windows x64 .NET 10 apphost compiled the exact launcher watcher source. Its existing icon group and all six icon resources matched the signed launcher byte for byte. Windows Application Control stopped the apphost at process creation with Win32 error 4551, before the watcher or game could start. The Windows watcher and its reapplication after the engine's small-icon reset still need verification from an approved launcher build. The [application-control receipt](watcher-app-control.json) records the source, apphost and unchanged signed executable hashes.

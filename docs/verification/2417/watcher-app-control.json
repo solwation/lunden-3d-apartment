@@ -1,0 +1,34 @@
+{
+  "watcherSourceSha256": "698a00b7cd3be7edbc0e81c96fdb0c6855340af49934fb422c664c744cc2cae1",
+  "probeApphostSha256": "d2a5daf4e21706d87f85b5d3c88bbfcb72f3aabfbb026bbf47b698be9e8b392b",
+  "build": ".NET 10 win-x64 self-contained, stock launcher icon group 32512 and all six icon resources byte-identical",
+  "probeStarted": false,
+  "gameStarted": false,
+  "win32Error": 4551,
+  "error": "An Application Control policy has blocked this file",
+  "wrapperExit": 1,
+  "signedFilesBefore": {
+    "launcher": {
+      "publisher": "Svep Design Center AB",
+      "sha256": "314FA0884926CA9ED1D4E09584302A5E0DFC35362A86D829F94775BA35D0F163",
+      "signature": "Valid"
+    },
+    "game": {
+      "publisher": "Epic Games Inc.",
+      "sha256": "E083AD2F827B2FBAB8EB4E04D6D1D541BE3D42D4883AADDF26BAB3DF62195953",
+      "signature": "Valid"
+    }
+  },
+  "signedFilesAfter": {
+    "launcher": {
+      "publisher": "Svep Design Center AB",
+      "sha256": "314FA0884926CA9ED1D4E09584302A5E0DFC35362A86D829F94775BA35D0F163",
+      "signature": "Valid"
+    },
+    "game": {
+      "publisher": "Epic Games Inc.",
+      "sha256": "E083AD2F827B2FBAB8EB4E04D6D1D541BE3D42D4883AADDF26BAB3DF62195953",
+      "signature": "Valid"
+    }
+  }
+}
