@@ -1,0 +1,25 @@
+{
+  "source": "9ec76c46ee48cd9e58759bcbb9d01282fdc1e830",
+  "exportBase": "c00bbabfb9f0ec85dbdfb3f639c050d4bcc7c3c5",
+  "exportSourceHash": "be50fe90c48613a56e3f0de5a712f3750f2325713ac4def2cb8a1b03f70adaa9",
+  "authoredPackagesByteIdentical": 291,
+  "donorGeneratedPackages": 6501,
+  "unchangedGeneratedPackages": 6500,
+  "generatedChanges": {
+    "Interaction/Level_l1007_interaction.umap": {
+      "before": "4cdfc76b79d5b8b2061ff126371dc159380340e05b07b477bad64c7b75ee4c49",
+      "after": "0019ca99bb53f35c11227bcb5fc3aa04d23a1c8695b354671bf144b56bc306e9"
+    },
+    "LoungeTV/BP_LundenLoungeTV.uasset": {
+      "before": null,
+      "after": "33b5e3bcb67f2615be89435fa0e8c43fe7a0c0c89bb10dfa4cf5bd2998ca03ea"
+    },
+    "LoungeTV/M_LundenLoungeTV.uasset": {
+      "before": null,
+      "after": "b293555427fe015bd27d89dad7edd97666887146827e83ee6f7a61657c2d12ed"
+    }
+  },
+  "screenSlot": 0,
+  "composeLevels": 19,
+  "playedCases": 15
+}

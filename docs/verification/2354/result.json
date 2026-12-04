@@ -1,0 +1,70 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "checks": [
+    {
+      "name": "standby",
+      "pass": true
+    },
+    {
+      "name": "visible screen hit",
+      "pass": true,
+      "distanceCm": 189.42616271972656,
+      "actor": "furn_tv_l0_x425_z798__1"
+    },
+    {
+      "name": "held E turns display on once",
+      "pass": true,
+      "powered": true,
+      "material": "/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.furn_tv_l0_x425_z798__1.StaticMeshComponent0.MID_M_LundenLoungeTV_0"
+    },
+    {
+      "name": "holding E keeps the display on",
+      "pass": true
+    },
+    {
+      "name": "first built-in programme",
+      "pass": true
+    },
+    {
+      "name": "stock menu owns the mouse",
+      "pass": true
+    },
+    {
+      "name": "menu wheel leaves the TV alone",
+      "pass": true
+    },
+    {
+      "name": "wheel away from display does not tune",
+      "pass": true
+    },
+    {
+      "name": "ordinary wheel picks second built-in programme",
+      "pass": true
+    },
+    {
+      "name": "ordinary wheel returns to first programme",
+      "pass": true
+    },
+    {
+      "name": "new E after release restores exact standby material",
+      "pass": true
+    },
+    {
+      "name": "reachable stock fruit",
+      "pass": true
+    },
+    {
+      "name": "ordinary E picks up the stock item",
+      "pass": true
+    },
+    {
+      "name": "stock empty slot leaves the item pocketed",
+      "pass": true
+    },
+    {
+      "name": "inventory receives wheel without tuning",
+      "pass": true
+    }
+  ]
+}

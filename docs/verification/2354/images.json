@@ -1,0 +1,47 @@
+{
+  "fargvirvlar-later.png": {
+    "size": [
+      960,
+      600
+    ],
+    "bytes": 426304,
+    "chunksWithValidCRC": 54,
+    "sha256": "d62d464a6dc4e107b3ca5621c138e074d2e641f57e928b79a6bb1d9e53530141"
+  },
+  "fargvirvlar.png": {
+    "size": [
+      960,
+      600
+    ],
+    "bytes": 416833,
+    "chunksWithValidCRC": 53,
+    "sha256": "9d9724aa19aec8d09bc521734df804cd486c8169eaefe8577b43da88117814e8"
+  },
+  "rymdresa.png": {
+    "size": [
+      960,
+      600
+    ],
+    "bytes": 392950,
+    "chunksWithValidCRC": 50,
+    "sha256": "052860e0860ee11f49c301e3e6f66dde26c60afa8ab23683896cac76966a428c"
+  },
+  "standby-restored.png": {
+    "size": [
+      960,
+      600
+    ],
+    "bytes": 387055,
+    "chunksWithValidCRC": 50,
+    "sha256": "e9db6016666a67b6ec69240878b8249325b5450055596c68195e38287b7eec55"
+  },
+  "standby.png": {
+    "size": [
+      960,
+      600
+    ],
+    "bytes": 385859,
+    "chunksWithValidCRC": 50,
+    "sha256": "c22324968d2e736296575b3deb72d1e8f54a95733787dafa5d6f840e5b47be64"
+  }
+}

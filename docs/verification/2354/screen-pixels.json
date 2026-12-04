@@ -1,0 +1,61 @@
+{
+  "rectangle": [
+    410,
+    260,
+    550,
+    340
+  ],
+  "captures": {
+    "standby": {
+      "pngSha256": "c22324968d2e736296575b3deb72d1e8f54a95733787dafa5d6f840e5b47be64",
+      "averageRGB": [
+        0.0,
+        0.42,
+        1.77
+      ],
+      "distinctColours": 4
+    },
+    "fargvirvlar": {
+      "pngSha256": "9d9724aa19aec8d09bc521734df804cd486c8169eaefe8577b43da88117814e8",
+      "averageRGB": [
+        95.04,
+        39.81,
+        70.64
+      ],
+      "distinctColours": 5861
+    },
+    "fargvirvlar-later": {
+      "pngSha256": "d62d464a6dc4e107b3ca5621c138e074d2e641f57e928b79a6bb1d9e53530141",
+      "averageRGB": [
+        91.08,
+        40.89,
+        71.83
+      ],
+      "distinctColours": 5967
+    },
+    "rymdresa": {
+      "pngSha256": "052860e0860ee11f49c301e3e6f66dde26c60afa8ab23683896cac76966a428c",
+      "averageRGB": [
+        18.58,
+        11.33,
+        7.59
+      ],
+      "distinctColours": 1372
+    },
+    "standby-restored": {
+      "pngSha256": "e9db6016666a67b6ec69240878b8249325b5450055596c68195e38287b7eec55",
+      "averageRGB": [
+        0.01,
+        0.36,
+        2.02
+      ],
+      "distinctColours": 25
+    }
+  },
+  "changedFraction": {
+    "powerOn": 1.0,
+    "programMoves": 0.7023214285714285,
+    "channelChange": 0.9869642857142857,
+    "offRestores": 0.0
+  }
+}
