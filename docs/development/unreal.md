@@ -980,11 +980,11 @@ The web shows the Christmas tree only from `XMAS_TREE.season.from` to `.to`, inc
   only while the component's `Hour` is inside them: `InHours(Hour, From, To)` is From ≤ Hour < To, or across midnight
   Hour ≥ From or Hour < To. The web compares its decimal hour with whole-hour edges, so the whole hour answers alike.
   A new seasonal item needs only the export's `seasonal` extras.
-- **When.** BeginPlay runs `ApplyClock`: `ApplySeasonAt(Year, Month, Day, Hour)` with the PC's local date and hour
-  (`Now`), as the web takes today on a new visit, and starts a 60-second looping timer (`ClockTick`) that applies the PC
-  clock again, so the beers come out at 12:00 and go at 23:00 during play, at most a minute late. It follows the PC
-  clock, not `BP_LundenSky`'s `TimeScale` (1 by default, the same). A test call to `ApplySeason` stops the component
-  clock (`ClockDriven` false) so its fixed date stays. Static editor captures use `CaptureSeasons.apply(date, hour)` to
+- **When.** BeginPlay runs `ApplyClock` on the normal `BP_LundenSky` date and hour. That actor publishes shared room time
+  when the launcher supplies it and keeps its own clock in a standalone visit. A map without Sky uses the PC's local
+  date and hour. The quarter-second `ClockTick` updates seasonal actors and vegetation only when the date or whole
+  hour changes. A test call to `ApplySeason` stops the component clock (`ClockDriven` false) so its fixed date stays.
+  Static editor captures use `CaptureSeasons.apply(date, hour)` to
   update foliage and actor visibility through the same date and hour rules while preserving collision (#2475).
   `hidden_at(hidden, date, hour)` can update timed actors between views.
   The component sits on `BP_LundenPlayerController` through `player-extensions.json` (row `Seasons`), so `L_Lunden` and
@@ -996,11 +996,11 @@ The web shows the Christmas tree only from `XMAS_TREE.season.from` to `.to`, inc
 
 Both season assets are committed (#2380): `MPC_LundenVegetation` (the `Month` the crowns, lawns and river read) and
 `BPC_LundenSeasons`. `sync-import.ps1` runs `build_seasons.py` before the import, so a fresh checkout needs no manual
-step; after a change to `build_seasons.py`, rebuild and commit both with their locks.
+step. Rebuilding the season rule writes `BPC_LundenSeasons`. The builder validates an existing vegetation collection
+and writes `MPC_LundenVegetation` only if it needs to create it.
 
 ```text
 git lfs lock unreal/Lunden/Content/Lunden/Seasons/BPC_LundenSeasons.uasset
-git lfs lock unreal/Lunden/Content/Lunden/Seasons/MPC_LundenVegetation.uasset
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_seasons.py [--force | --check]
 THREE_DIR=<node_modules/three> node tools/unreal-engine/tests/season-rule.test.mjs [--export unreal/Lunden/Import]
 copy tools\unreal-engine\tests\test_seasons.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)

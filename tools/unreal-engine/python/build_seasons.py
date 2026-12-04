@@ -22,10 +22,12 @@ tools/unreal-engine/player-extensions.json. It holds the rule in one place for e
   it; an actor that also has hour tags is shown only when the variable Hour is inside them as well. Also the test hook:
   tests call it with a fixed date. It stops the clock (ClockDriven false), so a fixed date stays.
 - ApplySeasonAt(Year, Month, Day, Hour): sets Hour, then ApplySeason (the test hook for the hour window).
-- ApplyClock(): ApplySeasonAt with the PC's local date and hour (Now), then ClockDriven = true.
-- ClockTick(): ApplyClock while ClockDriven, on a CLOCK_SECONDS looping timer, so hour windows follow the PC's clock as
-  the web's follow its day clock.
-- BeginPlay: ApplyClock with the PC's local date, as the web does on a new visit, and starts the ClockTick timer.
+- ApplyCalendar(Year, Month, Day, Hour): ApplySeasonAt and re-enable clock tracking when the calendar changes.
+- ApplyClock(): read the civil date and hour from the normal Sky clock, including shared room time (#2349). A map
+  without Sky retains the local-clock fallback.
+- ClockTick(): ApplyClock while ClockDriven. Updating visibility and collision only on a date/hour change lets
+  the calendar catch up promptly when a shared room chooses a different date or crosses midnight.
+- BeginPlay: ApplyClock and start the ClockTick timer.
 
 Run (Windows checkout; lock Seasons/BPC_LundenSeasons.uasset and Seasons/MPC_LundenVegetation.uasset first):
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_seasons.py [--force | --check]
@@ -38,9 +40,14 @@ import sys
 
 import unreal as u
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import player_parts as pp
+
 DIR = "/Game/Lunden/Seasons"
 COMPONENT = DIR + "/BPC_LundenSeasons"
 VEGETATION = DIR + "/MPC_LundenVegetation"
+SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
+CLASS = pp.class_path(COMPONENT)
 SPEC_TAG = "Lunden.SpecHash"
 FOR_EACH = "/Engine/EditorBlueprintResources/StandardMacros.StandardMacros:ForEachLoop"
 SEASON_TAG = "seasonal"  # import_world.py season_tags
@@ -51,9 +58,9 @@ GRAPH = u.BlueprintGraphEditor
 INT = BP.get_basic_type_by_name("int")
 BOOL = BP.get_basic_type_by_name("bool")
 STRING = BP.get_basic_type_by_name("string")
-FUNCTIONS = ("InSeason", "InHours", "TagValue", "ApplySeason", "ApplySeasonAt", "ApplyClock", "ClockTick")
-VARIABLES = (("Hour", INT), ("ClockDriven", BOOL))  # #2406: the hour ApplySeason uses; whether the PC clock drives it
-CLOCK_SECONDS = 60.0  # #2406: how often the PC clock is read again; an hour window turns at most this late
+FUNCTIONS = ("InSeason", "InHours", "TagValue", "ApplySeason", "ApplySeasonAt", "ApplyCalendar", "ApplyClock", "ClockTick")
+VARIABLES = (("Hour", INT), ("ClockDriven", BOOL), ("CalendarDate", INT))
+CLOCK_SECONDS = .25
 
 
 def pins(node, find):
@@ -247,6 +254,8 @@ def apply_season(bp, calendar):
     cls = bp.generated_class().get_path_name()
     stop = g.set("ClockDriven", cls, -250, 0)  # a date from outside (a test) stays until ApplyClock runs again
     value(stop, "ClockDriven", "false")
+    reset = g.set("CalendarDate", cls, -250, 250)
+    value(reset, "CalendarDate", 0)  # an explicitly applied date invalidates the last clock publication
     find = g.call("GameplayStatics:GetAllActorsWithTag", 250, 0)
     value(find, "Tag", SEASON_TAG)
     publish = g.call("KismetMaterialLibrary:SetScalarParameterValue", 0, -240)
@@ -256,7 +265,8 @@ def apply_season(bp, calendar):
     link(p["Month"], inp(real_month, "InInt"))
     link(out(real_month, "ReturnValue"), inp(publish, "ParameterValue"))
     link(g.g.find_graph_entry_pin(), inp(stop, "execute"))
-    link(out(stop, "then"), inp(publish, "execute"))
+    link(out(stop, "then"), inp(reset, "execute"))
+    link(out(reset, "then"), inp(publish, "execute"))
     link(out(publish, "then"), inp(find, "execute"))
     each = g.loop(550, 0)
     link(out(find, "then"), inp(each, "Exec"))
@@ -323,20 +333,34 @@ def apply_season_at(bp):
         link(p[name], inp(apply, name))
 
 
-def apply_clock(bp):
-    """ApplySeasonAt with the PC's local date and hour, then the clock keeps driving it (ClockTick)."""
-    g, _, _ = function(bp, "ApplyClock", [], [])
-    cls = bp.generated_class().get_path_name()
-    now = g.call("KismetMathLibrary:Now", 250, 150)  # the PC's local date and time
-    date = g.call("KismetMathLibrary:BreakDateTime", 500, 150)
-    link(out(now, "ReturnValue"), inp(date, "InDateTime"))
-    apply = g.call(cls + ":ApplySeasonAt", 800, 0)
-    link(g.g.find_graph_entry_pin(), inp(apply, "execute"))
-    for name in ("Year", "Month", "Day", "Hour"):
-        link(out(date, name), inp(apply, name))
-    driven = g.set("ClockDriven", cls, 1100, 0)
-    link(out(apply, "then"), inp(driven, "execute"))
-    value(driven, "ClockDriven", "true")
+def apply_calendar(bp):
+    fields = ("Year", "Month", "Day", "Hour")
+    g, date = pp.function(bp, "ApplyCalendar", [(name, pp.INT) for name in fields])
+    year = g.op("Multiply_IntInt", A=date["Year"], B=10000)
+    month = g.op("Multiply_IntInt", A=date["Month"], B=100)
+    key = g.op("Add_IntInt", A=g.op("Add_IntInt", A=year, B=month), B=date["Day"])
+    changed_date = g.op("NotEqual_IntInt", A=g.get("CalendarDate"), B=key)
+    changed_hour = g.op("NotEqual_IntInt", A=g.get("Hour"), B=date["Hour"])
+    g.branch(g.op("BooleanOR", A=changed_date, B=changed_hour))
+    g.run(CLASS + ":ApplySeasonAt", **date)
+    g.set("CalendarDate", key)
+    g.set("ClockDriven", True)
+
+
+def apply_clock(bp, sky_class):
+    fields = ("Year", "Month", "Day", "Hour")
+    g, _ = pp.function(bp, "ApplyClock")
+    actor = g.pure("GameplayStatics:GetActorOfClass", ActorClass=SKY)
+    missing = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=actor))
+    fallback = g.fork(missing, 450)
+    local = fallback.node_of("KismetMathLibrary:BreakDateTime", InDateTime=fallback.op("Now"))
+    fallback.run(CLASS + ":ApplyCalendar", **{name: pp.out(local, name) for name in fields})
+
+    sky = g.cast(actor, ("CastToActor",), u.Actor.static_class(), sky_class)
+    # Sky publishes the composed clock; retain its civil date while selecting the
+    # same integer hour as the web's half-open patio-beer window.
+    hour = g.op("Clamp", Value=g.op("FFloor", A=g.get("Hour", SKY, sky)), Min=0, Max=23)
+    g.run(CLASS + ":ApplyCalendar", **{name: g.get(name, SKY, sky) for name in fields[:-1]}, Hour=hour)
 
 
 def clock_tick(bp):
@@ -357,7 +381,7 @@ def event_graph(bp):
     g.at(start, 0, 0)
     apply = g.call(bp.generated_class().get_path_name() + ":ApplyClock", 300, 0)
     link(out(start, "then"), inp(apply, "execute"))
-    every = g.call("KismetSystemLibrary:K2_SetTimer", 600, 0)  # #2406: hour windows follow the PC's clock
+    every = g.call("KismetSystemLibrary:K2_SetTimer", 600, 0)
     link(out(apply, "then"), inp(every, "execute"))
     value(every, "FunctionName", "ClockTick")
     value(every, "Time", CLOCK_SECONDS)
@@ -365,13 +389,16 @@ def event_graph(bp):
 
 
 def build(calendar):
+    sky_class = u.load_class(None, SKY)
+    if not sky_class:
+        raise RuntimeError("The seasonal calendar needs the stock Lunden sky Blueprint")
     if ASSETS.does_asset_exist(COMPONENT):
         bp = ASSETS.load_asset(COMPONENT)
         events = GRAPH.get_graph_editor_by_name(bp, "EventGraph")
         events.remove_nodes(list(events.list_all_nodes()))  # its ApplySeason call goes before the function does
+        old_functions = {str(name) for name in BP.list_graph_names(bp)}
         for name in FUNCTIONS:
-            graph = BP.find_graph(bp, name)
-            if graph:
+            if name in old_functions:
                 BP.remove_function_graph(bp, name)
         BP.compile_blueprint(bp)  # drop the old functions from the class before graphs of the same name come back
         left = [str(n) for n in BP.list_graph_names(bp) if str(n) in FUNCTIONS]
@@ -398,7 +425,9 @@ def build(calendar):
     BP.compile_blueprint(bp)
     apply_season_at(bp)
     BP.compile_blueprint(bp)
-    apply_clock(bp)
+    apply_calendar(bp)
+    BP.compile_blueprint(bp)
+    apply_clock(bp, sky_class)
     BP.compile_blueprint(bp)
     clock_tick(bp)
     BP.compile_blueprint(bp)

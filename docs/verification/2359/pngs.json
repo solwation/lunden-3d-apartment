@@ -1,0 +1,20 @@
+{
+  "before-season.png": {
+    "width": 1280,
+    "height": 720,
+    "bytes": 713139,
+    "sha256": "a6b9ea81717932725cd5e9f7e128fcf7cac1b252651973ea600759078bfd4821"
+  },
+  "first-day.png": {
+    "width": 1280,
+    "height": 720,
+    "bytes": 795590,
+    "sha256": "08ad086256ff7b31256b8587a68be3d47176ed986f466f53eaa2fd56c08ac6d1"
+  },
+  "after-season.png": {
+    "width": 1280,
+    "height": 720,
+    "bytes": 731914,
+    "sha256": "f10e933a3edd03d5b5da3a8241c73cc6ad7c18d1c24d0112e13e77481a53198d"
+  }
+}

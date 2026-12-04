@@ -1,0 +1,340 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "samples": [
+    {
+      "stage": "initial-off",
+      "anchor": "2026-11-30T12:00:00+00:00",
+      "sky": "2026-11-30T12:00:00+00:00",
+      "groups": {
+        "christmas": {
+          "visible": false,
+          "collision": false,
+          "count": 167
+        },
+        "corner": {
+          "visible": true,
+          "collision": true,
+          "count": 23
+        },
+        "cushions": {
+          "visible": false,
+          "collision": false,
+          "count": 1
+        },
+        "snowman": {
+          "visible": false,
+          "collision": false,
+          "count": 17
+        },
+        "beers": {
+          "visible": false,
+          "collision": false,
+          "count": 11
+        }
+      }
+    },
+    {
+      "stage": "season-opens",
+      "anchor": "2026-12-01T12:00:00+00:00",
+      "sky": "2026-12-01T12:00:00+00:00",
+      "groups": {
+        "christmas": {
+          "visible": true,
+          "collision": true,
+          "count": 167
+        },
+        "corner": {
+          "visible": false,
+          "collision": false,
+          "count": 23
+        },
+        "cushions": {
+          "visible": false,
+          "collision": false,
+          "count": 1
+        },
+        "snowman": {
+          "visible": true,
+          "collision": true,
+          "count": 17
+        },
+        "beers": {
+          "visible": false,
+          "collision": false,
+          "count": 11
+        }
+      }
+    },
+    {
+      "stage": "paused-before-year-rollover",
+      "anchor": "2026-12-31T23:59:59.550000+00:00",
+      "sky": "2026-12-31T23:59:59.550000+00:00",
+      "groups": {
+        "christmas": {
+          "visible": true,
+          "collision": true,
+          "count": 167
+        },
+        "corner": {
+          "visible": false,
+          "collision": false,
+          "count": 23
+        },
+        "cushions": {
+          "visible": false,
+          "collision": false,
+          "count": 1
+        },
+        "snowman": {
+          "visible": true,
+          "collision": true,
+          "count": 17
+        },
+        "beers": {
+          "visible": false,
+          "collision": false,
+          "count": 11
+        }
+      }
+    },
+    {
+      "stage": "running-across-year",
+      "anchor": "2027-01-01T00:00:00+00:00",
+      "sky": "2027-01-01T00:00:00.017000+00:00",
+      "groups": {
+        "christmas": {
+          "visible": true,
+          "collision": true,
+          "count": 167
+        },
+        "corner": {
+          "visible": false,
+          "collision": false,
+          "count": 23
+        },
+        "cushions": {
+          "visible": false,
+          "collision": false,
+          "count": 1
+        },
+        "snowman": {
+          "visible": true,
+          "collision": true,
+          "count": 17
+        },
+        "beers": {
+          "visible": false,
+          "collision": false,
+          "count": 11
+        }
+      }
+    },
+    {
+      "stage": "last-day",
+      "anchor": "2027-01-06T12:00:00+00:00",
+      "sky": "2027-01-06T12:00:00+00:00",
+      "groups": {
+        "christmas": {
+          "visible": true,
+          "collision": true,
+          "count": 167
+        },
+        "corner": {
+          "visible": false,
+          "collision": false,
+          "count": 23
+        },
+        "cushions": {
+          "visible": false,
+          "collision": false,
+          "count": 1
+        },
+        "snowman": {
+          "visible": true,
+          "collision": true,
+          "count": 17
+        },
+        "beers": {
+          "visible": false,
+          "collision": false,
+          "count": 11
+        }
+      }
+    },
+    {
+      "stage": "last-day-after-reopen",
+      "anchor": "2027-01-06T12:00:00+00:00",
+      "sky": "2027-01-06T12:00:00+00:00",
+      "groups": {
+        "christmas": {
+          "visible": true,
+          "collision": true,
+          "count": 167
+        },
+        "corner": {
+          "visible": false,
+          "collision": false,
+          "count": 23
+        },
+        "cushions": {
+          "visible": false,
+          "collision": false,
+          "count": 1
+        },
+        "snowman": {
+          "visible": true,
+          "collision": true,
+          "count": 17
+        },
+        "beers": {
+          "visible": false,
+          "collision": false,
+          "count": 11
+        }
+      }
+    },
+    {
+      "stage": "season-closes",
+      "anchor": "2027-01-07T12:00:00+00:00",
+      "sky": "2027-01-07T12:00:00+00:00",
+      "groups": {
+        "christmas": {
+          "visible": false,
+          "collision": false,
+          "count": 167
+        },
+        "corner": {
+          "visible": true,
+          "collision": true,
+          "count": 23
+        },
+        "cushions": {
+          "visible": false,
+          "collision": false,
+          "count": 1
+        },
+        "snowman": {
+          "visible": true,
+          "collision": true,
+          "count": 17
+        },
+        "beers": {
+          "visible": false,
+          "collision": false,
+          "count": 11
+        }
+      }
+    },
+    {
+      "stage": "patio-hour-regression",
+      "anchor": "2026-06-21T11:00:00+00:00",
+      "sky": "2026-06-21T11:00:00+00:00",
+      "groups": {
+        "christmas": {
+          "visible": false,
+          "collision": false,
+          "count": 167
+        },
+        "corner": {
+          "visible": true,
+          "collision": true,
+          "count": 23
+        },
+        "cushions": {
+          "visible": true,
+          "collision": true,
+          "count": 1
+        },
+        "snowman": {
+          "visible": false,
+          "collision": false,
+          "count": 17
+        },
+        "beers": {
+          "visible": false,
+          "collision": false,
+          "count": 11
+        }
+      }
+    },
+    {
+      "stage": "patio-hour-regression",
+      "anchor": "2026-06-21T12:00:00+00:00",
+      "sky": "2026-06-21T12:00:00+00:00",
+      "groups": {
+        "christmas": {
+          "visible": false,
+          "collision": false,
+          "count": 167
+        },
+        "corner": {
+          "visible": true,
+          "collision": true,
+          "count": 23
+        },
+        "cushions": {
+          "visible": true,
+          "collision": true,
+          "count": 1
+        },
+        "snowman": {
+          "visible": false,
+          "collision": false,
+          "count": 17
+        },
+        "beers": {
+          "visible": true,
+          "collision": true,
+          "count": 11
+        }
+      }
+    },
+    {
+      "stage": "patio-hour-regression",
+      "anchor": "2026-06-21T23:00:00+00:00",
+      "sky": "2026-06-21T23:00:00+00:00",
+      "groups": {
+        "christmas": {
+          "visible": false,
+          "collision": false,
+          "count": 167
+        },
+        "corner": {
+          "visible": true,
+          "collision": true,
+          "count": 23
+        },
+        "cushions": {
+          "visible": true,
+          "collision": true,
+          "count": 1
+        },
+        "snowman": {
+          "visible": false,
+          "collision": false,
+          "count": 17
+        },
+        "beers": {
+          "visible": false,
+          "collision": false,
+          "count": 11
+        }
+      }
+    }
+  ],
+  "shots": {
+    "before-season": [
+      1280,
+      720
+    ],
+    "first-day": [
+      1280,
+      720
+    ],
+    "after-season": [
+      1280,
+      720
+    ]
+  }
+}
