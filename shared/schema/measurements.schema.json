@@ -137,6 +137,47 @@
     "site": {
       "type": "object", "required": ["geo", "planNorthDeg", "source"],
       "properties": {
+        "riverDucks": {
+          "type": "object", "additionalProperties": false,
+          "description": "Daytime mallard positions from the web's actual local flock and drawn terrain.",
+          "required": ["sampleHz", "turnFrames", "drawDistanceCm", "birds", "models"],
+          "properties": {
+            "sampleHz": { "type": "integer", "minimum": 1, "maximum": 30 },
+            "turnFrames": { "type": "integer", "minimum": 1 },
+            "drawDistanceCm": { "type": "number", "exclusiveMinimum": 0 },
+            "birds": { "type": "array", "minItems": 4, "maxItems": 4, "items": {
+              "type": "object", "additionalProperties": false, "required": ["id", "female", "pair", "mate", "frames"],
+              "properties": {
+                "id": { "type": "integer", "minimum": 0 },
+                "female": { "type": "boolean" },
+                "pair": { "type": "integer", "minimum": 0 },
+                "mate": { "type": "integer", "minimum": 0 },
+                "frames": { "type": "array", "minItems": 2, "items": {
+                  "type": "object", "additionalProperties": false, "required": ["cm", "yaw", "waterCm", "gait"],
+                  "properties": {
+                    "cm": { "$ref": "#/$defs/vec3" },
+                    "yaw": { "type": "number", "minimum": -180, "maximum": 180 },
+                    "waterCm": { "type": "number" },
+                    "gait": { "enum": ["idle", "swim", "waddle"] }
+                  }
+                } }
+              }
+            } },
+            "models": { "type": "array", "minItems": 2, "maxItems": 2, "items": {
+              "type": "object", "additionalProperties": false, "required": ["zone", "clips"],
+              "properties": {
+                "zone": { "enum": ["river-duck-female", "river-duck-male"] },
+                "clips": { "type": "array", "minItems": 3, "maxItems": 3, "items": {
+                  "type": "object", "additionalProperties": false, "required": ["name", "seconds"],
+                  "properties": {
+                    "name": { "enum": ["idle", "swim", "waddle"] },
+                    "seconds": { "type": "number", "exclusiveMinimum": 0 }
+                  }
+                } }
+              }
+            } }
+          }
+        },
         "campus": {
           "type": "object", "additionalProperties": false,
           "description": "Football obstacle footprints from the web and the terrain heights on the schoolyard approach.",

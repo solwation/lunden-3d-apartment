@@ -1384,6 +1384,16 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     await writeInteractionZone({ root, zone: 'paddock', triangles, what: 'the web paddock fence, stile, trough and shelter with walking collision' });
     measurements.site.paddock = rows;
   }
+  if (wanted.includes('omgivning')) {
+    const { riverDuckExport } = await import('./export-river-ducks.js');
+    const { models, rows } = await riverDuckExport(renderedTerrainY, FORMAT_VERSION);
+    for (const { zone, model, nodes, triangles } of models) {
+      glbs[`${zone}.glb`] = glbBase64(model);
+      zoneReport.push({ zone, nodes, triangles, bytes: model.byteLength });
+      measurements.zones.push({ id: zone, what: 'Höje å mallard skeletal model and gait clips', status: 'exported', box: null });
+    }
+    measurements.site.riverDucks = rows;
+  }
   return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, atoms: atoms.length, split, unassigned, player: playerReport } };
 }
 

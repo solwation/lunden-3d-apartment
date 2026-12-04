@@ -1118,6 +1118,9 @@ def main(argv):
     hedge_material.require_coverage("export", hedges, set().union(*hedge_inventory.values()))
     unreal.log(f"LUNDEN_IMPORT export from {manifest['sourceCommit']} (dirty: {manifest['sourceDirty']}), engine {unreal.SystemLibrary.get_engine_version()}"
                f"{', check only' if check_only else ''}{', forced' if force else ''}")
+    duck_models = {m["zone"]: m for m in measurements["site"].get("riverDucks", {}).get("models", [])}
+    if zones and "omgivning" in zones:
+        zones.update(duck_models)
     entries = [e for e in manifest["files"] if e["kind"] == "glb" and (not zones or e["zone"] in zones)]
     if any(e["zone"] in ("fond", "omgivning") for e in entries):
         prepare_landscape_materials(table, check_only, measurements["site"].get("riverSurface"))
@@ -1143,6 +1146,13 @@ def main(argv):
             import_skeletal_zone(zone, glb_path, entry, manifest, map_sha, hedge_sha, import_courtyard_cat.__file__,
                                  partial(import_courtyard_cat.import_assets, spec=cat, overrides=effective_overrides),
                                  partial(import_courtyard_cat.fingerprint, spec=cat), force, check_only)
+            continue
+        if zone in duck_models:
+            import river_ducks
+            model = duck_models[zone]
+            import_skeletal_zone(zone, glb_path, entry, manifest, map_sha, hedge_sha, river_ducks.__file__,
+                                 partial(river_ducks.import_model, model=model, overrides=effective_overrides),
+                                 partial(river_ducks.fingerprint, spec=model), force, check_only)
             continue
         if check_only:
             check_stamp(zone, entry, map_sha, hedge_sha)

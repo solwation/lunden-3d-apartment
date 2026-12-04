@@ -1,0 +1,88 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "site": "H\u00f6je \u00e5",
+  "date": [
+    2026,
+    6,
+    15
+  ],
+  "hour": 13,
+  "birds": [
+    {
+      "id": 0,
+      "mate": 3,
+      "sex": "female",
+      "rig": "river-duck-female"
+    },
+    {
+      "id": 3,
+      "mate": 0,
+      "sex": "male",
+      "rig": "river-duck-male"
+    },
+    {
+      "id": 2,
+      "mate": 1,
+      "sex": "female",
+      "rig": "river-duck-female"
+    },
+    {
+      "id": 1,
+      "mate": 2,
+      "sex": "male",
+      "rig": "river-duck-male"
+    }
+  ],
+  "pictures": [
+    {
+      "gait": "waddle",
+      "duck": 0,
+      "cursor": 6.63074853643775,
+      "cm": [
+        -16019.723376948834,
+        20003.816576850415,
+        -570.38
+      ],
+      "heading": -91.62,
+      "movedCm": 34.19699529024292,
+      "waterCm": -719.38,
+      "animationPhase": 0.22614970803260803,
+      "headingDot": 0.9999999999999962,
+      "camera": {
+        "eyeCm": [
+          -15845.449434925842,
+          19798.807813301715,
+          -438.38
+        ],
+        "yaw": 130.3672124958168,
+        "pitch": -20.20011314665079,
+        "horizontalFov": 50
+      }
+    },
+    {
+      "gait": "swim",
+      "duck": 0,
+      "cursor": 240.6230405382812,
+      "cm": [
+        -18407.552085096835,
+        20592.195772572755,
+        -734.075187857151
+      ],
+      "heading": 82.07,
+      "movedCm": 44.637581310433575,
+      "waterCm": -721.51,
+      "animationPhase": 0.5246080160140991,
+      "headingDot": 1.0,
+      "camera": {
+        "eyeCm": [
+          -18558.238178854197,
+          20815.116613115195,
+          -602.075187857151
+        ],
+        "yaw": -55.942787504182874,
+        "pitch": -20.200113146650732,
+        "horizontalFov": 50
+      }
+    }
+  ]
+}
