@@ -469,6 +469,35 @@
             "source": { "type": "string" }
           }
         },
+        "clubhouse": {
+          "type": "object", "additionalProperties": false,
+          "description": "#2352: the playhouse portals, navigable clubhouse shell and static BIO in Unreal centimetres.",
+          "required": ["version", "boxes", "ceilingLights", "signs", "arrived", "outside", "entrance", "exit", "source"],
+          "properties": {
+            "version": { "const": 1 },
+            "arrived": { "$ref": "#/$defs/vec3" }, "outside": { "$ref": "#/$defs/vec3" },
+            "entrance": { "$ref": "#/$defs/clubhousePortal" }, "exit": { "$ref": "#/$defs/clubhousePortal" },
+            "boxes": { "type": "array", "minItems": 1, "items": {
+              "type": "object", "additionalProperties": false, "required": ["role", "colour", "min", "max", "blocks"],
+              "properties": {
+                "role": { "type": "string" }, "colour": { "$ref": "#/$defs/clubhouseColor" },
+                "min": { "$ref": "#/$defs/vec3" }, "max": { "$ref": "#/$defs/vec3" }, "blocks": { "type": "boolean" }
+              }
+            } },
+            "ceilingLights": { "type": "array", "minItems": 1, "items": {
+              "type": "object", "additionalProperties": false, "required": ["at", "colour"],
+              "properties": { "at": { "$ref": "#/$defs/vec3" }, "colour": { "$ref": "#/$defs/clubhouseColor" } }
+            } },
+            "signs": { "type": "array", "minItems": 1, "items": {
+              "type": "object", "additionalProperties": false, "required": ["text", "at", "size", "facesSouth"],
+              "properties": {
+                "text": { "type": "string" }, "at": { "$ref": "#/$defs/vec3" },
+                "size": { "type": "integer", "minimum": 1 }, "facesSouth": { "type": "boolean" }
+              }
+            } },
+            "source": { "type": "string" }
+          }
+        },
         "courtyardCat": {
           "type": "object", "additionalProperties": false,
           "description": "#2344: the named courtyard cat's source identity, skeletal clips and patrol in Unreal centimetres.",
@@ -637,6 +666,11 @@
     }
   },
   "$defs": {
+    "clubhouseColor": { "type": "integer", "minimum": 0, "maximum": 16777215 },
+    "clubhousePortal": {
+      "type": "object", "additionalProperties": false, "required": ["center", "extent"],
+      "properties": { "center": { "$ref": "#/$defs/vec3" }, "extent": { "$ref": "#/$defs/vec3" } }
+    },
     "wallAOCoefficient": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0 } },
     "displayPoolDepth": { "type": "object", "required": ["write", "test", "polygonOffset", "factor", "units", "renderOrder"], "properties": { "write": { "const": false }, "test": { "const": true }, "polygonOffset": { "const": true }, "factor": { "type": "number" }, "units": { "type": "number" }, "renderOrder": { "type": "number" } } },
     "parasolPose": { "type": "object", "required": ["position", "scale", "rotationX"], "properties": { "position": { "$ref": "#/$defs/vec3" }, "scale": { "$ref": "#/$defs/vec3" }, "rotationX": { "type": "number" } } },

@@ -1,0 +1,38 @@
+{
+  "nativeRetains": "26a0ff53fba2266ace7e759e8e8b893636de2fb40a092c7e4f9f36d048aec46d",
+  "scoped": "8e938c1899898e88d1c542ecb46c10775448615f719e8b06e614cae29c6c3594",
+  "identicalAccessorBuffers": 85,
+  "identicalNodeTransforms": 24,
+  "changedNodeMetadata": "mesh_boule-scoreboard_l0_xm3286_z2120_y107",
+  "changedMaterialMetadata": [
+    "bas_ffffff_r100_m0_tex_t651c0dafde",
+    "bas_ffffff_r100_m0_tex_ta1b8c6b77e"
+  ],
+  "identicalCat": "0586153fa8173829297772699c7206cd0c4bb9416921232a57e5bf58553a7e82",
+  "clubhouseMeasurementSource": "edf5ab576b0f632777183f81492a0ef0881e7429f58d1342023cc705281ed7c9",
+  "featureRows": 109,
+  "targetEntry": {
+    "center": [
+      -2885,
+      2368,
+      95
+    ],
+    "extent": [
+      105,
+      15,
+      95
+    ]
+  },
+  "targetExit": {
+    "center": [
+      -150000,
+      -149500,
+      135
+    ],
+    "extent": [
+      45,
+      25,
+      135
+    ]
+  }
+}

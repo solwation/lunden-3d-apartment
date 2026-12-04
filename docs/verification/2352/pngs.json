@@ -1,0 +1,26 @@
+{
+  "lekstugan-entrance.png": {
+    "width": 1280,
+    "height": 720,
+    "bytes": 852463,
+    "sha256": "1bdf2aa4842d518d4675b7da118ca461974ff6434c8662c30510c611ed3ab0e8"
+  },
+  "bio-seating.png": {
+    "width": 1280,
+    "height": 720,
+    "bytes": 713689,
+    "sha256": "5c32c4a8d3cfa87d4b174d06ac24c49d535ecc43d3a9d8bcd5004333b2f752b1"
+  },
+  "bio-from-the-aisle.png": {
+    "width": 1280,
+    "height": 720,
+    "bytes": 685713,
+    "sha256": "5912488fa702c66bca4058e86a4a13c0c20901142d5bf384a6ea381ceb231da1"
+  },
+  "clubhouse-exit.png": {
+    "width": 1280,
+    "height": 720,
+    "bytes": 597194,
+    "sha256": "505ba528eb2d9cb9650303a7e43de55cdc0c5656530f4ddeb5c7b40d959a53a8"
+  }
+}

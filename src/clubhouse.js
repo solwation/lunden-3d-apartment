@@ -2,17 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PLAYROOM as R } from './config.js';
 import { freeCanvasAfterUpload } from './lowmemory.js';
-
-/** Assumed hidden clubhouse plan, local metres. The table is centred in BILJARD using PLAYROOM.billiards. */
-export function clubhouseLayout() {
-  const C=R.clubhouse,t=C.wall,h=R.ceiling,x0=-R.w/2,x1=R.w/2,z0=-R.d/2,boxes=[],segments=[];
-  const block=(a,b,c,d)=>{boxes.push([a,b,0,h,c,d]);segments.push([a,c,b,c],[b,c,b,d],[b,d,a,d],[a,d,a,c]);};
-  for(const x of [-C.side,C.side])block(x-t/2,x+t/2,z0,C.front-t/2);
-  const centers=[-2*C.side,0,2*C.side];let from=x0;
-  for(const x of centers){block(from,x-C.passage/2,C.front-t/2,C.front+t/2);boxes.push([x-C.passage/2,x+C.passage/2,C.passageH,h,C.front-t/2,C.front+t/2]);from=x+C.passage/2;}
-  block(from,x1,C.front-t/2,C.front+t/2);
-  return {boxes,segments,signs:[{text:"LET'S PLAY!",...C.welcome},...['BIO','BILJARD','SPEL'].map((text,i)=>({text,x:centers[i],z:C.front+t/2+C.label.offset,...C.label}))]};
-}
+export { clubhouseLayout } from './clubhousefinish.js';
 
 /** One small static atlas / draw, hidden with the whole room. No live light or external asset. */
 export function clubhouseSigns(plan,lights=[]) {

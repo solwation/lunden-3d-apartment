@@ -1,0 +1,214 @@
+"""Use the clubhouse through normal first-person controls in the composed Windows map (#2352)."""
+
+import json
+from pathlib import Path
+import sys
+import time
+
+import unreal as u
+
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+sys.path.insert(0, str(PROJECT.parents[1] / "tools/unreal-engine/tests"))
+import save_isolation
+import viewport_capture
+
+WORLD = "/Game/Lunden/Maps/L_Lunden"
+RESULTS = PROJECT / "Saved/Clubhouse2352"
+RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
+editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
+u.AutomationScheduler.set_latent_command_timeout(150)
+
+
+def xyz(vector):
+    return [round(vector.x, 3), round(vector.y, 3), round(vector.z, 3)]
+
+
+@u.AutomationScheduler.add_latent_command
+def clubhouse():
+    spec = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]["clubhouse"]
+    if not u.EditorLoadingAndSavingUtils.load_map(WORLD):
+        raise RuntimeError("The composed map is required")
+    saved = save_isolation.isolate()
+    deadline = time.monotonic() + 120
+    result = {"engine": u.SystemLibrary.get_engine_version(), "walk": [], "shots": {}}
+    RESULTS.mkdir(parents=True, exist_ok=True)
+
+    def wait(reason):
+        if time.monotonic() >= deadline:
+            raise RuntimeError(f"Timed out while {reason}: {result}")
+        yield
+
+    def tagged(tag):
+        return u.GameplayStatics.get_all_actors_with_tag(game, tag)
+
+    def feet():
+        return pawn.get_actor_location() - u.Vector(0, 0, pawn.capsule_component.get_scaled_capsule_half_height())
+
+    def elapsed():
+        return u.GameplayStatics.get_time_seconds(game)
+
+    def frames(seconds):
+        end = elapsed() + seconds
+        while elapsed() < end:
+            yield from wait("waiting for game frames")
+
+    def press(key):
+        u.SystemLibrary.execute_console_command(game, f"Input.+key {key} 1", player)
+
+    def release(key):
+        u.SystemLibrary.execute_console_command(game, f"Input.-key {key}", player)
+
+    def face(target):
+        camera = player.player_camera_manager
+        player.set_control_rotation(u.MathLibrary.find_look_at_rotation(camera.get_camera_location(), target))
+        yield from frames(.12)
+
+    def use(expected=None):
+        if expected is not None:
+            camera = player.player_camera_manager
+            eye = camera.get_camera_location()
+            target = eye + u.MathLibrary.get_forward_vector(camera.get_camera_rotation()) * 220
+            hit = u.SystemLibrary.line_trace_single(game, eye, target, u.TraceTypeQuery.ECC_VISIBILITY, False,
+                                                   [pawn], u.DrawDebugTrace.NONE, True)
+            if isinstance(hit, tuple):
+                hit = hit[-1] if hit[0] else None
+            actor = hit.to_tuple()[9] if hit and hit.to_tuple()[0] else None
+            if actor != expected:
+                actual = actor.get_actor_label() if actor else None
+                raise RuntimeError(f"Ordinary E targets {actual} instead of {expected.get_actor_label()} at {xyz(eye)}")
+        press("E")
+        yield
+        release("E")
+        yield from frames(.26)
+
+    def verify_anchors():
+        for key, proxy in (("entrance", entrance), ("exit", exit_box)):
+            centre = u.Vector(*spec[key]["center"])
+            if (proxy.get_actor_location() - centre).length() > 0.1:
+                raise RuntimeError(f"Ordinary E moved the {key} trigger from {xyz(centre)} to {xyz(proxy.get_actor_location())}")
+
+    def reach(target, label):
+        start = feet()
+        first = elapsed()
+        flat = u.Vector(target.x, target.y, 0)
+        try:
+            press("W")
+            while True:
+                here = feet()
+                delta = flat - u.Vector(here.x, here.y, 0)
+                if delta.length() <= 22:
+                    break
+                player.set_control_rotation(u.MathLibrary.find_look_at_rotation(u.Vector(), delta))
+                if elapsed() - first > 8:
+                    raise RuntimeError(f"Ordinary W could not reach {label}: {xyz(here)} → {xyz(target)}")
+                yield from wait(label)
+        finally:
+            release("W")
+        yield from frames(.25)
+        end = feet()
+        if u.Vector(end.x - flat.x, end.y - flat.y, 0).length() > 45:
+            raise RuntimeError(f"The pawn did not stay within the walking waypoint {label}: {xyz(end)}")
+        result["walk"].append({"waypoint": label, "fromCm": xyz(start), "toCm": xyz(end)})
+
+    def photo(name):
+        if not RHI:
+            return
+        target = RESULTS / (name + ".png")
+        target.unlink(missing_ok=True)
+        requested = viewport_capture.request(game, target, player, (1280, 720))
+        while not target.is_file() or target.stat().st_size < 24:
+            yield from wait(f"capturing {name}")
+        result["shots"][name] = viewport_capture.verify(target, requested)
+
+    def check_landing(target, label):
+        actual = feet()
+        error = u.Vector(actual.x - target[0], actual.y - target[1], 0).length()
+        if error > 12 or abs(actual.z - target[2]) > 50:
+            raise RuntimeError(f"{label} landed at {xyz(actual)} for {target}, horizontal error {error:.1f} cm")
+        result[label] = {"feetCm": xyz(actual), "horizontalErrorCm": round(error, 3)}
+
+    try:
+        levels.editor_request_begin_play()
+        while True:
+            game = editor.get_game_world()
+            pawn = u.GameplayStatics.get_player_character(game, 0) if game else None
+            if pawn and len(tagged("clubhouse:portal")) == 2:
+                break
+            yield from wait("starting normal PIE")
+        player = pawn.get_controller()
+        entrance, = tagged("clubhouse:pick:entrance")
+        exit_box, = tagged("clubhouse:pick:exit")
+        entrystate, exitstate = (pick.get_attach_parent_actor() for pick in (entrance, exit_box))
+        if len(tagged("world-time:shared")) != 1 or len(tagged("courtyard-cat:Kanel")) != 1:
+            raise RuntimeError("The shared clock and Kanel must be loaded alongside the clubhouse")
+        seats = tagged("clubhouse:chairSeat")
+        screen, = tagged("clubhouse:screen")
+        if len(seats) != sum(b["role"] == "chairSeat" for b in spec["boxes"]):
+            raise RuntimeError("Measured BIO seating must appear in both rows")
+        result["seats"] = len(seats)
+        outside = u.Vector(*spec["outside"])
+        half = pawn.capsule_component.get_scaled_capsule_half_height()
+        if not pawn.set_actor_location(outside + u.Vector(0, 0, half + 20), False, True):
+            raise RuntimeError("Could not place the fixture in front of the ordinary courtyard playhouse")
+        yield from frames(.45)
+        player.set_control_rotation(u.Rotator(yaw=-90))
+        yield from frames(.12)
+        yield from use()
+        if entrystate.get_editor_property("ChangeCount") != 0:
+            raise RuntimeError("Facing away from the playhouse must leave the portal alone")
+        yield from face(entrance.get_actor_location())
+        yield from photo("lekstugan-entrance")
+        yield from use(entrance)
+        verify_anchors()
+        check_landing(spec["arrived"], "entered")
+        if entrystate.get_editor_property("ChangeCount") != 1:
+            raise RuntimeError("The real E press must call the exterior interactable exactly once")
+
+        floor = next(row for row in spec["boxes"] if row["role"] == "floor")
+        centre = (u.Vector(*floor["min"]) + u.Vector(*floor["max"])) / 2
+        centre.z = 0
+        hallway = centre + u.Vector(-600, 330, 0)
+        passage = centre + u.Vector(-600, 95, 0)
+        side_aisle = centre + u.Vector(-760, 95, 0)
+        center_aisle = centre + u.Vector(-760, -160, 0)
+        aisle = centre + u.Vector(-600, -160, 0)
+        for label, point in (("entrance hall", hallway), ("BIO passage", passage), ("side aisle", side_aisle),
+                             ("central aisle west", center_aisle), ("central aisle", aisle)):
+            yield from reach(point, label)
+            if label == "side aisle":
+                seat_centres = sum((seat.get_actor_location() for seat in seats), u.Vector()) / len(seats)
+                yield from face(seat_centres)
+                yield from photo("bio-seating")
+        yield from face(screen.get_actor_location())
+        yield from frames(.26)
+        yield from photo("bio-from-the-aisle")
+        for label, point in (("screen-side aisle", center_aisle), ("south aisle", side_aisle), ("BIO return passage", passage),
+                             ("hall return", hallway), ("clubhouse exit", u.Vector(*spec["arrived"]))):
+            yield from reach(point, label)
+        yield from face(exit_box.get_actor_location())
+        yield from photo("clubhouse-exit")
+        yield from use(exit_box)
+        verify_anchors()
+        check_landing(spec["outside"], "exited")
+        if exitstate.get_editor_property("ChangeCount") != 1:
+            raise RuntimeError("The real E press must call the interior interactable exactly once")
+
+        # A portal remains usable through both toggle states.
+        yield from face(entrance.get_actor_location())
+        yield from use(entrance)
+        verify_anchors()
+        check_landing(spec["arrived"], "reentered")
+        yield from face(exit_box.get_actor_location())
+        yield from use(exit_box)
+        verify_anchors()
+        check_landing(spec["outside"], "reexited")
+        if [a.get_editor_property("ChangeCount") for a in (entrystate, exitstate)] != [2, 2]:
+            raise RuntimeError("Both ordinary interactables should record two independent uses")
+        result["uses"] = {"entrance": 2, "exit": 2}
+        (RESULTS / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        u.log("LUNDEN_CLUBHOUSE_PIE_OK " + json.dumps(result))
+    finally:
+        if editor.get_game_world():
+            levels.editor_request_end_play()
+        yield from save_isolation.restore_after_play(saved, editor)

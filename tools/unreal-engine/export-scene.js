@@ -1396,6 +1396,10 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     }
     measurements.site.riverDucks = rows;
   }
+  if (wanted.includes('gard')) {
+    const { clubhouseMeasurements } = await import('./export-clubhouse.js');
+    measurements.interaction.clubhouse = clubhouseMeasurements();
+  }
   return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, atoms: atoms.length, split, unassigned, player: playerReport } };
 }
 
