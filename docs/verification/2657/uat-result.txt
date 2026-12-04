@@ -1,0 +1,4 @@
+LogCook: Display: Cooked packages 7129 Packages Remain 0 Total 7129
+BuildCookRun time: 94.83 s
+BUILD SUCCESSFUL
+AutomationTool exiting with ExitCode=0 (Success)

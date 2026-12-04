@@ -1,0 +1,20 @@
+{
+  "commit": "a5980d93650a2736a6b75106585a942ea476a0b6",
+  "export": {
+    "workflowRun": 47323573166,
+    "artifact": 15836236506,
+    "manifestSha256": "14e4d5332856935c45e95e4fc371f1a9ef935c75f57ce00505c95fa3dd53ecf2",
+    "fileCount": 19,
+    "nodeCount": 9835,
+    "sourceCount": 353
+  },
+  "pagesRun": 47323573209,
+  "launcher": {
+    "workflowRun": 47324325128,
+    "artifact": 15834957974,
+    "tag": "v0.2.2"
+  },
+  "appVersion": "0.2.14",
+  "contentVersion": 16,
+  "baselineTag": "app-v0.2.13"
+}

@@ -1,0 +1,36 @@
+{
+  "conclusion": "success",
+  "createdAt": "2026-12-04T12:10:38Z",
+  "headSha": "9281af5f3969feb9d2cf0244f9b6527407bdf4f5",
+  "jobs": [
+    {
+      "completedAt": "2026-12-04T12:12:20Z",
+      "conclusion": "success",
+      "name": "verify",
+      "status": "completed"
+    },
+    {
+      "completedAt": "2026-12-04T12:13:14Z",
+      "conclusion": "success",
+      "name": "promote",
+      "status": "completed"
+    }
+  ],
+  "status": "completed",
+  "updatedAt": "2026-12-04T12:13:15Z",
+  "workflowRun": 47331813081,
+  "testSignRun": 47329321223,
+  "stableSignRun": 47330556303,
+  "latestConfirmedAt": "2026-12-04T12:14:25Z",
+  "latestTag": "app-v0.2.14",
+  "verifiedUniquePayloadObjects": 37,
+  "verifiedPayloadBytes": 1601111978,
+  "anonymousManifestFiles": 8,
+  "linuxIdenticalFiles": 4,
+  "verifiedSetup": {
+    "size": 73859392,
+    "sha256": "314fa0884926ca9ed1d4e09584302a5e0dfc35362a86d829f94775ba35d0f163",
+    "version": "0.2.2",
+    "url": "https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.2.14/Kv-Lunden-Unreal-L1007-Setup-0.2.2-win-x64.exe"
+  }
+}

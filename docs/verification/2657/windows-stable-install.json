@@ -1,0 +1,91 @@
+{
+  "baseline": {
+    "AppVersion": "0.2.13",
+    "ContentVersion": 15,
+    "revalidatedReadOnly2639Payload": true,
+    "stablePayloadMatched": true
+  },
+  "baselineManifestSha256": "bb40852cb060cb5bc7310b1f9c1a1df46b023f00fe26297eb9c2f6f18906f2be",
+  "candidate": {
+    "AppVersion": "0.2.14",
+    "ContentVersion": 16,
+    "manifestSha256": "9923d66d6276e7bacb8d8816844d5d830cd4b91eabd3c67ad5c6bedb86d33cf4"
+  },
+  "channel": "stable",
+  "downloadedBytes": 396798398,
+  "downloadedContent": [
+    {
+      "Path": "Lunden/Content/Paks/Lunden-Windows.pak",
+      "Size": 11493129
+    },
+    {
+      "Path": "Lunden/Content/Paks/Lunden-Windows.ucas",
+      "Size": 383672176
+    },
+    {
+      "Path": "Lunden/Content/Paks/Lunden-Windows.utoc",
+      "Size": 1633093
+    }
+  ],
+  "furniturePixels": {
+    "overlap": 15779,
+    "region": [
+      179,
+      88,
+      460,
+      352
+    ],
+    "repeatedVisible": 15812,
+    "viewport": [
+      640,
+      400
+    ],
+    "visible": 15813
+  },
+  "gameUserDir": "isolated synthetic profile; no existing install/save used",
+  "launcherVersion": "0.2.2",
+  "pin": "a5980d93650a2736a6b75106585a942ea476a0b6",
+  "preservedSave": true,
+  "preservedSettings": true,
+  "reusedFiles": 20,
+  "shippingReadFurniturePacket": true,
+  "signedBundledManagedAssemblySha256": "c0b54e6d34b2158185d7b8c45da7a00f51fabaad1bb1982b41c537541c08a2ac",
+  "signedLauncherSha256": "314fa0884926ca9ed1d4e09584302a5e0dfc35362a86d829f94775ba35d0f163",
+  "signedLauncherSwapVerified": true,
+  "starts": [
+    {
+      "bridge": true,
+      "d3d12": true,
+      "mainWindowHandle": 0,
+      "noSound": true,
+      "pid": 32860,
+      "seconds": 23.2708585
+    },
+    {
+      "bridge": true,
+      "d3d12": true,
+      "mainWindowHandle": 0,
+      "noSound": true,
+      "pid": 17560,
+      "seconds": 16.5680714
+    },
+    {
+      "bridge": false,
+      "d3d12": true,
+      "mainWindowHandle": 0,
+      "noSound": true,
+      "pid": 8212,
+      "seconds": 12.9771997
+    }
+  ],
+  "syntheticCameraPose": [
+    2.78,
+    0.68,
+    -11.2
+  ],
+  "updaterHttpRequestsOffline": 0,
+  "verifiedPrevious": true,
+  "windowsHarness": "Windows Authenticode and Shipping via stock PowerShell; exact signed update and bridge code on WSL over isolated NTFS",
+  "workerFurnitureRequestsBeforeOffline": 5,
+  "workerFurnitureRequestsOffline": 0
+}

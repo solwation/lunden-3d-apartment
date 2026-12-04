@@ -1,0 +1,41 @@
+{
+ "actors": 0,
+ "assetImporter": "3771375f097186a1e807e9e862bb7f8edbc0fb46be81276547e1f1685e294bb2",
+ "assets": 17,
+ "bytes": 8933795,
+ "contentFingerprint": "4743a1fec118a0149cf39b6aea95b489e9a863c30cadbd0a77042c510f783c77",
+ "emissiveImport": "acc62e145b74a3c087d36ca5e11ab59ab3695263d98cfe3ce0c740fd14208802",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "export": {
+  "path": "gard-kanel.glb",
+  "sha256": "0586153fa8173829297772699c7206cd0c4bb9416921232a57e5bf58553a7e82",
+  "sourceCommit": "a5980d93650a2736a6b75106585a942ea476a0b6",
+  "sourceDirty": false,
+  "sourceHash": "b93f5f1afa52f2fcce74443c6b2768238acf9afcd578fdfe010d19ac498bd920"
+ },
+ "files": {
+  "M_KanelCoat.uasset": "843367053849a10c92d0b255d67db8d9555c8b4e2a21b755d3d976a07bffbdf6",
+  "gard-kanel/Materials/kanel-material-1.uasset": "00bf17e4861f303b64b4a1a9501b2efea00a9687859c162d5c17a2f028d229e8",
+  "gard-kanel/Materials/kanel-material-10.uasset": "b1660c39cc8e0fccffcf21b4c5201a7321591ae36d4774d2bc751b3ac281c173",
+  "gard-kanel/Materials/kanel-material-11.uasset": "cc344b1282605714f9fee4793c20ddfcb0897545e80583181544e2857526b3ed",
+  "gard-kanel/Materials/kanel-material-2.uasset": "7d422fce325c79556f3e49346fbfeed3d66e71d6eec4be1ecb805952891977d8",
+  "gard-kanel/Materials/kanel-material-3.uasset": "cc50390bb9a0c9d9bf24d96c91bf8496426a1bcd6bed92126cd1a58931f52eed",
+  "gard-kanel/Materials/kanel-material-4.uasset": "33964918dc219ecb54df8c6fb6ecbaaae93df7114dfcbc392f4375a6ad551223",
+  "gard-kanel/Materials/kanel-material-5.uasset": "e7d60d59766946dbe800ee28ed07d9ab655264710ef13d3b0d54898e876e65c8",
+  "gard-kanel/Materials/kanel-material-6.uasset": "74d2a0762b5708d3c797ba1016d0ea764ff145a1591015f1a00e46a8ea71a3fe",
+  "gard-kanel/Materials/kanel-material-7.uasset": "fb80e022c222d904859251a177a81844bab07bfd958b51a218275db61b2208f0",
+  "gard-kanel/Materials/kanel-material-8.uasset": "a3a5c4f1ea4fab70f22af0159c58bf8faeab5382c684f37cca9f183e21262db4",
+  "gard-kanel/Materials/kanel-material-9.uasset": "d77bca985ee31498fe5e294821ec6461a72e696a459426720b7e29c0b27641c1",
+  "gard-kanel/SkeletalMeshes/gard-kanel.uasset": "5e816e726de8791a0e09feab72f35924a601b03217a9d2ca902e06faa8916142",
+  "gard-kanel/SkeletalMeshes/gard-kanelKanel_Rest.uasset": "56b3b63900ef24455e7a8f9f4a4c5e5598243f59852d7c0b3b09e14d02da4ae0",
+  "gard-kanel/SkeletalMeshes/gard-kanelKanel_Walk.uasset": "ec5e329cc7f106a31d18dbf0cb1d721f52a8863214151b44525d5759917fcd02",
+  "gard-kanel/SkeletalMeshes/gard-kanel_PhysicsAsset.uasset": "ee9bc6955332983f0f840afaac79288b68ddd6ee1cee2aecca368d1428d3e8bb",
+  "gard-kanel/SkeletalMeshes/gard-kanel_Skeleton.uasset": "983a0ce7606733d01691dfe8ab36af705891dde559c0f8a4fcb0f8b6a0c9d582"
+ },
+ "formatVersion": 1,
+ "hedgeImport": "73635eaa4ce9254df379615a4a6fd659ed819f4d93c21cd42c176177823a85d7",
+ "importer": "tools/unreal-engine/python/import_world.py",
+ "importerVersion": 11,
+ "level": null,
+ "materialMap": "92a25125518aba24feec49a767a5abd36740e33d535413e11bcc0c5e1ec0c801"
+}
