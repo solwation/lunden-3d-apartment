@@ -1,0 +1,105 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "lighting": {
+    "Year": 2026,
+    "Month": 10,
+    "Day": 15,
+    "Hour": 20.0
+  },
+  "units": {
+    "L1004": {
+      "switch": "light_fixture_l0_xm2266_z165",
+      "linkedLamps": [
+        "light_taklampan-l1004-kok-matplats_l0_xm2091_z287"
+      ],
+      "cupboard": "int_skapet_l0_xm1988_z192",
+      "drawer": "int_ladan_l0_xm1962_z299",
+      "tap": "tap_koksblandaren_l0_xm1951_z208",
+      "offView": {
+        "eye": [
+          -2141.0,
+          120.0,
+          162.19999408721924
+        ],
+        "yaw": 38.43730163574219,
+        "pitch": -8.764349937438965,
+        "horizontalFov": 90.0
+      },
+      "cupboardOpen": [
+        -1987.380027770996,
+        169.96999979019165,
+        50.0
+      ],
+      "drawerOpen": [
+        -2028.98,
+        298.73,
+        74.0
+      ],
+      "onView": {
+        "eye": [
+          -2141.0,
+          120.0,
+          162.19999408721924
+        ],
+        "yaw": 38.43730163574219,
+        "pitch": -8.764349937438965,
+        "horizontalFov": 90.0
+      }
+    },
+    "L1201": {
+      "switch": "light_fixture_l1_xm3928_z487",
+      "linkedLamps": [
+        "light_taklampan-l1201-kok-matplats_l1_xm3788_z457"
+      ],
+      "cupboard": "int_skapet_l1_xm3671_z654",
+      "drawer": "int_ladan_l1_xm3645_z496",
+      "tap": "tap_koksblandaren_l0_xm3635_z677",
+      "offView": {
+        "eye": [
+          -3755.0,
+          454.0,
+          802.2000246047974
+        ],
+        "yaw": 57.6854133605957,
+        "pitch": -10.724217414855957,
+        "horizontalFov": 90.0
+      },
+      "cupboardOpen": [
+        -3670.800018310547,
+        632.9999923706055,
+        690.0000095367432
+      ],
+      "drawerOpen": [
+        -3712.4,
+        496.0,
+        714.0
+      ],
+      "onView": {
+        "eye": [
+          -3755.0,
+          454.0,
+          802.2000246047974
+        ],
+        "yaw": 57.6854133605957,
+        "pitch": -10.724217414855957,
+        "horizontalFov": 90.0
+      }
+    }
+  },
+  "drawerTraces": {
+    "int_ladan_l0_xm1962_z299": {
+      "centre": "Exterior collision mesh_l0_xm2195_z329_y91",
+      "front": "int_ladan_l0_xm1962_z299 use"
+    },
+    "int_ladan_l1_xm3645_z496": {
+      "centre": "Exterior collision mesh_l1_xm3841_z614_y727",
+      "front": "int_ladan_l1_xm3645_z496 use"
+    }
+  },
+  "allrumSwitches": [
+    "light_fixture_l1_xm3835_z629",
+    "light_fixture_l1_xm3735_z629",
+    "light_fixture_l1_xm3730_z662"
+  ],
+  "passed": true
+}
