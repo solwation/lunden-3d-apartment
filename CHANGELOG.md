@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+## 0.16.0 — 2026-12-04
+
+- Rules restated across the always-read core now live in one place: dynamic capacity
+  in ORCHESTRA.md *Choose the smallest useful team* (COORDINATION.md links to it),
+  resuming after an interjection in chat intake, and the image hosting and dashboard
+  detail of visual follow-up in PROJECT.example.md, with a short pointer left in
+  *Follow-up*. No requirement was dropped (#93).
+
+- ORCHESTRA.md puts everything a conductor reads at startup in one block at the top
+  (read map, checklist, *Keep progress observable*, *Default time limits*, *Start and
+  resume*), ending with a marker before *Planning*, and the read map says to read only
+  that far and to read phase sections by heading on demand. Startup reading drops from
+  the whole file (about 32 KB) to about 14 KB; no rule changes (#95).
+
+- The Issueflow check at session start compares the guide's change commit with the
+  snapshot's before anything else and, only on a mismatch, compares the content with
+  `diff` in the shell. A session no longer loads the guide's text (about 2,500 tokens)
+  just to confirm it is unchanged (#94).
+
+- Idle polls no longer need a conductor turn each: the new
+  [`scripts/wait-queue.py`](scripts/wait-queue.py) polls the open issues on the host
+  interval and exits only on a change (new, closed or updated item, or one changed
+  since the conductor's last complete fetch), the deadline or repeated fetch
+  failures, each with its own exit code. COORDINATION.md lets a host use such a
+  waiter without relaxing the fresh-fetch rules, PROJECT.example.md names it as a
+  wait mechanism, and this repository's AI.md uses it for Claude Code, turning a
+  60-minute empty idle watch from about 12 conductor turns into one (#92).
+
 ## 0.15.5 — 2026-11-30
 
 - `scripts/prune-worktrees.sh` now checks every local branch name and unmerged commit

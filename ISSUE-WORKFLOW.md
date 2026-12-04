@@ -7,22 +7,27 @@ work labels, ownership metadata, reopening and closure semantics. Do not maintai
 competing interpretation in the orchestra or copy the dashboard's own deployment
 workflow: its project's internal AI.md and orchestra skill are not this public guide.
 
-At session start, fetch/read the current guide once, compare it with the bundled
-snapshot and record the result. Use a GitHub connector, an authenticated checkout or
+At session start, check the current guide once against the bundled snapshot and
+record the result. Check the change commit first: it usually settles the question
+without loading the guide's text. Use a GitHub connector, an authenticated checkout or
 (with GitHub CLI):
 
 ```sh
 # 1. The file's latest change commit (not main's SHA, which moves on every commit)
 gh api 'repos/solwation/github-dashboard/commits?path=public/ISSUEFLOW.md&per_page=1' --jq '.[0].sha'
-# 2. The guide at that exact revision; compare with issueflow/ISSUEFLOW.md
+# 2. Only if that differs from the snapshot's commit below: compare the content in
+#    the shell (silent on no difference) instead of reading both texts
 gh api -H 'Accept: application/vnd.github.raw+json' \
-  'repos/solwation/github-dashboard/contents/public/ISSUEFLOW.md?ref=<sha>'
+  'repos/solwation/github-dashboard/contents/public/ISSUEFLOW.md?ref=<sha>' |
+  diff - <path to>/issueflow/ISSUEFLOW.md
 ```
 
-Record "identical to snapshot `<snapshot rev>`" when the content equals the snapshot,
-otherwise the file's change commit. On a difference, follow the fetched guide and
-create (or reuse) an issue in `solwation/dirigenten-och-orkestern` (a consumer may use
-its upstream proposal channel) to refresh the snapshot, instead of reinterpreting rules.
+Record "identical to snapshot `<snapshot rev>`" when the commit equals the snapshot's,
+or the content does, otherwise the file's change commit. On a difference, follow the
+fetched guide and create (or reuse) an issue in `solwation/dirigenten-och-orkestern`
+(a consumer may use its upstream proposal channel) to refresh the snapshot, instead of
+reinterpreting rules. Read the guide's text when a label, priority or closure rule is
+needed, not to perform the check.
 
 The reviewed [bundled snapshot](issueflow/ISSUEFLOW.md) is byte-for-byte from the file's
 change commit `0e712c346c7689dd3e00db04fbe00d86090d5908`, with its

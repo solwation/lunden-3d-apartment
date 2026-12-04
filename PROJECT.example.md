@@ -43,7 +43,8 @@ not executable code. Keep project details here, never in the shared instructions
   the core resource policy; document limits rather than assuming inherited effort is
   economical. No provider-specific identifier is required by the shared core.
 - Poll interval, idle watch, heartbeat and stale-work limits: <durations or disabled>.
-  Wait mechanism: <how the runtime waits between polls and while idle>; when the
+  Wait mechanism: <how the runtime waits between polls and while idle, e.g. a
+  background `scripts/wait-queue.py` that wakes the conductor only on a change>; when the
   runtime cannot wait: <e.g. run a bounded pass and report it>.
 - Questions/blocked work: <channel and label lifecycle, e.g. the `user question`
   label>. Release rule in a pass: <e.g. only once no open issues remain/never>.

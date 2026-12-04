@@ -1,0 +1,93 @@
+"""Checks for the queue waiter that does empty polls for the conductor."""
+import importlib.util
+from pathlib import Path
+import subprocess
+import unittest
+
+SCRIPT = Path(__file__).with_name("wait-queue.py")
+SPEC = importlib.util.spec_from_file_location("wait_queue", SCRIPT)
+wait_queue = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(wait_queue)
+
+REPO = "owner/repo"
+T0 = wait_queue.parse_time("2026-12-04T06:00:00Z")
+
+
+class Fake:
+    """Serves one queue state per fetch and advances a fake clock on sleep."""
+
+    def __init__(self, states):
+        self.states = list(states)
+        self.now = T0
+        self.sleeps = []
+        self.lines = []
+
+    def fetch(self, repo):
+        state = self.states.pop(0) if len(self.states) > 1 else self.states[0]
+        if isinstance(state, Exception):
+            raise state
+        return {(repo, number): updated for number, updated in state.items()}
+
+    def sleep(self, seconds):
+        self.sleeps.append(seconds)
+        self.now += seconds
+
+    def clock(self):
+        return self.now
+
+    def log(self, message, **_):
+        self.lines.append(message)
+
+    def run(self, deadline_after=1000, since=None, max_failures=3):
+        return wait_queue.wait([REPO], 300, T0 + deadline_after, since, max_failures,
+                               self.fetch, self.sleep, self.clock, self.log)
+
+
+OLD = "2026-12-04T05:00:00Z"
+NEW = "2026-12-04T06:07:00Z"
+
+
+class WaitTests(unittest.TestCase):
+    def test_no_change_waits_until_deadline(self):
+        fake = Fake([{1: OLD}])
+        self.assertEqual(fake.run(), wait_queue.DEADLINE)
+        self.assertEqual(fake.sleeps, [300, 300, 300, 100])
+        self.assertEqual(fake.lines[-1], "DEADLINE: no change")
+
+    def test_new_issue_ends_wait(self):
+        fake = Fake([{}, {}, {7: NEW}])
+        self.assertEqual(fake.run(), wait_queue.CHANGE)
+        self.assertEqual(fake.lines[-1], f"CHANGE: new {REPO}#7")
+        self.assertEqual(len(fake.sleeps), 2)
+
+    def test_updated_and_closed_issues_end_wait(self):
+        fake = Fake([{1: OLD, 2: OLD}, {1: NEW}])
+        self.assertEqual(fake.run(), wait_queue.CHANGE)
+        self.assertEqual(fake.lines[-1], f"CHANGE: closed {REPO}#2; updated {REPO}#1")
+
+    def test_change_after_since_is_reported_at_once(self):
+        fake = Fake([{1: OLD, 3: NEW}])
+        since = wait_queue.parse_time("2026-12-04T06:05:00Z")
+        self.assertEqual(fake.run(since=since), wait_queue.CHANGE)
+        self.assertEqual(fake.lines[-1], f"CHANGE: updated {REPO}#3")
+        self.assertEqual(fake.sleeps, [])
+
+    def test_repeated_fetch_failures_are_not_an_empty_queue(self):
+        error = subprocess.CalledProcessError(1, "gh")
+        fake = Fake([error])
+        self.assertEqual(fake.run(), wait_queue.FAILED)
+        self.assertEqual(len(fake.sleeps), 2)
+
+    def test_single_failure_resets_after_success(self):
+        error = subprocess.CalledProcessError(1, "gh")
+        fake = Fake([{1: OLD}, error, error, {1: OLD}, error, error, {1: NEW}])
+        self.assertEqual(fake.run(deadline_after=10000), wait_queue.CHANGE)
+
+    def test_deadline_in_the_past_still_fetches_once(self):
+        fake = Fake([{1: OLD}])
+        self.assertEqual(fake.run(deadline_after=-1), wait_queue.DEADLINE)
+        self.assertEqual(fake.sleeps, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
