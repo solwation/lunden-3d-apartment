@@ -43,12 +43,12 @@ def _save(asset, stamp):
         raise RuntimeError('Could not save '+asset.get_path_name())
 
 
-def graph_matches(mat, data):
+def graph_matches(mat, data, west=None):
     if not isinstance(mat, u.Material) or any(mat.get_editor_property(k) != v for k, v in PROPERTIES.items()):
         return False
     mel = u.MaterialEditingLibrary
     node = mel.get_material_property_input_node(mat, u.MaterialProperty.MP_EMISSIVE_COLOR)
-    if not isinstance(node, u.MaterialExpressionCustom) or node.get_editor_property('code') != wall_ao.code(data) \
+    if not isinstance(node, u.MaterialExpressionCustom) or node.get_editor_property('code') != wall_ao.code(data, west) \
             or node.get_editor_property('output_type') != u.CustomMaterialOutputType.CMOT_FLOAT3:
         return False
     names = list(mel.get_material_expression_input_names(node))
@@ -77,16 +77,16 @@ def graph_matches(mat, data):
     return True
 
 
-def _material(data, stamp):
+def _material(data, stamp, west=None):
     mat = _asset(MATERIAL, u.Material, u.MaterialFactoryNew())
-    if u.EditorAssetLibrary.get_metadata_tag(mat, STAMP) == stamp and graph_matches(mat, data):
+    if u.EditorAssetLibrary.get_metadata_tag(mat, STAMP) == stamp and graph_matches(mat, data, west):
         return mat
     collection_ids.clear_graph(mat)
     for key, value in PROPERTIES.items():
         mat.set_editor_property(key, value)
     mel = u.MaterialEditingLibrary
     custom = mel.create_material_expression(mat, u.MaterialExpressionCustom, 0, 0)
-    custom.set_editor_property('code', wall_ao.code(data))
+    custom.set_editor_property('code', wall_ao.code(data, west))
     custom.set_editor_property('output_type', u.CustomMaterialOutputType.CMOT_FLOAT3)
     pins = []
     for name in INPUTS:
@@ -114,7 +114,7 @@ def _material(data, stamp):
     errors = list(mel.recompile_material(mat))
     if errors:
         raise RuntimeError('WALL_AO_COMPILE_FAILED: '+'; '.join(str(e) for e in errors))
-    if not graph_matches(mat, data):
+    if not graph_matches(mat, data, west):
         raise RuntimeError('Wall AO material graph differs from actual source')
     _save(mat, stamp)
     return mat
@@ -138,7 +138,7 @@ def _bound(component, material):
     return len(blends) == 1 and blends[0].object == material and blends[0].weight == 1
 
 
-def main(data):
+def main(data, west=None):
     if data is None:
         # Optional older exports must not retain an actor from a newer AO sync.
         world = u.EditorLoadingAndSavingUtils.load_map(LEVEL)
@@ -153,9 +153,10 @@ def main(data):
             raise RuntimeError('Could not save retirement of stale Generated wall AO')
         return
     wall_ao.validate(data)
-    stamp = hashlib.sha256(json.dumps(data, sort_keys=True).encode()+b''.join(
+    payload = data if west is None else [data, west]
+    stamp = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()+b''.join(
         Path(p).read_bytes().replace(b'\r\n', b'\n') for p in (__file__, wall_ao.__file__, wall_ao_depth.__file__))).hexdigest()
-    mat = _material(data, stamp)
+    mat = _material(data, stamp, west)
     import build_lighting
     import player_parts as pp
     factory = u.BlueprintFactory()

@@ -13,12 +13,6 @@ def validate(data):
             or data.get('runtimeCoverage') != 'static-built-geometry' \
             or data.get('coordinates') != {'units': 'metres', 'axes': 'x east, y up, z south'}:
         raise ValueError('Changed wall AO coordinate/display contract')
-    _vector(data['wall'], 5)
-    x, z0, y0, z1, y1 = data['wall']
-    bottom = data['bandBottom']
-    _vector([bottom], 1)
-    if not z0 < z1 or not y0 <= bottom < y1:
-        raise ValueError('Invalid bounded wall AO ceiling band')
     for name in ('floor', 'ceil', 'corner'):
         pair = data['coefficients'][name]
         _vector(pair, 2)
@@ -29,28 +23,59 @@ def validate(data):
                 'toneMapped': False, 'blend': 'DstColor * source + Zero * destination'}
     if data.get('depth') != expected or not data.get('triangles'):
         raise ValueError('Changed wall AO source depth contract')
-    plane = data['triangles'][0]['positions'][0][0]
     for triangle in data['triangles']:
-        for key, size in (('positions', 3), ('aDist', 4)):
-            if len(triangle[key]) != 3:
-                raise ValueError('Wall AO requires source triangles')
-            for row in triangle[key]:
-                _vector(row, size)
+        if len(triangle['aDist']) != 3:
+            raise ValueError('Wall AO requires source triangles')
+        for row in triangle['aDist']:
+            _vector(row, 4)
         if any(v < 0 for row in triangle['aDist'] for v in row):
             raise ValueError('Negative source wall AO distance')
-        if any(not x-.01 < p[0] < x or not z0-1e-5 <= p[2] <= z1+1e-5
+    _validate_geometry(data, -1)
+    return data
+
+
+def _validate_geometry(data, direction):
+    _vector(data['wall'], 5)
+    x, z0, y0, z1, y1 = data['wall']
+    bottom = data['bandBottom']
+    _vector([bottom], 1)
+    if not z0 < z1 or not y0 <= bottom < y1 or not data['triangles']:
+        raise ValueError('Invalid bounded wall AO ceiling band')
+    plane = data['triangles'][0]['positions'][0][0]
+    for triangle in data['triangles']:
+        if len(triangle['positions']) != 3:
+            raise ValueError('Wall AO requires source triangles')
+        for row in triangle['positions']:
+            _vector(row, 3)
+        if any(not 0 < (p[0]-x)*direction < .01 or not z0-1e-5 <= p[2] <= z1+1e-5
                or not bottom-1e-5 <= p[1] <= y1+1e-5 for p in triangle['positions']):
             raise ValueError('Wall AO triangle escaped its actual target band')
         if any(abs(p[0]-plane) > 1e-6 for p in triangle['positions']):
             raise ValueError('Wall AO must retain its one actual source plane')
         a, b, c = triangle['positions']
         n = _cross(_minus(b, a), _minus(c, a))
-        if _dot(n, n) < 1e-12 or n[0] >= 0 or abs(n[1])+abs(n[2]) > 1e-8:
-            raise ValueError('Wall AO must retain the actual east-wall front face')
+        if _dot(n, n) < 1e-12 or n[0]*direction <= 0 or abs(n[1])+abs(n[2]) > 1e-8:
+            raise ValueError('Wall AO must retain the actual wall front face')
     for index, triangle in enumerate(data['triangles']):
         for other in data['triangles'][:index]:
             if _overlap_area(triangle['positions'], other['positions']) > 1e-9:
                 raise ValueError('Overlapping wall AO triangles would multiply twice on web')
+
+
+def validate_west(data):
+    if data.get('version') != 1:
+        raise ValueError('Unsupported west wall AO source')
+    _validate_geometry(data, 1)
+    _vector(data['coefficient'], 2)
+    strength, radius = data['coefficient']
+    if not 0 <= strength <= 1 or radius <= 0:
+        raise ValueError('Invalid west wall AO source coefficient')
+    ceiling = data['wall'][4]
+    for triangle in data['triangles']:
+        _vector(triangle['distance'], 3)
+        if any(distance < 0 or not math.isclose(ceiling-p[1], distance, abs_tol=1e-5)
+               for p, distance in zip(triangle['positions'], triangle['distance'])):
+            raise ValueError('West wall AO must retain its actual distance to the ceiling')
     return data
 
 
@@ -120,34 +145,56 @@ def factor(data, point, camera, foreground=None):
     return 1.0
 
 
-def code(data):
-    """Scene/WPos/Cam plus linear scene/custom depths; output stays display encoded."""
-    validate(data)
-    def number(value):
-        s = format(float(value), '.17g')
-        return s if '.' in s or 'e' in s.lower() else s+'.0'
-    def vec(values):
-        return 'float'+str(len(values))+'('+','.join(number(v) for v in values)+')'
-    out = ['float3 p=float3(WPos.x,WPos.z,WPos.y)*0.01;',
-           'float3 camera=float3(Cam.x,Cam.z,Cam.y)*0.01;', 'float3 ray=p-camera;']
+def _number(value):
+    s = format(float(value), '.17g')
+    return s if '.' in s or 'e' in s.lower() else s+'.0'
+
+
+def _vec(values):
+    return 'float'+str(len(values))+'('+','.join(_number(v) for v in values)+')'
+
+
+def _wall_code(data, west=False):
+    out = []
     for triangle in data['triangles']:
         a, b, c = triangle['positions']
         e, f = _minus(b, a), _minus(c, a)
         n = _cross(e, f)
         ee, ef, ff = _dot(e, e), _dot(e, f), _dot(f, f)
         determinant = ee*ff-ef*ef
-        out.extend(['{', 'float den=dot(ray,'+vec(n)+');', 'if(den < -1e-12) {',
-                    'float t=dot('+vec(a)+'-camera,'+vec(n)+')/den;',
+        out.extend(['{', 'float den=dot(ray,'+_vec(n)+');', 'if(den < -1e-12) {',
+                    'float t=dot('+_vec(a)+'-camera,'+_vec(n)+')/den;',
                     'if(t>0.0 && t<=1.0 && t*SceneDepth.r<=ClothDepth.r) {',
-                    'float3 q=camera+ray*t-'+vec(a)+';',
-                    'float u=(dot(q,'+vec(e)+')*'+number(ff)+'-dot(q,'+vec(f)+')*'+number(ef)+')/'+number(determinant)+';',
-                    'float v=(dot(q,'+vec(f)+')*'+number(ee)+'-dot(q,'+vec(e)+')*'+number(ef)+')/'+number(determinant)+';',
-                    'if(u>=0.0 && v>=0.0 && u+v<=1.0) {',
-                    'float4 distances=(1.0-u-v)*'+vec(triangle['aDist'][0])+'+u*'+vec(triangle['aDist'][1])+'+v*'+vec(triangle['aDist'][2])+';',
-                    'float multiplier=1.0;'])
-        for name, channel in zip(('floor', 'ceil', 'corner', 'corner'), 'xyzw'):
-            strength, radius = data['coefficients'][name]
-            out.append('multiplier*=1.0-'+number(strength)+'*exp(-max(distances.'+channel+',0.0)/'+number(radius)+');')
+                    'float3 q=camera+ray*t-'+_vec(a)+';',
+                    'float u=(dot(q,'+_vec(e)+')*'+_number(ff)+'-dot(q,'+_vec(f)+')*'+_number(ef)+')/'+_number(determinant)+';',
+                    'float v=(dot(q,'+_vec(f)+')*'+_number(ee)+'-dot(q,'+_vec(e)+')*'+_number(ef)+')/'+_number(determinant)+';',
+                    'if(u>=0.0 && v>=0.0 && u+v<=1.0) {'])
+        if west:
+            a, b, c = map(_number, triangle['distance'])
+            strength, radius = map(_number, data['coefficient'])
+            out.extend([f'float distanceToCeiling=(1.0-u-v)*{a}+u*{b}+v*{c};',
+                        f'float multiplier=1.0-{strength}*exp(-max(distanceToCeiling,0.0)/{radius});'])
+        else:
+            a, b, c = map(_vec, triangle['aDist'])
+            out.extend([f'float4 distances=(1.0-u-v)*{a}+u*{b}+v*{c};', 'float multiplier=1.0;'])
+            for name, channel in zip(('floor', 'ceil', 'corner', 'corner'), 'xyzw'):
+                strength, radius = data['coefficients'][name]
+                out.append('multiplier*=1.0-'+_number(strength)+'*exp(-max(distances.'+channel+',0.0)/'+_number(radius)+');')
         out.extend(['return Scene.rgb*multiplier;', '}', '}', '}', '}'])
+    return out
+
+
+def code(data, west=None):
+    """Scene/WPos/Cam plus linear scene/custom depths; output stays display encoded."""
+    validate(data)
+    out = ['float3 p=float3(WPos.x,WPos.z,WPos.y)*0.01;',
+           'float3 camera=float3(Cam.x,Cam.z,Cam.y)*0.01;', 'float3 ray=p-camera;']
+    out.extend(_wall_code(data))
+    if west is not None:
+        validate_west(west)
+        plane = _number(west['wall'][0])
+        out.append(f'if(abs(p.x-{plane})<=0.008) {{')
+        out.extend(_wall_code(west, west=True))
+        out.append('}')
     out.append('return Scene.rgb;')
     return '\n'.join(out)+'\n'

@@ -295,6 +295,24 @@
             "blendSpace": { "const": "display-srgb-multiply" }, "runtimeCoverage": { "const": "static-built-geometry" }
           }
         },
+        "livingWestWallCeilingAO": {
+          "type": "object", "additionalProperties": false,
+          "description": "#2484: the original built wall-ao ceiling contact term on the L1007 west wall.",
+          "required": ["version", "wall", "bandBottom", "coefficient", "triangles"],
+          "properties": {
+            "version": { "const": 1 },
+            "wall": { "type": "array", "minItems": 5, "maxItems": 5, "items": { "type": "number" } },
+            "bandBottom": { "type": "number" },
+            "coefficient": { "$ref": "#/$defs/wallAOCoefficient" },
+            "triangles": { "type": "array", "minItems": 1, "items": {
+              "type": "object", "additionalProperties": false, "required": ["positions", "distance"],
+              "properties": {
+                "positions": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "$ref": "#/$defs/vec3" } },
+                "distance": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number", "minimum": 0 } }
+              }
+            } }
+          }
+        },
         "sourceAmbient": {"type": "object", "required": ["version", "space", "colors", "clear", "overcast", "nightAmbient", "flashLight", "garageCarLight", "hemiDirection", "fillDirection", "source"], "properties": {"version": {"const": 1}, "space": {"const": "linear-srgb"}, "colors": {"type": "object", "required": ["ambient", "skyDay", "skyNight", "ground", "fill"], "properties": {"ambient": {"$ref": "#/$defs/vec3"}, "skyDay": {"$ref": "#/$defs/vec3"}, "skyNight": {"$ref": "#/$defs/vec3"}, "ground": {"$ref": "#/$defs/vec3"}, "fill": {"$ref": "#/$defs/vec3"}}}, "clear": {"type": "object", "required": ["ambient", "hemi", "fill"], "properties": {"ambient": {"type": "number", "minimum": 0}, "hemi": {"type": "number", "minimum": 0}, "fill": {"type": "number", "minimum": 0}}}, "overcast": {"type": "object", "required": ["ambient", "hemi", "fill"], "properties": {"ambient": {"type": "number", "minimum": 0}, "hemi": {"type": "number", "minimum": 0}, "fill": {"type": "number", "minimum": 0}}}, "nightAmbient": {"type": "number", "minimum": 0}, "flashLight": {"type": "number", "minimum": 0}, "garageCarLight": {"type": "number", "minimum": 0}, "hemiDirection": {"$ref": "#/$defs/vec3"}, "fillDirection": {"$ref": "#/$defs/vec3"}, "source": {"type": "string", "minLength": 1}}},
         "windowDaylight": {
           "type": "object", "description": "#2394: L1007's actual window/well sources and 32-ray visibility from src/windowlight.js. Transmission and doors are explicitly an export snapshot, not live parity.",

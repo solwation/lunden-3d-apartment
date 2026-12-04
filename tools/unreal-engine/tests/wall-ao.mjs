@@ -17,7 +17,7 @@ if (process.env.THREE_DIR) {
 const THREE = await import('three');
 const { buildWallAO, rectPts } = await import('../../../src/ao.js');
 const { AO, LEVELS, WINDOWS, EXTRA_WALLS, OPTIONS } = await import('../../../src/config.js');
-const { livingWallCeilingAO } = await import('../export-living-wall-ao.js');
+const { livingWallCeilingAO, livingWestWallCeilingAO } = await import('../export-living-wall-ao.js');
 const { validate } = await import('../json-schema.mjs');
 const schema = JSON.parse(fs.readFileSync(new URL('../../../shared/schema/measurements.schema.json', import.meta.url)));
 const plan = JSON.parse(fs.readFileSync(new URL('../../../data/plan.json', import.meta.url)));
@@ -93,4 +93,31 @@ test('changed source depth/attribute contract is rejected rather than silently a
   assert.throws(()=>livingWallCeilingAO(world,wall),/display\/depth/);
   mesh.material.depthTest=true;mesh.geometry.deleteAttribute('aDist');
   assert.throws(()=>livingWallCeilingAO(world,wall),/attributes/);
+});
+
+test('exports only the built ceiling term on the painted west-wall face', () => {
+  const {mesh, world, wall} = fixture();
+  world.levels = [{wallSegments: [[.2018, 0, .2018, plan.floors[0].size.z]]}];
+  const lamp = new THREE.Object3D();
+  lamp.position.set(.592, 2.32, 10.55);
+  world.object.add(lamp);
+  world.lamps = [{object: lamp, name: 'spotsen', cabinetDoorMaterial: true, level: 0}];
+
+  const data = livingWestWallCeilingAO(world, wall);
+  assert.deepEqual(validate(data, schema.properties.site.properties.livingWestWallCeilingAO, schema), []);
+  assert.deepEqual(data.wall, [.2018, ...wall.slice(1)]);
+  assert.deepEqual(data.coefficient, [AO.wall.ceiling.strength, AO.wall.ceiling.radius]);
+  assert.equal(data.triangles.length, 2);
+  const {position, aDist} = mesh.geometry.attributes;
+  for (const {positions, distance} of data.triangles) {
+    assert.ok(new THREE.Vector3().subVectors(new THREE.Vector3(...positions[1]), new THREE.Vector3(...positions[0]))
+      .cross(new THREE.Vector3().subVectors(new THREE.Vector3(...positions[2]), new THREE.Vector3(...positions[0]))).x > 0);
+    for (const [i, point] of positions.entries()) {
+      const source = [...Array(position.count).keys()].find(k =>
+        point.every((v, j) => v === position.getComponent(k, j)) && distance[i] === aDist.getY(k));
+      assert.notEqual(source, undefined);
+      assert.ok(Math.abs(distance[i] - (3 - point[1])) < 1e-5);
+    }
+  }
+  if (process.env.WEST_AO_FIXTURE_OUT) fs.writeFileSync(process.env.WEST_AO_FIXTURE_OUT, JSON.stringify(data));
 });

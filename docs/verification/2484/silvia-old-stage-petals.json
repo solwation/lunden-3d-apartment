@@ -1,0 +1,30 @@
+{
+  "14": {
+    "stock": {
+      "meanY": 0.0734183466785068,
+      "brightFraction": 0.09404388714733543
+    },
+    "candidate": {
+      "meanY": 0.40111855514360406,
+      "brightFraction": 0.6217345872518286
+    },
+    "restored": {
+      "meanY": 0.6377651841658277,
+      "brightFraction": 0.9979101358411703
+    }
+  },
+  "22": {
+    "stock": {
+      "meanY": 0.010022826577711929,
+      "brightFraction": 0.0
+    },
+    "candidate": {
+      "meanY": 0.12905247013379767,
+      "brightFraction": 0.014629049111807733
+    },
+    "restored": {
+      "meanY": 0.009928962359669063,
+      "brightFraction": 0.0
+    }
+  }
+}

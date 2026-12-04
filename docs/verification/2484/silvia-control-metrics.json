@@ -1,0 +1,54 @@
+{
+  "14": {
+    "west-wall": {
+      "pixels": 2609,
+      "stock": 0.7457328912352554,
+      "candidate": 0.574092624613545,
+      "deltaY": -0.1716402666217104
+    },
+    "ceiling": {
+      "pixels": 1519,
+      "stock": 0.6941691325839248,
+      "candidate": 0.6939291805858605,
+      "deltaY": -0.00023995199806425838
+    },
+    "above-pendant whole": {
+      "pixels": 1232,
+      "stock": 0.7961109021039506,
+      "candidate": 0.7963361747901531,
+      "deltaY": 0.0002252726862024268
+    },
+    "above-pendant actual ceiling": {
+      "pixels": 1203,
+      "stock": 0.7975586188488769,
+      "candidate": 0.7978441145337756,
+      "deltaY": 0.0002854956848986623
+    }
+  },
+  "22": {
+    "west-wall": {
+      "pixels": 2609,
+      "stock": 0.2436982229371046,
+      "candidate": 0.19569017953487133,
+      "deltaY": -0.048008043402233275
+    },
+    "ceiling": {
+      "pixels": 1519,
+      "stock": 0.258704314600196,
+      "candidate": 0.257122327056739,
+      "deltaY": -0.0015819875434570085
+    },
+    "above-pendant whole": {
+      "pixels": 1232,
+      "stock": 0.8843872152210743,
+      "candidate": 0.881878663268166,
+      "deltaY": -0.0025085519529083333
+    },
+    "above-pendant actual ceiling": {
+      "pixels": 1203,
+      "stock": 0.8954528957135096,
+      "candidate": 0.895612789622767,
+      "deltaY": 0.00015989390925741365
+    }
+  }
+}

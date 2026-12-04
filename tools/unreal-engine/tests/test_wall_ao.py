@@ -90,6 +90,24 @@ class WallAO(unittest.TestCase):
                          wall_ao.factor(data, rays[0][0], camera))
         self.assertIn('t*SceneDepth.r<=ClothDepth.r', wall_ao.code(data))
 
+    def test_west_wall_keeps_only_the_source_ceiling_term_and_the_depth_guard(self):
+        data = source_quad()
+        positions = [[.2028, 2, 12], [.2028, 2, 8], [.2028, 3, 8]]
+        west = {'version': 1, 'wall': [.2018, 8, 0, 12, 3], 'bandBottom': 2,
+                'coefficient': [.25, .2], 'triangles': [{'positions': positions, 'distance': [1, 1, 0]}]}
+        plain = wall_ao.code(data).removesuffix('return Scene.rgb;\n')
+        shader = wall_ao.code(data, west)
+        self.assertTrue(shader.startswith(plain))
+        new_branch = shader.removeprefix(plain)
+        self.assertIn('if(abs(p.x-', new_branch)
+        self.assertIn('t*SceneDepth.r<=ClothDepth.r', new_branch)
+        self.assertEqual(new_branch.count('exp('), 1)
+        self.assertIn('max(distanceToCeiling,0.0)', new_branch)
+        self.assertNotIn('Texture', new_branch)
+        west['triangles'][0]['distance'][0] = 100
+        with self.assertRaisesRegex(ValueError, 'actual distance to the ceiling'):
+            wall_ao.code(data, west)
+
 
 if __name__ == '__main__':
     unittest.main()

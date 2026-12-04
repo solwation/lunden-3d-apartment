@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { AO } from '../../src/config.js';
 
-export function livingWallCeilingAO(world, wall) {
+export function livingWallCeilingAO(world, wall, direction = -1) {
   if (!world?.object || !Array.isArray(wall) || wall.length !== 5 || !wall.every(Number.isFinite))
     throw Error('Living wall AO requires the actual world and painted-wall bounds');
   const [x, z0, y0, z1, y1] = wall;
@@ -28,7 +28,7 @@ export function livingWallCeilingAO(world, wall) {
           && v[2] >= z0 - 1e-5 && v[2] <= z1 + 1e-5)) continue;
       const a = new THREE.Vector3(...positions[0]), b = new THREE.Vector3(...positions[1]), c = new THREE.Vector3(...positions[2]);
       const normal = b.sub(a).cross(c.sub(a));
-      if (normal.lengthSq() < 1e-12 || normal.normalize().x > -.999999) continue;
+      if (normal.lengthSq() < 1e-12 || normal.normalize().x * direction < .999999) continue;
       if (mat.side !== THREE.FrontSide || mat.blending !== THREE.CustomBlending || mat.blendEquation !== THREE.AddEquation
           || mat.blendSrc !== THREE.DstColorFactor || mat.blendDst !== THREE.ZeroFactor || !mat.depthTest || mat.depthWrite
           || mat.toneMapped || !mat.polygonOffset || mat.polygonOffsetFactor !== -2 || mat.polygonOffsetUnits !== -2
@@ -53,4 +53,19 @@ export function livingWallCeilingAO(world, wall) {
     source: 'src/ao.js#buildWallAO/wallMaterial; actual built position/aDist/uniforms',
     coverage: 'Only this painted wall ceiling band, including its actual source corner terms; other walls/floors/ceilings are not ported here',
     blendSpace: 'display-srgb-multiply', runtimeCoverage: 'static-built-geometry' };
+}
+
+/** The ceiling-contact term on the painted west wall behind the BESTÅ cabinet. */
+export function livingWestWallCeilingAO(world, east) {
+  const [, z0, y0, z1, y1] = east;
+  const cabinet = world.lamps.find(lamp => lamp.name === 'spotsen' && lamp.cabinetDoorMaterial && lamp.level === 0);
+  if (!cabinet) throw Error('Living room: missing BESTÅ source');
+  const at = cabinet.object.getWorldPosition(new THREE.Vector3());
+  const west = world.levels[0].wallSegments.filter(([x, a, endX, b]) =>
+    x < at.x && Math.abs(x - endX) < 1e-6 && Math.min(a, b) <= at.z && at.z <= Math.max(a, b))
+    .sort((a, b) => b[0] - a[0])[0];
+  if (!west) throw Error('Living room: missing west wall behind BESTÅ');
+  const band = livingWallCeilingAO(world, [west[0], z0, y0, z1, y1], 1);
+  return { version: 1, wall: band.wall, bandBottom: band.bandBottom, coefficient: band.coefficients.ceil,
+    triangles: band.triangles.map(({positions, aDist}) => ({positions, distance: aDist.map(row => row[1])})) };
 }
