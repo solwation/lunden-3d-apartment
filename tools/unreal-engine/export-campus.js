@@ -8,7 +8,7 @@ import { renderedTerrainY } from '../../src/surroundings.js';
 import { webToUnrealRounded } from './coordinates.mjs';
 import { footprintCollision } from './export-parked-vehicles.js';
 
-const FOOTBALL_NAME = /^football-(static|net-mesh)$/;
+const FOOTBALL_NAME = /^football-static$/;
 export const CAMPUS_OBJECTS = {
   test: ({ object }) => FOOTBALL_NAME.test(object.name),
   toString: () => String(FOOTBALL_NAME),
@@ -40,6 +40,7 @@ export function addFootballNets(football) {
   net.name = 'football-net-mesh';
   football.add(net);
   net.updateWorldMatrix(true, false);
+  return net;
 }
 
 export function campusData(football) {

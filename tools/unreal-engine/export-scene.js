@@ -695,7 +695,6 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     for (const c of o.children) visit(c, ctx);
   };
   const campus = wanted.includes('campus') ? campusData(world.football) : null;
-  if (campus) addFootballNets(world.football.object);
   visit(scene, {});
 
   // ---- zone, kind, id and source for each atom ----
@@ -761,10 +760,19 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     a.group = group;
     place(a, zone, box);
   }
-  if (campus && byZone.get('campus').length !== 2) throw Error('Campus export needs the football pitch and net meshes');
   const ids = new Set();
   const unique = (id) => { let u = id, n = 2; while (ids.has(u)) u = `${id}_${n++}`; ids.add(u); return u; };
   const pos = (p) => `${tag('x', p.x)}_${tag('z', p.z)}`;
+  const identifyStructure = (a) => {
+    const c = a.centre, lv = `l${a.level}`;
+    // walls are the plan's wall polygons, extruded floor → ceiling (src/world.js levelParts)
+    const b = a.box, pw = planWalls.find((w) => w.li === a.level && Math.abs(w.x0 - b.min.x) < 0.003 && Math.abs(w.x1 - b.max.x) < 0.003
+      && Math.abs(w.z0 - b.min.z) < 0.003 && Math.abs(w.z1 - b.max.z) < 0.003 && b.max.y - b.min.y > 2);
+    a.kind = pw ? 'wall' : 'structure';
+    a.name = a.object.name || null;
+    a.source = a.zone === 'campus' ? 'src/footballmodel.js' : pw ? `data/plan.json#/floors/${pw.li}/walls/${pw.i}` : ZONES.find((z) => z.id === a.zone)?.split ? (GROUP_SOURCE[a.group] ?? null) : null;
+    a.id = unique(`${pw ? 'wall' : 'mesh'}_${slug(a.name) ? slug(a.name) + '_' : ''}${lv}_${pos(c)}_${tag('y', c.y)}`);
+  };
   for (const list of byZone.values()) for (const a of list) {
     const c = a.centre, lv = `l${a.level}`;
     if (parked.meshes.has(a.object)) {
@@ -806,13 +814,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       a.id = unique(`light_${slug(a.name) || (a.fixture ? 'fixture' : 'lamp')}_${lv}_${pos(c)}`);
       a.source = a.fixture ? 'src/lights.js (ceiling fixture)' : 'world.lamps';
     } else {
-      // walls are the plan's wall polygons, extruded floor → ceiling (src/world.js levelParts)
-      const b = a.box, pw = planWalls.find((w) => w.li === a.level && Math.abs(w.x0 - b.min.x) < 0.003 && Math.abs(w.x1 - b.max.x) < 0.003
-        && Math.abs(w.z0 - b.min.z) < 0.003 && Math.abs(w.z1 - b.max.z) < 0.003 && b.max.y - b.min.y > 2);
-      a.kind = pw ? 'wall' : 'structure';
-      a.name = a.object.name || null;
-      a.source = a.zone === 'campus' ? 'src/footballmodel.js' : pw ? `data/plan.json#/floors/${pw.li}/walls/${pw.i}` : ZONES.find((z) => z.id === a.zone)?.split ? (GROUP_SOURCE[a.group] ?? null) : null;
-      a.id = unique(`${pw ? 'wall' : 'mesh'}_${slug(a.name) ? slug(a.name) + '_' : ''}${lv}_${pos(c)}_${tag('y', c.y)}`);
+      identifyStructure(a);
     }
   }
 
@@ -1055,7 +1057,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     return n;
   };
   const roots = {};
-  for (const [zoneId, list] of byZone) {
+  const buildRoot = (zoneId, list) => {
     const root = new THREE.Group(); root.name = zoneId;
     root.userData = { id: zoneId, kind: 'zone', zone: zoneId, formatVersion: FORMAT_VERSION };
     let tris = 0;
@@ -1110,8 +1112,9 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     tris += parkedCollision(root, parked, zoneId);
     if (zoneId === 'campus') tris += campusCollision(root, campus);
     if (zone.collision) tris += addCollision(root, world, zoneId, W, D, unique);
-    roots[zoneId] = { root, triangles: Math.round(tris) };
-  }
+    return { root, triangles: Math.round(tris) };
+  };
+  for (const [zoneId, list] of byZone) if (zoneId !== 'campus') roots[zoneId] = buildRoot(zoneId, list);
   lookAtom = null;
   for (const [key, byLook] of looks) {
     if (!materialTable[key]) continue;
@@ -1329,6 +1332,20 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     glbs[`${TAP_WATER_ZONE}.glb`] = glbBase64(buf);
     zoneReport.push({ zone: TAP_WATER_ZONE, nodes: root.children.length + 1, triangles, bytes: buf.byteLength });
     measurements.zones.push({ id: TAP_WATER_ZONE, what: 'L1007 basin streams and splash rings for the interaction level', status: 'exported', box: null });
+  }
+  if (campus) {
+    // Three mesh/geometry allocations draw UUIDs from Math.random. Leave the existing zones' seeded resources
+    // (including the tap splash canvas) untouched by constructing the new zone after their GLBs are written.
+    const campusZone = ZONES.find(z => z.id === 'campus'), list = byZone.get('campus');
+    if (list.length !== 1) throw Error('Campus export needs the source football pitch mesh');
+    const net = addFootballNets(world.football.object);
+    const atom = { object: net };
+    place(atom, campusZone, visibleBox(net));
+    identifyStructure(atom);
+    const { root, triangles } = buildRoot(campusZone.id, list);
+    const buf = await exporter.parseAsync(root, { binary: true, onlyVisible: true, trs: true });
+    glbs['campus.glb'] = glbBase64(buf);
+    zoneReport.push({ zone: campusZone.id, nodes: root.children.length + 1, triangles, bytes: buf.byteLength });
   }
   if (lightsInfo.stairLight) measurements.stair.lightBounds = lightsInfo.stairLight.bounds;
   if (wanted.includes('l1007')) measurements.site.livingWallLight = livingWallLight(world);
