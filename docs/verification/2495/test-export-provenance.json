@@ -1,0 +1,11 @@
+{
+  "kind": "private native test overlay, all original GLBs exact, metadata only",
+  "baseCommit": "2cde1d77c400c64c589b268ceb9359a3517c446d",
+  "commit": "b487f431948963aa799cf40b8d831805bd83f4c3",
+  "sourceHash": "b7aa4a1a4fc8eb04de1be64f5e26969577b0d2d57b1d82856f45492a84b3e42f",
+  "glbCount": 23,
+  "originalManifestSHA256": "b48075a01c40c9152d0ba40dde5f14a045e16044cb5ba78d58636d0a6029cfe0",
+  "measurementsSHA256": "3fb23bb28b1d1840dfe41d3d93c556a432d398262f02f6a86a565f3b3670c82e",
+  "manifestSHA256": "79d7791dc64d88fcb6c88f2b10ac829442101ac60b474c7d118a37f0069bee58",
+  "exactSourceContractSHA256": "c54bb590dfb6b8d0a8191faeb7b7d2f4e7d130297f966cbb736f54f6237e5725"
+}

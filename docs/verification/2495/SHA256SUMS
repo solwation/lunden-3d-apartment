@@ -1,0 +1,17 @@
+fbf6de98e7a2b5fe679086d53ae9ab9ca005337a945c904af560110358631d07  ./README.md
+53badf7fbee9b1e85a20c6bea12ca401274b63c01df6e5287411cca47f1e8461  ./automation-index.json
+c0fe0f503e5f79a2460e8cb1f73e5410d36e19be22eebe033bfb1e60df1f6662  ./control-repeat-metrics.json
+f5cfe6d47c1c4887f8751291aacb744afbc2ba0c276df8ebfb9fa7bf6b05e30c  ./garage-and-control-metrics.json
+1899db3f3caff83c8b959c355831d23d7b8d752414b2f0d69fefc822447c69b5  ./package-scope.json
+8f9e76613772810974c258fd4f4fe9400b19bfb24a80b0f88bbe7ea7916d466a  ./product/living-room-day.png
+cd720bd67c5dd85a0ad4d63eb77896e0f9c0733eab425ff60204ae2af860a64d  ./product/parked-garage-day.png
+ec49f9287b93f59e27a3a4da248a7f623f3a657eb3f2a0c2b9f77cbe20094f60  ./product/parked-garage-night.png
+a6b77b5713dd9965488be54c6475d5f3362fea4661e5f0852018ad23269558f7  ./product/start-day.png
+0062d99eef73d9b9474bc8c7bb834dada60a389cd62977d154ab79e1d536dd1e  ./production-play.json
+69317347c4c262b88425e089d5cc56a59f2bd426b8b5461fa0f7e2ebef9ca5b5  ./repeat-controls/living-room-day.png
+017b796af3947c246d72dc8205482a3e171286c630c5e0022c40199f862fe708  ./repeat-controls/start-day.png
+f348e943d8bb0512013fc16a66e3f2663fbbefd8be1b103c4b725f1e99ac93fe  ./stock/living-room-day.png
+4ab5582a6843d1ec907d97d5ef742bb89c9530874548f952ff7f87ed1c8d637a  ./stock/parked-garage-day.png
+e3139b9f1a544601a9e002d70eea90ac0ce79205602961a322c38f855315ed42  ./stock/parked-garage-night.png
+4432bfdac12742c043d42e65afac0dd0d7234e73ce13a08f2a25bfcd2a479ec6  ./stock/start-day.png
+f09d2bf2baa2f64aef98af29bb12558dbc78cfc54dd2d8cd12152dec8f66fe24  ./test-export-provenance.json

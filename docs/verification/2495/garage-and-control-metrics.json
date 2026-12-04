@@ -1,0 +1,494 @@
+{
+  "contract": {
+    "meanLinearRec709LuminanceRatio": [
+      0.8,
+      1.25
+    ],
+    "meanSRGBChannelRatios": [
+      0.9,
+      1.1
+    ],
+    "classification": "Predelared local comparison guesses for same fixed views; original2404 has no numeric threshold. All five coloured bicycles + white/blue wall fields require actualwhole-image visual review too."
+  },
+  "inputs": {
+    "parked-garage-day": {
+      "nativeStockSHA256": "cd720bd67c5dd85a0ad4d63eb77896e0f9c0733eab425ff60204ae2af860a64d",
+      "historicalLinuxSHA256": "1895992b54c026c415724490066fc18aac10cf8205380268addbf31c6b80dbdd",
+      "historicalWebSHA256": "fcc37407af81eaa1c179ceec5ea660422adca2d775fc3a026850febcb0098ac2"
+    },
+    "parked-garage-night": {
+      "nativeStockSHA256": "ec49f9287b93f59e27a3a4da248a7f623f3a657eb3f2a0c2b9f77cbe20094f60",
+      "historicalLinuxSHA256": "56da0a0c3f469cfef61971153d91a085a9d245084f7c8d73cfa54514ed455444",
+      "historicalWebSHA256": "bc4bc01aa3466cbd6090bbc93f0c5ba2c7ce551e33b3cbded6540a8ebcaa5451"
+    }
+  },
+  "rows": [
+    {
+      "shot": "parked-garage-day",
+      "region": "frame",
+      "web": {
+        "srgb": [
+          117.3,
+          118.6,
+          116.1
+        ],
+        "luminance": 0.206,
+        "warmth": 1.01
+      },
+      "historicalLinux": {
+        "srgb": [
+          142.2,
+          143.3,
+          139
+        ],
+        "luminance": 0.3053,
+        "warmth": 1.023
+      },
+      "nativeStock": {
+        "srgb": [
+          116.3,
+          117.4,
+          113.7
+        ],
+        "luminance": 0.201,
+        "warmth": 1.023
+      },
+      "luminanceRatio": 0.975728155339806,
+      "rgbRatios": [
+        0.9914748508098892,
+        0.9898819561551434,
+        0.979328165374677
+      ],
+      "yWithinOldGate": true,
+      "rgbWithinOldGate": true
+    },
+    {
+      "shot": "parked-garage-day",
+      "region": "white-back-wall",
+      "web": {
+        "srgb": [
+          132.4,
+          131.4,
+          126.4
+        ],
+        "luminance": 0.2282,
+        "warmth": 1.047
+      },
+      "historicalLinux": {
+        "srgb": [
+          159,
+          156.5,
+          149.2
+        ],
+        "luminance": 0.3353,
+        "warmth": 1.065
+      },
+      "nativeStock": {
+        "srgb": [
+          131.4,
+          129.5,
+          124.2
+        ],
+        "luminance": 0.2217,
+        "warmth": 1.058
+      },
+      "luminanceRatio": 0.9715162138475023,
+      "rgbRatios": [
+        0.9924471299093656,
+        0.9855403348554033,
+        0.9825949367088608
+      ],
+      "yWithinOldGate": true,
+      "rgbWithinOldGate": true
+    },
+    {
+      "shot": "parked-garage-day",
+      "region": "blue-back-wall",
+      "web": {
+        "srgb": [
+          68.9,
+          76.9,
+          81.4
+        ],
+        "luminance": 0.0726,
+        "warmth": 0.846
+      },
+      "historicalLinux": {
+        "srgb": [
+          89.2,
+          97.6,
+          100.4
+        ],
+        "luminance": 0.118,
+        "warmth": 0.888
+      },
+      "nativeStock": {
+        "srgb": [
+          68.3,
+          76.4,
+          79.0
+        ],
+        "luminance": 0.0713,
+        "warmth": 0.864
+      },
+      "luminanceRatio": 0.9820936639118458,
+      "rgbRatios": [
+        0.9912917271407836,
+        0.9934980494148244,
+        0.9705159705159705
+      ],
+      "yWithinOldGate": true,
+      "rgbWithinOldGate": true
+    },
+    {
+      "shot": "parked-garage-day",
+      "region": "ceiling",
+      "web": {
+        "srgb": [
+          158,
+          157,
+          152
+        ],
+        "luminance": 0.3373,
+        "warmth": 1.039
+      },
+      "historicalLinux": {
+        "srgb": [
+          188.2,
+          185.8,
+          178.5
+        ],
+        "luminance": 0.4908,
+        "warmth": 1.054
+      },
+      "nativeStock": {
+        "srgb": [
+          157.0,
+          154.8,
+          149.0
+        ],
+        "luminance": 0.3279,
+        "warmth": 1.054
+      },
+      "luminanceRatio": 0.9721316335606286,
+      "rgbRatios": [
+        0.9936708860759493,
+        0.9859872611464969,
+        0.9802631578947368
+      ],
+      "yWithinOldGate": true,
+      "rgbWithinOldGate": true
+    },
+    {
+      "shot": "parked-garage-day",
+      "region": "floor",
+      "web": {
+        "srgb": [
+          88,
+          88,
+          86
+        ],
+        "luminance": 0.0974,
+        "warmth": 1.023
+      },
+      "historicalLinux": {
+        "srgb": [
+          110.3,
+          111,
+          107.9
+        ],
+        "luminance": 0.158,
+        "warmth": 1.023
+      },
+      "nativeStock": {
+        "srgb": [
+          87.5,
+          88.2,
+          85.1
+        ],
+        "luminance": 0.0973,
+        "warmth": 1.028
+      },
+      "luminanceRatio": 0.9989733059548255,
+      "rgbRatios": [
+        0.9943181818181818,
+        1.0022727272727272,
+        0.9895348837209301
+      ],
+      "yWithinOldGate": true,
+      "rgbWithinOldGate": true
+    },
+    {
+      "shot": "parked-garage-night",
+      "region": "frame",
+      "web": {
+        "srgb": [
+          114.8,
+          116,
+          113.6
+        ],
+        "luminance": 0.1969,
+        "warmth": 1.01
+      },
+      "historicalLinux": {
+        "srgb": [
+          117.4,
+          118.5,
+          114.6
+        ],
+        "luminance": 0.2051,
+        "warmth": 1.025
+      },
+      "nativeStock": {
+        "srgb": [
+          114.0,
+          115.1,
+          111.5
+        ],
+        "luminance": 0.193,
+        "warmth": 1.023
+      },
+      "luminanceRatio": 0.9801929913661758,
+      "rgbRatios": [
+        0.9930313588850175,
+        0.9922413793103447,
+        0.9815140845070423
+      ],
+      "yWithinOldGate": true,
+      "rgbWithinOldGate": true
+    },
+    {
+      "shot": "parked-garage-night",
+      "region": "white-back-wall",
+      "web": {
+        "srgb": [
+          129.7,
+          128.7,
+          123.7
+        ],
+        "luminance": 0.2182,
+        "warmth": 1.048
+      },
+      "historicalLinux": {
+        "srgb": [
+          132.6,
+          130.6,
+          125.2
+        ],
+        "luminance": 0.2258,
+        "warmth": 1.059
+      },
+      "nativeStock": {
+        "srgb": [
+          129.2,
+          127.3,
+          122.0
+        ],
+        "luminance": 0.2136,
+        "warmth": 1.058
+      },
+      "luminanceRatio": 0.9789184234647113,
+      "rgbRatios": [
+        0.9961449498843485,
+        0.9891219891219892,
+        0.9862570735650767
+      ],
+      "yWithinOldGate": true,
+      "rgbWithinOldGate": true
+    },
+    {
+      "shot": "parked-garage-night",
+      "region": "blue-back-wall",
+      "web": {
+        "srgb": [
+          67,
+          74.3,
+          79.2
+        ],
+        "luminance": 0.068,
+        "warmth": 0.846
+      },
+      "historicalLinux": {
+        "srgb": [
+          68.7,
+          76.8,
+          79.1
+        ],
+        "luminance": 0.0716,
+        "warmth": 0.868
+      },
+      "nativeStock": {
+        "srgb": [
+          66.2,
+          74.3,
+          76.6
+        ],
+        "luminance": 0.0673,
+        "warmth": 0.863
+      },
+      "luminanceRatio": 0.9897058823529411,
+      "rgbRatios": [
+        0.9880597014925373,
+        1.0,
+        0.967171717171717
+      ],
+      "yWithinOldGate": true,
+      "rgbWithinOldGate": true
+    },
+    {
+      "shot": "parked-garage-night",
+      "region": "ceiling",
+      "web": {
+        "srgb": [
+          155,
+          154,
+          149
+        ],
+        "luminance": 0.3233,
+        "warmth": 1.04
+      },
+      "historicalLinux": {
+        "srgb": [
+          158.5,
+          156.3,
+          150.1
+        ],
+        "luminance": 0.335,
+        "warmth": 1.056
+      },
+      "nativeStock": {
+        "srgb": [
+          154.2,
+          152.1,
+          146.2
+        ],
+        "luminance": 0.3155,
+        "warmth": 1.055
+      },
+      "luminanceRatio": 0.9758738014228272,
+      "rgbRatios": [
+        0.9948387096774193,
+        0.9876623376623376,
+        0.9812080536912751
+      ],
+      "yWithinOldGate": true,
+      "rgbWithinOldGate": true
+    },
+    {
+      "shot": "parked-garage-night",
+      "region": "floor",
+      "web": {
+        "srgb": [
+          85.8,
+          85.8,
+          83.8
+        ],
+        "luminance": 0.0923,
+        "warmth": 1.024
+      },
+      "historicalLinux": {
+        "srgb": [
+          88.6,
+          89.2,
+          85.7
+        ],
+        "luminance": 0.0995,
+        "warmth": 1.034
+      },
+      "nativeStock": {
+        "srgb": [
+          85.6,
+          86.0,
+          83.4
+        ],
+        "luminance": 0.0926,
+        "warmth": 1.026
+      },
+      "luminanceRatio": 1.0032502708559048,
+      "rgbRatios": [
+        0.9976689976689976,
+        1.0023310023310024,
+        0.9952267303102627
+      ],
+      "yWithinOldGate": true,
+      "rgbWithinOldGate": true
+    }
+  ],
+  "nativeProductImageSHA256": {
+    "living-room-day": "8f9e76613772810974c258fd4f4fe9400b19bfb24a80b0f88bbe7ea7916d466a",
+    "parked-garage-day": "cd720bd67c5dd85a0ad4d63eb77896e0f9c0733eab425ff60204ae2af860a64d",
+    "parked-garage-night": "ec49f9287b93f59e27a3a4da248a7f623f3a657eb3f2a0c2b9f77cbe20094f60",
+    "start-day": "a6b77b5713dd9965488be54c6475d5f3362fea4661e5f0852018ad23269558f7"
+  },
+  "stockControlDifferences": {
+    "start-day": {
+      "meanAbsolute8Bit": 0.4356423611111111,
+      "maxAbsolute8Bit": 42,
+      "stockSHA256": "4432bfdac12742c043d42e65afac0dd0d7234e73ce13a08f2a25bfcd2a479ec6"
+    },
+    "living-room-day": {
+      "meanAbsolute8Bit": 0.4914149305555556,
+      "maxAbsolute8Bit": 36,
+      "stockSHA256": "f348e943d8bb0512013fc16a66e3f2663fbbefd8be1b103c4b725f1e99ac93fe"
+    }
+  },
+  "settling": {
+    "entrance-first": {
+      "firstObserved": 0.01324297653443718,
+      "target": 0.045507142857142864,
+      "settled": 0.045507142857142864,
+      "endTimeWallSeconds": 2.1559999999954016,
+      "frameCount": 225,
+      "firstExactObservedSeconds": 0.8589999999967404,
+      "frameDtMedianSeconds": 0.00903790071606636
+    },
+    "entrance-half": {
+      "firstObserved": 0.07537945917530953,
+      "target": 0.46,
+      "settled": 0.46,
+      "endTimeWallSeconds": 2.1559999999954016,
+      "frameCount": 232,
+      "firstExactObservedSeconds": 1.4680000000007567,
+      "frameDtMedianSeconds": 0.008913300931453705
+    },
+    "entrance-full": {
+      "firstObserved": 0.4916772648011133,
+      "target": 0.92,
+      "settled": 0.92,
+      "endTimeWallSeconds": 2.1560000000026776,
+      "frameCount": 229,
+      "firstExactObservedSeconds": 1.4839999999967404,
+      "frameDtMedianSeconds": 0.008908499032258987
+    },
+    "above-entrance": {
+      "firstObserved": 0.8368740456549538,
+      "target": 0.0,
+      "settled": 0.0,
+      "endTimeWallSeconds": 2.1569999999992433,
+      "frameCount": 233,
+      "firstExactObservedSeconds": 1.6569999999992433,
+      "frameDtMedianSeconds": 0.008904602378606796
+    },
+    "outside-same-height": {
+      "firstObserved": 0.0,
+      "target": 0.0,
+      "settled": 0.0,
+      "endTimeWallSeconds": 2.1569999999992433,
+      "frameCount": 219,
+      "firstExactObservedSeconds": 0.0,
+      "frameDtMedianSeconds": 0.009230200201272964
+    },
+    "parked-garage": {
+      "firstObserved": 0.0773257300971383,
+      "target": 0.92,
+      "settled": 0.92,
+      "endTimeWallSeconds": 2.1560000000026776,
+      "frameCount": 213,
+      "firstExactObservedSeconds": 1.6410000000032596,
+      "frameDtMedianSeconds": 0.009848300367593765
+    }
+  },
+  "ordinaryWalkDistanceCm": 100.94022448278065,
+  "saveReopenDistanceCm": 0.0,
+  "oldThresholdsPass": true
+}

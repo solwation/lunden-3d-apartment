@@ -1,0 +1,526 @@
+{
+  "start-day": {
+    "stock_product2": {
+      "meanAbs8Bit": 0.4356423611111111,
+      "maxAbs8Bit": 42,
+      "signedChannelMeans": [
+        -0.0026822916666666666,
+        -0.0031553819444444446,
+        -0.0040581597222222225
+      ],
+      "pixelsGE25": 9,
+      "largest": [
+        {
+          "x": 61,
+          "y": 266,
+          "maxRgbStep": 42,
+          "sameProductOtherFrame": 20,
+          "unchangedWeightOtherFrame": 14
+        },
+        {
+          "x": 60,
+          "y": 266,
+          "maxRgbStep": 36,
+          "sameProductOtherFrame": 16,
+          "unchangedWeightOtherFrame": 10
+        },
+        {
+          "x": 59,
+          "y": 266,
+          "maxRgbStep": 34,
+          "sameProductOtherFrame": 14,
+          "unchangedWeightOtherFrame": 8
+        },
+        {
+          "x": 44,
+          "y": 266,
+          "maxRgbStep": 32,
+          "sameProductOtherFrame": 42,
+          "unchangedWeightOtherFrame": 24
+        },
+        {
+          "x": 191,
+          "y": 266,
+          "maxRgbStep": 31,
+          "sameProductOtherFrame": 18,
+          "unchangedWeightOtherFrame": 30
+        },
+        {
+          "x": 192,
+          "y": 266,
+          "maxRgbStep": 31,
+          "sameProductOtherFrame": 24,
+          "unchangedWeightOtherFrame": 29
+        },
+        {
+          "x": 46,
+          "y": 266,
+          "maxRgbStep": 30,
+          "sameProductOtherFrame": 40,
+          "unchangedWeightOtherFrame": 16
+        },
+        {
+          "x": 45,
+          "y": 266,
+          "maxRgbStep": 28,
+          "sameProductOtherFrame": 48,
+          "unchangedWeightOtherFrame": 16
+        },
+        {
+          "x": 190,
+          "y": 266,
+          "maxRgbStep": 28,
+          "sameProductOtherFrame": 21,
+          "unchangedWeightOtherFrame": 23
+        }
+      ]
+    },
+    "product1_product2": {
+      "meanAbs8Bit": 0.9689091435185185,
+      "maxAbs8Bit": 71,
+      "signedChannelMeans": [
+        -0.026098090277777777,
+        -0.027599826388888887,
+        -0.01970486111111111
+      ],
+      "pixelsGE25": 119,
+      "largest": [
+        {
+          "x": 638,
+          "y": 113,
+          "maxRgbStep": 71,
+          "sameProductOtherFrame": 71,
+          "unchangedWeightOtherFrame": 19
+        },
+        {
+          "x": 182,
+          "y": 266,
+          "maxRgbStep": 57,
+          "sameProductOtherFrame": 57,
+          "unchangedWeightOtherFrame": 29
+        },
+        {
+          "x": 0,
+          "y": 216,
+          "maxRgbStep": 56,
+          "sameProductOtherFrame": 56,
+          "unchangedWeightOtherFrame": 52
+        },
+        {
+          "x": 179,
+          "y": 266,
+          "maxRgbStep": 53,
+          "sameProductOtherFrame": 53,
+          "unchangedWeightOtherFrame": 33
+        },
+        {
+          "x": 189,
+          "y": 266,
+          "maxRgbStep": 52,
+          "sameProductOtherFrame": 52,
+          "unchangedWeightOtherFrame": 27
+        },
+        {
+          "x": 178,
+          "y": 266,
+          "maxRgbStep": 51,
+          "sameProductOtherFrame": 51,
+          "unchangedWeightOtherFrame": 35
+        },
+        {
+          "x": 0,
+          "y": 215,
+          "maxRgbStep": 50,
+          "sameProductOtherFrame": 50,
+          "unchangedWeightOtherFrame": 56
+        },
+        {
+          "x": 440,
+          "y": 148,
+          "maxRgbStep": 48,
+          "sameProductOtherFrame": 48,
+          "unchangedWeightOtherFrame": 35
+        },
+        {
+          "x": 45,
+          "y": 266,
+          "maxRgbStep": 48,
+          "sameProductOtherFrame": 48,
+          "unchangedWeightOtherFrame": 16
+        },
+        {
+          "x": 193,
+          "y": 266,
+          "maxRgbStep": 47,
+          "sameProductOtherFrame": 47,
+          "unchangedWeightOtherFrame": 21
+        },
+        {
+          "x": 202,
+          "y": 266,
+          "maxRgbStep": 47,
+          "sameProductOtherFrame": 47,
+          "unchangedWeightOtherFrame": 22
+        },
+        {
+          "x": 203,
+          "y": 266,
+          "maxRgbStep": 46,
+          "sameProductOtherFrame": 46,
+          "unchangedWeightOtherFrame": 21
+        }
+      ]
+    },
+    "unchangedA_unchangedB": {
+      "meanAbs8Bit": 1.1043012152777778,
+      "maxAbs8Bit": 76,
+      "signedChannelMeans": [
+        -0.018684895833333333,
+        0.0029817708333333332,
+        0.043962673611111114
+      ],
+      "pixelsGE25": 247,
+      "largest": [
+        {
+          "x": 453,
+          "y": 206,
+          "maxRgbStep": 76,
+          "sameProductOtherFrame": 24,
+          "unchangedWeightOtherFrame": 76
+        },
+        {
+          "x": 339,
+          "y": 109,
+          "maxRgbStep": 70,
+          "sameProductOtherFrame": 6,
+          "unchangedWeightOtherFrame": 70
+        },
+        {
+          "x": 339,
+          "y": 106,
+          "maxRgbStep": 69,
+          "sameProductOtherFrame": 12,
+          "unchangedWeightOtherFrame": 69
+        },
+        {
+          "x": 339,
+          "y": 108,
+          "maxRgbStep": 68,
+          "sameProductOtherFrame": 10,
+          "unchangedWeightOtherFrame": 68
+        },
+        {
+          "x": 339,
+          "y": 107,
+          "maxRgbStep": 66,
+          "sameProductOtherFrame": 10,
+          "unchangedWeightOtherFrame": 66
+        },
+        {
+          "x": 0,
+          "y": 213,
+          "maxRgbStep": 66,
+          "sameProductOtherFrame": 21,
+          "unchangedWeightOtherFrame": 66
+        },
+        {
+          "x": 339,
+          "y": 110,
+          "maxRgbStep": 64,
+          "sameProductOtherFrame": 12,
+          "unchangedWeightOtherFrame": 64
+        },
+        {
+          "x": 0,
+          "y": 268,
+          "maxRgbStep": 64,
+          "sameProductOtherFrame": 32,
+          "unchangedWeightOtherFrame": 64
+        },
+        {
+          "x": 335,
+          "y": 206,
+          "maxRgbStep": 61,
+          "sameProductOtherFrame": 13,
+          "unchangedWeightOtherFrame": 61
+        },
+        {
+          "x": 336,
+          "y": 206,
+          "maxRgbStep": 61,
+          "sameProductOtherFrame": 3,
+          "unchangedWeightOtherFrame": 61
+        },
+        {
+          "x": 0,
+          "y": 212,
+          "maxRgbStep": 61,
+          "sameProductOtherFrame": 12,
+          "unchangedWeightOtherFrame": 61
+        },
+        {
+          "x": 339,
+          "y": 111,
+          "maxRgbStep": 58,
+          "sameProductOtherFrame": 8,
+          "unchangedWeightOtherFrame": 58
+        }
+      ]
+    }
+  },
+  "living-room-day": {
+    "stock_product2": {
+      "meanAbs8Bit": 0.4914149305555556,
+      "maxAbs8Bit": 36,
+      "signedChannelMeans": [
+        0.00125,
+        0.004539930555555556,
+        -0.0004861111111111111
+      ],
+      "pixelsGE25": 7,
+      "largest": [
+        {
+          "x": 229,
+          "y": 139,
+          "maxRgbStep": 36,
+          "sameProductOtherFrame": 46,
+          "unchangedWeightOtherFrame": 4
+        },
+        {
+          "x": 229,
+          "y": 138,
+          "maxRgbStep": 34,
+          "sameProductOtherFrame": 44,
+          "unchangedWeightOtherFrame": 8
+        },
+        {
+          "x": 254,
+          "y": 250,
+          "maxRgbStep": 33,
+          "sameProductOtherFrame": 6,
+          "unchangedWeightOtherFrame": 10
+        },
+        {
+          "x": 179,
+          "y": 217,
+          "maxRgbStep": 27,
+          "sameProductOtherFrame": 12,
+          "unchangedWeightOtherFrame": 17
+        },
+        {
+          "x": 25,
+          "y": 199,
+          "maxRgbStep": 26,
+          "sameProductOtherFrame": 32,
+          "unchangedWeightOtherFrame": 6
+        },
+        {
+          "x": 329,
+          "y": 225,
+          "maxRgbStep": 26,
+          "sameProductOtherFrame": 12,
+          "unchangedWeightOtherFrame": 2
+        },
+        {
+          "x": 463,
+          "y": 278,
+          "maxRgbStep": 25,
+          "sameProductOtherFrame": 2,
+          "unchangedWeightOtherFrame": 6
+        }
+      ]
+    },
+    "product1_product2": {
+      "meanAbs8Bit": 0.887589699074074,
+      "maxAbs8Bit": 96,
+      "signedChannelMeans": [
+        -0.00787326388888889,
+        -0.0027300347222222222,
+        -0.003806423611111111
+      ],
+      "pixelsGE25": 203,
+      "largest": [
+        {
+          "x": 68,
+          "y": 63,
+          "maxRgbStep": 96,
+          "sameProductOtherFrame": 96,
+          "unchangedWeightOtherFrame": 2
+        },
+        {
+          "x": 70,
+          "y": 64,
+          "maxRgbStep": 94,
+          "sameProductOtherFrame": 94,
+          "unchangedWeightOtherFrame": 8
+        },
+        {
+          "x": 66,
+          "y": 63,
+          "maxRgbStep": 90,
+          "sameProductOtherFrame": 90,
+          "unchangedWeightOtherFrame": 90
+        },
+        {
+          "x": 61,
+          "y": 60,
+          "maxRgbStep": 80,
+          "sameProductOtherFrame": 80,
+          "unchangedWeightOtherFrame": 0
+        },
+        {
+          "x": 639,
+          "y": 137,
+          "maxRgbStep": 80,
+          "sameProductOtherFrame": 80,
+          "unchangedWeightOtherFrame": 0
+        },
+        {
+          "x": 59,
+          "y": 59,
+          "maxRgbStep": 76,
+          "sameProductOtherFrame": 76,
+          "unchangedWeightOtherFrame": 0
+        },
+        {
+          "x": 63,
+          "y": 62,
+          "maxRgbStep": 76,
+          "sameProductOtherFrame": 76,
+          "unchangedWeightOtherFrame": 78
+        },
+        {
+          "x": 69,
+          "y": 64,
+          "maxRgbStep": 72,
+          "sameProductOtherFrame": 72,
+          "unchangedWeightOtherFrame": 6
+        },
+        {
+          "x": 639,
+          "y": 136,
+          "maxRgbStep": 71,
+          "sameProductOtherFrame": 71,
+          "unchangedWeightOtherFrame": 1
+        },
+        {
+          "x": 52,
+          "y": 56,
+          "maxRgbStep": 70,
+          "sameProductOtherFrame": 70,
+          "unchangedWeightOtherFrame": 4
+        },
+        {
+          "x": 54,
+          "y": 57,
+          "maxRgbStep": 70,
+          "sameProductOtherFrame": 70,
+          "unchangedWeightOtherFrame": 70
+        },
+        {
+          "x": 68,
+          "y": 64,
+          "maxRgbStep": 70,
+          "sameProductOtherFrame": 70,
+          "unchangedWeightOtherFrame": 66
+        }
+      ]
+    },
+    "unchangedA_unchangedB": {
+      "meanAbs8Bit": 1.003347800925926,
+      "maxAbs8Bit": 110,
+      "signedChannelMeans": [
+        -0.025164930555555555,
+        -0.025889756944444446,
+        -0.03617621527777778
+      ],
+      "pixelsGE25": 324,
+      "largest": [
+        {
+          "x": 639,
+          "y": 115,
+          "maxRgbStep": 110,
+          "sameProductOtherFrame": 4,
+          "unchangedWeightOtherFrame": 110
+        },
+        {
+          "x": 152,
+          "y": 359,
+          "maxRgbStep": 97,
+          "sameProductOtherFrame": 2,
+          "unchangedWeightOtherFrame": 97
+        },
+        {
+          "x": 67,
+          "y": 63,
+          "maxRgbStep": 94,
+          "sameProductOtherFrame": 4,
+          "unchangedWeightOtherFrame": 94
+        },
+        {
+          "x": 174,
+          "y": 359,
+          "maxRgbStep": 92,
+          "sameProductOtherFrame": 4,
+          "unchangedWeightOtherFrame": 92
+        },
+        {
+          "x": 66,
+          "y": 63,
+          "maxRgbStep": 90,
+          "sameProductOtherFrame": 90,
+          "unchangedWeightOtherFrame": 90
+        },
+        {
+          "x": 175,
+          "y": 359,
+          "maxRgbStep": 86,
+          "sameProductOtherFrame": 2,
+          "unchangedWeightOtherFrame": 86
+        },
+        {
+          "x": 151,
+          "y": 359,
+          "maxRgbStep": 81,
+          "sameProductOtherFrame": 8,
+          "unchangedWeightOtherFrame": 81
+        },
+        {
+          "x": 63,
+          "y": 62,
+          "maxRgbStep": 78,
+          "sameProductOtherFrame": 76,
+          "unchangedWeightOtherFrame": 78
+        },
+        {
+          "x": 639,
+          "y": 114,
+          "maxRgbStep": 77,
+          "sameProductOtherFrame": 21,
+          "unchangedWeightOtherFrame": 77
+        },
+        {
+          "x": 64,
+          "y": 63,
+          "maxRgbStep": 74,
+          "sameProductOtherFrame": 2,
+          "unchangedWeightOtherFrame": 74
+        },
+        {
+          "x": 639,
+          "y": 121,
+          "maxRgbStep": 74,
+          "sameProductOtherFrame": 26,
+          "unchangedWeightOtherFrame": 74
+        },
+        {
+          "x": 115,
+          "y": 359,
+          "maxRgbStep": 74,
+          "sameProductOtherFrame": 0,
+          "unchangedWeightOtherFrame": 74
+        }
+      ]
+    }
+  }
+}

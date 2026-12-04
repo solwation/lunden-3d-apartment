@@ -1,0 +1,23 @@
+{
+  "changed": {
+    "unreal/Lunden/Content/Lunden/Generated/Lighting/Level_lighting.umap": [
+      "6c53361377e3042cf3e651cc15c307b006acea3e77bae67570b5bb4d58e7dea6",
+      "ccc21664ca08b4756c80c82346509a24f5d117e2b9ee12e9d77a7ac83c5d7a24"
+    ],
+    "unreal/Lunden/Content/Lunden/Generated/Lighting/build-stamp.json": [
+      "67999b817f5ac4e7e30171276891763ff8f36ece689cfa6ad6f6d1377f1294e4",
+      "283929237f893f6b1047383abd901e36a5f51f9a29e37f1ba9e627ef6e01527d"
+    ],
+    "unreal/Lunden/Content/Lunden/Lighting/BP_LundenSky.uasset": [
+      "b630d7b850e7f7b222f592f2d94772a1aa3bcf462bd38f622a07ec3edd46c10c",
+      "76376af44a3f17985c021199e8c0282df5a26fadb2a7779e61cefa0f4f8fca54"
+    ]
+  },
+  "count": 6976,
+  "expectedChanged": [
+    "unreal/Lunden/Content/Lunden/Generated/Lighting/Level_lighting.umap",
+    "unreal/Lunden/Content/Lunden/Generated/Lighting/build-stamp.json",
+    "unreal/Lunden/Content/Lunden/Lighting/BP_LundenSky.uasset"
+  ],
+  "unexpected": []
+}
