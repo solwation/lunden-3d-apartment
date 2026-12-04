@@ -1,0 +1,69 @@
+{
+  "onlyLoopback": true,
+  "syntheticGameVersion": "0.2.14",
+  "receipt": [
+    {
+      "source": "legacy",
+      "postStatus": 200,
+      "privateWithoutToken": 403,
+      "privateWithToken": 200,
+      "privateFields": [
+        "build",
+        "kind",
+        "pid",
+        "sig",
+        "typ"
+      ]
+    },
+    {
+      "source": "Windows browser",
+      "postStatus": 200,
+      "privateWithoutToken": 403,
+      "privateWithToken": 200,
+      "privateFields": [
+        "build",
+        "kind",
+        "pid",
+        "sig",
+        "snap",
+        "typ"
+      ]
+    },
+    {
+      "source": "Windows game",
+      "postStatus": 200,
+      "privateWithoutToken": 403,
+      "privateWithToken": 200,
+      "privateFields": [
+        "build",
+        "client",
+        "kind",
+        "sig",
+        "typ",
+        "uptimeSec"
+      ]
+    }
+  ],
+  "invalidMarkerStatus": 400,
+  "nativeRetryDeduplicated": true,
+  "publicStatus": 200,
+  "publicRows": [
+    {
+      "device": "? ? ?",
+      "hour": "2026-12-04T15:00Z",
+      "count": 1
+    },
+    {
+      "device": "Windows Chrome 133",
+      "hour": "2026-12-04T15:00Z",
+      "count": 1
+    },
+    {
+      "client": "unreal-windows",
+      "device": "Windows Unreal",
+      "hour": "2026-12-04T15:00Z",
+      "count": 1,
+      "uptimeSec": 43
+    }
+  ]
+}

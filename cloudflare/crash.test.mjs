@@ -75,6 +75,73 @@ test('the same report from the same browser is stored once a day', async () => {
   assert.equal([...env.LUNDEN.store.keys()].filter((k) => k.startsWith('crash:')).length, 2);
 });
 
+const windowsReport = (o = {}) => ({ client: 'unreal-windows', typ: 'fel', kind: 'game-exit', build: '0.2.14',
+  sig: 'a'.repeat(32), uptimeSec: 43, ...o });
+
+test('a Windows retry across UTC midnight keeps the same deduplication marker', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-04T23:59:59Z') });
+  const env = { LUNDEN: kv() };
+  const report = windowsReport();
+  const ip = '192.0.2.19';
+  assert.ok((await (await post(env, report, ip)).json()).id);
+  t.mock.timers.tick(2_000);
+  assert.deepEqual(await (await post(env, report, ip)).json(), { ok: true, dup: true });
+  assert.equal((await env.LUNDEN.list({ prefix: 'crash:' })).keys.length, 1);
+});
+
+test('Windows game, Windows browser and legacy crash reports remain separate through receive, storage and public read', async () => {
+  const env = { LUNDEN: kv(), ADMIN_TOKEN: 'tok' };
+  const native = windowsReport();
+  const { kind, typ, sig, build } = native;
+  const legacy = { typ, kind, sig, build, pid: 'unreal-windows' };
+  const browser = { ...legacy, pid: 'another-browser', snap: { ua: 'Windows NT 10.0 Chrome/133.0' } };
+  const privateFields = { pid: 'private-player', msg: 'private-message', stack: 'private-path',
+    snap: { ua: 'private-agent', history: ['private-log'] }, attachments: ['private-image'], token: 'private-token' };
+
+  const { id: oldId } = await (await post(env, legacy, '192.0.2.15')).json();
+  const { id: windowsBrowserId } = await (await post(env, browser, '192.0.2.15')).json();
+  const { id } = await (await post(env, { ...native, ...privateFields }, '192.0.2.15')).json();
+  assert.ok(oldId && windowsBrowserId && id, 'same fault and signature from all three sources are stored separately');
+  assert.deepEqual(await (await post(env, native, '192.0.2.15')).json(), { ok: true, dup: true });
+  assert.ok((await (await post(env, windowsReport({ sig: 'b'.repeat(32) }), '192.0.2.15')).json()).id);
+  assert.deepEqual(await (await post(env, legacy, '192.0.2.15')).json(), { ok: true, dup: true });
+  assert.equal((await get(env, `/crash/${id}`)).status, 403);
+  const raw = await (await get(env, `/crash/${id}`, 'tok')).json();
+  const { received, ...technical } = raw;
+  assert.deepEqual(technical, native);
+  assert.ok(Number.isInteger(received));
+  const list = await (await get(env, '/crash', 'tok')).json();
+  assert.equal(list.find(r => r.id === id).client, 'unreal-windows');
+  assert.equal(list.find(r => r.id === windowsBrowserId).client, undefined);
+
+  const text = await (await get(env, '/crash/public')).text();
+  const rows = JSON.parse(text);
+  assert.equal(rows.length, 3);
+  const windows = rows.find(r => r.client === 'unreal-windows');
+  const { hour, first, ...summary } = windows;
+  assert.match(hour, /^\d{4}-\d{2}-\d{2}T\d{2}:00Z$/);
+  assert.match(first, /^\d{4}-\d{2}-\d{2}T\d{2}:00Z$/);
+  assert.equal(first <= hour, true);
+  assert.deepEqual(summary, { client: 'unreal-windows', typ, kind, build, uptimeSec: 43, device: 'Windows Unreal', count: 2 });
+  assert.equal(rows.find(r => r.device === 'Windows Chrome 133')?.count, 1);
+  assert.equal(rows.find(r => r.device === '? ? ?')?.count, 1);
+  for (const hidden of [sig, id, 'private-', '"pid"', '"received"', '192.0.2.15']) assert.ok(!text.includes(hidden));
+});
+
+test('only the recognised Windows marker and bounded native diagnostic fields are accepted or exposed', async () => {
+  const env = { LUNDEN: kv(), ADMIN_TOKEN: 'tok' };
+  for (const o of [{ client: 'Windows' }, { client: null }, { client: ['unreal-windows'] }, { typ: 'död' },
+    { kind: 'private path or error' }, { build: 'abc1234' }, { sig: 'profile-id' },
+    { uptimeSec: -1 }, { uptimeSec: 86401 }, { uptimeSec: 2.5 }, { uptimeSec: '5' }]) {
+    assert.equal((await post(env, windowsReport(o), '192.0.2.16')).status, 400, JSON.stringify(o));
+  }
+  assert.equal(env.LUNDEN.store.size, 0);
+  assert.equal(publicView(windowsReport({ build: 'invalid' })), null);
+  assert.equal(publicView({ typ: 'fel', client: 'Windows' }).client, undefined);
+  assert.equal((await post(env, windowsReport({ kind: 'startup-exit', uptimeSec: 0 }), '192.0.2.16')).status, 200);
+  assert.equal((await post(env, windowsReport({ sig: 'b'.repeat(32), uptimeSec: 86400 }), '192.0.2.16')).status, 200);
+});
+
 test('flood: per-IP hourly limit and the total cap answer 429', async () => {
   const env = { LUNDEN: kv(), ADMIN_TOKEN: 'tok' };
   let codes = [];

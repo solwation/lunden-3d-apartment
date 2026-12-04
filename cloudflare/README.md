@@ -75,6 +75,13 @@ den är pushad. Skriptet går att köra om hur många gånger som helst – det 
   sköter respektive tjänst, och en lokal test betyder inte att Worker redan publicerats.
   Anonymiserad, öppen läsning utan nyckel: `curl <adress>/crash/public`. Läs dem med nödbromsnyckeln: `curl -H "Authorization: Bearer $(cat ~/.config/lunden-l1007/admin-token)" <adress>/crash`
   (lista, nyast först) och `<adress>/crash/<id>` (hela rapporten). Töm dem: `curl -X DELETE -H "Authorization: Bearer …" <adress>/admin/crash`.
+  Windows-spelets diagnoskontrakt (#2360) använder `client: "unreal-windows"`, `typ: "fel"` och antingen
+  `kind: "startup-exit"` eller `kind: "game-exit"`. Det tar emot en treledad numerisk spelversion i `build`,
+  heltalssekunder `uptimeSec` från 0 till 86400 och ett nytt slumpmässigt `sig` på 32 gemena hextecken per
+  händelse. Återförsök skickar samma `sig`. Fritext, spel-ID, loggar, filvägar och bilagor sparas aldrig från den
+  här klienttypen. Den öppna vyn visar `Windows Unreal` och tekniska fält utan `sig`. Windows-webbläsaren och
+  äldre rapporter fortsätter med sin befintliga enhetsidentifiering. Kontraktet är verifierat med syntetiska
+  rapporter lokalt. En Windows-sändare och spelarens separata rapportdialog kräver egna leveranser.
 - **Automatisk omdriftsättning (valfritt):** `.github/workflows/cloud.yml` driftsätter om workern när
   `cloudflare/**` ändras på main, om repot har secrets `CLOUDFLARE_API_TOKEN` (en API-token med *Workers Scripts:
   Edit* och *Workers KV Storage: Edit*) och `CLOUDFLARE_ACCOUNT_ID` (GitHub → Settings → Secrets and variables →

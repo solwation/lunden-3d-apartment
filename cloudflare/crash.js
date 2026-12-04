@@ -21,6 +21,8 @@ const PANELS = ['menu', 'portrait', 'note', 'terminal', 'tasks', 'binder', 'cloc
 const panelView = (v) => (PANELS.includes(v) ? v : null);
 const LAYOUT_FAULT_CLASSES = ['surface-css', 'surface-vv', 'foreground-projection', 'background-projection', 'covered-projection'];
 const TYPES = ['död', 'fel', 'layout']; // layout (#567): the game canvas not filling the screen
+const WINDOWS_CLIENT = 'unreal-windows';
+const WINDOWS_FAULTS = ['startup-exit', 'game-exit'];
 
 const PUBLIC_MAX = 200, PUBLIC_CACHE = 5 * 60_000;
 const publicCache = new WeakMap(); // env.LUNDEN → { at, body }
@@ -146,10 +148,26 @@ function layoutView(l) {
     ...(Array.isArray(l.retained) && l.retained.length === 2 && l.retained.every(v => Number.isSafeInteger(v) && v > 0) ? { retained: nums(l.retained, 2) } : {}),
     ori: txt(l.ori, 30), dpr: nm(l.dpr), px: nm(l.px), aspect: nm(l.aspect), portrait: l.portrait ? 1 : 0, standalone: l.standalone ? 1 : 0, safe: nums(l.safe) };
 }
+
+/** Windows diagnostics have no free text or stable identifier, even in private storage. */
+function nativeReport(r) {
+  if (r.client !== WINDOWS_CLIENT || r.typ !== 'fel' || !WINDOWS_FAULTS.includes(r.kind) ||
+      typeof r.build !== 'string' || !/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(r.build) ||
+      typeof r.sig !== 'string' || !/^[a-f0-9]{32}$/.test(r.sig) ||
+      !Number.isInteger(r.uptimeSec) || r.uptimeSec < 0 || r.uptimeSec > 86400) return null;
+  return { client: WINDOWS_CLIENT, typ: 'fel', kind: r.kind, build: r.build, sig: r.sig, uptimeSec: r.uptimeSec };
+}
+
 /** One stored report → the public one. Time to the hour; no pid / sid / sig / ts / received / user agent string / IP. */
 export function publicView(r) {
-  const state = r.beat ?? r.snap;
   const hour = Number.isFinite(r.received) ? new Date(Math.floor(r.received / 3600_000) * 3600_000).toISOString().slice(0, 13) + ':00Z' : null;
+  if (r.client === WINDOWS_CLIENT) {
+    const native = nativeReport(r);
+    if (!native) return null;
+    const { client, typ, kind, build, uptimeSec } = native;
+    return { hour, client, typ, kind, build, uptimeSec, device: 'Windows Unreal' };
+  }
+  const state = r.beat ?? r.snap;
   return { hour, typ: txt(r.typ, 10), kind: txt(r.kind, 30), build: txt(r.build, 12), msg: txt(r.msg), why: txt(r.why, 12), gap: nm(r.gap), device: device(state?.ua),
     context: r.context && typeof r.context === 'object' ? {
       episode: nm(r.context.episode), lossUp: nm(r.context.lossUp), durationMs: nm(r.context.durationMs),
@@ -177,9 +195,10 @@ async function publicList(env) {
     const raw = await env.LUNDEN.get(name, 'json');
     if (!raw) continue;
     const v = publicView(raw);
+    if (!v) continue;
     // Keep separate failures with their own pre-failure histories. Transport retries are already
     // deduplicated at ingest; no session/browser identifier is exposed by the public view.
-    const key = raw.v >= 2 && (v.context || v.typ === 'död') ? name : JSON.stringify([v.typ, v.kind, v.msg, v.state?.at?.room, v.device, v.build]);
+    const key = raw.v >= 2 && (v.context || v.typ === 'död') ? name : JSON.stringify([v.client, v.typ, v.kind, v.msg, v.state?.at?.room, v.device, v.build]);
     const g = groups.get(key);
     if (g) { g.count++; g.first = v.hour ?? g.first; } else groups.set(key, { ...v, count: 1, first: v.hour });
   }
@@ -226,11 +245,15 @@ export async function crashFetch(request, env, h, id) {
   let body;
   try { body = JSON.parse(text); } catch { return fail(400, 'bad json', h); }
   if (!body || typeof body !== 'object' || Array.isArray(body) || !TYPES.includes(body.typ)) return fail(400, 'bad report', h);
-  const r = clean(body);
-  keepDiagnostics(r, body);
+  const native = Object.hasOwn(body, 'client');
+  const r = native ? nativeReport(body) : clean(body);
+  if (!r) return fail(400, 'bad client report', h);
+  if (!native) keepDiagnostics(r, body);
   r.received = now;
 
-  const dup = `crashdup:${await hash(`${new Date(now).toISOString().slice(0, 10)}|${r.pid}|${r.sig ?? r.kind}`)}`;
+  const day = new Date(now).toISOString().slice(0, 10);
+  const dup = native ? `crashdup:${WINDOWS_CLIENT}:${await hash(r.sig)}`
+    : `crashdup:${await hash(`${day}|${r.pid}|${r.sig ?? r.kind}`)}`;
   if (await env.LUNDEN.get(dup)) return json({ ok: true, dup: true }, 200, h);
   const count = (await env.LUNDEN.list({ prefix: 'crash:', limit: MAX_REPORTS + 1 })).keys.length;
   if (count >= MAX_REPORTS) return fail(429, 'full', h);
@@ -239,6 +262,7 @@ export async function crashFetch(request, env, h, id) {
   const state = r.beat ?? r.snap;
   const meta = { t: now, typ: r.typ, kind: String(r.kind ?? '').slice(0, 30), build: String(r.build ?? '').slice(0, 12), msg: String(r.msg ?? '').slice(0, 100),
     room: state?.at?.room ?? null, q: state?.q?.lvl ?? null, gpu: state?.gpuMB?.total ?? null, ua: String(state?.ua ?? '').slice(0, 120) };
+  if (native) meta.client = WINDOWS_CLIENT;
   await env.LUNDEN.put(`crash:${rid}`, JSON.stringify(r), { expirationTtl: CRASH_TTL, metadata: meta });
   await env.LUNDEN.put(dup, '1', { expirationTtl: DUP_TTL });
   publicCache.delete(env.LUNDEN);
