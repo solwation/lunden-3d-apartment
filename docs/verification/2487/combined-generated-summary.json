@@ -1,0 +1,181 @@
+{
+  "beforeFiles": 6644,
+  "afterFiles": 6681,
+  "unchanged": 4017,
+  "added": {
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/MI_FabricParent_0.uasset": "3d313d841d942fe777ec19cb6a7ad4a60dff556a4a1b246f45c7d7c214010c69",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/MI_FabricParent_1.uasset": "3ca4223ba02868968fdcf656e734e0c0568ce4997527e8453453990d5fc16ecf",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/MI_rug_black.uasset": "19ed2ae0190a342ed08fa1a329dbc199909b57263beebf000eb7ffb349c914d4",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/MI_rug_bluegrey.uasset": "df85316322219b4cb940b0685459ffbb30b493b193865a1d18dd2ccc1c4773af",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/MI_rug_charcoal.uasset": "262f1c5f5ddc09cdfc7661767a3c6fd482171fea99b88a0e0d2077e559963d4a",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/MI_rug_check.uasset": "ced275cf4b57fa9b43dbbcb244bdfad3bf12ceda968cb087bc3520c9f33ba4c7",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/MI_rug_cream.uasset": "85cf5ced5cdbc56901444cebbc299fb672568b7e5d375f727b36eb6ec679cd71",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/MI_rug_greige.uasset": "c84432aeb204cebc284b0e4e651fa20066ba2b2886e7a22ce7ef764021cbfe13",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/MI_rug_lightbeige.uasset": "1fc9f8a97eff2fee59c946e4fa1e91e7f5e7745ec19d3946b706a7ff3c93a049",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/MI_rug_lightgrey.uasset": "a7f71f4125778643064851e18c1565a1402145e2bfdfd6f6299660149feff2c1",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/MI_rug_midgrey.uasset": "a28d4eb0559fe0e3864d3141921a2fe18ff95f33cd81b160208df720fe596a24",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/MI_rug_olive.uasset": "56c9f00749bbd23cbd420ca62214f3f920e7f197ece8b52e743a7a5627c772a6",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/MI_rug_sand.uasset": "3539c9f6c34746a9b250be24ea1aeebdc9476193bd02e5877bf8b3ca9f342497",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/MI_rug_stripe.uasset": "9c90b1db9c0105882734be5649df8c2876369c63be22c43ab4bc8ac1e2cbda3a",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/MI_rug_taupe.uasset": "95d402566b12f617d66605e2d8406ab17b8b8043b3789ce746f3a4dc3ec4ad1d",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/MI_rug_white.uasset": "11a6c8d32198f95edbf3c988ac9db9938da52be095f8d44c492bad0e19cd52dc",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/M_Fabric.uasset": "a73caae18798da21569a4177cf0391b44bdb9db43b3b9c325db08aac88811209",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/T_rug_black.uasset": "1e6c206f4e07968690863f082d097ee4add7b46ed788f2b9a9c99c47320a9033",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/T_rug_bluegrey.uasset": "96fbce5d53273eb0a51db3b725c1d8f586b09a9f4fa03a792e340e473a3f4536",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/T_rug_charcoal.uasset": "66975845fffe5ca9bb7f376ca5dd5c5bf1b86843c6fec15dca7b6617501e573b",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/T_rug_check.uasset": "77b7be6852b279f0947faed3bb7f79a72491ed2f8f2ddfca435eefbddd54cf40",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/T_rug_cream.uasset": "a4c6205a3b25af8a85df25b1314aeda1e81c09654ace4e4cc827ac24c95f117b",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/T_rug_greige.uasset": "984a79fd4b4d9a6878da743081e450d4bd0363d51ed78105d1e65d8199b8586a",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/T_rug_lightbeige.uasset": "942d2a86192424dc5cfe4550b9bbada34fe251f860d38f67a3a75763dd63b3e1",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/T_rug_lightgrey.uasset": "92e407303d34787fa9e22a994e309e14b0e4ec210d780e2d2b58b8c664dc21bc",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/T_rug_midgrey.uasset": "24a5fc02b4358e9e40e4874184524df115edccccaf8217a5f1f1856ab8a18df3",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/T_rug_olive.uasset": "fd80648314956ea20e51dd1b008a25aef426b6caadba3b784a1a9c5079cd5cfb",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/T_rug_sand.uasset": "d357fb1f58813effb2e6e8ec7e0f07e747b3d0ab944f93a01fb78510edb72248",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/T_rug_stripe.uasset": "03f0526a2dc70acee0590cbf9f58da2bd7278f4ca76cf4b0e1015895adfa2851",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/T_rug_taupe.uasset": "97a4ca2c620efb6cb2b443e74f8ed0b7e03771470a906508469c5ddf0c42662e",
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b/T_rug_white.uasset": "70f690b32bdd6d4c2cf4329857eeb1b50f66d8aa511d7f87aea8c5a3bbdd1496",
+    "Silvia/Material_707b0c4ab45b/SilviaSource0.uasset": "73bedce125a079315bf1224f00b6c1359e0ebe5a30baec1ffc2fe8dff19ac233",
+    "Silvia/Material_707b0c4ab45b/SilviaSource1.uasset": "120d0798712e1f2ab9de508bbf9a0f040053808db50f6e801465b907c5f22dfa",
+    "Silvia/Material_707b0c4ab45b/std_c98a66_r25_m85.uasset": "38960f7496d8dbd43c4c2ff5aac1ecf0216f257471c6f77117b1a9fca8674201",
+    "l1007/Materials/std_ffffff_r70_m0_tex_l1007_ek_chalk.uasset": "954a1e8104088154b669fc888b6e8a568ed09a3f737d7e4cb45700b5ddaa9c27",
+    "l1007/Textures/l1007_texture_83.uasset": "aa3b2ab9286efd9d42ce192132202200ad91ba9c429c387444627da9e8a62e9d",
+    "l1007/Textures/l1007_texture_84.uasset": "608c5cb7865baa59797114af5bd844486f7768ca7b03aabcdadaad306c4d64d6"
+  },
+  "missing": [],
+  "unexpected": [],
+  "missingFloorFiles": [],
+  "stockGeneratedFamilies": {
+    "Interaction/FurnitureTextile/Surface_2f2418fdc59b": [
+      "MI_FabricParent_0.uasset",
+      "MI_FabricParent_1.uasset",
+      "MI_rug_black.uasset",
+      "MI_rug_bluegrey.uasset",
+      "MI_rug_charcoal.uasset",
+      "MI_rug_check.uasset",
+      "MI_rug_cream.uasset",
+      "MI_rug_greige.uasset",
+      "MI_rug_lightbeige.uasset",
+      "MI_rug_lightgrey.uasset",
+      "MI_rug_midgrey.uasset",
+      "MI_rug_olive.uasset",
+      "MI_rug_sand.uasset",
+      "MI_rug_stripe.uasset",
+      "MI_rug_taupe.uasset",
+      "MI_rug_white.uasset",
+      "M_Fabric.uasset",
+      "T_rug_black.uasset",
+      "T_rug_bluegrey.uasset",
+      "T_rug_charcoal.uasset",
+      "T_rug_check.uasset",
+      "T_rug_cream.uasset",
+      "T_rug_greige.uasset",
+      "T_rug_lightbeige.uasset",
+      "T_rug_lightgrey.uasset",
+      "T_rug_midgrey.uasset",
+      "T_rug_olive.uasset",
+      "T_rug_sand.uasset",
+      "T_rug_stripe.uasset",
+      "T_rug_taupe.uasset",
+      "T_rug_white.uasset"
+    ],
+    "Silvia/Material_707b0c4ab45b": [
+      "SilviaSource0.uasset",
+      "SilviaSource1.uasset",
+      "std_c98a66_r25_m85.uasset"
+    ]
+  },
+  "replacedL1007Import": 2605,
+  "replacedOutsideImport": {
+    "ChangelogNote/BP_LundenChangelogNote.uasset": {
+      "from": "afc6a761accae48733ccfb035c63426cdd15527327d01e9ffcbe114bcbc97606",
+      "to": "2fd48278f43b16895ac8925a56f1c1e2b90838a285052e0fb3fb7f8592e17ffe"
+    },
+    "ChangelogNote/WBP_LundenChangelogNote.uasset": {
+      "from": "027aad798b7a1b822a68f943e52bdbfc27c8fa8d0a231f7de3ab567edf990fd1",
+      "to": "927afdc846afa4f29bb4cab213e32cda9dd03a45c72a4804a6fe10b25f36f72a"
+    },
+    "Interaction/Level_l1007_interaction.umap": {
+      "from": "5ad5c53317ad0c5b98fa6b11a2a1d2ba2a34315360897f8e0115cc1e217065ef",
+      "to": "84dbf4fabc6f82ed4beb281e73dab7fb15c96ad034b6a62dff63514862a48502"
+    },
+    "Interaction/LivingWallAO/BP_LivingWallCeilingAO.uasset": {
+      "from": "eb6e4a882c478a4328675881da3c96d6f62a706290664756cc2a140d02246367",
+      "to": "5f3114907dc23ac01634817dfc55973c2373f86fee2699d9fd69f74f0496588c"
+    },
+    "Interaction/LivingWallAO/M_LivingWallCeilingAO.uasset": {
+      "from": "ae6b9bd813c73cd757945b31b31ca77a007867144d38782491f917252c3df047",
+      "to": "e7622ffba52888525d30d80f509eda59732dacb2a614062152ad7d4ddbe714a5"
+    },
+    "L1007World/Collision_mesh_l0_x364_z713_y10.uasset": {
+      "from": "190cf61844cdd0e12d5278a435455ab03ee5b68d40d2ecec329af89a18cb8e6c",
+      "to": "c4fd63130368621db817670307b035f107309a6383d0089dec2c8eafc9847ea0"
+    },
+    "L1007World/Collision_mesh_l0_x393_z713_y20.uasset": {
+      "from": "5050c328a9291059f238b6eb2636e8e248ded40407977507d4f7b08cd21fc06e",
+      "to": "1e475ff3865f398122d4160b3443424dfb1f6f7a0620e9571afedb383aa65724"
+    },
+    "L1007World/Collision_mesh_l0_x399_z618_y292.uasset": {
+      "from": "e908d2ba36fec5a3da502bba2e0da50101e40bf21c9a4457f2be8b42c9a42086",
+      "to": "975e527b9031bd6391bb2f3cabc6c54f0b95e38d912c186e8cf9efc2543f2839"
+    },
+    "L1007World/Collision_mesh_l0_x422_z713_y30.uasset": {
+      "from": "4e975a7472a63c3426334a224a384bac981707f0331fef1da3e47ec20677be30",
+      "to": "fbaac2854050175e563d8a37dc384bb313c234fc5ad71675ac52404a609ea9e5"
+    },
+    "L1007World/Collision_mesh_l0_x425_z618_y272.uasset": {
+      "from": "360661edc88608c09125c1752286d7859ba32a53c8e3a592d8ec5c11dfffd0d7",
+      "to": "4f5cdbff964a33729bfa3ffddedc832a08b1fac9b4d2051e7d768237e5301981"
+    },
+    "L1007World/Collision_mesh_l0_x450_z713_y41.uasset": {
+      "from": "43e321225eb08cee9bd2515d0963a1f5d085f760cf13f715a3d56993716d6eeb",
+      "to": "12d413371236e730821e46d32e77e9b60a3a3e5f85290d283f2b09eafc06e04b"
+    },
+    "L1007World/Collision_mesh_l0_x451_z618_y252.uasset": {
+      "from": "bee73dfe42c2f2cde182289a066b84769d136f6b380ea915e969167b04aa93bf",
+      "to": "0a6e244ced8ffd03d33be90c5fd1ec4cd727057d50810ae9ee835c3e48001693"
+    },
+    "L1007World/Collision_mesh_l0_x483_z621_y231.uasset": {
+      "from": "97fe85897010e0e2271ac938c8f30bf7ceda9f3f9fcd5bb310ca5a668abe26c9",
+      "to": "17317f08854e4fa10ecbfd4d854ee1f6cda90a458fbfe748a67214484c0016fd"
+    },
+    "L1007World/Collision_mesh_l0_x483_z710_y89.uasset": {
+      "from": "8b9ffc8e53c1e8be2325107d9d9893bb160c327124dff645f8687f049a7cf9cf",
+      "to": "9a365358b47321ebdc5d916d9f054aa6da515b94d0323960c48b1d4ee83b9264"
+    },
+    "L1007World/Collision_mesh_l0_x507_z621_y211.uasset": {
+      "from": "6e3dad95dc3f44e933a2a4cff8991eeaba4abf049b0ebc2947c400adb80d4594",
+      "to": "60e9ff8156faaeac4b1eeb6975306f6a87db7074be00a2fb6e7e35bfe6be8c9c"
+    },
+    "L1007World/Collision_mesh_l0_x507_z623_y191.uasset": {
+      "from": "8da5072cb3c4caa37eea0084840c42e500259d935d9b242f911f687561c70ecb",
+      "to": "01f4374d2d7a19266db845f391a52431deaef95173010c28eac69d926072ffbd"
+    },
+    "L1007World/Collision_mesh_l0_x507_z648_y170.uasset": {
+      "from": "e7c54b1619b475f0ce7b3b851e42c3f937f302e16f8bad3d9b5694bc2e0fe9fb",
+      "to": "a63f909fe6c73f7c07e2b050d9ba5a67f626b9d9b1b1d2ae353eb890c51bcbcb"
+    },
+    "L1007World/Collision_mesh_l0_x507_z683_y150.uasset": {
+      "from": "b1ba2a35868fd06e38723f95e4d29904ba8fd0ffe0a8f3b8e9f98eefc9f63923",
+      "to": "ff0bcb879bf25132e6179e9e1eed739d34dafcec4d53309b3bf20a0977e185c4"
+    },
+    "L1007World/Collision_mesh_l0_x507_z708_y130.uasset": {
+      "from": "9d2446f86cffa9a477922f8603f0cd797cb4016fa25d94adad0eaa8a6c621a23",
+      "to": "43bdfc92a915e60538c1f09ffd3f95a5aae8d5e12e17b1773ca92e51031be245"
+    },
+    "L1007World/Collision_mesh_l0_x507_z710_y109.uasset": {
+      "from": "ad04dbace3b7b6d4dd7dc654e8fffe139ad5b17890ed73fe397f9bb8b2e01cc6",
+      "to": "5a9af89f9e3df53104b2cd207d333363d4fb9dee98c2fa82098f7d3da03d2773"
+    },
+    "L1007World/Level_l1007_collision.umap": {
+      "from": "c7f6c6d5587efe03f889ca60d470fefa4b097e4bb6e7cb22d3d8854d853a92c0",
+      "to": "a306035fd9cf3458bbd0868886a0fc27d4a49cc9dc27f4080000a61e8ce0435d"
+    },
+    "L1007World/build-stamp.json": {
+      "from": "5bcddd7550b55ab92bb3f5433a795c166b591fd2dbc03604fe53c74b62e9a622",
+      "to": "ea41019c8f7ca25957c506718f46887895061c51daca0ba8d139baa76e6212c9"
+    }
+  },
+  "fullScopeReceiptSha256": "8c60e1dec9d8c67464af37f38d356a7fa646e666af38043c7c9115a630523f33",
+  "postPlayGeneratedByteIdentical": 6681,
+  "postPlayAuthoredByteIdentical": 295
+}

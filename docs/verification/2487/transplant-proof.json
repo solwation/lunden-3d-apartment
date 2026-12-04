@@ -1,0 +1,30 @@
+{
+  "scope": "Private staged import built from two sources. Canonical full release export remains required.",
+  "baseCommit": "8ec4576a4921ba2adf53bd4a7fe6a7eb25de42a1",
+  "scopeCommit": "b35a966f0e2bc485c20391e2926289982b65c5e9",
+  "baseGlbSha256": "93dcdc89276bc3502fcc459651b83b06935ca126cd3069ad6a16bfd00b45d478",
+  "scopedGlbSha256": "c2e7796cb29a5eb3e0924235b44c9a4f925a3ef288a0c21679d5dbff7bd28649",
+  "transplantGlbSha256": "78fd8263bdabb0520717bf4817ca978bdb767bfdd664edc5ddfabb3a97d420e9",
+  "floorPlates": [
+    "mesh_l0_x288_z635_y0",
+    "mesh_l1_x193_z665_y325",
+    "mesh_l1_x288_z1015_y325",
+    "mesh_l1_x288_z285_y325",
+    "mesh_l1_x565_z665_y325"
+  ],
+  "sourceImages": {
+    "baseColorTexture": {
+      "sha256": "8831fb32e5cbf4e5c624d0a2ff2bd3a02ce909a3865add614abf874f9f5bddaf",
+      "bytes": 76772
+    },
+    "metallicRoughnessTexture": {
+      "sha256": "82fb2b8a3c3875bbea9e416e7d1af0816521ba52175a15fedc731bde80327b52",
+      "bytes": 14864
+    }
+  },
+  "unchangedNodeCount": 2655,
+  "totalNodes": 2660,
+  "unchangedSiblingGlbs": 22,
+  "binaryPrefixExact": true,
+  "exactJsonInverse": true
+}

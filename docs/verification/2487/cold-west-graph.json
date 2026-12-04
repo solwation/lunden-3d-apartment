@@ -1,0 +1,12 @@
+{
+  "eastShaderPrefixSha256": "0eec796d58326f4a1d94a0a48e8162e9c8e2901c3af8b668cf6bc553bedcc9a4",
+  "fullShaderSha256": "90722db3266b654eb0b6f0688e016a05118081980ba98c70c5bbff5b7c112a3c",
+  "eastTriangles": 4,
+  "westTriangles": 2,
+  "westCoefficient": [
+    0.25,
+    0.2
+  ],
+  "templateAndLevelBinding": true,
+  "material": "/Game/Lunden/Generated/Interaction/LivingWallAO/M_LivingWallCeilingAO.M_LivingWallCeilingAO"
+}

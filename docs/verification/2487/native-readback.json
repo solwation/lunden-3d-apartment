@@ -1,0 +1,817 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "resolution": [
+    1440,
+    810
+  ],
+  "camera": {
+    "name": "living-room-day",
+    "xyz": [
+      250.0,
+      820.0,
+      162.0
+    ],
+    "yaw": 97,
+    "pitch": -4,
+    "hour": 14,
+    "floor": "mesh_l0_x288_z635_y0",
+    "lamps": false
+  },
+  "fov": 104.50486444392202,
+  "shots": {
+    "living-room-day-stock": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "camera": {
+        "name": "living-room-day",
+        "xyz": [
+          250.0,
+          820.0,
+          162.0
+        ],
+        "yaw": 97,
+        "pitch": -4,
+        "hour": 14,
+        "floor": "mesh_l0_x288_z635_y0",
+        "lamps": false
+      },
+      "scalars": {
+        "RoughnessFactor": 0.699999988079071,
+        "MetallicFactor": 0.0
+      },
+      "vectors": {
+        "BaseColorTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ],
+        "MetallicRoughnessTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ]
+      },
+      "textures": {
+        "BaseColorTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_83.l1007_texture_83",
+          "srgb": true,
+          "width": 324,
+          "height": 1200,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        },
+        "MetallicRoughnessTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_84.l1007_texture_84",
+          "srgb": false,
+          "width": 162,
+          "height": 600,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        }
+      },
+      "light": {
+        "WindowSkyStrength": 1.5,
+        "WindowSunStrength": 3.0,
+        "WindowAmbientFill": 1.058500051498413,
+        "Daylight": 1.0,
+        "PowerAvailable": 1.0,
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0,
+        "Overcast": 0.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 20.0,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      },
+      "pointLights": 0,
+      "instanceType": "MaterialInstanceConstant",
+      "controlSlotIntact": true
+    },
+    "living-room-day-neutral": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "camera": {
+        "name": "living-room-day",
+        "xyz": [
+          250.0,
+          820.0,
+          162.0
+        ],
+        "yaw": 97,
+        "pitch": -4,
+        "hour": 14,
+        "floor": "mesh_l0_x288_z635_y0",
+        "lamps": false
+      },
+      "scalars": {
+        "RoughnessFactor": 0.699999988079071,
+        "MetallicFactor": 0.0
+      },
+      "vectors": {
+        "BaseColorTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ],
+        "MetallicRoughnessTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ]
+      },
+      "textures": {
+        "BaseColorTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_83.l1007_texture_83",
+          "srgb": true,
+          "width": 324,
+          "height": 1200,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        },
+        "MetallicRoughnessTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_84.l1007_texture_84",
+          "srgb": false,
+          "width": 162,
+          "height": 600,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        }
+      },
+      "light": {
+        "WindowSkyStrength": 1.5,
+        "WindowSunStrength": 3.0,
+        "WindowAmbientFill": 1.058500051498413,
+        "Daylight": 1.0,
+        "PowerAvailable": 1.0,
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0,
+        "Overcast": 0.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 20.0,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      },
+      "pointLights": 0,
+      "instanceType": "MaterialInstanceDynamic",
+      "controlSlotIntact": true
+    },
+    "living-room-day-legacy": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "camera": {
+        "name": "living-room-day",
+        "xyz": [
+          250.0,
+          820.0,
+          162.0
+        ],
+        "yaw": 97,
+        "pitch": -4,
+        "hour": 14,
+        "floor": "mesh_l0_x288_z635_y0",
+        "lamps": false
+      },
+      "scalars": {
+        "Grain": 0.05000000074505806
+      },
+      "vectors": {},
+      "textures": {},
+      "light": {
+        "WindowSkyStrength": 1.5,
+        "WindowSunStrength": 3.0,
+        "WindowAmbientFill": 1.058500051498413,
+        "Daylight": 1.0,
+        "PowerAvailable": 1.0,
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0,
+        "Overcast": 0.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 20.0,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      },
+      "pointLights": 0,
+      "instanceType": "MaterialInstanceConstant",
+      "controlSlotIntact": true
+    },
+    "living-room-day-restored": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "camera": {
+        "name": "living-room-day",
+        "xyz": [
+          250.0,
+          820.0,
+          162.0
+        ],
+        "yaw": 97,
+        "pitch": -4,
+        "hour": 14,
+        "floor": "mesh_l0_x288_z635_y0",
+        "lamps": false
+      },
+      "scalars": {
+        "RoughnessFactor": 0.699999988079071,
+        "MetallicFactor": 0.0
+      },
+      "vectors": {
+        "BaseColorTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ],
+        "MetallicRoughnessTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ]
+      },
+      "textures": {
+        "BaseColorTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_83.l1007_texture_83",
+          "srgb": true,
+          "width": 324,
+          "height": 1200,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        },
+        "MetallicRoughnessTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_84.l1007_texture_84",
+          "srgb": false,
+          "width": 162,
+          "height": 600,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        }
+      },
+      "light": {
+        "WindowSkyStrength": 1.5,
+        "WindowSunStrength": 3.0,
+        "WindowAmbientFill": 1.058500051498413,
+        "Daylight": 1.0,
+        "PowerAvailable": 1.0,
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0,
+        "Overcast": 0.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 20.0,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      },
+      "pointLights": 0,
+      "instanceType": "MaterialInstanceConstant",
+      "controlSlotIntact": true
+    },
+    "upper-floor-evening-stock": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "camera": {
+        "name": "upper-floor-evening",
+        "xyz": [
+          175.0,
+          795.0,
+          487.0
+        ],
+        "yaw": 100,
+        "pitch": -3,
+        "hour": 22,
+        "floor": "mesh_l1_x288_z1015_y325",
+        "lamps": true
+      },
+      "scalars": {
+        "RoughnessFactor": 0.699999988079071,
+        "MetallicFactor": 0.0
+      },
+      "vectors": {
+        "BaseColorTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ],
+        "MetallicRoughnessTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ]
+      },
+      "textures": {
+        "BaseColorTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_83.l1007_texture_83",
+          "srgb": true,
+          "width": 324,
+          "height": 1200,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        },
+        "MetallicRoughnessTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_84.l1007_texture_84",
+          "srgb": false,
+          "width": 162,
+          "height": 600,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        }
+      },
+      "light": {
+        "WindowSkyStrength": 0.24129019677639008,
+        "WindowSunStrength": 0.1486421674489975,
+        "WindowAmbientFill": 0.15501858294010162,
+        "Daylight": 0.12452149391174316,
+        "PowerAvailable": 1.0,
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0,
+        "Overcast": 0.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 0.0,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      },
+      "pointLights": 62,
+      "instanceType": "MaterialInstanceConstant",
+      "controlSlotIntact": true
+    },
+    "upper-floor-evening-neutral": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "camera": {
+        "name": "upper-floor-evening",
+        "xyz": [
+          175.0,
+          795.0,
+          487.0
+        ],
+        "yaw": 100,
+        "pitch": -3,
+        "hour": 22,
+        "floor": "mesh_l1_x288_z1015_y325",
+        "lamps": true
+      },
+      "scalars": {
+        "RoughnessFactor": 0.699999988079071,
+        "MetallicFactor": 0.0
+      },
+      "vectors": {
+        "BaseColorTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ],
+        "MetallicRoughnessTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ]
+      },
+      "textures": {
+        "BaseColorTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_83.l1007_texture_83",
+          "srgb": true,
+          "width": 324,
+          "height": 1200,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        },
+        "MetallicRoughnessTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_84.l1007_texture_84",
+          "srgb": false,
+          "width": 162,
+          "height": 600,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        }
+      },
+      "light": {
+        "WindowSkyStrength": 0.24129019677639008,
+        "WindowSunStrength": 0.1486421674489975,
+        "WindowAmbientFill": 0.15501858294010162,
+        "Daylight": 0.12452149391174316,
+        "PowerAvailable": 1.0,
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0,
+        "Overcast": 0.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 0.0,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      },
+      "pointLights": 62,
+      "instanceType": "MaterialInstanceDynamic",
+      "controlSlotIntact": true
+    },
+    "upper-floor-evening-legacy": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "camera": {
+        "name": "upper-floor-evening",
+        "xyz": [
+          175.0,
+          795.0,
+          487.0
+        ],
+        "yaw": 100,
+        "pitch": -3,
+        "hour": 22,
+        "floor": "mesh_l1_x288_z1015_y325",
+        "lamps": true
+      },
+      "scalars": {
+        "Grain": 0.05000000074505806
+      },
+      "vectors": {},
+      "textures": {},
+      "light": {
+        "WindowSkyStrength": 0.24129019677639008,
+        "WindowSunStrength": 0.1486421674489975,
+        "WindowAmbientFill": 0.15501858294010162,
+        "Daylight": 0.12452149391174316,
+        "PowerAvailable": 1.0,
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0,
+        "Overcast": 0.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 0.0,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      },
+      "pointLights": 62,
+      "instanceType": "MaterialInstanceConstant",
+      "controlSlotIntact": true
+    },
+    "upper-floor-evening-restored": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "camera": {
+        "name": "upper-floor-evening",
+        "xyz": [
+          175.0,
+          795.0,
+          487.0
+        ],
+        "yaw": 100,
+        "pitch": -3,
+        "hour": 22,
+        "floor": "mesh_l1_x288_z1015_y325",
+        "lamps": true
+      },
+      "scalars": {
+        "RoughnessFactor": 0.699999988079071,
+        "MetallicFactor": 0.0
+      },
+      "vectors": {
+        "BaseColorTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ],
+        "MetallicRoughnessTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ]
+      },
+      "textures": {
+        "BaseColorTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_83.l1007_texture_83",
+          "srgb": true,
+          "width": 324,
+          "height": 1200,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        },
+        "MetallicRoughnessTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_84.l1007_texture_84",
+          "srgb": false,
+          "width": 162,
+          "height": 600,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        }
+      },
+      "light": {
+        "WindowSkyStrength": 0.24129019677639008,
+        "WindowSunStrength": 0.1486421674489975,
+        "WindowAmbientFill": 0.15501858294010162,
+        "Daylight": 0.12452149391174316,
+        "PowerAvailable": 1.0,
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0,
+        "Overcast": 0.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 0.0,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      },
+      "pointLights": 62,
+      "instanceType": "MaterialInstanceConstant",
+      "controlSlotIntact": true
+    }
+  },
+  "profile": {
+    "overall": 3,
+    "shadowQuality": 5,
+    "virtualShadows": 1,
+    "nanite": 1,
+    "antiAliasingMethod": 4,
+    "resolutionPercent": 100.0
+  },
+  "control": {
+    "id": "mesh_l0_xm2195_z635_y0",
+    "material": "/Game/Lunden/Generated/hus-l/Materials/std_ffffff_r75_m0_tex_standard_parquet.std_ffffff_r75_m0_tex_standard_parquet"
+  },
+  "materials": {
+    "mesh_l0_x288_z635_y0": {
+      "instance": "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r70_m0_tex_l1007_ek_chalk.std_ffffff_r70_m0_tex_l1007_ek_chalk",
+      "master": "/InterchangeAssets/gltf/M_Default.M_Default",
+      "scalars": {
+        "RoughnessFactor": 0.699999988079071,
+        "MetallicFactor": 0.0
+      },
+      "vectors": {
+        "BaseColorTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ],
+        "MetallicRoughnessTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ]
+      },
+      "textures": {
+        "BaseColorTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_83.l1007_texture_83",
+          "srgb": true,
+          "width": 324,
+          "height": 1200,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        },
+        "MetallicRoughnessTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_84.l1007_texture_84",
+          "srgb": false,
+          "width": 162,
+          "height": 600,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        }
+      },
+      "staticSlotMatches": true
+    },
+    "mesh_l1_x193_z665_y325": {
+      "instance": "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r70_m0_tex_l1007_ek_chalk.std_ffffff_r70_m0_tex_l1007_ek_chalk",
+      "master": "/InterchangeAssets/gltf/M_Default.M_Default",
+      "scalars": {
+        "RoughnessFactor": 0.699999988079071,
+        "MetallicFactor": 0.0
+      },
+      "vectors": {
+        "BaseColorTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ],
+        "MetallicRoughnessTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ]
+      },
+      "textures": {
+        "BaseColorTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_83.l1007_texture_83",
+          "srgb": true,
+          "width": 324,
+          "height": 1200,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        },
+        "MetallicRoughnessTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_84.l1007_texture_84",
+          "srgb": false,
+          "width": 162,
+          "height": 600,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        }
+      },
+      "staticSlotMatches": true
+    },
+    "mesh_l1_x288_z1015_y325": {
+      "instance": "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r70_m0_tex_l1007_ek_chalk.std_ffffff_r70_m0_tex_l1007_ek_chalk",
+      "master": "/InterchangeAssets/gltf/M_Default.M_Default",
+      "scalars": {
+        "RoughnessFactor": 0.699999988079071,
+        "MetallicFactor": 0.0
+      },
+      "vectors": {
+        "BaseColorTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ],
+        "MetallicRoughnessTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ]
+      },
+      "textures": {
+        "BaseColorTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_83.l1007_texture_83",
+          "srgb": true,
+          "width": 324,
+          "height": 1200,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        },
+        "MetallicRoughnessTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_84.l1007_texture_84",
+          "srgb": false,
+          "width": 162,
+          "height": 600,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        }
+      },
+      "staticSlotMatches": true
+    },
+    "mesh_l1_x288_z285_y325": {
+      "instance": "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r70_m0_tex_l1007_ek_chalk.std_ffffff_r70_m0_tex_l1007_ek_chalk",
+      "master": "/InterchangeAssets/gltf/M_Default.M_Default",
+      "scalars": {
+        "RoughnessFactor": 0.699999988079071,
+        "MetallicFactor": 0.0
+      },
+      "vectors": {
+        "BaseColorTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ],
+        "MetallicRoughnessTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ]
+      },
+      "textures": {
+        "BaseColorTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_83.l1007_texture_83",
+          "srgb": true,
+          "width": 324,
+          "height": 1200,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        },
+        "MetallicRoughnessTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_84.l1007_texture_84",
+          "srgb": false,
+          "width": 162,
+          "height": 600,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        }
+      },
+      "staticSlotMatches": true
+    },
+    "mesh_l1_x565_z665_y325": {
+      "instance": "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r70_m0_tex_l1007_ek_chalk.std_ffffff_r70_m0_tex_l1007_ek_chalk",
+      "master": "/InterchangeAssets/gltf/M_Default.M_Default",
+      "scalars": {
+        "RoughnessFactor": 0.699999988079071,
+        "MetallicFactor": 0.0
+      },
+      "vectors": {
+        "BaseColorTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ],
+        "MetallicRoughnessTexture": [
+          0.0,
+          0.0,
+          0.9259259104728699,
+          0.25
+        ]
+      },
+      "textures": {
+        "BaseColorTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_83.l1007_texture_83",
+          "srgb": true,
+          "width": 324,
+          "height": 1200,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        },
+        "MetallicRoughnessTexture": {
+          "object": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_84.l1007_texture_84",
+          "srgb": false,
+          "width": 162,
+          "height": 600,
+          "addressX": "<TextureAddress.TA_WRAP: 0>",
+          "addressY": "<TextureAddress.TA_WRAP: 0>"
+        }
+      },
+      "staticSlotMatches": true
+    }
+  },
+  "cameras": [
+    {
+      "name": "living-room-day",
+      "xyz": [
+        250.0,
+        820.0,
+        162.0
+      ],
+      "yaw": 97,
+      "pitch": -4,
+      "hour": 14,
+      "floor": "mesh_l0_x288_z635_y0",
+      "lamps": false
+    },
+    {
+      "name": "upper-floor-evening",
+      "xyz": [
+        175.0,
+        795.0,
+        487.0
+      ],
+      "yaw": 100,
+      "pitch": -3,
+      "hour": 22,
+      "floor": "mesh_l1_x288_z1015_y325",
+      "lamps": true
+    }
+  ]
+}

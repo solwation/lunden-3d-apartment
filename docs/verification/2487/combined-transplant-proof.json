@@ -1,0 +1,108 @@
+{
+  "scope": "Private staged import built from two sources. Canonical full release export remains required.",
+  "baseCommit": "99a73ead83e07cbc546cfbccef6d11b933bc771d",
+  "scopeCommit": "b35a966f0e2bc485c20391e2926289982b65c5e9",
+  "baseGlbSha256": "8a6a273d60c91148caa62a297ecb8428a88d0b5905ff9f4b275d813bb380f480",
+  "scopedGlbSha256": "c2e7796cb29a5eb3e0924235b44c9a4f925a3ef288a0c21679d5dbff7bd28649",
+  "transplantGlbSha256": "837630a9f8b637db323c161b1731e89d421e4f40e614c62d6e4292c5eb1ff1cc",
+  "floorPlates": [
+    "mesh_l0_x288_z635_y0",
+    "mesh_l1_x193_z665_y325",
+    "mesh_l1_x288_z1015_y325",
+    "mesh_l1_x288_z285_y325",
+    "mesh_l1_x565_z665_y325"
+  ],
+  "sourceImages": {
+    "baseColorTexture": {
+      "sha256": "8831fb32e5cbf4e5c624d0a2ff2bd3a02ce909a3865add614abf874f9f5bddaf",
+      "bytes": 76772
+    },
+    "metallicRoughnessTexture": {
+      "sha256": "82fb2b8a3c3875bbea9e416e7d1af0816521ba52175a15fedc731bde80327b52",
+      "bytes": 14864
+    }
+  },
+  "unchangedNodeCount": 2655,
+  "totalNodes": 2660,
+  "unchangedSiblingGlbs": 22,
+  "binaryPrefixExact": true,
+  "exactJsonInverse": true,
+  "pinnedCombinedHead": "2b31fa1ab64a997894f4574e0f3da8c8bbed6135",
+  "silviaSpec": {
+    "node": "light_silvia-lampan_l0_x364_z1056__1",
+    "materialKey": "std_c98a66_r25_m85",
+    "lamp": "room_vardagsrum_l0_x364_z1056",
+    "source": "src/lights.js#silviaPendant, #updateAuto; src/roomprobe.js#roomEnv"
+  },
+  "silviaInnerAccessors": {
+    "NORMAL": "78f6389dd4a18abac65b70cf643550c76e1c5dd585187d4891754c4541622460",
+    "Indices": "670a1be9e148619c39718f72adc8d976c2c1b989e7786ec100dbb0f077735da1"
+  },
+  "westSpec": {
+    "version": 1,
+    "wall": [
+      0.2018,
+      7.800000000000001,
+      0,
+      12.2337,
+      3
+    ],
+    "bandBottom": 2,
+    "coefficient": [
+      0.25,
+      0.2
+    ],
+    "triangles": [
+      {
+        "positions": [
+          [
+            0.20280000567436218,
+            2,
+            12.23270034790039
+          ],
+          [
+            0.20280000567436218,
+            2,
+            7.805200576782227
+          ],
+          [
+            0.20280000567436218,
+            3,
+            7.805200576782227
+          ]
+        ],
+        "distance": [
+          1,
+          1,
+          0
+        ]
+      },
+      {
+        "positions": [
+          [
+            0.20280000567436218,
+            2,
+            12.23270034790039
+          ],
+          [
+            0.20280000567436218,
+            3,
+            7.805200576782227
+          ],
+          [
+            0.20280000567436218,
+            3,
+            12.23270034790039
+          ]
+        ],
+        "distance": [
+          1,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  "eastExactToSilviaExport": true,
+  "allMeasurementsExceptNewMaterialAndSourceCommitExact": true
+}

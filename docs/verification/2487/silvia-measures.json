@@ -1,0 +1,106 @@
+{
+  "day-product.png": {
+    "pixels": 957,
+    "medianSRGB": [
+      231,
+      151,
+      106
+    ],
+    "meanY": 0.40495728139062154,
+    "medianY": 0.40456331745756824,
+    "p90Y": 0.4607879281898754,
+    "medianRMinusG": 80,
+    "medianRMinusB": 125
+  },
+  "day-restored.png": {
+    "pixels": 957,
+    "medianSRGB": [
+      231,
+      151,
+      106
+    ],
+    "meanY": 0.4052238184031263,
+    "medianY": 0.40456331745756824,
+    "p90Y": 0.4600034414765876,
+    "medianRMinusG": 80,
+    "medianRMinusB": 125
+  },
+  "day-stock-material.png": {
+    "pixels": 957,
+    "medianSRGB": [
+      66,
+      34,
+      5
+    ],
+    "meanY": 0.024051502405025325,
+    "medianY": 0.023132629027736867,
+    "p90Y": 0.026144943492429094,
+    "medianRMinusG": 33,
+    "medianRMinusB": 61
+  },
+  "evening-power-cut-product.png": {
+    "pixels": 957,
+    "medianSRGB": [
+      83,
+      43,
+      11
+    ],
+    "meanY": 0.03643255542290666,
+    "medianY": 0.035909156838294605,
+    "p90Y": 0.04194284550918488,
+    "medianRMinusG": 39,
+    "medianRMinusB": 71
+  },
+  "evening-product.png": {
+    "pixels": 957,
+    "medianSRGB": [
+      145,
+      87,
+      47
+    ],
+    "meanY": 0.1371876806885209,
+    "medianY": 0.13049376080776925,
+    "p90Y": 0.16864652318125584,
+    "medianRMinusG": 57,
+    "medianRMinusB": 97
+  },
+  "evening-restored.png": {
+    "pixels": 957,
+    "medianSRGB": [
+      145,
+      88,
+      47
+    ],
+    "meanY": 0.13713117624054597,
+    "medianY": 0.13049376080776925,
+    "p90Y": 0.16742926445991294,
+    "medianRMinusG": 57,
+    "medianRMinusB": 96
+  },
+  "evening-stock-material.png": {
+    "pixels": 957,
+    "medianSRGB": [
+      34,
+      13,
+      0
+    ],
+    "meanY": 0.011780305553823409,
+    "medianY": 0.006279289581135905,
+    "p90Y": 0.017467160934047238,
+    "medianRMinusG": 20,
+    "medianRMinusB": 34
+  },
+  "evening-switch-off-product.png": {
+    "pixels": 957,
+    "medianSRGB": [
+      86,
+      45,
+      12
+    ],
+    "meanY": 0.042003977463658596,
+    "medianY": 0.039249235787062006,
+    "p90Y": 0.049464504347728096,
+    "medianRMinusG": 40,
+    "medianRMinusB": 74
+  }
+}

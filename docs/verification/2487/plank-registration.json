@@ -1,0 +1,1612 @@
+{
+  "reports": {
+    "living-room-day-legacy.png": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "patches": [
+        {
+          "p": [
+            311,
+            304,
+            401,
+            353
+          ],
+          "variants": [
+            {
+              "signU": 1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.5305151575982155,
+                "slope": 0.3479744253531153
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.9189377131595234,
+                  "atlasAlignedAmplitude": 4.890808037519979
+                },
+                "70": {
+                  "coherence": 0.9437982118236503,
+                  "atlasAlignedAmplitude": 10.853334169256456
+                },
+                "104": {
+                  "coherence": 0.9691149375334446,
+                  "atlasAlignedAmplitude": 9.12811530077455
+                },
+                "174": {
+                  "coherence": 0.9498458684003644,
+                  "atlasAlignedAmplitude": 9.582430538247225
+                },
+                "210": {
+                  "coherence": 0.5457311593447364,
+                  "atlasAlignedAmplitude": 10.0022085845857
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.49276116949523957,
+                "slope": 0.32703944182106015
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.9019055284549385,
+                  "atlasAlignedAmplitude": 4.800158644577665
+                },
+                "70": {
+                  "coherence": 0.9535716536682504,
+                  "atlasAlignedAmplitude": 10.965725175082033
+                },
+                "104": {
+                  "coherence": 0.9204299507085127,
+                  "atlasAlignedAmplitude": 8.669550319529142
+                },
+                "174": {
+                  "coherence": 0.950287462242264,
+                  "atlasAlignedAmplitude": 9.586885516109312
+                },
+                "210": {
+                  "coherence": 0.5082579865586181,
+                  "atlasAlignedAmplitude": 9.31539698492733
+                }
+              }
+            },
+            {
+              "signU": 1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.5347472872598794,
+                "slope": 0.36613336926833556
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.8641599077014699,
+                  "atlasAlignedAmplitude": 4.5992673516003375
+                },
+                "70": {
+                  "coherence": 0.8952999330043487,
+                  "atlasAlignedAmplitude": 10.29562170480648
+                },
+                "104": {
+                  "coherence": 0.967867473291917,
+                  "atlasAlignedAmplitude": 9.116365407145588
+                },
+                "174": {
+                  "coherence": 0.9423539645085368,
+                  "atlasAlignedAmplitude": 9.506849171805566
+                },
+                "210": {
+                  "coherence": 0.4626491411469595,
+                  "atlasAlignedAmplitude": 8.479474063360449
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.48852960544471863,
+                "slope": 0.3305950502289385
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.870384818282186,
+                  "atlasAlignedAmplitude": 4.632397826348546
+                },
+                "70": {
+                  "coherence": 0.9247860818018458,
+                  "atlasAlignedAmplitude": 10.634701629153117
+                },
+                "104": {
+                  "coherence": 0.945534880764889,
+                  "atlasAlignedAmplitude": 8.906014217976251
+                },
+                "174": {
+                  "coherence": 0.9616117757377137,
+                  "atlasAlignedAmplitude": 9.70112978570458
+                },
+                "210": {
+                  "coherence": 0.4256449529765131,
+                  "atlasAlignedAmplitude": 7.801258054898564
+                }
+              }
+            }
+          ]
+        },
+        {
+          "p": [
+            402,
+            310,
+            451,
+            347
+          ],
+          "variants": [
+            {
+              "signU": 1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.5001983901777056,
+                "slope": 0.27996043968769035
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.9245350465514129,
+                  "atlasAlignedAmplitude": 3.8210968074921166
+                },
+                "70": {
+                  "coherence": 0.916234558083253,
+                  "atlasAlignedAmplitude": 7.430168487145595
+                },
+                "104": {
+                  "coherence": 0.8811276980327613,
+                  "atlasAlignedAmplitude": 5.850952412240509
+                },
+                "174": {
+                  "coherence": 0.8003398480290972,
+                  "atlasAlignedAmplitude": 6.475715486555171
+                },
+                "210": {
+                  "coherence": 0.26560406858500346,
+                  "atlasAlignedAmplitude": 4.533277363738087
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.4312418014504545,
+                "slope": 0.23127913815891332
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.8757912313365233,
+                  "atlasAlignedAmplitude": 3.619638964009226
+                },
+                "70": {
+                  "coherence": 0.9156828597379387,
+                  "atlasAlignedAmplitude": 7.42569451088744
+                },
+                "104": {
+                  "coherence": 0.9175905400821912,
+                  "atlasAlignedAmplitude": 6.093076628880813
+                },
+                "174": {
+                  "coherence": 0.8210362373699827,
+                  "atlasAlignedAmplitude": 6.643174259600888
+                },
+                "210": {
+                  "coherence": 0.26598828798652774,
+                  "atlasAlignedAmplitude": 4.539835143989413
+                }
+              }
+            },
+            {
+              "signU": 1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.4831660520850974,
+                "slope": 0.26839875165809135
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.7811632243119795,
+                  "atlasAlignedAmplitude": 3.2285420803491025
+                },
+                "70": {
+                  "coherence": 0.853277320600616,
+                  "atlasAlignedAmplitude": 6.919619220198248
+                },
+                "104": {
+                  "coherence": 0.8995379042577855,
+                  "atlasAlignedAmplitude": 5.973201707958535
+                },
+                "174": {
+                  "coherence": 0.8631435991730152,
+                  "atlasAlignedAmplitude": 6.983873645739619
+                },
+                "210": {
+                  "coherence": 0.22316962224212203,
+                  "atlasAlignedAmplitude": 3.809014681792843
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.4487649841460677,
+                "slope": 0.2493421806298327
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.736651661114766,
+                  "atlasAlignedAmplitude": 3.0445761045174895
+                },
+                "70": {
+                  "coherence": 0.8540529252284523,
+                  "atlasAlignedAmplitude": 6.925908955739646
+                },
+                "104": {
+                  "coherence": 0.9054767170549453,
+                  "atlasAlignedAmplitude": 6.012637207647134
+                },
+                "174": {
+                  "coherence": 0.7659922745376467,
+                  "atlasAlignedAmplitude": 6.197802154947458
+                },
+                "210": {
+                  "coherence": 0.23531884836303024,
+                  "atlasAlignedAmplitude": 4.016375254446204
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "upper-floor-evening-legacy.png": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "patches": [
+        {
+          "p": [
+            239,
+            312,
+            289,
+            350
+          ],
+          "variants": [
+            {
+              "signU": 1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.46260996814215705,
+                "slope": 0.19616341523650313
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.7437878877162862,
+                  "atlasAlignedAmplitude": 1.5635995867278525
+                },
+                "70": {
+                  "coherence": 0.8550309503848851,
+                  "atlasAlignedAmplitude": 4.007823381497508
+                },
+                "104": {
+                  "coherence": 0.902183764840961,
+                  "atlasAlignedAmplitude": 3.1421871032010538
+                },
+                "174": {
+                  "coherence": 0.9005381786824459,
+                  "atlasAlignedAmplitude": 4.6044245300733335
+                },
+                "210": {
+                  "coherence": 0.36139116033659735,
+                  "atlasAlignedAmplitude": 4.765456238025191
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.443163268758619,
+                "slope": 0.20068227763793656
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.8805979880859514,
+                  "atlasAlignedAmplitude": 1.8512033779848047
+                },
+                "70": {
+                  "coherence": 0.9423428280206,
+                  "atlasAlignedAmplitude": 4.417084104180528
+                },
+                "104": {
+                  "coherence": 0.9126532788167285,
+                  "atlasAlignedAmplitude": 3.178651040010246
+                },
+                "174": {
+                  "coherence": 0.9053144538840464,
+                  "atlasAlignedAmplitude": 4.628845481034909
+                },
+                "210": {
+                  "coherence": 0.2967643693161725,
+                  "atlasAlignedAmplitude": 3.913260118659718
+                }
+              }
+            },
+            {
+              "signU": 1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.4659092954785664,
+                "slope": 0.20550782502233175
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.7060630179191832,
+                  "atlasAlignedAmplitude": 1.4842939247262519
+                },
+                "70": {
+                  "coherence": 0.8663401388829226,
+                  "atlasAlignedAmplitude": 4.060833427587413
+                },
+                "104": {
+                  "coherence": 0.8510230412284273,
+                  "atlasAlignedAmplitude": 2.9640010482191457
+                },
+                "174": {
+                  "coherence": 0.8605493137495371,
+                  "atlasAlignedAmplitude": 4.399962670503688
+                },
+                "210": {
+                  "coherence": 0.25297911287107716,
+                  "atlasAlignedAmplitude": 3.3358892630320627
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.41920241420192533,
+                "slope": 0.1805190882287559
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.7768074625833948,
+                  "atlasAlignedAmplitude": 1.6330137227588417
+                },
+                "70": {
+                  "coherence": 0.884144569907505,
+                  "atlasAlignedAmplitude": 4.144288903582124
+                },
+                "104": {
+                  "coherence": 0.8735658799126699,
+                  "atlasAlignedAmplitude": 3.042514783162774
+                },
+                "174": {
+                  "coherence": 0.8890338181345165,
+                  "atlasAlignedAmplitude": 4.545603081784273
+                },
+                "210": {
+                  "coherence": 0.22542919449943302,
+                  "atlasAlignedAmplitude": 2.9726044216459155
+                }
+              }
+            }
+          ]
+        },
+        {
+          "p": [
+            282,
+            272,
+            312,
+            300
+          ],
+          "variants": [
+            {
+              "signU": 1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.5109882909682227,
+                "slope": 0.21938654996892523
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.7020453345109933,
+                  "atlasAlignedAmplitude": 3.427346429993491
+                },
+                "70": {
+                  "coherence": 0.8610322309348282,
+                  "atlasAlignedAmplitude": 4.115149613470416
+                },
+                "104": {
+                  "coherence": 0.8769672534015417,
+                  "atlasAlignedAmplitude": 3.4095669829218704
+                },
+                "174": {
+                  "coherence": 0.7719306259845257,
+                  "atlasAlignedAmplitude": 3.4277940409853653
+                },
+                "210": {
+                  "coherence": 0.3222478019235583,
+                  "atlasAlignedAmplitude": 3.2519960501420697
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.5077835173869121,
+                "slope": 0.21473984094938098
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.6844907792386369,
+                  "atlasAlignedAmplitude": 3.3416460636706495
+                },
+                "70": {
+                  "coherence": 0.8448967785899544,
+                  "atlasAlignedAmplitude": 4.038033103664405
+                },
+                "104": {
+                  "coherence": 0.8433099386983287,
+                  "atlasAlignedAmplitude": 3.2787104788725214
+                },
+                "174": {
+                  "coherence": 0.7036830611858014,
+                  "atlasAlignedAmplitude": 3.12473753816756
+                },
+                "210": {
+                  "coherence": 0.3041347062494021,
+                  "atlasAlignedAmplitude": 3.0692059264031526
+                }
+              }
+            },
+            {
+              "signU": 1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.5201672836569258,
+                "slope": 0.20865639297961688
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.6939269885318713,
+                  "atlasAlignedAmplitude": 3.3877131146772133
+                },
+                "70": {
+                  "coherence": 0.8423802806834949,
+                  "atlasAlignedAmplitude": 4.02600595181688
+                },
+                "104": {
+                  "coherence": 0.8891479898688676,
+                  "atlasAlignedAmplitude": 3.456924551548952
+                },
+                "174": {
+                  "coherence": 0.7036338547214775,
+                  "atlasAlignedAmplitude": 3.1245190345617835
+                },
+                "210": {
+                  "coherence": 0.28696186274286584,
+                  "atlasAlignedAmplitude": 2.895904451824867
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.5118042412113796,
+                "slope": 0.21200006877778857
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.8123949351231601,
+                  "atlasAlignedAmplitude": 3.966067066849166
+                },
+                "70": {
+                  "coherence": 0.8716181884767138,
+                  "atlasAlignedAmplitude": 4.165743304997396
+                },
+                "104": {
+                  "coherence": 0.8823598689809782,
+                  "atlasAlignedAmplitude": 3.4305329699184437
+                },
+                "174": {
+                  "coherence": 0.6249026540092131,
+                  "atlasAlignedAmplitude": 2.7749094562438823
+                },
+                "210": {
+                  "coherence": 0.28647248514863194,
+                  "atlasAlignedAmplitude": 2.8909658486940555
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "living-room-day-stock.png": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "patches": [
+        {
+          "p": [
+            311,
+            304,
+            401,
+            353
+          ],
+          "variants": [
+            {
+              "signU": 1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.9608839574645069,
+                "slope": 0.8953450226560423
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.9923722848085668,
+                  "atlasAlignedAmplitude": 16.16228039529004
+                },
+                "70": {
+                  "coherence": 0.9919001973351114,
+                  "atlasAlignedAmplitude": 30.408857531498526
+                },
+                "104": {
+                  "coherence": 0.9970681784604458,
+                  "atlasAlignedAmplitude": 27.453466789455277
+                },
+                "174": {
+                  "coherence": 0.9955620825409528,
+                  "atlasAlignedAmplitude": 22.44120986532772
+                },
+                "210": {
+                  "coherence": 0.9953169947260022,
+                  "atlasAlignedAmplitude": 21.738830021123682
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.6524136169148878,
+                "slope": 0.6151154338397291
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.9163891456142171,
+                  "atlasAlignedAmplitude": 14.924780296009926
+                },
+                "70": {
+                  "coherence": 0.9765683082988165,
+                  "atlasAlignedAmplitude": 29.938825132426494
+                },
+                "104": {
+                  "coherence": 0.9223878658922209,
+                  "atlasAlignedAmplitude": 25.397204715096795
+                },
+                "174": {
+                  "coherence": 0.9723180245686274,
+                  "atlasAlignedAmplitude": 21.91725983526283
+                },
+                "210": {
+                  "coherence": 0.978981650330539,
+                  "atlasAlignedAmplitude": 21.382047933576548
+                }
+              }
+            },
+            {
+              "signU": 1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.7468170512791357,
+                "slope": 0.7263984331849288
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.8764274129874737,
+                  "atlasAlignedAmplitude": 14.273943167966165
+                },
+                "70": {
+                  "coherence": 0.9362144608008887,
+                  "atlasAlignedAmplitude": 28.701690184062606
+                },
+                "104": {
+                  "coherence": 0.9919818469922799,
+                  "atlasAlignedAmplitude": 27.313418761589148
+                },
+                "174": {
+                  "coherence": 0.970811263133857,
+                  "atlasAlignedAmplitude": 21.88329555501587
+                },
+                "210": {
+                  "coherence": 0.9705346039624709,
+                  "atlasAlignedAmplitude": 21.197555047240833
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.6931050517250267,
+                "slope": 0.6663071522580103
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.8601413600399646,
+                  "atlasAlignedAmplitude": 14.008700216001863
+                },
+                "70": {
+                  "coherence": 0.9426133433806808,
+                  "atlasAlignedAmplitude": 28.897861844530528
+                },
+                "104": {
+                  "coherence": 0.9488665413225237,
+                  "atlasAlignedAmplitude": 26.126273651663432
+                },
+                "174": {
+                  "coherence": 0.9893998337236438,
+                  "atlasAlignedAmplitude": 22.30230509848621
+                },
+                "210": {
+                  "coherence": 0.9690348314938549,
+                  "atlasAlignedAmplitude": 21.164798348683128
+                }
+              }
+            }
+          ]
+        },
+        {
+          "p": [
+            402,
+            310,
+            451,
+            347
+          ],
+          "variants": [
+            {
+              "signU": 1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.9556373995543707,
+                "slope": 0.8340765515896705
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.9966308900338979,
+                  "atlasAlignedAmplitude": 13.540991603648067
+                },
+                "70": {
+                  "coherence": 0.9962480770390644,
+                  "atlasAlignedAmplitude": 23.642655695335062
+                },
+                "104": {
+                  "coherence": 0.9942327859595904,
+                  "atlasAlignedAmplitude": 19.947090706943165
+                },
+                "174": {
+                  "coherence": 0.9958444054448418,
+                  "atlasAlignedAmplitude": 22.15801249639977
+                },
+                "210": {
+                  "coherence": 0.9915471304835236,
+                  "atlasAlignedAmplitude": 13.088098563210613
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.6088670131160923,
+                "slope": 0.5092094460503525
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.9063435832745801,
+                  "atlasAlignedAmplitude": 12.314279011283668
+                },
+                "70": {
+                  "coherence": 0.8471290624608661,
+                  "atlasAlignedAmplitude": 20.103808694718214
+                },
+                "104": {
+                  "coherence": 0.8850170452628698,
+                  "atlasAlignedAmplitude": 17.755917455499
+                },
+                "174": {
+                  "coherence": 0.9599333668582808,
+                  "atlasAlignedAmplitude": 21.35897477784747
+                },
+                "210": {
+                  "coherence": 0.9633550549562365,
+                  "atlasAlignedAmplitude": 12.715972365817779
+                }
+              }
+            },
+            {
+              "signU": 1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.7452342664109977,
+                "slope": 0.6455580362635533
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.889100767300812,
+                  "atlasAlignedAmplitude": 12.080004889681737
+                },
+                "70": {
+                  "coherence": 0.9557449969473076,
+                  "atlasAlignedAmplitude": 22.68144894444621
+                },
+                "104": {
+                  "coherence": 0.9716960586345288,
+                  "atlasAlignedAmplitude": 19.494940918142174
+                },
+                "174": {
+                  "coherence": 0.9872906986340936,
+                  "atlasAlignedAmplitude": 21.967688444402473
+                },
+                "210": {
+                  "coherence": 0.9722782824901499,
+                  "atlasAlignedAmplitude": 12.83375605746021
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.6672817103579739,
+                "slope": 0.5781551636733452
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.7605175352020351,
+                  "atlasAlignedAmplitude": 10.332974485917864
+                },
+                "70": {
+                  "coherence": 0.7666889970951637,
+                  "atlasAlignedAmplitude": 18.19482958260398
+                },
+                "104": {
+                  "coherence": 0.850173403172353,
+                  "atlasAlignedAmplitude": 17.056856532187172
+                },
+                "174": {
+                  "coherence": 0.9319101567601265,
+                  "atlasAlignedAmplitude": 20.735445001359178
+                },
+                "210": {
+                  "coherence": 0.9655185287471465,
+                  "atlasAlignedAmplitude": 12.74452951387845
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "upper-floor-evening-stock.png": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "patches": [
+        {
+          "p": [
+            239,
+            312,
+            289,
+            350
+          ],
+          "variants": [
+            {
+              "signU": 1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.9651484267064591,
+                "slope": 0.5976315784865446
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.988329794148125,
+                  "atlasAlignedAmplitude": 6.622753300704428
+                },
+                "70": {
+                  "coherence": 0.9910988082484031,
+                  "atlasAlignedAmplitude": 16.061354320828688
+                },
+                "104": {
+                  "coherence": 0.9883134387433393,
+                  "atlasAlignedAmplitude": 12.260550414444625
+                },
+                "174": {
+                  "coherence": 0.9870267173587807,
+                  "atlasAlignedAmplitude": 7.975934388648853
+                },
+                "210": {
+                  "coherence": 0.9859506889344544,
+                  "atlasAlignedAmplitude": 8.922733990613565
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.5906291344693685,
+                "slope": 0.3905678877750761
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.7472234184260476,
+                  "atlasAlignedAmplitude": 5.007110369479639
+                },
+                "70": {
+                  "coherence": 0.905678991772053,
+                  "atlasAlignedAmplitude": 14.677074643536448
+                },
+                "104": {
+                  "coherence": 0.9497018188172136,
+                  "atlasAlignedAmplitude": 11.781552867583805
+                },
+                "174": {
+                  "coherence": 0.9006696493135019,
+                  "atlasAlignedAmplitude": 7.278102914979779
+                },
+                "210": {
+                  "coherence": 0.9377021352583466,
+                  "atlasAlignedAmplitude": 8.486090439657671
+                }
+              }
+            },
+            {
+              "signU": 1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.7490787348856263,
+                "slope": 0.4824928241851154
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.714307171490987,
+                  "atlasAlignedAmplitude": 4.78654008582865
+                },
+                "70": {
+                  "coherence": 0.8937176687057568,
+                  "atlasAlignedAmplitude": 14.483234184527912
+                },
+                "104": {
+                  "coherence": 0.8836116167484952,
+                  "atlasAlignedAmplitude": 10.961668990061439
+                },
+                "174": {
+                  "coherence": 0.9000318965896809,
+                  "atlasAlignedAmplitude": 7.272949382869735
+                },
+                "210": {
+                  "coherence": 0.9031770307506422,
+                  "atlasAlignedAmplitude": 8.17364243695552
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.6293819043962282,
+                "slope": 0.39577650687472216
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.7695385153658888,
+                  "atlasAlignedAmplitude": 5.1566428259419625
+                },
+                "70": {
+                  "coherence": 0.7893226404308926,
+                  "atlasAlignedAmplitude": 12.791449748404084
+                },
+                "104": {
+                  "coherence": 0.9052113581997716,
+                  "atlasAlignedAmplitude": 11.229625195674785
+                },
+                "174": {
+                  "coherence": 0.9686108313601219,
+                  "atlasAlignedAmplitude": 7.827119877500471
+                },
+                "210": {
+                  "coherence": 0.9504857902372055,
+                  "atlasAlignedAmplitude": 8.60178096463455
+                }
+              }
+            }
+          ]
+        },
+        {
+          "p": [
+            282,
+            272,
+            312,
+            300
+          ],
+          "variants": [
+            {
+              "signU": 1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.9285471390671556,
+                "slope": 0.5419553037394435
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.9745465271048672,
+                  "atlasAlignedAmplitude": 10.512161210280343
+                },
+                "70": {
+                  "coherence": 0.9638096785883379,
+                  "atlasAlignedAmplitude": 10.868915385873311
+                },
+                "104": {
+                  "coherence": 0.975924478163176,
+                  "atlasAlignedAmplitude": 9.73378474197628
+                },
+                "174": {
+                  "coherence": 0.9671411860141658,
+                  "atlasAlignedAmplitude": 7.5958163195538875
+                },
+                "210": {
+                  "coherence": 0.9790059360696729,
+                  "atlasAlignedAmplitude": 8.225037420663329
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.6979900174699951,
+                "slope": 0.4012764784925683
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.8728645545202197,
+                  "atlasAlignedAmplitude": 9.41534617040272
+                },
+                "70": {
+                  "coherence": 0.8186614238870423,
+                  "atlasAlignedAmplitude": 9.232073451409407
+                },
+                "104": {
+                  "coherence": 0.9460214965648123,
+                  "atlasAlignedAmplitude": 9.435535038710734
+                },
+                "174": {
+                  "coherence": 0.8772394582849253,
+                  "atlasAlignedAmplitude": 6.889738426773657
+                },
+                "210": {
+                  "coherence": 0.933583206432747,
+                  "atlasAlignedAmplitude": 7.843422113495467
+                }
+              }
+            },
+            {
+              "signU": 1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.7267889285282608,
+                "slope": 0.3963304401498539
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.8885862568005286,
+                  "atlasAlignedAmplitude": 9.584931782042641
+                },
+                "70": {
+                  "coherence": 0.7959907700409679,
+                  "atlasAlignedAmplitude": 8.97641569669967
+                },
+                "104": {
+                  "coherence": 0.9431165087353488,
+                  "atlasAlignedAmplitude": 9.406560946101354
+                },
+                "174": {
+                  "coherence": 0.9350250872099375,
+                  "atlasAlignedAmplitude": 7.343580150786292
+                },
+                "210": {
+                  "coherence": 0.9219741528755272,
+                  "atlasAlignedAmplitude": 7.74588960995422
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.7593464522906588,
+                "slope": 0.4275949369491442
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.901051887511482,
+                  "atlasAlignedAmplitude": 9.71939505904046
+                },
+                "70": {
+                  "coherence": 0.8947394017940381,
+                  "atlasAlignedAmplitude": 10.09000746366231
+                },
+                "104": {
+                  "coherence": 0.9738327742479552,
+                  "atlasAlignedAmplitude": 9.712922271457014
+                },
+                "174": {
+                  "coherence": 0.8475458213827338,
+                  "atlasAlignedAmplitude": 6.6565279968693
+                },
+                "210": {
+                  "coherence": 0.9379754829451505,
+                  "atlasAlignedAmplitude": 7.880323461429528
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "web-living-room-day.jpg": {
+      "resolution": [
+        640,
+        360
+      ],
+      "patches": [
+        {
+          "p": [
+            311,
+            304,
+            401,
+            353
+          ],
+          "variants": [
+            {
+              "signU": 1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.7526663996269214,
+                "slope": 0.5129204581554251
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.9637942395311591,
+                  "atlasAlignedAmplitude": 9.947630107754438
+                },
+                "70": {
+                  "coherence": 0.9676720504503104,
+                  "atlasAlignedAmplitude": 18.446925068753007
+                },
+                "104": {
+                  "coherence": 0.9628053391539002,
+                  "atlasAlignedAmplitude": 15.194442331625035
+                },
+                "174": {
+                  "coherence": 0.9314401144508627,
+                  "atlasAlignedAmplitude": 9.267125022546482
+                },
+                "210": {
+                  "coherence": 0.8775930141540814,
+                  "atlasAlignedAmplitude": 6.008058085097798
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.44300381629217844,
+                "slope": 0.305958593416145
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.9087159802201933,
+                  "atlasAlignedAmplitude": 9.379149691362871
+                },
+                "70": {
+                  "coherence": 0.94800366717469,
+                  "atlasAlignedAmplitude": 18.071982760209487
+                },
+                "104": {
+                  "coherence": 0.8915311721748501,
+                  "atlasAlignedAmplitude": 14.069634256869769
+                },
+                "174": {
+                  "coherence": 0.9253383809490577,
+                  "atlasAlignedAmplitude": 9.206417386770216
+                },
+                "210": {
+                  "coherence": 0.8738585066496157,
+                  "atlasAlignedAmplitude": 5.982491407099921
+                }
+              }
+            },
+            {
+              "signU": 1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.5580316641012999,
+                "slope": 0.396987742669323
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.863610640593815,
+                  "atlasAlignedAmplitude": 8.913602984312497
+                },
+                "70": {
+                  "coherence": 0.8965724735194953,
+                  "atlasAlignedAmplitude": 17.09153966989557
+                },
+                "104": {
+                  "coherence": 0.9593249262444914,
+                  "atlasAlignedAmplitude": 15.139516448799409
+                },
+                "174": {
+                  "coherence": 0.8966888587298668,
+                  "atlasAlignedAmplitude": 8.921376298113655
+                },
+                "210": {
+                  "coherence": 0.8776475847440476,
+                  "atlasAlignedAmplitude": 6.008431678858194
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.5091800320206026,
+                "slope": 0.35566401584488627
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.8684786014071344,
+                  "atlasAlignedAmplitude": 8.963846772419698
+                },
+                "70": {
+                  "coherence": 0.9209452514798178,
+                  "atlasAlignedAmplitude": 17.556162791481235
+                },
+                "104": {
+                  "coherence": 0.9272247738979574,
+                  "atlasAlignedAmplitude": 14.63293023263404
+                },
+                "174": {
+                  "coherence": 0.9411222224075881,
+                  "atlasAlignedAmplitude": 9.363454677587875
+                },
+                "210": {
+                  "coherence": 0.8877464341342777,
+                  "atlasAlignedAmplitude": 6.0775690497699735
+                }
+              }
+            }
+          ]
+        },
+        {
+          "p": [
+            402,
+            310,
+            451,
+            347
+          ],
+          "variants": [
+            {
+              "signU": 1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.6989064186118517,
+                "slope": 0.4472600010119827
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.9587772817981342,
+                  "atlasAlignedAmplitude": 8.695590647239502
+                },
+                "70": {
+                  "coherence": 0.9490877790078409,
+                  "atlasAlignedAmplitude": 14.416850317470841
+                },
+                "104": {
+                  "coherence": 0.9570910937855635,
+                  "atlasAlignedAmplitude": 10.775070017891053
+                },
+                "174": {
+                  "coherence": 0.8778791336823394,
+                  "atlasAlignedAmplitude": 8.309197886960272
+                },
+                "210": {
+                  "coherence": 0.6623759908586319,
+                  "atlasAlignedAmplitude": 3.4720449596041973
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.356388753586394,
+                "slope": 0.21817920577478986
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.8617930994486598,
+                  "atlasAlignedAmplitude": 7.815996642481033
+                },
+                "70": {
+                  "coherence": 0.826314674948182,
+                  "atlasAlignedAmplitude": 12.551900095385271
+                },
+                "104": {
+                  "coherence": 0.854648407561751,
+                  "atlasAlignedAmplitude": 9.621755433678931
+                },
+                "174": {
+                  "coherence": 0.7695050280741081,
+                  "atlasAlignedAmplitude": 7.283428102976579
+                },
+                "210": {
+                  "coherence": 0.6296494809096373,
+                  "atlasAlignedAmplitude": 3.3004990166926063
+                }
+              }
+            },
+            {
+              "signU": 1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.498229367119286,
+                "slope": 0.31236739298660154
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.875892623501024,
+                  "atlasAlignedAmplitude": 7.943871688967669
+                },
+                "70": {
+                  "coherence": 0.9090560529864408,
+                  "atlasAlignedAmplitude": 13.808759670045319
+                },
+                "104": {
+                  "coherence": 0.9043298237066782,
+                  "atlasAlignedAmplitude": 10.181076005174619
+                },
+                "174": {
+                  "coherence": 0.8851987971622463,
+                  "atlasAlignedAmplitude": 8.37847910118094
+                },
+                "210": {
+                  "coherence": 0.6854023358432287,
+                  "atlasAlignedAmplitude": 3.592744541330039
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.40141277739056325,
+                "slope": 0.2525737492189275
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.7521476386470236,
+                  "atlasAlignedAmplitude": 6.821571699838605
+                },
+                "70": {
+                  "coherence": 0.7311263305902492,
+                  "atlasAlignedAmplitude": 11.105968388192936
+                },
+                "104": {
+                  "coherence": 0.8295766165853109,
+                  "atlasAlignedAmplitude": 9.339493583162122
+                },
+                "174": {
+                  "coherence": 0.7120641591037091,
+                  "atlasAlignedAmplitude": 6.739745574526475
+                },
+                "210": {
+                  "coherence": 0.6710839798997587,
+                  "atlasAlignedAmplitude": 3.517690529304482
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "web-upper-floor-evening.jpg": {
+      "resolution": [
+        640,
+        360
+      ],
+      "patches": [
+        {
+          "p": [
+            239,
+            312,
+            289,
+            350
+          ],
+          "variants": [
+            {
+              "signU": 1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.7438270273268293,
+                "slope": 0.300463103730596
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.8182654896673505,
+                  "atlasAlignedAmplitude": 2.6111725389704064
+                },
+                "70": {
+                  "coherence": 0.9452555555534241,
+                  "atlasAlignedAmplitude": 8.77954199236081
+                },
+                "104": {
+                  "coherence": 0.8983270437050918,
+                  "atlasAlignedAmplitude": 5.473132941819313
+                },
+                "174": {
+                  "coherence": 0.7839464182342158,
+                  "atlasAlignedAmplitude": 2.464221089523868
+                },
+                "210": {
+                  "coherence": 0.7397567518499127,
+                  "atlasAlignedAmplitude": 2.22382928759555
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.34548673199932395,
+                "slope": 0.14990795258531434
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.663231949828953,
+                  "atlasAlignedAmplitude": 2.1164439613177315
+                },
+                "70": {
+                  "coherence": 0.8044424371245363,
+                  "atlasAlignedAmplitude": 7.471668498194583
+                },
+                "104": {
+                  "coherence": 0.8463798612205956,
+                  "atlasAlignedAmplitude": 5.156640370786429
+                },
+                "174": {
+                  "coherence": 0.6646688529404954,
+                  "atlasAlignedAmplitude": 2.089289480593382
+                },
+                "210": {
+                  "coherence": 0.8413260376547657,
+                  "atlasAlignedAmplitude": 2.529163104324027
+                }
+              }
+            },
+            {
+              "signU": 1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.6072821015858282,
+                "slope": 0.25348898909150236
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.6145432455923425,
+                  "atlasAlignedAmplitude": 1.9610731078892516
+                },
+                "70": {
+                  "coherence": 0.8686926510227018,
+                  "atlasAlignedAmplitude": 8.068425055321452
+                },
+                "104": {
+                  "coherence": 0.8241237981734278,
+                  "atlasAlignedAmplitude": 5.021043437940834
+                },
+                "174": {
+                  "coherence": 0.5938770869101937,
+                  "atlasAlignedAmplitude": 1.8667659014826596
+                },
+                "210": {
+                  "coherence": 0.658780367182406,
+                  "atlasAlignedAmplitude": 1.9804010858564187
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.4736808835033126,
+                "slope": 0.19257949579970696
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.6066648092835126,
+                  "atlasAlignedAmplitude": 1.9359321764930033
+                },
+                "70": {
+                  "coherence": 0.7389719890566959,
+                  "atlasAlignedAmplitude": 6.863578395266014
+                },
+                "104": {
+                  "coherence": 0.8287489589244181,
+                  "atlasAlignedAmplitude": 5.049222618167946
+                },
+                "174": {
+                  "coherence": 0.8268989917212944,
+                  "atlasAlignedAmplitude": 2.5992362321079625
+                },
+                "210": {
+                  "coherence": 0.7876907989654284,
+                  "atlasAlignedAmplitude": 2.3679268407194662
+                }
+              }
+            }
+          ]
+        },
+        {
+          "p": [
+            282,
+            272,
+            312,
+            300
+          ],
+          "variants": [
+            {
+              "signU": 1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.6007189263300657,
+                "slope": 0.2166014827480988
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.7958981716248309,
+                  "atlasAlignedAmplitude": 4.682766806231606
+                },
+                "70": {
+                  "coherence": 0.833309667537088,
+                  "atlasAlignedAmplitude": 5.288942214950866
+                },
+                "104": {
+                  "coherence": 0.8292646815618199,
+                  "atlasAlignedAmplitude": 4.065865326314683
+                },
+                "174": {
+                  "coherence": 0.6736666256690989,
+                  "atlasAlignedAmplitude": 1.3587502308469432
+                },
+                "210": {
+                  "coherence": 0.3981292777740193,
+                  "atlasAlignedAmplitude": 0.6295731281876492
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": 1,
+              "fit": {
+                "correlation": 0.4828536955604112,
+                "slope": 0.17178317461424011
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.8346365647032896,
+                  "atlasAlignedAmplitude": 4.91068900495236
+                },
+                "70": {
+                  "coherence": 0.6832106292736088,
+                  "atlasAlignedAmplitude": 4.33627699237932
+                },
+                "104": {
+                  "coherence": 0.809366157092831,
+                  "atlasAlignedAmplitude": 3.9683033265308367
+                },
+                "174": {
+                  "coherence": 0.48039258171061355,
+                  "atlasAlignedAmplitude": 0.96892662694719
+                },
+                "210": {
+                  "coherence": 0.36889980863261485,
+                  "atlasAlignedAmplitude": 0.5833517389306062
+                }
+              }
+            },
+            {
+              "signU": 1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.4903234512419504,
+                "slope": 0.16467339653589674
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.7410459327137967,
+                  "atlasAlignedAmplitude": 4.360036772695161
+                },
+                "70": {
+                  "coherence": 0.6652301082374693,
+                  "atlasAlignedAmplitude": 4.222156227362973
+                },
+                "104": {
+                  "coherence": 0.8171029141141278,
+                  "atlasAlignedAmplitude": 4.006236465141982
+                },
+                "174": {
+                  "coherence": 0.721409971259618,
+                  "atlasAlignedAmplitude": 1.455046053395807
+                },
+                "210": {
+                  "coherence": 0.19361702978396392,
+                  "atlasAlignedAmplitude": 0.3061721051840865
+                }
+              }
+            },
+            {
+              "signU": -1,
+              "signV": -1,
+              "fit": {
+                "correlation": 0.5520195424854683,
+                "slope": 0.1935098575467171
+              },
+              "frequency": {
+                "34": {
+                  "coherence": 0.8292195506448179,
+                  "atlasAlignedAmplitude": 4.878817322711759
+                },
+                "70": {
+                  "coherence": 0.761301258168723,
+                  "atlasAlignedAmplitude": 4.831911256381242
+                },
+                "104": {
+                  "coherence": 0.8505035298139548,
+                  "atlasAlignedAmplitude": 4.169998902239534
+                },
+                "174": {
+                  "coherence": 0.6212914257416657,
+                  "atlasAlignedAmplitude": 1.2531122011740732
+                },
+                "210": {
+                  "coherence": 0.3753940197530349,
+                  "atlasAlignedAmplitude": 0.593621219319121
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
