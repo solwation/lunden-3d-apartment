@@ -1,6 +1,6 @@
 """#2287: footsteps, wind and the outdoor ambient bed as procedural MetaSounds, built from the web's own parameters.
 
-    run-python.ps1 tools/unreal-engine/python/build_audio.py [--force | --check]
+    run-python.ps1 tools/unreal-engine/python/build_audio.py [--force | --check | --component-only]
 
 Assets (one owner, #2287), all in /Game/Lunden/Audio/:
   SC_LundenMaster        SoundClass, the project's root: the menu's Huvudvolym (ui-extensions.json audio.master)
@@ -10,6 +10,7 @@ Assets (one owner, #2287), all in /Game/Lunden/Audio/:
   MS_LundenStep_<p>      one-shot MetaSound per footstep profile p of src/config.js FOOTSTEPS.profiles (wood = parquet,
                          hard = tile/paving/stone, grass, gravel, and the variants stair, wet, snow, snowCold, leaves):
                          src/footsteps.js synthFootstep (a gliding sine body plus low-passed noise, crackle, partial)
+  ATT_LundenPeerStep     localized remote footsteps with distance, room send and doorway occlusion (#2335)
   MS_LundenWindowWind    one localized wind loop per opening sash, with ATT_LundenWindowWind
   MS_LundenWind          looping MetaSound: src/audio.js sfx.windBed (one noise, low-pass body + band-pass rustle/whistle)
   MS_LundenAmbience      looping MetaSound: river babble, city hum and the rain hiss/roof/metal/leaves/water of sfx.rain
@@ -30,7 +31,8 @@ it with the web's own answers stored in audio-params.json.
 
 A run whose inputs (audio-params.json, the tree feet, this script) match the hash on BPC_LundenAudio saves nothing.
 --force rebuilds anyway; --check verifies without saving. Ends with LUNDEN_AUDIO_OK.
-Take `git lfs lock` on every Audio/*.uasset before a run that may save.
+--component-only reuses the saved sounds and effects, rebuilding only BPC_LundenAudio and ATT_LundenPeerStep.
+Take `git lfs lock` on the Audio/*.uasset files the selected build writes.
 """
 import ast
 import hashlib
@@ -41,6 +43,7 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).parent))
+import peer_audio
 import window_audio
 import weather_audio  # noqa: E402  #2402: thunder and the strike clock
 import player_parts as pp  # noqa: E402  graph helpers shared with the player (#2300)
@@ -82,7 +85,7 @@ def step_names(P):
 def asset_paths(P):
     return ([f"{DIR}/{n}" for n in CLASSES] + [f"{DIR}/MS_LundenStep_{p}" for p in step_names(P)]
             + [DIR + "/MS_LundenWind", DIR + "/MS_LundenAmbience", window_audio.SOUND, window_audio.ATTENUATION,
-               weather_audio.SOUND]
+               weather_audio.SOUND, peer_audio.ATTENUATION]
             + [f"{DIR}/RE_Lunden{z.capitalize()}" for z in ZONES] + [COMPONENT])
 
 
@@ -645,13 +648,14 @@ def component_variables(bp, sound_type, reverb_type):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
 
 
-def build_component(P, trees, sounds, wind, bed, reverbs, sashes):
-    bp = pp.fresh_component(COMPONENT, FUNCTIONS + window_audio.FUNCTIONS + weather_audio.FUNCTIONS)
+def build_component(P, trees, sounds, wind, bed, reverbs, sashes, peer_step_att):
+    bp = pp.fresh_component(COMPONENT, FUNCTIONS + window_audio.FUNCTIONS + weather_audio.FUNCTIONS + peer_audio.FUNCTIONS)
     sound_type = BP.get_object_reference_type(u.SoundBase.static_class())
     reverb_type = BP.get_object_reference_type(u.ReverbEffect.static_class())
     component_variables(bp, sound_type, reverb_type)
     window_audio.variables(bp, pp, sound_type)
     weather_audio.variables(bp, pp, sound_type)
+    peer_type = peer_audio.variables(bp)
     me = pp.class_path(COMPONENT)
     step_cls = pp.class_path(STEP_SURFACE)
     sky_cls = pp.class_path(SKY)
@@ -892,6 +896,8 @@ def build_component(P, trees, sounds, wind, bed, reverbs, sashes):
         for var, param in names:
             g.run("AudioComponent:SetFloatParameter", target=g.get(audio), InName=param, InFloat=g.get(var))
 
+    peer_audio.graphs(bp, me, P, peer_type, STEP_SURFACE)
+
     ev = pp.events(bp)
     pp.event(ev, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     ev.set("HaveLast", False)
@@ -905,10 +911,12 @@ def build_component(P, trees, sounds, wind, bed, reverbs, sashes):
     ev.run(me + ":PushBed")
     tick = pp.event(ev, bp, "AddEvent|EventTick", "ReceiveTick", 900)
     ev.run(me + ":UpdateSteps")
+    ev.run(me + ":UpdatePeerSteps", Seconds=pp.out(tick, "DeltaSeconds"))
     weather_audio.tick(ev, me, pp.out(tick, "DeltaSeconds"))
     ev.set("UpdateT", ev.op("Add_DoubleDouble", A=ev.get("UpdateT"), B=pp.out(tick, "DeltaSeconds")))
     ev.branch(ev.op("GreaterEqual_DoubleDouble", A=ev.get("UpdateT"), B=ev.get("Every")))
     ev.set("UpdateT", 0.0)
+    ev.run(me + ":PrunePeerSteps")
     ev.run(me + ":UpdateBeds")
     ev.run(me + ":PushWind")
     ev.run(me + ":PushBed")
@@ -917,6 +925,9 @@ def build_component(P, trees, sounds, wind, bed, reverbs, sashes):
     defaults(bp, P, trees, sounds, wind, bed, reverbs)
     window_audio.defaults(u.get_default_object(bp.generated_class()), sashes, ASSETS.load_asset)
     weather_audio.defaults(u.get_default_object(bp.generated_class()), P, ASSETS.load_asset)
+    d = u.get_default_object(bp.generated_class())
+    d.set_editor_property("PeerStepAttenuation", peer_step_att)
+    d.set_editor_property("PeerStepVoiceEnds", [0.0] * P["peerSteps"]["voices"])
     return bp
 
 
@@ -972,6 +983,7 @@ def spec_hash(P, trees, sashes):
     h.update(json.dumps(P, sort_keys=True).encode())
     h.update(json.dumps(trees).encode())
     h.update(Path(window_audio.__file__).read_bytes().replace(b"\r\n", b"\n"))
+    h.update(Path(peer_audio.__file__).read_bytes().replace(b"\r\n", b"\n"))
     h.update(Path(weather_audio.__file__).read_bytes().replace(b"\r\n", b"\n"))
     h.update(json.dumps(sashes).encode())
     return h.hexdigest()
@@ -985,6 +997,12 @@ def check(P, want):
     have = ASSETS.get_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG)
     if have != want or stamp != want:
         raise RuntimeError(f"build_audio --check: {COMPONENT} was built from other inputs ({have} != {want}); rebuild")
+    att = ASSETS.load_asset(peer_audio.ATTENUATION).get_editor_property("attenuation")
+    for name, value in peer_audio.attenuation_settings(P).items():
+        actual = att.get_editor_property(name)
+        matches = math.isclose(actual, value, abs_tol=0.000001) if isinstance(value, float) else actual == value
+        if not matches:
+            raise RuntimeError(f"build_audio --check: {peer_audio.ATTENUATION} {name} is {actual}, expected {value}")
     classes = {n: ASSETS.load_asset(f"{DIR}/{n}") for n in CLASSES}
     for name, (parent, _) in CLASSES.items():
         got = classes[name].get_editor_property("parent_class")
@@ -1019,20 +1037,32 @@ def main(argv):
         u.log("LUNDEN_AUDIO_OK")
         return
     u.log(f"LUNDEN_AUDIO rebuilding (stamp {'matches' if stamp == want else 'differs'}, assets {'present' if present else 'missing'})")
-    if not ASSETS.does_asset_exist(STEP_SURFACE) or not ASSETS.does_asset_exist(SKY):
-        raise RuntimeError("build_audio needs #2300's BPC_LundenStepSurface and #2283's BP_LundenSky")
-    classes = build_classes()
-    reverbs = build_reverbs(P)
-    sounds, wind, bed = build_metasounds(P, classes)
+    prerequisites = [STEP_SURFACE, SKY, peer_audio.PEER, peer_audio.RECEIVER]
+    missing = [path for path in prerequisites if not ASSETS.does_asset_exist(path)]
+    if missing:
+        raise RuntimeError(f"build_audio: missing player, lighting or network prerequisites: {missing}")
+    if "--component-only" in flags:
+        missing = [path for path in asset_paths(P)
+                   if path not in (COMPONENT, peer_audio.ATTENUATION) and not ASSETS.does_asset_exist(path)]
+        if missing:
+            raise RuntimeError(f"build_audio --component-only: rebuild the missing audio dependencies first: {missing}")
+        sounds = {name: ASSETS.load_asset(f"{DIR}/MS_LundenStep_{name}") for name in step_names(P)}
+        wind = ASSETS.load_asset(DIR + "/MS_LundenWind")
+        bed = ASSETS.load_asset(DIR + "/MS_LundenAmbience")
+        reverbs = [ASSETS.load_asset(f"{DIR}/RE_Lunden{zone.capitalize()}") for zone in ZONES]
+    else:
+        classes = build_classes()
+        reverbs = build_reverbs(P)
+        sounds, wind, bed = build_metasounds(P, classes)
     if "--metasounds-only" in flags:
         u.log("LUNDEN_AUDIO_OK metasounds only")
         return
-    bp = build_component(P, trees, sounds, wind, bed, reverbs, sashes)
+    att = peer_audio.build_asset(P, load_or_create, save)
+    bp = build_component(P, trees, sounds, wind, bed, reverbs, sashes, att)
     ASSETS.set_metadata_tag(bp, SPEC_TAG, want)
     save(bp)
-    STAMP.write_text(json.dumps({"spec": want, "about": "build_audio.py input hash (#2287)"}, indent=1) + "\n", encoding="utf-8")
-    u.log(f"LUNDEN_AUDIO built {len(asset_paths(P))} assets: {len(sounds)} step MetaSounds ({', '.join(sounds)}), "
-          f"wind, ambience, thunder, {len(classes)} sound classes, {len(reverbs)} reverbs, BPC_LundenAudio with {len(trees)} trees")
+    STAMP.write_text(json.dumps({"spec": want, "about": "build_audio.py input hash (#2287, #2335)"}, indent=1) + "\n", encoding="utf-8")
+    u.log(f"LUNDEN_AUDIO built BPC_LundenAudio with {len(sounds)} step sounds, {len(reverbs)} reverbs and {len(trees)} trees")
     u.log("LUNDEN_AUDIO_OK")
 
 

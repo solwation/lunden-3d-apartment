@@ -32,6 +32,7 @@ globalThis.window ??= globalThis; globalThis.localStorage ??= { getItem: () => n
 const src = (f) => pathToFileURL(path.join(root, 'src', f)).href;
 const C = await import(src('config.js'));
 const { pickStep } = await import(src('footsteps.js'));
+const { distanceGain } = await import(src('spatialsound.js'));
 const { gustAt, windStrength, windSoundParams } = await import(src('windsound.js'));
 const { riverBabbleParams, trafficLevel, cityHumParams, distToPolyline } = await import(src('ambientbed.js'));
 const { rainSurfaceMix } = await import(src('rainsurface.js'));
@@ -174,6 +175,30 @@ const leaves = {};
 for (let m = 1; m <= 12; m++) leaves[m] = C.SEASON.trees[m]?.[3] ?? 1;
 const RR = C.ROOM_REVERB;
 
+// Record the actual web panner rather than duplicating its settings here.
+recorder.nodes.length = 0;
+if (!audio.sfx.playAt({ x: 1, y: 0, z: 0 }, 'step')) throw new Error('export-audio: cannot capture the peer step');
+const panner = recorder.nodes.find((n) => n.kind === 'panner');
+if (panner?.distanceModel !== 'inverse' || panner.panningModel !== 'equalpower') {
+  throw new Error('export-audio: review native peer attenuation for the new web panner');
+}
+const minGain = /if \(k < ([\d.]+) \|\| !voices\.take/.exec(fs.readFileSync(path.join(root, 'src/audio.js'), 'utf8'));
+if (!minGain) throw new Error('export-audio: missing Web Audio peer voice admission rule');
+const peerSteps = {
+  source: 'src/audio.js playAt/out; src/config.js SOUNDS, OCCLUSION, FOOTSTEPS.voiceDuration',
+  range: C.SOUNDS.range.step,
+  gain: C.SOUNDS.gain.step,
+  minGain: Number(minGain[1]),
+  stride: C.SOUNDS.stride,
+  voices: C.SOUNDS.maxVoices,
+  duration: F.voiceDuration,
+  refDistance: panner.refDistance,
+  rolloff: panner.rolloffFactor,
+  door: C.OCCLUSION.door,
+  openDoor: C.OCCLUSION.openDoor,
+  cases: [-1, 0, 1, 3, 10, 20, 23, 25, 30].map((distance) => [distance, distanceGain(distance, C.SOUNDS.range.step) * C.SOUNDS.gain.step]),
+};
+
 const params = round({
   formatVersion: 1,
   kind: 'lunden-audio-params',
@@ -182,6 +207,7 @@ const params = round({
   units: 'web units: metres, seconds, Hz, linear gain; `unreal` arrays are centimetres on Unreal axes (coordinates.mjs)',
   masterGain: C.AUDIO_MASTER_GAIN,
   footsteps,
+  peerSteps,
   pickStep: {
     source: 'src/footsteps.js pickStep(stepInfo, { snow, wet, temp, month })',
     columns: ['surface', 'where', 'road', 'stairs', 'wet', 'month', 'snow', 'temp', 'profile'],

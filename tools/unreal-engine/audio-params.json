@@ -120,6 +120,70 @@
   "teleport": 0.5,
   "source": "src/config.js FOOTSTEPS, PLAYER.strideWalk/strideRun; src/footsteps.js synthFootstep; src/main.js footsteps()"
  },
+ "peerSteps": {
+  "source": "src/audio.js playAt/out; src/config.js SOUNDS, OCCLUSION, FOOTSTEPS.voiceDuration",
+  "range": 25,
+  "gain": 0.7,
+  "minGain": 0.01,
+  "stride": {
+   "walk": 0.62,
+   "run": 0.95,
+   "runSpeed": 3.6,
+   "minSpeed": 0.5,
+   "maxSpeed": 8,
+   "maxClimb": 1.5
+  },
+  "voices": 8,
+  "duration": 0.28,
+  "refDistance": 1.2,
+  "rolloff": 1.2,
+  "door": {
+   "db": 6,
+   "hz": 2200
+  },
+  "openDoor": {
+   "db": 1.2,
+   "hz": 9000
+  },
+  "cases": [
+   [
+    -1,
+    0
+   ],
+   [
+    0,
+    0.7
+   ],
+   [
+    1,
+    0.64512
+   ],
+   [
+    3,
+    0.54208
+   ],
+   [
+    10,
+    0.252
+   ],
+   [
+    20,
+    0.028
+   ],
+   [
+    23,
+    0.00448
+   ],
+   [
+    25,
+    0
+   ],
+   [
+    30,
+    0
+   ]
+  ]
+ },
  "pickStep": {
   "source": "src/footsteps.js pickStep(stepInfo, { snow, wet, temp, month })",
   "columns": [

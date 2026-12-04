@@ -1233,6 +1233,17 @@ sound classes of the three `volumes` rows of `ui-extensions.json`.
   The inverse attenuation matches the web's 1.2 m reference distance and 1.2 rolloff up to Unreal's 50.2 m cull
   distance. `test_window_audio.py` exercises two sashes in the composed map and changes the sky's wind. Running
   it with the silent mixer settings from `test_audio_render.py` also checks live voice identity and position.
+- **Remote footsteps** (#2335, `peer_audio.py`). The primary player's audio component follows the position of each
+  figure from the existing snapshot receiver. Walking and running use the web's stride thresholds. Crouched, resting
+  and away figures are silent, as are teleport-like motion and steep vertical motion. The existing surface sensor
+  picks the step at the remote figure's feet. `ATT_LundenPeerStep` gives the mono MetaSound its position, Web Audio's
+  inverse distance curve, and a send to the listener's selected room. Distance fading, voice admission and the
+  eight-voice cap come from `SOUNDS`. The collision trace gives a closed leaf the web's 6 dB / 2.2 kHz setting.
+  A clear path through an open leaf plays at full level. For a directly left source the component moves only the
+  playback origin forward by 0.1% of the listener distance to compensate for Unreal 5.8.4's zero-projection panning
+  behavior. Surface and gain use the foot position. The stock occlusion trace uses the playback origin. Distinct acoustics for walls,
+  slabs and façades and the web's light open-door filter remain separate work. The stride survives short pauses between
+  receiver snapshots and resets when the figure stops.
 - **Hail and thunder** (#2402, `weather_audio.py`). Hail is weather.js's rain sound for the kind `hail`: the same
   rain path of `MS_LundenAmbience`, `hail.loud` (1.6) times louder and low-passed at `hail.cutoff` (9 kHz) outdoors;
   indoors it keeps the rain's 0.3 and 900 Hz. Thunder is `MS_LundenThunder`, one one-shot MetaSound of `sfx.thunder`:
@@ -1282,17 +1293,21 @@ sound classes of the three `volumes` rows of `ui-extensions.json`.
   Blueprint, a pure node runs again for every reader, so the moved distance is stored before `LastPos` moves on. A PIE
   test sets component variables with `PropertyAccessChangeNotifyMode.NEVER`, because the editor's change notification
   rebuilds the actor's components and leaves a stale copy.
-- **Not ported:** snow-cover and temperature steps (#2331), other
-  players' steps, landing sounds (#2293), music, radios and animals (later), sound occlusion (#2181; the window voices
-  are positioned but, like the web's, never occluded) and the playroom zone.
+- **Remaining audio work** includes snow-cover and temperature steps (#2331), landing sounds (#2293), music, radios,
+  animals, the playroom zone and the rest of the web's acoustic-cell behavior (#2181). The positioned window voices
+  use the wind model through each open sash.
 
 ```text
 THREE_DIR=<node_modules/three> node tools/unreal-engine/export-audio.mjs [--check]
 git lfs lock unreal/Lunden/Content/Lunden/Audio/<every .uasset>
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_audio.py [--force | --check]
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_audio.py [--force | --check | --component-only]
 copy tools\unreal-engine\tests\test_audio.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_audio
 ```
+
+`--component-only` reuses the saved sounds and effects. It writes `BPC_LundenAudio.uasset` and
+`ATT_LundenPeerStep.uasset`, so take those two LFS locks before this build. The step surface, sky and #2292's
+peer receiver and figure classes must already exist.
 
 A new or changed `player-extensions.json` row needs `build_player.py`, and a changed `volumes` class needs `build_ui.py`
 twice (each with its own LFS locks).
@@ -1311,6 +1326,17 @@ window voice is heard from the wrong place (#2320 measured it 19 dB low and pann
 ```text
 UnrealEditor-Cmd.exe <uproject> -EnablePlugins=PythonAutomationTest "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_audio_render; Quit" "-TestExit=Automation Test Queue Empty" -unattended -nosplash -nop4 -RenderOffScreen -dpcvars=au.LinearGainScalarForFinalOutut=0 -ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0 -ini:EditorPerProjectUserSettings:[/Script/UnrealEd.LevelEditorMiscSettings]:bAllowBackgroundAudio=True
 python3 tools/unreal-engine/tests/audio-render-compare.py unreal/Lunden/Saved/audio-render <out>
+```
+
+Copy `tests/test_peer_audio.py` to `Content/Python` and run the same silent mixer command with
+`Editor.Python.Lunden.test_peer_audio`. It drives synthetic snapshot rows through the installed receiver in the
+composed map and measures positioned steps through the real L1007 door. The test saves three takes per case and
+their listener/source coordinates to `Saved/peer-audio`. Serve the web checkout locally with `node_modules/three`
+available and run the equivalent Web Audio renders at the Windows positions:
+
+```text
+tools/browsertest.sh node tools/unreal-engine/tests/peer-audio-browser.cjs <base URL> <Saved/peer-audio/render-params.json> <Import/measurements.json> <web.json>
+python3 tools/unreal-engine/tests/peer-audio-compare.py <Saved/peer-audio> <web.json> <comparison.json>
 ```
 
 **Results (2026-11-21, UE 5.8.4).** All pure functions agree with the web's answers: 1,152 pickStep cases exactly and
