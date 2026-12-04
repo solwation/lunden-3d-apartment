@@ -1,4 +1,5 @@
 [
+  {"id": 1810, "date": "2026-12-04", "text": "Dagsljuset hos grannarna ger nu tydligare fönsterljus och väggskuggor i Unreal-versionen för Windows.", "issues": [2606]},
   {"id": 1809, "date": "2026-12-04", "text": "I Unreal-versionen för Windows hörs andra spelares fotsteg från deras håll och dämpas med avstånd och stängda dörrar.", "issues": [2335]},
   {"id": 1808, "date": "2026-12-04", "text": "Golv och trappsteg hos grannarna har nu trestavig ekparkett i Unreal-versionen för Windows.", "issues": [2605]},
   {"id": 1807, "date": "2026-12-04", "text": "I Unreal-versionen för Windows sparas flyttade föremål och föremålet i handen för varje spelare.", "issues": [2626]},
