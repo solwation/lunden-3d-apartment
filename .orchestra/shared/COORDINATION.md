@@ -21,7 +21,7 @@ work](ORCHESTRA.md#resume-unfinished-work-first), then dispatches.
 | Integration-ready | Finished implementation handed to its integration owner; retains ownership, takes no worker slot and is not dispatchable to another worker |
 | Integration queue | Documented handoffs/PRs awaiting their named integration owner; separate from the backlog for new workers |
 | Slot | One active worker within host capacity; helpers, reviewers and a conductor implementing or integrating each take one; waiting handoffs take none |
-| Dynamic capacity | Active capacity evaluated between dispatches under [the smallest useful team](ORCHESTRA.md#choose-the-smallest-useful-team); the host capacity is a ceiling |
+| Dynamic capacity | Active capacity evaluated before each dispatch under [the smallest useful team](ORCHESTRA.md#choose-the-smallest-useful-team), by default with [`scripts/capacity.py`](scripts/capacity.py); the host capacity is a ceiling |
 | Integration owner | The one agent that combines, publishes and closes an issue's delivery |
 | Resolved | Closed by this session after its change reached main (or merged, in PR mode); the idle watch counts from the latest such closure |
 | Drain | Nothing is startable, no worker is active and no owned handoff can be integrated now |

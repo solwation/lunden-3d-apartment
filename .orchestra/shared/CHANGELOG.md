@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## 0.17.0 — 2026-12-04
+
+- Capacity can now follow the computer's load: the new
+  [`scripts/capacity.py`](scripts/capacity.py) measures the whole machine (on Windows,
+  natively or from WSL through `powershell.exe`, the CPU share over a few samples and
+  free memory through non-localized CIM classes; on Linux, WSL and macOS the load
+  average per core and available memory) and prints the slots allowed now, from 1 to
+  the host ceiling, with the measured values and the deciding limit. Defaults: CPU
+  under 50/70/85 % gives full/−1/−2 slots, free memory steps 30/20/12 % and
+  6/4/2.5 GB; an unreadable source is skipped and a total failure gives `--fallback`
+  (default 2, never above the ceiling). ORCHESTRA.md *Choose the smallest useful
+  team* and COORDINATION.md *Dynamic capacity* make it the default evaluation: run it
+  before every new dispatch, start another agent only while fewer than its result are
+  active, never stop a running agent because the number fell, and note the measured
+  line in the status comment when it holds back or widens a dispatch. A host may opt
+  out or name its own measurement. **Consumer hosts:** to switch, change the
+  Capacity setting in `.orchestra/project.md` from a fixed number `N` to
+  `auto (ceiling N)`, adding threshold overrides (`--cpu`, `--mem-percent`,
+  `--mem-gb`, `--fallback`) only if the defaults do not fit; with the ceiling at the
+  old number, a failed measurement never allows more agents than before. A plain
+  number stays a fixed limit. This repository's AI.md uses `auto (ceiling 2)` (#96).
+
 ## 0.16.0 — 2026-12-04
 
 - Rules restated across the always-read core now live in one place: dynamic capacity
