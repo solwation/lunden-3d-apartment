@@ -1,0 +1,23 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "shots": {
+    "01-before": [
+      1280,
+      720
+    ],
+    "02-arrival": [
+      1280,
+      720
+    ],
+    "03-departure": [
+      1280,
+      720
+    ]
+  },
+  "arrival": "Åsa, Bo och Cia kom in i spelet",
+  "departure": "Åsa lämnade spelet",
+  "worldMovementCm": 18.822,
+  "offlineRemoval": true,
+  "localExpiry": true
+}

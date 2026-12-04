@@ -84,7 +84,18 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
     readonly Queue<string> events = new();
     long eventNumber;
     readonly SharedRoom shared = new();
+    readonly RoomNotices notices = new();
     RoomClock? clock;
+
+    internal string? NoticePacket()
+    {
+        lock (gate)
+        {
+            string? notice = ownId.Length != 0 && Active() != null ? notices.Read(Environment.TickCount64) : null;
+            return notice == null ? null : PresencePacket.EncodeName(notice);
+        }
+    }
+
     internal string? ClockPacket() { lock (gate) return clock?.Packet(); }
     internal void OfferShared(string packet)
     {
@@ -140,9 +151,17 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
         }
     }
 
-    internal void Away() { lock (gate) { if (frame != null) generation++; frame = null; peers.Clear(); events.Clear(); shared.Reset(); ownId = ""; } }
+    internal void Away()
+    {
+        lock (gate)
+        {
+            if (frame != null) generation++;
+            frame = null;
+            ClearPeers();
+        }
+    }
     PresenceFrame? Active() { lock (gate) return Environment.TickCount64 - touched < MissingGameMs && Environment.TickCount64 - changed < StillnessMs ? frame : null; }
-    void ClearPeers() { lock (gate) { peers.Clear(); events.Clear(); shared.Reset(); ownId = ""; } }
+    void ClearPeers() { lock (gate) { peers.Clear(); events.Clear(); shared.Reset(); notices.Reset(); ownId = ""; } }
 
     internal static string EventPayload(JsonElement message)
     {
@@ -198,13 +217,28 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
             switch (kind)
             {
                 case "w":
-                    peers.Clear(); ownId = id;
+                    peers.Clear(); notices.Reset(); ownId = id;
                     if (m.TryGetProperty("ps", out var list) && list.ValueKind == JsonValueKind.Array)
                         foreach (var row in list.EnumerateArray())
                             if (row.TryGetProperty("i", out var i) && i.ValueKind == JsonValueKind.String) Upsert(i.GetString()!, row);
                     break;
-                case "s": case "j": Upsert(id, m); break;
-                case "x": peers.Remove(id); break;
+                case "s":
+                    Upsert(id, m);
+                    break;
+                case "j":
+                    bool known = peers.ContainsKey(id);
+                    Upsert(id, m);
+                    if (!known && ownId.Length != 0 && id != ownId && peers.TryGetValue(id, out var arrival))
+                        notices.Joined(arrival.Name, Environment.TickCount64);
+                    break;
+                case "x":
+                    if (peers.Remove(id, out var departure) && ownId.Length != 0 && id != ownId)
+                    {
+                        bool confirmed = m.TryGetProperty("aw", out var aw) && aw.ValueKind == JsonValueKind.Number &&
+                                         aw.TryGetInt32(out int away) && away == 1;
+                        notices.Left(departure.Name, confirmed, Environment.TickCount64);
+                    }
+                    break;
             }
         }
     }
