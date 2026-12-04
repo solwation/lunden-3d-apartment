@@ -40,6 +40,13 @@
     },
     {
       "target": "character",
+      "name": "Football",
+      "class": "/Game/Lunden/Football/BPC_LundenFootball.BPC_LundenFootball_C",
+      "owner": "#2351",
+      "what": "plays and scores a local rolling football on the campus pitch (src/football.js, build_football.py)"
+    },
+    {
+      "target": "character",
       "name": "Gamepad",
       "class": "/Game/Lunden/Player/BPC_LundenGamepad.BPC_LundenGamepad_C",
       "owner": "#2334",

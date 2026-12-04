@@ -1,0 +1,79 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "measuringGate": true,
+  "ordinaryCarryE": true,
+  "occupiedHandGate": true,
+  "goal": [
+    0,
+    1
+  ],
+  "dribbleCm": 33.06972172516123,
+  "normalEAndClick": true,
+  "weakerPassSpeedCms": 683.9999999999998,
+  "firstShotTravelCm": 102.59927489677057,
+  "goalTravelCm": 1270.004421180714,
+  "goalTrace": [
+    {
+      "seconds": 0.0,
+      "forwardCm": 100.00565842732794,
+      "sideCm": -126.9224240276053,
+      "forwardCms": 1275.5370736585344,
+      "sideCms": 147.17735465289303,
+      "accumulator": 0.008111203163862225,
+      "resetAt": 0.0,
+      "score": [
+        0,
+        0
+      ]
+    },
+    {
+      "seconds": 0.35614559799432755,
+      "forwardCm": 545.966797918597,
+      "sideCm": -75.46536947092318,
+      "forwardCms": 1204.011630275814,
+      "sideCms": 138.92441887796429,
+      "accumulator": 0.004256801158189756,
+      "resetAt": 0.0,
+      "score": [
+        0,
+        0
+      ]
+    },
+    {
+      "seconds": 0.7109358981251717,
+      "forwardCm": 954.8539159231559,
+      "sideCm": -28.286086624248128,
+      "forwardCms": 1134.4730047648359,
+      "sideCms": 130.90073131900573,
+      "accumulator": 0.00904710128903385,
+      "resetAt": 0.0,
+      "score": [
+        0,
+        0
+      ]
+    },
+    {
+      "seconds": 0.942367397248745,
+      "forwardCm": 1258.4999999772544,
+      "sideCm": 1.2692307666038687,
+      "forwardCms": 0.0,
+      "sideCms": 0.0,
+      "accumulator": 0.0004786004126071403,
+      "resetAt": 7.001947712898255,
+      "score": [
+        0,
+        1
+      ]
+    }
+  ],
+  "goalReset": true,
+  "outReset": true,
+  "ballViewport": [
+    1280,
+    720
+  ],
+  "goalViewport": [
+    1280,
+    720
+  ]
+}

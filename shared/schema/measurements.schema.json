@@ -435,6 +435,32 @@
             } }
           }
         },
+        "football": {
+          "type": "object", "additionalProperties": false,
+          "description": "#2351: the campus football mesh, rolling-ball settings and pitch axes for the local Unreal game.",
+          "required": ["version", "ball", "pitch", "play", "source"],
+          "properties": {
+            "version": { "const": 1 },
+            "ball": { "type": "object", "additionalProperties": false, "required": ["zone", "node", "radiusCm", "homeCm"],
+              "properties": { "zone": { "const": "campus-football-ball" }, "node": { "const": "campus_football_ball" },
+                "radiusCm": { "type": "number", "exclusiveMinimum": 0 }, "homeCm": { "$ref": "#/$defs/vec3" } } },
+            "pitch": { "type": "object", "additionalProperties": false,
+              "required": ["centreCm", "side", "forward", "halfWidthCm", "halfLengthCm", "runoffCm", "goalHalfOpeningCm", "goalDepthCm", "drawDistanceCm"],
+              "properties": { "centreCm": { "$ref": "#/$defs/vec3" }, "side": { "$ref": "#/$defs/vec3" }, "forward": { "$ref": "#/$defs/vec3" },
+                "halfWidthCm": { "type": "number", "exclusiveMinimum": 0 }, "halfLengthCm": { "type": "number", "exclusiveMinimum": 0 },
+                "runoffCm": { "type": "number", "exclusiveMinimum": 0 }, "goalHalfOpeningCm": { "type": "number", "exclusiveMinimum": 0 },
+                "goalDepthCm": { "type": "number", "exclusiveMinimum": 0 }, "drawDistanceCm": { "type": "number", "exclusiveMinimum": 0 } } },
+            "play": { "type": "object", "additionalProperties": false,
+              "required": ["footAheadCm", "reachCm", "speedsCm", "decelerationCm", "stopSpeedCm", "stepSeconds", "goalResetSeconds", "outResetSeconds", "maxGoals"],
+              "properties": { "footAheadCm": { "type": "number", "exclusiveMinimum": 0 }, "reachCm": { "type": "number", "exclusiveMinimum": 0 },
+                "speedsCm": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "exclusiveMinimum": 0 } },
+                "decelerationCm": { "type": "number", "exclusiveMinimum": 0 }, "stopSpeedCm": { "type": "number", "exclusiveMinimum": 0 },
+                "stepSeconds": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.1 },
+                "goalResetSeconds": { "type": "number", "exclusiveMinimum": 0 }, "outResetSeconds": { "type": "number", "exclusiveMinimum": 0 },
+                "maxGoals": { "type": "integer", "minimum": 1 } } },
+            "source": { "type": "string" }
+          }
+        },
         "bestiary": {
           "type": "object", "additionalProperties": false,
           "description": "#2347: web catalogue details and observation settings for the living courtyard cat's Unreal bestiary entry.",

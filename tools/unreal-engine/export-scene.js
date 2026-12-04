@@ -1400,6 +1400,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const { clubhouseMeasurements } = await import('./export-clubhouse.js');
     measurements.interaction.clubhouse = clubhouseMeasurements();
   }
+  if (campus) {
+    const { FOOTBALL_BALL_ZONE, exportFootballBall, footballMeasurements } = await import('./export-football.js');
+    const { root, triangles } = exportFootballBall(FORMAT_VERSION, nameInteractionMaterial);
+    await writeInteractionZone({ root, zone: FOOTBALL_BALL_ZONE, triangles, what: 'the web football ball used by the local campus game' });
+    measurements.interaction.football = footballMeasurements(world.football);
+  }
   return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, atoms: atoms.length, split, unassigned, player: playerReport } };
 }
 
