@@ -870,10 +870,10 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   the controller's `UseDoor` and `BPC_LundenRest.Use`; when it answers Used neither a door nor a seat reacts. Empty hand:
   the grab box under the view (`build_interaction.py`, tag `carry:<id>`). Full hand: home when the view is on its home,
   else the nearest top, else the floor of the flat, on the web's 5 / 10 cm grid and 45° turn, not past the first thing hit.
-  The held thing hangs on the player camera manager. Not done: five places (#2614), storage (#2615), sharing (#2616),
-  outdoors, the ghost preview and R turn, throwing the ball, the remote's buttons (#2354), saving what is held (#2336).
-  Build order: `build_hand.py`, `build_gamepad.py`, `build_player.py`, `build_interaction.py`, `build_ui.py` (two runs).
-  `test_hand` takes, holds, puts home, puts down and takes again.
+  The held thing hangs on the player camera manager. Placements and the hand are saved per profile (#2626).
+  Build order: `build_save.py`, `build_hand.py`, `build_gamepad.py`, `build_player.py`, `build_interaction.py`,
+  `build_ui.py` (two runs). `test_hand` checks taking, holding and placing items. `test_home_save` checks
+  the layout and hand across restarts and profile changes.
 - **`BPC_LundenRest`** (character, row `Rest`). E calls `Use()`. When the player is not resting, `PickSpot()` takes the
   spot whose aim point lies nearest the view ray: within `Reach` (`HOLD.reach`, 220 cm), within `PickRadius` of the ray
   and not behind the first thing a visibility trace hits. `BeginRest` then stops walking and collision and glides the
@@ -1019,7 +1019,8 @@ In the editor it is `unreal/Lunden/Saved/SaveGames/LundenSave.sav`. #2288 owns `
 `tests/test_save.py`, `tests/save-v0.sav` and the `Save` row of `player-extensions.json`.
 
 - **`SG_LundenSave`** (SaveGame): `SaveVersion`, `PlayerName`, `PlayerId`, `LookCode`, `PlaceMap`, `PlaceLocation`
-  (cm), `PlaceRotation` (the control rotation: pitch and yaw) and `Settings` (string → string).
+  (cm), `PlaceRotation` (the control rotation: pitch and yaw), `Settings` (string → string), `HomeTransforms`
+  (level and item id → world transform), and `HandItems` (level → item id).
 - **`BFL_LundenSave`** (function library) is the interface for other areas: #2286 uses `GetSetting(Key, Default) →
   Value, Found` and `SetSetting(Key, Value)`, #2291 `GetLookCode`/`SetLookCode`, #2292 `GetPlayerName`/`SetPlayerName`
   and `GetPlayerId`. Every call reads the slot and every setter writes it back at once, so callers keep no copy and
@@ -1034,9 +1035,10 @@ In the editor it is `unreal/Lunden/Saved/SaveGames/LundenSave.sav`. #2288 owns `
   record) and at EndPlay. A save from another map (the pilot map, a test level) is not applied.
 - **Versions and migration.** `SaveVersion` defaults to 0 on the class and a SaveGame stores only properties that
   differ from the defaults, so a file written before the field existed reads as 0. New saves get `CurrentVersion()`
-  (1). `MigrateSave` brings an older save up one step at a time and `LoadSave` writes the result back; 0 → 1 adds the
-  player id. A new version adds a step there, keeps old field names and types (a renamed field reads as empty) and a
-  frozen file of the old layout under `tests/`, as `save-v0.sav` is for version 0. A save from a newer build (after a
+  (2). `MigrateSave` brings an older save up one step at a time and `LoadSave` writes the result back. Version 1 added
+  the player id. Version 2 starts with empty home and hand maps. `tests/save-v0.sav` and `tests/save-v1.sav` preserve
+  the old layouts. A new version adds a migration step and a frozen test file and keeps existing field names and
+  types. A save from a newer build (after a
   launcher rollback) is read as far as this build knows it; fields it does not know are dropped at its next write.
 - **Several players (#2624).** `SG_LundenPlayers` in the slot `LundenPlayers` is the web's `lunden.players.v1`: the
   active id, every id and name, `Legacy` (the first player, whose save keeps the slot `LundenSave`, as the web's legacy
@@ -1049,11 +1051,19 @@ In the editor it is `unreal/Lunden/Saved/SaveGames/LundenSave.sav`. #2288 owns `
   a switch or a new player restarts the map as that player, Ta bort asks for a second click. Unlike the web, the active
   player cannot be removed. `save_isolation.isolate()` moves every `Lunden*.sav` aside. `test_players` checks the list
   in the editor and the window in Play In Editor.
-- **Not in the save:** the home and life simulation (G13, later; #2626), cloud storage and the web's two-minute
-  "Ladda om" record (the game always resumes at the last place).
+- **Loose items and hand (#2626).** On `L_Lunden`, the hand saves a placement or pickup immediately to the active
+  player's slot. Taking a placed item keeps its saved world pose and records its exported item ID as held.
+  Putting an item back at its authored anchor clears the saved pose. Once the interaction level is visible, the hand
+  component restores moved items and attaches the held item to the new camera. Unrecognized IDs are skipped.
+  A legacy profile starts with the authored placements and an empty hand.
+- Additional hand slots (#2614), storage (#2615) and the life simulation (#2341–#2343) will extend the save as
+  those features are ported.
 
 ```text
-git lfs lock unreal/Lunden/Content/Lunden/Save/SG_LundenSave.uasset unreal/Lunden/Content/Lunden/Save/BFL_LundenSave.uasset unreal/Lunden/Content/Lunden/Save/BPC_LundenSave.uasset
+git lfs lock unreal/Lunden/Content/Lunden/Save/SG_LundenSave.uasset
+git lfs lock unreal/Lunden/Content/Lunden/Save/SG_LundenPlayers.uasset
+git lfs lock unreal/Lunden/Content/Lunden/Save/BFL_LundenSave.uasset
+git lfs lock unreal/Lunden/Content/Lunden/Save/BPC_LundenSave.uasset
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_save.py [--force | --check]
 copy tools\unreal-engine\tests\test_save.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_save

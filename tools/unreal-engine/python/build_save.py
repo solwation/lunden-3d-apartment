@@ -8,13 +8,15 @@ LundenSave.sav (Lunden-Test for the test channel), untouched by updates and kept
 
 Assets (one owner, #2288):
   Save/SG_LundenSave    SaveGame: SaveVersion, PlayerName, PlayerId, LookCode, PlaceMap, PlaceLocation (cm),
-                        PlaceRotation (the control rotation), Settings (string -> string).
+                        PlaceRotation (the control rotation), Settings (string -> string),
+                        HomeTransforms (level and item id -> transform), HandItems (level -> item id).
   Save/BFL_LundenSave   Function library, the interface for other areas (#2286 settings, #2291 look code, #2292 name
                         and player id). Every call reads the slot, and every setter writes it back at once:
                           LoadSave() -> Save            the slot, migrated to CurrentVersion; created (with a new
                                                         PlayerId) and written when missing or unreadable
                           WriteSave(Save) -> Success
-                          MigrateSave(Save) -> Changed  step by step up to CurrentVersion (0 -> 1: add PlayerId)
+                          MigrateSave(Save) -> Changed  step by step up to CurrentVersion
+                                                        (0 -> 1: PlayerId; 1 -> 2: empty home and hand)
                           GetSetting(Key, Default) -> Value, Found;   SetSetting(Key, Value) -> Success
                           GetPlayerName / SetPlayerName, GetLookCode / SetLookCode, GetPlayerId
                           NewPlayerId() -> Id           a random id shaped like the web's crypto.randomUUID()
@@ -53,7 +55,7 @@ COMPONENT = DIR + "/BPC_LundenSave"
 SPEC_TAG = "Lunden.SpecHash"
 SLOT = "LundenSave"
 USER = 0
-VERSION = 1  # 0: before SaveVersion and PlayerId existed (the frozen fixture); 1: PlayerId added
+VERSION = 2  # 0: frozen fixture; 1: PlayerId added; 2: loose-item transforms and hand per level
 SAVE_INTERVAL = 2.0  # seconds; src/main.js writes the F5 place record (src/resume.js saveSession) every ~2 s
 RETRY = 0.05  # seconds between attempts to find the possessed pawn at start
 
@@ -70,6 +72,8 @@ SAVE_VARIABLES = {
     "PlaceLocation": BP.get_struct_type(u.Vector.static_struct()),
     "PlaceRotation": BP.get_struct_type(u.Rotator.static_struct()),
     "Settings": BP.get_map_type(STRING, STRING),
+    "HomeTransforms": BP.get_map_type(STRING, BP.get_struct_type(u.Transform.static_struct())),
+    "HandItems": BP.get_map_type(STRING, BP.get_basic_type_by_name("name")),
 }
 LIBRARY_FUNCTIONS = ("CurrentVersion", "SlotName", "NewPlayerId", "WriteSave", "MigrateSave", "LoadSave",
                      "GetSetting", "SetSetting", "GetPlayerName", "SetPlayerName", "GetLookCode", "SetLookCode",
@@ -343,11 +347,23 @@ def library(save_bp, players_bp):
     link(out(set_id, "then"), inp(set_version, "execute"))
     link(p["Save"], inp(set_version, "self"))
     value(set_version, "SaveVersion", 1)
-    g.at(result, 2100, 0)
-    link(out(set_version, "then"), inp(result, "execute"))
+    # 1 -> 2: older files have neither map, so both start at the empty class defaults.
+    before_home = g.call("KismetMathLibrary:Less_IntInt", 2000, 300)
+    link(out(version, "SaveVersion"), inp(before_home, "A"))
+    value(before_home, "B", 2)
+    home_step = g.branch(2150, 0)
+    link(out(set_version, "then"), inp(home_step, "execute"))
+    link(out(step, "else"), inp(home_step, "execute"))
+    link(out(before_home, "ReturnValue"), inp(home_step, "Condition"))
+    home_version = g.set("SaveVersion", sg_path, 2400, 0)
+    link(out(home_step, "then"), inp(home_version, "execute"))
+    link(p["Save"], inp(home_version, "self"))
+    value(home_version, "SaveVersion", 2)
+    g.at(result, 2650, 0)
+    link(out(home_version, "then"), inp(result, "execute"))
     value(result, "Changed", "true")
-    same = g.ret(1000, 600)
-    link(out(step, "else"), inp(same, "execute"))
+    same = g.ret(2400, 300)
+    link(out(home_step, "else"), inp(same, "execute"))
     value(same, "Changed", "false")
     BP.compile_blueprint(bp)
 

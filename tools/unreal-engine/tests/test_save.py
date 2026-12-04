@@ -2,7 +2,7 @@
 
 1. Migration: the frozen version-0 file tools/unreal-engine/tests/save-v0.sav (written by build_save.py --v0-fixture:
    no SaveVersion, no PlayerId) is put in the slot; BFL_LundenSave.LoadSave reads it, keeps name, look code, map,
-   location and facing, adds a web-shaped player id, stamps SaveVersion 1 and writes it back; a second load returns
+   location and facing, adds a web-shaped player id, stamps the current SaveVersion and writes it back; a second load returns
    the same id without a new migration.
 2. PIE session 1 with the world's GameMode on a temporary level, from an empty slot: BP_LundenPlayerController
    carries BPC_LundenSave (player-extensions.json). The test sets settings, name and look code through the library,
@@ -94,16 +94,16 @@ if disk().get_editor_property("SaveVersion") != 0:
 migrated = call("LoadSave")
 got = {k: migrated.get_editor_property(k) for k in ("SaveVersion", "PlayerName", "LookCode", "PlaceMap", "PlayerId")}
 location, rotation = migrated.get_editor_property("PlaceLocation"), migrated.get_editor_property("PlaceRotation")
-want = {"SaveVersion": 1, "PlayerName": "Gammal sparfil", "LookCode": "v0-look-2288", "PlaceMap": "L_Lunden"}
+want = {"SaveVersion": 2, "PlayerName": "Gammal sparfil", "LookCode": "v0-look-2288", "PlaceMap": "L_Lunden"}
 wrong = {k: got[k] for k in want if got[k] != want[k]}
 distance, turn = place_error(location, rotation, u.Vector(123.4, -567.8, 92.5), u.Rotator(roll=0, pitch=-12.5, yaw=37.25))
 if wrong or not UUID.match(got["PlayerId"]) or distance > 0.001 or turn > 0.001:
     raise RuntimeError(f"Migration of save-v0.sav gave {got}, place off by {distance} cm / {turn} deg; wrong {wrong}")
 stored = disk()
 rewritten = FILE.read_bytes()
-if stored.get_editor_property("SaveVersion") != 1 or stored.get_editor_property("PlayerId") != got["PlayerId"] \
+if stored.get_editor_property("SaveVersion") != 2 or stored.get_editor_property("PlayerId") != got["PlayerId"] \
         or b"SaveVersion" not in rewritten:
-    raise RuntimeError("The migrated save was not written back at version 1 with its new id")
+    raise RuntimeError("The migrated save was not written back at version 2 with its new id")
 again = call("LoadSave")
 if again.get_editor_property("PlayerId") != got["PlayerId"] or FILE.read_bytes() != rewritten:
     raise RuntimeError("A second load of a migrated save changed it")
@@ -188,7 +188,7 @@ def save_test():
                           "placeErrorCm": distance, "facingErrorDeg": turn,
                           "version": stored.get_editor_property("SaveVersion")}
         u.log(f"LUNDEN_SAVE_TEST file {json.dumps(result['file'])}")
-        if distance > 1.0 or turn > 1.0 or stored.get_editor_property("SaveVersion") != 1:
+        if distance > 1.0 or turn > 1.0 or stored.get_editor_property("SaveVersion") != 2:
             raise RuntimeError(f"The saved place is off by {distance} cm / {turn} deg")
 
         # Session 2: the restart

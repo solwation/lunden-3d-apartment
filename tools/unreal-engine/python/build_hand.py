@@ -8,6 +8,7 @@ empty hand takes the thing under the view (its grab box, build_interaction.py, t
 (looking at its home), else on the nearest top or the floor under the view, on the web's grid and turn. A second call
 within 0.1 s answers Used again without acting: one press reaches both callers. The held thing hangs on the player camera
 manager, so it follows the view of the same frame. Every number comes from the export's `interaction.carry`.
+#2626 restores changed placements and the held item from the active player's save, using the exported item IDs.
 
 Run before build_player.py (its row loads this class). Logs LUNDEN_HAND_OK.
 """
@@ -26,6 +27,12 @@ REPO = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolv
 SPEC_TAG = "Lunden.SpecHash"
 REACH_SLACK, HOME_RADIUS, REPEAT = 5.0, 6.0, 0.1  # cm past the first hit; cm round the home beyond the grab box; s
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
+STRING = pp.BP.get_basic_type_by_name("string")
+SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
+LIBRARY = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
+MAP = "/Script/Engine.BlueprintMapLibrary:"
+LEVEL = "L_Lunden"
+INTERACTION_LEVEL = "/Game/Lunden/Generated/Interaction/Level_l1007_interaction"
 VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "HeldRotation": pp.array(pp.ROT),
              "RestRotation": pp.array(pp.ROT), "RestLift": pp.array(pp.REAL), "GrabRadius": pp.array(pp.REAL),
              "TopMin": pp.array(pp.VEC), "TopMax": pp.array(pp.VEC), "RugCentre": pp.array(pp.VEC), "RugHalf": pp.array(pp.VEC),
@@ -34,8 +41,9 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
              "Held": pp.INT, "HeldActor": ACTOR, "HeldBox": ACTOR, "HomeLocation": pp.array(pp.VEC),
              "HomeRotation": pp.array(pp.ROT), "HomeKnown": pp.array(pp.BOOL), "Eye": pp.VEC, "Ahead": pp.VEC, "HitDistance": pp.REAL,
              "HitActor": ACTOR, "SpotDistance": pp.REAL, "Spot": pp.VEC, "SpotTop": pp.INT, "LastUse": pp.REAL,
+             "HomeReady": pp.BOOL, "HomeProfile": STRING,
              "Count": pp.INT, "Along": pp.REAL, "DX": pp.REAL, "DY": pp.REAL, "Radius": pp.REAL, "Rel": pp.VEC}  # (the last five: one promotable output per use)
-FUNCTIONS = ("Look", "FindSpot", "Take", "Release", "TryUse")
+FUNCTIONS = ("Look", "FindSpot", "CacheHome", "Take", "RememberHome", "Release", "RestoreHome", "TryUse")
 
 
 def rotator(axes):
@@ -83,6 +91,89 @@ def both(g, *conditions):
 
 def inside(g, value, low, high):
     return g.op("InRange_FloatFloat", Value=value, Min=low, Max=high, InclusiveMin=True, InclusiveMax=True)
+
+
+def item_tag(g, item):
+    return g.pure("KismetStringLibrary:Conv_StringToName",
+                  InString=g.pure("KismetStringLibrary:Concat_StrStr", A="carry:",
+                                  B=g.pure("KismetStringLibrary:Conv_NameToString", InName=item)))
+
+
+def placement_key(g, item):
+    return g.pure("KismetStringLibrary:Concat_StrStr", A=LEVEL + ":",
+                  B=g.pure("KismetStringLibrary:Conv_NameToString", InName=item))
+
+
+def restore_home(bp, me, camera):
+    g, _ = pp.function(bp, "RestoreHome")
+    g.branch(g.op("Not_PreBool", A=g.get("HomeReady")))
+    owner = g.pure("ActorComponent:GetOwner")
+    g.branch(g.op("EqualEqual_ObjectObject", A=owner,
+                  B=g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=camera(g)))
+    other = g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=LEVEL,
+                           B=g.pure("GameplayStatics:GetCurrentLevelName", bRemovePrefixString=True)))
+    off_map = g.fork(other, 1700)
+    off_map.set("HomeReady", True)
+    off_map.run("KismetSystemLibrary:K2_ClearTimer", FunctionName="RestoreHome")
+
+    # The carry boxes are in the streamed interaction level. Apply the saved poses before enabling input.
+    streaming = g.pure("GameplayStatics:GetStreamingLevel", PackageName=INTERACTION_LEVEL)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=streaming))
+    g.branch(g.pure("LevelStreaming:IsLevelVisible", target=streaming))
+    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
+    g.set("HomeProfile", g.get("PlayerId", SAVE, saved))
+    held = g.node_of(MAP + "Map_Find", TargetMap=g.get("HandItems", SAVE, saved), Key=LEVEL)
+    item, index, done = g.loop(g.get("ItemTags"))
+    pose = g.node_of(MAP + "Map_Find", TargetMap=g.get("HomeTransforms", SAVE, saved), Key=placement_key(g, item))
+    in_hand = both(g, pp.out(held, "ReturnValue"),
+                   g.op("EqualEqual_NameName", A=pp.out(held, "Value"), B=item))
+    g.branch(g.op("BooleanOR", A=pp.out(pose, "ReturnValue"), B=in_hand))
+    boxes = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=item_tag(g, item))
+    box, _, _ = g.loop(boxes)
+    thing = g.pure("Actor:GetAttachParentActor", target=box)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=thing))
+    g.run(me + ":CacheHome", Index=index, Thing=thing)
+    no_pose = g.branch(pp.out(pose, "ReturnValue"))
+    unpack = g.node_of("KismetMathLibrary:BreakTransform", InTransform=pp.out(pose, "Value"))
+    g.run("Actor:K2_SetActorLocationAndRotation", target=thing, NewLocation=pp.out(unpack, "Location"),
+          NewRotation=pp.out(unpack, "Rotation"), bSweep=False, bTeleport=True)
+    after_pose = g.named("Utilities|FlowControl|Sequence")
+    g.step(after_pose, exec_out="then_0")
+    pp.link(no_pose, pp.inp(after_pose, "execute"))
+    g.branch(in_hand)
+    g.run(me + ":Take", Index=index, Thing=thing, Box=box)
+
+    finish = g.fork(done, 2400)
+    finish.set("HomeReady", True)
+    finish.run("KismetSystemLibrary:K2_ClearTimer", FunctionName="RestoreHome")
+
+
+def remember_home(bp):
+    g, p = pp.function(bp, "RememberHome", [("Index", pp.INT), ("Thing", ACTOR),
+                                            ("PickedUp", pp.BOOL), ("Returned", pp.BOOL)])
+    profile = g.get("HomeProfile")
+    g.branch(g.pure("KismetStringLibrary:NotEqual_StrStr", A=profile, B=""))
+    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
+    g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("PlayerId", SAVE, saved), B=profile))
+    hands = g.get("HandItems", SAVE, saved)
+    item = g.item(g.get("ItemTags"), p["Index"])
+    put_down = g.branch(p["PickedUp"])
+    g.run(MAP + "Map_Add", TargetMap=hands, Key=LEVEL, Value=item)
+    g.run(LIBRARY + ":WriteSave", Save=saved)
+
+    release = g.fork(put_down, 900)
+    release.run(MAP + "Map_Remove", TargetMap=hands, Key=LEVEL)
+    poses = release.get("HomeTransforms", SAVE, saved)
+    key = placement_key(release, item)
+    moved = release.branch(p["Returned"])
+    release.run(MAP + "Map_Remove", TargetMap=poses, Key=key)
+    after_pose = release.named("Utilities|FlowControl|Sequence")
+    release.step(after_pose, exec_out="then_0")
+    release.run(LIBRARY + ":WriteSave", Save=saved)
+    place = release.fork(moved, 1550)
+    place.run(MAP + "Map_Add", TargetMap=poses, Key=key, Value=place.pure("Actor:GetTransform", target=p["Thing"]))
+    pp.link(place.exec, pp.inp(after_pose, "execute"))
 
 
 def build(carry, plan):
@@ -183,15 +274,16 @@ def build(carry, plan):
     f.branch(on)
     f.set("Spot", f.op("MakeVector", X=qx, Y=qy, Z=cz))
 
-    # Take(Index, Thing, Box)
-    g, p = pp.function(bp, "Take", [("Index", pp.INT), ("Thing", ACTOR), ("Box", ACTOR)])
-    known = g.branch(g.op("Not_PreBool", A=g.item(g.get("HomeKnown"), p["Index"])))
+    # Cache the authored pose before a saved pose or camera attachment can change it.
+    g, p = pp.function(bp, "CacheHome", [("Index", pp.INT), ("Thing", ACTOR)])
+    g.branch(g.op("Not_PreBool", A=g.item(g.get("HomeKnown"), p["Index"])))
     put(g, "HomeLocation", p["Index"], g.pure("Actor:K2_GetActorLocation", target=p["Thing"]))
     put(g, "HomeRotation", p["Index"], g.pure("Actor:K2_GetActorRotation", target=p["Thing"]))
     put(g, "HomeKnown", p["Index"], True)
-    merge = g.named("Utilities|FlowControl|Sequence")
-    g.step(merge, exec_out="then_0")
-    pp.link(known, pp.inp(merge, "execute"))
+
+    # Take(Index, Thing, Box)
+    g, p = pp.function(bp, "Take", [("Index", pp.INT), ("Thing", ACTOR), ("Box", ACTOR)])
+    g.run(me + ":CacheHome", Index=p["Index"], Thing=p["Thing"])
     g.set("Held", p["Index"])
     g.set("HeldActor", p["Thing"])
     g.set("HeldBox", p["Box"])
@@ -202,13 +294,18 @@ def build(carry, plan):
     g.run("Actor:K2_SetActorRelativeLocation", target=p["Thing"], NewRelativeLocation=g.item(g.get("HeldLocation"), p["Index"]), bSweep=False, bTeleport=True)
     g.run("Actor:K2_SetActorRelativeRotation", target=p["Thing"], NewRelativeRotation=g.item(g.get("HeldRotation"), p["Index"]), bSweep=False, bTeleport=True)
 
-    # Release(Location, Rotation)
-    g, p = pp.function(bp, "Release", [("Location", pp.VEC), ("Rotation", pp.ROT)])
+    remember_home(bp)
+
+    # Release(Location, Rotation, Returned)
+    g, p = pp.function(bp, "Release", [("Location", pp.VEC), ("Rotation", pp.ROT), ("Returned", pp.BOOL)])
     g.run("Actor:K2_DetachFromActor", target=g.get("HeldActor"), LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
     g.run("Actor:K2_SetActorLocationAndRotation", target=g.get("HeldActor"), NewLocation=p["Location"], NewRotation=p["Rotation"],
           bSweep=False, bTeleport=True)
     g.run("Actor:SetActorEnableCollision", target=g.get("HeldBox"), bNewActorEnableCollision=True)
+    g.run(me + ":RememberHome", Index=g.get("Held"), Thing=g.get("HeldActor"), PickedUp=False, Returned=p["Returned"])
     g.set("Held", -1)
+
+    restore_home(bp, me, camera)
 
     # TryUse() -> Used
     g, _ = pp.function(bp, "TryUse", [], [("Used", pp.BOOL)])
@@ -219,6 +316,8 @@ def build(carry, plan):
     def acted(h):
         h.set("LastUse", h.pure("GameplayStatics:GetTimeSeconds"))
         answer(h, True)
+    loading = g.branch(g.get("HomeReady"))
+    answer(g.fork(loading, 450), False)
     again = g.op("Less_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=g.pure("GameplayStatics:GetTimeSeconds"), B=g.get("LastUse")), B=REPEAT)
     fresh = g.branch(g.op("BooleanAND", A=again, B=g.op("GreaterEqual_DoubleDouble", A=g.get("LastUse"), B=0)))
     answer(g, True)
@@ -237,7 +336,8 @@ def build(carry, plan):
     radius = h.get("Radius")
     limit = h.op("Add_DoubleDouble", A=h.get("HitDistance"), B=radius)
     away = h.branch(both(h, inside(h, along, 0, limit), h.op("Less_DoubleDouble", A=along, B=h.get("Reach")), h.op("Less_DoubleDouble", A=across, B=radius)))
-    h.run(me + ":Release", Location=h.item(h.get("HomeLocation"), h.get("Held")), Rotation=h.item(h.get("HomeRotation"), h.get("Held")))
+    h.run(me + ":Release", Location=h.item(h.get("HomeLocation"), h.get("Held")),
+          Rotation=h.item(h.get("HomeRotation"), h.get("Held")), Returned=True)
     acted(h)
     d = h.fork(away, 1400)
     d.run(me + ":FindSpot")
@@ -249,7 +349,7 @@ def build(carry, plan):
     steps = d.op("Round", A=d.op("Divide_DoubleDouble", A=d.op("Add_DoubleDouble", A=pp.out(view_yaw, "Yaw"), B=90), B=d.get("Turn")))
     yaw = d.op("Multiply_DoubleDouble", A=d.op("Conv_IntToDouble", InInt=steps), B=d.get("Turn"))
     turned = d.op("ComposeRotators", A=d.item(d.get("RestRotation"), d.get("Held")), B=d.op("MakeRotator", Roll=0, Pitch=0, Yaw=yaw))
-    d.run(me + ":Release", Location=d.op("Add_VectorVector", A=d.get("Spot"), B=lift), Rotation=turned)
+    d.run(me + ":Release", Location=d.op("Add_VectorVector", A=d.get("Spot"), B=lift), Rotation=turned, Returned=False)
     acted(d)
     answer(h.fork(nothing, 2000), False)
     # empty hand: the grab box under the view
@@ -258,13 +358,16 @@ def build(carry, plan):
     thing = e.pure("Actor:GetAttachParentActor", target=e.get("HitActor"))
     lone = e.branch(e.pure("KismetSystemLibrary:IsValid", Object=thing))
     element, index, none = e.loop(e.get("ItemTags"))
-    box_tag = e.pure("KismetStringLibrary:Conv_StringToName", InString=e.pure("KismetStringLibrary:Concat_StrStr", A="carry:",
-                     B=e.pure("KismetStringLibrary:Conv_NameToString", InName=element)))
+    box_tag = item_tag(e, element)
     e.branch(e.pure("Actor:ActorHasTag", target=e.get("HitActor"), Tag=box_tag))
     e.run(me + ":Take", Index=index, Thing=thing, Box=e.get("HitActor"))
+    e.run(me + ":RememberHome", Index=index, Thing=thing, PickedUp=True, Returned=False)
     acted(e)
     for pin in (miss, lone, none):
         answer(h.fork(pin, 3200), False)
+    ev = pp.events(bp)
+    pp.event(ev, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
+    ev.run("KismetSystemLibrary:K2_SetTimer", FunctionName="RestoreHome", Time=0.1, bLooping=True)
     pp.compiled(bp)
     defaults(bp, carry, plan)
     return bp
