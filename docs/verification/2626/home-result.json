@@ -1,0 +1,103 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "published v1 fixture has no v2 fields",
+      "ok": true
+    },
+    {
+      "check": "fixture opens as v1",
+      "ok": true
+    },
+    {
+      "check": "v1 migration keeps the profile and initializes its home",
+      "ok": true
+    },
+    {
+      "check": "home belongs to the selected profile",
+      "ok": true
+    },
+    {
+      "check": "both authored grab boxes are loaded",
+      "ok": true
+    },
+    {
+      "check": "first profile takes the remote through E",
+      "ok": true
+    },
+    {
+      "check": "remote pose is written immediately",
+      "ok": true,
+      "xyz": [
+        370.0,
+        1060.0,
+        48.5
+      ]
+    },
+    {
+      "check": "basketball held and written without a camera-space home pose",
+      "ok": true
+    },
+    {
+      "check": "home belongs to the selected profile",
+      "ok": true
+    },
+    {
+      "check": "restart restores the remote pose and basketball in hand",
+      "ok": true
+    },
+    {
+      "check": "new profile selected",
+      "ok": true
+    },
+    {
+      "check": "home belongs to the selected profile",
+      "ok": true
+    },
+    {
+      "check": "second profile starts with authored poses and empty hand",
+      "ok": true
+    },
+    {
+      "check": "second profile takes the remote",
+      "ok": true
+    },
+    {
+      "check": "second profile writes a distinct remote placement",
+      "ok": true,
+      "xyz": [
+        460.0,
+        930.0,
+        0.09999999999999432
+      ]
+    },
+    {
+      "check": "second profile did not rewrite first profile",
+      "ok": true
+    },
+    {
+      "check": "first profile selected again",
+      "ok": true
+    },
+    {
+      "check": "home belongs to the selected profile",
+      "ok": true
+    },
+    {
+      "check": "returning to first profile restores its home again",
+      "ok": true
+    },
+    {
+      "check": "restored held basketball returns to its authored anchor",
+      "ok": true
+    },
+    {
+      "check": "restored remote is still movable",
+      "ok": true
+    },
+    {
+      "check": "a restored remote returns to its original home and clears its saved placement",
+      "ok": true
+    }
+  ]
+}
