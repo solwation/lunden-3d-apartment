@@ -1,0 +1,902 @@
+{
+  "fixtureSha256": "12912b752e248acfb417136569e693149a7d32ee9935ac3832de43b35b816383",
+  "automationPassed": 1,
+  "automationWarnings": 0,
+  "engineExit": 0,
+  "wrapperExit": 0,
+  "unchangedContentPackageFiles": 6867,
+  "packagesBeforeAndAfter": "5c260d532df4ef870ee60c813c0db7fd425d4551b8256d52972cccac662bae4f",
+  "capture": {
+    "map": "/Game/Lunden/Maps/L_Lunden",
+    "engine": "5.8.4-58902052+++UE5+Release-5.8",
+    "controls": {
+      "profile": {
+        "overall": 3,
+        "shadowQualityCVar": 5,
+        "virtualShadowsCVar": 1
+      },
+      "architecture": {
+        "mesh_l0_xm3059_z3497_y600": [
+          true,
+          true,
+          true
+        ],
+        "mesh_l0_xm3059_z3497_y600_2": [
+          true,
+          true,
+          true
+        ],
+        "mesh_l1_xm3059_z3497_y1307": [
+          true,
+          true,
+          true
+        ],
+        "mesh_loggiarails_l0_xm3059_z3498_y653": [
+          true,
+          true,
+          true
+        ]
+      },
+      "otherFoliage": {
+        "/Game/Lunden/Generated/VegetationWorld/UEDPIE_0_Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.InstancedFoliageActor_0.FoliageInstancedStaticMeshComponent_0": [
+          true,
+          true,
+          true
+        ],
+        "/Game/Lunden/Generated/VegetationWorld/UEDPIE_0_Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.InstancedFoliageActor_0.FoliageInstancedStaticMeshComponent_1": [
+          true,
+          true,
+          true
+        ],
+        "/Game/Lunden/Generated/VegetationWorld/UEDPIE_0_Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.InstancedFoliageActor_0.FoliageInstancedStaticMeshComponent_2": [
+          true,
+          true,
+          true
+        ],
+        "/Game/Lunden/Generated/VegetationWorld/UEDPIE_0_Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.InstancedFoliageActor_0.FoliageInstancedStaticMeshComponent_3": [
+          true,
+          true,
+          true
+        ],
+        "/Game/Lunden/Generated/VegetationWorld/UEDPIE_0_Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.InstancedFoliageActor_0.FoliageInstancedStaticMeshComponent_4": [
+          true,
+          true,
+          true
+        ],
+        "/Game/Lunden/Generated/VegetationWorld/UEDPIE_0_Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.InstancedFoliageActor_0.FoliageInstancedStaticMeshComponent_6": [
+          true,
+          true,
+          true
+        ]
+      },
+      "sky": {
+        "Year": 2026,
+        "Month": 6,
+        "Day": 21,
+        "Hour": 14.0,
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0
+      },
+      "vegetationMonth": 6.0,
+      "directional": {
+        "Sun": {
+          "castShadows": true,
+          "intensity": 20.0,
+          "rotation": [
+            -56.38685825268355,
+            -126.46670802879967,
+            -8.158531856620379E-7
+          ]
+        },
+        "Moon": {
+          "castShadows": true,
+          "intensity": 0.0,
+          "rotation": [
+            -10.008386075448412,
+            136.8982907178111,
+            1.8430055659915782E-7
+          ]
+        },
+        "SunAtmosphere": {
+          "castShadows": false,
+          "intensity": 20.0,
+          "rotation": [
+            -56.38685825268355,
+            -126.46670802879967,
+            -8.158531856620379E-7
+          ]
+        }
+      }
+    },
+    "mesh": "SM_Veg_crown_mesh_tree-crowns-1-1_l0_xm1930_zm1925_y430",
+    "instances": 3129,
+    "baselineCrownFlags": {
+      "/Game/Lunden/Generated/VegetationWorld/UEDPIE_0_Level_vegetation_foliage.Level_vegetation_foliage:PersistentLevel.InstancedFoliageActor_0.FoliageInstancedStaticMeshComponent_5": [
+        true,
+        true,
+        true
+      ]
+    },
+    "method": "ordinary live GameWorld viewport; temporary crown-only receiver material; all caster flags retained",
+    "variant": {
+      "shadingModel": "<MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE: 6>",
+      "receiverOpacity": 0.25,
+      "subsurfaceColor": "unchanged leaf base color",
+      "cutoutClip": 0.4000000059604645
+    },
+    "shots": {
+      "stock-courtyard": {
+        "size": [
+          640,
+          360
+        ],
+        "location": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "pitch": -13.999999999999996,
+        "yaw": -170.0,
+        "horizontalFov": 104.50486755371094
+      },
+      "stock-entrance-a": {
+        "size": [
+          640,
+          360
+        ],
+        "location": [
+          650.0,
+          2700.0,
+          162.0
+        ],
+        "pitch": 5.000000000000002,
+        "yaw": 155.0,
+        "horizontalFov": 104.50486755371094
+      },
+      "receiver-sss-courtyard": {
+        "size": [
+          640,
+          360
+        ],
+        "location": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "pitch": -13.999999999999996,
+        "yaw": -170.0,
+        "horizontalFov": 104.50486755371094
+      },
+      "receiver-sss-entrance-a": {
+        "size": [
+          640,
+          360
+        ],
+        "location": [
+          650.0,
+          2700.0,
+          162.0
+        ],
+        "pitch": 5.000000000000002,
+        "yaw": 155.0,
+        "horizontalFov": 104.50486755371094
+      },
+      "restored-courtyard": {
+        "size": [
+          640,
+          360
+        ],
+        "location": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "pitch": -13.999999999999996,
+        "yaw": -170.0,
+        "horizontalFov": 104.50486755371094
+      },
+      "restored-entrance-a": {
+        "size": [
+          640,
+          360
+        ],
+        "location": [
+          650.0,
+          2700.0,
+          162.0
+        ],
+        "pitch": 5.000000000000002,
+        "yaw": 155.0,
+        "horizontalFov": 104.50486755371094
+      }
+    }
+  },
+  "measurements": {
+    "lawnStats": {
+      "sha": "c583a609f4885a7978b264746262d58bc296d1a494e9869379aca0f7b4b5b9da",
+      "rect": [
+        893,
+        729,
+        115,
+        65
+      ],
+      "size": [
+        1440,
+        810
+      ],
+      "validPixels": 7475,
+      "share": 1,
+      "srgb": [
+        112.41030100334449,
+        173.31678929765886,
+        64.57177257525083
+      ],
+      "saturation": 0.45787175115926454,
+      "lightness": 0.4664481605351412
+    },
+    "measures": {
+      "stock": {
+        "grass": {
+          "sha": "ec5ec38598303d2a75cd14d13a28d34dff366a55d975d74a6bfc3331a9eb576b",
+          "rect": [
+            397,
+            324,
+            51,
+            29
+          ],
+          "size": [
+            640,
+            360
+          ],
+          "validPixels": 1479,
+          "share": 1,
+          "srgb": [
+            66.05138607167005,
+            127.59161595672752,
+            34.7079107505071
+          ],
+          "saturation": 0.5729459115599308,
+          "lightness": 0.31823436609261196
+        },
+        "grassAgainstWeb": [
+          0.587592,
+          0.736176,
+          0.537509
+        ],
+        "crowns": {
+          "leftForegroundCrown": {
+            "web": {
+              "sha": "f41386910e1c2e3557e636b3343d552ae5f7cbe9460b43bfde7cfdb835f15b44",
+              "rect": [
+                706,
+                421,
+                144,
+                65
+              ],
+              "size": [
+                1440,
+                810
+              ],
+              "validPixels": 9360,
+              "share": 1,
+              "srgb": [
+                69.8681623931624,
+                102.55876068376068,
+                54.683867521367524
+              ],
+              "saturation": 0.34170429016545356,
+              "lightness": 0.30831887883358844
+            },
+            "native": {
+              "sha": "29b6c11e744c93e3ee5281579a6f58e3364c49ed8917592c9b1459551b27f853",
+              "rect": [
+                314,
+                187,
+                64,
+                29
+              ],
+              "size": [
+                640,
+                360
+              ],
+              "validPixels": 1856,
+              "share": 1,
+              "srgb": [
+                53.07650862068966,
+                87.90355603448276,
+                40.413254310344826
+              ],
+              "saturation": 0.40832132688694867,
+              "lightness": 0.2515054513184575
+            },
+            "nativeOverWeb": 1.194955
+          },
+          "middleForegroundCrown": {
+            "web": {
+              "sha": "f41386910e1c2e3557e636b3343d552ae5f7cbe9460b43bfde7cfdb835f15b44",
+              "rect": [
+                907,
+                365,
+                101,
+                57
+              ],
+              "size": [
+                1440,
+                810
+              ],
+              "validPixels": 5757,
+              "share": 1,
+              "srgb": [
+                62.66649296508598,
+                98.66284523189161,
+                51.04134097620288
+              ],
+              "saturation": 0.3639043206947281,
+              "lightness": 0.2935348952851956
+            },
+            "native": {
+              "sha": "29b6c11e744c93e3ee5281579a6f58e3364c49ed8917592c9b1459551b27f853",
+              "rect": [
+                403,
+                162,
+                45,
+                25
+              ],
+              "size": [
+                640,
+                360
+              ],
+              "validPixels": 1125,
+              "share": 1,
+              "srgb": [
+                53.54044444444445,
+                90.88622222222222,
+                40.96888888888889
+              ],
+              "saturation": 0.4083976387555731,
+              "lightness": 0.2585185185185186
+            },
+            "nativeOverWeb": 1.122267
+          },
+          "rightForegroundCrown": {
+            "web": {
+              "sha": "f41386910e1c2e3557e636b3343d552ae5f7cbe9460b43bfde7cfdb835f15b44",
+              "rect": [
+                1152,
+                356,
+                115,
+                73
+              ],
+              "size": [
+                1440,
+                810
+              ],
+              "validPixels": 8395,
+              "share": 1,
+              "srgb": [
+                61.51673615247171,
+                108.2129839189994,
+                51.48433591423466
+              ],
+              "saturation": 0.3974066377148722,
+              "lightness": 0.31311635076902683
+            },
+            "native": {
+              "sha": "29b6c11e744c93e3ee5281579a6f58e3364c49ed8917592c9b1459551b27f853",
+              "rect": [
+                512,
+                158,
+                51,
+                32
+              ],
+              "size": [
+                640,
+                360
+              ],
+              "validPixels": 1632,
+              "share": 1,
+              "srgb": [
+                41.49571078431372,
+                89.40625,
+                34.322303921568626
+              ],
+              "saturation": 0.5163543736698728,
+              "lightness": 0.24193819684736717
+            },
+            "nativeOverWeb": 1.29931
+          }
+        }
+      },
+      "receiver-sss": {
+        "grass": {
+          "sha": "bca17fca5fbb4b971e6174aa39d09d3455c394eab235175a37def266df1b5ce8",
+          "rect": [
+            397,
+            324,
+            51,
+            29
+          ],
+          "size": [
+            640,
+            360
+          ],
+          "validPixels": 1479,
+          "share": 1,
+          "srgb": [
+            66.05206220419203,
+            127.61189993238675,
+            34.71670047329277
+          ],
+          "saturation": 0.5729159535532301,
+          "lightness": 0.3182913733444646
+        },
+        "grassAgainstWeb": [
+          0.587598,
+          0.736293,
+          0.537645
+        ],
+        "crowns": {
+          "leftForegroundCrown": {
+            "web": {
+              "sha": "f41386910e1c2e3557e636b3343d552ae5f7cbe9460b43bfde7cfdb835f15b44",
+              "rect": [
+                706,
+                421,
+                144,
+                65
+              ],
+              "size": [
+                1440,
+                810
+              ],
+              "validPixels": 9360,
+              "share": 1,
+              "srgb": [
+                69.8681623931624,
+                102.55876068376068,
+                54.683867521367524
+              ],
+              "saturation": 0.34170429016545356,
+              "lightness": 0.30831887883358844
+            },
+            "native": {
+              "sha": "20808980dc4133cf522819b3fe7ed3d2c66d74d3ef9806db1d20ed5ebecca9d6",
+              "rect": [
+                314,
+                187,
+                64,
+                29
+              ],
+              "size": [
+                640,
+                360
+              ],
+              "validPixels": 1856,
+              "share": 1,
+              "srgb": [
+                59.91217672413793,
+                94.23006465517241,
+                44.763469827586206
+              ],
+              "saturation": 0.3783875979051114,
+              "lightness": 0.27252260818120305
+            },
+            "nativeOverWeb": 1.107354
+          },
+          "middleForegroundCrown": {
+            "web": {
+              "sha": "f41386910e1c2e3557e636b3343d552ae5f7cbe9460b43bfde7cfdb835f15b44",
+              "rect": [
+                907,
+                365,
+                101,
+                57
+              ],
+              "size": [
+                1440,
+                810
+              ],
+              "validPixels": 5757,
+              "share": 1,
+              "srgb": [
+                62.66649296508598,
+                98.66284523189161,
+                51.04134097620288
+              ],
+              "saturation": 0.3639043206947281,
+              "lightness": 0.2935348952851956
+            },
+            "native": {
+              "sha": "20808980dc4133cf522819b3fe7ed3d2c66d74d3ef9806db1d20ed5ebecca9d6",
+              "rect": [
+                403,
+                162,
+                45,
+                25
+              ],
+              "size": [
+                640,
+                360
+              ],
+              "validPixels": 1125,
+              "share": 1,
+              "srgb": [
+                57.78666666666667,
+                95.11466666666666,
+                43.896
+              ],
+              "saturation": 0.3893006709004102,
+              "lightness": 0.2725699346405231
+            },
+            "nativeOverWeb": 1.069789
+          },
+          "rightForegroundCrown": {
+            "web": {
+              "sha": "f41386910e1c2e3557e636b3343d552ae5f7cbe9460b43bfde7cfdb835f15b44",
+              "rect": [
+                1152,
+                356,
+                115,
+                73
+              ],
+              "size": [
+                1440,
+                810
+              ],
+              "validPixels": 8395,
+              "share": 1,
+              "srgb": [
+                61.51673615247171,
+                108.2129839189994,
+                51.48433591423466
+              ],
+              "saturation": 0.3974066377148722,
+              "lightness": 0.31311635076902683
+            },
+            "native": {
+              "sha": "20808980dc4133cf522819b3fe7ed3d2c66d74d3ef9806db1d20ed5ebecca9d6",
+              "rect": [
+                512,
+                158,
+                51,
+                32
+              ],
+              "size": [
+                640,
+                360
+              ],
+              "validPixels": 1632,
+              "share": 1,
+              "srgb": [
+                45.13296568627451,
+                93.15808823529412,
+                36.513480392156865
+              ],
+              "saturation": 0.4938692934892781,
+              "lightness": 0.25417027104959766
+            },
+            "nativeOverWeb": 1.24273
+          }
+        }
+      },
+      "restored": {
+        "grass": {
+          "sha": "4243a35d460eb6c5d4a82b6c3c03311e66afa50de8f49b699419139d41ff9ab5",
+          "rect": [
+            397,
+            324,
+            51,
+            29
+          ],
+          "size": [
+            640,
+            360
+          ],
+          "validPixels": 1479,
+          "share": 1,
+          "srgb": [
+            66.05679513184585,
+            127.60919540229885,
+            34.71737660581474
+          ],
+          "saturation": 0.5728981573801027,
+          "lightness": 0.31828739609433543
+        },
+        "grassAgainstWeb": [
+          0.58764,
+          0.736277,
+          0.537656
+        ],
+        "crowns": {
+          "leftForegroundCrown": {
+            "web": {
+              "sha": "f41386910e1c2e3557e636b3343d552ae5f7cbe9460b43bfde7cfdb835f15b44",
+              "rect": [
+                706,
+                421,
+                144,
+                65
+              ],
+              "size": [
+                1440,
+                810
+              ],
+              "validPixels": 9360,
+              "share": 1,
+              "srgb": [
+                69.8681623931624,
+                102.55876068376068,
+                54.683867521367524
+              ],
+              "saturation": 0.34170429016545356,
+              "lightness": 0.30831887883358844
+            },
+            "native": {
+              "sha": "0f7e37ccad9f3348d5e4af9985a2610e3ecba77fbba3f1a747af41b7a8d51efe",
+              "rect": [
+                314,
+                187,
+                64,
+                29
+              ],
+              "size": [
+                640,
+                360
+              ],
+              "validPixels": 1856,
+              "share": 1,
+              "srgb": [
+                53.13254310344828,
+                87.93642241379311,
+                40.37338362068966
+              ],
+              "saturation": 0.4076199616853017,
+              "lightness": 0.25150228194726065
+            },
+            "nativeOverWeb": 1.192903
+          },
+          "middleForegroundCrown": {
+            "web": {
+              "sha": "f41386910e1c2e3557e636b3343d552ae5f7cbe9460b43bfde7cfdb835f15b44",
+              "rect": [
+                907,
+                365,
+                101,
+                57
+              ],
+              "size": [
+                1440,
+                810
+              ],
+              "validPixels": 5757,
+              "share": 1,
+              "srgb": [
+                62.66649296508598,
+                98.66284523189161,
+                51.04134097620288
+              ],
+              "saturation": 0.3639043206947281,
+              "lightness": 0.2935348952851956
+            },
+            "native": {
+              "sha": "0f7e37ccad9f3348d5e4af9985a2610e3ecba77fbba3f1a747af41b7a8d51efe",
+              "rect": [
+                403,
+                162,
+                45,
+                25
+              ],
+              "size": [
+                640,
+                360
+              ],
+              "validPixels": 1125,
+              "share": 1,
+              "srgb": [
+                53.58577777777778,
+                90.84622222222222,
+                40.928
+              ],
+              "saturation": 0.40772280581485176,
+              "lightness": 0.25835991285403054
+            },
+            "nativeOverWeb": 1.120412
+          },
+          "rightForegroundCrown": {
+            "web": {
+              "sha": "f41386910e1c2e3557e636b3343d552ae5f7cbe9460b43bfde7cfdb835f15b44",
+              "rect": [
+                1152,
+                356,
+                115,
+                73
+              ],
+              "size": [
+                1440,
+                810
+              ],
+              "validPixels": 8395,
+              "share": 1,
+              "srgb": [
+                61.51673615247171,
+                108.2129839189994,
+                51.48433591423466
+              ],
+              "saturation": 0.3974066377148722,
+              "lightness": 0.31311635076902683
+            },
+            "native": {
+              "sha": "0f7e37ccad9f3348d5e4af9985a2610e3ecba77fbba3f1a747af41b7a8d51efe",
+              "rect": [
+                512,
+                158,
+                51,
+                32
+              ],
+              "size": [
+                640,
+                360
+              ],
+              "validPixels": 1632,
+              "share": 1,
+              "srgb": [
+                41.583946078431374,
+                89.46262254901961,
+                34.3296568627451
+              ],
+              "saturation": 0.5147940577680796,
+              "lightness": 0.24212802768166175
+            },
+            "nativeOverWeb": 1.295384
+          }
+        }
+      }
+    },
+    "effects": {
+      "leftForegroundCrown": {
+        "receiverSaturation": -0.029934,
+        "restoredSaturation": -0.000701,
+        "receiverLightness": 0.021017,
+        "restoredLightness": -0.000003
+      },
+      "middleForegroundCrown": {
+        "receiverSaturation": -0.019097,
+        "restoredSaturation": -0.000675,
+        "receiverLightness": 0.014051,
+        "restoredLightness": -0.000159
+      },
+      "rightForegroundCrown": {
+        "receiverSaturation": -0.022485,
+        "restoredSaturation": -0.00156,
+        "receiverLightness": 0.012232,
+        "restoredLightness": 0.00019
+      }
+    },
+    "groundShadow": {
+      "rect": [
+        0.68,
+        0.8,
+        0.72,
+        0.86
+      ],
+      "toleranceSrgb": 2,
+      "phases": {
+        "stock": {
+          "sha": "29b6c11e744c93e3ee5281579a6f58e3364c49ed8917592c9b1459551b27f853",
+          "rect": [
+            435,
+            288,
+            26,
+            22
+          ],
+          "size": [
+            640,
+            360
+          ],
+          "validPixels": 572,
+          "share": 1,
+          "srgb": [
+            76.77447552447552,
+            139.1346153846154,
+            41.38811188811189
+          ],
+          "saturation": 0.5492400297451385,
+          "lightness": 0.3539661319073079
+        },
+        "receiver-sss": {
+          "sha": "20808980dc4133cf522819b3fe7ed3d2c66d74d3ef9806db1d20ed5ebecca9d6",
+          "rect": [
+            435,
+            288,
+            26,
+            22
+          ],
+          "size": [
+            640,
+            360
+          ],
+          "validPixels": 572,
+          "share": 1,
+          "srgb": [
+            76.87762237762237,
+            139.1590909090909,
+            41.46853146853147
+          ],
+          "saturation": 0.5484270923902247,
+          "lightness": 0.3541718085835728
+        },
+        "restored": {
+          "sha": "0f7e37ccad9f3348d5e4af9985a2610e3ecba77fbba3f1a747af41b7a8d51efe",
+          "rect": [
+            435,
+            288,
+            26,
+            22
+          ],
+          "size": [
+            640,
+            360
+          ],
+          "validPixels": 572,
+          "share": 1,
+          "srgb": [
+            76.80594405594405,
+            139.15034965034965,
+            41.36538461538461
+          ],
+          "saturation": 0.5492457996022183,
+          "lightness": 0.35395242012888994
+        },
+        "prior-crown-casting-off": {
+          "sha": "284dc130d2d984c8121662841f6d44f737ea411b28cc468d0dc4aab0ae8b36e6",
+          "rect": [
+            435,
+            288,
+            26,
+            22
+          ],
+          "size": [
+            640,
+            360
+          ],
+          "validPixels": 572,
+          "share": 1,
+          "srgb": [
+            118.7027972027972,
+            186.6818181818182,
+            68.46678321678321
+          ],
+          "saturation": 0.48202038344918974,
+          "lightness": 0.5002913752913728
+        }
+      },
+      "priorRemovedCasterEffect": [
+        41.928322,
+        47.547203,
+        27.078671
+      ],
+      "variantEffect": [
+        0.103147,
+        0.024476,
+        0.08042
+      ],
+      "restoredEffect": [
+        0.031469,
+        0.015734,
+        -0.022727
+      ],
+      "realShadowValidated": true
+    },
+    "houseShadow": {
+      "variantEffect": [
+        0.000676,
+        0.020284,
+        0.00879
+      ],
+      "toleranceSrgb": 2,
+      "passed": true
+    },
+    "crownAcceptance": false
+  }
+}
