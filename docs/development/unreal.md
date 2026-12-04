@@ -864,16 +864,18 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
 - **Outdoor sprint.** Shift sets `Running`. Every frame `UpdateSprint` sets `MaxWalkSpeed` to `RunOutdoorSpeed`
   (`runOutdoor`, 480 cm/s) when `FeetInfo` says outdoors, else `RunSpeed` (320). That is `src/player.js` `runSpeed`:
   outdoors and not in the garage or a stairwell.
-- **`BPC_LundenHand`** (character, row `Hand`, `build_hand.py`, #2613). One thing in the hand, after `src/holdable.js`:
-  the basketball and the TV remote, the web Holdables the export builds (`interaction.carry`: pose in the view, rest pose
-  and lift, grab box, tops, rugs, floors, grids). `TryUse()` runs first on E, the left mouse button and the pad's X, through
-  the controller's `UseDoor` and `BPC_LundenRest.Use`; when it answers Used neither a door nor a seat reacts. Empty hand:
-  the grab box under the view (`build_interaction.py`, tag `carry:<id>`). Full hand: home when the view is on its home,
-  else the nearest top, else the floor of the flat, on the web's 5 / 10 cm grid and 45° turn, not past the first thing hit.
-  The held thing hangs on the player camera manager. Placements and the hand are saved per profile (#2626).
-  Build order: `build_save.py`, `build_hand.py`, `build_gamepad.py`, `build_player.py`, `build_interaction.py`,
-  `build_ui.py` (two runs). `test_hand` checks taking, holding and placing items. `test_home_save` checks
-  the layout and hand across restarts and profile changes.
+- **`BPC_LundenHand`** (character, row `Hand`, `build_hand.py`, #2613 and #2614). E, the left mouse button and
+  the pad's X call `TryUse()` before other interactions. A carry box in reach takes priority. A held thing can
+  be put back at its authored anchor or on the nearest top or floor, on the 5 / 10 cm grid and 45° turn from
+  `interaction.carry`. The active item follows the camera. The basketball and each piece of fruit can move into
+  an inventory place. The TV remote occupies the hand until put down, following the web's `pocketable()` rule.
+- **`WBP_LundenInventory`** (`hand_inventory.py`, #2614). The HUD shows all five places when an item is carried.
+  F1, F2, F3, F4 and F6 select a place, and the wheel cycles through occupied places. The project input
+  config removes Unreal's F1–F4 debug view modes so selection also leaves the editor's play view lit.
+  Only the active place is in the view. Taking another thing puts the previous item away when a free place is available. The slot order and
+  active place are saved per profile. `test_inventory` uses E, the selection keys and wheel, and restarts the world.
+  Build order begins with `build_save.py` and `build_hand.py`. The normal build then runs `build_gamepad.py`,
+  `build_player.py`, `build_interaction.py` and `build_ui.py`.
 - **`BPC_LundenRest`** (character, row `Rest`). E calls `Use()`. When the player is not resting, `PickSpot()` takes the
   spot whose aim point lies nearest the view ray: within `Reach` (`HOLD.reach`, 220 cm), within `PickRadius` of the ray
   and not behind the first thing a visibility trace hits. `BeginRest` then stops walking and collision and glides the
@@ -1020,7 +1022,8 @@ In the editor it is `unreal/Lunden/Saved/SaveGames/LundenSave.sav`. #2288 owns `
 
 - **`SG_LundenSave`** (SaveGame): `SaveVersion`, `PlayerName`, `PlayerId`, `LookCode`, `PlaceMap`, `PlaceLocation`
   (cm), `PlaceRotation` (the control rotation: pitch and yaw), `Settings` (string → string), `HomeTransforms`
-  (level and item id → world transform), and `HandItems` (level → item id).
+  (level and item id → world transform), `HandItems` (level → item id), `InventorySlots` (place → item id)
+  and `ActiveInventorySlot` (the selected place).
 - **`BFL_LundenSave`** (function library) is the interface for other areas: #2286 uses `GetSetting(Key, Default) →
   Value, Found` and `SetSetting(Key, Value)`, #2291 `GetLookCode`/`SetLookCode`, #2292 `GetPlayerName`/`SetPlayerName`
   and `GetPlayerId`. Every call reads the slot and every setter writes it back at once, so callers keep no copy and
@@ -1035,9 +1038,10 @@ In the editor it is `unreal/Lunden/Saved/SaveGames/LundenSave.sav`. #2288 owns `
   record) and at EndPlay. A save from another map (the pilot map, a test level) is not applied.
 - **Versions and migration.** `SaveVersion` defaults to 0 on the class and a SaveGame stores only properties that
   differ from the defaults, so a file written before the field existed reads as 0. New saves get `CurrentVersion()`
-  (2). `MigrateSave` brings an older save up one step at a time and `LoadSave` writes the result back. Version 1 added
-  the player id. Version 2 starts with empty home and hand maps. `tests/save-v0.sav` and `tests/save-v1.sav` preserve
-  the old layouts. A new version adds a migration step and a frozen test file and keeps existing field names and
+  (3). `MigrateSave` brings an older save up one step at a time and `LoadSave` writes the result back. Version 1 added
+  the player id, version 2 saved loose poses and one held item, and version 3 moves that held item into the first
+  inventory place. `tests/save-v0.sav`, `tests/save-v1.sav` and `tests/save-v2.sav` preserve the old layouts. A new
+  version adds a migration step and a frozen test file and keeps existing field names and
   types. A save from a newer build (after a
   launcher rollback) is read as far as this build knows it; fields it does not know are dropped at its next write.
 - **Several players (#2624).** `SG_LundenPlayers` in the slot `LundenPlayers` is the web's `lunden.players.v1`: the
@@ -1056,8 +1060,7 @@ In the editor it is `unreal/Lunden/Saved/SaveGames/LundenSave.sav`. #2288 owns `
   Putting an item back at its authored anchor clears the saved pose. Once the interaction level is visible, the hand
   component restores moved items and attaches the held item to the new camera. Unrecognized IDs are skipped.
   A legacy profile starts with the authored placements and an empty hand.
-- Additional hand slots (#2614), storage (#2615) and the life simulation (#2341–#2343) will extend the save as
-  those features are ported.
+- Storage (#2615) and the life simulation (#2341–#2343) will extend the save as those features are ported.
 
 ```text
 git lfs lock unreal/Lunden/Content/Lunden/Save/SG_LundenSave.uasset

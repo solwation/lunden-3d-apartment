@@ -1,0 +1,198 @@
+{
+  "props": [
+    {
+      "slot": 0,
+      "pocketable": true,
+      "home": [
+        3.395,
+        0.4934,
+        10.52
+      ],
+      "held": [
+        0.13,
+        -0.13,
+        -0.42
+      ],
+      "returns": true
+    },
+    {
+      "slot": 1,
+      "pocketable": true,
+      "home": [
+        3.35,
+        0.4934,
+        10.581999999999999
+      ],
+      "held": [
+        0.13,
+        -0.13,
+        -0.42
+      ],
+      "returns": true
+    },
+    {
+      "slot": 2,
+      "pocketable": true,
+      "home": [
+        3.277,
+        0.4934,
+        10.558
+      ],
+      "held": [
+        0.13,
+        -0.13,
+        -0.42
+      ],
+      "returns": true
+    },
+    {
+      "slot": 3,
+      "pocketable": true,
+      "home": [
+        3.277,
+        0.4954,
+        10.482
+      ],
+      "held": [
+        0.13,
+        -0.13,
+        -0.42
+      ],
+      "returns": true
+    },
+    {
+      "slot": 4,
+      "pocketable": true,
+      "home": [
+        3.35,
+        0.4934,
+        10.458
+      ],
+      "held": [
+        0.13,
+        -0.13,
+        -0.42
+      ],
+      "returns": true
+    },
+    {
+      "slot": 5,
+      "pocketable": true,
+      "home": [
+        3.342,
+        0.5374,
+        10.524
+      ],
+      "held": [
+        0.13,
+        -0.13,
+        -0.42
+      ],
+      "returns": true
+    },
+    {
+      "slot": 6,
+      "pocketable": true,
+      "home": [
+        3.295,
+        0.5594,
+        10.545
+      ],
+      "held": [
+        0.13,
+        -0.13,
+        -0.42
+      ],
+      "returns": true
+    },
+    {
+      "slot": 7,
+      "pocketable": true,
+      "home": [
+        3.2800000000000002,
+        0.5474,
+        10.52
+      ],
+      "held": [
+        0.13,
+        -0.13,
+        -0.42
+      ],
+      "returns": true
+    },
+    {
+      "slot": 8,
+      "pocketable": true,
+      "home": [
+        3.27,
+        0.5374,
+        10.49
+      ],
+      "held": [
+        0.13,
+        -0.13,
+        -0.42
+      ],
+      "returns": true
+    }
+  ],
+  "slots": [
+    [
+      1,
+      false
+    ],
+    [
+      1,
+      false
+    ],
+    [
+      1,
+      false
+    ],
+    [
+      1,
+      false
+    ],
+    [
+      1,
+      true
+    ]
+  ],
+  "cells": [
+    {
+      "key": "F1",
+      "icon": "🏀",
+      "selected": "false",
+      "width": 52,
+      "height": 52
+    },
+    {
+      "key": "F2",
+      "icon": "🍌",
+      "selected": "false",
+      "width": 52,
+      "height": 52
+    },
+    {
+      "key": "F3",
+      "icon": "🍎",
+      "selected": "false",
+      "width": 52,
+      "height": 52
+    },
+    {
+      "key": "F4",
+      "icon": "🍊",
+      "selected": "false",
+      "width": 52,
+      "height": 52
+    },
+    {
+      "key": "F6",
+      "icon": "🍐",
+      "selected": "true",
+      "width": 52,
+      "height": 52
+    }
+  ]
+}

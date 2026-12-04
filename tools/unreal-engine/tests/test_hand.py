@@ -94,7 +94,8 @@ def run():
         half = pawn.capsule_component.get_scaled_capsule_half_height()
         hand = next(x for x in pawn.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenHand_C")
         C = M["interaction"]["carry"]
-        rows = {("ball" if "basketball" in i["id"] else "remote"): (n, i) for n, i in enumerate(C["items"])}
+        rows = {name: next((n, i) for n, i in enumerate(C["items"]) if i["id"].startswith(prefix))
+                for name, prefix in {"ball": "furn_basketball_", "remote": "furn_remote_"}.items()}
         things = {k: u.GameplayStatics.get_all_actors_with_tag(game, i["id"])[0] for k, (_, i) in rows.items()}
         result["steps"] = []
 

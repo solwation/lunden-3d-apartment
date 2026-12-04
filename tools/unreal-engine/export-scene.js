@@ -38,7 +38,8 @@ import { stairLampProfiles } from './export-stair-light.js';
 import { stairRise, stairRiser, N_TREADS } from '../../src/stairs.js';
 import { hedgeTexture, hedgeProfile } from './hedge-texture.js';
 import { husLLayout } from '../../src/exterior.js';
-import { restPose } from '../../src/holdable.js';
+import { pocketable, restPose } from '../../src/holdable.js';
+import { inventoryIcon, INVENTORY_KEYS } from '../../src/inventoryhud.js';
 import { fallDamage } from '../../src/falldamage.js';
 import { CAMPUS_OBJECTS, addFootballNets, campusData, campusCollision } from './export-campus.js';
 import { parkedVehicles, recordParkedPart, parkedCollision, parkedMaterial } from './export-parked-vehicles.js';
@@ -568,8 +569,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   // which main.js builds next to the world: the same classes with main.js's arguments, so they stand where the game puts
   // them (nothing placed by hand). Built last, after every earlier builder, so the seeded random sequence of the other
   // zones stays the same. Not given main.js's bullet marks or hoop (the ball only keeps them for play; the hoop outside
-  // is not exported). One node each for the bowl (its fruit as parts), the holder (with the web's saved-layout id) and
-  // the ball, which is its own node although the web hangs it in the holder (it leaves the holder in play).
+  // is not exported). The bowl, each fruit, the basketball holder and the ball use separate nodes while retaining
+  // their web home transforms.
   const loose = { root: new THREE.Group(), of: new Map(), carryables: [], holdables: [], error: null };
   try {
     const [{ FruitBowl }, { Basketball }] = await Promise.all([import('../../src/fruit.js'), import('../../src/basket.js')]);
@@ -598,6 +599,11 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     loose.carryables.push(remote);
     loose.holdables.push(remote);
     loose.of.set(remote.model, { type: 'remote', name: remote.name, webId: null, source: 'src/config.js#REMOTE' });
+    for (const fruit of bowl.fruit) {
+      loose.holdables.push(fruit);
+      loose.of.set(fruit.model, { id: `furn_fruit_${fruit.slot}`, type: fruit.kind, name: fruit.name,
+        webId: null, source: `src/config.js#FRUIT.pieces[${fruit.slot}]` });
+    }
     // #2445: the snowman on the lawn beyond the patio hedge (src/patio.js Patio, which main.js builds next to the world):
     // the same class, so it stands where the game stands it. Its season window is set with the others below. It stands
     // just south of the patio zone's box (PATIO.snowman, z 18.4), but belongs to the patio module and is seen from the
@@ -809,7 +815,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       a.source = null;
     } else if (a.kind === 'furniture' && a.loose) { // #2310: the fruit bowl, the basketball holder and the ball (#2429: the TV remote)
       Object.assign(a, { name: a.loose.name, webId: a.loose.webId, source: a.loose.source });
-      a.id = unique(`furn_${slug(a.loose.type)}_${lv}_${pos(c)}`);
+      a.id = unique(a.loose.id ?? `furn_${slug(a.loose.type)}_${lv}_${pos(c)}`);
     } else if (a.kind === 'furniture') {
       const m = a.movable, item = m?.item;
       const fi = item ? furnitureIndex(item) : -1;
@@ -2005,12 +2011,16 @@ function carryData({ holdables, world, atomOf, P }) {
   const items = holdables.flatMap((h) => {
     const id = atomOf.get(h.model)?.id;
     if (!id) return []; // the zone is not in this export
-    const rest = h.rest ?? restPose(h.model), q = new THREE.Quaternion().setFromEuler(h.heldPose.rot);
-    const parent = h.model.parent, pos = h.model.position.clone(), quat = h.model.quaternion.clone();
-    h.model.removeFromParent(); h.model.position.set(0, 0, 0); h.model.quaternion.identity(); h.model.updateMatrixWorld(true);
+    const model = h.model, parent = model.parent, pos = model.position.clone(), quat = model.quaternion.clone();
+    const rest = h.isFruit ? { lift: 0, q: new THREE.Quaternion() } : (h.rest ?? restPose(model));
+    if (h.isFruit) h.pose(0);
+    const viewPos = h.isFruit ? model.position.clone() : h.heldPose.pos;
+    const viewRot = h.isFruit ? model.quaternion.clone() : new THREE.Quaternion().setFromEuler(h.heldPose.rot);
+    model.removeFromParent(); model.position.set(0, 0, 0); model.quaternion.identity(); model.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(h.model), c = box.getCenter(new THREE.Vector3()), half = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
     h.model.position.copy(pos); h.model.quaternion.copy(quat); parent.add(h.model); h.model.updateWorldMatrix(true, true);
-    return [{ id, name: h.name, held: { location: cm(view(h.heldPose.pos)), axes: axes(q, view) },
+    return [{ id, name: h.name, pocketable: pocketable(h), icon: inventoryIcon(h),
+      held: { location: cm(view(viewPos)), axes: axes(viewRot, view) },
       rest: { lift: r4(100 * rest.lift), axes: axes(rest.q, swap) }, grab: { centre: cm(swap(c)), half: cm(swap(half)) } }];
   });
   const surfaces = world.cupSurfaces.filter((m) => !m.userData.soft).map((m) => {
@@ -2020,7 +2030,7 @@ function carryData({ holdables, world, atomOf, P }) {
   const G = C.LIFE.place, hole = C.STAIR.hole;
   const rugs = C.FURNITURE.filter((it) => it.type === 'rug').map((it) => ({ level: it.level, round: it.shape === 'round', centre: P(it.x, C.LEVELS[it.level].floor + it.h + 0.002, it.z),
     half: it.shape === 'round' ? [r4(50 * it.d), r4(50 * it.d)] : [r4(50 * it.w), r4(50 * it.d)], yaw: it.rot ?? 0 })); // src/rugs.js
-  return { items, surfaces, rugs, reach: r4(100 * C.HOLD.reach), grid: r4(100 * G.grid), floorGrid: r4(100 * G.floorGrid), margin: r4(100 * G.margin), turn: G.turn,
+  return { items, keys: INVENTORY_KEYS, surfaces, rugs, reach: r4(100 * C.HOLD.reach), grid: r4(100 * G.grid), floorGrid: r4(100 * G.floorGrid), margin: r4(100 * G.margin), turn: G.turn,
     floors: C.LEVELS.slice(0, 2).map((l) => P(0, l.floor, 0)), hole: { min: P(hole.x0, 0, hole.z0), max: P(hole.x1, 0, hole.z1) },
     source: 'src/holdable.js Holdable/restPose, src/main.js floorSpot + snapSpot, src/rugs.js, src/config.js HOLD, LIFE.place' };
 }

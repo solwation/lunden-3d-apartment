@@ -32,7 +32,7 @@ if RHI:
     capture.capture_component2d.set_editor_properties({"capture_every_frame": False, "capture_on_movement": False})
 
 rows = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]["carry"]["items"]
-remote = next(i["id"] for i in rows if "basketball" not in i["id"])
+remote = next(i["id"] for i in rows if i["id"].startswith("furn_remote_"))
 ball = next(i["id"] for i in rows if "basketball" in i["id"])
 remote_key, ball_key = LEVEL + ":" + remote, LEVEL + ":" + ball
 u.AutomationScheduler.set_latent_command_timeout(540)
@@ -153,7 +153,7 @@ def run():
         loaded = call("LoadSave")
         first = loaded.get_editor_property("PlayerId")
         check("v1 migration keeps the profile and initializes its home",
-              loaded.get_editor_property("SaveVersion") == 2 and loaded.get_editor_property("LookCode") == "fixture-v1"
+              loaded.get_editor_property("SaveVersion") == call("CurrentVersion") and loaded.get_editor_property("LookCode") == "fixture-v1"
               and loaded.get_editor_property("PlayerName") == "V1 test profile"
               and first == "551bded0-9da2-42f3-a704-7d247846e097" and recorded("LundenSave") == ({}, {}))
 

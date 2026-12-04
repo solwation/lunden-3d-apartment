@@ -9,14 +9,15 @@ LundenSave.sav (Lunden-Test for the test channel), untouched by updates and kept
 Assets (one owner, #2288):
   Save/SG_LundenSave    SaveGame: SaveVersion, PlayerName, PlayerId, LookCode, PlaceMap, PlaceLocation (cm),
                         PlaceRotation (the control rotation), Settings (string -> string),
-                        HomeTransforms (level and item id -> transform), HandItems (level -> item id).
+                        HomeTransforms (level and item id -> transform), HandItems (level -> item id),
+                        InventorySlots (slot -> item id) and ActiveInventorySlot (the slot index).
   Save/BFL_LundenSave   Function library, the interface for other areas (#2286 settings, #2291 look code, #2292 name
                         and player id). Every call reads the slot, and every setter writes it back at once:
                           LoadSave() -> Save            the slot, migrated to CurrentVersion; created (with a new
                                                         PlayerId) and written when missing or unreadable
                           WriteSave(Save) -> Success
                           MigrateSave(Save) -> Changed  step by step up to CurrentVersion
-                                                        (0 -> 1: PlayerId; 1 -> 2: empty home and hand)
+                                                        (0 -> 1: PlayerId; 1 -> 2: home; 2 -> 3: inventory)
                           GetSetting(Key, Default) -> Value, Found;   SetSetting(Key, Value) -> Success
                           GetPlayerName / SetPlayerName, GetLookCode / SetLookCode, GetPlayerId
                           NewPlayerId() -> Id           a random id shaped like the web's crypto.randomUUID()
@@ -55,7 +56,7 @@ COMPONENT = DIR + "/BPC_LundenSave"
 SPEC_TAG = "Lunden.SpecHash"
 SLOT = "LundenSave"
 USER = 0
-VERSION = 2  # 0: frozen fixture; 1: PlayerId added; 2: loose-item transforms and hand per level
+VERSION = 3  # 0: frozen fixture; 1: PlayerId; 2: home and hand; 3: inventory
 SAVE_INTERVAL = 2.0  # seconds; src/main.js writes the F5 place record (src/resume.js saveSession) every ~2 s
 RETRY = 0.05  # seconds between attempts to find the possessed pawn at start
 
@@ -67,13 +68,16 @@ INT = BP.get_basic_type_by_name("int")
 BOOL = BP.get_basic_type_by_name("bool")
 REAL = BP.get_basic_type_by_name("real")
 STRING = BP.get_basic_type_by_name("string")
+NAME = BP.get_basic_type_by_name("name")
 SAVE_VARIABLES = {
     "SaveVersion": INT, "PlayerName": STRING, "PlayerId": STRING, "LookCode": STRING, "PlaceMap": STRING,
     "PlaceLocation": BP.get_struct_type(u.Vector.static_struct()),
     "PlaceRotation": BP.get_struct_type(u.Rotator.static_struct()),
     "Settings": BP.get_map_type(STRING, STRING),
     "HomeTransforms": BP.get_map_type(STRING, BP.get_struct_type(u.Transform.static_struct())),
-    "HandItems": BP.get_map_type(STRING, BP.get_basic_type_by_name("name")),
+    "HandItems": BP.get_map_type(STRING, NAME),
+    "InventorySlots": BP.get_map_type(INT, NAME),
+    "ActiveInventorySlot": INT,
 }
 LIBRARY_FUNCTIONS = ("CurrentVersion", "SlotName", "NewPlayerId", "WriteSave", "MigrateSave", "LoadSave",
                      "GetSetting", "SetSetting", "GetPlayerName", "SetPlayerName", "GetLookCode", "SetLookCode",
@@ -359,11 +363,39 @@ def library(save_bp, players_bp):
     link(out(home_step, "then"), inp(home_version, "execute"))
     link(p["Save"], inp(home_version, "self"))
     value(home_version, "SaveVersion", 2)
-    g.at(result, 2650, 0)
-    link(out(home_version, "then"), inp(result, "execute"))
+    # 2 -> 3: the hand used to be the only slot. Its existing item is slot 0.
+    before_inventory = g.call("KismetMathLibrary:Less_IntInt", 2600, 400)
+    link(out(version, "SaveVersion"), inp(before_inventory, "A"))
+    value(before_inventory, "B", 3)
+    inventory_step = g.branch(2700, 0)
+    link(out(home_version, "then"), inp(inventory_step, "execute"))
+    link(out(home_step, "else"), inp(inventory_step, "execute"))
+    link(out(before_inventory, "ReturnValue"), inp(inventory_step, "Condition"))
+    hand = g.get("HandItems", sg_path, 2800, 250)
+    link(p["Save"], inp(hand, "self"))
+    find = g.call("BlueprintMapLibrary:Map_Find", 3050, 250)
+    link(out(hand, "HandItems"), inp(find, "TargetMap"))
+    value(find, "Key", "L_Lunden")
+    has_hand = g.branch(3300, 0)
+    link(out(inventory_step, "then"), inp(has_hand, "execute"))
+    link(out(find, "ReturnValue"), inp(has_hand, "Condition"))
+    slots = g.get("InventorySlots", sg_path, 3350, 250)
+    link(p["Save"], inp(slots, "self"))
+    add = g.call("BlueprintMapLibrary:Map_Add", 3550, 0)
+    link(out(has_hand, "then"), inp(add, "execute"))
+    link(out(slots, "InventorySlots"), inp(add, "TargetMap"))
+    value(add, "Key", 0)
+    link(out(find, "Value"), inp(add, "Value"))
+    new_version = g.set("SaveVersion", sg_path, 3800, 0)
+    link(out(add, "then"), inp(new_version, "execute"))
+    link(out(has_hand, "else"), inp(new_version, "execute"))
+    link(p["Save"], inp(new_version, "self"))
+    value(new_version, "SaveVersion", 3)
+    g.at(result, 4100, 0)
+    link(out(new_version, "then"), inp(result, "execute"))
     value(result, "Changed", "true")
-    same = g.ret(2400, 300)
-    link(out(home_step, "else"), inp(same, "execute"))
+    same = g.ret(3800, 420)
+    link(out(inventory_step, "else"), inp(same, "execute"))
     value(same, "Changed", "false")
     BP.compile_blueprint(bp)
 

@@ -1,16 +1,11 @@
-"""#2613: take a thing in the hand, hold it in the view and put it down, /Game/Lunden/Player/BPC_LundenHand
-(player-extensions.json row Hand), after src/holdable.js Holdable and src/main.js floorSpot / snapSpot / placeYaw.
+"""Build BPC_LundenHand and WBP_LundenInventory for the local player's loose items.
 
     run-python.ps1 tools/unreal-engine/python/build_hand.py [<measurements.json>] [--check | --force]
 
-TryUse() -> Used is what E, the left mouse button and the pad's X do first (the controller's UseDoor and the rest): an
-empty hand takes the thing under the view (its grab box, build_interaction.py, tag "carry:<id>"), a full hand puts it home
-(looking at its home), else on the nearest top or the floor under the view, on the web's grid and turn. A second call
-within 0.1 s answers Used again without acting: one press reaches both callers. The held thing hangs on the player camera
-manager, so it follows the view of the same frame. Every number comes from the export's `interaction.carry`.
-#2626 restores changed placements and the held item from the active player's save, using the exported item IDs.
-
-Run before build_player.py (its row loads this class). Logs LUNDEN_HAND_OK.
+TryUse() is called by E, left mouse and pad X. A carry box takes priority; otherwise the hand can put its item
+down on its authored anchor, the nearest top or the floor. The active item attaches to the camera. #2614
+adds five places, the desktop web's HUD and selection keys. The active player's save restores the placed poses
+and inventory before enabling interactions. Build after build_save.py and before build_player.py.
 """
 import hashlib
 import json
@@ -21,18 +16,13 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).parent))
 import player_parts as pp  # noqa: E402
+import hand_inventory as inventory  # noqa: E402
 
 PATH = "/Game/Lunden/Player/BPC_LundenHand"
 REPO = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve().parents[1]
 SPEC_TAG = "Lunden.SpecHash"
 REACH_SLACK, HOME_RADIUS, REPEAT = 5.0, 6.0, 0.1  # cm past the first hit; cm round the home beyond the grab box; s
-ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
-STRING = pp.BP.get_basic_type_by_name("string")
-SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
-LIBRARY = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
-MAP = "/Script/Engine.BlueprintMapLibrary:"
-LEVEL = "L_Lunden"
-INTERACTION_LEVEL = "/Game/Lunden/Generated/Interaction/Level_l1007_interaction"
+ACTOR = inventory.ACTOR
 VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "HeldRotation": pp.array(pp.ROT),
              "RestRotation": pp.array(pp.ROT), "RestLift": pp.array(pp.REAL), "GrabRadius": pp.array(pp.REAL),
              "TopMin": pp.array(pp.VEC), "TopMax": pp.array(pp.VEC), "RugCentre": pp.array(pp.VEC), "RugHalf": pp.array(pp.VEC),
@@ -41,21 +31,26 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
              "Held": pp.INT, "HeldActor": ACTOR, "HeldBox": ACTOR, "HomeLocation": pp.array(pp.VEC),
              "HomeRotation": pp.array(pp.ROT), "HomeKnown": pp.array(pp.BOOL), "Eye": pp.VEC, "Ahead": pp.VEC, "HitDistance": pp.REAL,
              "HitActor": ACTOR, "SpotDistance": pp.REAL, "Spot": pp.VEC, "SpotTop": pp.INT, "LastUse": pp.REAL,
-             "HomeReady": pp.BOOL, "HomeProfile": STRING,
+             "HomeReady": pp.BOOL, "HomeProfile": inventory.STRING,
+             "SlotItems": pp.array(pp.INT), "EmptySlots": pp.array(pp.INT), "ActiveSlot": pp.INT,
+             "SlotActors": pp.array(ACTOR), "SlotBoxes": pp.array(ACTOR), "TakeSlot": pp.INT, "ReleaseItem": pp.INT,
+             "Pocketable": pp.array(pp.BOOL), "ItemIconTextures": pp.array(inventory.TEXTURE), "InventoryDirty": pp.BOOL,
              "Count": pp.INT, "Along": pp.REAL, "DX": pp.REAL, "DY": pp.REAL, "Radius": pp.REAL, "Rel": pp.VEC}  # (the last five: one promotable output per use)
-FUNCTIONS = ("Look", "FindSpot", "CacheHome", "Take", "RememberHome", "Release", "RestoreHome", "TryUse")
+
+FUNCTIONS = ("Look", "FindSpot", "CacheHome", "Take", "Release", "TryUse") + inventory.FUNCTIONS
 
 
 def rotator(axes):
     return u.MathLibrary.make_rotation_from_axes(u.Vector(*axes["x"]), u.Vector(*axes["y"]), u.Vector(*axes["z"]))
 
 
-def defaults(bp, c, plan):
+def defaults(bp, c, plan, icons):
     for r in c["rugs"]:
         if r["yaw"]:
             raise RuntimeError("A turned rug: FindSpot only knows straight ones")
     d = u.get_default_object(bp.generated_class())
     items, n = c["items"], len(c["items"])
+    fallback = icons[inventory.FALLBACK_ICON]
     for name, v in {
             "ItemTags": [u.Name(i["id"]) for i in items], "HeldLocation": [u.Vector(*i["held"]["location"]) for i in items],
             "HeldRotation": [rotator(i["held"]["axes"]) for i in items], "RestRotation": [rotator(i["rest"]["axes"]) for i in items],
@@ -67,7 +62,10 @@ def defaults(bp, c, plan):
             "Floors": [float(f["unreal"][2]) for f in c["floors"]], "PlanMax": u.Vector(100 * plan["size"]["x"], 100 * plan["size"]["z"], 0),
             "HoleMin": u.Vector(*c["hole"]["min"]["unreal"]), "HoleMax": u.Vector(*c["hole"]["max"]["unreal"]),
             "Reach": float(c["reach"]), "Grid": float(c["grid"]), "FloorGrid": float(c["floorGrid"]), "Margin": float(c["margin"]),
-            "Turn": float(c["turn"]), "Held": -1, "LastUse": -1.0, "HomeLocation": [u.Vector()] * n, "HomeRotation": [u.Rotator()] * n,
+            "Turn": float(c["turn"]), "Held": -1,
+            "SlotItems": [-1] * inventory.SLOTS, "EmptySlots": [-1] * inventory.SLOTS,
+            "Pocketable": [i["pocketable"] for i in items], "ItemIconTextures": [None, *(icons.get(i["icon"], fallback) for i in items)],
+            "InventoryDirty": True, "LastUse": -1.0, "HomeLocation": [u.Vector()] * n, "HomeRotation": [u.Rotator()] * n,
             "HomeKnown": [False] * n}.items():
         d.set_editor_property(name, v)
 
@@ -93,92 +91,9 @@ def inside(g, value, low, high):
     return g.op("InRange_FloatFloat", Value=value, Min=low, Max=high, InclusiveMin=True, InclusiveMax=True)
 
 
-def item_tag(g, item):
-    return g.pure("KismetStringLibrary:Conv_StringToName",
-                  InString=g.pure("KismetStringLibrary:Concat_StrStr", A="carry:",
-                                  B=g.pure("KismetStringLibrary:Conv_NameToString", InName=item)))
-
-
-def placement_key(g, item):
-    return g.pure("KismetStringLibrary:Concat_StrStr", A=LEVEL + ":",
-                  B=g.pure("KismetStringLibrary:Conv_NameToString", InName=item))
-
-
-def restore_home(bp, me, camera):
-    g, _ = pp.function(bp, "RestoreHome")
-    g.branch(g.op("Not_PreBool", A=g.get("HomeReady")))
-    owner = g.pure("ActorComponent:GetOwner")
-    g.branch(g.op("EqualEqual_ObjectObject", A=owner,
-                  B=g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)))
-    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=camera(g)))
-    other = g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=LEVEL,
-                           B=g.pure("GameplayStatics:GetCurrentLevelName", bRemovePrefixString=True)))
-    off_map = g.fork(other, 1700)
-    off_map.set("HomeReady", True)
-    off_map.run("KismetSystemLibrary:K2_ClearTimer", FunctionName="RestoreHome")
-
-    # The carry boxes are in the streamed interaction level. Apply the saved poses before enabling input.
-    streaming = g.pure("GameplayStatics:GetStreamingLevel", PackageName=INTERACTION_LEVEL)
-    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=streaming))
-    g.branch(g.pure("LevelStreaming:IsLevelVisible", target=streaming))
-    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
-    g.set("HomeProfile", g.get("PlayerId", SAVE, saved))
-    held = g.node_of(MAP + "Map_Find", TargetMap=g.get("HandItems", SAVE, saved), Key=LEVEL)
-    item, index, done = g.loop(g.get("ItemTags"))
-    pose = g.node_of(MAP + "Map_Find", TargetMap=g.get("HomeTransforms", SAVE, saved), Key=placement_key(g, item))
-    in_hand = both(g, pp.out(held, "ReturnValue"),
-                   g.op("EqualEqual_NameName", A=pp.out(held, "Value"), B=item))
-    g.branch(g.op("BooleanOR", A=pp.out(pose, "ReturnValue"), B=in_hand))
-    boxes = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=item_tag(g, item))
-    box, _, _ = g.loop(boxes)
-    thing = g.pure("Actor:GetAttachParentActor", target=box)
-    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=thing))
-    g.run(me + ":CacheHome", Index=index, Thing=thing)
-    no_pose = g.branch(pp.out(pose, "ReturnValue"))
-    unpack = g.node_of("KismetMathLibrary:BreakTransform", InTransform=pp.out(pose, "Value"))
-    g.run("Actor:K2_SetActorLocationAndRotation", target=thing, NewLocation=pp.out(unpack, "Location"),
-          NewRotation=pp.out(unpack, "Rotation"), bSweep=False, bTeleport=True)
-    after_pose = g.named("Utilities|FlowControl|Sequence")
-    g.step(after_pose, exec_out="then_0")
-    pp.link(no_pose, pp.inp(after_pose, "execute"))
-    g.branch(in_hand)
-    g.run(me + ":Take", Index=index, Thing=thing, Box=box)
-
-    finish = g.fork(done, 2400)
-    finish.set("HomeReady", True)
-    finish.run("KismetSystemLibrary:K2_ClearTimer", FunctionName="RestoreHome")
-
-
-def remember_home(bp):
-    g, p = pp.function(bp, "RememberHome", [("Index", pp.INT), ("Thing", ACTOR),
-                                            ("PickedUp", pp.BOOL), ("Returned", pp.BOOL)])
-    profile = g.get("HomeProfile")
-    g.branch(g.pure("KismetStringLibrary:NotEqual_StrStr", A=profile, B=""))
-    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
-    g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("PlayerId", SAVE, saved), B=profile))
-    hands = g.get("HandItems", SAVE, saved)
-    item = g.item(g.get("ItemTags"), p["Index"])
-    put_down = g.branch(p["PickedUp"])
-    g.run(MAP + "Map_Add", TargetMap=hands, Key=LEVEL, Value=item)
-    g.run(LIBRARY + ":WriteSave", Save=saved)
-
-    release = g.fork(put_down, 900)
-    release.run(MAP + "Map_Remove", TargetMap=hands, Key=LEVEL)
-    poses = release.get("HomeTransforms", SAVE, saved)
-    key = placement_key(release, item)
-    moved = release.branch(p["Returned"])
-    release.run(MAP + "Map_Remove", TargetMap=poses, Key=key)
-    after_pose = release.named("Utilities|FlowControl|Sequence")
-    release.step(after_pose, exec_out="then_0")
-    release.run(LIBRARY + ":WriteSave", Save=saved)
-    place = release.fork(moved, 1550)
-    place.run(MAP + "Map_Add", TargetMap=poses, Key=key, Value=place.pure("Actor:GetTransform", target=p["Thing"]))
-    pp.link(place.exec, pp.inp(after_pose, "execute"))
-
-
-def build(carry, plan):
-    bp = pp.fresh_component(PATH, FUNCTIONS)
-    pp.variables(bp, VARIABLES)
+def build(bp, carry, plan, hud, icons):
+    hud_class = hud.generated_class()
+    pp.variables(bp, {**VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
 
     def camera(g):
@@ -281,6 +196,8 @@ def build(carry, plan):
     put(g, "HomeRotation", p["Index"], g.pure("Actor:K2_GetActorRotation", target=p["Thing"]))
     put(g, "HomeKnown", p["Index"], True)
 
+    inventory.visibility_function(bp)
+
     # Take(Index, Thing, Box)
     g, p = pp.function(bp, "Take", [("Index", pp.INT), ("Thing", ACTOR), ("Box", ACTOR)])
     g.run(me + ":CacheHome", Index=p["Index"], Thing=p["Thing"])
@@ -289,12 +206,14 @@ def build(carry, plan):
     g.set("HeldBox", p["Box"])
     g.set("Count", g.op("Add_IntInt", A=g.get("Count"), B=1))
     g.run("Actor:SetActorEnableCollision", target=p["Box"], bNewActorEnableCollision=False)
+    g.run(me + ":SetCarryHidden", Thing=p["Thing"], GrabBox=p["Box"], Hidden=False)
     g.run("Actor:K2_AttachToActor", target=p["Thing"], ParentActor=camera(g), LocationRule="SnapToTarget", RotationRule="SnapToTarget",
           ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
     g.run("Actor:K2_SetActorRelativeLocation", target=p["Thing"], NewRelativeLocation=g.item(g.get("HeldLocation"), p["Index"]), bSweep=False, bTeleport=True)
     g.run("Actor:K2_SetActorRelativeRotation", target=p["Thing"], NewRelativeRotation=g.item(g.get("HeldRotation"), p["Index"]), bSweep=False, bTeleport=True)
 
-    remember_home(bp)
+    inventory.build(bp, me, camera)
+    inventory.widget_functions(bp, me, hud_class.get_path_name())
 
     # Release(Location, Rotation, Returned)
     g, p = pp.function(bp, "Release", [("Location", pp.VEC), ("Rotation", pp.ROT), ("Returned", pp.BOOL)])
@@ -302,10 +221,11 @@ def build(carry, plan):
     g.run("Actor:K2_SetActorLocationAndRotation", target=g.get("HeldActor"), NewLocation=p["Location"], NewRotation=p["Rotation"],
           bSweep=False, bTeleport=True)
     g.run("Actor:SetActorEnableCollision", target=g.get("HeldBox"), bNewActorEnableCollision=True)
-    g.run(me + ":RememberHome", Index=g.get("Held"), Thing=g.get("HeldActor"), PickedUp=False, Returned=p["Returned"])
+    g.set("ReleaseItem", g.get("Held"))
     g.set("Held", -1)
-
-    restore_home(bp, me, camera)
+    put(g, "SlotItems", g.get("ActiveSlot"), -1)
+    g.set("InventoryDirty", True)
+    g.run(me + ":RememberHome", Placed=True, Index=g.get("ReleaseItem"), Thing=g.get("HeldActor"), Returned=p["Returned"])
 
     # TryUse() -> Used
     g, _ = pp.function(bp, "TryUse", [], [("Used", pp.BOOL)])
@@ -323,6 +243,10 @@ def build(carry, plan):
     answer(g, True)
     h = g.fork(fresh, 700)
     h.run(me + ":Look")
+    taken = h.pure(me + ":TryTake", result="Targeted")
+    place = h.branch(taken)
+    acted(h)
+    h = h.fork(place, 1150)
     empty = h.branch(h.op("GreaterEqual_IntInt", A=h.get("Held"), B=0))
     # full hand: home?
     held = h.get("Held")
@@ -352,24 +276,15 @@ def build(carry, plan):
     d.run(me + ":Release", Location=d.op("Add_VectorVector", A=d.get("Spot"), B=lift), Rotation=turned, Returned=False)
     acted(d)
     answer(h.fork(nothing, 2000), False)
-    # empty hand: the grab box under the view
-    e = h.fork(empty, 2600)
-    miss = e.branch(e.pure("KismetSystemLibrary:IsValid", Object=e.get("HitActor")))
-    thing = e.pure("Actor:GetAttachParentActor", target=e.get("HitActor"))
-    lone = e.branch(e.pure("KismetSystemLibrary:IsValid", Object=thing))
-    element, index, none = e.loop(e.get("ItemTags"))
-    box_tag = item_tag(e, element)
-    e.branch(e.pure("Actor:ActorHasTag", target=e.get("HitActor"), Tag=box_tag))
-    e.run(me + ":Take", Index=index, Thing=thing, Box=e.get("HitActor"))
-    e.run(me + ":RememberHome", Index=index, Thing=thing, PickedUp=True, Returned=False)
-    acted(e)
-    for pin in (miss, lone, none):
-        answer(h.fork(pin, 3200), False)
+    answer(h.fork(empty, 2600), False)
     ev = pp.events(bp)
     pp.event(ev, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     ev.run("KismetSystemLibrary:K2_SetTimer", FunctionName="RestoreHome", Time=0.1, bLooping=True)
+    pp.event(ev, bp, "AddEvent|EventTick", "ReceiveTick", 450)
+    ev.run(me + ":UpdateInventoryHud")
+    inventory.tick(ev, me, carry["keys"])
     pp.compiled(bp)
-    defaults(bp, carry, plan)
+    defaults(bp, carry, plan, icons)
     return bp
 
 
@@ -377,17 +292,29 @@ def main(argv):
     args = [a for a in argv if not a.startswith("--")]
     m = json.loads((Path(args[0]) if args else REPO / "unreal/Lunden/Import/measurements.json").read_text(encoding="utf-8"))
     carry = m["interaction"]["carry"]
-    spec = hashlib.sha256((Path(__file__).read_bytes() + Path(pp.__file__).read_bytes()).replace(b"\r\n", b"\n")
-                          + json.dumps([carry, m["plan"]["size"]], sort_keys=True).encode()).hexdigest()
-    exists = pp.ASSETS.does_asset_exist(PATH)
+    if len(carry["keys"]) != inventory.SLOTS:
+        raise RuntimeError("The web's inventory keys must name all five slots")
+    sources = (Path(__file__), Path(pp.__file__), Path(inventory.__file__))
+    files = inventory.icon_files(carry["items"])
+    image_hashes = {symbol: hashlib.sha256(file.read_bytes()).hexdigest() for symbol, file in files.items()}
+    spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n")
+                          + json.dumps([carry, m["plan"]["size"], image_hashes], sort_keys=True).encode()).hexdigest()
+    exists = all(pp.ASSETS.does_asset_exist(p) for p in (PATH, inventory.WIDGET))
     stored = pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(PATH), SPEC_TAG) if exists else ""
-    if "--check" in argv:
+    check = "--check" in argv
+    icons = inventory.icon_textures(files, check)
+    if check:
         if stored != spec:
             raise RuntimeError(f"{PATH} is not built from these inputs (stored {stored[:16]}, want {spec[:16]})")
     elif stored == spec and "--force" not in argv:
         u.log(f"LUNDEN_HAND {PATH}: unchanged, nothing saved")
     else:
-        bp = build(carry, m["plan"])
+        # Disconnect the previous Hand graphs before replacing the widget function they call.
+        bp = pp.fresh_component(PATH, FUNCTIONS)
+        hud = inventory.widget(carry["keys"])
+        if not pp.ASSETS.save_loaded_asset(hud, only_if_is_dirty=False):
+            raise RuntimeError("Could not save " + inventory.WIDGET)
+        build(bp, carry, m["plan"], hud, icons)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)
