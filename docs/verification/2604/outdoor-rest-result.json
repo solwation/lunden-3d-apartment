@@ -1,0 +1,156 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "cases": [
+    {
+      "id": "courtyard-bench--37.3-22.2",
+      "spot": 67,
+      "sat": 67,
+      "webEyeM": [
+        -37.28,
+        1.18,
+        22.2
+      ],
+      "expectedEyeCm": [
+        -3728,
+        2220,
+        118
+      ],
+      "actualEyeCm": [
+        -3728.0,
+        2220.0,
+        118.0
+      ],
+      "eyeErrorCm": 0.0,
+      "yawErrorDeg": 0.0,
+      "pitchErrorDeg": 0.0,
+      "standErrorCm": 0.0,
+      "standMovement": "<MovementMode.MOVE_WALKING: 1>"
+    },
+    {
+      "id": "courtyard-swing--28.45-21",
+      "spot": 90,
+      "sat": 90,
+      "webEyeM": [
+        -28.45,
+        1.15,
+        21
+      ],
+      "expectedEyeCm": [
+        -2845,
+        2100,
+        115
+      ],
+      "actualEyeCm": [
+        -2845.0,
+        2100.0,
+        115.0
+      ],
+      "eyeErrorCm": 0.0,
+      "yawErrorDeg": 0.0,
+      "pitchErrorDeg": 0.0,
+      "standErrorCm": 0.0,
+      "standMovement": "<MovementMode.MOVE_WALKING: 1>"
+    },
+    {
+      "id": "south-bus-bench",
+      "spot": 100,
+      "sat": 100,
+      "webEyeM": [
+        37.1477,
+        1.1494,
+        189.5733
+      ],
+      "expectedEyeCm": [
+        3714.77,
+        18957.33,
+        114.94
+      ],
+      "actualEyeCm": [
+        3714.77,
+        18957.33,
+        114.94
+      ],
+      "eyeErrorCm": 0.0,
+      "yawErrorDeg": 2.136230421001528e-06,
+      "pitchErrorDeg": 0.0,
+      "standErrorCm": 0.0,
+      "standMovement": "<MovementMode.MOVE_WALKING: 1>"
+    },
+    {
+      "id": "school-wall-bench",
+      "spot": 93,
+      "sat": 93,
+      "webEyeM": [
+        15.3429,
+        1.17,
+        -33.04
+      ],
+      "expectedEyeCm": [
+        1534.29,
+        -3304,
+        117
+      ],
+      "actualEyeCm": [
+        1534.29,
+        -3304.0,
+        117.0
+      ],
+      "eyeErrorCm": 0.0,
+      "yawErrorDeg": 0.0001392522168259802,
+      "pitchErrorDeg": 6.900791486413306e-11,
+      "standErrorCm": 0.0,
+      "standMovement": "<MovementMode.MOVE_WALKING: 1>"
+    },
+    {
+      "id": "football-bench-0",
+      "spot": 155,
+      "sat": 155,
+      "webEyeM": [
+        -250,
+        4.3867,
+        -26.55
+      ],
+      "expectedEyeCm": [
+        -25000,
+        -2655,
+        438.67
+      ],
+      "actualEyeCm": [
+        -25000.0,
+        -2655.0,
+        438.67
+      ],
+      "eyeErrorCm": 0.0,
+      "yawErrorDeg": 0.0003984630947968526,
+      "pitchErrorDeg": 3.14317720455648e-05,
+      "standErrorCm": 0.0,
+      "standMovement": "<MovementMode.MOVE_WALKING: 1>"
+    }
+  ],
+  "collision": [
+    {
+      "box": "courtyard-swing-frame--1",
+      "hit": true
+    },
+    {
+      "box": "south-bus-wall-0",
+      "hit": true
+    },
+    {
+      "box": "school-wall-2",
+      "hit": true
+    }
+  ],
+  "captureLighting": {
+    "UseClock": false,
+    "TimeScale": 0.0,
+    "Year": 2026,
+    "Month": 6,
+    "Day": 15,
+    "Hour": 14.0,
+    "Rain": 0.0,
+    "Snow": 0.0,
+    "Wet": 0.0
+  }
+}
