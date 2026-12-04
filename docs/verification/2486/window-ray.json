@@ -1,0 +1,75 @@
+{
+  "webBaseFactorAt22": 0.9501914011539607,
+  "center": [
+    2.426427138010811,
+    4.464222035235508,
+    8.87999998807907
+  ],
+  "sources": [
+    {
+      "window": [
+        3.86,
+        3.85,
+        6.654999999999999
+      ],
+      "kind": "well",
+      "tintShare": 1,
+      "visibility": 0,
+      "distanceToOrigin": 2.6200951912830996,
+      "reach": 1.356356755895746,
+      "facingCosine": 0.6828444618623232
+    },
+    {
+      "window": [
+        1.4567999999999999,
+        4.800000000000001,
+        12.598600000000001
+      ],
+      "kind": "window",
+      "tintShare": 0.6,
+      "visibility": 1,
+      "distanceToOrigin": 3.4430525054859946,
+      "reach": 4.162205462666927,
+      "facingCosine": -0.9990202781791576
+    },
+    {
+      "window": [
+        3.8466,
+        4.725,
+        12.598600000000001
+      ],
+      "kind": "window",
+      "tintShare": 0.6,
+      "visibility": 0,
+      "distanceToOrigin": 3.596015117695824,
+      "reach": 2.8152639908000925,
+      "facingCosine": -0.9819987341331041
+    },
+    {
+      "window": [
+        1.79475,
+        4.825,
+        0.1
+      ],
+      "kind": "window",
+      "tintShare": 0.6,
+      "visibility": 0,
+      "distanceToOrigin": 8.388916128871834,
+      "reach": 4.516767052890578,
+      "facingCosine": 0.9999953667805813
+    },
+    {
+      "window": [
+        3.8516000000000004,
+        4.725,
+        0.1
+      ],
+      "kind": "window",
+      "tintShare": 0.6,
+      "visibility": 0,
+      "distanceToOrigin": 8.485635833401696,
+      "reach": 4.557961871175187,
+      "facingCosine": 0.9975138655592947
+    }
+  ]
+}

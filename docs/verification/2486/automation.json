@@ -1,0 +1,36 @@
+{
+  "succeeded": 0,
+  "succeededWithWarnings": 1,
+  "failed": 0,
+  "notRun": 0,
+  "totalDuration": 36.679595947265625,
+  "tests": [
+    {
+      "testDisplayName": "test_2486_tilly_causal",
+      "fullTestPath": "Editor.Python.Lunden.test_2486_tilly_causal",
+      "tags": [],
+      "state": "Success",
+      "deviceInstance": [
+        "6D2895734F97F2863C017EB2950674EC"
+      ],
+      "duration": 36.679595947265625,
+      "dateTime": "2026.12.04-18.43.44",
+      "entries": [
+        {
+          "event": {
+            "type": "Warning",
+            "message": "LogHttp: HTTP request timed out after 3.00 seconds URL=https://www.google.com/generate_204",
+            "context": "log",
+            "artifact": "00000000000000000000000000000000"
+          },
+          "filename": "",
+          "lineNumber": -1,
+          "timestamp": "2026.12.04-18.43.57"
+        }
+      ],
+      "warnings": 1,
+      "errors": 0,
+      "artifacts": []
+    }
+  ]
+}

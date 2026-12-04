@@ -1,0 +1,21 @@
+{
+  "sha256": "2ff1b795da4f0322c73e2d3ca14b0a7a2f6165b5b08c299879beef5f4346128b",
+  "width": 256,
+  "height": 64,
+  "comparisons": [
+    {
+      "flip": false,
+      "exact": 1322,
+      "pixels": 16384,
+      "maxDelta": 14,
+      "meanDelta": 4.013916015625
+    },
+    {
+      "flip": true,
+      "exact": 16384,
+      "pixels": 16384,
+      "maxDelta": 0,
+      "meanDelta": 0
+    }
+  ]
+}

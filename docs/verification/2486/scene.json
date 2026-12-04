@@ -1,0 +1,30 @@
+{
+  "width": 1440,
+  "height": 810,
+  "horizontalFov": 104.50486444392202,
+  "cameras": [
+    {
+      "xyz": [
+        175.0,
+        795.0,
+        487.0
+      ],
+      "yaw": 100,
+      "pitch": -3
+    }
+  ],
+  "shots": [
+    {
+      "name": "upper-floor-evening",
+      "camera": "upper-floor",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 22,
+      "lamps": "all",
+      "weather": "clear"
+    }
+  ]
+}

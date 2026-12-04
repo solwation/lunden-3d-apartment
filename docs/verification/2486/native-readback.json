@@ -1,0 +1,585 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "resolution": [
+    1440,
+    810
+  ],
+  "camera": {
+    "xyz": [
+      175.0,
+      795.0,
+      487.0
+    ],
+    "yaw": 100,
+    "pitch": -3
+  },
+  "fov": 104.50486444392202,
+  "shots": {
+    "all": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 22.0,
+      "weather": {
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0,
+        "Overcast": 0.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 0.0,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      },
+      "visibleLights": {
+        "lamp:furn_floorlamp_l0_x39_z882": 4.480000019073486,
+        "lamp:furn_besta_l0_x42_z1055": 8.175999641418457,
+        "lamp:furn_xmastree_l0_x82_z846": 2.5199999809265137,
+        "lamp:furn_tubelamp_l0_x539_z796": 2.240000009536743,
+        "lamp:furn_dani_l1_x366_z689": 1.5399999618530273,
+        "lamp:furn_huego_l1_x314_z30": 1.9600000381469727,
+        "lamp:furn_symfonisk_l0_x455_z1230": 4.480000019073486,
+        "lamp:furn_worklamp_l1_x530_z146": 4.480000019073486,
+        "lamp:furn_worklamp_l1_x530_z364": 4.480000019073486,
+        "lamp:furn_mirror_l1_x440_z546": 1.1200000047683716,
+        "lamp:furn_walllamp_l1_x28_z94": 2.5199999809265137,
+        "lamp:furn_walllamp_l1_x28_z94_2": 2.5199999809265137,
+        "lamp:furn_walllamp_l1_x547_z1176": 2.5199999809265137,
+        "lamp:furn_walllamp_l1_x547_z1176_2": 2.5199999809265137,
+        "lamp:furn_malm_l1_x70_z283": 1.9600000381469727,
+        "lamp:furn_malm_l1_x505_z979": 1.9600000381469727,
+        "lamp:furn_mirror_l1_x258_z1145": 1.399999976158142,
+        "lamp:int_koksflakten_l0_x537_z371": 0.699999988079071,
+        "lamp:light_bankbelysningen_l0_x524_z168": 0.8960000276565552,
+        "lamp:lamp_spegeln-i-toaletten_l0_x23_z555": 2.5199999809265137,
+        "lamp:lamp_spegelns-nattlampa_l0_x202_z112": 1.9600000381469727,
+        "lamp:room_hall_l0_x117_z175": 6.71999979019165,
+        "lamp:room_hall_l0_x288_z634": 6.71999979019165,
+        "lamp:room_tvatt_l0_x115_z398": 6.71999979019165,
+        "lamp:room_badrum_l0_x117_z631": 5.599999904632568,
+        "lamp:room_kok-matplats_l0_x392_z287": 6.71999979019165,
+        "lamp:room_kok-matplats_l0_x350_z141": 6.159999847412109,
+        "lamp:room_klk_l0_x396_z587": 6.71999979019165,
+        "lamp:room_vardagsrum_l0_x364_z1056": 6.159999847412109,
+        "lamp:room_sovrum-3_l1_x143_z272": 6.71999979019165,
+        "lamp:room_sovrum-1_l1_x355_z290": 6.159999847412109,
+        "lamp:room_klk_l1_x472_z488": 6.71999979019165,
+        "lamp:room_hall_l1_x342_z648": 6.71999979019165,
+        "lamp:room_sovrum-4_l1_x143_z1001": 6.71999979019165,
+        "lamp:room_sovrum-2_l1_x370_z960": 6.159999847412109,
+        "lamp:room_wc-dusch_l1_x85_z631": 5.599999904632568,
+        "lamp:light_taklampan-l1004-hall_l0_xm2366_z175": 6.71999979019165,
+        "lamp:light_taklampan-l1004-tvatt_l0_xm2368_z398": 6.71999979019165,
+        "lamp:light_taklampan-l1004-badrum_l0_xm2366_z631": 5.599999904632568,
+        "lamp:light_taklampan-l1004-kok-matplats_l0_xm2091_z287": 6.71999979019165,
+        "lamp:light_taklampan-l1004-klk_l0_xm2086_z587": 6.71999979019165,
+        "lamp:light_taklampan-l1004-vardagsrum_l0_xm2193_z1002": 6.71999979019165,
+        "lamp:light_taklampan-l1004-hall_l0_xm2195_z634": 6.71999979019165,
+        "lamp:light_taklampan-l1004-sovrum-3_l1_xm2339_z272": 6.71999979019165,
+        "lamp:light_taklampan-l1004-sovrum-1_l1_xm2075_z251": 6.71999979019165,
+        "lamp:light_taklampan-l1004-klk_l1_xm2010_z488": 6.71999979019165,
+        "lamp:light_taklampan-l1004-hall_l1_xm2141_z649": 6.71999979019165,
+        "lamp:light_taklampan-l1004-allrum_l1_xm2340_z1003": 6.71999979019165,
+        "lamp:light_taklampan-l1004-sovrum-2_l1_xm2065_z1004": 6.71999979019165,
+        "lamp:light_taklampan-l1004-wc-dusch_l1_xm2397_z631": 5.599999904632568,
+        "lamp:light_taklampan-l1201-hall_l1_xm4028_z254": 6.71999979019165,
+        "lamp:light_taklampan-l1201-kok-matplats_l1_xm3788_z457": 6.71999979019165,
+        "lamp:light_taklampan-l1201-badrum_l1_xm4001_z625": 5.599999904632568,
+        "lamp:light_taklampan-l1201-klk_l1_xm3988_z788": 6.71999979019165,
+        "lamp:light_taklampan-l1201-vardagsrum_l1_xm3825_z1033": 6.71999979019165,
+        "lamp:light_taklampan-l1201-sovrum-1_l1_xm3977_z379": 6.71999979019165,
+        "lamp:light_taklampan-l1201-sovrum-2_l1_xm3720_z381": 6.71999979019165,
+        "lamp:light_taklampan-l1201-klk_l1_xm4035_z640": 6.71999979019165,
+        "lamp:light_taklampan-l1201-wc-dusch_l1_xm3652_z654": 5.599999904632568,
+        "lamp:light_taklampan-l1201-allrum_l1_xm3855_z872": 6.71999979019165,
+        "lamp:lamp_ljusslingan_l0_x47_z1522": 8.198880195617676,
+        "lamp:lamp_ljusslingan_l0_x528_z1522": 8.198880195617676
+      },
+      "roomK": 1.0,
+      "windowFill": 0.15501858294010162,
+      "retained": {
+        "WindowSkyStrength": 0.24129019677639008,
+        "WindowSunStrength": 0.1486421674489975,
+        "Daylight": 0.12452149391174316,
+        "PowerAvailable": 1.0
+      }
+    },
+    "all-hall-off": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 22.0,
+      "weather": {
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0,
+        "Overcast": 0.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 0.0,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      },
+      "visibleLights": {
+        "lamp:furn_floorlamp_l0_x39_z882": 4.480000019073486,
+        "lamp:furn_besta_l0_x42_z1055": 8.175999641418457,
+        "lamp:furn_xmastree_l0_x82_z846": 2.5199999809265137,
+        "lamp:furn_tubelamp_l0_x539_z796": 2.240000009536743,
+        "lamp:furn_dani_l1_x366_z689": 1.5399999618530273,
+        "lamp:furn_huego_l1_x314_z30": 1.9600000381469727,
+        "lamp:furn_symfonisk_l0_x455_z1230": 4.480000019073486,
+        "lamp:furn_worklamp_l1_x530_z146": 4.480000019073486,
+        "lamp:furn_worklamp_l1_x530_z364": 4.480000019073486,
+        "lamp:furn_mirror_l1_x440_z546": 1.1200000047683716,
+        "lamp:furn_walllamp_l1_x28_z94": 2.5199999809265137,
+        "lamp:furn_walllamp_l1_x28_z94_2": 2.5199999809265137,
+        "lamp:furn_walllamp_l1_x547_z1176": 2.5199999809265137,
+        "lamp:furn_walllamp_l1_x547_z1176_2": 2.5199999809265137,
+        "lamp:furn_malm_l1_x70_z283": 1.9600000381469727,
+        "lamp:furn_malm_l1_x505_z979": 1.9600000381469727,
+        "lamp:furn_mirror_l1_x258_z1145": 1.399999976158142,
+        "lamp:int_koksflakten_l0_x537_z371": 0.699999988079071,
+        "lamp:light_bankbelysningen_l0_x524_z168": 0.8960000276565552,
+        "lamp:lamp_spegeln-i-toaletten_l0_x23_z555": 2.5199999809265137,
+        "lamp:lamp_spegelns-nattlampa_l0_x202_z112": 1.9600000381469727,
+        "lamp:room_hall_l0_x117_z175": 6.71999979019165,
+        "lamp:room_hall_l0_x288_z634": 6.71999979019165,
+        "lamp:room_tvatt_l0_x115_z398": 6.71999979019165,
+        "lamp:room_badrum_l0_x117_z631": 5.599999904632568,
+        "lamp:room_kok-matplats_l0_x392_z287": 6.71999979019165,
+        "lamp:room_kok-matplats_l0_x350_z141": 6.159999847412109,
+        "lamp:room_klk_l0_x396_z587": 6.71999979019165,
+        "lamp:room_vardagsrum_l0_x364_z1056": 6.159999847412109,
+        "lamp:room_sovrum-3_l1_x143_z272": 6.71999979019165,
+        "lamp:room_sovrum-1_l1_x355_z290": 6.159999847412109,
+        "lamp:room_klk_l1_x472_z488": 6.71999979019165,
+        "lamp:room_sovrum-4_l1_x143_z1001": 6.71999979019165,
+        "lamp:room_sovrum-2_l1_x370_z960": 6.159999847412109,
+        "lamp:room_wc-dusch_l1_x85_z631": 5.599999904632568,
+        "lamp:light_taklampan-l1004-hall_l0_xm2366_z175": 6.71999979019165,
+        "lamp:light_taklampan-l1004-tvatt_l0_xm2368_z398": 6.71999979019165,
+        "lamp:light_taklampan-l1004-badrum_l0_xm2366_z631": 5.599999904632568,
+        "lamp:light_taklampan-l1004-kok-matplats_l0_xm2091_z287": 6.71999979019165,
+        "lamp:light_taklampan-l1004-klk_l0_xm2086_z587": 6.71999979019165,
+        "lamp:light_taklampan-l1004-vardagsrum_l0_xm2193_z1002": 6.71999979019165,
+        "lamp:light_taklampan-l1004-hall_l0_xm2195_z634": 6.71999979019165,
+        "lamp:light_taklampan-l1004-sovrum-3_l1_xm2339_z272": 6.71999979019165,
+        "lamp:light_taklampan-l1004-sovrum-1_l1_xm2075_z251": 6.71999979019165,
+        "lamp:light_taklampan-l1004-klk_l1_xm2010_z488": 6.71999979019165,
+        "lamp:light_taklampan-l1004-hall_l1_xm2141_z649": 6.71999979019165,
+        "lamp:light_taklampan-l1004-allrum_l1_xm2340_z1003": 6.71999979019165,
+        "lamp:light_taklampan-l1004-sovrum-2_l1_xm2065_z1004": 6.71999979019165,
+        "lamp:light_taklampan-l1004-wc-dusch_l1_xm2397_z631": 5.599999904632568,
+        "lamp:light_taklampan-l1201-hall_l1_xm4028_z254": 6.71999979019165,
+        "lamp:light_taklampan-l1201-kok-matplats_l1_xm3788_z457": 6.71999979019165,
+        "lamp:light_taklampan-l1201-badrum_l1_xm4001_z625": 5.599999904632568,
+        "lamp:light_taklampan-l1201-klk_l1_xm3988_z788": 6.71999979019165,
+        "lamp:light_taklampan-l1201-vardagsrum_l1_xm3825_z1033": 6.71999979019165,
+        "lamp:light_taklampan-l1201-sovrum-1_l1_xm3977_z379": 6.71999979019165,
+        "lamp:light_taklampan-l1201-sovrum-2_l1_xm3720_z381": 6.71999979019165,
+        "lamp:light_taklampan-l1201-klk_l1_xm4035_z640": 6.71999979019165,
+        "lamp:light_taklampan-l1201-wc-dusch_l1_xm3652_z654": 5.599999904632568,
+        "lamp:light_taklampan-l1201-allrum_l1_xm3855_z872": 6.71999979019165,
+        "lamp:lamp_ljusslingan_l0_x47_z1522": 8.198880195617676,
+        "lamp:lamp_ljusslingan_l0_x528_z1522": 8.198880195617676
+      },
+      "roomK": 1.0,
+      "windowFill": 0.15501858294010162,
+      "retained": {
+        "WindowSkyStrength": 0.24129019677639008,
+        "WindowSunStrength": 0.1486421674489975,
+        "Daylight": 0.12452149391174316,
+        "PowerAvailable": 1.0
+      }
+    },
+    "all-wc-off": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 22.0,
+      "weather": {
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0,
+        "Overcast": 0.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 0.0,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      },
+      "visibleLights": {
+        "lamp:furn_floorlamp_l0_x39_z882": 4.480000019073486,
+        "lamp:furn_besta_l0_x42_z1055": 8.175999641418457,
+        "lamp:furn_xmastree_l0_x82_z846": 2.5199999809265137,
+        "lamp:furn_tubelamp_l0_x539_z796": 2.240000009536743,
+        "lamp:furn_dani_l1_x366_z689": 1.5399999618530273,
+        "lamp:furn_huego_l1_x314_z30": 1.9600000381469727,
+        "lamp:furn_symfonisk_l0_x455_z1230": 4.480000019073486,
+        "lamp:furn_worklamp_l1_x530_z146": 4.480000019073486,
+        "lamp:furn_worklamp_l1_x530_z364": 4.480000019073486,
+        "lamp:furn_mirror_l1_x440_z546": 1.1200000047683716,
+        "lamp:furn_walllamp_l1_x28_z94": 2.5199999809265137,
+        "lamp:furn_walllamp_l1_x28_z94_2": 2.5199999809265137,
+        "lamp:furn_walllamp_l1_x547_z1176": 2.5199999809265137,
+        "lamp:furn_walllamp_l1_x547_z1176_2": 2.5199999809265137,
+        "lamp:furn_malm_l1_x70_z283": 1.9600000381469727,
+        "lamp:furn_malm_l1_x505_z979": 1.9600000381469727,
+        "lamp:furn_mirror_l1_x258_z1145": 1.399999976158142,
+        "lamp:int_koksflakten_l0_x537_z371": 0.699999988079071,
+        "lamp:light_bankbelysningen_l0_x524_z168": 0.8960000276565552,
+        "lamp:lamp_spegeln-i-toaletten_l0_x23_z555": 2.5199999809265137,
+        "lamp:lamp_spegelns-nattlampa_l0_x202_z112": 1.9600000381469727,
+        "lamp:room_hall_l0_x117_z175": 6.71999979019165,
+        "lamp:room_hall_l0_x288_z634": 6.71999979019165,
+        "lamp:room_tvatt_l0_x115_z398": 6.71999979019165,
+        "lamp:room_badrum_l0_x117_z631": 5.599999904632568,
+        "lamp:room_kok-matplats_l0_x392_z287": 6.71999979019165,
+        "lamp:room_kok-matplats_l0_x350_z141": 6.159999847412109,
+        "lamp:room_klk_l0_x396_z587": 6.71999979019165,
+        "lamp:room_vardagsrum_l0_x364_z1056": 6.159999847412109,
+        "lamp:room_sovrum-3_l1_x143_z272": 6.71999979019165,
+        "lamp:room_sovrum-1_l1_x355_z290": 6.159999847412109,
+        "lamp:room_klk_l1_x472_z488": 6.71999979019165,
+        "lamp:room_hall_l1_x342_z648": 6.71999979019165,
+        "lamp:room_sovrum-4_l1_x143_z1001": 6.71999979019165,
+        "lamp:room_sovrum-2_l1_x370_z960": 6.159999847412109,
+        "lamp:light_taklampan-l1004-hall_l0_xm2366_z175": 6.71999979019165,
+        "lamp:light_taklampan-l1004-tvatt_l0_xm2368_z398": 6.71999979019165,
+        "lamp:light_taklampan-l1004-badrum_l0_xm2366_z631": 5.599999904632568,
+        "lamp:light_taklampan-l1004-kok-matplats_l0_xm2091_z287": 6.71999979019165,
+        "lamp:light_taklampan-l1004-klk_l0_xm2086_z587": 6.71999979019165,
+        "lamp:light_taklampan-l1004-vardagsrum_l0_xm2193_z1002": 6.71999979019165,
+        "lamp:light_taklampan-l1004-hall_l0_xm2195_z634": 6.71999979019165,
+        "lamp:light_taklampan-l1004-sovrum-3_l1_xm2339_z272": 6.71999979019165,
+        "lamp:light_taklampan-l1004-sovrum-1_l1_xm2075_z251": 6.71999979019165,
+        "lamp:light_taklampan-l1004-klk_l1_xm2010_z488": 6.71999979019165,
+        "lamp:light_taklampan-l1004-hall_l1_xm2141_z649": 6.71999979019165,
+        "lamp:light_taklampan-l1004-allrum_l1_xm2340_z1003": 6.71999979019165,
+        "lamp:light_taklampan-l1004-sovrum-2_l1_xm2065_z1004": 6.71999979019165,
+        "lamp:light_taklampan-l1004-wc-dusch_l1_xm2397_z631": 5.599999904632568,
+        "lamp:light_taklampan-l1201-hall_l1_xm4028_z254": 6.71999979019165,
+        "lamp:light_taklampan-l1201-kok-matplats_l1_xm3788_z457": 6.71999979019165,
+        "lamp:light_taklampan-l1201-badrum_l1_xm4001_z625": 5.599999904632568,
+        "lamp:light_taklampan-l1201-klk_l1_xm3988_z788": 6.71999979019165,
+        "lamp:light_taklampan-l1201-vardagsrum_l1_xm3825_z1033": 6.71999979019165,
+        "lamp:light_taklampan-l1201-sovrum-1_l1_xm3977_z379": 6.71999979019165,
+        "lamp:light_taklampan-l1201-sovrum-2_l1_xm3720_z381": 6.71999979019165,
+        "lamp:light_taklampan-l1201-klk_l1_xm4035_z640": 6.71999979019165,
+        "lamp:light_taklampan-l1201-wc-dusch_l1_xm3652_z654": 5.599999904632568,
+        "lamp:light_taklampan-l1201-allrum_l1_xm3855_z872": 6.71999979019165,
+        "lamp:lamp_ljusslingan_l0_x47_z1522": 8.198880195617676,
+        "lamp:lamp_ljusslingan_l0_x528_z1522": 8.198880195617676
+      },
+      "roomK": 1.0,
+      "windowFill": 0.15501858294010162,
+      "retained": {
+        "WindowSkyStrength": 0.24129019677639008,
+        "WindowSunStrength": 0.1486421674489975,
+        "Daylight": 0.12452149391174316,
+        "PowerAvailable": 1.0
+      }
+    },
+    "web-pool": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 22.0,
+      "weather": {
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0,
+        "Overcast": 0.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 0.0,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      },
+      "visibleLights": {
+        "lamp:furn_mirror_l1_x258_z1145": 1.399999976158142,
+        "lamp:room_sovrum-4_l1_x143_z1001": 6.71999979019165
+      },
+      "roomK": 1.0,
+      "windowFill": 0.15501858294010162,
+      "retained": {
+        "WindowSkyStrength": 0.24129019677639008,
+        "WindowSunStrength": 0.1486421674489975,
+        "Daylight": 0.12452149391174316,
+        "PowerAvailable": 1.0
+      }
+    },
+    "web-pool-no-diffuse-fill": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 22.0,
+      "weather": {
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0,
+        "Overcast": 0.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 0.0,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      },
+      "visibleLights": {
+        "lamp:furn_mirror_l1_x258_z1145": 1.399999976158142,
+        "lamp:room_sovrum-4_l1_x143_z1001": 6.71999979019165
+      },
+      "roomK": 1.0,
+      "windowFill": 0.0,
+      "retained": {
+        "WindowSkyStrength": 0.24129019677639008,
+        "WindowSunStrength": 0.1486421674489975,
+        "Daylight": 0.12452149391174316,
+        "PowerAvailable": 1.0
+      }
+    },
+    "web-pool-restored": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 22.0,
+      "weather": {
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0,
+        "Overcast": 0.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 0.0,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      },
+      "visibleLights": {
+        "lamp:furn_mirror_l1_x258_z1145": 1.399999976158142,
+        "lamp:room_sovrum-4_l1_x143_z1001": 6.71999979019165
+      },
+      "roomK": 1.0,
+      "windowFill": 0.15501858294010162,
+      "retained": {
+        "WindowSkyStrength": 0.24129019677639008,
+        "WindowSunStrength": 0.1486421674489975,
+        "Daylight": 0.12452149391174316,
+        "PowerAvailable": 1.0
+      }
+    },
+    "all-restored": {
+      "resolution": [
+        1440,
+        810
+      ],
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 22.0,
+      "weather": {
+        "Rain": 0.0,
+        "Snow": 0.0,
+        "Wet": 0.0,
+        "Overcast": 0.0,
+        "CloudOffsetX": 0.0,
+        "CloudOffsetY": 0.0
+      },
+      "sun": {
+        "intensity": 0.0,
+        "specular_scale": 0.5,
+        "cast_shadows": true
+      },
+      "visibleLights": {
+        "lamp:furn_floorlamp_l0_x39_z882": 4.480000019073486,
+        "lamp:furn_besta_l0_x42_z1055": 8.175999641418457,
+        "lamp:furn_xmastree_l0_x82_z846": 2.5199999809265137,
+        "lamp:furn_tubelamp_l0_x539_z796": 2.240000009536743,
+        "lamp:furn_dani_l1_x366_z689": 1.5399999618530273,
+        "lamp:furn_huego_l1_x314_z30": 1.9600000381469727,
+        "lamp:furn_symfonisk_l0_x455_z1230": 4.480000019073486,
+        "lamp:furn_worklamp_l1_x530_z146": 4.480000019073486,
+        "lamp:furn_worklamp_l1_x530_z364": 4.480000019073486,
+        "lamp:furn_mirror_l1_x440_z546": 1.1200000047683716,
+        "lamp:furn_walllamp_l1_x28_z94": 2.5199999809265137,
+        "lamp:furn_walllamp_l1_x28_z94_2": 2.5199999809265137,
+        "lamp:furn_walllamp_l1_x547_z1176": 2.5199999809265137,
+        "lamp:furn_walllamp_l1_x547_z1176_2": 2.5199999809265137,
+        "lamp:furn_malm_l1_x70_z283": 1.9600000381469727,
+        "lamp:furn_malm_l1_x505_z979": 1.9600000381469727,
+        "lamp:furn_mirror_l1_x258_z1145": 1.399999976158142,
+        "lamp:int_koksflakten_l0_x537_z371": 0.699999988079071,
+        "lamp:light_bankbelysningen_l0_x524_z168": 0.8960000276565552,
+        "lamp:lamp_spegeln-i-toaletten_l0_x23_z555": 2.5199999809265137,
+        "lamp:lamp_spegelns-nattlampa_l0_x202_z112": 1.9600000381469727,
+        "lamp:room_hall_l0_x117_z175": 6.71999979019165,
+        "lamp:room_hall_l0_x288_z634": 6.71999979019165,
+        "lamp:room_tvatt_l0_x115_z398": 6.71999979019165,
+        "lamp:room_badrum_l0_x117_z631": 5.599999904632568,
+        "lamp:room_kok-matplats_l0_x392_z287": 6.71999979019165,
+        "lamp:room_kok-matplats_l0_x350_z141": 6.159999847412109,
+        "lamp:room_klk_l0_x396_z587": 6.71999979019165,
+        "lamp:room_vardagsrum_l0_x364_z1056": 6.159999847412109,
+        "lamp:room_sovrum-3_l1_x143_z272": 6.71999979019165,
+        "lamp:room_sovrum-1_l1_x355_z290": 6.159999847412109,
+        "lamp:room_klk_l1_x472_z488": 6.71999979019165,
+        "lamp:room_hall_l1_x342_z648": 6.71999979019165,
+        "lamp:room_sovrum-4_l1_x143_z1001": 6.71999979019165,
+        "lamp:room_sovrum-2_l1_x370_z960": 6.159999847412109,
+        "lamp:room_wc-dusch_l1_x85_z631": 5.599999904632568,
+        "lamp:light_taklampan-l1004-hall_l0_xm2366_z175": 6.71999979019165,
+        "lamp:light_taklampan-l1004-tvatt_l0_xm2368_z398": 6.71999979019165,
+        "lamp:light_taklampan-l1004-badrum_l0_xm2366_z631": 5.599999904632568,
+        "lamp:light_taklampan-l1004-kok-matplats_l0_xm2091_z287": 6.71999979019165,
+        "lamp:light_taklampan-l1004-klk_l0_xm2086_z587": 6.71999979019165,
+        "lamp:light_taklampan-l1004-vardagsrum_l0_xm2193_z1002": 6.71999979019165,
+        "lamp:light_taklampan-l1004-hall_l0_xm2195_z634": 6.71999979019165,
+        "lamp:light_taklampan-l1004-sovrum-3_l1_xm2339_z272": 6.71999979019165,
+        "lamp:light_taklampan-l1004-sovrum-1_l1_xm2075_z251": 6.71999979019165,
+        "lamp:light_taklampan-l1004-klk_l1_xm2010_z488": 6.71999979019165,
+        "lamp:light_taklampan-l1004-hall_l1_xm2141_z649": 6.71999979019165,
+        "lamp:light_taklampan-l1004-allrum_l1_xm2340_z1003": 6.71999979019165,
+        "lamp:light_taklampan-l1004-sovrum-2_l1_xm2065_z1004": 6.71999979019165,
+        "lamp:light_taklampan-l1004-wc-dusch_l1_xm2397_z631": 5.599999904632568,
+        "lamp:light_taklampan-l1201-hall_l1_xm4028_z254": 6.71999979019165,
+        "lamp:light_taklampan-l1201-kok-matplats_l1_xm3788_z457": 6.71999979019165,
+        "lamp:light_taklampan-l1201-badrum_l1_xm4001_z625": 5.599999904632568,
+        "lamp:light_taklampan-l1201-klk_l1_xm3988_z788": 6.71999979019165,
+        "lamp:light_taklampan-l1201-vardagsrum_l1_xm3825_z1033": 6.71999979019165,
+        "lamp:light_taklampan-l1201-sovrum-1_l1_xm3977_z379": 6.71999979019165,
+        "lamp:light_taklampan-l1201-sovrum-2_l1_xm3720_z381": 6.71999979019165,
+        "lamp:light_taklampan-l1201-klk_l1_xm4035_z640": 6.71999979019165,
+        "lamp:light_taklampan-l1201-wc-dusch_l1_xm3652_z654": 5.599999904632568,
+        "lamp:light_taklampan-l1201-allrum_l1_xm3855_z872": 6.71999979019165,
+        "lamp:lamp_ljusslingan_l0_x47_z1522": 8.198880195617676,
+        "lamp:lamp_ljusslingan_l0_x528_z1522": 8.198880195617676
+      },
+      "roomK": 1.0,
+      "windowFill": 0.15501858294010162,
+      "retained": {
+        "WindowSkyStrength": 0.24129019677639008,
+        "WindowSunStrength": 0.1486421674489975,
+        "Daylight": 0.12452149391174316,
+        "PowerAvailable": 1.0
+      }
+    }
+  },
+  "profile": {
+    "overall": 3,
+    "shadowQuality": 5,
+    "virtualShadows": 1,
+    "nanite": 1,
+    "antiAliasingMethod": 4,
+    "resolutionPercent": 100.0
+  },
+  "materials": {
+    "furn_tillydesk_l1_x239_z943__7": {
+      "instance": "/Game/Lunden/Generated/l1007/Materials/std_cfb48d_r60_m0_tex_t4d21ff1a04.std_cfb48d_r60_m0_tex_t4d21ff1a04",
+      "master": "/InterchangeAssets/gltf/M_Default.M_Default",
+      "baseColor": [
+        0.6239603757858276,
+        0.4564110338687897,
+        0.26635560393333435
+      ],
+      "pbr": {
+        "RoughnessFactor": 0.6000000238418579,
+        "MetallicFactor": 0.0
+      },
+      "texture": "/Game/Lunden/Generated/l1007/Textures/T_canvas_t4d21ff1a04.T_canvas_t4d21ff1a04",
+      "srgb": true,
+      "uvOffsetScale": [
+        0.0,
+        0.0,
+        1.0,
+        3.0
+      ],
+      "scalars": [
+        "(AtlasData=(bIsUsedAsAtlasPosition=False,Curve=None,Atlas=None),ParameterInfo=(Name=\"MetallicFactor\",Association=GlobalParameter,Index=-1),ParameterValue=0.000000,ExpressionGUID=29EEEB0449E1B51BB331378FAF36D088)",
+        "(AtlasData=(bIsUsedAsAtlasPosition=False,Curve=None,Atlas=None),ParameterInfo=(Name=\"RoughnessFactor\",Association=GlobalParameter,Index=-1),ParameterValue=0.600000,ExpressionGUID=40115F5D47B8A5BE97E75284751FEDAD)"
+      ],
+      "vectors": [
+        "(ParameterInfo=(Name=\"BaseColorTexture_OffsetScale\",Association=GlobalParameter,Index=-1),ParameterValue=(R=0.000000,G=0.000000,B=1.000000,A=3.000000),ExpressionGUID=950636A646EE88AD4F1D669CA1BC1EA2)",
+        "(ParameterInfo=(Name=\"BaseColorFactor\",Association=GlobalParameter,Index=-1),ParameterValue=(R=0.623960,G=0.456411,B=0.266356,A=1.000000),ExpressionGUID=DC3C0774410FED4FBC260AB66692B27F)"
+      ]
+    },
+    "furn_tillydesk_l1_x239_z943__1": {
+      "instance": "/Game/Lunden/Generated/l1007/Materials/std_cfb48d_r60_m0_tex_t4d21ff1a04.std_cfb48d_r60_m0_tex_t4d21ff1a04",
+      "master": "/InterchangeAssets/gltf/M_Default.M_Default",
+      "baseColor": [
+        0.6239603757858276,
+        0.4564110338687897,
+        0.26635560393333435
+      ],
+      "pbr": {
+        "RoughnessFactor": 0.6000000238418579,
+        "MetallicFactor": 0.0
+      },
+      "texture": "/Game/Lunden/Generated/l1007/Textures/T_canvas_t4d21ff1a04.T_canvas_t4d21ff1a04",
+      "srgb": true,
+      "uvOffsetScale": [
+        0.0,
+        0.0,
+        1.0,
+        3.0
+      ],
+      "scalars": [
+        "(AtlasData=(bIsUsedAsAtlasPosition=False,Curve=None,Atlas=None),ParameterInfo=(Name=\"MetallicFactor\",Association=GlobalParameter,Index=-1),ParameterValue=0.000000,ExpressionGUID=29EEEB0449E1B51BB331378FAF36D088)",
+        "(AtlasData=(bIsUsedAsAtlasPosition=False,Curve=None,Atlas=None),ParameterInfo=(Name=\"RoughnessFactor\",Association=GlobalParameter,Index=-1),ParameterValue=0.600000,ExpressionGUID=40115F5D47B8A5BE97E75284751FEDAD)"
+      ],
+      "vectors": [
+        "(ParameterInfo=(Name=\"BaseColorTexture_OffsetScale\",Association=GlobalParameter,Index=-1),ParameterValue=(R=0.000000,G=0.000000,B=1.000000,A=3.000000),ExpressionGUID=950636A646EE88AD4F1D669CA1BC1EA2)",
+        "(ParameterInfo=(Name=\"BaseColorFactor\",Association=GlobalParameter,Index=-1),ParameterValue=(R=0.623960,G=0.456411,B=0.266356,A=1.000000),ExpressionGUID=DC3C0774410FED4FBC260AB66692B27F)"
+      ]
+    }
+  }
+}

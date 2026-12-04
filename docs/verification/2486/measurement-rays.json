@@ -1,0 +1,158 @@
+{
+  "meshes": [
+    [
+      "furn_tillydesk_l1_x239_z943__1",
+      "std_cfb48d_r60_m0_tex_t4d21ff1a04"
+    ],
+    [
+      "furn_tillydesk_l1_x239_z943__2",
+      "std_15171b_r55_m0"
+    ],
+    [
+      "furn_tillydesk_l1_x239_z943__4",
+      "std_cfb48d_r60_m0_tex_t4d21ff1a04"
+    ],
+    [
+      "furn_tillydesk_l1_x239_z943__5",
+      "std_15171b_r55_m0"
+    ],
+    [
+      "furn_tillydesk_l1_x239_z943__7",
+      "std_cfb48d_r60_m0_tex_t4d21ff1a04"
+    ],
+    [
+      "furn_tillydesk_l1_x239_z943__8",
+      "std_c0a47c_r70_m0_tex_t4d21ff1a04"
+    ],
+    [
+      "furn_tillydesk_l1_x239_z943__9",
+      "std_15171b_r55_m0"
+    ],
+    [
+      "furn_tillydesk_l1_x239_z943__10",
+      "std_43474e_r42_m55"
+    ],
+    [
+      "furn_tillydesk_l1_x239_z943__11",
+      "std_ffffff_r100_m0_tex_t9d924b52fd"
+    ],
+    [
+      "furn_tillydesk_l1_x239_z943__12",
+      "std_ffffff_r100_m0_tex_t9d924b52fd"
+    ],
+    [
+      "furn_tillydesk_l1_x239_z943__13",
+      "std_15171b_r55_m0"
+    ]
+  ],
+  "regions": {
+    "targetEndPanel": {
+      "box": [
+        36,
+        264,
+        103,
+        316
+      ],
+      "suffix": "__7",
+      "normal": [
+        0,
+        0,
+        -1
+      ],
+      "hits": 3484,
+      "matchingSurface": 3484,
+      "center": {
+        "x": 69.5,
+        "y": 290,
+        "id": "furn_tillydesk_l1_x239_z943__7",
+        "material": "std_cfb48d_r60_m0_tex_t4d21ff1a04",
+        "uv": [
+          0.46445360417979764,
+          0.857093886356209
+        ],
+        "normal": [
+          2.220446049250313e-16,
+          0,
+          -1
+        ],
+        "point": [
+          2.426427138010811,
+          4.464222035235508,
+          8.87999998807907
+        ]
+      }
+    },
+    "targetTop": {
+      "box": [
+        108,
+        216,
+        142,
+        224
+      ],
+      "suffix": "__7",
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "hits": 272,
+      "matchingSurface": 272,
+      "center": {
+        "x": 125,
+        "y": 220,
+        "id": "furn_tillydesk_l1_x239_z943__7",
+        "material": "std_cfb48d_r60_m0_tex_t4d21ff1a04",
+        "uv": [
+          0.18660514414968474,
+          0.40864443112160254
+        ],
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "point": [
+          2.371351687177222,
+          4.649999976158142,
+          9.095294306803558
+        ]
+      }
+    },
+    "sameMaterialAdjacentFlap": {
+      "box": [
+        170,
+        242,
+        196,
+        275
+      ],
+      "suffix": "__1",
+      "normal": [
+        -1,
+        0,
+        0
+      ],
+      "hits": 858,
+      "matchingSurface": 858,
+      "center": {
+        "x": 183,
+        "y": 258.5,
+        "id": "furn_tillydesk_l1_x239_z943__1",
+        "material": "std_cfb48d_r60_m0_tex_t4d21ff1a04",
+        "uv": [
+          0.25913912129252437,
+          0.7145716228173677
+        ],
+        "normal": [
+          -1,
+          0,
+          -2.220446049250313e-16
+        ],
+        "point": [
+          2.1779999996200203,
+          4.448056426833386,
+          9.166498203058374
+        ]
+      }
+    }
+  }
+}
