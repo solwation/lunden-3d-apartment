@@ -652,6 +652,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
 
   // what each special object is
   const doorOf = new Map(); // object → { kind, owner }
+  const coffee = wanted.includes('l1007') ? world.lids.find((lid) => lid.kind === 'coffee') : null;
   world.doors.forEach((d, i) => doorOf.set(d.object, { kind: 'door', owner: d, index: i }));
   for (const l of world.lids ?? []) if (l?.object && !doorOf.has(l.object)) doorOf.set(l.object, { kind: l.name === 'fönstret' ? 'window' : 'interactive', owner: l });
   for (const targets of visitStorage.values()) for (const owner of targets) doorOf.set(owner.object, { kind: 'interactive', owner });
@@ -1257,7 +1258,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     material.name = key;
     return material;
   };
-  const writeTapZone = async ({ root, zone, triangles, what }) => {
+  const writeInteractionZone = async ({ root, zone, triangles, what }) => {
     const buf = canonicalImages(await exporter.parseAsync(root, { binary: true, onlyVisible: true, trs: true }));
     glbs[`${zone}.glb`] = glbBase64(buf);
     zoneReport.push({ zone, nodes: root.children.length + 1, triangles, bytes: buf.byteLength });
@@ -1265,13 +1266,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   };
   if (wanted.includes('l1007') && measurements.interaction.taps.length) {
     measurements.interaction.tapVisuals = await exportTapZones(measurements.interaction.taps, world.taps,
-      { spray: SHOWER_ZONE, lever: TAP_LEVER_ZONE, water: TAP_WATER_ZONE, description: 'L1007' }, writeTapZone, nameInteractionMaterial);
+      { spray: SHOWER_ZONE, lever: TAP_LEVER_ZONE, water: TAP_WATER_ZONE, description: 'L1007' }, writeInteractionZone, nameInteractionMaterial);
   }
   if (measurements.interaction.visits) {
     const sets = world.units.map(unit => ({ rows: measurements.interaction.visits[unit.id].taps,
       specs: unit.taps.map(tap => visitTapSpec(tap, unit)) }));
     const visuals = await exportTapZones(sets.flatMap(set => set.rows), sets.flatMap(set => set.specs),
-      { spray: VISIT_TAP_ZONE, lever: VISIT_TAP_ZONE, water: VISIT_TAP_ZONE, description: 'Hus L visit' }, writeTapZone, nameInteractionMaterial);
+      { spray: VISIT_TAP_ZONE, lever: VISIT_TAP_ZONE, water: VISIT_TAP_ZONE, description: 'Hus L visit' }, writeInteractionZone, nameInteractionMaterial);
     measurements.interaction.tapVisuals ??= visuals;
   }
   if (campus) {
@@ -1340,6 +1341,15 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     Object.assign(measurements.spawn, { surface: p.surface, rest: p.rest, respawn: p.respawn });
     playerReport = p.report;
   } catch (e) { playerReport = { error: String(e?.stack ?? e) }; }
+  if (wanted.includes('l1007')) {
+    const tap = measurements.interaction.taps.find((t) => t.name === 'köksblandaren');
+    const original = atoms.find((atom) => atom.object === coffee?.object)?.id;
+    if (!original || !tap) throw Error('Missing L1007 coffee maker or kitchen tap');
+    const { COFFEE_ZONE, exportCoffee } = await import('./export-coffee.js');
+    const { root, triangles, rows } = await exportCoffee(world, coffee, tap, FORMAT_VERSION, plainGeometry, nameInteractionMaterial);
+    await writeInteractionZone({ root, zone: COFFEE_ZONE, triangles, what: 'L1007 coffee brewer, its tools and serving cabinet' });
+    measurements.interaction.coffee = { original, ...rows };
+  }
   return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, atoms: atoms.length, split, unassigned, player: playerReport } };
 }
 

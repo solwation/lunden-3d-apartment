@@ -19,6 +19,7 @@ import player_parts as pp  # noqa: E402
 import hand_inventory as inventory  # noqa: E402
 
 PATH = "/Game/Lunden/Player/BPC_LundenHand"
+COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"
 REPO = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve().parents[1]
 SPEC_TAG = "Lunden.SpecHash"
 REACH_SLACK, HOME_RADIUS, REPEAT = 5.0, 6.0, 0.1  # cm past the first hit; cm round the home beyond the grab box; s
@@ -91,7 +92,13 @@ def inside(g, value, low, high):
     return g.op("InRange_FloatFloat", Value=value, Min=low, Max=high, InclusiveMin=True, InclusiveMax=True)
 
 
-def build(bp, carry, plan, hud, icons):
+def kitchen_actor(g, coffee):
+    found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(COFFEE))
+    absent = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
+    return g.cast(found, ["CastToActor"], u.Actor.static_class(), coffee), absent
+
+
+def build(bp, carry, plan, hud, icons, coffee=None):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
@@ -211,6 +218,9 @@ def build(bp, carry, plan, hud, icons):
           ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
     g.run("Actor:K2_SetActorRelativeLocation", target=p["Thing"], NewRelativeLocation=g.item(g.get("HeldLocation"), p["Index"]), bSweep=False, bTeleport=True)
     g.run("Actor:K2_SetActorRelativeRotation", target=p["Thing"], NewRelativeRotation=g.item(g.get("HeldRotation"), p["Index"]), bSweep=False, bTeleport=True)
+    if coffee:
+        kitchen, _ = kitchen_actor(g, coffee)
+        g.run(pp.class_path(COFFEE) + ":RefreshMovedCoffee", target=kitchen, Thing=p["Thing"])
 
     inventory.build(bp, me, camera)
     inventory.widget_functions(bp, me, hud_class.get_path_name())
@@ -226,6 +236,9 @@ def build(bp, carry, plan, hud, icons):
     put(g, "SlotItems", g.get("ActiveSlot"), -1)
     g.set("InventoryDirty", True)
     g.run(me + ":RememberHome", Placed=True, Index=g.get("ReleaseItem"), Thing=g.get("HeldActor"), Returned=p["Returned"])
+    if coffee:
+        kitchen, _ = kitchen_actor(g, coffee)
+        g.run(pp.class_path(COFFEE) + ":RefreshMovedCoffee", target=kitchen, Thing=g.get("HeldActor"))
 
     # TryUse() -> Used
     g, _ = pp.function(bp, "TryUse", [], [("Used", pp.BOOL)])
@@ -236,6 +249,13 @@ def build(bp, carry, plan, hud, icons):
     def acted(h):
         h.set("LastUse", h.pure("GameplayStatics:GetTimeSeconds"))
         answer(h, True)
+
+    def return_home(h):
+        held = h.get("Held")
+        h.run(me + ":Release", Location=h.item(h.get("HomeLocation"), held),
+              Rotation=h.item(h.get("HomeRotation"), held), Returned=True)
+        acted(h)
+
     loading = g.branch(g.get("HomeReady"))
     answer(g.fork(loading, 450), False)
     again = g.op("Less_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=g.pure("GameplayStatics:GetTimeSeconds"), B=g.get("LastUse")), B=REPEAT)
@@ -243,6 +263,23 @@ def build(bp, carry, plan, hud, icons):
     answer(g, True)
     h = g.fork(fresh, 700)
     h.run(me + ":Look")
+    if coffee:
+        kitchen, missing = kitchen_actor(h, coffee)
+        uses = h.run(pp.class_path(COFFEE) + ":UseCoffee", target=kitchen, Hit=h.get("HitActor"),
+                     HasHeld=h.op("GreaterEqual_IntInt", A=h.get("Held"), B=0), Held=h.get("HeldActor"))
+        unused = h.branch(pp.out(uses, "Used"))
+        acted(h)
+        h = h.fork(unused, 950)
+        usual = h.branch(pp.out(uses, "PutBack"))
+        return_home(h)
+        h = h.fork(usual, 1130)
+        grab = pp.out(uses, "GrabOverride")
+        same = h.branch(h.pure("KismetSystemLibrary:IsValid", Object=grab))
+        h.set("HitActor", grab)
+        converge = h.named("Utilities|FlowControl|Sequence")
+        h.step(converge, exec_out="then_0")
+        pp.link(same, pp.inp(converge, "execute"))
+        pp.link(missing, pp.inp(converge, "execute"))
     taken = h.pure(me + ":TryTake", result="Targeted")
     place = h.branch(taken)
     acted(h)
@@ -260,9 +297,7 @@ def build(bp, carry, plan, hud, icons):
     radius = h.get("Radius")
     limit = h.op("Add_DoubleDouble", A=h.get("HitDistance"), B=radius)
     away = h.branch(both(h, inside(h, along, 0, limit), h.op("Less_DoubleDouble", A=along, B=h.get("Reach")), h.op("Less_DoubleDouble", A=across, B=radius)))
-    h.run(me + ":Release", Location=h.item(h.get("HomeLocation"), h.get("Held")),
-          Rotation=h.item(h.get("HomeRotation"), h.get("Held")), Returned=True)
-    acted(h)
+    return_home(h)
     d = h.fork(away, 1400)
     d.run(me + ":FindSpot")
     seen = d.op("LessEqual_DoubleDouble", A=d.get("SpotDistance"), B=d.op("Add_DoubleDouble", A=d.get("HitDistance"), B=REACH_SLACK))
@@ -292,6 +327,17 @@ def main(argv):
     args = [a for a in argv if not a.startswith("--")]
     m = json.loads((Path(args[0]) if args else REPO / "unreal/Lunden/Import/measurements.json").read_text(encoding="utf-8"))
     carry = m["interaction"]["carry"]
+    coffee = m["interaction"].get("coffee")
+    if coffee:
+        items = [coffee["jug"], coffee["scoop"], *coffee["cups"]]
+        carry["items"].extend({
+            "id": tool["id"], "held": tool["held"], "pocketable": tool in coffee["cups"],
+            "grab": {"half": tool["pick"]["halfCm"]}, "icon": inventory.FALLBACK_ICON,
+            "rest": {"lift": 0, "axes": {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}},
+        } for tool in items)
+        coffee = u.load_class(None, pp.class_path(COFFEE))
+        if not coffee:
+            raise RuntimeError("Build the kitchen Blueprint before the hand (build_coffee.py)")
     if len(carry["keys"]) != inventory.SLOTS:
         raise RuntimeError("The web's inventory keys must name all five slots")
     sources = (Path(__file__), Path(pp.__file__), Path(inventory.__file__))
@@ -314,7 +360,7 @@ def main(argv):
         hud = inventory.widget(carry["keys"])
         if not pp.ASSETS.save_loaded_asset(hud, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + inventory.WIDGET)
-        build(bp, carry, m["plan"], hud, icons)
+        build(bp, carry, m["plan"], hud, icons, coffee)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)

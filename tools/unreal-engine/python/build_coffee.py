@@ -1,0 +1,452 @@
+"""Build L1007's Moccamaster with the kitchen tap, cupboard and carryable tools.
+
+The kitchen export stores the web models as named mesh parts. This builder
+copies their imported level and attaches each tool to one movable actor. The
+actual input remains the player's existing trace and carry controls.
+"""
+
+import hashlib
+import json
+import math
+from pathlib import Path
+import sys
+
+import unreal as u
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import coffee_brew
+import coffee_save
+import player_parts as pp
+from build_pilot_doors import DOOR, attach
+
+
+PATH = "/Game/Lunden/Kitchen/BP_LundenCoffee"
+LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_coffee"
+STAMP = "Lunden.SpecHash"
+MPC = "/Game/Lunden/Lighting/MPC_LundenWeather.MPC_LundenWeather"
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+ACTOR = pp.BP.get_object_reference_type(u.Actor)
+FUNCTIONS = ("FindFixtures", "UpdateCoffee", "RefreshMovedCoffee", "RestoreCupVisuals", "UseCoffee") + coffee_brew.FUNCTIONS + coffee_save.FUNCTIONS
+REFS = ("TapBox", "CabinetDoor", "CabinetBox", "MachineBox", "SwitchBox", "JarBox",
+        "JarLid", "Scoop", "ScoopBox", "ScoopGrounds", "Jug", "JugWaterMesh",
+        "JugCoffeeMesh", "TankWaterMesh", "FilterGrounds", "SwitchOff", "SwitchOn")
+VARIABLES = {**{name: ACTOR for name in REFS},
+             "OriginalTag": pp.NAME, "OriginalPartsTag": pp.NAME, "TapTag": pp.NAME, "DoorYaw": pp.REAL,
+             "CabinetOpen": pp.BOOL, "CupBoxes": pp.array(ACTOR), "CupLiquids": pp.array(ACTOR),
+             "CupHomes": pp.array(pp.VEC), "CupAmounts": pp.array(pp.REAL), "JugHome": pp.VEC, "ScoopHome": pp.VEC}
+
+
+def visibility_pick(actors, parent, label, tag, center, half):
+    pick = actors.spawn_actor_from_class(u.TriggerBox, u.Vector(*center))
+    pick.set_actor_label(label)
+    pick.tags = [u.Name(tag)]
+    shape = pick.get_component_by_class(u.BoxComponent)
+    shape.set_mobility(u.ComponentMobility.MOVABLE)
+    shape.set_box_extent(u.Vector(*half))
+    shape.set_collision_enabled(u.CollisionEnabled.QUERY_ONLY)
+    shape.set_editor_property("generate_overlap_events", False)
+    response = u.CollisionResponseType
+    shape.set_collision_response_to_all_channels(response.ECR_IGNORE)
+    shape.set_collision_response_to_channel(u.CollisionChannel.ECC_VISIBILITY, response.ECR_BLOCK)
+    attach(pick, parent)
+    return pick
+
+
+def tagged(g, tag, body):
+    found = g.node_of("GameplayStatics:GetAllActorsWithTag", Tag=tag)
+    actor, _, done = g.loop(pp.out(found, "OutActors"))
+    body(g, actor)
+    g.exec = done
+
+
+def find_fixtures(bp):
+    g, _ = pp.function(bp, "FindFixtures")
+
+    def hide(h, actor):
+        h.run("Actor:SetActorHiddenInGame", target=actor, bNewHidden=True)
+        h.run("Actor:SetActorEnableCollision", target=actor, bNewActorEnableCollision=False)
+
+    tagged(g, g.get("OriginalTag"), hide)
+    tagged(g, g.get("OriginalPartsTag"), hide)
+    tagged(g, g.get("TapTag"), lambda h, actor: h.set("TapBox", actor))
+
+
+def powered(g):
+    power = g.pure("KismetMaterialLibrary:GetScalarParameterValue", Collection=MPC, ParameterName="PowerAvailable")
+    return g.op("Greater_DoubleDouble", A=power, B=0.5)
+
+
+def at_home(g, actor, home):
+    position = g.pure("Actor:K2_GetActorLocation", target=actor)
+    distance = g.op("Vector_Distance", V1=position, V2=home)
+    return g.op("Less_DoubleDouble", A=distance, B=1)
+
+
+def hide_when(g, actor, hidden):
+    g.run("Actor:SetActorHiddenInGame", target=actor, bNewHidden=hidden)
+
+
+def show_level(g, mesh_name, amount_name, length):
+    mesh, amount = g.get(mesh_name), g.get(amount_name)
+    hide_when(g, mesh, g.op("LessEqual_DoubleDouble", A=amount, B=0.01))
+    # The source volumes are centred when full. Shrink around their base.
+    height = g.op("Multiply_DoubleDouble", A=length, B=amount)
+    shift = g.op("Multiply_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=height, B=length), B=0.5)
+    g.run("Actor:K2_SetActorRelativeLocation", target=mesh, NewRelativeLocation=g.op(
+        "Add_VectorVector", A=g.get(mesh_name + "AtFull"), B=g.op("MakeVector", X=0, Y=0, Z=shift)),
+        bSweep=False, bTeleport=True)
+    z = g.op("FMax", A=height, B=0.1)
+    scale = g.op("MakeVector", X=g.get(mesh_name + "ScaleX"), Y=g.get(mesh_name + "ScaleY"), Z=g.op(
+        "Multiply_DoubleDouble", A=g.get(mesh_name + "ScaleZ"), B=g.op("Divide_DoubleDouble", A=z, B=length)))
+    g.run("Actor:SetActorRelativeScale3D", target=mesh, NewRelativeScale=scale)
+
+
+def update_visuals(bp, spec):
+    g, _ = pp.function(bp, "UpdateCoffee")
+    show_level(g, "TankWaterMesh", "Water", spec["machine"]["tank"]["height"])
+    show_level(g, "JugWaterMesh", "JugWater", spec["jug"]["height"])
+    lit = g.op("BooleanAND", A=g.get("Brewing"), B=powered(g))
+    hide_when(g, g.get("SwitchOff"), lit)
+    hide_when(g, g.get("SwitchOn"), g.op("Not_PreBool", A=lit))
+    hide_when(g, g.get("FilterGrounds"), g.op("EqualEqual_IntInt", A=g.get("Grounds"), B=0))
+    hide_when(g, g.get("ScoopGrounds"), g.op("Not_PreBool", A=g.get("ScoopFull")))
+    home = at_home(g, g.get("Scoop"), g.get("ScoopHome"))
+    # CoffeeJar.animate rotates -1.45 rad about the web Z axis (native pitch).
+    pitch = g.op("SelectFloat", A=0, B=-math.degrees(1.45), bPickA=home)
+    g.run("Actor:K2_SetActorRotation", target=g.get("JarLid"),
+          NewRotation=g.op("MakeRotator", Roll=0, Pitch=pitch, Yaw=0), bTeleportPhysics=False)
+
+
+def cup_visual(g, index, liquid):
+    amount = g.item(g.get("CupAmounts"), index)
+    hide_when(g, liquid, g.op("LessEqual_DoubleDouble", A=amount, B=0.01))
+
+
+def refresh_moved(bp):
+    me = pp.class_path(PATH)
+    g, inputs = pp.function(bp, "RefreshMovedCoffee", [("Thing", ACTOR)])
+    thing = inputs["Thing"]
+    # The common carry system shows every mesh when an item is moved into
+    # the active slot. Restore the selected item's contents immediately.
+    jug = g.op("EqualEqual_ObjectObject", A=thing, B=g.get("Jug"))
+    scoop = g.op("EqualEqual_ObjectObject", A=thing, B=g.get("Scoop"))
+    other = g.branch(g.op("BooleanOR", A=jug, B=scoop))
+    emptied = g.op("BooleanAND", A=scoop, B=at_home(g, thing, g.get("ScoopHome")))
+    old = g.op("BooleanAND", A=g.get("ScoopFull"), B=g.op("Not_PreBool", A=emptied))
+    g.set("ScoopFull", old)
+    g.run(me + ":UpdateCoffee")
+    g.run(me + ":SaveCoffee")
+    g = g.fork(other, 450)
+    cup, index, _ = g.loop(g.get("CupLiquids"))
+    g.branch(g.op("EqualEqual_ObjectObject", A=thing, B=g.pure("Actor:GetAttachParentActor", target=cup)))
+    cup_visual(g, index, cup)
+
+
+def restore_cup_visuals(bp):
+    g, _ = pp.function(bp, "RestoreCupVisuals")
+    cup, index, _ = g.loop(g.get("CupLiquids"))
+    cup_visual(g, index, cup)
+
+
+def machine_use(g, hit, jug, scoop, me):
+    tank = g.branch(g.op("EqualEqual_ObjectObject", A=hit, B=g.get("MachineBox")))
+    not_jug = g.branch(jug)
+    poured = g.pure(me + ":PourWater", result="Changed")
+    g.run(me + ":SaveCoffee")
+    g.run(me + ":UpdateCoffee")
+    g.ret(Used=poured)
+    add = g.fork(not_jug, 600)
+    no_grounds = add.branch(scoop)
+    add.fork(no_grounds, 900).ret(Used=False)
+    added = add.pure(me + ":AddGrounds", result="Changed")
+    add.run(me + ":SaveCoffee")
+    add.run(me + ":UpdateCoffee")
+    add.ret(Used=added)
+    return g.fork(tank, 1250)
+
+
+def use_coffee(bp, tap_class):
+    me = pp.class_path(PATH)
+    g, p = pp.function(bp, "UseCoffee", [("Hit", ACTOR), ("Held", ACTOR), ("HasHeld", pp.BOOL)],
+                       [("Used", pp.BOOL), ("GrabOverride", ACTOR), ("PutBack", pp.BOOL)])
+    hit, held = p["Hit"], p["Held"]
+    landed = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=hit))
+    g.fork(landed, 450).ret(Used=False)
+    jug = g.op("BooleanAND", A=p["HasHeld"], B=g.op("EqualEqual_ObjectObject", A=held, B=g.get("Jug")))
+    scoop = g.op("BooleanAND", A=p["HasHeld"], B=g.op("EqualEqual_ObjectObject", A=held, B=g.get("Scoop")))
+    tap = g.op("EqualEqual_ObjectObject", A=hit, B=g.get("TapBox"))
+    fill = g.branch(g.op("BooleanAND", A=jug, B=tap))
+    tap_actor = g.pure("Actor:GetAttachParentActor", target=hit)
+    typed = g.cast(tap_actor, ["CastToActor"], u.Actor.static_class(), tap_class)
+    tap_path = tap_class.get_path_name()
+    running = g.get("TargetOpen", tap_path, typed)
+    full_jug = g.op("GreaterEqual_DoubleDouble", A=g.get("JugWater"), B=0.98)
+    filling = g.branch(g.op("BooleanAND", A=running, B=full_jug))
+    # Once full, the same control shuts the tap using its ordinary action.
+    g.run(tap_path + ":ToggleDoor", target=typed)
+    g.ret(Used=True)
+    g = g.fork(filling, 750)
+    changed = g.pure(me + ":FillJug", result="Changed", TapRunning=running)
+    g.run(me + ":SaveCoffee")
+    g.run(me + ":UpdateCoffee")
+    g.ret(Used=changed)
+
+    g = g.fork(fill, 850)
+    g = machine_use(g, hit, jug, scoop, me)
+    switch = g.branch(g.op("EqualEqual_ObjectObject", A=hit, B=g.get("SwitchBox")))
+    g.run(me + ":ToggleBrew", Powered=powered(g), JugAtHome=at_home(g, g.get("Jug"), g.get("JugHome")))
+    g.run(me + ":SaveCoffee")
+    g.run(me + ":UpdateCoffee")
+    g.ret(Used=True)
+
+    g = g.fork(switch, 1750)
+    cabinet = g.branch(g.op("EqualEqual_ObjectObject", A=hit, B=g.get("CabinetBox")))
+    g.set("CabinetOpen", g.op("Not_PreBool", A=g.get("CabinetOpen")))
+    angle = g.op("SelectFloat", A=g.get("DoorYaw"), B=0, bPickA=g.get("CabinetOpen"))
+    g.run("Actor:K2_SetActorRotation", target=g.get("CabinetDoor"),
+          NewRotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=angle), bTeleportPhysics=False)
+    g.ret(Used=True)
+
+    g = g.fork(cabinet, 2150)
+    jar = g.op("EqualEqual_ObjectObject", A=hit, B=g.get("JarBox"))
+    scoop_box = g.op("EqualEqual_ObjectObject", A=hit, B=g.get("ScoopBox"))
+    miss = g.branch(g.op("BooleanOR", A=jar, B=scoop_box))
+    hands_free = g.op("Not_PreBool", A=p["HasHeld"])
+    allowed = g.branch(g.op("BooleanOR", A=hands_free, B=scoop))
+    g.fork(allowed, 2750).ret(Used=False)
+    full = g.branch(g.get("ScoopFull"))
+    g.ret(Used=False, PutBack=scoop)
+    refill = g.fork(full, 2950)
+    refill.run(me + ":FillScoop")
+    refill.run(me + ":SaveCoffee")
+    refill.run(me + ":UpdateCoffee")
+    refill.ret(Used=scoop, GrabOverride=refill.get("ScoopBox"))
+
+    g = g.fork(miss, 3300)
+    box, index, done = g.loop(g.get("CupBoxes"))
+    g.branch(g.op("EqualEqual_ObjectObject", A=hit, B=box))
+    cup = g.pure("Actor:GetAttachParentActor", target=box)
+    home = at_home(g, cup, g.item(g.get("CupHomes"), index))
+    closed = g.op("BooleanAND", A=home, B=g.op("Not_PreBool", A=g.get("CabinetOpen")))
+    visible = g.branch(closed)
+    g.ret(Used=True)
+    g = g.fork(visible, 3650)
+    carrying_jug = g.branch(g.op("BooleanAND", A=jug, B=g.op("Not_PreBool", A=home)))
+    g.fork(carrying_jug, 3800).ret(Used=False)
+    filled = g.run(me + ":ServeCoffee", CupFill=g.item(g.get("CupAmounts"), index))
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("CupAmounts"), Index=index, Item=pp.out(filled, "Fill"), bSizeToFit=False)
+    g.run(me + ":SaveCoffee")
+    cup_visual(g, index, g.item(g.get("CupLiquids"), index))
+    g.ret(Used=True)
+    g.fork(done, 4150).ret(Used=False)
+
+
+def build_blueprint(spec):
+    assets, bp_lib = pp.ASSETS, pp.BP
+    sources = (Path(__file__), Path(coffee_brew.__file__), Path(coffee_save.__file__), Path(pp.__file__))
+    code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
+    dimensions = [spec["jug"]["height"], spec["machine"]["tank"]["height"]]
+    signature = hashlib.sha256(code + json.dumps(dimensions).encode()).hexdigest()
+    bp = assets.load_asset(PATH) if assets.does_asset_exist(PATH) else None
+    if bp and assets.get_metadata_tag(bp, STAMP) == signature:
+        return bp.generated_class()
+    if bp:
+        event_graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
+        event_graph.remove_nodes(list(event_graph.list_all_nodes()))
+        for name in FUNCTIONS:
+            if bp_lib.find_graph(bp, name):
+                bp_lib.remove_function_graph(bp, name)
+        bp_lib.compile_blueprint(bp)
+    else:
+        factory = u.BlueprintFactory()
+        factory.set_editor_property("parent_class", u.Actor)
+        folder, name = PATH.rsplit("/", 1)
+        bp = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Blueprint, factory)
+    if not bp:
+        raise RuntimeError("Could not build " + PATH)
+    variables = dict(VARIABLES)
+    for mesh in ("JugCoffeeMesh", "JugWaterMesh", "TankWaterMesh"):
+        variables[mesh + "AtFull"] = pp.VEC
+        for axis in "XYZ":
+            variables[mesh + "Scale" + axis] = pp.REAL
+    pp.variables(bp, variables)
+    coffee_brew.build(bp)
+    coffee_save.build(bp)
+    for name in (*variables, *coffee_brew.CONFIG):
+        bp_lib.set_blueprint_variable_instance_editable(bp, name, True)
+    find_fixtures(bp)
+    update_visuals(bp, spec)
+    refresh_moved(bp)
+    restore_cup_visuals(bp)
+    tap = u.load_class(None, DOOR)
+    use_coffee(bp, tap)
+
+    me = pp.class_path(PATH)
+    g = pp.events(bp)
+    pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
+    g.run(me + ":FindFixtures")
+    g.run(me + ":RestoreCoffee")
+    g.run(me + ":UpdateCoffee")
+    g.run(me + ":RestoreCupVisuals")
+    tick = pp.event(g, bp, "Add Event|Event Tick", "ReceiveTick", 500)
+    supply = powered(g)
+    g.branch(g.get("Brewing"))
+    g.run(me + ":TickBrew", Delta=pp.out(tick, "DeltaSeconds"), Powered=powered(g),
+          JugAtHome=at_home(g, g.get("Jug"), g.get("JugHome")))
+    g.run(me + ":UpdateCoffee")
+    powered_tick = g.op("BooleanOR", A=supply, B=g.op("Not_PreBool", A=g.get("Brewing")))
+    g.branch(powered_tick)
+    g.run(me + ":CheckpointCoffee")
+    pp.event(g, bp, "Add Event|Event EndPlay", "ReceiveEndPlay", 1000)
+    g.run(me + ":SaveCoffee")
+    pp.compiled(bp)
+    assets.set_metadata_tag(bp, STAMP, signature)
+    if not assets.save_loaded_asset(bp, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + PATH)
+    return bp.generated_class()
+
+
+def build_level(cls, spec):
+    maps = u.EditorLoadingAndSavingUtils
+    actors = u.get_editor_subsystem(u.EditorActorSubsystem)
+    zone = spec["zone"]
+    source = f"/Game/Lunden/Generated/{zone}/Level_{zone}"
+    # Save As cannot replace an existing world. Release the active world and
+    # clear only our derived package, as the other generated levels do.
+    if pp.ASSETS.does_asset_exist(LEVEL):
+        maps.new_blank_map(False)
+        if not pp.ASSETS.delete_asset(LEVEL):
+            raise RuntimeError(f"Could not clear previous generated level {LEVEL}")
+    imported = maps.load_map(source)
+    if not imported or not maps.save_map(imported, LEVEL):
+        raise RuntimeError(f"Could not copy {source} to {LEVEL}")
+    world = maps.load_map(LEVEL)
+    by_id = {a.get_actor_label(): a for a in actors.get_all_level_actors() if a.tags}
+    for actor in by_id.values():
+        if isinstance(actor, u.StaticMeshActor):
+            component = actor.static_mesh_component
+            component.set_mobility(u.ComponentMobility.MOVABLE)
+            component.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+    kitchen = actors.spawn_actor_from_class(cls, u.Vector())
+    kitchen.set_actor_label("L1007 coffee")
+    kitchen.tags = [u.Name("lunden:coffee")]
+
+    def root(name, row):
+        anchor = actors.spawn_actor_from_class(u.TargetPoint, u.Vector(*row["position"]))
+        anchor.set_actor_label(name)
+        if not anchor.root_component:
+            raise RuntimeError("The coffee root needs a movable scene component: " + name)
+        anchor.root_component.set_mobility(u.ComponentMobility.MOVABLE)
+        for id_ in row["parts"]:
+            attach(by_id[id_], anchor)
+        return anchor
+
+    def pick(label, tag, parent, row):
+        box = row["pick"]
+        return visibility_pick(actors, parent, label, tag, box["centre"],
+                               [max(3.0, axis) for axis in box["halfCm"]])
+
+    def tool(row):
+        id_ = row["id"]
+        actor = root(id_, row)
+        return actor, pick(id_ + " grab", "carry:" + id_, actor, row)
+
+    def component(actor, name, id_):
+        visual = by_id[id_]
+        attach(visual, actor)
+        kitchen.set_editor_property(name, visual)
+        return visual
+
+    def volume(actor, name, id_):
+        visual = component(actor, name, id_)
+        where = visual.root_component.get_editor_property("relative_location")
+        scale = visual.root_component.get_editor_property("relative_scale3d")
+        kitchen.set_editor_property(name + "AtFull", where)
+        for axis in "XYZ":
+            kitchen.set_editor_property(name + "Scale" + axis, getattr(scale, axis.lower()))
+        visual.set_actor_hidden_in_game(True)
+
+    cabinet = spec["cabinet"]["door"]
+    door = root("Coffee cupboard door", cabinet)
+    box = pick("Coffee cupboard grip", "coffee:cabinet", door, cabinet)
+    machine = spec["machine"]
+    brewer = root("Coffee maker", machine)
+    # Aim at the reservoir or filter body. A box around the whole brewer
+    # would intercept the first-person ray to both the jug and the switch.
+    centre, half = machine["pick"]["centre"], machine["pick"]["halfCm"]
+    jug_pick = spec["jug"]["pick"]
+    low = jug_pick["centre"][2] + jug_pick["halfCm"][2] + 1
+    high = centre[2] + half[2]
+    machine_box = visibility_pick(actors, brewer, "Coffee maker use", "coffee:maker",
+                                  [*centre[:2], (low + high) / 2], [*half[:2], (high - low) / 2])
+    switch = by_id[machine["switch"]["part"]]
+    light = by_id[machine["switch"]["onPart"]]
+    light.set_actor_hidden_in_game(True)
+    switch_box = visibility_pick(actors, switch, "Coffee power switch", "coffee:switch",
+                                 machine["switch"]["position"], (1, 2.5, 1.5))
+    jar = spec["jar"]
+    lid = root("Coffee jar lid", jar["lid"])
+    jar_box = pick("Coffee jar use", "coffee:jar", root("Coffee jar", jar), jar)
+    scoop, scoop_box = tool(spec["scoop"])
+    jug, _ = tool(spec["jug"])
+    volume(jug, "JugCoffeeMesh", spec["jug"]["coffee"])
+    volume(jug, "JugWaterMesh", spec["jug"]["water"])
+    volume(brewer, "TankWaterMesh", machine["tank"]["water"])
+    for actor, prop, id_ in ((scoop, "ScoopGrounds", spec["scoop"]["grounds"]),
+                             (brewer, "FilterGrounds", machine["filter"]["grounds"])):
+        component(actor, prop, id_).set_actor_hidden_in_game(True)
+    cup_boxes, cup_liquids, cup_homes = [], [], []
+    for row in spec["cups"]:
+        cup, grab = tool(row)
+        liquid = by_id[row["liquid"]]
+        attach(liquid, cup)
+        liquid.set_actor_hidden_in_game(True)
+        cup_boxes.append(grab)
+        cup_liquids.append(liquid)
+        cup_homes.append(u.Vector(*row["position"]))
+
+    for key, value in {
+        "OriginalTag": u.Name(spec["original"]), "OriginalPartsTag": u.Name("parent:" + spec["original"]),
+        "TapTag": u.Name("tap-use:" + spec["tap"]),
+        "BrewSeconds": float(spec["brewSeconds"]), "MaxScoops": spec["maxScoops"],
+        "PotSharePerCup": float(spec["potSharePerCup"]), "CabinetDoor": door, "CabinetBox": box,
+        "DoorYaw": float(cabinet["openYaw"]), "MachineBox": machine_box, "SwitchBox": switch_box,
+        "SwitchOff": switch, "SwitchOn": light, "JarBox": jar_box, "JarLid": lid,
+        "Scoop": scoop, "ScoopBox": scoop_box, "Jug": jug, "ScoopHome": u.Vector(*spec["scoop"]["position"]),
+        "JugHome": u.Vector(*spec["jug"]["position"]), "CupBoxes": cup_boxes, "CupLiquids": cup_liquids,
+        "CupHomes": cup_homes, "CupAmounts": [0.0] * len(cup_boxes),
+    }.items():
+        kitchen.set_editor_property(key, value)
+    if not maps.save_map(world, LEVEL):
+        raise RuntimeError("Could not save " + LEVEL)
+
+
+def main(argv):
+    paths = [arg for arg in argv if not arg.startswith("--")]
+    measurements = Path(paths[0]) if paths else PROJECT / "Import/measurements.json"
+    spec = json.loads(measurements.read_text(encoding="utf-8"))["interaction"]["coffee"]
+    cls = build_blueprint(spec)
+    generated = PROJECT / "Content/Lunden/Generated"
+    imported = json.loads((generated / spec["zone"] / "import-stamp.json").read_text(encoding="utf-8"))
+    level = generated / "Kitchen/Level_l1007_coffee.umap"
+    stamp = level.with_name("build-stamp.json")
+    inputs = {
+        "importFingerprint": imported["contentFingerprint"],
+        "importGlb": imported["export"]["sha256"],
+        "blueprint": pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(PATH), STAMP),
+        "engine": u.SystemLibrary.get_engine_version(),
+        "recipe": spec,
+    }
+    if "--force" not in argv and stamp.is_file() and level.is_file():
+        old = json.loads(stamp.read_text(encoding="utf-8"))
+        if old.get("inputs") == inputs and old.get("level") == hashlib.sha256(level.read_bytes()).hexdigest():
+            u.log("LUNDEN_COFFEE_BUILD_OK (unchanged)")
+            return
+    build_level(cls, spec)
+    stamp.write_text(json.dumps({"inputs": inputs, "level": hashlib.sha256(level.read_bytes()).hexdigest()},
+                                indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    u.log("LUNDEN_COFFEE_BUILD_OK")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

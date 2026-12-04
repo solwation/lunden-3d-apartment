@@ -1,0 +1,216 @@
+"""Use ordinary input to brew L1007 coffee, restart PIE, and serve it.
+
+Copy to Content/Python and run run-tests.ps1 -WithRhi with filter
+Editor.Python.Lunden.test_coffee on the composed map. The test owns a temporary
+save profile and puts the previous local save files back even on failure.
+"""
+
+import json
+from pathlib import Path
+import sys
+import time
+
+import unreal as u
+
+project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+sys.path.insert(0, str(project.parents[1] / "tools/unreal-engine/tests"))
+import save_isolation
+import viewport_capture
+
+
+measurements = json.loads((project / "Import/measurements.json").read_text(encoding="utf-8"))
+spec = measurements["interaction"]["coffee"]
+weather = u.EditorAssetLibrary.load_asset("/Game/Lunden/Lighting/MPC_LundenWeather")
+editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
+world = u.EditorLoadingAndSavingUtils.load_map("/Game/Lunden/Maps/L_Lunden")
+if not world:
+    raise RuntimeError("Compose L_Lunden with the kitchen before testing coffee")
+capture_enabled = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
+u.AutomationScheduler.set_latent_command_timeout(240)
+
+
+@u.AutomationScheduler.add_latent_command
+def run():
+    result = {"source": measurements["sourceCommit"], "engine": u.SystemLibrary.get_engine_version(), "checks": []}
+    out = project / "Saved" / "Coffee2341"
+    out.mkdir(parents=True, exist_ok=True)
+    original = save_isolation.isolate()
+    deadline = time.monotonic() + 180
+    state = {}
+
+    def wait():
+        if time.monotonic() > deadline:
+            raise RuntimeError("Coffee test timed out")
+        yield
+
+    def seconds(duration):
+        game = state["game"]
+        end = u.GameplayStatics.get_time_seconds(game) + duration
+        while u.GameplayStatics.get_time_seconds(game) < end:
+            yield from wait()
+
+    def check(label, ok, **details):
+        result["checks"].append({"check": label, "ok": bool(ok), **details})
+        if not ok:
+            raise RuntimeError(f"{label}: {details}")
+
+    def actor(tag):
+        actors = u.GameplayStatics.get_all_actors_with_tag(state["game"], tag)
+        if len(actors) != 1:
+            raise RuntimeError(f"Expected one actor tagged {tag}, found {len(actors)}")
+        return actors[0]
+
+    def brew(name):
+        return state["kitchen"].get_editor_property(name)
+
+    def brew_levels():
+        return {"elapsed": brew("Elapsed"), "water": brew("Water"), "coffee": brew("JugCoffee")}
+
+    def play():
+        levels.editor_request_begin_play()
+        while True:
+            game = editor.get_game_world()
+            pawn = u.GameplayStatics.get_player_character(game, 0) if game else None
+            if pawn:
+                hands = [c for c in pawn.get_components_by_class(u.ActorComponent)
+                         if c.get_class().get_name() == "BPC_LundenHand_C"]
+                kitchens = u.GameplayStatics.get_all_actors_with_tag(game, "lunden:coffee")
+                if hands and kitchens and hands[0].get_editor_property("HomeReady"):
+                    break
+            yield from wait()
+        state.update(game=game, pawn=pawn, hand=hands[0], pc=pawn.get_controller(), kitchen=kitchens[0])
+
+    def stop():
+        levels.editor_request_end_play()
+        while editor.get_game_world():
+            yield from wait()
+
+    def stand(target):
+        pawn, pc = state["pawn"], state["pc"]
+        height = pawn.capsule_component.get_scaled_capsule_half_height()
+        pawn.set_actor_location(u.Vector(430, target.y, 1.4 + height + 2), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from seconds(0.35)
+        eye = pc.player_camera_manager.get_camera_location()
+        pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(eye, target))
+        yield from seconds(0.25)
+
+    def use(at):
+        yield from stand(at)
+        pc, game = state["pc"], state["game"]
+        u.SystemLibrary.execute_console_command(game, "Input.+key E 1", pc)
+        yield
+        u.SystemLibrary.execute_console_command(game, "Input.-key E", pc)
+        yield from seconds(0.35)
+        hit = state["hand"].get_editor_property("HitActor")
+        result["lastAim"] = {"target": [at.x, at.y, at.z], "handHit": hit.get_actor_label() if hit else None}
+
+    def pressed(tag):
+        yield from use(actor(tag).get_actor_location())
+
+    def held():
+        hand = state["hand"]
+        return hand.get_editor_property("HeldActor") if hand.get_editor_property("Held") >= 0 else None
+
+    def picture(file):
+        if not capture_enabled:
+            return
+        target = out / (file + ".png")
+        target.unlink(missing_ok=True)
+        size = viewport_capture.request(state["game"], target, state["pc"])
+        while not target.is_file():
+            yield from wait()
+        result.setdefault("pictures", {})[target.name] = viewport_capture.verify(target, size)
+
+    try:
+        yield from play()
+        check("fresh pot cannot start", not brew("Brewing"))
+        yield from pressed("coffee:switch")
+        check("empty brewer refuses to start via normal input",
+              result["lastAim"]["handHit"] == "Coffee power switch" and not brew("Brewing"))
+        yield from pressed("carry:coffee-jug")
+        check("jug taken from hot plate", held() == brew("Jug"))
+        yield from pressed("tap-use:" + spec["tap"])
+        yield from pressed("tap-use:" + spec["tap"])
+        check("running kitchen tap fills the held jug", brew("JugWater") > 0.99)
+        yield from pressed("tap-use:" + spec["tap"])
+        tap = actor("tap-use:" + spec["tap"]).get_attach_parent_actor()
+        check("normal input shuts the tap with the full jug still in hand",
+              not tap.get_editor_property("TargetOpen") and held() == brew("Jug"))
+        yield from pressed("coffee:maker")
+        check("jug water transfers to tank", brew("Water") > 0.99 and brew("JugWater") < 0.01)
+        yield from use(u.Vector(*spec["jug"]["position"]))
+        check("jug returned to hot plate", held() is None)
+        yield from pressed("coffee:jar")
+        check("wooden scoop taken full from jar", held() == brew("Scoop") and brew("ScoopFull"))
+        yield from pressed("coffee:maker")
+        check("filter gets one scoop", brew("Grounds") == 1 and not brew("ScoopFull"))
+        yield from pressed("coffee:jar")
+        check("jar refills the held empty scoop", held() == brew("Scoop") and brew("ScoopFull"))
+        yield from pressed("coffee:jar")
+        check("full scoop hangs back and empties into the jar", held() is None and not brew("ScoopFull"))
+        yield from pressed("coffee:switch")
+        yield from seconds(4)
+        running = brew_levels()
+        check("brewing has partly drained and filled", brew("Brewing") and 0.05 < running["coffee"] < 0.7, **running)
+        yield from picture("brewing-before-restart")
+        before = brew_levels()
+        game = state["game"]
+        u.MaterialLibrary.set_scalar_parameter_value(game, weather, "PowerAvailable", 0)
+        yield from seconds(0.7)
+        check("mains loss leaves the timer and both levels at their current values",
+              brew("Brewing") and abs(brew("Elapsed") - before["elapsed"]) < 0.1 and
+              abs(brew("Water") - before["water"]) < 0.01 and abs(brew("JugCoffee") - before["coffee"]) < 0.01)
+        before_stop = brew_levels()
+        yield from stop()
+        save = u.GameplayStatics.load_game_from_slot(save_isolation.SLOT, 0)
+        values = save.get_editor_property("KitchenValues")
+        saved = {label: values["l1007.coffee." + key] for label, key in
+                 (("elapsed", "Elapsed"), ("water", "Water"), ("coffee", "JugCoffee"))}
+        check("the active pot and all quantities were written to the profile",
+              values["l1007.coffee.Brewing"] == 1 and
+              all(abs(saved[label] - value) < 0.001 for label, value in before_stop.items()),
+              beforeStop=before_stop, saved=saved)
+        yield from play()
+        u.MaterialLibrary.set_scalar_parameter_value(state["game"], weather, "PowerAvailable", 1)
+        after = brew_levels()
+        startup = u.GameplayStatics.get_time_seconds(state["game"])
+        advanced = after["elapsed"] - saved["elapsed"]
+        water = max(0, saved["water"] - advanced / (spec["brewSeconds"] - 1))
+        coffee = min(1, saved["coffee"] + advanced / (spec["brewSeconds"] - 3))
+        check("restart continues the same partially brewed pot", brew("Brewing") and
+              0 <= advanced <= startup + 0.2 and abs(after["water"] - water) < 0.01 and
+              abs(after["coffee"] - coffee) < 0.01, startupSeconds=startup, advancedSeconds=advanced, **after)
+        yield from seconds(spec["brewSeconds"] - after["elapsed"] + 0.8)
+        check("brew automatically finishes", not brew("Brewing") and brew("Spent") and
+              brew("Water") < 0.01 and brew("JugCoffee") > 0.99)
+        yield from pressed("coffee:cabinet")
+        check("cup cupboard opens", brew("CabinetOpen"))
+        cup_id = spec["cups"][0]["id"]
+        yield from pressed("carry:" + cup_id)
+        cup = held()
+        check("cup taken from cupboard", cup is not None)
+        yield from use(u.Vector(*spec["counter"]))
+        check("cup put on worktop", held() is None)
+        cup_location = cup.get_actor_location()
+        yield from pressed("carry:coffee-jug")
+        check("brewed jug can be taken", held() == brew("Jug"))
+        yield from pressed("carry:" + cup_id)
+        check("mug and jug agree on the serving amount", abs(brew("JugCoffee") - 0.75) < 0.001 and
+              abs(brew("CupAmounts")[0] - 1) < 0.001)
+        yield from picture("served-coffee")
+        yield from stop()
+        yield from play()
+        restored_cup = actor("carry:" + cup_id).get_attach_parent_actor()
+        check("serving and cup placement survive another restart", abs(brew("CupAmounts")[0] - 1) < 0.001 and
+              abs(brew("JugCoffee") - 0.75) < 0.001 and
+              (restored_cup.get_actor_location() - cup_location).length() < 1)
+        u.log("LUNDEN_COFFEE_PIE_OK")
+    finally:
+        try:
+            if editor.get_game_world():
+                yield from stop()
+        finally:
+            original.restore()
+            (out / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

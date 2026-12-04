@@ -1,0 +1,86 @@
+{
+  "command": "tools/browsertest.sh node tools/unreal-engine/export-world.mjs --zones l1007 --out <directory>",
+  "verification": "node tools/unreal-engine/check-export.mjs --dir <directory>",
+  "verifiedCurrentAt": "fa1277725c4f1d85dc15d17a8b45033539e3b1ca",
+  "recordedSourceCommit": "726b17e350ff5d8fdd7c2c3d7631d5dca464bcf4",
+  "recordedSourceDirty": true,
+  "sourceHash": "689731bcca676f2f80d03c2e90a486cb94fe5cc3b5432700fc5e28aaa1e9f96e",
+  "sources": 335,
+  "validatedNodeIds": 2764,
+  "chromiumPeakMiB": 2723,
+  "coffeeMeshes": 65,
+  "coffeeTriangles": 4052,
+  "unchangedGLBsComparedWithEarlierScopedExport": [
+    "l1007-showers.glb",
+    "l1007-tap-levers.glb",
+    "l1007-tap-water.glb",
+    "l1007-window-coverings.glb",
+    "l1007.glb"
+  ],
+  "files": [
+    {
+      "path": "l1007-coffee.glb",
+      "kind": "glb",
+      "zone": "l1007-coffee",
+      "sha256": "0df9d2817d09a3afc591f11ef611aa48d88b9f87aae2d9896846f07c2dc08ea6",
+      "bytes": 308444,
+      "nodes": 66,
+      "triangles": 4052
+    },
+    {
+      "path": "l1007-showers.glb",
+      "kind": "glb",
+      "zone": "l1007-showers",
+      "sha256": "57bfc0c5526c62070b9679d0982e6ed2dbf16a2299b90d42699862148a41c002",
+      "bytes": 72008,
+      "nodes": 3,
+      "triangles": 2160
+    },
+    {
+      "path": "l1007-tap-levers.glb",
+      "kind": "glb",
+      "zone": "l1007-tap-levers",
+      "sha256": "70c946651743b104ad79cc152554dfc0b681714e4cfa9ac0cb9b00f9a2b2a6ab",
+      "bytes": 243036,
+      "nodes": 5,
+      "triangles": 2480
+    },
+    {
+      "path": "l1007-tap-water.glb",
+      "kind": "glb",
+      "zone": "l1007-tap-water",
+      "sha256": "017ca9985e636cd73f35195d243453e6e80610da3a1f5156577dfa7986ed6d72",
+      "bytes": 30096,
+      "nodes": 11,
+      "triangles": 368
+    },
+    {
+      "path": "l1007-window-coverings.glb",
+      "kind": "glb",
+      "zone": "l1007-window-coverings",
+      "sha256": "4b8028e85a034657ce67cf97b50cb26af9c5b4d81c0a87b362d8681d67bc3c67",
+      "bytes": 451416,
+      "nodes": 27,
+      "triangles": 10124
+    },
+    {
+      "path": "l1007.glb",
+      "kind": "glb",
+      "zone": "l1007",
+      "sha256": "77b5405cd0af11202047c585e0045483481d50f74797d6fabf330da8e2fc4d24",
+      "bytes": 107531780,
+      "nodes": 2652,
+      "triangles": 893450
+    },
+    {
+      "path": "measurements.json",
+      "kind": "measurements",
+      "zone": null,
+      "sha256": "f537d98e27f9be0783ba84fb09712a4c3c53d1a0b1dc222f98b7efd09a67e4d4",
+      "bytes": 6950069,
+      "nodes": null,
+      "triangles": null
+    }
+  ],
+  "manifestSha256": "04c000a8c1ac5a77003944a2b3834aae273e0b985f2edb9082b01329fb3ec4f1"
+}

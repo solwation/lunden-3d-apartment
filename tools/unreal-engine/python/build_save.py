@@ -10,7 +10,8 @@ Assets (one owner, #2288):
   Save/SG_LundenSave    SaveGame: SaveVersion, PlayerName, PlayerId, LookCode, PlaceMap, PlaceLocation (cm),
                         PlaceRotation (the control rotation), Settings (string -> string),
                         HomeTransforms (level and item id -> transform), HandItems (level -> item id),
-                        InventorySlots (slot -> item id) and ActiveInventorySlot (the slot index).
+                        InventorySlots (slot -> item id), ActiveInventorySlot (the slot index), and optional
+                        KitchenValues (recipe quantities and process timers keyed by kitchen fixture).
   Save/BFL_LundenSave   Function library, the interface for other areas (#2286 settings, #2291 look code, #2292 name
                         and player id). Every call reads the slot, and every setter writes it back at once:
                           LoadSave() -> Save            the slot, migrated to CurrentVersion; created (with a new
@@ -78,6 +79,8 @@ SAVE_VARIABLES = {
     "HandItems": BP.get_map_type(STRING, NAME),
     "InventorySlots": BP.get_map_type(INT, NAME),
     "ActiveInventorySlot": INT,
+    # Older recipes and saves start with an empty map. This additive field needs no migration.
+    "KitchenValues": BP.get_map_type(STRING, REAL),
 }
 LIBRARY_FUNCTIONS = ("CurrentVersion", "SlotName", "NewPlayerId", "WriteSave", "MigrateSave", "LoadSave",
                      "GetSetting", "SetSetting", "GetPlayerName", "SetPlayerName", "GetLookCode", "SetLookCode",

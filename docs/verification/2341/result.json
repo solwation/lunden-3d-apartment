@@ -1,0 +1,130 @@
+{
+  "source": "726b17e350ff5d8fdd7c2c3d7631d5dca464bcf4",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "fresh pot cannot start",
+      "ok": true
+    },
+    {
+      "check": "empty brewer refuses to start via normal input",
+      "ok": true
+    },
+    {
+      "check": "jug taken from hot plate",
+      "ok": true
+    },
+    {
+      "check": "running kitchen tap fills the held jug",
+      "ok": true
+    },
+    {
+      "check": "normal input shuts the tap with the full jug still in hand",
+      "ok": true
+    },
+    {
+      "check": "jug water transfers to tank",
+      "ok": true
+    },
+    {
+      "check": "jug returned to hot plate",
+      "ok": true
+    },
+    {
+      "check": "wooden scoop taken full from jar",
+      "ok": true
+    },
+    {
+      "check": "filter gets one scoop",
+      "ok": true
+    },
+    {
+      "check": "jar refills the held empty scoop",
+      "ok": true
+    },
+    {
+      "check": "full scoop hangs back and empties into the jar",
+      "ok": true
+    },
+    {
+      "check": "brewing has partly drained and filled",
+      "ok": true,
+      "elapsed": 4.3595918007195,
+      "water": 0.7435534234870882,
+      "coffee": 0.12397278671463331
+    },
+    {
+      "check": "mains loss leaves the timer and both levels at their current values",
+      "ok": true
+    },
+    {
+      "check": "the active pot and all quantities were written to the profile",
+      "ok": true,
+      "beforeStop": {
+        "elapsed": 4.37063379958272,
+        "water": 0.7429038941421929,
+        "coffee": 0.12470891997218132
+      },
+      "saved": {
+        "elapsed": 4.37063379958272,
+        "water": 0.7429038941421929,
+        "coffee": 0.12470891997218132
+      }
+    },
+    {
+      "check": "restart continues the same partially brewed pot",
+      "ok": true,
+      "startupSeconds": 0.800000011920929,
+      "advancedSeconds": 0.800000011920929,
+      "elapsed": 5.170633811503649,
+      "water": 0.6958450699115502,
+      "coffee": 0.17804225410024324
+    },
+    {
+      "check": "brew automatically finishes",
+      "ok": true
+    },
+    {
+      "check": "cup cupboard opens",
+      "ok": true
+    },
+    {
+      "check": "cup taken from cupboard",
+      "ok": true
+    },
+    {
+      "check": "cup put on worktop",
+      "ok": true
+    },
+    {
+      "check": "brewed jug can be taken",
+      "ok": true
+    },
+    {
+      "check": "mug and jug agree on the serving amount",
+      "ok": true
+    },
+    {
+      "check": "serving and cup placement survive another restart",
+      "ok": true
+    }
+  ],
+  "lastAim": {
+    "target": [
+      520.0,
+      171.75,
+      97.6
+    ],
+    "handHit": "coffee-cup-1 grab"
+  },
+  "pictures": {
+    "brewing-before-restart.png": [
+      1280,
+      720
+    ],
+    "served-coffee.png": [
+      1280,
+      720
+    ]
+  }
+}
