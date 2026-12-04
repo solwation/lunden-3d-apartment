@@ -1,0 +1,52 @@
+{
+  "previousSourceHash": "e20056c51842c195866e593f360720c28c6857316a37e7adbcb821eedd51e5af",
+  "candidateSourceHash": "689731bcca676f2f80d03c2e90a486cb94fe5cc3b5432700fc5e28aaa1e9f96e",
+  "exactFiles": [
+    "campus.glb",
+    "fixture.glb",
+    "fond.glb",
+    "gard.glb",
+    "hus-l-visit-taps.glb",
+    "kvarteret.glb",
+    "l1007-entre.glb",
+    "l1007-showers.glb",
+    "l1007-tap-levers.glb",
+    "l1007-tap-water.glb",
+    "l1007-uteplats.glb",
+    "l1007-window-coverings.glb",
+    "l1007.glb",
+    "omgivning.glb",
+    "vegetation.glb"
+  ],
+  "changedFiles": [
+    "hus-l.glb",
+    "measurements.json"
+  ],
+  "addedFiles": [
+    "l1007-coffee.glb"
+  ],
+  "removedFiles": [],
+  "husL": {
+    "glb": "hus-l.glb",
+    "nodes": 1423,
+    "geometryAndMetadataEqual": true,
+    "images": [
+      {
+        "index": 4778,
+        "image": null,
+        "size": [
+          180,
+          660
+        ],
+        "channels": 4,
+        "maxDelta": [
+          1,
+          1,
+          1,
+          0
+        ],
+        "changedPixels": 2392
+      }
+    ]
+  }
+}

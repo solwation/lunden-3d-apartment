@@ -1,0 +1,1 @@
+21 launcher and updater regression cases passed under WSL. The Windows-only locked-image test was skipped there. An isolated Windows test separately verified the signed 0.2.0 swap helper and the replacement on physical NTFS.

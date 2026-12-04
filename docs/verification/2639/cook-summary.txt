@@ -1,0 +1,1 @@
+Windows Shipping 0.2.13 / content 15. UAT exited 0; cook processed 7,074 entries including 7 platform exclusions. The sole UAT warning was hostname fallback 11001 in Zen StorageServer. Complete imports and map composition passed. Runtime hash e083ad2f827b2fbab8eb4e04d6d1d541be3d42d4883aaddf26bab3df62195953.

@@ -1,0 +1,20 @@
+{
+  "commit": "b81083ad04a50e92041e63017bd2c47b2a721fec",
+  "exportSourceHash": "689731bcca676f2f80d03c2e90a486cb94fe5cc3b5432700fc5e28aaa1e9f96e",
+  "exportManifestSha256": "5d7641181115f59860c0e5f859028b89eaeced9c4cad1846ea838cb9008da0e8",
+  "exportFileCount": 18,
+  "uniqueNodes": 9783,
+  "exportSourceFiles": 335,
+  "authoredPackages": 283,
+  "importZones": 17,
+  "compose": "passed",
+  "windowsRuntimeSha256": "e083ad2f827b2fbab8eb4e04d6d1d541be3d42d4883aaddf26bab3df62195953",
+  "ci": {
+    "launcher": 47309872718,
+    "unreal": 47309872606,
+    "pages": 47309872505
+  },
+  "officialExportRun": 47308635339,
+  "signedLauncherRun": 47311083590,
+  "exportArtifact": "unreal-export-689731bcca676f2f"
+}

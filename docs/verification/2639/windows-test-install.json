@@ -1,0 +1,121 @@
+{
+  "channel": "test",
+  "pin": "b81083ad04a50e92041e63017bd2c47b2a721fec",
+  "launcherVersion": "0.2.1",
+  "signedLauncherSha256": "a8565405a78b33151c5f1046908d46cf2e029365609b9c5b7dd0801df8756f74",
+  "signedBundledManagedAssemblySha256": "a117c9d98fc9d9305d19e971736931cb427e63c3dbffc3c7f8f478f135912fca",
+  "signedLauncherSwapVerified": true,
+  "windowsHarness": "Windows Authenticode and Shipping via stock PowerShell; exact signed update and bridge code on WSL over isolated NTFS",
+  "baseline": {
+    "AppVersion": "0.2.12",
+    "ContentVersion": 14,
+    "stablePayloadMatched": true,
+    "revalidatedReadOnly2636Payload": true
+  },
+  "candidate": {
+    "AppVersion": "0.2.13",
+    "ContentVersion": 15,
+    "manifestSha256": "8ed11837a0e7fbf76728149c609818f73eebd3477c44bdc9312b6192caa402e0"
+  },
+  "baselineManifestSha256": "3400dd59bd147ebeef2409cea5fd2b00b1fefe263a0a985a4cae9f3252677294",
+  "downloadedContent": [
+    {
+      "Path": "Lunden/Content/Paks/Lunden-Windows.pak",
+      "Size": 11489029
+    },
+    {
+      "Path": "Lunden/Content/Paks/Lunden-Windows.ucas",
+      "Size": 383257888
+    },
+    {
+      "Path": "Lunden/Content/Paks/Lunden-Windows.utoc",
+      "Size": 1625407
+    }
+  ],
+  "downloadedBytes": 396372324,
+  "reusedFiles": 20,
+  "starts": [
+    {
+      "d3d12": true,
+      "noSound": true,
+      "pid": 31808,
+      "bridge": true,
+      "mainWindowHandle": 0,
+      "seconds": 27.0182254
+    },
+    {
+      "d3d12": true,
+      "noSound": true,
+      "pid": 36564,
+      "bridge": true,
+      "mainWindowHandle": 0,
+      "seconds": 17.3307379
+    },
+    {
+      "d3d12": true,
+      "noSound": true,
+      "pid": 29888,
+      "bridge": false,
+      "mainWindowHandle": 0,
+      "seconds": 11.2987702
+    }
+  ],
+  "updaterHttpRequestsOffline": 0,
+  "workerDrawingRequestsOffline": 0,
+  "workerDrawingRequestsBeforeOffline": 11,
+  "verifiedPrevious": true,
+  "preservedSave": true,
+  "preservedSettings": true,
+  "signedBoardsBridgeVerifiedAgainstLocalWorker": true,
+  "drawingPixels": {
+    "before": {
+      "Width": 640,
+      "Height": 400,
+      "Rendered": true,
+      "PurplePixels": 0,
+      "CenterX": null,
+      "CenterY": null
+    },
+    "initial": {
+      "Width": 640,
+      "Height": 400,
+      "Rendered": true,
+      "PurplePixels": 10242,
+      "CenterX": 246.00087873462215,
+      "CenterY": 199.8386057410662
+    },
+    "changed": {
+      "Width": 640,
+      "Height": 400,
+      "Rendered": true,
+      "PurplePixels": 9340,
+      "CenterX": 391.44860813704497,
+      "CenterY": 196.00203426124196
+    },
+    "restarted": {
+      "Width": 640,
+      "Height": 400,
+      "Rendered": true,
+      "PurplePixels": 9532,
+      "CenterX": 391.76657574485944,
+      "CenterY": 197.07616449853126
+    },
+    "removed": {
+      "Width": 640,
+      "Height": 400,
+      "Rendered": true,
+      "PurplePixels": 0,
+      "CenterX": null,
+      "CenterY": null
+    },
+    "offline": {
+      "Width": 640,
+      "Height": 400,
+      "Rendered": true,
+      "PurplePixels": 0,
+      "CenterX": null,
+      "CenterY": null
+    }
+  },
+  "gameUserDir": "isolated synthetic profile; no existing install/save used"
+}
