@@ -19,3 +19,5 @@ The second E press returned the player to walking in all five cases. Traces hit 
 | Courtyard park bench | [Approach](courtyard-bench-approach.png) | [Seated](courtyard-bench-seated.png) |
 | Courtyard swing | [Approach](courtyard-swing-approach.png) | [Seated](courtyard-swing-seated.png) |
 | Sankt Lars bus shelter | [Approach](south-bus-bench-approach.png) | [Seated](south-bus-bench-seated.png) |
+
+The publication passed [GitHub Pages](https://github.com/solwation/lunden-3d-apartment/actions/runs/47285375036) and [Unreal export](https://github.com/solwation/lunden-3d-apartment/actions/runs/47285375149). The [completion comment](https://github.com/solwation/lunden-3d-apartment/issues/2604#issuecomment-7404117790) embeds all six views from that revision.
