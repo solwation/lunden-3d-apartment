@@ -51,6 +51,7 @@ import { riverBedGeometry, riverGeometry, riverMaterialData } from './export-riv
 import { facadeLightingData } from './export-facade-lighting.js';
 import { windowDaylight } from './export-window-light.js';
 import { patioGlassData } from './export-patio-glass.js';
+import { silviaBackFaces, silviaReflection, silviaSource } from './export-silvia.js';
 import { changelogNoteMeasurements } from './export-changelog-note.js';
 import { webToUnrealRounded, webYawToUnrealYaw, webPitchToUnrealPitch, webRotationYToUnrealYaw, roundCm } from './coordinates.mjs';
 
@@ -531,6 +532,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const rugPool = wanted.includes('l1007') ? rugPoolProfile(L) : null;
     const displayPools = wanted.includes('l1007') ? displayPoolProfile(L) : null;
     lightsInfo = { lamps, group, switches, stairLight, floorRooms, rugPool, displayPools, halos: L.halos,
+      silvia: silviaSource(L.copper, group),
       exportedPoolLamps: new Map(), exportedFloorRooms: new Map(), error: null };
   } catch (e) { lightsInfo.error = String(e?.message ?? e); }
   // #2279: the garage under the courtyard and the four stairwells/lifts (Hus L's and Hus A/B/C's), which main.js builds
@@ -1015,6 +1017,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const ms = Array.isArray(material) ? material : [material];
     let g = exportGeometry(mesh, ms.some((m) => m.vertexColors));
     if (!g) return null;
+    if (mesh.name === 'silvialampan' && ms.length === 1 && ms[0].side === THREE.BackSide) g = silviaBackFaces(g);
     if (mesh.material.userData?.riverSurface) g = riverGeometry(mesh, g.clone(), mesh.material.userData.riverSurface);
     else if (mesh.geometry.getAttribute('bedMud')) g = riverBedGeometry(mesh, g); // #2441: the terrain's river-bed mud
     const cloth = furnish || !!mesh.userData?.door;
@@ -1326,6 +1329,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   if (wanted.includes('l1007')) {
     measurements.site.windowDaylight = windowDaylight(world);
     measurements.site.patioGlass = patioGlassData(world, roots.l1007.root, W, D);
+    measurements.site.silviaReflection = silviaReflection(lightsInfo);
   }
   if (wanted.includes('hus-l') || wanted.includes('kvarteret')) {
     const { ambient, gain, knee, cap, sharp, overcast, tint } = C.STAIR_DAYLIGHT;

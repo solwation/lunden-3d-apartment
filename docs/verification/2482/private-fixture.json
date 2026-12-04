@@ -1,0 +1,26 @@
+{
+ "privateFixture": true,
+ "releaseInput": false,
+ "base": "8ec4576a4921ba2adf53bd4a7fe6a7eb25de42a1",
+ "witness": "574e0f6c60cf65b0bc3e1e46ee2429a514cd7ecd",
+ "candidate": "680ae02587d3467255f47990ab483ad8a7df0c1f",
+ "sourceHashes": [
+  "3db927c73a630855f83bee24cd0a0b575dc37a4c40d87d0b5798056dcaf1c8e2",
+  "74f1e8899384b89119d760fc2e297824b552af4da1206b476cd4754bf5523b1d",
+  "350cda20358d368471f4d4d1e8c60f15a6c53d90994ea5099b39235e9effda3b"
+ ],
+ "changedNode": "light_silvia-lampan_l0_x364_z1056__2",
+ "exactFlippedTriangles": 3080,
+ "originalNormalVertices": 2310,
+ "fallbackFlips": 77,
+ "otherGlbsByteIdentical": 22,
+ "l1007OriginalBinaryPrefixBytes": 104999648,
+ "l1007OriginalBinaryPrefixSha256": "17aedb655e764f8e694dc5f7623047f7272cb56769e7fabc73d97e1a71870d6d",
+ "exactMaterialTable": true,
+ "exactImages": true,
+ "positionPayloadSha256": "aaf0fb2644cf22a8b38ae64b8e8cec7765008edbfe633621af9551e7e9b7f2e7",
+ "measurementDelta": [
+  "sourceCommit",
+  "site.silviaReflection"
+ ]
+}

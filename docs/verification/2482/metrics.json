@@ -1,0 +1,132 @@
+{
+  "day-product.png": {
+    "pixels": 957,
+    "medianSRGB": [
+      231,
+      151,
+      104
+    ],
+    "meanY": 0.4004572689675464,
+    "medianY": 0.40162749129689723,
+    "p90Y": 0.4514846651083608,
+    "medianRMinusG": 80,
+    "medianRMinusB": 125
+  },
+  "day-restored.png": {
+    "pixels": 957,
+    "medianSRGB": [
+      231,
+      151,
+      104
+    ],
+    "meanY": 0.39954036697752254,
+    "medianY": 0.40121617830628853,
+    "p90Y": 0.4514846651083608,
+    "medianRMinusG": 80,
+    "medianRMinusB": 125
+  },
+  "day-stock-material.png": {
+    "pixels": 957,
+    "medianSRGB": [
+      66,
+      34,
+      5
+    ],
+    "meanY": 0.023907631981128545,
+    "medianY": 0.023132629027736867,
+    "p90Y": 0.02616685814064132,
+    "medianRMinusG": 33,
+    "medianRMinusB": 61
+  },
+  "evening-power-cut-product.png": {
+    "pixels": 957,
+    "medianSRGB": [
+      83,
+      43,
+      10
+    ],
+    "meanY": 0.0359761875203823,
+    "medianY": 0.03586476879005112,
+    "p90Y": 0.041394435571022736,
+    "medianRMinusG": 39,
+    "medianRMinusB": 72
+  },
+  "evening-product.png": {
+    "pixels": 957,
+    "medianSRGB": [
+      145,
+      87,
+      47
+    ],
+    "meanY": 0.13377201945361028,
+    "medianY": 0.1287257608197084,
+    "p90Y": 0.1619615217075281,
+    "medianRMinusG": 57,
+    "medianRMinusB": 97
+  },
+  "evening-restored.png": {
+    "pixels": 957,
+    "medianSRGB": [
+      145,
+      86,
+      47
+    ],
+    "meanY": 0.13415429715520102,
+    "medianY": 0.12880555249558637,
+    "p90Y": 0.16251124163046665,
+    "medianRMinusG": 57,
+    "medianRMinusB": 97
+  },
+  "evening-stock-material.png": {
+    "pixels": 957,
+    "medianSRGB": [
+      34,
+      13,
+      0
+    ],
+    "meanY": 0.011111785343693377,
+    "medianY": 0.006279289581135905,
+    "p90Y": 0.01905054095171515,
+    "medianRMinusG": 21,
+    "medianRMinusB": 34
+  },
+  "evening-switch-off-product.png": {
+    "pixels": 957,
+    "medianSRGB": [
+      86,
+      45,
+      12
+    ],
+    "meanY": 0.04147222577807664,
+    "medianY": 0.03922695500376767,
+    "p90Y": 0.04935584267061549,
+    "medianRMinusG": 41,
+    "medianRMinusB": 74
+  },
+  "web-living-room-day.jpg": {
+    "pixels": 957,
+    "medianSRGB": [
+      222,
+      147,
+      106
+    ],
+    "meanY": 0.41949967623159634,
+    "medianY": 0.37641827128420413,
+    "p90Y": 0.63195349776879,
+    "medianRMinusG": 73,
+    "medianRMinusB": 115
+  },
+  "web-living-room-evening.jpg": {
+    "pixels": 957,
+    "medianSRGB": [
+      142,
+      87,
+      50
+    ],
+    "meanY": 0.13998733632308175,
+    "medianY": 0.1273014175001993,
+    "p90Y": 0.17987258943476478,
+    "medianRMinusG": 56,
+    "medianRMinusB": 94
+  }
+}

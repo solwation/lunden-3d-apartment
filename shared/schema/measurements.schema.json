@@ -228,6 +228,17 @@
             "route": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/point" } }
           }
         },
+        "silviaReflection": {
+          "type": "object", "additionalProperties": false,
+          "description": "The L1007 Silvia copper shade's exact node, unmodified PBR material and switched pendant light. It reuses patioGlass.environment.",
+          "required": ["node", "materialKey", "lamp", "source"],
+          "properties": {
+            "node": { "type": "string", "minLength": 1 },
+            "materialKey": { "type": "string", "minLength": 1 },
+            "lamp": { "type": "string", "minLength": 1 },
+            "source": { "type": "string", "minLength": 1 }
+          }
+        },
         "patioGlass": {
           "type": "object", "additionalProperties": false,
           "description": "Source glazing and display-space AO inputs for the L1007 south facade.",
