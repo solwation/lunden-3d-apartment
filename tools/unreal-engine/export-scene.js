@@ -966,9 +966,16 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     lightsInfo.materialKeys.get(m).add(key);
     let em = materials.get(key);
     if (!em) {
-      em = bulb ? new THREE.MeshBasicMaterial({ name: key, color: m.color }) : unlit ? new THREE.MeshBasicMaterial({ name: key, color: new THREE.Color(info.color),
-        transparent: info.opacity < 1, opacity: info.opacity, side: info.doubleSided ? THREE.DoubleSide : THREE.FrontSide, vertexColors: info.vertexColors }) : new THREE.MeshStandardMaterial({ name: key, color: new THREE.Color(info.color), roughness: info.roughness, metalness: info.metalness,
-        transparent: info.opacity < 1, opacity: info.opacity, side: info.doubleSided ? THREE.DoubleSide : THREE.FrontSide, vertexColors: info.vertexColors });
+      // The new material's UUID must not advance the seeded export sequence before the tap-water canvas is loaded.
+      const sceneRandom = Math.random;
+      if (l1007Parquet) Math.random = wateringRandom(2487);
+      try {
+        em = bulb ? new THREE.MeshBasicMaterial({ name: key, color: m.color }) : unlit ? new THREE.MeshBasicMaterial({ name: key, color: new THREE.Color(info.color),
+          transparent: info.opacity < 1, opacity: info.opacity, side: info.doubleSided ? THREE.DoubleSide : THREE.FrontSide, vertexColors: info.vertexColors }) : new THREE.MeshStandardMaterial({ name: key, color: new THREE.Color(info.color), roughness: info.roughness, metalness: info.metalness,
+          transparent: info.opacity < 1, opacity: info.opacity, side: info.doubleSided ? THREE.DoubleSide : THREE.FrontSide, vertexColors: info.vertexColors });
+      } finally {
+        if (l1007Parquet) Math.random = sceneRandom;
+      }
       if (info.emissive) {
         em.emissive = new THREE.Color(info.emissive);
         // #2460: keep the actual source radiance in the GLB too. Its hash then changes when only the
