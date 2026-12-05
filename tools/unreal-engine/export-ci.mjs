@@ -112,7 +112,7 @@ export function report({ outcome, diff, failed, runUrl, commit, repo }, gh) {
     const body = [`Lapp: Unreal-exporten larmar`, '', MARKER,
       'Arbetsflödet `.github/workflows/unreal-export.yml` (#2305) exporterar webbscenen för Unreal när exportens källor ändras på `main`.',
       'Den senaste körningen misslyckades eller avvek från förra exporten:', '', what, '', where, '',
-      'Felsök med körningens logg och sammanfattning (zon för zon). Kör exporten lokalt: `tools/browsertest.sh node tools/unreal-engine/export-world.mjs` och `node tools/unreal-engine/check-export.mjs` (docs/development/unreal.md, "Automatic export and import").',
+      'Felsök med körningens logg och sammanfattning (zon för zon). Kör exporten lokalt: `BROWSERTEST_MEM=8G tools/browsertest.sh node tools/unreal-engine/export-world.mjs` och `node tools/unreal-engine/check-export.mjs` (docs/development/unreal.md, "Automatic export and import").',
       'Arbetsflödet kommenterar här så länge ärendet är öppet och noterar när en körning är grön igen. Stängs av den som åtgärdar felet.',
       '', '**Prioritet:** medium: Unreal-versionen hamnar efter webben tills felet är åtgärdat, men webben påverkas inte.'].join('\n');
     gh(['issue', 'create', ...R, '--title', ISSUE_TITLE, '--body', body, ...ISSUE_LABELS.flatMap((l) => ['--label', l])]);

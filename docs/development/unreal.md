@@ -3071,8 +3071,11 @@ applies an axis correction, so there is no second place to keep in step.
 ### Export
 
 ```text
-PLAYWRIGHT_MODULE=/path/to/node_modules/playwright tools/browsertest.sh node tools/unreal-engine/export-world.mjs [--out DIR] [--zones l1007,l1007-uteplats,fixture]
+PLAYWRIGHT_MODULE=/path/to/node_modules/playwright BROWSERTEST_MEM=8G tools/browsertest.sh node tools/unreal-engine/export-world.mjs [--out DIR] [--zones l1007,l1007-uteplats,fixture]
 ```
+
+The complete export peaks at about 4.3 GB (measured in #2737), which is above the wrapper's default 4G ceiling. It
+therefore needs `BROWSERTEST_MEM=8G`. A partial `--zones` export stays below 3.3 GB.
 
 (On Windows without WSL: `node tools/unreal-engine/export-world.mjs` with Playwright installed; `browsertest.sh` only adds the
 shared memory ceiling and browser slots of the WSL agent machine.) The driver serves the repository on a private
@@ -3317,7 +3320,7 @@ Byggdatorn behöver Git med LFS, Node.js 22 eller senare och projektets Windowsv
 1. Kör `node tools/unreal-engine/export-ci.mjs key` i checkouten. Hämta artefakten med exakt namnet i fältet
    `artifact` från en lyckad **Unreal export** i Actions. Packa upp den i en separat katalog, med
    `export-manifest.json`, `measurements.json` och GLB-filerna direkt i katalogen. Det går också att göra exporten
-   i WSL från samma källor med `tools/browsertest.sh node tools/unreal-engine/export-world.mjs --out <katalog>`.
+   i WSL från samma källor med `BROWSERTEST_MEM=8G tools/browsertest.sh node tools/unreal-engine/export-world.mjs --out <katalog>`.
 2. Kör följande från den lokala Windowscheckouten. Provet läser källhash och filhashar även när en tidigare lokal
    import finns. Det ändrar inga filer och startar ingen editor.
 

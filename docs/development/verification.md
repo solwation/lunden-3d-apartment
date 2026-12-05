@@ -228,7 +228,11 @@ shared lock `~/.local/state/orkester/browser.lock` (older copies of the wrapper 
 second test runs beside the first only when it fits; otherwise it waits as before (`BROWSERTEST_SLOTS=1` = one at a time). Each test gets its own systemd
 user scope with `BROWSERTEST_MEM` (default 4G, no swap) and `BROWSERTEST_TIMEOUT` (default 30m). A test that exceeds
 either limit is the only thing stopped, with a `browsertest: FAIL — memory ceiling …` or `… time limit …` line, and the
-peak is printed after every run. Raise the ceiling only for a measured reason, never above 8G on the 16 GB WSL machine.
+peak is printed after every run. The wrapper watches the scope's `memory.events` while the command runs (#2737). After an
+OOM kill, the command has `BROWSERTEST_OOM_GRACE` seconds (default 10) to exit by itself. If it is still running after
+that, the wrapper stops it and fails. Without this, a renderer killed under the ceiling could leave Node waiting silently
+until the time limit. The complete Unreal export peaks at about 4.3 GB, so it runs with `BROWSERTEST_MEM=8G`
+([unreal.md](unreal.md#export)). Raise the ceiling only for a measured reason, never above 8G on the 16 GB WSL machine.
 Do not edit the wrapper while runs are going: bash reads scripts as it runs them, so replace the file in one step.
 
 Use full Chromium, not Playwright's default `chrome-headless-shell`. The wrapper sets `CHROME_PATH` to the newest

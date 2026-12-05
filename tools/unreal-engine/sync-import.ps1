@@ -167,7 +167,7 @@ if ((Test-Export $importDir) -eq 0) {
         Fail 'export' ("no current export here. Pass one with -ExportFrom <folder> (documented path, docs/development/unreal.md#build-pc-preparation-2377):`n" +
             "  - download the 'Unreal export' workflow artifact $want for this commit (Actions page in a browser, or from WSL:`n" +
             "    gh run download <run> -R $Repo -n $want -D <folder>), unzip it and run again with -ExportFrom <folder>;`n" +
-            "  - or export from WSL at this commit: tools/browsertest.sh node tools/unreal-engine/export-world.mjs --out <folder>.`n" +
+            "  - or export from WSL at this commit: BROWSERTEST_MEM=8G tools/browsertest.sh node tools/unreal-engine/export-world.mjs --out <folder>.`n" +
             "  Optional instead: the GitHub CLI (gh auth login) or Playwright in this checkout let this script fetch or make it itself.")
     }
 }

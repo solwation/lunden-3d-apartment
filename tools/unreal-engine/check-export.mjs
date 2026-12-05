@@ -25,7 +25,7 @@ const rel = (p) => path.relative(ROOT, p) || '.';
 function main() {
   const manifestPath = path.join(dir, 'export-manifest.json');
   if (!fs.existsSync(manifestPath)) {
-    console.log(`no Unreal export in ${rel(dir)} — build one with: tools/browsertest.sh node tools/unreal-engine/export-world.mjs`);
+    console.log(`no Unreal export in ${rel(dir)} — build one with: BROWSERTEST_MEM=8G tools/browsertest.sh node tools/unreal-engine/export-world.mjs`);
     return args.includes('--allow-missing') ? 0 : 2;
   }
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
