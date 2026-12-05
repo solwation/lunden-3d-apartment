@@ -14,22 +14,27 @@ import unreal as u
 DIR = '/Game/Lunden/Generated/Interaction/FurnishingProfile'
 LEVEL = '/Game/Lunden/Generated/Interaction/Level_l1007_interaction'
 STAMP = 'Lunden.FurnishingProfile'
-# Initial bounded guesses from the locked #2322 before batch at lighting2788460c.
+# Bounded guesses, first from the locked #2322 Linux diagnostic batch at lighting2788460c
+# (wood 1.34/1.27/1.15, sofa frame 1.30/1.22/1.04). #2508 recalibrated them on Windows D3D12/SM6
+# with the game profile: those factors left the table top 1.21/1.22/1.15 and the sofa 1.21-1.26/
+# 1.16-1.21/1.01-1.04 times the web in the locked fruit-bowl view, so each is divided by that excess. The wood
+# then sat at 0.89 in the #2322 living-room day view, so it carries 1.07 more: both day views in 0.9-1.1.
 # Blue-grey native environment highlights are absent on the web's unprobed wood.
 # Setting SpecularFactor=0 also drops direct glints: an explicit approximation.
 # The locked sofa crop hits the solid a7b39a frame, not the textured cushions.
 # Retired textured-cushion guesses are restored by the owned-child guard below.
 PROFILES = {
-    'wood': {'rgb': [1.34, 1.27, 1.15], 'specular': 0.0,
+    'wood': {'rgb': [1.19, 1.11, 1.07], 'specular': 0.0,
              'keys': [r'^std_c69c6d_r50_m0_tex_', r'^std_b06a32_r50_m0_tex_',
                       r'^std_c07a3e_r60_m0$', r'^std_c0a47c_r70_m0_tex_']},
-    'sofa-frame': {'rgb': [1.30, 1.22, 1.04], 'specular': None,
+    'sofa-frame': {'rgb': [1.05, 1.03, 1.02], 'specular': None,
                    'keys': [r'^std_a7b39a_r95_m0$']},
 }
-ASSUMPTION = ('guess: per-material profile calibration against fixed #2322 day/evening views; '
+ASSUMPTION = ('guess: per-material profile calibration against fixed #2322 day/evening views, '
+              'rescaled on Windows D3D12/SM6 in the #2508 fruit-bowl view; '
               'not an sRGB/UV/vertex-color correction. Wood specular suppression approximates '
               'the web unprobed environment and also removes direct specular glints. '
-              'Linux conventional shadows3, Lumen off; Windows full-profile behavior unverified.')
+              'Linux conventional shadows3 and Lumen off were the first profile.')
 
 
 def child(original, profile, name):

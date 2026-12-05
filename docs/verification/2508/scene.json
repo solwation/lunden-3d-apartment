@@ -1,0 +1,88 @@
+{
+  "cameras": [
+    {
+      "id": "fruit-bowl",
+      "xyz": [
+        332,
+        935,
+        162
+      ],
+      "yaw": 90,
+      "pitch": -38
+    },
+    {
+      "id": "living-room",
+      "xyz": [
+        250,
+        820,
+        162
+      ],
+      "yaw": 97,
+      "pitch": -4
+    },
+    {
+      "id": "upper-floor",
+      "xyz": [
+        175,
+        795,
+        487
+      ],
+      "yaw": 100,
+      "pitch": -3
+    }
+  ],
+  "width": 640,
+  "height": 360,
+  "horizontalFov": 104.50486755371094,
+  "settleFacade": true,
+  "shots": [
+    {
+      "name": "fruit-bowl",
+      "camera": "fruit-bowl",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "none"
+    },
+    {
+      "name": "living-room-day",
+      "camera": "living-room",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "none"
+    },
+    {
+      "name": "living-room-evening",
+      "camera": "living-room",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 22,
+      "weather": "clear",
+      "lamps": "all"
+    },
+    {
+      "name": "upper-floor-day",
+      "camera": "upper-floor",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "none"
+    }
+  ]
+}

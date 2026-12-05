@@ -1974,11 +1974,13 @@ the export and the pictures section of `notices.mjs`.
 
   Material-side approximations are explicitly **guess** profile calibrations, permitted by #2322, not web
   constants or a universal PBR fix. `build_furnishing_profile.py` creates local child MICs parented to the real
-  imported materials. The candidate wood factor is (1.34, 1.27, 1.15), with `SpecularFactor=0`; removing native
+  imported materials. The wood factor is (1.19, 1.11, 1.07), with `SpecularFactor=0`; removing native
   environment highlights also removes legitimate direct glints. It covers the oak table and named teak/trim keys.
   Tilly's desktop has been retired from that shared guess; rebuilding restores only this builder's tagged child
-  to its original StaticMesh material, leaving other builders' overrides intact. The solid sofa-frame candidate is
-  (1.30, 1.22, 1.04), with original specular inherited. Actual source raycasts show that the locked sofa crop
+  to its original StaticMesh material, leaving other builders' overrides intact. The solid sofa-frame factor is
+  (1.05, 1.03, 1.02), with original specular inherited. #2508 rescaled both on Windows D3D12/SM6: the first Linux
+  candidates (wood 1.34/1.27/1.15, sofa 1.30/1.22/1.04) left the table top and the sofa about 1.2 times the web
+  in the locked fruit-bowl view; the wood value keeps both that and the living-room day view within 0.9–1.1 ([verification](../verification/2508/README.md)). Actual source raycasts show that the locked sofa crop
   hits `std_a7b39a_r95_m0`; the earlier textured-cushion calibration could not affect that field and is retired
   with the same guarded restoration. Every other effective scalar/vector/texture/static-switch value
   remains inherited; metadata records the source and assumption. A successful parameter readback is not itself
@@ -1986,7 +1988,8 @@ the export and the pictures section of `notices.mjs`.
 
   `build_curtains.py` changes only each room's real panel MIDs through its existing controller. It reads actual
   `Daylight` and `DuskLight`, gates lamp emission at `PowerAvailable > 0.5`, and checks visible room lamps' `IsOn`.
-  Verified Linux diagnostic gains are `DAY_GAIN=(19.32,17.41,15.04)`, `LAMP_GAIN=(13.37,16.89,24.68)` and the separate
+  `DAY_GAIN=(22.6,20.85,19.0)` is the Linux diagnostic gain `(19.32,17.41,15.04)` divided by the living-room print's
+  Windows shortfall in the #2508 fruit-bowl view. Verified Linux diagnostic gains are `LAMP_GAIN=(13.37,16.89,24.68)` and the separate
   violet evening gain `(80,130,180)`. The living-room print supplies the common reference; four other
   fabrics use an unmeasured shared conversion. The violet gain was selected from five actual fixed-pose trials;
   the selected value was subsequently confirmed in the actual saved-source three-view Linux run. Warm Blueprint rebuilds

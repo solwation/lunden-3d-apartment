@@ -18,7 +18,9 @@ VISIBILITY = "/Game/Lunden/Generated/Interaction/BFL_LundenCurtainLighting"
 # using the neutral curve's inverse to estimate channel response. The source print,
 # sRGB flag and UVs stay intact. The shared conversion on four other fabrics is
 # unmeasured; source-transcribed window irradiance on translucent cloth is absent.
-DAY_GAIN = (19.32, 17.41, 15.04)
+# #2508: on Windows D3D12/SM6 the Linux gain (19.32, 17.41, 15.04) left the living-room print 0.85/0.84/0.79
+# times the web (mean of three locked fruit-bowl crops); the gain is divided by that, still a guess.
+DAY_GAIN = (22.6, 20.85, 19.0)
 LAMP_GAIN = (13.37, 16.89, 24.68)
 # Native upper-floor profile guess with the exported warm room light (#2384).
 VIOLET_LAMP_GAIN = (80.0, 140.0, 220.0)

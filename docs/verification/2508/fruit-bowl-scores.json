@@ -1,0 +1,418 @@
+{
+ "crops": {
+  "curtain-left": [
+   85,
+   5,
+   155,
+   75
+  ],
+  "curtain-centre": [
+   385,
+   10,
+   440,
+   120
+  ],
+  "curtain-right": [
+   530,
+   20,
+   590,
+   130
+  ],
+  "cushion-plaid": [
+   100,
+   105,
+   130,
+   125
+  ],
+  "cushion-pink": [
+   225,
+   95,
+   265,
+   135
+  ],
+  "cushion-flower": [
+   345,
+   95,
+   375,
+   135
+  ],
+  "sofa-chaise": [
+   20,
+   195,
+   70,
+   230
+  ],
+  "sofa-seat": [
+   190,
+   160,
+   260,
+   175
+  ],
+  "throw": [
+   50,
+   160,
+   120,
+   185
+  ],
+  "table-top": [
+   175,
+   205,
+   245,
+   232
+  ],
+  "book": [
+   258,
+   200,
+   295,
+   220
+  ],
+  "fruit-bowl": [
+   300,
+   182,
+   335,
+   210
+  ],
+  "pot-near": [
+   545,
+   130,
+   575,
+   150
+  ],
+  "pot-far": [
+   600,
+   150,
+   630,
+   180
+  ],
+  "leaves": [
+   530,
+   70,
+   600,
+   110
+  ],
+  "rug": [
+   200,
+   300,
+   450,
+   360
+  ],
+  "floor": [
+   470,
+   260,
+   620,
+   340
+  ]
+ },
+ "runs": {
+  "before": {
+   "curtain-left": {
+    "rgbOverWeb": [
+     0.866,
+     0.837,
+     0.768
+    ],
+    "pass": false,
+    "detailOverWeb": 0.957
+   },
+   "curtain-centre": {
+    "rgbOverWeb": [
+     0.794,
+     0.786,
+     0.765
+    ],
+    "pass": false,
+    "detailOverWeb": 1.037
+   },
+   "curtain-right": {
+    "rgbOverWeb": [
+     0.899,
+     0.878,
+     0.845
+    ],
+    "pass": false,
+    "detailOverWeb": 0.868
+   },
+   "cushion-plaid": {
+    "rgbOverWeb": [
+     0.821,
+     0.886,
+     0.8
+    ],
+    "pass": false,
+    "detailOverWeb": 0.71
+   },
+   "cushion-pink": {
+    "rgbOverWeb": [
+     0.884,
+     0.904,
+     0.93
+    ],
+    "pass": false,
+    "detailOverWeb": 0.833
+   },
+   "cushion-flower": {
+    "rgbOverWeb": [
+     0.909,
+     0.94,
+     0.942
+    ],
+    "pass": true,
+    "detailOverWeb": 0.837
+   },
+   "sofa-chaise": {
+    "rgbOverWeb": [
+     1.21,
+     1.159,
+     1.01
+    ],
+    "pass": false,
+    "detailOverWeb": 0.758
+   },
+   "sofa-seat": {
+    "rgbOverWeb": [
+     1.259,
+     1.206,
+     1.042
+    ],
+    "pass": false,
+    "detailOverWeb": 0.89
+   },
+   "throw": {
+    "rgbOverWeb": [
+     0.904,
+     0.942,
+     0.934
+    ],
+    "pass": true,
+    "detailOverWeb": 0.767
+   },
+   "table-top": {
+    "rgbOverWeb": [
+     1.206,
+     1.223,
+     1.145
+    ],
+    "pass": false,
+    "detailOverWeb": 0.915
+   },
+   "book": {
+    "rgbOverWeb": [
+     0.867,
+     0.932,
+     0.906
+    ],
+    "pass": false,
+    "detailOverWeb": 0.823
+   },
+   "fruit-bowl": {
+    "rgbOverWeb": [
+     0.702,
+     0.748,
+     0.381
+    ],
+    "pass": false,
+    "detailOverWeb": 1.127
+   },
+   "pot-near": {
+    "rgbOverWeb": [
+     0.787,
+     0.755,
+     0.651
+    ],
+    "pass": false,
+    "detailOverWeb": 0.678
+   },
+   "pot-far": {
+    "rgbOverWeb": [
+     0.828,
+     0.841,
+     0.816
+    ],
+    "pass": false,
+    "detailOverWeb": 0.834
+   },
+   "leaves": {
+    "rgbOverWeb": [
+     0.846,
+     0.81,
+     0.765
+    ],
+    "pass": false,
+    "detailOverWeb": 0.886
+   },
+   "rug": {
+    "rgbOverWeb": [
+     0.899,
+     0.93,
+     0.945
+    ],
+    "pass": false,
+    "detailOverWeb": 0.911
+   },
+   "floor": {
+    "rgbOverWeb": [
+     0.906,
+     0.938,
+     0.959
+    ],
+    "pass": true,
+    "detailOverWeb": 0.818
+   }
+  },
+  "after": {
+   "curtain-left": {
+    "rgbOverWeb": [
+     0.918,
+     0.904,
+     0.855
+    ],
+    "pass": false,
+    "detailOverWeb": 0.931
+   },
+   "curtain-centre": {
+    "rgbOverWeb": [
+     0.846,
+     0.855,
+     0.858
+    ],
+    "pass": false,
+    "detailOverWeb": 1.022
+   },
+   "curtain-right": {
+    "rgbOverWeb": [
+     0.924,
+     0.91,
+     0.889
+    ],
+    "pass": false,
+    "detailOverWeb": 0.847
+   },
+   "cushion-plaid": {
+    "rgbOverWeb": [
+     0.821,
+     0.886,
+     0.8
+    ],
+    "pass": false,
+    "detailOverWeb": 0.71
+   },
+   "cushion-pink": {
+    "rgbOverWeb": [
+     0.882,
+     0.902,
+     0.928
+    ],
+    "pass": false,
+    "detailOverWeb": 0.829
+   },
+   "cushion-flower": {
+    "rgbOverWeb": [
+     0.907,
+     0.938,
+     0.942
+    ],
+    "pass": true,
+    "detailOverWeb": 0.838
+   },
+   "sofa-chaise": {
+    "rgbOverWeb": [
+     0.956,
+     0.962,
+     0.966
+    ],
+    "pass": true,
+    "detailOverWeb": 0.731
+   },
+   "sofa-seat": {
+    "rgbOverWeb": [
+     0.992,
+     0.99,
+     1.004
+    ],
+    "pass": true,
+    "detailOverWeb": 0.838
+   },
+   "throw": {
+    "rgbOverWeb": [
+     0.904,
+     0.942,
+     0.934
+    ],
+    "pass": true,
+    "detailOverWeb": 0.767
+   },
+   "table-top": {
+    "rgbOverWeb": [
+     1.057,
+     1.037,
+     1.028
+    ],
+    "pass": true,
+    "detailOverWeb": 0.909
+   },
+   "book": {
+    "rgbOverWeb": [
+     0.867,
+     0.932,
+     0.906
+    ],
+    "pass": false,
+    "detailOverWeb": 0.823
+   },
+   "fruit-bowl": {
+    "rgbOverWeb": [
+     0.681,
+     0.72,
+     0.351
+    ],
+    "pass": false,
+    "detailOverWeb": 1.099
+   },
+   "pot-near": {
+    "rgbOverWeb": [
+     0.791,
+     0.766,
+     0.677
+    ],
+    "pass": false,
+    "detailOverWeb": 0.697
+   },
+   "pot-far": {
+    "rgbOverWeb": [
+     0.828,
+     0.841,
+     0.816
+    ],
+    "pass": false,
+    "detailOverWeb": 0.834
+   },
+   "leaves": {
+    "rgbOverWeb": [
+     0.883,
+     0.854,
+     0.838
+    ],
+    "pass": false,
+    "detailOverWeb": 0.862
+   },
+   "rug": {
+    "rgbOverWeb": [
+     0.899,
+     0.93,
+     0.945
+    ],
+    "pass": false,
+    "detailOverWeb": 0.911
+   },
+   "floor": {
+    "rgbOverWeb": [
+     0.906,
+     0.938,
+     0.959
+    ],
+    "pass": true,
+    "detailOverWeb": 0.818
+   }
+  }
+ }
+}
