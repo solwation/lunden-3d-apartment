@@ -28,6 +28,9 @@ Every entry under `materials` becomes one asset in /Game/Lunden/Materials/:
   - "graph": "gltf-surface-forward"  (#2440/#2459) a copy of Interchange's glTF master `from` using Surface
                          ForwardShading. The importer assigns it to the standard lit alpha-blended glTF instances
                          (material-map.json `gltfTranslucency`). Generated like the baked-light masters;
+  - "graph": "gltf-mirror-tint"  (#2490) a copy of Interchange's glTF master `from` for a tinted mirror's opaque tint
+                         (`mirrorTint`: lit tint x alpha x the tint gain plus (1 - alpha) x the reflector colour x the reflected
+                         room's level by MPC_LundenWeather.Daylight as emissive; Specular 0). Generated like the forward copies;
   - "graph": "gltf-unlit-label"  (#2435) a copy of Interchange's unlit glTF master `from` (M_Unlit) whose EmissiveColor is
                          multiplied by the display gain and (PowerCut + (1 - PowerCut) x PowerAvailable), PowerCut a scalar
                          parameter (default 1): the web's unlit signs and labels with their image (MeshBasicMaterial with a
@@ -315,6 +318,8 @@ def collection_reads(spec):
         return {river_material.WEATHER: EVENING_READS}  # #2488
     if spec.get("graph") == GLTF_FORWARD and "opacityScale" in spec:
         return {river_material.WEATHER: ("Daylight",)}
+    if spec.get("graph") == GLTF_MIRROR_TINT:
+        return {river_material.WEATHER: ("Daylight",)}
     if spec.get("graph") == BAKED:
         names = ("PowerAvailable",)
         if spec.get("stairDaylight"):
@@ -346,12 +351,14 @@ def spec_hash(path, spec):
         parts.append(river_material.display_gain())  # follows build_lighting.EXPOSURE_BIAS, as the river (#2410)
         if spec.get("stairDaylight"):
             parts.append(stair_daylight.hlsl(spec["stairDaylight"]))
-    if spec.get("graph") in (GLTF_VC, GLTF_LABEL, GLTF_FORWARD):  # a copy of an engine material: a new engine version rebuilds it
+    if spec.get("graph") in (GLTF_VC, GLTF_LABEL, GLTF_FORWARD, GLTF_MIRROR_TINT):  # a copy of an engine material: a new engine version rebuilds it
         parts.append(unreal.SystemLibrary.get_engine_version())
     if spec.get("graph") == GLTF_LABEL:
         parts.append(river_material.display_gain())  # #2435: follows build_lighting.EXPOSURE_BIAS
     if spec.get("graph") == GLTF_FORWARD and "opacityScale" in spec:
         parts.append(gltf_opacity_hlsl(spec["opacityScale"]))
+    if spec.get("graph") == GLTF_MIRROR_TINT:
+        parts.append(mirror_tint_hlsl(spec["mirrorTint"]))  # follows build_lighting.EXPOSURE_BIAS through the display gain
     reads = collection_reads(spec)
     if reads:  # #2408: a collection rebuilt with new parameter GUIDs rebuilds its readers, and --check fails until then
         parts.append({"collectionIds": collection_ids.ids(reads)})
@@ -764,6 +771,7 @@ def glass_graph(m, spec):
 GLTF_VC = "gltf-vertex-color"
 BAKED = "baked-light"  # #2431: generated at import time (prepare_generated_materials), so it lives under Generated/
 GLTF_FORWARD = "gltf-surface-forward"  # #2440: Interchange's master with ForwardShading translucency, generated at import
+GLTF_MIRROR_TINT = "gltf-mirror-tint"  # #2490: a mirror's opaque tint over the web's planar reflector, generated at import
 GLTF_LABEL = "gltf-unlit-label"  # #2435: Interchange's unlit master x display gain x power, also generated at import time
 POWER_CUT = "PowerCut"  # #2435: the share of an unlit label's colour a power cut leaves (the instance's scalar parameter)
 VC_OUTPUTS = {"BaseColor": unreal.MaterialProperty.MP_BASE_COLOR, "EmissiveColor": unreal.MaterialProperty.MP_EMISSIVE_COLOR}
@@ -886,6 +894,86 @@ def gltf_forward_ok(m, spec):
         isinstance(node, unreal.MaterialExpressionCollectionParameter)
         and str(node.get_editor_property("parameter_name")) == "Daylight"
         and node.get_editor_property("collection") == eal.load_asset(river_material.WEATHER) for node in inputs)
+
+
+def mirror_tint_hlsl(profile):
+    """#2490: Base / Emissive of a tinted mirror. The web draws the tint (texture alpha a) over its Reflector, an unlit
+    picture of the room overlaid with the reflector colour; Unreal has no live planar picture here, so the tint stays
+    opaque: lit tint x a x lerp(tintNight, tintDay, Daylight), plus (1 - a) x the reflected picture's colour x its level
+    (web units, lerp(reflectNight, reflectDay, Daylight)) x the display gain. Specular 0: no lamp lobe or Lumen
+    reflection on the tint."""
+    c = linear(profile["reflect"])
+    r, g, b = c.r, c.g, c.b
+    gain = river_material.display_gain()
+    return {"base": f'return Alpha * Imported * lerp({profile["tintNight"]:g}, {profile["tintDay"]:g}, saturate(Daylight));',
+            "emit": (f'return (1 - Alpha) * float3({r:.5f}, {g:.5f}, {b:.5f}) * {gain:.5f} * '
+                     f'lerp({profile["reflectNight"]:g}, {profile["reflectDay"]:g}, saturate(Daylight));')}
+
+
+def mirror_tint(m, profile):
+    """#2490: rewire a copy of the glTF master's BaseColor, EmissiveColor and Specular (see mirror_tint_hlsl)."""
+    weather = eal.load_asset(river_material.WEATHER)
+    P = unreal.MaterialProperty
+    colour, colour_out = mel.get_material_property_input_node(m, P.MP_BASE_COLOR), mel.get_material_property_input_node_output_name(m, P.MP_BASE_COLOR)
+    alpha, alpha_out = mel.get_material_property_input_node(m, P.MP_OPACITY), mel.get_material_property_input_node_output_name(m, P.MP_OPACITY)
+    if weather is None or colour is None or alpha is None:
+        raise RuntimeError(f"{m.get_path_name()}: the mirror tint needs the glTF colour and alpha and MPC_LundenWeather")
+    code = mirror_tint_hlsl(profile)
+    daylight = mel.create_material_expression(m, unreal.MaterialExpressionCollectionParameter, 0, 1000)
+    daylight.set_editor_property("collection", weather)
+    daylight.set_editor_property("parameter_name", "Daylight")
+    nodes = {}
+    for key, pins, y in (("base", ("Alpha", "Imported", "Daylight"), 600), ("emit", ("Alpha", "Daylight"), 800)):
+        node = mel.create_material_expression(m, unreal.MaterialExpressionCustom, 300, y)
+        inputs = []
+        for name in pins:
+            pin = unreal.CustomInput()
+            pin.set_editor_property("input_name", name)
+            inputs.append(pin)
+        node.set_editor_property("inputs", inputs)
+        node.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+        node.set_editor_property("description", f"Mirror tint {key}")
+        node.set_editor_property("code", code[key])
+        nodes[key] = node
+    zero = mel.create_material_expression(m, unreal.MaterialExpressionConstant, 300, 1000)
+    links = ((alpha, alpha_out, nodes["base"], "Alpha"), (colour, colour_out, nodes["base"], "Imported"),
+             (daylight, "", nodes["base"], "Daylight"), (alpha, alpha_out, nodes["emit"], "Alpha"),
+             (daylight, "", nodes["emit"], "Daylight"))
+    if not (all(mel.connect_material_expressions(*link) for link in links)
+            and mel.connect_material_property(nodes["base"], "", P.MP_BASE_COLOR)
+            and mel.connect_material_property(nodes["emit"], "", P.MP_EMISSIVE_COLOR)
+            and mel.connect_material_property(zero, "", P.MP_SPECULAR)):
+        raise RuntimeError(f"{m.get_path_name()}: could not wire the mirror tint")
+
+
+def build_gltf_mirror_tint(path, spec, existing):
+    """#2490: duplicate Interchange's glTF master (parameter names kept, as build_gltf_forward) with the mirror tint."""
+    folder, name = path.rsplit("/", 1)
+    unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous([spec["from"].rsplit("/", 1)[0]], True)
+    source = eal.load_asset(spec["from"])
+    if not isinstance(source, unreal.Material):
+        raise RuntimeError(f"{path}: source master {spec['from']} does not exist")
+    if existing is not None and not eal.delete_asset(path):
+        raise RuntimeError(f"could not delete {path} to rebuild it")
+    m = unreal.AssetToolsHelpers.get_asset_tools().duplicate_asset(name, folder, source)
+    if m is None:
+        raise RuntimeError(f"could not duplicate {spec['from']} to {path}")
+    mirror_tint(m, spec["mirrorTint"])
+    mel.set_base_material_usage(m, NANITE, True)
+    mel.recompile_material(m)
+    return m
+
+
+def mirror_tint_ok(m, spec):
+    if not isinstance(m, unreal.Material):
+        return False
+    P, code = unreal.MaterialProperty, mirror_tint_hlsl(spec["mirrorTint"])
+    for prop, key in ((P.MP_BASE_COLOR, "base"), (P.MP_EMISSIVE_COLOR, "emit")):
+        node = mel.get_material_property_input_node(m, prop)
+        if not isinstance(node, unreal.MaterialExpressionCustom) or node.get_editor_property("code") != code[key]:
+            return False
+    specular = mel.get_material_property_input_node(m, P.MP_SPECULAR)
+    return isinstance(specular, unreal.MaterialExpressionConstant) and specular.get_editor_property("r") == 0
 
 
 def build_gltf_unlit_label(path, spec, existing):
@@ -1161,6 +1249,8 @@ def check(table):
             problems.append(f"{path}: glazing is not translucent Surface ForwardShading")
         if spec.get("graph") == GLTF_FORWARD and not gltf_forward_ok(asset, spec):
             problems.append(f"{path}: incorrect Surface ForwardShading or daylight opacity wiring")
+        if spec.get("graph") == GLTF_MIRROR_TINT and not mirror_tint_ok(asset, spec):
+            problems.append(f"{path}: incorrect mirror tint colour, emissive or specular wiring")
         if spec.get("graph") == GLTF_LABEL and not unlit_label_ok(asset):
             problems.append(f"{path}: not unlit, or EmissiveColor not multiplied by the display gain and {POWER_CUT} supply")
         if spec.get("graph") == GLTF_VC and not uses_vertex_color(asset, VC_OUTPUTS[spec["output"]]):
@@ -1209,6 +1299,7 @@ def build_entries(materials, force=False):
                 and (spec.get("graph") != BAKED or baked_light_ok(existing, spec))
                 and (spec.get("graph") != GLTF_LABEL or unlit_label_ok(existing))
                 and (spec.get("graph") != GLTF_FORWARD or gltf_forward_ok(existing, spec))
+                and (spec.get("graph") != GLTF_MIRROR_TINT or mirror_tint_ok(existing, spec))
                 and (spec.get("graph") != "glass" or glass_ok(existing))
                 and not (isinstance(existing, unreal.Material) and collection_ids.unresolved(existing))):
             unreal.log(f"LUNDEN_MATERIAL {path}: kept (spec {want})")
@@ -1216,7 +1307,8 @@ def build_entries(materials, force=False):
             continue
         build = (build_instance if "parent" in spec else build_gltf_vertex_color if spec.get("graph") == GLTF_VC
                  else build_gltf_unlit_label if spec.get("graph") == GLTF_LABEL
-                 else build_gltf_forward if spec.get("graph") == GLTF_FORWARD else build_master)
+                 else build_gltf_forward if spec.get("graph") == GLTF_FORWARD
+                 else build_gltf_mirror_tint if spec.get("graph") == GLTF_MIRROR_TINT else build_master)
         asset = build(path, spec, existing)
         stamp(asset, path, spec)
         if not eal.save_loaded_asset(asset, only_if_is_dirty=False):
@@ -1253,7 +1345,7 @@ def prepare_generated_materials(table, check_only):
     These masters live under /Game/Lunden/Generated/ (Git-ignored). The importer makes them on
     each machine and keeps already current assets.
     """
-    graphs = (BAKED, GLTF_LABEL, GLTF_FORWARD, screen_wall.GRAPH)
+    graphs = (BAKED, GLTF_LABEL, GLTF_FORWARD, GLTF_MIRROR_TINT, screen_wall.GRAPH)
     subset = {path: spec for path, spec in table["materials"].items()
               if spec.get("graph") in graphs or (spec.get("graph") == site_glass.GRAPH and "siteGlass" in spec)}
     if not subset:

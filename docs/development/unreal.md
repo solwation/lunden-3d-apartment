@@ -3651,6 +3651,21 @@ The export's keys describe a look (`std_<colour>_r<roughness>_m<metalness>` plus
   coverage check requires at least 85% source opacity for this kind of override. The exposed tint can still
   differ from the web because the web blends the bottom of the glass into the beer.
   [Original patio verification](../verification/2440/README.md).
+- **SKOGSGRÄNSEN mirror tint (#2490).** The web draws the copper mirror over the secretary
+  (`src/keycabinet.js` skogsgransen) as a planar `Reflector` (an unlit picture of the room, overlaid with `#d6c2b6`)
+  under a translucent tint (texture alpha 0.30 at the top to 0.62 at the horizon). The export carries the tint as the
+  opaque key `std_ffffff_r15_m0_tex_t1655215ac2` (alpha only in its texture), which Unreal lit opaque with roughness
+  0.15: too bright by day (2.8 × the web at the top) and, on older lighting, a white lamp lobe in the evening. An
+  `instanceOverrides` entry re-parents it (zone `l1007` only; the key exists nowhere else) onto
+  `M_LundenMirrorTint`, a `gltf-mirror-tint` copy of Interchange's `M_Default`: BaseColor = alpha × tint ×
+  lerp(`tintNight` 1.01, `tintDay` 0.9, `Daylight`), Emissive = (1 − alpha) × `#c87a46` × lerp(`reflectNight` 0.395,
+  `reflectDay` 0.239, `Daylight`) × the display gain, Specular 0. `#c87a46` stands for the web's reflector picture in
+  this view (its `#d6c2b6` overlay over the warm room), fitted to the web's orange glass. There is no live mirror image (an intentional
+  deviation: the web's picture here is dim and mostly hidden by the tint; a scene capture would cost a second scene
+  render). The gains are a calibration (*guess*) in the ordinary Windows game view at Hög against the web's locked
+  stairs camera on 21 June; the higher night values make up for Unreal's darker evening room. The shared mirror glass
+  key (`std_ffffff_r5_m10_e4a4a4a…`: LINDBYN, NISSEDAL, bathroom mirror cabinet, pineapple) is unchanged.
+  [Verification](../verification/2490/fix/README.md).
 - **Hus L portico door pane (#2454).** An `instanceOverrides` entry re-parents Hus L's `std_9fb4bf_r5_m30_a35`
   (the moving portico door pane, `src/core.js` makeDoor, opacity 0.35) onto `M_LundenPorticoGlass`, a
   `gltf-surface-forward` copy whose opacity is the imported opacity × lerp(`opacityScale.dark` 1.52,

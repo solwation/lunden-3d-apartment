@@ -39,7 +39,7 @@
      roles on the taps' meshes: the splash ring) are not labels and must not carry `unlit`/`powerCut`.
  12. (#2440) `instanceOverrides`: every entry matches a key of the export in its zones that no rule replaces, says why,
      draws only a near-opaque key opaque (web opacity >= OPAQUE_MIN), and maps the key's Interchange master onto a listed
-     `gltf-surface-forward` copy of that master under /Game/Lunden/Generated/. Every translucent key with an emissive
+     `gltf-surface-forward` (or #2490 `gltf-mirror-tint`) copy of that master under /Game/Lunden/Generated/. Every translucent key with an emissive
      colour (a glowing translucent fitting: the patio beer) has a rule or an override: on Interchange's translucent
      instance the translucency volume lit the beer at about 0.3 of an opaque surface (grey-brown instead of golden).
  13. (#2459) the shared glTF translucency target is a generated ForwardShading copy of the standard lit master.
@@ -67,6 +67,7 @@ MASTER_PARAMS = {
     "gravel": {"Color", "VertexColorWeight"},
 }
 GLTF_VC = "gltf-vertex-color"  # #2321: build_materials.py's copy of an Interchange glTF master times the vertex colour
+GLTF_MIRROR_TINT = "gltf-mirror-tint"  # #2490: build_materials.py's copy for a tinted mirror's opaque tint
 GLTF_FORWARD = "gltf-surface-forward"  # #2440: build_materials.py's copy of an Interchange master with ForwardShading
 OPAQUE_MIN = 0.85  # #2440: a translucent key drawn opaque loses at most this much see-through
 BAKED = "baked-light"  # #2431: build_materials.py's unlit master, emissive = vertex colour x display gain x power
@@ -270,8 +271,8 @@ def instance_override_check(export_dir, table, rule_rx, errors):
             errors.append(f"instanceOverrides {e['match']}: blend {e['blend']!r} is not supported (only \"opaque\")")
         for src, dst in (e.get("masters") or {}).items():
             spec = mats.get(dst.split(".")[0])
-            if not spec or spec.get("graph") != GLTF_FORWARD or str(spec.get("from")).split(".")[0] != src.split(".")[0] or not dst.startswith("/Game/Lunden/Generated/"):
-                errors.append(f"instanceOverrides {e['match']}: {src} -> {dst} is not a listed generated {GLTF_FORWARD} copy of {src}")
+            if not spec or spec.get("graph") not in (GLTF_FORWARD, GLTF_MIRROR_TINT) or str(spec.get("from")).split(".")[0] != src.split(".")[0] or not dst.startswith("/Game/Lunden/Generated/"):
+                errors.append(f"instanceOverrides {e['match']}: {src} -> {dst} is not a listed generated {GLTF_FORWARD} or {GLTF_MIRROR_TINT} copy of {src}")
         for zone, key, m in where:
             hits[key] = e["match"]
             if replaced(key):
@@ -518,7 +519,7 @@ def main(argv):
                 errors.append(f"{path}: the mortar footprint filter expects alternate half-brick rows")
             if unknown:
                 errors.append(f"{path}: {parent.get('graph')} master has no parameter(s) {sorted(unknown)}")
-        elif spec.get("graph", "constant") not in ("constant", "river", GLTF_VC, GLTF_FORWARD, BAKED, GLTF_LABEL, *MASTER_PARAMS):
+        elif spec.get("graph", "constant") not in ("constant", "river", GLTF_VC, GLTF_FORWARD, GLTF_MIRROR_TINT, BAKED, GLTF_LABEL, *MASTER_PARAMS):
             errors.append(f"{path}: unknown graph {spec.get('graph')}")
         if "opacityScale" in spec:
             profile = spec["opacityScale"]
@@ -526,6 +527,14 @@ def main(argv):
                     or set(profile) != {"dark", "daylight"}
                     or not all(type(value) in (float, int) and 0 < value < float("inf") for value in profile.values())):
                 errors.append(f"{path}: opacityScale requires a glTF forward master with positive daylight and dark scales")
+        if spec.get("graph") == GLTF_MIRROR_TINT:
+            tint = spec.get("mirrorTint")
+            names = {"reflect", "tintDay", "tintNight", "reflectDay", "reflectNight"}
+            if (not path.startswith("/Game/Lunden/Generated/") or not isinstance(tint, dict) or set(tint) != names
+                    or not re.fullmatch(r"#[0-9a-f]{6}", str(tint.get("reflect")))
+                    or not all(type(tint[n]) in (float, int) and 0 <= tint[n] < 100 for n in names - {"reflect"})):
+                errors.append(f"{path}: a {GLTF_MIRROR_TINT} master is generated and needs mirrorTint {sorted(names)} "
+                              "(reflect #rrggbb, non-negative gains)")
         if spec.get("graph") == BAKED and (not path.startswith("/Game/Lunden/Generated/")
                                            or not 0 <= spec.get("emergency", -1) <= 1 or spec.get("twoSided") is not True
                                            or not 0 < spec.get("opacity", 1) <= 1

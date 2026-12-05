@@ -1,0 +1,307 @@
+{
+  "label": "base1",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "shots": {
+    "warmup": {
+      "size": [
+        1440,
+        810
+      ],
+      "hour": 14.0,
+      "sweep": null,
+      "duskLampsOn": [
+        0,
+        21
+      ],
+      "settleFrames": 563,
+      "weather": {
+        "Daylight": 1.0,
+        "Night": 0.0,
+        "PowerAvailable": 1.0
+      }
+    },
+    "stock-day": {
+      "size": [
+        1440,
+        810
+      ],
+      "hour": 14.0,
+      "sweep": null,
+      "duskLampsOn": [
+        0,
+        21
+      ],
+      "settleFrames": 300,
+      "weather": {
+        "Daylight": 1.0,
+        "Night": 0.0,
+        "PowerAvailable": 1.0
+      }
+    },
+    "stock-evening": {
+      "size": [
+        1440,
+        810
+      ],
+      "hour": 22.0,
+      "sweep": null,
+      "duskLampsOn": [
+        21,
+        21
+      ],
+      "settleFrames": 301,
+      "weather": {
+        "Daylight": 0.12452149391174316,
+        "Night": 0.8754785060882568,
+        "PowerAvailable": 1.0
+      }
+    },
+    "g1-e0-day": {
+      "size": [
+        1440,
+        810
+      ],
+      "hour": 14.0,
+      "sweep": [
+        1.0,
+        0.0
+      ],
+      "duskLampsOn": [
+        0,
+        21
+      ],
+      "settleFrames": 318,
+      "weather": {
+        "Daylight": 1.0,
+        "Night": 0.0,
+        "PowerAvailable": 1.0
+      }
+    },
+    "g1-e0-evening": {
+      "size": [
+        1440,
+        810
+      ],
+      "hour": 22.0,
+      "sweep": [
+        1.0,
+        0.0
+      ],
+      "duskLampsOn": [
+        21,
+        21
+      ],
+      "settleFrames": 300,
+      "weather": {
+        "Daylight": 0.12452149391174316,
+        "Night": 0.8754785060882568,
+        "PowerAvailable": 1.0
+      }
+    },
+    "g0.5-e0.1-day": {
+      "size": [
+        1440,
+        810
+      ],
+      "hour": 14.0,
+      "sweep": [
+        0.5,
+        0.1
+      ],
+      "duskLampsOn": [
+        0,
+        21
+      ],
+      "settleFrames": 306,
+      "weather": {
+        "Daylight": 1.0,
+        "Night": 0.0,
+        "PowerAvailable": 1.0
+      }
+    },
+    "g0.5-e0.1-evening": {
+      "size": [
+        1440,
+        810
+      ],
+      "hour": 22.0,
+      "sweep": [
+        0.5,
+        0.1
+      ],
+      "duskLampsOn": [
+        21,
+        21
+      ],
+      "settleFrames": 300,
+      "weather": {
+        "Daylight": 0.12452149391174316,
+        "Night": 0.8754785060882568,
+        "PowerAvailable": 1.0
+      }
+    },
+    "g0.5-e0.3-day": {
+      "size": [
+        1440,
+        810
+      ],
+      "hour": 14.0,
+      "sweep": [
+        0.5,
+        0.3
+      ],
+      "duskLampsOn": [
+        0,
+        21
+      ],
+      "settleFrames": 300,
+      "weather": {
+        "Daylight": 1.0,
+        "Night": 0.0,
+        "PowerAvailable": 1.0
+      }
+    },
+    "g0.5-e0.3-evening": {
+      "size": [
+        1440,
+        810
+      ],
+      "hour": 22.0,
+      "sweep": [
+        0.5,
+        0.3
+      ],
+      "duskLampsOn": [
+        21,
+        21
+      ],
+      "settleFrames": 300,
+      "weather": {
+        "Daylight": 0.12452149391174316,
+        "Night": 0.8754785060882568,
+        "PowerAvailable": 1.0
+      }
+    },
+    "g0.3-e0.2-day": {
+      "size": [
+        1440,
+        810
+      ],
+      "hour": 14.0,
+      "sweep": [
+        0.3,
+        0.2
+      ],
+      "duskLampsOn": [
+        0,
+        21
+      ],
+      "settleFrames": 300,
+      "weather": {
+        "Daylight": 1.0,
+        "Night": 0.0,
+        "PowerAvailable": 1.0
+      }
+    },
+    "g0.3-e0.2-evening": {
+      "size": [
+        1440,
+        810
+      ],
+      "hour": 22.0,
+      "sweep": [
+        0.3,
+        0.2
+      ],
+      "duskLampsOn": [
+        21,
+        21
+      ],
+      "settleFrames": 300,
+      "weather": {
+        "Daylight": 0.12452149391174316,
+        "Night": 0.8754785060882568,
+        "PowerAvailable": 1.0
+      }
+    }
+  },
+  "parts": [
+    [
+      "mesh_l0_x118_z783_y150",
+      "mesh_l0_x118_z783_y150",
+      [
+        [
+          "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r5_m10_e4a4a4a_tex_tf584f0a56f.std_ffffff_r5_m10_e4a4a4a_tex_tf584f0a56f",
+          "/InterchangeAssets/gltf/M_Default.M_Default"
+        ]
+      ]
+    ],
+    [
+      "mesh_l0_x203_z112_y115",
+      "mesh_l0_x203_z112_y115",
+      [
+        [
+          "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r5_m10_e4a4a4a_tex_tf584f0a56f.std_ffffff_r5_m10_e4a4a4a_tex_tf584f0a56f",
+          "/InterchangeAssets/gltf/M_Default.M_Default"
+        ]
+      ]
+    ],
+    [
+      "mesh_l1_x157_z565_y440",
+      "mesh_l1_x157_z565_y440",
+      [
+        [
+          "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r5_m10_e4a4a4a_tex_tf584f0a56f.std_ffffff_r5_m10_e4a4a4a_tex_tf584f0a56f",
+          "/InterchangeAssets/gltf/M_Default.M_Default"
+        ]
+      ]
+    ],
+    [
+      "mesh_l0_x548_z935_y165",
+      "mesh_l0_x548_z935_y165",
+      [
+        [
+          "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r5_m10_e4a4a4a_tex_tf584f0a56f.std_ffffff_r5_m10_e4a4a4a_tex_tf584f0a56f",
+          "/InterchangeAssets/gltf/M_Default.M_Default"
+        ]
+      ]
+    ],
+    [
+      "furn_pineapple_l1_x22_z365__12",
+      "furn_pineapple_l1_x22_z365__12",
+      [
+        [
+          "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r5_m10_e4a4a4a_tex_tf584f0a56f.std_ffffff_r5_m10_e4a4a4a_tex_tf584f0a56f",
+          "/InterchangeAssets/gltf/M_Default.M_Default"
+        ]
+      ]
+    ],
+    [
+      "mesh_l0_x548_z935_y165__1",
+      "mesh_l0_x548_z935_y165__1",
+      [
+        [
+          "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r15_m0_tex_t1655215ac2.std_ffffff_r15_m0_tex_t1655215ac2",
+          "/InterchangeAssets/gltf/M_Default.M_Default"
+        ]
+      ]
+    ],
+    [
+      "int_spegelskapet_l1_x34_z655__2",
+      "int_spegelskapet_l1_x34_z655__2",
+      [
+        [
+          "/Game/Lunden/Generated/l1007/Materials/std_ffffff_r5_m10_e4a4a4a_tex_tf584f0a56f.std_ffffff_r5_m10_e4a4a4a_tex_tf584f0a56f",
+          "/InterchangeAssets/gltf/M_Default.M_Default"
+        ]
+      ]
+    ]
+  ],
+  "profile": {
+    "overall": 3,
+    "r.ShadowQuality": 5,
+    "r.Shadow.Virtual.Enable": 1,
+    "r.Nanite": 1,
+    "r.AntiAliasingMethod": 4
+  }
+}
