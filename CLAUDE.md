@@ -39,6 +39,15 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   and Linux x86_64 at startup, after Unreal deliveries, on queue drain and during the
   idle watch. A release owner builds the original project's installed update from a
   fixed `main` revision while development continues.
+- **Original backlog priority order (user, 2026-12-05).** Priority labels in this repository follow three tiers:
+  `priority: high` for making the Unreal version fully playable with the right menus, look and controls
+  (camera, input, gamepad, rest/landing, holding things, player flows from the main menu, parent #2327);
+  `priority: medium` for missing features and missing objects (the "Unreal efter release 1" feature groups and
+  their children), clearly broken rendering (geometry artefacts, light through walls, wrong colours on a
+  graphics level, unstable materials) and tooling bugs that block delivery or releases; `priority: low` for
+  visual parity corrections and fine-tuning (shade, brightness, shadow strength, saturation, halos, haze,
+  "looks not quite like the web"). Apply this when creating or triaging issues; a "Prioritet: low" line in an
+  older issue body is superseded by the label. The child-ceiling rule below still applies.
 - **All public issues have low priority (user, 2026-11-04).** Every issue in
   `solwation/kvarteret-lunden` has exactly `priority: low`, unless the user gives a later explicit
   exception. This covers ports, independent public work, bugs, maintenance, parents, children, tests,
