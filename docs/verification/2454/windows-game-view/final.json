@@ -1,0 +1,178 @@
+{
+ "portik-l-day/door-glass": {
+  "ratioY": 1.0249,
+  "webY": 0.4894,
+  "unrealY": 0.5016,
+  "webRGB": [
+   181.8,
+   183.9,
+   181.8
+  ],
+  "unrealRGB": [
+   183.7,
+   183.6,
+   178.3
+  ],
+  "box1440": [
+   691,
+   502,
+   742,
+   608
+  ]
+ },
+ "portik-l-dusk/door-glass": {
+  "ratioY": 1.0365,
+  "webY": 0.1834,
+  "unrealY": 0.1901,
+  "webRGB": [
+   112.2,
+   115.9,
+   119.2
+  ],
+  "unrealRGB": [
+   117.0,
+   117.7,
+   114.5
+  ],
+  "box1440": [
+   691,
+   502,
+   742,
+   608
+  ]
+ },
+ "facade-a-day/hall-glass": {
+  "ratioY": 1.014,
+  "webY": 0.5925,
+  "unrealY": 0.6008,
+  "webRGB": [
+   187.4,
+   195.6,
+   197.4
+  ],
+  "unrealRGB": [
+   190.9,
+   196.6,
+   194.4
+  ],
+  "box1440": [
+   576,
+   502,
+   641,
+   591
+  ]
+ },
+ "facade-a-day/transom": {
+  "ratioY": 0.9812,
+  "webY": 0.8138,
+  "unrealY": 0.7985,
+  "webRGB": [
+   232.6,
+   233.4,
+   228.6
+  ],
+  "unrealRGB": [
+   231.3,
+   231.3,
+   225.9
+  ],
+  "box1440": [
+   573,
+   471,
+   645,
+   490
+  ]
+ },
+ "facade-a-dusk/hall-glass": {
+  "ratioY": 1.164,
+  "webY": 0.4626,
+  "unrealY": 0.5385,
+  "webRGB": [
+   166.7,
+   171.5,
+   171.6
+  ],
+  "unrealRGB": [
+   182.8,
+   186.4,
+   184.1
+  ],
+  "box1440": [
+   576,
+   502,
+   641,
+   591
+  ]
+ },
+ "facade-a-dusk/transom": {
+  "ratioY": 0.9824,
+  "webY": 0.7489,
+  "unrealY": 0.7357,
+  "webRGB": [
+   224.2,
+   225.0,
+   220.2
+  ],
+  "unrealRGB": [
+   223.0,
+   223.0,
+   218.9
+  ],
+  "box1440": [
+   573,
+   471,
+   645,
+   490
+  ]
+ },
+ "entrance-c-dusk/recess-wall": {
+  "ratioY": 0.9929,
+  "webY": 0.8123,
+  "unrealY": 0.8065,
+  "webRGB": [
+   232.2,
+   233.2,
+   228.2
+  ],
+  "unrealRGB": [
+   232.4,
+   232.4,
+   226.4
+  ],
+  "box1440": [
+   602,
+   389,
+   645,
+   567
+  ]
+ },
+ "entrance-c-dusk/sidelight": {
+  "ratioY": 1.0115,
+  "webY": 0.682,
+  "unrealY": 0.6899,
+  "webRGB": [
+   209.1,
+   216.3,
+   217.5
+  ],
+  "unrealRGB": [
+   211.5,
+   217.2,
+   214.7
+  ],
+  "box1440": [
+   734,
+   429,
+   785,
+   583
+  ]
+ },
+ "portik-l-dusk-hidden/door-glass": {
+  "unrealY": 0.4467,
+  "unrealRGB": [
+   175.0,
+   175.0,
+   169.3
+  ]
+ }
+}

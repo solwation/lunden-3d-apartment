@@ -1,0 +1,25 @@
+{
+ "note": "in-memory MID of the unscaled forward instance (kvarteret std_9fb4bf) on the Hus L pane, BaseColorFactor alpha swept; main 42e42f68 lighting",
+ "ratioY": {
+  "0.1": {
+   "day": 1.1141,
+   "dusk": 2.1673
+  },
+  "0.2": {
+   "day": 0.9908,
+   "dusk": 1.9091
+  },
+  "0.35": {
+   "day": 0.7918,
+   "dusk": 1.5008
+  },
+  "0.5": {
+   "day": 0.5927,
+   "dusk": 1.1159
+  },
+  "0.7": {
+   "day": 0.3259,
+   "dusk": 0.5943
+  }
+ }
+}

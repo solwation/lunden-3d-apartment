@@ -3637,6 +3637,14 @@ The export's keys describe a look (`std_<colour>_r<roughness>_m<metalness>` plus
   coverage check requires at least 85% source opacity for this kind of override. The exposed tint can still
   differ from the web because the web blends the bottom of the glass into the beer.
   [Original patio verification](../verification/2440/README.md).
+- **Hus L portico door pane (#2454).** An `instanceOverrides` entry re-parents Hus L's `std_9fb4bf_r5_m30_a35`
+  (the moving portico door pane, `src/core.js` makeDoor, opacity 0.35) onto `M_LundenPorticoGlass`, a
+  `gltf-surface-forward` copy whose opacity is the imported opacity × lerp(`opacityScale.dark` 1.52,
+  `opacityScale.daylight` 0.50, `MPC_LundenWeather.Daylight`): effective 0.175 by day and 0.532 at night
+  (*guess*, calibrated). Unreal's forward pane let too much of the lit stairwell through after sunset (1.51 × the
+  web's luminance at 18:15) and too little by day (0.79 at 14:00). In the ordinary game view at Hög, the locked
+  `door-glass` crop is now 1.02 at 14:00 and 1.03 at 18:15. The same key in Hus A, B and C and the park doors (zone
+  `kvarteret`) keeps the shared forward master. [Verification](../verification/2454/windows-game-view/README.md).
 
 The clear window/door glazing master `M_LundenGlass` now uses Surface ForwardShading (#2388). Its existing
 `MI_LundenWindowGlass` keeps the web's `#a9cce3`, opacity 0.1 and roughness 0.02, and the native specular choice 0.5.

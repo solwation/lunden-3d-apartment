@@ -520,6 +520,12 @@ def main(argv):
                 errors.append(f"{path}: {parent.get('graph')} master has no parameter(s) {sorted(unknown)}")
         elif spec.get("graph", "constant") not in ("constant", "river", GLTF_VC, GLTF_FORWARD, BAKED, GLTF_LABEL, *MASTER_PARAMS):
             errors.append(f"{path}: unknown graph {spec.get('graph')}")
+        if "opacityScale" in spec:
+            profile = spec["opacityScale"]
+            if (spec.get("graph") != GLTF_FORWARD or not isinstance(profile, dict)
+                    or set(profile) != {"dark", "daylight"}
+                    or not all(type(value) in (float, int) and 0 < value < float("inf") for value in profile.values())):
+                errors.append(f"{path}: opacityScale requires a glTF forward master with positive daylight and dark scales")
         if spec.get("graph") == BAKED and (not path.startswith("/Game/Lunden/Generated/")
                                            or not 0 <= spec.get("emergency", -1) <= 1 or spec.get("twoSided") is not True
                                            or not 0 < spec.get("opacity", 1) <= 1

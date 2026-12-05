@@ -313,6 +313,8 @@ def collection_reads(spec):
         return {river_material.WEATHER: ("Night",)}
     if spec.get("graph") == "glass":
         return {river_material.WEATHER: EVENING_READS}  # #2488
+    if spec.get("graph") == GLTF_FORWARD and "opacityScale" in spec:
+        return {river_material.WEATHER: ("Daylight",)}
     if spec.get("graph") == BAKED:
         names = ("PowerAvailable",)
         if spec.get("stairDaylight"):
@@ -348,6 +350,8 @@ def spec_hash(path, spec):
         parts.append(unreal.SystemLibrary.get_engine_version())
     if spec.get("graph") == GLTF_LABEL:
         parts.append(river_material.display_gain())  # #2435: follows build_lighting.EXPOSURE_BIAS
+    if spec.get("graph") == GLTF_FORWARD and "opacityScale" in spec:
+        parts.append(gltf_opacity_hlsl(spec["opacityScale"]))
     reads = collection_reads(spec)
     if reads:  # #2408: a collection rebuilt with new parameter GUIDs rebuilds its readers, and --check fails until then
         parts.append({"collectionIds": collection_ids.ids(reads)})
@@ -825,14 +829,63 @@ def build_gltf_forward(path, spec, existing):
     if m is None:
         raise RuntimeError(f"could not duplicate {spec['from']} to {path}")
     m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    if "opacityScale" in spec:
+        scale_gltf_opacity(m, spec["opacityScale"])
     mel.set_base_material_usage(m, NANITE, True)
     mel.recompile_material(m)
     return m
 
 
-def gltf_forward_ok(m):
-    return (isinstance(m, unreal.Material) and m.get_editor_property("translucency_lighting_mode")
-            == unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+def gltf_opacity_hlsl(profile):
+    return f'return ImportedOpacity * lerp({profile["dark"]:g}, {profile["daylight"]:g}, saturate(Daylight));'
+
+
+def scale_gltf_opacity(m, profile):
+    """#2454: adjust the pane's imported opacity across the existing sky's daylight transition."""
+    weather = eal.load_asset(river_material.WEATHER)
+    prop = unreal.MaterialProperty.MP_OPACITY
+    source = mel.get_material_property_input_node(m, prop)
+    output = mel.get_material_property_input_node_output_name(m, prop)
+    if weather is None or source is None:
+        raise RuntimeError(f"{m.get_path_name()}: opacity adjustment needs the glTF opacity and MPC_LundenWeather")
+    x = source.get_editor_property("material_expression_editor_x")
+    y = source.get_editor_property("material_expression_editor_y")
+    daylight = mel.create_material_expression(m, unreal.MaterialExpressionCollectionParameter, x - 100, y + 250)
+    daylight.set_editor_property("collection", weather)
+    daylight.set_editor_property("parameter_name", "Daylight")
+    opacity = mel.create_material_expression(m, unreal.MaterialExpressionCustom, x + 350, y)
+    pins = []
+    for name in ("ImportedOpacity", "Daylight"):
+        pin = unreal.CustomInput()
+        pin.set_editor_property("input_name", name)
+        pins.append(pin)
+    opacity.set_editor_property("inputs", pins)
+    opacity.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    opacity.set_editor_property("description", "Portico glass opacity")
+    opacity.set_editor_property("code", gltf_opacity_hlsl(profile))
+    for node, source_pin, target_pin in ((source, output, "ImportedOpacity"), (daylight, "", "Daylight")):
+        if not mel.connect_material_expressions(node, source_pin, opacity, target_pin):
+            raise RuntimeError(f"{m.get_path_name()}: could not connect {source_pin!r} to {target_pin}")
+    if not mel.connect_material_property(opacity, "", prop):
+        raise RuntimeError(f"{m.get_path_name()}: could not connect daylight-scaled glTF opacity")
+
+
+def gltf_forward_ok(m, spec):
+    if (not isinstance(m, unreal.Material) or m.get_editor_property("translucency_lighting_mode")
+            != unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING):
+        return False
+    profile = spec.get("opacityScale")
+    if profile is None:
+        return True
+    opacity = mel.get_material_property_input_node(m, unreal.MaterialProperty.MP_OPACITY)
+    if (not isinstance(opacity, unreal.MaterialExpressionCustom)
+            or opacity.get_editor_property("code") != gltf_opacity_hlsl(profile)):
+        return False
+    inputs = mel.get_inputs_for_material_expression(m, opacity)
+    return len(inputs) == 2 and any(
+        isinstance(node, unreal.MaterialExpressionCollectionParameter)
+        and str(node.get_editor_property("parameter_name")) == "Daylight"
+        and node.get_editor_property("collection") == eal.load_asset(river_material.WEATHER) for node in inputs)
 
 
 def build_gltf_unlit_label(path, spec, existing):
@@ -1106,8 +1159,8 @@ def check(table):
             problems.append(f"{path}: incorrect unlit settings or baked vertex-colour wiring")
         if spec.get("graph") == "glass" and not glass_ok(asset):
             problems.append(f"{path}: glazing is not translucent Surface ForwardShading")
-        if spec.get("graph") == GLTF_FORWARD and not gltf_forward_ok(asset):
-            problems.append(f"{path}: translucency lighting is not Surface ForwardShading")
+        if spec.get("graph") == GLTF_FORWARD and not gltf_forward_ok(asset, spec):
+            problems.append(f"{path}: incorrect Surface ForwardShading or daylight opacity wiring")
         if spec.get("graph") == GLTF_LABEL and not unlit_label_ok(asset):
             problems.append(f"{path}: not unlit, or EmissiveColor not multiplied by the display gain and {POWER_CUT} supply")
         if spec.get("graph") == GLTF_VC and not uses_vertex_color(asset, VC_OUTPUTS[spec["output"]]):
@@ -1155,7 +1208,7 @@ def build_entries(materials, force=False):
                 and (spec.get("graph") != site_glass.GRAPH or site_glass.check(existing, spec, uses_vertex_color))
                 and (spec.get("graph") != BAKED or baked_light_ok(existing, spec))
                 and (spec.get("graph") != GLTF_LABEL or unlit_label_ok(existing))
-                and (spec.get("graph") != GLTF_FORWARD or gltf_forward_ok(existing))
+                and (spec.get("graph") != GLTF_FORWARD or gltf_forward_ok(existing, spec))
                 and (spec.get("graph") != "glass" or glass_ok(existing))
                 and not (isinstance(existing, unreal.Material) and collection_ids.unresolved(existing))):
             unreal.log(f"LUNDEN_MATERIAL {path}: kept (spec {want})")

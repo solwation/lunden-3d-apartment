@@ -1,0 +1,271 @@
+{
+  "label": "final",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "shots": {
+    "warmup": {
+      "size": [
+        1440,
+        810
+      ],
+      "location": [
+        -1440.0,
+        1200.0,
+        162.0
+      ],
+      "pitch": 2.0,
+      "yaw": -120.0,
+      "hour": 14.0,
+      "hiddenKeyMeshes": [],
+      "duskLampsOn": [
+        0,
+        21
+      ],
+      "duskLight": 0.9997941211966418,
+      "settleFrames": 568,
+      "weather": {
+        "Daylight": 0.9997941255569458,
+        "Night": 0.00020587880862876773,
+        "PowerAvailable": 1.0
+      }
+    },
+    "portik-l-day": {
+      "size": [
+        1440,
+        810
+      ],
+      "location": [
+        -1440.0,
+        1200.0,
+        162.0
+      ],
+      "pitch": 2.0,
+      "yaw": -120.0,
+      "hour": 14.0,
+      "hiddenKeyMeshes": [],
+      "duskLampsOn": [
+        0,
+        21
+      ],
+      "duskLight": 0.9997941211966418,
+      "settleFrames": 371,
+      "weather": {
+        "Daylight": 0.9997941255569458,
+        "Night": 0.00020587880862876773,
+        "PowerAvailable": 1.0
+      }
+    },
+    "facade-a-day": {
+      "size": [
+        1440,
+        810
+      ],
+      "location": [
+        -100.0,
+        1910.0,
+        162.0
+      ],
+      "pitch": 12.0,
+      "yaw": 90.0,
+      "hour": 14.0,
+      "hiddenKeyMeshes": [],
+      "duskLampsOn": [
+        0,
+        21
+      ],
+      "duskLight": 0.9997941211966418,
+      "settleFrames": 370,
+      "weather": {
+        "Daylight": 0.9997941255569458,
+        "Night": 0.00020587880862876773,
+        "PowerAvailable": 1.0
+      }
+    },
+    "entrance-c-day": {
+      "size": [
+        1440,
+        810
+      ],
+      "location": [
+        -4650.0,
+        2320.0,
+        162.0
+      ],
+      "pitch": 6.0,
+      "yaw": 180.0,
+      "hour": 14.0,
+      "hiddenKeyMeshes": [],
+      "duskLampsOn": [
+        0,
+        21
+      ],
+      "duskLight": 0.9997941211966418,
+      "settleFrames": 372,
+      "weather": {
+        "Daylight": 0.9997941255569458,
+        "Night": 0.00020587880862876773,
+        "PowerAvailable": 1.0
+      }
+    },
+    "portik-l-dusk": {
+      "size": [
+        1440,
+        810
+      ],
+      "location": [
+        -1440.0,
+        1200.0,
+        162.0
+      ],
+      "pitch": 2.0,
+      "yaw": -120.0,
+      "hour": 18.25,
+      "hiddenKeyMeshes": [],
+      "duskLampsOn": [
+        21,
+        21
+      ],
+      "duskLight": 0.0,
+      "settleFrames": 375,
+      "weather": {
+        "Daylight": 0.0,
+        "Night": 1.0,
+        "PowerAvailable": 1.0
+      }
+    },
+    "facade-a-dusk": {
+      "size": [
+        1440,
+        810
+      ],
+      "location": [
+        -100.0,
+        1910.0,
+        162.0
+      ],
+      "pitch": 12.0,
+      "yaw": 90.0,
+      "hour": 18.25,
+      "hiddenKeyMeshes": [],
+      "duskLampsOn": [
+        21,
+        21
+      ],
+      "duskLight": 0.0,
+      "settleFrames": 372,
+      "weather": {
+        "Daylight": 0.0,
+        "Night": 1.0,
+        "PowerAvailable": 1.0
+      }
+    },
+    "entrance-c-dusk": {
+      "size": [
+        1440,
+        810
+      ],
+      "location": [
+        -4650.0,
+        2320.0,
+        162.0
+      ],
+      "pitch": 6.0,
+      "yaw": 180.0,
+      "hour": 18.25,
+      "hiddenKeyMeshes": [],
+      "duskLampsOn": [
+        21,
+        21
+      ],
+      "duskLight": 0.0,
+      "settleFrames": 373,
+      "weather": {
+        "Daylight": 0.0,
+        "Night": 1.0,
+        "PowerAvailable": 1.0
+      }
+    },
+    "portik-l-dusk-hidden": {
+      "size": [
+        1440,
+        810
+      ],
+      "location": [
+        -1440.0,
+        1200.0,
+        162.0
+      ],
+      "pitch": 2.0,
+      "yaw": -120.0,
+      "hour": 18.25,
+      "hiddenKeyMeshes": [
+        [
+          "mesh_l0_xm1612_z897_y109",
+          [
+            "/Game/Lunden/Generated/hus-l/Materials/std_9fb4bf_r5_m30_a35.std_9fb4bf_r5_m30_a35"
+          ]
+        ]
+      ],
+      "duskLampsOn": [
+        21,
+        21
+      ],
+      "duskLight": 0.0,
+      "settleFrames": 363,
+      "weather": {
+        "Daylight": 0.0,
+        "Night": 1.0,
+        "PowerAvailable": 1.0
+      }
+    }
+  },
+  "keyMeshes": [
+    [
+      "mesh_park-door-glass_l0_xm2360_z4732_ym191",
+      [
+        "/Game/Lunden/Generated/kvarteret/Materials/std_9fb4bf_r5_m30_a35.std_9fb4bf_r5_m30_a35"
+      ]
+    ],
+    [
+      "mesh_park-door-glass_l0_xm901_z4277_ym191",
+      [
+        "/Game/Lunden/Generated/kvarteret/Materials/std_9fb4bf_r5_m30_a35.std_9fb4bf_r5_m30_a35"
+      ]
+    ],
+    [
+      "mesh_l0_x180_z3090_y109",
+      [
+        "/Game/Lunden/Generated/kvarteret/Materials/std_9fb4bf_r5_m30_a35.std_9fb4bf_r5_m30_a35"
+      ]
+    ],
+    [
+      "mesh_l0_xm3405_z3540_y109",
+      [
+        "/Game/Lunden/Generated/kvarteret/Materials/std_9fb4bf_r5_m30_a35.std_9fb4bf_r5_m30_a35"
+      ]
+    ],
+    [
+      "mesh_l0_xm5340_z2360_y109",
+      [
+        "/Game/Lunden/Generated/kvarteret/Materials/std_9fb4bf_r5_m30_a35.std_9fb4bf_r5_m30_a35"
+      ]
+    ],
+    [
+      "mesh_park-side-glass_l0_xm1632_z4415_ym196",
+      [
+        "/Game/Lunden/Generated/kvarteret/Materials/std_9fb4bf_r5_m30_a35.std_9fb4bf_r5_m30_a35"
+      ]
+    ],
+    [
+      "mesh_l0_xm1612_z897_y109",
+      [
+        "/Game/Lunden/Generated/hus-l/Materials/std_9fb4bf_r5_m30_a35.std_9fb4bf_r5_m30_a35"
+      ]
+    ]
+  ],
+  "profile": {
+    "overall": 3,
+    "r.ShadowQuality": 5,
+    "r.Shadow.Virtual.Enable": 1,
+    "r.Nanite": 1
+  }
+}
