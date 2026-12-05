@@ -60,6 +60,8 @@ def map_fixture(sun=20.0, moon=0.0):
     components = {"Sun": Component(owner, "Sun", DIRECTIONAL, sun),
                   "Moon": Component(owner, "Moon", DIRECTIONAL, moon),
                   "SunAtmosphere": Component(owner, "SunAtmosphere", DIRECTIONAL, sun, properties),
+                  # #2462: the shadowless specular-only fill; off in these fixtures, so the counts stay as before
+                  "Fill": Component(owner, "Fill", DIRECTIONAL, 0.0, {"cast_shadows": False, "diffuse_scale": 0.0}),
                   "SkyLight": Component(owner, "SkyLight", SKY)}
     light = capture.MapLight.__new__(capture.MapLight)
     light.sky = owner

@@ -104,6 +104,11 @@ SUN_SPECULAR_SCALE = 0.50
 # brick contrast; a point sun (0 deg) gave 0.95/1.10 in the two December crops and left June unchanged
 # (docs/verification/2423/windows-shadow-saved-map, windows-sun-angle).
 SUN_SOURCE_ANGLE = 0.0
+# #2462: the web's shadowless north-east fill (LIGHTING.sky.fill, main.js DirectionalLight, intensity
+# lerp(overcast.fill, clear.fill, clear) x daylight) gives every glossy surface a cool reflex, e.g. the patio kettle grill's
+# enamel. Its diffuse share is already carried by the calibrated ambient fill (CLEAR_FILL), so the Unreal Fill light is
+# specular only, at the sun's specular calibration. One more shadowless directional light; the sun stays the only caster.
+FILL_SPECULAR_SCALE = SUN_SPECULAR_SCALE
 # #2386: the sun against the unshadowed fill. The fill (the ambient cubemap below) is added outside the exposure and the
 # sun inside it, so at #2313's 8 lux a web unit of sun reached the screen about 11 x weaker than a web unit of fill: by day
 # the fill carried the light and sun shadows on a wall vanished (lit/shaded brick 1.1 ... 1.4 against the web's about 2 at
@@ -220,7 +225,10 @@ def spec_of(m):
     boxes, soffit = indoor_boxes(m)
     parasols = (m.get("furnishing") or {}).get("parasols", [])
     parasol_control.validate(parasols)
-    return {"sky": sky, "boxes": boxes, "soffit": soffit, "lamps": lamp_rows(m), "sunLux": SUN_LUX,
+    fill_source = m["site"]["sourceAmbient"]
+    fill = {"color": fill_source["colors"]["fill"], "direction": fill_source["fillDirection"],
+            "clear": fill_source["clear"]["fill"], "overcast": fill_source["overcast"]["fill"]}
+    return {"sky": sky, "fill": fill, "boxes": boxes, "soffit": soffit, "lamps": lamp_rows(m), "sunLux": SUN_LUX,
             **({"garageExposure": garage, "garageCameraBuilder": hashlib.sha256(
                 Path(garage_camera_exposure.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()} if garage is not None else {}),
             "windowDaylight": daylight, "parasols": parasols,
@@ -231,7 +239,7 @@ def spec_of(m):
             "lampEmissive": hashlib.sha256(Path(lamp_emissive.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
             "windowShader": hashlib.sha256(Path(window_light.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
             "windowBuilder": hashlib.sha256(Path(build_window_light.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
-            "exposureBias": EXPOSURE_BIAS, "hemiShare": HEMI_SHARE, "hemiNightSky": HEMI_NIGHT_SKY, "skyLuminance": SKY_LUMINANCE, "skyOvercast": SKY_OVERCAST, "wet": WET_RATE, "sunSpecularScale": SUN_SPECULAR_SCALE, "sunSourceAngle": SUN_SOURCE_ANGLE, "worldEnvironmentReflection": "none", "fogGrey": FOG_GREY, "fog": FOG,
+            "exposureBias": EXPOSURE_BIAS, "hemiShare": HEMI_SHARE, "hemiNightSky": HEMI_NIGHT_SKY, "skyLuminance": SKY_LUMINANCE, "skyOvercast": SKY_OVERCAST, "wet": WET_RATE, "sunSpecularScale": SUN_SPECULAR_SCALE, "sunSourceAngle": SUN_SOURCE_ANGLE, "fillSpecularScale": FILL_SPECULAR_SCALE, "worldEnvironmentReflection": "none", "fogGrey": FOG_GREY, "fog": FOG,
             "snowOvercast": SNOW_OVERCAST, "cloudRange": CLOUD_RANGE,
             "stairBounds": m["stair"].get("lightBounds"),
             "skyShader": hashlib.sha256(Path(sky_clouds.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
@@ -535,6 +543,7 @@ sunLux = SunLux / SunClear * sunRel * smooth(-0.02, 0.12, sunsinEl) * cut
 moonLux = SunLux / SunClear * Moonlight * (MoonFloor + (1 - MoonFloor) * pow(illum, MoonExp)) * smooth(0.0, 0.2, moonsinEl) * cut
 sunOut = select(useMoon, 0, sunLux)
 moonOut = select(useMoon, moonLux, 0)
+fillLux = SunLux / SunClear * (FillOvercast + (FillClear - FillOvercast) * clear) * day
 fog = FogClear + (FogOvercast - FogClear) * oc
 skyLum = SkyLuminance + (SkyOvercast - SkyLuminance) * oc
 hemi = ((HemiOvercast + (HemiClear - HemiOvercast) * clear) * day + NightAmbient) * (1 - 0.3 * oc) + FlashLight * flash
@@ -1096,7 +1105,7 @@ moving = (kNew - K) * (kNew - K) > 0.0000000001
 def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
     bp = load_or_create_blueprint(SKY, u.Actor)
     comps = components(bp, {"Sun": u.DirectionalLightComponent, "SunAtmosphere": u.DirectionalLightComponent,
-                            "Moon": u.DirectionalLightComponent,
+                            "Moon": u.DirectionalLightComponent, "Fill": u.DirectionalLightComponent,
                             "Atmosphere": u.SkyAtmosphereComponent, "SkyLight": u.SkyLightComponent,
                             "Fog": u.ExponentialHeightFogComponent, "Clouds": u.VolumetricCloudComponent,
                             "Weather": u.PostProcessComponent, "Ambient": u.PostProcessComponent, "Exposure": u.PostProcessComponent})
@@ -1122,6 +1131,16 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
                         ("cast_shadows_on_clouds", False), ("cast_shadows_on_atmosphere", False),
                         ("cast_cloud_shadows", False)):
         atmosphere_sun.set_editor_property(prop, value)
+    fill = comps["Fill"]
+    # web direction (x east, y up, z south) -> Unreal (x, z, y); the light travels from the fill position to the origin
+    fx, fy, fz = spec["fill"]["direction"]
+    for prop, value in (("mobility", u.ComponentMobility.MOVABLE), ("cast_shadows", False), ("atmosphere_sun_light", False),
+                        ("diffuse_scale", 0.0), ("specular_scale", FILL_SPECULAR_SCALE), ("affect_global_illumination", False),
+                        ("indirect_lighting_intensity", 0.0), ("volumetric_scattering_intensity", 0.0),
+                        ("cast_volumetric_shadow", False), ("intensity", 0.0),
+                        ("relative_rotation", u.MathLibrary.make_rot_from_x(u.Vector(-fx, -fz, -fy)))):
+        fill.set_editor_property(prop, value)
+    fill.set_editor_property("light_color", u.LinearColor(*spec["fill"]["color"], 1.0).to_color(True))
     atmosphere_sun.set_editor_property("lighting_channels", u.LightingChannels(channel0=False, channel1=False, channel2=False))
     moon_colour = u.LinearColor(*spec["windowDaylight"]["runtimeColors"]["moon"], 1.0)
     comps["Moon"].set_editor_property("light_color", moon_colour.to_color(True))
@@ -1190,6 +1209,7 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
         "HemiOvercast": ("real", light["hemiOvercast"]), "HemiClear": ("real", light["hemiClear"] * CLEAR_FILL), "HemiNight": ("real", hemi_night(spec)),
         "AmbientOvercast": ("real", light["ambientOvercast"]), "AmbientClear": ("real", light["ambientClear"] * CLEAR_FILL),
         "NightAmbient": ("real", light["nightAmbient"]),
+        "FillOvercast": ("real", spec["fill"]["overcast"]), "FillClear": ("real", spec["fill"]["clear"]),
         "WetSoak": ("real", WET_RATE["soak"]), "WetDry": ("real", WET_RATE["dry"]),
         "SunDirection": ("vector", None), "MoonDirection": ("vector", None),
         "SunElevation": ("real", 0.0), "MoonIllumination": ("real", 0.0), "Daylight": ("real", 0.0),
@@ -1206,7 +1226,8 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
     getters = {n: (G.get(n), n) for n in ("Hour", "Month", "Latitude", "Longitude", "PlanNorth", "Rain", "Snow", "Wet", "WindSpeed",
                                           "WindFromDeg", "SunLux", "SunOvercast", "SunClear", "Moonlight", "MoonFloor",
                                           "MoonExp", "SunCut", "FogClear", "FogOvercast", "FogGrey", "AmbientOvercast", "AmbientClear", "NightAmbient",
-                                          "HemiShare", "SkyLuminance", "SkyOvercast", "HemiOvercast", "HemiClear", "HemiNight")}
+                                          "HemiShare", "SkyLuminance", "SkyOvercast", "HemiOvercast", "HemiClear", "HemiNight",
+                                          "FillOvercast", "FillClear")}
     date = G.call("KismetMathLibrary:MakeDateTime", Hour=0, Minute=0, Second=0, Millisecond=0)
     for n in ("Year", "Month", "Day"):
         connect(G.get(n), n, date, n)
@@ -1275,6 +1296,10 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
         connect(G.get(comp), comp, power, "self")
         E.feed(power, "NewIntensity", lux)
         chain.then(power)
+    fill_power = G.call("LightComponent:SetIntensity")
+    connect(G.get("Fill"), "Fill", fill_power, "self")
+    E.feed(fill_power, "NewIntensity", env["fillLux"])
+    chain.then(fill_power)
     sun_colour = G.call("KismetMathLibrary:MakeColor", A=1.0)
     for channel in "RGB":
         E.feed(sun_colour, channel, env["sunColour" + channel])
@@ -1571,7 +1596,10 @@ def sky_lighting_matches(bp, material):
             and not ambient.get_editor_property("settings").get_editor_property("ambient_cubemap")
             and not sky.get_editor_property("real_time_capture") and sky.get_editor_property("intensity") == 0.0
             and abs(sun.get_editor_property("specular_scale") - SUN_SPECULAR_SCALE) < 1e-6
-            and abs(sun.get_editor_property("light_source_angle") - SUN_SOURCE_ANGLE) < 1e-6)
+            and abs(sun.get_editor_property("light_source_angle") - SUN_SOURCE_ANGLE) < 1e-6
+            and bool(templates.get("Fill")) and not templates["Fill"].get_editor_property("cast_shadows")
+            and templates["Fill"].get_editor_property("diffuse_scale") == 0.0
+            and abs(templates["Fill"].get_editor_property("specular_scale") - FILL_SPECULAR_SCALE) < 1e-6)
 
 
 def main(argv):

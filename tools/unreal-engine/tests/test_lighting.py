@@ -261,8 +261,11 @@ def sun_and_weather(game, sky):
     sky.set_editor_property("UseClock", False)
     sky.set_editor_property("TimeScale", 0.0)
     directional = {c.get_name(): c for c in sky.get_components_by_class(u.DirectionalLightComponent)}
-    if set(directional) != {"Sun", "SunAtmosphere", "Moon"}:
-        raise RuntimeError("Expected only the source Sun/Moon and one separate atmosphere Sun")
+    if set(directional) != {"Sun", "SunAtmosphere", "Moon", "Fill"}:
+        raise RuntimeError("Expected only the source Sun/Moon, one separate atmosphere Sun and the specular Fill")
+    fill_light = directional["Fill"]
+    if fill_light.get_editor_property("cast_shadows") or fill_light.get_editor_property("diffuse_scale") != 0.0:
+        raise RuntimeError("#2462: Fill must stay a shadowless specular-only light")
     if sum(bool(c.get_editor_property("cast_shadows")) for c in directional.values()) != 2:
         raise RuntimeError("The atmosphere split added or removed an original directional shadow caster")
     sun_light, atmosphere = directional["Sun"], directional["SunAtmosphere"]

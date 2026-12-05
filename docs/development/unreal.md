@@ -1503,6 +1503,13 @@ sky's brightness and the locked exposure.
     several cm wide, so the winter stems' shadows on the patio brick were soft and weak (0.73 × the web's contrast).
     `SUN_SOURCE_ANGLE` 0 (a point sun, Sun component only; the visible disc belongs to `SunAtmosphere`) sharpens them;
     `--check` and `test_lighting` read it back ([#2423 measurements](../verification/2423/README.md)).
+  - **Fill reflex (#2462).** The web's shadowless north-east fill (`LIGHTING.sky.fill`, a `DirectionalLight` at
+    lerp(overcast 0.9, clear 0.35) × daylight) puts a cool reflex on every glossy surface, such as the patio kettle
+    grill's enamel. Its diffuse share is already in the calibrated ambient fill (`CLEAR_FILL`), so `BP_LundenSky` has
+    a separate `Fill` light that is specular only (`diffuse_scale` 0), shadowless, at `FILL_SPECULAR_SCALE` = the sun's
+    0.50. `UpdateSky` sets it to `SunLux / SunClear × fill × day` from the exported `sourceAmbient` values. The Sun
+    stays the only shadow caster; `test_lighting` and `capture_light` know the `Fill` role
+    ([#2462 measurements](../verification/2462/fill-reflex/README.md)).
   - **Sky.** `UpdateSky` sets the atmosphere's `SkyLuminanceFactor` to `SKY_LUMINANCE` (9 × 8 ÷ `SUN_LUX`) by a clear day,
     blended to `SKY_OVERCAST` (8 ÷ `SUN_LUX`) at full overcast, so the sky keeps #2313's level whatever the sun's lux:
     the web paints a brighter sky than a physical atmosphere next to its sun.

@@ -1,0 +1,352 @@
+[
+  {
+    "name": "jan-vsm-on",
+    "virtual": 1,
+    "casters": [
+      "Sun"
+    ],
+    "renderProfile": {
+      "r.AntiAliasingMethod": 4,
+      "r.ShadowQuality": 5,
+      "r.Shadow.CSM.MaxCascades": 10,
+      "r.Shadow.MaxCSMResolution": 2048,
+      "r.Shadow.Virtual.SMRT.RayCountDirectional": 8,
+      "r.Shadow.Virtual.SMRT.SamplesPerRayDirectional": 4
+    },
+    "fillLux": 2.33609938621521,
+    "builtFill": 2.33609938621521,
+    "daylight": 0.9979134748705829,
+    "fillForward": [
+      -0.715541752799933,
+      0.4472135954999575,
+      -0.5366563145999494
+    ],
+    "sunLux": 19.988872528076172,
+    "sourceAngle": 0.0,
+    "shadowBias": 0.5,
+    "shadowSourceAngleFactor": 1.0,
+    "sunDirection": [
+      0.5455442881525265,
+      0.8200147682334644,
+      0.17308151126902793
+    ],
+    "sunSpecular": 0.5,
+    "nativeDaylight": 0.9979134798049927,
+    "windowAmbient": 1.0570696592330933
+  },
+  {
+    "name": "jan-vsm-nofill",
+    "virtual": 1,
+    "casters": [
+      "Sun"
+    ],
+    "renderProfile": {
+      "r.AntiAliasingMethod": 4,
+      "r.ShadowQuality": 5,
+      "r.Shadow.CSM.MaxCascades": 10,
+      "r.Shadow.MaxCSMResolution": 2048,
+      "r.Shadow.Virtual.SMRT.RayCountDirectional": 8,
+      "r.Shadow.Virtual.SMRT.SamplesPerRayDirectional": 4
+    },
+    "fillLux": 0.0,
+    "builtFill": 2.33609938621521,
+    "daylight": 0.9979134748705829,
+    "fillForward": [
+      -0.715541752799933,
+      0.4472135954999575,
+      -0.5366563145999494
+    ],
+    "sunLux": 19.988872528076172,
+    "sourceAngle": 0.0,
+    "shadowBias": 0.5,
+    "shadowSourceAngleFactor": 1.0,
+    "sunDirection": [
+      0.5455442881525265,
+      0.8200147682334644,
+      0.17308151126902793
+    ],
+    "sunSpecular": 0.5,
+    "nativeDaylight": 0.9979134798049927,
+    "windowAmbient": 1.0570696592330933
+  },
+  {
+    "name": "jan-vsm-restore",
+    "virtual": 1,
+    "casters": [
+      "Sun"
+    ],
+    "renderProfile": {
+      "r.AntiAliasingMethod": 4,
+      "r.ShadowQuality": 5,
+      "r.Shadow.CSM.MaxCascades": 10,
+      "r.Shadow.MaxCSMResolution": 2048,
+      "r.Shadow.Virtual.SMRT.RayCountDirectional": 8,
+      "r.Shadow.Virtual.SMRT.SamplesPerRayDirectional": 4
+    },
+    "fillLux": 2.33609938621521,
+    "builtFill": 2.33609938621521,
+    "daylight": 0.9979134748705829,
+    "fillForward": [
+      -0.715541752799933,
+      0.4472135954999575,
+      -0.5366563145999494
+    ],
+    "sunLux": 19.988872528076172,
+    "sourceAngle": 0.0,
+    "shadowBias": 0.5,
+    "shadowSourceAngleFactor": 1.0,
+    "sunDirection": [
+      0.5455442881525265,
+      0.8200147682334644,
+      0.17308151126902793
+    ],
+    "sunSpecular": 0.5,
+    "nativeDaylight": 0.9979134798049927,
+    "windowAmbient": 1.0570696592330933
+  },
+  {
+    "name": "jun-vsm-on",
+    "virtual": 1,
+    "casters": [
+      "Sun"
+    ],
+    "renderProfile": {
+      "r.AntiAliasingMethod": 4,
+      "r.ShadowQuality": 5,
+      "r.Shadow.CSM.MaxCascades": 10,
+      "r.Shadow.MaxCSMResolution": 2048,
+      "r.Shadow.Virtual.SMRT.RayCountDirectional": 8,
+      "r.Shadow.Virtual.SMRT.SamplesPerRayDirectional": 4
+    },
+    "fillLux": 2.3333332538604736,
+    "builtFill": 2.3333332538604736,
+    "daylight": 1.0,
+    "fillForward": [
+      -0.715541752799933,
+      0.4472135954999575,
+      -0.5366563145999494
+    ],
+    "sunLux": 20.0,
+    "sourceAngle": 0.0,
+    "shadowBias": 0.5,
+    "shadowSourceAngleFactor": 1.0,
+    "sunDirection": [
+      0.3290249069149739,
+      0.44519241070277027,
+      0.832794289174853
+    ],
+    "sunSpecular": 0.5,
+    "nativeDaylight": 1.0,
+    "windowAmbient": 1.058500051498413
+  },
+  {
+    "name": "jun-vsm-nofill",
+    "virtual": 1,
+    "casters": [
+      "Sun"
+    ],
+    "renderProfile": {
+      "r.AntiAliasingMethod": 4,
+      "r.ShadowQuality": 5,
+      "r.Shadow.CSM.MaxCascades": 10,
+      "r.Shadow.MaxCSMResolution": 2048,
+      "r.Shadow.Virtual.SMRT.RayCountDirectional": 8,
+      "r.Shadow.Virtual.SMRT.SamplesPerRayDirectional": 4
+    },
+    "fillLux": 0.0,
+    "builtFill": 2.3333332538604736,
+    "daylight": 1.0,
+    "fillForward": [
+      -0.715541752799933,
+      0.4472135954999575,
+      -0.5366563145999494
+    ],
+    "sunLux": 20.0,
+    "sourceAngle": 0.0,
+    "shadowBias": 0.5,
+    "shadowSourceAngleFactor": 1.0,
+    "sunDirection": [
+      0.3290249069149739,
+      0.44519241070277027,
+      0.832794289174853
+    ],
+    "sunSpecular": 0.5,
+    "nativeDaylight": 1.0,
+    "windowAmbient": 1.058500051498413
+  },
+  {
+    "name": "jun-vsm-restore",
+    "virtual": 1,
+    "casters": [
+      "Sun"
+    ],
+    "renderProfile": {
+      "r.AntiAliasingMethod": 4,
+      "r.ShadowQuality": 5,
+      "r.Shadow.CSM.MaxCascades": 10,
+      "r.Shadow.MaxCSMResolution": 2048,
+      "r.Shadow.Virtual.SMRT.RayCountDirectional": 8,
+      "r.Shadow.Virtual.SMRT.SamplesPerRayDirectional": 4
+    },
+    "fillLux": 2.3333332538604736,
+    "builtFill": 2.3333332538604736,
+    "daylight": 1.0,
+    "fillForward": [
+      -0.715541752799933,
+      0.4472135954999575,
+      -0.5366563145999494
+    ],
+    "sunLux": 20.0,
+    "sourceAngle": 0.0,
+    "shadowBias": 0.5,
+    "shadowSourceAngleFactor": 1.0,
+    "sunDirection": [
+      0.3290249069149739,
+      0.44519241070277027,
+      0.832794289174853
+    ],
+    "sunSpecular": 0.5,
+    "nativeDaylight": 1.0,
+    "windowAmbient": 1.058500051498413
+  },
+  {
+    "name": "patio-vsm-on",
+    "virtual": 1,
+    "casters": [
+      "Sun"
+    ],
+    "renderProfile": {
+      "r.AntiAliasingMethod": 4,
+      "r.ShadowQuality": 5,
+      "r.Shadow.CSM.MaxCascades": 10,
+      "r.Shadow.MaxCSMResolution": 2048,
+      "r.Shadow.Virtual.SMRT.RayCountDirectional": 8,
+      "r.Shadow.Virtual.SMRT.SamplesPerRayDirectional": 4
+    },
+    "fillLux": 2.4319469928741455,
+    "builtFill": 2.4319469928741455,
+    "daylight": 0.8966879377385932,
+    "fillForward": [
+      -0.715541752799933,
+      0.4472135954999575,
+      -0.5366563145999494
+    ],
+    "sunLux": 19.449003219604492,
+    "sourceAngle": 0.0,
+    "shadowBias": 0.5,
+    "shadowSourceAngleFactor": 1.0,
+    "sunDirection": [
+      0.5282331811850682,
+      0.839367565587223,
+      0.12818656768664044
+    ],
+    "sunSpecular": 0.5,
+    "nativeDaylight": 0.896687924861908,
+    "windowAmbient": 0.979415774345398
+  },
+  {
+    "name": "patio-vsm-nofill",
+    "virtual": 1,
+    "casters": [
+      "Sun"
+    ],
+    "renderProfile": {
+      "r.AntiAliasingMethod": 4,
+      "r.ShadowQuality": 5,
+      "r.Shadow.CSM.MaxCascades": 10,
+      "r.Shadow.MaxCSMResolution": 2048,
+      "r.Shadow.Virtual.SMRT.RayCountDirectional": 8,
+      "r.Shadow.Virtual.SMRT.SamplesPerRayDirectional": 4
+    },
+    "fillLux": 0.0,
+    "builtFill": 2.4319469928741455,
+    "daylight": 0.8966879377385932,
+    "fillForward": [
+      -0.715541752799933,
+      0.4472135954999575,
+      -0.5366563145999494
+    ],
+    "sunLux": 19.449003219604492,
+    "sourceAngle": 0.0,
+    "shadowBias": 0.5,
+    "shadowSourceAngleFactor": 1.0,
+    "sunDirection": [
+      0.5282331811850682,
+      0.839367565587223,
+      0.12818656768664044
+    ],
+    "sunSpecular": 0.5,
+    "nativeDaylight": 0.896687924861908,
+    "windowAmbient": 0.979415774345398
+  },
+  {
+    "name": "facadea-vsm-on",
+    "virtual": 1,
+    "casters": [
+      "Sun"
+    ],
+    "renderProfile": {
+      "r.AntiAliasingMethod": 4,
+      "r.ShadowQuality": 5,
+      "r.Shadow.CSM.MaxCascades": 10,
+      "r.Shadow.MaxCSMResolution": 2048,
+      "r.Shadow.Virtual.SMRT.RayCountDirectional": 8,
+      "r.Shadow.Virtual.SMRT.SamplesPerRayDirectional": 4
+    },
+    "fillLux": 2.3336076736450195,
+    "builtFill": 2.3336076736450195,
+    "daylight": 0.9997941211966418,
+    "fillForward": [
+      -0.715541752799933,
+      0.4472135954999575,
+      -0.5366563145999494
+    ],
+    "sunLux": 19.9989013671875,
+    "sourceAngle": 0.0,
+    "shadowBias": 0.5,
+    "shadowSourceAngleFactor": 1.0,
+    "sunDirection": [
+      0.4567672111179247,
+      0.8716287038843615,
+      0.17784014567139095
+    ],
+    "sunSpecular": 0.5,
+    "nativeDaylight": 0.9997941255569458,
+    "windowAmbient": 1.058359146118164
+  },
+  {
+    "name": "facadea-vsm-nofill",
+    "virtual": 1,
+    "casters": [
+      "Sun"
+    ],
+    "renderProfile": {
+      "r.AntiAliasingMethod": 4,
+      "r.ShadowQuality": 5,
+      "r.Shadow.CSM.MaxCascades": 10,
+      "r.Shadow.MaxCSMResolution": 2048,
+      "r.Shadow.Virtual.SMRT.RayCountDirectional": 8,
+      "r.Shadow.Virtual.SMRT.SamplesPerRayDirectional": 4
+    },
+    "fillLux": 0.0,
+    "builtFill": 2.3336076736450195,
+    "daylight": 0.9997941211966418,
+    "fillForward": [
+      -0.715541752799933,
+      0.4472135954999575,
+      -0.5366563145999494
+    ],
+    "sunLux": 19.9989013671875,
+    "sourceAngle": 0.0,
+    "shadowBias": 0.5,
+    "shadowSourceAngleFactor": 1.0,
+    "sunDirection": [
+      0.4567672111179247,
+      0.8716287038843615,
+      0.17784014567139095
+    ],
+    "sunSpecular": 0.5,
+    "nativeDaylight": 0.9997941255569458,
+    "windowAmbient": 1.058359146118164
+  }
+]

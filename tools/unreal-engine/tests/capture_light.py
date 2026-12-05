@@ -126,7 +126,7 @@ def light_roles(light):
     if isinstance(light, MapLight):
         directional = light.sky.get_components_by_class(u.DirectionalLightComponent)
         names = [comp.get_name() for comp in directional]
-        if sorted(names) != ["Moon", "Sun", "SunAtmosphere"]:
+        if sorted(names) != ["Fill", "Moon", "Sun", "SunAtmosphere"]:
             raise RuntimeError(f"Map sky directional roles differ: {names}")
         bindings = [(comp.get_name(), light.sky, comp) for comp in directional]
         skies = light.sky.get_components_by_class(u.SkyLightComponent)
@@ -139,6 +139,10 @@ def light_roles(light):
         if properties != ATMOSPHERE_ONLY or any((channels.channel0, channels.channel1, channels.channel2)):
             raise RuntimeError(f"SunAtmosphere is not atmosphere-only: {properties}, channels {channels}")
         properties["lightingChannels"] = [channels.channel0, channels.channel1, channels.channel2]
+        # #2462: the web's fill is a specular-only, shadowless reflex light, separate from the surface Sun/Moon
+        fill = next(comp for role, owner, comp in bindings if role == "Fill")
+        if fill.get_editor_property("cast_shadows") or fill.get_editor_property("diffuse_scale") != 0.0:
+            raise RuntimeError("Fill must stay a shadowless specular-only light")
     elif isinstance(light, PilotRig):
         bindings = []
         for role, actor, cls in (("Sun", light.rig["Sun"], u.DirectionalLightComponent),
@@ -158,7 +162,7 @@ def light_roles(light):
 def count_lights(world, light, *, expected_skylights=1):
     """Count every visible emitter, separately identifying the validated atmosphere-only role."""
     bindings, atmosphere = light_roles(light)
-    counts = {"directional": 0, "sky": 0, "surfaceDirectional": 0, "atmosphereDirectional": 0, "owners": [],
+    counts = {"directional": 0, "sky": 0, "surfaceDirectional": 0, "atmosphereDirectional": 0, "fillDirectional": 0, "owners": [],
               "roles": {role: {"owner": owner.get_path_name(), "component": comp.get_path_name()}
                         for role, owner, comp in bindings}}
     if atmosphere is not None:
@@ -176,7 +180,8 @@ def count_lights(world, light, *, expected_skylights=1):
                     if len(roles) != 1:
                         stray.append(name)
                     elif key == "directional":
-                        counts["atmosphereDirectional" if roles[0] == "SunAtmosphere" else "surfaceDirectional"] += 1
+                        counts[{"SunAtmosphere": "atmosphereDirectional", "Fill": "fillDirectional"}.get(
+                            roles[0], "surfaceDirectional")] += 1
     # Sun/Moon are surface emitters; the separately validated SunAtmosphere remains in the total.
     max_surface = 2 if isinstance(light, MapLight) else 1
     if stray or counts["sky"] != expected_skylights or not 1 <= counts["surfaceDirectional"] <= max_surface:
