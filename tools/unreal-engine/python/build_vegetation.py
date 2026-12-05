@@ -244,7 +244,8 @@ def material_specs(look):
     master = {"what": "two-sided leaf master with monthly colour and lobe size per vertex, atlas tint, leaf cut-out and weather-driven sway",
               "hlsl": WIND_HLSL, "mask": MASK_HLSL, "tint": ATLAS_TINT_HLSL, "shrink": SHRINK_HLSL, "weather": WEATHER,
               "calendar": CALENDAR, "crown": crown_shader(look), "collectionIds": collection_ids(),
-              "shading": "two-sided foliage, subsurface = base colour, opacity = OpticalOpacity (#2437)"}
+              "shading": "two-sided foliage, subsurface = base colour, opacity = OpticalOpacity (#2437)",
+              "normal": "world-space vertex normal, kept on a card's back face like src/foliage.js (#2516)"}
     if atlas := look.get("atlasMask"):
         master["mask"] = ATLAS_MASK_HLSL
         master["atlasMask"] = {key: atlas[key] for key in ("size", "alphaTest", "hash")}
@@ -464,6 +465,12 @@ def build_master(spec, existing, texture):
         raise RuntimeError("Could not connect the leaves' optical opacity")
     mel.connect_material_property(param(m, u.MaterialExpressionScalarParameter, "Roughness", 0.92, -600, 200), "",
                                   u.MaterialProperty.MP_ROUGHNESS)
+    # #2516: src/foliage.js keeps a card's radial normal on its back face (faceDirection = 1), so a lobe's sunlit half is
+    # bright on both sides of its cards. A tangent-space normal is flipped on back faces (MaterialTemplate.ush
+    # TwoSidedSign), which left about half the sunlit cards dark; a world-space normal is not flipped.
+    m.set_editor_property("tangent_space_normal", False)
+    if not mel.connect_material_property(expr(m, u.MaterialExpressionVertexNormalWS, -600, 260), "", u.MaterialProperty.MP_NORMAL):
+        raise RuntimeError("Could not connect the leaves' radial vertex normal")
     # wind
     custom = expr(m, u.MaterialExpressionCustom, -350, 400)
     names = ["Time", "WP", "Rand", "Wind", "Amp", "Freq", "Flutter", "FlutterFreq", "FlutterCap", "GustFreq", "GustDepth",

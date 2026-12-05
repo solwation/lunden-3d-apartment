@@ -1,0 +1,310 @@
+{
+ "box-wall-b": {
+  "crops": {
+   "shrub_core": [
+    0.393,
+    0.844,
+    0.434,
+    0.939
+   ],
+   "adjacent_grass": [
+    0.486,
+    0.844,
+    0.532,
+    0.939
+   ]
+  },
+  "Webben": {
+   "shrub_core": {
+    "mean_Lstar": 71.918,
+    "median_Lstar": 75.258,
+    "srgb_mean": [
+     126.05,
+     193.55,
+     104.52
+    ],
+    "linear_mean": [
+     0.22379,
+     0.56061,
+     0.15253
+    ],
+    "green_share": 1.0,
+    "green_mean_Lstar": 71.918
+   },
+   "adjacent_grass": {
+    "mean_Lstar": 45.657,
+    "median_Lstar": 45.501,
+    "srgb_mean": [
+     64.21,
+     121.62,
+     30.41
+    ],
+    "linear_mean": [
+     0.05198,
+     0.19366,
+     0.01341
+    ],
+    "green_share": 1.0,
+    "green_mean_Lstar": 45.657
+   }
+  },
+  "Unreal före": {
+   "shrub_core": {
+    "mean_Lstar": 54.641,
+    "median_Lstar": 56.744,
+    "srgb_mean": [
+     80.55,
+     145.52,
+     73.06
+    ],
+    "linear_mean": [
+     0.0831,
+     0.28858,
+     0.06872
+    ],
+    "green_share": 1.0,
+    "green_mean_Lstar": 54.641
+   },
+   "adjacent_grass": {
+    "mean_Lstar": 49.006,
+    "median_Lstar": 49.084,
+    "srgb_mean": [
+     69.55,
+     130.83,
+     36.07
+    ],
+    "linear_mean": [
+     0.0607,
+     0.22662,
+     0.01781
+    ],
+    "green_share": 1.0,
+    "green_mean_Lstar": 49.006
+   }
+  },
+  "Unreal efter": {
+   "shrub_core": {
+    "mean_Lstar": 54.674,
+    "median_Lstar": 56.744,
+    "srgb_mean": [
+     80.54,
+     145.63,
+     72.9
+    ],
+    "linear_mean": [
+     0.08305,
+     0.28908,
+     0.06852
+    ],
+    "green_share": 1.0,
+    "green_mean_Lstar": 54.674
+   },
+   "adjacent_grass": {
+    "mean_Lstar": 48.89,
+    "median_Lstar": 49.046,
+    "srgb_mean": [
+     69.33,
+     130.52,
+     35.81
+    ],
+    "linear_mean": [
+     0.06031,
+     0.22543,
+     0.01759
+    ],
+    "green_share": 1.0,
+    "green_mean_Lstar": 48.89
+   }
+  },
+  "Unreal spelvy efter": {
+   "shrub_core": {
+    "mean_Lstar": 55.316,
+    "median_Lstar": 57.614,
+    "srgb_mean": [
+     86.01,
+     146.95,
+     73.92
+    ],
+    "linear_mean": [
+     0.09683,
+     0.29885,
+     0.07207
+    ],
+    "green_share": 1.0,
+    "green_mean_Lstar": 55.316
+   },
+   "adjacent_grass": {
+    "mean_Lstar": 47.754,
+    "median_Lstar": 47.578,
+    "srgb_mean": [
+     66.39,
+     127.5,
+     35.11
+    ],
+    "linear_mean": [
+     0.05532,
+     0.21422,
+     0.01698
+    ],
+    "green_share": 1.0,
+    "green_mean_Lstar": 47.754
+   }
+  },
+  "Spelvy utan kronskugga": {
+   "shrub_core": {
+    "mean_Lstar": 67.63,
+    "median_Lstar": 69.741,
+    "srgb_mean": [
+     115.32,
+     181.2,
+     95.61
+    ],
+    "linear_mean": [
+     0.17857,
+     0.47598,
+     0.12141
+    ],
+    "green_share": 1.0,
+    "green_mean_Lstar": 67.63
+   },
+   "adjacent_grass": {
+    "mean_Lstar": 65.913,
+    "median_Lstar": 69.351,
+    "srgb_mean": [
+     110.84,
+     177.36,
+     63.96
+    ],
+    "linear_mean": [
+     0.16474,
+     0.451,
+     0.0534
+    ],
+    "green_share": 1.0,
+    "green_mean_Lstar": 65.913
+   }
+  },
+  "Spelvy utan buskskugga": {
+   "shrub_core": {
+    "mean_Lstar": 55.319,
+    "median_Lstar": 57.614,
+    "srgb_mean": [
+     86.01,
+     146.97,
+     73.9
+    ],
+    "linear_mean": [
+     0.09682,
+     0.29889,
+     0.07204
+    ],
+    "green_share": 1.0,
+    "green_mean_Lstar": 55.319
+   },
+   "adjacent_grass": {
+    "mean_Lstar": 47.749,
+    "median_Lstar": 47.578,
+    "srgb_mean": [
+     66.39,
+     127.48,
+     35.11
+    ],
+    "linear_mean": [
+     0.05531,
+     0.21416,
+     0.01698
+    ],
+    "green_share": 1.0,
+    "green_mean_Lstar": 47.749
+   }
+  }
+ },
+ "courtyard": {
+  "crops": {
+   "crown_over_brick": [
+    0.812,
+    0.273,
+    0.915,
+    0.33
+   ]
+  },
+  "Webben": {
+   "crown_over_brick": {
+    "mean_Lstar": 52.098,
+    "median_Lstar": 54.65,
+    "srgb_mean": [
+     137.3,
+     120.42,
+     78.55
+    ],
+    "linear_mean": [
+     0.27901,
+     0.21001,
+     0.08846
+    ],
+    "green_share": 0.4138,
+    "green_mean_Lstar": 55.961
+   }
+  },
+  "Unreal före": {
+   "crown_over_brick": {
+    "mean_Lstar": 50.279,
+    "median_Lstar": 52.618,
+    "srgb_mean": [
+     131.7,
+     113.8,
+     68.91
+    ],
+    "linear_mean": [
+     0.2718,
+     0.19067,
+     0.07473
+    ],
+    "green_share": 0.4405,
+    "green_mean_Lstar": 51.428
+   }
+  },
+  "Unreal efter": {
+   "crown_over_brick": {
+    "mean_Lstar": 53.112,
+    "median_Lstar": 56.161,
+    "srgb_mean": [
+     137.63,
+     121.6,
+     76.6
+    ],
+    "linear_mean": [
+     0.28389,
+     0.21597,
+     0.08582
+    ],
+    "green_share": 0.4411,
+    "green_mean_Lstar": 57.063
+   }
+  },
+  "Unreal spelvy efter": {
+   "crown_over_brick": {
+    "mean_Lstar": 53.278,
+    "median_Lstar": 56.496,
+    "srgb_mean": [
+     137.47,
+     122.71,
+     79.54
+    ],
+    "linear_mean": [
+     0.2787,
+     0.21872,
+     0.09189
+    ],
+    "green_share": 0.4264,
+    "green_mean_Lstar": 57.17
+   }
+  }
+ },
+ "courtyard_green_hsl_saturation": {
+  "Webben": 0.2722,
+  "Unreal före": 0.3423,
+  "Unreal efter": 0.2843,
+  "Unreal spelvy efter": 0.2809
+ }
+}

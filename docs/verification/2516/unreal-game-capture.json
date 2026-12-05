@@ -1,0 +1,102 @@
+{
+  "renderer": "Normal PIE GameViewport D3D12",
+  "viewport": [
+    1440,
+    810
+  ],
+  "quality": {
+    "quality": 3,
+    "virtualShadowMaps": 1,
+    "label": "Grafikniv\u00e5: H\u00f6g",
+    "saved": "3",
+    "name": "Buske 2516"
+  },
+  "date": [
+    2026,
+    6,
+    21,
+    14
+  ],
+  "shots": [
+    {
+      "name": "courtyard",
+      "variant": "default",
+      "pose": {
+        "xyz": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "yaw": -170.0,
+        "pitch": -13.999999999999996,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.ShadowQuality": 3
+      }
+    },
+    {
+      "name": "box-wall-b",
+      "variant": "default",
+      "pose": {
+        "xyz": [
+          -1650.0,
+          3900.0,
+          -138.0
+        ],
+        "yaw": -90.00000000000003,
+        "pitch": 5.000000000000003,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.ShadowQuality": 3
+      }
+    },
+    {
+      "name": "box-wall-b",
+      "variant": "noshrubcast",
+      "pose": {
+        "xyz": [
+          -1650.0,
+          3900.0,
+          -138.0
+        ],
+        "yaw": -90.00000000000003,
+        "pitch": 5.000000000000003,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.ShadowQuality": 3
+      }
+    },
+    {
+      "name": "box-wall-b",
+      "variant": "nocrowncast",
+      "pose": {
+        "xyz": [
+          -1650.0,
+          3900.0,
+          -138.0
+        ],
+        "yaw": -90.00000000000003,
+        "pitch": 5.000000000000003,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.ShadowQuality": 3
+      }
+    }
+  ]
+}

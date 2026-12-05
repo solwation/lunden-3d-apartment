@@ -1,0 +1,29 @@
+{
+  "width": 1440,
+  "height": 810,
+  "horizontalFov": 104.50486755371094,
+  "cameras": [
+    {
+      "id": "courtyard",
+      "xyz": [
+        1250.0,
+        2600.0,
+        562.0
+      ],
+      "yaw": -170.0,
+      "pitch": -13.999999999999996,
+      "lighting": "day"
+    },
+    {
+      "id": "box-wall-b",
+      "xyz": [
+        -1650,
+        3900,
+        -138
+      ],
+      "yaw": -90,
+      "pitch": 5.0,
+      "lighting": "day"
+    }
+  ]
+}

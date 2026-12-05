@@ -4236,6 +4236,14 @@ the web's UV repeat. Interchange keeps these materials on the generated trunks.
   Two Sided Foliage shading with the leaf colour as transmission colour and `OpticalOpacity`
   `LEAF_OPTICAL_OPACITY` 0.02 (*guess*, calibrated on the locked courtyard crowns at graphics profile Hög). Crown
   ground shadows stay. [Verification](../verification/2437/windows-two-sided-foliage/README.md).
+- **Radial normal on both card faces (#2516).** `src/foliage.js` keeps a card's radial normal on its back face
+  (`faceDirection = 1.0`). Unreal flips a tangent-space normal on the back face of a two-sided material
+  (`MaterialTemplate.ush`, `TwoSidedSign`), which darkened the back-facing cards. The master therefore uses a
+  world-space normal from `VertexNormalWS` that is not flipped. The courtyard crown's HSL saturation is now 1.03–1.04
+  times the web's, compared with 1.26 before, and its green-pixel L* differs by 2%. Unreal still shadows foliage, but
+  the web's leaf meshes do not receive shadows. As a result, the courtyard perennial in the garage box (#2516) remains
+  about 23% darker than on the web when it stands in a tree crown's shadow.
+  [Verification](../verification/2516/README.md).
 - The foliage master reads `WindX` and `WindY` from `MPC_LundenWeather`. The downwind vector in m/s drives the
   web's wind-power curve, gust envelope and flutter, with the offset capped at `maxDisplacement`. The builder
   records the GUIDs of both wind parameters and `Month` in `Lunden.SpecHash`. If a collection changes those GUIDs,
