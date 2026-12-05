@@ -97,8 +97,11 @@ float joint = Joint > 0.0 ? 1.0 - smoothstep(hj, hj + max(hj, 0.0006), edge) : 0
 # that never reach the full mortar colour. Where the source texel is larger, keep #2393's calibrated box.
 # At minification, approximate the bilinear tent for resolved joints and retain a box for unresolved joints (#2428).
 # BedJoint, when > 0, is the bed joint along V (the web's canvases draw 1.5 px bed and 2 px head joints).
+# FilterJoint (#2497) runs the same footprint filter for a running-bond surface that is not brick (the courtyard and
+# patio paving, whose web canvas draws a 1 px joint at 160 px/m): point-sampled 8 mm joints under a 1-3 cm pixel
+# footprint broke into regular dark dots. It leaves out the brick's clear-day AO (BRICK_AO reads FilterBrick only).
 BRICK_FILTER = r"""
-if (FilterBrick > 0.5) {
+if (max(FilterBrick, FilterJoint) > 0.5) {
     // With magnification, keep the calibrated single-box blur. At minification,
     // combine the source and pixel widths and approximate the bilinear filter's tent.
     float2 pixel = fwidth(UV);
@@ -278,7 +281,7 @@ GRASS_VECTORS = {"Color": "#609548", "Ground": (0.957, 0.094, 0.0), "BladeRange"
                  "BladeLength": (0.0125, 0.0438, 0.0), "PatchCells": (8.0, 17.0, 0.0), "Dry": (0.26, 0.17, 0.02),
                  "Lush": (0.19, 0.09, 0.22), "TuftRadius": (0.044, 0.0875, 0.0), "BedColor": "#74664b"}
 TILED_SCALARS = {"Joint": 0.003, "Bond": 0.0, "Stagger": 0.0, "Variation": 0.0, "Grain": 0.0, "Roughness": 0.8,
-                 "JointRoughness": 0.95, "FilterBrick": 0.0, "BedJoint": 0.0, "TexelBlur": 0.0, "HueJitter": 0.0,
+                 "JointRoughness": 0.95, "FilterBrick": 0.0, "FilterJoint": 0.0, "BedJoint": 0.0, "TexelBlur": 0.0, "HueJitter": 0.0,
                  "SaturationJitter": 0.0, "LightnessJitter": 0.0}
 TILED_VECTORS = {"Size": (0.2, 0.2, 0.0), "Color": "#ffffff", "JointColor": "#b9bbbb"}
 

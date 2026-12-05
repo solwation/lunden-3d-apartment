@@ -1,0 +1,323 @@
+{
+  "label": "before",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "shots": {
+    "warmup": {
+      "size": [
+        1440,
+        810
+      ],
+      "hour": 14.0,
+      "variant": null,
+      "camera": [
+        [
+          650.0,
+          2700,
+          162.0
+        ],
+        5,
+        -205.0
+      ],
+      "duskLampsOn": [
+        0,
+        21
+      ],
+      "settleFrames": 630,
+      "weather": {
+        "Daylight": 1.0,
+        "Night": 0.0,
+        "PowerAvailable": 1.0
+      }
+    },
+    "stock-entrance-a-0": {
+      "size": [
+        1440,
+        810
+      ],
+      "hour": 14.0,
+      "variant": [
+        "stock",
+        null
+      ],
+      "camera": [
+        [
+          650.0,
+          2700,
+          162.0
+        ],
+        5,
+        -205.0
+      ],
+      "duskLampsOn": [
+        0,
+        21
+      ],
+      "settleFrames": 300,
+      "weather": {
+        "Daylight": 1.0,
+        "Night": 0.0,
+        "PowerAvailable": 1.0
+      }
+    },
+    "stock-entrance-a-1": {
+      "size": [
+        1440,
+        810
+      ],
+      "hour": 14.0,
+      "variant": [
+        "stock",
+        null
+      ],
+      "camera": [
+        [
+          650.0,
+          2700,
+          162.0
+        ],
+        5,
+        -205.0
+      ],
+      "duskLampsOn": [
+        0,
+        21
+      ],
+      "settleFrames": 37,
+      "weather": {
+        "Daylight": 1.0,
+        "Night": 0.0,
+        "PowerAvailable": 1.0
+      }
+    },
+    "stock-entrance-a-2": {
+      "size": [
+        1440,
+        810
+      ],
+      "hour": 14.0,
+      "variant": [
+        "stock",
+        null
+      ],
+      "camera": [
+        [
+          650.0,
+          2700,
+          162.0
+        ],
+        5,
+        -205.0
+      ],
+      "duskLampsOn": [
+        0,
+        21
+      ],
+      "settleFrames": 37,
+      "weather": {
+        "Daylight": 1.0,
+        "Night": 0.0,
+        "PowerAvailable": 1.0
+      }
+    },
+    "stock-courtyard-0": {
+      "size": [
+        1440,
+        810
+      ],
+      "hour": 14.0,
+      "variant": [
+        "stock",
+        null
+      ],
+      "camera": [
+        [
+          1250.0,
+          2600,
+          562.0
+        ],
+        -14,
+        -170.0
+      ],
+      "duskLampsOn": [
+        0,
+        21
+      ],
+      "settleFrames": 301,
+      "weather": {
+        "Daylight": 1.0,
+        "Night": 0.0,
+        "PowerAvailable": 1.0
+      }
+    },
+    "stock-courtyard-1": {
+      "size": [
+        1440,
+        810
+      ],
+      "hour": 14.0,
+      "variant": [
+        "stock",
+        null
+      ],
+      "camera": [
+        [
+          1250.0,
+          2600,
+          562.0
+        ],
+        -14,
+        -170.0
+      ],
+      "duskLampsOn": [
+        0,
+        21
+      ],
+      "settleFrames": 37,
+      "weather": {
+        "Daylight": 1.0,
+        "Night": 0.0,
+        "PowerAvailable": 1.0
+      }
+    },
+    "stock-courtyard-2": {
+      "size": [
+        1440,
+        810
+      ],
+      "hour": 14.0,
+      "variant": [
+        "stock",
+        null
+      ],
+      "camera": [
+        [
+          1250.0,
+          2600,
+          562.0
+        ],
+        -14,
+        -170.0
+      ],
+      "duskLampsOn": [
+        0,
+        21
+      ],
+      "settleFrames": 37,
+      "weather": {
+        "Daylight": 1.0,
+        "Night": 0.0,
+        "PowerAvailable": 1.0
+      }
+    },
+    "stock-patio-paving-0": {
+      "size": [
+        1440,
+        810
+      ],
+      "hour": 14.0,
+      "variant": [
+        "stock",
+        null
+      ],
+      "camera": [
+        [
+          229.99999999999997,
+          1639.9999999999998,
+          162.0
+        ],
+        -30,
+        -90.0
+      ],
+      "duskLampsOn": [
+        0,
+        21
+      ],
+      "settleFrames": 301,
+      "weather": {
+        "Daylight": 1.0,
+        "Night": 0.0,
+        "PowerAvailable": 1.0
+      }
+    },
+    "stock-patio-paving-1": {
+      "size": [
+        1440,
+        810
+      ],
+      "hour": 14.0,
+      "variant": [
+        "stock",
+        null
+      ],
+      "camera": [
+        [
+          229.99999999999997,
+          1639.9999999999998,
+          162.0
+        ],
+        -30,
+        -90.0
+      ],
+      "duskLampsOn": [
+        0,
+        21
+      ],
+      "settleFrames": 37,
+      "weather": {
+        "Daylight": 1.0,
+        "Night": 0.0,
+        "PowerAvailable": 1.0
+      }
+    },
+    "stock-patio-paving-2": {
+      "size": [
+        1440,
+        810
+      ],
+      "hour": 14.0,
+      "variant": [
+        "stock",
+        null
+      ],
+      "camera": [
+        [
+          229.99999999999997,
+          1639.9999999999998,
+          162.0
+        ],
+        -30,
+        -90.0
+      ],
+      "duskLampsOn": [
+        0,
+        21
+      ],
+      "settleFrames": 37,
+      "weather": {
+        "Daylight": 1.0,
+        "Night": 0.0,
+        "PowerAvailable": 1.0
+      }
+    }
+  },
+  "pavingSlots": [
+    "mesh_l0_x284_z1521_y0",
+    "mesh_l0_xm1509_z1426_y473",
+    "mesh_l0_xm1690_z991_ym44",
+    "mesh_l0_xm2640_z3230_ym42"
+  ],
+  "pavingMaster": "/Game/Lunden/Materials/M_LundenTiled.M_LundenTiled",
+  "pavingScalars": {
+    "Joint": 0.00800000037997961,
+    "TexelBlur": 0.0,
+    "FilterBrick": 0.0,
+    "FilterJoint": 0.0
+  },
+  "profile": {
+    "overall": 3,
+    "r.ShadowQuality": 5,
+    "r.Shadow.Virtual.Enable": 1,
+    "r.Nanite": 1,
+    "r.AntiAliasingMethod": 4
+  }
+}

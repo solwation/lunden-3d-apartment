@@ -58,7 +58,7 @@ MASTER_PARAMS = {
     "screen-wall": set(),  # #2443: source canvases on UV0, no procedural tiling/tint parameters
     "site-glass": set(),  # #2455: tint and optical settings follow the export
     "surface": {"BaseColor", "Roughness", "Metallic"},
-    "tiled": {"LitterShare", "FilterBrick", "BedJoint", "TexelBlur", "HueJitter", "SaturationJitter", "LightnessJitter", "Size", "Color", "JointColor", "Joint", "Bond", "Stagger", "Variation", "Grain", "Roughness", "JointRoughness"},
+    "tiled": {"LitterShare", "FilterBrick", "FilterJoint", "BedJoint", "TexelBlur", "HueJitter", "SaturationJitter", "LightnessJitter", "Size", "Color", "JointColor", "Joint", "Bond", "Stagger", "Variation", "Grain", "Roughness", "JointRoughness"},
     "backdrop-texture": {"BaseColor", "Roughness", "Metallic"},
     "glass": {"BaseColor", "Opacity", "Roughness", "Specular"},
     "grass": {"Color", "Ground", "BladeRange", "BladeLength", "Cell", "StrokeWidth", "StrawTint", "BladeTint",
@@ -515,8 +515,10 @@ def main(argv):
             params = spec.get("params", {})
             if parent.get("graph") == "tiled" and bool(params.get("FilterBrick")) != (spec.get("surface") == "brick"):
                 errors.append(f"{path}: only running-bond brick surfaces should enable the mortar footprint filter")
-            if params.get("FilterBrick") and (params.get("Bond") != 0.5 or params.get("Stagger") != 0):
+            if (params.get("FilterBrick") or params.get("FilterJoint")) and (params.get("Bond") != 0.5 or params.get("Stagger") != 0):
                 errors.append(f"{path}: the mortar footprint filter expects alternate half-brick rows")
+            if params.get("FilterJoint") and (params.get("FilterBrick") or not params.get("TexelBlur", 0) > 0):
+                errors.append(f"{path}: FilterJoint (#2497) is the non-brick joint filter and needs the web canvas TexelBlur")
             if unknown:
                 errors.append(f"{path}: {parent.get('graph')} master has no parameter(s) {sorted(unknown)}")
         elif spec.get("graph", "constant") not in ("constant", "river", GLTF_VC, GLTF_FORWARD, GLTF_MIRROR_TINT, BAKED, GLTF_LABEL, *MASTER_PARAMS):

@@ -3807,6 +3807,12 @@ L's courtyard façade. `BedJoint` sets the bed joint apart from the head joint: 
 1.5 px bed and 2 px head joints. Check joint share and lightness against the web with
 `PLAYWRIGHT_MODULE=… node tools/unreal-engine/tests/brick-joints.cjs DIR crops.json --check` (web-/unreal-<shot>
 pairs, crops that hold only brick; Otsu split of L*): [#2393](../verification/2393/README.md).
+**Paving joints (#2497).** `FilterJoint` runs the same footprint filter on a running-bond surface that is not brick,
+without the brick's clear-day AO. `MI_LundenExposedPatioPaving` (the courtyard walks and the L1007 and Hus L patios and
+terrace) uses it with `Joint` = `TexelBlur` = 1/160 m: `src/patio.js` pavingTexture draws the nominal 8 mm joint as one
+pixel of a 160 px/m canvas, which the web then mipmaps. Point-sampled 8 mm joints under a 1–3 cm pixel footprint broke
+into a regular raster of dark dots with FXAA (the #2428 Linux profile) and slightly dashed, too dark joints with TSR.
+[Verification](../verification/2497/fix/README.md).
 **Per-brick colour (#2427).** The web's brick canvases give every brick its own colour with
 `THREE.Color.offsetHSL((rand - 0.5) * range, …)`: `src/exterior.js` brickTexture (Hus L: hue 0.02, saturation 0.1,
 lightness 0.07) and `src/surroundings.js` facadeTexture and brickCourses (the Å-husen and the retaining walls: 0, 0.1,
