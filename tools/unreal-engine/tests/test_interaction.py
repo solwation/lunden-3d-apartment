@@ -16,7 +16,8 @@
    and leaves another room's lamp off; a tap shows and hides its water.
    #2332: compare the actual imported rockers and storage pivots to their web poses in both states. A representative
    drawer opens and closes via E. Storage pick boxes respond to Visibility, never to Pawn.
-   Curtains and blinds use the actual folded and drawn meshes. Exactly one pose and its pick boxes respond at a time.
+   Curtains and blinds use the actual folded and drawn meshes. One mesh and its pick box per part move between the
+   exported end bounds (#2529); the other pose stays hidden.
 5. The four lifts' 49 buttons (Level_lift_buttons) sit within 1 cm of the export; a call lights that stop's button alone
    (the rides are test_lifts.py).
 6. The change event (#2312): a BP_LundenInteractionListener placed before Play receives OnInteractableChanged exactly once
@@ -324,28 +325,34 @@ def run():
                           if isinstance(actor, u.StaticMeshActor))
                 return panel
 
+            def reference(part):  # window_coverings.reference: the end pose whose mesh moves (#2529)
+                return "change" if part["change"]["half"][2] > 4 * part["rest"]["half"][2] else "rest"
+
             def check_covering(ident, drawn):
                 row = COVERINGS[ident]
-                initial = drawn == row["drawn"]
+                pose = "rest" if drawn == row["drawn"] else "change"
                 parts = []
                 for part in row["parts"]:
-                    for key, pose, active in (("original", "rest", initial), ("alternate", "change", not initial)):
+                    moving = "original" if reference(part) == "rest" else "alternate"
+                    for key in ("original", "alternate"):
+                        active = key == moving
                         panel = tagged_panel(part[key])
                         pick, = u.GameplayStatics.get_all_actors_with_tag(game, "window-covering-use:" + part[key])
                         box = pick.get_component_by_class(u.BoxComponent)
-                        bounds = part[pose]
-                        pick_bounds = part.get(pose + "Pick", bounds)
-                        centre, half = panel.get_actor_bounds(False, False)
                         if (panel.get_editor_property("hidden") == active or panel.get_actor_enable_collision()
                                 or pick.get_actor_enable_collision() != active or pick.get_attach_parent_actor() != act[ident]
                                 or box.get_collision_response_to_channel(u.CollisionChannel.ECC_PAWN) != u.CollisionResponseType.ECR_IGNORE
                                 or box.get_collision_response_to_channel(u.CollisionChannel.ECC_VISIBILITY) != u.CollisionResponseType.ECR_BLOCK):
                             problems.append(f"{ident} {part[key]}: visibility, pick or Pawn response in state {drawn}")
+                        if not active:
+                            continue
+                        bounds = part[pose]
+                        pick_bounds = part.get(pose + "Pick", bounds)
+                        centre, half = panel.get_actor_bounds(False, False)
                         if (math.dist(xyz(centre), bounds["centre"]) > 1 or math.dist(xyz(half), bounds["half"]) > 1
                                 or math.dist(xyz(pick.get_actor_location()), pick_bounds["centre"]) > 1):
-                            problems.append(f"{ident} {part[key]}: saved mesh or pick does not match its exported bounds")
-                        if active:
-                            parts.append({"id": part[key], "centreCm": xyz(centre), "halfCm": xyz(half)})
+                            problems.append(f"{ident} {part[key]}: moved mesh or pick does not match its exported {pose} bounds")
+                        parts.append({"id": part[key], "pose": pose, "centreCm": xyz(centre), "halfCm": xyz(half)})
                 return parts
 
             def material_source(material):
@@ -378,14 +385,21 @@ def run():
                                 problems.append(f"{ident} {part['alternate']}: original and alternate emissive values differ")
                     if raster:
                         state["rasterParts"].append(part["alternate"])
-                for drawn, step in ((not initial, "switched"), (initial, "restored")):
+                evidence["windowCoverings"][ident] = state
+            # #2529: a request without a player runs the whole way at the web's speed. Run all at once.
+            full_run = max(1 / row["motion"]["rate"] for row in COVERINGS.values()) + 0.5
+            for step in ("switched", "restored"):
+                for ident, row in COVERINGS.items():
+                    drawn = (step == "switched") != row["drawn"]
                     request = "OpenDoor" if drawn else "CloseDoor"
                     act[ident].call_method(request)
                     act[ident].call_method(request)
-                    state[step] = check_covering(ident, drawn)
+                yield from seconds(full_run)
+                for ident, row in COVERINGS.items():
+                    drawn = (step == "switched") != row["drawn"]
+                    evidence["windowCoverings"][ident][step] = check_covering(ident, drawn)
                     if act[ident].get_editor_property("TargetOpen") != drawn:
-                        problems.append(f"{ident}: repeated {request} did not keep the requested state")
-                evidence["windowCoverings"][ident] = state
+                        problems.append(f"{ident}: repeated request did not keep the requested state")
 
             # The kitchen valance is above the glass. The pleated blind sits just inside the same window.
             for ident, index in (("window-covering-curtain4-valance", 0), ("window-covering-blind0", 1)):
@@ -397,7 +411,9 @@ def run():
                     part = row["parts"][0 if row["kind"] == "blind" and pose == "change" else index]
                     centre = u.Vector(*part.get(pose + "Pick", part[pose])["centre"])
                     eye = centre + normal * 95
-                    yield from press_e(xyz(eye), u.MathLibrary.find_look_at_rotation(eye, centre), ident, drawn, .15)
+                    # A tap of E runs to the other end (#2529).
+                    yield from press_e(xyz(eye), u.MathLibrary.find_look_at_rotation(eye, centre), ident, drawn,
+                                       1 / row["motion"]["rate"] + 0.5)
                 evidence["windowCoverings"][ident]["changesAfterE"] = count(act[ident])
 
         # All moving leaves have both physical poses checked above. Aim E at every original entrance plus each new

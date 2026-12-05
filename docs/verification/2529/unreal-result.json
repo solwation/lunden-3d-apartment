@@ -1,0 +1,851 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "export": "8d1752f23cf802f5f3b7253a4ca665f295d4ce18",
+ "views": {
+  "plisse-kok": {
+   "camera": {
+    "eyeCm": [
+     385.24,
+     249.0,
+     162.0
+    ],
+    "pitch": 2.0,
+    "yaw": -90.0,
+    "horizontalFov": 104.50486444392199
+   },
+   "rate": 0.17393320964749534,
+   "plisse-kok-000": {
+    "t": 0.0,
+    "cover": 0.0,
+    "parts": [
+     {
+      "id": "window-covering-blind0__1",
+      "errorCm": 0.0,
+      "centreCm": [
+       385.24,
+       16.2,
+       83.56
+      ],
+      "halfCm": [
+       80.09,
+       0.5499,
+       1.76
+      ]
+     },
+     {
+      "id": "mesh_l0_x385_z16_y86",
+      "errorCm": 0.0,
+      "centreCm": [
+       385.24,
+       16.2,
+       86.22
+      ],
+      "halfCm": [
+       80.09,
+       1.1,
+       0.9
+      ]
+     }
+    ],
+    "png": [
+     1440,
+     810
+    ]
+   },
+   "plisse-kok-050": {
+    "t": 0.5,
+    "cover": 0.5,
+    "parts": [
+     {
+      "id": "window-covering-blind0__1",
+      "errorCm": 0.0,
+      "centreCm": [
+       385.24,
+       16.2,
+       126.68
+      ],
+      "halfCm": [
+       80.09,
+       0.4873,
+       44.88
+      ]
+     },
+     {
+      "id": "mesh_l0_x385_z16_y86",
+      "errorCm": 0.0,
+      "centreCm": [
+       385.24,
+       16.2,
+       172.46
+      ],
+      "halfCm": [
+       80.09,
+       1.1,
+       0.9
+      ]
+     }
+    ],
+    "png": [
+     1440,
+     810
+    ]
+   },
+   "plisse-kok-100": {
+    "t": 1.0,
+    "cover": 1.0,
+    "parts": [
+     {
+      "id": "window-covering-blind0__1",
+      "errorCm": 0.0,
+      "centreCm": [
+       385.24,
+       16.2,
+       169.8
+      ],
+      "halfCm": [
+       80.09,
+       0.2291,
+       88.0
+      ]
+     },
+     {
+      "id": "mesh_l0_x385_z16_y86",
+      "errorCm": 0.0,
+      "centreCm": [
+       385.24,
+       16.2,
+       258.7
+      ],
+      "halfCm": [
+       80.09,
+       1.1,
+       0.9
+      ]
+     }
+    ],
+    "png": [
+     1440,
+     810
+    ]
+   },
+   "hold": {
+    "from": 0.0,
+    "heldSeconds": 1.5513444021344185,
+    "released": 0.265915352628257,
+    "half-second-later": 0.265915352628257,
+    "expected": 0.26983031113191414,
+    "moving": false,
+    "changes": 64,
+    "keyRepeats": 63,
+    "saved": 0.265915352628257
+   },
+   "taps": [
+    {
+     "to": 0.0,
+     "seconds": 1.5542904995381832,
+     "sounds": 0,
+     "saved": 0.0,
+     "expectedSeconds": 1.5288360007107258
+    },
+    {
+     "to": 1.0,
+     "seconds": 5.788756400346756,
+     "sounds": 0,
+     "saved": 1.0,
+     "expectedSeconds": 5.749333333333334
+    }
+   ],
+   "end": [
+    {
+     "id": "window-covering-blind0__1",
+     "errorCm": 0.0,
+     "centreCm": [
+      385.24,
+      16.2,
+      169.8
+     ],
+     "halfCm": [
+      80.09,
+      0.2291,
+      88.0
+     ]
+    },
+    {
+     "id": "mesh_l0_x385_z16_y86",
+     "errorCm": 0.0,
+     "centreCm": [
+      385.24,
+      16.2,
+      258.7
+     ],
+     "halfCm": [
+      80.09,
+      1.1,
+      0.9
+     ]
+    }
+   ],
+   "left": {
+    "t": 0.14200336874353806,
+    "saved": 0.14200336874353806,
+    "targetOpen": true
+   }
+  },
+  "gardin-sovrum1": {
+   "camera": {
+    "eyeCm": [
+     385.5,
+     330.0,
+     487.0
+    ],
+    "pitch": 0.0,
+    "yaw": -90.0,
+    "horizontalFov": 104.50486444392199
+   },
+   "rate": 0.37483477677602633,
+   "gardin-sovrum1-000": {
+    "t": 0.0,
+    "cover": 0.0,
+    "parts": [
+     {
+      "id": "mesh_l1_x329_z60_y444",
+      "errorCm": 0.0,
+      "centreCm": [
+       289.479,
+       60.0,
+       443.75
+      ],
+      "halfCm": [
+       17.479,
+       2.8935,
+       117.25
+      ]
+     },
+     {
+      "id": "mesh_l1_x459_z60_y444",
+      "errorCm": 0.0,
+      "centreCm": [
+       509.439,
+       60.0,
+       443.75
+      ],
+      "halfCm": [
+       22.561,
+       2.8011,
+       117.25
+      ]
+     }
+    ],
+    "png": [
+     1440,
+     810
+    ]
+   },
+   "gardin-sovrum1-050": {
+    "t": 0.5,
+    "cover": 0.3619858156028371,
+    "parts": [
+     {
+      "id": "mesh_l1_x329_z60_y444",
+      "errorCm": 0.0,
+      "centreCm": [
+       309.1145,
+       60.0,
+       443.75
+      ],
+      "halfCm": [
+       37.1145,
+       2.6226,
+       117.25
+      ]
+     },
+     {
+      "id": "mesh_l1_x459_z60_y444",
+      "errorCm": 0.0,
+      "centreCm": [
+       484.0945,
+       60.0,
+       443.75
+      ],
+      "halfCm": [
+       47.9055,
+       2.5388,
+       117.25
+      ]
+     }
+    ],
+    "png": [
+     1440,
+     810
+    ]
+   },
+   "gardin-sovrum1-100": {
+    "t": 1.0,
+    "cover": 1.0,
+    "parts": [
+     {
+      "id": "mesh_l1_x329_z60_y444",
+      "errorCm": 0.0,
+      "centreCm": [
+       328.75,
+       60.0,
+       443.75
+      ],
+      "halfCm": [
+       56.75,
+       2.0759,
+       117.25
+      ]
+     },
+     {
+      "id": "mesh_l1_x459_z60_y444",
+      "errorCm": 0.0,
+      "centreCm": [
+       458.75,
+       60.0,
+       443.75
+      ],
+      "halfCm": [
+       73.25,
+       2.0096,
+       117.25
+      ]
+     }
+    ],
+    "png": [
+     1440,
+     810
+    ]
+   },
+   "hold": {
+    "from": 0.0,
+    "heldSeconds": 1.5647625997662544,
+    "released": 0.5703688006061793,
+    "half-second-later": 0.5703688006061793,
+    "expected": 0.5865274397908586,
+    "moving": false,
+    "changes": 50,
+    "keyRepeats": 49,
+    "saved": 0.5703688006061793
+   },
+   "taps": [
+    {
+     "to": 0.0,
+     "seconds": 1.5597543977200985,
+     "sounds": 4,
+     "saved": 0.0,
+     "expectedSeconds": 1.5216539017856119,
+     "expectedSounds": 4
+    },
+    {
+     "to": 1.0,
+     "seconds": 2.7140864990651608,
+     "sounds": 7,
+     "saved": 1.0,
+     "expectedSeconds": 2.667842105263158,
+     "expectedSounds": 7
+    }
+   ],
+   "end": [
+    {
+     "id": "mesh_l1_x329_z60_y444",
+     "errorCm": 0.0,
+     "centreCm": [
+      328.75,
+      60.0,
+      443.75
+     ],
+     "halfCm": [
+      56.75,
+      2.0759,
+      117.25
+     ]
+    },
+    {
+     "id": "mesh_l1_x459_z60_y444",
+     "errorCm": 0.0,
+     "centreCm": [
+      458.75,
+      60.0,
+      443.75
+     ],
+     "halfCm": [
+      73.25,
+      2.0096,
+      117.25
+     ]
+    }
+   ],
+   "left": {
+    "t": 0.23343379298649944,
+    "saved": 0.23343379298649944,
+    "targetOpen": true
+   }
+  }
+ },
+ "middle": {
+  "window-covering-blind0": [
+   {
+    "id": "window-covering-blind0__1",
+    "errorCm": 0.0,
+    "centreCm": [
+     385.24,
+     16.2,
+     126.68
+    ],
+    "halfCm": [
+     80.09,
+     0.4873,
+     44.88
+    ]
+   },
+   {
+    "id": "mesh_l0_x385_z16_y86",
+    "errorCm": 0.0,
+    "centreCm": [
+     385.24,
+     16.2,
+     172.46
+    ],
+    "halfCm": [
+     80.09,
+     1.1,
+     0.9
+    ]
+   }
+  ],
+  "window-covering-blind1": [
+   {
+    "id": "window-covering-blind1__1",
+    "errorCm": 0.0001,
+    "centreCm": [
+     316.0715,
+     1253.6599,
+     111.78
+    ],
+    "halfCm": [
+     36.5215,
+     0.4873,
+     49.98
+    ]
+   },
+   {
+    "id": "mesh_l0_x316_z1254_y67",
+    "errorCm": 0.0,
+    "centreCm": [
+     316.0715,
+     1253.66,
+     162.66
+    ],
+    "halfCm": [
+     36.5215,
+     1.1,
+     0.9
+    ]
+   }
+  ],
+  "window-covering-blind2": [
+   {
+    "id": "window-covering-blind2__1",
+    "errorCm": 0.0001,
+    "centreCm": [
+     421.5615,
+     1253.6599,
+     111.78
+    ],
+    "halfCm": [
+     68.1685,
+     0.4873,
+     49.98
+    ]
+   },
+   {
+    "id": "mesh_l0_x422_z1254_y67",
+    "errorCm": 0.0,
+    "centreCm": [
+     421.5615,
+     1253.66,
+     162.66
+    ],
+    "halfCm": [
+     68.1685,
+     1.1,
+     0.9
+    ]
+   }
+  ],
+  "window-covering-blind3": [
+   {
+    "id": "window-covering-blind3__1",
+    "errorCm": 0.0,
+    "centreCm": [
+     179.475,
+     16.2,
+     450.2
+    ],
+    "halfCm": [
+     60.095,
+     0.4863,
+     33.4
+    ]
+   },
+   {
+    "id": "mesh_l1_x179_z16_y420",
+    "errorCm": 0.0,
+    "centreCm": [
+     179.475,
+     16.2,
+     484.5
+    ],
+    "halfCm": [
+     60.095,
+     1.1,
+     0.9
+    ]
+   }
+  ],
+  "window-covering-blind4": [
+   {
+    "id": "window-covering-blind4__1",
+    "errorCm": 0.0,
+    "centreCm": [
+     385.16,
+     16.2,
+     435.3
+    ],
+    "halfCm": [
+     80.09,
+     0.4864,
+     38.5
+    ]
+   },
+   {
+    "id": "mesh_l1_x385_z16_y401",
+    "errorCm": 0.0,
+    "centreCm": [
+     385.16,
+     16.2,
+     474.7
+    ],
+    "halfCm": [
+     80.09,
+     1.1,
+     0.9
+    ]
+   }
+  ],
+  "window-covering-blind5": [
+   {
+    "id": "window-covering-blind5__1",
+    "errorCm": 0.0001,
+    "centreCm": [
+     145.68,
+     1253.6599,
+     439.13
+    ],
+    "halfCm": [
+     80.09,
+     0.4873,
+     42.33
+    ]
+   },
+   {
+    "id": "mesh_l1_x146_z1254_y401",
+    "errorCm": 0.0,
+    "centreCm": [
+     145.68,
+     1253.66,
+     482.36
+    ],
+    "halfCm": [
+     80.09,
+     1.1,
+     0.9
+    ]
+   }
+  ],
+  "window-covering-blind6": [
+   {
+    "id": "window-covering-blind6__1",
+    "errorCm": 0.0001,
+    "centreCm": [
+     384.66,
+     1253.6599,
+     435.3
+    ],
+    "halfCm": [
+     70.09,
+     0.4865,
+     38.5
+    ]
+   },
+   {
+    "id": "mesh_l1_x385_z1254_y401",
+    "errorCm": 0.0,
+    "centreCm": [
+     384.66,
+     1253.66,
+     474.7
+    ],
+    "halfCm": [
+     70.09,
+     1.1,
+     0.9
+    ]
+   }
+  ],
+  "window-covering-curtain0": [
+   {
+    "id": "mesh_l1_x329_z60_y444",
+    "errorCm": 0.0,
+    "centreCm": [
+     309.1145,
+     60.0,
+     443.75
+    ],
+    "halfCm": [
+     37.1145,
+     2.6226,
+     117.25
+    ]
+   },
+   {
+    "id": "mesh_l1_x459_z60_y444",
+    "errorCm": 0.0,
+    "centreCm": [
+     484.0945,
+     60.0,
+     443.75
+    ],
+    "halfCm": [
+     47.9055,
+     2.5388,
+     117.25
+    ]
+   }
+  ],
+  "window-covering-curtain1": [
+   {
+    "id": "mesh_l1_x332_z1212_y464",
+    "errorCm": 0.0,
+    "centreCm": [
+     312.989,
+     1212.0,
+     464.0
+    ],
+    "halfCm": [
+     34.989,
+     2.649,
+     137.0
+    ]
+   },
+   {
+    "id": "mesh_l1_x469_z1212_y464",
+    "errorCm": 0.0,
+    "centreCm": [
+     498.064,
+     1212.0,
+     464.0
+    ],
+    "halfCm": [
+     54.936,
+     2.6467,
+     137.0
+    ]
+   }
+  ],
+  "window-covering-curtain2": [
+   {
+    "id": "mesh_l1_x136_z58_y444",
+    "errorCm": 0.0,
+    "centreCm": [
+     120.776,
+     58.0,
+     443.75
+    ],
+    "halfCm": [
+     28.776,
+     2.5417,
+     117.25
+    ]
+   },
+   {
+    "id": "mesh_l1_x219_z58_y444",
+    "errorCm": 0.0,
+    "centreCm": [
+     233.167,
+     58.0,
+     443.75
+    ],
+    "halfCm": [
+     25.833,
+     2.4892,
+     117.25
+    ]
+   }
+  ],
+  "window-covering-curtain3": [
+   {
+    "id": "mesh_l1_x84_z1212_y464",
+    "errorCm": 0.0,
+    "centreCm": [
+     62.894,
+     1212.0,
+     464.0
+    ],
+    "halfCm": [
+     39.894,
+     2.6428,
+     137.0
+    ]
+   },
+   {
+    "id": "mesh_l1_x203_z1212_y464",
+    "errorCm": 0.0,
+    "centreCm": [
+     223.068,
+     1212.0,
+     464.0
+    ],
+    "halfCm": [
+     37.932,
+     2.6804,
+     137.0
+    ]
+   }
+  ],
+  "window-covering-curtain4-valance": [
+   {
+    "id": "mesh_l0_x385_z58_y271",
+    "errorCm": 0.0,
+    "centreCm": [
+     326.9112,
+     58.0,
+     270.5
+    ],
+    "halfCm": [
+     109.9112,
+     2.5889,
+     25.5
+    ]
+   }
+  ],
+  "window-covering-curtain5": [
+   {
+    "id": "mesh_l0_x118_z1210_y149",
+    "errorCm": 0.0001,
+    "centreCm": [
+     85.111,
+     1209.9999,
+     149.0
+    ],
+    "halfCm": [
+     63.111,
+     2.5729,
+     147.0
+    ]
+   },
+   {
+    "id": "mesh_l0_x300_z1210_y149",
+    "errorCm": 0.0,
+    "centreCm": [
+     270.7535,
+     1210.0,
+     149.0
+    ],
+    "halfCm": [
+     55.7535,
+     2.5693,
+     147.0
+    ]
+   },
+   {
+    "id": "mesh_l0_x469_z1210_y149",
+    "errorCm": 0.0001,
+    "centreCm": [
+     498.2948,
+     1209.9999,
+     149.0
+    ],
+    "halfCm": [
+     54.8052,
+     2.6405,
+     147.0
+    ]
+   }
+  ]
+ },
+ "restart": {
+  "window-covering-blind0": {
+   "left": 0.14200336874353806,
+   "restored": 0.14200336874353806,
+   "targetOpen": false,
+   "parts": [
+    {
+     "id": "window-covering-blind0__1",
+     "errorCm": 0.0,
+     "centreCm": [
+      385.24,
+      16.2,
+      95.8064
+     ],
+     "halfCm": [
+      80.09,
+      0.5441,
+      14.0064
+     ]
+    },
+    {
+     "id": "mesh_l0_x385_z16_y86",
+     "errorCm": 0.0,
+     "centreCm": [
+      385.24,
+      16.2,
+      110.7127
+     ],
+     "halfCm": [
+      80.09,
+      1.1,
+      0.9
+     ]
+    }
+   ]
+  },
+  "window-covering-curtain0": {
+   "left": 0.23343379298649944,
+   "restored": 0.23343379298649944,
+   "targetOpen": false,
+   "parts": [
+    {
+     "id": "mesh_l1_x329_z60_y444",
+     "errorCm": 0.0,
+     "centreCm": [
+      298.6462,
+      60.0,
+      443.75
+     ],
+     "halfCm": [
+      26.6462,
+      2.7941,
+      117.25
+     ]
+    },
+    {
+     "id": "mesh_l1_x459_z60_y444",
+     "errorCm": 0.0,
+     "centreCm": [
+      497.6065,
+      60.0,
+      443.75
+     ],
+     "halfCm": [
+      34.3935,
+      2.7049,
+      117.25
+     ]
+    }
+   ]
+  }
+ },
+ "problems": []
+}

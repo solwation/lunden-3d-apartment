@@ -1,7 +1,12 @@
 import * as THREE from 'three';
 import { webToUnreal } from './coordinates.mjs';
+import { BLINDS } from '../../src/config.js';
 
 export const COVERINGS_ZONE = 'l1007-window-coverings';
+// #2529: positions sampled between the stops. Every pose is an axis scale of either end pose about its box, so
+// the native controller interpolates part boxes linearly; 20 steps keep the blind's pleat depth within 0.5 mm.
+export const COVERING_STEPS = 20;
+const RUNNER_SECONDS = 0.42; // Curtain.step: one runner rattle per 0.42 s while it moves
 
 export function windowCoveringParts(covering) {
   if (covering.kind === 'curtain') return covering.panels.map(({ mesh }) => mesh);
@@ -48,9 +53,21 @@ export function windowCoveringPoses(coverings, nodes, copyGeometry, formatVersio
         const picks = grip && index === 1 ? { restPick: gripAtRest, changePick: dimensions(grip.geometry, grip.matrixWorld) } : {};
         return { original: ids[index], alternate: id, rest: rests[index], change: dimensions(g, part.matrixWorld), ...picks };
       });
-      rows.push({ id: 'window-covering-' + covering.id, kind: covering.kind, name: covering.name, level: covering.level,
+      const samples = [];
+      for (let step = 0; step <= COVERING_STEPS; step++) {
+        covering.set(step / COVERING_STEPS);
+        covering.object.updateWorldMatrix(true, true);
+        samples.push({ t: step / COVERING_STEPS, cover: covering.cover,
+          parts: parts.map((part) => dimensions(part.geometry, part.matrixWorld)),
+          ...(grip && { pick: dimensions(grip.geometry, grip.matrixWorld) }),
+          ...(covering.kind === 'curtain' && { sound: webToUnreal([covering.panels.at(-1).a, covering.yTop, covering.spec.z]) }) });
+      }
+      // Blinds.update: the held control moves t at speed / travel per second (a blind's travel is hMax - hMin).
+      const travel = covering.travel ?? covering.hMax - covering.hMin, speed = covering.speed ?? BLINDS.speed;
+      rows.push({ id: 'window-covering-' + covering.id, webId: covering.id, kind: covering.kind, name: covering.name, level: covering.level,
         room: covering.room, roomNormal: [0, -covering.out, 0], drawn: initial === 1,
-        ...(covering.kind === 'curtain' && { materialId: covering.spec.materialId }), parts: poses });
+        ...(covering.kind === 'curtain' && { materialId: covering.spec.materialId, runnerSeconds: RUNNER_SECONDS }), parts: poses,
+        motion: { travel, speed, rate: speed / travel, samples } });
     } finally {
       covering.set(initial);
       covering.object.updateWorldMatrix(true, true);

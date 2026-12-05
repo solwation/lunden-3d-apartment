@@ -1771,12 +1771,26 @@ Repair takes 30 accumulated seconds while holding use and facing the breakers. R
 pauses progress. The active level owns the state and starts powered on every load. `test_power.py` drives
 the shipped input mappings in PIE and saves its screenshots and timings under `Saved/Power2531`.
 
-**L1007 curtains and pleated blinds (#2332).** E or left-click swaps seven pleated blinds and six curtain
-groups between their source endpoint meshes, including the kitchen valance that starts drawn. The alternate
-cloth and top rails come from `Blind.set` and `Curtain.set` in a companion `l1007-window-coverings.glb`. The body
-of L1007 retains its original nodes, prints and light profiles. `build_curtains.py` binds the alternate meshes
-and Visibility-only grips in the existing interaction map. Both printed poses follow the same room-lamp and
-weather glow. The state starts at the exported pose on a level reload.
+**L1007 curtains and pleated blinds (#2332, #2529).** Seven pleated blinds and six curtain groups, including the
+kitchen valance that starts drawn, move steplessly between their source end poses. The alternate cloth and top rails
+come from `Blind.set` and `Curtain.set` in a companion `l1007-window-coverings.glb`; the body of L1007 retains its
+original nodes, prints and light profiles. Every pose of a blind's pleats and a curtain's wave folds is an axis scale
+of an end pose about its box, so `measurements.json` `interaction.windowCoverings[].motion` samples each part's box
+(and `cover`, and a curtain's runner-sound position) at 21 positions from 0 to 1. `window_coverings.py` moves one
+mesh per part (the rest pose, or the drawn blind fabric when the rest pose is a folded pack) and its Visibility-only
+grip between the samples; the other pose stays hidden. One `BP_LundenWindowCoveringListener` per covering (tag
+`lunden:window-covering:motion`) reacts to the interactable's change: a tap of E or left-click (released within
+0.3 s, *assumption*) or a request without a player runs to the other end at the web's `speed / travel`; holding E
+moves while it is held and stops on release, like the web's held W/S in `#blind-panel`. The production use fires again every frame while E is held; an event while that press is still held, or
+within 0.1 s of the previous one (*assumption*), keeps the run and restores the toggled state. A curtain plays
+`SW_LundenCurtainRunner`, the web's `sfx.slide` wardrobe rattle baked at build time, every `runnerSeconds` (0.42 s)
+while it moves; blinds are silent as on the web. Each stop writes the position to the player save's
+`KitchenValues` map under `l1007.window-covering.<web id>` (the web's `lunden.blinds` key; additive, no
+migration, #2336 owns any later move to a dedicated field), and BeginPlay restores it. `SetPosition(T)` places a
+covering without a run (tests, restore). Both printed poses follow the same room-lamp and weather glow. Light through
+the cloth is #2751 and the draught (`src/curtainwind.js`) #2752. `tests/test_window_coverings.py` checks every
+covering at 0.5, real held and tapped E, sounds, saving and a restart; `capture-web-views.cjs` accepts a view's
+`coverings` positions for the paired web pictures (`tests/coverings-views.json`).
 
 **Running water (#2332).** Each faucet or shower has a spatial sound source at its outlet. The same tap state
 that controls the visible stream fades the sound in and out over 0.25 seconds. `tap_audio.py` generates separate
@@ -1789,9 +1803,8 @@ closed meshes and pivot-relative open rotation through `l1007-tap-levers.glb`. T
 0.24 s with the same state that drives water and sound. The lever meshes are nonblocking. The existing E
 targets remain attached to their interactables.
 
-Further work in #2332 includes held intermediate movement and cover persistence, dynamic diffuse light through
-the cloth, splash, storage and switch sounds and appliance-specific
-and stored-item behaviour.
+Further work in #2332 includes dynamic diffuse light through the cloth (#2751), splash, storage and switch sounds
+and appliance-specific and stored-item behaviour.
 
 **The flats one can visit (#2601).** L1004 and L1201 (`VISIT_UNITS`) have 25 door rows in `measurements.json` (`visitDoors`
 in export-scene.js: the web's `VisitUnit.doors` with the flat's offset). A leaf is several exported nodes (`parts`), so

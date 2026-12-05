@@ -1,0 +1,12 @@
+{
+  "description": "#2529: paired web and Windows views of a pleated blind and a printed curtain (web metres and degrees, as unreal/Lunden/Tests/views.json)",
+  "viewport": { "width": 1440, "height": 810 },
+  "verticalFovDeg": 72,
+  "standingEyeHeightM": 1.62,
+  "date": { "year": 2026, "month": 11, "day": 15 },
+  "hour": 14,
+  "views": [
+    { "id": "plisse-kok", "covering": "window-covering-blind0", "webId": "blind0", "x": 3.8524, "z": 2.49, "feetY": 0, "yawDeg": 0, "pitchDeg": 2 },
+    { "id": "gardin-sovrum1", "covering": "window-covering-curtain0", "webId": "curtain0", "x": 3.855, "z": 3.3, "feetY": 3.25, "yawDeg": 0, "pitchDeg": 0 }
+  ]
+}

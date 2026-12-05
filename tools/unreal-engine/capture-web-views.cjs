@@ -25,7 +25,11 @@ async function capture(page, view, base, out, axes) {
   const light = spec.lighting[view.lighting];
   console.log('Render ' + view.id + ': ' + viewUrl(base, view));
   const {state, image} = await page.evaluate(async ({view, light, eyeHeight}) => {
-    const {camera, player, quality, day, lights, visitLights, patio, weather, snowState, renderer, scene, step, frame, testMode, isPhoneDevice} = window.__app;
+    const {camera, player, quality, day, lights, visitLights, patio, weather, snowState, renderer, scene, step, frame, testMode, isPhoneDevice, blinds} = window.__app;
+    // #2529: an optional { webId: position } for curtains and pleated blinds (Blind.set / Curtain.set).
+    for (const covering of [...blinds.list, ...blinds.curtains]) {
+      if (view.coverings && covering.id in view.coverings) { covering.set(view.coverings[covering.id]); blinds.started = false; }
+    }
     // Same player spawn and camera convention as ?at=. Keep the loaded geometry and texture cache between views.
     player.spawn(view.x, view.z, view.yawDeg * Math.PI / 180);
     player.pos.y = view.feetY;
