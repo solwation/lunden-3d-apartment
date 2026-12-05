@@ -1,0 +1,22 @@
+diff --git a/tools/unreal-engine/python/stair_lamp.py b/tools/unreal-engine/python/stair_lamp.py
+index bd365193..484ae620 100644
+--- a/tools/unreal-engine/python/stair_lamp.py
++++ b/tools/unreal-engine/python/stair_lamp.py
+@@ -21,7 +21,7 @@ def shader(bounds, profiles):
+     float3 outside = max(float3({lo}) - P, P - float3({hi}));
+     shaft = max(shaft, 1.0 - smoothstep(0.0, 0.05, max(outside.x, max(outside.y, outside.z))));
+ }}""")
+-    code.extend(["if (shaft == 0.0) return 1.0;", "float visible = 0.0;"])
++    code.append("float visible = 0.0;")
+     total = sum(p["weight"] for p in profiles)
+     if total <= 0:
+         raise ValueError("A lamp visibility profile needs a positive anchor weight")
+@@ -54,7 +54,7 @@ def shader(bounds, profiles):
+     bool direct = {str(profile["canPool"]).lower()} && seen[1] && ((C.z > {number(profile["viewerSplit"])}) == {str(bool(profile["level"])).lower()});
+     visible += (direct || (onFloor && seen[0])) ? {weight} : 0.0;
+ }}""")
+-    code.append("return lerp(1.0, visible, shaft);")
++    code.append("return visible;")
+     return "\n".join(code)
+ 
+ 
