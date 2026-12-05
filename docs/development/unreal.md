@@ -1498,6 +1498,11 @@ sky's brightness and the locked exposure.
     do not change ([#2386 pairs](../verification/2386/README.md)). Shadows were never missing from the captures alone:
     `r.Shadow.Virtual.Enable 0` (cascaded shadow maps for one-shot captures) and the game's virtual shadow maps gave the
     same picture.
+  - **Sun shadow sharpness (#2423).** The web's sun shadow is PCFSoft over a 4096² map (about 28 m), a fixed
+    texel-wide filter without a disc penumbra. Unreal's default 0.5357° sun disc made the virtual shadow maps' penumbrae
+    several cm wide, so the winter stems' shadows on the patio brick were soft and weak (0.73 × the web's contrast).
+    `SUN_SOURCE_ANGLE` 0 (a point sun, Sun component only; the visible disc belongs to `SunAtmosphere`) sharpens them;
+    `--check` and `test_lighting` read it back ([#2423 measurements](../verification/2423/README.md)).
   - **Sky.** `UpdateSky` sets the atmosphere's `SkyLuminanceFactor` to `SKY_LUMINANCE` (9 × 8 ÷ `SUN_LUX`) by a clear day,
     blended to `SKY_OVERCAST` (8 ÷ `SUN_LUX`) at full overcast, so the sky keeps #2313's level whatever the sun's lux:
     the web paints a brighter sky than a physical atmosphere next to its sun.

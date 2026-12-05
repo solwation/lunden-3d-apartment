@@ -98,6 +98,12 @@ FOG_GREY = 10.0
 AMBIENT_CUBE = DIR + "/T_LundenHemisphere"
 # #2391: keep the full daylight-normalised railing within 10%, including the sunlit top face.
 SUN_SPECULAR_SCALE = 0.50
+# #2423: the web's sun shadow is a PCFSoft shadow map (4096 over about 28 m) with a fixed, texel-sized filter and no
+# disc penumbra, so winter stems and fences fall sharp and dark on the patio brick. Unreal's default 0.5357 deg sun disc
+# spreads virtual-shadow-map penumbrae over several cm at a few metres and left the stems' shadow at 0.73 x the web's
+# brick contrast; a point sun (0 deg) gave 0.95/1.10 in the two December crops and left June unchanged
+# (docs/verification/2423/windows-shadow-saved-map, windows-sun-angle).
+SUN_SOURCE_ANGLE = 0.0
 # #2386: the sun against the unshadowed fill. The fill (the ambient cubemap below) is added outside the exposure and the
 # sun inside it, so at #2313's 8 lux a web unit of sun reached the screen about 11 x weaker than a web unit of fill: by day
 # the fill carried the light and sun shadows on a wall vanished (lit/shaded brick 1.1 ... 1.4 against the web's about 2 at
@@ -225,7 +231,7 @@ def spec_of(m):
             "lampEmissive": hashlib.sha256(Path(lamp_emissive.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
             "windowShader": hashlib.sha256(Path(window_light.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
             "windowBuilder": hashlib.sha256(Path(build_window_light.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
-            "exposureBias": EXPOSURE_BIAS, "hemiShare": HEMI_SHARE, "hemiNightSky": HEMI_NIGHT_SKY, "skyLuminance": SKY_LUMINANCE, "skyOvercast": SKY_OVERCAST, "wet": WET_RATE, "sunSpecularScale": SUN_SPECULAR_SCALE, "worldEnvironmentReflection": "none", "fogGrey": FOG_GREY, "fog": FOG,
+            "exposureBias": EXPOSURE_BIAS, "hemiShare": HEMI_SHARE, "hemiNightSky": HEMI_NIGHT_SKY, "skyLuminance": SKY_LUMINANCE, "skyOvercast": SKY_OVERCAST, "wet": WET_RATE, "sunSpecularScale": SUN_SPECULAR_SCALE, "sunSourceAngle": SUN_SOURCE_ANGLE, "worldEnvironmentReflection": "none", "fogGrey": FOG_GREY, "fog": FOG,
             "snowOvercast": SNOW_OVERCAST, "cloudRange": CLOUD_RANGE,
             "stairBounds": m["stair"].get("lightBounds"),
             "skyShader": hashlib.sha256(Path(sky_clouds.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
@@ -1107,6 +1113,7 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
     # Sun scattering/shadow role; the visual proxy only supplies sky and ordinary height fog.
     comps["Sun"].set_editor_property("volumetric_scattering_intensity", 1.0)
     comps["Sun"].set_editor_property("specular_scale", SUN_SPECULAR_SCALE)
+    comps["Sun"].set_editor_property("light_source_angle", SUN_SOURCE_ANGLE)
     atmosphere_sun = comps["SunAtmosphere"]
     for prop, value in (("affects_world", True), ("diffuse_scale", 0.0), ("specular_scale", 0.0),
                         ("affect_translucent_lighting", False), ("affect_global_illumination", False),
@@ -1563,7 +1570,8 @@ def sky_lighting_matches(bp, material):
             and ambient.get_editor_property("blend_weight") == 0.0
             and not ambient.get_editor_property("settings").get_editor_property("ambient_cubemap")
             and not sky.get_editor_property("real_time_capture") and sky.get_editor_property("intensity") == 0.0
-            and abs(sun.get_editor_property("specular_scale") - SUN_SPECULAR_SCALE) < 1e-6)
+            and abs(sun.get_editor_property("specular_scale") - SUN_SPECULAR_SCALE) < 1e-6
+            and abs(sun.get_editor_property("light_source_angle") - SUN_SOURCE_ANGLE) < 1e-6)
 
 
 def main(argv):

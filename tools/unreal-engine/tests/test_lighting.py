@@ -340,7 +340,8 @@ def sun_and_weather(game, sky):
             or not weather.get_editor_property("override_reflection_method")
             or weather.get_editor_property("reflection_method") != u.ReflectionMethod.NONE
             or sky_light.get_editor_property("real_time_capture")
-            or abs(sun.get_editor_property("specular_scale") - 0.50) > 1e-6):
+            or abs(sun.get_editor_property("specular_scale") - 0.50) > 1e-6
+            or abs(sun.get_editor_property("light_source_angle")) > 1e-6):
         raise RuntimeError("The live sky does not apply the shared diffuse lighting and environment reflection rule")
     flash_light = M["site"]["sourceAmbient"]["flashLight"]
     ratio = M["site"]["sky"]["light"]["exposureClear"] / M["site"]["sky"]["light"]["exposureOvercast"]

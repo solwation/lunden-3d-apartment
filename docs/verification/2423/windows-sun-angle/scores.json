@@ -1,0 +1,138 @@
+{
+  "winter": {
+    "on": {
+      "above-balcony-door": {
+        "nativeLoss": 0.034794927005258276,
+        "overWeb": 0.9328834429323164,
+        "count": 527,
+        "responded": 278,
+        "required": true,
+        "pass": true
+      },
+      "between-patio-doors": {
+        "nativeLoss": 0.10396164210760579,
+        "overWeb": 1.0759841345576668,
+        "count": 2094,
+        "responded": 1874,
+        "required": true,
+        "pass": true
+      },
+      "left-of-patio-door": {
+        "nativeLoss": 0.0211361874958121,
+        "overWeb": 0.9412980013073756,
+        "count": 46,
+        "responded": 19,
+        "required": false,
+        "pass": false
+      }
+    },
+    "angle0.5357": {
+      "above-balcony-door": {
+        "nativeLoss": 0.030092430964858755,
+        "overWeb": 0.806805273666994,
+        "count": 527,
+        "responded": 378,
+        "required": true,
+        "pass": true
+      },
+      "between-patio-doors": {
+        "nativeLoss": 0.1003401676490643,
+        "overWeb": 1.0385025309382934,
+        "count": 2094,
+        "responded": 1995,
+        "required": true,
+        "pass": true
+      },
+      "left-of-patio-door": {
+        "nativeLoss": 0.014244387378737013,
+        "overWeb": 0.6343723707082862,
+        "count": 46,
+        "responded": 28,
+        "required": false,
+        "pass": false
+      }
+    },
+    "restore": {
+      "above-balcony-door": {
+        "nativeLoss": 0.037397904261262355,
+        "overWeb": 1.0026716159061706,
+        "count": 527,
+        "responded": 346,
+        "required": true,
+        "pass": true
+      },
+      "between-patio-doors": {
+        "nativeLoss": 0.10382185633055988,
+        "overWeb": 1.0745373771258966,
+        "count": 2094,
+        "responded": 1945,
+        "required": true,
+        "pass": true
+      },
+      "left-of-patio-door": {
+        "nativeLoss": 0.0272962213025298,
+        "overWeb": 1.2156344922851419,
+        "count": 46,
+        "responded": 29,
+        "required": false,
+        "pass": false
+      }
+    }
+  },
+  "summer": {
+    "on": {
+      "above-balcony-door": {
+        "nativeLoss": 0.05938251910431042,
+        "overWeb": 2.60082466862768,
+        "count": 51,
+        "responded": 45,
+        "required": true,
+        "pass": false
+      },
+      "between-patio-doors": {
+        "nativeLoss": 0.06012139952349421,
+        "overWeb": 1.7958694262379074,
+        "count": 66,
+        "responded": 60,
+        "required": true,
+        "pass": false
+      }
+    },
+    "angle0.5357": {
+      "above-balcony-door": {
+        "nativeLoss": 0.06073882599081119,
+        "overWeb": 2.660227948613907,
+        "count": 51,
+        "responded": 45,
+        "required": true,
+        "pass": false
+      },
+      "between-patio-doors": {
+        "nativeLoss": 0.05987067072261189,
+        "overWeb": 1.7883799767016255,
+        "count": 66,
+        "responded": 60,
+        "required": true,
+        "pass": false
+      }
+    },
+    "restore": {
+      "above-balcony-door": {
+        "nativeLoss": 0.05938251910431042,
+        "overWeb": 2.60082466862768,
+        "count": 51,
+        "responded": 45,
+        "required": true,
+        "pass": false
+      },
+      "between-patio-doors": {
+        "nativeLoss": 0.06012139952349421,
+        "overWeb": 1.7958694262379074,
+        "count": 66,
+        "responded": 60,
+        "required": true,
+        "pass": false
+      }
+    }
+  }
+}
