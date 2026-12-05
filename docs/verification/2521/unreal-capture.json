@@ -1,0 +1,116 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "export": "4811d7e404cb36aeba9a7b38fe28eb29825747b2",
+  "date": "2026-11-15",
+  "hour": 14,
+  "shots": [
+    {
+      "name": "day",
+      "hour": 14
+    },
+    {
+      "name": "evening",
+      "hour": 22
+    }
+  ],
+  "horizontalFov": 104.5049,
+  "views": {
+    "hus-a-day": {
+      "label": "A1004",
+      "eyeCm": [
+        -24.6,
+        3812.5,
+        162
+      ],
+      "hour": 14,
+      "power": 1,
+      "yaw": 172.875,
+      "pitch": -4.9622
+    },
+    "hus-b-day": {
+      "label": "B1003",
+      "eyeCm": [
+        -3227.6,
+        4482.5,
+        162
+      ],
+      "hour": 14,
+      "power": 1,
+      "yaw": -172.875,
+      "pitch": -4.9622
+    },
+    "hus-c-day": {
+      "label": "C1003",
+      "eyeCm": [
+        -6153.6,
+        2092.5,
+        162
+      ],
+      "hour": 14,
+      "power": 1,
+      "yaw": 172.875,
+      "pitch": -4.9622
+    },
+    "hus-l-day": {
+      "label": "L1101",
+      "eyeCm": [
+        -1742.4,
+        680.5,
+        487
+      ],
+      "hour": 14,
+      "power": 1,
+      "yaw": -7.125,
+      "pitch": -4.9622
+    },
+    "hus-a-evening": {
+      "label": "A1004",
+      "eyeCm": [
+        -24.6,
+        3812.5,
+        162
+      ],
+      "hour": 22,
+      "power": 1,
+      "yaw": 172.875,
+      "pitch": -4.9622
+    },
+    "hus-b-evening": {
+      "label": "B1003",
+      "eyeCm": [
+        -3227.6,
+        4482.5,
+        162
+      ],
+      "hour": 22,
+      "power": 1,
+      "yaw": -172.875,
+      "pitch": -4.9622
+    },
+    "hus-c-evening": {
+      "label": "C1003",
+      "eyeCm": [
+        -6153.6,
+        2092.5,
+        162
+      ],
+      "hour": 22,
+      "power": 1,
+      "yaw": 172.875,
+      "pitch": -4.9622
+    },
+    "hus-l-evening": {
+      "label": "L1101",
+      "eyeCm": [
+        -1742.4,
+        680.5,
+        487
+      ],
+      "hour": 22,
+      "power": 1,
+      "yaw": -7.125,
+      "pitch": -4.9622
+    }
+  }
+}

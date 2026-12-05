@@ -418,11 +418,23 @@
         },
         "stairDaylight": {
           "type": "object", "description": "Web STAIR_DAYLIGHT coefficients for the vertex-colour blend.",
-          "required": ["ambient", "gain", "knee", "shoulder", "sharp", "overcast", "tint"], "additionalProperties": false,
+          "required": ["ambient", "gain", "knee", "shoulder", "sharp", "overcast", "tint", "detail", "floors"], "additionalProperties": false,
           "properties": {
             "ambient": { "type": "number" }, "gain": { "type": "number" }, "knee": { "type": "number" },
             "shoulder": { "type": "number", "exclusiveMinimum": 0 }, "sharp": { "type": "number" },
-            "overcast": { "type": "number" }, "tint": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } }
+            "overcast": { "type": "number" }, "tint": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
+            "detail": {
+              "type": "object", "description": "#2521: the fragment detail (paint grain, wear band, polished floors) and its seeded RGBA texture (r fine, g broad) as a PNG.",
+              "required": ["amount", "wearHeight", "wearHalf", "wearAmount", "polish", "scale", "minLevel", "size", "hash", "png"], "additionalProperties": false,
+              "properties": {
+                "amount": { "type": "number" }, "wearHeight": { "type": "number" }, "wearHalf": { "type": "number", "exclusiveMinimum": 0 },
+                "wearAmount": { "type": "number" }, "polish": { "type": "number" },
+                "scale": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "exclusiveMinimum": 0 } },
+                "minLevel": { "type": "integer" }, "size": { "type": "integer", "minimum": 1 }, "hash": { "type": "string" }, "png": { "type": "string" }
+              }
+            },
+            "floors": { "type": "array", "description": "#2521: per stairwell material, its floor heights (web metres) for the wear band; a mesh's TEXCOORD_0.v is its index + 1.",
+              "items": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "number" } } }
           }
         },
         "livingWallLight": {

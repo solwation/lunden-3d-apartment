@@ -1,0 +1,274 @@
+{
+ "day/hus-a/wall": [
+  {
+   "luminance": 0.8346910914398376,
+   "ratioToWeb": 1.0,
+   "grainStd": 0.6704497460966524
+  },
+  {
+   "luminance": 0.8114751291074451,
+   "ratioToWeb": 0.9721861625570425,
+   "grainStd": 0.0011299800512354883
+  },
+  {
+   "luminance": 0.8135699023648754,
+   "ratioToWeb": 0.9746958014868372,
+   "grainStd": 0.7500689841369258
+  }
+ ],
+ "day/hus-a/wall-low": [
+  {
+   "luminance": 0.8070582017589426,
+   "ratioToWeb": 1.0,
+   "grainStd": 1.9422649862319683
+  },
+  {
+   "luminance": 0.8114750918133581,
+   "ratioToWeb": 1.0054728271700717,
+   "grainStd": 0.0016436014616157358
+  },
+  {
+   "luminance": 0.785001375482818,
+   "ratioToWeb": 0.9726700921593352,
+   "grainStd": 2.103393505708169
+  }
+ ],
+ "day/hus-b/wall": [
+  {
+   "luminance": 0.8341133267606416,
+   "ratioToWeb": 1.0,
+   "grainStd": 0.6750573307817725
+  },
+  {
+   "luminance": 0.8114662110401264,
+   "ratioToWeb": 0.9728488743748197,
+   "grainStd": 0.018453894827338866
+  },
+  {
+   "luminance": 0.8133505701032228,
+   "ratioToWeb": 0.97510799073544,
+   "grainStd": 0.7435219770312191
+  }
+ ],
+ "day/hus-b/wall-low": [
+  {
+   "luminance": 0.8084042778871696,
+   "ratioToWeb": 1.0,
+   "grainStd": 1.8119507552565077
+  },
+  {
+   "luminance": 0.8114668458601273,
+   "ratioToWeb": 1.003788411388621,
+   "grainStd": 0.017790104647787682
+  },
+  {
+   "luminance": 0.7869829168563056,
+   "ratioToWeb": 0.9735016728426394,
+   "grainStd": 1.9501155561881145
+  }
+ ],
+ "day/hus-c/wall": [
+  {
+   "luminance": 0.8538552229683148,
+   "ratioToWeb": 1.0,
+   "grainStd": 0.5907384117362119
+  },
+  {
+   "luminance": 0.8114670375710145,
+   "ratioToWeb": 0.9503567065503875,
+   "grainStd": 0.017584640772836953
+  },
+  {
+   "luminance": 0.8134719078433642,
+   "ratioToWeb": 0.9527047278758062,
+   "grainStd": 0.7438195121886186
+  }
+ ],
+ "day/hus-c/wall-low": [
+  {
+   "luminance": 0.8330294691095935,
+   "ratioToWeb": 1.0,
+   "grainStd": 1.4803875180522472
+  },
+  {
+   "luminance": 0.811464860769905,
+   "ratioToWeb": 0.9741130306437557,
+   "grainStd": 0.019942353498803456
+  },
+  {
+   "luminance": 0.7873876941930502,
+   "ratioToWeb": 0.9452098915956373,
+   "grainStd": 2.0092432524580155
+  }
+ ],
+ "day/hus-l/wall": [
+  {
+   "luminance": 0.8728074822942883,
+   "ratioToWeb": 1.0,
+   "grainStd": 0.5180862162184724
+  },
+  {
+   "luminance": 0.8399305339874668,
+   "ratioToWeb": 0.9623319586807388,
+   "grainStd": 0.6170258881380103
+  },
+  {
+   "luminance": 0.8375153571043763,
+   "ratioToWeb": 0.9595648228207875,
+   "grainStd": 0.8970103321076708
+  }
+ ],
+ "day/hus-l/wall-low": [
+  {
+   "luminance": 0.8690594497538812,
+   "ratioToWeb": 1.0,
+   "grainStd": 1.0392144328876234
+  },
+  {
+   "luminance": 0.8434018419306989,
+   "ratioToWeb": 0.9704765792139438,
+   "grainStd": 0.04501516064549334
+  },
+  {
+   "luminance": 0.8329870426077133,
+   "ratioToWeb": 0.9584925897113441,
+   "grainStd": 1.409778528832623
+  }
+ ],
+ "evening/hus-a/wall": [
+  {
+   "luminance": 0.8251569586011032,
+   "ratioToWeb": 1.0,
+   "grainStd": 0.7324310262980458
+  },
+  {
+   "luminance": 0.8114751625333686,
+   "ratioToWeb": 0.9834191593185745,
+   "grainStd": 0.0
+  },
+  {
+   "luminance": 0.805353245788042,
+   "ratioToWeb": 0.9760000656764325,
+   "grainStd": 1.003636991523476
+  }
+ ],
+ "evening/hus-a/wall-low": [
+  {
+   "luminance": 0.7948430864598321,
+   "ratioToWeb": 1.0,
+   "grainStd": 2.1556051399505716
+  },
+  {
+   "luminance": 0.8114741553210004,
+   "ratioToWeb": 1.0209237133020075,
+   "grainStd": 0.016193236878517613
+  },
+  {
+   "luminance": 0.7703118808087773,
+   "ratioToWeb": 0.9691370459541708,
+   "grainStd": 2.595683502721921
+  }
+ ],
+ "evening/hus-b/wall": [
+  {
+   "luminance": 0.8248492357350561,
+   "ratioToWeb": 1.0,
+   "grainStd": 0.7296085460529088
+  },
+  {
+   "luminance": 0.8113678887380387,
+   "ratioToWeb": 0.9836559865573451,
+   "grainStd": 0.14232915835481805
+  },
+  {
+   "luminance": 0.8050424577813475,
+   "ratioToWeb": 0.9759873961257199,
+   "grainStd": 1.0109182629551845
+  }
+ ],
+ "evening/hus-b/wall-low": [
+  {
+   "luminance": 0.796640256675746,
+   "ratioToWeb": 1.0,
+   "grainStd": 2.0121915052472272
+  },
+  {
+   "luminance": 0.8114497404294215,
+   "ratioToWeb": 1.0185899264185734,
+   "grainStd": 0.06675920689348697
+  },
+  {
+   "luminance": 0.772361543378967,
+   "ratioToWeb": 0.969523617350082,
+   "grainStd": 2.464182263328962
+  }
+ ],
+ "evening/hus-c/wall": [
+  {
+   "luminance": 0.8246069529135853,
+   "ratioToWeb": 1.0,
+   "grainStd": 0.7427725053280276
+  },
+  {
+   "luminance": 0.8114751463481846,
+   "ratioToWeb": 0.9840750717429655,
+   "grainStd": 0.0007863024056433068
+  },
+  {
+   "luminance": 0.8055077060368551,
+   "ratioToWeb": 0.9768383630416323,
+   "grainStd": 1.0097384598811352
+  }
+ ],
+ "evening/hus-c/wall-low": [
+  {
+   "luminance": 0.7962624408509015,
+   "ratioToWeb": 1.0,
+   "grainStd": 2.060952439349808
+  },
+  {
+   "luminance": 0.8114744533411176,
+   "ratioToWeb": 1.0191042697856756,
+   "grainStd": 0.01292285078697182
+  },
+  {
+   "luminance": 0.7720204549451122,
+   "ratioToWeb": 0.969555281447303,
+   "grainStd": 2.524008074522836
+  }
+ ],
+ "evening/hus-l/wall": [
+  {
+   "luminance": 0.8247458261585607,
+   "ratioToWeb": 1.0,
+   "grainStd": 0.753139676745001
+  },
+  {
+   "luminance": 0.8114745973157101,
+   "ratioToWeb": 0.9839087044493886,
+   "grainStd": 0.012271838574907188
+  },
+  {
+   "luminance": 0.805028197545232,
+   "ratioToWeb": 0.9760924784485809,
+   "grainStd": 1.0185339031545873
+  }
+ ],
+ "evening/hus-l/wall-low": [
+  {
+   "luminance": 0.8125992129788185,
+   "ratioToWeb": 1.0,
+   "grainStd": 2.0114570215342167
+  },
+  {
+   "luminance": 0.8114738344157378,
+   "ratioToWeb": 0.9986150878008418,
+   "grainStd": 0.017686699100544066
+  },
+  {
+   "luminance": 0.7911633457086876,
+   "ratioToWeb": 0.9736206152704092,
+   "grainStd": 2.4336161906180984
+  }
+ ]
+}

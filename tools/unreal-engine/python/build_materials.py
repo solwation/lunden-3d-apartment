@@ -354,6 +354,7 @@ def spec_hash(path, spec):
         parts.append(river_material.display_gain())  # follows build_lighting.EXPOSURE_BIAS, as the river (#2410)
         if spec.get("stairDaylight"):
             parts.append(stair_daylight.hlsl(spec["stairDaylight"]))
+            parts.append(stair_daylight.detail_hlsl(spec["stairDaylight"]))  # #2521 (the texture by its hash in the spec)
     if spec.get("graph") == GLTF_STRAND:
         parts.extend([unreal.SystemLibrary.get_engine_version(), screen_strand_hlsl(spec["screenStrand"])])
     if spec.get("graph") in (GLTF_VC, GLTF_LABEL, GLTF_FORWARD, GLTF_MIRROR_TINT):  # a copy of an engine material: a new engine version rebuilds it
@@ -1130,6 +1131,32 @@ def stair_daylight_vertex(m, vc, weather, data):
     return interpolator
 
 
+def stair_detail_pixel(m, color, data):
+    """#2521: the web's fragment detail on the interpolated stairwell colour (pixel stage)."""
+    texture = eal.load_asset(stair_daylight.TEXTURE)
+    if not isinstance(texture, unreal.Texture2D):
+        raise RuntimeError(f"Import {stair_daylight.TEXTURE} before building the stairwell daylight master")
+    position = mel.create_material_expression(m, unreal.MaterialExpressionWorldPosition, -700, -620)
+    uv = mel.create_material_expression(m, unreal.MaterialExpressionTextureCoordinate, -700, -540)
+    tex = mel.create_material_expression(m, unreal.MaterialExpressionTextureObject, -700, -760)
+    tex.set_editor_property("texture", texture)
+    tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    custom = mel.create_material_expression(m, unreal.MaterialExpressionCustom, -300, -560)
+    sources = {"Color": color, "WorldCm": position, "SetUV": uv, "Detail": tex}
+    pins = []
+    for name in sources:
+        pin = unreal.CustomInput()
+        pin.set_editor_property("input_name", name)
+        pins.append(pin)
+    custom.set_editor_property("inputs", pins)
+    custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    custom.set_editor_property("description", "Stairwell detail")
+    custom.set_editor_property("code", stair_daylight.detail_hlsl(data))
+    if not all(mel.connect_material_expressions(node, "", custom, pin) for pin, node in sources.items()):
+        raise RuntimeError("could not wire the stairwell detail shader")
+    return custom
+
+
 def baked_light_graph(m, spec):
     """#2431: the web's unlit, lamp-baked stairwell surfaces. three.js shows a MeshBasicMaterial colour C at its exposure
     and the game's locked exposure is that exposure x 2^EXPOSURE_BIAS, so C x 2^-EXPOSURE_BIAS renders the web's picture
@@ -1147,7 +1174,7 @@ def baked_light_graph(m, spec):
         raise RuntimeError("Run build_lighting.py before building the baked-light master (it reads MPC_LundenWeather)")
     vc = mel.create_material_expression(m, unreal.MaterialExpressionVertexColor, -700, -100)
     data = spec.get("stairDaylight")
-    color = stair_daylight_vertex(m, vc, weather, data) if data else vc
+    color = stair_detail_pixel(m, stair_daylight_vertex(m, vc, weather, data), data) if data else vc
     power = mel.create_material_expression(m, unreal.MaterialExpressionCollectionParameter, -900, 150)
     power.set_editor_property("collection", weather)
     power.set_editor_property("parameter_name", "PowerAvailable")
@@ -1183,9 +1210,19 @@ def baked_light_color_ok(m, data):
     node = mel.get_material_property_input_node(m, prop)
     if not isinstance(node, unreal.MaterialExpressionMultiply):
         return False
-    interpolators = [item for item in mel.get_inputs_for_material_expression(m, node)
-                     if isinstance(item, unreal.MaterialExpressionVertexInterpolator)]
-    if len(interpolators) != 1:
+    details = [item for item in mel.get_inputs_for_material_expression(m, node)
+               if isinstance(item, unreal.MaterialExpressionCustom)]
+    if len(details) != 1 or details[0].get_editor_property("code") != stair_daylight.detail_hlsl(data):
+        return False
+    pins = dict(zip(mel.get_material_expression_input_names(details[0]), mel.get_inputs_for_material_expression(m, details[0])))
+    tex = pins.get("Detail")
+    if (not isinstance(pins.get("WorldCm"), unreal.MaterialExpressionWorldPosition)
+            or not isinstance(pins.get("SetUV"), unreal.MaterialExpressionTextureCoordinate)
+            or not isinstance(tex, unreal.MaterialExpressionTextureObject) or not tex.get_editor_property("texture")
+            or tex.get_editor_property("texture").get_path_name().split(".")[0] != stair_daylight.TEXTURE):
+        return False
+    interpolators = [pins.get("Color")]
+    if not isinstance(interpolators[0], unreal.MaterialExpressionVertexInterpolator):
         return False
     inputs = mel.get_inputs_for_material_expression(m, interpolators[0])
     return (len(inputs) == 1 and isinstance(inputs[0], unreal.MaterialExpressionCustom)

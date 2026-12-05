@@ -3995,7 +3995,18 @@ and writes the per-vertex value to `TEXCOORD_0.u`. The importer gives these mesh
 inside a stairwell by day and adding daylight near the panes with the web's highlight shoulder. Exposure and emergency
 power still multiply the interpolated colour. Unreal uses the existing weather collection's `Daylight` and the same
 raw cloud-cover proxy as `DuskLight`, `max(Rain, Snow)`. The web can set raw cloud cover independently of precipitation.
-`import_world.py --check` validates the saved graph and mesh assignments. The fragment detail is tracked in #2521.
+`import_world.py --check` validates the saved graph and mesh assignments.
+
+**Stairwell detail (#2521).** The web's fragment step (paint grain, the hand-height wear band on walls, polished patches
+on floors and treads) follows in the same master's pixel stage. The export writes `site.stairDaylight.detail`: the
+`STAIR_DAYLIGHT` numbers and `detailTexture()`'s seeded 64² RGBA texels as a lossless PNG with their texel hash. It also
+writes `floors`, one list of storey floor heights per stairwell material (Hus L and each of A/B/C, as passed to
+`patchStairMaterial`). Each stairwell mesh carries its list as `TEXCOORD_0.v` = index + 1; the decode also accepts a
+flipped V. `import_world.py` imports `Generated/StairwellMaterials/T_LundenStairDetail` (linear, uncompressed, wrapped,
+mipmapped) when its texel hash changes. The `Stairwell detail` Custom node samples it in web metres, with the
+derivative wall mask and the same literals as the web. The web switches the detail off at its lowest quality level and
+on phones (`minLevel` 1). Unreal draws it at every `graphics.quality`, also Lägsta (*decision*, reversible: two texture
+reads per stairwell pixel, no material quality switch).
 
 **Builders and zones.** `export-scene.js` builds, after the world and the room lights, what `main.js` builds next to
 the world: the garage (`src/garage.js`, with its door and the park-level basement doors) and the four stairwells

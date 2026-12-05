@@ -38,6 +38,7 @@ import { livingWallCeilingAO, livingWestWallCeilingAO } from './export-living-wa
 import { surfaceAO } from './export-surface-ao.js';
 import { stairLampProfiles } from './export-stair-light.js';
 import { stairRise, stairRiser, N_TREADS } from '../../src/stairs.js';
+import { detailTexture } from '../../src/stairdaylight.js';
 import { hedgeTexture, hedgeProfile } from './hedge-texture.js';
 import { husLLayout } from '../../src/exterior.js';
 import { pocketable, restPose } from '../../src/holdable.js';
@@ -1021,10 +1022,26 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     return geoCache.get(k);
   };
   // a curtain or blind cloth (src/curtains.js, src/blinds.js tag the cloth with the openable it belongs to) is a textile
+  // #2521: each stairwell material's wear-band floors (src/stairdaylight.js), one set per house; the mesh carries its
+  // set as TEXCOORD_0.v = index + 1 (UV0.u is the daylight reach, #2452)
+  const stairFloorSets = [];
+  const stairFloorSet = (floors) => {
+    const set = floors.map((y) => Math.round(y * 1e4) / 1e4), key = JSON.stringify(set);
+    const i = stairFloorSets.findIndex((f) => JSON.stringify(f) === key);
+    return i < 0 ? stairFloorSets.push(set) - 1 : i;
+  };
   const meshNode = (mesh, furnish = false, material = mesh.material) => {
     const ms = Array.isArray(material) ? material : [material];
     let g = exportGeometry(mesh, ms.some((m) => m.vertexColors));
     if (!g) return null;
+    const stairFloors = ms.length === 1 ? ms[0].userData?.stairFloors : null;
+    if (stairFloors) {
+      const uv = g.getAttribute('uv');
+      if (!mesh.geometry.getAttribute('dayK') || !uv || !stairFloors.length || stairFloors.length > 6) throw Error('Invalid stair detail mesh');
+      const set = stairFloorSet(stairFloors) + 1;
+      g = g.clone();
+      for (let i = 0; i < g.getAttribute('uv').count; i++) g.getAttribute('uv').setY(i, set);
+    }
     if (mesh.name === 'silvialampan' && ms.length === 1 && ms[0].side === THREE.BackSide) g = silviaBackFaces(g);
     if (mesh.material.userData?.riverSurface) g = riverGeometry(mesh, g.clone(), mesh.material.userData.riverSurface);
     else if (mesh.geometry.getAttribute('bedMud')) g = riverBedGeometry(mesh, g); // #2441: the terrain's river-bed mud
@@ -1349,7 +1366,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   }
   if (wanted.includes('hus-l') || wanted.includes('kvarteret')) {
     const { ambient, gain, knee, cap, sharp, overcast, tint } = C.STAIR_DAYLIGHT;
-    measurements.site.stairDaylight = { ambient, gain, knee, shoulder: cap - knee, sharp, overcast, tint };
+    measurements.site.stairDaylight = { ambient, gain, knee, shoulder: cap - knee, sharp, overcast, tint, detail: stairDetail(),
+      floors: stairFloorSets };
   }
   measurements.site.parkedVehicles = {
     vehicles: [...parked.vehicles.values()].filter(v => wanted.includes(v.zone)),
@@ -1631,6 +1649,15 @@ function pngBase64(bytes, width, height, channels) {
   for (let i = 0; i < width * height; i++) for (let c = 0; c < 4; c++) img.data[i * 4 + c] = c === 3 && channels === 1 ? 255 : bytes[i * channels + (channels === 1 ? 0 : c)];
   g.putImageData(img, 0, 0);
   return canvas.toDataURL('image/png').split(',')[1];
+}
+
+/** #2521: the stairwells' fragment detail (src/stairdaylight.js): its numbers and the seeded RGBA texture (r fine grain,
+ *  g broad patches) as a lossless PNG with its texel hash. */
+function stairDetail() {
+  const S = C.STAIR_DAYLIGHT, t = detailTexture(S.texSize), data = t.image.data;
+  t.dispose();
+  return { amount: S.detailAmount, wearHeight: S.wearHeight, wearHalf: S.wearHalf, wearAmount: S.wearAmount, polish: S.polish,
+    scale: [...S.scale], minLevel: S.minLevel, size: S.texSize, hash: bytesHash(data), png: pngBase64(data, S.texSize, S.texSize, 4) };
 }
 
 /** The two minimap backgrounds, from the same room raster as src/minimap.js. Row 0 is plan north. */

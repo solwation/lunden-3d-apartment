@@ -1165,6 +1165,12 @@ def main(argv):
         if data is None:
             raise RuntimeError("Missing stair daylight coefficients: rerun export-world.mjs")
         table["materials"][stair_daylight.MATERIAL] = stair_daylight.spec(table["materials"][stair_daylight.LEGACY], data)
+        if check_only:  # #2521: the detail texture the master samples
+            if not stair_daylight.check_texture(unreal, data):
+                raise RuntimeError(f"Missing or stale {stair_daylight.TEXTURE}: run import_world.py")
+        else:
+            what = stair_daylight.build_texture(unreal, data, os.path.join(repo_root(), "unreal", "Lunden", "Saved", "stair-detail"))
+            unreal.log(f"LUNDEN_STAIR_DETAIL {stair_daylight.TEXTURE}: {what}")
     if any(entry["zone"] == "kvarteret" for entry in entries):
         site_glass.set_source(table["materials"], measurements)
     if entries:  # Generated material dependencies must exist before the zone rules load their instances.

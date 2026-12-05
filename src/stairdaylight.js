@@ -101,6 +101,7 @@ export function patchStairMaterial(mat, floors, K = S) {
   const f = (v) => v.toFixed(3);
   if (!stairDayUniforms.uTex.value) stairDayUniforms.uTex.value = detailTexture();
   const fl = Array.from({ length: 6 }, (_, i) => (i < floors.length ? floors[i] : -1000));
+  mat.userData.stairFloors = fl.slice(0, Math.min(6, floors.length)); // #2521: the wear band's floors, for the Unreal export
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, stairDayUniforms, { uFloors: { value: fl } });
     sh.vertexShader = sh.vertexShader

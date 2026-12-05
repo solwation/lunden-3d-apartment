@@ -29,7 +29,7 @@
     "unrealArchitectureShadow": { "const": true, "description": "Original Unreal only: structural A/B/C body, slab, roof or loggia rail casts sun shadow even when the web castShadow is false (#2438). Small objects retain source casting." },
     "noCollision": { "const": true, "description": "Unreal disables collision on this render mesh because explicit collision nodes define the walkable shape." },
     "castShadow": { "const": false, "description": "the web mesh casts no sun shadow (three.js castShadow false); absent = it casts. Unreal turns Cast Shadow off unless unrealArchitectureShadow explicitly overrides it (#2426, #2438)" },
-    "stairDaylight": { "const": true, "description": "Untextured stairwell bake carrying web dayK in TEXCOORD_0.u." },
+    "stairDaylight": { "const": true, "description": "Untextured stairwell bake carrying web dayK in TEXCOORD_0.u and its stairDaylight.floors set index + 1 in TEXCOORD_0.v (#2521)." },
     "patioStringBulb": { "type": "boolean", "description": "Fence bulb using the shared unlit material driven by the patio dusk light." },
     "seasonal": {
       "type": "object", "required": ["what", "from", "to"], "additionalProperties": false,
