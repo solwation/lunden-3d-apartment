@@ -1120,7 +1120,10 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
 
   | Key | Values | Effect |
   | --- | --- | --- |
-  | `graphics.quality` | 0–4 = Lägsta, Låg, Medel, Hög, Ultra (`QUALITY.names`) | Unreal overall scalability Low … Cinematic; absent: the engine's own level. No Auto mode (decided) |
+  | `graphics.mode` | `auto`/`manual` (#2525) | absent: `manual` when `graphics.quality` is saved (older saves keep their level), else Auto, like the web's default |
+  | `graphics.quality` | 0–4 = Lägsta, Låg, Medel, Hög, Ultra (`QUALITY.names`) | the manual level: Unreal overall scalability Low … Cinematic; absent: the engine's own level. Auto never writes it |
+  | `graphics.auto` | 0–3 | the level Auto chose last, applied at the next start in Auto (written by Auto only; absent: the engine's level, at most Hög) |
+  | `graphics.fps` | `60`/`30` (default 60) | Auto's frame target: its budget is 1/target s. A load budget, not a cap (the web's `lunden.quality.fps`) |
   | `graphics.resolution` | `WxH` | `GameUserSettings` screen resolution; the button steps through the monitor's full-screen modes (else the convenient window sizes) |
   | `hud.fps` | `true`/`false` (default true, the web always shows it) | the FPS text, 0.5 s windows (`HUD_FPS.everyMs`) |
   | `mouse.sensitivity` | factor 0.25–3 (default 1) | `BP_LundenPlayer.LookDegrees` = the export's `mouseSens` in degrees × factor (*assumption*: the web has no speed setting) |
@@ -1128,6 +1131,19 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   | one key per `volumes` row | 0–1 (default 1) | a SoundMix override in `SM_LundenVolumes` for the row's sound class and its children |
 
   The game also keeps Unreal's own `GameUserSettings.ini`, but the save slot is the source: every start re-applies it.
+- **Auto graphics and frame target (#2525).** Grafiknivå cycles Auto, Lägsta, Låg, Medel, Hög, Ultra (the web's radio
+  row in `src/qualitysetting.js`) and shows "Auto (just nu Hög)" in Auto; Bildmål toggles 60/30 FPS. Auto uses the
+  engine's own overall scalability levels and stays within Lägsta–Hög (Ultra is a manual choice, as #1512).
+  `WBP_LundenHud.UpdateAutoQuality` runs on the HUD tick while Auto is on and the game is not paused (the menu pauses):
+  it ports `src/quality.js` with `QUALITY.auto`'s numbers (`AUTO` in `build_ui.py`): 1 s windows after a 0.6 s
+  settle; a window is over at mean > 1.3 × budget or ≥ 20 % hitches (≥ 3 × budget); two over windows step down and
+  block steps up for 20 s; five headroom windows (mean ≤ 1.1 × budget, no hitch) start a trial one level up that is
+  kept after three headroom windows and otherwise reverted with a 60 s backoff (doubling to 600 s); frames over 0.25 s
+  are stalls and only restart the window. **Deviations:** the mean replaces the web's median (Blueprint has no float
+  sort; stalls are excluded instead), and there is one knob, so the web's CPU/GPU step kinds and response check are not
+  ported. Under automation (`BFL_LundenSettings.Automated`, the start menu's `SUPPRESS` words) the regulator stays
+  idle and the start level is not capped, so other tests and captures keep their own scalability level; `test_ui`
+  turns it on with `SetAutoLive` and feeds synthetic frame times.
 - **Compass** (`WBP_LundenHud`, top right, 64 px). Bearing = `PlanNorth` + 90 + control yaw, normalised to 0–360: the
   web's `DAY.planNorth − yaw` with the web yaw = −90 − Unreal yaw (`coordinates.mjs`). `PlanNorth` is the export's
   `site.planNorthDeg`. The rose (red north needle) turns by −bearing and the upright letters N, Ö, S, V sit at
@@ -1167,7 +1183,7 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   (`OnKeyDown`). Build order: `build_gamepad.py`, `build_player.py`, `build_ui.py` (two runs). `test_gamepad` injects the
   pad keys; the menu's navigation needs a real pad and is not tested.
 - **Remaining G08 work:** inventory bar (#2337), the web's player switch (#2336), presence (#2349)
-  and leaderboard (#2343) on the start screen, auto graphics and the 30/60 FPS target (#2525), and compass visibility
+  and leaderboard (#2343) on the start screen, and compass visibility
   during calendar events (#2359). Touch remains part of the web UI. Chat is tracked with multiplayer in #2293.
 
 ```text

@@ -1,0 +1,185 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "graphicsChoice": {
+    "start": [
+      "missing",
+      "missing",
+      "missing"
+    ],
+    "startLabels": {
+      "BtnQualityLabel": "Grafiknivå: Auto (just nu Lägsta)",
+      "BtnTargetLabel": "Bildmål: 60 FPS"
+    },
+    "firstClick": [
+      "manual",
+      "0",
+      0
+    ],
+    "cycle": [
+      [
+        "manual",
+        "2",
+        2,
+        "Grafiknivå: Medel"
+      ],
+      [
+        "manual",
+        "3",
+        3,
+        "Grafiknivå: Hög"
+      ],
+      [
+        "manual",
+        "4",
+        4,
+        "Grafiknivå: Ultra"
+      ],
+      [
+        "auto",
+        "4",
+        4,
+        "Grafiknivå: Auto (just nu Ultra)"
+      ],
+      [
+        "manual",
+        "0",
+        0,
+        "Grafiknivå: Lägsta"
+      ],
+      [
+        "manual",
+        "1",
+        1,
+        "Grafiknivå: Låg"
+      ]
+    ]
+  },
+  "autoRegulator": {
+    "start60": {
+      "level": 2,
+      "autoLevel": 2,
+      "saved": "2",
+      "lastMs": 0.0,
+      "trial": 0,
+      "backoff": 0.0,
+      "steps": 1,
+      "target": "missing"
+    },
+    "slow30msAt60": {
+      "level": 1,
+      "autoLevel": 1,
+      "saved": "1",
+      "lastMs": 30.0,
+      "trial": 0,
+      "backoff": 0.0,
+      "steps": 2,
+      "target": "missing"
+    },
+    "mid25msAt30": {
+      "level": 2,
+      "autoLevel": 2,
+      "saved": "2",
+      "lastMs": 25.0,
+      "trial": 0,
+      "backoff": 0.0,
+      "steps": 3,
+      "target": "30"
+    },
+    "mid25msAt60": {
+      "level": 1,
+      "autoLevel": 1,
+      "saved": "1",
+      "lastMs": 25.0,
+      "trial": 0,
+      "backoff": 0.0,
+      "steps": 4,
+      "target": "60"
+    },
+    "fast10msAt60": {
+      "level": 2,
+      "autoLevel": 2,
+      "saved": "2",
+      "lastMs": 10.0,
+      "trial": 2,
+      "backoff": 0.0,
+      "steps": 5,
+      "target": "60"
+    },
+    "trialFails": {
+      "level": 1,
+      "autoLevel": 1,
+      "saved": "1",
+      "lastMs": 30.0,
+      "trial": 0,
+      "backoff": 58.32,
+      "steps": 6,
+      "target": "60"
+    },
+    "stalls": {
+      "level": 1,
+      "autoLevel": 1,
+      "saved": "1",
+      "lastMs": 30.0,
+      "trial": 0,
+      "backoff": 55.32,
+      "steps": 6,
+      "target": "60"
+    },
+    "manualSlow": {
+      "level": 0,
+      "autoLevel": 0,
+      "saved": "1",
+      "lastMs": 30.0,
+      "trial": 0,
+      "backoff": 0.0,
+      "steps": 6,
+      "target": "60"
+    },
+    "manualOn": false
+  },
+  "settings": {
+    "quality": 1,
+    "saved": {
+      "graphics.mode": "manual",
+      "graphics.quality": "1",
+      "graphics.fps": "30",
+      "graphics.resolution": "1280x720",
+      "hud.fps": "false",
+      "hud.map": "true",
+      "mouse.sensitivity": "2.0",
+      "mouse.invertY": "true",
+      "audio.master": "0.4",
+      "audio.music": "0.65",
+      "audio.effects": "missing"
+    },
+    "labels": {
+      "BtnQualityLabel": "Grafiknivå: Låg",
+      "BtnTargetLabel": "Bildmål: 30 FPS",
+      "BtnResolutionLabel": "Upplösning: 1280x720",
+      "BtnFpsLabel": "Visa bildfrekvens: AV",
+      "BtnMapLabel": "Visa minikarta: PÅ",
+      "SensLabel": "Musens känslighet: 2,00×",
+      "BtnInvertLabel": "Invertera musens höjdled: PÅ",
+      "VolumeLabel0": "Huvudvolym: 40 %",
+      "VolumeLabel1": "Musik: 65 %",
+      "VolumeLabel2": "Ljudeffekter: 100 %"
+    }
+  },
+  "restart": {
+    "quality": 1,
+    "autoOn": false,
+    "autoBudget": 0.03333333333333333,
+    "labels": {
+      "BtnQualityLabel": "Grafiknivå: Låg",
+      "BtnTargetLabel": "Bildmål: 30 FPS",
+      "BtnResolutionLabel": "Upplösning: 1280x720",
+      "BtnFpsLabel": "Visa bildfrekvens: AV",
+      "BtnMapLabel": "Visa minikarta: PÅ",
+      "SensLabel": "Musens känslighet: 2,00×",
+      "BtnInvertLabel": "Invertera musens höjdled: PÅ",
+      "VolumeLabel0": "Huvudvolym: 40 %",
+      "VolumeLabel1": "Musik: 65 %",
+      "VolumeLabel2": "Ljudeffekter: 100 %"
+    }
+  }
+}

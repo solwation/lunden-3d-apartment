@@ -16,7 +16,7 @@ Assets (one owner, #2286):
                          PlanNorth is the export's site.planNorthDeg. The minimap starts from hud.map; K toggles the
                          current view without changing the saved setting, like the web's in-memory map pin.
   UI/WBP_LundenMenu      Start and pause menu (Spela / Fortsätt, name, Inställningar, extension buttons, Avsluta) and
-                         the settings page (graphics level, resolution, frame rate, mouse speed, inverted mouse,
+                         the settings page (graphics level or Auto, frame target, resolution, frame rate, mouse speed, inverted mouse,
                          one slider per volume row). Open(Start) pauses the game and gives the menu the mouse and
                          keyboard; Close() saves the name and gives control back. Esc (OnKeyDown) goes back one step.
   UI/BPC_LundenUI        ActorComponent on BP_LundenPlayerController (player-extensions.json row UI): creates both
@@ -28,7 +28,9 @@ Assets (one owner, #2286):
                          negated, priority 1)
 
 Settings keys in the save slot (strings, BFL_LundenSave.SetSetting writes at once):
-  graphics.quality 0..4 (Lägsta, Låg, Medel, Hög, Ultra = Unreal scalability Low..Cinematic), graphics.resolution "WxH",
+  graphics.mode auto/manual (#2525; absent: manual when graphics.quality is saved, else auto), graphics.quality 0..4
+  (the manual level: Lägsta, Låg, Medel, Hög, Ultra = Unreal scalability Low..Cinematic), graphics.auto 0..3 (the level
+  Auto chose last; written by Auto only), graphics.fps 30/60 (Auto's frame target, default 60), graphics.resolution "WxH",
   hud.fps true/false (default true), hud.map true/false (default false), mouse.sensitivity (factor of the web's look speed,
   default 1), mouse.invertY true/false, and one key per ui-extensions.json `volumes` row (0..1, default 1).
 
@@ -88,6 +90,15 @@ BLUEPRINTS = (LIBRARY, HUD, MENU, COMPONENT)
 STAMP = REPO / "unreal/Lunden/Content/Lunden/UI/build-stamp.json"  # the inputs' hash, readable without loading assets
 
 QUALITY_NAMES = ["Lägsta", "Låg", "Medel", "Hög", "Ultra"]  # src/config.js QUALITY.names, index = Unreal scalability
+AUTO_TOP = 3  # #2525: Auto stays within Lägsta..Hög; Ultra (Cinematic) is a manual choice only (src/quality.js `max`, #1512)
+FPS_TARGETS = (60, 30)  # #2525: the saved frame target, default first (src/quality.js `target`)
+# #2525: Auto's regulator, src/config.js QUALITY.auto (all *guess* there too; relative to the target's budget 1/fps s).
+# Unreal differences: the window is judged by its MEAN frame time with single frames over IGNORE_OVER left out (Blueprint
+# has no float sort for the web's median), and there is one knob (overall scalability), so the web's CPU/GPU step kinds
+# and its response check are not ported. A failed trial blocks the next step up for BACKOFF s, doubling to BACKOFF_MAX.
+AUTO = {"window": 1.0, "over": 1.3, "hitch": 3.0, "hitchShare": 0.2, "downAfter": 2, "headroom": 1.1, "upAfter": 5,
+        "blocked": 20.0, "settle": 0.6, "trialWindows": 3, "backoff": 60.0, "backoffMax": 600.0}
+IGNORE_OVER = 0.25  # s: a longer frame is a stall (loading, a pause), not a frame rate: src/config.js QUALITY.ignoreOver
 PROMPT_EVERY = 0.1  # seconds between interaction traces while playing
 FPS_EVERY = 0.5  # seconds per frame-rate window: src/config.js HUD_FPS.everyMs
 SENSITIVITY = (0.25, 3.0, 0.05)  # mouse speed factor slider min, max, step (assumption: the web has no such setting)
@@ -571,6 +582,50 @@ def library(values, extensions):
         name = select_string(g, same, label, name)
     g.ret(result, Name=name)
 
+    # #2525 Automated() -> Quiet: the command lines that get no start menu (SUPPRESS) also get no running Auto regulator
+    # and no Auto clamp, so other areas' PIE tests and captures keep the scalability level they set themselves.
+    g, _, result = function(bp, "Automated", outputs=[("Quiet", BOOL)], pure=True)
+    line = g.pure("KismetSystemLibrary:GetCommandLine")
+    quiet = None
+    for word in SUPPRESS:
+        hit = g.pure("KismetStringLibrary:Contains", SearchIn=line, Substring=word, bUseCase=False, bSearchFromEnd=False)
+        quiet = hit if quiet is None else g.pure("KismetMathLibrary:BooleanOR", A=quiet, B=hit)
+    g.ret(result, Quiet=quiet)
+
+    # #2525 AutoGraphics() -> Auto: graphics.mode "auto", or no mode and no saved manual level (an older save with a
+    # graphics.quality keeps its manual level; a new player starts in Auto like the web)
+    g, _, result = function(bp, "AutoGraphics", outputs=[("Auto", BOOL)], pure=True)
+    mode = g.call(save_lib + ":GetSetting")
+    g.step(mode)
+    feed(mode, "Key", "graphics.mode")
+    feed(mode, "Default", "")
+    manual = g.call(save_lib + ":GetSetting")
+    g.step(manual)
+    feed(manual, "Key", "graphics.quality")
+    feed(manual, "Default", "")
+    unset = g.pure("KismetMathLibrary:BooleanAND",
+                   A=g.pure("KismetStringLibrary:NotEqual_StrStr", A=out(mode, "Value"), B="manual"),
+                   B=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=out(manual, "Value"), B=""))
+    g.ret(result, Auto=g.pure("KismetMathLibrary:BooleanOR", A=unset,
+                              B=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=out(mode, "Value"), B="auto")))
+
+    # #2525 TargetFps() -> Fps: the saved frame target, 30 or else 60
+    g, _, result = function(bp, "TargetFps", outputs=[("Fps", INT)], pure=True)
+    fps = g.call(lib + ":ReadNumber")
+    feed(fps, "Key", "graphics.fps")
+    feed(fps, "Default", str(float(FPS_TARGETS[0])))
+    thirty = g.pure("KismetMathLibrary:EqualEqual_IntInt", A=g.pure("KismetMathLibrary:Round", A=out(fps, "Value")),
+                    B=FPS_TARGETS[1])
+    g.ret(result, Fps=g.pure("KismetMathLibrary:SelectInt", A=FPS_TARGETS[1], B=FPS_TARGETS[0], bPickA=thirty))
+
+    # #2525 ApplyQualityLevel(Level): one Auto step, the engine's own overall scalability level, without touching the
+    # resolution or the window
+    g, p, _ = function(bp, "ApplyQualityLevel", [("Level", INT)])
+    gus = g.pure("GameUserSettings:GetGameUserSettings")
+    g.run("GameUserSettings:SetOverallScalabilityLevel", target=gus,
+          Value=g.pure("KismetMathLibrary:Clamp", Value=p["Level"], Min=0, Max=len(QUALITY_NAMES) - 1))
+    g.run("GameUserSettings:ApplyNonResolutionSettings", target=gus)
+
     g, p, result = function(bp, "ResolutionText", [("Resolution", point)], [("Text", STRING)], pure=True)
     split = g.named("Utilities|Struct|BreakIntPoint")
     link(p["Resolution"], either(split, ("IntPoint", "InIntPoint"), BP.find_input_pin))
@@ -629,15 +684,21 @@ def library(values, extensions):
     windowed.x, windowed.y = g.x, 550
     windowed.run("GameUserSettings:SetFullscreenMode", target=gus, InFullscreenMode="Windowed")
 
-    # ApplyGraphics(): the saved scalability level (else the current one) and the saved resolution, applied at once
+    # ApplyGraphics(): the saved scalability level (else the current one) and the saved resolution, applied at once.
+    # #2525: in Auto the level is the one Auto chose last (graphics.auto), at most AUTO_TOP outside automation; in manual
+    # mode the saved manual level (graphics.quality).
     g, _, _ = function(bp, "ApplyGraphics")
     gus = g.pure("GameUserSettings:GetGameUserSettings")
     current = g.pure("GameUserSettings:GetOverallScalabilityLevel", target=gus)
+    auto = g.call(lib + ":AutoGraphics")
     level = g.call(lib + ":ReadNumber")
-    feed(level, "Key", "graphics.quality")
+    feed(level, "Key", select_string(g, out(auto, "Auto"), "graphics.auto", "graphics.quality"))
     feed(level, "Default", g.pure("KismetMathLibrary:Conv_IntToDouble", InInt=current))
+    capped = g.pure("KismetMathLibrary:BooleanAND", A=out(auto, "Auto"),
+                    B=g.pure("KismetMathLibrary:Not_PreBool", A=g.pure(lib + ":Automated", result="Quiet")))
+    top = g.pure("KismetMathLibrary:SelectInt", A=AUTO_TOP, B=len(QUALITY_NAMES) - 1, bPickA=capped)
     clamped = g.pure("KismetMathLibrary:Clamp", Value=g.pure("KismetMathLibrary:Round", A=out(level, "Value")), Min=0,
-                     Max=len(QUALITY_NAMES) - 1)
+                     Max=top)
     g.run("GameUserSettings:SetOverallScalabilityLevel", target=gus, Value=clamped)
     stored = g.call(save_lib + ":GetSetting")
     g.step(stored)
@@ -1065,6 +1126,143 @@ def visitor_count(wbp):
 
 
 
+def auto_quality(wbp):
+    """#2525: Auto's regulator on the HUD (it ticks with the game; src/quality.js `update`/`judge`, simplified as AUTO
+    says). AutoOn = Auto mode; AutoLive = not under automation (tests set it to feed their own frames). The level moves
+    only through AutoStep, which saves it as graphics.auto and applies the engine's scalability level."""
+    variables(wbp, {"AutoOn": BOOL, "AutoLive": BOOL, "AutoBudget": REAL, "AutoLevel": INT, "AutoWindow": REAL,
+                    "AutoFrames": INT, "AutoSum": REAL, "AutoHitches": INT, "AutoOver": INT, "AutoRoom": INT,
+                    "AutoSettle": REAL, "AutoBlocked": REAL, "AutoBackoff": REAL, "AutoBackoffNext": REAL,
+                    "AutoTrial": INT, "AutoTrialFrom": INT, "AutoLastMs": REAL, "AutoLastOver": BOOL,
+                    "AutoLastRoom": BOOL, "AutoSteps": INT})
+    me = class_path(HUD)
+    lib = class_path(LIBRARY)
+    save_lib = class_path(SAVE_LIBRARY)
+    M = "KismetMathLibrary:"
+
+    def add(g, a, b, kind="DoubleDouble"):
+        return g.pure(M + "Add_" + kind, A=a, B=b)
+
+    # ClearAutoWindow(): forget the window in progress; the next `settle` s are not judged (after a step or a pause)
+    g, _, _ = function(wbp, "ClearAutoWindow")
+    for name, zero in (("AutoWindow", "0.0"), ("AutoFrames", 0), ("AutoSum", "0.0"), ("AutoHitches", 0)):
+        g.set(name, zero)
+    g.set("AutoSettle", AUTO["settle"])
+
+    # ResetAuto(): mode, target and level from the save and the engine (at start, after a mode or target change)
+    g, _, _ = function(wbp, "ResetAuto")
+    g.set("AutoOn", g.pure(lib + ":AutoGraphics", result="Auto"))
+    g.set("AutoLive", g.pure(M + "Not_PreBool", A=g.pure(lib + ":Automated", result="Quiet")))
+    fps = g.pure(M + "Conv_IntToDouble", InInt=g.pure(lib + ":TargetFps", result="Fps"))
+    g.set("AutoBudget", g.pure(M + "Divide_DoubleDouble", A="1.0", B=fps))
+    level = g.pure("GameUserSettings:GetOverallScalabilityLevel", target=g.pure("GameUserSettings:GetGameUserSettings"))
+    g.set("AutoLevel", g.pure(M + "Clamp", Value=level, Min=0, Max=AUTO_TOP))
+    for name, zero in (("AutoOver", 0), ("AutoRoom", 0), ("AutoTrial", 0), ("AutoBlocked", "0.0"), ("AutoBackoff", "0.0")):
+        g.set(name, zero)
+    g.set("AutoBackoffNext", AUTO["backoff"])
+    g.run(me + ":ClearAutoWindow")
+
+    # SetAutoLive(Live): lets a test run the regulator under automation (Python cannot set a widget variable)
+    g, p, _ = function(wbp, "SetAutoLive", [("Live", BOOL)])
+    g.set("AutoLive", p["Live"])
+
+    # AutoStep(Level): move to a level, save it as Auto's own and apply it
+    g, p, _ = function(wbp, "AutoStep", [("Level", INT)])
+    g.set("AutoLevel", g.pure(M + "Clamp", Value=p["Level"], Min=0, Max=AUTO_TOP))
+    put = g.call(save_lib + ":SetSetting")
+    g.step(put)
+    feed(put, "Key", "graphics.auto")
+    feed(put, "Value", g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.get("AutoLevel")))
+    g.run(lib + ":ApplyQualityLevel", Level=g.get("AutoLevel"))
+    g.set("AutoSteps", add(g, g.get("AutoSteps"), 1, "IntInt"))
+    g.set("AutoOver", 0)
+    g.set("AutoRoom", 0)
+    g.run(me + ":ClearAutoWindow")
+
+    # JudgeTrial(): a step up is kept only when `trialWindows` windows in a row have headroom; else back, and no new
+    # trial for AutoBackoff s (doubling)
+    g, _, _ = function(wbp, "JudgeTrial")
+    failed = g.pure(M + "BooleanOR", A=g.get("AutoLastOver"), B=g.pure(M + "Not_PreBool", A=g.get("AutoLastRoom")))
+    passed = g.branch(failed)
+    g.set("AutoTrial", 0)
+    g.set("AutoBackoff", g.get("AutoBackoffNext"))
+    g.set("AutoBackoffNext", g.pure(M + "FMin", A=g.pure(M + "Multiply_DoubleDouble", A=g.get("AutoBackoffNext"), B="2.0"),
+                                    B=AUTO["backoffMax"]))
+    g.run(me + ":AutoStep", Level=g.get("AutoTrialFrom"))
+    side = Graph(g.g, passed)
+    side.x, side.y = g.x, 500
+    side.set("AutoTrial", side.pure(M + "Subtract_IntInt", A=side.get("AutoTrial"), B=1))
+
+    # JudgeSteady(): `downAfter` over windows in a row step down (and block steps up for `blocked` s); `upAfter`
+    # headroom windows in a row start a trial one level up
+    g, _, _ = function(wbp, "JudgeSteady")
+    g.set("AutoOver", g.pure(M + "SelectInt", A=add(g, g.get("AutoOver"), 1, "IntInt"), B=0, bPickA=g.get("AutoLastOver")))
+    g.set("AutoRoom", g.pure(M + "SelectInt", A=add(g, g.get("AutoRoom"), 1, "IntInt"), B=0, bPickA=g.get("AutoLastRoom")))
+    down = g.pure(M + "BooleanAND", A=g.pure(M + "GreaterEqual_IntInt", A=g.get("AutoOver"), B=AUTO["downAfter"]),
+                  B=g.pure(M + "Greater_IntInt", A=g.get("AutoLevel"), B=0))
+    no_down = g.branch(down)
+    g.run(me + ":AutoStep", Level=g.pure(M + "Subtract_IntInt", A=g.get("AutoLevel"), B=1))
+    g.set("AutoBlocked", AUTO["blocked"])
+    up = Graph(g.g, no_down)
+    up.x, up.y = g.x, 600
+    ready = up.pure(M + "BooleanAND",
+                    A=up.pure(M + "BooleanAND", A=up.pure(M + "GreaterEqual_IntInt", A=up.get("AutoRoom"), B=AUTO["upAfter"]),
+                              B=up.pure(M + "Less_IntInt", A=up.get("AutoLevel"), B=AUTO_TOP)),
+                    B=up.pure(M + "BooleanAND", A=up.pure(M + "LessEqual_DoubleDouble", A=up.get("AutoBlocked"), B="0.0"),
+                              B=up.pure(M + "LessEqual_DoubleDouble", A=up.get("AutoBackoff"), B="0.0")))
+    up.branch(ready)
+    up.set("AutoTrialFrom", up.get("AutoLevel"))
+    up.run(me + ":AutoStep", Level=add(up, up.get("AutoLevel"), 1, "IntInt"))
+    up.set("AutoTrial", AUTO["trialWindows"])
+
+    # JudgeAuto(): one finished window: its mean frame time and hitch share against the target's budget
+    g, _, _ = function(wbp, "JudgeAuto")
+    frames = g.pure(M + "Conv_IntToDouble", InInt=g.get("AutoFrames"))
+    mean = g.pure(M + "Divide_DoubleDouble", A=g.get("AutoSum"), B=frames)
+    share = g.pure(M + "Divide_DoubleDouble", A=g.pure(M + "Conv_IntToDouble", InInt=g.get("AutoHitches")), B=frames)
+    budget = g.get("AutoBudget")
+    g.set("AutoLastMs", g.pure(M + "Multiply_DoubleDouble", A=mean, B="1000.0"))
+    over = g.pure(M + "BooleanOR",
+                  A=g.pure(M + "Greater_DoubleDouble", A=mean, B=g.pure(M + "Multiply_DoubleDouble", A=budget, B=AUTO["over"])),
+                  B=g.pure(M + "GreaterEqual_DoubleDouble", A=share, B=AUTO["hitchShare"]))
+    g.set("AutoLastOver", over)
+    room = g.pure(M + "BooleanAND",
+                  A=g.pure(M + "LessEqual_DoubleDouble", A=mean, B=g.pure(M + "Multiply_DoubleDouble", A=budget, B=AUTO["headroom"])),
+                  B=g.pure(M + "EqualEqual_IntInt", A=g.get("AutoHitches"), B=0))
+    g.set("AutoLastRoom", room)
+    for name, zero in (("AutoWindow", "0.0"), ("AutoFrames", 0), ("AutoSum", "0.0"), ("AutoHitches", 0)):
+        g.set(name, zero)
+    steady = g.branch(g.pure(M + "Greater_IntInt", A=g.get("AutoTrial"), B=0))
+    g.run(me + ":JudgeTrial")
+    side = Graph(g.g, steady)
+    side.x, side.y = g.x, 500
+    side.run(me + ":JudgeSteady")
+
+    # UpdateAutoQuality(Delta): every frame while Auto runs and the game is not paused (the menu pauses it)
+    g, p, _ = function(wbp, "UpdateAutoQuality", [("Delta", REAL)])
+    g.branch(g.pure(M + "BooleanAND", A=g.get("AutoOn"), B=g.get("AutoLive")))
+    for name in ("AutoBlocked", "AutoBackoff"):
+        g.set(name, g.pure(M + "FMax", A=g.pure(M + "Subtract_DoubleDouble", A=g.get(name), B=p["Delta"]), B="0.0"))
+    paused = g.branch(g.pure(M + "Not_PreBool", A=g.pure("GameplayStatics:IsGamePaused")))
+    stall = g.branch(g.pure(M + "LessEqual_DoubleDouble", A=p["Delta"], B=IGNORE_OVER))
+    clear = Graph(g.g, paused)
+    clear.x, clear.y = g.x, 500
+    clear_call = clear.run(me + ":ClearAutoWindow")
+    link(stall, inp(clear_call, "execute"))
+    settling = g.branch(g.pure(M + "LessEqual_DoubleDouble", A=g.get("AutoSettle"), B="0.0"))
+    wait = Graph(g.g, settling)
+    wait.x, wait.y = g.x, 800
+    wait.set("AutoSettle", wait.pure(M + "Subtract_DoubleDouble", A=wait.get("AutoSettle"), B=p["Delta"]))
+    g.set("AutoFrames", add(g, g.get("AutoFrames"), 1, "IntInt"))
+    g.set("AutoSum", add(g, g.get("AutoSum"), p["Delta"]))
+    hitch = g.pure(M + "GreaterEqual_DoubleDouble", A=p["Delta"],
+                   B=g.pure(M + "Multiply_DoubleDouble", A=g.get("AutoBudget"), B=AUTO["hitch"]))
+    g.set("AutoHitches", add(g, g.get("AutoHitches"), g.pure(M + "Conv_BoolToInt", InBool=hitch), "IntInt"))
+    g.set("AutoWindow", add(g, g.get("AutoWindow"), p["Delta"]))
+    g.branch(g.pure(M + "GreaterEqual_DoubleDouble", A=g.get("AutoWindow"), B=AUTO["window"]))
+    g.run(me + ":JudgeAuto")
+
+
 def hud(values, maps):
     wbp = widget_blueprint(HUD)
     tree = Tree(wbp)
@@ -1127,6 +1325,7 @@ def hud(values, maps):
                     "FpsEvery": REAL, "FpsValue": INT, "LetterRadius": REAL, "VisitorsElapsed": REAL, "VisitorsCount": INT})
     me = class_path(HUD)
     lib = class_path(LIBRARY)
+    auto_quality(wbp)
 
     # UpdateCompass(): bearing clockwise from true north, as src/compass.js; the rose turns by -bearing and the upright
     # letters sit at (sin, -cos)(cardinal - bearing) x LetterRadius from the centre
@@ -1218,6 +1417,7 @@ def hud(values, maps):
     tick = event(ev, wbp, "AddEvent|UserInterface|EventTick", "Tick", 600)
     ev.run(me + ":UpdateCompass")
     ev.run(me + ":UpdateFps", Delta=out(tick, "InDeltaTime"))
+    ev.run(me + ":UpdateAutoQuality", Delta=out(tick, "InDeltaTime"))
     ev.run(me + ":UpdateVisitors", Delta=out(tick, "InDeltaTime"))
     ev.run(me + ":UpdateUsePrompt", Delta=out(tick, "InDeltaTime"))
     ev.run(me + ":UpdateMinimap", Delta=out(tick, "InDeltaTime"))
@@ -1329,6 +1529,7 @@ def menu(extensions, privacy):
 
     section("GraphicsTitle", "Grafik")
     tree.button("BtnQuality", "SettingsPage", "Grafiknivå")
+    tree.button("BtnTarget", "SettingsPage", "Bildmål")
     tree.button("BtnResolution", "SettingsPage", "Upplösning")
     tree.button("BtnFps", "SettingsPage", "Visa bildfrekvens")
     tree.button("BtnMap", "SettingsPage", "Visa minikarta")
@@ -1384,7 +1585,11 @@ def menu(extensions, privacy):
     level = g.pure("GameUserSettings:GetOverallScalabilityLevel", target=gus(g))
     quality = g.call(lib + ":QualityName")
     feed(quality, "Level", level)
-    set_label(g, "BtnQualityLabel", concat(g, "Grafiknivå: ", out(quality, "Name")))
+    auto = g.pure(lib + ":AutoGraphics", result="Auto")  # #2525: "Auto (just nu Hög)" or the manual level
+    set_label(g, "BtnQualityLabel", concat(g, "Grafiknivå: ", select_string(
+        g, auto, concat(g, "Auto (just nu ", out(quality, "Name"), ")"), out(quality, "Name"))))
+    target = g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.pure(lib + ":TargetFps", result="Fps"))
+    set_label(g, "BtnTargetLabel", concat(g, "Bildmål: ", target, " FPS"))
     res = g.call(lib + ":ResolutionText")
     feed(res, "Resolution", g.pure("GameUserSettings:GetScreenResolution", target=gus(g)))
     set_label(g, "BtnResolutionLabel", concat(g, "Upplösning: ", out(res, "Text")))
@@ -1500,11 +1705,33 @@ def menu(extensions, privacy):
     h.x, h.y = g.x, 400
     h.run(me + ":Close")
 
+    # CycleQuality(): Auto, Lägsta, Låg, Medel, Hög, Ultra, Auto ... (#2525; the web's radio row in the same order).
+    # Auto keeps its own last level (graphics.auto); a manual choice keeps graphics.quality and Auto never moves it.
     g, _, _ = function(wbp, "CycleQuality")
     level = g.pure("GameUserSettings:GetOverallScalabilityLevel", target=gus(g))
-    nxt = g.pure("KismetMathLibrary:Percent_IntInt", A=g.pure("KismetMathLibrary:Add_IntInt", A=level, B=1), B=len(QUALITY_NAMES))
-    store(g, "graphics.quality", g.pure("KismetStringLibrary:Conv_IntToString", InInt=nxt))
-    g.run(lib + ":ApplyGraphics")
+    was_manual = g.branch(g.pure(lib + ":AutoGraphics", result="Auto"))
+    store(g, "graphics.mode", "manual")
+    store(g, "graphics.quality", "0")
+    apply = g.run(lib + ":ApplyGraphics")
+    g.run(hud_class + ":ResetAuto", target=g.get("Hud"))
+    g.run(me + ":RefreshLabels")
+    m = Graph(g.g, was_manual)
+    m.x, m.y = 300, 500
+    step_up = m.branch(m.pure("KismetMathLibrary:GreaterEqual_IntInt", A=level, B=len(QUALITY_NAMES) - 1))
+    store(m, "graphics.mode", "auto")
+    link(m.exec, inp(apply, "execute"))
+    n = Graph(g.g, step_up)
+    n.x, n.y = 600, 900
+    store(n, "graphics.mode", "manual")
+    store(n, "graphics.quality", n.pure("KismetStringLibrary:Conv_IntToString",
+                                         InInt=n.pure("KismetMathLibrary:Add_IntInt", A=level, B=1)))
+    link(n.exec, inp(apply, "execute"))
+
+    # ToggleTarget(): the saved 60/30 FPS target; Auto starts measuring again against the new budget
+    g, _, _ = function(wbp, "ToggleTarget")
+    sixty = g.pure("KismetMathLibrary:EqualEqual_IntInt", A=g.pure(lib + ":TargetFps", result="Fps"), B=FPS_TARGETS[0])
+    store(g, "graphics.fps", select_string(g, sixty, str(FPS_TARGETS[1]), str(FPS_TARGETS[0])))
+    g.run(hud_class + ":ResetAuto", target=g.get("Hud"))
     g.run(me + ":RefreshLabels")
 
     g, _, _ = function(wbp, "CycleResolution")
@@ -1595,7 +1822,8 @@ def menu(extensions, privacy):
     ev = events(wbp)
     event(ev, wbp, "AddEvent|UserInterface|EventConstruct", "Construct", 0)
     clicks = [("BtnPlay", me + ":Close", {}), ("BtnSettings", me + ":ShowSettings", {}), ("BtnQuit", me + ":Quit", {}),
-              ("BtnQuality", me + ":CycleQuality", {}), ("BtnResolution", me + ":CycleResolution", {}),
+              ("BtnQuality", me + ":CycleQuality", {}), ("BtnTarget", me + ":ToggleTarget", {}),
+              ("BtnResolution", me + ":CycleResolution", {}),
               ("BtnFps", me + ":ToggleFps", {}), ("BtnMap", me + ":ToggleMap", {}),
               ("BtnInvert", me + ":ToggleInvert", {}), ("BtnBack", me + ":ShowMain", {})]
     clicks.append(("BtnPrivacyBack", me + ":ClosePrivacy", {}))
@@ -1728,6 +1956,7 @@ def component(hud_bp, menu_bp):
     ev.run("/Script/EnhancedInput.EnhancedInputSubsystemInterface:AddMappingContext", target=out(subsystem, "ReturnValue"),
            MappingContext=IMC_UI + "." + IMC_UI.rsplit("/", 1)[1], Priority=UI_PRIORITY)
     ev.run(lib + ":ApplyGraphics")
+    ev.run(hud_class + ":ResetAuto", target=made["Hud"])  # #2525: after the saved level is applied
     ev.run(lib + ":ApplyVolumes")
     ev.run(me + ":CheckMouse")
     ev.run("KismetSystemLibrary:K2_SetTimer", FunctionName="CheckMouse", Time=ev.get("WatchSeconds"), bLooping=True)

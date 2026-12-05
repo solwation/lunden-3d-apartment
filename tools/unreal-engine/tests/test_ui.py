@@ -10,7 +10,11 @@ On a temporary level with the world's GameMode (as test_save.py), from an empty 
    click does) reach the settings page, back, and play; the typed name is saved on play; IA_LundenMenu (Esc, injected)
    opens the pause menu while playing and steps back while it is open.
 4. Settings: graphics level, resolution, frame rate, mouse speed, inverted mouse and two volumes, each through the menu,
-   change their effect at once and are in the save slot.
+   change their effect at once and are in the save slot. #2525: a new save starts in Auto; Grafiknivå cycles Auto,
+   Lägsta ... Ultra, Auto; Bildmål toggles 60/30 FPS. Auto's regulator (WBP_LundenHud.UpdateAutoQuality, fed synthetic
+   frame times here) steps down after two slow windows, holds 25 ms frames at the 30 FPS target but steps down from them
+   at 60, keeps a step up whose trial windows have headroom and reverts a failed trial with a backoff; a manual level
+   does not move.
 5. The centered aim dot is visible only during play. The interaction prompt follows the ordinary E route and hides
    for out-of-reach, occluded and paused targets.
 6. The minimap follows the player's position, heading and current floor. The physical K key toggles the current
@@ -19,7 +23,7 @@ On a temporary level with the world's GameMode (as test_save.py), from an empty 
    measuring state without activating the existing use target.
 8. Visitors: the same HUD reads real bridge snapshots after Play and clears when paused or offline.
 9. Restart (a second PIE session; the graphics level and resolution are first set to something else in the editor): the
-   saved settings are applied again at start.
+   saved settings (the manual level Låg and the 30 FPS target among them) are applied again at start.
 Run like the other PIE tests: copy this file to unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_ui
 Writes Saved/ui-result.json and logs LUNDEN_UI_TEST lines, then LUNDEN_UI_TEST_OK. Both sessions run on one isolated
@@ -235,9 +239,67 @@ def ui_test():
 
         def labels():
             m = state["menu"]
-            names = ["BtnQualityLabel", "BtnResolutionLabel", "BtnFpsLabel", "BtnMapLabel", "SensLabel", "BtnInvertLabel"] + \
+            names = ["BtnQualityLabel", "BtnTargetLabel", "BtnResolutionLabel", "BtnFpsLabel", "BtnMapLabel", "SensLabel", "BtnInvertLabel"] + \
                 [f"VolumeLabel{i}" for i in range(len(EXTENSIONS["volumes"]))]
             return {n: label(m.get_editor_property(n)) for n in names}
+
+        def auto_regulator():
+            """#2525: Auto's regulator with synthetic frame times, in one Python step (no real frame in between)."""
+            hud, menu = state["hud"], state["menu"]
+            gus = u.GameUserSettings.get_game_user_settings()
+            yield from frames(1)
+
+            def live():  # under automation Auto does not run by itself (BFL_LundenSettings.Automated)
+                hud.call_method("SetAutoLive", (True,))
+
+            def feed(seconds, dt):
+                for _ in range(round(seconds / dt)):
+                    hud.call_method("UpdateAutoQuality", (dt,))
+                return {"level": gus.get_overall_scalability_level(), "autoLevel": hud.get_editor_property("AutoLevel"),
+                        "saved": setting("graphics.auto"), "lastMs": round(hud.get_editor_property("AutoLastMs"), 2),
+                        "trial": hud.get_editor_property("AutoTrial"), "backoff": round(hud.get_editor_property("AutoBackoff"), 2),
+                        "steps": hud.get_editor_property("AutoSteps"), "target": setting("graphics.fps")}
+
+            while setting("graphics.mode") != "auto":
+                click("BtnQuality")
+            menu.call_method("Close")
+            yield from frames(2)
+            rows = {}
+            live()
+            hud.call_method("AutoStep", (2,))
+            rows["start60"] = feed(0.1, 0.0167)
+            rows["slow30msAt60"] = feed(3.0, 0.030)  # 33 fps at the 60 FPS target: two over windows -> one step down
+            menu.call_method("ToggleTarget")
+            live()
+            rows["mid25msAt30"] = feed(10.0, 0.025)  # 40 fps is headroom at 30: five windows -> trial up, kept
+            menu.call_method("ToggleTarget")
+            live()
+            rows["mid25msAt60"] = feed(3.0, 0.025)  # the same 40 fps is over at 60: one step down
+            rows["fast10msAt60"] = feed(22.0, 0.010)  # after the 20 s block, headroom starts a trial up
+            rows["trialFails"] = feed(2.5, 0.030)  # slow trial windows: back down, and a 60 s backoff
+            stall_steps = hud.get_editor_property("AutoSteps")
+            rows["stalls"] = feed(3.0, 0.5)  # single long frames are stalls, never a step
+            menu.call_method("CycleQuality")  # Auto -> Lägsta (manual)
+            hud.call_method("SetAutoLive", (True,))
+            rows["manualSlow"] = feed(3.0, 0.050)
+            rows["manualOn"] = hud.get_editor_property("AutoOn")
+            menu.call_method("CycleQuality")  # Lägsta -> Låg
+            menu.call_method("ToggleTarget")  # 60 -> 30, kept for the restart
+            result["autoRegulator"] = rows
+            u.log("LUNDEN_UI_TEST autoRegulator " + json.dumps(rows))
+            want = [("start60", 2, None), ("slow30msAt60", 1, "1"), ("mid25msAt30", 2, "2"), ("mid25msAt60", 1, "1"),
+                    ("fast10msAt60", 2, "2"), ("trialFails", 1, "1"), ("stalls", 1, "1"), ("manualSlow", 0, "1")]
+            problems = [f"{name}: level {rows[name]['level']} (want {level}), saved {rows[name]['saved']} (want {saved})"
+                        for name, level, saved in want if rows[name]["level"] != level
+                        or (saved is not None and rows[name]["saved"] != saved)]
+            if rows["mid25msAt30"]["trial"] != 0 or rows["mid25msAt30"]["target"] != "30" or rows["mid25msAt60"]["target"] != "60":
+                problems.append("the trial at 30 FPS was not kept, or the target was not saved")
+            if not 50 < rows["trialFails"]["backoff"] <= 60:
+                problems.append(f"a failed trial set no backoff: {rows['trialFails']}")
+            if rows["stalls"]["steps"] != stall_steps or rows["manualSlow"]["steps"] != stall_steps or rows["manualOn"]:
+                problems.append("a stall or a manual level moved the level")
+            if problems:
+                raise RuntimeError("Auto regulator: " + "; ".join(problems))
 
         # 1. Session 1 ---------------------------------------------------------------------------------------------
         yield from session()
@@ -599,7 +661,7 @@ def ui_test():
         yield from press_escape()
         esc_closed = menu_state()
         bound = {n: menu.get_editor_property(n).get_editor_property("on_clicked").is_bound()
-                 for n in ("BtnPlay", "BtnSettings", "BtnQuit", "BtnQuality", "BtnResolution", "BtnFps", "BtnMap", "BtnInvert", "BtnBack")}
+                 for n in ("BtnPlay", "BtnSettings", "BtnQuit", "BtnQuality", "BtnTarget", "BtnResolution", "BtnFps", "BtnMap", "BtnInvert", "BtnBack")}
         result["menu"] = {"open": opened, "privacy": privacy_state, "privacyTextBlocks": len(words), "settings": on_settings, "back": back_main, "play": played, "savedName": saved_name,
                           "escOpens": esc_open, "escFromSettings": esc_back, "escCloses": esc_closed, "clickBound": bound}
         u.log(f"LUNDEN_UI_TEST menu {json.dumps(result['menu'], ensure_ascii=False)}")
@@ -627,11 +689,38 @@ def ui_test():
         yield from frames(2)
         gus = u.GameUserSettings.get_game_user_settings()
         before = gus.get_overall_scalability_level()
+        first_labels = labels()
+        first_mode = (setting("graphics.mode"), setting("graphics.quality"), setting("graphics.fps"))
         click("BtnQuality")
         yield from frames(2)
         after_click = gus.get_overall_scalability_level()
+        after_mode = (setting("graphics.mode"), setting("graphics.quality"))
         while gus.get_overall_scalability_level() != 1:  # settle on Låg, which is not the editor's default
             click("BtnQuality")
+        cycle = []
+        for _ in range(6):  # Låg -> Medel, Hög, Ultra, Auto, Lägsta, Låg
+            click("BtnQuality")
+            cycle.append([setting("graphics.mode"), setting("graphics.quality"), gus.get_overall_scalability_level(),
+                          labels()["BtnQualityLabel"]])
+        result["graphicsChoice"] = {"start": first_mode, "startLabels": {k: first_labels[k] for k in ("BtnQualityLabel", "BtnTargetLabel")},
+                                    "firstClick": [*after_mode, after_click], "cycle": cycle}
+        u.log("LUNDEN_UI_TEST graphicsChoice " + json.dumps(result["graphicsChoice"], ensure_ascii=False))
+        problems = []
+        if first_mode != ("missing", "missing", "missing") or not first_labels["BtnQualityLabel"].startswith("Grafiknivå: Auto (just nu ") \
+                or first_labels["BtnTargetLabel"] != "Bildmål: 60 FPS":
+            problems.append(f"a new save must start in Auto at 60 FPS: {first_mode}, {first_labels}")
+        if after_mode != ("manual", "0") or after_click != 0:
+            problems.append(f"Auto -> Lägsta: {after_mode}, level {after_click}")
+        if [c[:2] for c in cycle] != [["manual", "2"], ["manual", "3"], ["manual", "4"], ["auto", "4"], ["manual", "0"], ["manual", "1"]] \
+                or [c[2] for c in cycle[:3] + cycle[4:]] != [2, 3, 4, 0, 1] or not cycle[3][3].startswith("Grafiknivå: Auto") \
+                or cycle[2][3] != "Grafiknivå: Ultra":
+            problems.append(f"the graphics choice did not cycle Auto, Lägsta ... Ultra: {cycle}")
+        if problems:
+            raise RuntimeError("Graphics choice: " + "; ".join(problems))
+        yield from auto_regulator()
+        menu.call_method("Open", (False,))
+        click("BtnSettings")
+        yield from frames(2)
         quality = gus.get_overall_scalability_level()
         if u.GameplayStatics.get_platform_name() == "Windows":
             desktop = gus.get_desktop_resolution()
@@ -708,7 +797,7 @@ def ui_test():
         yield from frames(2)
         look = state["pawn"].get_editor_property("LookDegrees")
         invert = state["input"].has_mapping_context(u.load_object(None, IMC_INVERT))
-        stored = {k: setting(k) for k in ("graphics.quality", "graphics.resolution", "hud.fps", "hud.map", "mouse.sensitivity",
+        stored = {k: setting(k) for k in ("graphics.mode", "graphics.quality", "graphics.fps", "graphics.resolution", "hud.fps", "hud.map", "mouse.sensitivity",
                                           "mouse.invertY", "audio.master", "audio.music", "audio.effects")}
         result["settings"] = {"qualityBefore": before, "qualityAfterOneClick": after_click, "quality": quality,
                               "resolution": [resolution.x, resolution.y], "windowMode": str(window_mode),
@@ -718,8 +807,8 @@ def ui_test():
                               "saved": stored, "labels": labels()}
         u.log(f"LUNDEN_UI_TEST settings {json.dumps(result['settings'], ensure_ascii=False)}")
         problems = []
-        if after_click != (before + 1) % 5 or stored["graphics.quality"] != str(quality):
-            problems.append("the graphics level did not step or was not saved")
+        if quality != 1 or stored["graphics.quality"] != "1" or stored["graphics.mode"] != "manual" or stored["graphics.fps"] != "30":
+            problems.append("the manual level Låg and the 30 FPS target were not kept")
         if stored["graphics.resolution"] != f"{resolution.x}x{resolution.y}":
             problems.append("the resolution was not saved as applied")
         if stored["hud.fps"] != "false" or "COLLAPSED" not in fps_visible.upper() or hud.get_editor_property("ShowFps"):
@@ -752,7 +841,8 @@ def ui_test():
         result["mapShortcut"] = map_shortcut
         u.log("LUNDEN_UI_TEST mapShortcut " + json.dumps(map_shortcut))
         desktop_after_restart = gus.get_desktop_resolution()
-        back = {"quality": gus.get_overall_scalability_level(), "resolution": [gus.get_screen_resolution().x,
+        back = {"quality": gus.get_overall_scalability_level(), "autoOn": hud.get_editor_property("AutoOn"),
+                "autoBudget": hud.get_editor_property("AutoBudget"), "resolution": [gus.get_screen_resolution().x,
                 gus.get_screen_resolution().y], "lookDegrees": pawn.get_editor_property("LookDegrees"),
                 "windowMode": str(gus.get_fullscreen_mode()),
                 "desktopResolution": [desktop_after_restart.x, desktop_after_restart.y],
@@ -769,7 +859,8 @@ def ui_test():
         want = result["settings"]
         if back["quality"] != want["quality"] or back["resolution"] != want["resolution"] \
                 or abs(back["lookDegrees"] - want["lookDegrees"]) > 1e-6 or not back["invertContext"] or back["showFps"] \
-                or not back["showMap"] or back["name"] != NAME or back["labels"] != want["labels"]:
+                or not back["showMap"] or back["name"] != NAME or back["labels"] != want["labels"] or back["autoOn"] \
+                or abs(back["autoBudget"] - 1 / 30) > 1e-9:
             raise RuntimeError(f"Settings after the restart: {back}, want {want}")
         yield from stop()
         (SAVED / "ui-result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
