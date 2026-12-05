@@ -1,12 +1,9 @@
 """#2489: pure helpers for the web's fixed wall/floor/ceiling contact AO (measurements site.surfaceAO).
 
 No Unreal import, so tests/test_surface_ao.py runs anywhere. The web multiplies its display-encoded frame by
-v = prod(1 - s*exp(-d/r)) (src/ao.js) after tone mapping. Unreal draws the same triangles as unlit, depth-tested
-Modulate translucency before its tone mapper (M_LundenNeutralTonemap: three r170 Neutral + sRGB OETF), so the material
-reads the opaque scene colour and the exposure, finds the displayed value of the pixel's brightest channel on that same
-curve, and returns the linear factor that makes it display v times as bright (`display_factor`). A plain linear
-multiply by sRGB^-1(v) was measured first: in the Neutral highlight shoulder (daylit white walls) it left the bands
-almost invisible (Unreal/web AO effect 0.99 vs 0.80).
+v = prod(1 - s*exp(-d/r)) (src/ao.js) after tone mapping; build_surface_ao.py does the same in an after-tonemap
+post-process fed by `data_layout`. A first trial drew the overlays as Modulate translucency through the Neutral curve
+and was dropped: most interior light is composited after that pass (docs/verification/2489/surface-ao).
 """
 import math
 
@@ -53,52 +50,6 @@ def validate(data):
     return data
 
 
-def to_unreal(p):
-    """Web metres [x, y, z] -> Unreal centimetres [X, Y, Z] (tools/unreal-engine/coordinates.mjs)."""
-    return [p[0] * 100.0, p[2] * 100.0, p[1] * 100.0]
-
-
-FAR = 100.0  # src/ao.js: a missing term's distance
-FLAG = 1000.0  # added to a corner channel when the triangle has no floor (x) or no ceiling (y) term
-
-
-def storey(wall, tolerance=1e-4):
-    """(y0, yC): the source's floor and ceiling heights. aDist.x = y - y0 and aDist.y = yC - y wherever the term exists."""
-    pos, dist = wall['positions'], wall['aDist']
-    floors = [pos[3*i+1] - dist[4*i] for i in range(len(pos) // 3) if dist[4*i] < FAR - 1e-3]
-    ceilings = [pos[3*i+1] + dist[4*i+1] for i in range(len(pos) // 3) if dist[4*i+1] < FAR - 1e-3]
-    if not floors or not ceilings or max(floors) - min(floors) > tolerance or max(ceilings) - min(ceilings) > tolerance:
-        raise ValueError('Surface AO floor/ceiling distances are not one storey\'s heights')
-    return sum(floors) / len(floors), sum(ceilings) / len(ceilings)
-
-
-def wall_vertices(wall):
-    """[(unreal position, uv0)] per corner, three per triangle. UV0 = the two corner distances, each plus FLAG when the
-    triangle has no floor (x) / no ceiling (y) term; the floor and ceiling distances come back from the height."""
-    pos, dist = wall['positions'], wall['aDist']
-    out = []
-    for t in range(len(pos) // 9):
-        rows = [dist[4*(3*t+k):4*(3*t+k)+4] for k in range(3)]
-        no_floor = {row[0] >= FAR - 1e-3 for row in rows}
-        no_ceil = {row[1] >= FAR - 1e-3 for row in rows}
-        if len(no_floor) != 1 or len(no_ceil) != 1 or any(c > FLAG / 2 for row in rows for c in row[2:]):
-            raise ValueError('Surface AO triangle mixes present and missing floor/ceiling terms')
-        nf, nc = no_floor.pop(), no_ceil.pop()
-        for k, row in enumerate(rows):
-            i = 3*t + k
-            out.append((to_unreal(pos[3*i:3*i+3]), (row[2] + FLAG*nf, row[3] + FLAG*nc)))
-    return out
-
-
-def decode(heights, corner):
-    """What the wall shader reconstructs at one vertex: [floor, ceiling, corner0, corner1] (the source aDist)."""
-    y0, yc = heights
-    (_, _, z), (u0, u1) = corner
-    h = z / 100.0
-    nf, nc = u0 >= FLAG / 2, u1 >= FLAG / 2
-    return [FAR if nf else h - y0, FAR if nc else yc - h, u0 - FLAG*nf, u1 - FLAG*nc]
-
-
 def multiplier(data, distances):
     """The web's display multiplier v for aDist = [floor, ceiling, corner0, corner1]."""
     v = 1.0
@@ -108,75 +59,276 @@ def multiplier(data, distances):
     return v
 
 
-def srgb_decode(v):
-    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
-
-
-START = 0.8 - 0.04  # three r170 NeutralToneMapping StartCompression
-SPAN = 1.0 - START
-
-
-def neutral_grey(x):
-    """three r170 NeutralToneMapping of a grey input (desaturation is a no-op on grey)."""
-    y = x - (x - 6.25*x*x if x < 0.08 else 0.04)
-    return y if y < START else 1.0 - SPAN*SPAN / (y + SPAN - START)
-
-
-def neutral_grey_inverse(o):
-    y = o if o < START else SPAN*SPAN / (1.0 - o) - SPAN + START
-    return math.sqrt(max(y, 0.0) / 6.25) if y < 0.04 else y + 0.04
-
-
-def srgb_encode(c):
-    return c * 12.92 if c <= 0.0031308 else 1.055 * c ** (1/2.4) - 0.055
-
-
-def display_factor(v, exposed_peak):
-    """Linear factor m so that OETF(Neutral(m*x)) = v*OETF(Neutral(x)) for the brightest channel x."""
-    if v >= 1.0:
-        return 1.0
-    if exposed_peak <= 1e-6:
-        return srgb_decode(v)
-    shown = srgb_encode(neutral_grey(exposed_peak))
-    target = neutral_grey_inverse(min(srgb_decode(v * shown), 0.999999))
-    return min(max(target / exposed_peak, 0.0), 1.0)
-
-
-# v = 1 (a white canvas texel, every term beyond its reach) must stay an exact identity: no rounding darkens it.
-DISPLAY_HLSL = """if(v>=1.0) return float3(1.0,1.0,1.0);
-float p=max(max(S.r,S.g),S.b)*E;
-float m;
-if(p<=1e-6){m=v<=0.04045?v/12.92:pow((v+0.055)/1.055,2.4);}
-else{
-float y=p-(p<0.08?p-6.25*p*p:0.04);
-float o=y<0.76?y:1.0-0.24*0.24/(y+0.24-0.76);
-float s=o<=0.0031308?o*12.92:1.055*pow(o,1.0/2.4)-0.055;
-float t=v*s;
-float l=min(t<=0.04045?t/12.92:pow((t+0.055)/1.055,2.4),0.999999);
-float yi=l<0.76?l:0.24*0.24/(1.0-l)-0.24+0.76;
-float xi=yi<0.04?sqrt(max(yi,0.0)/6.25):yi+0.04;
-m=clamp(xi/p,0.0,1.0);}
-return float3(m,m,m);
-"""
-
-
-def plane_code():
-    """Custom node: A = the sampled sRGB canvas (decoded), S = scene colour, E = exposure -> linear modulate."""
-    return 'float a=A.r;\nfloat v=a<=0.0031308?a*12.92:1.055*pow(a,1.0/2.4)-0.055;\n' + DISPLAY_HLSL
-
-
 def _number(value):
     s = format(float(value), '.17g')
     return s if '.' in s or 'e' in s.lower() else s + '.0'
 
 
-def wall_code(data):
-    """Custom node: D0 = TexCoord0, WPos = world position (cm), Y0/YC = the storey's heights (m), S = scene colour,
-    E = exposure -> linear modulate factor."""
-    lines = ['float h=WPos.z*0.01;', 'bool nf=D0.x>=' + _number(FLAG/2) + ';', 'bool nc=D0.y>=' + _number(FLAG/2) + ';',
-             'float4 d=float4(nf?' + _number(FAR) + ':h-Y0, nc?' + _number(FAR) + ':YC-h, D0.x-(nf?' + _number(FLAG)
-             + ':0.0), D0.y-(nc?' + _number(FLAG) + ':0.0));', 'float v=1.0;']
-    for (name,), channel in zip(TERMS, 'xyzw'):
-        strength, radius = data['coefficients'][name]
-        lines.append(f'v*=1.0-{_number(strength)}*exp(-max(d.{channel},0.0)/{_number(radius)});')
-    return '\n'.join(lines) + '\n' + DISPLAY_HLSL
+# ---- #2489 step 2: after-tonemap display multiply from a float data texture -------------------------------------
+# The Modulate-translucency trial above multiplied before the window-light compositor and the after-tonemap pools,
+# so it could not reach the web's look. The post-process below runs where #2372's LivingWallAO runs (after tone
+# mapping, before ShadePools) and multiplies the displayed colour by the source v, like the web's DstColor blend.
+# A pixel gets a plane's canvas or a wall quad's terms only where its own surface is that overlay's surface: the
+# same height window as the overlay's depth test for floors/ceilings (anything standing above the 7 mm overlay hides
+# it), and the wall plane +/- a few mm with a facing normal for walls.
+
+DATA_WIDTH = 256
+CELL = 0.5  # m, xz grid cell for wall-quad lookup
+WALL_NEAR = (-0.008, 0.004)  # m, signed distance of the visible wall surface from the overlay plane (overlay 1 mm in front)
+
+
+def decode_png(b64):
+    """(width, height, [v 0..1 of the red channel]) of an 8-bit non-interlaced PNG (the web canvas' toDataURL)."""
+    import base64, struct, zlib
+    raw = base64.b64decode(b64, validate=True)
+    if raw[:8] != b'\x89PNG\r\n\x1a\n':
+        raise ValueError('Surface AO canvas is not a PNG')
+    pos, idat, w = 8, b'', None
+    while pos < len(raw):
+        n, kind = struct.unpack('>I4s', raw[pos:pos+8])
+        body = raw[pos+8:pos+8+n]
+        if kind == b'IHDR':
+            w, h, depth, ctype, _, _, interlace = struct.unpack('>IIBBBBB', body)
+            if depth != 8 or interlace or ctype not in (0, 2, 4, 6):
+                raise ValueError('Unsupported surface AO canvas PNG')
+            bpp = {0: 1, 2: 3, 4: 2, 6: 4}[ctype]
+        elif kind == b'IDAT':
+            idat += body
+        pos += 12 + n
+    data, stride = zlib.decompress(idat), w * bpp
+    out, prev = [], bytearray(stride)
+    for y in range(h):
+        f, line = data[y*(stride+1)], bytearray(data[y*(stride+1)+1:(y+1)*(stride+1)])
+        for i in range(stride):
+            a = line[i-bpp] if i >= bpp else 0
+            b, c = prev[i], prev[i-bpp] if i >= bpp else 0
+            if f == 1: line[i] = (line[i] + a) & 255
+            elif f == 2: line[i] = (line[i] + b) & 255
+            elif f == 3: line[i] = (line[i] + (a + b) // 2) & 255
+            elif f == 4:
+                p = a + b - c
+                pa, pb, pc = abs(p-a), abs(p-b), abs(p-c)
+                line[i] = (line[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        out.extend(line[x*bpp] / 255.0 for x in range(w))
+        prev = line
+    return w, h, out
+
+
+def wall_quads(wall):
+    """buildWallAO writes each overlay quad as two consecutive triangles. Returns quads in the overlay's plane:
+    a (xz at s=0), u (unit along the wall, oriented so the room-side normal is (-u.z, u.x)), s0, s1, ya, yb and the
+    source distances at the corners: corner0/corner1 at s0 and s1, floor/ceiling at ya and yb (all affine)."""
+    pos, dist = wall['positions'], wall['aDist']
+    out = []
+    for q in range(len(pos) // 18):
+        verts = [(tuple(pos[3*i:3*i+3]), dist[4*i:4*i+4]) for i in range(6*q, 6*q+6)]
+        p0, p1, p2 = (verts[k][0] for k in range(3))
+        e, f = [p1[k]-p0[k] for k in range(3)], [p2[k]-p0[k] for k in range(3)]
+        n = (e[1]*f[2]-e[2]*f[1], e[2]*f[0]-e[0]*f[2], e[0]*f[1]-e[1]*f[0])  # front face normal (three CCW)
+        ln = math.hypot(n[0], n[2])
+        if ln < 1e-12 or abs(n[1]) > 1e-6 * max(1.0, ln):
+            raise ValueError('Surface AO wall triangle is not vertical')
+        nx, nz = n[0]/ln, n[2]/ln
+        ux, uz = nz, -nx  # so that (-uz, ux) = (nx, nz)
+        ax, az = p0[0], p0[2]
+        rows = {}
+        for p, d in verts:
+            if abs((p[0]-ax)*nx + (p[2]-az)*nz) > 1e-4:
+                raise ValueError('Surface AO quad is not planar')
+            s = (p[0]-ax)*ux + (p[2]-az)*uz
+            rows[(round(s, 5), round(p[1], 5))] = d
+        ss, ys = sorted({k[0] for k in rows}), sorted({k[1] for k in rows})
+        if len(ss) != 2 or len(ys) != 2 or len(rows) != 4:
+            raise ValueError('Surface AO triangles do not pair into rectangles')
+        (s0, s1), (ya, yb) = ss, ys
+        lo, hi = rows[(s0, ya)], rows[(s1, yb)]
+        out.append({'a': (ax, az), 'u': (ux, uz), 's': (s0, s1), 'y': (ya, yb),
+                    'corner': (rows[(s0, ya)][2], rows[(s1, ya)][2], rows[(s0, ya)][3], rows[(s1, ya)][3]),
+                    'floorCeil': (lo[0], rows[(s0, yb)][0], lo[1], rows[(s0, yb)][1]), 'check': (lo, hi)})
+    return out
+
+
+def quad_factor(data, quad, x, y, z):
+    """CPU reference of the shader's wall term at a point on the quad (for tests)."""
+    (ax, az), (ux, uz) = quad['a'], quad['u']
+    s = (x-ax)*ux + (z-az)*uz
+    ts = (s - quad['s'][0]) / (quad['s'][1] - quad['s'][0])
+    ty = (y - quad['y'][0]) / (quad['y'][1] - quad['y'][0])
+    c = quad['corner']
+    fc = quad['floorCeil']
+    d = [fc[0] + (fc[1]-fc[0])*ty, fc[2] + (fc[3]-fc[2])*ty, c[0] + (c[1]-c[0])*ts, c[2] + (c[3]-c[2])*ts]
+    return multiplier(data, d)
+
+
+def plane_rect(plane):
+    """(x0, z0, width, depth) of the canvas mapping u = (x-x0)/width, v = (z-z0)/depth, and the covered xz box."""
+    rows = plane['vertices']
+    a = min(rows, key=lambda r: r[3]); b = max(rows, key=lambda r: r[3])
+    c = min(rows, key=lambda r: r[4]); d = max(rows, key=lambda r: r[4])
+    width = (b[0]-a[0]) / (b[3]-a[3]); depth = (d[2]-c[2]) / (d[4]-c[4])
+    x0, z0 = a[0] - a[3]*width, c[2] - c[4]*depth
+    box = (min(r[0] for r in rows), min(r[2] for r in rows), max(r[0] for r in rows), max(r[2] for r in rows))
+    return (x0, z0, width, depth), box
+
+
+def plane_rects(plane):
+    """The overlay's own rectangles (the stair opening is cut out of the source plane), as xz boxes."""
+    rows, idx = plane['vertices'], plane['indices']
+    if len(idx) % 6:
+        raise ValueError('Surface AO plane is not made of quads')
+    out = []
+    for q in range(0, len(idx), 6):
+        pts = [rows[i] for i in idx[q:q+6]]
+        out.append((min(r[0] for r in pts), min(r[2] for r in pts), max(r[0] for r in pts), max(r[2] for r in pts)))
+    if len(out) > 4:
+        raise ValueError('Surface AO plane has more than four rectangles')
+    return out + [(1.0, 1.0, -1.0, -1.0)] * (4 - len(out))  # empty boxes
+
+
+def data_layout(data):
+    """Float4 texels: [planes 3 each][quads 4 each][grid headers][grid indices 4 per texel][canvas scalars 4 per texel]."""
+    import struct
+    planes, canvases = [], []
+    for unit in data['units']:
+        for plane in unit['planes']:
+            w, h, values = decode_png(plane['png'])
+            if (w, h) != (plane['width'], plane['height']):
+                raise ValueError('Surface AO canvas size differs from its record')
+            planes.append((plane, plane_rect(plane), w, h))
+            canvases.append(values)
+    quads = [q for unit in data['units'] for wall in unit['walls'] for q in wall_quads(wall)]
+    xs = [v for q in quads for v in (q['a'][0] + q['u'][0]*q['s'][0], q['a'][0] + q['u'][0]*q['s'][1])]
+    zs = [v for q in quads for v in (q['a'][1] + q['u'][1]*q['s'][0], q['a'][1] + q['u'][1]*q['s'][1])]
+    gx0, gz0 = math.floor(min(xs)) - 1.0, math.floor(min(zs)) - 1.0
+    nx, nz = int(math.ceil((max(xs) + 1.0 - gx0) / CELL)), int(math.ceil((max(zs) + 1.0 - gz0) / CELL))
+    cells = [[] for _ in range(nx*nz)]
+    for i, q in enumerate(quads):
+        ends = [(q['a'][0] + q['u'][0]*s, q['a'][1] + q['u'][1]*s) for s in q['s']]
+        i0, i1 = (int((min(e[0] for e in ends) - 0.02 - gx0) // CELL), int((max(e[0] for e in ends) + 0.02 - gx0) // CELL))
+        k0, k1 = (int((min(e[1] for e in ends) - 0.02 - gz0) // CELL), int((max(e[1] for e in ends) + 0.02 - gz0) // CELL))
+        for k in range(k0, k1+1):
+            for j in range(i0, i1+1):
+                cells[k*nx + j].append(i)
+    texels = []
+    plane_base = 0
+    scalar_cursor = 0
+    canvas_offsets = []
+    for values in canvases:
+        canvas_offsets.append(scalar_cursor); scalar_cursor += len(values)
+    for (plane, ((x0, z0, width, depth), box), w, h), offset in zip(planes, canvas_offsets):
+        texels.append((x0, z0, width, depth))
+        texels.append((plane['y'], 1.0 if plane['kind'] == 'floor' else -1.0, float(offset), float(w)))
+        texels.extend(plane_rects(plane))
+        texels.append((float(h), 0.0, 0.0, 0.0))
+    quad_base = len(texels)
+    for q in quads:
+        texels.append((q['a'][0], q['a'][1], q['u'][0], q['u'][1]))
+        texels.append((q['s'][0], q['s'][1], q['y'][0], q['y'][1]))
+        texels.append(q['corner'])
+        texels.append(q['floorCeil'])
+    header_base = len(texels)
+    index_base = header_base + len(cells)
+    flat = []
+    for cell in cells:
+        texels.append((float(len(flat)), float(len(cell)), 0.0, 0.0))
+        flat.extend(cell)
+    flat += [0] * (-len(flat) % 4)
+    texels.extend(tuple(float(v) for v in flat[i:i+4]) for i in range(0, len(flat), 4))
+    canvas_base = len(texels)
+    scalars = [v for values in canvases for v in values]
+    scalars += [1.0] * (-len(scalars) % 4)
+    texels.extend(tuple(scalars[i:i+4]) for i in range(0, len(scalars), 4))
+    height = (len(texels) + DATA_WIDTH - 1) // DATA_WIDTH
+    padded = texels + [(0.0, 0.0, 0.0, 0.0)] * (DATA_WIDTH*height - len(texels))
+    raw = b''.join(struct.pack('<4f', *row) for row in padded)
+    return {'width': DATA_WIDTH, 'height': height, 'raw': raw, 'texels': texels, 'planes': len(planes), 'plane_base': plane_base,
+            'quads': len(quads), 'quad_base': quad_base, 'header_base': header_base, 'index_base': index_base,
+            'canvas_base': canvas_base, 'grid': (gx0, gz0, nx, nz), 'max_cell': max(len(c) for c in cells)}
+
+
+def post_code(data, layout, debug=False):
+    """Custom node (after tonemapping): Scene, WPos and Cam (cm), N (world normal), SceneDepth, ClothDepth, AoData.
+    Floor/ceiling overlays use the web's own depth test: the camera ray crosses the front of the overlay plane, inside
+    its rectangles, before reaching the visible surface. Wall pixels use the overlay plane +/- mm and a facing normal."""
+    def f(v):
+        return _number(v)
+    gx0, gz0, nx, nz = layout['grid']
+    coeff = data['coefficients']
+    strength = 'float4(' + ','.join(f(coeff[k][0]) for k in ('floor', 'ceil', 'corner', 'corner')) + ')'
+    radius = 'float4(' + ','.join(f(coeff[k][1]) for k in ('floor', 'ceil', 'corner', 'corner')) + ')'
+    L = lambda idx: f'AoData.Load(int3(({idx}) & 255, ({idx}) >> 8, 0))'
+    return f"""float3 p=float3(WPos.x,WPos.z,WPos.y)*0.01;
+float3 n=normalize(float3(N.x,N.z,N.y));
+if(ClothDepth.r<SceneDepth.r-1.0) return Scene.rgb;
+float v=1.0;
+float3 cam=float3(Cam.x,Cam.z,Cam.y)*0.01;
+float3 ray=p-cam;
+[loop] for(int i=0;i<{layout['planes']};++i){{
+ int b={layout['plane_base']}+i*7;
+ float4 k={L('b+1')};
+ if(abs(ray.y)<1e-6 || k.y*(cam.y-k.x)<=0.0) continue;
+ float t=(k.x-cam.y)/ray.y;
+ if(t<=0.0 || t>1.0) continue;
+ float2 q=cam.xz+ray.xz*t;
+ bool inside=false;
+ [unroll] for(int r=0;r<4;++r){{
+  float4 box={L('b+2+r')};
+  inside=inside || (q.x>=box.x && q.y>=box.y && q.x<=box.z && q.y<=box.w);
+ }}
+ if(!inside) continue;
+ float4 m={L('b')};
+ float h={L('b+6')}.x;
+ float fx=clamp((q.x-m.x)/m.z,0.0,1.0)*k.w-0.5;
+ float fz=clamp((q.y-m.y)/m.w,0.0,1.0)*h-0.5;
+ int ix=(int)floor(fx);
+ int iz=(int)floor(fz);
+ float tx=fx-ix;
+ float tz=fz-iz;
+ int w=(int)k.w;
+ int hh=(int)h;
+ float s[4];
+ [unroll] for(int c=0;c<4;++c){{
+  int cx=clamp(ix+(c&1),0,w-1);
+  int cz=clamp(iz+(c>>1),0,hh-1);
+  int si=(int)k.z+cz*w+cx;
+  int ti={layout['canvas_base']}+(si>>2);
+  float4 tt={L('ti')};
+  int lane=si&3;
+  s[c]=lane==0?tt.x:(lane==1?tt.y:(lane==2?tt.z:tt.w));
+ }}
+ v*=lerp(lerp(s[0],s[1],tx),lerp(s[2],s[3],tx),tz);
+ break;
+}}
+if(abs(n.y)<0.3){{
+ int gx=(int)floor((p.x-({f(gx0)}))/{f(CELL)});
+ int gz=(int)floor((p.z-({f(gz0)}))/{f(CELL)});
+ if(gx>=0 && gz>=0 && gx<{nx} && gz<{nz}){{
+  float4 hd={L(f"{layout['header_base']}+gz*{nx}+gx")};
+  int first=(int)hd.x;
+  int count=(int)hd.y;
+  [loop] for(int j=0;j<count;++j){{
+   int li=first+j;
+   float4 lt={L(f"{layout['index_base']}+(li>>2)")};
+   int lane=li&3;
+   int qi=(int)(lane==0?lt.x:(lane==1?lt.y:(lane==2?lt.z:lt.w)));
+   int b={layout['quad_base']}+qi*4;
+   float4 au={L('b')};
+   float2 rel=p.xz-au.xy;
+   float2 nn=float2(-au.w,au.z);
+   float d=dot(rel,nn);
+   if(d<{f(WALL_NEAR[0])} || d>{f(WALL_NEAR[1])} || dot(n.xz,nn)<0.7) continue;
+   float4 sy={L('b+1')};
+   float s=dot(rel,au.zw);
+   if(s<sy.x || s>sy.y || p.y<sy.z || p.y>sy.w) continue;
+   float ts=(s-sy.x)/(sy.y-sy.x);
+   float ty=(p.y-sy.z)/(sy.w-sy.z);
+   float4 cc={L('b+2')};
+   float4 fc={L('b+3')};
+   float4 dd=float4(lerp(fc.x,fc.y,ty),lerp(fc.z,fc.w,ty),lerp(cc.x,cc.y,ts),lerp(cc.z,cc.w,ts));
+   float4 w4=1.0-{strength}*exp(-max(dd,0.0)/{radius});
+   v*=w4.x*w4.y*w4.z*w4.w;
+   break;
+  }}
+ }}
+}}
+""" + ('return float3(v, abs(n.y), saturate(SceneDepth.r/2000.0));\n' if debug else 'return Scene.rgb*v;\n')

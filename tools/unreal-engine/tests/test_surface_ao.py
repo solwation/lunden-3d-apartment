@@ -1,4 +1,4 @@
-"""#2489 surface AO contract: source multiplier, decode, coordinates and shader text; no Unreal import.
+"""#2489 surface AO contract: source multiplier, wall quads, data texture and post-process text; no Unreal import.
 
 Optionally validates a real export: python3 test_surface_ao.py <measurements.json>
 """
@@ -35,36 +35,7 @@ class SurfaceAO(unittest.TestCase):
         self.assertAlmostEqual(surface_ao.multiplier(data, [0, 100, 100, 100]), .7)
         self.assertAlmostEqual(surface_ao.multiplier(data, [.12, 100, 100, 100]), 1-.3*math.exp(-1))
         self.assertEqual(surface_ao.multiplier(data, [100, 100, 100, 100]), 1.0)
-        self.assertEqual(surface_ao.srgb_decode(1.0), 1.0)
-        self.assertAlmostEqual(surface_ao.srgb_decode(.5), 0.21404114, places=6)
-
-    def test_axes_and_channels(self):
-        wall = sample()['units'][0]['walls'][0]
-        corners = surface_ao.wall_vertices(wall)
-        self.assertEqual(corners[1], ([100, 200, 60], (100, 100)))
-        self.assertEqual(corners[2][1], (100, .2))
-        heights = surface_ao.storey(wall)
-        self.assertAlmostEqual(heights[0], 0)
-        self.assertAlmostEqual(heights[1], 2.5)
-        for k, corner in enumerate(corners):
-            for got, want in zip(surface_ao.decode(heights, corner), wall['aDist'][4*k:4*k+4]):
-                self.assertAlmostEqual(got, want)
-        self.assertEqual(surface_ao.level_for('l1007'), surface_ao.LEVELS['l1007'])
         self.assertEqual(surface_ao.level_for('L1004'), surface_ao.VISIT_LEVEL)
-
-    def test_shader_uses_every_source_term(self):
-        code = surface_ao.wall_code(sample())
-        for term in ('d.x,0.0)/0.12', 'd.y,0.0)/0.20000000000000001', 'd.z', 'd.w', 'h-Y0', 'YC-h', 'pow((v+0.055)/1.055,2.4)'):
-            self.assertIn(term, code)
-
-    def test_display_factor_matches_web_after_neutral_tone_mapping(self):
-        for x in (0.005, 0.05, 0.3, 0.76, 1.5, 6.0):  # toe, linear, shoulder
-            for v in (0.55, 0.75, 0.95, 1.0):
-                m = surface_ao.display_factor(v, x)
-                shown = surface_ao.srgb_encode(surface_ao.neutral_grey(x))
-                self.assertAlmostEqual(surface_ao.srgb_encode(surface_ao.neutral_grey(m*x)), v*shown, places=5)
-        self.assertEqual(surface_ao.display_factor(1.0, 0.0), 1.0)
-        self.assertIn('o<=0.0031308?o*12.92', surface_ao.plane_code())
 
     def test_rejects_broken_arrays(self):
         bad = sample()
@@ -82,15 +53,27 @@ class SurfaceAO(unittest.TestCase):
         surface_ao.validate(data)
         self.assertEqual(sorted(u['id'] for u in data['units']), ['L1004', 'L1201', 'l1007'])
         self.assertGreater(data['ported']['triangles'], 0)
+        # step 2: the post-process data texture's quads reproduce every source vertex; its canvases decode losslessly
         worst = 0.0
         for unit in data['units']:
             for wall in unit['walls']:
-                heights = surface_ao.storey(wall)
-                for k, corner in enumerate(surface_ao.wall_vertices(wall)):
-                    source = wall['aDist'][4*k:4*k+4]
-                    worst = max(worst, abs(surface_ao.multiplier(data, surface_ao.decode(heights, corner))
-                                           - surface_ao.multiplier(data, source)))
-        self.assertLess(worst, 1e-4)  # the shader's reconstruction gives the source multiplier at every vertex
+                for q, quad in enumerate(surface_ao.wall_quads(wall)):
+                    for i in range(6*q, 6*q+6):
+                        x, y, z = wall['positions'][3*i:3*i+3]
+                        worst = max(worst, abs(surface_ao.quad_factor(data, quad, x, y, z)
+                                               - surface_ao.multiplier(data, wall['aDist'][4*i:4*i+4])))
+        self.assertLess(worst, 1e-9)
+        layout = surface_ao.data_layout(data)
+        self.assertEqual(len(layout['raw']), 16 * layout['width'] * layout['height'])
+        self.assertLessEqual(layout['max_cell'], 64)
+        code = surface_ao.post_code(data, layout)
+        self.assertNotIn('--', code)  # a negative literal after '-' is a decrement for DXC
+        self.assertNotRegex(code, r'\bint\(')  # function-style casts in multi-declarators broke DXC
+        self.assertIn('return Scene.rgb*v;', code)
+        plane = data['units'][0]['planes'][1]
+        w, h, values = surface_ao.decode_png(plane['png'])
+        self.assertEqual((w, h, len(values)), (plane['width'], plane['height'], w*h))
+        self.assertTrue(all(0 <= v <= 1 for v in values))
 
 
 if __name__ == '__main__':

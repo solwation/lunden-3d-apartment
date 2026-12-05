@@ -1,9 +1,49 @@
-# #2489 surface AO: export contract and native trial (2026-12-05)
+# #2489 surface AO: export contract, post-process port and the earlier trial (2026-12-05)
+
+## Step 2: after-tonemap post-process (shipped in sync-import)
+
+`build_surface_ao.py` packs the 1,494 wall quads, a 0.5 m xz grid (at most 32 quads per cell) and the 12
+floor/ceiling canvases into `T_SurfaceAOData` (256 × 1,322 RGBA32F) and binds `M_SurfaceAO` after tone mapping at
+priority 11, after #2372's LivingWallAO (10) and before ShadePools (20) — where the web's DstColor overlays multiply
+the displayed frame. Floors/ceilings use the web's own depth test (the camera ray crosses the front of the overlay
+plane inside its rectangles before the visible surface); walls use the overlay plane −8…+4 mm and a facing GBuffer
+normal; cloth nearer in CustomDepth is skipped. Same captures as below, now toggling both this volume and
+LivingWallAO (so both sides show the whole source AO), 2 editors max, from `33883427` + this change.
+PCD3D_SM6 compile failures in the capture log: 0. `build_surface_ao.py --check` green.
+
+| View | web AO | Unreal AO | Δ | Unreal ÷ web (after) |
+|---|---|---|---|---|
+| living room 14:00 | 0.802 | 0.809 | +0.007 | 0.964 |
+| living room 22:00 | 0.823 | 0.824 | +0.001 | 0.955 |
+| ceiling 14:00 | 0.803 | 0.807 | +0.004 | 0.964 |
+| ceiling 22:00 | 0.822 | 0.820 | −0.001 | 0.916 |
+| upper floor 22:00 | 0.837 | 0.827 | −0.010 | 0.747 |
+| patio 14:00 (exterior) | 0.825 | 0.849 | +0.024 | 0.843 |
+| L1004 living room 22:00 | 0.800 | 0.798 | −0.003 | 1.107 |
+| L1201 living room 14:00 | 0.792 | 0.786 | −0.006 | 0.950 |
+
+All within ±0.05 of the web. Outside the web's AO the image is unchanged (0.997–1.000; no pixel brighter by > 2 %,
+no new near-black pixel); the patio façade and the window fascia show no bright edge. The remaining whole-image
+level differences (last column, e.g. the darker upper floor) are the room brightness tracked in #2731, not AO.
+`metrics-post-process.json`.
+
+![Ceiling 14:00](post-ceiling-14.jpg)
+![Ceiling 22:00](post-ceiling-22.jpg)
+![Living room 22:00](post-living-22.jpg)
+![Upper floor 22:00](post-upper-22.jpg)
+![Patio 14:00](post-patio-14.jpg)
+![L1004 22:00](post-l1004-22.jpg)
+![L1201 14:00](post-l1201-14.jpg)
+
+Two DXC pitfalls cost a round each: `int a=int(x), b=int(y);` and `p.x--43.0` (a negative literal after `-`) both
+fail as "expected ')'", and the editor's own recompile reports no error — only the SM6 game/capture compile does,
+falling back to the default material (a grid-textured image). The test guards both.
+
+## Step 1 (superseded): export contract and Modulate-translucency trial
 
 Orchestra `lunden-olw-b-w11-opus-5.5-20261205`, Windows Unreal 5.8.4 D3D12/SM6 editor captures
 (`tests/capture_lighting.py`, game exposure, 640×360, 21 June, clear, all lamps) from `eac201fc` plus this change,
-web captures with SwiftShader Chromium at the same poses (`?shot&quality=4`). Issue
-[#2489](https://github.com/solwation/lunden-3d-apartment/issues/2489) stays open: **parity was not reached.**
+web captures with SwiftShader Chromium at the same poses (`?shot&quality=4`). Step 1 did **not** reach parity; step 2 above replaced it.
 
 ## What is delivered
 
@@ -14,7 +54,7 @@ web captures with SwiftShader Chromium at the same poses (`?shot&quality=4`). Is
   `check-export.mjs --dir <export>` green (24 files, 10 053 nodes, 381 sources).
 - `tests/test_surface_ao.py <measurements.json>`: contract, the shader's reconstruction of all four source
   distances at every exported vertex (max multiplier error < 1e-4), and the Neutral display-factor inversion.
-- `python/build_surface_ao.py` (diagnostic, not in `sync-import.ps1`) + `python/surface_ao.py`.
+- The trial builder (since replaced by the post-process of step 2).
 
 ## Native trial
 
@@ -52,15 +92,7 @@ A first variant multiplying by `sRGB⁻¹(v)` alone gave 0.994 / 0.955 / 0.985 /
   ceilings went near black (also where the canvas is 255): the material's SceneColor/EyeAdaptation inputs, or
   Modulate composition, are not valid in that pass. Not pursued further in this bounded attempt.
 
-## Next concrete step
-
-Apply the source factor in the same post-process stage as #2372's `LivingWallAO` (after tonemapping, priority 10,
-display-space multiply, before ShadePools), not as translucency: e.g. draw the overlays into CustomDepth/Stencil
-(depth-only, not in the main pass) so the post-process knows which pixels are AO surfaces at the right depth, and
-evaluate the factor there from world position — the floor/ceiling distances from height + storey, the corners and
-the plane canvases from a float data texture, as `T_PatioAOData` already does for the patio. The exported contract
-above carries everything that needs.
-
-Reproduce: `export-world.mjs` (this change), copy `site.surfaceAO` into the Windows `Import/measurements.json`,
-run `build_surface_ao.py`, capture with the shot list's `tweak.ao` hiding/showing the `lunden:surface-ao` actors,
-then `build_surface_ao.py --retire` (done here; the Windows clone holds no surface-AO actors afterwards).
+Reproduce (step 2): export with `export-world.mjs`, sync (or run `build_surface_ao.py` after the interaction
+levels), capture with `tests/capture_lighting.py` while toggling the volume tagged `lunden:surface-ao` and the
+`lunden:living-wall-ceiling-ao` actor's PostProcessComponent per shot; compare against web captures of the same
+pose with and without every `wall-ao` / `buildAO` overlay hidden (mask: web ÷ no-AO < 0.95).

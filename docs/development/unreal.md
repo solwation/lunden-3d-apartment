@@ -1936,19 +1936,21 @@ the export and the pictures section of `notices.mjs`.
   native compilation, actual composed actor binding and the unchanged #2372 crop/shape gates are still required
   before accepting a build. These source tests do not establish rendered parity.
 
-  #2489 exports the rest of the fixed contact AO: `site.surfaceAO` (`export-surface-ao.js`) copies every built
+  #2489 ports the rest of the fixed contact AO. `site.surfaceAO` (`export-surface-ao.js`) copies every built
   `wall-ao` mesh (positions + `aDist`) and every `buildAO` floor/ceiling canvas (PNG, quad vertices/UVs) of L1007
   and the visitable flats L1004/L1201, minus the 6 triangles the #2372/#2484 post-processes already own (counted in
-  `ported`); `tests/test_surface_ao.py [measurements.json]` checks it. The native side is **not shipped yet**:
-  `build_surface_ao.py` is a diagnostic builder, deliberately not in `sync-import.ps1`. It draws one mesh per storey
-  wall overlay and floor/ceiling plane (Generated/Interaction/SurfaceAO, tag `lunden:surface-ao`) as unlit
-  depth-tested Modulate translucency, walls with the corner distances in TexCoord0 and the floor/ceiling distances
-  from height and the storey's Y0/YC, and turns the web's display multiplier into a linear factor through the
-  Neutral curve (`surface_ao.display_factor`). Geometry and depth were verified (no façade/fascia edge), but in the
-  Before-DOF pass most of the displayed interior light (the Before-DOF window-light compositor, ShadePools, halos) is
-  added after the multiply, so the bands reached only 0.95–0.99 of stock against the web's 0.80–0.84; the
-  After-Motion-Blur pass darkened whole surfaces instead. `--retire` removes its actors and assets. Measurements,
-  images and the next step: [#2489 surface AO](../verification/2489/surface-ao/README.md).
+  `ported`). `build_surface_ao.py` (after `build_indoor_halos` in `sync-import.ps1`, `--check` too) packs the
+  1,494 wall quads (source distances at their corners), a 0.5 m xz lookup grid and the 12 canvases into the float32
+  `Generated/Interaction/SurfaceAO/T_SurfaceAOData` (`surface_ao.data_layout`) and binds `M_SurfaceAO`, an
+  after-tonemap post-process at priority 11 (after LivingWallAO at 10, before ShadePools at 20), in one unbound
+  volume of `Level_l1007_interaction`. It multiplies the displayed colour by the source `v` like the web's DstColor
+  overlay: floor/ceiling pixels whose GBuffer normal faces up/down and whose height is at or below a floor overlay
+  (at or above a ceiling overlay, within 3 cm) sample that canvas bilinearly; wall pixels within −8…+4 mm of a quad's
+  overlay plane with a facing normal get its interpolated floor/ceiling/corner terms; pixels with nearer cloth in
+  CustomDepth are skipped as in LivingWallAO. A first trial drawing the overlays as Modulate translucency was
+  dropped: most interior light is composited after that pass. DXC rejects `int(x)` casts in multi-declarators and
+  `a--1.0` from negative literals; `test_surface_ao.py [measurements.json]` guards both, the quads and the canvases.
+  [Measurements and images](../verification/2489/surface-ao/README.md).
 
   The legacy rug-only path copied the complete original master/MIC chain and added raw source emission before
   exposure/tonemapping. Its bounded API/depth results remain in the
