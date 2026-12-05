@@ -14,6 +14,7 @@ TOOLS = u.AssetToolsHelpers.get_asset_tools()
 HASH = "Lunden.CabinetWashHash"
 LEVEL = "/Game/Lunden/Generated/Interaction/Level_l1007_interaction"
 TAG = "lunden:cabinet-washes"
+LIGHT_TAG = "lunden:cabinet-light"
 FADE = "LampFade"
 PLANE = "/Engine/BasicShapes/Plane.Plane"
 # Native profile guesses; source walnut colour, textures and UVs are not altered.
@@ -29,6 +30,14 @@ VENEER_NIGHT_FACTOR = (.755, .720, .600)
 WASH_RADIANCE = (7.35, 4.95, 3.9)
 WASH_PROFILE = .55
 POINT_GAIN = 3.65
+# #2484: the point multiplier is for the cabinet's own lit fields. The room round it (the bare wall above the cabinet,
+# the ceiling and the floor in front) keeps ROOM_GAIN of the lamp's candela: with it the lamp's own contribution to
+# those crops matches the web's in the 21 June 22:00 living-room pose (wall 0.065 against the web's 0.065 linear Y,
+# ceiling 0.031/0.032, docs/verification/2484/), *guess*. The rest, POINT_GAIN - ROOM_GAIN, comes from a second,
+# shadowless point light at the same place that lights only the cabinet's parts (lighting channel CABINET_CHANNEL),
+# so every cabinet field keeps its #2322 light.
+ROOM_GAIN = 2.1
+CABINET_CHANNEL = 1
 
 
 def asset(name, cls, factory):
@@ -187,9 +196,10 @@ def controller(lamp_tag):
         factory.set_editor_property("parent_class", u.StaticMeshActor)
         bp = TOOLS.create_asset(name, DIR, u.Blueprint, factory)
     pp.variables(bp, {"SourceLamp": bp_lib.get_object_reference_type(lamp), "AppliedFade": pp.REAL, "PointCandela": pp.REAL,
+                      "CabinetLight": bp_lib.get_object_reference_type(u.PointLight.static_class()), "CabinetCandela": pp.REAL,
                       "VeneerPanels": pp.array(bp_lib.get_object_reference_type(u.StaticMeshActor.static_class())),
                       "DayVeneer": pp.VEC, "NightVeneer": pp.VEC, "AppliedVeneer": pp.VEC, "VeneerApplied": pp.BOOL})
-    for field in ("PointCandela", "VeneerPanels", "DayVeneer", "NightVeneer"):
+    for field in ("PointCandela", "CabinetLight", "CabinetCandela", "VeneerPanels", "DayVeneer", "NightVeneer"):
         bp_lib.set_blueprint_variable_instance_editable(bp, field, True)
     g, _ = pp.function(bp, "FindLamp")
     g.branch(g.op("Not_PreBool", A=g.pure("KismetSystemLibrary:IsValid", Object=g.get("SourceLamp"))))
@@ -207,6 +217,10 @@ def controller(lamp_tag):
     g.set("Supply", pins["Grid"], lamp.get_path_name(), source)
     light = g.pure("Actor:GetComponentByClass", target=source, ComponentClass="/Script/Engine.PointLightComponent")
     g.run("LightComponent:SetIntensity", target=light, NewIntensity=g.op("Multiply_DoubleDouble", A=candela, B=pins["Fade"]))
+    # #2484: the cabinet-only share follows the same fade and supply.
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("CabinetLight")))
+    own = g.pure("Actor:GetComponentByClass", target=g.get("CabinetLight"), ComponentClass="/Script/Engine.PointLightComponent")
+    g.run("LightComponent:SetIntensity", target=own, NewIntensity=g.op("Multiply_DoubleDouble", A=g.get("CabinetCandela"), B=pins["Fade"]))
     g, _ = pp.function(bp, "ApplyVeneer")
     day = g.pure("KismetMaterialLibrary:GetScalarParameterValue", Collection=mpc.get_path_name(), ParameterName="Daylight")
     colour = g.op("VLerp", A=g.get("NightVeneer"), B=g.get("DayVeneer"),
@@ -284,6 +298,60 @@ def veneer_material(key):
     return original, mi
 
 
+def cabinet_channels(row, actors):
+    """#2484: the cabinet's own parts (every part actor of its atom) also take lighting channel CABINET_CHANNEL."""
+    key, parts, changed = "channel" + str(CABINET_CHANNEL), 0, False
+    for actor in actors.get_all_level_actors():
+        if not actor.tags or not str(actor.tags[0]).startswith(row["id"] + "__"):
+            continue
+        for comp in actor.get_components_by_class(u.PrimitiveComponent):
+            channels = comp.get_editor_property("lighting_channels")
+            parts += 1
+            if not channels.get_editor_property("channel0") or not channels.get_editor_property(key):
+                channels.set_editor_property("channel0", True)
+                channels.set_editor_property(key, True)
+                comp.set_editor_property("lighting_channels", channels)
+                changed = True
+    if not parts:
+        raise RuntimeError("The display cabinet has no parts for its own light")
+    return parts, changed
+
+
+def cabinet_light(row, lamp, actors, existing):
+    """#2484: the cabinet-only point light at the lamp's emitter, shadowless, its colour and range."""
+    r, g, b = bytes.fromhex(lamp["colour"].lstrip("#"))
+    centre = u.Vector(*lamp["xyz"])
+    actor = existing
+    if actor is None:
+        actor = actors.spawn_actor_from_class(u.PointLight, centre, u.Rotator(0, 0, 0))
+        actor.set_actor_label("Vitrinskåpets eget ljus")
+        actor.tags = [u.Name(LIGHT_TAG), u.Name(row["id"] + ":cabinet-light")]
+    comp = actor.get_component_by_class(u.PointLightComponent)
+    channels = comp.get_editor_property("lighting_channels")
+    wanted = {"channel0": False, "channel1": False, "channel2": False}
+    wanted["channel" + str(CABINET_CHANNEL)] = True
+    colour = comp.get_editor_property("light_color")
+    same = (existing is not None and (actor.get_actor_location() - centre).length() < .01
+            and comp.get_editor_property("mobility") == u.ComponentMobility.MOVABLE and not comp.get_editor_property("cast_shadows")
+            and comp.get_editor_property("intensity_units") == u.LightUnits.CANDELAS
+            and abs(comp.get_editor_property("attenuation_radius") - lamp["radius"]) < .001
+            and (colour.r, colour.g, colour.b) == (r, g, b) and abs(comp.intensity) < 1e-6
+            and all(channels.get_editor_property(k) == v for k, v in wanted.items()))
+    if same:
+        return actor, False
+    actor.set_actor_location(centre, False, False)
+    comp.set_mobility(u.ComponentMobility.MOVABLE)
+    comp.set_editor_property("cast_shadows", False)
+    comp.set_editor_property("intensity_units", u.LightUnits.CANDELAS)
+    comp.set_editor_property("attenuation_radius", lamp["radius"])
+    comp.set_editor_property("light_color", u.Color(r=r, g=g, b=b, a=255))
+    comp.set_intensity(0.0)  # the wash controller sets it from the lamp's fade
+    for k, v in wanted.items():
+        channels.set_editor_property(k, v)
+    comp.set_editor_property("lighting_channels", channels)
+    return actor, True
+
+
 def main():
     project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
     spec = json.loads((project / "Import/measurements.json").read_text(encoding="utf-8"))
@@ -298,14 +366,21 @@ def main():
     cls = controller("lamp:" + row["id"])
     import build_lighting
     # Use the builder's current intensity units. Only the measured display cabinet gets this conversion.
-    candela = next(l["candela"] for l in build_lighting.lamp_rows(spec) if l["id"] == row["id"]) * POINT_GAIN
+    lamp_row = next(l for l in build_lighting.lamp_rows(spec) if l["id"] == row["id"])
+    room_candela = lamp_row["candela"] * ROOM_GAIN
+    cabinet_candela = lamp_row["candela"] * (POINT_GAIN - ROOM_GAIN)
     world = u.EditorLoadingAndSavingUtils.load_map(LEVEL)
     if not world:
         raise RuntimeError("Build the L1007 interaction level before its cabinet washes")
     template = u.load_asset(PLANE)
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     existing = {str(a.tags[1]): a for a in u.GameplayStatics.get_all_actors_with_tag(world, TAG)}
-    changed = False
+    lights = u.GameplayStatics.get_all_actors_with_tag(world, LIGHT_TAG)
+    if len(lights) > 1:
+        raise RuntimeError("More than one display-cabinet light")
+    own_light, changed = cabinet_light(row, lamp_row, actors, lights[0] if lights else None)
+    _, channels_changed = cabinet_channels(row, actors)
+    changed = changed or channels_changed
     panels, day_veneer, night_veneer = [], u.Vector(0, 0, 0), u.Vector(0, 0, 0)
     if veneer:
         original, finish = veneer
@@ -329,11 +404,14 @@ def main():
     for i, surface in enumerate(surfaces):
         name = row["id"] + ":wash:" + str(i)
         centre, rotation, scale, material = surface
-        point = candela if i == 0 else 0
+        point = room_candela if i == 0 else 0
+        own = cabinet_candela if i == 0 else 0
         actor = existing.pop(name, None)
         if actor:
             comp = actor.static_mesh_component
             if (abs(actor.get_editor_property("PointCandela") - point) < .00001
+                    and abs(actor.get_editor_property("CabinetCandela") - own) < .00001
+                    and actor.get_editor_property("CabinetLight") == (own_light if i == 0 else None)
                     and list(actor.get_editor_property("VeneerPanels")) == (panels if i == 0 else [])
                     and actor.get_editor_property("DayVeneer") == day_veneer
                     and actor.get_editor_property("NightVeneer") == night_veneer
@@ -349,6 +427,8 @@ def main():
             actor.set_actor_label("Vitrinskåpets ljusfält " + str(i + 1))
             actor.tags = [u.Name(TAG), u.Name(name)]
         actor.set_editor_property("PointCandela", point)
+        actor.set_editor_property("CabinetCandela", own)
+        actor.set_editor_property("CabinetLight", own_light if i == 0 else None)
         actor.set_editor_property("VeneerPanels", panels if i == 0 else [])
         actor.set_editor_property("DayVeneer", day_veneer)
         actor.set_editor_property("NightVeneer", night_veneer)

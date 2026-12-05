@@ -1,0 +1,251 @@
+[
+ {
+  "tweak": {},
+  "besta": [
+   {
+    "ownIntensity": 3.4719998836517334,
+    "pointCandela": 4.704,
+    "cabinetCandela": 3.471999999999999
+   },
+   {
+    "intensity": 4.703999996185303,
+    "spec": 1.0,
+    "radius": 300.0,
+    "srcRadius": 0.0,
+    "loc": [
+     99.2,
+     1055.0,
+     192.0
+    ],
+    "visible": true,
+    "shadows": false,
+    "invsq": true,
+    "units": "<LightUnits.CANDELAS: 1>"
+   }
+  ]
+ },
+ {
+  "tweak": {
+   "legacy": true
+  },
+  "besta": [
+   {
+    "legacyK": 0.9999999991890525,
+    "own": 0.0
+   },
+   {
+    "ownIntensity": 0.0,
+    "pointCandela": 4.704,
+    "cabinetCandela": 3.471999999999999
+   },
+   {
+    "intensity": 8.175999641418457,
+    "spec": 1.0,
+    "radius": 300.0,
+    "srcRadius": 0.0,
+    "loc": [
+     99.2,
+     1055.0,
+     192.0
+    ],
+    "visible": true,
+    "shadows": false,
+    "invsq": true,
+    "units": "<LightUnits.CANDELAS: 1>"
+   }
+  ]
+ },
+ {
+  "tweak": {},
+  "besta": [
+   {
+    "ownIntensity": 0.0,
+    "pointCandela": 4.704,
+    "cabinetCandela": 3.471999999999999
+   },
+   {
+    "intensity": 0.0,
+    "spec": 1.0,
+    "radius": 300.0,
+    "srcRadius": 0.0,
+    "loc": [
+     99.2,
+     1055.0,
+     192.0
+    ],
+    "visible": false,
+    "shadows": false,
+    "invsq": true,
+    "units": "<LightUnits.CANDELAS: 1>"
+   }
+  ]
+ },
+ {
+  "tweak": {
+   "legacy": true
+  },
+  "besta": [
+   {
+    "legacyK": 0.0,
+    "own": 0.0
+   },
+   {
+    "ownIntensity": 0.0,
+    "pointCandela": 4.704,
+    "cabinetCandela": 3.471999999999999
+   },
+   {
+    "intensity": 0.0,
+    "spec": 1.0,
+    "radius": 300.0,
+    "srcRadius": 0.0,
+    "loc": [
+     99.2,
+     1055.0,
+     192.0
+    ],
+    "visible": false,
+    "shadows": false,
+    "invsq": true,
+    "units": "<LightUnits.CANDELAS: 1>"
+   }
+  ]
+ },
+ {
+  "tweak": {},
+  "besta": [
+   {
+    "ownIntensity": 3.4719998836517334,
+    "pointCandela": 4.704,
+    "cabinetCandela": 3.471999999999999
+   },
+   {
+    "intensity": 4.703999996185303,
+    "spec": 1.0,
+    "radius": 300.0,
+    "srcRadius": 0.0,
+    "loc": [
+     99.2,
+     1055.0,
+     192.0
+    ],
+    "visible": true,
+    "shadows": false,
+    "invsq": true,
+    "units": "<LightUnits.CANDELAS: 1>"
+   }
+  ]
+ },
+ {
+  "tweak": {
+   "legacy": true
+  },
+  "besta": [
+   {
+    "legacyK": 0.9999999991890525,
+    "own": 0.0
+   },
+   {
+    "ownIntensity": 0.0,
+    "pointCandela": 4.704,
+    "cabinetCandela": 3.471999999999999
+   },
+   {
+    "intensity": 8.175999641418457,
+    "spec": 1.0,
+    "radius": 300.0,
+    "srcRadius": 0.0,
+    "loc": [
+     99.2,
+     1055.0,
+     192.0
+    ],
+    "visible": true,
+    "shadows": false,
+    "invsq": true,
+    "units": "<LightUnits.CANDELAS: 1>"
+   }
+  ]
+ },
+ {
+  "tweak": {},
+  "besta": [
+   {
+    "ownIntensity": 0.0,
+    "pointCandela": 4.704,
+    "cabinetCandela": 3.471999999999999
+   },
+   {
+    "intensity": 0.0,
+    "spec": 1.0,
+    "radius": 300.0,
+    "srcRadius": 0.0,
+    "loc": [
+     99.2,
+     1055.0,
+     192.0
+    ],
+    "visible": false,
+    "shadows": false,
+    "invsq": true,
+    "units": "<LightUnits.CANDELAS: 1>"
+   }
+  ]
+ },
+ {
+  "tweak": {
+   "legacy": true
+  },
+  "besta": [
+   {
+    "legacyK": 0.0,
+    "own": 0.0
+   },
+   {
+    "ownIntensity": 0.0,
+    "pointCandela": 4.704,
+    "cabinetCandela": 3.471999999999999
+   },
+   {
+    "intensity": 0.0,
+    "spec": 1.0,
+    "radius": 300.0,
+    "srcRadius": 0.0,
+    "loc": [
+     99.2,
+     1055.0,
+     192.0
+    ],
+    "visible": false,
+    "shadows": false,
+    "invsq": true,
+    "units": "<LightUnits.CANDELAS: 1>"
+   }
+  ]
+ },
+ {
+  "tweak": {},
+  "besta": [
+   {
+    "ownIntensity": 3.4719998836517334,
+    "pointCandela": 4.704,
+    "cabinetCandela": 3.471999999999999
+   },
+   {
+    "intensity": 4.703999996185303,
+    "spec": 1.0,
+    "radius": 300.0,
+    "srcRadius": 0.0,
+    "loc": [
+     99.2,
+     1055.0,
+     192.0
+    ],
+    "visible": true,
+    "shadows": false,
+    "invsq": true,
+    "units": "<LightUnits.CANDELAS: 1>"
+   }
+  ]
+ }
+]

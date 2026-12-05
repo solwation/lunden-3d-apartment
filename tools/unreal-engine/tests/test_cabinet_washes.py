@@ -44,6 +44,20 @@ saved_power = u.MaterialLibrary.get_scalar_parameter_value(world, weather, "Powe
 saved_lamp = lamp.get_editor_property("IsOn")
 [driver] = [a for a in actors if a.get_editor_property("PointCandela") > 0]
 point = lamp.get_component_by_class(u.PointLightComponent)
+# #2484: the cabinet-only share of the point multiplier, on lighting channel 1 that only the cabinet's parts take
+[own_light] = u.GameplayStatics.get_all_actors_with_tag(world, "lunden:cabinet-light")
+assert driver.get_editor_property("CabinetLight") == own_light
+own = own_light.get_component_by_class(u.PointLightComponent)
+assert not own.get_editor_property("cast_shadows")
+assert (own.get_world_location() - point.get_world_location()).length() < .01
+channels = own.get_editor_property("lighting_channels")
+assert [channels.get_editor_property(f"channel{i}") for i in range(3)] == [False, True, False]
+assert abs(driver.get_editor_property("CabinetCandela") / driver.get_editor_property("PointCandela") - (3.65 - 2.1) / 2.1) < 1e-4
+parts = [a for a in u.GameplayStatics.get_all_actors_of_class(world, u.StaticMeshActor) if a.tags and str(a.tags[0]).startswith(row["id"] + "__")]
+assert len(parts) > 60
+for part in parts:
+    lc = part.static_mesh_component.get_editor_property("lighting_channels")
+    assert lc.get_editor_property("channel0") and lc.get_editor_property("channel1"), part.get_actor_label()
 try:
     for on, fade, power in [(True, 1, 1), (True, .35, 1), (True, 1, .4), (True, 1, 0), (False, 0, 1)]:
         lamp.call_method("TurnOn" if on else "TurnOff")
@@ -57,9 +71,10 @@ try:
             assert isinstance(m, u.MaterialInstanceDynamic)
             assert abs(m.get_scalar_parameter_value("LampFade") - fade * power) < .00001
         assert abs(point.get_editor_property("intensity") - driver.get_editor_property("PointCandela") * fade * power) < .0001
+        assert abs(own.get_editor_property("intensity") - driver.get_editor_property("CabinetCandela") * fade * power) < .0001
 finally:
     u.MaterialLibrary.set_scalar_parameter_value(world, weather, "PowerAvailable", saved_power)
     lamp.call_method("TurnOn" if saved_lamp else "TurnOff")
     for wash in actors:
         wash.call_method("UpdateWashes")
-u.log("LUNDEN_CABINET_WASH_TEST_OK: five fields, two materials, dusk fade, manual light and power")
+u.log("LUNDEN_CABINET_WASH_TEST_OK: five fields, two materials, dusk fade, manual light and power, cabinet-only light")

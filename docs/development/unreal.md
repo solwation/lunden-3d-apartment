@@ -1969,6 +1969,11 @@ the export and the pictures section of `notices.mjs`.
 
   The cabinet retains five actual non-colliding wash planes, original mask/UVs and source owner. Its radiance
   `(7.35,4.95,3.9)`, edge exponent 0.55 and point multiplier 3.65 are separate guesses, not source-derived units.
+  #2484: the multiplier 3.65 now reaches only the cabinet's own parts. The lamp's ordinary point light keeps 2.1 of
+  it for the room (`ROOM_GAIN`, a guess measured so the lamp's own share of the wall above the cabinet, the ceiling, the
+  wine rack and the floor in front matches the web's at 21 June 22:00, docs/verification/2484/cabinet-light/), and a
+  second shadowless point light at the same emitter carries the remaining 1.55 on lighting channel 1, which only the
+  cabinet's part actors take besides channel 0. The first wash controller drives both from the lamp's fade and supply.
   The four walnut leaves use a local Generated child with zero specular. The existing first wash controller
   interpolates original-base-colour factors between day `(1.265,1.259,1.267)` and night `(0.755,0.560,0.155)` using
   actual MPC `Daylight`, updating only those four MIDs independently of the lamp-fade cache. This day/night

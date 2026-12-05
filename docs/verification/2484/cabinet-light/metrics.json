@@ -1,0 +1,165 @@
+{
+ "metric": "mean linear Rec.709 Y of sRGB pixels in [x0,y0,x1,y1] of the 640x360 frame",
+ "crops": {
+  "wall-above-cabinet": {
+   "box": [
+    0.7,
+    0.07,
+    0.85,
+    0.19
+   ],
+   "web": 0.15072,
+   "unrealBefore": 0.21743,
+   "unrealAfter": 0.17057,
+   "ratioBefore": 1.4426,
+   "ratioAfter": 1.1317,
+   "lampShareWeb": 0.06467,
+   "lampShareUnrealBefore": 0.11203,
+   "lampShareUnrealAfter": 0.06518
+  },
+  "cabinet-front": {
+   "box": [
+    0.765,
+    0.3,
+    0.809,
+    0.409
+   ],
+   "web": 0.15837,
+   "unrealBefore": 0.13221,
+   "unrealAfter": 0.13221,
+   "ratioBefore": 0.8348,
+   "ratioAfter": 0.8348,
+   "lampShareWeb": 0.14729,
+   "lampShareUnrealBefore": 0.06455,
+   "lampShareUnrealAfter": 0.06455
+  },
+  "ceiling-right": {
+   "box": [
+    0.62,
+    0.0,
+    0.8,
+    0.05
+   ],
+   "web": 0.26466,
+   "unrealBefore": 0.35321,
+   "unrealAfter": 0.25662,
+   "ratioBefore": 1.3346,
+   "ratioAfter": 0.9696,
+   "lampShareWeb": 0.12538,
+   "lampShareUnrealBefore": 0.22517,
+   "lampShareUnrealAfter": 0.12859
+  },
+  "ceiling-middle": {
+   "box": [
+    0.35,
+    0.0,
+    0.6,
+    0.06
+   ],
+   "web": 0.37211,
+   "unrealBefore": 0.30877,
+   "unrealAfter": 0.28201,
+   "ratioBefore": 0.8298,
+   "ratioAfter": 0.7579,
+   "lampShareWeb": 0.03808,
+   "lampShareUnrealBefore": 0.06302,
+   "lampShareUnrealAfter": 0.03626
+  },
+  "left-wall": {
+   "box": [
+    0.02,
+    0.15,
+    0.08,
+    0.3
+   ],
+   "web": 0.19041,
+   "unrealBefore": 0.1818,
+   "unrealAfter": 0.18181,
+   "ratioBefore": 0.9548,
+   "ratioAfter": 0.9548,
+   "lampShareWeb": -5e-05,
+   "lampShareUnrealBefore": 0.0,
+   "lampShareUnrealAfter": 1e-05
+  },
+  "floor-in-front": {
+   "box": [
+    0.62,
+    0.8,
+    0.8,
+    0.95
+   ],
+   "web": 0.0487,
+   "unrealBefore": 0.08171,
+   "unrealAfter": 0.07109,
+   "ratioBefore": 1.6779,
+   "ratioAfter": 1.4598,
+   "lampShareWeb": 0.01187,
+   "lampShareUnrealBefore": 0.02509,
+   "lampShareUnrealAfter": 0.01447
+  },
+  "wine-rack": {
+   "box": [
+    0.93,
+    0.25,
+    1,
+    0.65
+   ],
+   "web": 0.13997,
+   "unrealBefore": 0.14593,
+   "unrealAfter": 0.12178,
+   "ratioBefore": 1.0426,
+   "ratioAfter": 0.87,
+   "lampShareWeb": 0.04027,
+   "lampShareUnrealBefore": 0.05808,
+   "lampShareUnrealAfter": 0.03393
+  },
+  "curtain-right": {
+   "box": [
+    0.62,
+    0.25,
+    0.66,
+    0.6
+   ],
+   "web": 0.07732,
+   "unrealBefore": 0.08663,
+   "unrealAfter": 0.07803,
+   "ratioBefore": 1.1204,
+   "ratioAfter": 1.0092,
+   "lampShareWeb": 0.01325,
+   "lampShareUnrealBefore": 0.0203,
+   "lampShareUnrealAfter": 0.0117
+  },
+  "above-pendant": {
+   "box": [
+    0.18,
+    0.0,
+    0.32,
+    0.06
+   ],
+   "web": 0.94905,
+   "unrealBefore": 0.86619,
+   "unrealAfter": 0.86551,
+   "ratioBefore": 0.9127,
+   "ratioAfter": 0.912,
+   "lampShareWeb": 4e-05,
+   "lampShareUnrealBefore": 0.00155,
+   "lampShareUnrealAfter": 0.00087
+  },
+  "sofa": {
+   "box": [
+    0.221,
+    0.72,
+    0.348,
+    0.744
+   ],
+   "web": 0.1237,
+   "unrealBefore": 0.12915,
+   "unrealAfter": 0.12912,
+   "ratioBefore": 1.044,
+   "ratioAfter": 1.0438,
+   "lampShareWeb": -5e-05,
+   "lampShareUnrealBefore": 4e-05,
+   "lampShareUnrealAfter": 2e-05
+  }
+ }
+}
