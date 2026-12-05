@@ -1,0 +1,38 @@
+{
+  "winter/above-balcony-door": {
+    "maskPx": 527,
+    "webLoss": 0.03831270622596513,
+    "webNormalBias0Loss": 0.03201378975677168,
+    "unrealLoss": 0.037397904261262355,
+    "ueOverWeb": 0.9761227526109132,
+    "ueOverWebNB0": 1.168181103999154,
+    "webNB0OverWeb": 0.8355919722286657
+  },
+  "winter/between-patio-doors": {
+    "maskPx": 2094,
+    "webLoss": 0.09979271323955737,
+    "webNormalBias0Loss": 0.10127755555763254,
+    "unrealLoss": 0.10382185633055988,
+    "ueOverWeb": 1.0403751231949205,
+    "ueOverWebNB0": 1.0251220594624195,
+    "webNB0OverWeb": 1.0148792659290737
+  },
+  "summer/above-balcony-door": {
+    "maskPx": 51,
+    "webLoss": 0.02250629553490906,
+    "webNormalBias0Loss": 0.05878110308665283,
+    "unrealLoss": 0.05938251910431042,
+    "ueOverWeb": 2.63848481915664,
+    "ueOverWebNB0": 1.010231451709421,
+    "webNB0OverWeb": 2.611762695263583
+  },
+  "summer/between-patio-doors": {
+    "maskPx": 66,
+    "webLoss": 0.0342508237943848,
+    "webNormalBias0Loss": 0.05902657992602453,
+    "unrealLoss": 0.060121399523494205,
+    "ueOverWeb": 1.7553271093395049,
+    "ueOverWebNB0": 1.01854790839723,
+    "webNB0OverWeb": 1.723362342476024
+  }
+}
