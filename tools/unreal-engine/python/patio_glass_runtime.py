@@ -66,8 +66,10 @@ def glass_material(original, collection, depth):
         else:
             copy = material.TOOL.duplicate_asset('M_PatioGlass', material.FOLDER, master)
         opacity = MEL.get_material_property_input_node(copy, u.MaterialProperty.MP_OPACITY)
-        if (not isinstance(opacity, u.MaterialExpressionScalarParameter)
-                or str(opacity.get_editor_property('parameter_name')) != 'Opacity'):
+        from build_materials import EVENING_OPACITY
+        # #2488: the master's opacity is its Opacity parameter with the evening layer (a Custom node) on top
+        if (not isinstance(opacity, u.MaterialExpressionCustom)
+                or opacity.get_editor_property('description') != EVENING_OPACITY):
             raise RuntimeError('Changed source glass opacity graph')
         cam = MEL.create_material_expression(copy, u.MaterialExpressionCameraPositionWS, -700, 500)
         point = MEL.create_material_expression(copy, u.MaterialExpressionWorldPosition, -700, 660)

@@ -3652,6 +3652,22 @@ surface-lighting change, with no RGB/exposure fit and no claim to implement the 
 broader transparent-material work in #2459. Saved/reloaded product and furnishing/wall regressions require actual
 native verification; source checks are not that evidence.
 
+**Evening layer (#2488).** On the web the glazing (`M.glass`) mirrors the lit room at night (`src/roomprobe.js`
+`windowReflect`, `ROOM_PROBE.window`): its opacity rises from 0.1 to 0.34 and the room probe's diffuse irradiance
+(× gain 3) makes it a pale veil; the web blends it after tone mapping (it renders straight to the canvas). The
+master reproduces it with `build_materials.py` `EVENING`: a Custom node computes the strength from
+`MPC_LundenWeather.DuskLight` (the web probe's sky value; `edge` 0.06–0.4, smoothstep), custom primitive data 0 `RoomDark`
+(× `unlit` 0.3 when the visitor's room is dark; not a collection: `M_PatioGlass` already reads two, the engine's limit) and whether the camera is inside Hus L (`Box0`; outdoors the glass stays
+as it was, #2388). The opacity is `lerp(Opacity, 0.34, s)` (the Custom node "Lunden evening glass opacity", which
+`glass_ok` and `patio_glass_runtime.py` require) and the emissive is `EveningGlow × s`. `EveningGlow` (1.3, 1.5, 1.1) is
+a *guess*: the level that matched the living-room crops at 22:00 in the game's locked exposure; a constant in linear HDR
+cannot match the web's post-tonemap blend over both dark and bright backgrounds (see the verification).
+`build_window_mirror.py` places `BP_LundenWindowMirror` in `Level_l1007_interaction` with that level's glazing actors
+(`Panes`): every 0.2 s it writes `RoomDark` 0 to them when a visible, switched-on `BP_LundenLamp` stands within 3.5 m (*guess*) of the player's camera, else 1 (the native
+port has no room zones). Glass outside that level keeps 0 (lit), as the web's other units. Captures pass their eye through
+`capture_light.settle_furnishing_lights(world, eye)`.
+[Verification](../verification/2488/README.md).
+
 `scope` lists the zones and node kinds whose keys count as building and ground surfaces. Before an import, after the
 export, run the coverage check (no Unreal needed):
 

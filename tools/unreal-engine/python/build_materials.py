@@ -311,6 +311,8 @@ def collection_reads(spec):
         return river_material.reads(spec)
     if spec.get("graph") == site_glass.GRAPH:
         return {river_material.WEATHER: ("Night",)}
+    if spec.get("graph") == "glass":
+        return {river_material.WEATHER: EVENING_READS}  # #2488
     if spec.get("graph") == BAKED:
         names = ("PowerAvailable",)
         if spec.get("stairDaylight"):
@@ -326,6 +328,7 @@ def spec_hash(path, spec):
     if spec.get("graph") == "glass":
         # #2388: invalidate only the glazing master, leaving the material map/import fingerprint intact.
         parts.append({"glassLightingMode": "TLM_SURFACE_PER_PIXEL_LIGHTING"})
+        parts.append({"evening": EVENING, "hlsl": EVENING_HLSL})  # #2488
     if spec.get("litter"):  # #2433: the litter / gravel code generators (the numbers are in spec["ground"])
         parts.append(Path(ground_litter.__file__).read_text(encoding="utf-8").replace("\r\n", "\n"))
     if spec.get("graph") == site_glass.GRAPH:
@@ -683,14 +686,73 @@ def grass_graph(m, spec):
     mel.connect_material_property(metal, "", unreal.MaterialProperty.MP_METALLIC)
 
 
+# #2488: the web glazing's evening layer (src/roomprobe.js windowReflect, src/config.js ROOM_PROBE.window): by night the
+# glass gains body (opacity .1 -> .34) and shows the lit room. On the web that room light is the room probe's diffuse
+# irradiance x gain 3 (docs/verification/2488/claude-1205); here a constant `glow` (emissive, *guess*: the g6 trial level
+# for the living room at 22:00 in the game's locked exposure). `edge`: the sky value (DuskLight = Daylight x (1 - 0.6
+# overcast), as the web probe's sky) where night starts to show; `unlit`: the share that stays when the visitor's room is
+# dark (BP_LundenWindowMirror writes custom primitive data 0 = 1 on the L1007 panes). Only while the camera is inside
+# Hus L (MPC_LundenWeather Box0): the web leaves the glass as it is outdoors (#2388).
+EVENING = {"opacity": 0.34, "edge": (0.06, 0.4), "unlit": 0.3, "glow": (1.3, 1.5, 1.1)}
+EVENING_READS = ("DuskLight", "Box0Min", "Box0Max")
+EVENING_HLSL = f"""if (Sky < 0.0) return 0.0;
+float t = saturate((Sky - {EVENING['edge'][0]}) / ({EVENING['edge'][1]} - {EVENING['edge'][0]}));
+float night = 1.0 - t * t * (3.0 - 2.0 * t);
+float3 c = Cam;
+bool inside = all(c >= BoxMin.xyz) && all(c <= BoxMax.xyz);
+return inside ? night * lerp(1.0, {EVENING['unlit']}, saturate(RoomDark)) : 0.0;"""
+EVENING_OPACITY = "Lunden evening glass opacity (#2488)"
+
+
 def glass_graph(m, spec):
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
     # #2388: the web glazing is a surface; keep its tint/alpha/PBR and use per-pixel surface lighting.
     m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
     mel.connect_material_property(vector_param(m, "BaseColor", "#a9cce3", -400, 0), "", unreal.MaterialProperty.MP_BASE_COLOR)
-    mel.connect_material_property(scalar_param(m, "Opacity", 0.1, -400, 150), "", unreal.MaterialProperty.MP_OPACITY)
+    opacity = scalar_param(m, "Opacity", 0.1, -700, 150)
     mel.connect_material_property(scalar_param(m, "Roughness", 0.02, -400, 250), "", unreal.MaterialProperty.MP_ROUGHNESS)
     mel.connect_material_property(scalar_param(m, "Specular", 0.5, -400, 350), "", unreal.MaterialProperty.MP_SPECULAR)
+    weather = eal.load_asset(river_material.WEATHER)
+    if not weather:
+        raise RuntimeError("The glass master's evening layer needs MPC_LundenWeather (run build_lighting.py)")
+
+    def custom(code, inputs, desc, x, y):
+        node = mel.create_material_expression(m, unreal.MaterialExpressionCustom, x, y)
+        node.set_editor_property("code", code)
+        node.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+        node.set_editor_property("description", desc)
+        pins = []
+        for name in inputs:
+            pin = unreal.CustomInput()
+            pin.set_editor_property("input_name", name)
+            pins.append(pin)
+        node.set_editor_property("inputs", pins)
+        return node
+
+    def wire(source, target, name):
+        if not mel.connect_material_expressions(source, "", target, name):
+            raise RuntimeError(f"Glass master: could not connect the evening input {name}")
+
+    strength = custom(EVENING_HLSL, ("Sky", "Cam", "BoxMin", "BoxMax", "RoomDark"), "Lunden evening glass strength (#2488)", -700, 500)
+    for i, (name, pin) in enumerate((("DuskLight", "Sky"), ("Box0Min", "BoxMin"), ("Box0Max", "BoxMax"))):
+        node = mel.create_material_expression(m, unreal.MaterialExpressionCollectionParameter, -1000, 450 + 100 * i)
+        node.set_editor_property("collection", weather)
+        node.set_editor_property("parameter_name", name)
+        wire(node, strength, pin)
+    wire(mel.create_material_expression(m, unreal.MaterialExpressionCameraPositionWS, -1000, 750), strength, "Cam")
+    # custom primitive data, not a third collection: a material may read only two (M_PatioGlass also reads its own)
+    dark = scalar_param(m, "RoomDark", 0.0, -1000, 850)
+    dark.set_editor_property("use_custom_primitive_data", True)
+    dark.set_editor_property("primitive_data_index", 0)
+    wire(dark, strength, "RoomDark")
+    blend = custom(f"return lerp(Opacity, {EVENING['opacity']}, S);", ("Opacity", "S"), EVENING_OPACITY, -350, 150)
+    wire(opacity, blend, "Opacity")
+    wire(strength, blend, "S")
+    mel.connect_material_property(blend, "", unreal.MaterialProperty.MP_OPACITY)
+    glow = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, -350, 600)
+    wire(vector_param(m, "EveningGlow", list(EVENING["glow"]), -700, 700), glow, "A")
+    wire(strength, glow, "B")
+    mel.connect_material_property(glow, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 
 
 GLTF_VC = "gltf-vertex-color"
@@ -702,11 +764,15 @@ VC_OUTPUTS = {"BaseColor": unreal.MaterialProperty.MP_BASE_COLOR, "EmissiveColor
 
 
 def glass_ok(material):
-    """Reject the old volume-lit master even if an asset retains a current metadata stamp."""
+    """Reject the old volume-lit master, or one without the evening layer (#2488), even if an asset retains a current
+    metadata stamp."""
+    opacity = mel.get_material_property_input_node(material, unreal.MaterialProperty.MP_OPACITY) if isinstance(material, unreal.Material) else None
     return (isinstance(material, unreal.Material)
             and material.get_editor_property("blend_mode") == unreal.BlendMode.BLEND_TRANSLUCENT
             and material.get_editor_property("translucency_lighting_mode")
-            == unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+            == unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING
+            and isinstance(opacity, unreal.MaterialExpressionCustom)
+            and opacity.get_editor_property("description") == EVENING_OPACITY)
 
 
 def build_gltf_vertex_color(path, spec, existing):

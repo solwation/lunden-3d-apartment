@@ -40,8 +40,13 @@ def update_sky_for_capture(world, sky):
         facade.call_method("SettleFacade")
 
 
-def settle_furnishing_lights(world):
+def settle_furnishing_lights(world, eye=None):
     # A commandlet has no actor tick. Refresh after room switches and seasonal visibility were applied.
+    # `eye` (cm): the capture's camera, for the glazing's room state (#2488, build_window_mirror.py).
+    if eye is not None:
+        for mirror in u.GameplayStatics.get_all_actors_with_tag(world, "lunden:window-mirror"):
+            mirror.set_editor_property("Eye", eye)
+            mirror.call_method("ScanLamps")
     for curtain in u.GameplayStatics.get_all_actors_with_tag(world, "lunden:curtain-light"):
         curtain.call_method("UpdateCurtainLight")
     for cabinet in u.GameplayStatics.get_all_actors_with_tag(world, "lunden:cabinet-washes"):

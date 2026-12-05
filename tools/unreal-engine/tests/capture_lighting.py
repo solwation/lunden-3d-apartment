@@ -161,7 +161,7 @@ def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner):
         if date != season_date:
             hidden = seasons.apply(date)
             season_date = date
-        settle_furnishing_lights(world)
+        settle_furnishing_lights(world, eye=u.Vector(*cam["xyz"]))
         parasol_state = parasol.snap()
         lit = sum(not lamp.get_editor_property("hidden") for lamp in enabled)
         shot_excluded = excluded + hidden
