@@ -354,6 +354,8 @@ def spec_hash(path, spec):
         parts.append(river_material.display_gain())  # follows build_lighting.EXPOSURE_BIAS, as the river (#2410)
         if spec.get("stairDaylight"):
             parts.append(stair_daylight.hlsl(spec["stairDaylight"]))
+    if spec.get("graph") == GLTF_STRAND:
+        parts.extend([unreal.SystemLibrary.get_engine_version(), screen_strand_hlsl(spec["screenStrand"])])
     if spec.get("graph") in (GLTF_VC, GLTF_LABEL, GLTF_FORWARD, GLTF_MIRROR_TINT):  # a copy of an engine material: a new engine version rebuilds it
         parts.append(unreal.SystemLibrary.get_engine_version())
     if spec.get("graph") == GLTF_LABEL:
@@ -775,6 +777,7 @@ GLTF_VC = "gltf-vertex-color"
 BAKED = "baked-light"  # #2431: generated at import time (prepare_generated_materials), so it lives under Generated/
 GLTF_FORWARD = "gltf-surface-forward"  # #2440: Interchange's master with ForwardShading translucency, generated at import
 GLTF_MIRROR_TINT = "gltf-mirror-tint"  # #2490: a mirror's opaque tint over the web's planar reflector, generated at import
+GLTF_STRAND = "gltf-screen-strand"  # #2630: thin strands (the goal nets) at least about a pixel wide, generated at import
 GLTF_LABEL = "gltf-unlit-label"  # #2435: Interchange's unlit master x display gain x power, also generated at import time
 POWER_CUT = "PowerCut"  # #2435: the share of an unlit label's colour a power cut leaves (the instance's scalar parameter)
 VC_OUTPUTS = {"BaseColor": unreal.MaterialProperty.MP_BASE_COLOR, "EmissiveColor": unreal.MaterialProperty.MP_EMISSIVE_COLOR}
@@ -977,6 +980,69 @@ def mirror_tint_ok(m, spec):
             return False
     specular = mel.get_material_property_input_node(m, P.MP_SPECULAR)
     return isinstance(specular, unreal.MaterialExpressionConstant) and specular.get_editor_property("r") == 0
+
+
+def screen_strand_hlsl(profile):
+    """#2630: World Position Offset of a thin strand mesh. The web draws the goal nets as 1-pixel GL lines (LineSegments)
+    and the export turns each into a 6 mm, four-sided tube; from the touchline a tube is a tenth of a pixel wide and the
+    net all but vanished. The offset moves each vertex out along its normal until the tube's radius is `pixels` screen
+    pixels (a four-sided tube shows about 1.8 x its radius), never less than its own radius, so it is unchanged up close.
+    D is the camera minus the vertex position (cm), N the vertex normal. View.ViewToClip[1][1] is 1 / tan(vertical half
+    field of view), so one pixel at distance d covers 2 d / (ViewToClip[1][1] x view height) cm."""
+    return (f'float px = 2.0 * length(D) / (View.ViewToClip[1][1] * View.ViewSizeAndInvSize.y);\n'
+            f'return N * max(0.0, {profile["pixels"]:g} * px - {profile["radiusCm"]:g});')
+
+
+def screen_strand(m, profile):
+    """#2630: wire screen_strand_hlsl into a copy of the glTF master's World Position Offset."""
+    P = unreal.MaterialProperty
+    cam = mel.create_material_expression(m, unreal.MaterialExpressionCameraPositionWS, -600, 1400)
+    pos = mel.create_material_expression(m, unreal.MaterialExpressionWorldPosition, -600, 1500)
+    pos.set_editor_property("world_position_shader_offset", unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    diff = mel.create_material_expression(m, unreal.MaterialExpressionSubtract, -400, 1450)
+    normal = mel.create_material_expression(m, unreal.MaterialExpressionVertexNormalWS, -400, 1600)
+    node = mel.create_material_expression(m, unreal.MaterialExpressionCustom, -200, 1450)
+    pins = []
+    for name in ("D", "N"):
+        pin = unreal.CustomInput()
+        pin.set_editor_property("input_name", name)
+        pins.append(pin)
+    node.set_editor_property("inputs", pins)
+    node.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    node.set_editor_property("description", "Screen strand width")
+    node.set_editor_property("code", screen_strand_hlsl(profile))
+    links = ((cam, "", diff, "A"), (pos, "", diff, "B"), (diff, "", node, "D"), (normal, "", node, "N"))
+    if not (all(mel.connect_material_expressions(*link) for link in links)
+            and mel.connect_material_property(node, "", P.MP_WORLD_POSITION_OFFSET)):
+        raise RuntimeError(f"{m.get_path_name()}: could not wire the screen strand offset")
+    m.set_editor_property("max_world_position_offset_displacement", float(profile["maxOffsetCm"]))
+
+
+def build_gltf_screen_strand(path, spec, existing):
+    """#2630: duplicate Interchange's glTF master (parameter names kept, as build_gltf_forward) with the strand offset."""
+    folder, name = path.rsplit("/", 1)
+    unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous([spec["from"].rsplit("/", 1)[0]], True)
+    source = eal.load_asset(spec["from"])
+    if not isinstance(source, unreal.Material):
+        raise RuntimeError(f"{path}: source master {spec['from']} does not exist")
+    if existing is not None and not eal.delete_asset(path):
+        raise RuntimeError(f"could not delete {path} to rebuild it")
+    m = unreal.AssetToolsHelpers.get_asset_tools().duplicate_asset(name, folder, source)
+    if m is None:
+        raise RuntimeError(f"could not duplicate {spec['from']} to {path}")
+    screen_strand(m, spec["screenStrand"])
+    mel.set_base_material_usage(m, NANITE, True)
+    mel.recompile_material(m)
+    return m
+
+
+def screen_strand_ok(m, spec):
+    if not isinstance(m, unreal.Material):
+        return False
+    node = mel.get_material_property_input_node(m, unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    return (isinstance(node, unreal.MaterialExpressionCustom)
+            and node.get_editor_property("code") == screen_strand_hlsl(spec["screenStrand"])
+            and m.get_editor_property("max_world_position_offset_displacement") == float(spec["screenStrand"]["maxOffsetCm"]))
 
 
 def build_gltf_unlit_label(path, spec, existing):
@@ -1254,6 +1320,8 @@ def check(table):
             problems.append(f"{path}: incorrect Surface ForwardShading or daylight opacity wiring")
         if spec.get("graph") == GLTF_MIRROR_TINT and not mirror_tint_ok(asset, spec):
             problems.append(f"{path}: incorrect mirror tint colour, emissive or specular wiring")
+        if spec.get("graph") == GLTF_STRAND and not screen_strand_ok(asset, spec):
+            problems.append(f"{path}: incorrect screen strand World Position Offset")
         if spec.get("graph") == GLTF_LABEL and not unlit_label_ok(asset):
             problems.append(f"{path}: not unlit, or EmissiveColor not multiplied by the display gain and {POWER_CUT} supply")
         if spec.get("graph") == GLTF_VC and not uses_vertex_color(asset, VC_OUTPUTS[spec["output"]]):
@@ -1303,6 +1371,7 @@ def build_entries(materials, force=False):
                 and (spec.get("graph") != GLTF_LABEL or unlit_label_ok(existing))
                 and (spec.get("graph") != GLTF_FORWARD or gltf_forward_ok(existing, spec))
                 and (spec.get("graph") != GLTF_MIRROR_TINT or mirror_tint_ok(existing, spec))
+                and (spec.get("graph") != GLTF_STRAND or screen_strand_ok(existing, spec))
                 and (spec.get("graph") != "glass" or glass_ok(existing))
                 and not (isinstance(existing, unreal.Material) and collection_ids.unresolved(existing))):
             unreal.log(f"LUNDEN_MATERIAL {path}: kept (spec {want})")
@@ -1311,7 +1380,8 @@ def build_entries(materials, force=False):
         build = (build_instance if "parent" in spec else build_gltf_vertex_color if spec.get("graph") == GLTF_VC
                  else build_gltf_unlit_label if spec.get("graph") == GLTF_LABEL
                  else build_gltf_forward if spec.get("graph") == GLTF_FORWARD
-                 else build_gltf_mirror_tint if spec.get("graph") == GLTF_MIRROR_TINT else build_master)
+                 else build_gltf_mirror_tint if spec.get("graph") == GLTF_MIRROR_TINT
+                 else build_gltf_screen_strand if spec.get("graph") == GLTF_STRAND else build_master)
         asset = build(path, spec, existing)
         stamp(asset, path, spec)
         if not eal.save_loaded_asset(asset, only_if_is_dirty=False):
@@ -1348,7 +1418,7 @@ def prepare_generated_materials(table, check_only):
     These masters live under /Game/Lunden/Generated/ (Git-ignored). The importer makes them on
     each machine and keeps already current assets.
     """
-    graphs = (BAKED, GLTF_LABEL, GLTF_FORWARD, GLTF_MIRROR_TINT, screen_wall.GRAPH)
+    graphs = (BAKED, GLTF_LABEL, GLTF_FORWARD, GLTF_MIRROR_TINT, GLTF_STRAND, screen_wall.GRAPH)
     subset = {path: spec for path, spec in table["materials"].items()
               if spec.get("graph") in graphs or (spec.get("graph") == site_glass.GRAPH and "siteGlass" in spec)}
     if not subset:

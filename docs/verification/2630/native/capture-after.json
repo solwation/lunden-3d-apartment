@@ -1,0 +1,114 @@
+{
+  "renderer": "Normal PIE GameViewport D3D12",
+  "viewport": [
+    1440,
+    810
+  ],
+  "quality": {
+    "quality": 3,
+    "virtualShadowMaps": 1,
+    "label": "Grafikniv\u00e5: H\u00f6g",
+    "saved": "3",
+    "name": "Fotboll 2630"
+  },
+  "settings": {
+    "r.Shadow.Virtual.Enable": 1,
+    "r.AntiAliasingMethod": 4,
+    "r.Nanite": 1,
+    "r.ScreenPercentage": 100,
+    "sg.AntiAliasingQuality": 3
+  },
+  "shots": [
+    {
+      "name": "football",
+      "sequence": "default",
+      "pose": {
+        "xyz": [
+          -25200.0,
+          -1000.0,
+          389.08
+        ],
+        "yaw": -132.0,
+        "pitch": -3.0,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.AntiAliasingMethod": 4,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3
+      }
+    },
+    {
+      "name": "goal-near",
+      "sequence": "default",
+      "pose": {
+        "xyz": [
+          -26200.0,
+          -1500.0,
+          417.0
+        ],
+        "yaw": 89.99999999999999,
+        "pitch": -6.000000000000001,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.AntiAliasingMethod": 4,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3
+      }
+    },
+    {
+      "name": "goal-mid",
+      "sequence": "default",
+      "pose": {
+        "xyz": [
+          -26200.0,
+          -2200.0,
+          442.0
+        ],
+        "yaw": 90.0,
+        "pitch": -3.0000000000000004,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.AntiAliasingMethod": 4,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3
+      }
+    }
+  ],
+  "meshes": {
+    "mesh_football-net-mesh_l0_xm26200_zm2100_y370": {
+      "mesh": "/Game/Lunden/Generated/campus/StaticMeshes/mesh_football-net-mesh_l0_xm26200_zm2100_y370.mesh_football-net-mesh_l0_xm26200_zm2100_y370",
+      "materials": [
+        "/Game/Lunden/Generated/campus/Materials/std_c6ccc8_r82_m0.std_c6ccc8_r82_m0"
+      ],
+      "nanite": true,
+      "cast": false,
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "mesh_football-static_l0_xm25989_zm2100_y370": {
+      "mesh": "/Game/Lunden/Generated/campus/StaticMeshes/mesh_football-static_l0_xm25989_zm2100_y370.mesh_football-static_l0_xm25989_zm2100_y370",
+      "materials": [
+        "/Game/Lunden/Generated/campus/Materials/std_ffffff_r82_m0_vc.std_ffffff_r82_m0_vc"
+      ],
+      "nanite": true,
+      "cast": false,
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  }
+}

@@ -3501,6 +3501,15 @@ What 5.8.4 does, and what the importer does about it:
   UE 5.8 builds them for these sizes too (the soldier atlas gets 9 levels without being resized), so the importer sets
   every imported texture whose mips Interchange dropped to `FromTextureGroup`; the import and `--check` fail on an
   imported texture without mips (`LUNDEN_IMPORT_TEXTURE_MIPS`) ([#2498 verification](../verification/2498/mips/README.md)).
+- **Goal nets (#2630).** The web draws the campus goal nets as 1-pixel GL lines (`football-nets`, `LineSegments`);
+  `export-campus.js` turns each strand into a 6 mm four-sided tube, a tenth of a pixel wide from the touchline, so the
+  far net all but vanished in Unreal (Nanite off made no difference). The net's key (`std_c6ccc8_r82_m0`, campus only)
+  is re-parented (`instanceOverrides`) onto the generated `M_LundenScreenStrand`, a copy of Interchange's `M_Default`
+  whose World Position Offset moves each vertex out along its normal until the tube's radius is 0.28 screen pixels
+  (never below its own 3 mm, so it is unchanged within a few metres; the net casts no shadow). The thin pitch lines
+  (7 cm strips 2.5 cm above the turf) are a coverage effect, not depth: lifting them 5 cm left the far circle's gaps
+  unchanged, and their summed brightness in the locked view is already within 0.85–1.15 of the web's under TSR
+  ([#2630 verification](../verification/2630/README.md)).
 - **Materials.** `tools/unreal-engine/material-map.json` rules (a regex on the key, first match wins, optionally
   narrowed by a `mesh` regex on the StaticMesh name) replace the imported instances on the mesh slots by hand-made
   materials ([Surface materials](#surface-materials-2282)). Other keys keep Interchange's glTF material instance
