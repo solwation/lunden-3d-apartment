@@ -1,0 +1,233 @@
+{
+  "web": {
+    "eye": [
+      -63,
+      1.62,
+      41.35
+    ],
+    "yaw": 0,
+    "pitch": 20,
+    "day": [
+      2026,
+      11,
+      16,
+      14,
+      true
+    ],
+    "shadow": {
+      "enabled": true,
+      "type": 2,
+      "grid": [
+        4096,
+        4096
+      ],
+      "normalBias": 0.02,
+      "bias": -0.0005,
+      "radius": 1,
+      "sunDir": [
+        0.45676721111792457,
+        0.177840145671391,
+        0.8716287038843614
+      ],
+      "camera": {
+        "l": -14,
+        "r": 14,
+        "t": 14,
+        "b": -14
+      }
+    },
+    "sun": [
+      0.45676721111792457,
+      0.177840145671391,
+      0.8716287038843614
+    ]
+  },
+  "run1": {
+    "crops": {
+      "upper-branch-streaks": [
+        390,
+        80,
+        640,
+        230
+      ],
+      "lower-dapple": [
+        280,
+        230,
+        640,
+        360
+      ]
+    },
+    "states": {
+      "vsm-on": {
+        "upper-branch-streaks": {
+          "maskPixels": 5936,
+          "webLoss": 0.13100520024892243,
+          "unrealLoss": 0.15834324868075567,
+          "contrastOverWeb": 1.2086791087673492,
+          "relContrastOverWeb": 1.0111741938131378,
+          "brickLossOverWeb": 1.3676576527662136,
+          "unrealShadowPixels": 7625,
+          "edgeSharpnessOverWeb": 0.8653182351959796,
+          "sunlitBrickYOverWeb": 1.1550094450341732
+        },
+        "lower-dapple": {
+          "maskPixels": 2754,
+          "webLoss": 0.12781311325088668,
+          "unrealLoss": 0.1372366468368831,
+          "contrastOverWeb": 1.0737290043745262,
+          "relContrastOverWeb": 0.9342163854467203,
+          "brickLossOverWeb": 1.3672063469305726,
+          "unrealShadowPixels": 4066,
+          "edgeSharpnessOverWeb": 1.2605534286267541,
+          "sunlitBrickYOverWeb": 1.1082700718093896
+        }
+      },
+      "vsm-restore": {
+        "upper-branch-streaks": {
+          "maskPixels": 5936,
+          "webLoss": 0.13100520024892243,
+          "unrealLoss": 0.15824027419381237,
+          "contrastOverWeb": 1.207893075184349,
+          "relContrastOverWeb": 1.0172652964502418,
+          "brickLossOverWeb": 1.3123434682255521,
+          "unrealShadowPixels": 7502,
+          "edgeSharpnessOverWeb": 0.8342459548094554,
+          "sunlitBrickYOverWeb": 1.1539150554031543
+        },
+        "lower-dapple": {
+          "maskPixels": 2754,
+          "webLoss": 0.12781311325088668,
+          "unrealLoss": 0.13478433823290745,
+          "contrastOverWeb": 1.0545423298494954,
+          "relContrastOverWeb": 0.9291253953949602,
+          "brickLossOverWeb": 1.1918836952115728,
+          "unrealShadowPixels": 3924,
+          "edgeSharpnessOverWeb": 1.2588091005062407,
+          "sunlitBrickYOverWeb": 1.1058612899155222
+        }
+      },
+      "vsm-angle0.5357": {
+        "upper-branch-streaks": {
+          "maskPixels": 5936,
+          "webLoss": 0.13100520024892243,
+          "unrealLoss": 0.15739547793179515,
+          "contrastOverWeb": 1.2014445047427786,
+          "relContrastOverWeb": 1.0125457655405523,
+          "brickLossOverWeb": 1.3101066260211163,
+          "unrealShadowPixels": 7535,
+          "edgeSharpnessOverWeb": 0.8206191221253815,
+          "sunlitBrickYOverWeb": 1.1526259423020968
+        },
+        "lower-dapple": {
+          "maskPixels": 2754,
+          "webLoss": 0.12781311325088668,
+          "unrealLoss": 0.12859450929000588,
+          "contrastOverWeb": 1.006113582708727,
+          "relContrastOverWeb": 0.8954497587484986,
+          "brickLossOverWeb": 1.1376642513260704,
+          "unrealShadowPixels": 3973,
+          "edgeSharpnessOverWeb": 1.2340442449342008,
+          "sunlitBrickYOverWeb": 1.1055041419443026
+        }
+      },
+      "csm-on": {
+        "upper-branch-streaks": {
+          "maskPixels": 5936,
+          "webLoss": 0.13100520024892243,
+          "unrealLoss": 0.16461236402065083,
+          "contrastOverWeb": 1.2565330514198794,
+          "relContrastOverWeb": 1.0643001462153783,
+          "brickLossOverWeb": 1.459613693779643,
+          "unrealShadowPixels": 8558,
+          "edgeSharpnessOverWeb": 0.6800453199050587,
+          "sunlitBrickYOverWeb": 1.1499790857650927
+        },
+        "lower-dapple": {
+          "maskPixels": 2754,
+          "webLoss": 0.12781311325088668,
+          "unrealLoss": 0.13612421622872023,
+          "contrastOverWeb": 1.0650254325745085,
+          "relContrastOverWeb": 0.9515145442660596,
+          "brickLossOverWeb": 1.2015135593044342,
+          "unrealShadowPixels": 4442,
+          "edgeSharpnessOverWeb": 1.0696161014112975,
+          "sunlitBrickYOverWeb": 1.1088928641517217
+        }
+      }
+    }
+  },
+  "run2Trial": {
+    "vsm-on": {
+      "upper-branch-streaks": {
+        "maskPixels": 5936,
+        "webLoss": 0.13100520024892243,
+        "unrealLoss": 0.15834324868075567,
+        "contrastOverWeb": 1.2086791087673492,
+        "relContrastOverWeb": 1.0111741938131378,
+        "brickLossOverWeb": 1.3676576527662136,
+        "unrealShadowPixels": 7625,
+        "edgeSharpnessOverWeb": 0.8653182351959796,
+        "sunlitBrickYOverWeb": 1.1550094450341732
+      },
+      "lower-dapple": {
+        "maskPixels": 2754,
+        "webLoss": 0.12781311325088668,
+        "unrealLoss": 0.1372366468368831,
+        "contrastOverWeb": 1.0737290043745262,
+        "relContrastOverWeb": 0.9342163854467203,
+        "brickLossOverWeb": 1.3672063469305726,
+        "unrealShadowPixels": 4066,
+        "edgeSharpnessOverWeb": 1.2605534286267541,
+        "sunlitBrickYOverWeb": 1.1082700718093896
+      }
+    },
+    "vsm-restore": {
+      "upper-branch-streaks": {
+        "maskPixels": 5936,
+        "webLoss": 0.13100520024892243,
+        "unrealLoss": 0.15824027419381237,
+        "contrastOverWeb": 1.207893075184349,
+        "relContrastOverWeb": 1.0172652964502418,
+        "brickLossOverWeb": 1.3123434682255521,
+        "unrealShadowPixels": 7502,
+        "edgeSharpnessOverWeb": 0.8342459548094554,
+        "sunlitBrickYOverWeb": 1.1539150554031543
+      },
+      "lower-dapple": {
+        "maskPixels": 2754,
+        "webLoss": 0.12781311325088668,
+        "unrealLoss": 0.13478433823290745,
+        "contrastOverWeb": 1.0545423298494954,
+        "relContrastOverWeb": 0.9291253953949602,
+        "brickLossOverWeb": 1.1918836952115728,
+        "unrealShadowPixels": 3924,
+        "edgeSharpnessOverWeb": 1.2588091005062407,
+        "sunlitBrickYOverWeb": 1.1058612899155222
+      }
+    },
+    "vsm-hard": {
+      "upper-branch-streaks": {
+        "maskPixels": 5936,
+        "webLoss": 0.13100520024892243,
+        "unrealLoss": 0.16339050210322048,
+        "contrastOverWeb": 1.2472062314531247,
+        "relContrastOverWeb": 1.0425551773343005,
+        "brickLossOverWeb": 1.3676579195023784,
+        "unrealShadowPixels": 7578,
+        "edgeSharpnessOverWeb": 0.8622029318455717,
+        "sunlitBrickYOverWeb": 1.155076888206984
+      },
+      "lower-dapple": {
+        "maskPixels": 2754,
+        "webLoss": 0.12781311325088668,
+        "unrealLoss": 0.1393197549405788,
+        "contrastOverWeb": 1.0900270824880505,
+        "relContrastOverWeb": 0.9480554481750979,
+        "brickLossOverWeb": 1.251603682756827,
+        "unrealShadowPixels": 3868,
+        "edgeSharpnessOverWeb": 1.2985626526520924,
+        "sunlitBrickYOverWeb": 1.1073198793547159
+      }
+    }
+  }
+}

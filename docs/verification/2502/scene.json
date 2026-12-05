@@ -1,0 +1,104 @@
+{
+  "cameras": [
+    {
+      "id": "facade-c",
+      "xyz": [
+        -6300,
+        4135,
+        162
+      ],
+      "yaw": -90,
+      "pitch": 20
+    }
+  ],
+  "width": 640,
+  "height": 360,
+  "horizontalFov": 104.50486755371094,
+  "settleFacade": true,
+  "shots": [
+    {
+      "name": "facadec-vsm-on",
+      "camera": "facade-c",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "none"
+    },
+    {
+      "name": "facadec-vsm-off",
+      "camera": "facade-c",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "none"
+    },
+    {
+      "name": "facadec-vsm-angle0.5357",
+      "camera": "facade-c",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "none"
+    },
+    {
+      "name": "facadec-vsm-angle0.5357off",
+      "camera": "facade-c",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "none"
+    },
+    {
+      "name": "facadec-vsm-restore",
+      "camera": "facade-c",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "none"
+    },
+    {
+      "name": "facadec-csm-on",
+      "camera": "facade-c",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "none"
+    },
+    {
+      "name": "facadec-csm-off",
+      "camera": "facade-c",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "hour": 14,
+      "weather": "clear",
+      "lamps": "none"
+    }
+  ]
+}
