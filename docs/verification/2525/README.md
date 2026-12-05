@@ -3,6 +3,7 @@
 Grafiknivå in the Unreal settings now cycles Auto, Lägsta, Låg, Medel, Hög, Ultra, and Bildmål toggles 60/30 FPS.
 Auto uses the engine's overall scalability levels (Lägsta–Hög) and is driven by `WBP_LundenHud.UpdateAutoQuality`,
 a port of `src/quality.js` (details and deviations: [Unreal docs](../../development/unreal.md#menu-settings-and-compass-2286)).
+Delivered in [49df6830](https://github.com/solwation/lunden-3d-apartment/commit/49df68302af6a125aef70f5cc5753f75474d8ef7).
 
 ## Checks
 
