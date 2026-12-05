@@ -688,12 +688,14 @@ def grass_graph(m, spec):
 
 # #2488: the web glazing's evening layer (src/roomprobe.js windowReflect, src/config.js ROOM_PROBE.window): by night the
 # glass gains body (opacity .1 -> .34) and shows the lit room. On the web that room light is the room probe's diffuse
-# irradiance x gain 3 (docs/verification/2488/claude-1205); here a constant `glow` (emissive, *guess*: the g6 trial level
-# for the living room at 22:00 in the game's locked exposure). `edge`: the sky value (DuskLight = Daylight x (1 - 0.6
+# irradiance x gain 3 (docs/verification/2488/claude-1205); here a constant `glow` (emissive, *guess*). Its colour is
+# neutral: the web's measured veil is near neutral (R:G:B .84:1:.90 over paving, lawn and brick); that exact colour left the
+# brick grey (R = G) and the first green-heavy (1.3, 1.5, 1.1) an olive cast (docs/verification/2488/product). Its level
+# is the one that brought the living-room crops nearest the web at 22:00 in the game's locked exposure. `edge`: the sky value (DuskLight = Daylight x (1 - 0.6
 # overcast), as the web probe's sky) where night starts to show; `unlit`: the share that stays when the visitor's room is
 # dark (BP_LundenWindowMirror writes custom primitive data 0 = 1 on the L1007 panes). Only while the camera is inside
 # Hus L (MPC_LundenWeather Box0): the web leaves the glass as it is outdoors (#2388).
-EVENING = {"opacity": 0.34, "edge": (0.06, 0.4), "unlit": 0.3, "glow": (1.3, 1.5, 1.1)}
+EVENING = {"opacity": 0.34, "edge": (0.06, 0.4), "unlit": 0.3, "glow": (1.2, 1.2, 1.2)}
 EVENING_READS = ("DuskLight", "Box0Min", "Box0Max")
 EVENING_HLSL = f"""if (Sky < 0.0) return 0.0;
 float t = saturate((Sky - {EVENING['edge'][0]}) / ({EVENING['edge'][1]} - {EVENING['edge'][0]}));

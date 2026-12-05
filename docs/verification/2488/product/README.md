@@ -71,3 +71,26 @@ ordinarie och svart grundfärg .05–.08 i dess rader.
   mot exponeringen, så andra kvällstimmar och väder är inte mätta.
 - Rumsläget är tänt när en synlig, påslagen lampa står inom 3,5 m från kameran. Native-porten har inga rumszoner.
 - Den fullständiga matchningen 0,90–1,10 kräver blandning efter tonmappningen. Det blir en separat uppföljning.
+
+## Korrigering: neutral glöd (efter granskning)
+
+Den första glöden (1.3, 1.5, 1.1) gav en olivgrön slöja. Teglet blev grått och olivfärgat, med G 1,36 gånger webbens.
+Webbens uppmätta slöja (med glas − (1 − .317) × dolt glas, linjärt) är nästan neutral: R G B .84 : 1 : .90 över de tre
+fälten. Exakt den färgen gav ett grått tegel med R ≈ G (v2 nedan). En neutral glöd (1.2, 1.2, 1.2) ger tegel med
+R > G > B, som på webben. [Mätvärden och varianter](neutral/measurements.json).
+
+![Dörrglaset: webb, före, f47274ae (olivgrön), neutral glöd](neutral/door-crops-evening.png)
+
+| Variant, kvot mot webben (R G B) | Plattor | Gräs | Tegel |
+| --- | --- | --- | --- |
+| f47274ae (1.3, 1.5, 1.1) | .81 .78 .58 | 1.22 .94 .73 | .92 1.36 .99 |
+| webbens slöjfärg v2 (1.09, 1.3, 1.17) | .75 .72 .60 | .90 .80 .80 | .76 1.12 1.09, R ≈ G |
+| neutral (1.2, 1.2, 1.2), levererad | .78 .69 .61, Y .71 | 1.06 .72 .85, Y .77 | .84 1.01 1.13, Y .97 |
+
+Ingen kanal överstiger webbens med mer än 1,13 gånger. Teglets R G B är .057 .045 .040, med R > G > B som webbens
+.068 .045 .035. Dagsvyn kl. 14 och uteplatsen kl. 22 sedd utifrån, med och utan glöd, är fortfarande pixelidentiska.
+När rummet är släckt faller lagret till andelen .3.
+
+![Unreal efter, neutral](neutral/unreal-evening-after.png)
+![Övervåningen efter, neutral](neutral/unreal-upper-floor-evening-after.png)
+![Efter, rummet släckt](neutral/unreal-evening-room-dark.png)

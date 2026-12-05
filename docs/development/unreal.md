@@ -3659,8 +3659,9 @@ master reproduces it with `build_materials.py` `EVENING`: a Custom node computes
 `MPC_LundenWeather.DuskLight` (the web probe's sky value; `edge` 0.06–0.4, smoothstep), custom primitive data 0 `RoomDark`
 (× `unlit` 0.3 when the visitor's room is dark; not a collection: `M_PatioGlass` already reads two, the engine's limit) and whether the camera is inside Hus L (`Box0`; outdoors the glass stays
 as it was, #2388). The opacity is `lerp(Opacity, 0.34, s)` (the Custom node "Lunden evening glass opacity", which
-`glass_ok` and `patio_glass_runtime.py` require) and the emissive is `EveningGlow × s`. `EveningGlow` (1.3, 1.5, 1.1) is
-a *guess*: the level that matched the living-room crops at 22:00 in the game's locked exposure; a constant in linear HDR
+`glass_ok` and `patio_glass_runtime.py` require) and the emissive is `EveningGlow × s`. `EveningGlow` (1.2, 1.2, 1.2) is
+a *guess*: neutral like the web's measured veil (.84:1:.90; that exact colour left the brick grey, the first green-heavy
+(1.3, 1.5, 1.1) gave an olive cast), at the level nearest the living-room crops at 22:00 in the game's locked exposure; a constant in linear HDR
 cannot match the web's post-tonemap blend over both dark and bright backgrounds (see the verification).
 `build_window_mirror.py` places `BP_LundenWindowMirror` in `Level_l1007_interaction` with that level's glazing actors
 (`Panes`): every 0.2 s it writes `RoomDark` 0 to them when a visible, switched-on `BP_LundenLamp` stands within 3.5 m (*guess*) of the player's camera, else 1 (the native
