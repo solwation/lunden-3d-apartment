@@ -1,0 +1,49 @@
+{
+  "inputDesktopBefore": "Default",
+  "privateDesktop": "WinSta0\\Lunden2723-fdf58fb1",
+  "largeSize": "32x32",
+  "smallSize": "16x16",
+  "launcherPid": 22296,
+  "firstWindowSeconds": 6.258,
+  "atStart": {
+    "title": "Kv. Lunden Unreal L1007  ",
+    "style": "0x94000000",
+    "rect": [
+      0,
+      0,
+      1920,
+      1080
+    ],
+    "largeMatchesLauncher": true,
+    "smallMatchesLauncher": true,
+    "secondsAfterWindow": 1.352
+  },
+  "printWindow": true,
+  "afterAltEnter": {
+    "title": "Kv. Lunden Unreal L1007  ",
+    "style": "0x94000000",
+    "rect": [
+      0,
+      0,
+      1920,
+      1080
+    ],
+    "largeMatchesLauncher": true,
+    "smallMatchesLauncher": true
+  },
+  "foregroundWindowFromProbe": 0,
+  "gameStoppedByProbe": true,
+  "launcherExit": 0,
+  "mutedAudioSessions": [
+    15544
+  ],
+  "inputDesktopAfter": "Default",
+  "log": [
+    "14:18:05.965 launcher pid 22296",
+    "14:18:09.565 game pid 15544 C:\\Users\\olw\\AppData\\Local\\Programs\\Lunden-Test\\versions\\dd1482d321f64a26919351596866128f\\game\\Engine\\Binaries\\Win64\\UnrealGame-Win64-Shipping.exe",
+    "14:18:12.223 UnrealWindow 2884776",
+    "14:18:13.684 start snapshot",
+    "14:18:40.543 toggle snapshot",
+    "14:18:40.885 stopping game 15544"
+  ]
+}

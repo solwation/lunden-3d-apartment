@@ -1,0 +1,69 @@
+{
+  "channel": "test",
+  "installRoot": "%LOCALAPPDATA%/Programs/Lunden-Test (absent before the check)",
+  "launcher": {
+    "from": "0.2.2",
+    "to": "0.2.3",
+    "fileVersion": "0.2.3.0",
+    "sha256": "4e7d3a77bd56c6f0a3f35d25708a78ac921e9bf3d5477a43c1b60d2feb07a1ec",
+    "swappedBySignedHelper": true,
+    "authenticode": "valid"
+  },
+  "baseline": {
+    "AppVersion": "0.2.14",
+    "ContentVersion": 16
+  },
+  "candidate": {
+    "AppVersion": "0.2.15",
+    "ContentVersion": 17
+  },
+  "manifestSha256": "fcf5846b2321bab878e9b42ab1880f24016c974ab5b8446b355fcb4107bf9554",
+  "baselineManifestSha256": "6850e97728ddcdf4a1f32d504fe2582b510cd877401c15d02019366d9ef59f94",
+  "downloadedFiles": [
+    {
+      "Path": "Lunden/Content/Paks/Lunden-Windows.pak",
+      "Size": 11499405
+    },
+    {
+      "Path": "Lunden/Content/Paks/Lunden-Windows.ucas",
+      "Size": 385405952
+    },
+    {
+      "Path": "Lunden/Content/Paks/Lunden-Windows.utoc",
+      "Size": 1649566
+    },
+    {
+      "Path": "Lunden/Content/Paks/global.ucas",
+      "Size": 3327440
+    },
+    {
+      "Path": "Lunden/Content/Paks/global.utoc",
+      "Size": 806
+    }
+  ],
+  "downloadedBytes": 401883169,
+  "reusedFiles": 18,
+  "starts": [
+    {
+      "pending": true,
+      "seconds": 25.0719278,
+      "d3d12": true,
+      "mainWindowHandle": 0
+    },
+    {
+      "pending": false,
+      "seconds": 25.0813003,
+      "d3d12": true,
+      "mainWindowHandle": 0
+    }
+  ],
+  "updaterHttpRequestsOffline": 0,
+  "verifiedPrevious": true,
+  "preservedSave": true,
+  "preservedSettings": true,
+  "settingsFile": "Saved/Config/Windows/GameUserSettings.ini",
+  "useVSync": true,
+  "legacySlotUnchangedByUpdater": true,
+  "legacySlotMigratedByGame": true,
+  "migratedNameLookAndIdPersisted": true
+}

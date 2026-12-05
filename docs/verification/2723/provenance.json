@@ -1,0 +1,43 @@
+{
+  "issue": 2723,
+  "release": "app-v0.2.15",
+  "releaseId": 470374677,
+  "appVersion": "0.2.15",
+  "contentVersion": 17,
+  "minLauncher": "0.2.3",
+  "launcherTag": "v0.2.3",
+  "sourceCommit": "a417cd3d004fd31ea9f9075a52f68a2a6228699d",
+  "sourceCi": {
+    "unrealExport": "https://github.com/solwation/lunden-3d-apartment/actions/runs/47522960152",
+    "pages": "https://github.com/solwation/lunden-3d-apartment/actions/runs/47522960223"
+  },
+  "exportReused": {
+    "run": "https://github.com/solwation/lunden-3d-apartment/actions/runs/47432019484",
+    "artifact": "unreal-export-b7aa4a1a4fc8eb04",
+    "exportCommit": "de35bd74b19cd2ec24c487f8ab5580c7ae7f2b6d",
+    "checkExport": "Unreal export is current: 24 files, 10053 nodes (10053 ids, each in one zone), 380 sources (exported from de35bd74, HEAD a417cd3d)"
+  },
+  "importGate": "23 zones match the export of de35bd74 (sync-import.ps1 LUNDEN_SYNC_IMPORT_OK, release.ps1 gate passed)",
+  "buildUtc": ["2026-12-05T13:12:46Z", "2026-12-05T14:09:28Z"],
+  "workflows": {
+    "launcherBuildAndSign": "https://github.com/solwation/lunden-3d-apartment/actions/runs/47523538649",
+    "signTestManifest": "https://github.com/solwation/lunden-3d-apartment/actions/runs/47529021470",
+    "signStableManifest": "https://github.com/solwation/lunden-3d-apartment/actions/runs/47529903330",
+    "promote": "https://github.com/solwation/lunden-3d-apartment/actions/runs/47530423929",
+    "promoteNote": "attempt 1 stopped in the anonymous check with 'Release metadata HTTP 403' before any change; attempt 2 (rerun of the failed job, unchanged inputs) verified and promoted"
+  },
+  "promotion": {
+    "verified": "Verified app-v0.2.15 (stable, test, linux-stable, linux-test): 37 unique objects, 1602894055 bytes.",
+    "latestAfter": "app-v0.2.15",
+    "promotedUtc": "2026-12-05T14:29:12Z",
+    "carriedFrom": "app-v0.2.14",
+    "linuxPairsByteIdentical": true
+  },
+  "signedLauncherManagedAssemblySha256": "9fcba3fee1ef7f02d71d3c70059d225387301e5e5f619444d1312b84e5c2c7a3",
+  "baselineLauncherManagedAssemblySha256": "c0b54e6d34b2158185d7b8c45da7a00f51fabaad1bb1982b41c537541c08a2ac",
+  "installerLink": {
+    "url": "https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.2.15/Kv-Lunden-Unreal-L1007-Setup-0.2.3-win-x64.exe",
+    "anonymousSha256": "4e7d3a77bd56c6f0a3f35d25708a78ac921e9bf3d5477a43c1b60d2feb07a1ec",
+    "tool": "tools/unreal-engine/stable-download.mjs --write (README.md, index.html)"
+  }
+}
