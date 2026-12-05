@@ -1,0 +1,86 @@
+{
+ "web-courtyard.jpg": {
+  "bright": 0,
+  "medianY": 0.05408,
+  "p90Y": 0.06034,
+  "bandGrad": 0.12624
+ },
+ "unreal-courtyard.png": {
+  "bright": 5,
+  "medianY": 0.08458,
+  "p90Y": 0.17262,
+  "bandGrad": 0.13644
+ },
+ "courtyard-fxaa-mips.png": {
+  "bright": 0,
+  "medianY": 0.07262,
+  "p90Y": 0.09025,
+  "bandGrad": 0.1084
+ },
+ "courtyard-fxaa-pot.png": {
+  "bright": 0,
+  "medianY": 0.07898,
+  "p90Y": 0.10477,
+  "bandGrad": 0.10832
+ },
+ "courtyard-fxaa1.png": {
+  "bright": 3,
+  "medianY": 0.03664,
+  "p90Y": 0.16918,
+  "bandGrad": 0.12736
+ },
+ "courtyard-fxaa2.png": {
+  "bright": 3,
+  "medianY": 0.03664,
+  "p90Y": 0.16918,
+  "bandGrad": 0.12737
+ },
+ "courtyard-tsr-mips.png": {
+  "bright": 0,
+  "medianY": 0.07629,
+  "p90Y": 0.08712,
+  "bandGrad": 0.09963
+ },
+ "courtyard-tsr-pot.png": {
+  "bright": 0,
+  "medianY": 0.07758,
+  "p90Y": 0.09073,
+  "bandGrad": 0.09817
+ },
+ "courtyard-tsr1.png": {
+  "bright": 0,
+  "medianY": 0.04188,
+  "p90Y": 0.0579,
+  "bandGrad": 0.1126
+ },
+ "courtyard-tsr2.png": {
+  "bright": 0,
+  "medianY": 0.04838,
+  "p90Y": 0.06886,
+  "bandGrad": 0.11163
+ },
+ "courtyard-after-fxaa1.png": {
+  "bright": 0,
+  "medianY": 0.07262,
+  "p90Y": 0.09025,
+  "bandGrad": 0.1083
+ },
+ "courtyard-after-fxaa2.png": {
+  "bright": 0,
+  "medianY": 0.07262,
+  "p90Y": 0.09025,
+  "bandGrad": 0.10831
+ },
+ "courtyard-after-tsr1.png": {
+  "bright": 0,
+  "medianY": 0.07951,
+  "p90Y": 0.08581,
+  "bandGrad": 0.10018
+ },
+ "courtyard-after-tsr2.png": {
+  "bright": 0,
+  "medianY": 0.07583,
+  "p90Y": 0.08395,
+  "bandGrad": 0.10053
+ }
+}

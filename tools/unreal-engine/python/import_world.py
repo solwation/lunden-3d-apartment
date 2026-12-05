@@ -26,6 +26,9 @@ Import (default):
      power-cut share (material-map.json `unlitLabel`, #2435);
      standard lit glTF translucency uses the common forward master (material-map.json `gltfTranslucency`, #2459);
      every mesh's complex collision is double-sided (Interchange leaves it single-sided, #2299);
+     every imported image gets mip levels from its texture group: Interchange imports a non-power-of-two PNG with
+     NoMipmaps, and the web's WebGL2 mips every texture (#2498: the 256 x 320 window soldier atlas aliased into
+     bright arcs at a distance without temporal AA);
      a node with `castShadow: false` gets Cast Shadow off, except explicit architectural casters (#2426, #2438);
      prepare_nanite_materials.prepare_zone moves meshes with unsupported material slots to the raster path and
      rebuilds their render data at once (the fingerprint must equal what a fresh editor computes, #2297), and keeps
@@ -36,7 +39,7 @@ Import (default):
   5. checks (also run by --check without importing): fixture markers within 1 cm of measurements.json `fixture`,
      arrow tips (north -> Unreal -Y, east -> +X) within 1 cm, every door/window/light/furniture/interactive id present
      as an actor name, label and tag, every collision actor's single simple box, every mesh's double-sided complex
-     collision, every component's Cast Shadow against source plus architecture policy, and (--check) the stamp's package
+     collision, every imported image's mip levels, every component's Cast Shadow against source plus architecture policy, and (--check) the stamp's package
      hashes and content fingerprint; logs LUNDEN_IMPORT_OK / LUNDEN_CHECK_OK.
 Any failure raises, so run-python.ps1 exits non-zero.
 """
@@ -66,7 +69,7 @@ import instanced_materials
 import emissive_import
 
 SUPPORTED_FORMAT_VERSION = 1
-IMPORTER_VERSION = 11  # #2460: source emissive intensity and locked-exposure display units
+IMPORTER_VERSION = 12  # #2498: every imported image keeps mip levels (Interchange drops them for non-power-of-two sizes)
 GENERATED_ROOT = "/Game/Lunden/Generated"
 TOLERANCE_CM = 1.0
 ID_KINDS = ("door", "window", "light", "furniture", "interactive")
@@ -328,6 +331,35 @@ def apply_double_sided(zone):
             body.set_editor_property("double_sided_geometry", True)
             count += 1
     return count
+
+
+def zone_textures(zone):
+    for p in eal.list_assets(f"{GENERATED_ROOT}/{zone}/Textures", recursive=True, include_folder=False):
+        texture = eal.load_asset(p)
+        if isinstance(texture, unreal.Texture2D):
+            yield p, texture
+
+
+def apply_texture_mips(zone):
+    """#2498: Interchange's texture pipeline imports a non-power-of-two image with MipGenSettings NoMipmaps. Without
+    mips a distant surface samples single texels: the A/B/C windows' soldier atlas (256 x 320) aliased into bright
+    arcs above the frames whenever no temporal AA hid it (FXAA, the Linux profile). The web's WebGL2 builds mips for
+    every canvas, whatever its size, and UE 5.8 builds them for these sizes too (the soldier atlas: 9 levels)."""
+    count = 0
+    for _p, texture in zone_textures(zone):
+        if texture.get_editor_property("mip_gen_settings") == unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS:
+            texture.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_FROM_TEXTURE_GROUP)
+            count += 1
+    return count
+
+
+def check_texture_mips(zone):
+    """Every imported image of the zone has mips (#2498), also after a restart."""
+    textures = list(zone_textures(zone))
+    flat = [p for p, t in textures if t.get_editor_property("mip_gen_settings") == unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS]
+    if flat:
+        raise RuntimeError(f"{zone}: {len(flat)} of {len(textures)} imported textures have no mips, e.g. {flat[:3]}: run import_world.py")
+    unreal.log(f"LUNDEN_IMPORT_TEXTURE_MIPS zone {zone}: {len(textures)} imported textures with mips")
 
 
 def stair_daylight_meshes(zone, extras, by_id):
@@ -924,6 +956,7 @@ def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, hedge_sha, 
     apply_gltf_translucency(zone, table)  # before prepare_zone, which reads the blend mode for Nanite
     start_night.apply(zone, by_id, GENERATED_ROOT)
     double = apply_double_sided(zone)
+    mipped = apply_texture_mips(zone)
     shadows = apply_shadows(by_id, extras)
     prepare_zone(zone)
     if zone in instanced_materials.ZONES:  # #2550: build_vegetation.py draws these meshes as foliage instances
@@ -948,7 +981,7 @@ def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, hedge_sha, 
     fingerprint, n_actors, n_assets = content
     unreal.log(f"LUNDEN_IMPORT zone {zone}: imported {glb_entry['path']} ({glb_entry['sha256'][:12]}) -> {folder}: "
                f"{n_actors} actors, {n_assets} assets, {len(stamp['files'])} files, {stamp['bytes']} bytes, {collisions} collision boxes, "
-               f"{materials} material slots mapped, {double} meshes made double-sided, {shadows} actors without cast shadow, fingerprint {fingerprint[:16]}")
+               f"{materials} material slots mapped, {double} meshes made double-sided, {mipped} textures given mips, {shadows} actors without cast shadow, fingerprint {fingerprint[:16]}")
     return stamp
 
 
@@ -1168,6 +1201,7 @@ def main(argv):
         check_ids(zone, glb_path)
         check_collision(zone, glb_path)
         check_double_sided(zone)
+        check_texture_mips(zone)
         check_shadows(zone, glb_path)
         checked_garage = garage_materials.check(zone, table, garage_data)
         checked_unlit = check_unlit_labels(zone, table, labels) or set()

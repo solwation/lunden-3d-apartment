@@ -1,0 +1,1891 @@
+{
+  "renderer": "Normal PIE GameViewport D3D12",
+  "viewport": [
+    1440,
+    810
+  ],
+  "quality": {
+    "quality": 3,
+    "virtualShadowMaps": 1,
+    "label": "Grafikniv\u00e5: H\u00f6g",
+    "saved": "3",
+    "name": "G\u00e5rdsplattor 2498"
+  },
+  "settings": {
+    "r.Shadow.Virtual.Enable": 1,
+    "r.AntiAliasingMethod": 4,
+    "r.Nanite": 1,
+    "r.ScreenPercentage": 100,
+    "sg.AntiAliasingQuality": 3,
+    "r.DynamicGlobalIlluminationMethod": 1,
+    "r.ReflectionMethod": 1,
+    "r.MaxAnisotropy": 8,
+    "r.MipMapLODBias": 0
+  },
+  "shots": [
+    {
+      "name": "entrance-a",
+      "sequence": "tsr1",
+      "pose": {
+        "xyz": [
+          650.0,
+          2700.0,
+          162.0
+        ],
+        "yaw": 155.0,
+        "pitch": 5.000000000000002,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.AntiAliasingMethod": 4,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.MaxAnisotropy": 8,
+        "r.MipMapLODBias": 0
+      },
+      "powerOfTwoMode": "<TexturePowerOfTwoSetting.NONE: 0>",
+      "mipGen": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>"
+    },
+    {
+      "name": "courtyard",
+      "sequence": "tsr1",
+      "pose": {
+        "xyz": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "yaw": -170.0,
+        "pitch": -13.999999999999996,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.AntiAliasingMethod": 4,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.MaxAnisotropy": 8,
+        "r.MipMapLODBias": 0
+      },
+      "powerOfTwoMode": "<TexturePowerOfTwoSetting.NONE: 0>",
+      "mipGen": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>"
+    },
+    {
+      "name": "entrance-a",
+      "sequence": "tsr2",
+      "pose": {
+        "xyz": [
+          650.0,
+          2700.0,
+          162.0
+        ],
+        "yaw": 155.0,
+        "pitch": 5.000000000000002,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.AntiAliasingMethod": 4,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.MaxAnisotropy": 8,
+        "r.MipMapLODBias": 0
+      },
+      "powerOfTwoMode": "<TexturePowerOfTwoSetting.NONE: 0>",
+      "mipGen": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>"
+    },
+    {
+      "name": "courtyard",
+      "sequence": "tsr2",
+      "pose": {
+        "xyz": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "yaw": -170.0,
+        "pitch": -13.999999999999996,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.AntiAliasingMethod": 4,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.MaxAnisotropy": 8,
+        "r.MipMapLODBias": 0
+      },
+      "powerOfTwoMode": "<TexturePowerOfTwoSetting.NONE: 0>",
+      "mipGen": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>"
+    },
+    {
+      "name": "entrance-a",
+      "sequence": "fxaa1",
+      "pose": {
+        "xyz": [
+          650.0,
+          2700.0,
+          162.0
+        ],
+        "yaw": 155.0,
+        "pitch": 5.000000000000002,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.AntiAliasingMethod": 1,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.MaxAnisotropy": 8,
+        "r.MipMapLODBias": 0
+      },
+      "powerOfTwoMode": "<TexturePowerOfTwoSetting.NONE: 0>",
+      "mipGen": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>"
+    },
+    {
+      "name": "courtyard",
+      "sequence": "fxaa1",
+      "pose": {
+        "xyz": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "yaw": -170.0,
+        "pitch": -13.999999999999996,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.AntiAliasingMethod": 1,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.MaxAnisotropy": 8,
+        "r.MipMapLODBias": 0
+      },
+      "powerOfTwoMode": "<TexturePowerOfTwoSetting.NONE: 0>",
+      "mipGen": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>"
+    },
+    {
+      "name": "entrance-a",
+      "sequence": "fxaa2",
+      "pose": {
+        "xyz": [
+          650.0,
+          2700.0,
+          162.0
+        ],
+        "yaw": 155.0,
+        "pitch": 5.000000000000002,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.AntiAliasingMethod": 1,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.MaxAnisotropy": 8,
+        "r.MipMapLODBias": 0
+      },
+      "powerOfTwoMode": "<TexturePowerOfTwoSetting.NONE: 0>",
+      "mipGen": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>"
+    },
+    {
+      "name": "courtyard",
+      "sequence": "fxaa2",
+      "pose": {
+        "xyz": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "yaw": -170.0,
+        "pitch": -13.999999999999996,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.AntiAliasingMethod": 1,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.MaxAnisotropy": 8,
+        "r.MipMapLODBias": 0
+      },
+      "powerOfTwoMode": "<TexturePowerOfTwoSetting.NONE: 0>",
+      "mipGen": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>"
+    },
+    {
+      "name": "entrance-a",
+      "sequence": "fxaa-mips",
+      "pose": {
+        "xyz": [
+          650.0,
+          2700.0,
+          162.0
+        ],
+        "yaw": 155.0,
+        "pitch": 5.000000000000002,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.AntiAliasingMethod": 1,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.MaxAnisotropy": 8,
+        "r.MipMapLODBias": 0
+      },
+      "powerOfTwoMode": "<TexturePowerOfTwoSetting.NONE: 0>",
+      "mipGen": "<TextureMipGenSettings.TMGS_FROM_TEXTURE_GROUP: 0>"
+    },
+    {
+      "name": "courtyard",
+      "sequence": "fxaa-mips",
+      "pose": {
+        "xyz": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "yaw": -170.0,
+        "pitch": -13.999999999999996,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.AntiAliasingMethod": 1,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.MaxAnisotropy": 8,
+        "r.MipMapLODBias": 0
+      },
+      "powerOfTwoMode": "<TexturePowerOfTwoSetting.NONE: 0>",
+      "mipGen": "<TextureMipGenSettings.TMGS_FROM_TEXTURE_GROUP: 0>"
+    },
+    {
+      "name": "entrance-a",
+      "sequence": "tsr-mips",
+      "pose": {
+        "xyz": [
+          650.0,
+          2700.0,
+          162.0
+        ],
+        "yaw": 155.0,
+        "pitch": 5.000000000000002,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.AntiAliasingMethod": 4,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.MaxAnisotropy": 8,
+        "r.MipMapLODBias": 0
+      },
+      "powerOfTwoMode": "<TexturePowerOfTwoSetting.NONE: 0>",
+      "mipGen": "<TextureMipGenSettings.TMGS_FROM_TEXTURE_GROUP: 0>"
+    },
+    {
+      "name": "courtyard",
+      "sequence": "tsr-mips",
+      "pose": {
+        "xyz": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "yaw": -170.0,
+        "pitch": -13.999999999999996,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.AntiAliasingMethod": 4,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.MaxAnisotropy": 8,
+        "r.MipMapLODBias": 0
+      },
+      "powerOfTwoMode": "<TexturePowerOfTwoSetting.NONE: 0>",
+      "mipGen": "<TextureMipGenSettings.TMGS_FROM_TEXTURE_GROUP: 0>"
+    },
+    {
+      "name": "entrance-a",
+      "sequence": "fxaa-pot",
+      "pose": {
+        "xyz": [
+          650.0,
+          2700.0,
+          162.0
+        ],
+        "yaw": 155.0,
+        "pitch": 5.000000000000002,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.AntiAliasingMethod": 1,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.MaxAnisotropy": 8,
+        "r.MipMapLODBias": 0
+      },
+      "powerOfTwoMode": "<TexturePowerOfTwoSetting.STRETCH_TO_POWER_OF_TWO: 3>",
+      "mipGen": "<TextureMipGenSettings.TMGS_FROM_TEXTURE_GROUP: 0>"
+    },
+    {
+      "name": "courtyard",
+      "sequence": "fxaa-pot",
+      "pose": {
+        "xyz": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "yaw": -170.0,
+        "pitch": -13.999999999999996,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.AntiAliasingMethod": 1,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.MaxAnisotropy": 8,
+        "r.MipMapLODBias": 0
+      },
+      "powerOfTwoMode": "<TexturePowerOfTwoSetting.STRETCH_TO_POWER_OF_TWO: 3>",
+      "mipGen": "<TextureMipGenSettings.TMGS_FROM_TEXTURE_GROUP: 0>"
+    },
+    {
+      "name": "entrance-a",
+      "sequence": "tsr-pot",
+      "pose": {
+        "xyz": [
+          650.0,
+          2700.0,
+          162.0
+        ],
+        "yaw": 155.0,
+        "pitch": 5.000000000000002,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.AntiAliasingMethod": 4,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.MaxAnisotropy": 8,
+        "r.MipMapLODBias": 0
+      },
+      "powerOfTwoMode": "<TexturePowerOfTwoSetting.STRETCH_TO_POWER_OF_TWO: 3>",
+      "mipGen": "<TextureMipGenSettings.TMGS_FROM_TEXTURE_GROUP: 0>"
+    },
+    {
+      "name": "courtyard",
+      "sequence": "tsr-pot",
+      "pose": {
+        "xyz": [
+          1250.0,
+          2600.0,
+          562.0
+        ],
+        "yaw": -170.0,
+        "pitch": -13.999999999999996,
+        "horizontalFov": 104.50486755371094
+      },
+      "renderer": {
+        "r.Shadow.Virtual.Enable": 1,
+        "r.AntiAliasingMethod": 4,
+        "r.Nanite": 1,
+        "r.ScreenPercentage": 100,
+        "sg.AntiAliasingQuality": 3,
+        "r.DynamicGlobalIlluminationMethod": 1,
+        "r.ReflectionMethod": 1,
+        "r.MaxAnisotropy": 8,
+        "r.MipMapLODBias": 0
+      },
+      "powerOfTwoMode": "<TexturePowerOfTwoSetting.STRETCH_TO_POWER_OF_TWO: 3>",
+      "mipGen": "<TextureMipGenSettings.TMGS_FROM_TEXTURE_GROUP: 0>"
+    }
+  ],
+  "atlas": {
+    "before": {
+      "asset": "/Game/Lunden/Generated/kvarteret/Textures/site-opening-soldiers.site-opening-soldiers",
+      "size": [
+        256,
+        320
+      ],
+      "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+      "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+      "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+      "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+      "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+      "srgb": "True",
+      "never_stream": "False",
+      "address_x": "<TextureAddress.TA_CLAMP: 1>",
+      "address_y": "<TextureAddress.TA_CLAMP: 1>"
+    },
+    "fxaa-mips": {
+      "asset": "/Game/Lunden/Generated/kvarteret/Textures/site-opening-soldiers.site-opening-soldiers",
+      "size": [
+        256,
+        320
+      ],
+      "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+      "mip_gen_settings": "<TextureMipGenSettings.TMGS_FROM_TEXTURE_GROUP: 0>",
+      "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+      "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+      "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+      "srgb": "True",
+      "never_stream": "False",
+      "address_x": "<TextureAddress.TA_CLAMP: 1>",
+      "address_y": "<TextureAddress.TA_CLAMP: 1>"
+    },
+    "fxaa-pot": {
+      "asset": "/Game/Lunden/Generated/kvarteret/Textures/site-opening-soldiers.site-opening-soldiers",
+      "size": [
+        256,
+        512
+      ],
+      "power_of_two_mode": "<TexturePowerOfTwoSetting.STRETCH_TO_POWER_OF_TWO: 3>",
+      "mip_gen_settings": "<TextureMipGenSettings.TMGS_FROM_TEXTURE_GROUP: 0>",
+      "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+      "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+      "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+      "srgb": "True",
+      "never_stream": "False",
+      "address_x": "<TextureAddress.TA_CLAMP: 1>",
+      "address_y": "<TextureAddress.TA_CLAMP: 1>"
+    }
+  },
+  "census": {
+    "total": 203,
+    "npot": [
+      {
+        "asset": "/Game/Lunden/Generated/PatioGlass/T_PaintedCubeUV.T_PaintedCubeUV",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_BILINEAR: 1>",
+        "compression_settings": "<TextureCompressionSettings.TC_HDR: 6>",
+        "srgb": "False",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "336x256"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/PatioGlass/T_PatioAO0.T_PatioAO0",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_BILINEAR: 1>",
+        "compression_settings": "<TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP: 5>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "231x508"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/PatioGlass/T_PatioAO1.T_PatioAO1",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_BILINEAR: 1>",
+        "compression_settings": "<TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP: 5>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "231x508"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/PatioGlass/T_PatioAO2.T_PatioAO2",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_BILINEAR: 1>",
+        "compression_settings": "<TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP: 5>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "231x508"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/PatioGlass/T_PatioAO3.T_PatioAO3",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_BILINEAR: 1>",
+        "compression_settings": "<TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP: 5>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "231x508"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/PatioGlass/T_PatioAOData.T_PatioAOData",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_NEAREST: 0>",
+        "compression_settings": "<TextureCompressionSettings.TC_HDR_F32: 16>",
+        "srgb": "False",
+        "never_stream": "True",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "256x23"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007-coffee/Textures/l1007-coffee_texture_0.l1007-coffee_texture_0",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "512x192"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007-coffee/Textures/l1007-coffee_texture_1.l1007-coffee_texture_1",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "512x192"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007-coffee/Textures/l1007-coffee_texture_2.l1007-coffee_texture_2",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "512x192"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/hus-l/Textures/T_canvas_t61aaf2b201.T_canvas_t61aaf2b201",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "109x448"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/hus-l/Textures/T_canvas_t3d7d46a366.T_canvas_t3d7d46a366",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "70x179"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/hus-l/Textures/T_canvas_t04630771fc.T_canvas_t04630771fc",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "70x102"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/hus-l/Textures/T_canvas_t74b9812a98.T_canvas_t74b9812a98",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "256x96"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/hus-l/Textures/standard-parquet.standard-parquet",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_WRAP: 0>",
+        "address_y": "<TextureAddress.TA_WRAP: 0>",
+        "dimensionsTag": "360x1320"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/hus-l/Textures/standard-parquet-roughness.standard-parquet-roughness",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "False",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_WRAP: 0>",
+        "address_y": "<TextureAddress.TA_WRAP: 0>",
+        "dimensionsTag": "180x660"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/hus-l/Textures/T_canvas_t9c63a982e7.T_canvas_t9c63a982e7",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "1024x384"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/hus-l/Textures/T_canvas_t3deed081ed.T_canvas_t3deed081ed",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "70x102"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/kvarteret/Textures/T_canvas_t74b9812a98.T_canvas_t74b9812a98",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "256x96"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/kvarteret/Textures/T_canvas_te24da53d21.T_canvas_te24da53d21",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "109x544"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/kvarteret/Textures/T_canvas_te3d66bf708.T_canvas_te3d66bf708",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "1024x776"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/kvarteret/Textures/T_canvas_tc78cfc43ac.T_canvas_tc78cfc43ac",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "640x128"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/kvarteret/Textures/T_canvas_t3876e05fd7.T_canvas_t3876e05fd7",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "2048x1000"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/kvarteret/Textures/T_canvas_t6638495a2b.T_canvas_t6638495a2b",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "732x646"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/kvarteret/Textures/site-house-letters.site-house-letters",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "192x64"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/kvarteret/Textures/T_canvas_t065e254230.T_canvas_t065e254230",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "1681x822"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/kvarteret/Textures/site-opening-soldiers.site-opening-soldiers",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "256x320"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/kvarteret/Textures/T_canvas_t3da137b3fd.T_canvas_t3da137b3fd",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "1024x584"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/kvarteret/Textures/T_canvas_t61aaf2b201.T_canvas_t61aaf2b201",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "109x448"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/kvarteret/Textures/T_canvas_t3d7d46a366.T_canvas_t3d7d46a366",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "70x179"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/kvarteret/Textures/T_canvas_t04630771fc.T_canvas_t04630771fc",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "70x102"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/kvarteret/Textures/T_canvas_t28c400ef1d.T_canvas_t28c400ef1d",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "1126x691"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/kvarteret/Textures/T_canvas_tae14c43af8.T_canvas_tae14c43af8",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "1024x1352"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/kvarteret/Textures/T_canvas_t128bca5d97.T_canvas_t128bca5d97",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "768x128"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/kvarteret/Textures/T_canvas_tffca63f8ae.T_canvas_tffca63f8ae",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "109x640"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/kvarteret/Textures/T_canvas_t3deed081ed.T_canvas_t3deed081ed",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "70x102"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/gard/Textures/T_canvas_t651c0dafde.T_canvas_t651c0dafde",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "512x330"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/BackdropMaterials/Textures/Villa.Villa",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_DEFAULT: 3>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_WRAP: 0>",
+        "address_y": "<TextureAddress.TA_WRAP: 0>",
+        "dimensionsTag": "208x288"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/omgivning/Textures/car-trim-surface.car-trim-surface",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_NEAREST: 0>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "False",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "9x1"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_t68a0afb084.T_canvas_t68a0afb084",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "320x140"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_t11986623d8.T_canvas_t11986623d8",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "320x140"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_td3a745584b.T_canvas_td3a745584b",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "320x140"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_t12a4f4ed1e.T_canvas_t12a4f4ed1e",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "320x140"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_taffc6785c0.T_canvas_taffc6785c0",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "1536x256"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_t7fb05dd6fb.T_canvas_t7fb05dd6fb",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "256x320"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_t70765a6d41.T_canvas_t70765a6d41",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "256x320"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_t6bdeaa6cca.T_canvas_t6bdeaa6cca",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "256x320"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_t5bfef4ef7d.T_canvas_t5bfef4ef7d",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "256x320"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_teb17446a90.T_canvas_teb17446a90",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "256x320"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_t61a8fb9cda.T_canvas_t61a8fb9cda",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "256x320"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_tba44ca9ad3.T_canvas_tba44ca9ad3",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "256x192"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_t0417917b2f.T_canvas_t0417917b2f",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "720x920"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_tf5065f00ca.T_canvas_tf5065f00ca",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "960x714"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_tavla_guld_lila_vardagsrum_t08c97ae11c.T_tavla_guld_lila_vardagsrum_t08c97ae11c",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "800x600"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_linjeteckning_sovrum1_t6eda62d469.T_linjeteckning_sovrum1_t6eda62d469",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "680x1040"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_the_gulag_sovrum2_t95ae475a08.T_the_gulag_sovrum2_t95ae475a08",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "720x1010"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_angsgras_sovrum1_ta2e9d0fa46.T_angsgras_sovrum1_ta2e9d0fa46",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "1440x944"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_stair_pictures_tb2aa9d0de1.T_stair_pictures_tb2aa9d0de1",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "1440x1840"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_eat_sleep_game_repeat_sovrum2_tf420419344.T_eat_sleep_game_repeat_sovrum2_tf420419344",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "720x920"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_t2eb6f4639f.T_canvas_t2eb6f4639f",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "1536x1448"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_t0274a1fc93.T_canvas_t0274a1fc93",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "256x96"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_ta804616606.T_canvas_ta804616606",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "480x280"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_tavla_akvarell_schaslong_tc3f60caad6.T_tavla_akvarell_schaslong_tc3f60caad6",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "706x1024"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_miele_tf46a63576d.T_miele_tf46a63576d",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "600x440"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_tbb86da1e3d.T_canvas_tbb86da1e3d",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "2048x1365"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_t31ae1ef7f5.T_canvas_t31ae1ef7f5",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "1229x1741"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_t0ea25a25bc.T_canvas_t0ea25a25bc",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "120x80"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_te2764ed484.T_canvas_te2764ed484",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "170x120"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_t63f78b0a3a.T_canvas_t63f78b0a3a",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "60x72"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_tc61f04fad7.T_canvas_tc61f04fad7",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "160x120"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_te783aed653.T_canvas_te783aed653",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "768x320"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_t69cff207af.T_canvas_t69cff207af",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "256x320"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_t6c4413d4ee.T_canvas_t6c4413d4ee",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "256x320"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_tf104f61b48.T_canvas_tf104f61b48",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "256x320"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_t865f5265ba.T_canvas_t865f5265ba",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "256x320"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_tb53c4d5738.T_canvas_tb53c4d5738",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "256x320"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_t780b16e211.T_canvas_t780b16e211",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "256x320"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_t0f4d201f49.T_canvas_t0f4d201f49",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "256x320"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/T_canvas_tbb58bdf5c9.T_canvas_tbb58bdf5c9",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "256x320"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_5.l1007_texture_5",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_EDITOR_ICON: 7>",
+        "srgb": "False",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_WRAP: 0>",
+        "address_y": "<TextureAddress.TA_WRAP: 0>",
+        "dimensionsTag": "162x600"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007/Textures/l1007_texture_6.l1007_texture_6",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_WRAP: 0>",
+        "address_y": "<TextureAddress.TA_WRAP: 0>",
+        "dimensionsTag": "324x1200"
+      },
+      {
+        "asset": "/Game/Lunden/Generated/l1007-uteplats/Textures/T_canvas_taffc6785c0.T_canvas_taffc6785c0",
+        "size": [
+          32,
+          32
+        ],
+        "power_of_two_mode": "<TexturePowerOfTwoSetting.NONE: 0>",
+        "mip_gen_settings": "<TextureMipGenSettings.TMGS_NO_MIPMAPS: 13>",
+        "lod_group": "<TextureGroup.TEXTUREGROUP_WORLD: 0>",
+        "filter": "<TextureFilter.TF_TRILINEAR: 2>",
+        "compression_settings": "<TextureCompressionSettings.TC_DEFAULT: 0>",
+        "srgb": "True",
+        "never_stream": "False",
+        "address_x": "<TextureAddress.TA_CLAMP: 1>",
+        "address_y": "<TextureAddress.TA_CLAMP: 1>",
+        "dimensionsTag": "1536x256"
+      }
+    ]
+  }
+}

@@ -3494,6 +3494,13 @@ What 5.8.4 does, and what the importer does about it:
   covers only ±14 m round a box that follows the visitor, and beyond it `src/groundao.js` draws solid baked discs under
   the crowns (G22, not ported), so on a slope further away the web shows dark, straight-edged shade where Unreal, whose
   shadows reach every distance, shows the crowns' dappled shadows ([#2441](../verification/2441/README.md)).
+- **Texture mips (#2498, importer version 12).** Interchange imports a non-power-of-two PNG with `MipGenSettings`
+  NoMipmaps (81 of the 203 textures under `Generated/` are non-power-of-two, e.g. the A/B/C window soldier atlas, 256 × 320). Without mips a distant surface
+  samples single texels: the soldier courses aliased into bright arcs above the windows wherever no temporal AA hid them
+  (FXAA, the Linux profile; with TSR they showed only faintly). The web's WebGL2 builds mips for every canvas, and
+  UE 5.8 builds them for these sizes too (the soldier atlas gets 9 levels without being resized), so the importer sets
+  every imported texture whose mips Interchange dropped to `FromTextureGroup`; the import and `--check` fail on an
+  imported texture without mips (`LUNDEN_IMPORT_TEXTURE_MIPS`) ([#2498 verification](../verification/2498/mips/README.md)).
 - **Materials.** `tools/unreal-engine/material-map.json` rules (a regex on the key, first match wins, optionally
   narrowed by a `mesh` regex on the StaticMesh name) replace the imported instances on the mesh slots by hand-made
   materials ([Surface materials](#surface-materials-2282)). Other keys keep Interchange's glTF material instance
