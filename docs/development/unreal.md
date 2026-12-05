@@ -4126,6 +4126,11 @@ the web's UV repeat. Interchange keeps these materials on the generated trunks.
   `src/seasons.js` `crownSeeds`), and the builder writes them as per-instance custom data 0–3 on the foliage. An
   instance without seeds falls back to its instance random. The pergola's vines take `MI_LundenVine`: seasonal like
   the crowns, without sway (`Amp` and `Flutter` 0). [Autumn crown verification](../verification/2432/README.md).
+- **Two Sided Foliage (#2437).** The web lights a crown as one soft, unshadowed volume, while Unreal's virtual shadow
+  maps darken the self-shadowed crown interiors (higher HSL saturation than the web). The master therefore uses
+  Two Sided Foliage shading with the leaf colour as transmission colour and `OpticalOpacity`
+  `LEAF_OPTICAL_OPACITY` 0.02 (*guess*, calibrated on the locked courtyard crowns at graphics profile Hög). Crown
+  ground shadows stay. [Verification](../verification/2437/windows-two-sided-foliage/README.md).
 - The foliage master reads `WindX` and `WindY` from `MPC_LundenWeather`. The downwind vector in m/s drives the
   web's wind-power curve, gust envelope and flutter, with the offset capped at `maxDisplacement`. The builder
   records the GUIDs of both wind parameters and `Month` in `Lunden.SpecHash`. If a collection changes those GUIDs,

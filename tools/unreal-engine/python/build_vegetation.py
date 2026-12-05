@@ -15,6 +15,8 @@ shared meshes); that level belongs to the importer and is never edited here. Thi
    displacement); the weather's WindX/Y drive the wind with the web's speed-to-power curve. #2432: the colour is
    multiplied by the leaf atlas's mean tint (`look.atlasTint`, cards and core), and a month with fewer leaves shrinks
    each lobe about its instance origin like src/seasons.js (also a world position offset) instead of thinning its cards.
+   #2437: Two Sided Foliage shading with the leaf colour as transmission colour and `LEAF_OPTICAL_OPACITY`, so the
+   sun through the cards brightens the self-shadowed crown interiors (the web lights a crown as one unshadowed volume).
    MI_LundenLeaf serves the trees, MI_LundenVine the pergola's still vines (seasonal, no sway), MI_LundenPerennial
    stays green year-round. All use measurements.json `vegetation.look`. Built only when its spec hash changes
    (metadata Lunden.SpecHash, as build_materials.py).
@@ -66,6 +68,11 @@ BUILDER = "tools/unreal-engine/python/build_vegetation.py (#2281)"
 WEATHER = "/Game/Lunden/Lighting/MPC_LundenWeather"
 # src/config.js WIND.power for #2281 measurements exported before the curve was included.
 LEGACY_WIND_CURVE = {"full": 13, "gamma": 0.9, "knee": 0.6, "top": 0.8}
+# #2437: the leaf master uses Unreal's Two Sided Foliage shading (the leaf's own colour as its transmission colour) with
+# this optical opacity, so sun through the cards lights the shadowed crown interiors as the web's soft, unshadowed
+# volume reads. Visual calibration (guess) against the locked courtyard crown crops at graphics profile Hög (#2437):
+# right crown's saturation 1.31x the web's with the old default-lit leaves, 1.15 at 0.06, 1.14 at 0.04, 1.12 at 0.02.
+LEAF_OPTICAL_OPACITY = 0.02
 
 content = Path(u.Paths.project_content_dir())
 out_dir = content / "Lunden/Generated/VegetationWorld"
@@ -236,7 +243,8 @@ def material_specs(look):
     w = look["wind"]
     master = {"what": "two-sided leaf master with monthly colour and lobe size per vertex, atlas tint, leaf cut-out and weather-driven sway",
               "hlsl": WIND_HLSL, "mask": MASK_HLSL, "tint": ATLAS_TINT_HLSL, "shrink": SHRINK_HLSL, "weather": WEATHER,
-              "calendar": CALENDAR, "crown": crown_shader(look), "collectionIds": collection_ids()}
+              "calendar": CALENDAR, "crown": crown_shader(look), "collectionIds": collection_ids(),
+              "shading": "two-sided foliage, subsurface = base colour, opacity = OpticalOpacity (#2437)"}
     if atlas := look.get("atlasMask"):
         master["mask"] = ATLAS_MASK_HLSL
         master["atlasMask"] = {key: atlas[key] for key in ("size", "alphaTest", "hash")}
@@ -244,7 +252,7 @@ def material_specs(look):
     curve = w.get("power", LEGACY_WIND_CURVE)
     leaf = {"parent": MASTER, "vectors": {"LeafDark": look["leafDark"], "LeafLight": look["leafLight"],
                                           "CardTint": tint["cards"], "CoreTint": tint["core"]},
-            "scalars": {"Roughness": 0.92, "Amp": w["amp"], "Freq": w["freq"], "Flutter": w["flutter"],
+            "scalars": {"Roughness": 0.92, "OpticalOpacity": LEAF_OPTICAL_OPACITY, "Amp": w["amp"], "Freq": w["freq"], "Flutter": w["flutter"],
                         "FlutterFreq": w["flutterFreq"], "GustFreq": w["gustFreq"], "GustDepth": w["gustDepth"],
                         "MaxDisp": w["maxDisplacement"], "FlutterCap": w.get("flutterCap", 0.6),
                         "FullSpeed": curve["full"], "Gamma": curve["gamma"], "Knee": curve["knee"], "Top": curve["top"]},
@@ -447,6 +455,13 @@ def build_master(spec, existing, texture):
     mel.connect_material_expressions(mul, "", tinted, "A")
     mel.connect_material_expressions(tint, "", tinted, "B")
     mel.connect_material_property(tinted, "", u.MaterialProperty.MP_BASE_COLOR)
+    # #2437: Two Sided Foliage; light through a card takes the leaf's own colour
+    m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+    if not mel.connect_material_property(tinted, "", u.MaterialProperty.MP_SUBSURFACE_COLOR):
+        raise RuntimeError("Could not connect the leaf colour to the foliage transmission")
+    if not mel.connect_material_property(param(m, u.MaterialExpressionScalarParameter, "OpticalOpacity", 1.0, -600, 20), "",
+                                         u.MaterialProperty.MP_OPACITY):
+        raise RuntimeError("Could not connect the leaves' optical opacity")
     mel.connect_material_property(param(m, u.MaterialExpressionScalarParameter, "Roughness", 0.92, -600, 200), "",
                                   u.MaterialProperty.MP_ROUGHNESS)
     # wind

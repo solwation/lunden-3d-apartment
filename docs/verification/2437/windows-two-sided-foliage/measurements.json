@@ -1,0 +1,267 @@
+{
+ "before (default lit)": {
+  "crowns": {
+   "leftForegroundCrown": {
+    "ratio": 1.1996,
+    "webSat": 0.3417,
+    "unrealSat": 0.4099,
+    "webLight": 0.3083,
+    "unrealLight": 0.2495
+   },
+   "middleForegroundCrown": {
+    "ratio": 1.1224,
+    "webSat": 0.3639,
+    "unrealSat": 0.4085,
+    "webLight": 0.2935,
+    "unrealLight": 0.2568
+   },
+   "rightForegroundCrown": {
+    "ratio": 1.3066,
+    "webSat": 0.3974,
+    "unrealSat": 0.5192,
+    "webLight": 0.3131,
+    "unrealLight": 0.2389
+   }
+  },
+  "grass": {
+   "ratioRGB": [
+    1.0672,
+    1.0838,
+    1.0818
+   ],
+   "web": [
+    112.41,
+    173.32,
+    64.57
+   ],
+   "unreal": [
+    119.96,
+    187.85,
+    69.85
+   ]
+  },
+  "entranceShadowedGrass": {
+   "ratioRGB": [
+    0.5911,
+    0.7368,
+    0.5409
+   ],
+   "web": [
+    112.41,
+    173.32,
+    64.57
+   ],
+   "unreal": [
+    66.44,
+    127.7,
+    34.93
+   ]
+  }
+ },
+ "opacity 0.04": {
+  "crowns": {
+   "leftForegroundCrown": {
+    "ratio": 1.0549,
+    "webSat": 0.3417,
+    "unrealSat": 0.3605,
+    "webLight": 0.3083,
+    "unrealLight": 0.287
+   },
+   "middleForegroundCrown": {
+    "ratio": 1.0558,
+    "webSat": 0.3639,
+    "unrealSat": 0.3842,
+    "webLight": 0.2935,
+    "unrealLight": 0.2755
+   },
+   "rightForegroundCrown": {
+    "ratio": 1.1391,
+    "webSat": 0.3974,
+    "unrealSat": 0.4527,
+    "webLight": 0.3131,
+    "unrealLight": 0.2763
+   }
+  },
+  "grass": {
+   "ratioRGB": [
+    1.0673,
+    1.0841,
+    1.0824
+   ],
+   "web": [
+    112.41,
+    173.32,
+    64.57
+   ],
+   "unreal": [
+    119.98,
+    187.89,
+    69.89
+   ]
+  },
+  "entranceShadowedGrass": {
+   "ratioRGB": [
+    0.591,
+    0.7366,
+    0.5408
+   ],
+   "web": [
+    112.41,
+    173.32,
+    64.57
+   ],
+   "unreal": [
+    66.44,
+    127.66,
+    34.92
+   ]
+  }
+ },
+ "opacity 0.04 repeat": {
+  "crowns": {
+   "leftForegroundCrown": {
+    "ratio": 1.0531,
+    "webSat": 0.3417,
+    "unrealSat": 0.3599,
+    "webLight": 0.3083,
+    "unrealLight": 0.2873
+   },
+   "middleForegroundCrown": {
+    "ratio": 1.055,
+    "webSat": 0.3639,
+    "unrealSat": 0.3839,
+    "webLight": 0.2935,
+    "unrealLight": 0.2759
+   },
+   "rightForegroundCrown": {
+    "ratio": 1.1378,
+    "webSat": 0.3974,
+    "unrealSat": 0.4522,
+    "webLight": 0.3131,
+    "unrealLight": 0.2765
+   }
+  },
+  "grass": {
+   "ratioRGB": [
+    1.0673,
+    1.0839,
+    1.0823
+   ],
+   "web": [
+    112.41,
+    173.32,
+    64.57
+   ],
+   "unreal": [
+    119.98,
+    187.87,
+    69.89
+   ]
+  },
+  "entranceShadowedGrass": {
+   "ratioRGB": [
+    0.5908,
+    0.7365,
+    0.54
+   ],
+   "web": [
+    112.41,
+    173.32,
+    64.57
+   ],
+   "unreal": [
+    66.41,
+    127.65,
+    34.87
+   ]
+  }
+ },
+ "opacity 0.02 (delivered)": {
+  "crowns": {
+   "leftForegroundCrown": {
+    "ratio": 1.0473,
+    "webSat": 0.3417,
+    "unrealSat": 0.3579,
+    "webLight": 0.3083,
+    "unrealLight": 0.2894
+   },
+   "middleForegroundCrown": {
+    "ratio": 1.0552,
+    "webSat": 0.3639,
+    "unrealSat": 0.384,
+    "webLight": 0.2935,
+    "unrealLight": 0.2764
+   },
+   "rightForegroundCrown": {
+    "ratio": 1.1229,
+    "webSat": 0.3974,
+    "unrealSat": 0.4462,
+    "webLight": 0.3131,
+    "unrealLight": 0.281
+   }
+  },
+  "grass": {
+   "ratioRGB": [
+    1.0672,
+    1.0842,
+    1.0821
+   ],
+   "web": [
+    112.41,
+    173.32,
+    64.57
+   ],
+   "unreal": [
+    119.96,
+    187.91,
+    69.87
+   ]
+  },
+  "entranceShadowedGrass": {
+   "ratioRGB": [
+    0.591,
+    0.7367,
+    0.5411
+   ],
+   "web": [
+    112.41,
+    173.32,
+    64.57
+   ],
+   "unreal": [
+    66.43,
+    127.69,
+    34.94
+   ]
+  }
+ },
+ "campusCrown": {
+  "rect": [
+   0.1,
+   0.06,
+   0.3,
+   0.2
+  ],
+  "web": "docs/verification/2603/campus-schoolyard.jpg left half (header 42 px cropped)",
+  "saturationRatioToWeb": {
+   "before": 1.1266,
+   "opacity 0.04": 1.0366,
+   "opacity 0.02": 0.9954
+  },
+  "lightness": {
+   "web": 0.1872,
+   "before": 0.1385,
+   "opacity 0.02": 0.1756
+  }
+ },
+ "sha256": {
+  "after-campus-schoolyard.png": "51b4f92fe2521c62c3b47de04fd1ab954bb13aa39e56d2a26784cd2e0600b67f",
+  "after-courtyard.png": "02ef639d4a81f954f9ec3cab2e0893a022eeab5d786ee4621b0dd0ac07f62694",
+  "after-entrance-a-sun.png": "f1649a1c7c36956fbbb33bfce5ca53b9522f2982d203e1661816a55d225135f0",
+  "after-entrance-a.png": "5c1662822b88346856443d910a71ce1db4321b9134e3aaac6c3ce3d19aaba294",
+  "before-campus-schoolyard.png": "ad7509bb15818aaedc19d6981c141cbfda7d635a851af160c6dd624e3236e215",
+  "before-courtyard.png": "8cc375f2bc0a73dad3f4530f87e8e0714e03b37f6fb65bf914a7c5e7692f1b66",
+  "before-entrance-a-sun.png": "4596e08b8fc42957b19f8164460a6c5a4030b8faf7e6d7474bbd670b78632651",
+  "before-entrance-a.png": "36f24881e1ec1cd1c340f39c3cba2bad26d8372c03ae2ce2a5ed995ee1885d16"
+ }
+}

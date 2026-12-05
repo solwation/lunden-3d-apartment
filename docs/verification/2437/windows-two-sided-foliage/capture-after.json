@@ -1,0 +1,96 @@
+{
+  "label": "after002",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "archFound": [
+    "mesh_l0_xm3059_z3497_y600",
+    "mesh_l0_xm3059_z3497_y600_2",
+    "mesh_l1_xm3059_z3497_y1307",
+    "mesh_loggiarails_l0_xm3059_z3498_y653"
+  ],
+  "shots": {
+    "courtyard": {
+      "size": [
+        640,
+        360
+      ],
+      "location": [
+        1250.0,
+        2600.0,
+        562.0
+      ],
+      "pitch": -14.0,
+      "yaw": -170.0,
+      "fov": 104.50486755371094,
+      "archCastShadow": true,
+      "settleFrames": 240
+    },
+    "entrance-a": {
+      "size": [
+        640,
+        360
+      ],
+      "location": [
+        650.0,
+        2700.0,
+        162.0
+      ],
+      "pitch": 5.0,
+      "yaw": 155.0,
+      "fov": 104.50486755371094,
+      "archCastShadow": true,
+      "settleFrames": 251
+    },
+    "entrance-a-sun": {
+      "size": [
+        640,
+        360
+      ],
+      "location": [
+        650.0,
+        2700.0,
+        162.0
+      ],
+      "pitch": 5.0,
+      "yaw": 155.0,
+      "fov": 104.50486755371094,
+      "archCastShadow": false,
+      "settleFrames": 289
+    },
+    "campus-schoolyard": {
+      "size": [
+        640,
+        360
+      ],
+      "location": [
+        6000.0,
+        -10800.0,
+        839.0
+      ],
+      "pitch": -3.0,
+      "yaw": 141.0,
+      "fov": 104.50486755371094,
+      "archCastShadow": true,
+      "settleFrames": 308
+    }
+  },
+  "profile": {
+    "overall": 3,
+    "r.ShadowQuality": 5,
+    "r.Shadow.Virtual.Enable": 1,
+    "rhi": null
+  },
+  "sky": {
+    "Year": 2026,
+    "Month": 6,
+    "Day": 21,
+    "Hour": 14.0,
+    "Rain": 0.0,
+    "Snow": 0.0,
+    "Wet": 0.0,
+    "CloudCover": 0.0,
+    "WindSpeed": 0.0
+  },
+  "vegetationMonth": 6.0,
+  "leafShadingModel": "<MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE: 6>",
+  "leafOpticalOpacity": 0.019999999552965164
+}
