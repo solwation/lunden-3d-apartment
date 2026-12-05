@@ -1,0 +1,5 @@
+fruit-bowl-nofill.png [1.0, 3.02, 9.87] lum 0.000936 ratio [0.5, 1.01, 1.1]
+fruit-bowl-none.png [0.0, 0.0, 0.0] lum 0.000000 ratio [0.0, 0.0, 0.0]
+fruit-bowl-nosun.png [2.0, 4.0, 10.3] lum 0.001223 ratio [1.0, 1.33, 1.14]
+fruit-bowl-nowindow.png [0.0, 0.0, 0.73] lum 0.000016 ratio [0.0, 0.0, 0.08]
+fruit-bowl.png [2.0, 4.0, 10.3] lum 0.001223 ratio [1.0, 1.33, 1.14]

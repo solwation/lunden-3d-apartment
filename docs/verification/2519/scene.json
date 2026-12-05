@@ -1,0 +1,63 @@
+{
+ "width": 1440,
+ "height": 810,
+ "horizontalFov": 104.50486444392199,
+ "cameras": [
+  {
+   "id": "fruit-bowl",
+   "lighting": "day",
+   "xyz": [
+    332,
+    935,
+    162
+   ],
+   "yaw": 90,
+   "pitch": -38
+  },
+  {
+   "id": "patio",
+   "lighting": "day",
+   "xyz": [
+    229.99999999999997,
+    1610.0000000000002,
+    162
+   ],
+   "yaw": -82,
+   "pitch": 12
+  },
+  {
+   "id": "palm",
+   "xyz": [
+    229.99999999999997,
+    1610.0000000000002,
+    162.0
+   ],
+   "yaw": -82,
+   "pitch": 12
+  },
+  {
+   "id": "hedge",
+   "xyz": [
+    230,
+    1610,
+    162
+   ],
+   "yaw": 90,
+   "pitch": -10
+  }
+ ],
+ "shots": [
+  {
+   "name": "fruit-bowl",
+   "camera": "fruit-bowl",
+   "date": [
+    2026,
+    6,
+    21
+   ],
+   "hour": 14,
+   "lamps": "none",
+   "weather": "clear"
+  }
+ ]
+}
