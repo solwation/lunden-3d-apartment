@@ -35,6 +35,7 @@ import { samples as roadSamples } from '../../src/roads.js';
 import { gravelData } from '../../src/gravelsurface.js';
 import { livingWallLight } from './export-living-wall.js';
 import { livingWallCeilingAO, livingWestWallCeilingAO } from './export-living-wall-ao.js';
+import { surfaceAO } from './export-surface-ao.js';
 import { stairLampProfiles } from './export-stair-light.js';
 import { stairRise, stairRiser, N_TREADS } from '../../src/stairs.js';
 import { hedgeTexture, hedgeProfile } from './hedge-texture.js';
@@ -1337,6 +1338,9 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const wall = measurements.site.livingWallLight.wall;
     measurements.site.livingWallCeilingAO = livingWallCeilingAO(world, wall);
     measurements.site.livingWestWallCeilingAO = livingWestWallCeilingAO(world, wall);
+    // #2489: every other fixed wall/floor/ceiling AO overlay of L1007 and the visitable flats
+    measurements.site.surfaceAO = surfaceAO(world, [measurements.site.livingWallCeilingAO.triangles,
+      measurements.site.livingWestWallCeilingAO.triangles]);
   }
   if (wanted.includes('l1007')) {
     measurements.site.windowDaylight = windowDaylight(world);

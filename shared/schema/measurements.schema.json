@@ -313,6 +313,35 @@
             } }
           }
         },
+        "surfaceAO": {
+          "type": "object", "additionalProperties": false,
+          "description": "#2489: the actual built fixed wall/floor/ceiling contact AO overlays (src/ao.js buildWallAO/buildAO) of L1007 and the visitable flats, minus the triangles already reproduced by livingWallCeilingAO/livingWestWallCeilingAO. Web metres. Native: unlit depth-tested Modulate by the sRGB-decoded multiplier.",
+          "required": ["version", "coordinates", "coefficients", "cutoff", "planes", "blendSpace", "native", "unitTop", "ported", "source", "units"],
+          "properties": {
+            "version": { "const": 1 },
+            "coordinates": { "const": { "units": "metres", "axes": "x east, y up, z south" } },
+            "coefficients": { "type": "object", "required": ["floor", "ceil", "corner"], "additionalProperties": false,
+              "properties": { "floor": { "$ref": "#/$defs/wallAOCoefficient" }, "ceil": { "$ref": "#/$defs/wallAOCoefficient" }, "corner": { "$ref": "#/$defs/wallAOCoefficient" } } },
+            "cutoff": { "type": "number", "exclusiveMinimum": 0 },
+            "planes": { "type": "object" },
+            "blendSpace": { "const": "display-srgb-multiply" }, "native": { "const": "modulate-srgb-decoded" },
+            "unitTop": { "type": "number" },
+            "ported": { "type": "object", "required": ["triangles", "by"], "properties": { "triangles": { "type": "integer", "minimum": 0 } } },
+            "source": { "type": "string" },
+            "units": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["id", "walls", "planes"],
+              "properties": {
+                "id": { "type": "string", "minLength": 1 },
+                "walls": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["triangles", "yMin", "yMax", "positions", "aDist"],
+                  "properties": { "triangles": { "type": "integer", "minimum": 0 }, "yMin": { "type": "number" }, "yMax": { "type": "number" },
+                    "positions": { "type": "array", "items": { "type": "number" } }, "aDist": { "type": "array", "items": { "type": "number", "minimum": 0 } } } } },
+                "planes": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["kind", "y", "width", "height", "vertices", "indices", "png"],
+                  "properties": { "kind": { "enum": ["floor", "ceiling"] }, "y": { "type": "number" }, "width": { "type": "integer", "minimum": 1 }, "height": { "type": "integer", "minimum": 1 },
+                    "vertices": { "type": "array", "minItems": 3, "items": { "type": "array", "minItems": 5, "maxItems": 5, "items": { "type": "number" } } },
+                    "indices": { "type": "array", "minItems": 3, "items": { "type": "integer", "minimum": 0 } },
+                    "png": { "type": "string", "minLength": 1 } } } }
+              } } }
+          }
+        },
         "sourceAmbient": {"type": "object", "required": ["version", "space", "colors", "clear", "overcast", "nightAmbient", "flashLight", "garageCarLight", "hemiDirection", "fillDirection", "source"], "properties": {"version": {"const": 1}, "space": {"const": "linear-srgb"}, "colors": {"type": "object", "required": ["ambient", "skyDay", "skyNight", "ground", "fill"], "properties": {"ambient": {"$ref": "#/$defs/vec3"}, "skyDay": {"$ref": "#/$defs/vec3"}, "skyNight": {"$ref": "#/$defs/vec3"}, "ground": {"$ref": "#/$defs/vec3"}, "fill": {"$ref": "#/$defs/vec3"}}}, "clear": {"type": "object", "required": ["ambient", "hemi", "fill"], "properties": {"ambient": {"type": "number", "minimum": 0}, "hemi": {"type": "number", "minimum": 0}, "fill": {"type": "number", "minimum": 0}}}, "overcast": {"type": "object", "required": ["ambient", "hemi", "fill"], "properties": {"ambient": {"type": "number", "minimum": 0}, "hemi": {"type": "number", "minimum": 0}, "fill": {"type": "number", "minimum": 0}}}, "nightAmbient": {"type": "number", "minimum": 0}, "flashLight": {"type": "number", "minimum": 0}, "garageCarLight": {"type": "number", "minimum": 0}, "hemiDirection": {"$ref": "#/$defs/vec3"}, "fillDirection": {"$ref": "#/$defs/vec3"}, "source": {"type": "string", "minLength": 1}}},
         "garageExposure": {
           "type": "object",

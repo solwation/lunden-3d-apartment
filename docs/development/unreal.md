@@ -1936,6 +1936,20 @@ the export and the pictures section of `notices.mjs`.
   native compilation, actual composed actor binding and the unchanged #2372 crop/shape gates are still required
   before accepting a build. These source tests do not establish rendered parity.
 
+  #2489 exports the rest of the fixed contact AO: `site.surfaceAO` (`export-surface-ao.js`) copies every built
+  `wall-ao` mesh (positions + `aDist`) and every `buildAO` floor/ceiling canvas (PNG, quad vertices/UVs) of L1007
+  and the visitable flats L1004/L1201, minus the 6 triangles the #2372/#2484 post-processes already own (counted in
+  `ported`); `tests/test_surface_ao.py [measurements.json]` checks it. The native side is **not shipped yet**:
+  `build_surface_ao.py` is a diagnostic builder, deliberately not in `sync-import.ps1`. It draws one mesh per storey
+  wall overlay and floor/ceiling plane (Generated/Interaction/SurfaceAO, tag `lunden:surface-ao`) as unlit
+  depth-tested Modulate translucency, walls with the corner distances in TexCoord0 and the floor/ceiling distances
+  from height and the storey's Y0/YC, and turns the web's display multiplier into a linear factor through the
+  Neutral curve (`surface_ao.display_factor`). Geometry and depth were verified (no façade/fascia edge), but in the
+  Before-DOF pass most of the displayed interior light (the Before-DOF window-light compositor, ShadePools, halos) is
+  added after the multiply, so the bands reached only 0.95–0.99 of stock against the web's 0.80–0.84; the
+  After-Motion-Blur pass darkened whole surfaces instead. `--retire` removes its actors and assets. Measurements,
+  images and the next step: [#2489 surface AO](../verification/2489/surface-ao/README.md).
+
   The legacy rug-only path copied the complete original master/MIC chain and added raw source emission before
   exposure/tonemapping. Its bounded API/depth results remain in the
   [historical verification](../verification/2322/README.md#mattans-pendelfält-källcheckpoint-2026-11-27), including
@@ -3144,7 +3158,7 @@ What is exported:
   `asphalt`, `paving`), the colour map's name (`map`) and its first-use order in the export (`mapIndex`; canvas maps
   have no name, so an untagged material drawing a tagged one's canvas is recognised by it). A key with more than one
   look lists the node ids showing each (`nodes`). The GLBs do not change; only `measurements.json` does.
-- **Left out** (web-only look, not geometry): `wall-ao`, contact shadows, architecture edge lines, glows/halos
+- **Left out** (web-only look, not geometry): `wall-ao` and the floor/ceiling AO planes (they reach Unreal as `site.surfaceAO`, #2489), contact shadows, architecture edge lines, glows/halos
   (non-normal blending), invisible pick/surface helpers, lights, hidden objects, instances scaled to zero (the web's way
   of hiding an instance, e.g. seven boule balls; their matrix has no rotation and wrote `null` quaternions). Instanced meshes become one node per
   instance. Seasonal pieces (the Christmas tree) are exported with `extras.seasonal`.

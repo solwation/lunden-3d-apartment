@@ -1,0 +1,56 @@
+{
+ "living-14": {
+  "maskPixels": 49873,
+  "webAO": 0.8021,
+  "unrealAO": 0.9964,
+  "stockVsWeb": 1.1287,
+  "afterVsWeb": 1.1246,
+  "outsideAfterVsStock": 1.0,
+  "outsideMaxAbsDiff": 0.0832
+ },
+ "living-22": {
+  "maskPixels": 49125,
+  "webAO": 0.823,
+  "unrealAO": 0.9758,
+  "stockVsWeb": 1.0992,
+  "afterVsWeb": 1.0726,
+  "outsideAfterVsStock": 0.9998,
+  "outsideMaxAbsDiff": 0.0698
+ },
+ "ceiling-14": {
+  "maskPixels": 64887,
+  "webAO": 0.8029,
+  "unrealAO": 0.9894,
+  "stockVsWeb": 1.1702,
+  "afterVsWeb": 1.1578,
+  "outsideAfterVsStock": 1.0,
+  "outsideMaxAbsDiff": 0.1237
+ },
+ "ceiling-22": {
+  "maskPixels": 64541,
+  "webAO": 0.8215,
+  "unrealAO": 0.9607,
+  "stockVsWeb": 1.0962,
+  "afterVsWeb": 1.0531,
+  "outsideAfterVsStock": 0.9997,
+  "outsideMaxAbsDiff": 0.0612
+ },
+ "upper-22": {
+  "maskPixels": 43382,
+  "webAO": 0.8368,
+  "unrealAO": 0.9455,
+  "stockVsWeb": 0.9026,
+  "afterVsWeb": 0.8534,
+  "outsideAfterVsStock": 0.9996,
+  "outsideMaxAbsDiff": 0.0295
+ },
+ "patio-14": {
+  "maskPixels": 12823,
+  "webAO": 0.8248,
+  "unrealAO": 0.9949,
+  "stockVsWeb": 0.9744,
+  "afterVsWeb": 0.9695,
+  "outsideAfterVsStock": 1.0,
+  "outsideMaxAbsDiff": 0.1409
+ }
+}

@@ -1,0 +1,38 @@
+{
+ "living-14": {
+  "maskPixels": 49873,
+  "webAO": 0.8021,
+  "unrealAO": 0.3644,
+  "stockVsWeb": 1.1287,
+  "afterVsWeb": 0.4113,
+  "outsideAfterVsStock": 0.8715,
+  "outsideMaxAbsDiff": 0.8283
+ },
+ "living-22": {
+  "maskPixels": 49125,
+  "webAO": 0.823,
+  "unrealAO": 0.3305,
+  "stockVsWeb": 1.0992,
+  "afterVsWeb": 0.3632,
+  "outsideAfterVsStock": 0.8274,
+  "outsideMaxAbsDiff": 0.6891
+ },
+ "ceiling-14": {
+  "maskPixels": 64887,
+  "webAO": 0.8029,
+  "unrealAO": 0.2122,
+  "stockVsWeb": 1.1702,
+  "afterVsWeb": 0.2483,
+  "outsideAfterVsStock": 0.7041,
+  "outsideMaxAbsDiff": 0.8741
+ },
+ "ceiling-22": {
+  "maskPixels": 64541,
+  "webAO": 0.8215,
+  "unrealAO": 0.1653,
+  "stockVsWeb": 1.0962,
+  "afterVsWeb": 0.1812,
+  "outsideAfterVsStock": 0.5753,
+  "outsideMaxAbsDiff": 0.6996
+ }
+}
