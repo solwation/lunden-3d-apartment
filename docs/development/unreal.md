@@ -1648,6 +1648,16 @@ parameter structs by name, so their GUIDs stay put: the materials that read the 
 `M_LundenPrecipitation`, `M_LundenFoliage`, the facade) resolve parameters by GUID, not by name. `M_LundenClouds` is
 kept when it already reads `CloudCoverage` from the collection and re-copied from Epic's material only otherwise.
 Rerun `build_lighting.py` with the new measurements before taking the four paired captures.
+
+The visit flats' room lamps (#2634) are only the web's shader wash: unshadowed Lambert light inside the flat's box, its
+own level and the lamp's plan visibility polygon (walls, closed doors, the flat's outer faces). Each visit lamp row in
+`measurements.json` carries `washVisibility` (the flat's box, the 192 rays, origin and level split from
+`src/visitlights.js`'s wash), and `stair_lamp.py` builds the same light function from it under
+`/Game/Lunden/Generated/Lighting/VisitLightFunctions`, 0 outside the box. Because the wash is the exact point-light
+energy, these lamps keep source-linear candela after the locked base exposure (`visit_candela`, as the #2409 patio
+points) instead of `CANDELA_PER_WEB`. They keep Unreal's specular (the wash has none): a per-instance `specular_scale` 0 did
+not survive the level's reload, like the disabled brightness above. `test_visit_lamps_2634` shoots #2606's four player
+views at 20:00 with and without the room's lamps and at 14:00. L1007's lamps have no such row yet (#2732).
 [Stair verification and capture gate](../verification/2369/README.md).
 
 ```text

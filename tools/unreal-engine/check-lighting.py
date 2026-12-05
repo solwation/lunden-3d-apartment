@@ -55,7 +55,7 @@ def lighting_signature(measurements):
     garage_ns = {"math": math}
     exec(compile(garage_tree, str(garage_path), "exec"), garage_ns)
     garage_camera_exposure = types.SimpleNamespace(__file__=str(garage_path), checked=garage_ns["checked"])
-    ns = dict(__file__=str(builder), Path=Path, hashlib=hashlib, json=json, season_tags=season_tags,
+    ns = dict(__file__=str(builder), Path=Path, hashlib=hashlib, json=json, math=math, season_tags=season_tags,
               sky_clouds=sky_clouds, stair_lamp=stair_lamp, neutral_tonemap=neutral_tonemap,
               window_light=window_light, build_window_light=build_window_light,
               parasol_control=parasol_control, patio_tone=patio_tone, patio_glass_geometry=patio_glass_geometry,

@@ -84,7 +84,7 @@ function fittingParts(kind, x, y, z) {
 export class VisitLights {
   /** `units`: world.units (VisitUnit); `scene` is only what the wash patches. */
   constructor(scene, units) {
-    Object.assign(this, { scene, units, rooms: [], switches: [], meshes: [], patchIn: 0 });
+    Object.assign(this, { scene, units, rooms: [], switches: [], meshes: [], patchIn: 0, boxOf: new Map() }); // (boxOf: unit → its wash box, the Unreal export)
     const entries = [], boxes = [], material = fittingMaterial();
     for (const unit of units) {
       const parts = [], litMask = [], byRoom = [];
@@ -155,7 +155,8 @@ export class VisitLights {
         this.switches.push(sw);
       }
       const r0 = unit.levels[0].rect;
-      boxes.push({ x0: unit.ox + r0.x0 - 0.05, x1: unit.ox + r0.x1 + 0.05, z0: unit.oz + r0.z0 - 0.05, z1: unit.oz + r0.z1 + 0.05, y0: unit.bottom - 0.1, y1: unit.top + 0.1 });
+      const box = { x0: unit.ox + r0.x0 - 0.05, x1: unit.ox + r0.x1 + 0.05, z0: unit.oz + r0.z0 - 0.05, z1: unit.oz + r0.z1 + 0.05, y0: unit.bottom - 0.1, y1: unit.top + 0.1 };
+      boxes.push(box); this.boxOf.set(unit, box);
     }
     this.wash = entries.length ? buildLampWashes(scene, null, entries, { suffix: SFX, boxes }) : null;
     this.update(1);

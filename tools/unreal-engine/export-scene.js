@@ -1902,8 +1902,21 @@ function measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, m
     lights.push(row);
     lightsInfo.exportedPoolLamps?.set(l.poolLamp, row);
   }
-  for (const room of visitLights?.rooms ?? []) {
+  const visitVis = visitLights?.wash?.uniforms.uLampVisV.value.image;
+  for (const [i, room] of (visitLights?.rooms ?? []).entries()) {
     const { lamp, unit, level, name } = room;
+    // #2634: the visit lamp's light is only the web's shader wash (src/lampwash.js): unshadowed Lambert, no specular,
+    // inside its flat's box and its plan visibility polygon (walls, closed doors, the flat's outer faces), on its own
+    // level. Export that polygon, the box and the level split for the Unreal light function (stair_lamp.py); #2732 can
+    // give L1007's lamps the same row.
+    const { wash } = visitLights;
+    if (wash.entries[i]?.owner !== room) throw Error(`Visit lamp wash order differs at ${unit.id} ${name}`);
+    const at = (2 * wash.n + i) * 4, box = visitLights.boxOf.get(unit);
+    const washVisibility = { bounds: [[box.x0, box.z0, box.y0, box.x1, box.z1, box.y1].map(r4)], outside: 0,
+      profiles: [{ origin: Array.from(wash.data.slice(at, at + 2), r4), level, split: r4(wash.data[at + 3]),
+        viewerSplit: r4(wash.data[at + 3]), canPool: false, weight: 1,
+        rays: Array.from(visitVis.data.slice(i * visitVis.width, (i + 1) * visitVis.width), r => Math.round(r * 1000) / 1000) }],
+      source: 'src/visitlights.js, src/lampwash.js#chunks' };
     const fixture = atomOf.get(visitLights.fixtures.get(room));
     if (!fixture) throw Error(`Missing fixture in ${unit.id} ${name}`);
     const shade = visitLights.shade;
@@ -1911,7 +1924,7 @@ function measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, m
     const nodes = [...(lightsInfo.materialNodes?.get(shade) ?? [])].filter(id => id.startsWith(fixture.id + '__'));
     if (!keys.length || nodes.length !== 1) throw Error(`Missing glow material in ${fixture.id}`);
     lights.push({ id: fixture.id, kind: 'room', unit: unit.id, name: null, level, room: name,
-      position: P(...lamp.pos), intensity: lamp.intensity, distance: lamp.range, color: hex(new THREE.Color(lamp.color)),
+      position: P(...lamp.pos), intensity: lamp.intensity, distance: lamp.range, color: hex(new THREE.Color(lamp.color)), washVisibility,
       sourceEmissive: { node: fixture.id, nodes, keys, colour: shade.emissive.toArray(),
         idle: 0, lit: C.VISIT_LIGHTS.glow.intensity, source: 'src/visitlights.js#fittingMaterial' } });
   }

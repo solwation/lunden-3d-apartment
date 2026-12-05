@@ -198,6 +198,20 @@ def indoor_boxes(m):
     return boxes, soffit
 
 
+def visit_candela(l):
+    """#2634: a visit flat's lamp is only the web's shader wash (src/lampwash.js): three's inverse-square point light
+    with the same range window, Lambert, unshadowed, inside its plan visibility polygon (the lamp's light function).
+    That is the exact point-light energy, so it keeps source-linear candela after the locked base exposure, as the patio
+    points (patio_tone.lamp_candela, #2409), not CANDELA_PER_WEB's pool-light-plus-wash calibration of L1007's lamps. The
+    measured 20:00 visit halls/living rooms were 0.46 ... 0.57 x the web at 2.8 (docs/verification/2606/)."""
+    if l["kind"] != "room" or not l.get("unit"):
+        raise ValueError("Only a visit flat's room lamp has a wash visibility profile: " + l["id"])
+    intensity = l.get("intensity") or 0.0
+    if not math.isfinite(intensity) or intensity < 0:
+        raise ValueError("Invalid visit lamp intensity: " + l["id"])
+    return intensity / (2.0 ** EXPOSURE_BIAS)
+
+
 def lamp_rows(m):
     rows = []
     for l in m["lights"]:
@@ -206,9 +220,9 @@ def lamp_rows(m):
         if l.get("sourceEmissive"):
             lamp_emissive.validate(l["sourceEmissive"])
         rows.append({"id": l["id"], "kind": l["kind"], "level": l["level"], "room": l.get("room"), "name": l.get("name"), **({"unit": l["unit"]} if "unit" in l else {}),
-                     "stairVisibility": l.get("stairVisibility"), "seasonTags": season_tags({}, l), "patioBulbs": l.get("patioBulbs"), "patioDusk": l.get("patioDusk"),
+                     "stairVisibility": l.get("stairVisibility"), "washVisibility": l.get("washVisibility"), "seasonTags": season_tags({}, l), "patioBulbs": l.get("patioBulbs"), "patioDusk": l.get("patioDusk"),
                      "sourceEmissive": l.get("sourceEmissive"),
-                     "xyz": l["position"]["unreal"], "candela": patio_tone.lamp_candela(l, EXPOSURE_BIAS, CANDELA_PER_WEB),
+                     "xyz": l["position"]["unreal"], "candela": visit_candela(l) if l.get("washVisibility") else patio_tone.lamp_candela(l, EXPOSURE_BIAS, CANDELA_PER_WEB),
                      "radius": 100.0 * (l.get("distance") or LAMP_RANGE), "colour": l.get("color") or LAMP_COLOUR,
                      # the ceiling lamps (the room switches) are by hand only; a small lamp follows the dusk unless `auto: false`
                      "auto": l["kind"] == "lamp" and l.get("auto", True)})
@@ -1505,7 +1519,7 @@ def assign_light_function(lamp, row, mask):
 def build_level(spec, sky_bp, lamp_bp):
     # #2381: build (and save) every stair mask before the map and its lamps exist; saving a material while the spawned
     # lamps were alive left their component handles dead ("ObjectInstance is null")
-    masks = {row["id"]: stair_lamp.build(row, spec["stairBounds"]) for row in spec["lamps"] if row["stairVisibility"]}
+    masks = {row["id"]: stair_lamp.build(row, spec["stairBounds"]) for row in spec["lamps"] if stair_lamp.mask_of(row, spec["stairBounds"])}
     parasol_control.validate_import(spec["parasols"])
     levels = u.EditorLoadingAndSavingUtils
     world = levels.new_blank_map(False)
@@ -1614,7 +1628,7 @@ def main(argv):
     patio_glass_material.prepare_textures(patio_site, check_only=check)
     want = spec_hash(spec)
     assets = (SKY, LAMP, MPC, PRECIP, CLOUDS, AMBIENT_CUBE, neutral_tonemap.MATERIAL, build_window_light.PATH)
-    stair_assets = [stair_lamp.path_for(row) for row in spec["lamps"] if row["stairVisibility"]]
+    stair_assets = [stair_lamp.path_for(row) for row in spec["lamps"] if stair_lamp.mask_of(row, spec["stairBounds"])]
     have = ASSETS.does_asset_exist(SKY) and ASSETS.get_metadata_tag(ASSETS.load_asset(SKY), SPEC_TAG) == want
     cloud_material_ok = ASSETS.does_asset_exist(PRECIP) and precip_matches(spec)
     # #2408: M_LundenClouds reads CloudCoverage by GUID; one the collection no longer has rebuilds the copy
@@ -1638,11 +1652,11 @@ def main(argv):
     if check:
         problems = [p for p in assets if not ASSETS.does_asset_exist(p)]
         for row in spec["lamps"]:
-            if row["stairVisibility"]:
+            if stair_lamp.mask_of(row, spec["stairBounds"]):
                 path = stair_lamp.path_for(row)
                 material = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
-                if not stair_lamp.graph_matches(material, stair_lamp.shader(spec["stairBounds"], row["stairVisibility"])):
-                    problems.append(f"{path}: missing or stale stair visibility graph")
+                if not stair_lamp.graph_matches(material, stair_lamp.row_shader(row, spec["stairBounds"])):
+                    problems.append(f"{path}: missing or stale lamp visibility graph")
         if not cloud_material_ok:
             problems.append(f"{PRECIP} cloud shader or weather inputs missing or stale")
         if not window_ok:
@@ -1656,7 +1670,7 @@ def main(argv):
             problems.append(f"{LEVEL} missing or stale (run build_lighting.py)")
         if problems:
             raise RuntimeError("LUNDEN_LIGHTING_CHECK failed: " + "; ".join(problems))
-        u.log(f"LUNDEN_LIGHTING_OK check passed ({len(stair_assets)} stair light functions)")
+        u.log(f"LUNDEN_LIGHTING_OK check passed ({len(stair_assets)} lamp light functions)")
         return
     if have and complete and not force:
         u.log("LUNDEN_LIGHTING assets unchanged, nothing saved")

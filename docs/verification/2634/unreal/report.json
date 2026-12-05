@@ -1,0 +1,360 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "sourceCommit": "6ca9b3bb70c7d0980b9b2fc4b6ac0a552ce5ae08",
+ "date": [
+  2026,
+  10,
+  15
+ ],
+ "weather": "clear",
+ "lamps": {
+  "light_taklampan-l1004-hall_l0_xm2366_z175": {
+   "candela": 14.055222681078002,
+   "specular": 1.0,
+   "radius": 600.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1004-hall_l0_xm2366_z175.M_light_taklampan-l1004-hall_l0_xm2366_z175"
+  },
+  "light_taklampan-l1004-tvatt_l0_xm2368_z398": {
+   "candela": 14.055222681078002,
+   "specular": 1.0,
+   "radius": 600.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1004-tvatt_l0_xm2368_z398.M_light_taklampan-l1004-tvatt_l0_xm2368_z398"
+  },
+  "light_taklampan-l1004-badrum_l0_xm2366_z631": {
+   "candela": 11.712685567565002,
+   "specular": 1.0,
+   "radius": 400.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1004-badrum_l0_xm2366_z631.M_light_taklampan-l1004-badrum_l0_xm2366_z631"
+  },
+  "light_taklampan-l1004-kok-matplats_l0_xm2091_z287": {
+   "candela": 14.055222681078002,
+   "specular": 1.0,
+   "radius": 600.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1004-kok-matplats_l0_xm2091_z287.M_light_taklampan-l1004-kok-matplats_l0_xm2091_z287"
+  },
+  "light_taklampan-l1004-klk_l0_xm2086_z587": {
+   "candela": 14.055222681078002,
+   "specular": 1.0,
+   "radius": 600.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1004-klk_l0_xm2086_z587.M_light_taklampan-l1004-klk_l0_xm2086_z587"
+  },
+  "light_taklampan-l1004-vardagsrum_l0_xm2193_z1002": {
+   "candela": 14.055222681078002,
+   "specular": 1.0,
+   "radius": 600.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1004-vardagsrum_l0_xm2193_z1002.M_light_taklampan-l1004-vardagsrum_l0_xm2193_z1002"
+  },
+  "light_taklampan-l1004-hall_l0_xm2195_z634": {
+   "candela": 14.055222681078002,
+   "specular": 1.0,
+   "radius": 600.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1004-hall_l0_xm2195_z634.M_light_taklampan-l1004-hall_l0_xm2195_z634"
+  },
+  "light_taklampan-l1004-sovrum-3_l1_xm2339_z272": {
+   "candela": 14.055222681078002,
+   "specular": 1.0,
+   "radius": 600.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1004-sovrum-3_l1_xm2339_z272.M_light_taklampan-l1004-sovrum-3_l1_xm2339_z272"
+  },
+  "light_taklampan-l1004-sovrum-1_l1_xm2075_z251": {
+   "candela": 14.055222681078002,
+   "specular": 1.0,
+   "radius": 600.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1004-sovrum-1_l1_xm2075_z251.M_light_taklampan-l1004-sovrum-1_l1_xm2075_z251"
+  },
+  "light_taklampan-l1004-klk_l1_xm2010_z488": {
+   "candela": 14.055222681078002,
+   "specular": 1.0,
+   "radius": 600.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1004-klk_l1_xm2010_z488.M_light_taklampan-l1004-klk_l1_xm2010_z488"
+  },
+  "light_taklampan-l1004-hall_l1_xm2141_z649": {
+   "candela": 14.055222681078002,
+   "specular": 1.0,
+   "radius": 600.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1004-hall_l1_xm2141_z649.M_light_taklampan-l1004-hall_l1_xm2141_z649"
+  },
+  "light_taklampan-l1004-allrum_l1_xm2340_z1003": {
+   "candela": 14.055222681078002,
+   "specular": 1.0,
+   "radius": 600.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1004-allrum_l1_xm2340_z1003.M_light_taklampan-l1004-allrum_l1_xm2340_z1003"
+  },
+  "light_taklampan-l1004-sovrum-2_l1_xm2065_z1004": {
+   "candela": 14.055222681078002,
+   "specular": 1.0,
+   "radius": 600.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1004-sovrum-2_l1_xm2065_z1004.M_light_taklampan-l1004-sovrum-2_l1_xm2065_z1004"
+  },
+  "light_taklampan-l1004-wc-dusch_l1_xm2397_z631": {
+   "candela": 11.712685567565002,
+   "specular": 1.0,
+   "radius": 400.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1004-wc-dusch_l1_xm2397_z631.M_light_taklampan-l1004-wc-dusch_l1_xm2397_z631"
+  },
+  "light_taklampan-l1201-hall_l1_xm4028_z254": {
+   "candela": 14.055222681078002,
+   "specular": 1.0,
+   "radius": 600.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1201-hall_l1_xm4028_z254.M_light_taklampan-l1201-hall_l1_xm4028_z254"
+  },
+  "light_taklampan-l1201-kok-matplats_l1_xm3788_z457": {
+   "candela": 14.055222681078002,
+   "specular": 1.0,
+   "radius": 600.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1201-kok-matplats_l1_xm3788_z457.M_light_taklampan-l1201-kok-matplats_l1_xm3788_z457"
+  },
+  "light_taklampan-l1201-badrum_l1_xm4001_z625": {
+   "candela": 11.712685567565002,
+   "specular": 1.0,
+   "radius": 400.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1201-badrum_l1_xm4001_z625.M_light_taklampan-l1201-badrum_l1_xm4001_z625"
+  },
+  "light_taklampan-l1201-klk_l1_xm3988_z788": {
+   "candela": 14.055222681078002,
+   "specular": 1.0,
+   "radius": 600.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1201-klk_l1_xm3988_z788.M_light_taklampan-l1201-klk_l1_xm3988_z788"
+  },
+  "light_taklampan-l1201-vardagsrum_l1_xm3825_z1033": {
+   "candela": 14.055222681078002,
+   "specular": 1.0,
+   "radius": 600.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1201-vardagsrum_l1_xm3825_z1033.M_light_taklampan-l1201-vardagsrum_l1_xm3825_z1033"
+  },
+  "light_taklampan-l1201-sovrum-1_l1_xm3977_z379": {
+   "candela": 14.055222681078002,
+   "specular": 1.0,
+   "radius": 600.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1201-sovrum-1_l1_xm3977_z379.M_light_taklampan-l1201-sovrum-1_l1_xm3977_z379"
+  },
+  "light_taklampan-l1201-sovrum-2_l1_xm3720_z381": {
+   "candela": 14.055222681078002,
+   "specular": 1.0,
+   "radius": 600.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1201-sovrum-2_l1_xm3720_z381.M_light_taklampan-l1201-sovrum-2_l1_xm3720_z381"
+  },
+  "light_taklampan-l1201-klk_l1_xm4035_z640": {
+   "candela": 14.055222681078002,
+   "specular": 1.0,
+   "radius": 600.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1201-klk_l1_xm4035_z640.M_light_taklampan-l1201-klk_l1_xm4035_z640"
+  },
+  "light_taklampan-l1201-wc-dusch_l1_xm3652_z654": {
+   "candela": 11.712685567565002,
+   "specular": 1.0,
+   "radius": 400.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1201-wc-dusch_l1_xm3652_z654.M_light_taklampan-l1201-wc-dusch_l1_xm3652_z654"
+  },
+  "light_taklampan-l1201-allrum_l1_xm3855_z872": {
+   "candela": 14.055222681078002,
+   "specular": 1.0,
+   "radius": 600.0,
+   "lightFunction": "/Game/Lunden/Generated/Lighting/VisitLightFunctions/M_light_taklampan-l1201-allrum_l1_xm3855_z872.M_light_taklampan-l1201-allrum_l1_xm3855_z872"
+  }
+ },
+ "views": {
+  "l1004-living-evening": {
+   "eye": [
+    -2092.5,
+    900.0,
+    162.2
+   ],
+   "yaw": 108.0,
+   "pitch": -3.069999933242798,
+   "horizontalFov": 90.0,
+   "size": [
+    960,
+    540
+   ],
+   "hour": 20.0,
+   "lampsOn": [
+    "light_taklampan-l1004-vardagsrum_l0_xm2193_z1002"
+   ]
+  },
+  "l1004-living-evening-off": {
+   "eye": [
+    -2092.5,
+    900.0,
+    162.2
+   ],
+   "yaw": 108.0,
+   "pitch": -3.069999933242798,
+   "horizontalFov": 90.0,
+   "size": [
+    960,
+    540
+   ],
+   "hour": 20.0,
+   "lampsOn": []
+  },
+  "l1004-living-day": {
+   "eye": [
+    -2092.5,
+    900.0,
+    162.2
+   ],
+   "yaw": 108.0,
+   "pitch": -3.069999933242798,
+   "horizontalFov": 90.0,
+   "size": [
+    960,
+    540
+   ],
+   "hour": 14.0,
+   "lampsOn": []
+  },
+  "l1004-hall-evening": {
+   "eye": [
+    -2375.0,
+    120.0,
+    162.2
+   ],
+   "yaw": 90.0,
+   "pitch": -4.0,
+   "horizontalFov": 90.0,
+   "size": [
+    960,
+    540
+   ],
+   "hour": 20.0,
+   "lampsOn": [
+    "light_taklampan-l1004-hall_l0_xm2366_z175",
+    "light_taklampan-l1004-hall_l0_xm2195_z634"
+   ]
+  },
+  "l1004-hall-evening-off": {
+   "eye": [
+    -2375.0,
+    120.0,
+    162.2
+   ],
+   "yaw": 90.0,
+   "pitch": -4.0,
+   "horizontalFov": 90.0,
+   "size": [
+    960,
+    540
+   ],
+   "hour": 20.0,
+   "lampsOn": []
+  },
+  "l1004-hall-day": {
+   "eye": [
+    -2375.0,
+    120.0,
+    162.2
+   ],
+   "yaw": 90.0,
+   "pitch": -4.0,
+   "horizontalFov": 90.0,
+   "size": [
+    960,
+    540
+   ],
+   "hour": 14.0,
+   "lampsOn": []
+  },
+  "l1201-living-evening": {
+   "eye": [
+    -3751.8,
+    1057.0,
+    802.1999999999999
+   ],
+   "yaw": 105.0,
+   "pitch": -3.069999933242798,
+   "horizontalFov": 90.0,
+   "size": [
+    960,
+    540
+   ],
+   "hour": 20.0,
+   "lampsOn": [
+    "light_taklampan-l1201-vardagsrum_l1_xm3825_z1033"
+   ]
+  },
+  "l1201-living-evening-off": {
+   "eye": [
+    -3751.8,
+    1057.0,
+    802.1999999999999
+   ],
+   "yaw": 105.0,
+   "pitch": -3.069999933242798,
+   "horizontalFov": 90.0,
+   "size": [
+    960,
+    540
+   ],
+   "hour": 20.0,
+   "lampsOn": []
+  },
+  "l1201-living-day": {
+   "eye": [
+    -3751.8,
+    1057.0,
+    802.1999999999999
+   ],
+   "yaw": 105.0,
+   "pitch": -3.069999933242798,
+   "horizontalFov": 90.0,
+   "size": [
+    960,
+    540
+   ],
+   "hour": 14.0,
+   "lampsOn": []
+  },
+  "l1201-hall-evening": {
+   "eye": [
+    -4045.0,
+    259.0,
+    802.2
+   ],
+   "yaw": 64.0,
+   "pitch": -4.0,
+   "horizontalFov": 90.0,
+   "size": [
+    960,
+    540
+   ],
+   "hour": 20.0,
+   "lampsOn": [
+    "light_taklampan-l1201-hall_l1_xm4028_z254"
+   ]
+  },
+  "l1201-hall-evening-off": {
+   "eye": [
+    -4045.0,
+    259.0,
+    802.2
+   ],
+   "yaw": 64.0,
+   "pitch": -4.0,
+   "horizontalFov": 90.0,
+   "size": [
+    960,
+    540
+   ],
+   "hour": 20.0,
+   "lampsOn": []
+  },
+  "l1201-hall-day": {
+   "eye": [
+    -4045.0,
+    259.0,
+    802.2
+   ],
+   "yaw": 64.0,
+   "pitch": -4.0,
+   "horizontalFov": 90.0,
+   "size": [
+    960,
+    540
+   ],
+   "hour": 14.0,
+   "lampsOn": []
+  }
+ },
+ "passed": true
+}

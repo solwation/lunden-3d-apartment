@@ -1,0 +1,145 @@
+{
+ "method": "docs/verification/2634/measure.py, crops docs/verification/2606/crops.json",
+ "web": {
+  "l1004-living-evening": {
+   "betweenOpenings": 0.039485,
+   "sideWall": 0.020412,
+   "parquet": 0.01477
+  },
+  "l1004-living-day": {
+   "betweenOpenings": 0.744336,
+   "sideWall": 0.790418,
+   "parquet": 0.579281
+  },
+  "l1004-hall-evening": {
+   "doorPanel": 0.125971,
+   "recessWall": 0.000927
+  },
+  "l1004-hall-day": {
+   "doorPanel": 0.729939,
+   "recessWall": 0.252151
+  },
+  "l1201-living-evening": {
+   "betweenOpenings": 0.083465,
+   "leftWall": 0.038556
+  },
+  "l1201-living-day": {
+   "betweenOpenings": 0.85949,
+   "leftWall": 0.79812
+  },
+  "l1201-hall-evening": {
+   "partition": 0.034195,
+   "recessWall": 0.450424
+  },
+  "l1201-hall-day": {
+   "partition": 0.739493,
+   "recessWall": 0.370073
+  }
+ },
+ "before": {
+  "l1004-living-evening": {
+   "betweenOpenings": 0.021018,
+   "sideWall": 0.012829,
+   "parquet": 0.011089
+  },
+  "l1004-living-evening-off": {
+   "betweenOpenings": 0.00328,
+   "sideWall": 0.003246,
+   "parquet": 0.004475
+  },
+  "l1004-living-day": {
+   "betweenOpenings": 0.697991,
+   "sideWall": 0.830359,
+   "parquet": 0.634236
+  },
+  "l1004-hall-evening": {
+   "doorPanel": 0.057015,
+   "recessWall": 0.002757
+  },
+  "l1004-hall-evening-off": {
+   "doorPanel": 0.00328,
+   "recessWall": 0.002759
+  },
+  "l1004-hall-day": {
+   "doorPanel": 0.681042,
+   "recessWall": 0.303683
+  },
+  "l1201-living-evening": {
+   "betweenOpenings": 0.038497,
+   "leftWall": 0.020724
+  },
+  "l1201-living-evening-off": {
+   "betweenOpenings": 0.00328,
+   "leftWall": 0.00328
+  },
+  "l1201-living-day": {
+   "betweenOpenings": 0.818094,
+   "leftWall": 0.743637
+  },
+  "l1201-hall-evening": {
+   "partition": 0.019092,
+   "recessWall": 0.208688
+  },
+  "l1201-hall-evening-off": {
+   "partition": 0.00328,
+   "recessWall": 0.00328
+  },
+  "l1201-hall-day": {
+   "partition": 0.699349,
+   "recessWall": 0.457265
+  }
+ },
+ "after": {
+  "l1004-living-evening": {
+   "betweenOpenings": 0.044915,
+   "sideWall": 0.024614,
+   "parquet": 0.018351
+  },
+  "l1004-living-evening-off": {
+   "betweenOpenings": 0.00328,
+   "sideWall": 0.003246,
+   "parquet": 0.004483
+  },
+  "l1004-living-day": {
+   "betweenOpenings": 0.698016,
+   "sideWall": 0.830155,
+   "parquet": 0.63431
+  },
+  "l1004-hall-evening": {
+   "doorPanel": 0.135401,
+   "recessWall": 0.002754
+  },
+  "l1004-hall-evening-off": {
+   "doorPanel": 0.00328,
+   "recessWall": 0.002756
+  },
+  "l1004-hall-day": {
+   "doorPanel": 0.68104,
+   "recessWall": 0.303715
+  },
+  "l1201-living-evening": {
+   "betweenOpenings": 0.090091,
+   "leftWall": 0.043931
+  },
+  "l1201-living-evening-off": {
+   "betweenOpenings": 0.00328,
+   "leftWall": 0.00328
+  },
+  "l1201-living-day": {
+   "betweenOpenings": 0.818123,
+   "leftWall": 0.743614
+  },
+  "l1201-hall-evening": {
+   "partition": 0.040116,
+   "recessWall": 0.451898
+  },
+  "l1201-hall-evening-off": {
+   "partition": 0.00328,
+   "recessWall": 0.00328
+  },
+  "l1201-hall-day": {
+   "partition": 0.699393,
+   "recessWall": 0.457266
+  }
+ }
+}

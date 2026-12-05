@@ -1,8 +1,12 @@
-"""L1007 stair receivers: light functions from the web lamp-wash profiles exported with the room and furnishing lamps."""
+"""Light functions from the web lamp-wash visibility profiles exported with the lamps.
+
+L1007's stair receivers (`stairVisibility`, the shared `stair.lightBounds`, 1 outside them) and the visit flats'
+lamps (#2634, `washVisibility`: the flat's own wash box, 0 outside it as the web's wash)."""
 import hashlib
 import math
 
 FOLDER = "/Game/Lunden/Generated/Lighting/StairLightFunctions"
+VISIT_FOLDER = "/Game/Lunden/Generated/Lighting/VisitLightFunctions"
 
 
 def number(value):
@@ -12,8 +16,28 @@ def number(value):
     return format(value, ".10f").rstrip("0").rstrip(".") or "0"
 
 
-def shader(bounds, profiles):
+def mask_of(row, stair_bounds):
+    """(bounds, profiles, value outside the bounds) of a lamp row's light function, or None."""
+    if row.get("stairVisibility") and row.get("washVisibility"):
+        raise ValueError(f"{row['id']}: a lamp has one visibility profile")
+    if row.get("stairVisibility"):
+        return stair_bounds, row["stairVisibility"], 1.0
+    if wash := row.get("washVisibility"):
+        if wash.get("outside") != 0 or not wash.get("bounds"):
+            raise ValueError(f"{row['id']}: a wash visibility profile needs its box and outside 0")
+        return wash["bounds"], wash["profiles"], 0.0
+    return None
+
+
+def row_shader(row, stair_bounds):
+    return shader(*mask_of(row, stair_bounds))
+
+
+def shader(bounds, profiles, outside=1.0):
     """LightFunctionCommon.ush reconstructs the receiver's world position. Unreal XY = plan x/z, Z = web height."""
+    if outside not in (0.0, 1.0):
+        raise ValueError("A light function is 0 or 1 outside its bounds")
+    edge = "1.0" if outside else "0.0"  # (the stair masks' saved code says 1.0)
     code = ["float3 P = WorldCm * 0.01, C = EyeCm * 0.01;", "float shaft = 0.0;"]
     for box in bounds:
         lo, hi = (", ".join(number(n) for n in box[i:i+3]) for i in (0, 3))
@@ -21,7 +45,7 @@ def shader(bounds, profiles):
     float3 outside = max(float3({lo}) - P, P - float3({hi}));
     shaft = max(shaft, 1.0 - smoothstep(0.0, 0.05, max(outside.x, max(outside.y, outside.z))));
 }}""")
-    code.extend(["if (shaft == 0.0) return 1.0;", "float visible = 0.0;"])
+    code.extend([f"if (shaft == 0.0) return {edge};", "float visible = 0.0;"])
     total = sum(p["weight"] for p in profiles)
     if total <= 0:
         raise ValueError("A lamp visibility profile needs a positive anchor weight")
@@ -54,12 +78,12 @@ def shader(bounds, profiles):
     bool direct = {str(profile["canPool"]).lower()} && seen[1] && ((C.z > {number(profile["viewerSplit"])}) == {str(bool(profile["level"])).lower()});
     visible += (direct || (onFloor && seen[0])) ? {weight} : 0.0;
 }}""")
-    code.append("return lerp(1.0, visible, shaft);")
+    code.append(f"return lerp({edge}, visible, shaft);")
     return "\n".join(code)
 
 
 def path_for(row):
-    return FOLDER + "/M_" + row["id"]
+    return (VISIT_FOLDER if row.get("washVisibility") else FOLDER) + "/M_" + row["id"]
 
 
 def graph_matches(material, code):
@@ -75,9 +99,9 @@ def graph_matches(material, code):
             and any(isinstance(source, u.MaterialExpressionCameraPositionWS) for source in inputs))
 
 
-def build(row, bounds):
+def build(row, stair_bounds):
     import unreal as u
-    code = shader(bounds, row["stairVisibility"])
+    code = row_shader(row, stair_bounds)
     digest = hashlib.sha256(code.encode()).hexdigest()
     path = path_for(row)
     eal, mel = u.EditorAssetLibrary, u.MaterialEditingLibrary
@@ -87,10 +111,10 @@ def build(row, bounds):
     if mat:
         mel.delete_all_material_expressions(mat)
     else:
-        mat = u.AssetToolsHelpers.get_asset_tools().create_asset(path.rsplit("/", 1)[1], FOLDER, u.Material, u.MaterialFactoryNew())
+        mat = u.AssetToolsHelpers.get_asset_tools().create_asset(path.rsplit("/", 1)[1], path.rsplit("/", 1)[0], u.Material, u.MaterialFactoryNew())
     mat.set_editor_property("material_domain", u.MaterialDomain.MD_LIGHT_FUNCTION)
     node = mel.create_material_expression(mat, u.MaterialExpressionCustom, -300, 0)
-    node.set_editor_property("description", "Stair lamp visibility from the web wash")
+    node.set_editor_property("description", "Lamp visibility from the web wash")
     node.set_editor_property("code", code)
     node.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT1)
     inputs = [("WorldCm", u.MaterialExpressionWorldPosition), ("EyeCm", u.MaterialExpressionCameraPositionWS)]
