@@ -65,7 +65,11 @@ test('early reload cover reads only the selected profile resume record', async (
   const { readFile } = await import('node:fs/promises');
   const { runInNewContext } = await import('node:vm');
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  // Select the cover script by content, not position: the page has several plain inline scripts.
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1])
+    .filter(src => src.includes("key('resume')") && src.includes('classList.add'));
+  assert.equal(scripts.length, 1, `expected exactly one early reload-cover script, found ${scripts.length}`);
+  const script = scripts[0];
   const { local, session, open } = setup();
   const a = open(), bId = a.create('B'); a.select(bId);
   const run = () => { let covered = false; runInNewContext(script, {
