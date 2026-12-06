@@ -958,6 +958,9 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   verifies the saved rest component. The L1007 sofa prefers a clear position toward the seated view. A safe bed entry
   stays the first choice, and a blocked entry can fall back to a checked nearby point. The original safe entry still
   works on other seats. The live standing capsule must reach walkable ground before enabling movement.
+  `test_rest_pieces` (#2363) sits in the L1007 armchair and lies on the upstairs daybed from the entries the web
+  check `tools/restpieces2363browser.cjs` found, and checks that E gets up at that entry with no landing reaction.
+  *Not ported yet:* the rest prompts (#2829) and the rustle on sitting, lying and getting up (#2830).
   *Assumptions:* `PickRadius` 40 cm stands in for the web's ray hit on the piece. Moving seats, the outdoor gym and the car are not
   included. Of the web's rest targets, 34 spots (7 for lying) on 20 exported pieces are in `spawn.rest`; four targets (two café chairs
   and two cushion-box entries) have no exported node and are skipped (`spawn.rest.skipped`).
