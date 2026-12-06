@@ -1,4 +1,13 @@
-"""Build #2342's native can, basin-tap jobs and persistent living-room plant care."""
+"""Build #2342's native can, basin-tap jobs and persistent plant care, shared with the web's players (#2650).
+
+The plants are every exported L1007 planting with soil (measurements.json interaction.watering: the living-room palm and
+zamioculcas, and since #2650 the pot plants the secretary, the string shelf and the dressers carry), with the web's
+src/watering.js ids. The watered list is the web's LifeParts `watering` part (src/lifeshare.js): the launcher passes the
+room's word as a `wat welcomes rev has [id ...]` row of the Shared table (unreal/Launcher/SharedRoom.cs) and sends the
+game's `shared\tlx\twatering\t<ids>`. As on the web, the room's word replaces ours when we join (and is saved), a
+room without one is told ours, and every later change of ours is told. Ids this game has no planting for (the window
+boards' pots, which the export has none of) are kept and told back unchanged, so a Windows player never dries them.
+"""
 import hashlib
 import json
 from pathlib import Path
@@ -8,6 +17,8 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
+from build_network import join  # noqa: E402
+from build_network_peers import string_eq, split, local_value  # noqa: E402
 ROOT = "/Game/Lunden/Watering"
 COMPONENT = ROOT + "/BPC_LundenWatering"
 PROFILE = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
@@ -16,6 +27,10 @@ INTERACTION = "/Game/Lunden/Generated/Interaction/Level_l1007_interaction"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 SPEC_TAG = "Lunden.WateringSpec"
 ME = pp.class_path(COMPONENT) + ":"
+ROOM = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"
+RC = pp.class_path(ROOM)
+UNSENT = "?"  # LastSig before the room has heard ours (no list of ids is "?")
+PART_EVERY = .5  # s: LIFE_SYNC.partEvery, a part is told at most this often
 DATA = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
 SAVE_MAP = "KitchenValues"
 CAN_VOLUME = "l1007.watering.can.ml"
@@ -28,7 +43,8 @@ G = "GameplayStatics:"
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 COLOUR = pp.BP.get_struct_type(u.LinearColor.static_struct())
 STRINGS = pp.array(pp.STRING)
-FUNCTIONS = ("Restore", "ApplySoils", "Commit", "Finish", "AimPlant", "TryUse")
+FUNCTIONS = ("Restore", "ApplySoils", "Commit", "Finish", "AimPlant", "TryUse",
+             "WireIds", "Signature", "StoreProfile", "Tell", "SetManual", "LoadShared", "StepShared", "OfflineShared", "SyncShared")
 
 
 def read_spec(path):
@@ -74,15 +90,20 @@ def install_state(bp):
     g, _ = pp.function(bp, "ApplySoils")
     name, i, _ = g.loop(g.get("SoilTags"))
     plant = g.item(g.get("PlantIds"), g.item(g.get("SoilPlant"), i))
-    g.branch(g.pure(A + "Array_Contains", TargetArray=g.get("WateredIds"), ItemToFind=plant))
+    wet = local_value(g, "Wet", pp.BOOL, g.pure(A + "Array_Contains", TargetArray=g.get("WateredIds"), ItemToFind=plant))
+    # #2650: a plant the room says is dry again gets its dry soil back (a soil never made wet keeps its own material)
+    g.branch(g.op("BooleanOR", A=wet, B=g.pure(A + "Array_Contains", TargetArray=g.get("ShownWet"), ItemToFind=name)))
     obj = g.pure(G + "GetAllActorsWithTag", result="OutActors", Tag=name)
     actor, _, _ = g.loop(obj)
     component = g.pure("Actor:GetComponentByClass", target=actor, ComponentClass="/Script/Engine.StaticMeshComponent")
     g.branch(is_valid(g, component))
     material = g.pure("PrimitiveComponent:CreateDynamicMaterialInstance", target=component, ElementIndex=0)
     g.branch(is_valid(g, material))
-    g.run("MaterialInstanceDynamic:SetVectorParameterValue", target=material, ParameterName="BaseColorFactor", Value=g.item(g.get("WetColours"), i))
-    g.run("MaterialInstanceDynamic:SetScalarParameterValue", target=material, ParameterName="RoughnessFactor", Value=g.get("WetRoughness"))
+    colour = g.pure("KismetMathLibrary:SelectColor", A=g.item(g.get("WetColours"), i), B=g.item(g.get("DryColours"), i), bPickA=wet)
+    g.run("MaterialInstanceDynamic:SetVectorParameterValue", target=material, ParameterName="BaseColorFactor", Value=colour)
+    rough = g.op("SelectFloat", A=g.get("WetRoughness"), B=g.item(g.get("DryRoughness"), i), bPickA=wet)
+    g.run("MaterialInstanceDynamic:SetScalarParameterValue", target=material, ParameterName="RoughnessFactor", Value=rough)
+    g.run(A + "Array_AddUnique", TargetArray=g.get("ShownWet"), NewItem=name)
 
     g, _ = pp.function(bp, "Restore")
     level = g.pure(G + "GetStreamingLevel", PackageName=INTERACTION)
@@ -216,10 +237,119 @@ def install_jobs(bp):
     plants.ret(Used=True)
 
 
+def install_shared(bp):
+    # WireIds() -> Ids: the part as this game says it (src/watering.js save): our watered plants, then the room's others
+    g, _ = pp.function(bp, "WireIds", outputs=[("Ids", STRINGS)])
+    ids = local_value(g, "Out", STRINGS, g.get("ForeignIds"))
+    ident, _, done = g.loop(g.get("PlantIds"))
+    g.branch(g.pure(A + "Array_Contains", TargetArray=g.get("WateredIds"), ItemToFind=ident))
+    g.run(A + "Array_Insert", TargetArray=ids, NewItem=ident, Index=g.pure(A + "Array_Length", TargetArray=ids))
+    g.fork(done, 500).ret(Ids=ids)
+
+    g, _ = pp.function(bp, "Signature", outputs=[("Sig", pp.STRING)])
+    g.ret(Sig=g.pure(S + "JoinStringArray", SourceArray=g.pure(ME + "WireIds", result="Ids"), Separator="\t"))
+
+    # StoreProfile(): the room's word is the home's state, kept as our own (the web's load sets life.dirty)
+    g, _ = pp.function(bp, "StoreProfile")
+    saved = water_profile(g)
+    g.branch(is_valid(g, saved))
+    g.branch(g.pure(S + "EqualEqual_StrStr", A=g.get("PlayerId", DATA, saved), B=g.get("Profile")))
+    values = g.get(SAVE_MAP, DATA, saved)
+    ident, _, done = g.loop(g.get("PlantIds"))
+    wet = g.pure(A + "Array_Contains", TargetArray=g.get("WateredIds"), ItemToFind=ident)
+    g.run(MAP + "Map_Add", TargetMap=values, Key=plant_key(g, ident), Value=g.op("SelectFloat", A=1.0, B=0.0, bPickA=wet))
+    g.fork(done, 500).run(PROFILE + ":WriteSave", Save=saved)
+
+    # LoadShared(Fields): a `wat welcomes rev 1 [id ...]` row is the room's word (LifeParts.put)
+    g, p = pp.function(bp, "LoadShared", [("Fields", STRINGS)])
+    g.run(A + "Array_Clear", TargetArray=g.get("WateredIds"))
+    g.run(A + "Array_Clear", TargetArray=g.get("ForeignIds"))
+    ident, i, done = g.loop(p["Fields"])
+    g.branch(g.op("Greater_IntInt", A=i, B=3))
+    g.branch(g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=ident)))
+    known = g.branch(g.pure(A + "Array_Contains", TargetArray=g.get("PlantIds"), ItemToFind=ident))
+    g.run(A + "Array_AddUnique", TargetArray=g.get("WateredIds"), NewItem=ident)
+    g.fork(known, 450).run(A + "Array_AddUnique", TargetArray=g.get("ForeignIds"), NewItem=ident)
+    g = g.fork(done, 700)
+    g.run(ME + "ApplySoils")
+    g.run(ME + "StoreProfile")
+    g.set("LastSig", g.pure(ME + "Signature", result="Sig"))
+    g.set("SharedLoads", g.op("Add_IntInt", A=g.get("SharedLoads"), B=1))
+
+    g, p = pp.function(bp, "SetManual", [("On", pp.BOOL)])
+    g.set("Manual", p["On"])
+
+    # Tell(Command) -> Sent: through the room's transport (the PIE test, Manual, keeps it in SentShared only)
+    g, p = pp.function(bp, "Tell", [("Command", pp.STRING)], [("Sent", pp.BOOL)])
+    real = g.branch(g.get("Manual"))
+    g.ret(Sent=True)
+    g = g.fork(real, 400)
+    g.ret(Sent=g.pure(RC + ":SendShared", g.get("Room"), result="Sent", Command=p["Command"]))
+
+    # StepShared(Packet): the launcher's Shared rows (LifeParts.receive), then ours if it changed (LifeParts.update)
+    g, p = pp.function(bp, "StepShared", [("Packet", pp.STRING)])
+    rows = local_value(g, "Rows", STRINGS, split(g, p["Packet"], "\n"))
+    row, _, done = g.loop(rows)
+    f = local_value(g, "Fields", STRINGS, split(g, row, "\t"))
+    g.branch(g.op("BooleanAND", A=string_eq(g, g.item(f, 0), "wat"),
+                  B=g.op("GreaterEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=f), B=4)))
+    rev = g.pure(S + "Conv_StringToInt", InString=g.item(f, 2))
+    has = string_eq(g, g.item(f, 3), "1")
+    same = g.branch(g.pure(S + "NotEqual_StrStr", A=g.item(f, 1), B=g.get("RoomSeen")))
+    # a new room state: the room's word replaces ours, or (none yet) ours is told
+    g.set("RoomSeen", g.item(f, 1))
+    g.set("SeenRev", rev)
+    g.set("Live", True)
+    g.set("LastSig", UNSENT)
+    g.branch(has)
+    g.run(ME + "LoadShared", Fields=f)
+    later = g.fork(same, 900)
+    later.branch(later.op("Greater_IntInt", A=rev, B=later.get("SeenRev")))
+    later.set("SeenRev", rev)
+    later.branch(has)
+    later.run(ME + "LoadShared", Fields=f)
+    g = g.fork(done, 1300)
+    g.branch(g.get("Live"))
+    sig = local_value(g, "Sig", pp.STRING, g.pure(ME + "Signature", result="Sig"))
+    g.branch(g.pure(S + "NotEqual_StrStr", A=sig, B=g.get("LastSig")))
+    now = g.pure(G + "GetRealTimeSeconds")
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now, B=g.get("SentAt")), B=PART_EVERY))
+    command = g.op("SelectString", A="shared\tlx\twatering",
+                   B=join(g, ["shared\tlx\twatering\t", sig]), bPickA=g.pure(S + "IsEmpty", InString=sig))
+    g.branch(g.pure(ME + "Tell", result="Sent", Command=command))
+    g.set("LastSig", sig)
+    g.set("SentAt", now)
+    g.run(A + "Array_Add", TargetArray=g.get("SentShared"), NewItem=command)
+
+    # OfflineShared(): the connection dropped; what we see stays ours (LifeParts: not live until the next welcome)
+    g, _ = pp.function(bp, "OfflineShared")
+    g.branch(g.pure(S + "NotEqual_StrStr", A=g.get("RoomSeen"), B=""))
+    g.set("RoomSeen", "")
+    g.set("Live", False)
+
+    # SyncShared(): 5 Hz from the room component's last Shared snapshot, once the profile is restored
+    g, _ = pp.function(bp, "SyncShared")
+    g.branch(g.get("Ready"))
+    g.branch(g.op("Not_PreBool", A=g.get("Manual")))  # (the PIE test feeds StepShared itself)
+    known = g.branch(g.op("Not_PreBool", A=is_valid(g, g.get("Room"))))
+    owner = g.pure("ActorComponent:GetOwner")
+    g.set("Room", pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=owner, ComponentClass=RC), ROOM))
+    after = g.named("Utilities|FlowControl|Sequence")
+    g.step(after, exec_out="then_0")
+    pp.link(known, pp.inp(after, "execute"))
+    g.branch(is_valid(g, g.get("Room")))
+    offline = g.branch(g.get("Joined", RC, g.get("Room")))
+    g.run(ME + "StepShared", Packet=g.get("Previous", RC, g.get("Room")))
+    g.fork(offline, 600).run(ME + "OfflineShared")
+
+
 def build(spec):
     profile_class = u.load_class(None, DATA)
     if not profile_class or SAVE_MAP not in {str(n) for n in pp.BP.list_member_variable_names(pp.ASSETS.load_asset(DATA.split(".")[0]))}:
         raise RuntimeError("The production profile must provide the kitchen and watering state map first")
+    room_class = u.load_class(None, RC)
+    if not room_class:
+        raise RuntimeError("Build the shared room (build_network_shared.py) first")
     bp = pp.fresh_component(COMPONENT, FUNCTIONS)
     pp.variables(bp, {"CanTag": pp.NAME, "Profile": pp.STRING, "Ready": pp.BOOL, "WaterMl": pp.INT, "WateredIds": STRINGS,
                       "InitialMl": pp.INT, "CapacityMl": pp.INT, "DoseMl": pp.INT, "PourSeconds": pp.REAL,
@@ -227,12 +357,18 @@ def build(spec):
                       "PlantIds": STRINGS, "PlantCentres": pp.array(pp.VEC), "PlantHalf": pp.array(pp.VEC),
                       "SoilTags": pp.array(pp.NAME), "SoilPlant": pp.array(pp.INT), "WetColours": pp.array(COLOUR),
                       "BestPlant": pp.INT, "BestPlantDistance": pp.REAL,
-                      "JobCan": ACTOR, "JobTap": pp.BP.get_object_reference_type(u.load_class(None, TAP)), "JobPlant": pp.INT})
+                      "JobCan": ACTOR, "JobTap": pp.BP.get_object_reference_type(u.load_class(None, TAP)), "JobPlant": pp.INT,
+                      "DryColours": pp.array(COLOUR), "DryRoughness": pp.array(pp.REAL), "ShownWet": pp.array(pp.NAME),
+                      "ForeignIds": STRINGS, "Room": pp.BP.get_object_reference_type(room_class), "RoomSeen": pp.STRING,
+                      "Live": pp.BOOL, "SeenRev": pp.INT, "LastSig": pp.STRING, "SentAt": pp.REAL, "SentShared": STRINGS,
+                      "SharedLoads": pp.INT, "Manual": pp.BOOL})
     install_state(bp)
     install_jobs(bp)
+    install_shared(bp)
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     g.run(K + "K2_SetTimer", FunctionName="Restore", Time=.25, bLooping=True)
+    g.run(K + "K2_SetTimer", FunctionName="SyncShared", Time=.2, bLooping=True)
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
     plants = spec["plants"]
@@ -246,7 +382,9 @@ def build(spec):
         "PlantHalf": [u.Vector(*(x + margin for x in p["halfCm"])) for p in plants],
         "SoilTags": [u.Name(s["actorId"]) for _, s in soil], "SoilPlant": [i for i, _ in soil],
         "WetColours": [u.LinearColor(*(v * spec["wetDarkening"] for v in s["dryColour"]), 1) for _, s in soil],
-        "JobPlant": -1,
+        "DryColours": [u.LinearColor(*s["dryColour"], 1) for _, s in soil],
+        "DryRoughness": [s["dryRoughness"] for _, s in soil],
+        "JobPlant": -1, "SentAt": -1e9, "LastSig": UNSENT,
     }.items():
         defaults.set_editor_property(name, value)
     return bp

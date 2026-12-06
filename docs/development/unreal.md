@@ -983,6 +983,23 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   holding the thing. `xUnit SharedThingsTests` drives the launcher through a local Worker; `test_shared_things` drives
   the component in PIE with injected rows and E presses. Build after `build_hand.py` and `build_network_shared.py`,
   then `build_player.py`.
+- **`BPC_LundenWatering`** (character, row `Watering`, `build_watering.py`, #2342, #2650). The can fills under a running
+  basin tap and E on a plant pours one dose (`src/watering.js`). The plants are `measurements.json`
+  `interaction.watering.plants` (`export-watering.js`), with the web's ids: the living-room palm and zamioculcas
+  (`furniture:<id>`), and the pot plants that furniture carries (`thing:<name>:<place>`: the secretary's yucca, the
+  string shelf's pot and the two dressers' pots). The watered list is saved per profile (`KitchenValues`
+  `l1007.watering.plant.<id>`) and shared as the web's `LifeParts` `watering` part (`src/lifeshare.js`). The launcher's
+  `SharedRoom` writes the room's word as `wat <welcomes> <rev> <has> [id …]` and sends the game's
+  `shared\tlx\twatering\t<ids>` as `{t:'lx', k:'watering', d}`. `d` is ASCII-only JSON: non-ASCII ids are `\u` escapes,
+  following the room's rule. The web does not send such a list yet (#2887). As on the web, a new welcome's word replaces
+  ours and is saved. A room without a word is told ours, and each later change of ours is told at most every
+  `LIFE_SYNC.partEvery`. Ids with no Windows planting are kept and told back unchanged, so a Windows player never dries
+  the web's window-board pots. Offline the profile decides. *Not ported (follow-ups):* the window boards' pots (not
+  exported), the leaves perking up, the can's rack (`wateringCanRack`) and the visible pour (stream, tilt, sound).
+  Checks: `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~Water` runs the wire unit test and a local
+  Worker (`cloudflare/dev.mjs`) with a web player from `tests/watering-web-client.mjs`, using the web's own `LifeParts`.
+  It covers late connection and reconnection. `tests/test_watering.py` (PIE) covers the normal E watering, the
+  injected rows and a restart. [Verification](../verification/2650/README.md).
 - **`BPC_LundenRest`** (character, row `Rest`). E calls `Use()`. When the player is not resting, `PickSpot()` takes the
   spot whose aim point lies nearest the view ray: within `Reach` (`HOLD.reach`, 220 cm), within `PickRadius` of the ray
   and not behind the first thing a visibility trace hits. `BeginRest` then stops walking and collision and glides the

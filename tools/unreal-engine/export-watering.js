@@ -45,26 +45,47 @@ export function wateringSoil(material) {
   return material instanceof THREE.Material && material.userData.plantSoil === true;
 }
 
+function soilRows(root, soilIds) {
+  const soil = [];
+  root.traverseVisible(mesh => {
+    const actorId = soilIds.get(mesh);
+    if (!actorId) return;
+    const material = mesh.material;
+    soil.push({
+      actorId,
+      centreCm: webToUnrealRounded(new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3()).toArray()),
+      dryColour: material.color.toArray(),
+      dryRoughness: material.roughness,
+    });
+  });
+  return soil;
+}
+
 export function wateringRows({ world, atoms, soilIds, taps }) {
   const plants = [];
   for (const piece of world.furniture.movable) {
     if (!TYPES.has(piece.item.type) || !atoms.has(piece.object)) continue;
-    const soil = [];
-    piece.object.traverseVisible(mesh => {
-      const actorId = soilIds.get(mesh);
-      if (!actorId) return;
-      const material = mesh.material;
-      soil.push({
-        actorId,
-        centreCm: webToUnrealRounded(new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3()).toArray()),
-        dryColour: material.color.toArray(),
-        dryRoughness: material.roughness,
-      });
-    });
+    const soil = soilRows(piece.object, soilIds);
     if (!soil.length) throw Error(`Missing exported soil for furniture:${piece.id}`);
     const bounds = new THREE.Box3().setFromObject(piece.object);
     plants.push({
       id: `furniture:${piece.id}`,
+      centreCm: webToUnrealRounded(bounds.getCenter(new THREE.Vector3()).toArray()),
+      halfCm: webToUnrealRounded(bounds.getSize(new THREE.Vector3()).multiplyScalar(.5).toArray()),
+      soil,
+    });
+  }
+  // #2650: the pot plants furniture carries (src/watering.js `thing:<fullName>:<back>`: Things.js names a plant
+  // 'blomkrukan' unless it has its own name). They stand in their furniture in the export; a plant whose soil was not
+  // exported (a web-only or hidden piece) has nothing to darken and is left to the web.
+  const inZone = (o) => { for (let p = o; p; p = p.parent) if (atoms.has(p)) return true; return false; };
+  for (const t of world.things ?? []) {
+    if (t.kind !== 'plant' || !inZone(t.model)) continue;
+    const soil = soilRows(t.model, soilIds);
+    if (!soil.length) continue;
+    const bounds = new THREE.Box3().setFromObject(t.model);
+    plants.push({
+      id: `thing:${t.fullName ?? t.name ?? 'blomkrukan'}:${t.back}`,
       centreCm: webToUnrealRounded(bounds.getCenter(new THREE.Vector3()).toArray()),
       halfCm: webToUnrealRounded(bounds.getSize(new THREE.Vector3()).multiplyScalar(.5).toArray()),
       soil,

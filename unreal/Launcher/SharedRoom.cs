@@ -10,7 +10,7 @@ namespace Lunden.Launcher;
 // The game writes through its existing numbered string-table files. Only the listed commands can leave it.
 internal sealed class SharedRoom
 {
-    internal sealed record Command(string Json, string? LocalChat = null, bool Thing = false);
+    internal sealed record Command(string Json, string? LocalChat = null, bool Thing = false, bool Part = false);
     readonly Queue<Command> outgoing = new();
     readonly Queue<(long At, string Row)> events = new();
     readonly Dictionary<string, (string Name, long Until)> typing = new();
@@ -24,6 +24,13 @@ internal sealed class SharedRoom
     long thingRequest, thingRevision, welcomes;
     static readonly Regex ThingId = new(@"^[a-z](0|[1-9][0-9]{0,2})$", RegexOptions.CultureInvariant);
     int life = -1, maxLife = -1;
+    // #2650: src/lifeshare.js LifeParts' `watering` part, the room's last word on which plants are watered (the web's
+    // src/watering.js ids). Null: the room has no word yet. `partsLive` after the room's `lx a` (it follows the welcome).
+    string[]? watering;
+    bool partsLive;
+    long partsWelcomes, wateringRevision;
+    static readonly Regex PlantId = new(@"^[^\u0000-\u001f\u007f\t]{1,120}$", RegexOptions.CultureInvariant);
+    const int MaxPlants = 200, PartBytes = 3000; // LIFE_SYNC.part; the room takes a part message up to part + 80 characters
     static readonly JsonSerializerOptions Wire = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static readonly Regex Invisible = new(@"[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2028\u2029\u2060-\u206f\ufeff\ufff9-\ufffb]|\s+", RegexOptions.CultureInvariant);
     // Whole words as in src/chatfilter.js. The room independently filters every received line.
@@ -80,6 +87,13 @@ internal sealed class SharedRoom
                 command = new(JsonSerializer.Serialize(new { t = "th", i = f[2], k = "put", n = ++thingRequest,
                     p = ThingSpace.WebPlace(v[0], v[1], v[2]), q = ThingSpace.WebTurn(v[3], v[4], v[5]) }), Thing: true);
                 break;
+            case "lx" when f[2] == "watering" && f.Length - 3 <= MaxPlants && f[3..].All(id => PlantId.IsMatch(id)):
+                // The list is sent as JSON text inside the message, ASCII only (the room's rule): non-ASCII ids are \u escapes.
+                string d = JsonSerializer.Serialize(f[3..].Distinct(StringComparer.Ordinal).ToArray());
+                string part = JsonSerializer.Serialize(new { t = "lx", k = "watering", d }, Wire);
+                if (d.Length > PartBytes || part.Length > PartBytes + 80) return false;
+                command = new(part, Part: true);
+                break;
             default: return false;
         }
         outgoing.Enqueue(command);
@@ -90,17 +104,23 @@ internal sealed class SharedRoom
     // network jitter can bunch two sends, so thing requests leave at least ThingGapMs apart.
     const long ThingGapMs = 400;
     long thingSent = long.MinValue / 2;
+    // The room drops a part message within 0.6 x LIFE_SYNC.partEvery of the connection's last one (cloudflare/life.js part).
+    const long PartGapMs = 600;
+    long partSent = long.MinValue / 2;
     internal Command? Next()
     {
-        if (!outgoing.TryPeek(out var command) || command.Thing && Environment.TickCount64 - thingSent < ThingGapMs) return null;
+        if (!outgoing.TryPeek(out var command) || command.Thing && Environment.TickCount64 - thingSent < ThingGapMs
+            || command.Part && Environment.TickCount64 - partSent < PartGapMs) return null;
         outgoing.Dequeue();
         if (command.Thing) thingSent = Environment.TickCount64;
+        if (command.Part) partSent = Environment.TickCount64;
         return command;
     }
 
     internal void Reset()
     {
         outgoing.Clear(); events.Clear(); doors.Clear(); typing.Clear(); things.Clear(); life = maxLife = -1; doorRevision++;
+        watering = null; partsLive = false;
         chatTokens = 3; refilled = Environment.TickCount64;
     }
 
@@ -133,7 +153,49 @@ internal sealed class SharedRoom
                 row += "\t" + string.Join('\t', ThingSpace.UnrealPose(s.Place, s.Turn).Select(n => n.ToString("0.###", CultureInfo.InvariantCulture)));
             rows.Add(row);
         }
+        // #2650: `wat welcomes rev has [id …]` once the room's parts have come: a new `welcomes` is a new room state
+        // (has 0: the room has no word yet, so the game tells it its own); a higher rev is somebody else's new word.
+        if (own.Length > 0 && partsLive)
+            rows.Add(string.Join('\t', ["wat", partsWelcomes.ToString(CultureInfo.InvariantCulture),
+                wateringRevision.ToString(CultureInfo.InvariantCulture), watering == null ? "0" : "1", .. watering ?? []]));
         return string.Join('\n', rows);
+    }
+
+    // src/lifeshare.js LifeParts.receive: `lx a` lists what the room has after the welcome; `lx <part>` is another's word.
+    void ReceivePart(JsonElement m)
+    {
+        if (!m.TryGetProperty("k", out var k) || k.ValueKind != JsonValueKind.String) return;
+        if (k.GetString() == "a")
+        {
+            watering = null;
+            if (m.TryGetProperty("p", out var parts) && parts.ValueKind == JsonValueKind.Array)
+                foreach (var row in parts.EnumerateArray())
+                    if (row.ValueKind == JsonValueKind.Array && row.GetArrayLength() == 2 && row[0].ValueKind == JsonValueKind.String &&
+                        row[0].GetString() == "watering" && row[1].ValueKind == JsonValueKind.String)
+                        watering = Plants(row[1].GetString()!) ?? watering;
+            partsLive = true;
+            partsWelcomes++;
+            wateringRevision++;
+        }
+        else if (partsLive && k.GetString() == "watering" && m.TryGetProperty("d", out var d) && d.ValueKind == JsonValueKind.String &&
+                 Plants(d.GetString()!) is { } ids)
+        {
+            watering = ids;
+            wateringRevision++;
+        }
+    }
+
+    // The part's JSON text: a list of plant ids (src/watering.js save); what is no id is dropped, as the web's load does.
+    static string[]? Plants(string d)
+    {
+        try
+        {
+            using var list = JsonDocument.Parse(d);
+            if (list.RootElement.ValueKind != JsonValueKind.Array) return null;
+            return list.RootElement.EnumerateArray().Where(v => v.ValueKind == JsonValueKind.String).Select(v => v.GetString()!)
+                .Where(id => PlantId.IsMatch(id)).Distinct(StringComparer.Ordinal).Take(MaxPlants).ToArray();
+        }
+        catch (JsonException) { return null; }
     }
 
     internal void Receive(string kind, JsonElement m, Func<string, string> peerName)
@@ -162,6 +224,9 @@ internal sealed class SharedRoom
                 break;
             case "th":
                 ReceiveThing(m);
+                break;
+            case "lx":
+                ReceivePart(m);
                 break;
             case "dr" when Door(id) && Number(m, "o") is 0 or 1:
                 if (Number(m, "o") == 1) doors.Add(id); else doors.Remove(id);
