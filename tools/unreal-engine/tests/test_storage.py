@@ -2,9 +2,9 @@
 
 The pantry (bread bag), the plates' wall cabinet (the top plate) and the glass cabinet (a drinking glass) hold what the
 web's src/stores.js stocks there (interaction.carry items with a `store`). For each store: open its front with E, take
-the thing with E, check that a shut front keeps it in the hand (the web's "Öppna … först"), open the front again and put
-it back with E on its slot. Then the plate goes out onto the kitchen floor, the world restarts, and the bread bag and the
-glass are still in their stores and the plate still on the floor; the plate goes back in and stays after another restart.
+the thing with E, shut the front and check that E at the slot opens the front and keeps the thing in the hand (as on the
+web, where a shut store's slot is no target), then put it back with E on its slot. Then a plate goes out onto the worktop or floor, the world restarts, and the bread bag and the
+glass are still in their stores and the plate still out; the plate goes back in and stays after another restart.
 Run: copy this file to unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_storage
 Writes Saved/Storage2615/result.json (and pictures with a GPU); logs LUNDEN_STORAGE_TEST_OK.
@@ -108,9 +108,8 @@ def run():
     def stand_before(item, target):
         """Stand 85 cm out from the store's front, on the kitchen floor, and look at `target`."""
         pick = picks[rows[item][1]["store"]["front"]]
-        home = rows[item][1]
-        thing = actor(item).get_actor_location()
-        dx, dy = pick[0] - thing.x, pick[1] - thing.y
+        home = state["homes"].get(item) or loc(actor(item))  # (a held thing rides with the camera: use its slot)
+        dx, dy = pick[0] - home[0], pick[1] - home[1]
         d = math.hypot(dx, dy) or 1.0
         pawn, pc = state["pawn"], state["pc"]
         half = pawn.capsule_component.get_scaled_capsule_half_height()
@@ -119,7 +118,6 @@ def run():
         yield from settle(0.4)
         pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(state["camera"].get_camera_location(), target))
         yield from settle(0.3)
-        del home
 
     def press():
         game, pc = state["game"], state["pc"]
@@ -148,7 +146,7 @@ def run():
         check("three stores exported", all(item in rows for item in STORES.values()),
               stored=sorted(rows), stores=sorted({i["store"]["id"] for _, i in rows.values()}))
         yield from play()
-        homes = {item: loc(actor(item)) for item in STORES.values()}
+        homes = state["homes"] = {i: loc(actor(i)) for i in rows}
         result["homes"] = homes
         for store, item in STORES.items():
             n = rows[item][0]
@@ -165,14 +163,24 @@ def run():
             if store == "pantry":
                 yield from shot("pantry-open")
             yield from press()
-            check(store + ": taken out", held() == n, hit=hit(), at=loc(thing))
+            # the thing under the view is taken: in the plate stack that can be any of the three (the web's too)
+            taken = held()
+            mine = taken >= 0 and carry["items"][taken].get("store", {}).get("id") == store
+            if mine and carry["items"][taken]["id"] != item:
+                item, n = carry["items"][taken]["id"], taken
+                thing = actor(item)
+                homes[item] = homes.get(item) or loc(thing)
+            check(store + ": taken out", mine and held() == n, hit=hit(), item=item, at=loc(thing))
+            if not mine:
+                continue
             if store == "pantry":
                 yield from shot("pantry-taken")
             front_of(item).call_method("CloseDoor")
             yield from settle(0.6)
             yield from stand_before(item, u.Vector(*homes[item]))
             yield from press()
-            check(store + ": a shut front keeps it in the hand", held() == n and not is_open(item), hit=hit())
+            check(store + ": at a shut front E opens it and the thing stays in the hand", held() == n and is_open(item), hit=hit(),
+                  held=held(), open=is_open(item), at=loc(thing))
             front_of(item).call_method("OpenDoor")
             yield from settle(0.6)
             yield from stand_before(item, u.Vector(*homes[item]))
@@ -181,25 +189,28 @@ def run():
                   at=loc(thing), home=homes[item], hit=hit())
             if store != "pantry":
                 yield from shot(store + "-back")
-        # the plate out onto the floor, then a restart
+        # a plate out onto the worktop or the floor, then a restart
         plate = STORES["plates"]
         yield from stand_before(plate, actor(plate).get_actor_location())
         yield from press()
-        check("plate taken again", held() == rows[plate][0], hit=hit())
+        taken = held()
+        if taken >= 0 and carry["items"][taken]["id"] in rows:
+            plate = carry["items"][taken]["id"]
+        check("plate taken again", taken == rows[plate][0], hit=hit(), plate=plate)
         pawn = state["pawn"]
         foot = pawn.get_actor_location()
-        state["pc"].set_control_rotation(u.Rotator(roll=0, pitch=-60, yaw=state["pc"].get_control_rotation().yaw + 180))
+        state["pc"].set_control_rotation(u.Rotator(roll=0, pitch=-75, yaw=state["pc"].get_control_rotation().yaw + 180))
         yield from settle(0.3)
         yield from press()
         floor_at = loc(actor(plate))
-        check("plate on the floor", held() == -1 and floor_at[2] < 10 and math.dist(floor_at[:2], [foot.x, foot.y]) < 150,
-              at=floor_at)
+        check("plate out of the cabinet", held() == -1 and math.dist(floor_at, homes[plate]) > 30
+              and math.dist(floor_at[:2], [foot.x, foot.y]) < 150, at=floor_at)
         yield from stop()
         yield from play()
-        after = {item: loc(actor(item)) for item in STORES.values()}
+        after = {i: loc(actor(i)) for i in rows}
         check("after restart: bread bag and glass still in their stores",
-              all(math.dist(after[STORES[s]], homes[STORES[s]]) < 0.3 for s in ("pantry", "glasses")), after=after)
-        check("after restart: plate still on the floor", math.dist(after[plate], floor_at) < 0.3, at=after[plate], want=floor_at)
+              all(math.dist(after[i], homes[i]) < 0.3 for i in rows if i != plate), after=after)
+        check("after restart: plate still out", math.dist(after[plate], floor_at) < 0.3, at=after[plate], want=floor_at)
         yield from stand_before(STORES["pantry"], u.Vector(*picks[rows[STORES["pantry"]][1]["store"]["front"]]))
         if not is_open(STORES["pantry"]):
             yield from press()
@@ -212,7 +223,7 @@ def run():
                                                                           u.Vector(*floor_at)))
         yield from settle(0.3)
         yield from press()
-        check("after restart: plate taken from the floor", held() == rows[plate][0], hit=hit())
+        check("after restart: plate taken again", held() == rows[plate][0], hit=hit())
         yield from stand_before(plate, u.Vector(*homes[plate]))
         yield from press()
         check("after restart: plate back in its cabinet", held() == -1 and math.dist(loc(actor(plate)), homes[plate]) < 0.3,

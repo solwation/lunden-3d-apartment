@@ -42,7 +42,7 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
              "ItemFronts": pp.array(pp.NAME), "Pocketable": pp.array(pp.BOOL), "ItemIconTextures": pp.array(inventory.TEXTURE), "InventoryDirty": pp.BOOL,
              "Count": pp.INT, "Along": pp.REAL, "DX": pp.REAL, "DY": pp.REAL, "Radius": pp.REAL, "Rel": pp.VEC}  # (the last five: one promotable output per use)
 
-FUNCTIONS = ("Look", "FindSpot", "CacheHome", "FrontShut", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick") + inventory.FUNCTIONS
+FUNCTIONS = ("Look", "FindSpot", "CacheHome", "FrontShut", "AimsHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick") + inventory.FUNCTIONS
 
 
 def rotator(axes):
@@ -222,6 +222,22 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight):
     door = g.cast(g.item(found, 0), ["CastToActor"], u.Actor.static_class(), u.load_class(None, pp.class_path(DOOR)))
     g.ret(Shut=g.op("Not_PreBool", A=g.get("TargetOpen", pp.class_path(DOOR), door)))
 
+    # AimsHome(): the view (Look) points at the held thing's home: within its grab radius (+HOME_RADIUS) across the ray,
+    # in reach and not beyond the first hit by more than that radius.
+    g, _ = pp.function(bp, "AimsHome", [], [("Aims", pp.BOOL)])
+    holding = g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0)
+    held = g.op("Max", A=g.get("Held"), B=0)  # (no out-of-range read while the hand is empty)
+    g.set("Rel", g.op("Subtract_VectorVector", A=g.item(g.get("HomeLocation"), held), B=g.get("Eye")))
+    rel = g.get("Rel")
+    g.set("Along", g.op("Dot_VectorVector", A=rel, B=g.get("Ahead")))
+    along = g.get("Along")
+    across = g.op("VSize", A=g.op("Subtract_VectorVector", A=rel, B=g.op("Multiply_VectorFloat", A=g.get("Ahead"), B=along)))
+    g.set("Radius", g.op("Add_DoubleDouble", A=g.item(g.get("GrabRadius"), held), B=HOME_RADIUS))
+    radius = g.get("Radius")
+    limit = g.op("Add_DoubleDouble", A=g.get("HitDistance"), B=radius)
+    g.ret(Aims=both(g, holding, inside(g, along, 0, limit),
+                    g.op("Less_DoubleDouble", A=along, B=g.get("Reach")), g.op("Less_DoubleDouble", A=across, B=radius)))
+
     inventory.visibility_function(bp)
     g, _ = pp.function(bp, "IsFlashlightHeld", outputs=[("Active", pp.BOOL)], pure=True)
     g.ret(Active=both(g, g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0),
@@ -306,7 +322,10 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight):
 
     def return_home(h):
         shut = h.branch(h.pure(me + ":FrontShut", result="Shut", Index=h.get("Held")))
-        acted(h)  # the shut front keeps it in the hand (the web's "Öppna … först")
+        # a shut front: the thing stays in the hand and E reaches the front, as on the web; the press still counts as a
+        # use, so its repeats within REPEAT do not put the thing in through the front it just opened
+        h.set("LastUse", h.pure("GameplayStatics:GetTimeSeconds"))
+        answer(h, False)
         h = h.fork(shut, h.y + 120)
         held = h.get("Held")
         h.run(me + ":Release", Location=h.item(h.get("HomeLocation"), held),
@@ -339,23 +358,19 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight):
         pp.link(missing, pp.inp(converge, "execute"))
     if watering:
         h = watering_hand.try_use(h, acted)
+    kept = both(h, h.op("GreaterEqual_IntInt", A=h.get("Held"), B=0),
+                h.op("NotEqual_NameName", A=h.item(h.get("ItemFronts"), h.op("Max", A=h.get("Held"), B=0)), B="None"),
+                h.pure(me + ":AimsHome", result="Aims"))
+    other_aim = h.branch(kept)
+    return_home(h)
+    h = h.fork(other_aim, 1080)
     taken = h.pure(me + ":TryTake", result="Targeted")
     place = h.branch(taken)
     acted(h)
     h = h.fork(place, 1150)
     empty = h.branch(h.op("GreaterEqual_IntInt", A=h.get("Held"), B=0))
     # full hand: home?
-    held = h.get("Held")
-    home = h.item(h.get("HomeLocation"), held)
-    h.set("Rel", h.op("Subtract_VectorVector", A=home, B=h.get("Eye")))
-    rel = h.get("Rel")
-    h.set("Along", h.op("Dot_VectorVector", A=rel, B=h.get("Ahead")))
-    along = h.get("Along")
-    across = h.op("VSize", A=h.op("Subtract_VectorVector", A=rel, B=h.op("Multiply_VectorFloat", A=h.get("Ahead"), B=along)))
-    h.set("Radius", h.op("Add_DoubleDouble", A=h.item(h.get("GrabRadius"), held), B=HOME_RADIUS))
-    radius = h.get("Radius")
-    limit = h.op("Add_DoubleDouble", A=h.get("HitDistance"), B=radius)
-    away = h.branch(both(h, inside(h, along, 0, limit), h.op("Less_DoubleDouble", A=along, B=h.get("Reach")), h.op("Less_DoubleDouble", A=across, B=radius)))
+    away = h.branch(h.pure(me + ":AimsHome", result="Aims"))
     return_home(h)
     d = h.fork(away, 1400)
     d.run(me + ":FindSpot")

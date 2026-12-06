@@ -908,11 +908,12 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   drinking glasses) hold at the start of a visit as carry items `furn_life_<store>_<slot>` at their slots. Each has a
   `store` with the front's `interaction.storage` id. The things are taken with E like any carried thing (a shut front's
   use box stops the trace, as the web's shut store hides them). They go back into their own slot with E only while that
-  front is open (`FrontShut`), as the web's "Öppna … först" keeps them in the hand. Saving and restoring use the hand's
-  ordinary poses. `test_storage` opens each front with E, takes the thing out, is refused at a shut front, puts it back,
-  leaves a plate on the floor and restarts twice. *Not yet:* the fridge, the freezer and the cold drawers (their doors
+  front is open (`FrontShut`); at a shut front E opens it and the thing stays in the hand, as the web's store target only
+  exists while open. A kept thing aimed at its own slot goes back before `TryTake` (`AimsHome`), so a plate is not swapped
+  for the one under it in the stack. Saving and restoring use the hand's ordinary poses. `test_storage` opens each front
+  with E, takes the thing out, tries a shut front, puts it back, leaves a plate out and restarts twice. *Not yet:* the fridge, the freezer and the cold drawers (their doors
   are not openable in Unreal), the utensil drawer (its slots ride with the drawer), another free slot of the same store
-  and other life things in a store (`items.js freeSlot`, size classes), and the badge text itself.
+  and other life things in a store (`items.js freeSlot`, size classes).
   Build order begins with `build_save.py` and `build_hand.py`. The normal build then runs `build_gamepad.py`,
   `build_player.py`, `build_interaction.py` and `build_ui.py`.
 - **`BPC_LundenSharedThings`** (character, row `SharedThings`, `build_shared_things.py`, #2616). The hand's loose
