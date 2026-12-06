@@ -74,6 +74,9 @@ export function summarizeChangelog(entries) {
 const KEY_CACHE = 'lunden.changelogCache'; // the last good answer (#655): the newest entries only, a few tens of kB
 const isList = (d) => Array.isArray(d) && d.length > 0 && d.every((e) => e && Number.isFinite(e.id) && typeof e.text === 'string');
 
+/** The rows the web shows: everything but the Unreal-only entries (#2804). */
+export const webEntries = (list) => list.filter((e) => e?.platform !== 'unreal');
+
 /** The raw list from the server, or null. A non-OK answer (an old build's cache-busted URL gone, a 404 page), a
  *  non-list or a stalled request is a failure; it is tried twice, then once without the `?v` cache-buster (#655). */
 async function fetchEntries() {
@@ -93,12 +96,14 @@ async function fetchEntries() {
 export async function loadChangelog() {
   let store = null;
   try { store = localStorage; } catch { /* private mode etc. */ }
-  const raw = await fetchEntries();
+  // #2804: entries for the Unreal version only (`"platform": "unreal"`) are shown in Unreal (the launcher's own
+  // copy of this file), never on the web's freezer note
+  const fetched = await fetchEntries(), raw = fetched && webEntries(fetched);
   let entries = raw;
   if (raw && store) {
     try { store.setItem(KEY_CACHE, JSON.stringify(raw.slice(0, CHANGELOG_NOTE.limit * 2))); } catch { /* full / private */ }
   } else if (!raw && store) {
-    try { const c = JSON.parse(store.getItem(KEY_CACHE)); if (isList(c)) entries = c; } catch { /* none */ }
+    try { const c = JSON.parse(store.getItem(KEY_CACHE)); if (isList(c)) entries = webEntries(c); } catch { /* none */ }
   }
   const out = summarizeChangelog(markNew(entries || [], store || { getItem: () => null, setItem: () => {} })).slice(0, CHANGELOG_NOTE.limit);
   out.fresh = !!raw;

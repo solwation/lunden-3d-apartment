@@ -569,7 +569,7 @@
     #splash .splash-alt a { color: #374e3c; }
     #splash .splash-play { width: 100%; min-height: 52px; border: 0; border-radius: 7px; background: #36553f; color: #fff; font: 600 16px system-ui, sans-serif; cursor: pointer; margin-top: 18px; touch-action: manipulation; }
     #splash .splash-play:hover { background: #2a4532; }
-    #splash .splash-q { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 6px; }
+    #splash .splash-q { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin: 10px 0 6px; }
     #splash .splash-q button { min-height: 44px; border: 1px solid #c4cdbb; border-radius: 7px; background: #f6f5e9; color: #374e3c; font: 600 13px system-ui, sans-serif; cursor: pointer; touch-action: manipulation; }
     #splash .splash-q button[aria-checked="true"] { background: #48694b; border-color: #48694b; color: #fff; }
     #splash .splash-q-note { color: #6c7662; font-size: 12px; line-height: 1.5; margin: 4px 0 0; min-height: 3em; }
@@ -853,6 +853,56 @@
       .welcome-layout { align-items: start; gap: 20px 40px; }
       .welcome-copy h1, #overlay .welcome-copy h1 { font-size: 44px; margin: 12px 0; }
       .welcome-highlights { margin: 12px 0; }
+    }
+    /* #2805: the splash and the loading view are static: the page itself never scrolls, the start button stays in view
+       and only the leaderboard list scrolls. Small screens shrink type and drop the extras instead. */
+    #splash, #loading.welcome { overflow: hidden; }
+    @media (max-width: 720px), (max-height: 500px) {
+      html.splash #splash, #loading.welcome:not([hidden]) { display: flex; flex-direction: column; }
+      #splash .welcome-layout, #loading .welcome-layout { flex: 1; min-height: 0; margin: 0; }
+      #loading .welcome-board { display: flex; flex-direction: column; min-height: 0; }
+      #loading .welcome-board .lb { flex: 1 1 auto; min-height: 48px; max-height: none; margin: 8px 0; }
+      #loading .welcome-foot, #loading .welcome-board-foot { display: none; }
+    }
+    @media (max-width: 720px) {
+      #splash .welcome-layout, #loading .welcome-layout { display: flex; flex-direction: column; gap: clamp(10px, 2.4vh, 28px); }
+      #splash .welcome-copy h1, #loading .welcome-copy h1 { font-size: clamp(30px, min(10vw, 6.2vh), 60px); margin: clamp(6px, 1.8vh, 18px) 0; }
+      #splash .welcome-copy > p, #loading .welcome-copy > p { margin: clamp(4px, 1.2vh, 12px) 0; }
+      #loading .welcome-board { flex: 1; padding: clamp(14px, 2.4vh, 20px) 20px; }
+      #loading .welcome-board h2 { margin: 6px 0; }
+      #loading .welcome-board-desc { margin: 4px 0; }
+      #loading .welcome-progress { padding: clamp(8px, 1.6vh, 18px) 0; }
+      #splash .splash-play { margin-top: clamp(8px, 1.8vh, 18px); }
+    }
+    @media (max-width: 720px) and (max-height: 760px) {
+      #loading .welcome-highlights, #splash .welcome-board-desc { display: none; }
+      #splash .welcome-board { padding: 16px 20px; }
+      #splash .splash-q-note { min-height: 0; }
+    }
+    @media (min-width: 721px) and (min-height: 501px) and (max-height: 760px) {
+      html.splash #splash, #loading.welcome:not([hidden]) { padding-top: 20px; padding-bottom: 16px; }
+      #splash .welcome-copy h1, #loading .welcome-copy h1 { font-size: clamp(40px, 8.5vh, 76px); margin: 12px 0; }
+      #splash .welcome-copy > p, #loading .welcome-copy > p { line-height: 1.55; margin: 8px 0; }
+      #loading .welcome-highlights { margin: 10px 0 14px; }
+      #loading .welcome-board .lb { max-height: calc(100vh - 290px); }
+    }
+    @media (max-height: 500px) and (min-width: 600px) {
+      html.splash #splash, #loading.welcome:not([hidden]) { padding: max(14px,var(--st)) max(24px,var(--sr)) max(12px,var(--sb)) max(24px,var(--sl)); }
+      #splash .welcome-layout, #loading .welcome-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 320px); grid-template-rows: minmax(0, 1fr); gap: 0 32px; align-items: center; height: 100%; }
+      #loading .welcome-board { max-height: 100%; box-sizing: border-box; padding: 12px 18px; align-self: stretch; }
+      #splash .welcome-board { padding: 12px 18px; }
+      #splash .welcome-copy h1, #loading .welcome-copy h1 { font-size: clamp(26px, 9vh, 44px); letter-spacing: -1px; margin: 4px 0 8px; }
+      #splash .welcome-copy > p, #loading .welcome-copy > p { font-size: 13px; line-height: 1.5; margin: 4px 0; }
+      #loading .welcome-highlights, #splash .welcome-board-desc, #loading .welcome-board-desc { display: none; }
+      #loading .welcome-progress { padding: 6px 0; }
+      #loading .welcome-board h2, #splash .welcome-board h2 { font-size: 22px; margin: 4px 0; }
+      #splash .splash-dl { padding-top: 8px; }
+      #splash .splash-dl > p { font-size: 12px; line-height: 1.45; margin: 4px 0 8px; }
+      #splash .splash-get, #splash .splash-q button { min-height: 40px; }
+      #splash .splash-alt { margin-top: 6px; font-size: 12px; }
+      #splash .splash-q { margin: 6px 0 4px; }
+      #splash .splash-q-note { min-height: 0; margin: 2px 0 0; }
+      #splash .splash-play { min-height: 44px; margin-top: 8px; }
     }
     #terminal { position: fixed; inset: 0; z-index: 20; background: #0008; display: grid; place-items: center; }
     #terminal[hidden], #rearrange-help[hidden] { display: none; }
@@ -1984,12 +2034,17 @@
       // src/config.js: 1 Låg, 2 Medel, 3 Hög). Written only when changed here, so a Lägsta/Ultra choice survives.
       const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
       const write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode: this visit only */ } };
+      // #2806: phones and tablets (src/lowmemory.js's test) are offered no Hög: a manual Hög from the first frame can
+      // exhaust an iPhone's memory while the scene is built (Auto starts them at Medel). A saved Hög shows as Medel and
+      // is lowered when they press Spela online; Hög stays in Settings for whoever wants to try it.
+      const low = /Mobi|Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+      if (low) root.querySelector('[data-q="3"]').remove();
       const manual = Number(read('lunden.quality.manual'));
       const saved = read('lunden.quality.mode') === 'manual' && read('lunden.quality.manual') !== null && Number.isFinite(manual)
         ? String(Math.min(3, Math.max(1, Math.round(manual)))) : 'auto';
-      let choice = saved;
+      let choice = low && saved === '3' ? '2' : saved;
       const notes = { auto: 'Spelet väljer nivå själv efter hur enheten orkar.', 1: 'Enklast grafik. För äldre datorer, surfplattor och mobiler.',
-        2: 'En bra balans för de flesta datorer.', 3: 'Bästa grafiken i webben. Kräver en snabb dator.' };
+        2: low ? 'Mer detaljer. Välj Låg om spelet laddar om eller blir segt.' : 'En bra balans för de flesta datorer.', 3: 'Bästa grafiken i webben. Kräver en snabb dator.' };
       const buttons = [...root.querySelectorAll('[data-q]')], note = root.querySelector('[data-splash-note]');
       const show = () => { for (const b of buttons) b.setAttribute('aria-checked', String(b.dataset.q === choice)); note.textContent = notes[choice]; };
       for (const b of buttons) b.addEventListener('click', () => { choice = b.dataset.q; show(); });

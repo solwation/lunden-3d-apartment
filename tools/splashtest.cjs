@@ -96,6 +96,18 @@ const UA = {
     assert.equal(await p.isVisible('.splash-dl'), false, 'phone: no download');
     assert.ok(await p.isVisible('[data-splash-play]'), 'phone: Spela online');
     if (out) await p.screenshot({ path: `${out}/splash-phone.png` });
+    await p.close();
+    // #2806: an iPhone gets no Hög on the splash, and a saved Hög is lowered to Medel on Spela online
+    const iphone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' });
+    await serve(iphone);
+    await iphone.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('lunden.quality.mode', 'manual'); localStorage.setItem('lunden.quality.manual', '3'); sessionStorage.setItem('seeded', '1'); } });
+    const ip = await iphone.newPage();
+    await ip.goto(`${base}/?splash`);
+    assert.equal(await ip.$('[data-q="3"]'), null, 'iPhone: no Hög');
+    assert.equal(await ip.getAttribute('[data-q="2"]', 'aria-checked'), 'true', 'iPhone: a saved Hög shows as Medel');
+    await ip.click('[data-splash-play]');
+    assert.equal(await ip.evaluate(() => localStorage.getItem('lunden.quality.manual')), '2', 'iPhone: the saved Hög is lowered to Medel');
     console.log('splash ok');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

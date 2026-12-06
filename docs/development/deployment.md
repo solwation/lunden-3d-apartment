@@ -30,7 +30,7 @@ src/install.js         iPhone "add to home screen" sheet (no fullscreen API ther
 manifest.webmanifest   web app manifest; icons/ = icon.svg rendered to PNG (192, 512, apple-touch 180)
                        + qr-site.svg, the start screen's QR code to the site (#193; made with OpenCV's
                        cv2.QRCodeEncoder, level M, and checked with cv2.QRCodeDetector on a screenshot; hidden on phones)
-data/changelog.json    what changed, for visitors (see Workflow rules)
+data/changelog.json    what changed, for visitors (see Workflow rules); `"platform": "unreal"` rows only in Unreal (#2804)
 tools/firstframetest.cjs phone frame-zero / first full-view shader, texture and buffer counts; loading/resume cover order,
                        partial warm-up renders hidden, public dismissal guards and five warmed start-view turns (#697)
 tools/notetest.html    headless test of the changelog note ("Nytt", read/close, no walking, swings with the freezer door;
@@ -67,6 +67,10 @@ stora `config.js`), och 120-sekundersvakten och "tar ovanligt lång tid"-notisen
 - **Grafiknivå:** Auto/Låg/Medel/Hög (nivå 1–3 i `QUALITY.names`) skrivs till samma nycklar som Inställningar →
   Grafik (`lunden.quality.mode`, `lunden.quality.manual`) och är förvald nästa gång. Valet skrivs bara om spelaren
   ändrar det, så ett sparat Lägsta/Ultra står kvar.
+- **Telefoner** (samma test som `src/lowmemory.js`) erbjuds Auto/Låg/Medel: ett manuellt Hög från första bildrutan
+  misstänks ha kraschat iPhone under laddningen (#2806). Ett sparat Hög sänks till Medel vid Spela online.
+- **Statiska vyer (#2805):** splash- och laddningsvyn scrollar aldrig (`overflow: hidden`); på smala och låga skärmar
+  krymper typsnittet, extrarader döljs och bara topplistan (`#loading-scores`) scrollar.
 - Test: `tools/browsertest.sh node tools/splashtest.cjs` (serverar repot från disk utan server-URL).
 
 ## Välkomstbild under laddningen (#1997)

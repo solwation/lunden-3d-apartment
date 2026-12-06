@@ -241,6 +241,8 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   note on the freezer (the start screen says nothing about news; visitors find the note themselves);
   entries newer than the visitor's last visit are marked "Nytt".
   Use plain player language; technical implementation details belong in issues and development docs.
+  **Unreal-only changes (user, 2026-12-06; #2804)** carry `"platform": "unreal"`: the Unreal launcher shows them,
+  the web's freezer note never does (`webEntries` in `src/changelog.js`).
   Add `"issues": [N]` with the change's actual issue reference. Related changes also carry a known
   `"group"` from the label table in `src/changelog.js` (for example `ducks`, `cats`, `squirrels`,
   `trees`, `weather`, `avatars`, `kitchen`, `nerf`). Multiple entries in a topic appear as one short
