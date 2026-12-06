@@ -1,0 +1,329 @@
+"""#2623: where BPC_LundenHand puts its thing down outdoors, the turn in steps (R, the pad's RB) and the ghost of the thing.
+
+The web (src/main.js) puts a held thing on a table top first, then on the flat's floor indoors (floorSpot) or, outdoors, on
+the opaque support the view ray meets (src/groundplacement.js GroundPlacement.spot): within reach, not steeper than
+WALK.maxSlope, inside WALK's box, dry, with no wall between and on ground one can walk on, snapped to LIFE.place.floorGrid
+and checked again straight down. `placeYaw` turns it with the view in LIFE.place.turn steps plus one step per R
+(`turnPlacement`), and a see-through copy of the thing stands where it will land (`showItemGhost`).
+
+Unreal: OutdoorSpot() follows GroundPlacement with the player's traces. Look()'s simple trace gives the support (what a
+character can stand on: the ground's derived collision, roofs, patios); a complex trace from the eye must meet nothing
+visible more than `tolerance` above it (a bench or a fence in front); it must be dry (main.js `dry`, from the export's
+river samples: the water surface has no collision, #2280, so a trace meets the river bed under it); the support may be no higher than the character's step above the feet
+(the web's groundAt); the snapped point is traced down again, both ways. PlaceSpot() puts FindSpot's top first, then the
+floor indoors or OutdoorSpot outdoors (BPC_LundenStepSurface FeetInfo), and gives the pose the thing goes down with:
+RestRotation turned by the view's step less PlaceTurn steps (Unreal's yaw turns the other way round from three's).
+UpdatePlacement() (every tick) does that while something is held and counts R / RB presses while the spot is valid;
+the turn starts again at 0 for each new thing. PoseGhost() shows the held thing's mesh components with
+M_LundenPlaceGhost (white, unlit, src/main.js ghostMat's opacity 0.35) at that pose. Not run on its own: build_hand.py
+calls it.
+"""
+import unreal as u
+
+import player_parts as pp
+import river_material
+
+GHOST_MATERIAL = "/Game/Lunden/Player/Hand/M_LundenPlaceGhost"
+GHOST_OPACITY = 0.35   # src/main.js ghostMat
+GHOST_PARTS = 32       # mesh components of one held thing shown as the ghost (the TV remote has more than 8: body, buttons)
+GHOST_SLOTS = 4        # material slots per component given the ghost material
+TURN_KEYS = ("R", "Gamepad_RightShoulder")  # src/main.js KeyR; RB is free in build_gamepad.py's scheme (#2334, #2816)
+REACH_SLACK = 5.0      # cm past the first hit an indoor spot may lie (build_hand.py's rule before #2623)
+STEP = "/Game/Lunden/Player/BPC_LundenStepSurface"
+FUNCTIONS = ("IsWet", "OutdoorSpot", "PlaceSpot", "UpdatePlacement", "MakeGhost", "PoseGhost")
+ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
+SCENE = pp.BP.get_object_reference_type(u.SceneComponent.static_class())
+PART = pp.BP.get_object_reference_type(u.StaticMeshComponent.static_class())
+MATERIAL = pp.BP.get_object_reference_type(u.MaterialInterface.static_class())
+VARIABLES = {"MinUp": pp.REAL, "Tolerance": pp.REAL, "WalkMin": pp.VEC, "WalkMax": pp.VEC, "HitPoint": pp.VEC, "HitNormal": pp.VEC,
+             "HitBlocked": pp.BOOL, "Outdoors": pp.BOOL, "Support": pp.VEC, "PlaceIgnore": pp.array(ACTOR), "PlaceValid": pp.BOOL,
+             "PlaceLocation": pp.VEC, "PlaceRotation": pp.ROT, "PlaceTurn": pp.INT, "TurnItem": pp.INT, "GhostRoot": SCENE,
+             "GhostParts": pp.array(PART), "GhostShow": pp.array(pp.BOOL), "GhostItem": pp.INT, "GhostOn": pp.BOOL,
+             "GhostMaterial": MATERIAL, "RugYaw": pp.array(pp.REAL), "River": pp.array(pp.VEC),
+             "RiverHalf": pp.array(pp.REAL), "RiverMin": pp.VEC, "RiverMax": pp.VEC, "WaterClearance": pp.REAL,
+             "GhostSources": pp.array(PART), "GhostActors": pp.array(ACTOR)}
+
+
+def ghost_material():
+    """M_LundenPlaceGhost: translucent, unlit white at the web's opacity, shown at the game's locked exposure."""
+    assets, mel = u.EditorAssetLibrary, u.MaterialEditingLibrary
+    folder, name = GHOST_MATERIAL.rsplit("/", 1)
+    if assets.does_asset_exist(GHOST_MATERIAL):
+        assets.delete_asset(GHOST_MATERIAL)
+    m = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+    if not m:
+        raise RuntimeError("Could not create " + GHOST_MATERIAL)
+    m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
+    k = river_material.display_gain()
+    white = mel.create_material_expression(m, u.MaterialExpressionConstant3Vector, -400, 0)
+    white.set_editor_property("constant", u.LinearColor(k, k, k, 1))
+    alpha = mel.create_material_expression(m, u.MaterialExpressionConstant, -400, 200)
+    alpha.set_editor_property("r", GHOST_OPACITY)
+    if not (mel.connect_material_property(white, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
+            and mel.connect_material_property(alpha, "", u.MaterialProperty.MP_OPACITY)):
+        raise RuntimeError("Could not wire " + GHOST_MATERIAL)
+    mel.recompile_material(m)
+    if not assets.save_loaded_asset(m, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + GHOST_MATERIAL)
+    return m
+
+
+def loaded():
+    if not u.EditorAssetLibrary.does_asset_exist(GHOST_MATERIAL):
+        raise RuntimeError("Missing " + GHOST_MATERIAL + " (run build_hand.py)")
+    return u.EditorAssetLibrary.load_asset(GHOST_MATERIAL)
+
+
+def defaults(d, carry, material):
+    o = carry["outdoor"]
+    for name, v in {"MinUp": float(o["minUp"]), "Tolerance": float(o["tolerance"]), "WalkMin": u.Vector(*o["walk"]["min"]["unreal"]),
+                    "WalkMax": u.Vector(*o["walk"]["max"]["unreal"]), "PlaceTurn": 0, "TurnItem": -1, "GhostItem": -2,
+                    "GhostShow": [False] * GHOST_PARTS, "GhostMaterial": material,
+                    "RugYaw": [float(r["yaw"]) for r in carry["rugs"]], "WaterClearance": float(o["waterClearance"]),
+                    "River": [u.Vector(*p[:3]) for p in o["river"]], "RiverHalf": [float(p[3]) for p in o["river"]],
+                    "RiverMin": u.Vector(*(min(p[k] - (p[3] if k < 2 else 0) for p in o["river"]) for k in range(3))),
+                    "RiverMax": u.Vector(*(max(p[k] + (p[3] if k < 2 else 0) for p in o["river"]) for k in range(3)))}.items():
+        d.set_editor_property(name, v)
+
+
+def split(g, vector):
+    node = g.call("KismetMathLibrary:BreakVector")
+    pp.feed(node, "InVec", vector)
+    return [pp.out(node, k) for k in "XYZ"]
+
+
+def both(g, *conditions):
+    first = conditions[0]
+    for other in conditions[1:]:
+        first = g.op("BooleanAND", A=first, B=other)
+    return first
+
+
+def inside(g, value, low, high):
+    return g.op("InRange_FloatFloat", Value=value, Min=low, Max=high, InclusiveMin=True, InclusiveMax=True)
+
+
+def join(g, *others):
+    """Continue the chain and every other exec pin in `others` into one Sequence."""
+    node = g.named("Utilities|FlowControl|Sequence")
+    g.step(node, exec_out="then_0")
+    for other in others:
+        pp.link(other, pp.inp(node, "execute"))
+
+
+def merge(g, pins, y):
+    """A new chain on row `y` that starts with a Sequence entered from every exec pin in `pins`."""
+    node = g.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), [])
+    if not node:
+        raise RuntimeError("No Sequence node")
+    pp.BP.set_node_pos(node, u.IntPoint(g.x, y))
+    for pin in pins:
+        pp.link(pin, pp.inp(node, "execute"))
+    return g.fork(pp.out(node, "then_0"), y)
+
+
+def trace(g, start, end, complex_):
+    t = g.node_of("KismetSystemLibrary:LineTraceSingle", Start=start, End=end, TraceChannel="TraceTypeQuery1",
+                  bTraceComplex=complex_, ActorsToIgnore=g.get("PlaceIgnore"), DrawDebugType="None", bIgnoreSelf=True)
+    hit = g.call("GameplayStatics:BreakHitResult")
+    pp.link(pp.out(t, "OutHit"), pp.inp(hit, "Hit"))
+    return pp.out(t, "ReturnValue"), hit
+
+
+def look_extra(g, trace_node, hit):
+    """build_hand.py Look(): keep the support point, its normal and whether anything was hit (#2623)."""
+    g.set("HitBlocked", pp.out(trace_node, "ReturnValue"))
+    g.set("HitPoint", pp.out(hit, "ImpactPoint"))
+    g.set("HitNormal", pp.out(hit, "ImpactNormal"))
+
+
+def build(bp, me, camera):
+    # IsWet(Point) -> Wet: main.js `dry` negated: within half the river's width of a sample and not WaterClearance above
+    # its water (the water surface has no collision, so a trace meets the river bed under it)
+    g, p = pp.function(bp, "IsWet", [("Point", pp.VEC)], [("Wet", pp.BOOL)])
+    px, py, pz = split(g, p["Point"])
+    lx, ly, _ = split(g, g.get("RiverMin"))
+    hx, hy, hz = split(g, g.get("RiverMax"))
+    g.fork(g.branch(both(g, inside(g, px, lx, hx), inside(g, py, ly, hy),
+                         g.op("LessEqual_DoubleDouble", A=pz, B=g.op("Add_DoubleDouble", A=hz, B=g.get("WaterClearance"))))), 300).ret(Wet=False)
+    sample, index, done = g.loop(g.get("River"))
+    sx, sy, sz = split(g, sample)
+    near = g.op("Less_DoubleDouble", A=g.op("VSizeXY", A=g.op("Subtract_VectorVector", A=p["Point"], B=sample)),
+                B=g.item(g.get("RiverHalf"), index))
+    g.branch(both(g, near, g.op("LessEqual_DoubleDouble", A=pz, B=g.op("Add_DoubleDouble", A=sz, B=g.get("WaterClearance")))))
+    g.ret(Wet=True)
+    g.fork(done, 500).ret(Wet=False)
+
+    # OutdoorSpot() -> Outdoor (the player stands outdoors), Found (Spot / SpotDistance set)
+    g, _ = pp.function(bp, "OutdoorSpot", [], [("Outdoor", pp.BOOL), ("Found", pp.BOOL)])
+    who = pp.owner_character(g)
+    step = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=who, ComponentClass=pp.class_path(STEP)), STEP)
+    info = g.node_of(pp.class_path(STEP) + ":FeetInfo", target=step)
+    g.set("Outdoors", pp.out(info, "Outdoor"))
+    movement = g.get("CharacterMovement", "/Script/Engine.Character", target=who)
+    rows = iter(range(400, 4000, 200))
+
+    def nope(exec_pin):
+        g.fork(exec_pin, next(rows)).ret(Outdoor=g.get("Outdoors"), Found=False)
+    # (pl.unit / inCore / flying / fall / !outdoors: no spot)
+    nope(g.branch(both(g, g.get("Outdoors"), g.pure("NavMovementComponent:IsMovingOnGround", target=movement))))
+    _, _, az = split(g, g.get("Ahead"))
+    hx, hy, hz = split(g, g.get("HitPoint"))
+    _, _, nz = split(g, g.get("HitNormal"))
+    wx0, wy0, _ = split(g, g.get("WalkMin"))
+    wx1, wy1, _ = split(g, g.get("WalkMax"))
+    _, _, feet = split(g, g.pure("Actor:K2_GetActorLocation", target=who))
+    half = g.pure("CapsuleComponent:GetScaledCapsuleHalfHeight", target=g.get("CapsuleComponent", "/Script/Engine.Character", target=who))
+    top = g.op("Add_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=feet, B=half),
+               B=g.get("MaxStepHeight", "/Script/Engine.CharacterMovementComponent", target=movement))
+    nope(g.branch(both(g, g.get("HitBlocked"), g.op("Less_DoubleDouble", A=az, B=-0.001),
+                       g.op("Less_DoubleDouble", A=g.get("HitDistance"), B=g.get("Reach")),
+                       g.op("GreaterEqual_DoubleDouble", A=nz, B=g.get("MinUp")),
+                       inside(g, hx, wx0, wx1), inside(g, hy, wy0, wy1), g.op("LessEqual_DoubleDouble", A=hz, B=top))))
+    g.set("Support", g.get("HitPoint"))
+    g.run("KismetArrayLibrary:Array_Clear", TargetArray=g.get("PlaceIgnore"))
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("PlaceIgnore"), NewItem=g.get("HeldActor"))
+    # nothing visible (water, a bench, a fence) more than the tolerance above the support along the view
+    _, _, sz = split(g, g.get("Support"))
+    end = g.op("Add_VectorVector", A=g.get("Support"), B=g.op("Multiply_VectorFloat", A=g.get("Ahead"), B=g.get("Tolerance")))
+    seen, hit = trace(g, g.get("Eye"), end, True)
+    _, _, vz = split(g, pp.out(hit, "ImpactPoint"))
+    above = g.op("Subtract_DoubleDouble", A=g.op("SelectFloat", A=vz, B=sz, bPickA=seen), B=sz)
+    nope(g.branch(g.op("LessEqual_DoubleDouble", A=above, B=g.get("Tolerance"))))
+    # the grid point, its support checked again straight down (simple: one can stand there; complex: what is seen there)
+
+    def snapped(value):
+        grid = g.get("FloorGrid")
+        return g.op("Multiply_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=g.op("Round", A=g.op("Divide_DoubleDouble", A=value, B=grid))), B=grid)
+    sx, sy = snapped(hx), snapped(hy)
+    g.set("Spot", g.op("MakeVector", X=sx, Y=sy, Z=sz))
+    px, py, _ = split(g, g.get("Spot"))
+    high = g.op("MakeVector", X=px, Y=py, Z=g.op("Add_DoubleDouble", A=sz, B=g.get("Tolerance")))
+    low = g.op("MakeVector", X=px, Y=py, Z=g.op("Subtract_DoubleDouble", A=sz, B=g.get("Tolerance")))
+    stand, ground = trace(g, high, low, False)
+    _, _, gnz = split(g, pp.out(ground, "ImpactNormal"))
+    nope(g.branch(both(g, stand, g.op("GreaterEqual_DoubleDouble", A=gnz, B=g.get("MinUp")))))
+    _, _, gz = split(g, pp.out(ground, "ImpactPoint"))
+    shown, surface = trace(g, high, low, True)
+    _, _, cz = split(g, pp.out(surface, "ImpactPoint"))
+    _, _, cnz = split(g, pp.out(surface, "ImpactNormal"))
+    nope(g.branch(both(g, shown, g.op("GreaterEqual_DoubleDouble", A=cnz, B=g.get("MinUp")),
+                       g.op("LessEqual_DoubleDouble", A=g.op("Abs", A=g.op("Subtract_DoubleDouble", A=cz, B=gz)), B=g.get("Tolerance")))))
+    g.set("Spot", g.op("MakeVector", X=px, Y=py, Z=cz))
+    nope(g.branch(g.op("Not_PreBool", A=g.pure(me + ":IsWet", result="Wet", Point=g.get("Spot")))))  # main.js `dry`
+    g.set("SpotDistance", g.op("Vector_Distance", V1=g.get("Spot"), V2=g.get("Eye")))
+    nope(g.branch(g.op("LessEqual_DoubleDouble", A=g.get("SpotDistance"), B=g.get("Reach"))))
+    g.set("SpotTop", -1)
+    g.ret(Outdoor=True, Found=True)
+
+    # PlaceSpot(): PlaceValid, PlaceLocation, PlaceRotation for the held thing (Look first)
+    g, _ = pp.function(bp, "PlaceSpot")
+    g.set("PlaceValid", False)
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0))
+    g.run(me + ":FindSpot")
+    g.set("PlaceValid", both(g, g.op("GreaterEqual_DoubleDouble", A=g.get("SpotDistance"), B=0),
+                             g.op("LessEqual_DoubleDouble", A=g.get("SpotDistance"),
+                                  B=g.op("Add_DoubleDouble", A=g.get("HitDistance"), B=REACH_SLACK))))
+    on_top = g.branch(g.op("Not_PreBool", A=both(g, g.get("PlaceValid"), g.op("GreaterEqual_IntInt", A=g.get("SpotTop"), B=0))))
+    o = g.node_of(me + ":OutdoorSpot")
+    out_, found = pp.out(o, "Outdoor"), pp.out(o, "Found")
+    g.set("PlaceValid", g.op("BooleanOR", A=both(g, out_, found), B=both(g, g.op("Not_PreBool", A=out_), g.get("PlaceValid"))))
+    join(g, on_top)
+    g.branch(g.get("PlaceValid"))
+    held = g.get("Held")
+    g.set("PlaceLocation", g.op("Add_VectorVector", A=g.get("Spot"), B=g.op("MakeVector", X=0, Y=0, Z=g.item(g.get("RestLift"), held))))
+    view = g.call("KismetMathLibrary:BreakRotator")
+    pp.feed(view, "InRot", g.pure("PlayerCameraManager:GetCameraRotation", target=camera(g)))
+    steps = g.op("Subtract_IntInt", A=g.op("Round", A=g.op("Divide_DoubleDouble", A=g.op("Add_DoubleDouble", A=pp.out(view, "Yaw"), B=90),
+                                                               B=g.get("Turn"))), B=g.get("PlaceTurn"))
+    yaw = g.op("Multiply_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=steps), B=g.get("Turn"))
+    g.set("PlaceRotation", g.op("ComposeRotators", A=g.item(g.get("RestRotation"), held), B=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=yaw)))
+
+    # UpdatePlacement(): every tick, the spot under the view and the R / RB turns
+    g, _ = pp.function(bp, "UpdatePlacement")
+    g.set("PlaceValid", False)
+    same = g.branch(g.op("NotEqual_IntInt", A=g.get("Held"), B=g.get("TurnItem")))
+    g.set("TurnItem", g.get("Held"))
+    g.set("PlaceTurn", 0)
+    join(g, same)
+    g.branch(both(g, g.get("HomeReady"), g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0)))
+    g.run(me + ":Look")
+    g.run(me + ":PlaceSpot")
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pc))
+    pressed = g.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key=TURN_KEYS[0])
+    for key in TURN_KEYS[1:]:
+        pressed = g.op("BooleanOR", A=pressed, B=g.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key=key))
+    g.branch(both(g, pressed, g.get("PlaceValid"), g.op("Not_PreBool", A=g.pure("GameplayStatics:IsGamePaused")),
+                  g.op("Not_PreBool", A=g.get("bShowMouseCursor", "/Script/Engine.PlayerController", pc))))
+    whole = g.op("Round", A=g.op("Divide_DoubleDouble", A=360, B=g.get("Turn")))
+    g.set("PlaceTurn", g.op("Percent_IntInt", A=g.op("Add_IntInt", A=g.get("PlaceTurn"), B=1), B=whole))
+    g.run(me + ":PlaceSpot")
+
+    # MakeGhost(): once, a free scene component and GHOST_PARTS hidden mesh components under it
+    g, _ = pp.function(bp, "MakeGhost")
+    g.branch(g.op("Not_PreBool", A=g.pure("KismetSystemLibrary:IsValid", Object=g.get("GhostRoot"))))
+    owner = g.pure("ActorComponent:GetOwner")
+    add = g.node_of("Actor:AddComponentByClass", target=owner, Class="/Script/Engine.SceneComponent",
+                    bManualAttachment=True, RelativeTransform=g.op("MakeTransform", Scale="1,1,1"))
+    root = g.cast(pp.out(add, "ReturnValue"), ["CastToActor"], u.Actor.static_class(), u.SceneComponent.static_class())
+    g.run("SceneComponent:SetMobility", target=root, NewMobility="Movable")
+    g.set("GhostRoot", root)
+    for _ in range(GHOST_PARTS):
+        add = g.node_of("Actor:AddComponentByClass", target=owner, Class="/Script/Engine.StaticMeshComponent",
+                        bManualAttachment=True, RelativeTransform=g.op("MakeTransform", Scale="1,1,1"))
+        part = g.cast(pp.out(add, "ReturnValue"), ["CastToActor"], u.Actor.static_class(), u.StaticMeshComponent.static_class())
+        g.run("SceneComponent:SetMobility", target=part, NewMobility="Movable")
+        g.run("SceneComponent:K2_AttachToComponent", target=part, Parent=g.get("GhostRoot"), SocketName="None", LocationRule="SnapToTarget",
+              RotationRule="SnapToTarget", ScaleRule="SnapToTarget", bWeldSimulatedBodies=False)
+        g.run("PrimitiveComponent:SetCollisionEnabled", target=part, NewType="NoCollision")
+        g.run("PrimitiveComponent:SetCastShadow", target=part, NewCastShadow=False)
+        g.run("SceneComponent:SetVisibility", target=part, bNewVisibility=False, bPropagateToChildren=False)
+        g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("GhostParts"), NewItem=part)
+
+    # PoseGhost(): the held thing's meshes, see-through, at PlaceLocation / PlaceRotation while the spot is valid
+    g, _ = pp.function(bp, "PoseGhost")
+    g.run(me + ":MakeGhost")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("GhostRoot")))
+    g.set("GhostOn", both(g, g.get("HomeReady"), g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0), g.get("PlaceValid"),
+                          g.pure("KismetSystemLibrary:IsValid", Object=g.get("HeldActor"))))
+    kept = g.branch(both(g, g.get("GhostOn"), g.op("NotEqual_IntInt", A=g.get("Held"), B=g.get("GhostItem"))))
+    g.set("GhostItem", g.get("Held"))
+    part, index, cleared = g.loop(g.get("GhostParts"))
+    g.run("StaticMeshComponent:SetStaticMesh", target=part)  # (no mesh)
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("GhostShow"), Index=index, Item=False, bSizeToFit=False)
+    # the held thing's meshes: Interchange imports some loose things as a root actor with mesh actors attached to it
+    r = g.fork(cleared, 900)
+    r.run("KismetArrayLibrary:Array_Clear", TargetArray=r.get("GhostSources"))
+    r.run("KismetArrayLibrary:Array_Clear", TargetArray=r.get("GhostActors"))
+    r.run("KismetArrayLibrary:Array_Add", TargetArray=r.get("GhostActors"), NewItem=r.get("HeldActor"))
+    r.run("KismetArrayLibrary:Array_Append", TargetArray=r.get("GhostActors"),
+          SourceArray=r.pure("Actor:GetAttachedActors", target=r.get("HeldActor"), result="OutActors", bResetArray=True,
+                             bRecursivelyIncludeAttachedActors=True))
+    actor, _, gathered = r.loop(r.get("GhostActors"))
+    r.branch(r.op("NotEqual_ObjectObject", A=actor, B=r.get("HeldBox")))
+    found, _, _ = r.loop(r.pure("Actor:K2_GetComponentsByClass", target=actor, ComponentClass="/Script/Engine.StaticMeshComponent"))
+    mesh = r.cast(found, ["CastToActor"], u.Actor.static_class(), u.StaticMeshComponent.static_class())
+    r.run("KismetArrayLibrary:Array_Add", TargetArray=r.get("GhostSources"), NewItem=mesh)
+    q = r.fork(gathered, 1300)
+    mesh, index, done = q.loop(q.get("GhostSources"))
+    q.branch(q.op("Less_IntInt", A=index, B=GHOST_PARTS))
+    part = q.item(q.get("GhostParts"), index)
+    q.run("StaticMeshComponent:SetStaticMesh", target=part, NewMesh=q.get("StaticMesh", "/Script/Engine.StaticMeshComponent", target=mesh))
+    rel = q.op("MakeRelativeTransform", A=q.pure("SceneComponent:K2_GetComponentToWorld", target=mesh),
+               RelativeTo=q.pure("Actor:GetTransform", target=q.get("HeldActor")))
+    q.run("SceneComponent:K2_SetRelativeTransform", target=part, NewTransform=rel, bSweep=False, bTeleport=True)
+    for slot in range(GHOST_SLOTS):
+        q.run("PrimitiveComponent:SetMaterial", target=part, ElementIndex=slot, Material=q.get("GhostMaterial"))
+    q.run("KismetArrayLibrary:Array_Set", TargetArray=q.get("GhostShow"), Index=index,
+          Item=q.pure("SceneComponent:IsVisible", target=mesh), bSizeToFit=False)
+    j = merge(q, [kept, done], 2000)
+    hidden = j.branch(j.get("GhostOn"))
+    scale = j.pure("Actor:GetActorScale3D", target=j.get("HeldActor"))
+    j.run("SceneComponent:K2_SetWorldTransform", target=j.get("GhostRoot"), bSweep=False, bTeleport=True,
+          NewTransform=j.op("MakeTransform", Location=j.get("PlaceLocation"), Rotation=j.get("PlaceRotation"), Scale=scale))
+    join(j, hidden)
+    part, index, _ = j.loop(j.get("GhostParts"))
+    j.run("SceneComponent:SetVisibility", target=part, bPropagateToChildren=False,
+          bNewVisibility=both(j, j.get("GhostOn"), j.item(j.get("GhostShow"), index)))

@@ -25,6 +25,7 @@ import { buildWorld } from '../../src/world.js';
 import { showerStream, showerSprayMaterial } from '../../src/shower-stream.js';
 import { buildStringLights, updateStringLights, updateParasols } from '../../src/patio.js';
 import { groundY, renderedTerrainY, treeFeet, aoTrees } from '../../src/surroundings.js';
+import { riverPath, riverAt, waterYAt } from '../../src/riverbridge.js';
 import { gridGround } from '../../src/elevation.js';
 import { leafAtlas, leafMaterial, windLeafMaterial } from '../../src/foliage.js';
 import { skyGradientPalette, sourceAmbientContract } from '../../src/daycycle.js';
@@ -2284,7 +2285,28 @@ function carryData({ holdables, world, atomOf, P, interactionNodes }) {
     half: it.shape === 'round' ? [r4(50 * it.d), r4(50 * it.d)] : [r4(50 * it.w), r4(50 * it.d)], yaw: it.rot ?? 0 })); // src/rugs.js
   return { items, ...(stores.length && { stores }), hand: handMeshes(), keys: INVENTORY_KEYS, surfaces, rugs, reach: r4(100 * C.HOLD.reach), grid: r4(100 * G.grid), floorGrid: r4(100 * G.floorGrid), margin: r4(100 * G.margin), turn: G.turn,
     floors: C.LEVELS.slice(0, 2).map((l) => P(0, l.floor, 0)), hole: { min: P(hole.x0, 0, hole.z0), max: P(hole.x1, 0, hole.z1) },
-    source: 'src/holdable.js Holdable/restPose, src/main.js floorSpot + snapSpot, src/rugs.js, src/config.js HOLD, LIFE.place, src/stores.js (store, stores), src/hand.js (hand, export-hand.js)' };
+    // #2623: putting down outdoors (src/groundplacement.js, main.js groundPlaceSpot): the steepest support (WALK.maxSlope as
+    // the least upward normal), the support tolerance and the walkable box (WALK x0..x1, z0..z1)
+    // and main.js `dry`: the river sampled along its path (src/riverbridge.js riverAt, waterYAt), a point within half the
+    // width of a sample and not LIFE.place.waterClearance above its water is wet
+    outdoor: { minUp: r4(1 / Math.sqrt(1 + C.WALK.maxSlope ** 2)), tolerance: r4(100 * G.supportTolerance),
+      waterClearance: r4(100 * G.waterClearance), walk: { min: P(C.WALK.x0, 0, C.WALK.z0), max: P(C.WALK.x1, 0, C.WALK.z1) },
+      river: riverSamples() },
+    source: 'src/holdable.js Holdable/restPose, src/main.js floorSpot + snapSpot + placeYaw, src/groundplacement.js (outdoor), src/rugs.js, src/config.js HOLD, LIFE.place, WALK, src/stores.js (store, stores), src/hand.js (hand, export-hand.js)' };
+}
+
+/** #2623: the river every RIVER_STEP m along src/riverbridge.js riverPath: [x, y, water z, half width] in Unreal cm. */
+const RIVER_STEP = 1.5; // m: well under the narrowest half width, so the samples' circles cover the channel
+function riverSamples() {
+  const out = [];
+  for (let i = 1; i < riverPath.length; i++) {
+    const [a, b] = riverPath[i - 1], [c, d] = riverPath[i], n = Math.max(1, Math.ceil(Math.hypot(c - a, d - b) / RIVER_STEP));
+    for (let k = i === 1 ? 0 : 1; k <= n; k++) {
+      const x = a + (c - a) * k / n, z = b + (d - b) * k / n, r = riverAt(x, z);
+      out.push([r4(100 * x), r4(100 * z), r4(100 * waterYAt(x, z, r)), r4(50 * r.width)]);
+    }
+  }
+  return out;
 }
 
 /** #2601: the doors of the flats one can visit (VISIT_UNITS: L1004, L1201; src/visitunit.js). The same classes as L1007's,

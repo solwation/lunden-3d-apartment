@@ -903,6 +903,26 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   be put back at its authored anchor or on the nearest top or floor, on the 5 / 10 cm grid and 45° turn from
   `interaction.carry`. The active item follows the camera. The basketball and each piece of fruit can move into
   an inventory place. The TV remote occupies the hand until put down, following the web's `pocketable()` rule.
+- **Putting down outdoors, the turn and the ghost (#2623, `hand_place.py`).** `interaction.carry.outdoor` carries the web's
+  `GroundPlacement` limits: the least upward normal (`WALK.maxSlope`), `LIFE.place.supportTolerance` and `waterClearance`,
+  the `WALK` box and the river every 1.5 m (`riverAt`, `waterYAt`: x, y, water z, half width).
+  Outdoors (`BPC_LundenStepSurface` `FeetInfo`, on the ground) `OutdoorSpot()` takes `Look()`'s simple hit as the support
+  (the ground's derived collision, patios, roofs: what a character stands on), refuses it when it is steeper, outside
+  the box or higher than the movement's step above the feet (the web's `groundAt`), and when a complex trace from the eye
+  meets anything visible more than the tolerance above it (a bench or fence in front). `IsWet` is the web's `dry` negated:
+  within half the width of a river sample and not 3 cm above its water. The water surface has no collision, so the
+  traces meet the river bed under it. The ghost collects the mesh components of the held actor and of the mesh actors
+  Interchange attaches to it (the TV remote is such a root actor). The point snaps to the 10 cm grid and is traced down again (simple and complex).
+  `PlaceSpot()` keeps FindSpot's top first, then the floor indoors or the outdoor spot outdoors. `UpdatePlacement()`
+  runs every tick while something is held: R and the pad's RB (free in `build_gamepad.py`'s scheme) turn the thing one
+  `turn` step while there is a spot, and the turn starts at 0 for each new thing. Unreal's yaw turns the other way round,
+  so one R is −45°. `PoseGhost()` shows the held thing's mesh components in `M_LundenPlaceGhost` (unlit white, opacity
+  0.35 as `ghostMat`) at the exact pose E puts it down with. A turned rug (`yaw`) is handled by `FindSpot`. *Not ported:* the
+  ghost's edge outline (`ghostOutlineMat`), the ghost at a home or store slot (`homeMatrix`, `preview`), steeper walkable
+  roofs (`walkRoof`), rugs moved at runtime (rearranging, #2339) and
+  the touch ⟳ button (no touch in Unreal). The web's prompt names no turn key, so no pad prompt is needed. `test_place`
+  carries the remote to the patio, the grass, the courtyard gravel and START, turns it with R and RB and puts it down
+  exactly at the ghost, and checks `IsWet` and that no place is offered towards the river.
 - **The arm and hand round the held thing (#2619, `hand_arm.py`).** The export poses the web's own `Hand` (`src/hand.js`)
   for every carry item's held pose (`export-hand.js`): the grip point (`grip`, else the right edge of the box), the open
   palm for `handPose: 'palm'` (the basketball) and the curl (`handCurl`, `HAND.boxCurl`, `HAND.palmCurl`). It writes the

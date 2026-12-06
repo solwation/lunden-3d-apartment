@@ -7,8 +7,9 @@ down on its authored anchor, the nearest top or the floor. The active item attac
 adds five places, the desktop web's HUD and selection keys. The active player's save restores the placed poses
 and inventory before enabling interactions. #2619: an arm and hand hold the active item in the view (hand_arm.py, the
 web's src/hand.js as exported in interaction.carry.hand). #2827: the pad's RT toggles a held flashlight as the left mouse
-button does (pad_input.py), and the lamp's hint names RT while the pad was used last (#2816's Lunden.Pad).
-Build after build_save.py and before build_player.py.
+button does (pad_input.py), and the lamp's hint names RT while the pad was used last (#2816's Lunden.Pad). #2623: outdoors
+on the ground, roofs and patios, turned in steps with R or the pad's RB, and a ghost of the thing where it will land
+(hand_place.py). Build after build_save.py and before build_player.py.
 """
 import hashlib
 import json
@@ -21,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import player_parts as pp  # noqa: E402
 import hand_inventory as inventory  # noqa: E402
 import hand_arm  # noqa: E402
+import hand_place  # noqa: E402
 import pad_input  # noqa: E402
 import watering_hand  # noqa: E402
 import hand_stores  # noqa: E402
@@ -29,7 +31,7 @@ PATH = "/Game/Lunden/Player/BPC_LundenHand"
 COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"
 REPO = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve().parents[1]
 SPEC_TAG = "Lunden.SpecHash"
-REACH_SLACK, HOME_RADIUS, REPEAT = 5.0, 6.0, 0.1  # cm past the first hit; cm round the home beyond the grab box; s
+HOME_RADIUS, REPEAT = 6.0, 0.1  # cm round the home beyond the grab box; s
 ACTOR = inventory.ACTOR
 VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "HeldRotation": pp.array(pp.ROT),
              "RestRotation": pp.array(pp.ROT), "RestLift": pp.array(pp.REAL), "GrabRadius": pp.array(pp.REAL),
@@ -49,7 +51,7 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
              "Count": pp.INT, "Along": pp.REAL, "DX": pp.REAL, "DY": pp.REAL, "Radius": pp.REAL, "Rel": pp.VEC}  # (the last five: one promotable output per use)
 
 FUNCTIONS = (("Look", "FindSpot", "CacheHome", "AimsHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick",
-              pad_input.FUNCTION) + inventory.FUNCTIONS + hand_arm.FUNCTIONS + hand_stores.FUNCTIONS)
+              pad_input.FUNCTION) + inventory.FUNCTIONS + hand_arm.FUNCTIONS + hand_stores.FUNCTIONS + hand_place.FUNCTIONS)
 RETIRED = ("FrontShut",)  # #2814: replaced by hand_stores.py (any free slot of any store); removed from an older asset
 
 
@@ -57,10 +59,7 @@ def rotator(axes):
     return u.MathLibrary.make_rotation_from_axes(u.Vector(*axes["x"]), u.Vector(*axes["y"]), u.Vector(*axes["z"]))
 
 
-def defaults(bp, c, plan, icons, flashlight, meshes):
-    for r in c["rugs"]:
-        if r["yaw"]:
-            raise RuntimeError("A turned rug: FindSpot only knows straight ones")
+def defaults(bp, c, plan, icons, flashlight, meshes, ghost):
     d = u.get_default_object(bp.generated_class())
     items, n = c["items"], len(c["items"])
     fallback = icons[inventory.FALLBACK_ICON]
@@ -85,6 +84,7 @@ def defaults(bp, c, plan, icons, flashlight, meshes):
         d.set_editor_property(name, v)
     hand_arm.defaults(d, items, meshes, rotator)
     hand_stores.defaults(d, c, rotator)
+    hand_place.defaults(d, c, ghost)
 
 
 def put(g, array, index, source):
@@ -114,9 +114,9 @@ def kitchen_actor(g, coffee):
     return g.cast(found, ["CastToActor"], u.Actor.static_class(), coffee), absent
 
 
-def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes):
+def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost):
     hud_class = hud.generated_class()
-    pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
+    pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
 
     def camera(g):
@@ -134,6 +134,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes):
     pp.link(pp.out(trace, "OutHit"), pp.inp(hit, "Hit"))
     g.set("HitDistance", g.op("SelectFloat", A=pp.out(hit, "Distance"), B=g.get("Reach"), bPickA=pp.out(trace, "ReturnValue")))
     g.set("HitActor", pp.out(hit, "HitActor"))
+    hand_place.look_extra(g, trace, hit)
 
     # FindSpot(): the nearest top under the view, else the floor (SpotDistance < 0: none)
     g, _ = pp.function(bp, "FindSpot")
@@ -205,7 +206,12 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes):
     f.set("DY", f.op("Subtract_DoubleDouble", A=qy, B=cy))
     dx, dy = f.get("DX"), f.get("DY")
     neg = [f.op("Multiply_DoubleDouble", A=h, B=-1) for h in half[:2]]
-    square = both(f, inside(f, dx, neg[0], half[0]), inside(f, dy, neg[1], half[1]))
+    # #2623: a rug turned by its yaw (src/rugs.js onRug: |c dx - s dz| < w/2, |s dx + c dz| < d/2; Unreal y is the web's z)
+    turn = f.item(f.get("RugYaw"), rug)
+    c, s = f.op("DegCos", A=turn), f.op("DegSin", A=turn)
+    rx = f.op("Subtract_DoubleDouble", A=f.op("Multiply_DoubleDouble", A=c, B=dx), B=f.op("Multiply_DoubleDouble", A=s, B=dy))
+    ry = f.op("Add_DoubleDouble", A=f.op("Multiply_DoubleDouble", A=s, B=dx), B=f.op("Multiply_DoubleDouble", A=c, B=dy))
+    square = both(f, inside(f, rx, neg[0], half[0]), inside(f, ry, neg[1], half[1]))
     ring = f.op("Less_DoubleDouble", A=f.op("VSizeXY", A=f.op("MakeVector", X=dx, Y=dy, Z=0)), B=half[0])
     round_one = f.item(f.get("RugRound"), rug)
     on = both(f, inside(f, f.op("Subtract_DoubleDouble", A=cz, B=qz), 0, 10), square, f.op("BooleanOR", A=f.op("Not_PreBool", A=round_one), B=ring))
@@ -290,6 +296,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes):
     inventory.build(bp, me, camera)
     inventory.widget_functions(bp, me, hud_class.get_path_name())
     hand_arm.build(bp, me, camera)
+    hand_place.build(bp, me, camera)
 
     # Release(Location, Rotation, Returned)
     g, p = pp.function(bp, "Release", [("Location", pp.VEC), ("Rotation", pp.ROT), ("Returned", pp.BOOL)])
@@ -385,16 +392,10 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes):
                          h.op("Less_IntInt", A=h.item(h.get("ItemSizes"), h.get("Held")), B=0)))
     return_home(h)
     d = h.fork(away, 1400)
-    d.run(me + ":FindSpot")
-    seen = d.op("LessEqual_DoubleDouble", A=d.get("SpotDistance"), B=d.op("Add_DoubleDouble", A=d.get("HitDistance"), B=REACH_SLACK))
-    nothing = d.branch(d.op("BooleanAND", A=d.op("GreaterEqual_DoubleDouble", A=d.get("SpotDistance"), B=0), B=seen))
-    lift = d.op("MakeVector", X=0, Y=0, Z=d.item(d.get("RestLift"), d.get("Held")))
-    _, _, view_yaw = None, None, d.call("KismetMathLibrary:BreakRotator")
-    pp.feed(view_yaw, "InRot", d.pure("PlayerCameraManager:GetCameraRotation", target=camera(d)))
-    steps = d.op("Round", A=d.op("Divide_DoubleDouble", A=d.op("Add_DoubleDouble", A=pp.out(view_yaw, "Yaw"), B=90), B=d.get("Turn")))
-    yaw = d.op("Multiply_DoubleDouble", A=d.op("Conv_IntToDouble", InInt=steps), B=d.get("Turn"))
-    turned = d.op("ComposeRotators", A=d.item(d.get("RestRotation"), d.get("Held")), B=d.op("MakeRotator", Roll=0, Pitch=0, Yaw=yaw))
-    d.run(me + ":Release", Location=d.op("Add_VectorVector", A=d.get("Spot"), B=lift), Rotation=turned, Returned=False)
+    # a top, the floor indoors or the ground outdoors, turned with the view and the R / RB steps (#2623, hand_place.py)
+    d.run(me + ":PlaceSpot")
+    nothing = d.branch(d.get("PlaceValid"))
+    d.run(me + ":Release", Location=d.get("PlaceLocation"), Rotation=d.get("PlaceRotation"), Returned=False)
     acted(d)
     answer(h.fork(nothing, 2000), False)
     answer(h.fork(empty, 2600), False)
@@ -404,6 +405,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes):
     pp.event(ev, bp, "AddEvent|EventTick", "ReceiveTick", 450)
     ev.run(me + ":UpdateInventoryHud")
     ev.run(me + ":PoseHand")
+    ev.run(me + ":UpdatePlacement")
+    ev.run(me + ":PoseGhost")
     if flashlight:
         tick = ev.named("Utilities|FlowControl|Sequence")
         ev.step(tick, exec_out="then_1")
@@ -431,7 +434,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes):
         idle.set("PadTriggerHeld", idle.pure("PlayerController:IsInputKeyDown", target=pc, Key=rt))
     inventory.tick(ev, me, carry["keys"])
     pp.compiled(bp)
-    defaults(bp, carry, plan, icons, flashlight, meshes)
+    defaults(bp, carry, plan, icons, flashlight, meshes, ghost)
     return bp
 
 
@@ -456,8 +459,10 @@ def main(argv):
     watering = bool(m["interaction"].get("watering"))
     if "hand" not in carry:
         raise RuntimeError("measurements.json interaction.carry.hand is missing: re-export with this commit (#2619, export-hand.js)")
+    if "outdoor" not in carry:
+        raise RuntimeError("measurements.json interaction.carry.outdoor is missing: re-export with this commit (#2623)")
     sources = (Path(__file__), Path(pp.__file__), Path(inventory.__file__), Path(hand_arm.__file__), Path(pad_input.__file__),
-               Path(hand_stores.__file__))
+               Path(hand_stores.__file__), Path(hand_place.__file__))
     if watering:
         sources += (Path(watering_hand.__file__),)
     files = inventory.icon_files(carry["items"])
@@ -472,6 +477,7 @@ def main(argv):
         if stored != spec:
             raise RuntimeError(f"{PATH} is not built from these inputs (stored {stored[:16]}, want {spec[:16]})")
         hand_arm.loaded(hand_arm.curls_of(carry["items"]))
+        hand_place.loaded()
     elif stored == spec and "--force" not in argv:
         u.log(f"LUNDEN_HAND {PATH}: unchanged, nothing saved")
     else:
@@ -481,7 +487,7 @@ def main(argv):
         if not pp.ASSETS.save_loaded_asset(hud, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + inventory.WIDGET)
         meshes = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(carry["items"]))
-        build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes)
+        build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material())
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)
