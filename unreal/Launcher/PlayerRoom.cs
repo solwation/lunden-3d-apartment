@@ -54,9 +54,38 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
     }
 }
 
-internal sealed record RoomPeer(string Name = "", string Appearance = "", double[]? Position = null,
-    double Yaw = 0, double Pitch = 0, bool Crouched = false, bool Away = false, int Pose = 0, double HeadYaw = 0)
+// The other player's name tag (src/ghostbadge.js, src/ghosts.js refreshBadge): the public score always, the room's
+// life value only in the existing armed-vs-armed encounter (#1025). A missing or invalid life value shows no life row;
+// remote health is never inferred from a default maximum.
+internal static class PeerBadge
 {
+    internal const long ScoreMax = 10_000_000; // src/config.js GHOSTS.scoreMax
+    // Without the later G18 weapons the Windows player is never armed (docs/development/unreal-inventory.md), so it
+    // sees no other player's life, exactly like an unarmed web player.
+    internal const bool LocalArmed = false;
+
+    internal static long Score(JsonElement row) =>
+        row.TryGetProperty("score", out var f) && f.ValueKind == JsonValueKind.Number && f.TryGetDouble(out double v) && double.IsFinite(v)
+            ? (long)Math.Min(ScoreMax, Math.Max(0, Math.Floor(v))) : 0;
+
+    internal static int? Lives(JsonElement row) =>
+        row.TryGetProperty("l", out var f) && f.ValueKind == JsonValueKind.Number && f.TryGetDouble(out double v) &&
+        v >= 0 && v <= int.MaxValue && v == Math.Floor(v) ? (int)v : null;
+
+    // toLocaleString('sv-SE'): a no-break space between thousands.
+    static string Swedish(long n) => n.ToString("#,0", CultureInfo.InvariantCulture).Replace(',', '\u00A0');
+    internal static string ScoreLine(long score) => Swedish(score) + " p";
+    internal static string LifeLine(int? lives, bool localArmed, bool remoteArmed) =>
+        localArmed && remoteArmed && lives is int n ? "\u2764 " + Swedish(n) : "";
+}
+
+internal sealed record RoomPeer(string Name = "", string Appearance = "", double[]? Position = null,
+    double Yaw = 0, double Pitch = 0, bool Crouched = false, bool Away = false, int Pose = 0, double HeadYaw = 0,
+    long Score = 0, int? Lives = null, bool Armed = false)
+{
+    internal string Badge(bool localArmed = PeerBadge.LocalArmed) =>
+        PeerBadge.LifeLine(Lives, localArmed, Armed) + "\t" + PeerBadge.ScoreLine(Score);
+
     internal RoomPeer Update(JsonElement row)
     {
         string Text(string key, string fallback) => row.TryGetProperty(key, out var f) && f.ValueKind == JsonValueKind.String
@@ -70,9 +99,12 @@ internal sealed record RoomPeer(string Name = "", string Appearance = "", double
         double pitch = hasLook ? look[1].GetDouble() * 180 / Math.PI : 0;
         double headYaw = hasLook ? -look[0].GetDouble() * 180 / Math.PI : 0;
         string appearance = row.TryGetProperty("av", out _) ? Text("av", "") + Text("ax", "") : Appearance;
+        // Like the web's Ghost.push, every state carries its own score (0 when absent), life and weapon.
+        bool armed = row.TryGetProperty("h", out var h) && h.ValueKind == JsonValueKind.String && h.GetString() is { Length: > 0 };
         return new(name, appearance, [p[0] * 100, p[2] * 100, p[1] * 100], Math.IEEERemainder(-90 - r * 180 / Math.PI, 360), pitch,
             row.TryGetProperty("c", out var c) && c.ValueKind == JsonValueKind.True, away,
-            row.TryGetProperty("pose", out var s) && s.ValueKind == JsonValueKind.Number && s.TryGetInt32(out int pose) ? pose : 0, headYaw);
+            row.TryGetProperty("pose", out var s) && s.ValueKind == JsonValueKind.Number && s.TryGetInt32(out int pose) ? pose : 0, headYaw,
+            PeerBadge.Score(row), PeerBadge.Lives(row), armed);
     }
 }
 
@@ -147,6 +179,10 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
                     result.Append('\t').Append(n.ToString("G15", CultureInfo.InvariantCulture));
                 result.Append('\t').Append(p.Crouched ? '1' : '0').Append('\t').Append(p.Away ? '1' : '0').Append('\t').Append(p.Pose).Append('\t').Append(p.HeadYaw.ToString("G15", CultureInfo.InvariantCulture));
             }
+            // #2720: one name-tag row per shown figure after all figure rows. Four fields, so a game from before
+            // #2720 (which reads only twelve-field rows) skips it and keeps its name-only tag.
+            foreach (var (id, p) in peers)
+                if (p.Position != null) result.Append("\nb\t").Append(id).Append('\t').Append(p.Badge());
             return result.ToString();
         }
     }

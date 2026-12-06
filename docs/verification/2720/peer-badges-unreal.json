@@ -1,0 +1,63 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "shots": {
+    "01-welcome": [
+      1280,
+      720
+    ],
+    "02-score-and-away": [
+      1280,
+      720
+    ],
+    "03-reconnected": [
+      1280,
+      720
+    ]
+  },
+  "tags": {
+    "welcome": {
+      "asa": [
+        "",
+        "Åsa",
+        "12 p"
+      ],
+      "bo": [
+        "",
+        "Bo",
+        "0 p"
+      ]
+    },
+    "update": {
+      "asa": [
+        "",
+        "Åsa",
+        "1 234 p"
+      ],
+      "bo": [
+        "",
+        "Bo (borta)",
+        "3 p"
+      ]
+    },
+    "reconnected": {
+      "asa": [
+        "",
+        "Åsa",
+        "20 p"
+      ],
+      "bo": [
+        "",
+        "Bo",
+        "3 p"
+      ]
+    },
+    "olderLauncher": {
+      "old": [
+        "",
+        "Cia",
+        ""
+      ]
+    }
+  }
+}

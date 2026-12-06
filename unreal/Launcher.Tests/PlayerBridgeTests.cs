@@ -75,6 +75,8 @@ public sealed partial class PlayerBridgeTests
     }
 
     static int nextPacket;
+    // #2720: name-tag rows ("b\t…") follow the header and figure rows.
+    static int Figures(string[] rows) => rows.Count(r => !r.StartsWith("b\t", StringComparison.Ordinal));
 
     static async Task<string> Sync(PlayerBridge bridge, string body, string key = "Packet")
     {
@@ -222,7 +224,7 @@ public sealed partial class PlayerBridgeTests
                 Assert.Equal("120310101175", other.GetProperty("av").GetString());
                 Assert.Equal("u1", other.GetProperty("ax").GetString());
                 await web.SendAsync(Encoding.UTF8.GetBytes("""{"p":[1,0.45,1],"r":3.14,"pose":1,"look":[0.4,-0.3],"av":"1203101"}""").AsMemory(), WebSocketMessageType.Text, true, ct);
-                rows = await Until(() => Sync(bridge, Frame()), r => r.Length == 2, ct);
+                rows = await Until(() => Sync(bridge, Frame()), r => Figures(r) == 2, ct);
                 var peer = rows[1].Split('\t');
                 Assert.Equal(new[] { webId, @"Webb%5Cn", "1203101", "100", "100", "45" }, peer[..6]);
                 Assert.Equal("1", peer[10]);
@@ -267,7 +269,7 @@ public sealed partial class PlayerBridgeTests
                 Assert.Equal(0, resumed.GetProperty("p").GetInt32());
                 await Task.Delay(300, ct); // reconnect after the running timeline crosses midnight
                 Assert.Equal(string.Join('\t', paused), ReadClock(bridge));
-                rows = await Until(() => Sync(bridge, Frame(x: 210)), r => r[0] == "1\t" + nativeId && r.Length == 2, ct);
+                rows = await Until(() => Sync(bridge, Frame(x: 210)), r => r[0] == "1\t" + nativeId && Figures(r) == 2, ct);
                 Assert.Equal(nativeId, rows[0][2..]);
                 var running = await WaitForClock(bridge, pausedRevision + 1, ct);
                 Assert.True(long.Parse(running[2], CultureInfo.InvariantCulture) >= midnight.ToUnixTimeMilliseconds());
@@ -275,7 +277,7 @@ public sealed partial class PlayerBridgeTests
                 await WaitFor(web, e => e.GetProperty("t").GetString() == "s" && e.GetProperty("i").GetString() == nativeId &&
                     e.GetProperty("p")[0].GetDouble() == 2.1, ct);
                 await web.CloseAsync(WebSocketCloseStatus.NormalClosure, "", ct);
-                await Until(() => Sync(bridge, Frame(x: 210)), r => r.Length == 1, ct);
+                await Until(() => Sync(bridge, Frame(x: 210)), r => Figures(r) == 1, ct);
                 await Until(() => Sync(bridge, Frame(x: 210), "Visitors"), r => r[0] == "1", ct);
             }
             if (browsers) {

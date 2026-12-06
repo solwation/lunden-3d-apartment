@@ -75,6 +75,10 @@ def pie():
         actual = peer.get_actor_location().to_tuple()
         assert math.dist(actual,xyz) < .01, (actual,xyz)
 
+    def text(peer, name):
+        tag, = [c for c in peer.get_components_by_class(u.TextRenderComponent) if c.get_name() == name]
+        return str(tag.get_editor_property("text"))
+
     def near_yaw(peer, yaw):
         actual = peer.get_actor_rotation().yaw
         assert abs((actual-yaw+180)%360-180) < .01, (actual,yaw)
@@ -138,7 +142,18 @@ def pie():
             assert a.get_editor_property("Away") and a.get_editor_property("Crouch")
             assert a.get_editor_property("ViewPitch") == 12 and a.get_editor_property("HeadYaw") == -25
             assert avatar.get_editor_property("LookCode") == "012340100" and avatar.get_editor_property("Pose") == 1
-            assert str(a.get_component_by_class(u.TextRenderComponent).get_editor_property("text")) == "Ada (borta)"
+            assert text(a, "NameTag") == "Ada (borta)"
+            # #2720: no tag rows (a launcher from before #2720) keep the name-only tag.
+            assert text(a, "ScoreTag") == "" and text(a, "LifeTag") == ""
+            send(moved, second, "b\ta\t\t12 p", "b\tb\t\u2764 3\t1\u00a0234 p", "b\tnobody\t\t5 p", "b\ta\t\t")
+            assert text(a, "NameTag") == "Ada (borta)" and text(a, "ScoreTag") == "" and text(a, "LifeTag") == ""
+            send(moved, second, "b\ta\t\t12 p", "b\tb\t\u2764 3\t1\u00a0234 p", "b\tnobody\t\t5 p")
+            b = peers()["b"]
+            assert (text(a, "ScoreTag"), text(a, "LifeTag")) == ("12 p", "")
+            assert (text(b, "ScoreTag"), text(b, "LifeTag")) == ("1\u00a0234 p", "\u2764 3")
+            assert set(peers()) == {"a", "b"}  # a tag row never makes a figure
+            send(moved, second)  # tag rows are part of each snapshot; the last shown tag stays until replaced
+            assert text(a, "ScoreTag") == "12 p"
 
             # A newer target during interpolation starts at the displayed feet, not at the old endpoint.
             send(row("a","Ada","",(300,40,30),-90))

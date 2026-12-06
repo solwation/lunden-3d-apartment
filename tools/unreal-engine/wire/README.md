@@ -67,7 +67,7 @@ decode percent last. Personal save ids do not go to the room.
 | File | Value of the Packet entry |
 | --- | --- |
 | `game-1.csv`, `game-2.csv`, … | Eleven LF-separated fields in order: version `1`, chosen display name, appearance code, foot X/Y/Z (cm), body yaw and camera pitch (degrees), crouch (`0/1`), pose (`0/1/2`), relative head yaw (degrees). A single `away` closes the socket with 4100. |
-| `peers.csv` | Header `1<TAB>selfId`. Each subsequent LF-separated row contains id, name, appearance, foot X/Y/Z, yaw, pitch, crouch, away, pose and relative head yaw, separated by tabs. Empty fields are significant. A complete snapshot replaces the previous roster. |
+| `peers.csv` | Header `1<TAB>selfId`. Each subsequent LF-separated row contains id, name, appearance, foot X/Y/Z, yaw, pitch, crouch, away, pose and relative head yaw, separated by tabs. Empty fields are significant. A complete snapshot replaces the previous roster. After the figure rows, one four-field name-tag row per figure (#2720): `b`, id, life line, score line, as `PeerBadge` in `unreal/Launcher/PlayerRoom.cs` formats them from the room's `score`, `l` and `h` like `src/ghostbadge.js` (`12 p`, a no-break space between thousands; the life line `❤ 10` only when both players are armed, so empty for the unarmed Windows player). A game from before #2720 reads only twelve-field rows and ignores them. |
 
 The return table's `Events` entry carries the latest 64 presence messages as LF-separated rows:
 sequence, type (`w/j/s/x`), peer id and compact JSON separated by tabs. Only presence fields are projected.

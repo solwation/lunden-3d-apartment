@@ -111,7 +111,7 @@ public sealed class PlayerRoomBudgetTests
             } while (!snapshot.Contains("peer-new",StringComparison.Ordinal));
             Assert.StartsWith("1\tself-new",snapshot);
             Assert.DoesNotContain("peer-old",snapshot);
-            Assert.Equal(2,snapshot.Split('\n').Length);
+            Assert.Equal(2,snapshot.Split('\n').Count(r => !r.StartsWith("b\t", StringComparison.Ordinal)));
             Assert.Equal("2", visitors(Frame(250)));
             Assert.Equal(2,attempts);
         } finally { await host.StopAsync(); dir.Delete(true); }

@@ -20,6 +20,13 @@ LOOK = "/Game/Lunden/Avatar/Looks/BPC_LundenLook"
 S, A, MAP = "KismetStringLibrary:", "KismetArrayLibrary:", "BlueprintMapLibrary:"
 INTERVAL = 0.2  # the web publishes five positions per second
 TAG_Z_CM = 198.0  # src/config.js GHOST.tagY (metres)
+# #2720: the web badge's score line under the name and its life row above (src/ghostbadge.js: 18 px score and
+# name text 22 px, lines 25 px apart on a 64 px badge; colours #ffd76a and #ffb6be). Scaled to the 16 cm name.
+BADGE_SIZE_CM = 13.0
+SCORE_BELOW_CM = 3.0  # the score's top just under the name's baseline
+LIFE_ABOVE_CM = 18.0  # the life row's baseline just over the name
+SCORE_COLOUR = (255, 215, 106)
+LIFE_COLOUR = (255, 182, 190)
 PLAIN_LOOK = "012340100"  # #2291's plain look when a player sends no appearance
 STRINGS = pp.array(pp.STRING)
 TAG = "Lunden.NetworkPeerBuild"
@@ -48,7 +55,7 @@ def local_value(g, name, kind, source):
 
 def new_figure():
     if ASSETS.does_asset_exist(PEER):
-        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "Dress", "Motion"))
+        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "Dress", "Motion"))
     factory = u.BlueprintFactory()
     factory.set_editor_property("parent_class", u.Actor)
     bp = u.AssetToolsHelpers.get_asset_tools().create_asset("BP_LundenPeer", ROOT, u.Blueprint, factory)
@@ -64,12 +71,13 @@ def visual_components(bp, rig):
     existing = {str(lib.get_variable_name(sub.k2_find_subobject_data_from_handle(h))): h for h in handles}
     root = existing.get("DefaultSceneRoot", handles[0])
 
-    def component(name, cls):
+    def component(name, cls, parent=root):
         handle = existing.get(name)
         if handle is None:
-            handle, reason = sub.add_new_subobject(u.AddNewSubobjectParams(parent_handle=root, new_class=cls, blueprint_context=bp))
+            handle, reason = sub.add_new_subobject(u.AddNewSubobjectParams(parent_handle=parent, new_class=cls, blueprint_context=bp))
             if not lib.is_handle_valid(handle) or not sub.rename_subobject(handle, u.Text(name)):
                 raise RuntimeError(f"Could not add {name} to {PEER}: {reason}")
+            existing[name] = handle
         return lib.get_object(sub.k2_find_subobject_data_from_handle(handle))
 
     child = component("Figure", u.ChildActorComponent)
@@ -84,6 +92,16 @@ def visual_components(bp, rig):
     tag.set_editor_property("horizontal_alignment", u.HorizTextAligment.EHTA_CENTER)
     tag.set_editor_property("world_size", 16.0)
     tag.set_editor_property("text", u.Text(""))
+    # Children of the name, so they follow its avatar height and its turn towards the camera.
+    for name, z, align, colour in (("ScoreTag", -SCORE_BELOW_CM, u.VerticalTextAligment.EVRTA_TEXT_TOP, SCORE_COLOUR),
+                                   ("LifeTag", LIFE_ABOVE_CM, u.VerticalTextAligment.EVRTA_TEXT_BOTTOM, LIFE_COLOUR)):
+        line = component(name, u.TextRenderComponent, existing["NameTag"])
+        line.set_editor_property("relative_location", u.Vector(0, 0, z))
+        line.set_editor_property("horizontal_alignment", u.HorizTextAligment.EHTA_CENTER)
+        line.set_editor_property("vertical_alignment", align)
+        line.set_editor_property("world_size", BADGE_SIZE_CM)
+        line.set_editor_property("text_render_color", u.Color(r=colour[0], g=colour[1], b=colour[2], a=255))
+        line.set_editor_property("text", u.Text(""))
 
 
 def child_actor(g, rig):
@@ -94,6 +112,7 @@ def child_actor(g, rig):
 def figure_graphs(bp, rig, look):
     pp.variables(bp, {
         "PeerId": pp.STRING, "DisplayName": pp.STRING, "ShownLabel": pp.STRING, "Appearance": pp.STRING, "Away": pp.BOOL,
+        "ShownScore": pp.STRING, "ShownLife": pp.STRING,
         "Crouch": pp.BOOL, "Pose": pp.INT, "ViewPitch": pp.REAL, "HeadYaw": pp.REAL,
         "HasTarget": pp.BOOL, "StartFeet": pp.VEC, "TargetFeet": pp.VEC, "StartTurn": pp.ROT,
         "TargetTurn": pp.ROT, "Progress": pp.REAL, "SpeedCm": pp.REAL,
@@ -110,6 +129,15 @@ def figure_graphs(bp, rig, look):
     g.branch(g.op("Not_PreBool", A=string_eq(g, label, g.get("ShownLabel"))))
     g.set("ShownLabel", label)
     g.run("TextRenderComponent:K2_SetText", g.get("NameTag"), Value=g.pure("KismetTextLibrary:Conv_StringToText", InString=label))
+
+    # #2720: the launcher formats both lines (unreal/Launcher/PlayerRoom.cs PeerBadge); empty hides a line.
+    g, p = pp.function(bp, "ShowBadge", [("Life", pp.STRING), ("Score", pp.STRING)])
+    same = g.op("BooleanAND", A=string_eq(g, p["Life"], g.get("ShownLife")), B=string_eq(g, p["Score"], g.get("ShownScore")))
+    g.branch(g.op("Not_PreBool", A=same))
+    g.set("ShownLife", p["Life"])
+    g.set("ShownScore", p["Score"])
+    for line, value in (("ScoreTag", p["Score"]), ("LifeTag", p["Life"])):
+        g.run("TextRenderComponent:K2_SetText", g.get(line), Value=g.pure("KismetTextLibrary:Conv_StringToText", InString=value))
 
     g, p = pp.function(bp, "Dress", [("Code", pp.STRING)])
     code = g.op("SelectString", A=PLAIN_LOOK, B=p["Code"], bPickA=string_eq(g,p["Code"],""))
@@ -225,6 +253,16 @@ def receiver_graphs(bp):
     g.run(pp.class_path(PEER) + ":ApplyState", fig, Fields=fields)
     g.run(A + "Array_AddUnique", TargetArray=g.get("Seen"), NewItem=key)
 
+    # #2720: "b", id, life line, score line. A figure without a position has no actor and so no tag.
+    g, p = pp.function(bp, "ReadBadge", [("Fields", STRINGS)])
+    fields = p["Fields"]
+    g.branch(g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=fields), B=4),
+                  B=string_eq(g, g.item(fields, 0), "b")))
+    found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=g.item(fields, 1))
+    figure = pp.out(found, "Value")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
+    g.run(pp.class_path(PEER) + ":ShowBadge", figure, Life=g.item(fields, 2), Score=g.item(fields, 3))
+
     g, _ = pp.function(bp, "RemoveMissing")
     keys = g.node_of(MAP + "Map_Keys", TargetMap=g.get("Peers"))
     # Map_Keys is pure. Copy the keys before mutating the map during iteration.
@@ -250,6 +288,7 @@ def receiver_graphs(bp):
     row, index, done = g.loop(lines)
     g.branch(g.op("Greater_IntInt", A=index, B=0))
     g.run(own + "ReadPeer", Fields=split(g,row,"\t"))
+    g.run(own + "ReadBadge", Fields=split(g,row,"\t"))
     g.fork(done,600).run(own + "RemoveMissing")
 
     g = pp.events(bp)
@@ -278,7 +317,7 @@ def main(argv):
         actor_tick = defaults.get_editor_property("primary_actor_tick")
         actor_tick.set_editor_property("start_with_tick_enabled", True)
         defaults.set_editor_property("primary_actor_tick", actor_tick)
-        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "RemoveMissing", "FindOrSpawnPeer"))
+        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "RemoveMissing", "FindOrSpawnPeer"))
         receiver_graphs(receiver)
         for asset in (figure, receiver):
             ASSETS.set_metadata_tag(asset, TAG, digest)
