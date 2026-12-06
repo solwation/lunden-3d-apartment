@@ -115,6 +115,11 @@ def tick(bp, path):
     g.set("Water", 0)
     g.set("Spent", True)
     g.set("BrewWater", 0)
+    # done: it clicks off (#2643; Sound and the brew's voice come from build_coffee.py, built before these functions).
+    # As the web's update() drops this.sound without stop(), the voice plays its own fall to the end: let go, no fade.
+    g.run(path + ":Sound", Sound=g.get("ClickSound"), Label="click-done", At=g.get("MachineSpot"))
+    g.set("BrewOn", False)
+    g.step(g.g.add_set_member_variable_node("BrewVoice"))
 
 
 def fill_from_brew(bp):

@@ -14,6 +14,7 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import coffee_audio
 import coffee_brew
 import coffee_save
 import player_parts as pp
@@ -26,7 +27,9 @@ STAMP = "Lunden.SpecHash"
 MPC = "/Game/Lunden/Lighting/MPC_LundenWeather.MPC_LundenWeather"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
-FUNCTIONS = ("FindFixtures", "UpdateCoffee", "RefreshMovedCoffee", "RestoreCupVisuals", "UseCoffee") + coffee_brew.FUNCTIONS + coffee_save.FUNCTIONS
+SOUND_FUNCTIONS = ("LogSound", "Sound", "SoundIf", "SoundBrew")
+FUNCTIONS = ("FindFixtures", "UpdateCoffee", "RefreshMovedCoffee", "RestoreCupVisuals", "UseCoffee") + SOUND_FUNCTIONS + \
+    coffee_brew.FUNCTIONS + coffee_save.FUNCTIONS
 REFS = ("TapBox", "CabinetDoor", "CabinetBox", "MachineBox", "SwitchBox", "JarBox",
         "JarLid", "Scoop", "ScoopBox", "ScoopGrounds", "Jug", "JugWaterMesh",
         "JugCoffeeMesh", "TankWaterMesh", "FilterGrounds", "SwitchOff", "SwitchOn")
@@ -34,6 +37,14 @@ VARIABLES = {**{name: ACTOR for name in REFS},
              "OriginalTag": pp.NAME, "OriginalPartsTag": pp.NAME, "TapTag": pp.NAME, "DoorYaw": pp.REAL,
              "CabinetOpen": pp.BOOL, "CupBoxes": pp.array(ACTOR), "CupLiquids": pp.array(ACTOR),
              "CupHomes": pp.array(pp.VEC), "CupAmounts": pp.array(pp.REAL), "JugHome": pp.VEC, "ScoopHome": pp.VEC}
+# #2643: the baked waves (coffee_audio.py), the brew's voice and the log the audio test reads (the last HEARD_MAX)
+SOUNDS = {"Click": "ClickSound", "Pour": "PourSound", "Scoop": "ScoopSound", "ScoopFill": "ScoopFillSound",
+          "Brew": "BrewSound"}
+AUDIO = {**{name: pp.BP.get_object_reference_type(u.SoundBase) for name in SOUNDS.values()},
+         "BrewVoice": pp.BP.get_object_reference_type(u.AudioComponent), "MachineSpot": pp.VEC,
+         "BrewOn": pp.BOOL, "BrewOffset": pp.REAL, "BrewStarts": pp.INT,
+         "Heard": pp.array(pp.STRING), "HeardAt": pp.array(pp.VEC), "HeardTime": pp.array(pp.REAL)}
+HEARD_MAX = 200
 
 
 def visibility_pick(actors, parent, label, tag, center, half):
@@ -105,6 +116,7 @@ def update_visuals(bp, spec):
     g, _ = pp.function(bp, "UpdateCoffee")
     show_level(g, "TankWaterMesh", "Water", spec["machine"]["tank"]["height"])
     show_level(g, "JugWaterMesh", "JugWater", spec["jug"]["height"])
+    show_level(g, "JugCoffeeMesh", "JugCoffee", spec["jug"]["height"])  # (#2643: Moccamaster.setFill)
     lit = g.op("BooleanAND", A=g.get("Brewing"), B=powered(g))
     hide_when(g, g.get("SwitchOff"), lit)
     hide_when(g, g.get("SwitchOn"), g.op("Not_PreBool", A=lit))
@@ -115,6 +127,75 @@ def update_visuals(bp, spec):
     pitch = g.op("SelectFloat", A=0, B=-math.degrees(1.45), bPickA=home)
     g.run("Actor:K2_SetActorRotation", target=g.get("JarLid"),
           NewRotation=g.op("MakeRotator", Roll=0, Pitch=pitch, Yaw=0), bTeleportPhysics=False)
+
+
+def location(g, actor):
+    return g.pure("Actor:K2_GetActorLocation", target=actor)
+
+
+def sound_functions(bp):
+    """#2643: src/audio.js's coffee sounds through the game's ordinary path: positional one-shots at the web's places
+    (PlaySoundAtLocation; the wave carries the Effects class and the storage attenuation) and the brew's voice."""
+    me = pp.class_path(PATH)
+    sound_type = pp.BP.get_object_reference_type(u.SoundBase)
+
+    # LogSound(Label, At): Heard/HeardAt/HeardTime keep the last HEARD_MAX
+    g, p = pp.function(bp, "LogSound", [("Label", pp.STRING), ("At", pp.VEC)])
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("Heard"), NewItem=p["Label"])
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("HeardAt"), NewItem=p["At"])
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("HeardTime"), NewItem=g.pure("GameplayStatics:GetTimeSeconds"))
+    g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("Heard")), B=HEARD_MAX))
+    for var in ("Heard", "HeardAt", "HeardTime"):
+        g.run("KismetArrayLibrary:Array_Remove", TargetArray=g.get(var), IndexToRemove=0)
+
+    # Sound(Sound, Label, At): play and log
+    g, p = pp.function(bp, "Sound", [("Sound", sound_type), ("Label", pp.STRING), ("At", pp.VEC)])
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=p["Sound"], Location=p["At"])
+    g.run(me + ":LogSound", Label=p["Label"], At=p["At"])
+
+    # SoundIf(Play, Sound, Label, At): the same when Play (keeps the callers' chains straight)
+    g, p = pp.function(bp, "SoundIf", [("Play", pp.BOOL), ("Sound", sound_type), ("Label", pp.STRING), ("At", pp.VEC)])
+    g.branch(p["Play"])
+    g.run(me + ":Sound", Sound=p["Sound"], Label=p["Label"], At=p["At"])
+
+    # SoundBrew(Powered), every frame: Moccamaster.toggle()/mains()/update(). Brewing under power wants the voice:
+    # a fresh pot plays the wave from its start, a resumed one (mains back, or a restored save) from Elapsed with the
+    # 1.5 s fade-in of the web's new sfx.brew(pos, BrewSeconds - t). Off or a power cut: stop()'s 0.3 s fade (the end
+    # lets the voice go in TickBrew, coffee_brew.py).
+    g, p = pp.function(bp, "SoundBrew", [("Powered", pp.BOOL)])
+    # BrewOn, not the voice's validity, says whether it was started: a wave that ends a little before the pot (a hitch
+    # slows the game clock, not the mixer's) must not start again at the end.
+    want = g.op("BooleanAND", A=g.get("Brewing"), B=p["Powered"])
+    idle = g.branch(want)
+    g.branch(g.op("Not_PreBool", A=g.get("BrewOn")))
+    g.set("BrewOn", True)
+    fresh = g.op("LessEqual_DoubleDouble", A=g.get("Elapsed"), B=0)
+    g.set("BrewOffset", g.op("FMin", A=g.get("Elapsed"), B=g.op("Subtract_DoubleDouble", A=g.get("BrewSeconds"), B=0.5)))
+    g.set("BrewStarts", g.op("Add_IntInt", A=g.get("BrewStarts"), B=1))
+    g.run(me + ":LogSound", Label=g.op("SelectString", A="brew", B="brew-resume", bPickA=fresh), At=g.get("MachineSpot"))
+    voice = g.pure("GameplayStatics:SpawnSoundAtLocation", Sound=g.get("BrewSound"), Location=g.get("MachineSpot"),
+                   bAutoDestroy=True)
+    g.set("BrewVoice", voice)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("BrewVoice")))  # none without an audio device (-nosound)
+    g.run("AudioComponent:FadeIn", target=g.get("BrewVoice"),
+          FadeInDuration=g.op("SelectFloat", A=0, B=coffee_audio.BREW_RAMP, bPickA=fresh), FadeVolumeLevel=1.0,
+          StartTime=g.get("BrewOffset"), FadeCurve="Linear")
+    g = g.fork(idle, 700)
+    g.branch(g.get("BrewOn"))
+    g.set("BrewOn", False)
+    g.run(me + ":LogSound", Label="brew-stop", At=g.get("MachineSpot"))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("BrewVoice")))
+    g.run("AudioComponent:FadeOut", target=g.get("BrewVoice"), FadeOutDuration=coffee_audio.STOP_FADE,
+          FadeVolumeLevel=0.0, FadeCurve="Linear")
+    g.step(g.g.add_set_member_variable_node("BrewVoice"))  # cleared: the faded voice destroys itself
+
+
+def sound(g, me, name, label, at, play=None):
+    """One of the coffee's one-shots at `at` (only when `play`, a bool pin, if given)."""
+    if play is None:
+        g.run(me + ":Sound", Sound=g.get(SOUNDS[name]), Label=label, At=at)
+    else:
+        g.run(me + ":SoundIf", Play=play, Sound=g.get(SOUNDS[name]), Label=label, At=at)
 
 
 def cup_visual(g, index, liquid):
@@ -152,6 +233,7 @@ def machine_use(g, hit, jug, scoop, me):
     tank = g.branch(g.op("EqualEqual_ObjectObject", A=hit, B=g.get("MachineBox")))
     not_jug = g.branch(jug)
     poured = g.pure(me + ":PourWater", result="Changed")
+    sound(g, me, "Pour", "pour", location(g, g.get("TankWaterMesh")), poured)  # Moccamaster.pourWater
     g.run(me + ":SaveCoffee")
     g.run(me + ":UpdateCoffee")
     g.ret(Used=poured)
@@ -159,6 +241,7 @@ def machine_use(g, hit, jug, scoop, me):
     no_grounds = add.branch(scoop)
     add.fork(no_grounds, 900).ret(Used=False)
     added = add.pure(me + ":AddGrounds", result="Changed")
+    sound(add, me, "Scoop", "scoop", location(add, add.get("FilterGrounds")), added)  # Moccamaster.addScoop
     add.run(me + ":SaveCoffee")
     add.run(me + ":UpdateCoffee")
     add.ret(Used=added)
@@ -187,6 +270,7 @@ def use_coffee(bp, tap_class):
     g.ret(Used=True)
     g = g.fork(filling, 750)
     changed = g.pure(me + ":FillJug", result="Changed", TapRunning=running)
+    sound(g, me, "Click", "click-fill", g.get("MachineSpot"), changed)  # Moccamaster.fillJug: at the brewer, as the web
     g.run(me + ":SaveCoffee")
     g.run(me + ":UpdateCoffee")
     g.ret(Used=changed)
@@ -194,6 +278,7 @@ def use_coffee(bp, tap_class):
     g = g.fork(fill, 850)
     g = machine_use(g, hit, jug, scoop, me)
     switch = g.branch(g.op("EqualEqual_ObjectObject", A=hit, B=g.get("SwitchBox")))
+    sound(g, me, "Click", "click-switch", g.get("MachineSpot"))  # toggle(): also when it refuses (no water, coffee or mains)
     g.run(me + ":ToggleBrew", Powered=powered(g), JugAtHome=at_home(g, g.get("Jug"), g.get("JugHome")))
     g.run(me + ":SaveCoffee")
     g.run(me + ":UpdateCoffee")
@@ -202,6 +287,7 @@ def use_coffee(bp, tap_class):
     g = g.fork(switch, 1750)
     cabinet = g.branch(g.op("EqualEqual_ObjectObject", A=hit, B=g.get("CabinetBox")))
     g.set("CabinetOpen", g.op("Not_PreBool", A=g.get("CabinetOpen")))
+    sound(g, me, "Click", "click-cupboard", location(g, g.get("CabinetDoor")))  # cups.js: the wall cabinet's door
     angle = g.op("SelectFloat", A=g.get("DoorYaw"), B=0, bPickA=g.get("CabinetOpen"))
     g.run("Actor:K2_SetActorRotation", target=g.get("CabinetDoor"),
           NewRotation=g.op("MakeRotator", Roll=0, Pitch=0, Yaw=angle), bTeleportPhysics=False)
@@ -215,9 +301,13 @@ def use_coffee(bp, tap_class):
     allowed = g.branch(g.op("BooleanOR", A=hands_free, B=scoop))
     g.fork(allowed, 2750).ret(Used=False)
     full = g.branch(g.get("ScoopFull"))
+    jar_at = location(g, g.pure("Actor:GetAttachParentActor", target=g.get("JarBox")))
+    sound(g, me, "Click", "click-jar", jar_at, scoop)  # CoffeeJar.press: a full scoop hung back
     g.ret(Used=False, PutBack=scoop)
     refill = g.fork(full, 2950)
     refill.run(me + ":FillScoop")
+    sound(refill, me, "ScoopFill", "scoop-fill", location(refill, refill.pure("Actor:GetAttachParentActor",
+                                                                             target=refill.get("JarBox"))))
     refill.run(me + ":SaveCoffee")
     refill.run(me + ":UpdateCoffee")
     refill.ret(Used=scoop, GrabOverride=refill.get("ScoopBox"))
@@ -234,6 +324,9 @@ def use_coffee(bp, tap_class):
     carrying_jug = g.branch(g.op("BooleanAND", A=jug, B=g.op("Not_PreBool", A=home)))
     g.fork(carrying_jug, 3800).ret(Used=False)
     filled = g.run(me + ":ServeCoffee", CupFill=g.item(g.get("CupAmounts"), index))
+    served = pp.out(filled, "Changed")
+    sound(g, me, "Pour", "pour-cup", location(g, cup), served)  # Cup.pourFrom(jug); too little in the jug: a click
+    sound(g, me, "Click", "click-cup", location(g, cup), g.op("Not_PreBool", A=served))
     g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("CupAmounts"), Index=index, Item=pp.out(filled, "Fill"), bSizeToFit=False)
     g.run(me + ":SaveCoffee")
     cup_visual(g, index, g.item(g.get("CupLiquids"), index))
@@ -243,7 +336,8 @@ def use_coffee(bp, tap_class):
 
 def build_blueprint(spec):
     assets, bp_lib = pp.ASSETS, pp.BP
-    sources = (Path(__file__), Path(coffee_brew.__file__), Path(coffee_save.__file__), Path(pp.__file__))
+    sources = (Path(__file__), Path(coffee_audio.__file__), Path(coffee_brew.__file__), Path(coffee_save.__file__),
+               Path(pp.__file__))
     code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
     dimensions = [spec["jug"]["height"], spec["machine"]["tank"]["height"]]
     signature = hashlib.sha256(code + json.dumps(dimensions).encode()).hexdigest()
@@ -264,12 +358,13 @@ def build_blueprint(spec):
         bp = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Blueprint, factory)
     if not bp:
         raise RuntimeError("Could not build " + PATH)
-    variables = dict(VARIABLES)
+    variables = {**VARIABLES, **AUDIO}
     for mesh in ("JugCoffeeMesh", "JugWaterMesh", "TankWaterMesh"):
         variables[mesh + "AtFull"] = pp.VEC
         for axis in "XYZ":
             variables[mesh + "Scale" + axis] = pp.REAL
     pp.variables(bp, variables)
+    sound_functions(bp)
     coffee_brew.build(bp)
     coffee_save.build(bp)
     for name in (*variables, *coffee_brew.CONFIG):
@@ -290,6 +385,7 @@ def build_blueprint(spec):
     g.run(me + ":RestoreCupVisuals")
     tick = pp.event(g, bp, "Add Event|Event Tick", "ReceiveTick", 500)
     supply = powered(g)
+    g.run(me + ":SoundBrew", Powered=supply)
     g.branch(g.get("Brewing"))
     g.run(me + ":TickBrew", Delta=pp.out(tick, "DeltaSeconds"), Powered=powered(g),
           JugAtHome=at_home(g, g.get("Jug"), g.get("JugHome")))
@@ -396,6 +492,7 @@ def build_level(cls, spec):
                              (brewer, "FilterGrounds", machine["filter"]["grounds"])):
         component(actor, prop, id_).set_actor_hidden_in_game(True)
     cup_boxes, cup_liquids, cup_homes = [], [], []
+    waves = coffee_audio.build(PROJECT, float(spec["brewSeconds"]))
     for row in spec["cups"]:
         cup, grab = tool(row)
         liquid = by_id[row["liquid"]]
@@ -415,6 +512,8 @@ def build_level(cls, spec):
         "Scoop": scoop, "ScoopBox": scoop_box, "Jug": jug, "ScoopHome": u.Vector(*spec["scoop"]["position"]),
         "JugHome": u.Vector(*spec["jug"]["position"]), "CupBoxes": cup_boxes, "CupLiquids": cup_liquids,
         "CupHomes": cup_homes, "CupAmounts": [0.0] * len(cup_boxes),
+        "MachineSpot": u.Vector(*machine["position"]),
+        **{prop: waves[effect] for effect, prop in SOUNDS.items()},
     }.items():
         kitchen.set_editor_property(key, value)
     if not maps.save_map(world, LEVEL):

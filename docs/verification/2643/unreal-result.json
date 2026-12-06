@@ -1,0 +1,474 @@
+{
+ "source": "ec9f78b5b6b53d18c684309ec682f1d233eb1d86",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": [
+  {
+   "check": "an empty brewer's switch clicks and nothing starts",
+   "ok": true,
+   "heard": [
+    {
+     "sound": "click-switch",
+     "at": [
+      536.0,
+      140.0,
+      93.0
+     ],
+     "t": 0.988
+    }
+   ],
+   "want": [
+    [
+     "click-switch",
+     [
+      536.0,
+      140.0,
+      93.0
+     ]
+    ]
+   ]
+  },
+  {
+   "check": "no brew voice for a refused start",
+   "ok": true
+  },
+  {
+   "check": "the jug filled at the running tap clicks at the brewer",
+   "ok": true,
+   "heard": [
+    {
+     "sound": "click-fill",
+     "at": [
+      536.0,
+      140.0,
+      93.0
+     ],
+     "t": 2.947
+    }
+   ],
+   "want": [
+    [
+     "click-fill",
+     [
+      536.0,
+      140.0,
+      93.0
+     ]
+    ]
+   ]
+  },
+  {
+   "check": "the jug's water pours into the tank",
+   "ok": true,
+   "heard": [
+    {
+     "sound": "pour",
+     "at": [
+      547.0,
+      131.4,
+      98.0
+     ],
+     "t": 5.878
+    }
+   ],
+   "want": [
+    [
+     "pour",
+     [
+      547.0,
+      131.4,
+      98.0
+     ]
+    ]
+   ]
+  },
+  {
+   "check": "the scoop is filled at the jar",
+   "ok": true,
+   "heard": [
+    {
+     "sound": "scoop-fill",
+     "at": [
+      545.0,
+      164.0,
+      93.0
+     ],
+     "t": 7.862
+    }
+   ],
+   "want": [
+    [
+     "scoop-fill",
+     [
+      545.0,
+      164.0,
+      93.0
+     ]
+    ]
+   ]
+  },
+  {
+   "check": "into the filter, refilled, hung back",
+   "ok": true,
+   "heard": [
+    {
+     "sound": "scoop-fill",
+     "at": [
+      545.0,
+      164.0,
+      93.0
+     ],
+     "t": 7.862
+    },
+    {
+     "sound": "scoop",
+     "at": [
+      543.7,
+      145.8,
+      120.0
+     ],
+     "t": 8.835
+    },
+    {
+     "sound": "scoop-fill",
+     "at": [
+      545.0,
+      164.0,
+      93.0
+     ],
+     "t": 9.913
+    },
+    {
+     "sound": "click-jar",
+     "at": [
+      545.0,
+      164.0,
+      93.0
+     ],
+     "t": 10.908
+    }
+   ],
+   "want": [
+    [
+     "scoop-fill",
+     [
+      545.0,
+      164.0,
+      93.0
+     ]
+    ],
+    [
+     "scoop",
+     [
+      543.7,
+      145.8,
+      120.0
+     ]
+    ],
+    [
+     "scoop-fill",
+     [
+      545.0,
+      164.0,
+      93.0
+     ]
+    ],
+    [
+     "click-jar",
+     [
+      545.0,
+      164.0,
+      93.0
+     ]
+    ]
+   ]
+  },
+  {
+   "check": "one scoop in the filter, the scoop back home",
+   "ok": true
+  },
+  {
+   "check": "the switch clicks and the brew voice starts from the wave's start",
+   "ok": true,
+   "heard": [
+    {
+     "sound": "click-switch",
+     "at": [
+      536.0,
+      140.0,
+      93.0
+     ],
+     "t": 12.49
+    },
+    {
+     "sound": "brew",
+     "at": [
+      536.0,
+      140.0,
+      93.0
+     ],
+     "t": 12.49
+    }
+   ],
+   "offset": 0.0
+  },
+  {
+   "check": "a power cut fades the brew voice and pauses the pot",
+   "ok": true,
+   "heard": [
+    {
+     "sound": "brew-stop",
+     "at": [
+      536.0,
+      140.0,
+      93.0
+     ],
+     "t": 16.506
+    }
+   ]
+  },
+  {
+   "check": "the mains back resume the voice at the elapsed time",
+   "ok": true,
+   "heard": [
+    {
+     "sound": "brew-resume",
+     "at": [
+      536.0,
+      140.0,
+      93.0
+     ],
+     "t": 18.014
+    }
+   ],
+   "offset": 4.016831800341606,
+   "paused": 4.016831800341606
+  },
+  {
+   "check": "the restored pot's voice resumes at its saved time",
+   "ok": true,
+   "heard": [
+    {
+     "sound": "brew-resume",
+     "at": [
+      536.0,
+      140.0,
+      93.0
+     ],
+     "t": 0.4
+    }
+   ],
+   "offset": 6.563243206590414,
+   "savedElapsed": 6.543995708227158
+  },
+  {
+   "check": "the pot finishes with a click, the voice let go to play out, nothing restarts",
+   "ok": true,
+   "heard": [
+    {
+     "sound": "brew-resume",
+     "at": [
+      536.0,
+      140.0,
+      93.0
+     ],
+     "t": 0.4
+    },
+    {
+     "sound": "click-done",
+     "at": [
+      536.0,
+      140.0,
+      93.0
+     ],
+     "t": 11.438
+    }
+   ]
+  },
+  {
+   "check": "the cupboard door clicks",
+   "ok": true,
+   "heard": [
+    {
+     "sound": "click-cupboard",
+     "at": [
+      517.7,
+      110.0,
+      145.0
+     ],
+     "t": 14.087
+    }
+   ],
+   "want": [
+    [
+     "click-cupboard",
+     [
+      517.7,
+      110.0,
+      145.0
+     ]
+    ]
+   ]
+  },
+  {
+   "check": "cup on the worktop",
+   "ok": true
+  },
+  {
+   "check": "the jug pours into the cup, then the full cup only clicks",
+   "ok": true,
+   "heard": [
+    {
+     "sound": "pour-cup",
+     "at": [
+      520.0,
+      170.0,
+      93.1
+     ],
+     "t": 18.007
+    },
+    {
+     "sound": "click-cup",
+     "at": [
+      520.0,
+      170.0,
+      93.1
+     ],
+     "t": 19.018
+    }
+   ],
+   "want": [
+    [
+     "pour-cup",
+     [
+      520.0,
+      170.0,
+      93.1
+     ]
+    ],
+    [
+     "click-cup",
+     [
+      520.0,
+      170.0,
+      93.1
+     ]
+    ]
+   ]
+  },
+  {
+   "check": "serving amounts unchanged by the sounds",
+   "ok": true
+  }
+ ],
+ "brewSeconds": 18,
+ "takes": {
+  "brew_pause": {
+   "recordStart": 11.8549,
+   "start": 12.49,
+   "cut": 16.4943,
+   "resume": 18.014,
+   "offsetResume": 4.0168,
+   "end": 20.5321
+  },
+  "brew_restart": {
+   "recordStart": 0.8,
+   "resume": 0.4,
+   "offsetResume": 6.5632,
+   "done": 11.4378
+  }
+ },
+ "places": {
+  "machine": [
+   536.0,
+   140.0,
+   93.0
+  ],
+  "jar": [
+   545.0,
+   164.0,
+   93.0
+  ],
+  "tank": [
+   547.0,
+   131.4,
+   98.0
+  ],
+  "filter": [
+   543.7,
+   145.8,
+   120.0
+  ],
+  "cupboard": [
+   517.7,
+   110.0,
+   145.0
+  ],
+  "listener": [
+   287.5,
+   -1200.0,
+   163.2
+  ],
+  "listenerBrew": [
+   430.0,
+   129.4,
+   162.0
+  ]
+ },
+ "pictures": {
+  "brewing.png": [
+   1280,
+   720
+  ],
+  "served.png": [
+   1280,
+   720
+  ]
+ },
+ "heard": [
+  {
+   "sound": "brew-resume",
+   "at": [
+    536.0,
+    140.0,
+    93.0
+   ],
+   "t": 0.4
+  },
+  {
+   "sound": "click-done",
+   "at": [
+    536.0,
+    140.0,
+    93.0
+   ],
+   "t": 11.438
+  },
+  {
+   "sound": "click-cupboard",
+   "at": [
+    517.7,
+    110.0,
+    145.0
+   ],
+   "t": 14.087
+  },
+  {
+   "sound": "pour-cup",
+   "at": [
+    520.0,
+    170.0,
+    93.1
+   ],
+   "t": 18.007
+  },
+  {
+   "sound": "click-cup",
+   "at": [
+    520.0,
+    170.0,
+    93.1
+   ],
+   "t": 19.018
+  }
+ ]
+}

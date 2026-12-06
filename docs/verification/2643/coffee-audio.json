@@ -1,0 +1,234 @@
+{
+ "transcription": {
+  "click": {
+   "sha256": "40bf9442e158712891583b78ce89271bdfbec4c3b64a52d4213c0e1439e00261",
+   "ok": true
+  },
+  "pour": {
+   "sha256": "875f8ebf2f3837c79acb4dc46cc3909804cda1a0cdf63354366ccc8b8e3790d6",
+   "ok": true
+  },
+  "scoop": {
+   "sha256": "4cd87e75c507044881f1d099db71c353b8caab749f18aff932b6b930ecfa0428",
+   "ok": true
+  },
+  "brew": {
+   "sha256": "db84bddc0fe125377855bb5076c82107e79296e6816ace3cb67babe0c9d00f50",
+   "ok": true
+  }
+ },
+ "oneShots": {
+  "click": {
+   "web": {
+    "rmsDb": -28.53,
+    "peakDb": -10.07,
+    "lengthS": 0.015,
+    "centroidHz": 12665.2,
+    "peakHz": 11025.0
+   },
+   "baked": {
+    "rmsDb": -28.88,
+    "peakDb": -12.37,
+    "lengthS": 0.015,
+    "centroidHz": 11845.2,
+    "peakHz": 2150.0
+   },
+   "envelopeCorrelation": 0.9996,
+   "mixerWaveformMatch": 0.7939,
+   "mixer": {
+    "rmsDb": -30.7,
+    "peakDb": -12.9,
+    "lengthS": 0.04,
+    "centroidHz": 8204.1,
+    "peakHz": 14775.0
+   },
+   "mixerPeakOffsetDb": -0.53,
+   "mixerEnvelopeCorrelation": 1.0,
+   "mixerTailS": 0.025,
+   "ok": true
+  },
+  "pour": {
+   "web": {
+    "rmsDb": -45.39,
+    "peakDb": -28.24,
+    "lengthS": 0.96,
+    "centroidHz": 1123.7,
+    "peakHz": 520.8
+   },
+   "baked": {
+    "rmsDb": -45.36,
+    "peakDb": -26.7,
+    "lengthS": 0.955,
+    "centroidHz": 1109.5,
+    "peakHz": 517.6
+   },
+   "envelopeCorrelation": 0.9984,
+   "mixerWaveformMatch": 0.9975,
+   "mixer": {
+    "rmsDb": -45.33,
+    "peakDb": -26.9,
+    "lengthS": 1.25,
+    "centroidHz": 998.3,
+    "peakHz": 516.8
+   },
+   "mixerPeakOffsetDb": -0.2,
+   "mixerEnvelopeCorrelation": 0.9997,
+   "mixerTailS": 0.295,
+   "ok": true
+  },
+  "scoop": {
+   "web": {
+    "rmsDb": -49.83,
+    "peakDb": -30.89,
+    "lengthS": 0.44,
+    "centroidHz": 6147.1,
+    "peakHz": 2806.0
+   },
+   "baked": {
+    "rmsDb": -49.15,
+    "peakDb": -30.06,
+    "lengthS": 0.44,
+    "centroidHz": 8037.3,
+    "peakHz": 2662.0
+   },
+   "envelopeCorrelation": 0.8287,
+   "webDraws": {
+    "count": 16,
+    "rmsDb": [
+     -49.8,
+     -48.9
+    ],
+    "centroidHz": [
+     5371.1,
+     9798.0
+    ],
+    "lengthS": [
+     0.37,
+     0.46
+    ],
+    "leaveOneOutCorrelation": [
+     0.4835,
+     0.7003
+    ],
+    "meanEnvelopeCorrelation": 0.6889
+   },
+   "mixerWaveformMatch": 0.9629,
+   "mixer": {
+    "rmsDb": -49.49,
+    "peakDb": -29.81,
+    "lengthS": 0.5,
+    "centroidHz": 4632.4,
+    "peakHz": 114.0
+   },
+   "mixerPeakOffsetDb": 0.25,
+   "mixerEnvelopeCorrelation": 0.9916,
+   "mixerTailS": 0.06,
+   "ok": true
+  },
+  "scoop_fill": {
+   "web": {
+    "rmsDb": -48.61,
+    "peakDb": -31.33,
+    "lengthS": 0.205,
+    "centroidHz": 7460.4,
+    "peakHz": 2773.3
+   },
+   "baked": {
+    "rmsDb": -48.22,
+    "peakDb": -27.95,
+    "lengthS": 0.255,
+    "centroidHz": 9224.2,
+    "peakHz": 2783.3
+   },
+   "envelopeCorrelation": 0.8634,
+   "webDraws": {
+    "count": 16,
+    "rmsDb": [
+     -49.33,
+     -47.98
+    ],
+    "centroidHz": [
+     7135.6,
+     9883.3
+    ],
+    "lengthS": [
+     0.185,
+     0.26
+    ],
+    "leaveOneOutCorrelation": [
+     0.4386,
+     0.805
+    ],
+    "meanEnvelopeCorrelation": 0.7352
+   },
+   "mixerWaveformMatch": 0.9649,
+   "mixer": {
+    "rmsDb": -48.87,
+    "peakDb": -27.7,
+    "lengthS": 0.3,
+    "centroidHz": 4999.9,
+    "peakHz": 133.3
+   },
+   "mixerPeakOffsetDb": 0.25,
+   "mixerEnvelopeCorrelation": 0.9834,
+   "mixerTailS": 0.045,
+   "ok": true
+  }
+ },
+ "brew": {
+  "web": {
+   "rmsDb": -39.6,
+   "peakDb": -20.59,
+   "lengthS": 17.935,
+   "centroidHz": 613.1,
+   "peakHz": 811.0
+  },
+  "baked": {
+   "rmsDb": -39.55,
+   "peakDb": -21.39,
+   "lengthS": 17.94,
+   "centroidHz": 610.6,
+   "peakHz": 971.0
+  },
+  "envelopeCorrelation": 0.9446
+ },
+ "pause": {
+  "timeline": {
+   "cut": 4.004299999999999,
+   "resume": 5.523999999999999,
+   "end": 8.0421,
+   "offset": 4.0168
+  },
+  "envelopeCorrelation": 0.9754,
+  "webDb": {
+   "brewing": -39.14,
+   "off": -140.0,
+   "resumed": -39.12
+  },
+  "modelDb": {
+   "brewing": -38.91,
+   "off": -140.0,
+   "resumed": -38.94
+  },
+  "mixerShiftS": 0.06,
+  "mixerEnvelopeCorrelation": 0.9359,
+  "mixerDb": {
+   "brewing": -43.17,
+   "off": -65.89,
+   "resumed": -43.14
+  },
+  "mixerFloorDb": -65.88,
+  "mixerOffOverFloorDb": -0.01,
+  "mixerOffUnderBrewingDb": -22.72,
+  "mixerResumedVsBrewingDb": 0.03
+ },
+ "restart": {
+  "offsetResume": 6.5632,
+  "doneS": 10.638,
+  "beforeEndDb": -43.06,
+  "lastHalfSecondDb": -43.4,
+  "afterDoneDb": -58.13,
+  "settledDb": -65.21
+ },
+ "problems": []
+}

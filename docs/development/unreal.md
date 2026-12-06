@@ -2334,6 +2334,22 @@ every lift at its start stop again. The web shares no lift state between players
 `test_lift_save` (three PIE sessions on `L_Lunden`): Hus A called to the top, Hus B stopped half way, the restart, the
 reset ([docs/verification/2599/](../verification/2599/README.md)).
 
+**Coffee sounds (#2643).** `coffee_audio.py` bakes `src/audio.js`'s `sfx.click`, `pour` (1.2 s), `scoop` (into the
+filter, 0.45 s, and `fill` at the jar, 0.25 s) and `sfx.brew(pos, brewSeconds)` (the whole 18 s pot with its 1.5 s rise
+and fall) into mono waves under `/Game/Lunden/Generated/Kitchen/CoffeeAudio` (Effects class, `ATT_LundenStorage`).
+`TRANSCRIBED` holds the SHA-256 of the four web bodies; `tests/coffee-audio-compare.py` fails when they change. The scoop's
+ten random grains are one fixed draw (seeds chosen inside the spread of 16 web draws). `BP_LundenCoffee` plays them where
+`src/coffee.js`/`src/cups.js` do: the switch click (also a refused start), the jug filled at the tap (a click at the
+brewer), the pour at the tank, the scoop at the filter, `scoop-fill`/the hung-back click at the jar, the cupboard door,
+the jug into a cup (a pour, or a click when the cup is full) and the click when the pot is done. `SoundBrew` (each tick)
+starts the brew voice at the machine: a fresh pot from the wave's start; mains back or a restored save from `Elapsed`
+with the web's new `sfx.brew`'s 1.5 s ramp as a fade-in; switching off or a power cut fades it over 0.3 s (`stop()`), a
+finished pot lets it play out (`update()` drops it without `stop()`). Each sound is logged in `Heard`/`HeardAt`/`HeardTime`
+(last 200). `test_coffee_audio` (silent live mixer) checks the order and places, records the brew with a power pause and
+the restored pot from the main submix; `tests/coffee-audio-browser.cjs` renders the web's own functions offline with the
+same timeline ([docs/verification/2643/](../verification/2643/README.md)). The cup's steam and the scoop's dust puff are
+not ported yet (#2875).
+
 **Level.** `/Game/Lunden/Generated/Interaction/Level_l1007_interaction` is a copy of the importer's `Level_l1007`
 where each door leaf and sash hangs on its interactable at the hinge/pivot with a blocking box (closed doors block
 now), and the switches and taps have small use boxes. It is generated, not versioned, and since #2285 it replaces

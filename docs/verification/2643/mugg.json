@@ -1,0 +1,17 @@
+{
+ "issueComment": "Lundens mugg: coffee-cup-2-1-material base colour, bounded Chromium export vs the official full export",
+ "official": {"run": 47308635339, "artifact": "unreal-export-689731bcca676f2f", "file": "l1007-coffee.glb",
+              "sha256": "eb9b309ac892dafbd17561d4c38f61b9b13e19f9c21c7f1ebd579f179bb51fb5"},
+ "unrealImport": {"file": "unreal/Lunden/Import/l1007-coffee.glb", "exportSourceCommit": "ec9f78b5b6b53d18c684309ec682f1d233eb1d86",
+                  "sha256": "eb9b309ac892dafbd17561d4c38f61b9b13e19f9c21c7f1ebd579f179bb51fb5", "sameAsOfficial": true},
+ "localBounded": {"command": "tools/browsertest.sh node tools/unreal-engine/export-world.mjs --zones l1007 --out <dir>",
+                  "sourceCommit": "6fb5e64b65219de99f14ae7bb2685dee27e8de5f", "machine": "WSL2 Ubuntu, Playwright Chromium",
+                  "sha256": "0df9d2817d09a3afc591f11ef611aa48d88b9f87aae2d9896846f07c2dc08ea6"},
+ "baseColourDifferingPixels": {"official_vs_unrealImport": {"coffee-cup-1-1-material": 0, "coffee-cup-2-1-material": 0,
+                                 "coffee-cup-3-1-material": 0, "coffee-jar-1-material": 0, "coffee-jar-lid-1-material": 0},
+                               "official_vs_localBounded": {"coffee-cup-1-1-material": 0, "coffee-cup-2-1-material": 2232,
+                                 "coffee-cup-3-1-material": 0, "coffee-jar-1-material": 0, "coffee-jar-lid-1-material": 0}},
+ "differingRegion": {"x": [283, 485], "y": [42, 61], "of": [512, 192]},
+ "cause": "src/cups.js draws the text 'Lunden L1007' with the generic 'bold 26px sans-serif'; each machine resolves it to its own installed font (wider locally), so the text's pixels differ. The house, the arrow, alpha and geometry are identical.",
+ "picture": "mugg.png: official label, local bounded label, differing pixels in red"
+}
