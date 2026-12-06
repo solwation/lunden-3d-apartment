@@ -2,7 +2,7 @@
 // Writes unreal/Lunden/THIRD_PARTY_NOTICES.md from the web's own attribution files, so the two cannot drift:
 // music/CREDITS.md (CC BY 4.0, verbatim), data/fonts/README.md + Kalam-OFL.txt (SIL OFL 1.1, verbatim), the
 // terrain licence string in data/elevation.json (Copernicus DEM), Lantmäteriet's elevation points (CC BY 4.0, via
-// kart-api.se; docs/references/elevation-hoje-a/) and OpenStreetMap (ODbL) for the mapped site, and the statement in
+// kart-api.se; docs/references/elevation-hoje-a/) OpenStreetMap (ODbL) for the mapped site, Open-Meteo's weather data (CC BY 4.0, #2608), and the statement in
 // models/ATTRIBUTION.md that every model is project-authored, and the owner's pictures in textures/ (#2289, PICTURES). --check exits 1 when the committed file is out of date.
 // Packaging (#2248) copies the file next to the game executable. Add a section here for every new third-party source.
 import fs from 'node:fs';
@@ -73,6 +73,12 @@ RH 2000) via the kart-api.se point API: © Lantmäteriet, licensed under CC BY 4
 Building footprints, roads, paths and other site geometry (\`SITE\` in \`src/config.js\`, snapshots in
 \`docs/references/\`) are derived from OpenStreetMap data: © OpenStreetMap contributors, available under the Open
 Database License (ODbL) 1.0 (https://www.openstreetmap.org/copyright).
+
+## Weather data: Open-Meteo
+
+The real weather (#2608: the launcher fetches the site's hourly weather for the game, as the web does, #674) is
+weather data by Open-Meteo.com (https://open-meteo.com/), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/); only the site's coordinates and the dates are sent.
 
 ## Pictures in the apartment (\`textures/\`)
 

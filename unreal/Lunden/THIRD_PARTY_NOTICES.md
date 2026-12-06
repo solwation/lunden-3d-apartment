@@ -171,6 +171,12 @@ Building footprints, roads, paths and other site geometry (`SITE` in `src/config
 `docs/references/`) are derived from OpenStreetMap data: © OpenStreetMap contributors, available under the Open
 Database License (ODbL) 1.0 (https://www.openstreetmap.org/copyright).
 
+## Weather data: Open-Meteo
+
+The real weather (#2608: the launcher fetches the site's hourly weather for the game, as the web does, #674) is
+weather data by Open-Meteo.com (https://open-meteo.com/), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/); only the site's coordinates and the dates are sent.
+
 ## Pictures in the apartment (`textures/`)
 
 The pictures on L1007's walls and the cat's photo frame are the apartment owner's own photographs of the family's

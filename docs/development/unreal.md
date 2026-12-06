@@ -1595,8 +1595,31 @@ sky's brightness and the locked exposure.
   sample is drawn only in front of the opaque scene, above the garage deck's soffit and outside four boxes round
   Hus L (which holds L1007) and Hus A/B/C, taken from the export's measurement rays: so it rains outside and through
   windows, not in the rooms or under the portik. Wet outdoor surfaces darken and catch a faint sky sheen in the same
-  pass (a simple form of `src/wetground.js` and `src/wetsurface.js`; no puddles or ripples). Not ported: real weather
-  (Open-Meteo), the seeded shower calendar, separate hail-particle visuals, snow cover and frost.
+  pass (a simple form of `src/wetground.js` and `src/wetsurface.js`; no puddles or ripples). Not ported: the seeded
+  shower calendar, separate hail-particle visuals, snow cover and frost. `WeatherOvercast` (default −1) is the real
+  hour's cloud cover: −1 keeps `max(Rain, 0.7 × Snow)`, otherwise the sky's overcast is it (× 0.7 under snow) and the
+  lamps' dusk uses it unscaled, as `weather.js`/`main.js` do with `weather.overcast`.
+- **Real weather (#2608).** The web's Open-Meteo weather (`src/realweather.js`, #674/#2117) reaches the game through the
+  launcher, because Epic's stock UnrealGame runtime has neither the HttpBlueprint nor the JsonBlueprintUtilities plugin
+  (enabling them would make UAT build a native target and break the stock-runtime pin). `unreal/Launcher/WeatherBridge.cs`
+  sends exactly the web's request (the site's coordinates to three decimals, the dates, the hourly fields, `ms` wind and
+  the time zone; no cookie, referrer or own User-Agent), ports `parseMonth`, `hourState` and the wind vector, keeps the
+  web's v2 month cache (`pack`/`unpack`, 3 h for a running month, for good once it is over, 12 months) under
+  `<profile>\Weather\Months`, refreshes every 5 minutes and writes `weather.csv` (key `W<yyyyMMddHH>`: the hour and
+  the next hour of `RealWeather.at`, with their winds) into the directory passed as `-LundenWeatherBridge=`; it also runs
+  `--offline` from the cache. `build_real_weather.py` places `Generated/RealWeather/BP_LundenRealWeather` on the
+  always-loaded Interaction level: it re-reads the table every minute and, ticking before the sky, blends the sky's hour
+  like `RealWeather.at` and writes `Rain` (rain or hail), `Snow`, `Hail`, `Storm`, `WeatherOvercast` and, when the hour
+  has wind, `WindSpeed`/`WindFromDeg`; `Temperature` stays on the actor for snow cover/frost (#2609, #2610). Without the
+  argument, the file or a row for the hour the sky keeps its own weather (an hour without data after real hours clears it
+  once); a manual `Toggle*` hands the weather back for the rest of the visit. Not ported: the web's seeded fallback calendar
+  (the fallback is the sky's own manual weather), the 15 s ease between sources and the fog/valley mist code.
+  Checks: `dotnet test unreal/Launcher.Tests --filter WeatherBridge` (the fixture month against the web's own answers in
+  `Fixtures/weather-2608/expected.json`, from `node tools/unreal-engine/tests/real-weather-fixture.mjs`; HTTP errors,
+  malformed bodies, no response and a restart from the cache; `LUNDEN_WEATHER_LIVE=1` adds one live request) and
+  `run-python.ps1 tools/unreal-engine/tests/real_weather_check.py` (the Blueprint on the same table, the sky and the
+  weather collection's `Overcast`, and the fallbacks); the formula is also covered offline by
+  `tests/test_sky_weather_source.py`.
   Rain/hail/thunder sound is implemented by G09; the manual storm flash and source envelope are verified in#2439.
   Extra sky flash colour outside the complete Neutral inverse's finite domain retains the legacy sky;
   the diffuse environment flash remains active there through `WindowAmbientFill`.
@@ -2710,6 +2733,10 @@ dotnet publish unreal/Launcher -c Release -r win-x64 --self-contained true \
 ```
 
 A build without the public manifest key supports `--help` and declines updates.
+
+Besides the update and the players' bridge the launcher runs small local bridges for the game's lifetime: shared drawings,
+leaderboards, the changelog (`ChangelogBridge`) and the real weather (`WeatherBridge`, #2608, also offline from its
+cache; see [Lighting, sky and weather](#lighting-sky-and-weather-2283)).
 
 ### Publisher identity (#2277)
 
