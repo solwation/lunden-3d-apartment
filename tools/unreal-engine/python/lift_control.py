@@ -18,6 +18,16 @@ moving car passes a stop that is not its goal and the two-note chime when it arr
 the car's height, up or down after the last direction), and the drive's hum and whirr attached to the car while it
 drives under power, faded in over 0.6 s and out over 0.5 s, their pitch and level following the speed as move() does.
 Every one-shot is logged in Heard/HeardAt/HeardTime (the last 200) for test_lift_audio.
+
+#2599: each lift's state is kept in the active player's save as src/core.js Lift saveState/loadState keeps it in the
+web's home (keep.js part `lift`, lunden.playerWorld): the stop it stands at, its height, its goal and whether the doors
+are open, under `lift.<house>.at|height|target|open` in the save's additive real map KitchenValues (shared with coffee,
+watering and blinds; no migration). BeginPlay puts the car back as loadState does (height clamped to the shaft, an
+invalid stop or goal dropped, a car between stops without a goal sent to the nearest stop, open only at a stop, the
+doors fully open or shut) and a car saved on the way continues to its goal. The lift writes whenever its stop, goal or
+doors change and every CHECKPOINT seconds while it moves; not at EndPlay, so "Återställ hemmet" (#2625, ResetHome:
+lunden.playerWorld is not in RESET_KEEP) starts every lift at its start stop again. The web keeps no lit button over a
+reload and neither does this. Each client runs its own lifts (the web shares no lift state), so nothing goes to the room.
 """
 import hashlib
 from pathlib import Path
@@ -27,7 +37,7 @@ import lift_audio
 PATH = "/Game/Lunden/Generated/Interaction/BP_LundenLift"
 EVENT = "OnInteractableChanged"
 FUNCTIONS = ("Rescue", "Stand", "Arrive", "Drive", "Doors", "Panels", "Buttons", "InDoorway", "Lights", "Press", "Pressing",
-             "Show", "StepLift", "SoundDir", "SoundDoors", "SoundPass", "SoundArrive", "SoundHum", "SoundKeep")
+             "Show", "StepLift", "SoundDir", "SoundDoors", "SoundPass", "SoundArrive", "SoundHum", "SoundKeep", "RestoreLift", "SaveLift", "CheckpointLift")
 MPC = "/Game/Lunden/Lighting/MPC_LundenWeather.MPC_LundenWeather"
 WALL = 1.5      # cm, least half thickness of a blocking box (the car's panels are 3 cm)
 THIN, WIDE = 2.5, 8.0   # cm, least thickness and second dimension of a car node that blocks (not the handrail, lamp, mirror)
@@ -53,6 +63,13 @@ SIGNATURE = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n") +
 SOUNDS = ("ClickSound", "DoorSound", "ChimeUp", "ChimeDown", "TickUp", "TickDown", "HumSound", "WhirrSound")
 EAR = 110.0  # cm above the floor: liftpanel.js posAt() (the stop's floor + 1.1 m); the hum is 1 m up in the car (core.js)
 HEARD_MAX = 200
+# #2599: the saved state (BFL_LundenSave / SG_LundenSave of build_save.py)
+LIBRARY = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
+SAVE = "/Game/Lunden/Save/SG_LundenSave.SG_LundenSave_C"
+SAVE_MAP = "KitchenValues"
+MAP = "/Script/Engine.BlueprintMapLibrary:"
+KS = "KismetStringLibrary:"
+CHECKPOINT = 0.5    # s between saves while the car moves (*assumption*: the web writes the home only on leaving the page)
 
 
 def controller(door, listener):
@@ -89,7 +106,9 @@ def controller(door, listener):
              "Display": lib.get_object_reference_type(u.MaterialInstanceDynamic),
              "PrevOpen": pp.BOOL, "PrevAt": pp.INT, "PrevNear": pp.INT, "Dir": pp.REAL, "HumHz": pp.REAL, "WhirrGain": pp.REAL,
              "Hum": lib.get_object_reference_type(u.AudioComponent), "Whirr": lib.get_object_reference_type(u.AudioComponent),
-             "Heard": pp.array(pp.STRING), "HeardAt": pp.array(pp.VEC), "HeardTime": pp.array(pp.REAL)}
+             "Heard": pp.array(pp.STRING), "HeardAt": pp.array(pp.VEC), "HeardTime": pp.array(pp.REAL),
+             "SaveKey": pp.STRING, "Profile": pp.STRING, "SavedAt": pp.INT, "SavedTarget": pp.INT, "SavedOpen": pp.BOOL,
+             "NextSave": pp.REAL, "LiftLoaded": pp.BOOL}
     pp.variables(bp, {**fields, **state})
     for name in fields:
         lib.set_blueprint_variable_instance_editable(bp, name, True)
@@ -328,6 +347,7 @@ def controller(door, listener):
     g.fork(dark, 1200).run("KismetRenderingLibrary:ClearRenderTarget2D", TextureRenderTarget=g.get("Board"), ClearColor=BLACK)
 
     sound_functions(bp, me)  # (#2598: before StepLift, which calls them)
+    save_functions(bp, me)
 
     g, p = pp.function(bp, "StepLift", [("Elapsed", pp.REAL), ("Visitor", pp.BOOL), ("Mains", pp.BOOL)])
     g.set("Busy", p["Visitor"])
@@ -369,12 +389,15 @@ def controller(door, listener):
 
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
+    g.run(me + ":RestoreLift")  # #2599
+    snapshot(g)  # what is on disk now: nothing to write until it changes
     g.set("Dirty", True)
     g.set("WasPowered", True)
-    g.set("ShownHeight", g.get("Height"))
+    g.set("ShownHeight", -1e7)  # #2599: the first tick places the car and its doors, wherever the save put them
     g.set("PressAt", -1)
     g.set("Shown", -9)
     g.set("PrevAt", g.get("At"))
+    g.set("PrevOpen", g.get("Open"))
     g.set("PrevNear", -1)
     # #2597: the lift's indicator picture (drawIndicator's canvas), shared by the car's and the landings' indicators
     g.set("Board", g.pure("KismetRenderingLibrary:CreateRenderTarget2D", Width=BOARD_W, Height=BOARD_H, Format="RTF_RGBA8_SRGB",
@@ -404,11 +427,88 @@ def controller(door, listener):
     pp.link(ordered, pp.inp(busy, "execute"))
     step = g.run(me + ":StepLift", Elapsed=g.op("FMin", A=pp.out(tick, "DeltaSeconds"), B=0.1), Visitor=g.get("Busy"), Mains=g.get("Powered"))
     pp.link(absent, pp.inp(step, "execute"))
+    g.run(me + ":CheckpointLift")  # #2599
     pp.compiled(bp)
     assets.set_metadata_tag(bp, "Lunden.SpecHash", SIGNATURE)
     if not assets.save_loaded_asset(bp, only_if_is_dirty=False):
         raise RuntimeError("Could not save " + PATH)
     return bp.generated_class()
+
+
+def snapshot(g):
+    """#2599: the state SaveLift last wrote (CheckpointLift compares with it)."""
+    g.set("SavedAt", g.get("At"))
+    g.set("SavedTarget", g.get("Target"))
+    g.set("SavedOpen", g.get("Open"))
+
+
+def save_functions(bp, me):
+    """#2599: src/core.js Lift loadState (RestoreLift, from BeginPlay) and saveState (SaveLift, from CheckpointLift each
+    tick when the stop, the goal or the doors changed, and every CHECKPOINT seconds while the car moves)."""
+    import player_parts as pp
+
+    def key(g, name):
+        return g.pure(KS + "Concat_StrStr", A=g.get("SaveKey"), B="." + name)
+
+    def find(g, row, name):
+        return g.node_of(MAP + "Map_Find", TargetMap=row, Key=key(g, name))
+
+    def stop_or_none(g, number):
+        """A saved stop index: the stop when it is one of this lift's, else -1 (loadState's Number.isInteger test)."""
+        k = g.op("Round", A=number)
+        last = g.op("Subtract_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("Stops")), B=1)
+        ok = g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=k, B=0), B=g.op("LessEqual_IntInt", A=k, B=last))
+        return g.op("SelectInt", A=k, B=-1, bPickA=ok)
+
+    g, _ = pp.function(bp, "RestoreLift")
+    house = g.pure(KS + "Conv_NameToString", InName=g.get("House"))
+    g.set("SaveKey", g.pure(KS + "Replace", SourceString=house, From="lift-house:", To="lift."))
+    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
+    g.set("Profile", g.get("PlayerId", SAVE, saved))
+    g.set("LiftLoaded", True)
+    row = g.get(SAVE_MAP, SAVE, saved)
+    height = find(g, row, "height")
+    g.branch(pp.out(height, "ReturnValue"))  # nothing saved: the start stop the level was built with
+    last = g.op("Subtract_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("Stops")), B=1)
+    g.set("Height", g.op("FClamp", Value=pp.out(height, "Value"), Min=g.item(g.get("Stops"), 0), Max=g.item(g.get("Stops"), last)))
+    g.set("At", stop_or_none(g, pp.out(find(g, row, "at"), "Value")))
+    g.set("Target", stop_or_none(g, pp.out(find(g, row, "target"), "Value")))
+    opened = g.op("Greater_DoubleDouble", A=pp.out(find(g, row, "open"), "Value"), B=0.5)
+    g.set("Open", g.op("BooleanAND", A=opened, B=g.op("GreaterEqual_IntInt", A=g.get("At"), B=0)))
+    g.set("DoorOpen", g.op("SelectFloat", A=1, B=0, bPickA=g.get("Open")))
+    g.set("ShownDoor", -1)
+    g.set("WaitLeft", g.get("Wait"))
+    g.set("V", 0)
+    g.set("LitStop", -1)  # the web's panel keeps no lit button over a reload
+    # between stops without a goal: the nearest stop becomes the goal (loadState)
+    g.branch(g.op("BooleanAND", A=g.op("Less_IntInt", A=g.get("At"), B=0), B=g.op("Less_IntInt", A=g.get("Target"), B=0)))
+    g.set("Target", 0)
+    index, _ = g.count(1, last)
+    off = lambda k: g.op("Abs", A=g.op("Subtract_DoubleDouble", A=g.item(g.get("Stops"), k), B=g.get("Height")))
+    g.branch(g.op("Less_DoubleDouble", A=off(index), B=off(g.get("Target"))))
+    g.set("Target", index)
+
+    g, _ = pp.function(bp, "SaveLift")
+    g.branch(g.get("LiftLoaded"))
+    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
+    g.branch(g.pure(KS + "EqualEqual_StrStr", A=g.get("PlayerId", SAVE, saved), B=g.get("Profile")))  # (another player's save)
+    for name, number in (("height", g.get("Height")), ("at", g.op("Conv_IntToDouble", InInt=g.get("At"))),
+                         ("target", g.op("Conv_IntToDouble", InInt=g.get("Target"))),
+                         ("open", g.op("SelectFloat", A=1, B=0, bPickA=g.get("Open")))):
+        g.run(MAP + "Map_Add", TargetMap=g.get(SAVE_MAP, SAVE, saved), Key=key(g, name), Value=number)
+    g.run(LIBRARY + ":WriteSave", Save=saved)
+
+    g, _ = pp.function(bp, "CheckpointLift")
+    changed = g.op("BooleanOR", A=g.op("NotEqual_IntInt", A=g.get("At"), B=g.get("SavedAt")),
+                   B=g.op("BooleanOR", A=g.op("NotEqual_IntInt", A=g.get("Target"), B=g.get("SavedTarget")),
+                          B=g.op("NotEqual_BoolBool", A=g.get("Open"), B=g.get("SavedOpen"))))
+    elapsed = g.pure("GameplayStatics:GetTimeSeconds")
+    due = g.op("BooleanAND", A=g.op("Less_IntInt", A=g.get("At"), B=0),
+               B=g.op("GreaterEqual_DoubleDouble", A=elapsed, B=g.get("NextSave")))
+    g.branch(g.op("BooleanOR", A=changed, B=due))
+    g.set("NextSave", g.op("Add_DoubleDouble", A=elapsed, B=CHECKPOINT))
+    snapshot(g)
+    g.run(me + ":SaveLift")
 
 
 def play(g, sound, label, location):

@@ -1,0 +1,184 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "fresh": {
+  "l": {
+   "at": 1,
+   "target": -1,
+   "height": 0.0,
+   "carZ": 0.0,
+   "doors": 0.0
+  },
+  "a": {
+   "at": 1,
+   "target": -1,
+   "height": 0.0,
+   "carZ": 0.0,
+   "doors": 0.0
+  },
+  "b": {
+   "at": 1,
+   "target": -1,
+   "height": 0.0,
+   "carZ": 0.0,
+   "doors": 0.0
+  },
+  "c": {
+   "at": 1,
+   "target": -1,
+   "height": 0.0,
+   "carZ": 0.0,
+   "doors": 0.0
+  }
+ },
+ "diskFresh": {},
+ "left": {
+  "l": {
+   "at": 1,
+   "target": -1,
+   "height": 0.0,
+   "carZ": 0.0,
+   "doors": 0.0
+  },
+  "a": {
+   "at": 4,
+   "target": -1,
+   "height": 900.0,
+   "carZ": 900.0,
+   "doors": 0.66
+  },
+  "b": {
+   "at": -1,
+   "target": 3,
+   "height": 393.5,
+   "carZ": 393.5,
+   "doors": 0.0
+  },
+  "c": {
+   "at": 1,
+   "target": -1,
+   "height": 0.0,
+   "carZ": 0.0,
+   "doors": 0.0
+  }
+ },
+ "disk": {
+  "lift.a.height": 900.0,
+  "lift.a.at": 4.0,
+  "lift.a.target": -1.0,
+  "lift.a.open": 0.0,
+  "lift.b.height": 386.08,
+  "lift.b.at": -1.0,
+  "lift.b.target": 3.0,
+  "lift.b.open": 0.0
+ },
+ "restart": {
+  "l": {
+   "at": 1,
+   "target": -1,
+   "height": 0.0,
+   "carZ": 0.0,
+   "doors": 0.0
+  },
+  "a": {
+   "at": 4,
+   "target": -1,
+   "height": 900.0,
+   "carZ": 900.0,
+   "doors": 0.0
+  },
+  "b": {
+   "at": -1,
+   "target": 3,
+   "height": 387.9,
+   "carZ": 387.9,
+   "doors": 0.0
+  },
+  "c": {
+   "at": 1,
+   "target": -1,
+   "height": 0.0,
+   "carZ": 0.0,
+   "doors": 0.0
+  }
+ },
+ "restartPlaced": {
+  "l": {
+   "at": 1,
+   "target": -1,
+   "height": 0.0,
+   "carZ": 0.0,
+   "doors": 0.0
+  },
+  "a": {
+   "at": 4,
+   "target": -1,
+   "height": 900.0,
+   "carZ": 900.0,
+   "doors": 0.0
+  },
+  "b": {
+   "at": -1,
+   "target": 3,
+   "height": 393.9,
+   "carZ": 393.9,
+   "doors": 0.0
+  },
+  "c": {
+   "at": 1,
+   "target": -1,
+   "height": 0.0,
+   "carZ": 0.0,
+   "doors": 0.0
+  }
+ },
+ "aCalledAtTop": {
+  "noRide": true,
+  "at": 4,
+  "target": -1,
+  "height": 900.0,
+  "carZ": 900.0,
+  "doors": 1.0
+ },
+ "bArrived": {
+  "ok": true,
+  "seconds": 6.8,
+  "at": 3,
+  "target": -1,
+  "height": 600.0,
+  "carZ": 600.0,
+  "doors": 1.0
+ },
+ "resetOk": true,
+ "diskAfterReset": {},
+ "afterReset": {
+  "l": {
+   "at": 1,
+   "target": -1,
+   "height": 0.0,
+   "carZ": 0.0,
+   "doors": 0.0
+  },
+  "a": {
+   "at": 1,
+   "target": -1,
+   "height": 0.0,
+   "carZ": 0.0,
+   "doors": 0.0
+  },
+  "b": {
+   "at": 1,
+   "target": -1,
+   "height": 0.0,
+   "carZ": 0.0,
+   "doors": 0.0
+  },
+  "c": {
+   "at": 1,
+   "target": -1,
+   "height": 0.0,
+   "carZ": 0.0,
+   "doors": 0.0
+  }
+ },
+ "problems": []
+}

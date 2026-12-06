@@ -1965,8 +1965,7 @@ moves, a direction triangle into one render target per lift whenever that change
 exported meshes take `M_LundenLiftDisplay` with that target. The plates (`darkPlate` 0.3) and the car lamp (0x2a2a28 /
 0xfffcf0) dim through their exported power-cut share on the unlit label master; the import stamp records each zone's
 shares below 1 (`labelPower`), so a changed share alone re-imports the zone. `test_lift_panels` presses a call button
-and renders `docs/verification/2597/views.json` (the web halves: `capture-web.cjs` there). Not ported: the saved
-position (#2599).
+and renders `docs/verification/2597/views.json` (the web halves: `capture-web.cjs` there).
 
 **Lift sounds (#2598).** `lift_audio.py` bakes `src/audio.js`'s lift sounds into mono waves under
 `/Game/Lunden/Generated/Interaction/LiftAudio` (Effects class): `sfx.click`, `sfx.slide` at each exported `doorTime`, the
@@ -1985,6 +1984,18 @@ stopping) within 0.7 dB on the first three harmonics, −3 dB on the fourth and 
 (silent live mixer, like `test_audio_render`) rides Hus L and A and checks the order and places of the sounds, the hum
 only while driving and a power cut; `tests/lift-audio-browser.cjs` renders the web's own functions offline and
 `tests/lift-audio-compare.py` compares them with the baked waves, the mixer takes and a model of the hum.
+
+**Saved lifts (#2599).** As the web keeps each lift's `saveState` (stop, height, goal, open doors) in the home (`keep.js`
+part `lift`, `lunden.playerWorld`), `BP_LundenLift` keeps it in the active player's save: `lift.<house>.at`, `.height`
+(cm), `.target` and `.open` in the additive real map `KitchenValues` (no migration). `RestoreLift` (BeginPlay) puts the
+car and its doors back as `loadState` does: the height clamped to the shaft, an unknown stop or goal dropped, a car
+between stops without a goal bound for the nearest stop, open only at a stop, the doors fully open or shut, no lit
+button. A car saved on the way starts there from rest and goes on to its goal. `CheckpointLift` writes when the stop,
+the goal or the doors change and every 0.5 s while the car moves (*assumption*: the web writes the home only when the
+page is left); never at EndPlay, so `ResetHome` (#2625; `lunden.playerWorld` is not in the web's `RESET_KEEP`) starts
+every lift at its start stop again. The web shares no lift state between players, so nothing goes to the room.
+`test_lift_save` (three PIE sessions on `L_Lunden`): Hus A called to the top, Hus B stopped half way, the restart, the
+reset ([docs/verification/2599/](../verification/2599/README.md)).
 
 **Level.** `/Game/Lunden/Generated/Interaction/Level_l1007_interaction` is a copy of the importer's `Level_l1007`
 where each door leaf and sash hangs on its interactable at the hinge/pivot with a blocking box (closed doors block
