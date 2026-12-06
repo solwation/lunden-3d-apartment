@@ -83,6 +83,7 @@ def build_graphs(bp):
                   "FloorZ", "FloorLift", "PlanMax", "Footprint", "FootprintOffset", "Reach", "Grid", "TurnStep",
                   "Receivers", "Hub", *preview.INSTANCE_FIELDS, *fabric.INSTANCE_FIELDS):
         BP.set_blueprint_variable_instance_editable(bp, field, True)
+    edits.build_access(bp)
     g, p = pp.function(bp, "ApplyLayoutRow", [("Row", pp.STRING)])
     fields = split(g, p["Row"], "\t")
     count = g.pure("KismetArrayLibrary:Array_Length", TargetArray=fields)
@@ -200,6 +201,9 @@ def preview_parts(actors, model, originals, material):
     root.set_actor_label("Furniture preview " + model.get_actor_label())
     root.tags = [u.Name("layout:preview")]
     root.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
+    # A named profile is re-applied when the level loads, so the profile itself must be NoCollision (#2647: the hidden
+    # copy of a wall piece otherwise caught the complex selection ray in front of the original).
+    root.static_mesh_component.set_collision_profile_name("NoCollision")
     root.static_mesh_component.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
     root.set_actor_transform(model.get_actor_transform(), False, True)
     copies = []
@@ -214,6 +218,7 @@ def preview_parts(actors, model, originals, material):
         component.set_mobility(u.ComponentMobility.MOVABLE)
         component.set_static_mesh(source.static_mesh)
         copy.set_actor_transform(source.get_world_transform(), False, True)
+        component.set_collision_profile_name("NoCollision")
         component.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
         component.set_editor_property("cast_shadow", False)
         component.set_editor_property("disallow_nanite", True)  # The preview uses a translucent material.

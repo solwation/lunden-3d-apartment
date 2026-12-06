@@ -9,7 +9,7 @@ import unreal as u
 
 import build_network as network
 from build_network_peers import local_value
-from furniture_edit_graph import CLS, ME, K, S
+from furniture_edit_graph import ME, K, S, remote
 import player_parts as pp
 
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
@@ -106,9 +106,9 @@ def visibility(bp):
     carrier = g.pure("Actor:GetTransform", target=g.get("FurnitureActor"))
     preview = g.pure("Actor:GetTransform", target=g.get("PreviewRoot"))
     member, _, _ = g.loop(g.get("Members"))
-    own = g.pure("Actor:GetTransform", target=g.get("FurnitureActor", CLS, member))
+    own = g.pure("Actor:GetTransform", target=remote(g, member, "FurnitureActor"))
     relative = g.op("MakeRelativeTransform", A=own, RelativeTo=carrier)
-    g.run("Actor:K2_SetActorTransform", g.get("PreviewRoot", CLS, member),
+    g.run("Actor:K2_SetActorTransform", remote(g, member, "PreviewRoot"),
           NewTransform=g.op("ComposeTransforms", A=relative, B=preview), bSweep=False, bTeleport=True)
 
     g, _ = pp.function(bp, "CancelPreview")
@@ -137,7 +137,7 @@ def aim(bp):
     g.run("KismetArrayLibrary:Array_Append", TargetArray=g.get("AimActors"), SourceArray=g.get("FurnitureParts"))
     member, _, carried = g.loop(g.get("Members"))
     g.run("KismetArrayLibrary:Array_Append", TargetArray=g.get("AimActors"),
-          SourceArray=g.get("FurnitureParts", CLS, member))
+          SourceArray=remote(g, member, "FurnitureParts"))
     simple_path = g.fork(simple, 640)
     # Both rays use the same camera. The move ray skips the uncommitted group's originals.
     merge = g.g.add_branch_node()
@@ -222,7 +222,7 @@ def wall_spot(bp):
     present = g.branch(inside(g, feet, -5, 5))  # src/rearrange.js: destination === this.player.level
     g.fork(present, 1300).ret(Valid=False)
     at = g.op("Add_VectorVector", A=pp.out(ray, "Point"), B=g.op("Multiply_VectorFloat", A=normal, B=g.get("WallGap")))
-    facing = g.op("MakeRotFromYZ", Y=normal, Z="0,0,1")
+    facing = g.op("MakeRotFromYZ", Y=normal, Z=g.op("MakeVector", X=0, Y=0, Z=1))
     # The web turns a picture by +45 degrees about its facing (local +Z); in the exported Unreal basis that axis is the
     # actor's local Y and the same turn is a positive pitch. Turn accumulates TurnStep, the reflected floor yaw step.
     turn = g.op("MakeRotator", Roll=0, Pitch=g.op("Multiply_DoubleDouble", A=g.get("Turn"), B=-1.0), Yaw=0)
@@ -284,12 +284,12 @@ def use(bp):
     g.branch(g.op("EqualEqual_IntInt", A=g.get("Anchor"), B=0))
     carrier = g.pure("Actor:GetTransform", target=g.get("FurnitureActor"))
     other, _, _ = g.loop(g.get("Receivers"))
-    model = g.get("FurnitureActor", CLS, other)
+    model = remote(g, other, "FurnitureActor")
     g.branch(both(g, g.pure(K + "IsValid", Object=model),
-                  g.op("NotEqual_IntInt", A=g.get("Anchor", CLS, other), B=1),
-                  negate(g, g.pure(S + "EqualEqual_StrStr", A=g.get("FurnitureId", CLS, other), B=g.get("FurnitureId")))))
+                  g.op("NotEqual_IntInt", A=remote(g, other, "Anchor"), B=1),
+                  negate(g, g.pure(S + "EqualEqual_StrStr", A=remote(g, other, "FurnitureId"), B=g.get("FurnitureId")))))
     base = g.op("Subtract_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=model),
-                B=g.op("MakeVector", X=0, Y=0, Z=g.get("BaseDrop", CLS, other)))
+                B=g.op("MakeVector", X=0, Y=0, Z=remote(g, other, "BaseDrop")))
     lx, ly, lz = vector(g, g.op("InverseTransformLocation", T=carrier, Location=base))
     nx, ny, nz = vector(g, g.get("SupportMin"))
     xx, xy, xz = vector(g, g.get("SupportMax"))
@@ -341,8 +341,8 @@ def use(bp):
 
     pose_fields(g, g.get("FurnitureId"), g.get("BaseRevision"), g.get("PreviewRoot"))
     member, _, done = g.loop(g.get("Members"))
-    pose_fields(g, g.get("FurnitureId", CLS, member), g.get("PieceRevision", CLS, member),
-                g.get("PreviewRoot", CLS, member))
+    pose_fields(g, remote(g, member, "FurnitureId"), remote(g, member, "PieceRevision"),
+                remote(g, member, "PreviewRoot"))
     send = g.fork(done, 1300)
     # One operation for the whole group: the launcher sends every row as one `moves` write (src/rearrange.js confirm).
     send.run(ME + "SendEdit", Verb="move", Argument=send.pure(S + "JoinStringArray", SourceArray=rows, Separator="\t"))
@@ -368,12 +368,12 @@ def use(bp):
     occupied.ret(Used=False)
     receivers = g.get("Receivers")
     textile, _, fabric_done = g.loop(receivers)
-    g.branch(g.op("Not_PreBool", A=network.empty(g, g.get("FabricPreview", CLS, textile))))
+    g.branch(g.op("Not_PreBool", A=network.empty(g, remote(g, textile, "FabricPreview"))))
     g.run(ME + "ConfirmFabric", target=textile)
     g.ret(Used=True)
     g = g.fork(fabric_done, 730)
     piece, _, moves_done = g.loop(receivers)
-    g.branch(g.get("Previewing", CLS, piece))
+    g.branch(remote(g, piece, "Previewing"))
     g.run(ME + "PlacePiece", target=piece)
     g.ret(Used=True)
     g = g.fork(moves_done, 1000)
@@ -381,7 +381,7 @@ def use(bp):
     aimed = g.branch(pp.out(ray, "Hit"))
     g.fork(aimed, 1150).run(ME + "Notice", Text="Sikta på en möbel, tavla eller spegel och välj den.")
     piece, _, missed = g.loop(receivers)
-    g.branch(g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("FurnitureParts", CLS, piece),
+    g.branch(g.pure("KismetArrayLibrary:Array_Contains", TargetArray=remote(g, piece, "FurnitureParts"),
                     ItemToFind=pp.out(ray, "HitActor")))
     g.run(ME + "BeginPiece", target=piece)
     g.ret(Used=True)

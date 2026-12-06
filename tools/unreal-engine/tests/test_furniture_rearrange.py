@@ -204,6 +204,25 @@ def test():
         u.SystemLibrary.execute_console_command(game, "Input.-key E", controller)
         yield from wait_frames(0.3)
 
+    def aimed(piece):
+        """What the camera ray hits, for a failure message: complex and simple visibility, and whether it is the piece."""
+        camera, game = state["camera"], state["game"]
+        eye = camera.get_camera_location()
+        end = eye + camera.get_camera_rotation().get_forward_vector() * 600
+        parts = list(piece.get_editor_property("FurnitureParts"))
+        found = {}
+        for name, complex_surface in (("complex", True), ("simple", False)):
+            hit = u.SystemLibrary.line_trace_single(game, eye, end, u.TraceTypeQuery.ECC_VISIBILITY, complex_surface,
+                                                   [state["pawn"]], u.DrawDebugTrace.NONE, True)
+            if isinstance(hit, tuple):
+                hit = hit[-1] if hit[0] else None
+            fields = hit.to_tuple() if hit else None
+            actor = fields[9] if fields and fields[0] else None
+            found[name] = (actor.get_actor_label() if actor else None, actor in parts)
+        found["parts"] = [(a.get_actor_label(), str(a.get_component_by_class(u.StaticMeshComponent).get_collision_enabled())
+                           if a.get_component_by_class(u.StaticMeshComponent) else None) for a in parts]
+        return found
+
     def new_move(folder, seen, seconds=4.0):
         fresh = []
         yield from until(lambda: fresh.extend(f for f in requests(folder) if f[1] not in seen and f[2] == "move")
@@ -219,7 +238,9 @@ def test():
         return state["receivers"][piece].get_editor_property("FurnitureActor")
 
     def centre(piece):
-        return model(piece).get_actor_bounds(False, True)[0]
+        """The visible parts' centre (an imported piece's root actor is an empty scene node)."""
+        parts = list(state["receivers"][piece].get_editor_property("FurnitureParts"))
+        return u.GameplayStatics.get_actor_array_bounds(parts, False)[0]
 
     def probe(receiver, points):
         """Aim at each candidate until the receiver's own preview accepts one (src/rearrange.js update)."""
@@ -249,19 +270,20 @@ def test():
 
             # --- the painting: a wall piece -------------------------------------------------------------------------
             art = centre(PAINTING)
-            yield from stand(art.x - 230, art.y - 110)
+            yield from stand(art.x - 160, art.y - 170)
             yield from look(art)
             yield from shot("painting-before")
             yield from press_e()
             check("E selects the painting", painting.get_editor_property("Previewing"),
-                  status=hub.get_editor_property("StatusText"))
+                  status=hub.get_editor_property("StatusText"), aim=aimed(painting))
             yield from look(u.Vector(art.x - 120, art.y - 60, 0))
             check("the painting is rejected on the floor", not painting.get_editor_property("ValidSpot"))
             yield from press_e()
             check("E on the floor sends nothing", not any(f[2] == "move" for f in requests(folder)))
             sofa = model(SOFA) if SOFA in receivers else None
             sofa = sofa or next(a for a in u.GameplayStatics.get_all_actors_with_tag(state["game"], "webId:" + SOFA))
-            yield from look(sofa.get_actor_bounds(False, True)[0])
+            sofa_parts = [sofa, *sofa.get_attached_actors(recursively_include_attached_actors=True)]
+            yield from look(u.GameplayStatics.get_actor_array_bounds(sofa_parts, False)[0])
             check("the painting is rejected on other furniture", not painting.get_editor_property("ValidSpot"))
             wall_points = [u.Vector(art.x + 25, art.y + dy, art.z + dz) for dy in (-130, -100, -160, 60, -70)
                            for dz in (0, 20, -20)]
@@ -374,7 +396,7 @@ def test():
 
             # --- a conflicting write loads the newer layout instead ---------------------------------------------------
             art = centre(PAINTING)
-            yield from stand(art.x - 230, art.y + 60)
+            yield from stand(art.x - 160, art.y - 170)
             yield from look(art)
             yield from press_e()
             check("E selects the moved painting", painting.get_editor_property("Previewing"))

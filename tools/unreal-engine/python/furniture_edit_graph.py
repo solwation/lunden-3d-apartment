@@ -12,7 +12,12 @@ S, K, T = network.S, network.K, network.T
 CLS = pp.class_path("/Game/Lunden/Furniture/BP_LundenFurnitureLayout")
 ME = CLS + ":"
 NET = pp.class_path(network.COMPONENT) + ":"
-FUNCTIONS = ("SendEdit", "PollEdit", "AcceptEdit", "RunCommand", "FurnitureCommand", "Notice")
+FUNCTIONS = ("PieceState", "SetStatus", "SetEditing", "SendEdit", "PollEdit", "AcceptEdit", "RunCommand",
+             "FurnitureCommand", "Notice")
+# What one receiver reads from another (a member variable node of the Blueprint's own class has no target pin).
+STATE = (("FurnitureActor", "actor"), ("PreviewRoot", "actor"), ("FurnitureParts", "actors"), ("Anchor", "int"),
+         ("FurnitureId", "string"), ("BaseDrop", "real"), ("PieceRevision", "int64"), ("FabricPreview", "string"),
+         ("FabricActor", "actor"), ("Previewing", "bool"))
 VARIABLES = {
     "EditToken": pp.STRING, "EditStart": pp.REAL, "Editing": pp.BOOL,
     "StatusText": pp.STRING, "StatusAt": pp.REAL,
@@ -28,6 +33,27 @@ MESSAGES = {
 }
 
 
+def remote(g, target, name):
+    """`name` of the receiver `target`, through its PieceState call (stepped into the chain here)."""
+    return pp.out(g.node_of(ME + "PieceState", target=target), "Its" + name)
+
+
+def build_access(bp):
+    import unreal as u
+    kinds = {"actor": pp.BP.get_object_reference_type(u.Actor.static_class()), "int": pp.INT, "string": pp.STRING,
+             "real": pp.REAL, "int64": pp.BP.get_basic_type_by_name("int64"), "bool": pp.BOOL}
+    kinds["actors"] = pp.array(kinds["actor"])
+    # Output names must differ from the member variables they return. Not pure: a pure call to the Blueprint's own
+    # function has no target pin (verified on 5.8.4), so it could only read itself.
+    g, _ = pp.function(bp, "PieceState", outputs=[("Its" + name, kinds[kind]) for name, kind in STATE])
+    g.ret(**{"Its" + name: g.get(name) for name, _ in STATE})
+    g, p = pp.function(bp, "SetStatus", [("Text", pp.STRING), ("At", pp.REAL)])
+    g.set("StatusText", p["Text"])
+    g.set("StatusAt", p["At"])
+    g, p = pp.function(bp, "SetEditing", [("On", pp.BOOL)])
+    g.set("Editing", p["On"])
+
+
 def connection(g):
     pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
     return network.component(g, pawn, network.COMPONENT)
@@ -38,8 +64,7 @@ def build_request(bp):
     g.set("StatusText", p["Text"])
     g.set("StatusAt", g.pure("GameplayStatics:GetRealTimeSeconds"))
     other, _, _ = g.loop(g.get("Receivers"))
-    g.set("StatusText", p["Text"], CLS, other)
-    g.set("StatusAt", g.pure("GameplayStatics:GetRealTimeSeconds"), CLS, other)
+    g.run(ME + "SetStatus", target=other, Text=p["Text"], At=g.pure("GameplayStatics:GetRealTimeSeconds"))
 
     g, p = pp.function(bp, "SendEdit", [("Verb", pp.STRING), ("Argument", pp.STRING)])
     waiting = g.branch(network.empty(g, g.get("EditToken")))
@@ -67,7 +92,7 @@ def build_results(bp):
         next_result = g.branch(string_eq(g, p["Result"], result))
         if result in ("unlocked", "locked", "denied"):
             # Only the hub holds the unlocked state; a piece's own write can still lose the credential.
-            g.set("Editing", result == "unlocked", CLS, hub(g))
+            g.run(ME + "SetEditing", target=hub(g), On=result == "unlocked")
         if result in ("applied", "conflict"):
             g.run(ME + "SyncFurnitureLayout", target=hub(g))
             g.run(ME + "SyncFabric")
@@ -115,7 +140,7 @@ def build_results(bp):
     other = fabric.branch(fabric.op("BooleanOR", A=exact, B=with_name))
     color = fabric.pure(S + "RightChop", SourceString=argument, Count=3)
     textile, _, _ = fabric.loop(fabric.get("Receivers"))
-    fabric.branch(fabric.pure(K + "IsValid", Object=fabric.get("FabricActor", CLS, textile)))
+    fabric.branch(fabric.pure(K + "IsValid", Object=remote(fabric, textile, "FabricActor")))
     fabric.run(ME + "SelectFabric", target=textile, Input=color)
     # Rotating and restoring act on the receiver whose piece is being previewed (src/rearrange.js rotate,
     # restoreOriginal); without a selection they explain what to do.
@@ -125,7 +150,7 @@ def build_results(bp):
         c = g.fork(nxt, y)
         nxt = c.branch(string_eq(c, argument, word))
         piece, _, done = c.loop(c.get("Receivers"))
-        c.branch(c.get("Previewing", CLS, piece))
+        c.branch(remote(c, piece, "Previewing"))
         c.run(ME + function, target=piece)
         c.ret()
         c.fork(done, y + 140).run(ME + "Notice", Text="Välj en möbel först.")

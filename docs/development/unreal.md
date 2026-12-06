@@ -2661,7 +2661,7 @@ piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_g
   BESTÅ and the mirrors with night lights (their lamps and washes), lamps, seats and beds (rest anchors), the
   basketball holder, support placement of the TV/laptop/speakers, and the hand's put-down surfaces and stored things,
   which BPC_LundenHand reads as fixed world positions (a moved TV bench keeps its old put-down surface). Contact
-  shadows and baked AO stay at the export pose.
+  shadows and baked AO stay at the export pose. The rest is #2845.
 - **Test.** `tools/unreal-engine/tests/test_furniture_rearrange.py` (RHI, isolated bridge folder) selects with E, turns,
   cancels, places and saves the painting and the TV bench with its TV, rejects the floor and furniture for the
   painting and a wall for the bench, ignores an older snapshot, replays the saved poses after a second game start,
