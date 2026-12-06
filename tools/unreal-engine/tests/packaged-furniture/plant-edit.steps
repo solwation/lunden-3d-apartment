@@ -1,0 +1,28 @@
+# #2649 session 1: unlock furniture editing, select the wardrobe plant with E, walk back, turn it 45° and place it with E.
+# run.sh plant-edit plant-edit.steps 147 1055 95.85 -45.6 142.3  (139 cm from the plant, looking at its pot; at 274 cm, -33°, E missed in 0.2.16)
+wait 45000
+shot 01-shared-start
+key ENTER
+wait 1000
+type /möblera $LUNDEN_LAYOUT_CODE
+wait 300
+key ENTER
+wait 3000
+shot 02-unlocked
+key E
+wait 1500
+shot 03-selected
+key S 500
+wait 1200
+key ENTER
+wait 1000
+type /möblera vrid
+wait 300
+key ENTER
+wait 1500
+shot 04-preview-turned
+key E
+wait 5000
+shot 05-placed
+wait 4000
+shot 06-placed-later

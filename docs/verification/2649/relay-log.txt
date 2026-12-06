@@ -1,0 +1,5 @@
+2026-12-06T18:46:28.303Z relay 8650 -> 8649
+2026-12-06T19:12:00.968Z PUT 200 {"revision":1,"pieces":{},"materials":{"f-rug-1-1.65-2.25-0-0":{"textile":{"choice":"rug-sand","revision":1}}},"materialVersion":1}
+2026-12-06T19:20:15.678Z hold revision 1
+2026-12-06T19:20:16.663Z PUT 409 {"error":"conflict","state":{"revision":2,"pieces":{},"materials":{"f-rug-1-1.65-2.25-0-0":{"textile":{"choice":"rug-bluegrey","revision":2}}},"materialVersion":1}}
+2026-12-06T19:20:17.383Z release revision 1

@@ -1,0 +1,5 @@
+# #2649: a local start without the launcher bridge (ROOM=offline), at the rug session's place (run.sh offline offline.steps 235 320 420.85 -53.6 233.62).
+wait 45000
+shot 01-after-restart
+wait 6000
+shot 02-after-restart-later

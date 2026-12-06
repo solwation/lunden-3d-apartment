@@ -1,0 +1,26 @@
+# #2649 session: a save from an old base revision. The rug client previews Ljusgrå while the relay (proxy.mjs) holds its
+# layout reads; stale.sh lets the other client save Blågrå and then creates the cue file; E then sends the old base,
+# the Worker answers 409 and the client must read back and show the accepted Blågrå.
+wait 45000
+shot 01-start
+key ENTER
+wait 1000
+type /möblera $LUNDEN_LAYOUT_CODE
+wait 300
+key ENTER
+wait 3000
+key ENTER
+wait 1000
+type /möblera tyg Ljusgrå
+wait 300
+key ENTER
+wait 1500
+shot 02-preview-from-old-base
+mark preview-ready
+hold C:\Users\olw\AppData\Local\Temp\L2649-run\probe\other-client-saved
+wait 500
+key E
+wait 2500
+shot 03-conflict
+wait 5000
+shot 04-read-back

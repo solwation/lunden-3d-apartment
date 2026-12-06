@@ -1,0 +1,51 @@
+{
+  "before": {
+    "url": "http://localhost:8649",
+    "revision": 0,
+    "plantState": null,
+    "rugState": null,
+    "plantWorldCm": [
+      37,
+      1140,
+      0
+    ],
+    "plantYawDeg": 180,
+    "rugShown": "original"
+  },
+  "after-rug": {
+    "url": "http://localhost:8649",
+    "revision": 1,
+    "plantState": null,
+    "rugState": {
+      "textile": {
+        "choice": "rug-sand",
+        "revision": 1
+      }
+    },
+    "plantWorldCm": [
+      37,
+      1140,
+      0
+    ],
+    "plantYawDeg": 180,
+    "rugShown": "rug-sand"
+  },
+  "after-stale": {
+    "url": "http://localhost:8649",
+    "revision": 2,
+    "plantState": null,
+    "rugState": {
+      "textile": {
+        "choice": "rug-bluegrey",
+        "revision": 2
+      }
+    },
+    "plantWorldCm": [
+      37,
+      1140,
+      0
+    ],
+    "plantYawDeg": 180,
+    "rugShown": "rug-bluegrey"
+  }
+}

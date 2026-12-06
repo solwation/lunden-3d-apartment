@@ -1,0 +1,24 @@
+{
+  "app": "0.2.16",
+  "content": 18,
+  "published": "2026-12-06T16:14:19+00:00",
+  "manifestSha256": "99a2f164c3b7842f58b9b7946387b638d394ad48995c5feecefa2ae303882614",
+  "launcher": "0.2.4",
+  "launcherSha256": "7ec148500193e74377bc65d537e94be29067d5e7bd7f943d3f9ad7d4e62de461",
+  "launcherFileVersion": "0.2.4.0",
+  "authenticode": "verified (SignerIdentity.Compiled)",
+  "files": 23,
+  "manifestUrl": "https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.2.16/lunden-manifest.json",
+  "downloadedBytes": 638662705,
+  "sourceCommit": "9f7c7c4adf5efd810df8daa176a694b86c117f31",
+  "sourceCheck": "Lunden-Windows.pak, Lunden-Windows.utoc and UnrealGame-Win64-Shipping.exe in the installation are byte-identical to the 9f7c7c4a release archive (build-info commit 9f7c7c4a); the utoc lists BP_LundenFurnitureLayout, ST_LundenFurnitureLayout and FurnitureTextile",
+  "harnessAssembly": "Lunden.dll extracted from the signed Lunden.exe 0.2.4 (single-file bundle entry), sha256 94d13e65c8eeedbac20b688cad3696ee25c5dfeebd31344a3a0b851ade915055",
+  "installRoot": "C:/Users/olw/AppData/Local/Temp/L2649-run/install (isolated; not %LOCALAPPDATA%/Programs/Lunden)",
+  "sessions": {
+    "offline": "0.2.16 content 18 manifest 99a2f164c3b7842f58b9b7946387b638d394ad48995c5feecefa2ae303882614",
+    "plant-edit-far": "0.2.16 content 18 manifest 99a2f164c3b7842f58b9b7946387b638d394ad48995c5feecefa2ae303882614",
+    "plant-edit-near": "0.2.16 content 18 manifest 99a2f164c3b7842f58b9b7946387b638d394ad48995c5feecefa2ae303882614",
+    "rug-edit": "0.2.16 content 18 manifest 99a2f164c3b7842f58b9b7946387b638d394ad48995c5feecefa2ae303882614",
+    "rug-stale": "0.2.16 content 18 manifest 99a2f164c3b7842f58b9b7946387b638d394ad48995c5feecefa2ae303882614"
+  }
+}
