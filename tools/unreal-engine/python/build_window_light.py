@@ -55,6 +55,15 @@ def _rgb(value):
 # #2424: shared diffuse brightness calibration, measured with the rug, palm,
 # hedge and railing gates. The replacement carries no environment specular.
 DIFFUSE_GAIN = 1.12  # guess
+# #2635: inside a window region the web keeps base_factor x its global irradiance and adds the windows' light, both
+# through the same Lambert term and tone-mapping exposure. Measured from the player camera at 14:00 on a clear
+# 15 October (docs/verification/2635/), in L1007, L1004 and L1201 alike: the kept share H x base already matches the
+# web's by day (the earlier extra (DIFFUSE_GAIN - 1) x H on top of it left every indoor surface 1.20 x the web's base;
+# the gain now fades in only towards dusk, where the region meets the global light), while
+# window irradiance / pi reached the picture at 0.633 x the web's window light (10 lit crops, 0.60 ... 0.66), i.e. a
+# gain of 1.58. WINDOW_GAIN 1.575 equals the web's clear-day exposure with the window term (1.5 x 1.05), which the
+# window light passes through on the web, *guess*: an overcast day (exposure 1.0) is not measured.
+WINDOW_GAIN = 1.575  # guess
 
 
 def stair_diffuse(data):
@@ -113,7 +122,10 @@ if (ShadingModel.r <= 1.5 && windowSources.y > 0) {
     float3 skyRgb = lerp(''' + _rgb(colors['skyNight']) + ',' + _rgb(colors['skyDay']) + r''',DayShare);
     float3 sunRgb = sunDirWeb.y < -0.02 ? ''' + _rgb(colors['moon']) + ' : lerp(' + _rgb(colors['sunLow']) + ',' + _rgb(colors['sunHigh']) + r''',smoothstep(0.05,0.4,sunDirWeb.y));
     float3 windowLight = win.region_irradiance(windowSources,p,nWeb,camera,SkyStrength,skyRgb,sunDirWeb,SunIntensity,sunRgb);
-    irradiance += H*win.base_factor(DayShare)*win.tint(DayShare)+windowLight*''' + _float(1 / math.pi) + r'''-baseDiffuse;
+    // #2635: by full day the kept share without DIFFUSE_GAIN (fading back to the global light's gain and screen AO as
+    // the base factor returns to 1 at dusk, so the region still switches on without a step), the window light at WINDOW_GAIN.
+    float3 kept = H*win.base_factor(DayShare)*win.tint(DayShare)*lerp(''' + _float(DIFFUSE_GAIN) + r'''*ScreenAO.r,1.0,saturate(DayShare));
+    irradiance = kept+windowLight*''' + _float(WINDOW_GAIN / math.pi) + r''';
 }
 return Scene.rgb + Diffuse.rgb*MaterialAO.r*irradiance*View.OneOverPreExposure;
 '''

@@ -1930,6 +1930,15 @@ screen-space occlusion, then adds the web result without a second screen-space o
 window visibility already controls that light. Material occlusion remains applied. Direct light, specular
 light and emissive colour keep their existing paths. Its graph/stamp checks include the actual collection GUIDs and source colours.
 
+**Indoor balance (#2635).** Measured from the player camera at 14:00 on a clear 15 October against the web, with the window
+light, the fill and the direct light switched off in turn (`tests/test_visit_daylight_2635.py`, `LUNDEN_2635_VARIANTS`), every
+window region (L1007, L1004, L1201) had its kept base share 1.17–1.24 × the web's and its window light 0.60–0.66 × the web's:
+the base carried the shared `DIFFUSE_GAIN` once more on top of `H × base_factor`, and the window irradiance missed the web's
+tone-mapping exposure, which it passes through on the web. By full day the kept share now has no `DIFFUSE_GAIN` (it fades back
+in towards dusk, where the region meets the global light), and the window light carries `WINDOW_GAIN` 1.575 (*guess*, fitted;
+equal to the web's clear exposure 1.5 × 1.05; overcast days are not measured). The twelve measured walls, floors and ceilings
+are now 0.97–1.00 × the web's luminance, the shaded halls included ([#2635 measurements](../verification/2635/README.md)).
+
 This covers legacy Default Lit opaque receivers inside L1007, near the camera and during daylight. The diffuse
 window visibility uses the exported door, blind and curtain poses. #2332 changes the visible cloth and its
 shadows in play. A live diffuse visibility calculation remains open, as do other visitable flats.

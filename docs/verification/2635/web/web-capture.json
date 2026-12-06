@@ -1,0 +1,609 @@
+{
+  "size": {
+    "width": 960,
+    "height": 540
+  },
+  "horizontalFov": 90,
+  "shots": [
+    {
+      "name": "l1004-living-day",
+      "view": {
+        "id": "l1004-living",
+        "x": -20.925,
+        "y": 1.6219999408721923,
+        "z": 9,
+        "yaw": 162,
+        "pitch": -3.069999933242798
+      },
+      "variant": "day",
+      "eye": [
+        -20.925,
+        1.6219999408721923,
+        9
+      ],
+      "yaw": 162,
+      "pitch": -3.069999933242798,
+      "fov": 58.71550708558254,
+      "day": [
+        2026,
+        10,
+        15,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "exposure": 1.5750000000000002,
+      "toneMapping": 7,
+      "windowActive": true,
+      "region": "L1004",
+      "winA": [
+        0.6000000238418579,
+        0,
+        8,
+        1
+      ],
+      "lampsOn": 0
+    },
+    {
+      "name": "l1004-living-nowin",
+      "view": {
+        "id": "l1004-living",
+        "x": -20.925,
+        "y": 1.6219999408721923,
+        "z": 9,
+        "yaw": 162,
+        "pitch": -3.069999933242798
+      },
+      "variant": "nowin",
+      "eye": [
+        -20.925,
+        1.6219999408721923,
+        9
+      ],
+      "yaw": 162,
+      "pitch": -3.069999933242798,
+      "fov": 58.71550708558254,
+      "day": [
+        2026,
+        10,
+        15,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "exposure": 1.5,
+      "toneMapping": 7,
+      "windowActive": false,
+      "region": null,
+      "winA": [
+        0.6000000238418579,
+        0,
+        0,
+        0
+      ],
+      "lampsOn": 0
+    },
+    {
+      "name": "l1004-living-base",
+      "view": {
+        "id": "l1004-living",
+        "x": -20.925,
+        "y": 1.6219999408721923,
+        "z": 9,
+        "yaw": 162,
+        "pitch": -3.069999933242798
+      },
+      "variant": "base",
+      "eye": [
+        -20.925,
+        1.6219999408721923,
+        9
+      ],
+      "yaw": 162,
+      "pitch": -3.069999933242798,
+      "fov": 58.71550708558254,
+      "day": [
+        2026,
+        10,
+        15,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "exposure": 1.5750000000000002,
+      "toneMapping": 7,
+      "windowActive": true,
+      "region": "L1004",
+      "winA": [
+        0.6000000238418579,
+        0,
+        8,
+        1
+      ],
+      "lampsOn": 0
+    },
+    {
+      "name": "l1004-hall-day",
+      "view": {
+        "id": "l1004-hall",
+        "x": -23.75,
+        "y": 1.6219999408721923,
+        "z": 1.2,
+        "yaw": 180,
+        "pitch": -4
+      },
+      "variant": "day",
+      "eye": [
+        -23.75,
+        1.6219999408721923,
+        1.2
+      ],
+      "yaw": 180,
+      "pitch": -4,
+      "fov": 58.71550708558254,
+      "day": [
+        2026,
+        10,
+        15,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "exposure": 1.5750000000000002,
+      "toneMapping": 7,
+      "windowActive": true,
+      "region": "L1004",
+      "winA": [
+        0.6000000238418579,
+        0,
+        8,
+        1
+      ],
+      "lampsOn": 0
+    },
+    {
+      "name": "l1004-hall-nowin",
+      "view": {
+        "id": "l1004-hall",
+        "x": -23.75,
+        "y": 1.6219999408721923,
+        "z": 1.2,
+        "yaw": 180,
+        "pitch": -4
+      },
+      "variant": "nowin",
+      "eye": [
+        -23.75,
+        1.6219999408721923,
+        1.2
+      ],
+      "yaw": 180,
+      "pitch": -4,
+      "fov": 58.71550708558254,
+      "day": [
+        2026,
+        10,
+        15,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "exposure": 1.5,
+      "toneMapping": 7,
+      "windowActive": false,
+      "region": null,
+      "winA": [
+        0.6000000238418579,
+        0,
+        0,
+        0
+      ],
+      "lampsOn": 0
+    },
+    {
+      "name": "l1004-hall-base",
+      "view": {
+        "id": "l1004-hall",
+        "x": -23.75,
+        "y": 1.6219999408721923,
+        "z": 1.2,
+        "yaw": 180,
+        "pitch": -4
+      },
+      "variant": "base",
+      "eye": [
+        -23.75,
+        1.6219999408721923,
+        1.2
+      ],
+      "yaw": 180,
+      "pitch": -4,
+      "fov": 58.71550708558254,
+      "day": [
+        2026,
+        10,
+        15,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "exposure": 1.5750000000000002,
+      "toneMapping": 7,
+      "windowActive": true,
+      "region": "L1004",
+      "winA": [
+        0.6000000238418579,
+        0,
+        8,
+        1
+      ],
+      "lampsOn": 0
+    },
+    {
+      "name": "l1201-living-day",
+      "view": {
+        "id": "l1201-living",
+        "x": -37.518,
+        "y": 8.022000246047973,
+        "z": 10.57,
+        "yaw": 165,
+        "pitch": -3.069999933242798
+      },
+      "variant": "day",
+      "eye": [
+        -37.518,
+        8.022000246047973,
+        10.57
+      ],
+      "yaw": 164.99999999999997,
+      "pitch": -3.069999933242798,
+      "fov": 58.71550708558254,
+      "day": [
+        2026,
+        10,
+        15,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "exposure": 1.5750000000000002,
+      "toneMapping": 7,
+      "windowActive": true,
+      "region": "L1201",
+      "winA": [
+        0.6000000238418579,
+        0,
+        8,
+        1
+      ],
+      "lampsOn": 0
+    },
+    {
+      "name": "l1201-living-nowin",
+      "view": {
+        "id": "l1201-living",
+        "x": -37.518,
+        "y": 8.022000246047973,
+        "z": 10.57,
+        "yaw": 165,
+        "pitch": -3.069999933242798
+      },
+      "variant": "nowin",
+      "eye": [
+        -37.518,
+        8.022000246047973,
+        10.57
+      ],
+      "yaw": 164.99999999999997,
+      "pitch": -3.069999933242798,
+      "fov": 58.71550708558254,
+      "day": [
+        2026,
+        10,
+        15,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "exposure": 1.5,
+      "toneMapping": 7,
+      "windowActive": false,
+      "region": null,
+      "winA": [
+        0.6000000238418579,
+        0,
+        0,
+        0
+      ],
+      "lampsOn": 0
+    },
+    {
+      "name": "l1201-living-base",
+      "view": {
+        "id": "l1201-living",
+        "x": -37.518,
+        "y": 8.022000246047973,
+        "z": 10.57,
+        "yaw": 165,
+        "pitch": -3.069999933242798
+      },
+      "variant": "base",
+      "eye": [
+        -37.518,
+        8.022000246047973,
+        10.57
+      ],
+      "yaw": 164.99999999999997,
+      "pitch": -3.069999933242798,
+      "fov": 58.71550708558254,
+      "day": [
+        2026,
+        10,
+        15,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "exposure": 1.5750000000000002,
+      "toneMapping": 7,
+      "windowActive": true,
+      "region": "L1201",
+      "winA": [
+        0.6000000238418579,
+        0,
+        8,
+        1
+      ],
+      "lampsOn": 0
+    },
+    {
+      "name": "l1201-hall-day",
+      "view": {
+        "id": "l1201-hall",
+        "x": -40.45,
+        "y": 8.022000246047973,
+        "z": 2.59,
+        "yaw": 206,
+        "pitch": -4
+      },
+      "variant": "day",
+      "eye": [
+        -40.45,
+        8.022000246047973,
+        2.59
+      ],
+      "yaw": 206,
+      "pitch": -4,
+      "fov": 58.71550708558254,
+      "day": [
+        2026,
+        10,
+        15,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "exposure": 1.5750000000000002,
+      "toneMapping": 7,
+      "windowActive": true,
+      "region": "L1201",
+      "winA": [
+        0.6000000238418579,
+        0,
+        8,
+        1
+      ],
+      "lampsOn": 0
+    },
+    {
+      "name": "l1201-hall-nowin",
+      "view": {
+        "id": "l1201-hall",
+        "x": -40.45,
+        "y": 8.022000246047973,
+        "z": 2.59,
+        "yaw": 206,
+        "pitch": -4
+      },
+      "variant": "nowin",
+      "eye": [
+        -40.45,
+        8.022000246047973,
+        2.59
+      ],
+      "yaw": 206,
+      "pitch": -4,
+      "fov": 58.71550708558254,
+      "day": [
+        2026,
+        10,
+        15,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "exposure": 1.5,
+      "toneMapping": 7,
+      "windowActive": false,
+      "region": null,
+      "winA": [
+        0.6000000238418579,
+        0,
+        0,
+        0
+      ],
+      "lampsOn": 0
+    },
+    {
+      "name": "l1201-hall-base",
+      "view": {
+        "id": "l1201-hall",
+        "x": -40.45,
+        "y": 8.022000246047973,
+        "z": 2.59,
+        "yaw": 206,
+        "pitch": -4
+      },
+      "variant": "base",
+      "eye": [
+        -40.45,
+        8.022000246047973,
+        2.59
+      ],
+      "yaw": 206,
+      "pitch": -4,
+      "fov": 58.71550708558254,
+      "day": [
+        2026,
+        10,
+        15,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "exposure": 1.5750000000000002,
+      "toneMapping": 7,
+      "windowActive": true,
+      "region": "L1201",
+      "winA": [
+        0.6000000238418579,
+        0,
+        8,
+        1
+      ],
+      "lampsOn": 0
+    },
+    {
+      "name": "l1007-control-day",
+      "view": {
+        "id": "l1007-control",
+        "x": 2.4999999999999956,
+        "y": 1.6199999713897706,
+        "z": 8.2,
+        "yaw": 173,
+        "pitch": -4
+      },
+      "variant": "day",
+      "eye": [
+        2.4999999999999956,
+        1.6199999713897706,
+        8.2
+      ],
+      "yaw": 173,
+      "pitch": -4,
+      "fov": 58.71550708558254,
+      "day": [
+        2026,
+        10,
+        15,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "exposure": 1.5750000000000002,
+      "toneMapping": 7,
+      "windowActive": true,
+      "region": "L1007",
+      "winA": [
+        0.6000000238418579,
+        0,
+        8,
+        1
+      ],
+      "lampsOn": 0
+    },
+    {
+      "name": "l1007-control-nowin",
+      "view": {
+        "id": "l1007-control",
+        "x": 2.4999999999999956,
+        "y": 1.6199999713897706,
+        "z": 8.2,
+        "yaw": 173,
+        "pitch": -4
+      },
+      "variant": "nowin",
+      "eye": [
+        2.4999999999999956,
+        1.6199999713897706,
+        8.2
+      ],
+      "yaw": 173,
+      "pitch": -4,
+      "fov": 58.71550708558254,
+      "day": [
+        2026,
+        10,
+        15,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "exposure": 1.5,
+      "toneMapping": 7,
+      "windowActive": false,
+      "region": null,
+      "winA": [
+        0.6000000238418579,
+        0,
+        0,
+        0
+      ],
+      "lampsOn": 0
+    },
+    {
+      "name": "l1007-control-base",
+      "view": {
+        "id": "l1007-control",
+        "x": 2.4999999999999956,
+        "y": 1.6199999713897706,
+        "z": 8.2,
+        "yaw": 173,
+        "pitch": -4
+      },
+      "variant": "base",
+      "eye": [
+        2.4999999999999956,
+        1.6199999713897706,
+        8.2
+      ],
+      "yaw": 173,
+      "pitch": -4,
+      "fov": 58.71550708558254,
+      "day": [
+        2026,
+        10,
+        15,
+        14,
+        true
+      ],
+      "daylight": 1,
+      "overcast": 0,
+      "exposure": 1.5750000000000002,
+      "toneMapping": 7,
+      "windowActive": true,
+      "region": "L1007",
+      "winA": [
+        0.6000000238418579,
+        0,
+        8,
+        1
+      ],
+      "lampsOn": 0
+    }
+  ]
+}

@@ -1,0 +1,648 @@
+{
+ "method": "docs/verification/2635/measure.py: Y = mean relative luminance of the saved picture (sRGB decoded, Rec. 709), X = the same before NeutralToneMapping (linear). Crops: docs/verification/2606/crops.json `web` rectangles and crops-l1007.json, identical pixels in both engines.",
+ "date": "2026-10-15 14:00, clear, lamps off, 960 x 540, 90 degrees horizontal",
+ "web": {
+  "l1004-living-day": {
+   "betweenOpenings": {
+    "Y": 0.744336,
+    "X": 0.788583
+   },
+   "sideWall": {
+    "Y": 0.790418,
+    "X": 0.904701
+   },
+   "parquet": {
+    "Y": 0.579281,
+    "X": 0.627125
+   }
+  },
+  "l1004-living-nowin": {
+   "betweenOpenings": {
+    "Y": 0.634698,
+    "X": 0.674698
+   },
+   "sideWall": {
+    "Y": 0.641632,
+    "X": 0.681632
+   },
+   "parquet": {
+    "Y": 0.335778,
+    "X": 0.375778
+   }
+  },
+  "l1004-living-base": {
+   "betweenOpenings": {
+    "Y": 0.374114,
+    "X": 0.414114
+   },
+   "sideWall": {
+    "Y": 0.373132,
+    "X": 0.413132
+   },
+   "parquet": {
+    "Y": 0.190945,
+    "X": 0.230945
+   }
+  },
+  "l1004-hall-day": {
+   "doorPanel": {
+    "Y": 0.729939,
+    "X": 0.770042
+   },
+   "recessWall": {
+    "Y": 0.252149,
+    "X": 0.292149
+   }
+  },
+  "l1004-hall-nowin": {
+   "doorPanel": {
+    "Y": 0.635194,
+    "X": 0.675194
+   },
+   "recessWall": {
+    "Y": 0.425525,
+    "X": 0.465525
+   }
+  },
+  "l1004-hall-base": {
+   "doorPanel": {
+    "Y": 0.374982,
+    "X": 0.414982
+   },
+   "recessWall": {
+    "Y": 0.252149,
+    "X": 0.292149
+   }
+  },
+  "l1201-living-day": {
+   "betweenOpenings": {
+    "Y": 0.85949,
+    "X": 1.141532
+   },
+   "leftWall": {
+    "Y": 0.79812,
+    "X": 0.878567
+   }
+  },
+  "l1201-living-nowin": {
+   "betweenOpenings": {
+    "Y": 0.628863,
+    "X": 0.668863
+   },
+   "leftWall": {
+    "Y": 0.624708,
+    "X": 0.664708
+   }
+  },
+  "l1201-living-base": {
+   "betweenOpenings": {
+    "Y": 0.370989,
+    "X": 0.410989
+   },
+   "leftWall": {
+    "Y": 0.368628,
+    "X": 0.408628
+   }
+  },
+  "l1201-hall-day": {
+   "partition": {
+    "Y": 0.739493,
+    "X": 0.780034
+   },
+   "recessWall": {
+    "Y": 0.370073,
+    "X": 0.410073
+   }
+  },
+  "l1201-hall-nowin": {
+   "partition": {
+    "Y": 0.626,
+    "X": 0.666
+   },
+   "recessWall": {
+    "Y": 0.628882,
+    "X": 0.668882
+   }
+  },
+  "l1201-hall-base": {
+   "partition": {
+    "Y": 0.369983,
+    "X": 0.409983
+   },
+   "recessWall": {
+    "Y": 0.370073,
+    "X": 0.410073
+   }
+  },
+  "l1007-control-day": {
+   "ceiling": {
+    "Y": 0.805488,
+    "X": 1.010791
+   },
+   "wallAboveDoor": {
+    "Y": 0.583227,
+    "X": 0.623233
+   },
+   "floor": {
+    "Y": 0.523853,
+    "X": 0.56419
+   }
+  },
+  "l1007-control-nowin": {
+   "ceiling": {
+    "Y": 0.523656,
+    "X": 0.563656
+   },
+   "wallAboveDoor": {
+    "Y": 0.477648,
+    "X": 0.517648
+   },
+   "floor": {
+    "Y": 0.353178,
+    "X": 0.393178
+   }
+  },
+  "l1007-control-base": {
+   "ceiling": {
+    "Y": 0.316722,
+    "X": 0.356722
+   },
+   "wallAboveDoor": {
+    "Y": 0.282985,
+    "X": 0.322985
+   },
+   "floor": {
+    "Y": 0.201683,
+    "X": 0.241683
+   }
+  }
+ },
+ "unrealBefore": {
+  "l1004-living-day": {
+   "betweenOpenings": {
+    "Y": 0.695327,
+    "X": 0.735327
+   },
+   "sideWall": {
+    "Y": 0.746472,
+    "X": 0.797083
+   },
+   "parquet": {
+    "Y": 0.492918,
+    "X": 0.532918
+   }
+  },
+  "l1004-living-day-nowin": {
+   "betweenOpenings": {
+    "Y": 0.457998,
+    "X": 0.497998
+   },
+   "sideWall": {
+    "Y": 0.434334,
+    "X": 0.474334
+   },
+   "parquet": {
+    "Y": 0.242057,
+    "X": 0.282057
+   }
+  },
+  "l1004-living-day-nofill": {
+   "betweenOpenings": {
+    "Y": 0.196509,
+    "X": 0.236509
+   },
+   "sideWall": {
+    "Y": 0.314823,
+    "X": 0.354823
+   },
+   "parquet": {
+    "Y": 0.216062,
+    "X": 0.256062
+   }
+  },
+  "l1004-living-day-nodirect": {
+   "betweenOpenings": {
+    "Y": 0.694981,
+    "X": 0.734981
+   },
+   "sideWall": {
+    "Y": 0.748732,
+    "X": 0.799449
+   },
+   "parquet": {
+    "Y": 0.493196,
+    "X": 0.533196
+   }
+  },
+  "l1004-hall-day": {
+   "doorPanel": {
+    "Y": 0.681125,
+    "X": 0.721125
+   },
+   "recessWall": {
+    "Y": 0.302964,
+    "X": 0.342964
+   }
+  },
+  "l1004-hall-day-nowin": {
+   "doorPanel": {
+    "Y": 0.458596,
+    "X": 0.498596
+   },
+   "recessWall": {
+    "Y": 0.302684,
+    "X": 0.342684
+   }
+  },
+  "l1004-hall-day-nofill": {
+   "doorPanel": {
+    "Y": 0.18529,
+    "X": 0.22529
+   },
+   "recessWall": {
+    "Y": 0.0,
+    "X": 0.0
+   }
+  },
+  "l1004-hall-day-nodirect": {
+   "doorPanel": {
+    "Y": 0.679736,
+    "X": 0.719736
+   },
+   "recessWall": {
+    "Y": 0.303594,
+    "X": 0.343594
+   }
+  },
+  "l1201-living-day": {
+   "betweenOpenings": {
+    "Y": 0.818452,
+    "X": 0.925167
+   },
+   "leftWall": {
+    "Y": 0.743875,
+    "X": 0.784979
+   }
+  },
+  "l1201-living-day-nowin": {
+   "betweenOpenings": {
+    "Y": 0.446254,
+    "X": 0.486254
+   },
+   "leftWall": {
+    "Y": 0.445236,
+    "X": 0.485236
+   }
+  },
+  "l1201-living-day-nofill": {
+   "betweenOpenings": {
+    "Y": 0.437111,
+    "X": 0.477111
+   },
+   "leftWall": {
+    "Y": 0.260669,
+    "X": 0.300669
+   }
+  },
+  "l1201-living-day-nodirect": {
+   "betweenOpenings": {
+    "Y": 0.818317,
+    "X": 0.924599
+   },
+   "leftWall": {
+    "Y": 0.743138,
+    "X": 0.784174
+   }
+  },
+  "l1201-hall-day": {
+   "partition": {
+    "Y": 0.681905,
+    "X": 0.721905
+   },
+   "recessWall": {
+    "Y": 0.446011,
+    "X": 0.486011
+   }
+  },
+  "l1201-hall-day-nowin": {
+   "partition": {
+    "Y": 0.447385,
+    "X": 0.487385
+   },
+   "recessWall": {
+    "Y": 0.44597,
+    "X": 0.48597
+   }
+  },
+  "l1201-hall-day-nofill": {
+   "partition": {
+    "Y": 0.194109,
+    "X": 0.234109
+   },
+   "recessWall": {
+    "Y": 0.0,
+    "X": 0.0
+   }
+  },
+  "l1201-hall-day-nodirect": {
+   "partition": {
+    "Y": 0.680758,
+    "X": 0.720758
+   },
+   "recessWall": {
+    "Y": 0.446121,
+    "X": 0.486121
+   }
+  },
+  "l1007-control-day": {
+   "ceiling": {
+    "Y": 0.768907,
+    "X": 0.86051
+   },
+   "wallAboveDoor": {
+    "Y": 0.538196,
+    "X": 0.578196
+   },
+   "floor": {
+    "Y": 0.456275,
+    "X": 0.496376
+   }
+  },
+  "l1007-control-day-nowin": {
+   "ceiling": {
+    "Y": 0.404102,
+    "X": 0.444102
+   },
+   "wallAboveDoor": {
+    "Y": 0.343637,
+    "X": 0.383637
+   },
+   "floor": {
+    "Y": 0.255792,
+    "X": 0.295792
+   }
+  },
+  "l1007-control-day-nofill": {
+   "ceiling": {
+    "Y": 0.506048,
+    "X": 0.546048
+   },
+   "wallAboveDoor": {
+    "Y": 0.168526,
+    "X": 0.208526
+   },
+   "floor": {
+    "Y": 0.165781,
+    "X": 0.205781
+   }
+  },
+  "l1007-control-day-nodirect": {
+   "ceiling": {
+    "Y": 0.769892,
+    "X": 0.862714
+   },
+   "wallAboveDoor": {
+    "Y": 0.534326,
+    "X": 0.574326
+   },
+   "floor": {
+    "Y": 0.453709,
+    "X": 0.493709
+   }
+  }
+ },
+ "unrealAfter": {
+  "l1004-living-day": {
+   "betweenOpenings": {
+    "Y": 0.74284,
+    "X": 0.786551
+   },
+   "sideWall": {
+    "Y": 0.772141,
+    "X": 0.855512
+   },
+   "parquet": {
+    "Y": 0.574348,
+    "X": 0.618334
+   }
+  },
+  "l1004-living-day-nowin": {
+   "betweenOpenings": {
+    "Y": 0.374717,
+    "X": 0.414717
+   },
+   "sideWall": {
+    "Y": 0.354283,
+    "X": 0.394283
+   },
+   "parquet": {
+    "Y": 0.198807,
+    "X": 0.238807
+   }
+  },
+  "l1004-living-day-nofill": {
+   "betweenOpenings": {
+    "Y": 0.326919,
+    "X": 0.366919
+   },
+   "sideWall": {
+    "Y": 0.520614,
+    "X": 0.560614
+   },
+   "parquet": {
+    "Y": 0.358891,
+    "X": 0.398891
+   }
+  },
+  "l1004-living-day-nodirect": {
+   "betweenOpenings": {
+    "Y": 0.741866,
+    "X": 0.785366
+   },
+   "sideWall": {
+    "Y": 0.772458,
+    "X": 0.855347
+   },
+   "parquet": {
+    "Y": 0.574015,
+    "X": 0.618008
+   }
+  },
+  "l1004-hall-day": {
+   "doorPanel": {
+    "Y": 0.728493,
+    "X": 0.7686
+   },
+   "recessWall": {
+    "Y": 0.248317,
+    "X": 0.288317
+   }
+  },
+  "l1004-hall-day-nowin": {
+   "doorPanel": {
+    "Y": 0.374734,
+    "X": 0.414734
+   },
+   "recessWall": {
+    "Y": 0.248175,
+    "X": 0.288175
+   }
+  },
+  "l1004-hall-day-nofill": {
+   "doorPanel": {
+    "Y": 0.308116,
+    "X": 0.348116
+   },
+   "recessWall": {
+    "Y": 0.0,
+    "X": 0.0
+   }
+  },
+  "l1004-hall-day-nodirect": {
+   "doorPanel": {
+    "Y": 0.727705,
+    "X": 0.767792
+   },
+   "recessWall": {
+    "Y": 0.248904,
+    "X": 0.288904
+   }
+  },
+  "l1201-living-day": {
+   "betweenOpenings": {
+    "Y": 0.841447,
+    "X": 1.049721
+   },
+   "leftWall": {
+    "Y": 0.783136,
+    "X": 0.849388
+   }
+  },
+  "l1201-living-day-nowin": {
+   "betweenOpenings": {
+    "Y": 0.364015,
+    "X": 0.404015
+   },
+   "leftWall": {
+    "Y": 0.363652,
+    "X": 0.403652
+   }
+  },
+  "l1201-living-day-nofill": {
+   "betweenOpenings": {
+    "Y": 0.707249,
+    "X": 0.749629
+   },
+   "leftWall": {
+    "Y": 0.434966,
+    "X": 0.474966
+   }
+  },
+  "l1201-living-day-nodirect": {
+   "betweenOpenings": {
+    "Y": 0.841787,
+    "X": 1.050013
+   },
+   "leftWall": {
+    "Y": 0.783033,
+    "X": 0.848986
+   }
+  },
+  "l1201-hall-day": {
+   "partition": {
+    "Y": 0.731136,
+    "X": 0.771478
+   },
+   "recessWall": {
+    "Y": 0.363887,
+    "X": 0.403887
+   }
+  },
+  "l1201-hall-day-nowin": {
+   "partition": {
+    "Y": 0.363896,
+    "X": 0.403896
+   },
+   "recessWall": {
+    "Y": 0.364084,
+    "X": 0.404084
+   }
+  },
+  "l1201-hall-day-nofill": {
+   "partition": {
+    "Y": 0.319484,
+    "X": 0.359484
+   },
+   "recessWall": {
+    "Y": 0.0,
+    "X": 0.0
+   }
+  },
+  "l1201-hall-day-nodirect": {
+   "partition": {
+    "Y": 0.730122,
+    "X": 0.770417
+   },
+   "recessWall": {
+    "Y": 0.36412,
+    "X": 0.40412
+   }
+  },
+  "l1007-control-day": {
+   "ceiling": {
+    "Y": 0.792252,
+    "X": 0.95728
+   },
+   "wallAboveDoor": {
+    "Y": 0.567182,
+    "X": 0.607182
+   },
+   "floor": {
+    "Y": 0.521488,
+    "X": 0.561762
+   }
+  },
+  "l1007-control-day-nowin": {
+   "ceiling": {
+    "Y": 0.329294,
+    "X": 0.369294
+   },
+   "wallAboveDoor": {
+    "Y": 0.277304,
+    "X": 0.317304
+   },
+   "floor": {
+    "Y": 0.210301,
+    "X": 0.250301
+   }
+  },
+  "l1007-control-day-nofill": {
+   "ceiling": {
+    "Y": 0.718524,
+    "X": 0.784983
+   },
+   "wallAboveDoor": {
+    "Y": 0.276554,
+    "X": 0.316554
+   },
+   "floor": {
+    "Y": 0.277079,
+    "X": 0.317079
+   }
+  },
+  "l1007-control-day-nodirect": {
+   "ceiling": {
+    "Y": 0.790869,
+    "X": 0.95214
+   },
+   "wallAboveDoor": {
+    "Y": 0.572605,
+    "X": 0.612605
+   },
+   "floor": {
+    "Y": 0.520369,
+    "X": 0.560461
+   }
+  }
+ }
+}
