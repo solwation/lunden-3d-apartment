@@ -1196,7 +1196,13 @@ In the editor it is `unreal/Lunden/Saved/SaveGames/LundenSave.sav`. #2288 owns `
   at home while the room has it lying), and the restarted map opens the start menu, where the web hides the menu and
   says "Hemmet är återställt". Build after `build_save.py` and `build_shared_things.py`, before `build_ui.py`.
   `test_reset` checks two players in the editor and the menu in PIE.
-- Storage (#2615) and the life simulation (#2341–#2343) will extend the save as those features are ported.
+- **What the save covers (#2336).** Per player today: place, look, name, moved loose and stored things, the hand and
+  inventory (#2626, #2614, #2615), coffee, plants, curtains and lifts (`KitchenValues`), the bestiary
+  (`LundenBestiary-<id>`) and Lime's best score (`LundenKlossar-<id>`). Settings are shared, as on the web. Doors,
+  windows, fronts and lamps are not saved yet (#2840); the web keeps them in `lunden.playerWorld`. A ported feature
+  with player state (the fridge #2814, life #2341–#2342, quests, score and statistics #2343, photos #2347) saves it in
+  the active player's slot, or in a `<Name>-<id>` slot added to `RESET_SLOTS` when a reset drops it. An installed
+  Windows update with two players' homes is still to be tried (#2841).
 
 ```text
 git lfs lock unreal/Lunden/Content/Lunden/Save/SG_LundenSave.uasset
@@ -1343,7 +1349,7 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   change marks the inventory row dirty so it redraws. `test_gamepad_features`' flashlight section covers both
   (`LUNDEN_GAMEPAD_FEATURES=flashlight` runs it alone). Still on the keyboard: furniture editing's typed chat
   commands; selecting and placing furniture already goes through the controller's `UseDoor`, so X does it.
-- **Remaining G08 work:** inventory bar (#2337), the web's player switch (#2336), presence (#2349)
+- **Remaining G08 work:** inventory bar (#2337), presence (#2349)
   and leaderboard (#2343) on the start screen, and compass visibility
   during calendar events (#2359). Touch remains part of the web UI. Chat is tracked with multiplayer in #2293.
 

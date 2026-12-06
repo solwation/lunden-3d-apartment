@@ -1,0 +1,117 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": [
+  {
+   "check": "list made from the old save",
+   "ok": true,
+   "ids": [
+    "b18128ac-406b-21d7-9e7c-92a6cccca1cb"
+   ],
+   "names": [
+    "Gammal sparfil"
+   ]
+  },
+  {
+   "check": "first player keeps LundenSave",
+   "ok": true,
+   "files": [
+    "LundenPlayers.sav",
+    "LundenSave.sav"
+   ]
+  },
+  {
+   "check": "second player has its own slot",
+   "ok": true,
+   "files": [
+    "LundenPlayers.sav",
+    "LundenSave-3e298255-4196-53ef-6ffd-168735bb2690.sav",
+    "LundenSave.sav"
+   ]
+  },
+  {
+   "check": "same name in other case is the same player",
+   "ok": true
+  },
+  {
+   "check": "select second",
+   "ok": true
+  },
+  {
+   "check": "second's own name",
+   "ok": true,
+   "name": "Andra"
+  },
+  {
+   "check": "setting shared",
+   "ok": true
+  },
+  {
+   "check": "first slot untouched while second plays",
+   "ok": true
+  },
+  {
+   "check": "first's own name and look",
+   "ok": true,
+   "name": "Gammal sparfil",
+   "look": "v0-look-2288"
+  },
+  {
+   "check": "active player cannot be removed",
+   "ok": true
+  },
+  {
+   "check": "rename reaches the list",
+   "ok": true,
+   "names": [
+    "Gammal sparfil",
+    "Andra spelaren"
+   ]
+  },
+  {
+   "check": "remove the other player",
+   "ok": true,
+   "files": [
+    "LundenPlayers.sav",
+    "LundenSave.sav"
+   ],
+   "names": [
+    "Gammal sparfil"
+   ]
+  },
+  {
+   "check": "window lists the first player",
+   "ok": true,
+   "labels": [
+    "Gammal sparfil – spelar nu"
+   ]
+  },
+  {
+   "check": "restarted as the new player",
+   "ok": true,
+   "name": "Tredje"
+  },
+  {
+   "check": "window lists both, the new one active",
+   "ok": true,
+   "labels": [
+    "Gammal sparfil",
+    "Tredje – spelar nu"
+   ]
+  },
+  {
+   "check": "picked the first player again",
+   "ok": true,
+   "name": "Gammal sparfil"
+  }
+ ],
+ "editor": {
+  "first": "b18128ac-406b-21d7-9e7c-92a6cccca1cb",
+  "second": "3e298255-4196-53ef-6ffd-168735bb2690"
+ },
+ "files": [
+  "LundenPlayers.sav",
+  "LundenSave-28ebb1cf-4ab1-2d6b-1657-d59d7198e4a3.sav",
+  "LundenSave.sav"
+ ],
+ "problems": []
+}

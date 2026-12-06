@@ -1,0 +1,86 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "slot": "C:\\LundenBuilds\\opus-20261206-2720\\unreal\\Lunden\\Saved\\SaveGames\\LundenSave.sav",
+  "migration": {
+    "from": "tests/save-v0.sav",
+    "fixtureBytes": 2494,
+    "SaveVersion": "3",
+    "PlayerName": "Gammal sparfil",
+    "LookCode": "v0-look-2288",
+    "PlaceMap": "L_Lunden",
+    "PlayerId": "754b3e66-4dd0-0161-6cf8-e388b9b58fe7",
+    "placeErrorCm": 0.0,
+    "facingErrorDeg": 0.0
+  },
+  "file": {
+    "bytes": 2655,
+    "map": "Untitled_2",
+    "placeErrorCm": 0.0,
+    "facingErrorDeg": 0.0,
+    "version": 3
+  },
+  "restart": {
+    "playerStart": [
+      -2000.0,
+      -2000.0,
+      100.0
+    ],
+    "left": [
+      1234.5,
+      -678.9,
+      94.65
+    ],
+    "back": [
+      1234.5,
+      -678.9,
+      94.65
+    ],
+    "fromPlayerStartCm": 3493.9,
+    "placeErrorCm": 0.0,
+    "facing": [
+      -12.6,
+      137.3,
+      0.0
+    ],
+    "backFacing": [
+      -12.6,
+      137.3,
+      0.0
+    ],
+    "facingErrorDeg": 0.0,
+    "settings": {
+      "mouse.sensitivity": [
+        "0.42",
+        true
+      ],
+      "mouse.invertY": [
+        "true",
+        true
+      ],
+      "audio.master": [
+        "0.8",
+        true
+      ],
+      "graphics.quality": [
+        "medium",
+        true
+      ]
+    },
+    "unknownSetting": [
+      "fallback",
+      false
+    ],
+    "name": "Testspelare 2288",
+    "look": "a1b2c3d4-look",
+    "id": "2a3f66b5-4a32-0b6c-c591-ce9cb2372402"
+  },
+  "legacyPitch": [
+    276.921,
+    137.3,
+    0.0
+  ],
+  "otherMap": {
+    "restored": false,
+    "movedCm": 0.0
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "keys": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F6"
+  ],
+  "checks": [
+    {
+      "check": "old file uses version 2 without an inventory",
+      "ok": true
+    },
+    {
+      "check": "a v2 held item migrates into the first place and stays held",
+      "ok": true
+    },
+    {
+      "check": "a v2 moved item retains its placement",
+      "ok": true
+    },
+    {
+      "check": "actual E presses fill all five places with distinct items",
+      "ok": true,
+      "inventory": [
+        "furn_basketball_l1_x33_z1108",
+        "furn_fruit_6",
+        "furn_fruit_5",
+        "furn_fruit_1",
+        "furn_fruit_3"
+      ]
+    },
+    {
+      "check": "native inventory row is visible",
+      "ok": true
+    },
+    {
+      "check": "F1 takes the basketball and stows the other four",
+      "ok": true
+    },
+    {
+      "check": "wheel selects the next occupied place",
+      "ok": true
+    },
+    {
+      "check": "F3 selects the third place",
+      "ok": true
+    },
+    {
+      "check": "F6 selects the last place and its item",
+      "ok": true
+    },
+    {
+      "check": "all meshes of stowed items are hidden while the active item is visible",
+      "ok": true,
+      "basketballParts": 1
+    },
+    {
+      "check": "the capacity check aims at another carry box",
+      "ok": true,
+      "target": "furn_fruit_0"
+    },
+    {
+      "check": "targeting another carry box cannot add a sixth item",
+      "ok": true,
+      "active": 4
+    },
+    {
+      "check": "putting an item down clears only the active place and keeps its mesh and grab box usable",
+      "ok": true
+    },
+    {
+      "check": "wheel wraps past the empty fifth place",
+      "ok": true
+    },
+    {
+      "check": "the empty fifth place leaves the hand free",
+      "ok": true
+    },
+    {
+      "check": "a dropped item can be taken again into the same empty place",
+      "ok": true
+    },
+    {
+      "check": "slot order and active index reach the save",
+      "ok": true
+    },
+    {
+      "check": "a new PIE session restores all five places and the active item",
+      "ok": true,
+      "inventory": [
+        "furn_basketball_l1_x33_z1108",
+        "furn_fruit_6",
+        "furn_fruit_5",
+        "furn_fruit_1",
+        "furn_fruit_3"
+      ]
+    },
+    {
+      "check": "all stowed meshes stay hidden after restart",
+      "ok": true
+    }
+  ]
+}
