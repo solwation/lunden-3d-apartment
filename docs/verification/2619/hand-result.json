@@ -1,0 +1,377 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "steps": [
+  {
+   "step": "remote taken",
+   "ok": true,
+   "held": 1,
+   "hit": "furn_remote_l0_x398_z1072 grab",
+   "hitDistance": 138.1,
+   "spot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "spotDistance": 0.0
+  },
+  {
+   "step": "remote held by the hand",
+   "ok": true,
+   "held": 1,
+   "parts": 3,
+   "visible": [
+    true,
+    true,
+    true
+   ],
+   "curl": 0.75,
+   "meshes": [
+    "SM_LundenHand_075",
+    "SM_LundenHandCuff",
+    "SM_LundenHandArm"
+   ],
+   "hand": [
+    30.28,
+    21.23,
+    -22.2
+   ],
+   "cuff": [
+    23.6,
+    22.96,
+    -26.4
+   ],
+   "arm": [
+    -15.0,
+    30.0,
+    -50.0
+   ]
+  },
+  {
+   "step": "remote in the view",
+   "ok": true,
+   "held": 1,
+   "offset": [
+    36.0,
+    17.0,
+    -19.0
+   ],
+   "want": [
+    36,
+    17,
+    -19
+   ]
+  },
+  {
+   "step": "remote follows the turned view",
+   "ok": true,
+   "held": 1,
+   "offset": [
+    36.0,
+    17.0,
+    -19.0
+   ]
+  },
+  {
+   "step": "remote home again",
+   "ok": true,
+   "held": -1,
+   "at": [
+    398.0,
+    1072.0,
+    48.4
+   ],
+   "home": [
+    398.0,
+    1072.0,
+    48.4
+   ],
+   "hit": "L1007 collision col_l0_x288_z635_ym10",
+   "hitDistance": 204.1,
+   "spot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "spotDistance": 0.0
+  },
+  {
+   "step": "remote hand gone with it",
+   "ok": true,
+   "held": -1,
+   "parts": 3,
+   "visible": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "step": "remote taken again",
+   "ok": true,
+   "held": 1
+  },
+  {
+   "step": "remote on the floor",
+   "ok": true,
+   "held": -1,
+   "at": [
+    460.0,
+    930.0,
+    0.1
+   ],
+   "wantZ": 0.1,
+   "hit": "L1007 collision col_l0_x288_z635_ym10",
+   "hitDistance": 182.9,
+   "spot": [
+    460.0,
+    930.0,
+    0.0
+   ],
+   "spotDistance": 182.9
+  },
+  {
+   "step": "remote taken from the floor",
+   "ok": true,
+   "held": 1,
+   "hit": "furn_remote_l0_x398_z1072 grab",
+   "hitDistance": 177.4,
+   "spot": [
+    460.0,
+    930.0,
+    0.0
+   ],
+   "spotDistance": 182.9
+  },
+  {
+   "step": "remote on the table",
+   "ok": true,
+   "held": -1,
+   "at": [
+    370.0,
+    1060.0,
+    48.5
+   ],
+   "hit": "L1007 collision col_l0_x288_z635_ym10",
+   "hitDistance": 198.2,
+   "spot": [
+    370.0,
+    1060.0,
+    48.4
+   ],
+   "spotDistance": 139.0
+  },
+  {
+   "step": "remote taken from the table",
+   "ok": true,
+   "held": 1,
+   "hit": "furn_remote_l0_x398_z1072 grab",
+   "hitDistance": 134.1,
+   "spot": [
+    370.0,
+    1060.0,
+    48.4
+   ],
+   "spotDistance": 139.0
+  },
+  {
+   "step": "second thing refused",
+   "ok": true,
+   "held": 1,
+   "hit": "furn_basketball_l1_x33_z1108 grab",
+   "hitDistance": 66.4,
+   "spot": [
+    370.0,
+    1060.0,
+    48.4
+   ],
+   "spotDistance": 139.0
+  },
+  {
+   "step": "remote home before the ball",
+   "ok": true,
+   "held": -1,
+   "at": [
+    398.0,
+    1072.0,
+    48.4
+   ],
+   "home": [
+    398.0,
+    1072.0,
+    48.4
+   ]
+  },
+  {
+   "step": "ball taken",
+   "ok": true,
+   "held": 0,
+   "hit": "furn_basketball_l1_x33_z1108 grab",
+   "hitDistance": 66.4,
+   "spot": [
+    370.0,
+    1060.0,
+    48.4
+   ],
+   "spotDistance": 139.0
+  },
+  {
+   "step": "ball held by the hand",
+   "ok": true,
+   "held": 0,
+   "parts": 3,
+   "visible": [
+    true,
+    true,
+    true
+   ],
+   "curl": 0.14,
+   "meshes": [
+    "SM_LundenHand_014",
+    "SM_LundenHandCuff",
+    "SM_LundenHandArm"
+   ],
+   "hand": [
+    42.87,
+    20.77,
+    -30.98
+   ],
+   "cuff": [
+    34.9,
+    22.04,
+    -30.98
+   ],
+   "arm": [
+    -15.0,
+    30.0,
+    -50.0
+   ]
+  },
+  {
+   "step": "ball in the view",
+   "ok": true,
+   "held": 0,
+   "offset": [
+    50.0,
+    17.0,
+    -17.0
+   ],
+   "want": [
+    50,
+    17,
+    -17
+   ]
+  },
+  {
+   "step": "ball follows the turned view",
+   "ok": true,
+   "held": 0,
+   "offset": [
+    50.0,
+    17.0,
+    -17.0
+   ]
+  },
+  {
+   "step": "ball home again",
+   "ok": true,
+   "held": -1,
+   "at": [
+    32.9,
+    1107.9,
+    475.0
+   ],
+   "home": [
+    32.9,
+    1107.9,
+    475.0
+   ],
+   "hit": "L1007 collision col_l1_x10_z635_y465",
+   "hitDistance": 90.9,
+   "spot": [
+    370.0,
+    1060.0,
+    48.4
+   ],
+   "spotDistance": 139.0
+  },
+  {
+   "step": "ball hand gone with it",
+   "ok": true,
+   "held": -1,
+   "parts": 3,
+   "visible": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "step": "ball taken again",
+   "ok": true,
+   "held": 0
+  },
+  {
+   "step": "ball on the floor",
+   "ok": true,
+   "held": -1,
+   "at": [
+    170.0,
+    1050.0,
+    336.6
+   ],
+   "wantZ": 336.6,
+   "hit": "L1007 collision col_l1_x288_z1015_y313",
+   "hitDistance": 182.9,
+   "spot": [
+    170.0,
+    1050.0,
+    325.0
+   ],
+   "spotDistance": 182.9
+  },
+  {
+   "step": "ball taken from the floor",
+   "ok": true,
+   "held": 0,
+   "hit": "furn_basketball_l1_x33_z1108 grab",
+   "hitDistance": 158.8,
+   "spot": [
+    170.0,
+    1050.0,
+    325.0
+   ],
+   "spotDistance": 182.9
+  }
+ ],
+ "view-remote": {
+  "unreal": [
+   398.0,
+   985.0,
+   162.0
+  ],
+  "yaw": 90.0,
+  "pitch": -52.55,
+  "fov": 104.5
+ },
+ "view-table": {
+  "unreal": [
+   398.0,
+   985.0,
+   162.0
+  ],
+  "yaw": 110.47,
+  "pitch": -54.83,
+  "fov": 104.5
+ },
+ "view-ball": {
+  "unreal": [
+   110.0,
+   1108.0,
+   487.0
+  ],
+  "yaw": -179.9,
+  "pitch": -8.85,
+  "fov": 104.5
+ },
+ "problems": []
+}

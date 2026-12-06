@@ -1,0 +1,324 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": [
+  {
+   "check": "three stores exported",
+   "ok": true,
+   "stored": [
+    "furn_life_glasses_0",
+    "furn_life_glasses_1",
+    "furn_life_glasses_2",
+    "furn_life_pantry_0",
+    "furn_life_pantry_1",
+    "furn_life_plates_0",
+    "furn_life_plates_1",
+    "furn_life_plates_2"
+   ],
+   "stores": [
+    "glasses",
+    "pantry",
+    "plates"
+   ]
+  },
+  {
+   "check": "pantry: E opens the front",
+   "ok": true,
+   "hit": "int_skapet_l0_x520_z430 use"
+  },
+  {
+   "check": "pantry: taken out",
+   "ok": true,
+   "hit": "furn_life_pantry_0 grab",
+   "item": "furn_life_pantry_0",
+   "at": [
+    473.0,
+    447.2,
+    133.8
+   ]
+  },
+  {
+   "check": "pantry: held by the hand",
+   "ok": true,
+   "meshes": [
+    "SM_LundenHand_075",
+    "SM_LundenHandCuff",
+    "SM_LundenHandArm"
+   ],
+   "curl": 0.75
+  },
+  {
+   "check": "pantry: at a shut front E opens it and the thing stays in the hand",
+   "ok": true,
+   "hit": "int_skapet_l0_x520_z430 use",
+   "held": 14,
+   "open": true,
+   "at": [
+    473.0,
+    447.2,
+    133.8
+   ]
+  },
+  {
+   "check": "pantry: put back in",
+   "ok": true,
+   "at": [
+    531.6,
+    430.5,
+    147.0
+   ],
+   "home": [
+    531.6,
+    430.5,
+    147.0
+   ],
+   "hit": "L1007 collision col_l0_x565_z635_y150"
+  },
+  {
+   "check": "plates: E opens the front",
+   "ok": true,
+   "hit": "int_skapet_l0_x520_z316 use"
+  },
+  {
+   "check": "plates: taken out",
+   "ok": true,
+   "hit": "furn_life_plates_1 grab",
+   "item": "furn_life_plates_1",
+   "at": [
+    474.3,
+    333.3,
+    135.6
+   ]
+  },
+  {
+   "check": "plates: held by the hand",
+   "ok": true,
+   "meshes": [
+    "SM_LundenHand_075",
+    "SM_LundenHandCuff",
+    "SM_LundenHandArm"
+   ],
+   "curl": 0.75
+  },
+  {
+   "check": "plates: at a shut front E opens it and the thing stays in the hand",
+   "ok": true,
+   "hit": "int_skapet_l0_x520_z316 use",
+   "held": 17,
+   "open": true,
+   "at": [
+    473.8,
+    333.3,
+    134.9
+   ]
+  },
+  {
+   "check": "plates: put back in",
+   "ok": true,
+   "at": [
+    539.4,
+    316.4,
+    148.9
+   ],
+   "home": [
+    539.4,
+    316.4,
+    148.9
+   ],
+   "hit": "furn_life_plates_2 grab"
+  },
+  {
+   "check": "glasses: E opens the front",
+   "ok": true,
+   "hit": "int_skapet_l0_x520_z225 use"
+  },
+  {
+   "check": "glasses: taken out",
+   "ok": true,
+   "hit": "furn_life_glasses_1 grab",
+   "item": "furn_life_glasses_1",
+   "at": [
+    471.2,
+    240.9,
+    135.0
+   ]
+  },
+  {
+   "check": "glasses: held by the hand",
+   "ok": true,
+   "meshes": [
+    "SM_LundenHand_075",
+    "SM_LundenHandCuff",
+    "SM_LundenHandArm"
+   ],
+   "curl": 0.75
+  },
+  {
+   "check": "glasses: at a shut front E opens it and the thing stays in the hand",
+   "ok": true,
+   "hit": "int_skapet_l0_x520_z225 use",
+   "held": 20,
+   "open": true,
+   "at": [
+    471.2,
+    240.9,
+    135.0
+   ]
+  },
+  {
+   "check": "glasses: put back in",
+   "ok": true,
+   "at": [
+    530.1,
+    224.6,
+    147.0
+   ],
+   "home": [
+    530.1,
+    224.6,
+    147.0
+   ],
+   "hit": "L1007 collision col_l0_x565_z635_y150"
+  },
+  {
+   "check": "plate taken again",
+   "ok": true,
+   "hit": "furn_life_plates_1 grab",
+   "plate": "furn_life_plates_1"
+  },
+  {
+   "check": "plate out of the cabinet",
+   "ok": true,
+   "at": [
+    390.0,
+    320.0,
+    0.1
+   ]
+  },
+  {
+   "check": "after restart: bread bag and glass still in their stores",
+   "ok": true,
+   "after": {
+    "furn_life_pantry_0": [
+     531.6,
+     430.5,
+     147.0
+    ],
+    "furn_life_pantry_1": [
+     532.1,
+     418.7,
+     186.1
+    ],
+    "furn_life_plates_0": [
+     539.4,
+     316.4,
+     147.0
+    ],
+    "furn_life_plates_1": [
+     390.0,
+     320.0,
+     0.1
+    ],
+    "furn_life_plates_2": [
+     539.4,
+     316.4,
+     150.8
+    ],
+    "furn_life_glasses_0": [
+     530.1,
+     214.3,
+     147.0
+    ],
+    "furn_life_glasses_1": [
+     530.1,
+     224.6,
+     147.0
+    ],
+    "furn_life_glasses_2": [
+     530.1,
+     235.0,
+     147.0
+    ]
+   }
+  },
+  {
+   "check": "after restart: plate still out",
+   "ok": true,
+   "at": [
+    390.0,
+    320.0,
+    0.1
+   ],
+   "want": [
+    390.0,
+    320.0,
+    0.1
+   ]
+  },
+  {
+   "check": "after restart: plate taken again",
+   "ok": true,
+   "hit": "furn_life_plates_1 grab"
+  },
+  {
+   "check": "after restart: plate back in its cabinet",
+   "ok": true,
+   "at": [
+    539.4,
+    316.4,
+    148.9
+   ]
+  },
+  {
+   "check": "second restart: plate in its cabinet",
+   "ok": true,
+   "at": [
+    539.4,
+    316.4,
+    148.9
+   ]
+  }
+ ],
+ "homes": {
+  "furn_life_pantry_0": [
+   531.6,
+   430.5,
+   147.0
+  ],
+  "furn_life_pantry_1": [
+   532.1,
+   418.7,
+   186.1
+  ],
+  "furn_life_plates_0": [
+   539.4,
+   316.4,
+   147.0
+  ],
+  "furn_life_plates_1": [
+   539.4,
+   316.4,
+   148.9
+  ],
+  "furn_life_plates_2": [
+   539.4,
+   316.4,
+   150.8
+  ],
+  "furn_life_glasses_0": [
+   530.1,
+   214.3,
+   147.0
+  ],
+  "furn_life_glasses_1": [
+   530.1,
+   224.6,
+   147.0
+  ],
+  "furn_life_glasses_2": [
+   530.1,
+   235.0,
+   147.0
+  ]
+ },
+ "problems": []
+}
