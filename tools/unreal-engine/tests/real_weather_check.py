@@ -140,7 +140,7 @@ check(sky.get_editor_property("WeatherOvercast") == -1.0, "the manual sky still 
 # 3d. a malformed table: no row is used, the manual weather stays
 bad = PROJECT / "Saved/real-weather-bad.csv"
 bad.parent.mkdir(parents=True, exist_ok=True)
-bad.write_text('Key,SourceString\n"W2026011407","1,2,3"\n"W2026011408","x,y,z,1,2,3,4,5,6,7,8,9,10,11,12,13"\n', encoding="utf-8")
+bad.write_text('Key,SourceString\n"W2026011407","1,2,3"\n"W2026011408","x,y,z,1,2,3,4,5,6,7,8,9,10,11,12,13,14"\n', encoding="utf-8")
 fresh = actors.spawn_actor_from_class(cls, u.Vector(), u.Rotator())
 fresh.set_editor_property("WeatherFile", str(bad).replace("\\", "/"))
 fresh.call_method("ReadTable")

@@ -14,6 +14,8 @@
    variants (wet paving, autumn leaves) and the stair. The room zone there must be roomreverb.js's.
 4. Wind and bed: outdoors on the grass and indoors on the parquet at the same wind, the indoor values must be the web's
    indoor model of the outdoor ones (quieter, duller), and the tree nearness and river distance must be the web's.
+   #2609: with UseSky on, the snow cover that BP_LundenRealWeather publishes (ForceCover 0.5, 0.1, 1) must choose the snow
+   step on grass, or not, as pickStep does with snowState.cover.
 5. Hail and thunder (#2402): hail must give the rain loop weather.js's hail level and cut-off outdoors and indoors; the
    strike clock must follow weather.js (no strike without a storm or with only `thunder.strike.minRain` of rain, the
    countdown while it storms, and each strike's distance, nearness, delay after the light and next draw in the web's
@@ -110,6 +112,10 @@ SKY_CLASS = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
 sky_fixture = actors.spawn_actor_from_class(u.load_class(None, SKY_CLASS), u.Vector(0, 0, 0))
 sky_fixture.set_editor_property("UseClock", False)
 sky_fixture.set_editor_property("TimeScale", 0.0)
+# #2609: the real weather actor hands its snow cover to the audio while UseSky is on (ForceCover 0 until the snow case)
+REAL_WEATHER = "/Game/Lunden/Generated/RealWeather/BP_LundenRealWeather.BP_LundenRealWeather_C"
+snow_fixture = actors.spawn_actor_from_class(u.load_class(None, REAL_WEATHER), u.Vector(0, 0, 0))
+snow_fixture.set_editor_property("ForceCover", 0.0)
 actors.spawn_actor_from_class(u.PlayerStart, u.Vector(CONTROL[0]["unreal"][0], CONTROL[0]["unreal"][1], 120))
 saved_slot = save_isolation.isolate()
 levels.editor_request_begin_play()
@@ -318,6 +324,33 @@ def audio_test():
         heard = {r["profile"] for r in result["steps"]}
         if not {"wood", "hard", "grass", "gravel", "stair", "wet", "leaves"} <= heard:
             raise RuntimeError(f"Not every profile was heard: {sorted(heard)}")
+
+        # #2609: the snow steps follow the snow cover BP_LundenRealWeather publishes (snowcover.js snowState.cover)
+        weather_actor = u.GameplayStatics.get_actor_of_class(game, u.load_class(None, REAL_WEATHER))
+        if weather_actor is None:
+            raise RuntimeError("No BP_LundenRealWeather in the play world")
+        result["snow"] = []
+        for cover, snowy in ((0.5, True), (F["snowMin"] - 0.05, False), (1.0, True)):
+            put(weather_actor, "ForceCover", cover)
+            put(comp, "UseSky", True)
+            yield from stand(grass)
+            yield from seconds(0.2)
+            put(comp, "Stride", 0.0)
+            put(comp, "StepCount", 0)
+            yield from walk(grass, 2.5 * 100 * F["strideWalk"])
+            yield
+            row = {"cover": cover, "audioCover": comp.get_editor_property("SnowCover"), "temperature": comp.get_editor_property("Temperature"),
+                   "profile": str(comp.get_editor_property("LastProfile")), "steps": comp.get_editor_property("StepCount")}
+            result["snow"].append(row)
+            u.log(f"LUNDEN_AUDIO_TEST snow {json.dumps(row)}")
+            heard_snow = row["profile"] in ("snow", "snowCold")
+            if abs(row["audioCover"] - cover) > 1e-6 or row["steps"] != 2 or heard_snow != snowy \
+                    or (snowy and row["profile"] != ("snowCold" if row["temperature"] <= F["squeakTemp"] else "snow")):
+                raise RuntimeError(f"Snow steps do not follow the cover: {row}")
+        put(weather_actor, "ForceCover", 0.0)
+        yield from seconds(0.2)
+        put(comp, "UseSky", False)
+        put(comp, "SnowCover", 0.0)
 
         # 4. Wind and bed outdoors and indoors at the same weather
         put(comp, "WindSpeed", 9.0)

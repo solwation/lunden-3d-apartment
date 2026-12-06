@@ -34,6 +34,8 @@ from capture_world import CaptureSeasons  # noqa: E402
 from capture_light import game_bias, update_sky_for_capture  # noqa: E402
 
 MAP = "/Game/Lunden/Maps/L_Lunden"
+SNOW_COLLECTION = "/Game/Lunden/Seasons/MPC_LundenVegetation"  # #2609: optional per-shot "snow" cover 0…1
+SNOW_LIES = json.loads((HERE.parent / "snow-params.json").read_text(encoding="utf-8"))["lies"]
 CHECK_EVERY = 30  # engine frames between two stability samples
 MIN_TICKS = 240  # the first frames include shader and texture work; pages arrived after two still samples in #2547
 STABLE = 0.3  # mean absolute RGB8 change between samples (a few temporal AA levels); streaming steps change far more
@@ -81,9 +83,10 @@ class Streamer:
             raise ValueError("No matching capture shots")
         self.jobs = []
         for shot in selected:
-            key = (shot["camera"], tuple(shot["date"]))
-            if key not in [(j["camera"]["id"], j["date"]) for j in self.jobs]:
-                self.jobs.append({"camera": cams[shot["camera"]], "date": tuple(shot["date"]), "hour": float(shot["hour"])})
+            key = (shot["camera"], tuple(shot["date"]), shot.get("snow"))
+            if key not in [(j["camera"]["id"], j["date"], j["snow"]) for j in self.jobs]:
+                self.jobs.append({"camera": cams[shot["camera"]], "date": tuple(shot["date"]), "hour": float(shot["hour"]),
+                                  "snow": shot.get("snow")})
         self.max_ticks = int(self.opt.get("max-ticks", 3000))
         self.virtual = self.opt.get("shadows", "cascades") == "virtual"
         self.report = {"engine": u.SystemLibrary.get_engine_version(), "checkEvery": CHECK_EVERY, "stable": STABLE, "jobs": []}
@@ -120,6 +123,10 @@ class Streamer:
         for k, v in (("UseClock", False), ("TimeScale", 0.0), ("Year", year), ("Month", month), ("Day", day), ("Hour", job["hour"])):
             self.sky.set_editor_property(k, v, u.PropertyAccessChangeNotifyMode.NEVER)
         update_sky_for_capture(self.world, self.sky)
+        if job["snow"] is not None:  # #2609: a shot's snow cover (the web's &snow=): what BP_LundenRealWeather writes in play
+            snow = u.load_asset(SNOW_COLLECTION)
+            u.MaterialLibrary.set_scalar_parameter_value(self.world, snow, "SnowCover", float(job["snow"]))
+            u.MaterialLibrary.set_scalar_parameter_value(self.world, snow, "SnowLies", float(float(job["snow"]) >= SNOW_LIES))
         u.AutomationLibrary.finish_loading_before_screenshot()
         actor = spawn(u.SceneCapture2D, u.Vector(*cam["xyz"]), u.Rotator(roll=0, pitch=cam["pitch"], yaw=cam["yaw"]))
         comp = actor.capture_component2d
@@ -140,13 +147,15 @@ class Streamer:
         comp.set_editor_property("post_process_settings", pp)
         comp.set_editor_property("post_process_blend_weight", 1.0)
         self.current = {"actor": actor, "rt": rt, "previous": None, "pairs": 0, "start": time.monotonic(),
-                        "log": {"camera": cam["id"], "date": list(job["date"]), "samples": []}}
+                        "log": {"camera": cam["id"], "date": list(job["date"]), "snow": job["snow"], "samples": []}}
         self.ticks = 0
         return True
 
     def finish_job(self, converged):
         cur = self.current
         date = "-".join(f"{v:02d}" for v in cur["log"]["date"])
+        if cur["log"]["snow"] is not None:
+            date += f"-snow{round(100 * float(cur['log']['snow'])):03d}"
         export_png(u.RenderingLibrary.export_render_target, self.world, cur["rt"], self.out_dir,
                    f"{cur['log']['camera']}-{date}-ticked", self.scene["width"], self.scene["height"])
         cur["actor"].destroy_actor()

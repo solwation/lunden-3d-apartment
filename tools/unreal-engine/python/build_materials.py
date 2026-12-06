@@ -64,6 +64,7 @@ import backdrop_material  # noqa: E402
 import ground_litter  # noqa: E402
 import river_material  # noqa: E402
 import collection_ids  # noqa: E402
+import snow_cover  # noqa: E402
 import screen_wall  # noqa: E402
 import site_glass  # noqa: E402
 import stair_daylight  # noqa: E402
@@ -310,9 +311,9 @@ def vector(value):
 def collection_reads(spec):
     """#2408: {collection: parameter names} the entry's graph reads through CollectionParameter expressions."""
     if spec.get("graph") in ("grass", "gravel"):
-        return {CALENDAR: ("Month",)}
+        return {CALENDAR: ("Month",) + snow_cover.NAMES}
     if spec.get("graph") == "tiled":
-        return {river_material.WEATHER: BRICK_WEATHER, CALENDAR: ("Month",)}
+        return {river_material.WEATHER: BRICK_WEATHER, CALENDAR: ("Month",) + snow_cover.NAMES}
     if spec.get("graph") == "river":
         return river_material.reads(spec)
     if spec.get("graph") == site_glass.GRAPH:
@@ -348,6 +349,8 @@ def spec_hash(path, spec):
         parts.append(river_material.display_gain())  # #2410: follows build_lighting.EXPOSURE_BIAS
     if spec.get("graph") == "tiled":
         parts.extend((BRICK_FILTER, BRICK_AO, TILED_HSL))
+    if spec.get("graph") in snow_cover.MASTER_HOLD:  # #2609: the snow step after the ground code
+        parts.append({"snow": snow_cover.hlsl(), "hold": snow_cover.MASTER_HOLD[spec["graph"]]})
     if spec.get("graph") == backdrop_material.GRAPH:
         parts.extend([backdrop_material.canvas_hash(spec), Path(backdrop_material.__file__).read_text(encoding="utf-8")])
     if spec.get("graph") == BAKED:
@@ -488,8 +491,9 @@ def tiled_graph(m, spec):
     rough = mel.create_material_expression(m, unreal.MaterialExpressionComponentMask, -250, 200)
     for c, on in (("r", False), ("g", False), ("b", False), ("a", True)):
         rough.set_editor_property(c, on)
-    mel.connect_material_expressions(custom, "", rgb, "")
-    mel.connect_material_expressions(custom, "", rough, "")
+    rgb_src = snow_step(m, custom, "tiled")
+    mel.connect_material_expressions(rgb_src, "", rgb, "")
+    mel.connect_material_expressions(rgb_src, "", rough, "")
     mel.connect_material_property(rgb, "", unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
     metal = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -250, 350)
@@ -525,14 +529,10 @@ GROUND_TEXTURES = {"grass": {"LitterMap": ground_litter.LITTER}, "tiled": {"Litt
 
 
 def seasonal_ground(material, spec):
-    """The saved base-colour path reads the current code, calendar and litter textures."""
-    rgb = mel.get_material_property_input_node(material, unreal.MaterialProperty.MP_BASE_COLOR)
-    if not isinstance(rgb, unreal.MaterialExpressionComponentMask):
+    """The saved base-colour path reads the current code, calendar and litter textures (and the #2609 snow step)."""
+    shader = ground_shader(material)
+    if shader is None:
         return False
-    sources = mel.get_inputs_for_material_expression(material, rgb)
-    if len(sources) != 1 or not isinstance(sources[0], unreal.MaterialExpressionCustom):
-        return False
-    shader = sources[0]
     if shader.get_editor_property("code").splitlines() != GROUND_CODE[spec["graph"]](spec).splitlines():
         return False
     pins = dict(zip(mel.get_material_expression_input_names(shader), mel.get_inputs_for_material_expression(material, shader)))
@@ -560,13 +560,9 @@ def seasonal_ground(material, spec):
 
 def seasonal_grass(material, spec):
     """Check the saved base-colour path. UE resolves the collection parameter's GUID to its name on load."""
-    rgb = mel.get_material_property_input_node(material, unreal.MaterialProperty.MP_BASE_COLOR)
-    if not isinstance(rgb, unreal.MaterialExpressionComponentMask):
+    shader = ground_shader(material)
+    if shader is None:
         return False
-    sources = mel.get_inputs_for_material_expression(material, rgb)
-    if len(sources) != 1 or not isinstance(sources[0], unreal.MaterialExpressionCustom):
-        return False
-    shader = sources[0]
     if shader.get_editor_property("code").splitlines() != grass_code(spec).splitlines():
         return False
     pins = dict(zip(mel.get_material_expression_input_names(shader), mel.get_inputs_for_material_expression(material, shader)))
@@ -580,6 +576,61 @@ def seasonal_grass(material, spec):
 
 
 GROUND_PINS = ["WorldCm", "Normal"]
+
+
+def snow_step(m, custom, graph):
+    """#2609: the LundenSnow Custom node (python/snow_cover.py) between a ground master's own node and its outputs."""
+    snow = mel.create_material_expression(m, unreal.MaterialExpressionCustom, -350, 500)
+    pins = []
+    for name in snow_cover.INPUTS:
+        pin = unreal.CustomInput()
+        pin.set_editor_property("input_name", name)
+        pins.append(pin)
+    snow.set_editor_property("inputs", pins)
+    snow.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    snow.set_editor_property("description", snow_cover.DESCRIPTION)
+    snow.set_editor_property("code", snow_cover.hlsl())
+    calendar = eal.load_asset(CALENDAR)
+    sources = {"Base": custom,
+               "WorldCm": mel.create_material_expression(m, unreal.MaterialExpressionWorldPosition, -700, 600),
+               "Normal": mel.create_material_expression(m, unreal.MaterialExpressionVertexNormalWS, -700, 660),
+               "SnowHold": scalar_param(m, "SnowHold", snow_cover.MASTER_HOLD[graph], -700, 900),
+               "SnowRoof": scalar_param(m, "SnowRoof", 0.0, -700, 1000)}
+    for i, name in enumerate(snow_cover.NAMES):
+        node = mel.create_material_expression(m, unreal.MaterialExpressionCollectionParameter, -700, 720 + 90 * i)
+        node.set_editor_property("collection", calendar)
+        node.set_editor_property("parameter_name", name)
+        sources[name] = node
+    for name, node in sources.items():
+        if not mel.connect_material_expressions(node, "", snow, name):
+            raise RuntimeError("could not connect the snow step's " + name)
+    return snow
+
+
+def ground_shader(material):
+    """The ground master's own Custom node behind its base colour (through the #2609 snow step), or None."""
+    rgb = mel.get_material_property_input_node(material, unreal.MaterialProperty.MP_BASE_COLOR)
+    if not isinstance(rgb, unreal.MaterialExpressionComponentMask):
+        return None
+    sources = mel.get_inputs_for_material_expression(material, rgb)
+    if len(sources) != 1 or not isinstance(sources[0], unreal.MaterialExpressionCustom):
+        return None
+    snow = sources[0]
+    if snow.get_editor_property("description") != snow_cover.DESCRIPTION \
+            or snow.get_editor_property("code").splitlines() != snow_cover.hlsl().splitlines():
+        return None
+    pins = dict(zip(mel.get_material_expression_input_names(snow), mel.get_inputs_for_material_expression(material, snow)))
+    calendar = eal.load_asset(CALENDAR)
+    for name in snow_cover.NAMES:
+        node = pins.get(name)
+        if not (isinstance(node, unreal.MaterialExpressionCollectionParameter) and node.get_editor_property("collection") == calendar
+                and str(node.get_editor_property("parameter_name")) == name):
+            return None
+    for name in ("SnowHold", "SnowRoof"):
+        if not isinstance(pins.get(name), unreal.MaterialExpressionScalarParameter):
+            return None
+    base = pins.get("Base")
+    return base if isinstance(base, unreal.MaterialExpressionCustom) else None
 
 
 def ground_pins(m, custom, graph):
@@ -644,8 +695,9 @@ def gravel_graph(m, spec):
     rough = mel.create_material_expression(m, unreal.MaterialExpressionComponentMask, -250, 200)
     for c, on in (("r", False), ("g", False), ("b", False), ("a", True)):
         rough.set_editor_property(c, on)
-    mel.connect_material_expressions(custom, "", rgb, "")
-    mel.connect_material_expressions(custom, "", rough, "")
+    rgb_src = snow_step(m, custom, "gravel")
+    mel.connect_material_expressions(rgb_src, "", rgb, "")
+    mel.connect_material_expressions(rgb_src, "", rough, "")
     mel.connect_material_property(rgb, "", unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
     metal = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -250, 350)
@@ -694,8 +746,9 @@ def grass_graph(m, spec):
     rough = mel.create_material_expression(m, unreal.MaterialExpressionComponentMask, -250, 200)
     for c, on in (("r", False), ("g", False), ("b", False), ("a", True)):
         rough.set_editor_property(c, on)
-    mel.connect_material_expressions(custom, "", rgb, "")
-    mel.connect_material_expressions(custom, "", rough, "")
+    rgb_src = snow_step(m, custom, "grass")
+    mel.connect_material_expressions(rgb_src, "", rgb, "")
+    mel.connect_material_expressions(rgb_src, "", rough, "")
     mel.connect_material_property(rgb, "", unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
     metal = mel.create_material_expression(m, unreal.MaterialExpressionConstant, -250, 350)
@@ -1485,6 +1538,7 @@ def main(argv):
     set_river_data(table["materials"], surface)
     set_ground_data(table["materials"], measurements)
     site_glass.set_source(table["materials"], measurements)
+    snow_cover.ensure_collection("--check" in argv)  # #2609: SnowCover / SnowLies on the season collection
     if "--check" in argv:
         problems = ground_litter.check_textures(measurements)
         for p in problems:

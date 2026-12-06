@@ -1,0 +1,1631 @@
+{
+ "source": "src/snowcover.js SnowCover (fresh: the 336-hour spin-up) on src/realweather.js rawAt (#2609)",
+ "snowMonths": [
+  12,
+  1,
+  2
+ ],
+ "snowCover": {
+  "full": 4,
+  "max": 40,
+  "melt": 0.12,
+  "rain": 0.1,
+  "spin": 336,
+  "lies": 0.3,
+  "gone": 0.2,
+  "ease": 4
+ },
+ "covers": [
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 18,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 18,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 18,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 18,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 19,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 19,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 19,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 19,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 20,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 20,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 20,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 20,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 21,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 21,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 21,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 21,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 22,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 22,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 22,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 22,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 23,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 23,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 23,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 23,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 24,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 24,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 24,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 24,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 25,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 25,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 25,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 25,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 26,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 26,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 26,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 26,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 27,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 27,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 27,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 27,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 28,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 28,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 28,
+   "hour": 7,
+   "real": true,
+   "cover": 0.15000000596046448,
+   "depth": 0.6000000238418579
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 28,
+   "hour": 12,
+   "real": true,
+   "cover": 0.9000000357627869,
+   "depth": 3.6000001430511475
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 28,
+   "hour": 13,
+   "real": true,
+   "cover": 0.9875000342726707,
+   "depth": 3.950000137090683
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 28,
+   "hour": 18,
+   "real": true,
+   "cover": 1,
+   "depth": 5.700000107288361
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 29,
+   "hour": 0,
+   "real": true,
+   "cover": 1,
+   "depth": 7.800000071525574
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 29,
+   "hour": 3,
+   "real": true,
+   "cover": 1,
+   "depth": 8.85000005364418
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 29,
+   "hour": 5,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 29,
+   "hour": 6,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 29,
+   "hour": 12,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 29,
+   "hour": 18,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 30,
+   "hour": 0,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 30,
+   "hour": 6,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 30,
+   "hour": 12,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 30,
+   "hour": 18,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 31,
+   "hour": 0,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 31,
+   "hour": 6,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 31,
+   "hour": 12,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 1,
+   "d": 31,
+   "hour": 18,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 1,
+   "hour": 0,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 1,
+   "hour": 0,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 1,
+   "hour": 1,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 1,
+   "hour": 6,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 1,
+   "hour": 12,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 1,
+   "hour": 18,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 2,
+   "hour": 0,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 2,
+   "hour": 6,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 2,
+   "hour": 12,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 2,
+   "hour": 18,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 3,
+   "hour": 0,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 3,
+   "hour": 6,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 3,
+   "hour": 12,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 3,
+   "hour": 18,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 4,
+   "hour": 0,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 4,
+   "hour": 6,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 4,
+   "hour": 12,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 4,
+   "hour": 18,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 5,
+   "hour": 0,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 5,
+   "hour": 6,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 5,
+   "hour": 12,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 5,
+   "hour": 18,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 6,
+   "hour": 0,
+   "real": true,
+   "cover": 1,
+   "depth": 9.200000047683716
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 6,
+   "hour": 6,
+   "real": true,
+   "cover": 1,
+   "depth": 8.204000053405762
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 6,
+   "hour": 12,
+   "real": true,
+   "cover": 1,
+   "depth": 7.616000049114228
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 6,
+   "hour": 18,
+   "real": true,
+   "cover": 1,
+   "depth": 7.364000042676928
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 7,
+   "hour": 0,
+   "real": true,
+   "cover": 1,
+   "depth": 6.956000038385394
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 7,
+   "hour": 6,
+   "real": true,
+   "cover": 1,
+   "depth": 6.0680000412464175
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 7,
+   "hour": 11,
+   "real": true,
+   "cover": 1,
+   "depth": 4.388000041246419
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 7,
+   "hour": 12,
+   "real": true,
+   "cover": 0.8570000103116047,
+   "depth": 3.4280000412464187
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 7,
+   "hour": 17,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 7,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 8,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 8,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 8,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 8,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 9,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 9,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 9,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 9,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 10,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 10,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 10,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 10,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 11,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 11,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 11,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 11,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 12,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 12,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 12,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 12,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 13,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 13,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 13,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 13,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 14,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 14,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 14,
+   "hour": 9,
+   "real": false,
+   "cover": 1,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 14,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 14,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 15,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 15,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 15,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 15,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 16,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 16,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 16,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 16,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 17,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 17,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 17,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 17,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 18,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 18,
+   "hour": 3,
+   "real": true,
+   "cover": 0.10000000149011612,
+   "depth": 0.4000000059604645
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 18,
+   "hour": 6,
+   "real": true,
+   "cover": 0.4000000059604645,
+   "depth": 1.600000023841858
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 18,
+   "hour": 8,
+   "real": true,
+   "cover": 0.5000000074505806,
+   "depth": 2.0000000298023224
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 18,
+   "hour": 12,
+   "real": true,
+   "cover": 0.5000000074505806,
+   "depth": 2.0000000298023224
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 18,
+   "hour": 18,
+   "real": true,
+   "cover": 0.5000000074505806,
+   "depth": 2.0000000298023224
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 19,
+   "hour": 0,
+   "real": true,
+   "cover": 0.5000000074505806,
+   "depth": 2.0000000298023224
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 19,
+   "hour": 6,
+   "real": true,
+   "cover": 0.5000000074505806,
+   "depth": 2.0000000298023224
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 19,
+   "hour": 12,
+   "real": true,
+   "cover": 0.5000000074505806,
+   "depth": 2.0000000298023224
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 19,
+   "hour": 18,
+   "real": true,
+   "cover": 0.5000000074505806,
+   "depth": 2.0000000298023224
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 20,
+   "hour": 0,
+   "real": true,
+   "cover": 0.5000000074505806,
+   "depth": 2.0000000298023224
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 20,
+   "hour": 6,
+   "real": true,
+   "cover": 0.28100000709295275,
+   "depth": 1.124000028371811
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 20,
+   "hour": 12,
+   "real": true,
+   "cover": 0.19100000709295267,
+   "depth": 0.7640000283718107
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 20,
+   "hour": 18,
+   "real": true,
+   "cover": 0.026000007092952686,
+   "depth": 0.10400002837181074
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 21,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 21,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 21,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 21,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 22,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 22,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 22,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 22,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 23,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 23,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 23,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 23,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 24,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 24,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 24,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 24,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 25,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 25,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 25,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 25,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 26,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 26,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 26,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 26,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 27,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 27,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 27,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 27,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 28,
+   "hour": 0,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 28,
+   "hour": 6,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 28,
+   "hour": 12,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  },
+  {
+   "y": 2026,
+   "m": 2,
+   "d": 28,
+   "hour": 18,
+   "real": true,
+   "cover": 0,
+   "depth": 0
+  }
+ ]
+}

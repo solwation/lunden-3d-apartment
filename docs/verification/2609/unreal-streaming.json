@@ -1,0 +1,426 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checkEvery": 30,
+  "stable": 0.3,
+  "jobs": [
+    {
+      "camera": "street",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "snow": 0.15,
+      "samples": [
+        {
+          "tick": 30,
+          "change": null
+        },
+        {
+          "tick": 60,
+          "change": 0.014
+        },
+        {
+          "tick": 90,
+          "change": 19.529
+        },
+        {
+          "tick": 120,
+          "change": 0.016
+        },
+        {
+          "tick": 150,
+          "change": 0.002
+        },
+        {
+          "tick": 180,
+          "change": 0.017
+        },
+        {
+          "tick": 210,
+          "change": 0.016
+        },
+        {
+          "tick": 240,
+          "change": 0.016
+        }
+      ],
+      "converged": true,
+      "ticks": 240,
+      "seconds": 31.14
+    },
+    {
+      "camera": "street",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "snow": 0.5,
+      "samples": [
+        {
+          "tick": 30,
+          "change": null
+        },
+        {
+          "tick": 60,
+          "change": 0.016
+        },
+        {
+          "tick": 90,
+          "change": 0.015
+        },
+        {
+          "tick": 120,
+          "change": 0.017
+        },
+        {
+          "tick": 150,
+          "change": 0.003
+        },
+        {
+          "tick": 180,
+          "change": 0.016
+        },
+        {
+          "tick": 210,
+          "change": 0.015
+        },
+        {
+          "tick": 240,
+          "change": 0.017
+        }
+      ],
+      "converged": true,
+      "ticks": 240,
+      "seconds": 24.61
+    },
+    {
+      "camera": "street",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "snow": 1.0,
+      "samples": [
+        {
+          "tick": 30,
+          "change": null
+        },
+        {
+          "tick": 60,
+          "change": 0.016
+        },
+        {
+          "tick": 90,
+          "change": 0.016
+        },
+        {
+          "tick": 120,
+          "change": 0.017
+        },
+        {
+          "tick": 150,
+          "change": 0.003
+        },
+        {
+          "tick": 180,
+          "change": 0.016
+        },
+        {
+          "tick": 210,
+          "change": 0.015
+        },
+        {
+          "tick": 240,
+          "change": 0.017
+        }
+      ],
+      "converged": true,
+      "ticks": 240,
+      "seconds": 25.23
+    },
+    {
+      "camera": "patio-lawn",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "snow": 0.15,
+      "samples": [
+        {
+          "tick": 30,
+          "change": null
+        },
+        {
+          "tick": 60,
+          "change": 0.004
+        },
+        {
+          "tick": 90,
+          "change": 0.004
+        },
+        {
+          "tick": 120,
+          "change": 0.004
+        },
+        {
+          "tick": 150,
+          "change": 0.001
+        },
+        {
+          "tick": 180,
+          "change": 0.004
+        },
+        {
+          "tick": 210,
+          "change": 0.004
+        },
+        {
+          "tick": 240,
+          "change": 0.004
+        }
+      ],
+      "converged": true,
+      "ticks": 240,
+      "seconds": 25.81
+    },
+    {
+      "camera": "patio-lawn",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "snow": 0.5,
+      "samples": [
+        {
+          "tick": 30,
+          "change": null
+        },
+        {
+          "tick": 60,
+          "change": 0.002
+        },
+        {
+          "tick": 90,
+          "change": 0.002
+        },
+        {
+          "tick": 120,
+          "change": 0.002
+        },
+        {
+          "tick": 150,
+          "change": 0.0
+        },
+        {
+          "tick": 180,
+          "change": 0.002
+        },
+        {
+          "tick": 210,
+          "change": 0.002
+        },
+        {
+          "tick": 240,
+          "change": 0.002
+        }
+      ],
+      "converged": true,
+      "ticks": 240,
+      "seconds": 25.75
+    },
+    {
+      "camera": "patio-lawn",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "snow": 1.0,
+      "samples": [
+        {
+          "tick": 30,
+          "change": null
+        },
+        {
+          "tick": 60,
+          "change": 0.002
+        },
+        {
+          "tick": 90,
+          "change": 0.002
+        },
+        {
+          "tick": 120,
+          "change": 0.002
+        },
+        {
+          "tick": 150,
+          "change": 0.0
+        },
+        {
+          "tick": 180,
+          "change": 0.002
+        },
+        {
+          "tick": 210,
+          "change": 0.002
+        },
+        {
+          "tick": 240,
+          "change": 0.002
+        }
+      ],
+      "converged": true,
+      "ticks": 240,
+      "seconds": 26.0
+    },
+    {
+      "camera": "roof",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "snow": 0.15,
+      "samples": [
+        {
+          "tick": 30,
+          "change": null
+        },
+        {
+          "tick": 60,
+          "change": 0.008
+        },
+        {
+          "tick": 90,
+          "change": 0.008
+        },
+        {
+          "tick": 120,
+          "change": 0.008
+        },
+        {
+          "tick": 150,
+          "change": 0.001
+        },
+        {
+          "tick": 180,
+          "change": 0.008
+        },
+        {
+          "tick": 210,
+          "change": 0.008
+        },
+        {
+          "tick": 240,
+          "change": 0.008
+        }
+      ],
+      "converged": true,
+      "ticks": 240,
+      "seconds": 25.5
+    },
+    {
+      "camera": "roof",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "snow": 0.5,
+      "samples": [
+        {
+          "tick": 30,
+          "change": null
+        },
+        {
+          "tick": 60,
+          "change": 0.003
+        },
+        {
+          "tick": 90,
+          "change": 0.004
+        },
+        {
+          "tick": 120,
+          "change": 0.004
+        },
+        {
+          "tick": 150,
+          "change": 0.0
+        },
+        {
+          "tick": 180,
+          "change": 0.003
+        },
+        {
+          "tick": 210,
+          "change": 0.004
+        },
+        {
+          "tick": 240,
+          "change": 0.004
+        }
+      ],
+      "converged": true,
+      "ticks": 240,
+      "seconds": 25.0
+    },
+    {
+      "camera": "roof",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "snow": 1.0,
+      "samples": [
+        {
+          "tick": 30,
+          "change": null
+        },
+        {
+          "tick": 60,
+          "change": 0.003
+        },
+        {
+          "tick": 90,
+          "change": 0.004
+        },
+        {
+          "tick": 120,
+          "change": 0.004
+        },
+        {
+          "tick": 150,
+          "change": 0.0
+        },
+        {
+          "tick": 180,
+          "change": 0.003
+        },
+        {
+          "tick": 210,
+          "change": 0.004
+        },
+        {
+          "tick": 240,
+          "change": 0.004
+        }
+      ],
+      "converged": true,
+      "ticks": 240,
+      "seconds": 25.31
+    }
+  ],
+  "cvars": {
+    "r.Nanite": 1,
+    "r.Nanite.ProjectEnabled": 1,
+    "r.Shadow.Virtual.Enable": 0
+  }
+}

@@ -220,9 +220,10 @@ internal sealed class WeatherBridge : IAsyncDisposable
     static string N(double v) => v.ToString("R", CultureInfo.InvariantCulture);
 
     /// <summary>The game's row for hour k (or null without a temperature): RealWeather.at's two hours A (k) and B (the next hour
-    /// of the month with data, else A again) and their winds (B's falls back to A's), for BPC_LundenRealWeather to blend.
-    /// Fields: A temp, rain, kind, storm, overcast, B temp, rain, kind, storm, overcast, hasWind, A wind x, z, B wind x, z.</summary>
-    internal static string? Row(Month rec, int k)
+    /// of the month with data, else A again) and their winds (B's falls back to A's), for BPC_LundenRealWeather to blend, and
+    /// (#2609) the snow cover the web's SnowCover shows in that hour.
+    /// Fields: A temp, rain, kind, storm, overcast, B temp, rain, kind, storm, overcast, hasWind, A wind x, z, B wind x, z, cover.</summary>
+    internal static string? Row(Month rec, int k, double cover = 0)
     {
         if (float.IsNaN(rec.T[k])) return null;
         var a = State(rec, k);
@@ -231,19 +232,82 @@ internal sealed class WeatherBridge : IAsyncDisposable
         var wa = Wind(rec, k);
         var wb = k1 == k ? wa : Wind(rec, k1) ?? wa;
         return string.Join(",", N(a.Temp), N(a.Rain), a.Kind, a.Storm ? 1 : 0, N(a.Overcast), N(b.Temp), N(b.Rain), b.Kind, b.Storm ? 1 : 0, N(b.Overcast),
-            wa != null ? 1 : 0, N(wa?.X ?? 0), N(wa?.Z ?? 0), N(wb?.X ?? 0), N(wb?.Z ?? 0));
+            wa != null ? 1 : 0, N(wa?.X ?? 0), N(wa?.Z ?? 0), N(wb?.X ?? 0), N(wb?.Z ?? 0), N(cover));
     }
 
     /// <summary>The string-table key of an hour: W + yyyyMMddHH (the game builds it from the sky's date and whole hour).</summary>
     internal static string Key(int y, int m, int d, int h) => $"W{y:D4}{m:D2}{d:D2}{h:D2}";
 
-    internal static string Table(IEnumerable<Month> recs)
+    internal static string Table(IEnumerable<Month> recs, TimeZoneInfo? zone = null)
     {
+        var all = recs.ToList();
+        var snow = new SnowCover(all, zone ?? TimeZoneInfo.Local);
         var text = new StringBuilder("Key,SourceString\n");
-        foreach (var rec in recs)
+        foreach (var rec in all)
             for (int k = 0; k < rec.T.Length; k++)
-                if (Row(rec, k) is { } row) text.Append(PresencePacket.Row(Key(rec.Y, rec.M, k / 24 + 1, k % 24), row));
+            {
+                int d = k / 24 + 1, h = k % 24;
+                if (Row(rec, k, snow.Cover(rec.Y, rec.M, d, h)) is { } row) text.Append(PresencePacket.Row(Key(rec.Y, rec.M, d, h), row));
+            }
         return text.ToString();
+    }
+
+    /// <summary>#2609: src/snowcover.js for the months in memory. The depth (cm) builds with the hourly snowfall and melts above
+    /// 0 °C (degree-hours, more with rain on it); the cover is depth / full. The web's SnowCover spins the depth up from zero over
+    /// the `spin` hours before the game hour on the browser's local clock (gameHours / rawAt), skipping hours without data;
+    /// this does the same for each row's hour. (The web then steps on from there while the visit lasts and spins up again
+    /// after a jump of more than 48 hours or new data; the launcher rewrites the table with new data, so a row is the web's
+    /// value right after a load or a data refresh.) SNOW_COVER in src/config.js is the source of every number.</summary>
+    internal sealed class SnowCover
+    {
+        internal const double Full = 4, Max = 40, Melt = 0.12, RainMelt = 0.1;
+        internal const int Spin = 336;
+        const long Hour = 3_600_000;
+        readonly Dictionary<(int, int), Month> months = new();
+        readonly TimeZoneInfo zone;
+
+        internal SnowCover(IEnumerable<Month> recs, TimeZoneInfo zone)
+        {
+            foreach (var rec in recs) months[(rec.Y, rec.M)] = rec;
+            this.zone = zone;
+        }
+
+        /// <summary>snowStep: one hour of depth.</summary>
+        internal static double Step(double depth, double temp, double snowCm, double rainMm)
+        {
+            double d = depth + Math.Max(0, snowCm);
+            if (temp > 0) d -= Melt * temp + RainMelt * Math.Max(0, rainMm) * temp;
+            return Math.Min(Max, Math.Max(0, d));
+        }
+
+        long LocalMidnight(int y, int m, int d) =>
+            (long)(TimeZoneInfo.ConvertTimeToUtc(new DateTime(y, m, d, 0, 0, 0, DateTimeKind.Unspecified), zone) - DateTime.UnixEpoch).TotalMilliseconds;
+
+        /// <summary>realweather.js rawAt at absolute (epoch) hour t, as SnowCover.rawAt asks for it: (temp, snowCm, rainMm) or null.</summary>
+        (double Temp, double Snow, double Rain)? RawAt(long t)
+        {
+            var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UnixEpoch.AddMilliseconds(t * Hour), zone);
+            int y = local.Year, m = local.Month, d = local.Day;
+            if (!months.TryGetValue((y, m), out var rec)) return null;
+            int hour = (int)Math.Floor((t * Hour - LocalMidnight(y, m, d)) / (double)Hour + 1e-6);
+            int k = (Math.Min(d, DaysIn(y, m)) - 1) * 24 + Math.Min(23, Math.Max(0, hour));
+            double temp = rec.T[k];
+            if (double.IsNaN(temp)) return null;
+            double snow = rec.S[k];
+            int c = rec.C[k];
+            bool snowy = snow > 0.05 || (c >= 71 && c <= 77) || c == 85 || c == 86;
+            return (temp, snow, snowy ? 0 : rec.P[k]);
+        }
+
+        /// <summary>The cover the web shows in whole hour h of a date: coverOf(the depth spun up over the Spin hours before it).</summary>
+        internal double Cover(int y, int m, int d, int h)
+        {
+            long now = (long)Math.Floor((LocalMidnight(y, m, d) + h * Hour) / (double)Hour);
+            double depth = 0;
+            for (long t = now - Spin; t < now; t++)
+                if (RawAt(t) is { } r) depth = Step(depth, r.Temp, r.Snow, r.Rain);
+            return Math.Min(1, Math.Max(0, depth / Full));
+        }
     }
 
     long Millis() => (long)(now().ToUniversalTime() - DateTime.UnixEpoch).TotalMilliseconds;
@@ -300,12 +364,24 @@ internal sealed class WeatherBridge : IAsyncDisposable
         }
     }
 
-    /// <summary>One pass: this month (and near its end the next), then the table of every month in memory.</summary>
+    /// <summary>One pass: this month (and near its end the next), then the table of every month in memory; early in a month
+    /// (#2609) also the previous one, which the snow cover's 14-day spin-up reads, and the table again when it arrived.</summary>
     internal async Task Update(bool offline, CancellationToken token)
     {
         var t = now();
         await Want(t.Year, t.Month, offline, token);
         if (t.Day >= DaysIn(t.Year, t.Month) - 1) await Want(t.Month == 12 ? t.Year + 1 : t.Year, t.Month == 12 ? 1 : t.Month + 1, offline, token);
+        Publish();
+        // (snowcover.js asks for the previous month while date <= 14; without this month there is no cover to spin up)
+        if (t.Day > 14 || !months.ContainsKey(MonthKey(t.Year, t.Month))) return;
+        var prev = months.GetValueOrDefault(MonthKey(t.Month == 1 ? t.Year - 1 : t.Year, t.Month == 1 ? 12 : t.Month - 1));
+        await Want(t.Month == 1 ? t.Year - 1 : t.Year, t.Month == 1 ? 12 : t.Month - 1, offline, token);
+        var got = months.GetValueOrDefault(MonthKey(t.Month == 1 ? t.Year - 1 : t.Year, t.Month == 1 ? 12 : t.Month - 1));
+        if (got != null && !ReferenceEquals(got, prev)) Publish();
+    }
+
+    void Publish()
+    {
         var keep = months.Keys.Order(StringComparer.Ordinal).TakeLast(3).ToHashSet();
         foreach (var k in months.Keys.Where(k => !keep.Contains(k)).ToArray()) months.Remove(k);
         if (months.Count == 0) return; // nothing to publish: the game keeps its fallback weather

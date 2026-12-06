@@ -1,0 +1,31 @@
+{
+ "source": "src/config.js SNOW_COVER, SEASON.snowMonths and SEASON.snow (#2176, #2609); written by tools/unreal-engine/tests/snow-cover-fixture.mjs",
+ "snowMonths": [
+  12,
+  1,
+  2
+ ],
+ "full": 4,
+ "lies": 0.3,
+ "gone": 0.2,
+ "ease": 4,
+ "hold": {
+  "asphalt": 0.62,
+  "paving": 0.48,
+  "gravel": 0.4,
+  "grass": 0.3,
+  "car": 0.34
+ },
+ "noise": 0.5,
+ "scale": [
+  3.2,
+  0.9
+ ],
+ "up": [
+  0.6,
+  0.9
+ ],
+ "color": "#eef3f7",
+ "rough": 0.9,
+ "roof": "#f4f7fa"
+}

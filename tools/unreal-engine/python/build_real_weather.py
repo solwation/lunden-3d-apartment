@@ -12,6 +12,15 @@ hour that weighs more (rain ≤ 0.01: nothing falls). It then writes BP_LundenSk
 WeatherOvercast (the web's weather.overcast; the sky scales it × 0.7 under snow like weather.js) and, when the hour has wind,
 WindSpeed and WindFromDeg (windsim.js windFrom of the blended vector). Temperature stays on the actor for later readers.
 
+Snow cover (#2609): the row's 16th field is the cover src/snowcover.js shows in that hour (the launcher spins the depth up
+as the web does). UpdateSnow (every tick, also without the launcher) shows it while the weather is real, else the
+calendar's (1 in SEASON.snowMonths), or ForceCover when that is 0…1 (the web's &snow=, tests and captures); it eases
+towards a new real value over SNOW_COVER.ease seconds as the web's shown cover does, and snaps otherwise. It writes
+MPC_LundenVegetation's SnowCover and SnowLies (the hysteresis of snowcover.js lyingNow) for the ground materials
+(python/snow_cover.py) and hands SnowCover and the real temperature (10 °C without real weather, the web's weather.temp ?? 10
+for want of its simulated temperature) to the player's BPC_LundenAudio while its UseSky is on (a test that turns it off
+sets them itself); its PickStep chooses the snow steps.
+
 Fallback: without the argument, the file, a row for the hour or a well-formed row nothing is written and the sky keeps its
 own (manual) weather; an hour without data after real hours resets the sky to clear once. A manual toggle on the sky
 (ToggleRain/Snow/Hail/Storm: the sky's values no longer what this actor wrote) hands the weather back to the player for
@@ -26,6 +35,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
+import snow_cover
 from build_network import join, replace
 from build_network_peers import split
 
@@ -39,8 +49,10 @@ TAG = "Lunden.RealWeatherGraph"
 ACTOR_TAG = "weather:real"
 S, K, T, M = "KismetStringLibrary:", "KismetSystemLibrary:", "KismetStringTableLibrary:", "KismetMathLibrary:"
 ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
-FUNCTIONS = ("ReadTable", "AttachSky", "Evaluate", "ApplyWeather")
-FIELDS = 15            # WeatherBridge.Row: A temp rain kind storm overcast, B temp rain kind storm overcast, hasWind, A x z, B x z
+AUDIO = "/Game/Lunden/Audio/BPC_LundenAudio"
+FUNCTIONS = ("ReadTable", "AttachSky", "Evaluate", "ApplyWeather", "UpdateSnow")
+FIELDS = 16            # WeatherBridge.Row: A temp rain kind storm overcast, B temp rain kind storm overcast, hasWind, A x z, B x z, cover
+SNOW = snow_cover.PARAMS
 TABLE_SECONDS = 60.0   # the launcher rewrites the table at most every 5 minutes (WeatherBridge.Refresh)
 
 
@@ -112,7 +124,7 @@ def evaluate(bp):
     storm = op(h, "BooleanAND", A=some, B=op(h, "NotEqual_DoubleDouble", A=op(h, "SelectFloat", A=v[3], B=v[8], bPickA=pick_a), B=0.0))
     setters = [("Temperature", lerp(h, v[0], v[5], f)), ("Rain", rain), ("Kind", op(h, "Round", A=kind)), ("Storm", storm),
                ("Overcast", lerp(h, v[4], v[9], f)), ("HasWind", op(h, "Greater_DoubleDouble", A=v[10], B=0.5)),
-               ("WindX", lerp(h, v[11], v[13], f)), ("WindZ", lerp(h, v[12], v[14], f))]
+               ("WindX", lerp(h, v[11], v[13], f)), ("WindZ", lerp(h, v[12], v[14], f)), ("RowCover", v[15])]
     entry = None
     for name, source in setters:
         node = h.set(name, source)
@@ -170,6 +182,48 @@ def apply_weather(bp, sky_class):
     g.set("WindFromDeg", op(g, "SelectFloat", A=heading, B=0.0, bPickA=op(g, "Greater_DoubleDouble", A=g.get("WindSpeed", SKY, sky), B=0.0)), SKY, sky)
 
 
+def update_snow(bp, sky_class):
+    """UpdateSnow(Delta): snowcover.js SnowCover.update's shown cover, published to the materials and the footsteps."""
+    g, p = pp.function(bp, "UpdateSnow", [("Delta", pp.REAL)])
+    g.run(ME + "AttachSky")
+    sky = g.cast(g.get("Sky"), ("CastToActor",), u.Actor.static_class(), sky_class)
+    month = g.get("Month", SKY, sky)
+    in_months = None
+    for m in SNOW["snowMonths"]:
+        hit = op(g, "EqualEqual_IntInt", A=month, B=int(m))
+        in_months = hit if in_months is None else op(g, "BooleanOR", A=in_months, B=hit)
+    calendar = op(g, "SelectFloat", A=1.0, B=0.0, bPickA=in_months)
+    real = op(g, "BooleanAND", A=g.get("Real"), B=op(g, "Not_PreBool", A=g.get("Manual")))
+    forced = op(g, "GreaterEqual_DoubleDouble", A=g.get("ForceCover"), B=0.0)
+    target = op(g, "SelectFloat", A=op(g, "FClamp", Value=g.get("ForceCover"), Min=0.0, Max=1.0),
+                B=op(g, "SelectFloat", A=g.get("RowCover"), B=calendar, bPickA=real), bPickA=forced)
+    live = op(g, "BooleanAND", A=real, B=op(g, "Not_PreBool", A=forced))
+    snap = op(g, "BooleanOR", A=op(g, "Not_PreBool", A=g.get("Shown")),
+              B=op(g, "Not_PreBool", A=op(g, "BooleanAND", A=live, B=g.get("LastLive"))))
+    shown = g.get("SnowCover")
+    eased = op(g, "Add_DoubleDouble", A=shown, B=op(g, "Multiply_DoubleDouble", A=op(g, "Subtract_DoubleDouble", A=target, B=shown),
+                                                     B=op(g, "FMin", A=1.0, B=op(g, "Divide_DoubleDouble", A=p["Delta"], B=float(SNOW["ease"])))))
+    g.set("SnowCover", op(g, "SelectFloat", A=target, B=eased, bPickA=snap))
+    g.set("Shown", True)
+    g.set("LastLive", live)
+    cover = g.get("SnowCover")
+    was = g.get("SnowLies")
+    g.set("SnowLies", op(g, "BooleanOR", A=op(g, "BooleanAND", A=was, B=op(g, "Greater_DoubleDouble", A=cover, B=float(SNOW["gone"]))),
+                         B=op(g, "BooleanAND", A=op(g, "Not_PreBool", A=was),
+                              B=op(g, "GreaterEqual_DoubleDouble", A=cover, B=float(SNOW["lies"])))))
+    for name, source in (("SnowCover", g.get("SnowCover")), ("SnowLies", op(g, "SelectFloat", A=1.0, B=0.0, bPickA=g.get("SnowLies")))):
+        g.run("KismetMaterialLibrary:SetScalarParameterValue", Collection=snow_cover.COLLECTION + "." + snow_cover.COLLECTION.rsplit("/", 1)[1],
+              ParameterName=name, ParameterValue=source)
+    # the footsteps (src/main.js stepProfile: snowState.cover and weather.temp ?? 10)
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    g.branch(g.pure(K + "IsValid", Object=pawn))
+    found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(AUDIO))
+    audio = pp.cast_component(g, found, AUDIO)
+    g.branch(g.get("UseSky", pp.class_path(AUDIO), audio))  # (UseSky off: a test sets the weather itself)
+    g.set("SnowCover", g.get("SnowCover"), pp.class_path(AUDIO), audio)
+    g.set("Temperature", op(g, "SelectFloat", A=g.get("Temperature"), B=10.0, bPickA=real), pp.class_path(AUDIO), audio)
+
+
 def control_class():
     signature = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     bp = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
@@ -185,6 +239,9 @@ def control_class():
         factory.set_editor_property("parent_class", u.Actor.static_class())
         bp = u.AssetToolsHelpers.get_asset_tools().create_asset(CONTROL.rsplit("/", 1)[1], FOLDER, u.Blueprint, factory)
     sky_class = u.load_class(None, SKY)
+    snow_cover.ensure_collection(check=True)
+    if not u.load_class(None, pp.class_path(AUDIO)):
+        raise RuntimeError("The snow footsteps need BPC_LundenAudio (build_audio.py)")
     if not bp or not sky_class:
         raise RuntimeError("The real weather needs the Lunden sky Blueprint (build_lighting.py)")
     if not u.get_default_object(sky_class).get_editor_property("WeatherOvercast") == -1.0:
@@ -195,13 +252,16 @@ def control_class():
                       "Fields": pp.array(pp.STRING), "V": pp.array(pp.REAL), "F": pp.REAL,
                       "Temperature": pp.REAL, "Rain": pp.REAL, "Kind": pp.INT, "Storm": pp.BOOL, "Overcast": pp.REAL,
                       "HasWind": pp.BOOL, "WindX": pp.REAL, "WindZ": pp.REAL,
-                      "LastRain": pp.REAL, "LastSnow": pp.REAL, "LastHail": pp.BOOL, "LastStorm": pp.BOOL})
-    for name in ("WeatherFile", "Manual"):  # (instance-editable for tests/captures that hand it a table or reset it)
+                      "LastRain": pp.REAL, "LastSnow": pp.REAL, "LastHail": pp.BOOL, "LastStorm": pp.BOOL,
+                      "RowCover": pp.REAL, "SnowCover": pp.REAL, "SnowLies": pp.BOOL, "Shown": pp.BOOL, "LastLive": pp.BOOL,
+                      "ForceCover": pp.REAL})
+    for name in ("WeatherFile", "Manual", "ForceCover", "Shown"):  # (instance-editable for tests/captures that hand it a table or reset it)
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     read_table(bp)
     attach_sky(bp)
     evaluate(bp)
     apply_weather(bp, sky_class)
+    update_snow(bp, sky_class)
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     parse = g.node_of(K + "ParseParamValue", InString=g.pure(K + "GetCommandLine"), InParam="-LundenWeatherBridge=")
@@ -212,9 +272,11 @@ def control_class():
     g.run(ME + "AttachSky")
     g.run(ME + "ReadTable")
     g.run(K + "K2_SetTimer", FunctionName="ReadTable", Time=TABLE_SECONDS, bLooping=True, bMaxOncePerFrame=True)
-    pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 600)
-    g.branch(op(g, "Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.get("WeatherFile"))))
+    tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 600)
+    skip = g.branch(op(g, "Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.get("WeatherFile"))))
     g.run(ME + "ApplyWeather")
+    snow = g.run(ME + "UpdateSnow", Delta=pp.out(tick, "DeltaSeconds"))  # (the calendar's cover also without real weather)
+    pp.link(skip, pp.inp(snow, "execute"))
     pp.compiled(bp)
     table = ASSETS.load_asset(TABLE) if ASSETS.does_asset_exist(TABLE) else None
     if not table:
@@ -222,7 +284,8 @@ def control_class():
         if not table or not ASSETS.save_loaded_asset(table, only_if_is_dirty=False):
             raise RuntimeError("Could not save the real weather's string table")
     u.get_default_object(bp.generated_class()).set_editor_properties(
-        {"TableAsset": table, "TableId": u.StringTableLibrary.get_table_id(table), "Temperature": 10.0, "Overcast": -1.0})
+        {"TableAsset": table, "TableId": u.StringTableLibrary.get_table_id(table), "Temperature": 10.0, "Overcast": -1.0,
+         "ForceCover": -1.0})
     ASSETS.set_metadata_tag(bp, TAG, signature)
     if not ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
         raise RuntimeError("Could not save the real weather")

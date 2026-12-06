@@ -1,0 +1,119 @@
+"""#2609: the web's snow cover (src/snowcover.js, src/snowground.js, the roof switch in src/seasons.js) for the Unreal materials.
+
+The numbers come from tools/unreal-engine/snow-params.json, which tools/unreal-engine/tests/snow-cover-fixture.mjs writes from
+src/config.js (SNOW_COVER, SEASON.snowMonths, SEASON.snow) and checks without --write.
+
+- The cover lives in the season collection MPC_LundenVegetation (`SnowCover` 0…1, `SnowLies` 0/1), beside the `Month` the
+  ground masters already read: M_LundenTiled reads two collections already (the engine's limit), so a third is not possible.
+  BP_LundenRealWeather (build_real_weather.py) writes both every tick. `ensure_collection` adds the two parameters to the
+  committed collection without touching Month's GUID (#2408).
+- `LundenSnow`, a Custom node after each ground master's own (M_LundenTiled, M_LundenGrass, M_LundenGravel), is the web's
+  snowGround step in its phone (`lite`) form: the class's hold spread by two octaves of world-xz value noise (no shelter
+  texture: no lower hold under crowns or against north facades, and no plough ridge) against the cover, on faces whose
+  normal points up (SNOW_COVER.up), mixing in the snow colour and roughness. Instance parameter `SnowHold` (the class's
+  SNOW_COVER.hold; below 0: no snow) and `SnowRoof` (1: the web's whole-material roof switch, SEASON.snow.roof while snow
+  lies, the canvas pattern gone, roughness kept).
+"""
+import json
+import re
+from pathlib import Path
+
+import unreal as u
+
+REPO = Path(__file__).resolve().parents[3]
+PARAMS = json.loads((REPO / "tools/unreal-engine/snow-params.json").read_text(encoding="utf-8"))
+COLLECTION = "/Game/Lunden/Seasons/MPC_LundenVegetation"
+NAMES = ("SnowCover", "SnowLies")
+INPUTS = ("Base", "WorldCm", "Normal", "SnowCover", "SnowLies", "SnowHold", "SnowRoof")
+DESCRIPTION = "LundenSnow"
+MASTER_HOLD = {"tiled": -1.0, "grass": PARAMS["hold"]["grass"], "gravel": PARAMS["hold"]["gravel"]}
+
+
+def linear(hex_text):
+    """sRGB #rrggbb → linear (THREE.Color does the same for a hex colour)."""
+    out = []
+    for i in (1, 3, 5):
+        c = int(hex_text[i:i + 2], 16) / 255.0
+        out.append(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
+    return out
+
+
+def f(x):
+    return f"{float(x):.4f}"
+
+
+def hlsl():
+    """The LundenSnow node's code (float4 Base = rgb + roughness in, the same out)."""
+    p = PARAMS
+    snow, roof = linear(p["color"]), linear(p["roof"])
+    return f"""float4 o = Base;
+if (SnowRoof > 0.5) {{
+  if (SnowLies > 0.5) o.rgb = float3({', '.join(map(f, roof))});
+  return o;
+}}
+if (SnowHold < 0.0 || SnowCover <= 0.0) return o;
+float snowUp = smoothstep({f(p['up'][0])}, {f(p['up'][1])}, normalize(Normal).z);
+if (snowUp <= 0.0) return o;
+float2 snowW = WorldCm.xy * 0.01;
+float snowNz = 0.0;
+for (int i = 0; i < 2; i++) {{
+  float2 q = i == 0 ? snowW / {f(p['scale'][0])} : snowW / {f(p['scale'][1])} + 7.3;
+  float2 c = floor(q), t = frac(q);
+  t = t * t * (3.0 - 2.0 * t);
+  float a = frac(sin(dot(c, float2(127.1, 311.7))) * 43758.5453);
+  float b = frac(sin(dot(c + float2(1.0, 0.0), float2(127.1, 311.7))) * 43758.5453);
+  float d = frac(sin(dot(c + float2(0.0, 1.0), float2(127.1, 311.7))) * 43758.5453);
+  float e = frac(sin(dot(c + float2(1.0, 1.0), float2(127.1, 311.7))) * 43758.5453);
+  snowNz += lerp(lerp(a, b, t.x), lerp(d, e, t.x), t.y) * (i == 0 ? 0.6 : 0.4);
+}}
+float snowHold = clamp(SnowHold + (snowNz - 0.5) * {f(p['noise'])}, 0.0, 0.9);
+float snowA = smoothstep(snowHold - 0.04, snowHold + 0.05, SnowCover) * snowUp;
+o.rgb = lerp(o.rgb, float3({', '.join(map(f, snow))}), snowA);
+o.a = lerp(o.a, {f(p['rough'])}, snowA);
+return o;"""
+
+
+def instance_params(surface):
+    """The snow parameters an instance of the given web surface class gets ({} when the master's default holds)."""
+    if surface == "roof":
+        return {"SnowRoof": 1.0}
+    if surface in PARAMS["hold"]:
+        return {"SnowHold": float(PARAMS["hold"][surface])}
+    return {}
+
+
+def _ids(asset):
+    out = {}
+    for p in asset.get_editor_property("scalar_parameters"):
+        g = re.search(r"Id=([0-9A-F]{32})", p.export_text())
+        out[str(p.get_editor_property("parameter_name"))] = g.group(1) if g else None
+    return out
+
+
+def ensure_collection(check=False):
+    """Add SnowCover and SnowLies (default 0) to the season collection, keeping every existing parameter's GUID."""
+    assets = u.EditorAssetLibrary
+    asset = assets.load_asset(COLLECTION) if assets.does_asset_exist(COLLECTION) else None
+    if asset is None:
+        raise RuntimeError(COLLECTION + " is missing: run build_seasons.py first")
+    before = _ids(asset)
+    missing = [n for n in NAMES if n not in before]
+    if not missing:
+        return asset
+    if check:
+        raise RuntimeError(f"{COLLECTION} has no {missing} yet: run build_materials.py (#2609)")
+    params = list(asset.get_editor_property("scalar_parameters"))
+    for name in missing:
+        p = u.CollectionScalarParameter()
+        p.set_editor_property("parameter_name", name)
+        p.set_editor_property("default_value", 0.0)
+        params.append(p)
+    asset.set_editor_property("scalar_parameters", params)
+    after = _ids(asset)
+    changed = [n for n, g in before.items() if after.get(n) != g]
+    if changed:
+        raise RuntimeError(f"Adding the snow parameters changed the GUIDs of {changed} in {COLLECTION}; not saved")
+    if not assets.save_loaded_asset(asset, only_if_is_dirty=False):
+        raise RuntimeError(f"Could not save {COLLECTION} (is its .uasset locked with git lfs lock?)")
+    u.log(f"LUNDEN_SNOW_COLLECTION added {missing} to {COLLECTION}")
+    return asset

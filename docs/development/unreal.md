@@ -173,6 +173,8 @@ tools/unreal-engine/python/build_lighting.py  sky, sun/moon clock, weather post 
                                    the generated sub-level Generated/Lighting/Level_lighting
 tools/unreal-engine/tests/test_lighting.py    PIE test: lamp ids = export ids, lamp events, sun/moon cases, rain/snow toggles, PC clock
 tools/unreal-engine/check-sun.mjs             Unreal's sun and moon (lighting-result.json) against the web's daycycle.js/moon.js, 1°
+tools/unreal-engine/python/snow_cover.py     the snow cover's LundenSnow step and its collection parameters (#2609; snow-params.json)
+tools/unreal-engine/tests/snow-cover-fixture.mjs + snow_cover_check.py  the snow cover: web answers, then the Blueprint on them
 tools/unreal-engine/tests/capture_lighting.py GPU views of L_Lunden with its own lighting: day, evening, rain and snow (nothing saved)
 tools/unreal-engine/capture-streamed.ps1 + tests/capture_streamed.py  the same views with Nanite kept, streamed in a ticking hidden editor (#2547)
 tools/unreal-engine/python/neutral_tonemap.py  M_LundenNeutralTonemap: three.js r170 NeutralToneMapping in place of Unreal's tonemapper (#2396)
@@ -1272,9 +1274,9 @@ sound classes of the three `volumes` rows of `ui-extensions.json`.
   `BPC_LundenStepSurface.FeetInfo` for the class and runs the transcribed `PickStep` (stair in a core, snow, wet hard
   ground, autumn leaves on grass or gravel, else the surface). Then it plays that profile's MetaSound with
   `PlaySound2D` at `FOOTSTEPS.gain` × the web master, and records `StepCount`, `LastProfile` and `LastStepSound`. The weather comes from
-  the world's `BP_LundenSky` (`WindSpeed`, `Wet`, `Month`, `Hour`; `UseSky` off lets a test set them). `SnowCover` (0)
-  and `Temperature` (10 °C, the web's `weather.temp ?? 10`) wait for snow cover and temperature to be ported, so no
-  snow steps sound yet.
+  the world's `BP_LundenSky` (`WindSpeed`, `Wet`, `Month`, `Hour`; `UseSky` off lets a test set them). `SnowCover` and
+  `Temperature` come from `BP_LundenRealWeather` (#2609: the snow cover, and the real temperature or 10 °C, the web's
+  `weather.temp ?? 10`) while `UseSky` is on.
 - **Wind and outdoor bed** (`MS_LundenWind`, `MS_LundenAmbience`, looping, started with `SpawnSound2D` at BeginPlay).
   Every `WIND_SOUND.every` (0.25 s) the component computes `windSoundParams` from the sky's wind and the web's gust
   sweep. The other inputs are the month's leaf cover and `treeNearness` to the exported trees. The component also
@@ -1350,7 +1352,7 @@ sound classes of the three `volumes` rows of `ui-extensions.json`.
   Blueprint, a pure node runs again for every reader, so the moved distance is stored before `LastPos` moves on. A PIE
   test sets component variables with `PropertyAccessChangeNotifyMode.NEVER`, because the editor's change notification
   rebuilds the actor's components and leaves a stale copy.
-- **Remaining audio work** includes snow-cover and temperature steps (#2331), landing sounds (#2293), music, radios,
+- **Remaining audio work** includes the simulated temperature for the cold snow step without real weather (#2609 follow-up), landing sounds (#2293), music, radios,
   animals, the playroom zone and the rest of the web's acoustic-cell behavior (#2181). The positioned window voices
   use the wind model through each open sash.
 
@@ -1414,7 +1416,7 @@ is idempotent, `--check` passes, and `test_player`, `test_ui` and `build_player.
 silent render matches the web's synthesis: every footstep profile within ±0.8 dB (power mean of three takes per side),
 the rain within ±0.6 dB outdoors and indoors, and an open sash's wind 1 m ahead 0.0 dB, centred.
 `audio-render-compare.py` fails on any difference over ±2 dB. Evidence: [docs/verification/2320/](../verification/2320/README.md).
-Snow steps are built and level-matched but do not sound yet: snow cover and temperature wait for #2331.
+Snow steps sound since #2609: the real weather actor hands the snow cover and temperature to the audio.
 
 **Hail and thunder (#2402).** In the same silent render, the hail matches the web's rain synthesis with the hail
 parameters: −0.9 dB outdoors and +0.1 dB indoors. The thunder is compared as the power mean of four Unreal takes
@@ -1629,7 +1631,7 @@ sky's brightness and the locked exposure.
   Hus L (which holds L1007) and Hus A/B/C, taken from the export's measurement rays: so it rains outside and through
   windows, not in the rooms or under the portik. Wet outdoor surfaces darken and catch a faint sky sheen in the same
   pass (a simple form of `src/wetground.js` and `src/wetsurface.js`; no puddles or ripples). Not ported: the seeded
-  shower calendar, separate hail-particle visuals, snow cover and frost. `WeatherOvercast` (default −1) is the real
+  shower calendar, separate hail-particle visuals and frost (snow cover: #2609 below). `WeatherOvercast` (default −1) is the real
   hour's cloud cover: −1 keeps `max(Rain, 0.7 × Snow)`, otherwise the sky's overcast is it (× 0.7 under snow) and the
   lamps' dusk uses it unscaled, as `weather.js`/`main.js` do with `weather.overcast`.
 - **Real weather (#2608).** The web's Open-Meteo weather (`src/realweather.js`, #674/#2117) reaches the game through the
@@ -1643,7 +1645,7 @@ sky's brightness and the locked exposure.
   `--offline` from the cache. `build_real_weather.py` places `Generated/RealWeather/BP_LundenRealWeather` on the
   always-loaded Interaction level: it re-reads the table every minute and, ticking before the sky, blends the sky's hour
   like `RealWeather.at` and writes `Rain` (rain or hail), `Snow`, `Hail`, `Storm`, `WeatherOvercast` and, when the hour
-  has wind, `WindSpeed`/`WindFromDeg`; `Temperature` stays on the actor for snow cover/frost (#2609, #2610). Without the
+  has wind, `WindSpeed`/`WindFromDeg`; `Temperature` stays on the actor for the footsteps (#2609) and frost (#2610). Without the
   argument, the file or a row for the hour the sky keeps its own weather (an hour without data after real hours clears it
   once); a manual `Toggle*` hands the weather back for the rest of the visit. Not ported: the web's seeded fallback calendar
   (the fallback is the sky's own manual weather), the 15 s ease between sources and the fog/valley mist code.
@@ -1653,6 +1655,35 @@ sky's brightness and the locked exposure.
   `run-python.ps1 tools/unreal-engine/tests/real_weather_check.py` (the Blueprint on the same table, the sky and the
   weather collection's `Overcast`, and the fallbacks); the formula is also covered offline by
   `tests/test_sky_weather_source.py`.
+- **Snow cover (#2609).** `src/snowcover.js` (#2176): a snow depth that builds with the real hourly snowfall and melts
+  above 0 °C (degree-hours, more with rain on it), shown as `SnowCover` = depth / `SNOW_COVER.full`. The launcher
+  (`WeatherBridge.SnowCover`) spins the depth up over the 336 hours before each row's hour on the local clock, as the web's
+  `SnowCover` does after a load (hours without data count as nothing), and writes it as the row's 16th field; early in a
+  month (date ≤ 14) it also asks for the previous month, as the web does. `BP_LundenRealWeather.UpdateSnow` runs every
+  tick, also without the launcher: the row's cover while the weather is real, else the calendar's (1 in
+  `SEASON.snowMonths`, also under a manual `Toggle*`, as the web's forced weather), or `ForceCover` when it is 0…1 (the
+  web's `&snow=`; tests and captures); a new real value eases in over `SNOW_COVER.ease` (4 s), any other source snaps. It
+  writes `MPC_LundenVegetation` `SnowCover` and `SnowLies` (the `lyingNow` hysteresis, 0.3 / 0.2) and, while the
+  player's `BPC_LundenAudio.UseSky` is on, its `SnowCover` and `Temperature` (the real temperature, else 10 °C), so
+  `PickStep` gives `snow` / `snowCold` on outdoor ground as `src/footsteps.js` does. The ground masters
+  (`M_LundenTiled`, `M_LundenGrass`, `M_LundenGravel`) end in `LundenSnow` (`python/snow_cover.py`, numbers in
+  `tools/unreal-engine/snow-params.json` from `src/config.js`): the web's `snowGround` step in its phone (`lite`) form —
+  the class's hold (`SnowHold`: asphalt 0.62, paving 0.48, gravel 0.4, grass 0.3; −1 = none) spread by two octaves of
+  world-xz noise against the cover on upward faces — and the roof switch (`SnowRoof` 1: `SEASON.snow.roof` while snow
+  lies, the felt or seam pattern gone). The collection already held `Month` for these masters, and `M_LundenTiled`
+  reads two collections (the engine's limit), so the cover could not get a collection of its own; `build_materials.py`
+  adds the two parameters (`snow_cover.ensure_collection`, Month's GUID kept). *Not ported (follow-ups):* the shelter
+  texture (lower hold under crowns and along north facades, the ploughed kerb ridge, `src/snowground.js` desktop
+  form), the narrow snow caps (`src/snowcap.js`: sills, copings, rails, benches; mostly on Interchange's own
+  instances), the backdrop houses' roofs and land and the hedges' whole-material switch (Hus L's and Hus A/B/C's felt and the old seam roofs switch), the parked cars (`car` hold), the
+  web's simulated temperature without real data, and the web's continuous stepping between data refreshes (Unreal shows
+  the spin-up value each hour; they differ only when snow older than 14 days still lies). The web's GPU hash noise and
+  Unreal's agree in formula but not bit for bit, so the patches lie in other places at the same cover.
+  Checks: `node tools/unreal-engine/tests/snow-cover-fixture.mjs` (the fixture months, the web's answers and
+  `snow-params.json` are current), `dotnet test unreal/Launcher.Tests --filter SnowCover` (the table's cover against
+  `Fixtures/snow-2609/expected.json`), `run-python.ps1 tools/unreal-engine/tests/snow_cover_check.py` (the Blueprint and
+  the collection on the same table: rain → snow → thaw, the calendar fallback, easing, `ForceCover`, hysteresis) and
+  `test_audio.py` (snow steps on grass follow `ForceCover`).
   Rain/hail/thunder sound is implemented by G09; the manual storm flash and source envelope are verified in#2439.
   Extra sky flash colour outside the complete Neutral inverse's finite domain retains the legacy sky;
   the diffuse environment flash remains active there through `WindowAmbientFill`.
