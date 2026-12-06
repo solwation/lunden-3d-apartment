@@ -1865,8 +1865,22 @@ sky's brightness and the locked exposure.
   (the web's answers), `UpdateSky`'s `Ripple` and the masters' inputs. The START asphalt copies of `M_LundenTiled`
   (`start_night.py`, made at zone import) follow their master: the `l1007-entre` and `omgivning` import stamps carry its
   `Lunden.SpecHash` (`startNight`), so a changed master re-imports those two zones in the next `sync-import.ps1` instead
-  of leaving the street at START on the old graph. *Not ported (follow-up):* car paint, wood and
-  metal, the backdrops, and the web's 12-hour spin-up from the weather history on a clock jump.
+  of leaving the street at START on the old graph. **Catch-up after a clock jump (#2800).** Tick calls `WetClock`, the
+  web's `GroundWetness.update`: it measures the clock's own step in game hours (whole days since 2000-01-01 × 24 + `Hour`),
+  so a moved shared clock (#2349) or a test's new hour counts too, and steps once with the weather now when that is forward
+  by up to `WET_GROUND.jump` (3 h). The first tick (game start), a longer jump or one backwards runs `SpinUpWet`, the web's
+  `spinUp`: from dry, `StepWet` in 0.1 h steps over the last 12 hours with `WetFallAt` (the web's `Weather.fallAt`), the
+  web's rough `dayShape` daylight, overcast 1 while something falls else 0.4, and the temperature now. The history is the
+  real weather's: `BP_LundenRealWeather.WriteHistory` copies the table rows of the 13 hours the sky asks for (`HistWant`)
+  into the sky's `HistRA`/`HistKA`/`HistRB`/`HistKB` and `HistBase`, and `WetFallAt` blends them as `RealWeather.at`;
+  with the player's own weather or no table (`HistBase` −2) it is the sky's weather now, as the web's forced weather. A
+  jump waits up to two ticks for the history, since the shared clock can move after the real weather actor has ticked.
+  The real weather now also hands the sky its temperature (10 °C without it), so the ground dries as on the web.
+  The web's history in a browser east of UTC shifts `dayShape` by the time-zone offset (#2851); Unreal uses the local hour.
+  Not ported: the seeded calendar for hours without real data (they count as dry). Check: the fixture's 103 `jump` rows
+  (`GroundWetness.update` on the launcher's fixture month: three hours of rain, jumps of 2, 3, 6, 12 and 20 h, back
+  5 h, on after a jump, from before the rain to after it, the player's clear or rainy weather) in `wet_ground_check.py`. Results:
+  [#2800 verification](../verification/2800/README.md). *Not ported (follow-up):* car paint, wood and metal, and the backdrops.
   `capture-web-views.cjs` takes `&wet=film,puddles[,rain]` and `&weather=`, `capture_streamed.py` a shot's `wet`, and a
   `rain` shot sets `Ripple` 1 in `capture_lighting.py` (the streamed ticked picture keeps the sky dry: falling rain never
   lets it settle).

@@ -15,7 +15,13 @@ M_LundenGravel, WetKind on the instances). In the generated lighting level (not 
 5. ripple (#2799): runs the sky's StepRipple over the fixture's `ripple` steps (src/wetground.js rippleStep: a shower eases
    in, eases out to exactly 0, hail and snow ring nothing, dry ground stops it at once, no time no change, seeded random
    steps) and checks that UpdateSky publishes Ripple and that the masters' normal is the current LundenWetRipple (with
-   the Ripple, clock and camera inputs), which LundenWetSky reflects the sky in.
+   the Ripple, clock and camera inputs), which LundenWetSky reflects the sky in;
+6. jump (#2800): spawns BP_LundenRealWeather on the launcher's fixture month (unreal/Launcher.Tests/Fixtures/weather-2608)
+   and runs the fixture's `jump` rows (the web's GroundWetness.update on the same month: the first update, three hours of
+   rain step by step, jumps of 2, 3, 6, 12 and 20 h, back 5 h, on after a jump, from before the rain to after it, and the player's own clear or rainy
+   weather) as two game frames each: the real weather's ApplyWeather, the sky's WetClock, WriteHistory, WetClock again; the
+   film and the puddles against the web's. Then a jump with no real weather actor at all waits two ticks and spins up from
+   the sky's own weather, and the sky's Tick calls WetClock.
 Writes Saved/wet-ground-result.json and logs LUNDEN_WET_GROUND_TEST_OK.
 """
 import json
@@ -32,6 +38,8 @@ import wet_ground  # noqa: E402
 FIXTURE = json.loads((REPO / "tools/unreal-engine/tests/fixtures/wet-2611.json").read_text(encoding="utf-8"))
 TABLE = json.loads((REPO / "tools/unreal-engine/material-map.json").read_text(encoding="utf-8"))
 LEVEL = "/Game/Lunden/Generated/Lighting/Level_lighting"
+REAL = "/Game/Lunden/Generated/RealWeather/BP_LundenRealWeather.BP_LundenRealWeather_C"  # #2800
+MONTH = REPO / "unreal/Launcher.Tests/Fixtures/weather-2608/weather.csv"
 MPC = "/Game/Lunden/Lighting/MPC_LundenWeather"
 TOL = 1e-5
 COURSE_TOL = 0.0101  # one 0.01 h step (the float sum of the steps can land either side of the last one)
@@ -158,13 +166,72 @@ for path in ("/Game/Lunden/Materials/M_LundenTiled", "/Game/Lunden/Materials/M_L
             sky_pins = dict(zip(mel.get_material_expression_input_names(sky_node), mel.get_inputs_for_material_expression(m, sky_node)))
             check(sky_pins.get("Bent") == ring, f"{path}: LundenWetSky does not reflect the sky in the rings' normal")
 
+# 6. #2800: the catch-up after a clock jump, against GroundWetness.update on the same real month
+real_cls = u.load_class(None, REAL)
+check(real_cls is not None, "BP_LundenRealWeather is not built")
+jump_rows, jump_worst, saved = [], 0.0, {}
+if real_cls is not None:
+    weather = actors.spawn_actor_from_class(real_cls, u.Vector(), u.Rotator())
+    weather.set_editor_property("WeatherFile", str(MONTH).replace("\\", "/"))
+    weather.call_method("ReadTable")
+    check(bool(weather.get_editor_property("HasTable")), f"the fixture table {MONTH} did not load")
+    for k, v in (("Rain", 0.0), ("Snow", 0.0), ("Hail", False), ("Storm", False), ("Wet", 0.0), ("Pool", 0.0), ("WetT", -1e9),
+                 ("HistBase", -1), ("HistWant", -1), ("WetWait", 0), ("Year", 2026), ("Month", 1)):
+        sky.set_editor_property(k, v, u.PropertyAccessChangeNotifyMode.NEVER)
+    for i, r in enumerate(FIXTURE["jump"]):
+        if r["from"] != "prev":
+            for k, v in zip(("Wet", "Pool", "WetT"), saved[r["from"]]):
+                sky.set_editor_property(k, v, u.PropertyAccessChangeNotifyMode.NEVER)
+        for k, v in (("Day", r["d"]), ("Hour", float(r["hour"])), ("Daylight", float(r["daylight"]))):
+            sky.set_editor_property(k, v, u.PropertyAccessChangeNotifyMode.NEVER)
+        weather.set_editor_property("Manual", bool(r["force"]))
+        if r["force"]:  # the player's own weather (a Toggle: full strength, 10 °C); the web's forced rain is 0.8 (both soak)
+            for k, v in (("Rain", 1.0 if r["force"] == "rain" else 0.0), ("Temperature", 10.0), ("WeatherOvercast", -1.0)):
+                sky.set_editor_property(k, v, u.PropertyAccessChangeNotifyMode.NEVER)
+        else:
+            weather.call_method("ApplyWeather")
+            falls = r["rain"] if r["kind"] in (1, 3) and r["rain"] > 0.01 else 0.0
+            near(float(sky.get_editor_property("Rain")), falls, f"jump row {i} the real weather's rain", 1e-4)
+            near(float(sky.get_editor_property("Temperature")), r["temp"], f"jump row {i} the real temperature", 1e-4)
+        sky.call_method(wet_ground.CLOCK_FUNCTION, (0.0, float(r["overcast"])))  # a frame: the sky asks for its history
+        weather.call_method("WriteHistory")                                    # the next: the real weather writes it
+        sky.call_method(wet_ground.CLOCK_FUNCTION, (0.0, float(r["overcast"])))
+        wet, pool = float(sky.get_editor_property("Wet")), float(sky.get_editor_property("Pool"))
+        near(wet, r["wet"], f"jump row {i} film {r}")
+        near(pool, r["pool"], f"jump row {i} puddles {r}")
+        jump_worst = max(jump_worst, abs(wet - r["wet"]), abs(pool - r["pool"]))
+        jump_rows.append({"i": i, **r, "unrealWet": wet, "unrealPool": pool, "histBase": int(sky.get_editor_property("HistBase"))})
+        if i == 0:
+            saved["start"] = tuple(float(sky.get_editor_property(k)) for k in ("Wet", "Pool", "WetT"))
+        if r["from"] == "prev" and r["d"] == 14 and r["hour"] == 9:
+            saved["rained"] = tuple(float(sky.get_editor_property(k)) for k in ("Wet", "Pool", "WetT"))
+    check(len(jump_rows) >= 100 and sum(r["spun"] for r in FIXTURE["jump"]) >= 8 and "rained" in saved, "the jump fixture is too small")
+    check(any(0.05 < r["wet"] < 0.95 and r["spun"] for r in FIXTURE["jump"]), "no catch-up ends half dry")
+    actors.destroy_actor(weather)
+    # no real weather actor at all: the jump waits two ticks for a history, then spins up from the sky's own weather (rain)
+    for k, v in (("HistBase", -1), ("WetWait", 0), ("Wet", 0.0), ("Pool", 0.0), ("Rain", 1.0), ("Day", 20), ("Hour", 12.0)):
+        sky.set_editor_property(k, v, u.PropertyAccessChangeNotifyMode.NEVER)
+    waited = []
+    for _ in range(3):
+        sky.call_method(wet_ground.CLOCK_FUNCTION, (0.0, 1.0))
+        waited.append((float(sky.get_editor_property("Wet")), int(sky.get_editor_property("WetWait"))))
+    check(waited == [(0.0, 1), (0.0, 2), (1.0, 0)], f"no history: wait two ticks, then soak from the sky's own rain: {waited}")
+    for k, v in (("Rain", 0.0), ("Wet", 0.0), ("Pool", 0.0), ("WetT", -1e9), ("HistBase", -1), ("HistWant", -1)):
+        sky.set_editor_property(k, v, u.PropertyAccessChangeNotifyMode.NEVER)
+sky_bp = u.load_asset("/Game/Lunden/Lighting/BP_LundenSky")
+events = u.BlueprintGraphEditor.get_graph_editor_by_name(sky_bp, "EventGraph")
+titles = [str(u.BlueprintEditorLibrary.get_node_title(n)) for n in events.list_all_nodes()] if events else []
+flat = [t.replace(" ", "").replace("\n", "") for t in titles]
+check(any(wet_ground.CLOCK_FUNCTION in t for t in flat) and not any(wet_ground.FUNCTION in t for t in flat),
+      f"the sky's Tick does not call WetClock: {len(titles)} nodes, {[t for t in titles if 'Wet' in t]}")
+
 out = PROJECT / "Saved/wet-ground-result.json"
 out.write_text(json.dumps({"course": course, "webCourse": FIXTURE["course"], "kinds": kinds, "steps": rows, "ripple": ripple_rows,
-                          "failures": failures},
+                          "jump": jump_rows, "failures": failures},
                           indent=1), encoding="utf-8")
 u.log(f"LUNDEN_WET_GROUND_TEST steps={len(rows)} pooled={pooled} damp={damp} worst={worst:.2e} "
       f"sun={course['sunHours']:.2f}h night={course['nightHours']:.2f}h ripple={len(ripple_rows)} rippleWorst={ripple_worst:.2e} "
-      f"failures={len(failures)} result={out}")
+      f"jump={len(jump_rows)} jumpWorst={jump_worst:.2e} failures={len(failures)} result={out}")
 if failures:
     raise RuntimeError(f"{len(failures)} wet ground checks failed: {failures[:5]}")
 u.log("LUNDEN_WET_GROUND_TEST_OK")

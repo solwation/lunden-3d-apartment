@@ -1,4 +1,5 @@
 [
+  {"id": 1855, "date": "2026-12-06", "platform": "unreal", "text": "I en kommande Windows-version är marken blöt och pölarna kvar efter regnet redan när spelet startar och efter ett hopp i tiden, som på webben.", "group": "weather", "issues": [2800]},
   {"id": 1854, "date": "2026-12-06", "platform": "unreal", "text": "I en kommande Windows-version går kylen, frysen och deras lådor att öppna, och mat och bestick kan läggas på en annan ledig plats eller i ett annat köksskåp, som på webben.", "issues": [2814]},
   {"id": 1853, "date": "2026-12-06", "platform": "unreal", "text": "I en kommande Windows-version sprider regndropparna små ringar i pölarna och stänker svagt på den våta marken.", "group": "weather", "issues": [2799]},
   {"id": 1852, "date": "2026-12-06", "platform": "unreal", "text": "I en kommande Windows-version tänder och släcker du ficklampan med RT på handkontrollen.", "issues": [2827]},

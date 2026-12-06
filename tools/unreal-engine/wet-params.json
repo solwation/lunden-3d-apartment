@@ -6,6 +6,9 @@
  "poolDry": 6,
  "sun": 1,
  "warm": 0.03,
+ "spinUp": 12,
+ "step": 0.1,
+ "jump": 3,
  "sky": {
   "film": 0.35,
   "pool": 1

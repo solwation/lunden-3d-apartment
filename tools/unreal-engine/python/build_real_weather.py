@@ -54,6 +54,7 @@ import player_parts as pp
 import snow_cover
 import frost_cover
 import wind_sim
+import wet_ground  # #2800: the history names (pure: wet-params.json)
 from build_network import join, replace
 from build_network_peers import split
 
@@ -68,7 +69,8 @@ ACTOR_TAG = "weather:real"
 S, K, T, M = "KismetStringLibrary:", "KismetSystemLibrary:", "KismetStringTableLibrary:", "KismetMathLibrary:"
 ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
 AUDIO = "/Game/Lunden/Audio/BPC_LundenAudio"
-FUNCTIONS = ("ReadTable", "AttachSky", "Evaluate", "ApplyWeather", "UpdateSnow", "FrostTarget", "UpdateFrost", "ApplyWind") + wind_sim.NAMES
+FUNCTIONS = ("ReadTable", "AttachSky", "Evaluate", "ApplyWeather", "UpdateSnow", "FrostTarget", "UpdateFrost", "ApplyWind",
+             "WriteHistory") + wind_sim.NAMES
 FIELDS = 16            # WeatherBridge.Row: A temp rain kind storm overcast, B temp rain kind storm overcast, hasWind, A x z, B x z, cover
 SNOW = snow_cover.PARAMS
 FROST = frost_cover.PARAMS
@@ -92,6 +94,7 @@ def read_table(bp):
     ok = g.pure(T + "ImportTableFromCSVFile", TableId=g.get("TableId"), Filename=path)
     g.set("HasTable", ok)
     g.set("LastKey", "")
+    g.set("HistDirty", True)  # #2800: WriteHistory copies the new rows
 
 
 def attach_sky(bp):
@@ -169,13 +172,14 @@ def apply_weather(bp, sky_class):
     manual.set("Manual", True)
     manual.set("Real", False)
     manual.set("WeatherOvercast", -1.0, SKY, sky)
+    manual.set("Temperature", 10.0, SKY, sky)  # #2800: the web's weather.temp ?? 10 (its simulated temperature is not ported)
     found = g.node_of(ME + "Evaluate", Year=g.get("Year", SKY, sky), Month=g.get("Month", SKY, sky), Day=g.get("Day", SKY, sky),
                       Hour=g.get("Hour", SKY, sky))
     missing = g.branch(pp.out(found, "Found"))
     # no data for this hour: the fallback weather (once clear, if real weather was shown)
     gone = g.fork(missing, 900)
     gone.branch(gone.get("Real"))
-    for name, value in (("Rain", 0.0), ("Snow", 0.0), ("Hail", False), ("Storm", False), ("WeatherOvercast", -1.0)):
+    for name, value in (("Rain", 0.0), ("Snow", 0.0), ("Hail", False), ("Storm", False), ("WeatherOvercast", -1.0), ("Temperature", 10.0)):
         gone.set(name, value, SKY, sky)
     gone.set("Real", False)
     kind = g.get("Kind")
@@ -189,11 +193,58 @@ def apply_weather(bp, sky_class):
     g.set("LastHail", hail)
     g.set("LastStorm", g.get("Storm"))
     for name, source in (("Rain", g.get("LastRain")), ("Snow", g.get("LastSnow")), ("Hail", g.get("LastHail")),
-                         ("Storm", g.get("LastStorm")), ("WeatherOvercast", g.get("Overcast"))):
+                         ("Storm", g.get("LastStorm")), ("WeatherOvercast", g.get("Overcast")),
+                         ("Temperature", g.get("Temperature"))):  # #2800: the wet ground dries with the real temperature, as on the web
         g.set(name, source, SKY, sky)
     g.set("Real", True)
     g.branch(g.get("HasWind"))
     set_wind(g, sky, g.get("WindX"), g.get("WindZ"))
+
+
+def write_history(bp, sky_class):
+    """#2800: WriteHistory: the table rows of the 13 hours the sky's WetClock asks for (HistWant, its first hour in whole game
+    hours since 2000-01-01) into the sky's HistRA/HistKA/HistRB/HistKB (each row's rain and kind for its hour and the next;
+    kind -1 for an hour without a row) and HistBase, so a catch-up after a clock jump integrates the real weather's history
+    (src/weather.js fallAt: real data first). HistBase -2 while there is no real history (no table, or the player's own weather:
+    the web's forced weather, the same as now). Rewritten when the hour asked for changes or the table was re-read."""
+    g, _ = pp.function(bp, "WriteHistory")
+    g.run(ME + "AttachSky")
+    sky = g.cast(g.get("Sky"), ("CastToActor",), u.Actor.static_class(), sky_class)
+    none = g.fork(g.branch(op(g, "BooleanAND", A=g.get("HasTable"), B=op(g, "Not_PreBool", A=g.get("Manual")))), 600)
+    none.set("HistBase", wet_ground.NO_HISTORY, SKY, sky)
+    want = g.get("HistWant", SKY, sky)
+    g.branch(op(g, "GreaterEqual_IntInt", A=want, B=0))
+    g.branch(op(g, "BooleanOR", A=g.get("HistDirty"), B=op(g, "BooleanOR", A=op(g, "NotEqual_IntInt", A=want, B=g.get("HistFor")),
+                                                              B=op(g, "NotEqual_IntInt", A=g.get("HistBase", SKY, sky), B=want))))
+    g.set("HistFor", want)
+    for name in wet_ground.HISTORY:
+        g.run("KismetArrayLibrary:Array_Clear", TargetArray=g.get(name))
+    j, done = g.count(0, wet_ground.HISTORY_HOURS - 1)
+    epoch = g.node_of(M + "MakeDateTime", Year=2000, Month=1, Day=1)
+    hours = op(g, "Conv_IntToDouble", InInt=op(g, "Add_IntInt", A=g.get("HistFor"), B=j))
+    date = g.node_of(M + "BreakDateTime", InDateTime=op(g, "Add_DateTimeTimespan", A=pp.out(epoch, "ReturnValue"), B=op(g, "FromHours", Hours=hours)))
+    code = op(g, "Add_IntInt", A=op(g, "Add_IntInt", A=op(g, "Multiply_IntInt", A=pp.out(date, "Year"), B=1000000),
+                                       B=op(g, "Multiply_IntInt", A=pp.out(date, "Month"), B=10000)),
+              B=op(g, "Add_IntInt", A=op(g, "Multiply_IntInt", A=pp.out(date, "Day"), B=100), B=pp.out(date, "Hour")))
+    g.set("Key", g.pure(S + "Concat_StrStr", A="W", B=g.pure(S + "Conv_IntToString", InInt=code)))
+    missing = [g.branch(g.pure(T + "IsRegisteredTableEntry", TableId=g.get("TableId"), Key=g.get("Key")))]
+    g.set("Fields", split(g, g.pure(T + "GetTableEntrySourceString", TableId=g.get("TableId"), Key=g.get("Key")), ","))
+    missing.append(g.branch(op(g, "EqualEqual_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("Fields")), B=FIELDS)))
+    for name, index in zip(wet_ground.HISTORY, (1, 2, 6, 7)):  # WeatherBridge.Row: A rain, A kind, B rain, B kind
+        g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get(name),
+              NewItem=g.pure(S + "Conv_StringToDouble", InString=g.item(g.get("Fields"), index)))
+    gap = g.fork(None, 1100)  # (an hour without a well-formed row: kind -1, read as dry)
+    first = None
+    for name, value in zip(wet_ground.HISTORY, ("0.0", "-1.0", "0.0", "-1.0")):
+        node = gap.run("KismetArrayLibrary:Array_Add", TargetArray=gap.get(name), NewItem=value)
+        first = first or node
+    for pin in missing:
+        pp.link(pin, pp.inp(first, "execute"))
+    out = g.fork(done, 1400)
+    for name in wet_ground.HISTORY:
+        out.set(name, out.get(name), SKY, sky)
+    out.set("HistBase", out.get("HistFor"), SKY, sky)
+    out.set("HistDirty", False)
 
 
 def set_wind(g, sky, x, z):
@@ -366,6 +417,8 @@ def control_class():
         raise RuntimeError("The real weather needs the Lunden sky Blueprint (build_lighting.py)")
     if not u.get_default_object(sky_class).get_editor_property("WeatherOvercast") == -1.0:
         raise RuntimeError("BP_LundenSky has no WeatherOvercast input yet: rebuild it with build_lighting.py --force")
+    if not u.get_default_object(sky_class).get_editor_property("HistBase") == -1:
+        raise RuntimeError("BP_LundenSky has no catch-up history (#2800) yet: rebuild it with build_lighting.py")
     pp.variables(bp, {"TableAsset": BP.get_object_reference_type(u.Object.static_class()), "TableId": pp.NAME,
                       "Sky": BP.get_object_reference_type(u.Actor.static_class()), "WeatherFile": pp.STRING,
                       "HasTable": pp.BOOL, "Real": pp.BOOL, "Manual": pp.BOOL, "Key": pp.STRING, "LastKey": pp.STRING,
@@ -377,7 +430,8 @@ def control_class():
                       "ForceCover": pp.REAL, "FrostCover": pp.REAL, "FrostGoal": pp.REAL, "ForceFrost": pp.REAL,
                       "WindManual": pp.BOOL, "WroteWind": pp.BOOL, "LastWindSpeed": pp.REAL,
                       "LastWindFrom": pp.REAL, "SimX": pp.REAL, "SimZ": pp.REAL, "HasSim": pp.BOOL,
-                      "SimStamp": pp.REAL, "SimFalls": pp.REAL, "SimStorm": pp.BOOL})
+                      "SimStamp": pp.REAL, "SimFalls": pp.REAL, "SimStorm": pp.BOOL,
+                      "HistFor": pp.INT, "HistDirty": pp.BOOL, **{n: pp.array(pp.REAL) for n in wet_ground.HISTORY}})
     for name in ("WeatherFile", "Manual", "ForceCover", "Shown", "ForceFrost", "FrostCover", "WindManual", "WroteWind"):  # (instance-editable for tests/captures that hand it a table or reset it)
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     read_table(bp)
@@ -389,6 +443,7 @@ def control_class():
     update_frost(bp, sky_class)
     wind_sim.build(bp, ME)
     apply_wind(bp, sky_class)
+    write_history(bp, sky_class)
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     parse = g.node_of(K + "ParseParamValue", InString=g.pure(K + "GetCommandLine"), InParam="-LundenWeatherBridge=")
@@ -406,6 +461,7 @@ def control_class():
     pp.link(skip, pp.inp(snow, "execute"))
     g.run(ME + "UpdateFrost", Delta=pp.out(tick, "DeltaSeconds"))  # #2610: after the snow cover (no frost under snow)
     g.run(ME + "ApplyWind")  # (#2612: the simulated wind whenever the hour has no real wind)
+    g.run(ME + "WriteHistory")  # (#2800: the history the sky's catch-up after a clock jump asks for)
     pp.compiled(bp)
     table = ASSETS.load_asset(TABLE) if ASSETS.does_asset_exist(TABLE) else None
     if not table:

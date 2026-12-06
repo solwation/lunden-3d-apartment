@@ -25,10 +25,23 @@ src/config.js (WET_GROUND, WET_SURFACE) and daycycle.js skyGradientPalette, and 
   clock the material Time wrapped at `wrap` s), faded out with the view distance as on the web. Like the web's bent lit
   normal it feeds the material's normal (World → Tangent), so the sun and sky light show them, and `LundenWetSky`
   reflects the sky in it (`Bent`). Not carried: the splashes' lower roughness.
-Not ported here (follow-up): car paint, wood and metal (Interchange instances), the backdrop facades and roofs, and the
-web's spin-up of the last 12 hours of weather on a clock jump.
+- #2800: the catch-up after a clock jump (src/wetground.js GroundWetness.update / spinUp). BP_LundenSky's
+  `WetClock(Dh, Overcast)` replaces Tick's plain StepWet: it takes the game hours (`GameHours`: whole days since
+  2000-01-01 × 24 + Hour, + Dh) and compares them with the last step's (`WetT`). Forward by up to `jump` h it is one StepWet
+  of that difference with the weather now (also when the shared clock or a test moved the hour); the first call, a jump of
+  more than `jump` h or one backwards runs `SpinUpWet(Now)`: from dry, StepWet in `step` h steps over the last `spinUp` hours
+  with `WetFallAt(T)` (what fell then), the web's rough daylight shape `dayShape` for the hour, overcast 1 while it falls
+  else 0.4, and the temperature now. `WetFallAt` is Weather.fallAt: the real weather's history where it has one
+  (BP_LundenRealWeather.WriteHistory copies the table rows of the 13 hours `HistWant` asks for into the sky's `HistRA`,
+  `HistKA`, `HistRB`, `HistKB` (each row's hour and next hour: rain, kind) and sets `HistBase`; RealWeather.at's blend and
+  kind pick), else the sky's own weather now (`HistBase` −2: the player's weather or no table, the web's forced weather).
+  A jump waits for the history (`HistBase` = `HistWant`) for at most two ticks (`WetWait`), since the clock can move after
+  the real weather actor has ticked; without a real weather actor it then spins up from the sky's own weather. An hour
+  without a row counts as dry (the web draws one from its seeded calendar, which Unreal does not port).
+Not ported here (follow-up): car paint, wood and metal (Interchange instances) and the backdrop facades and roofs.
 """
 import json
+import math
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
@@ -47,6 +60,10 @@ SKY_DESCRIPTION = "LundenWetSky"
 MASTER_KIND = {"tiled": 0.0, "gravel": float(KINDS.index("gravel") + 1)}  # graph → the master's WetKind default
 FUNCTION = "StepWet"
 RIPPLE_FUNCTION = "StepRipple"  # #2799
+FALL_FUNCTION, SPIN_FUNCTION, CLOCK_FUNCTION = "WetFallAt", "SpinUpWet", "WetClock"  # #2800
+HISTORY = ("HistRA", "HistKA", "HistRB", "HistKB")  # #2800: per history hour, the row's rain and kind for the hour and the next
+HISTORY_HOURS = int(PARAMS["spinUp"]) + 1  # rows floor(now) - spinUp … floor(now)
+NO_HISTORY = -2  # HistBase: the real weather has no history to give (the player's own weather, no table); -1: none written yet
 
 
 def f(x):
@@ -208,6 +225,8 @@ def step_function(bp):
     """StepWet on BP_LundenSky (impure, so its two outputs are computed once from the same old state)."""
     import unreal as u
     import player_parts as pp
+    for name in (CLOCK_FUNCTION, SPIN_FUNCTION, FALL_FUNCTION):  # #2800: they call StepWet; rebuilt after it
+        _replace(bp, name)
     names = {str(n) for n in pp.BP.list_graph_names(bp)}
     if FUNCTION in names:
         pp.BP.remove_function_graph(bp, FUNCTION)
@@ -255,4 +274,100 @@ def ripple_function(bp):
     moved = op("SelectFloat", A=target, B=eased, bPickA=near)
     timed = op("SelectFloat", A=moved, B=p["Ripple"], bPickA=op("Greater_DoubleDouble", A=p["Dt"], B=0.0))
     g.ret(NewRipple=op("SelectFloat", A=timed, B=0.0, bPickA=p["On"]))
+    u.BlueprintEditorLibrary.compile_blueprint(bp)
+
+
+# ------------------------------------------------------------------------------------- #2800: the catch-up ----
+
+def _replace(bp, name):
+    import player_parts as pp
+    if name in {str(n) for n in pp.BP.list_graph_names(bp)}:
+        pp.BP.remove_function_graph(bp, name)
+
+
+def clock_functions(bp):
+    """#2800: WetFallAt, SpinUpWet and WetClock on BP_LundenSky (after StepWet). The scalar variables (WetT, WetWait, HistWant,
+    HistBase) come from build_lighting.py's variable list; the history arrays are added here."""
+    import unreal as u
+    import player_parts as pp
+    have = {str(n) for n in pp.BP.list_member_variable_names(bp)}
+    for name in HISTORY:
+        if name not in have and not pp.BP.add_member_variable(bp, name, pp.array(pp.REAL)):
+            raise RuntimeError("Could not add the variable " + name)
+    for name in (CLOCK_FUNCTION, SPIN_FUNCTION, FALL_FUNCTION):
+        _replace(bp, name)
+    me = bp.generated_class().get_path_name() + ":"
+    P = PARAMS
+
+    # WetFallAt(T): src/weather.js fallAt → wetting: the real history's RealWeather.at (the hour's row: lerp of its rain and the
+    # next hour's, the kind of the hour that weighs more, nothing at ≤ 0.01; rain and hail wet) or the sky's own weather now
+    g, p = pp.function(bp, FALL_FUNCTION, [("T", pp.REAL)], [("Falling", pp.REAL)])
+    op = g.op
+    h0 = op("FFloor", A=p["T"])
+    idx = op("Subtract_IntInt", A=h0, B=g.get("HistBase"))
+    ok = op("BooleanAND", A=op("GreaterEqual_IntInt", A=g.get("HistBase"), B=0),
+            B=op("BooleanAND", A=op("GreaterEqual_IntInt", A=idx, B=0),
+                 B=op("Less_IntInt", A=idx, B=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("HistKA")))))
+    own = g.fork(g.branch(ok), 500)
+    own.ret(Falling=own.op("FMax", A=own.get("Rain"), B=0.0))
+    ka = g.item(g.get("HistKA"), idx)
+    none = g.fork(g.branch(op("GreaterEqual_DoubleDouble", A=ka, B=0.0)), 800)  # (an hour without a row: dry)
+    none.ret(Falling=0.0)
+    ra, rb, kb = g.item(g.get("HistRA"), idx), g.item(g.get("HistRB"), idx), g.item(g.get("HistKB"), idx)
+    f = op("Subtract_DoubleDouble", A=p["T"], B=op("Conv_IntToDouble", InInt=h0))
+    rain = op("Add_DoubleDouble", A=ra, B=op("Multiply_DoubleDouble", A=op("Subtract_DoubleDouble", A=rb, B=ra), B=f))
+    weighs = op("GreaterEqual_DoubleDouble", A=op("Multiply_DoubleDouble", A=op("Subtract_DoubleDouble", A=1.0, B=f), B=ra),
+                B=op("Multiply_DoubleDouble", A=f, B=rb))
+    pick_a = op("BooleanAND", A=op("NotEqual_DoubleDouble", A=ka, B=0.0),
+                B=op("BooleanOR", A=op("EqualEqual_DoubleDouble", A=kb, B=0.0), B=weighs))
+    kind = op("SelectFloat", A=ka, B=kb, bPickA=pick_a)
+    wets = op("BooleanOR", A=op("EqualEqual_DoubleDouble", A=kind, B=1.0), B=op("EqualEqual_DoubleDouble", A=kind, B=3.0))
+    falls = op("BooleanAND", A=op("Greater_DoubleDouble", A=rain, B=0.01), B=wets)
+    g.ret(Falling=op("SelectFloat", A=op("FMax", A=rain, B=0.0), B=0.0, bPickA=falls))
+
+    # SpinUpWet(Now): GroundWetness.spinUp: from dry, StepWet every `step` h over the last `spinUp` h of the history
+    g, p = pp.function(bp, SPIN_FUNCTION, [("Now", pp.REAL)])
+    op = g.op
+    g.set("Wet", 0.0)
+    g.set("Pool", 0.0)
+    count = int(math.ceil(P["spinUp"] / P["step"])) + 1
+    i, _ = g.count(0, count)
+    t = op("Add_DoubleDouble", A=op("Subtract_DoubleDouble", A=p["Now"], B=float(P["spinUp"])),
+           B=op("Multiply_DoubleDouble", A=op("Conv_IntToDouble", InInt=i), B=float(P["step"])))
+    g.branch(op("Less_DoubleDouble", A=t, B=op("Subtract_DoubleDouble", A=p["Now"], B=1e-9)))
+    fall = pp.out(g.node_of(me + FALL_FUNCTION, T=t), "Falling")
+    hour = op("Subtract_DoubleDouble", A=t, B=op("Multiply_DoubleDouble", A=op("Conv_IntToDouble", InInt=op("FFloor", A=op("Divide_DoubleDouble", A=t, B=24.0))), B=24.0))
+    light = op("FClamp", Value=op("Multiply_DoubleDouble", A=op("DegSin", A=op("Multiply_DoubleDouble", A=op("Subtract_DoubleDouble", A=hour, B=6.0), B=15.0)), B=1.4),
+               Min=0.0, Max=1.0)  # wetground.js dayShape: sin(((h - 6) / 12) π) × 1.4
+    step = g.node_of(me + FUNCTION, Wet=g.get("Wet"), Pool=g.get("Pool"), Dh=op("FMin", A=float(P["step"]), B=op("Subtract_DoubleDouble", A=p["Now"], B=t)),
+                     Falling=fall, Daylight=light, Overcast=op("SelectFloat", A=1.0, B=0.4, bPickA=op("Greater_DoubleDouble", A=fall, B=0.0)),
+                     Temp=g.get("Temperature"))
+    g.set("Wet", pp.out(step, "NewWet"))
+    g.set("Pool", pp.out(step, "NewPool"))
+
+    # WetClock(Dh, Overcast): GroundWetness.update on the game clock: one StepWet forward by up to `jump` h, else the catch-up
+    g, p = pp.function(bp, CLOCK_FUNCTION, [("Dh", pp.REAL), ("Overcast", pp.REAL)])
+    op = g.op
+    date = g.node_of("KismetMathLibrary:MakeDateTime", Year=g.get("Year"), Month=g.get("Month"), Day=g.get("Day"))
+    epoch = g.node_of("KismetMathLibrary:MakeDateTime", Year=2000, Month=1, Day=1)
+    days = op("GetTotalDays", A=op("Subtract_DateTimeDateTime", A=pp.out(date, "ReturnValue"), B=pp.out(epoch, "ReturnValue")))
+    now = op("Add_DoubleDouble", A=op("Add_DoubleDouble", A=op("Multiply_DoubleDouble", A=days, B=24.0), B=g.get("Hour")), B=p["Dh"])
+    g.set("WetNow", now)  # (one value for the whole call)
+    now = g.get("WetNow")
+    g.set("HistWant", op("Subtract_IntInt", A=op("FFloor", A=now), B=int(P["spinUp"])))
+    d = op("Subtract_DoubleDouble", A=now, B=g.get("WetT"))
+    spin = g.fork(g.branch(op("BooleanAND", A=op("GreaterEqual_DoubleDouble", A=d, B=0.0), B=op("LessEqual_DoubleDouble", A=d, B=float(P["jump"])))), 700)
+    step = g.node_of(me + FUNCTION, Wet=g.get("Wet"), Pool=g.get("Pool"), Dh=d, Falling=op("FMax", A=g.get("Rain"), B=0.0),
+                     Daylight=op("FMax", A=g.get("Daylight"), B=0.0), Overcast=p["Overcast"], Temp=g.get("Temperature"))
+    g.set("Wet", pp.out(step, "NewWet"))
+    g.set("Pool", pp.out(step, "NewPool"))
+    g.set("WetT", now)
+    base = spin.get("HistBase")
+    ready = spin.op("BooleanOR", A=spin.op("EqualEqual_IntInt", A=base, B=spin.get("HistWant")),
+                    B=spin.op("BooleanOR", A=spin.op("EqualEqual_IntInt", A=base, B=NO_HISTORY), B=spin.op("GreaterEqual_IntInt", A=spin.get("WetWait"), B=2)))
+    wait = spin.fork(spin.branch(ready), 1000)
+    wait.set("WetWait", wait.op("Add_IntInt", A=wait.get("WetWait"), B=1))
+    spin.run(me + SPIN_FUNCTION, Now=spin.get("WetNow"))
+    spin.set("WetT", spin.get("WetNow"))
+    spin.set("WetWait", 0)
     u.BlueprintEditorLibrary.compile_blueprint(bp)

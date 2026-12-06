@@ -1210,6 +1210,9 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
         "Hail": ("bool", False), "Storm": ("bool", False),
         "FlashT": ("real", 9.0), "FlashK": ("real", 0.0), "Flash": ("real", 0.0),
         "Rain": ("real", 0.0), "Snow": ("real", 0.0), "Wet": ("real", 0.0), "Pool": ("real", 0.0), "Ripple": ("real", 0.0), "Temperature": ("real", 10.0), "WindSpeed": ("real", 0.0), "WindFromDeg": ("real", 245.0),
+        # #2800: the catch-up after a clock jump (wet_ground.clock_functions): the last step's game hours (none yet: a spin-up),
+        # this call's, the ticks waited for the real weather's history and the history's first hour (-1 none, -2 no real history)
+        "WetT": ("real", -1e9), "WetNow": ("real", 0.0), "WetWait": ("int", 0), "HistWant": ("int", -1), "HistBase": ("int", -1),
         "WeatherOvercast": ("real", -1.0),
         "SunLux": ("real", spec["sunLux"]), "SunOvercast": ("real", light["sunOvercast"]), "SunClear": ("real", light["sunClear"]),
         "Moonlight": ("real", light["moonlight"]), "MoonFloor": ("real", light["moonFloor"]), "MoonExp": ("real", light["moonExp"]),
@@ -1229,6 +1232,7 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
     garage_camera_exposure.rebuild(bp, garage)
     wet_ground.step_function(bp)  # #2611: StepWet, called from Tick below
     wet_ground.ripple_function(bp)  # #2799: StepRipple, called from Tick below
+    wet_ground.clock_functions(bp)  # #2800: WetClock (StepWet or the catch-up after a clock jump), called from Tick below
     G = Graph(bp)
 
     # UpdateSky: the web's sun and moon for Year/Month/Day/Hour, then lights, fog and the weather collection
@@ -1449,6 +1453,7 @@ flashAge = FlashT + dt
 h = Hour + dt * TimeScale / 3600
 dh = dt * TimeScale / 3600
 oc = select(WeatherOvercast >= 0, WeatherOvercast * select(Snow > 0, SnowOvercast, 1), max(Rain, Snow * SnowOvercast))
+wetOc = min(select(WeatherOvercast >= 0, WeatherOvercast, max(Rain, Snow)), 1)
 """)
     c = Chain(tick)
     if garage is not None:
@@ -1463,18 +1468,14 @@ oc = select(WeatherOvercast >= 0, WeatherOvercast * select(Snow > 0, SnowOvercas
     age = G.place(G.g.add_set_member_variable_node("FlashT"))
     E4.feed(age, "FlashT", v["flashAge"])
     c.then(age)
-    # #2611: src/wetground.js wetStep on the game clock: rain or hail wets (the sky's Rain carries both), sun and warmth dry
-    step = G.call(bp.generated_class().get_path_name() + ":" + wet_ground.FUNCTION)
-    for pin, value in (("Wet", (G.get("Wet"), "Wet")), ("Pool", (G.get("Pool"), "Pool")), ("Dh", v["dh"]),
-                       ("Falling", (E4.k("FMax", A=(G.get("Rain"), "Rain"), B=0.0), "ReturnValue")),
-                       ("Daylight", (E4.k("FMax", A=(G.get("Daylight"), "Daylight"), B=0.0), "ReturnValue")),
-                       ("Overcast", (E4.k("FMin", A=v["oc"], B=1.0), "ReturnValue")), ("Temp", (G.get("Temperature"), "Temperature"))):
-        E4.feed(step, pin, value)
+    # #2611: src/wetground.js wetStep on the game clock: rain or hail wets (the sky's Rain carries both), sun and warmth dry.
+    # #2800: WetClock is GroundWetness.update: one step of the clock's own difference (also when the shared clock or a test
+    # moved it), or the catch-up from the weather history after a jump; the overcast is the weather's own (weather.overcast:
+    # the real hour's, else 1 while something falls), not the sky's (× 0.7 under snow)
+    step = G.call(bp.generated_class().get_path_name() + ":" + wet_ground.CLOCK_FUNCTION)
+    E4.feed(step, "Dh", v["dh"])
+    E4.feed(step, "Overcast", v["wetOc"])
     c.then(step)
-    for name, pin in (("Wet", "NewWet"), ("Pool", "NewPool")):
-        s = G.place(G.g.add_set_member_variable_node(name))
-        connect(step, pin, s, name)
-        c.then(s)
     # #2799: src/wetground.js rippleStep on real seconds: the rain (not hail) eased, 0 at once on dry ground (Wet just set)
     ring = G.call(bp.generated_class().get_path_name() + ":" + wet_ground.RIPPLE_FUNCTION)
     for pin, value in (("Ripple", (G.get("Ripple"), "Ripple")), ("Rain", (G.get("Rain"), "Rain")), ("Hail", (G.get("Hail"), "Hail")),

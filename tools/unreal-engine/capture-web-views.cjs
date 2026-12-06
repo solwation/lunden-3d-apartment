@@ -5,8 +5,11 @@ const path = require('node:path');
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const spec = require('../../unreal/Lunden/Tests/views.json');
 
+// #2800: a view may carry its own lighting ({hour, lampsOn}) instead of a views.json preset name
+const lightOf = (view) => (typeof view.lighting === 'object' ? view.lighting : spec.lighting[view.lighting]);
+
 function viewUrl(base, view) {
-  const light = spec.lighting[view.lighting];
+  const light = lightOf(view);
   const at = [view.x, view.z, view.yawDeg, view.pitchDeg, view.feetY];
   const url = new URL(base);
   // A winter lawn comparison can select the production snow-cover control (?snow=0 for bare ground).
@@ -44,7 +47,7 @@ function wetOf(base) {
 }
 
 async function capture(page, view, base, out, axes) {
-  const light = spec.lighting[view.lighting];
+  const light = lightOf(view);
   console.log('Render ' + view.id + ': ' + viewUrl(base, view));
   const {state, image} = await page.evaluate(async ({view, light, eyeHeight, wet}) => {
     const {camera, player, quality, day, lights, visitLights, patio, weather, snowState, frostCover, renderer, scene, step, frame, testMode, isPhoneDevice, blinds} = window.__app;
