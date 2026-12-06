@@ -21,6 +21,7 @@ import watering_hand  # noqa: E402
 
 PATH = "/Game/Lunden/Player/BPC_LundenHand"
 COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"
+DOOR = "/Game/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor"  # #2615: the storage front a kept thing goes back behind
 REPO = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve().parents[1]
 SPEC_TAG = "Lunden.SpecHash"
 REACH_SLACK, HOME_RADIUS, REPEAT = 5.0, 6.0, 0.1  # cm past the first hit; cm round the home beyond the grab box; s
@@ -38,10 +39,10 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
              "SlotActors": pp.array(ACTOR), "SlotBoxes": pp.array(ACTOR), "TakeSlot": pp.INT, "ReleaseItem": pp.INT,
              "FlashlightIndex": pp.INT, "FlashlightOwned": pp.BOOL, "FlashlightOn": pp.BOOL,
              "FlashlightClickHeld": pp.BOOL, "FlashlightCooldown": pp.REAL, "LastFlashlightClick": pp.REAL,
-             "Pocketable": pp.array(pp.BOOL), "ItemIconTextures": pp.array(inventory.TEXTURE), "InventoryDirty": pp.BOOL,
+             "ItemFronts": pp.array(pp.NAME), "Pocketable": pp.array(pp.BOOL), "ItemIconTextures": pp.array(inventory.TEXTURE), "InventoryDirty": pp.BOOL,
              "Count": pp.INT, "Along": pp.REAL, "DX": pp.REAL, "DY": pp.REAL, "Radius": pp.REAL, "Rel": pp.VEC}  # (the last five: one promotable output per use)
 
-FUNCTIONS = ("Look", "FindSpot", "CacheHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick") + inventory.FUNCTIONS
+FUNCTIONS = ("Look", "FindSpot", "CacheHome", "FrontShut", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick") + inventory.FUNCTIONS
 
 
 def rotator(axes):
@@ -68,7 +69,8 @@ def defaults(bp, c, plan, icons, flashlight):
             "Reach": float(c["reach"]), "Grid": float(c["grid"]), "FloorGrid": float(c["floorGrid"]), "Margin": float(c["margin"]),
             "Turn": float(c["turn"]), "Held": -1,
             "SlotItems": [-1] * inventory.SLOTS, "EmptySlots": [-1] * inventory.SLOTS,
-            "Pocketable": [i["pocketable"] for i in items], "ItemIconTextures": [None, *(icons.get(i["icon"], fallback) for i in items)],
+            "Pocketable": [i["pocketable"] for i in items],
+            "ItemFronts": [u.Name("interact:" + i["store"]["front"] if i.get("store") else "None") for i in items], "ItemIconTextures": [None, *(icons.get(i["icon"], fallback) for i in items)],
             "FlashlightIndex": next((i for i, item in enumerate(items) if item["id"] == flashlight.get("id")), -1),
             "FlashlightCooldown": float(flashlight.get("cooldown", 0.0)), "LastFlashlightClick": -1.0,
             "InventoryDirty": True, "LastUse": -1.0, "HomeLocation": [u.Vector()] * n, "HomeRotation": [u.Rotator()] * n,
@@ -208,6 +210,18 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight):
     put(g, "HomeRotation", p["Index"], g.pure("Actor:K2_GetActorRotation", target=p["Thing"]))
     put(g, "HomeKnown", p["Index"], True)
 
+    # #2615: FrontShut(Index): a thing kept in a store (src/stores.js) goes back only while the store's front is open
+    # ("Öppna skafferiet först"); things without a store, or whose front is missing, are never shut out.
+    g, p = pp.function(bp, "FrontShut", [("Index", pp.INT)], [("Shut", pp.BOOL)])
+    front = g.item(g.get("ItemFronts"), p["Index"])
+    kept = g.branch(g.op("NotEqual_NameName", A=front, B="None"))
+    found = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=front)
+    g.fork(kept, 300).ret(Shut=False)
+    missing = g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=found), B=0))
+    g.fork(missing, 500).ret(Shut=False)
+    door = g.cast(g.item(found, 0), ["CastToActor"], u.Actor.static_class(), u.load_class(None, pp.class_path(DOOR)))
+    g.ret(Shut=g.op("Not_PreBool", A=g.get("TargetOpen", pp.class_path(DOOR), door)))
+
     inventory.visibility_function(bp)
     g, _ = pp.function(bp, "IsFlashlightHeld", outputs=[("Active", pp.BOOL)], pure=True)
     g.ret(Active=both(g, g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0),
@@ -291,6 +305,9 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight):
         answer(h, True)
 
     def return_home(h):
+        shut = h.branch(h.pure(me + ":FrontShut", result="Shut", Index=h.get("Held")))
+        acted(h)  # the shut front keeps it in the hand (the web's "Öppna … först")
+        h = h.fork(shut, h.y + 120)
         held = h.get("Held")
         h.run(me + ":Release", Location=h.item(h.get("HomeLocation"), held),
               Rotation=h.item(h.get("HomeRotation"), held), Returned=True)

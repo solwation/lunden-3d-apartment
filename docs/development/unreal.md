@@ -63,6 +63,7 @@ tools/unreal-engine/coordinates.mjs                web metres ↔ Unreal centime
 tools/unreal-engine/wire/players.json              /players wire fixtures (#2292): Worker test cloudflare/playerswire.test.mjs; the Unreal network test uses the same file
 tools/unreal-engine/wire/things.json               shared thing poses web ↔ Unreal (#2616): unreal/Launcher.Tests SharedThingsTests
 tools/unreal-engine/python/build_shared_things.py  BPC_LundenSharedThings (#2616): the hand's things follow the room; ids in shared_thing_ids.py
+tools/unreal-engine/export-stored-life.js         what the kitchen's hinged storage holds on the web (#2615: src/stores.js + Life.restock): carry items with a `store`
 tools/unreal-engine/export-world.mjs          export driver (Node + Playwright): serves the repo, runs tools/unreal-engine/export.html +
                                    tools/unreal-engine/export-scene.js (the real buildWorld), writes unreal/Lunden/Import/
 tools/unreal-engine/export-player.js          the player data of the export (#2300): the step surface sampled from src/stepsurface.js,
@@ -902,6 +903,16 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   config removes Unreal's F1–F4 debug view modes so selection also leaves the editor's play view lit.
   Only the active place is in the view. Taking another thing puts the previous item away when a free place is available. The slot order and
   active place are saved per profile. `test_inventory` uses E, the selection keys and wheel, and restarts the world.
+- **Kitchen storage (#2615).** The export builds the web's `Life`, `buildStores` and `restock` (`export-stored-life.js`)
+  and exports what the pantry (bread and bun bags), the plates' wall cabinet (three plates) and the glass cabinet (three
+  drinking glasses) hold at the start of a visit as carry items `furn_life_<store>_<slot>` at their slots. Each has a
+  `store` with the front's `interaction.storage` id. The things are taken with E like any carried thing (a shut front's
+  use box stops the trace, as the web's shut store hides them). They go back into their own slot with E only while that
+  front is open (`FrontShut`), as the web's "Öppna … först" keeps them in the hand. Saving and restoring use the hand's
+  ordinary poses. `test_storage` opens each front with E, takes the thing out, is refused at a shut front, puts it back,
+  leaves a plate on the floor and restarts twice. *Not yet:* the fridge, the freezer and the cold drawers (their doors
+  are not openable in Unreal), the utensil drawer (its slots ride with the drawer), another free slot of the same store
+  and other life things in a store (`items.js freeSlot`, size classes), and the badge text itself.
   Build order begins with `build_save.py` and `build_hand.py`. The normal build then runs `build_gamepad.py`,
   `build_player.py`, `build_interaction.py` and `build_ui.py`.
 - **`BPC_LundenSharedThings`** (character, row `SharedThings`, `build_shared_things.py`, #2616). The hand's loose

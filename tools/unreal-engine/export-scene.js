@@ -45,6 +45,7 @@ import { pocketable, restPose } from '../../src/holdable.js';
 import { inventoryIcon, INVENTORY_KEYS } from '../../src/inventoryhud.js';
 import { MATERIAL_VERSION, materialChoices } from '../../src/materialcatalog.js';
 import { exportFlashlight, FLASHLIGHT_ID, flashlightRow } from './export-flashlight.js';
+import { exportStoredLife } from './export-stored-life.js';
 import { exportWateringCan, WATERING_CAN_ID, wateringRandom, wateringRows, wateringSoil } from './export-watering.js';
 import { fallDamage } from '../../src/falldamage.js';
 import { CAMPUS_OBJECTS, addFootballNets, campusData, campusCollision } from './export-campus.js';
@@ -652,6 +653,18 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     loose.of.set(flashlight.model, { id: FLASHLIGHT_ID, type: 'flashlight', name: flashlight.name,
       webId: null, source: 'src/config.js#TOYS.flashlight' });
     loose.flashlight = { flashlight, profile };
+    // #2615: what the kitchen's hinged storage holds on the web (src/stores.js, LIFE_FOOD / LIFE_TOOLS stock): the bread
+    // and bun bags in the pantry, three plates in their wall cabinet and three drinking glasses in the glass cabinet. The
+    // same Life, stores and restock as main.js, on a scene of its own; each model then moves to the loose root at its
+    // slot's world pose and everything the stores hung on the world (anchors, pick boxes) is taken off again.
+    const stored = await exportStoredLife(world);
+    for (const s of stored) {
+      loose.root.attach(s.holdable.model);
+      loose.holdables.push(s.holdable);
+      loose.of.set(s.holdable.model, { id: s.id, type: s.type, name: s.holdable.name, webId: null, source: s.source });
+    }
+    loose.ownRandom ??= new Map();
+    for (const [i, s] of stored.entries()) loose.ownRandom.set(s.holdable.model, 2615 + i);
   }
   // main.js adds Hoop outside buildWorld. Keep the static court paint at the same world transform,
   // including its clearance above the car park. The scoring volumes and the hoop stay in the game.
@@ -1878,7 +1891,7 @@ function measurementData({ world, planCopy, W, D, byZone, lightsInfo, seasons, m
   interactionData({ world, doors, windows, atomOf, lightsInfo, P });
   doors.push(...entranceDoors({ coreDoors, garage, byZone, atomOf, P }));
   doors.push(...visitDoors({ units: world.units, atomOf, P }));
-  const carry = carryData({ holdables, world, atomOf, P });
+  const carry = carryData({ holdables, world, atomOf, P, interactionNodes });
   const lights = [];
   const stairProfiles = lightsInfo.stairLight?.profiles;
   const atomAbove = (o) => { for (; o; o = o.parent) if (atomOf.has(o)) return atomOf.get(o); return null; };
@@ -2211,10 +2224,15 @@ function entranceDoors({ coreDoors, garage, byZone, atomOf, P }) {
 /** #2613: what can be held in the hand (src/holdable.js): each Holdable's node, its pose in the view, how it lies put down
  *  and its grab box, and the tops it can be put on (world.cupSurfaces, main.js snapSpot). Camera space becomes Unreal's
  *  (forward, right, up); a model's own axes follow the same x, z, y swap as every node. */
-function carryData({ holdables, world, atomOf, P }) {
+function carryData({ holdables, world, atomOf, P, interactionNodes }) {
   const cm = (v) => v.map((x) => r4(100 * x)), axes = (q, map) => Object.fromEntries([['x', [1, 0, 0]], ['y', [0, 0, 1]], ['z', [0, 1, 0]]]
     .map(([k, e]) => [k, map(new THREE.Vector3(...e).applyQuaternion(q)).map(r4)]));
   const view = (v) => [-v.z, v.x, v.y], swap = (v) => [v.x, v.z, v.y];
+  const storeOf = (s) => { // #2615: a thing kept in a store goes back only while its front is open (src/stores.js shutText)
+    const front = s.front && interactionNodes?.get(s.front.object);
+    if (!front) throw Error(`Missing exported front for store ${s.id}`);
+    return { id: s.id, name: s.name, shutText: s.shutText, front };
+  };
   const items = holdables.flatMap((h) => {
     const id = atomOf.get(h.model)?.id;
     if (!id) return []; // the zone is not in this export
@@ -2228,7 +2246,8 @@ function carryData({ holdables, world, atomOf, P }) {
     h.model.position.copy(pos); h.model.quaternion.copy(quat); parent.add(h.model); h.model.updateWorldMatrix(true, true);
     return [{ id, name: h.name, pocketable: h.carryPocketable ?? pocketable(h), icon: h.carryIcon ?? inventoryIcon(h),
       held: { location: cm(view(viewPos)), axes: axes(viewRot, view) },
-      rest: { lift: r4(100 * rest.lift), axes: axes(rest.q, swap) }, grab: { centre: cm(swap(c)), half: cm(swap(half)) } }];
+      rest: { lift: r4(100 * rest.lift), axes: axes(rest.q, swap) }, grab: { centre: cm(swap(c)), half: cm(swap(half)) },
+      ...(h.store && { store: storeOf(h.store) }) }];
   });
   const surfaces = world.cupSurfaces.filter((m) => !m.userData.soft).map((m) => {
     const b = new THREE.Box3().setFromObject(m), y = m.userData.surface;
@@ -2239,7 +2258,7 @@ function carryData({ holdables, world, atomOf, P }) {
     half: it.shape === 'round' ? [r4(50 * it.d), r4(50 * it.d)] : [r4(50 * it.w), r4(50 * it.d)], yaw: it.rot ?? 0 })); // src/rugs.js
   return { items, keys: INVENTORY_KEYS, surfaces, rugs, reach: r4(100 * C.HOLD.reach), grid: r4(100 * G.grid), floorGrid: r4(100 * G.floorGrid), margin: r4(100 * G.margin), turn: G.turn,
     floors: C.LEVELS.slice(0, 2).map((l) => P(0, l.floor, 0)), hole: { min: P(hole.x0, 0, hole.z0), max: P(hole.x1, 0, hole.z1) },
-    source: 'src/holdable.js Holdable/restPose, src/main.js floorSpot + snapSpot, src/rugs.js, src/config.js HOLD, LIFE.place' };
+    source: 'src/holdable.js Holdable/restPose, src/main.js floorSpot + snapSpot, src/rugs.js, src/config.js HOLD, LIFE.place, src/stores.js (store)' };
 }
 
 /** #2601: the doors of the flats one can visit (VISIT_UNITS: L1004, L1201; src/visitunit.js). The same classes as L1007's,
