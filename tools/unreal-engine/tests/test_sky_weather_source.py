@@ -92,6 +92,7 @@ console.log(JSON.stringify([.35,.675,1].flatMap(k=>times.map(t=>({t,k,flash:eval
         code = SOURCE.read_text()
         for row in fixture["cases"]:
             params = row["inputs"]
+            params = {"WeatherOvercast": -1.0, **params}  # (#2608: no real cloud cover given)
             base = Expr(Graph(), params).run(constant_source(code, "LIGHT"))
             day, exposure = resolve(base["day"]), resolve(base["expo"])
             hemi = 1 + (params["HemiNight"] - 1) * (1 - day)
@@ -106,10 +107,28 @@ console.log(JSON.stringify([.35,.675,1].flatMap(k=>times.map(t=>({t,k,flash:eval
         fixture = json.loads((Path(__file__).with_name("fixtures") / "sky-weather-no-flash.json").read_text())
         Expr = emitter()
         for row in fixture["cases"]:
-            after = Expr(Graph(), row["inputs"]).run(constant_source(SOURCE.read_text(), "LIGHT"))
+            after = Expr(Graph(), {"WeatherOvercast": -1.0, **row["inputs"]}).run(constant_source(SOURCE.read_text(), "LIGHT"))
             for key, expected in row["expected"].items():
                 self.assertEqual(resolve(after[key]), expected, key)
 
+    def test_real_cloud_cover_drives_the_sky_like_the_web(self):
+        """#2608: the real hour's cloud cover (BP_LundenRealWeather writes WeatherOvercast) is the web's
+        weather.overcast: day.overcast = it × 0.7 under snow (weather.js update), the lamps' dusk uses it unscaled
+        (main.js), and −1 keeps the manual max(Rain, 0.7 × Snow)."""
+        fixture = json.loads((Path(__file__).with_name("fixtures") / "sky-weather-no-flash.json").read_text())
+        Expr = emitter()
+        code = SOURCE.read_text()
+        inputs = {"FillOvercast": 0.0, "FillClear": 0.0, "CameraUnder": 0.0, **fixture["cases"][0]["inputs"]}  # (the #2462 fill and the garage camera are not in the fixture)
+        for overcast, rain, snow in ((0.55, 0.0, 0.0), (0.3, 0.0, 0.0), (1.0, 0.9, 0.0), (0.7085, 0.0, 0.545), (0.0, 0.0, 0.0)):
+            env = {**inputs, "WeatherOvercast": overcast, "Rain": rain, "Snow": snow}
+            light = Expr(Graph(), env).run(constant_source(code, "LIGHT"))
+            web = overcast * (0.7 if snow > 0 else 1)
+            self.assertAlmostEqual(resolve(light["oc"]), web, places=12)
+            extra = Expr(Graph(), {**env, **{k: v for k, v in light.items()}}).run(
+                constant_source(code, "EXTRA").split("ce =", 1)[0])
+            self.assertAlmostEqual(resolve(extra["duskLight"]), resolve(light["day"]) * (1 - 0.6 * overcast), places=12)
+        manual = Expr(Graph(), {**inputs, "WeatherOvercast": -1.0, "Rain": 0.4, "Snow": 0.8}).run(constant_source(code, "LIGHT"))
+        self.assertAlmostEqual(resolve(manual["oc"]), max(0.4, 0.8 * 0.7), places=12)
 
 
 if __name__ == "__main__":

@@ -547,7 +547,7 @@ flash = select(FlashT > 1.5, 0, select(FlashT < 0.07, FlashK, select(FlashT < 0.
 """
 LIGHT = """
 day = smooth(-0.08, 0.18, sunsinEl)
-oc = max(Rain, Snow * SnowOvercast)                      # weather.js: day.overcast, snow clouds are lighter
+oc = select(WeatherOvercast >= 0, WeatherOvercast * select(Snow > 0, SnowOvercast, 1), max(Rain, Snow * SnowOvercast))   # weather.js: day.overcast, snow clouds are lighter; #2608: the real hour's own cloud cover when given
 clear = day * (1 - oc)
 ambient = ((AmbientOvercast + (AmbientClear - AmbientOvercast) * clear) * day + NightAmbient * 0.5) * (1 - 0.25 * oc) + FlashLight * 0.4 * flash
 sunRel = SunOvercast + (SunClear - SunOvercast) * clear
@@ -577,7 +577,7 @@ windY = WindSpeed * cosd(WindFromDeg - PlanNorth)
 # -cos e, lit fraction; e = elongation, moon.js) and the sky's cloud threshold (cloudshadow.js skyCloudState) as a cover
 # 0 (clear) ... 1 (overcast) and the engine cloud material's coverage for it.
 EXTRA = """
-duskLight = day * (1 - 0.6 * max(Rain, Snow))
+duskLight = day * (1 - 0.6 * select(WeatherOvercast >= 0, WeatherOvercast, max(Rain, Snow)))
 night = 1 - day
 ce = cosd(bm) * cosd(dl)
 sinE = sqrt(max(0, 1 - ce * ce))
@@ -1215,6 +1215,7 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
         "Hail": ("bool", False), "Storm": ("bool", False),
         "FlashT": ("real", 9.0), "FlashK": ("real", 0.0), "Flash": ("real", 0.0),
         "Rain": ("real", 0.0), "Snow": ("real", 0.0), "Wet": ("real", 0.0), "WindSpeed": ("real", 0.0), "WindFromDeg": ("real", 245.0),
+        "WeatherOvercast": ("real", -1.0),
         "SunLux": ("real", spec["sunLux"]), "SunOvercast": ("real", light["sunOvercast"]), "SunClear": ("real", light["sunClear"]),
         "Moonlight": ("real", light["moonlight"]), "MoonFloor": ("real", light["moonFloor"]), "MoonExp": ("real", light["moonExp"]),
         "SunCut": ("real", light["sunCut"]), "FogClear": ("real", FOG["clear"]), "FogOvercast": ("real", FOG["overcast"]),
@@ -1237,7 +1238,7 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
     # UpdateSky: the web's sun and moon for Year/Month/Day/Hour, then lights, fog and the weather collection
     start = G.custom("UpdateSky")
     chain = Chain(start)
-    getters = {n: (G.get(n), n) for n in ("Hour", "Month", "Latitude", "Longitude", "PlanNorth", "Rain", "Snow", "Wet", "WindSpeed",
+    getters = {n: (G.get(n), n) for n in ("Hour", "Month", "Latitude", "Longitude", "PlanNorth", "Rain", "Snow", "Wet", "WindSpeed", "WeatherOvercast",
                                           "WindFromDeg", "SunLux", "SunOvercast", "SunClear", "Moonlight", "MoonFloor",
                                           "MoonExp", "SunCut", "FogClear", "FogOvercast", "FogGrey", "AmbientOvercast", "AmbientClear", "NightAmbient",
                                           "HemiShare", "SkyLuminance", "SkyOvercast", "HemiOvercast", "HemiClear", "HemiNight",

@@ -1,0 +1,265 @@
+"""#2608: the web's real weather (src/realweather.js RealWeather.at) for the sky, on the always-loaded Interaction level.
+
+    run-python.ps1 tools/unreal-engine/python/build_real_weather.py [--check | --force]
+
+The stock UnrealGame runtime has no Blueprint HTTP or JSON, so the launcher (unreal/Launcher/WeatherBridge.cs) fetches the
+site's hourly Open-Meteo series with the web's request, keeps the web's month cache in its profile (it survives a restart)
+and publishes `weather.csv` (one string-table row per hour, key W<yyyyMMddHH>) in the directory it passes as
+-LundenWeatherBridge=. Generated/RealWeather/BP_LundenRealWeather reads that table (at BeginPlay and every
+TABLE_SECONDS), and each tick, before the sky (a tick prerequisite), blends the sky's hour exactly as RealWeather.at does:
+temperature, strength, cloud cover and wind linearly between the hour and the next, the kind and the thunderstorm from the
+hour that weighs more (rain ≤ 0.01: nothing falls). It then writes BP_LundenSky's Rain (rain or hail), Snow, Hail, Storm,
+WeatherOvercast (the web's weather.overcast; the sky scales it × 0.7 under snow like weather.js) and, when the hour has wind,
+WindSpeed and WindFromDeg (windsim.js windFrom of the blended vector). Temperature stays on the actor for later readers.
+
+Fallback: without the argument, the file, a row for the hour or a well-formed row nothing is written and the sky keeps its
+own (manual) weather; an hour without data after real hours resets the sky to clear once. A manual toggle on the sky
+(ToggleRain/Snow/Hail/Storm: the sky's values no longer what this actor wrote) hands the weather back to the player for
+the rest of the visit, as the web's forced weather wins over the real one. --check verifies without saving.
+Ends with LUNDEN_REAL_WEATHER_OK.
+"""
+import hashlib
+from pathlib import Path
+import sys
+
+import unreal as u
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import player_parts as pp
+from build_network import join, replace
+from build_network_peers import split
+
+FOLDER = "/Game/Lunden/Generated/RealWeather"
+CONTROL = FOLDER + "/BP_LundenRealWeather"
+TABLE = FOLDER + "/ST_LundenRealWeather"
+LEVEL = "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction"
+SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
+ME = pp.class_path(CONTROL) + ":"
+TAG = "Lunden.RealWeatherGraph"
+ACTOR_TAG = "weather:real"
+S, K, T, M = "KismetStringLibrary:", "KismetSystemLibrary:", "KismetStringTableLibrary:", "KismetMathLibrary:"
+ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
+FUNCTIONS = ("ReadTable", "AttachSky", "Evaluate", "ApplyWeather")
+FIELDS = 15            # WeatherBridge.Row: A temp rain kind storm overcast, B temp rain kind storm overcast, hasWind, A x z, B x z
+TABLE_SECONDS = 60.0   # the launcher rewrites the table at most every 5 minutes (WeatherBridge.Refresh)
+
+
+def op(g, name, **args):
+    return g.op(name, **args)
+
+
+def lerp(g, a, b, f):
+    return op(g, "Add_DoubleDouble", A=a, B=op(g, "Multiply_DoubleDouble", A=op(g, "Subtract_DoubleDouble", A=b, B=a), B=f))
+
+
+def read_table(bp):
+    g, _ = pp.function(bp, "ReadTable")
+    path = g.get("WeatherFile")
+    g.branch(op(g, "Not_PreBool", A=g.pure(S + "IsEmpty", InString=path)))
+    g.branch(g.pure("BlueprintPathsLibrary:FileExists", InPath=path))
+    ok = g.pure(T + "ImportTableFromCSVFile", TableId=g.get("TableId"), Filename=path)
+    g.set("HasTable", ok)
+    g.set("LastKey", "")
+
+
+def attach_sky(bp):
+    g, _ = pp.function(bp, "AttachSky")
+    g.branch(op(g, "Not_PreBool", A=g.pure(K + "IsValid", Object=g.get("Sky"))))
+    sky = g.pure("GameplayStatics:GetActorOfClass", ActorClass=SKY)
+    g.branch(g.pure(K + "IsValid", Object=sky))
+    g.set("Sky", sky)
+    me = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(CONTROL))
+    g.run("Actor:AddTickPrerequisiteActor", g.get("Sky"), PrerequisiteActor=me)
+
+
+def evaluate(bp):
+    """Evaluate(Year, Month, Day, Hour) → Found: RealWeather.at for the date and fractional hour from the table's row."""
+    g, p = pp.function(bp, "Evaluate", [("Year", pp.INT), ("Month", pp.INT), ("Day", pp.INT), ("Hour", pp.REAL)], [("Found", pp.BOOL)])
+    g.branch(g.get("HasTable"))
+    h0 = op(g, "Min", A=op(g, "FFloor", A=p["Hour"]), B=23)
+    code = op(g, "Add_IntInt", A=op(g, "Add_IntInt", A=op(g, "Multiply_IntInt", A=p["Year"], B=1000000),
+                                       B=op(g, "Multiply_IntInt", A=p["Month"], B=10000)),
+              B=op(g, "Add_IntInt", A=op(g, "Multiply_IntInt", A=p["Day"], B=100), B=h0))
+    key = g.pure(S + "Concat_StrStr", A="W", B=g.pure(S + "Conv_IntToString", InInt=code))
+    g.set("Key", key)
+    g.set("F", op(g, "Subtract_DoubleDouble", A=p["Hour"], B=op(g, "Conv_IntToDouble", InInt=h0)))
+    same = g.branch(op(g, "Not_PreBool", A=g.pure(S + "EqualEqual_StrStr", A=g.get("Key"), B=g.get("LastKey"))))
+    # a new hour: parse its row once into V (an hour without a row, or a malformed one, finds nothing)
+    g.set("LastKey", "")
+    g.branch(g.pure(T + "IsRegisteredTableEntry", TableId=g.get("TableId"), Key=g.get("Key")))
+    row = g.pure(T + "GetTableEntrySourceString", TableId=g.get("TableId"), Key=g.get("Key"))
+    g.set("Fields", split(g, row, ","))
+    g.branch(op(g, "EqualEqual_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("Fields")), B=FIELDS))
+    g.run("KismetArrayLibrary:Array_Clear", TargetArray=g.get("V"))
+    element, _, done = g.loop(g.get("Fields"))
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("V"), NewItem=g.pure(S + "Conv_StringToDouble", InString=element))
+    g = g.fork(done, 700)
+    g.set("LastKey", g.get("Key"))
+    rejoin = g.exec
+    # the blend (both paths: the parsed hour, or the same hour as last tick)
+    h = pp.Graph(g.g, None, bp)
+    h.x, h.y = g.x + 300, 1300
+    v = [h.item(h.get("V"), i) for i in range(FIELDS)]
+    f = h.get("F")
+    rain = lerp(h, v[1], v[6], f)
+    some = op(h, "Greater_DoubleDouble", A=rain, B=0.01)
+    a_kind = op(h, "NotEqual_DoubleDouble", A=v[2], B=0.0)
+    b_none = op(h, "EqualEqual_DoubleDouble", A=v[7], B=0.0)
+    a_weighs = op(h, "GreaterEqual_DoubleDouble", A=op(h, "Multiply_DoubleDouble", A=op(h, "Subtract_DoubleDouble", A=1.0, B=f), B=v[1]),
+                  B=op(h, "Multiply_DoubleDouble", A=f, B=v[6]))
+    pick_a = op(h, "BooleanAND", A=a_kind, B=op(h, "BooleanOR", A=b_none, B=a_weighs))
+    kind = op(h, "SelectFloat", A=op(h, "SelectFloat", A=v[2], B=v[7], bPickA=pick_a), B=0.0, bPickA=some)
+    storm = op(h, "BooleanAND", A=some, B=op(h, "NotEqual_DoubleDouble", A=op(h, "SelectFloat", A=v[3], B=v[8], bPickA=pick_a), B=0.0))
+    setters = [("Temperature", lerp(h, v[0], v[5], f)), ("Rain", rain), ("Kind", op(h, "Round", A=kind)), ("Storm", storm),
+               ("Overcast", lerp(h, v[4], v[9], f)), ("HasWind", op(h, "Greater_DoubleDouble", A=v[10], B=0.5)),
+               ("WindX", lerp(h, v[11], v[13], f)), ("WindZ", lerp(h, v[12], v[14], f))]
+    entry = None
+    for name, source in setters:
+        node = h.set(name, source)
+        entry = entry or node
+    h.ret(Found=True)
+    pp.link(rejoin, pp.inp(entry, "execute"))
+    pp.link(same, pp.inp(entry, "execute"))
+
+
+def apply_weather(bp, sky_class):
+    g, _ = pp.function(bp, "ApplyWeather")
+    g.run(ME + "AttachSky")
+    sky = g.cast(g.get("Sky"), ("CastToActor",), u.Actor.static_class(), sky_class)
+    g.branch(op(g, "Not_PreBool", A=g.get("Manual")))
+    # a manual toggle since our last write hands the weather back to the player
+    changed = op(g, "BooleanOR", A=op(g, "BooleanOR", A=op(g, "NotEqual_DoubleDouble", A=g.get("Rain", SKY, sky), B=g.get("LastRain")),
+                                      B=op(g, "NotEqual_DoubleDouble", A=g.get("Snow", SKY, sky), B=g.get("LastSnow"))),
+                 B=op(g, "BooleanOR", A=op(g, "NotEqual_BoolBool", A=g.get("Hail", SKY, sky), B=g.get("LastHail")),
+                      B=op(g, "NotEqual_BoolBool", A=g.get("Storm", SKY, sky), B=g.get("LastStorm"))))
+    took = g.branch(op(g, "Not_PreBool", A=op(g, "BooleanAND", A=g.get("Real"), B=changed)))
+    manual = g.fork(took, 600)
+    manual.set("Manual", True)
+    manual.set("Real", False)
+    manual.set("WeatherOvercast", -1.0, SKY, sky)
+    found = g.node_of(ME + "Evaluate", Year=g.get("Year", SKY, sky), Month=g.get("Month", SKY, sky), Day=g.get("Day", SKY, sky),
+                      Hour=g.get("Hour", SKY, sky))
+    missing = g.branch(pp.out(found, "Found"))
+    # no data for this hour: the fallback weather (once clear, if real weather was shown)
+    gone = g.fork(missing, 900)
+    gone.branch(gone.get("Real"))
+    for name, value in (("Rain", 0.0), ("Snow", 0.0), ("Hail", False), ("Storm", False), ("WeatherOvercast", -1.0)):
+        gone.set(name, value, SKY, sky)
+    gone.set("Real", False)
+    kind = g.get("Kind")
+    snow = op(g, "EqualEqual_IntInt", A=kind, B=2)
+    hail = op(g, "EqualEqual_IntInt", A=kind, B=3)
+    falls = op(g, "BooleanOR", A=op(g, "EqualEqual_IntInt", A=kind, B=1), B=hail)
+    rain_out = op(g, "SelectFloat", A=g.get("Rain"), B=0.0, bPickA=falls)
+    snow_out = op(g, "SelectFloat", A=g.get("Rain"), B=0.0, bPickA=snow)
+    g.set("LastRain", rain_out)
+    g.set("LastSnow", snow_out)
+    g.set("LastHail", hail)
+    g.set("LastStorm", g.get("Storm"))
+    for name, source in (("Rain", g.get("LastRain")), ("Snow", g.get("LastSnow")), ("Hail", g.get("LastHail")),
+                         ("Storm", g.get("LastStorm")), ("WeatherOvercast", g.get("Overcast"))):
+        g.set(name, source, SKY, sky)
+    g.set("Real", True)
+    g.branch(g.get("HasWind"))
+    x, z = g.get("WindX"), g.get("WindZ")
+    speed = op(g, "Sqrt", A=op(g, "Add_DoubleDouble", A=op(g, "Multiply_DoubleDouble", A=x, B=x), B=op(g, "Multiply_DoubleDouble", A=z, B=z)))
+    g.set("WindSpeed", speed, SKY, sky)
+    # windsim.js windFrom: (atan2(-x, z) in degrees + 360) % 360, 0 in a calm
+    heading = op(g, "GenericPercent_FloatFloat", A=op(g, "Add_DoubleDouble", A=op(g, "DegAtan2", Y=op(g, "Multiply_DoubleDouble", A=x, B=-1.0), X=z), B=360.0),
+                 B=360.0)
+    g.set("WindFromDeg", op(g, "SelectFloat", A=heading, B=0.0, bPickA=op(g, "Greater_DoubleDouble", A=g.get("WindSpeed", SKY, sky), B=0.0)), SKY, sky)
+
+
+def control_class():
+    signature = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    bp = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
+    if bp and ASSETS.get_metadata_tag(bp, TAG) == signature and ASSETS.does_asset_exist(TABLE) and "--force" not in sys.argv:
+        return bp.generated_class()
+    if bp:
+        pp.events(bp)
+        for name in FUNCTIONS:
+            if BP.find_graph(bp, name):
+                BP.remove_function_graph(bp, name)
+    else:
+        factory = u.BlueprintFactory()
+        factory.set_editor_property("parent_class", u.Actor.static_class())
+        bp = u.AssetToolsHelpers.get_asset_tools().create_asset(CONTROL.rsplit("/", 1)[1], FOLDER, u.Blueprint, factory)
+    sky_class = u.load_class(None, SKY)
+    if not bp or not sky_class:
+        raise RuntimeError("The real weather needs the Lunden sky Blueprint (build_lighting.py)")
+    if not u.get_default_object(sky_class).get_editor_property("WeatherOvercast") == -1.0:
+        raise RuntimeError("BP_LundenSky has no WeatherOvercast input yet: rebuild it with build_lighting.py --force")
+    pp.variables(bp, {"TableAsset": BP.get_object_reference_type(u.Object.static_class()), "TableId": pp.NAME,
+                      "Sky": BP.get_object_reference_type(u.Actor.static_class()), "WeatherFile": pp.STRING,
+                      "HasTable": pp.BOOL, "Real": pp.BOOL, "Manual": pp.BOOL, "Key": pp.STRING, "LastKey": pp.STRING,
+                      "Fields": pp.array(pp.STRING), "V": pp.array(pp.REAL), "F": pp.REAL,
+                      "Temperature": pp.REAL, "Rain": pp.REAL, "Kind": pp.INT, "Storm": pp.BOOL, "Overcast": pp.REAL,
+                      "HasWind": pp.BOOL, "WindX": pp.REAL, "WindZ": pp.REAL,
+                      "LastRain": pp.REAL, "LastSnow": pp.REAL, "LastHail": pp.BOOL, "LastStorm": pp.BOOL})
+    read_table(bp)
+    attach_sky(bp)
+    evaluate(bp)
+    apply_weather(bp, sky_class)
+    g = pp.events(bp)
+    pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
+    parse = g.node_of(K + "ParseParamValue", InString=g.pure(K + "GetCommandLine"), InParam="-LundenWeatherBridge=")
+    g.branch(pp.out(parse, "ReturnValue"))
+    path = replace(g, pp.out(parse, "OutValue"), [("%29", ")"), ("%2C", ","), ("%20", " "), ("%25", "%")])
+    g.branch(g.pure("BlueprintPathsLibrary:DirectoryExists", InPath=path))
+    g.set("WeatherFile", join(g, [path, "/weather.csv"]))
+    g.run(ME + "AttachSky")
+    g.run(ME + "ReadTable")
+    g.run(K + "K2_SetTimer", FunctionName="ReadTable", Time=TABLE_SECONDS, bLooping=True, bMaxOncePerFrame=True)
+    pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 600)
+    g.branch(op(g, "Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.get("WeatherFile"))))
+    g.run(ME + "ApplyWeather")
+    pp.compiled(bp)
+    table = ASSETS.load_asset(TABLE) if ASSETS.does_asset_exist(TABLE) else None
+    if not table:
+        table = u.AssetToolsHelpers.get_asset_tools().create_asset(TABLE.rsplit("/", 1)[1], FOLDER, u.StringTable, u.StringTableFactory())
+        if not table or not ASSETS.save_loaded_asset(table, only_if_is_dirty=False):
+            raise RuntimeError("Could not save the real weather's string table")
+    u.get_default_object(bp.generated_class()).set_editor_properties(
+        {"TableAsset": table, "TableId": u.StringTableLibrary.get_table_id(table), "Temperature": 10.0, "Overcast": -1.0})
+    ASSETS.set_metadata_tag(bp, TAG, signature)
+    if not ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
+        raise RuntimeError("Could not save the real weather")
+    return bp.generated_class()
+
+
+def install(check):
+    cls = u.load_class(None, pp.class_path(CONTROL)) if check else control_class()
+    if not cls or not ASSETS.does_asset_exist(TABLE):
+        raise RuntimeError("Build the real weather first")
+    levels = u.EditorLoadingAndSavingUtils
+    world = levels.load_map(LEVEL)
+    if not world:
+        raise RuntimeError("Build the courtyard interaction level first")
+    actors = u.get_editor_subsystem(u.EditorActorSubsystem)
+    found = [a for a in actors.get_all_level_actors() if a.actor_has_tag(ACTOR_TAG)]
+    exact = len(found) == 1 and found[0].get_class() == cls
+    if check and not exact:
+        raise RuntimeError("The interaction level must contain exactly one real weather actor")
+    if not exact:
+        for actor in found:
+            if not actors.destroy_actor(actor):
+                raise RuntimeError("Could not replace the previous real weather actor")
+        actor = actors.spawn_actor_from_class(cls, u.Vector(), u.Rotator())
+        if not actor:
+            raise RuntimeError("Could not place the real weather in the interaction level")
+        actor.set_actor_label("Real weather")
+        actor.tags = [u.Name(ACTOR_TAG)]
+        if not levels.save_map(world, LEVEL):
+            raise RuntimeError("Could not save the interaction level with the real weather")
+    if check:
+        registry = u.AssetRegistryHelpers.get_asset_registry()
+        registry.scan_paths_synchronous([FOLDER, LEVEL.rsplit("/", 1)[0]], True)
+        hard = u.AssetRegistryDependencyOptions(include_hard_package_references=True)
+        for package, dependency in ((LEVEL, CONTROL), (CONTROL, TABLE)):
+            if dependency not in [str(item) for item in registry.get_dependencies(package, hard) or []]:
+                raise RuntimeError(f"The cook dependency {package} → {dependency} is missing")
+    u.log("LUNDEN_REAL_WEATHER_OK actor=1")
+
+
+if __name__ == "__main__":
+    install("--check" in sys.argv[1:])
