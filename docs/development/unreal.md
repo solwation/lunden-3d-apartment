@@ -1463,6 +1463,11 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   without a driver (#2815, `tools/unreal-engine/tests/packaged-gamepad/`): a test-only stand-in `xinput1_4.dll` next to a
   copy of the archive's executable (the engine delay-loads XInput1_4 and imports only `XInputGetState`/`XInputSetState`),
   fed by `PadShot.cs` on a private desktop; see `docs/verification/2815/`. A physical pad remains untested.
+  Where Windows application control refuses the unsigned stand-in (LoadLibraryEx error 4551, as on solwation-w11),
+  `NOPAD=1` leaves it out and the steps use the keyboard instead (#2330): `activate` posts WM_ACTIVATEAPP/WM_ACTIVATE
+  to the window and `key W 2000` repeats WM_KEYDOWN and then sends WM_KEYUP. `CLOCK=2026-06-21T14:00` pauses the world clock with a
+  `world-time.csv` in a players-bridge folder, as `test_world_clock.py` writes it. `run.sh` takes the first free
+  editor slot. #2330's packaged routes are the `route-*.steps` beside it; their results are in `docs/verification/2330/`.
   Prompts follow the last input device (#2816): the component's `Device` tags it `Lunden.Pad` after a pad button or a
   stick past the dead zone and drops the tag after a bound keyboard key, a mouse button or mouse movement. The HUD's
   `PadActive` and `BP_LundenPower`'s `PadActive` read the tag, so the use prompt says "X · Använd", the fuse box "Håll X

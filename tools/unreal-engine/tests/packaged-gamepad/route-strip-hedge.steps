@@ -1,0 +1,9 @@
+# #2330 (keyboard: run with NOPAD=1) route 2, packaged: on the street at web x -15.0, z -5.0 (no front door there)
+# facing south at the entrance hedge along Hus L, which holds the player on the web at z -3.64.
+wait 40000
+activate
+wait 500
+shot 01-street-facing-hedge
+key W 2500
+wait 400
+shot 02-after-walking-at-the-hedge

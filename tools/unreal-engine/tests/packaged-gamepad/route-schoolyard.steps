@@ -1,0 +1,15 @@
+# #2330 (keyboard: run with NOPAD=1) route 3, packaged: at Freinet (web x 72, z -108, feet 6.67 m) facing west: into
+# Sankt Thomas schoolyard.
+wait 40000
+activate
+wait 500
+shot 01-freinet-facing-west
+key W 3000
+wait 400
+shot 02-walk-3s
+key W 3000
+wait 400
+shot 03-walk-6s
+key W 3000
+wait 400
+shot 04-walk-9s

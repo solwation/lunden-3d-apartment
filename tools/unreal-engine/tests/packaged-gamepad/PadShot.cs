@@ -38,6 +38,8 @@ public static class PadShot
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);
 
     static readonly Dictionary<string, ushort> Buttons = new Dictionary<string, ushort>(StringComparer.OrdinalIgnoreCase) {
         {"DPAD_UP", 0x0001}, {"DPAD_DOWN", 0x0002}, {"DPAD_LEFT", 0x0004}, {"DPAD_RIGHT", 0x0008}, {"START", 0x0010},
@@ -75,8 +77,26 @@ public static class PadShot
         }
     }
 
+    // #2330: keyboard messages posted to the game window (for a PC whose application control refuses the stand-in DLL):
+    // the window is told it is active (WM_ACTIVATEAPP, WM_ACTIVATE), then WM_KEYDOWN / WM_KEYUP with the key's scan code.
+    static void Key(IntPtr hwnd, uint vk, bool down) {
+        uint scan = MapVirtualKey(vk, 0);
+        long l = 1 | ((long)scan << 16) | (down ? 0 : (3L << 30));
+        PostMessage(hwnd, down ? 0x0100u : 0x0101u, (IntPtr)vk, (IntPtr)l);
+    }
+    static void Activate(IntPtr hwnd) {
+        PostMessage(hwnd, 0x001C /* WM_ACTIVATEAPP */, (IntPtr)1, IntPtr.Zero);
+        PostMessage(hwnd, 0x0006 /* WM_ACTIVATE */, (IntPtr)1 /* WA_ACTIVE */, IntPtr.Zero);
+        PostMessage(hwnd, 0x0007 /* WM_SETFOCUS */, IntPtr.Zero, IntPtr.Zero);
+    }
+    static uint Vk(string k) {
+        if (k.Length == 1) return (uint)char.ToUpperInvariant(k[0]);
+        switch (k.ToUpperInvariant()) { case "LEFT": return 0x25; case "UP": return 0x26; case "RIGHT": return 0x27; case "DOWN": return 0x28;
+            case "SPACE": return 0x20; case "ESC": return 0x1B; case "SHIFT": return 0x10; default: return Convert.ToUInt32(k, 16); }
+    }
+
     // Steps, one per line (# comments): wait MS | shot NAME | tap BTN[+BTN] [MS] | down BTN | up BTN |
-    // trigger L|R VALUE MS | stick L|R X Y MS | stats LABEL | connect 0|1
+    // trigger L|R VALUE MS | stick L|R X Y MS | stats LABEL | connect 0|1 | activate | key KEY MS (#2330: keyboard)
     static void Play(string[] steps, IntPtr hwnd, string outDir) {
         foreach (var raw in steps) {
             var line = raw.Split('#')[0].Trim(); if (line.Length == 0) continue;
@@ -97,10 +117,15 @@ public static class PadShot
                     short x = short.Parse(p[2]), y = short.Parse(p[3]); int ms = int.Parse(p[4]);
                     if (p[1] == "L") { lx = x; ly = y; } else { rx = x; ry = y; } Push(); Thread.Sleep(ms);
                     if (p[1] == "L") { lx = 0; ly = 0; } else { rx = 0; ry = 0; } Push(); Log("stick " + p[1] + " " + x + "," + y + " " + ms + " ms"); break; }
+                case "activate": Activate(hwnd); Log("activate"); break;
+                case "key": {
+                    uint vk = Vk(p[1]); int ms = p.Length > 2 ? int.Parse(p[2]) : 120;
+                    Key(hwnd, vk, true); int held = 0; while (held + 30 < ms) { Thread.Sleep(30); held += 30; Key(hwnd, vk, true); }
+                    Thread.Sleep(Math.Max(0, ms - held)); Key(hwnd, vk, false); Log("key " + p[1] + " " + ms + " ms"); break; }
                 case "connect": {
                     var b = BitConverter.GetBytes(uint.Parse(p[1])); IntPtr w; WriteProcessMemory(proc, block + 4, b, (IntPtr)4, out w);
                     Log("connect " + p[1]); break; }
-                case "stats": { var c = Counters(); Log("stats " + p[1] + ": XInputGetState calls " + c[2] + ", XInputSetState calls " + c[3]); break; }
+                case "stats": { if (block == IntPtr.Zero) { Log("stats " + p[1] + ": no pad"); break; } var c = Counters(); Log("stats " + p[1] + ": XInputGetState calls " + c[2] + ", XInputSetState calls " + c[3]); break; }
                 default: throw new Exception("unknown step: " + line);
             }
         }
@@ -112,10 +137,14 @@ public static class PadShot
         Directory.CreateDirectory(outDir);
         string[] steps = File.ReadAllLines(scriptPath);
         // RVA of LundenPadBlock from the same file the game loads (it has no imports, so mapping it here is harmless).
-        IntPtr mine = LoadLibraryEx(dll, IntPtr.Zero, 0x00000001 /* DONT_RESOLVE_DLL_REFERENCES */);
-        if (mine == IntPtr.Zero) throw new Exception("LoadLibraryEx " + Marshal.GetLastWin32Error());
-        long rva = (long)GetProcAddress(mine, "LundenPadBlock") - (long)mine;
-        Log("LundenPadBlock RVA 0x" + rva.ToString("x"));
+        // dll "none": no test pad, keyboard steps only (#2330)
+        bool pad = dll != "none"; long rva = 0;
+        if (pad) {
+            IntPtr mine = LoadLibraryEx(dll, IntPtr.Zero, 0x00000001 /* DONT_RESOLVE_DLL_REFERENCES */);
+            if (mine == IntPtr.Zero) throw new Exception("LoadLibraryEx " + Marshal.GetLastWin32Error());
+            rva = (long)GetProcAddress(mine, "LundenPadBlock") - (long)mine;
+            Log("LundenPadBlock RVA 0x" + rva.ToString("x"));
+        }
         string station = ObjName(GetProcessWindowStation());
         string name = "Lunden2815-" + Guid.NewGuid().ToString("N").Substring(0, 8);
         IntPtr desk = CreateDesktop(name, IntPtr.Zero, IntPtr.Zero, 0, GENERIC_ALL, IntPtr.Zero);
@@ -143,6 +172,7 @@ public static class PadShot
                 if (hwnd == IntPtr.Zero) throw new Exception("no UnrealWindow");
                 Log("window");
                 string loaded = null;
+                if (!pad) { Play(steps, hwnd, outDir); return; }
                 while (sw.Elapsed.TotalSeconds < 180 && loaded == null) {
                     game.Refresh();
                     foreach (ProcessModule m in game.Modules)

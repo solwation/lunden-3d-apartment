@@ -1,0 +1,21 @@
+# #2330 (keyboard: run with NOPAD=1) route 2, packaged: on the entrance path in front of L1004 (web x -23.3, z -1.4)
+# facing south: walk against the shut front door (held), step back out of its outward swing, E opens it, walk in.
+wait 40000
+activate
+wait 500
+shot 01-at-l1004-door
+key W 1500
+wait 400
+shot 02-held-by-shut-door
+key S 900
+wait 400
+shot 03-stepped-back
+key E 150
+wait 2500
+shot 04-e-opened-door
+key W 1500
+wait 400
+shot 05-inside-l1004
+key W 1500
+wait 400
+shot 06-further-inside-l1004

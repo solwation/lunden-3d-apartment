@@ -1,0 +1,9 @@
+# #2330 (keyboard: run with NOPAD=1) route 1, packaged: on the patio (web x 1.4, z 14.8) facing due south, 0.8 m east of
+# the hedge gap's line: the web holds the player at z 16.58 (its hedge's collision begins at x 1.26).
+wait 40000
+activate
+wait 500
+shot 01-patio-facing-south
+key W 2500
+wait 400
+shot 02-after-walking-south

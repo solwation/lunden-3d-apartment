@@ -1,0 +1,26 @@
+# #2330 (keyboard: run with NOPAD=1) route 1, packaged: L1007's living room (web x 1.4, z 11.2), the view on the shut
+# patio door (Unreal yaw 102.7, pitch -14: towards web x 0.95, z 13.2, where the open leaf's middle will be). W walks
+# against the shut door (held), S steps back out of its outward swing, E opens it, then W on along the same line (12.7
+# degrees west of south) over the patio, through the hedge gap at x 0.6 and onto the lawn.
+wait 40000
+activate
+wait 500
+shot 01-living-room-door-shut
+key W 2000
+wait 500
+shot 02-against-shut-patio-door
+key S 700
+wait 400
+shot 03-stepped-back
+key E 150
+wait 2500
+shot 04-e-opened-patio-door
+key W 1500
+wait 400
+shot 05-on-the-patio
+key W 2000
+wait 400
+shot 06-in-the-hedge-gap
+key W 2000
+wait 400
+shot 07-on-the-lawn

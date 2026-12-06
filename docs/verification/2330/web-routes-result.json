@@ -1,0 +1,571 @@
+{
+ "base": "http://localhost:8433",
+ "pass": true,
+ "l1007": [
+  {
+   "label": "patio door, open",
+   "target": [
+    1.4,
+    13.5
+   ],
+   "arrived": true,
+   "feet": [
+    1.4,
+    0,
+    13.385
+   ],
+   "level": 0
+  },
+  {
+   "label": "patio",
+   "target": [
+    1.4,
+    15.2
+   ],
+   "arrived": true,
+   "feet": [
+    1.4,
+    0,
+    15.092
+   ],
+   "level": 0
+  },
+  {
+   "label": "hedge gap, north",
+   "target": [
+    0.6,
+    16.4
+   ],
+   "arrived": true,
+   "feet": [
+    0.663,
+    0,
+    16.298
+   ],
+   "level": 0
+  },
+  {
+   "label": "hedge gap, south",
+   "target": [
+    0.6,
+    18.4
+   ],
+   "arrived": true,
+   "feet": [
+    0.603,
+    0,
+    18.297
+   ],
+   "level": 0
+  },
+  {
+   "label": "lawn",
+   "target": [
+    2.5,
+    20
+   ],
+   "arrived": true,
+   "feet": [
+    2.429,
+    0,
+    19.936
+   ],
+   "level": 0
+  }
+ ],
+ "stuck": {
+  "neighbour's screen wall": {
+   "towards": [
+    -2,
+    14
+   ],
+   "feet": [
+    -2,
+    0,
+    17.818
+   ]
+  },
+  "pergola table": {
+   "towards": [
+    -17.4,
+    22
+   ],
+   "feet": [
+    -15.08,
+    0,
+    21.822
+   ]
+  }
+ },
+ "l1004": {
+  "unit": "L1004",
+  "door": {
+   "hinge": [
+    0.8047,
+    0
+   ],
+   "center": [
+    -23.518349999999998,
+    3.0735573041600704e-17
+   ]
+  },
+  "direct": [
+   {
+    "label": "street, L1004",
+    "target": [
+     -23.5,
+     -4
+    ],
+    "arrived": true,
+    "feet": [
+     -23.282,
+     0,
+     -4.066
+    ],
+    "level": 0
+   },
+   {
+    "label": "L1004, straight across the strip",
+    "target": [
+     -23.5,
+     -1
+    ],
+    "arrived": false,
+    "feet": [
+     -23.384,
+     0,
+     -3.64
+    ],
+    "level": 0
+   }
+  ],
+  "way": [
+   {
+    "label": "street, L1007",
+    "target": [
+     2.87,
+     -4
+    ],
+    "arrived": true,
+    "feet": [
+     2.87,
+     0,
+     -4.24
+    ],
+    "level": 0
+   },
+   {
+    "label": "street, portik",
+    "target": [
+     -9.6,
+     -4
+    ],
+    "arrived": true,
+    "feet": [
+     -9.368,
+     0,
+     -4.004
+    ],
+    "level": 0
+   },
+   {
+    "label": "portik opening in the strip",
+    "target": [
+     -9.6,
+     -1.3
+    ],
+    "arrived": true,
+    "feet": [
+     -9.58,
+     0,
+     -1.534
+    ],
+    "level": 0
+   },
+   {
+    "label": "entrance path, L1004",
+    "target": [
+     -23.5,
+     -1.3
+    ],
+    "arrived": true,
+    "feet": [
+     -23.258,
+     0,
+     -1.304
+    ],
+    "level": 0
+   }
+  ],
+  "outside": {
+   "label": "L1004 front door, outside",
+   "target": [
+    -23.518349999999998,
+    -1
+   ],
+   "arrived": true,
+   "feet": [
+    -23.501,
+    0,
+    -1.02
+   ],
+   "level": 0
+  },
+  "held": {
+   "label": "L1004 front door, shut",
+   "target": [
+    -23.518349999999998,
+    1
+   ],
+   "arrived": false,
+   "feet": [
+    -23.515,
+    0,
+    -0.22
+   ],
+   "level": 0
+  },
+  "inside": {
+   "label": "L1004 front door, open → 1 m in",
+   "target": [
+    -23.518349999999998,
+    1
+   ],
+   "arrived": true,
+   "feet": [
+    -23.518,
+    0,
+    0.994
+   ],
+   "level": 0
+  },
+  "heldShut": true,
+  "walkedIn": true,
+  "floorInside": 0
+ },
+ "campus": [
+  {
+   "label": "Freinet",
+   "target": [
+    72,
+    -108
+   ],
+   "arrived": true,
+   "feet": [
+    72,
+    6.671,
+    -108
+   ]
+  },
+  {
+   "label": "campus (63, -108)",
+   "target": [
+    63,
+    -108
+   ],
+   "arrived": true,
+   "feet": [
+    63.12,
+    6.814,
+    -108
+   ],
+   "level": 0
+  },
+  {
+   "label": "campus (56, -108)",
+   "target": [
+    56,
+    -108
+   ],
+   "arrived": true,
+   "feet": [
+    56.107,
+    6.785,
+    -108
+   ],
+   "level": 0
+  },
+  {
+   "label": "campus (53, -104)",
+   "target": [
+    53,
+    -104
+   ],
+   "arrived": true,
+   "feet": [
+    53.064,
+    6.602,
+    -104.083
+   ],
+   "level": 0
+  }
+ ],
+ "livingRoom": [
+  1.4,
+  0,
+  12
+ ],
+ "patioDoor": {
+  "hinge": [
+   0.9547,
+   12.6986
+  ],
+  "heldShut": true,
+  "stoppedAt": [
+   1.4,
+   0,
+   12.479
+  ]
+ },
+ "legs": {
+  "l1007": [
+   {
+    "shot": "01",
+    "feet": [
+     1.4,
+     0,
+     11.2
+    ]
+   },
+   {
+    "shot": "02",
+    "feet": [
+     1.172,
+     0,
+     12.479
+    ]
+   },
+   {
+    "shot": "03",
+    "feet": [
+     1.418,
+     0,
+     11.386
+    ]
+   },
+   {
+    "shot": "04",
+    "feet": [
+     1.418,
+     0,
+     11.386
+    ]
+   },
+   {
+    "shot": "05",
+    "feet": [
+     1.173,
+     0,
+     13.727
+    ]
+   },
+   {
+    "shot": "06",
+    "feet": [
+     0.482,
+     0,
+     16.85
+    ]
+   },
+   {
+    "shot": "07",
+    "feet": [
+     -0.221,
+     0,
+     19.972
+    ]
+   }
+  ],
+  "patio-straight": [
+   {
+    "shot": "01",
+    "feet": [
+     1.4,
+     0,
+     14.8
+    ]
+   },
+   {
+    "shot": "02",
+    "feet": [
+     1.4,
+     0,
+     16.578
+    ]
+   }
+  ],
+  "lawn-west": [
+   {
+    "shot": "01",
+    "feet": [
+     2.5,
+     0,
+     20
+    ]
+   },
+   {
+    "shot": "02",
+    "feet": [
+     -2.3,
+     0,
+     20
+    ]
+   },
+   {
+    "shot": "03",
+    "feet": [
+     -7.1,
+     0,
+     20
+    ]
+   },
+   {
+    "shot": "04",
+    "feet": [
+     -13.5,
+     0,
+     20
+    ]
+   }
+  ],
+  "screen-wall": [
+   {
+    "shot": "01",
+    "feet": [
+     -2,
+     0,
+     20
+    ]
+   },
+   {
+    "shot": "02",
+    "feet": [
+     -2,
+     0,
+     17.818
+    ]
+   }
+  ],
+  "l1004-street": [
+   {
+    "shot": "01",
+    "feet": [
+     -23.5,
+     0,
+     -5
+    ]
+   },
+   {
+    "shot": "02",
+    "feet": [
+     -23.5,
+     0,
+     -3.64
+    ]
+   }
+  ],
+  "l1004-door": [
+   {
+    "shot": "01",
+    "feet": [
+     -23.3,
+     0,
+     -1.4
+    ]
+   },
+   {
+    "shot": "02",
+    "feet": [
+     -23.3,
+     0,
+     -0.22
+    ]
+   },
+   {
+    "shot": "03",
+    "feet": [
+     -23.3,
+     0,
+     -1.66
+    ]
+   },
+   {
+    "shot": "04",
+    "feet": [
+     -23.3,
+     0,
+     -1.66
+    ]
+   },
+   {
+    "shot": "05",
+    "feet": [
+     -23.3,
+     0,
+     0.74
+    ]
+   },
+   {
+    "shot": "06",
+    "feet": [
+     -23.3,
+     0,
+     2.83
+    ]
+   }
+  ],
+  "strip-hedge": [
+   {
+    "shot": "01",
+    "feet": [
+     -15,
+     0,
+     -5
+    ]
+   },
+   {
+    "shot": "02",
+    "feet": [
+     -15,
+     0,
+     -3.64
+    ]
+   }
+  ],
+  "schoolyard": [
+   {
+    "shot": "01",
+    "feet": [
+     72,
+     6.671,
+     -108
+    ]
+   },
+   {
+    "shot": "02",
+    "feet": [
+     67.2,
+     6.74,
+     -108
+    ]
+   },
+   {
+    "shot": "03",
+    "feet": [
+     62.4,
+     6.815,
+     -108
+    ]
+   },
+   {
+    "shot": "04",
+    "feet": [
+     57.6,
+     6.789,
+     -108
+    ]
+   }
+  ]
+ },
+ "errors": []
+}

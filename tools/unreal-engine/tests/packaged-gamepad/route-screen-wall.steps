@@ -1,0 +1,9 @@
+# #2330 (keyboard: run with NOPAD=1) route 1, packaged: on the lawn (web x -2.0, z 20.0) facing north at the neighbour's
+# patio: its hedge and screen wall hold the player (the web stops at z 17.82).
+wait 40000
+activate
+wait 500
+shot 01-lawn-facing-north
+key W 3000
+wait 400
+shot 02-held-by-neighbours-hedge
