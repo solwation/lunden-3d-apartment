@@ -1,0 +1,26 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "test": "test_gamepad_features (flashlight section, also passed in a full run)",
+ "flashlight": {
+  "taken": true,
+  "takenOn": true,
+  "padHints": [
+   "hidden",
+   "shown"
+  ],
+  "afterRT": false,
+  "afterHeldRT": true,
+  "heldAfterRT": true,
+  "keyboardHints": [
+   "shown",
+   "hidden"
+  ],
+  "afterClick": false,
+  "padHintsAgain": [
+   "hidden",
+   "shown"
+  ],
+  "afterRTAgain": true
+ },
+ "hintStates": "[mouse hint, pad hint]"
+}

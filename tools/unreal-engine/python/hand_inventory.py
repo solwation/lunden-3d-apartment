@@ -4,6 +4,7 @@ from pathlib import Path
 
 import unreal as u
 
+import pad_input
 import player_parts as pp
 
 SLOTS = 5
@@ -18,6 +19,7 @@ ICON_DIR = "/Game/Lunden/Player/InventoryIcons"
 ICON_SOURCE = Path(__file__).resolve().parents[1] / "inventory-icons"
 ICON_TAG = "Lunden.IconSource"
 FALLBACK_ICON = "✋"
+PAD_USE = "RT"  # #2827: the pad's left mouse button (pad_input.PAD), named in the flashlight hint
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 STRING = pp.BP.get_basic_type_by_name("string")
 TEXTURE = pp.BP.get_object_reference_type(u.Texture2D.static_class())
@@ -344,18 +346,39 @@ def widget(keys, flashlight_action):
         label = widgets.find_source_widget_by_name(wbp, "FlashlightHintText")
     label.set_text(u.Text(f"Vänsterklick · {flashlight_action}"))
     hint.set_visibility(u.SlateVisibility.COLLAPSED)
+    # #2827: the same hint naming RT, shown instead while the pad was used last (#2816's Lunden.Pad)
+    pad_hint = widgets.find_source_widget_by_name(wbp, "FlashlightPadHint")
+    if not pad_hint:
+        pad_hint = add(u.InvalidationBox, "FlashlightPadHint", "Inventory", -142, -96, 284, 23)
+        pad_hint.set_editor_property("can_cache", False)
+        pad_label = widgets.add_source_widget(wbp, u.TextBlock, "FlashlightPadHintText", "FlashlightPadHint")
+        if not pad_label:
+            raise RuntimeError("Could not add the inventory flashlight pad label")
+        pad_label.set_editor_property("font", label.get_editor_property("font"))
+        pad_label.set_editor_property("justification", u.TextJustify.CENTER)
+        pad_label.set_color_and_opacity(u.SlateColor(u.LinearColor(1.0, 1.0, 1.0, 1.0)))
+        pad_label.set_shadow_color_and_opacity(u.LinearColor(0, 0, 0, 1.0))
+        pad_label.set_shadow_offset(u.Vector2D(1, 1))
+    else:
+        pad_label = widgets.find_source_widget_by_name(wbp, "FlashlightPadHintText")
+    pad_label.set_text(u.Text(f"{PAD_USE} · {flashlight_action}"))
+    pad_hint.set_visibility(u.SlateVisibility.COLLAPSED)
 
-    g, p = pp.function(wbp, "UpdateRow", [("Active", pp.INT), ("Visible", pp.BOOL), ("Flashlight", pp.BOOL),
+    g, p = pp.function(wbp, "UpdateRow", [("Active", pp.INT), ("Visible", pp.BOOL), ("Flashlight", pp.BOOL), ("Pad", pp.BOOL),
                                          *((f"Item{i}", TEXTURE) for i in range(SLOTS))])
     hidden = g.branch(p["Visible"])
     g.run(UMG + "Widget:SetVisibility", InVisibility="HitTestInvisible")
     no_lamp = g.branch(p["Flashlight"])
-    g.run(UMG + "Widget:SetVisibility", target=g.get("FlashlightHint"), InVisibility="HitTestInvisible")
+    keyboard = g.branch(p["Pad"])
+    g.run(UMG + "Widget:SetVisibility", target=g.get("FlashlightPadHint"), InVisibility="HitTestInvisible")
+    g.run(UMG + "Widget:SetVisibility", target=g.get("FlashlightHint"), InVisibility="Collapsed")
     after_hint = g.named("Utilities|FlowControl|Sequence")
     g.step(after_hint, exec_out="then_0")
-    without = g.fork(no_lamp, 1100)
-    without.run(UMG + "Widget:SetVisibility", target=without.get("FlashlightHint"), InVisibility="Collapsed")
-    pp.link(without.exec, pp.inp(after_hint, "execute"))
+    for row, (chain, shown) in enumerate(((keyboard, "HitTestInvisible"), (no_lamp, "Collapsed"))):
+        other = g.fork(chain, 1100 + 200 * row)
+        other.run(UMG + "Widget:SetVisibility", target=other.get("FlashlightHint"), InVisibility=shown)
+        other.run(UMG + "Widget:SetVisibility", target=other.get("FlashlightPadHint"), InVisibility="Collapsed")
+        pp.link(other.exec, pp.inp(after_hint, "execute"))
     for slot in range(SLOTS):
         active = g.op("EqualEqual_IntInt", A=p["Active"], B=slot)
         icon = p[f"Item{slot}"]
@@ -397,6 +420,11 @@ def widget_functions(bp, me, widget_class):
     create.set("InventoryHud", hud)
     create.run(UMG + "UserWidget:AddToViewport", target=create.get("InventoryHud"), ZOrder=1)
     pp.link(create.exec, pp.inp(after, "execute"))
+    # #2827: switching between the pad and the mouse redraws the row, so the lamp's hint names RT or the click
+    pad = g.pure(me + ":" + pad_input.FUNCTION, result="Pad")
+    g.set("InventoryDirty", g.op("BooleanOR", A=g.get("InventoryDirty"),
+                                 B=g.op("NotEqual_BoolBool", A=pad, B=g.get("HintPad"))))
+    g.set("HintPad", pad)
     g.branch(g.get("InventoryDirty"))
     g.set("InventoryDirty", False)
     filled = g.pure("KismetArrayLibrary:Array_Identical", ArrayA=g.get("SlotItems"), ArrayB=g.get("EmptySlots"))
@@ -406,7 +434,8 @@ def widget_functions(bp, me, widget_class):
         # Texture 0 is null; inventory item 0 starts at texture 1.
         values[f"Item{slot}"] = g.item(g.get("ItemIconTextures"), g.op("Add_IntInt", A=element, B=1))
     g.run(widget_class + ":UpdateRow", target=g.get("InventoryHud"), Active=g.get("ActiveSlot"),
-          Visible=g.op("Not_PreBool", A=filled), Flashlight=g.pure(me + ":IsFlashlightHeld", result="Active"), **values)
+          Visible=g.op("Not_PreBool", A=filled), Flashlight=g.pure(me + ":IsFlashlightHeld", result="Active"),
+          Pad=g.get("HintPad"), **values)
 
 
 def tick(ev, me, keys):

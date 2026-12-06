@@ -1335,9 +1335,14 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   (X rod/reel/catch, RT cast), the lounge TV (X power, D-pad down programme) and the Lime blocks game (X open/leave, A
   play/drop, stick move/turn) use them; each Blueprint has a `PadActive` like the fuse box, and the football hint, the
   boule board, the fishing prompt and the Lime help switch words (boule and Lime redraw through `FollowDevice` when the
-  device changes). `test_gamepad_features` plays each with injected pad keys (`Saved/Gamepad2818/`). Still on the
-  keyboard: the torch's left click (in `BPC_LundenHand`) and furniture editing's typed chat commands; selecting and
-  placing furniture already goes through the controller's `UseDoor`, so X does it.
+  device changes). `test_gamepad_features` plays each with injected pad keys (`Saved/Gamepad2818/`). The torch's
+  left click (#2827): `BPC_LundenHand`'s tick sends an RT press to `TryFlashlightClick` once until RT is let go
+  (its own `PadTriggerHeld` latch; an injected key reports just-pressed and down a frame apart), since the controller's click binding knows
+  only the mouse, and the click latch reads RT as well as the left button, so a held RT toggles once.
+  The inventory's lamp hint says "RT · Tänd/släck" instead of "Vänsterklick · Tänd/släck" while `PadActive`; a device
+  change marks the inventory row dirty so it redraws. `test_gamepad_features`' flashlight section covers both
+  (`LUNDEN_GAMEPAD_FEATURES=flashlight` runs it alone). Still on the keyboard: furniture editing's typed chat
+  commands; selecting and placing furniture already goes through the controller's `UseDoor`, so X does it.
 - **Remaining G08 work:** inventory bar (#2337), the web's player switch (#2336), presence (#2349)
   and leaderboard (#2343) on the start screen, and compass visibility
   during calendar events (#2359). Touch remains part of the web UI. Chat is tracked with multiplayer in #2293.

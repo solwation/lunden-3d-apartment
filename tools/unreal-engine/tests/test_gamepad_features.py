@@ -9,6 +9,9 @@ last (the Lunden.Pad tag, #2816) and the keyboard's again after a keyboard key.
 3. Boule: X throws; the board says "X kasta lillen" with the pad and "E kasta lillen" after a keyboard key.
 4. Fishing: X takes the rod, RT casts, X reels in; the prompt says X, and E after a keyboard key.
 5. Football: X takes the ball, LT passes, RT kicks; the hint names X, RT and LT, and E and the clicks after a key.
+6. Flashlight (#2827): with the lamp in the hand RT turns it off and on, a held RT toggles once, and the inventory hint
+   says "RT · Tänd/släck" while the pad was used last and "Vänsterklick · Tänd/släck" after a keyboard key; the left
+   mouse button still toggles it. Shot at night (as test_flashlight.py) so the beam shows.
 
 Keys go in with the console's Input.+key (as test_gamepad_play.py, #2617). A held console key counts as just pressed on
 every frame, so X is tapped for one frame where it acts through a just-pressed read or the controller's UseDoor
@@ -19,9 +22,11 @@ The switching keys are harmless: the unbound D-pad left for the pad and Left Shi
 
 Run: copy this file to unreal/Lunden/Content/Python/ (untracked) and, hidden with RHI,
     run-tests.ps1 -Filter Editor.Python.Lunden.test_gamepad_features
+LUNDEN_GAMEPAD_FEATURES=flashlight,tv (environment) runs only the named sections.
 Writes Saved/Gamepad2818/result.json and PNGs; logs LUNDEN_GAMEPAD_FEATURES_OK.
 """
 import json
+import os
 from pathlib import Path
 import sys
 import time
@@ -173,7 +178,11 @@ def run():
             found = u.GameplayStatics.get_all_actors_with_tag(game, tag)
             return found[0] if len(found) == 1 else None
 
+        only = {name for name in os.environ.get("LUNDEN_GAMEPAD_FEATURES", "").split(",") if name}
+
         def section(name, body):
+            if only and name not in only:
+                return
             try:
                 yield from body()
             except Exception as error:  # one feature failing must not hide the others
@@ -418,6 +427,73 @@ def run():
                     and not row["afterPass"] and row["dribblingAgain"] and row["kickSpeed"] > 900 and not row["afterKick"]):
                 problems.append(f"football: {row}")
         yield from section("football", football_part)
+
+        # 6. the flashlight (#2827) ----------------------------------------------------------------------------------
+        def flashlight_part():
+            hand = next(c for c in pawn.get_components_by_class(u.ActorComponent) if c.get_class().get_name() == "BPC_LundenHand_C")
+            yield from until(lambda: hand.get_editor_property("HomeReady") and hand.get_editor_property("InventoryHud"), 20, "hand ready")
+            spec, power = M["interaction"]["flashlight"], M["interaction"]["power"]
+            sky = tagged("lunden:sky")
+            sky.set_editor_properties({"UseClock": False, "TimeScale": 0.0, "Year": 2026, "Month": 6, "Day": 15,
+                                       "Hour": 23.0, "Rain": 0.0, "Snow": 0.0, "Wet": 0.0})
+            sky.call_method("UpdateSky")
+            box = tagged("carry:" + spec["id"])
+            centre = u.Vector(*power["pick"]["centre"]["unreal"])
+            approach = centre + u.Vector(*power["normal"]) * 95  # test_flashlight.py: in front of the hall cabinet
+            approach.z = half + 4
+            pawn.set_actor_location(approach, False, True)
+            movement.stop_movement_immediately()
+            yield from seconds(.55)
+            look(centre)
+            yield from seconds(.2)
+            yield from tap("E")
+            yield from seconds(.35)
+            look(box.get_actor_location())
+            yield from seconds(.2)
+            yield from tap("E")
+            yield from seconds(.35)
+            on = lambda: hand.get_editor_property("FlashlightOn")
+            held = lambda: hand.get_editor_property("Held") == hand.get_editor_property("FlashlightIndex")
+            hud = hand.get_editor_property("InventoryHud")
+            names = {u.SlateVisibility.HIT_TEST_INVISIBLE: "shown", u.SlateVisibility.COLLAPSED: "hidden"}
+
+            def hints():  # [mouse hint, pad hint]
+                return [names.get(hud.get_editor_property(n).get_visibility(), "other")
+                        for n in ("FlashlightHint", "FlashlightPadHint")]
+            cooldown = max(spec.get("cooldown", 0.0), 0.0) + .1
+            row = {"taken": held(), "takenOn": on()}
+            look(u.Vector(250, 169, 147))  # test_flashlight.py: the hall wall the beam lights
+            yield from to_pad()
+            yield from frames(3)
+            row["padHints"] = hints()
+            yield from tap(RT)
+            row["afterRT"] = on()
+            yield from seconds(cooldown)
+            yield from hold(RT, .4)  # past the 0.2 s cooldown, and its release frame must not toggle again
+            row["afterHeldRT"] = on()
+            row["heldAfterRT"] = held()
+            yield from frames(3)
+            yield from shot("flashlight-pad")
+            yield from to_keyboard()
+            yield from frames(3)
+            row["keyboardHints"] = hints()
+            yield from shot("flashlight-keyboard")
+            yield from seconds(cooldown)
+            yield from tap("LeftMouseButton")
+            row["afterClick"] = on()
+            yield from seconds(cooldown)
+            yield from to_pad()
+            yield from frames(3)
+            row["padHintsAgain"] = hints()
+            yield from tap(RT)
+            row["afterRTAgain"] = on()
+            result["flashlight"] = row
+            pad, mouse = ["hidden", "shown"], ["shown", "hidden"]
+            if not (row["taken"] and row["takenOn"] and not row["afterRT"] and row["afterHeldRT"] and row["heldAfterRT"]
+                    and not row["afterClick"] and row["afterRTAgain"]
+                    and row["padHints"] == pad and row["keyboardHints"] == mouse and row["padHintsAgain"] == pad):
+                problems.append(f"flashlight: {row}")
+        yield from section("flashlight", flashlight_part)
 
         result["problems"] = problems
         (OUT / "result.json").write_text(json.dumps(result, indent=1, ensure_ascii=False, default=str) + "\n", encoding="utf-8")

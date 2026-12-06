@@ -6,7 +6,9 @@ TryUse() is called by E, left mouse and pad X. A carry box takes priority; other
 down on its authored anchor, the nearest top or the floor. The active item attaches to the camera. #2614
 adds five places, the desktop web's HUD and selection keys. The active player's save restores the placed poses
 and inventory before enabling interactions. #2619: an arm and hand hold the active item in the view (hand_arm.py, the
-web's src/hand.js as exported in interaction.carry.hand). Build after build_save.py and before build_player.py.
+web's src/hand.js as exported in interaction.carry.hand). #2827: the pad's RT toggles a held flashlight as the left mouse
+button does (pad_input.py), and the lamp's hint names RT while the pad was used last (#2816's Lunden.Pad).
+Build after build_save.py and before build_player.py.
 """
 import hashlib
 import json
@@ -19,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import player_parts as pp  # noqa: E402
 import hand_inventory as inventory  # noqa: E402
 import hand_arm  # noqa: E402
+import pad_input  # noqa: E402
 import watering_hand  # noqa: E402
 
 PATH = "/Game/Lunden/Player/BPC_LundenHand"
@@ -41,10 +44,12 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
              "SlotActors": pp.array(ACTOR), "SlotBoxes": pp.array(ACTOR), "TakeSlot": pp.INT, "ReleaseItem": pp.INT,
              "FlashlightIndex": pp.INT, "FlashlightOwned": pp.BOOL, "FlashlightOn": pp.BOOL,
              "FlashlightClickHeld": pp.BOOL, "FlashlightCooldown": pp.REAL, "LastFlashlightClick": pp.REAL,
+             "HintPad": pp.BOOL, "PadTriggerHeld": pp.BOOL,  # #2827
              "ItemFronts": pp.array(pp.NAME), "Pocketable": pp.array(pp.BOOL), "ItemIconTextures": pp.array(inventory.TEXTURE), "InventoryDirty": pp.BOOL,
              "Count": pp.INT, "Along": pp.REAL, "DX": pp.REAL, "DY": pp.REAL, "Radius": pp.REAL, "Rel": pp.VEC}  # (the last five: one promotable output per use)
 
-FUNCTIONS = ("Look", "FindSpot", "CacheHome", "FrontShut", "AimsHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick") + inventory.FUNCTIONS + hand_arm.FUNCTIONS
+FUNCTIONS = ("Look", "FindSpot", "CacheHome", "FrontShut", "AimsHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick",
+             pad_input.FUNCTION) + inventory.FUNCTIONS + hand_arm.FUNCTIONS
 
 
 def rotator(axes):
@@ -264,6 +269,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes):
     g.set("LastFlashlightClick", now)
     g.set("FlashlightOn", g.op("Not_PreBool", A=g.get("FlashlightOn")))
     g.ret(Used=True)
+    pad_input.add_pad_active(bp)  # #2827: the inventory hint names RT while the pad was used last
 
     # Take(Index, Thing, Box)
     g, p = pp.function(bp, "Take", [("Index", pp.INT), ("Thing", ACTOR), ("Box", ACTOR)])
@@ -403,9 +409,24 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes):
         release.branch(release.get("FlashlightClickHeld"))
         pc = release.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
         release.branch(release.pure("KismetSystemLibrary:IsValid", Object=pc))
-        down = release.pure("PlayerController:IsInputKeyDown", target=pc, Key="LeftMouseButton")
+        down = pad_input.key(release, pc, "LeftMouseButton", "IsInputKeyDown")
         release.branch(release.op("Not_PreBool", A=down))
         release.set("FlashlightClickHeld", False)
+        # #2827: the pad's RT is the left mouse button here; the controller's click binding knows only the mouse. A press
+        # (just pressed or down: an injected console key reports them a frame apart) counts once until RT is let go.
+        trigger = ev.named("Utilities|FlowControl|Sequence")
+        ev.step(trigger, exec_out="then_1")
+        pull = ev.fork(pp.out(trigger, "then_0"), 1300)
+        pc = pull.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+        pull.branch(pull.pure("KismetSystemLibrary:IsValid", Object=pc))
+        rt = pad_input.PAD["LeftMouseButton"]
+        pressed = pull.op("BooleanOR", A=pull.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key=rt),
+                          B=pull.pure("PlayerController:IsInputKeyDown", target=pc, Key=rt))
+        edge = pull.branch(pull.op("BooleanAND", A=pressed, B=pull.op("Not_PreBool", A=pull.get("PadTriggerHeld"))))
+        pull.set("PadTriggerHeld", True)
+        pull.run(me + ":TryFlashlightClick")
+        idle = pull.fork(edge, 1500)
+        idle.set("PadTriggerHeld", idle.pure("PlayerController:IsInputKeyDown", target=pc, Key=rt))
     inventory.tick(ev, me, carry["keys"])
     pp.compiled(bp)
     defaults(bp, carry, plan, icons, flashlight, meshes)
@@ -433,7 +454,7 @@ def main(argv):
     watering = bool(m["interaction"].get("watering"))
     if "hand" not in carry:
         raise RuntimeError("measurements.json interaction.carry.hand is missing: re-export with this commit (#2619, export-hand.js)")
-    sources = (Path(__file__), Path(pp.__file__), Path(inventory.__file__), Path(hand_arm.__file__))
+    sources = (Path(__file__), Path(pp.__file__), Path(inventory.__file__), Path(hand_arm.__file__), Path(pad_input.__file__))
     if watering:
         sources += (Path(watering_hand.__file__),)
     files = inventory.icon_files(carry["items"])
