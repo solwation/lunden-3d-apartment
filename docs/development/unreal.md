@@ -1322,10 +1322,19 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   Prompts follow the last input device (#2816): the component's `Device` tags it `Lunden.Pad` after a pad button or a
   stick past the dead zone and drops the tag after a bound keyboard key, a mouse button or mouse movement. The HUD's
   `PadActive` and `BP_LundenPower`'s `PadActive` read the tag, so the use prompt says "X · Använd", the fuse box "Håll X
-  för att laga" and measuring "Tryck RT på … · Styrkors höger avslutar" (re-read every frame while measuring). Features
-  without pad bindings (football, boule, fishing, the lounge TV, the blocks game, the torch's left click, the shared
-  furnishing notices) keep their keyboard prompts. `test_gamepad_prompts` reads each prompt with the keyboard, after a
-  pad key and after a keyboard key (`Saved/Gamepad2816/`).
+  för att laga" and measuring "Tryck RT på … · Styrkors höger avslutar" (re-read every frame while measuring).
+  `test_gamepad_prompts` reads each prompt with the keyboard, after a pad key and after a keyboard key
+  (`Saved/Gamepad2816/`).
+  Features that read their own keys (#2818) take the pad's equivalent from `pad_input.py`: X for E, RT for the left and
+  LT for the right mouse button, A for the space bar, the left stick for the arrow keys and D-pad down for a wheel notch.
+  None of these collide with the gamepad component, the player's mapping context or the UI's (X and RT keep their shared
+  meaning, as E and the left button do). Football (X take/release, RT kick, LT pass), boule (X throw/collect), fishing
+  (X rod/reel/catch, RT cast), the lounge TV (X power, D-pad down programme) and the Lime blocks game (X open/leave, A
+  play/drop, stick move/turn) use them; each Blueprint has a `PadActive` like the fuse box, and the football hint, the
+  boule board, the fishing prompt and the Lime help switch words (boule and Lime redraw through `FollowDevice` when the
+  device changes). `test_gamepad_features` plays each with injected pad keys (`Saved/Gamepad2818/`). Still on the
+  keyboard: the torch's left click (in `BPC_LundenHand`) and furniture editing's typed chat commands; selecting and
+  placing furniture already goes through the controller's `UseDoor`, so X does it.
 - **Remaining G08 work:** inventory bar (#2337), the web's player switch (#2336), presence (#2349)
   and leaderboard (#2343) on the start screen, and compass visibility
   during calendar events (#2359). Touch remains part of the web UI. Chat is tracked with multiplayer in #2293.

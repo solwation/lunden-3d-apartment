@@ -37,6 +37,7 @@ from prepare_nanite_materials import static_mesh_editor  # noqa: E402  set_edito
 import river_ducks  # noqa: E402
 import river_swim  # noqa: E402
 import courtyard_boule  # noqa: E402
+import pad_input  # noqa: E402
 import boule_physics  # noqa: E402
 import boule_rules  # noqa: E402
 
@@ -87,7 +88,7 @@ def inputs(collision, blockers, ducks, swim):
     listed = hashlib.sha256(json.dumps([collision, blockers], sort_keys=True).encode()).hexdigest()
     wanted = {"zones": stamps, "collision": listed, "builder": text_sha(__file__), "engine": u.SystemLibrary.get_engine_version()}
     wanted["courtyardBoule"] = {Path(module.__file__).stem: text_sha(module.__file__)
-                                for module in (courtyard_boule, boule_physics, boule_rules)}
+                                for module in (courtyard_boule, boule_physics, boule_rules, pad_input)}
     wanted["courtyardBoule"]["contract"] = text_sha(courtyard_boule.CONTRACT_FILE)
     if ducks:
         wanted["riverDucks"] = {

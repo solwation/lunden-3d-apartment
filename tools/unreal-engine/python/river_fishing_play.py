@@ -2,6 +2,7 @@
 
 import math
 
+import pad_input
 import player_parts as pp
 from river_fishing_input import (ACTOR, ME, add, and_, controller, eye, forward, game_time, horizontal,
                                  location, not_, pawn, scale, subtract, view, xyz, z)
@@ -113,8 +114,9 @@ def catch_fish(bp):
 def use_fishing(bp):
     g, _ = pp.function(bp, "UseFishing")
     pc = controller(g)
-    pressed = g.pure("PlayerController:IsInputKeyDown", pc, Key="E")
-    clicked = g.pure("PlayerController:IsInputKeyDown", pc, Key="LeftMouseButton")
+    # #2818: the pad's X and RT, as E and the left button
+    pressed = pad_input.key(g, pc, "E", "IsInputKeyDown")
+    clicked = pad_input.key(g, pc, "LeftMouseButton", "IsInputKeyDown")
     released = g.fork(g.branch(g.op("BooleanOR", A=pressed, B=clicked)), 180)
     released.branch(released.get("UseLatched"))
     released.set("UseLatched", False)

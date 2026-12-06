@@ -8,6 +8,7 @@ import unreal as u
 
 import boule_physics as physics
 import boule_rules as rules
+import pad_input
 import player_parts as pp
 
 CONTRACT_FILE = Path(__file__).resolve().parents[1] / "boule-contract.json"
@@ -24,7 +25,7 @@ VARS = {
     "Positions": pp.array(pp.VEC), "Velocities": pp.array(pp.VEC), "Active": pp.array(pp.BOOL),
     "Radii": pp.array(pp.REAL), "InverseMasses": pp.array(pp.REAL), "Score": pp.array(pp.INT), "Left": pp.array(pp.INT),
     "Closest": pp.array(pp.REAL), "Turn": pp.INT, "Phase": pp.INT, "EndNumber": pp.INT, "JackTeam": pp.INT,
-    "NearestTeam": pp.INT, "RoundPoints": pp.INT, "InvalidJack": pp.BOOL,
+    "NearestTeam": pp.INT, "RoundPoints": pp.INT, "InvalidJack": pp.BOOL, "ShownPad": pp.BOOL,
     "Busy": pp.BOOL, "Flying": pp.BOOL, "Rolling": pp.BOOL, "FlightIndex": pp.INT,
     "FlightFrom": pp.VEC, "FlightTo": pp.VEC, "FlightVelocity": pp.VEC, "FlightPosition": pp.VEC,
     "FlightDuration": pp.REAL, "FlightArc": pp.REAL, "Elapsed": pp.REAL, "Accumulator": pp.REAL,
@@ -66,23 +67,32 @@ def is_phase(g, phase):
     return g.op("EqualEqual_IntInt", A=g.get("Phase"), B=phase)
 
 
-def board_graph(bp):
+def board_graph(bp, base):
     g, _ = pp.function(bp, "UpdateBoard")
+    use = pad_input.words(g, base, "E", "X")  # #2818: the pad's X while the pad was used last
+    g.set("ShownPad", pad_input.pad_active(g, base))
     score, left = g.get("Score"), g.get("Left")
     turn = digits(g, g.op("Add_IntInt", A=g.get("Turn"), B=1))
     headline = join(g, "BOULE · ", digits(g, g.get("EndNumber")), " · till ", digits(g, CONF["target"]))
     scores = join(g, "\nLag 1  ", digits(g, g.item(score, 0)), " : ", digits(g, g.item(score, 1)), "  Lag 2")
     supply = join(g, "\nKlot kvar  ", digits(g, g.item(left, 0)), " : ", digits(g, g.item(left, 1)))
-    playing = join(g, "\nLag ", turn, " · ", pick(g, "E kasta lillen", "E kasta klot", is_phase(g, rules.JACK)))
+    playing = join(g, "\nLag ", turn, " · ", join(g, use, pick(g, " kasta lillen", " kasta klot", is_phase(g, rules.JACK))))
     retry = join(g, "\nLillen fel · Lag ", turn, " kastar om")
     status = pick(g, retry, playing, g.get("InvalidJack"))
-    tally = join(g, "\n", digits(g, g.get("RoundPoints")), " poäng · E samla")
-    complete = join(g, "\nLag ", digits(g, g.op("Add_IntInt", A=g.get("JackTeam"), B=1)), " vinner · E nytt parti")
+    tally = join(g, "\n", digits(g, g.get("RoundPoints")), " poäng · ", use, " samla")
+    complete = join(g, "\nLag ", digits(g, g.op("Add_IntInt", A=g.get("JackTeam"), B=1)), " vinner · ", use, " nytt parti")
     status = pick(g, tally, status, is_phase(g, rules.DONE))
     status = pick(g, complete, status, is_phase(g, rules.OVER))
     status = pick(g, "\nKlot i rörelse", status, g.get("Busy"))
     text = g.pure("KismetTextLibrary:Conv_StringToText", InString=join(g, headline, scores, supply, status))
     g.run("TextRenderComponent:K2_SetText", g.get("Scoreboard"), Value=text)
+
+
+def follow_device(bp, base):
+    """#2818: redraw the board when the player switches between the pad and the keyboard (it names the use key)."""
+    g, _ = pp.function(bp, "FollowDevice")
+    g.branch(g.op("NotEqual_BoolBool", A=pad_input.pad_active(g, base), B=g.get("ShownPad")))
+    g.run(base + "UpdateBoard")
 
 
 def board_face_graph(bp):
@@ -289,7 +299,9 @@ def control_class(folder):
         BP.set_blueprint_variable_instance_editable(bp, prop, True)
     physics.install(bp, base, CONTRACT)
     rules.install(bp, base, CONF)
-    board_graph(bp)
+    pad_input.add_pad_active(bp)
+    board_graph(bp, base)
+    follow_device(bp, base)
     board_face_graph(bp)
     render_graph(bp)
     scatter_graph(bp)
@@ -309,7 +321,8 @@ def control_class(folder):
     tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 600)
     controller = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
     no_controller = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=controller))
-    pressing = g.pure("PlayerController:WasInputKeyJustPressed", target=controller, Key="E")
+    g.run(base + "FollowDevice")
+    pressing = pad_input.key(g, controller, "E")  # #2818: or the pad's X
     no_e = g.branch(pressing)
     g.run(base + "UseCourt")
     advance = g.run(base + "Advance", Delta=pp.out(tick, "DeltaSeconds"))

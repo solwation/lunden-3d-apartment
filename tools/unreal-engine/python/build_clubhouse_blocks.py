@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bestiary_store
 import clubhouse_blocks_rules as rules
 import clubhouse_blocks_screen as screen
+import pad_input
 import player_parts as pp
 from build_clubhouse import LEVEL, PROJECT, rgb_linear, solid
 from build_interaction import DOOR, LISTENER, KIND_BUTTON, interactable, qmul, visibility_pick, yaw
@@ -26,7 +27,9 @@ PORTAL = "lime-blocks-local"
 USE_INTERVAL_SECONDS = .18
 PC = "/Script/Engine.PlayerController"
 ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
-CONTROLS = (("SpaceBar",), ("Down", "S"), ("Up", "W"), ("Left", "A"), ("Right", "D"))
+# #2818: each control also has its pad key (pad_input.PAD): A plays and drops, the left stick moves and turns
+CONTROLS = tuple(keys + (pad_input.PAD[keys[0]],)
+                 for keys in (("SpaceBar",), ("Down", "S"), ("Up", "W"), ("Left", "A"), ("Right", "D")))
 REPEATS = (False, True, False, True, True)
 
 
@@ -152,8 +155,8 @@ def input_graphs(bp, method):
     pulses = {}
     for i, keys in enumerate(CONTROLS):
         primary = g.pure(PC + ":IsInputKeyDown", player, Key=keys[0])
-        if len(keys) == 2:
-            alternate = g.pure(PC + ":IsInputKeyDown", player, Key=keys[1])
+        for other in keys[1:]:
+            alternate = g.pure(PC + ":IsInputKeyDown", player, Key=other)
             primary = g.op("BooleanOR", A=primary, B=alternate)
         pulses[f"Button{i}"] = g.pure(method + "ControlPulse", result="Pulse", Index=i, DownNow=primary,
                                       Repeats=REPEATS[i], DeltaSeconds=p["DeltaSeconds"])
@@ -180,6 +183,15 @@ def input_graphs(bp, method):
         g.run(method + "DrawMonitor")
         g.ret()
         g = g.fork(off, (i + 3) * 800)
+
+
+def follow_device(bp, method):
+    """#2818: redraw the monitor when the player switches between the pad and the keyboard (its help names keys)."""
+    g, _ = pp.function(bp, "FollowDevice")
+    pad = pad_input.pad_active(g, method)
+    g.branch(g.op("NotEqual_BoolBool", A=pad, B=g.get("ShownPad")))
+    g.set("ShownPad", pad)
+    g.run(method + "DrawMonitor")
 
 
 def event_graphs(bp, method):
@@ -211,6 +223,7 @@ def event_graphs(bp, method):
     events.run("Actor:SetActorTickEnabled", bEnabled=False)
     tick = pp.event(events, bp, "Event Tick", "ReceiveTick", 600)
     events.branch(events.get("Session"))
+    events.run(method + "FollowDevice")
     delta = pp.out(tick, "DeltaSeconds")
     events.run(method + "PlayInput", DeltaSeconds=delta)
     events.branch(events.get("Running"))
@@ -225,7 +238,7 @@ def make_receiver(spec):
     save(storage)
     parent = u.load_class(None, pp.class_path(LISTENER))
     digest = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
-    for module in (Path(__file__), Path(rules.__file__), Path(screen.__file__)):
+    for module in (Path(__file__), Path(rules.__file__), Path(screen.__file__), Path(pad_input.__file__)):
         digest.update(module.read_bytes().replace(b"\r\n", b"\n"))
     existing = ASSETS.load_asset(ACTOR) if ASSETS.does_asset_exist(ACTOR) else None
     if existing and ASSETS.get_metadata_tag(existing, FLAG) == digest.hexdigest():
@@ -242,7 +255,7 @@ def make_receiver(spec):
     bp = blueprint(ACTOR, parent)
     method = pp.class_path(ACTOR) + ":"
     pp.variables(bp, {
-        **rules.variables(), "Session": pp.BOOL, "BestScore": pp.INT, "SavedJump": pp.REAL, "NextUseAt": pp.REAL,
+        **rules.variables(), "Session": pp.BOOL, "BestScore": pp.INT, "SavedJump": pp.REAL, "NextUseAt": pp.REAL, "ShownPad": pp.BOOL,
         "Player": objects(u.PlayerController), "MoveComponent": objects(u.CharacterMovementComponent),
         "HeldControls": pp.array(pp.BOOL), "NextRepeat": pp.array(pp.REAL),
         "Surface": objects(u.Actor), "Font": objects(u.Font), "RenderTarget": objects(u.TextureRenderTarget2D),
@@ -252,9 +265,11 @@ def make_receiver(spec):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     record_graphs(bp, storage.generated_class())
     rules.install(bp, spec["rules"], method)
+    pad_input.add_pad_active(bp)
     screen.install(bp, spec, method)
     input_graphs(bp, method)
     session_graphs(bp, method)
+    follow_device(bp, method)
     event_graphs(bp, method)
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())

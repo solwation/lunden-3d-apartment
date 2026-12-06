@@ -1,6 +1,7 @@
 """Pay the draw cost for the physical Lime monitor only while it is in use."""
 
 import unreal as u
+import pad_input
 import player_parts as pp
 from clubhouse_blocks_rules import arithmetic, column_row
 from build_clubhouse import rgb_linear
@@ -138,7 +139,8 @@ def install(bp, spec, method):
     text(paused, canvas, "KLOSSAR", sidebar, oy + h * .04, 2.55, 0x94E76B)
     text(paused, canvas, caption(paused, "Poäng  ", paused.get("Score")), sidebar, oy + h * .24, 1.95)
     text(paused, canvas, caption(paused, "Rekord  ", paused.get("BestScore")), sidebar, oy + h * .40, 1.95)
-    text(paused, canvas, "Mellanslag · spela", sidebar, oy + h * .61, 1.65, SECONDARY_TEXT)
-    text(paused, canvas, "Pilar · flytta och vrid", sidebar, oy + h * .72, 1.65, SECONDARY_TEXT)
-    text(paused, canvas, "E · lämna", sidebar, oy + h * .83, 1.65, SECONDARY_TEXT)
+    # #2818: the pad's buttons while the pad was used last (build_clubhouse_blocks.py CONTROLS)
+    for row, keyboard, pad in ((.61, "Mellanslag · spela", "A · spela"), (.72, "Pilar · flytta och vrid", "Spaken · flytta och vrid"),
+                               (.83, "E · lämna", "X · lämna")):
+        text(paused, canvas, pad_input.words(paused, method, keyboard, pad), sidebar, oy + h * row, 1.65, SECONDARY_TEXT)
     paused.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))

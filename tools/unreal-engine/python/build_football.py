@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import football_input as inputs
 import football_roll as roll
 import football_ui as ui
+import pad_input
 import player_parts as pp
 from build_drawings import save
 from build_pilot_doors import blueprint
@@ -20,7 +21,8 @@ ASSETS = u.EditorAssetLibrary
 BALL, PLAY, ME = roll.BALL, roll.PLAY, roll.ME
 UMG = "/Script/UMG."
 STAMP = "Lunden.FootballSpec"
-METHODS = roll.FUNCTIONS + inputs.FUNCTIONS + ("EnsurePitch", "SyncScore", "PlayFrame", "TickFootball", "LeavePitch")
+METHODS = roll.FUNCTIONS + inputs.FUNCTIONS + ("EnsurePitch", "SyncScore", "PlayFrame", "TickFootball", "LeavePitch",
+                                                   pad_input.FUNCTION)
 
 
 def ball_asset(spec):
@@ -90,8 +92,10 @@ def scoreboard(bp):
 
     first, second = (g.pure(strings + "Conv_IntToString", InInt=g.get(team)) for team in ("First", "Second"))
     line = join(join("Fotboll · ", first), join("–", join(second, " · Lokalt")))
-    tip = g.pure("KismetMathLibrary:SelectString",
-                 A="E Släpp · Vänsterklick Sparka · Högerklick Passa", B="Sikta på bollen och tryck E", bPickA=g.get("Dribbling"))
+    # #2818: the pad's buttons while the pad was used last
+    dribble = pad_input.words(g, ME, "E Släpp · Vänsterklick Sparka · Högerklick Passa", "X Släpp · RT Sparka · LT Passa")
+    aim = pad_input.words(g, ME, "Sikta på bollen och tryck E", "Sikta på bollen och tryck X")
+    tip = g.pure("KismetMathLibrary:SelectString", A=dribble, B=aim, bPickA=g.get("Dribbling"))
     waiting = g.op("Greater_DoubleDouble", A=g.get("ResetAt"), B=0)
     tip = g.pure("KismetMathLibrary:SelectString", A="Bollen återställs", B=tip, bPickA=waiting)
     changed = inputs.not_(g, g.pure(strings + "EqualEqual_StrStr", A=g.get("LastLabel"), B=join(line, tip)))
@@ -168,6 +172,7 @@ def build(spec):
     pp.variables(asset, {"Ball": pp.BP.get_object_reference_type(ball), "Board": pp.BP.get_object_reference_type(board),
                          "Velocity": pp.VEC, "Dribbling": pp.BOOL, "ResetAt": pp.REAL, "Accumulator": pp.REAL,
                          "First": pp.INT, "Second": pp.INT, "LastLabel": pp.STRING})
+    pad_input.add_pad_active(asset)
     roll.build(asset, spec)
     inputs.build(asset, spec)
     ensure_pitch(asset, spec)
@@ -186,7 +191,7 @@ def main(argv):
         raise RuntimeError("Invalid campus football export version")
     digest = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
     digest.update(path.with_name(spec["ball"]["zone"] + ".glb").read_bytes())
-    for name in ("build_football.py", "football_roll.py", "football_input.py", "football_ui.py"):
+    for name in ("build_football.py", "football_roll.py", "football_input.py", "football_ui.py", "pad_input.py"):
         digest.update(Path(__file__).with_name(name).read_text(encoding="utf-8").encode())
     signature = digest.hexdigest()
     paths = BALL, PLAY, ui.WIDGET

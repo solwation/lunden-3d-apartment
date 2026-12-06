@@ -1,0 +1,73 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "shots": {
+  "tv-dpad-down": "Saved\\Gamepad2818\\tv-dpad-down.png",
+  "blocks-help-pad": "Saved\\Gamepad2818\\blocks-help-pad.png",
+  "blocks-help-keyboard": "Saved\\Gamepad2818\\blocks-help-keyboard.png",
+  "boule-board-pad": "Saved\\Gamepad2818\\boule-board-pad.png",
+  "boule-board-keyboard": "Saved\\Gamepad2818\\boule-board-keyboard.png",
+  "fishing-wait-pad": "Saved\\Gamepad2818\\fishing-wait-pad.png",
+  "football-pad": "Saved\\Gamepad2818\\football-pad.png"
+ },
+ "tv": {
+  "start": [
+   false,
+   false
+  ],
+  "afterHeldX": [
+   true,
+   false
+  ],
+  "afterDpadDown": [
+   true,
+   true
+  ],
+  "afterDpadDownAgain": [
+   true,
+   false
+  ],
+  "afterX": [
+   false,
+   false
+  ]
+ },
+ "blocks": {
+  "session": true,
+  "shownPad": true,
+  "shownPadAfterKey": false,
+  "left": -1,
+  "back": 0,
+  "turned": true,
+  "dropped": 1,
+  "jumpZ": 0.0,
+  "left Lime": true
+ },
+ "boule": {
+  "padBoard": "BOULE · 1 · till 13\nLag 1  0 : 0  Lag 2\nKlot kvar  3 : 3\nLag 1 · X kasta lillen",
+  "keyboardBoard": "BOULE · 1 · till 13\nLag 1  0 : 0  Lag 2\nKlot kvar  3 : 3\nLag 1 · E kasta lillen",
+  "padBoardAgain": "BOULE · 1 · till 13\nLag 1  0 : 0  Lag 2\nKlot kvar  3 : 3\nLag 1 · X kasta lillen",
+  "thrown": true,
+  "afterThrow": "BOULE · 1 · till 13\nLag 1  0 : 0  Lag 2\nKlot kvar  3 : 3\nLillen fel · Lag 1 kastar om"
+ },
+ "fishing": {
+  "padPrompt": "Fiske · X Ta spöet",
+  "afterX": 1,
+  "rodPrompt": "Fiske · Sikta mot vattnet och kasta med X",
+  "afterRT": 2,
+  "waitPrompt": "Fiske · Väntar på napp · X Veva in",
+  "keyboardPrompt": "Fiske · Väntar på napp · E Veva in",
+  "afterReel": 1
+ },
+ "football": {
+  "aimLabel": "Fotboll · 0–0 · LokaltSikta på bollen och tryck X",
+  "dribbling": true,
+  "dribbleLabel": "Fotboll · 0–0 · LokaltX Släpp · RT Sparka · LT Passa",
+  "keyboardLabel": "Fotboll · 0–0 · LokaltE Släpp · Vänsterklick Sparka · Högerklick Passa",
+  "passSpeed": 690.0,
+  "afterPass": false,
+  "dribblingAgain": true,
+  "kickSpeed": 1288.0,
+  "afterKick": false
+ },
+ "problems": []
+}

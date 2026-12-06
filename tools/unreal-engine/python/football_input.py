@@ -2,6 +2,7 @@
 
 import unreal as u
 
+import pad_input
 import player_parts as pp
 from football_roll import ME, add, both, delta, either, scaled, sub
 
@@ -31,7 +32,8 @@ def pawn(g):
 
 
 def key(g, name):
-    return g.pure("PlayerController:WasInputKeyJustPressed", controller(g), Key=name)
+    """The keyboard key or the pad key that does the same (#2818: X for E, RT for the left and LT for the right button)."""
+    return pad_input.key(g, controller(g), name)
 
 
 def look(g):

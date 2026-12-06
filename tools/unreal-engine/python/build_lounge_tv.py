@@ -7,6 +7,7 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pad_input
 import patio_glass_runtime as patio
 import player_parts as pp
 
@@ -27,7 +28,7 @@ def source(path):
 
 
 def signature():
-    return sha256((source(Path(__file__)) + source(SHADER)).encode()).hexdigest()
+    return sha256((source(Path(__file__)) + source(SHADER) + source(Path(pad_input.__file__))).encode()).hexdigest()
 
 
 def find(path):
@@ -203,13 +204,15 @@ def control_class(stamp, check):
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pc))
     inputs = g.named("Utilities|FlowControl|Sequence")
     g.step(inputs, exec_out="then_0")
-    power = g.pure("PlayerController:IsInputKeyDown", target=pc, Key="E")
+    power = pad_input.key(g, pc, "E", "IsInputKeyDown")  # #2818: or the pad's X
     input_edge(g, power, "PowerHeld", True)
     wheel = g.fork(pp.out(inputs, "then_1"), 650)
     # The wheel sends a pulse rather than a held key. Process each pulse once.
+    # #2818: the pad's D-pad down is a wheel notch (pad_input.PAD)
     scroll = [wheel.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key=key)
-              for key in ("MouseScrollUp", "MouseScrollDown")]
-    input_edge(wheel, wheel.op("BooleanOR", A=scroll[0], B=scroll[1]), "WheelPulse", False)
+              for key in ("MouseScrollUp", "MouseScrollDown", pad_input.PAD["MouseScrollUp"])]
+    either = wheel.op("BooleanOR", A=wheel.op("BooleanOR", A=scroll[0], B=scroll[1]), B=scroll[2])
+    input_edge(wheel, either, "WheelPulse", False)
     pp.compiled(bp)
     save(bp, stamp)
     return bp.generated_class()

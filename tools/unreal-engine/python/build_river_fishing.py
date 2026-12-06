@@ -8,6 +8,7 @@ import sys
 import unreal as u
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pad_input
 import player_parts as pp
 from build_drawings import save
 from build_pilot_doors import blueprint
@@ -24,7 +25,8 @@ DISK = PROJECT / "Content" / FOLDER.removeprefix("/Game/")
 STAMP = DISK / "fishing-stamp.json"
 TAG = "river-fishing:station"
 PROP_TAGS = {"Rod": "river-fishing:rod", "Float": "river-fishing:float", "Catch": "river-fishing:catch", "Line": "river-fishing:line"}
-METHODS = inputs.METHODS + play.METHODS + ("RefreshFishingPrompt", "SetFishingPrompt", "LeaveFishing", "TickFishing")
+METHODS = inputs.METHODS + play.METHODS + ("RefreshFishingPrompt", "SetFishingPrompt", "LeaveFishing", "TickFishing",
+                                                 pad_input.FUNCTION)
 
 
 def leave_fishing(bp, spec):
@@ -79,6 +81,7 @@ def controller_class(spec):
                       "WaterPoint": pp.VEC, "FlightFrom": pp.VEC})
     for role in PROP_TAGS:
         pp.BP.set_blueprint_variable_instance_editable(bp, role, True)
+    pad_input.add_pad_active(bp)
     inputs.build(bp, spec)
     play.build(bp, spec)
     ui.refresh(bp, spec)
@@ -181,7 +184,7 @@ def main(argv):
         raise RuntimeError("Invalid fishing measurement version")
     fingerprint = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
     fingerprint.update(path.with_name(spec["zone"] + ".glb").read_bytes())
-    for module in (__file__, inputs.__file__, play.__file__, ui.__file__, pp.__file__):
+    for module in (__file__, inputs.__file__, play.__file__, ui.__file__, pp.__file__, pad_input.__file__):
         fingerprint.update(Path(module).read_text(encoding="utf-8").encode())
     signature = fingerprint.hexdigest()
     state = json.loads(STAMP.read_text(encoding="utf-8")) if STAMP.is_file() else {}

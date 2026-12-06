@@ -2,6 +2,7 @@
 
 import unreal as u
 
+import pad_input
 import player_parts as pp
 from build_drawings import ensure_asset, save
 from river_fishing_input import FOLDER, ME, controller, game_time, valid
@@ -75,13 +76,17 @@ def refresh(bp, spec):
     g.branch(valid(g, board))
     g.run(UMG + "Widget:SetVisibility", board, InVisibility="HitTestInvisible")
     caught = f"Abborre · {spec['catch']['lengthCm']} cm"
+
+    def say(line):  # #2818: X for E while the pad was used last
+        return pad_input.words(g, ME, line, line.replace("E ", "X ").replace(" med E", " med X"))
     has_catch = g.op("Greater_IntInt", A=g.get("Catches"), B=0)
-    label = g.op("SelectString", A=f"{caught} · E Ta fångsten", B="Fiske · E Ta spöet", bPickA=has_catch)
+    label = g.op("SelectString", A=say(f"{caught} · E Ta fångsten"), B=say("Fiske · E Ta spöet"), bPickA=has_catch)
     shy = g.op("Greater_DoubleDouble", A=g.get("ShyUntil"), B=game_time(g))
-    wait = g.op("SelectString", A="Fisken simmade iväg · E Veva in", B="Fiske · Väntar på napp · E Veva in", bPickA=shy)
-    for phase, line in ((ROD, "Fiske · Sikta mot vattnet och kasta med E"), (FLIGHT, "Fiske · Kast"),
-                        (WAIT, wait), (BITE, "Napp! · E Haka"),
-                        (FISH, f"{caught} · E Lägg ned")):
+    wait = g.op("SelectString", A=say("Fisken simmade iväg · E Veva in"), B=say("Fiske · Väntar på napp · E Veva in"),
+                bPickA=shy)
+    for phase, line in ((ROD, say("Fiske · Sikta mot vattnet och kasta med E")), (FLIGHT, "Fiske · Kast"),
+                        (WAIT, wait), (BITE, say("Napp! · E Haka")),
+                        (FISH, say(f"{caught} · E Lägg ned"))):
         label = g.op("SelectString", A=line, B=label, bPickA=at(g, phase))
     changed = g.pure("KismetStringLibrary:NotEqual_StrStr", A=label, B=g.get("LastPrompt"))
     g.branch(changed)
