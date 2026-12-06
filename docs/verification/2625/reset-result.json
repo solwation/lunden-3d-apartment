@@ -1,0 +1,167 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": [
+  {
+   "check": "reset succeeds",
+   "ok": true
+  },
+  {
+   "check": "name, id and look kept",
+   "ok": true,
+   "name": "Testspelare",
+   "look": "look-test"
+  },
+  {
+   "check": "home emptied",
+   "ok": true,
+   "home": {
+    "PlaceMap": "",
+    "HomeTransforms": 0,
+    "HandItems": 0,
+    "InventorySlots": 0,
+    "ActiveInventorySlot": 0,
+    "KitchenValues": 0
+   }
+  },
+  {
+   "check": "version kept",
+   "ok": true
+  },
+  {
+   "check": "the test player's Lime best score is gone",
+   "ok": true,
+   "files": [
+    "LundenBestiary-66F051C24289FC19F722A7AB30E98006.sav",
+    "LundenBestiary-C8FEC1CE4BBDF123F5C6FFAC02035AE7.sav",
+    "LundenKlossar-66F051C24289FC19F722A7AB30E98006.sav",
+    "LundenPlayers.sav",
+    "LundenSave-c8fec1ce-4bbd-f123-f5c6-ffac02035ae7.sav",
+    "LundenSave.sav"
+   ]
+  },
+  {
+   "check": "other player, bestiaries and player list untouched",
+   "ok": true,
+   "changed": []
+  },
+  {
+   "check": "setting still shared",
+   "ok": true
+  },
+  {
+   "check": "still the active player",
+   "ok": true,
+   "names": [
+    "Andra",
+    "Testspelare"
+   ]
+  },
+  {
+   "check": "the other player's home is still there",
+   "ok": true,
+   "home": {
+    "PlaceMap": "L_Lunden",
+    "HomeTransforms": 1,
+    "HandItems": 1,
+    "InventorySlots": 2,
+    "ActiveInventorySlot": 2,
+    "KitchenValues": 2
+   }
+  },
+  {
+   "check": "PIE plays as the test player",
+   "ok": true
+  },
+  {
+   "check": "shared things ready",
+   "ok": true
+  },
+  {
+   "check": "Avbryt closes and changes nothing",
+   "ok": true
+  },
+  {
+   "check": "our shared thing is sent home, nothing else",
+   "ok": true,
+   "sent": [
+    "shared\tth\to0\thome"
+   ]
+  },
+  {
+   "check": "restarted at START, not at the place before the reset",
+   "ok": true,
+   "where": "<Struct 'Vector' (0x000001C240A55D20) {x: 287.500000, y: -1200.000000, z: 95.849995}>",
+   "start": "<Struct 'Vector' (0x000001C240A55C30) {x: 287.500000, y: -1200.000000, z: 92.500000}>",
+   "moved": "<Struct 'Vector' (0x000001C240A55CD0) {x: 614.169983, y: 200.000000, z: 94.649996}>"
+  },
+  {
+   "check": "the restarted home is empty",
+   "ok": true,
+   "home": {
+    "PlaceMap": "L_Lunden",
+    "HomeTransforms": 0,
+    "HandItems": 0,
+    "InventorySlots": 0,
+    "ActiveInventorySlot": 0,
+    "KitchenValues": 12
+   }
+  },
+  {
+   "check": "the other player's save is untouched by the menu reset",
+   "ok": true
+  }
+ ],
+ "editor": {
+  "ids": {
+   "other": "66f051c2-4289-fc19-f722-a7ab30e98006",
+   "test": "c8fec1ce-4bbd-f123-f5c6-ffac02035ae7"
+  },
+  "filesBefore": [
+   "LundenBestiary-66F051C24289FC19F722A7AB30E98006.sav",
+   "LundenBestiary-C8FEC1CE4BBDF123F5C6FFAC02035AE7.sav",
+   "LundenKlossar-66F051C24289FC19F722A7AB30E98006.sav",
+   "LundenKlossar-C8FEC1CE4BBDF123F5C6FFAC02035AE7.sav",
+   "LundenPlayers.sav",
+   "LundenSave-c8fec1ce-4bbd-f123-f5c6-ffac02035ae7.sav",
+   "LundenSave.sav"
+  ],
+  "filesAfter": [
+   "LundenBestiary-66F051C24289FC19F722A7AB30E98006.sav",
+   "LundenBestiary-C8FEC1CE4BBDF123F5C6FFAC02035AE7.sav",
+   "LundenKlossar-66F051C24289FC19F722A7AB30E98006.sav",
+   "LundenKlossar-C8FEC1CE4BBDF123F5C6FFAC02035AE7.sav",
+   "LundenPlayers.sav",
+   "LundenSave-c8fec1ce-4bbd-f123-f5c6-ffac02035ae7.sav",
+   "LundenSave.sav"
+  ]
+ },
+ "pie": {
+  "start": "<Struct 'Vector' (0x000001C240A55C30) {x: 287.500000, y: -1200.000000, z: 92.500000}>",
+  "moved": "<Struct 'Vector' (0x000001C240A55CD0) {x: 614.169983, y: 200.000000, z: 94.649996}>",
+  "after": "<Struct 'Vector' (0x000001C240A55D20) {x: 287.500000, y: -1200.000000, z: 95.849995}>",
+  "stepped": true,
+  "kitchenAfter": {
+   "l1007.coffee.Water": 0.0,
+   "l1007.coffee.BrewWater": 0.0,
+   "l1007.coffee.Grounds": 0.0,
+   "l1007.coffee.Spent": 0.0,
+   "l1007.coffee.JugWater": 0.0,
+   "l1007.coffee.JugCoffee": 0.0,
+   "l1007.coffee.ScoopFull": 0.0,
+   "l1007.coffee.Brewing": 0.0,
+   "l1007.coffee.Elapsed": 0.0,
+   "l1007.coffee.cup.0": 0.0,
+   "l1007.coffee.cup.1": 0.0,
+   "l1007.coffee.cup.2": 0.0
+  }
+ },
+ "files": [
+  "LundenBestiary-66F051C24289FC19F722A7AB30E98006.sav",
+  "LundenBestiary-C8FEC1CE4BBDF123F5C6FFAC02035AE7.sav",
+  "LundenKlossar-66F051C24289FC19F722A7AB30E98006.sav",
+  "LundenPlayers.sav",
+  "LundenSave-c8fec1ce-4bbd-f123-f5c6-ffac02035ae7.sav",
+  "LundenSave.sav"
+ ],
+ "problems": []
+}

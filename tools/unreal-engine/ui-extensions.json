@@ -40,6 +40,13 @@
       "what": "the active local player's observed creatures and world photos (build_bestiary.py)"
     },
     {
+      "name": "ResetHome",
+      "label": "Återställ hemmet",
+      "widget": "/Game/Lunden/Save/WBP_LundenReset.WBP_LundenReset_C",
+      "owner": "#2625",
+      "what": "asks first, then empties only the active player's home (place, moved things, inventory, kitchen, plants and curtains), keeps name, look, bestiary and the other players, sends shared things home and restarts the map (build_reset.py)"
+    },
+    {
       "name": "Privacy",
       "label": "Integritet och cookies",
       "page": "Privacy",

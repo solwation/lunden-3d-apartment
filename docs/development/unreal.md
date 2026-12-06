@@ -130,6 +130,8 @@ tools/unreal-engine/tests/capture_seasons.py  GPU views of the tree corner on Ju
 unreal/Lunden/Content/Lunden/Seasons/         BPC_LundenSeasons, MPC_LundenVegetation (LFS; made by build_seasons.py)
 tools/unreal-engine/python/build_save.py      the save file /Game/Lunden/Save/: SG_LundenSave, BFL_LundenSave, BPC_LundenSave (#2288)
 tools/unreal-engine/tests/test_save.py        PIE test: v0 migration, place/facing/settings/name/look/id over a restart
+tools/unreal-engine/python/build_reset.py     WBP_LundenReset, the menu's "Återställ hemmet" dialog (#2625)
+tools/unreal-engine/tests/test_reset.py       editor + PIE test: a reset empties only the active player's home (#2625)
 tools/unreal-engine/tests/save-v0.sav         frozen version-0 save (no SaveVersion, no PlayerId) for the migration test
 tools/unreal-engine/tests/save_isolation.py   the other PIE tests start without the save slot and put it back (#2311);
                                    save_isolation_test.py checks it without Unreal (plain python3)
@@ -1082,6 +1084,20 @@ In the editor it is `unreal/Lunden/Saved/SaveGames/LundenSave.sav`. #2288 owns `
   Putting an item back at its authored anchor clears the saved pose. Once the interaction level is visible, the hand
   component restores moved items and attaches the held item to the new camera. Unrecognized IDs are skipped.
   A legacy profile starts with the authored placements and an empty hand.
+- **Återställ hemmet (#2625).** The web's reset (`src/reset.js`, `RESET_KEEP`) as `BFL_LundenSave.ResetHome()`: the
+  active player's slot becomes a new save with only `RESET_KEEP` in `build_save.py` (version, name, id, look code and
+  the legacy settings field); everything else (place, moved things, hand and inventory, `KitchenValues` with coffee,
+  plants and curtains) starts from the class defaults, so a field added later is reset unless it is listed there. The
+  player's `RESET_SLOTS` (`LundenKlossar-<id>`, Lime's best score, as the web drops `lunden.gameBest.*`) are deleted.
+  The player list with the shared settings, the bestiary slot and the other players' saves are not touched.
+  `WBP_LundenReset` (`build_reset.py`, `ui-extensions.json` row `ResetHome`) asks first with the web's dialog text;
+  Avbryt closes it. Återställ sends home every shared thing the room has as ours and away from home (#2616; the web's
+  reload makes the room send home what a leaving player held), stops `BPC_LundenSave`'s timer and EndPlay save so the
+  old place is not written back, resets and restarts the map, which starts at START. **Deviations:** a thing we put down
+  in the shared world goes home for everybody (the web leaves it lying; here the restarted map would otherwise show it
+  at home while the room has it lying), and the restarted map opens the start menu, where the web hides the menu and
+  says "Hemmet är återställt". Build after `build_save.py` and `build_shared_things.py`, before `build_ui.py`.
+  `test_reset` checks two players in the editor and the menu in PIE.
 - Storage (#2615) and the life simulation (#2341–#2343) will extend the save as those features are ported.
 
 ```text

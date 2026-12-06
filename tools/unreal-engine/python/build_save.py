@@ -22,6 +22,7 @@ Assets (one owner, #2288):
                           GetSetting(Key, Default) -> Value, Found;   SetSetting(Key, Value) -> Success
                           GetPlayerName / SetPlayerName, GetLookCode / SetLookCode, GetPlayerId
                           NewPlayerId() -> Id           a random id shaped like the web's crypto.randomUUID()
+                          ResetHome() -> Success        #2625: the active player's home back to the start (RESET_KEEP)
                           CurrentVersion(), SlotName()  pure constants
   Save/BPC_LundenSave   ActorComponent on BP_LundenPlayerController (tools/unreal-engine/player-extensions.json):
                         BeginPlay puts the possessed pawn back at the saved place and facing when the save was made on
@@ -85,7 +86,12 @@ SAVE_VARIABLES = {
 LIBRARY_FUNCTIONS = ("CurrentVersion", "SlotName", "NewPlayerId", "WriteSave", "MigrateSave", "LoadSave",
                      "GetSetting", "SetSetting", "GetPlayerName", "SetPlayerName", "GetLookCode", "SetLookCode",
                      "GetPlayerId", "SlotFor", "LoadPlayers", "WritePlayers", "ListPlayers", "SelectPlayer", "CreatePlayer",
-                     "RemoveBestiary", "RemovePlayer", "RenameInRegistry")
+                     "RemoveBestiary", "RemovePlayer", "RenameInRegistry", "ResetHome")
+# #2625: what "Återställ hemmet" keeps of the active player's save (src/config.js RESET_KEEP: lunden.name, lunden.playerId,
+# lunden.avatar; settings are shared). Everything else in SG_LundenSave is the home and starts again from the class
+# defaults, so a field added later is reset unless it is listed here. The bestiary slot is kept (lunden.bestiary).
+RESET_KEEP = ("SaveVersion", "PlayerName", "PlayerId", "LookCode", "Settings")
+RESET_SLOTS = ("LundenKlossar-",)  # per-player slots a reset deletes: Lime's best score (build_clubhouse_blocks.py; lunden.gameBest.*)
 PLAYERS_VARIABLES = {"Active": STRING, "Legacy": STRING, "Ids": BP.get_array_type(STRING), "Names": BP.get_array_type(STRING),
                      "Settings": BP.get_map_type(STRING, STRING)}
 COMPONENT_FUNCTIONS = ("RestorePlace", "SavePlace", "TryRestore", "AutoSave")
@@ -502,6 +508,7 @@ def library(save_bp, players_bp):
         link(out(write, "Success"), inp(result, "Success"))
 
     settings_functions(bp, pl_path, lib)
+    reset_function(bp, save_bp, lib)
 
     compiled(bp, LIBRARY_FUNCTIONS)
     return bp
@@ -655,6 +662,30 @@ def settings_functions(bp, pl_path, lib):
     pp.link(p["Key"], pp.inp(add, "Key"))
     pp.link(p["Value"], pp.inp(add, "Value"))
     g.ret(Success=pp.out(g.node_of(lib + ":WritePlayers", Players=them), "Success"))
+
+
+def reset_function(bp, save_bp, lib):
+    """ResetHome() -> Success (#2625, the web's src/reset.js clearLocalHome): the active player's slot becomes a new save
+    with only the RESET_KEEP fields of the old one, and the player's RESET_SLOTS go. Other players' slots, the player
+    list (shared settings) and the bestiary are not touched. The caller restarts the map (the web reloads)."""
+    import player_parts as pp
+    from bestiary_store import canonical_profile
+    sg = save_bp.generated_class()
+    sp = sg.get_path_name()
+    g, _ = pg(bp, "ResetHome", [], [("Success", BOOL)])
+    old = pp.out(g.node_of(lib + ":LoadSave"), "Save")
+    made = g.node_of("GameplayStatics:CreateSaveGameObject", SaveGameClass=sp)
+    fresh = g.cast(pp.out(made, "ReturnValue"), ["CastToSaveGame"], u.SaveGame.static_class(), sg)
+    for field in RESET_KEEP:
+        g.set(field, g.get(field, sp, old), sp, fresh)
+    written = pp.out(g.node_of(lib + ":WriteSave", Save=fresh), "Success")
+    profile, valid = canonical_profile(g, g.get("PlayerId", sp, old))
+    skip = g.branch(valid)  # a legacy id that is no GUID has no such slots
+    for prefix in RESET_SLOTS:
+        g.run("GameplayStatics:DeleteGameInSlot", SlotName=g.pure("KismetStringLibrary:Concat_StrStr", A=prefix, B=profile), UserIndex=USER)
+    g.ret(Success=written)
+    g.fork(skip, 700).ret(Success=written)
+    BP.compile_blueprint(bp)
 
 
 # BPC_LundenSave -----------------------------------------------------------------------------------------------------
