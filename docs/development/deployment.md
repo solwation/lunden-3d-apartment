@@ -50,8 +50,9 @@ tools/changelog_stamp.py the published changelog.json (run by stamp.sh): `t` per
 
 `index.html` visar en splash-sida (`#splash`) innan något av webbspelet laddas: ladda ned Unreal-versionen eller
 **Spela online**. Huvudets inline-skript sätter `html.splash` vid ett vanligt besök; den hoppas över när ett besök
-fortsätter (`html.resuming`), vid alla URL-parametrar (delade länkar, testkitets `&test`, uppdateringens `?v=`) och i
-installerad app (`display-mode` standalone/fullscreen). `?splash` tvingar fram den. Medan den visas väntar
+fortsätter (`html.resuming`), vid övriga URL-parametrar (delade länkar, testkitets `&test`) och i
+installerad app (`display-mode` standalone/fullscreen). `?splash` tvingar fram den. Uppdateringsomladdningens
+`v`/`_update` räknas inte: en cachad gammal sida laddar om till den nya med dem vid ett vanligt besök. Medan den visas väntar
 `window.__lundenSplash`: `src/bootstrap.js` importerar sina moduler först därefter (deras statiska importer drar in den
 stora `config.js`), och 120-sekundersvakten och "tar ovanligt lång tid"-notisen startar när spelaren går vidare
 (`__lundenLoading.restart()` nollställer även sekundräknaren).

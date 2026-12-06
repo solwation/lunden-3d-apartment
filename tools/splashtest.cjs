@@ -64,6 +64,8 @@ const UA = {
         assert.ok(game.some(u => /config\.js/.test(u)), 'a URL parameter loads the game without a click');
         await page.goto(base);
         assert.equal(await page.evaluate(() => document.documentElement.classList.contains('splash')), true, 'a plain visit shows the splash');
+        await page.goto(`${base}/?v=abc1234&_update=1`);
+        assert.equal(await page.evaluate(() => document.documentElement.classList.contains('splash')), true, 'the update reload (?v=&_update=) still shows the splash');
       }
       if (os === 'linux' && out) await page.screenshot({ path: `${out}/splash-linux.png` });
       assert.deepEqual(errors, [], `${os}: page errors`);
