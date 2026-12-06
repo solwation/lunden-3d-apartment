@@ -2,7 +2,8 @@
 
 Takes the remote off the coffee table, checks its pose in the view (interaction.carry), that a second thing is refused, puts
 it home, on another grid point of the table and on the bare floor, and takes it again from each. The basketball upstairs: taken,
-home, floor, taken again. No rug is hit. Run: copy this file to unreal/Lunden/Content/Python/ (untracked) and
+home, floor, taken again. No rug is hit. #2619: while a thing is held the arm and hand (hand_arm.py) show its exported
+mesh at its exported poses in the camera's frame, and hide when it is put down. Run: copy this file to unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_hand
 Writes Saved/Hand2613/result.json; logs LUNDEN_HAND_TEST_OK.
 """
@@ -51,10 +52,17 @@ def picture(game, name):
     pawn = u.GameplayStatics.get_player_character(game, 0)
     target = u.RenderingLibrary.create_render_target2d(game, 1280, 720, u.TextureRenderTargetFormat.RTF_RGBA8)
     target.set_editor_property("target_gamma", 2.2)
-    for field, value in {"hidden_actors": [pawn, *pawn.get_attached_actors(True, True)], "texture_target": target,
+    # #2619: the player's own figure stays out of the picture, the arm and hand (the player's components on the camera) in
+    hand = [p for p in hand_parts(pawn)]
+    hidden = [c for c in pawn.get_components_by_class(u.PrimitiveComponent) if c not in hand]
+    for c in hidden:
+        comp.hide_component(c)
+    # (the player's figure for the mirror is visible in scene captures only, BP_LundenAvatar; the real view never shows it)
+    avatars = list(u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, "/Game/Lunden/Avatar/Rig/BP_LundenAvatar.BP_LundenAvatar_C")))
+    for field, value in {"hidden_actors": [*pawn.get_attached_actors(True, True), *avatars], "texture_target": target,
                          "capture_source": u.SceneCaptureSource.SCS_FINAL_COLOR_LDR, "fov_angle": player_view.capture_fov(camera, target),
                          "always_persist_rendering_state": True, "override_custom_near_clipping_plane": True,
-                         "custom_near_clipping_plane": 28.0}.items():
+                         "custom_near_clipping_plane": 10.0}.items():  # (#2619: the engine's own near plane, so the arm shows)
         comp.set_editor_property(field, value)
     u.AutomationLibrary.finish_loading_before_screenshot()
     for _ in range(8):
@@ -63,6 +71,35 @@ def picture(game, name):
     at, rot = camera.get_camera_location(), camera.get_camera_rotation()
     return {"unreal": [round(v, 1) for v in (at.x, at.y, at.z)], "yaw": round(rot.yaw, 2), "pitch": round(rot.pitch, 2),
             "fov": round(camera.get_fov_angle(), 2)}
+
+
+def hand_parts(pawn):
+    comp = next(x for x in pawn.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == "BPC_LundenHand_C")
+    return list(comp.get_editor_property("HandParts"))
+
+
+def hand_check(hand, n, item, shown):
+    """#2619: the three parts visible with item n's meshes at its exported poses (shown), or all hidden."""
+    parts = list(hand.get_editor_property("HandParts"))
+    meshes = hand.get_editor_property("HandPartMeshes")
+    out = {"parts": len(parts), "visible": [p.is_visible() for p in parts]}
+    if len(parts) != 3:
+        return False, out
+    if not shown:
+        return not any(out["visible"]), out
+    want = item.get("hand")
+    out["curl"] = want and want["curl"]
+    out["meshes"] = [p.static_mesh.get_name() if p.static_mesh else None for p in parts]
+    ok = bool(want) and all(out["visible"])
+    for k, name in enumerate(("hand", "cuff", "arm")):
+        rel = parts[k].get_editor_property("relative_location")
+        at = [round(rel.x, 2), round(rel.y, 2), round(rel.z, 2)]
+        out[name] = at
+        ok = ok and parts[k].static_mesh == meshes[3 * n + k] and parts[k].static_mesh is not None \
+            and math.dist(at, want["parts"][name]["location"]) < 0.1
+        scale = parts[k].get_editor_property("relative_scale3d")
+        ok = ok and math.dist(scale.to_tuple(), want["parts"][name]["scale"]) < 1e-3
+    return ok, out
 
 
 @u.AutomationScheduler.add_latent_command
@@ -140,6 +177,9 @@ def run():
             yield from stand(*TAKE[kind], thing.get_actor_location())
             yield from press()
             say(kind + " taken", hand.get_editor_property("Held") == n, **why())
+            yield from seconds(0.2)
+            ok, state = hand_check(hand, n, item, True)
+            say(kind + " held by the hand", ok, **state)
             if RHI:
                 result["view-" + kind] = picture(game, "held-" + kind)
             rel = u.MathLibrary.make_relative_transform(thing.get_actor_transform(), pc.player_camera_manager.get_actor_transform()).translation
@@ -155,6 +195,8 @@ def run():
             yield from stand(*TAKE[kind], u.Vector(*home))
             yield from press()
             say(kind + " home again", hand.get_editor_property("Held") == -1 and same(loc(thing), home), at=loc(thing), home=home, **why())
+            ok, state = hand_check(hand, n, item, False)
+            say(kind + " hand gone with it", ok, **state)
             yield from press()
             say(kind + " taken again", hand.get_editor_property("Held") == n)
             # the bare floor: a hall spot downstairs, the landing side of the room upstairs

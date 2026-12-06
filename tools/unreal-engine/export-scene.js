@@ -46,6 +46,7 @@ import { inventoryIcon, INVENTORY_KEYS } from '../../src/inventoryhud.js';
 import { MATERIAL_VERSION, materialChoices } from '../../src/materialcatalog.js';
 import { exportFlashlight, FLASHLIGHT_ID, flashlightRow } from './export-flashlight.js';
 import { exportStoredLife } from './export-stored-life.js';
+import { handMeshes, handPose } from './export-hand.js';
 import { exportWateringCan, WATERING_CAN_ID, wateringRandom, wateringRows, wateringSoil } from './export-watering.js';
 import { fallDamage } from '../../src/falldamage.js';
 import { CAMPUS_OBJECTS, addFootballNets, campusData, campusCollision } from './export-campus.js';
@@ -2243,11 +2244,12 @@ function carryData({ holdables, world, atomOf, P, interactionNodes }) {
     const viewRot = h.isFruit ? model.quaternion.clone() : new THREE.Quaternion().setFromEuler(h.heldPose.rot);
     model.removeFromParent(); model.position.set(0, 0, 0); model.quaternion.identity(); model.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(h.model), c = box.getCenter(new THREE.Vector3()), half = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+    const hand = handPose(h, viewPos, viewRot, model.scale); // #2619 (while detached: Hand.gripOf takes the model out)
     h.model.position.copy(pos); h.model.quaternion.copy(quat); parent.add(h.model); h.model.updateWorldMatrix(true, true);
     return [{ id, name: h.name, pocketable: h.carryPocketable ?? pocketable(h), icon: h.carryIcon ?? inventoryIcon(h),
       held: { location: cm(view(viewPos)), axes: axes(viewRot, view) },
       rest: { lift: r4(100 * rest.lift), axes: axes(rest.q, swap) }, grab: { centre: cm(swap(c)), half: cm(swap(half)) },
-      ...(h.store && { store: storeOf(h.store) }) }];
+      ...(h.store && { store: storeOf(h.store) }), ...(hand && { hand }) }];
   });
   const surfaces = world.cupSurfaces.filter((m) => !m.userData.soft).map((m) => {
     const b = new THREE.Box3().setFromObject(m), y = m.userData.surface;
@@ -2256,9 +2258,9 @@ function carryData({ holdables, world, atomOf, P, interactionNodes }) {
   const G = C.LIFE.place, hole = C.STAIR.hole;
   const rugs = C.FURNITURE.filter((it) => it.type === 'rug').map((it) => ({ level: it.level, round: it.shape === 'round', centre: P(it.x, C.LEVELS[it.level].floor + it.h + 0.002, it.z),
     half: it.shape === 'round' ? [r4(50 * it.d), r4(50 * it.d)] : [r4(50 * it.w), r4(50 * it.d)], yaw: it.rot ?? 0 })); // src/rugs.js
-  return { items, keys: INVENTORY_KEYS, surfaces, rugs, reach: r4(100 * C.HOLD.reach), grid: r4(100 * G.grid), floorGrid: r4(100 * G.floorGrid), margin: r4(100 * G.margin), turn: G.turn,
+  return { items, hand: handMeshes(), keys: INVENTORY_KEYS, surfaces, rugs, reach: r4(100 * C.HOLD.reach), grid: r4(100 * G.grid), floorGrid: r4(100 * G.floorGrid), margin: r4(100 * G.margin), turn: G.turn,
     floors: C.LEVELS.slice(0, 2).map((l) => P(0, l.floor, 0)), hole: { min: P(hole.x0, 0, hole.z0), max: P(hole.x1, 0, hole.z1) },
-    source: 'src/holdable.js Holdable/restPose, src/main.js floorSpot + snapSpot, src/rugs.js, src/config.js HOLD, LIFE.place, src/stores.js (store)' };
+    source: 'src/holdable.js Holdable/restPose, src/main.js floorSpot + snapSpot, src/rugs.js, src/config.js HOLD, LIFE.place, src/stores.js (store), src/hand.js (hand, export-hand.js)' };
 }
 
 /** #2601: the doors of the flats one can visit (VISIT_UNITS: L1004, L1201; src/visitunit.js). The same classes as L1007's,

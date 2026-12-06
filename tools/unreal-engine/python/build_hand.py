@@ -5,7 +5,8 @@
 TryUse() is called by E, left mouse and pad X. A carry box takes priority; otherwise the hand can put its item
 down on its authored anchor, the nearest top or the floor. The active item attaches to the camera. #2614
 adds five places, the desktop web's HUD and selection keys. The active player's save restores the placed poses
-and inventory before enabling interactions. Build after build_save.py and before build_player.py.
+and inventory before enabling interactions. #2619: an arm and hand hold the active item in the view (hand_arm.py, the
+web's src/hand.js as exported in interaction.carry.hand). Build after build_save.py and before build_player.py.
 """
 import hashlib
 import json
@@ -17,6 +18,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).parent))
 import player_parts as pp  # noqa: E402
 import hand_inventory as inventory  # noqa: E402
+import hand_arm  # noqa: E402
 import watering_hand  # noqa: E402
 
 PATH = "/Game/Lunden/Player/BPC_LundenHand"
@@ -42,14 +44,14 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
              "ItemFronts": pp.array(pp.NAME), "Pocketable": pp.array(pp.BOOL), "ItemIconTextures": pp.array(inventory.TEXTURE), "InventoryDirty": pp.BOOL,
              "Count": pp.INT, "Along": pp.REAL, "DX": pp.REAL, "DY": pp.REAL, "Radius": pp.REAL, "Rel": pp.VEC}  # (the last five: one promotable output per use)
 
-FUNCTIONS = ("Look", "FindSpot", "CacheHome", "FrontShut", "AimsHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick") + inventory.FUNCTIONS
+FUNCTIONS = ("Look", "FindSpot", "CacheHome", "FrontShut", "AimsHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick") + inventory.FUNCTIONS + hand_arm.FUNCTIONS
 
 
 def rotator(axes):
     return u.MathLibrary.make_rotation_from_axes(u.Vector(*axes["x"]), u.Vector(*axes["y"]), u.Vector(*axes["z"]))
 
 
-def defaults(bp, c, plan, icons, flashlight):
+def defaults(bp, c, plan, icons, flashlight, meshes):
     for r in c["rugs"]:
         if r["yaw"]:
             raise RuntimeError("A turned rug: FindSpot only knows straight ones")
@@ -76,6 +78,7 @@ def defaults(bp, c, plan, icons, flashlight):
             "InventoryDirty": True, "LastUse": -1.0, "HomeLocation": [u.Vector()] * n, "HomeRotation": [u.Rotator()] * n,
             "HomeKnown": [False] * n}.items():
         d.set_editor_property(name, v)
+    hand_arm.defaults(d, items, meshes, rotator)
 
 
 def put(g, array, index, source):
@@ -105,7 +108,7 @@ def kitchen_actor(g, coffee):
     return g.cast(found, ["CastToActor"], u.Actor.static_class(), coffee), absent
 
 
-def build(bp, carry, plan, hud, icons, coffee, watering, flashlight):
+def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
@@ -288,6 +291,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight):
 
     inventory.build(bp, me, camera)
     inventory.widget_functions(bp, me, hud_class.get_path_name())
+    hand_arm.build(bp, me, camera)
 
     # Release(Location, Rotation, Returned)
     g, p = pp.function(bp, "Release", [("Location", pp.VEC), ("Rotation", pp.ROT), ("Returned", pp.BOOL)])
@@ -391,6 +395,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight):
     ev.run("KismetSystemLibrary:K2_SetTimer", FunctionName="RestoreHome", Time=0.1, bLooping=True)
     pp.event(ev, bp, "AddEvent|EventTick", "ReceiveTick", 450)
     ev.run(me + ":UpdateInventoryHud")
+    ev.run(me + ":PoseHand")
     if flashlight:
         tick = ev.named("Utilities|FlowControl|Sequence")
         ev.step(tick, exec_out="then_1")
@@ -403,7 +408,7 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight):
         release.set("FlashlightClickHeld", False)
     inventory.tick(ev, me, carry["keys"])
     pp.compiled(bp)
-    defaults(bp, carry, plan, icons, flashlight)
+    defaults(bp, carry, plan, icons, flashlight, meshes)
     return bp
 
 
@@ -417,7 +422,7 @@ def main(argv):
         items = [coffee["jug"], coffee["scoop"], *coffee["cups"]]
         carry["items"].extend({
             "id": tool["id"], "held": tool["held"], "pocketable": tool in coffee["cups"],
-            "grab": {"half": tool["pick"]["halfCm"]}, "icon": inventory.FALLBACK_ICON,
+            "grab": {"half": tool["pick"]["halfCm"]}, "icon": inventory.FALLBACK_ICON, "hand": tool["held"].get("hand"),
             "rest": {"lift": 0, "axes": {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}},
         } for tool in items)
         coffee = u.load_class(None, pp.class_path(COFFEE))
@@ -426,7 +431,9 @@ def main(argv):
     if len(carry["keys"]) != inventory.SLOTS:
         raise RuntimeError("The web's inventory keys must name all five slots")
     watering = bool(m["interaction"].get("watering"))
-    sources = (Path(__file__), Path(pp.__file__), Path(inventory.__file__))
+    if "hand" not in carry:
+        raise RuntimeError("measurements.json interaction.carry.hand is missing: re-export with this commit (#2619, export-hand.js)")
+    sources = (Path(__file__), Path(pp.__file__), Path(inventory.__file__), Path(hand_arm.__file__))
     if watering:
         sources += (Path(watering_hand.__file__),)
     files = inventory.icon_files(carry["items"])
@@ -440,6 +447,7 @@ def main(argv):
     if check:
         if stored != spec:
             raise RuntimeError(f"{PATH} is not built from these inputs (stored {stored[:16]}, want {spec[:16]})")
+        hand_arm.loaded(hand_arm.curls_of(carry["items"]))
     elif stored == spec and "--force" not in argv:
         u.log(f"LUNDEN_HAND {PATH}: unchanged, nothing saved")
     else:
@@ -448,7 +456,8 @@ def main(argv):
         hud = inventory.widget(carry["keys"], flashlight.get("useLabel", ""))
         if not pp.ASSETS.save_loaded_asset(hud, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + inventory.WIDGET)
-        build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight)
+        meshes = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(carry["items"]))
+        build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)

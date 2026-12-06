@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { seeded } from '../../src/birdflock.js';
 import { CUPS, MOCCAMASTER } from '../../src/config.js';
 import { roundCm, webToUnrealRounded } from './coordinates.mjs';
+import { handPose } from './export-hand.js';
 
 export const COFFEE_ZONE = 'l1007-coffee';
 
@@ -44,6 +45,8 @@ function coffeeModels(world, machine, tap, formatVersion, copyGeometry, nameMate
         .map(([axis, vector]) => [axis, view(new THREE.Vector3(...vector).applyEuler(rotation)).map(roundCm)])),
     };
   }
+  // #2619: the hand round a tool at its held pose (export-hand.js; Hand.gripOf briefly takes the model out of its parent)
+  const heldHand = (tool) => handPose(tool, tool.heldPose.pos.clone(), new THREE.Quaternion().setFromEuler(tool.heldPose.rot), tool.model.scale);
   const materialKeys = new Map();
   let triangles = 0;
   function part(mesh, id) {
@@ -102,6 +105,7 @@ function coffeeModels(world, machine, tap, formatVersion, copyGeometry, nameMate
     const id = 'coffee-cup-' + (index + 1);
     cup.take();
     const held = heldPose(cup.model.position, cup.model.rotation);
+    held.hand = handPose(cup, cup.model.position.clone(), cup.model.quaternion.clone(), cup.model.scale); // #2619
     cup.goHome(index);
     cup.setFill(1);
     cup.model.updateWorldMatrix(true, true);
@@ -125,13 +129,13 @@ function coffeeModels(world, machine, tap, formatVersion, copyGeometry, nameMate
     scoop: {
       ...model(jar.scoop.model, 'coffee-scoop', [jar.scoop.heap]),
       id: 'coffee-scoop',
-      held: heldPose(jar.scoop.heldPose.pos, jar.scoop.heldPose.rot),
+      held: { ...heldPose(jar.scoop.heldPose.pos, jar.scoop.heldPose.rot), hand: heldHand(jar.scoop) },
       grounds: part(jar.scoop.heap, 'coffee-scoop-grounds'),
     },
     jug: {
       ...model(cups.jug.model, 'coffee-jug', [machine.jugWaterMesh, machine.coffee]),
       id: 'coffee-jug',
-      held: heldPose(cups.jug.heldPose.pos, cups.jug.heldPose.rot),
+      held: { ...heldPose(cups.jug.heldPose.pos, cups.jug.heldPose.rot), hand: heldHand(cups.jug) },
       height: roundCm(100 * (machine.jugH - 0.03)),
       water: part(machine.jugWaterMesh, 'coffee-jug-water'),
       coffee: part(machine.coffee, 'coffee-jug-coffee'),

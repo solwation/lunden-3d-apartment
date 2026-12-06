@@ -64,6 +64,7 @@ tools/unreal-engine/wire/players.json              /players wire fixtures (#2292
 tools/unreal-engine/wire/things.json               shared thing poses web ↔ Unreal (#2616): unreal/Launcher.Tests SharedThingsTests
 tools/unreal-engine/python/build_shared_things.py  BPC_LundenSharedThings (#2616): the hand's things follow the room; ids in shared_thing_ids.py
 tools/unreal-engine/export-stored-life.js         what the kitchen's hinged storage holds on the web (#2615: src/stores.js + Life.restock): carry items with a `store`
+tools/unreal-engine/export-hand.js                the web's arm and hand (src/hand.js Hand) posed round each carry item's held pose, and its meshes (#2619; hand_arm.py builds them)
 tools/unreal-engine/export-world.mjs          export driver (Node + Playwright): serves the repo, runs tools/unreal-engine/export.html +
                                    tools/unreal-engine/export-scene.js (the real buildWorld), writes unreal/Lunden/Import/
 tools/unreal-engine/export-player.js          the player data of the export (#2300): the step surface sampled from src/stepsurface.js,
@@ -901,6 +902,18 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   be put back at its authored anchor or on the nearest top or floor, on the 5 / 10 cm grid and 45° turn from
   `interaction.carry`. The active item follows the camera. The basketball and each piece of fruit can move into
   an inventory place. The TV remote occupies the hand until put down, following the web's `pocketable()` rule.
+- **The arm and hand round the held thing (#2619, `hand_arm.py`).** The export poses the web's own `Hand` (`src/hand.js`)
+  for every carry item's held pose (`export-hand.js`): the grip point (`grip`, else the right edge of the box), the open
+  palm for `handPose: 'palm'` (the basketball) and the curl (`handCurl`, `HAND.boxCurl`, `HAND.palmCurl`). It writes the
+  meshes once (`interaction.carry.hand`: the hand relaxed and closed, the cuff and the sleeve) and per item `hand` (curl and
+  the poses of hand, cuff and sleeve in the camera's frame). The coffee jug, scoop and cups carry the same `held.hand`.
+  `build_hand.py` builds one hand mesh per curl in `Player/Hand/` (the web's morph mix), the skin and sleeve materials
+  (`HAND.skin` x the vertex shade with the skin's emissive at the display gain, `HAND.sleeve`). `MakeHand()` adds three
+  StaticMeshComponents to the player, attached to the camera manager like the held thing, without collision or shadows;
+  `PoseHand()` (every tick) shows the active item's meshes at its poses and hides them while the hand is empty. A held thing
+  keeps its pose in the view, so the arm does too. *Not ported:* the reach towards a used thing, petting, washing, the hug
+  (Pingping and Miele are not in Unreal), the suit, the bicycle and the avatar's own skin, sleeve, ring and watch (#1215:
+  the defaults are used). `test_hand` and `test_storage` check the meshes and poses while held and that they go with the thing.
 - **`WBP_LundenInventory`** (`hand_inventory.py`, #2614). The HUD shows all five places when an item is carried.
   F1, F2, F3, F4 and F6 select a place, and the wheel cycles through occupied places. The project input
   config removes Unreal's F1–F4 debug view modes so selection also leaves the editor's play view lit.

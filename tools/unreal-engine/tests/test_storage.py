@@ -4,7 +4,8 @@ The pantry (bread bag), the plates' wall cabinet (the top plate) and the glass c
 web's src/stores.js stocks there (interaction.carry items with a `store`). For each store: open its front with E, take
 the thing with E, shut the front and check that E at the slot opens the front and keeps the thing in the hand (as on the
 web, where a shut store's slot is no target), then put it back with E on its slot. Then a plate goes out onto the worktop or floor, the world restarts, and the bread bag and the
-glass are still in their stores and the plate still out; the plate goes back in and stays after another restart.
+glass are still in their stores and the plate still out; the plate goes back in and stays after another restart. #2619:
+each thing taken out is held by the arm and hand.
 Run: copy this file to unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_storage
 Writes Saved/Storage2615/result.json (and pictures with a GPU); logs LUNDEN_STORAGE_TEST_OK.
@@ -173,8 +174,14 @@ def run():
             check(store + ": taken out", mine and held() == n, hit=hit(), item=item, at=loc(thing))
             if not mine:
                 continue
-            if store == "pantry":
-                yield from shot("pantry-taken")
+            # #2619: the arm and hand hold it (hand_arm.py, the export's carry item `hand`)
+            yield from settle(0.2)
+            parts = list(state["hand"].get_editor_property("HandParts"))
+            meshes = state["hand"].get_editor_property("HandPartMeshes")
+            check(store + ": held by the hand", len(parts) == 3 and all(p.is_visible() for p in parts)
+                  and bool(carry["items"][n].get("hand")) and all(parts[k].static_mesh == meshes[3 * n + k] for k in range(3)),
+                  meshes=[p.static_mesh.get_name() if p.static_mesh else None for p in parts], curl=(carry["items"][n].get("hand") or {}).get("curl"))
+            yield from shot(store + "-taken")
             front_of(item).call_method("CloseDoor")
             yield from settle(0.6)
             yield from stand_before(item, u.Vector(*homes[item]))
