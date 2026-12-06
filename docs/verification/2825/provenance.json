@@ -1,0 +1,48 @@
+{
+  "issue": 2825,
+  "release": "app-v0.2.16",
+  "releaseId": 471326375,
+  "appVersion": "0.2.16",
+  "contentVersion": 18,
+  "minLauncher": "0.2.4",
+  "launcherTag": "v0.2.4",
+  "sourceCommit": "9f7c7c4adf5efd810df8daa176a694b86c117f31",
+  "releaseCheckout": "fresh Windows clone L2825R-1206, lfs.fetchexclude empty, full git lfs pull (git lfs fsck OK)",
+  "sourceCi": {
+    "unrealExport": "https://github.com/solwation/lunden-3d-apartment/actions/runs/47663566775",
+    "pages": "https://github.com/solwation/lunden-3d-apartment/actions/runs/47663566794",
+    "launcherTests": "https://github.com/solwation/lunden-3d-apartment/actions/runs/47663571376"
+  },
+  "exportReused": {
+    "run": "https://github.com/solwation/lunden-3d-apartment/actions/runs/47659499853",
+    "artifact": "unreal-export-0a3ec7abb30f2d8d",
+    "exportCommit": "ec9f78b5b6b53d18c684309ec682f1d233eb1d86",
+    "checkExport": "Unreal export is current: 24 files, 10100 nodes (10100 ids, each in one zone), 399 sources (exported from ec9f78b5, HEAD 9f7c7c4a)"
+  },
+  "importGate": "23 zones match the export of ec9f78b5 (sync-import.ps1 LUNDEN_SYNC_IMPORT_OK, release.ps1 gate passed)",
+  "buildUtc": ["2026-12-06T15:15:05Z", "2026-12-06T16:02:00Z"],
+  "workflows": {
+    "launcherBuildAndSign": "https://github.com/solwation/lunden-3d-apartment/actions/runs/47664428050",
+    "signTestManifest": "https://github.com/solwation/lunden-3d-apartment/actions/runs/47670682966",
+    "signStableManifest": "https://github.com/solwation/lunden-3d-apartment/actions/runs/47671812765",
+    "promote": "https://github.com/solwation/lunden-3d-apartment/actions/runs/47672627151"
+  },
+  "channelVerification": {
+    "test": "Verified 24 unique objects, 712583537 bytes (test).",
+    "stable": "Verified 24 unique objects, 712583537 bytes (stable)."
+  },
+  "promotion": {
+    "verified": "Verified app-v0.2.16 (stable, test, linux-stable, linux-test): 37 unique objects, 1614201215 bytes.",
+    "latestAfter": "app-v0.2.16",
+    "promoteJobCompletedUtc": "2026-12-06T16:25:51Z",
+    "carriedFrom": "app-v0.2.15",
+    "linuxPairsByteIdentical": true
+  },
+  "signedLauncherManagedAssemblySha256": "94d13e65c8eeedbac20b688cad3696ee25c5dfeebd31344a3a0b851ade915055",
+  "installerLink": {
+    "url": "https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.2.16/Kv-Lunden-Unreal-L1007-Setup-0.2.4-win-x64.exe",
+    "sha256": "7ec148500193e74377bc65d537e94be29067d5e7bd7f943d3f9ad7d4e62de461",
+    "tool": "tools/unreal-engine/stable-download.mjs --write (README.md, index.html)"
+  },
+  "gamepad": "not tried: no virtual gamepad driver (ViGEmBus or similar) on the build PC (#2815)"
+}
