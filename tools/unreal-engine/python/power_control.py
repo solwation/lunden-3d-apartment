@@ -17,7 +17,9 @@ EVENT = "OnInteractableChanged"
 ID = "fusebox_l1007"
 ON, BUZZ, OFF = range(3)
 FLASH_GAIN = "FlashGain"
-FUNCTIONS = ("UpdateSpark", "UpdateBuzz", "UpdateInput", "UpdateRepair", "UpdateFeedback")
+FUNCTIONS = ("UpdateSpark", "UpdateBuzz", "UpdateInput", "UpdateRepair", "UpdateFeedback", "PadActive")
+GAMEPAD = "/Game/Lunden/Player/BPC_LundenGamepad"
+PAD_TAG = "Lunden.Pad"  # #2816: build_gamepad.py PAD_TAG, on the pawn's gamepad component while the pad was used last
 
 
 def component(g, name, class_name):
@@ -75,6 +77,20 @@ def update_spark(bp, door, spec):
     g.run("Actor:K2_SetActorRotation", target=g.get("Spark"), NewRotation=facing, bTeleportPhysics=False)
 
 
+def pad_active(bp):
+    """#2816: PadActive() -> Pad, true while the player's last input came from the gamepad (build_gamepad.py Device)."""
+    g, _ = pp.function(bp, "PadActive", [], [("Pad", pp.BOOL)], pure=True)
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    misses = [g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pawn))]
+    found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=pp.class_path(GAMEPAD))
+    misses.append(g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found)))
+    g.ret(Pad=g.pure("ActorComponent:ComponentHasTag", target=found, Tag=PAD_TAG))
+    no = g.at(g.g.add_return_node(), g.x, 500)
+    for miss in misses:
+        pp.link(miss, pp.inp(no, "execute"))
+    pp.feed(no, "Pad", False)
+
+
 def update_feedback(bp, door, spec):
     g, _ = pp.function(bp, "UpdateFeedback")
     show = g.op("BooleanAND", A=cabinet_open(g, door), B=is_phase(g, OFF))
@@ -82,7 +98,9 @@ def update_feedback(bp, door, spec):
     g.branch(show)
     percent = g.op("FFloor", A=g.op("Multiply_DoubleDouble", A=g.get("Progress"), B=100 / spec["repair"]))
     number = g.pure("KismetStringLibrary:Conv_IntToString", InInt=percent)
-    message = g.pure("KismetStringLibrary:Concat_StrStr", A="Håll E för att laga · ", B=number)
+    pad = g.pure(pp.class_path(PATH) + ":PadActive", result="Pad")  # #2816: the pad's X repairs, as E does
+    hold = g.op("SelectString", A="Håll X för att laga · ", B="Håll E för att laga · ", bPickA=pad)
+    message = g.pure("KismetStringLibrary:Concat_StrStr", A=hold, B=number)
     message = g.pure("KismetStringLibrary:Concat_StrStr", A=message, B="%")
     g.run("TextRenderComponent:K2_SetText", target=component(g, "Feedback", "TextRenderComponent"),
           Value=g.pure("KismetTextLibrary:Conv_StringToText", InString=message))
@@ -196,6 +214,7 @@ def controller(door, listener, spec, sounds, signature):
     for field in ("Cabinet", "Fuse", "Pick", "Leds", "Spark", "SparkLight", "Feedback", "FlickerSteps", "CrackleSteps"):
         bp_lib.set_blueprint_variable_instance_editable(bp, field, True)
     update_spark(bp, door, spec)
+    pad_active(bp)
     update_feedback(bp, door, spec)
     update_buzz(bp, spec, sounds)
     update_input(bp)
@@ -208,6 +227,7 @@ def controller(door, listener, spec, sounds, signature):
     g.run(pp.class_path(PATH) + ":UpdateFeedback")
     tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 620)
     g.run(pp.class_path(PATH) + ":UpdateInput")
+    g.run(pp.class_path(PATH) + ":UpdateFeedback")  # #2816: the repair prompt follows a switch between pad and keyboard
     for update in ("UpdateBuzz", "UpdateRepair", "UpdateSpark"):
         g.run(pp.class_path(PATH) + ":" + update, Delta=pp.out(tick, "DeltaSeconds"))
     pp.compiled(bp)

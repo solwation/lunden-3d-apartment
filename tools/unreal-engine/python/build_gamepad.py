@@ -8,6 +8,11 @@ rest. Jump (A), crouch (B) and run (LB) are rows of IMC_LundenPlayer (build_play
 (D-pad up) and measuring (D-pad right, pick with RT) are rows of the UI's contexts (build_ui.py). The web has no gamepad:
 the dead zone, the response curve and the turn rates are *guess*.
 
+#2816: Device() follows the last input device. A pad button or a stick past the dead zone gives the component the tag
+PAD_TAG; a bound keyboard key, a mouse button or the mouse moving takes it away. The on-screen prompts read it with
+ComponentHasTag(GetComponentByClass(player pawn, BPC_LundenGamepad), "Lunden.Pad") and show the pad's buttons
+(build_ui.py: the use prompt and measuring; power_control.py: the fuse box repair).
+
 Run before build_player.py (its row loads this class). Logs LUNDEN_GAMEPAD_OK.
 """
 import hashlib
@@ -24,7 +29,16 @@ REST = "/Game/Lunden/Player/BPC_LundenRest"
 SPEC_TAG = "Lunden.SpecHash"
 DEADZONE = 0.2            # share of the stick's travel (*guess*; Enhanced Input's default lower threshold)
 YAW_RATE, PITCH_RATE = 160.0, 110.0  # degrees a second at full right stick (*guess*)
-FUNCTIONS = ("Stick", "Move", "Press")
+FUNCTIONS = ("Stick", "Move", "Press", "Device")
+PAD_TAG = "Lunden.Pad"    # #2816: on the component while the pad was the last input device (read by the prompts)
+PAD_KEYS = tuple("Gamepad_" + k for k in (
+    "FaceButton_Left", "FaceButton_Bottom", "FaceButton_Right", "FaceButton_Top", "LeftShoulder", "RightShoulder",
+    "LeftTrigger", "RightTrigger", "DPad_Up", "DPad_Down", "DPad_Left", "DPad_Right", "Special_Left", "Special_Right",
+    "LeftThumbstick", "RightThumbstick"))
+# the keyboard and mouse keys the game binds (build_player.py, build_pilot_doors.py, build_ui.py, chat)
+KEYBOARD_KEYS = ("W", "A", "S", "D", "E", "Q", "K", "SpaceBar", "LeftShift", "LeftControl", "Escape", "Enter",
+                 "Up", "Down", "Left", "Right", "LeftMouseButton", "RightMouseButton")
+MOUSE_SWITCH = 1.0        # summed |mouse delta| in a frame that counts as using the mouse (*guess*: ignores a still mouse)
 SPEC = hashlib.sha256((Path(__file__).read_bytes() + Path(pp.__file__).read_bytes()).replace(b"\r\n", b"\n")).hexdigest()
 
 
@@ -74,8 +88,36 @@ def build():
     h.branch(h.op("GreaterEqual_IntInt", A=h.get("Spot", rest, seat), B=0))
     h.run(rest + ":StandUp", target=seat)
 
+    # Device(): the last input device, as the tag PAD_TAG (#2816)
+    g, _ = pp.function(bp, "Device")
+    pc = g.cast(g.pure("Pawn:GetController", target=pp.owner_character(g)), ["CastToPlayerController"], u.PlayerController.static_class())
+
+    def any_of(conditions):
+        found = conditions[0]
+        for condition in conditions[1:]:
+            found = g.op("BooleanOR", A=found, B=condition)
+        return found
+
+    def pressed(keys):
+        return [g.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key=k) for k in keys]
+    sticks = [g.op("NotEqual_DoubleDouble", A=g.pure(me + ":Stick", result="Value", Pad=k, Player=pc), B=0)
+              for k in ("Gamepad_LeftX", "Gamepad_LeftY", "Gamepad_RightX", "Gamepad_RightY")]
+    pad = any_of(pressed(PAD_KEYS) + sticks)
+    mouse = g.node_of("PlayerController:GetInputMouseDelta", target=pc)
+    moved = g.op("Greater_DoubleDouble", A=g.op("Add_DoubleDouble", A=g.op("Abs", A=pp.out(mouse, "DeltaX")),
+                                                  B=g.op("Abs", A=pp.out(mouse, "DeltaY"))), B=MOUSE_SWITCH)
+    keyboard = any_of(pressed(KEYBOARD_KEYS) + [moved])
+    not_pad = g.branch(pad)
+    tags = g.get("ComponentTags", "/Script/Engine.ActorComponent")
+    g.run("KismetArrayLibrary:Array_AddUnique", TargetArray=tags, NewItem=PAD_TAG)
+    h = g.fork(not_pad, 900)
+    h.branch(keyboard)
+    tags = h.get("ComponentTags", "/Script/Engine.ActorComponent")
+    h.run("KismetArrayLibrary:Array_RemoveItem", TargetArray=tags, Item=PAD_TAG)
+
     g = pp.events(bp)
     tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 0)
+    g.run(me + ":Device")
     g.run(me + ":Move", Delta=pp.out(tick, "DeltaSeconds"))
     g.run(me + ":Press")
     pp.compiled(bp)

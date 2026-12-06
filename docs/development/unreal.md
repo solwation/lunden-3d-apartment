@@ -1258,6 +1258,13 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   The console's `Input.+key` reports a held key as just pressed on every frame, which keeps restarting `Press`'s 1 ms
   `UseDoor` timer; the test therefore taps X before holding it, as a real pad's first frame does. Run it with RHI
   (hidden, `-RenderOffScreen`) for `Saved/Gamepad2617/*.png`. A real pad and a packaged client remain untested.
+  Prompts follow the last input device (#2816): the component's `Device` tags it `Lunden.Pad` after a pad button or a
+  stick past the dead zone and drops the tag after a bound keyboard key, a mouse button or mouse movement. The HUD's
+  `PadActive` and `BP_LundenPower`'s `PadActive` read the tag, so the use prompt says "X · Använd", the fuse box "Håll X
+  för att laga" and measuring "Tryck RT på … · Styrkors höger avslutar" (re-read every frame while measuring). Features
+  without pad bindings (football, boule, fishing, the lounge TV, the blocks game, the torch's left click, the shared
+  furnishing notices) keep their keyboard prompts. `test_gamepad_prompts` reads each prompt with the keyboard, after a
+  pad key and after a keyboard key (`Saved/Gamepad2816/`).
 - **Remaining G08 work:** inventory bar (#2337), the web's player switch (#2336), presence (#2349)
   and leaderboard (#2343) on the start screen, and compass visibility
   during calendar events (#2359). Touch remains part of the web UI. Chat is tracked with multiplayer in #2293.

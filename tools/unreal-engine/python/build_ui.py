@@ -85,6 +85,8 @@ LOOK_Y = "/Game/Lunden/Player/Input/IA_LundenLookY"
 PLAYER = "/Game/Lunden/Player/BP_LundenPlayer"
 NETWORK = "/Game/Lunden/Network/BPC_LundenNetwork"
 SAVE_LIBRARY = "/Game/Lunden/Save/BFL_LundenSave"
+GAMEPAD = "/Game/Lunden/Player/BPC_LundenGamepad"
+PAD_TAG = "Lunden.Pad"  # #2816: build_gamepad.py PAD_TAG, on the pawn's gamepad component while the pad was used last
 SPEC_TAG = "Lunden.SpecHash"
 BLUEPRINTS = (LIBRARY, HUD, MENU, COMPONENT)
 STAMP = REPO / "unreal/Lunden/Content/Lunden/UI/build-stamp.json"  # the inputs' hash, readable without loading assets
@@ -905,6 +907,29 @@ def visibility(g, widget_pin, visible, hidden="Collapsed", shown="SelfHitTestInv
     link(side.exec, inp(seq, "execute"))
 
 
+def pad_active(wbp):
+    """#2816: PadActive() -> Pad, true while the owning player's last input came from the gamepad (the tag that
+    build_gamepad.py's Device puts on the pawn's BPC_LundenGamepad). False without a player, pawn or component."""
+    g, _, result = function(wbp, "PadActive", outputs=[("Pad", BOOL)], pure=True)
+    pc = g.pure("/Script/UMG.Widget:GetOwningPlayer")
+    misses = [g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pc))]
+    pawn = g.pure("Controller:K2_GetPawn", target=pc)
+    misses.append(g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pawn)))
+    found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=class_path(GAMEPAD))
+    misses.append(g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found)))
+    g.ret(result, Pad=g.pure("ActorComponent:ComponentHasTag", target=found, Tag=PAD_TAG))
+    no = g.g.add_return_node()
+    g.at(no, g.x, 500)
+    for miss in misses:
+        link(miss, inp(no, "execute"))
+    feed(no, "Pad", False)
+
+
+def pad_text(g, keyboard, pad):
+    """The prompt words for the last input device (#2816): `pad` while PadActive, else `keyboard`."""
+    return select_string(g, g.pure(class_path(HUD) + ":PadActive", result="Pad"), pad, keyboard)
+
+
 def measure_hud(wbp, tree):
     """Track two native surface hits and project their marks onto the HUD."""
     label = tree.label("MeasureLabel", "Root", "", size=16, color=WHITE, bold=True, box=True)
@@ -926,11 +951,23 @@ def measure_hud(wbp, tree):
     actors = BP.get_array_type(BP.get_object_reference_type(u.Actor.static_class()))
     variables(wbp, {"MeasureIgnored": actors, "MeasureActive": BOOL, "MeasurePoints": INT, "MeasureFirst": vector, "MeasureSecond": vector,
                     "MeasureMetres": REAL})
+    # UpdateMeasureLabel(): the readout for the points so far, with the keys of the last input device (#2816: the pad
+    # picks with RT and ends with the D-pad's right, build_ui input_assets)
+    g, _, _ = function(wbp, "UpdateMeasureLabel")
+    g.branch(g.get("MeasureActive"))
+    points = g.get("MeasurePoints")
+    first = pad_text(g, "Klicka på första mätpunkten", "Tryck RT på första mätpunkten")
+    second = pad_text(g, "Klicka på andra mätpunkten", "Tryck RT på andra mätpunkten")
+    metres = concat(g, number_text(g, g.get("MeasureMetres"), 2), " m")
+    lead = select_string(g, g.pure("KismetMathLibrary:EqualEqual_IntInt", A=points, B=1), second,
+                         select_string(g, g.pure("KismetMathLibrary:GreaterEqual_IntInt", A=points, B=2), metres, first))
+    set_label(g, "MeasureLabel", concat(g, lead, pad_text(g, " · Q avslutar", " · Styrkors höger avslutar")))
+
     g, p, _ = function(wbp, "SetMeasureMode", [("Active", BOOL)])
     g.set("MeasureActive", p["Active"])
     g.set("MeasurePoints", 0)
     g.set("MeasureMetres", "0.0")
-    set_label(g, "MeasureLabel", "Klicka på första mätpunkten · Q avslutar")
+    g.run(class_path(HUD) + ":UpdateMeasureLabel")
     visibility(g, g.get("MeasureLabel"), p["Active"])
     for name in (*markers, "MeasureLine"):
         g.run("/Script/UMG.Widget:SetVisibility", target=g.get(name), InVisibility="Collapsed")
@@ -966,13 +1003,13 @@ def measure_hud(wbp, tree):
     delta = g.pure("KismetMathLibrary:Subtract_VectorVector", A=g.get("MeasureSecond"), B=g.get("MeasureFirst"))
     g.set("MeasureMetres", g.pure("KismetMathLibrary:Divide_DoubleDouble",
                                   A=g.pure("KismetMathLibrary:VSize", A=delta), B="100.0"))
-    set_label(g, "MeasureLabel", concat(g, number_text(g, g.get("MeasureMetres"), 2), " m · Q avslutar"))
+    g.run(class_path(HUD) + ":UpdateMeasureLabel")
     side = Graph(g.g, first)
     side.x, side.y = g.x, 600
     side.set("MeasureFirst", surface)
     side.set("MeasurePoints", 1)
     side.set("MeasureMetres", "0.0")
-    set_label(side, "MeasureLabel", "Klicka på andra mätpunkten · Q avslutar")
+    side.run(class_path(HUD) + ":UpdateMeasureLabel")
 
     g, _, _ = function(wbp, "PickMeasurePoint")
     g.branch(g.get("MeasureActive"))
@@ -1307,9 +1344,11 @@ def hud(values, maps):
     background.set_brush_color(linear((0.01, 0.02, 0.03, 0.8)))
     background.set_padding(u.Margin(12, 6, 12, 6))
     prompt.set_visibility(u.SlateVisibility.COLLAPSED)
-    tree.label("UsePromptText", "UsePromptBackground", "E · Använd", size=16, color=WHITE, bold=True)
+    # #2816: the words sit in an InvalidationBox (UsePromptLabel) so UpdateUsePrompt can name the pad's X instead of E
+    tree.label("UsePromptLabel", "UsePromptBackground", "E · Använd", size=16, color=WHITE, bold=True, box=True)
 
     minimap_widget(tree, values, maps)
+    pad_active(wbp)
     measure_hud(wbp, tree)
     aim_dot = tree.add(u.Image, "AimDot", "Root")
     canvas_slot(aim_dot, (0.5, 0.5, 0.5, 0.5), (0.5, 0.5), size=(8, 8))
@@ -1395,6 +1434,7 @@ def hud(values, maps):
     checked, no_hit = interaction_target(g.g, g.exec, u.load_class(None, DOOR), player)
     g.exec = out(checked, "then")
     g.x = 2150
+    set_label(g, "UsePromptLabel", pad_text(g, "E · Använd", "X · Använd"))  # #2816: the pad's X is the use key
     g.run(me + ":SetUsePrompt", Show=True)
     hide = Graph(g.g, unavailable)
     hide.x, hide.y = 2150, 440
@@ -1422,6 +1462,7 @@ def hud(values, maps):
     ev.run(me + ":UpdateUsePrompt", Delta=out(tick, "InDeltaTime"))
     ev.run(me + ":UpdateMinimap", Delta=out(tick, "InDeltaTime"))
     ev.run(me + ":UpdateMeasureMarks")
+    ev.run(me + ":UpdateMeasureLabel")  # #2816: follows a switch between the pad and the keyboard while measuring
     compiled(wbp)
     default = u.get_default_object(wbp.generated_class())
     default.set_editor_property("PlanNorth", values["planNorth"])

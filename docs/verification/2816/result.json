@@ -1,0 +1,30 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "startTagged": false,
+ "use": {
+  "visible": true,
+  "keyboard": "E · Använd",
+  "taggedAfterPad": true,
+  "pad": "X · Använd",
+  "padStill": "X · Använd",
+  "taggedAfterKeyboard": false,
+  "keyboardAgain": "E · Använd"
+ },
+ "repair": {
+  "phase": 2,
+  "pad": "Håll X för att laga · 0%",
+  "keyboard": "Håll E för att laga · 0%",
+  "padAgain": "Håll X för att laga · 0%"
+ },
+ "measure": {
+  "active": true,
+  "padFirst": "Tryck RT på första mätpunkten · Styrkors höger avslutar",
+  "padSecond": "Tryck RT på andra mätpunkten · Styrkors höger avslutar",
+  "keyboardSecond": "Klicka på andra mätpunkten · Q avslutar",
+  "keyboardDone": "1,32 m · Q avslutar",
+  "padDone": "1,32 m · Styrkors höger avslutar",
+  "points": 2,
+  "activeAfterQ": false
+ },
+ "problems": []
+}
