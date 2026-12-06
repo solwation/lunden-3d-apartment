@@ -325,7 +325,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(COLORS.sky); // replaced by the day-cycle sky
 scene.fog = new THREE.Fog(COLORS.sky, SITE.south.view.fogNear, SITE.south.view.fogFar);
 
-const camera = new THREE.PerspectiveCamera(72, 1, 0.05, SITE.south.view.cameraFar);
+const camera = new THREE.PerspectiveCamera(PLAYER.fov, 1, 0.05, SITE.south.view.cameraFar);
 camera.rotation.order = 'YXZ';
 // Safe during construction, before the warm-up and phone-cover policy exist.
 let deferViewportResize = () => false;
@@ -3954,7 +3954,7 @@ function step(dt) {
   if (binoculars.zoomed && (heldItem() !== binoculars || !overlay.hidden || fall.active || player.riding || reading || statsOpen)) binoculars.setZoom(false);
   if (heldItem()?.firing && heldItem().isSprayCan && (!overlay.hidden || fall.active || player.riding || reading || statsOpen)) heldItem().trigger(false); // #1707: no spraying from the menu, a fall or the saddle
   graffitiSync.tick(dt); graffiti.update(dt);
-  const fov = binoculars.fov(72 + TURBO.fov * turbo.k);
+  const fov = binoculars.fov(PLAYER.fov + TURBO.fov * turbo.k);
   if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
   updateCameraNear();
   const clipsNear = laptops.some((l) => l.on && l.screen.getWorldPosition(tmpV).distanceTo(camera.position) < LAPTOP.near); // Tilly's clips playing near (#283)

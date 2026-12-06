@@ -20,6 +20,7 @@ import unreal as u
 
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0, str(PROJECT.parents[1] / "tools/unreal-engine/tests"))
+import player_view  # noqa: E402  #2620: the player camera's FOV is vertical
 import save_isolation  # noqa: E402
 import viewport_capture  # noqa: E402
 
@@ -39,6 +40,7 @@ if not u.EditorLoadingAndSavingUtils.load_map(MAP):
 template = u.get_editor_subsystem(u.EditorActorSubsystem).spawn_actor_from_class(u.CameraActor, u.Vector(0, 0, 100))
 template.root_component.set_mobility(u.ComponentMobility.MOVABLE)
 template.tags = [u.Name("sign-pictures-camera")]
+player_view.keep_horizontal(template.camera_component)  # FOV above is horizontal
 saved_slot = save_isolation.isolate()
 
 

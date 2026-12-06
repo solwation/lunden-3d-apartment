@@ -828,6 +828,22 @@ checks pointer-locked mouse input against the export at both stops and when turn
 and both camera defaults. After rebuilding the Player assets, run `test_player` for both mouse stops, `test_save`
 for an older out-of-range facing and `test_player_world` for the sofa, bed and standing view.
 
+**Field of view (#2620).** The web's `PerspectiveCamera` has `PLAYER.fov` (72°) as its *vertical* angle and keeps it
+when the window's shape changes (about 105° horizontal at 16:9). The export carries it as `spawn.player.fov`.
+Unreal's FOV is always a horizontal angle at the camera's own aspect ratio, and the engine default
+(`AspectRatio_MaintainXFOV`, 90° on `PlayerCameraManager`) made things look bigger and closer. Now
+`Config/DefaultEngine.ini` sets `[/Script/Engine.LocalPlayer] AspectRatioAxisConstraint=AspectRatio_MaintainYFOV`,
+under which the engine keeps the vertical angle `tan(v/2) = tan(FOV/2) / AspectRatio` for every viewport, and
+`build_player.py` (`python/view_fov.py`) writes `DefaultAspectRatio` 16:9 and `DefaultFOV` = the horizontal angle of
+72° vertical at 16:9 (104.5°) into `BP_LundenCameraManager`. 16:9, ultrawide and 4:3 all show the web's 72° vertical.
+The builder's `--check` refuses camera defaults or a LocalPlayer constraint that differ. `GetFOVAngle()` is therefore
+the horizontal angle for a 16:9 picture only. A `SceneCaptureComponent2D` takes the horizontal angle at its own
+target's shape: the mirror converts with the viewport's width/height, and tests that capture the player's view use
+`tools/unreal-engine/tests/player_view.py` (`capture_fov`). Test `CameraActor`s that set a horizontal
+`field_of_view` call `player_view.keep_horizontal` (a per-camera MaintainXFOV override, their old behaviour).
+`test_view_fov` (PIE, `-WithRhi`) deprojects/projects points at known angles on the real viewport. The web's turbo
+widening (`TURBO.fov`) and the binoculars' zoom are not ported; neither version has a field-of-view setting.
+
 **Fall damage** (`src/player.js` landing, `src/falldamage.js`, `src/combat.js` `fall`). A fall starts when the
 character enters Falling (take-off of a jump, or the ledge it walked off) and its drop is that capsule height minus
 the landing height. Unreal only falls in free drops, since stairs and steps up to 45 cm stay in Walking, so the web's
@@ -2488,7 +2504,8 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   a plane the size of the glass gets `M_LundenMirror` (unlit; the render target at the screen position, mirrored left to
   right) and a `SceneCaptureComponent2D` (half the viewport, clip plane at the glass). Every frame, after the camera
   (`TG_PostUpdateWork`), the player's figure stands at the player's feet with the control yaw and walking speed, and the
-  capture takes the player's camera reflected in the glass (same field of view); it renders only while the glass was on
+  capture takes the player's camera reflected in the glass (the same view, converted to the capture's horizontal angle,
+  #2620); it renders only while the glass was on
   screen in the last 0.25 s. **Cost:** one extra scene render at half resolution while the mirror is seen, and
   `r.AllowGlobalClipPlane=True` (#2291's own commented section in `DefaultEngine.ini`), which adds the clip-plane test
   to every base-pass vertex shader; without it the wall behind the glass would hide the reflection.

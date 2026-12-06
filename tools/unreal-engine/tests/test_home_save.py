@@ -13,6 +13,7 @@ import unreal as u
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 TESTS = PROJECT.parents[1] / "tools/unreal-engine/tests"
 sys.path.insert(0, str(TESTS))
+import player_view  # noqa: E402  #2620: the player camera's FOV is vertical
 import save_isolation  # noqa: E402
 
 SAVE = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
@@ -66,7 +67,7 @@ def picture(game, pawn, camera, label):
     component = actor.capture_component2d
     component.set_editor_properties({"texture_target": target, "capture_source": u.SceneCaptureSource.SCS_FINAL_COLOR_LDR,
                                      "hidden_actors": [pawn, *pawn.get_attached_actors(True, True)],
-                                     "fov_angle": camera.get_fov_angle(), "always_persist_rendering_state": True,
+                                     "fov_angle": player_view.capture_fov(camera, target), "always_persist_rendering_state": True,
                                      "override_custom_near_clipping_plane": True, "custom_near_clipping_plane": 28.0})
     u.AutomationLibrary.finish_loading_before_screenshot()
     for _ in range(8):

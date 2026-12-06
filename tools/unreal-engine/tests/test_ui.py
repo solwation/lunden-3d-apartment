@@ -44,6 +44,7 @@ import unreal as u
 sys.path.insert(0, str(Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).parents[1]
                        / "tools/unreal-engine/tests"))
 import save_isolation  # noqa: E402  #2311: start without the player's save file
+import player_view  # noqa: E402  #2620: the player camera's FOV is vertical
 
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 REPO = PROJECT.parents[1]
@@ -104,6 +105,7 @@ actors.spawn_actor_from_class(u.PlayerStart, u.Vector(0, 0, 100))
 prompt_camera = actors.spawn_actor_from_class(u.CameraActor, u.Vector(0, 800, 150))
 prompt_camera.root_component.set_mobility(u.ComponentMobility.MOVABLE)
 prompt_camera.tags = ["ui-prompt-camera"]
+player_view.keep_horizontal(prompt_camera.camera_component)  # its 90 degrees stay horizontal
 hinge_class = u.load_class(None, "/Game/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor.BP_LundenSwingDoor_C")
 hinge = actors.spawn_actor_from_class(hinge_class, u.Vector(150, 800, 150))
 hinge.tags = ["ui-prompt-target"]

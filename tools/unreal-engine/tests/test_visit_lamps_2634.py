@@ -18,6 +18,7 @@ PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0, str(PROJECT.parents[1] / "tools/unreal-engine/tests"))
 import save_isolation  # noqa: E402
 import viewport_capture  # noqa: E402
+import player_view  # noqa: E402  #2620: the player camera's FOV is vertical
 
 OUT = PROJECT / "Saved/VisitLamps2634"
 MAP = "/Game/Lunden/Maps/L_Lunden"
@@ -131,7 +132,7 @@ def run():
                 yield from wait(0.2)
                 size = viewport_capture.verify(image, expected)
                 report["views"][label] = {"eye": xyz(at), "yaw": rot.yaw, "pitch": rot.pitch,
-                                          "horizontalFov": camera.get_fov_angle(), "size": list(size), "hour": hour,
+                                          "horizontalFov": player_view.horizontal_fov(camera, *size[:2]), "size": list(size), "hour": hour,
                                           "lampsOn": [lid for lid, lamp in visit.items() if lamp.get_editor_property("IsOn")]}
                 u.log("LUNDEN_VISIT_LAMPS_2634 " + label + " " + json.dumps(report["views"][label]))
         report["passed"] = True

@@ -12,6 +12,7 @@ import unreal as u
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 TOOLS = PROJECT.parents[1] / 'tools/unreal-engine'
 sys.path[:0] = [str(TOOLS / name) for name in ('python', 'tests')]
+import player_view  # noqa: E402  #2620: the player camera's FOV is vertical
 
 import build_indoor_halos as halo
 import indoor_halos
@@ -52,6 +53,7 @@ def indoor_halo_game():
         template.camera_component.set_field_of_view(FOV)
         template.camera_component.set_editor_property('constrain_aspect_ratio', False)
         template.tags = [u.Name(TAG_CAMERA)]
+        player_view.keep_horizontal(template.camera_component)  # FOV above is horizontal
         panel = actors.spawn_actor_from_class(u.StaticMeshActor, NOWHERE, ROTATION)
         panel.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
         panel.static_mesh_component.set_static_mesh(u.load_asset('/Engine/BasicShapes/Cube.Cube'))

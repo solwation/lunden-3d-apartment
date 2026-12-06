@@ -43,6 +43,8 @@ def setup(actors):
     capture_actor.capture_component2d.set_editor_property("capture_on_movement", False)
     view = actors.spawn_actor_from_class(u.CameraActor, u.Vector(0, 0, 0))
     view.tags = [u.Name(VIEW_TAG)]
+    view.camera_component.set_editor_property("override_aspect_ratio_axis_constraint", True)  # #2620: keep this horizontal FOV horizontal
+    view.camera_component.set_editor_property("aspect_ratio_axis_constraint", u.AspectRatioAxisConstraint.ASPECT_RATIO_MAINTAIN_XFOV)
 
 
 def verified_figures(game, expected):

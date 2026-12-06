@@ -6,7 +6,9 @@ Assets (one owner, #2284):
   Player/BP_LundenPlayer            Character: walk, sprint, crouch, jump, mouse look, fall damage
   Player/BP_LundenPlayerController  PlayerController (the pilot's door controller: E / left mouse use a pilot door
                                     until #2285 hooks its own door use in through player-extensions.json)
-  Player/BP_LundenCameraManager     PlayerCameraManager: standing view pitch limits from spawn.player.pitchLimit
+  Player/BP_LundenCameraManager     PlayerCameraManager: standing view pitch limits from spawn.player.pitchLimit and the
+                                    web's vertical field of view (#2620, spawn.player.fov as DefaultFOV/DefaultAspectRatio,
+                                    view_fov.py; DefaultEngine.ini LocalPlayer AspectRatio_MaintainYFOV keeps it vertical)
   Player/BP_LundenGameMode          GameMode: the pawn and controller above
   Player/Input/IMC_LundenPlayer, Player/Input/IA_Lunden*   Enhanced Input mapping and actions
   Player/BPC_LundenStepSurface, Player/BPC_LundenRest      #2300 components (player_parts.py), on the character through
@@ -37,6 +39,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).parent))
 from player_pitch import pitch_limit_rad  # noqa: E402
+import view_fov  # noqa: E402  #2620
 import player_parts  # noqa: E402  #2300: the step surface sensor and rest components, the sprint and death functions
 
 REPO = Path(__file__).resolve().parents[3]
@@ -99,7 +102,8 @@ def player_values(measurements):
     """Export values (web metres, m/s, rad) as Unreal centimetres, cm/s and degrees."""
     spawn = measurements["spawn"]
     p, f = spawn["player"], spawn["fall"]
-    for key in ("eye", "crouchEye", "radius", "walk", "run", "runOutdoor", "stepUp", "headroom", "jump", "crouchSpeed", "mouseSens"):
+    for key in ("eye", "crouchEye", "radius", "walk", "run", "runOutdoor", "stepUp", "headroom", "jump", "crouchSpeed", "mouseSens",
+                "fov"):
         if p.get(key) is None:
             raise RuntimeError(f"measurements.json spawn.player.{key} is missing: re-export with this commit")
     for key in ("surface", "rest", "respawn"):
@@ -118,6 +122,8 @@ def player_values(measurements):
     crouched_half = 50 * (p["crouchEye"] + p["headroom"] - p["eye"])
     return {
         "pitch_limit": pitch_limit,
+        # #2620: the web's camera.fov (vertical degrees) as Unreal's horizontal FOV at view_fov.ASPECT (MaintainYFOV)
+        "fov": view_fov.horizontal(float(p["fov"])), "aspect": view_fov.ASPECT,
         "radius": 100 * p["radius"], "half_height": half, "crouched_half_height": crouched_half,
         "base_eye_height": 100 * p["eye"] - half - FLOOR_CLEARANCE,
         "crouched_eye_height": 100 * p["crouchEye"] - crouched_half - FLOOR_CLEARANCE,
@@ -282,13 +288,13 @@ def input_assets():
     return actions, mapping
 
 
-def configure_camera(controller, limit):
+def configure_camera(controller, limit, fov, aspect):
     exists = ASSETS.does_asset_exist(CAMERA_MANAGER)
     camera = ASSETS.load_asset(CAMERA_MANAGER) if exists else new_blueprint(CAMERA_MANAGER, u.PlayerCameraManager)
     if not exists:
         BP.compile_blueprint(camera)
     default = u.get_default_object(camera.generated_class())
-    bounds = {"view_pitch_min": -limit, "view_pitch_max": limit}
+    bounds = {"view_pitch_min": -limit, "view_pitch_max": limit, "default_fov": fov, "default_aspect_ratio": aspect}
     if not exists or any(not math.isclose(default.get_editor_property(k), v, abs_tol=1e-5) for k, v in bounds.items()):
         for key, value in bounds.items():
             default.set_editor_property(key, value)
@@ -658,8 +664,28 @@ def check_input_settings():
             raise RuntimeError(f"DefaultInput.ini AxisConfig {key} must have Sensitivity=1 and bInvert=False (#2294)")
 
 
+def check_view_settings():
+    """#2620: the web's PerspectiveCamera keeps its vertical field of view when the window's aspect ratio changes, so
+    Unreal's LocalPlayer must hold the Y FOV (the engine default AspectRatio_MaintainXFOV widens the picture with
+    the height instead); view_fov.py turns the web's angle into the camera manager's defaults. The setting is
+    config-only (not visible to Python), so the check reads the project's DefaultEngine.ini; test_view_fov proves it in
+    play."""
+    ini = (REPO / "unreal/Lunden/Config/DefaultEngine.ini").read_text(encoding="utf-8")
+    section, constraint = None, None
+    for line in ini.splitlines():
+        line = line.strip()
+        if line.startswith("["):
+            section = line
+        elif section == "[/Script/Engine.LocalPlayer]" and line.startswith("AspectRatioAxisConstraint="):
+            constraint = line.split("=", 1)[1].strip()
+    if constraint != "AspectRatio_MaintainYFOV":
+        raise RuntimeError(f"LocalPlayer AspectRatioAxisConstraint is {constraint}: unreal/Lunden/Config/DefaultEngine.ini "
+                           "[/Script/Engine.LocalPlayer] must set AspectRatio_MaintainYFOV (#2620)")
+
+
 def check_defaults(values):
     check_input_settings()
+    check_view_settings()
     cls = u.load_class(None, CHARACTER + ".BP_LundenPlayer_C")
     default = u.get_default_object(cls)
     got = {name: default.get_editor_property(name) for name in values["vars"]}
@@ -678,10 +704,12 @@ def check_defaults(values):
     if not manager_class or manager_class != u.load_class(None, CAMERA_MANAGER + ".BP_LundenCameraManager_C"):
         raise RuntimeError("BP_LundenPlayerController does not use BP_LundenCameraManager")
     camera = u.get_default_object(manager_class)
-    for key, want_limit in (("view_pitch_min", -values["pitch_limit"]), ("view_pitch_max", values["pitch_limit"])):
+    for key, want_limit, source in (("view_pitch_min", -values["pitch_limit"], "pitchLimit"),
+                                    ("view_pitch_max", values["pitch_limit"], "pitchLimit"), ("default_fov", values["fov"], "fov"),
+                                    ("default_aspect_ratio", values["aspect"], "fov (view_fov.ASPECT)")):
         got_limit = camera.get_editor_property(key)
         if not math.isclose(got_limit, want_limit, abs_tol=1e-4):
-            raise RuntimeError(f"BP_LundenCameraManager.{key} is {got_limit} deg, expected {want_limit} from spawn.player.pitchLimit")
+            raise RuntimeError(f"BP_LundenCameraManager.{key} is {got_limit} deg, expected {want_limit} from spawn.player.{source}")
     mode = u.get_default_object(u.load_class(None, GAME_MODE + ".BP_LundenGameMode_C"))
     if (mode.get_editor_property("default_pawn_class") != cls or mode.get_editor_property("player_controller_class")
             != u.load_class(None, CONTROLLER + ".BP_LundenPlayerController_C")):
@@ -755,7 +783,7 @@ def main(argv):
     character_defaults(char, values)
     extensions(char, "character", rows)
     extensions(controller, "controller", rows)
-    configure_camera(controller, values["pitch_limit"])
+    configure_camera(controller, values["pitch_limit"], values["fov"], values["aspect"])
     save(controller)
     mode = ASSETS.load_asset(GAME_MODE) if ASSETS.does_asset_exist(GAME_MODE) else new_blueprint(GAME_MODE, u.GameModeBase)
     BP.compile_blueprint(mode)

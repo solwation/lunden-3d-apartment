@@ -25,6 +25,7 @@ PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 TESTS = PROJECT.parents[1] / "tools/unreal-engine/tests"
 sys.path.insert(0, str(TESTS))
 import save_isolation  # noqa: E402
+import player_view  # noqa: E402  #2620: the player camera's FOV is vertical
 import viewport_capture  # noqa: E402
 
 u.AutomationScheduler.set_latent_command_timeout(900)
@@ -42,6 +43,7 @@ if not u.EditorLoadingAndSavingUtils.load_map(MAP):
 template = u.get_editor_subsystem(u.EditorActorSubsystem).spawn_actor_from_class(u.CameraActor, u.Vector(0, 0, 100))
 template.root_component.set_mobility(u.ComponentMobility.MOVABLE)
 template.tags = [u.Name("coverings-camera")]
+player_view.keep_horizontal(template.camera_component)  # hfov below is horizontal
 saved_slot = save_isolation.isolate()
 
 

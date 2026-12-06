@@ -38,6 +38,8 @@ def main(scene_path, view, *flags):
     comp = camera.camera_component
     comp.set_editor_property("field_of_view", scene["horizontalFov"])
     comp.set_editor_property("constrain_aspect_ratio", False)
+    comp.set_editor_property("override_aspect_ratio_axis_constraint", True)  # #2620: keep this horizontal FOV horizontal
+    comp.set_editor_property("aspect_ratio_axis_constraint", u.AspectRatioAxisConstraint.ASPECT_RATIO_MAINTAIN_XFOV)
     camera.set_editor_property("auto_activate_for_player", u.AutoReceiveInput.PLAYER0)
     start = spawner.spawn_actor_from_class(u.PlayerStart, u.Vector(*cam["xyz"]))
     settings = world.get_world_settings() if hasattr(world, "get_world_settings") else \

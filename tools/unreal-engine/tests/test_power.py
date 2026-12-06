@@ -10,6 +10,7 @@ import unreal as u
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 REPO = PROJECT.parents[1]
 sys.path.insert(0, str(REPO / "tools/unreal-engine/tests"))
+import player_view  # noqa: E402  #2620: the player camera's FOV is vertical
 import save_isolation  # noqa: E402
 
 MAP = "/Game/Lunden/Maps/L_Lunden"
@@ -52,7 +53,7 @@ def camera_capture(game, camera, name):
     target.set_editor_property("target_gamma", 2.2)
     comp.set_editor_property("texture_target", target)
     comp.set_editor_property("capture_source", u.SceneCaptureSource.SCS_FINAL_COLOR_LDR)
-    comp.set_editor_property("fov_angle", camera.get_fov_angle())
+    comp.set_editor_property("fov_angle", player_view.capture_fov(camera, target))
     comp.set_editor_property("always_persist_rendering_state", True)
     flags = comp.get_editor_property("show_flag_settings")
     flags.append(u.EngineShowFlagsSetting(show_flag_name="SeparateTranslucency", enabled=True))

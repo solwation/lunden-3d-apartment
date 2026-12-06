@@ -38,6 +38,9 @@ import sys
 
 import unreal as u
 
+sys.path.insert(0, str(Path(__file__).parent))
+import view_fov  # noqa: E402  #2620: the player camera's aspect ratio (the mirror's angle)
+
 LOOKS = "/Game/Lunden/Avatar/Looks"
 COMPONENT = LOOKS + "/BPC_LundenLook"
 COMPONENT_CLASS = COMPONENT + ".BPC_LundenLook_C"
@@ -1260,7 +1263,16 @@ def build_mirror(looks):
     up = reflect(fn.f(M + "GetUpVector", InRot=rot), False)
     fn.exec_call("SceneComponent:K2_SetWorldLocationAndRotation", self_=fn.get("Capture"), NewLocation=where,
                  NewRotation=fn.f(M + "MakeRotFromXZ", X=forward, Z=up), bSweep=False, bTeleport=True)
-    other_set(fn, fn.get("Capture"), "FOVAngle", "/Script/Engine.SceneCaptureComponent2D", fn.f("PlayerCameraManager:GetFOVAngle", self_=cam))
+    # #2620: the player's view keeps its vertical angle (LocalPlayer AspectRatio_MaintainYFOV): GetFOVAngle is the
+    # horizontal angle at view_fov.ASPECT, not at this viewport's shape. A scene capture's FOVAngle is horizontal at its
+    # target's shape, and the glass samples the capture at screen positions, so it takes the screen's horizontal angle.
+    view = fn.f("/Script/UMG.WidgetLayoutLibrary:GetViewportSize")
+    aspect = fn.f(M + "Divide_DoubleDouble", A=fn.f(M + "BreakVector2D", pin="X", InVec=view),
+                  B=fn.f(M + "Multiply_DoubleDouble", A=fn.f(M + "FMax", A=fn.f(M + "BreakVector2D", pin="Y", InVec=view), B=1.0),
+                         B=view_fov.ASPECT))
+    half_tan = fn.f(M + "DegTan", A=fn.f(M + "Multiply_DoubleDouble", A=fn.f("PlayerCameraManager:GetFOVAngle", self_=cam), B=0.5))
+    horizontal = fn.f(M + "Multiply_DoubleDouble", A=fn.f(M + "DegAtan", A=fn.f(M + "Multiply_DoubleDouble", A=half_tan, B=aspect)), B=2.0)
+    other_set(fn, fn.get("Capture"), "FOVAngle", "/Script/Engine.SceneCaptureComponent2D", horizontal)
     seen, _ = fn.branch(fn.f("PrimitiveComponent:WasRecentlyRendered", self_=fn.get("Glass"), Tolerance=0.25))
     fn.cur = seen  # only while the glass is on screen: one extra scene render
     fn.exec_call("SceneCaptureComponent2D:CaptureScene", self_=fn.get("Capture"))

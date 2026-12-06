@@ -14,6 +14,7 @@ import unreal as u
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0, str(PROJECT.parents[1] / 'tools/unreal-engine/tests'))
 import viewport_capture
+import player_view  # noqa: E402  #2620: the player camera's FOV is vertical
 OUT = Path(os.environ.get('LUNDEN_VIEWPORT_FIXTURE_OUTPUT', str(PROJECT / 'Saved/Automation' / ('viewport-' + uuid.uuid4().hex))))
 OUT.mkdir(parents=True, exist_ok=False)
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
@@ -32,6 +33,7 @@ actors.spawn_actor_from_class(u.PlayerStart, u.Vector(350, 350, 200))
 camera = actors.spawn_actor_from_class(u.CameraActor, u.Vector(450, 400, 300),
     u.MathLibrary.find_look_at_rotation(u.Vector(450, 400, 300), u.Vector(0, 0, 70)))
 camera.tags = [u.Name('resolution-camera')]
+player_view.keep_horizontal(camera.camera_component)  # its 90 degrees stay horizontal
 u.AutomationScheduler.set_latent_command_timeout(450)
 
 @u.AutomationScheduler.add_latent_command

@@ -21,6 +21,7 @@ import unreal as u
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 REPO = PROJECT.parents[1]
 sys.path.insert(0, str(REPO / "tools/unreal-engine/tests"))
+import player_view  # noqa: E402  #2620: the player camera's FOV is vertical
 import save_isolation  # noqa: E402
 
 AVATAR = "/Game/Lunden/Avatar/Rig/BP_LundenAvatar.BP_LundenAvatar_C"
@@ -152,7 +153,7 @@ def capture():
         rt = u.RenderingLibrary.create_render_target2d(game, mrt.size_x * 2, mrt.size_y * 2, u.TextureRenderTargetFormat.RTF_RGBA8_SRGB)
         comp.set_editor_property("texture_target", rt)
         comp.set_editor_property("capture_source", u.SceneCaptureSource.SCS_FINAL_TONE_CURVE_HDR)
-        comp.set_editor_property("fov_angle", cam.get_fov_angle())
+        comp.set_editor_property("fov_angle", player_view.capture_fov(cam, rt))
         comp.set_editor_property("capture_every_frame", False)
         comp.set_editor_property("hidden_actors", [mine_])
         u.AutomationLibrary.finish_loading_before_screenshot()

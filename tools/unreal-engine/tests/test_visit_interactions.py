@@ -13,6 +13,7 @@ import unreal as u
 
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0, str(PROJECT.parents[1] / "tools/unreal-engine/tests"))
+import player_view  # noqa: E402  #2620: the player camera's FOV is vertical
 import save_isolation  # noqa: E402
 
 OUT = PROJECT / "Saved/VisitInteractions2602"
@@ -55,7 +56,7 @@ def capture(world, pawn, label):
     component = actor.capture_component2d
     for field, value in {
         "texture_target": target, "capture_source": u.SceneCaptureSource.SCS_FINAL_COLOR_LDR,
-        "fov_angle": camera.get_fov_angle(), "always_persist_rendering_state": True,
+        "fov_angle": player_view.capture_fov(camera, target), "always_persist_rendering_state": True,
         "override_custom_near_clipping_plane": True, "custom_near_clipping_plane": 28.0,
         "hidden_actors": [actor, pawn, *pawn.get_attached_actors(True, True)],
     }.items():
@@ -66,7 +67,7 @@ def capture(world, pawn, label):
     u.RenderingLibrary.export_render_target(world, target, str(OUT), label + ".png")
     if not (OUT / (label + ".png")).is_file():
         raise RuntimeError("The rendered screenshot was not written: " + label)
-    return {"eye": xyz(at), "yaw": angle.yaw, "pitch": angle.pitch, "horizontalFov": camera.get_fov_angle()}
+    return {"eye": xyz(at), "yaw": angle.yaw, "pitch": angle.pitch, "horizontalFov": player_view.capture_fov(camera, target)}
 
 
 def opener(rows, mode, centre):

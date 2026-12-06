@@ -9,6 +9,7 @@ import unreal as u
 
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0, str(PROJECT.parents[1] / "tools/unreal-engine/tests"))
+import player_view  # noqa: E402  #2620: the player camera's FOV is vertical
 import save_isolation
 import viewport_capture
 
@@ -117,9 +118,10 @@ def courtyard_cat():
             while not path.is_file() or path.stat().st_size < 32:
                 yield from wait()
             view = camera.get_camera_rotation()
-            result["shots"][name] = {"size": viewport_capture.verify(path, expected),
+            size = viewport_capture.verify(path, expected)
+            result["shots"][name] = {"size": size,
                                      "eyeCm": xyz(camera.get_camera_location()), "yaw": view.yaw, "pitch": view.pitch,
-                                     "horizontalFov": camera.get_fov_angle(), "catCm": xyz(cat.get_actor_location()),
+                                     "horizontalFov": player_view.horizontal_fov(camera, *size[:2]), "catCm": xyz(cat.get_actor_location()),
                                      "catYaw": cat.get_actor_rotation().yaw}
 
         walk_view = u.Vector(-30, 190, 0)

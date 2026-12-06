@@ -38,6 +38,7 @@ import unreal as u
 sys.path.insert(0, str(Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).parents[1]
                        / "tools/unreal-engine/tests"))
 import save_isolation  # noqa: E402  #2311: start without the player's save file
+import player_view  # noqa: E402  #2620: the player camera's FOV is vertical
 
 MAP = "/Game/Lunden/Maps/L_Lunden"  # the composed world: L1007 via Level_l1007_interaction, lamps via Level_lighting
 DOOR = "/Game/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor.BP_LundenSwingDoor_C"
@@ -57,6 +58,7 @@ world.get_world_settings().set_editor_property("default_game_mode", mode)
 cam = u.get_editor_subsystem(u.EditorActorSubsystem).spawn_actor_from_class(u.CameraActor, u.Vector(130.665, -100, 110))
 cam.root_component.set_mobility(u.ComponentMobility.MOVABLE)
 cam.tags = [u.Name("interaction-test-camera")]
+player_view.keep_horizontal(cam.camera_component)  # its 90 degrees stay horizontal
 listener_class = u.load_class(None, LISTENER)
 if not listener_class:
     raise RuntimeError(LISTENER + " is missing: run build_interaction.py (#2312)")
