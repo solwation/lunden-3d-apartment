@@ -29,6 +29,14 @@ hour ≥ 12), or pins it at ForceFrost when that is 0…1 (the web's &frost=, te
 eases over FROST.ease seconds (Delta ≤ 0 or a forced value snaps) and writes MPC_LundenVegetation's FrostCover (0 below
 0.003) for the frost step of the grass and roof materials.
 
+Simulated wind (#2612): ApplyWind (every tick, also without the launcher) gives the sky windsim.js simWind for its date and
+hour whenever the real weather has no wind for it (no table, no row, an hour without wind, or the player's own weather):
+python/wind_sim.py transcribes simWind into pure functions (SimWind and its mulberry32, calendar and blend helpers), with
+the sky's Rain / Snow (what falls) and Storm as the web's forced or drawn weather hands them in. The foliage, the clouds,
+the wind sound and later readers (the window coverings, #2752) all follow the sky's WindSpeed / WindFromDeg. A wind set
+on the sky by someone else (a test, a capture) since the last write hands the wind over for the rest of the visit, as
+WindManual does when set on the actor.
+
 Fallback: without the argument, the file, a row for the hour or a well-formed row nothing is written and the sky keeps its
 own (manual) weather; an hour without data after real hours resets the sky to clear once. A manual toggle on the sky
 (ToggleRain/Snow/Hail/Storm: the sky's values no longer what this actor wrote) hands the weather back to the player for
@@ -45,6 +53,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
 import snow_cover
 import frost_cover
+import wind_sim
 from build_network import join, replace
 from build_network_peers import split
 
@@ -59,10 +68,11 @@ ACTOR_TAG = "weather:real"
 S, K, T, M = "KismetStringLibrary:", "KismetSystemLibrary:", "KismetStringTableLibrary:", "KismetMathLibrary:"
 ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
 AUDIO = "/Game/Lunden/Audio/BPC_LundenAudio"
-FUNCTIONS = ("ReadTable", "AttachSky", "Evaluate", "ApplyWeather", "UpdateSnow", "FrostTarget", "UpdateFrost")
+FUNCTIONS = ("ReadTable", "AttachSky", "Evaluate", "ApplyWeather", "UpdateSnow", "FrostTarget", "UpdateFrost", "ApplyWind") + wind_sim.NAMES
 FIELDS = 16            # WeatherBridge.Row: A temp rain kind storm overcast, B temp rain kind storm overcast, hasWind, A x z, B x z, cover
 SNOW = snow_cover.PARAMS
 FROST = frost_cover.PARAMS
+WIND_RECOMPUTE = 1 / 360  # h: SimWind again after 10 s of game clock (the wind moves ~1e-3 m/s in that time; our pick)
 TABLE_SECONDS = 60.0   # the launcher rewrites the table at most every 5 minutes (WeatherBridge.Refresh)
 
 
@@ -183,13 +193,60 @@ def apply_weather(bp, sky_class):
         g.set(name, source, SKY, sky)
     g.set("Real", True)
     g.branch(g.get("HasWind"))
-    x, z = g.get("WindX"), g.get("WindZ")
+    set_wind(g, sky, g.get("WindX"), g.get("WindZ"))
+
+
+def set_wind(g, sky, x, z):
+    """The sky's WindSpeed and WindFromDeg from a downwind vector (windsim.js windFrom: (atan2(-x, z)° + 360) % 360, 0 in a calm)."""
     speed = op(g, "Sqrt", A=op(g, "Add_DoubleDouble", A=op(g, "Multiply_DoubleDouble", A=x, B=x), B=op(g, "Multiply_DoubleDouble", A=z, B=z)))
-    g.set("WindSpeed", speed, SKY, sky)
-    # windsim.js windFrom: (atan2(-x, z) in degrees + 360) % 360, 0 in a calm
+    first = g.set("WindSpeed", speed, SKY, sky)
     angle = op(g, "DegAtan2", Y=op(g, "Multiply_DoubleDouble", A=x, B=-1.0), X=z)
     heading = op(g, "SelectFloat", A=op(g, "Add_DoubleDouble", A=angle, B=360.0), B=angle, bPickA=op(g, "Less_DoubleDouble", A=angle, B=0.0))
     g.set("WindFromDeg", op(g, "SelectFloat", A=heading, B=0.0, bPickA=op(g, "Greater_DoubleDouble", A=g.get("WindSpeed", SKY, sky), B=0.0)), SKY, sky)
+    return first
+
+
+def apply_wind(bp, sky_class):
+    """ApplyWind: windsim.js simWind on the sky whenever the real weather gave it no wind (weather.js state(): `if (!s.wind)`)."""
+    g, _ = pp.function(bp, "ApplyWind")
+    g.run(ME + "AttachSky")
+    sky = g.cast(g.get("Sky"), ("CastToActor",), u.Actor.static_class(), sky_class)
+    g.branch(op(g, "Not_PreBool", A=g.get("WindManual")))
+    real = op(g, "BooleanAND", A=op(g, "BooleanAND", A=g.get("Real"), B=g.get("HasWind")), B=op(g, "Not_PreBool", A=g.get("Manual")))
+    sim = g.branch(real)  # (continues on real wind; the simulated one on the else pin)
+    # the real wind: ApplyWeather wrote it this tick; remember it, so only someone else's change counts as a hand-over
+    for name, source in (("LastWindSpeed", g.get("WindSpeed", SKY, sky)), ("LastWindFrom", g.get("WindFromDeg", SKY, sky)), ("WroteWind", True)):
+        g.set(name, source)
+    s = g.fork(sim, 700)
+    changed = op(s, "BooleanAND", A=s.get("WroteWind"),
+                 B=op(s, "BooleanOR", A=op(s, "NotEqual_DoubleDouble", A=s.get("WindSpeed", SKY, sky), B=s.get("LastWindSpeed")),
+                      B=op(s, "NotEqual_DoubleDouble", A=s.get("WindFromDeg", SKY, sky), B=s.get("LastWindFrom"))))
+    handed = s.branch(op(s, "Not_PreBool", A=changed))
+    s.fork(handed, 1100).set("WindManual", True)
+    # SimWind costs ~0.3 ms in the editor: recomputed when the clock has moved WIND_RECOMPUTE h (or the date, what falls
+    # or the storm changed), else the last vector stays (the wind moves ~1e-3 m/s in that time)
+    i2d = lambda name: op(s, "Conv_IntToDouble", InInt=s.get(name, SKY, sky))
+    falls = op(s, "FMax", A=s.get("Rain", SKY, sky), B=s.get("Snow", SKY, sky))
+    stamp = op(s, "Add_DoubleDouble", A=op(s, "Multiply_DoubleDouble", A=op(s, "Add_DoubleDouble", A=op(s, "Multiply_DoubleDouble",
+               A=op(s, "Add_DoubleDouble", A=op(s, "Multiply_DoubleDouble", A=i2d("Year"), B=12.0), B=i2d("Month")), B=31.0), B=i2d("Day")), B=24.0),
+               B=s.get("Hour", SKY, sky))
+    stale = op(s, "BooleanOR", A=op(s, "Not_PreBool", A=s.get("HasSim")),
+               B=op(s, "BooleanOR", A=op(s, "GreaterEqual_DoubleDouble", A=op(s, "Abs", A=op(s, "Subtract_DoubleDouble", A=stamp, B=s.get("SimStamp"))),
+                                       B=WIND_RECOMPUTE),
+                    B=op(s, "BooleanOR", A=op(s, "NotEqual_DoubleDouble", A=falls, B=s.get("SimFalls")),
+                         B=op(s, "NotEqual_BoolBool", A=s.get("Storm", SKY, sky), B=s.get("SimStorm")))))
+    keep = s.branch(stale)
+    wind = s.node_of(ME + "SimWind", Year=i2d("Year"), Month=i2d("Month"), Day=i2d("Day"), Hour=s.get("Hour", SKY, sky),
+                     Rain=falls, Storm=s.get("Storm", SKY, sky))
+    s.set("SimX", pp.out(wind, "X"))
+    s.set("SimZ", pp.out(wind, "Z"))
+    for name, source in (("SimStamp", stamp), ("SimFalls", falls), ("SimStorm", s.get("Storm", SKY, sky))):
+        s.set(name, source)
+    s.set("HasSim", True)
+    first = set_wind(s, sky, s.get("SimX"), s.get("SimZ"))
+    pp.link(keep, pp.inp(first, "execute"))
+    for name, source in (("LastWindSpeed", s.get("WindSpeed", SKY, sky)), ("LastWindFrom", s.get("WindFromDeg", SKY, sky)), ("WroteWind", True)):
+        s.set(name, source)
 
 
 def update_snow(bp, sky_class):
@@ -285,8 +342,9 @@ def update_frost(bp, sky_class):
 
 
 def control_class():
-    signature = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")
-                               + repr(sorted(FROST.items())).encode("utf-8")).hexdigest()  # (#2610: and the frost numbers)
+    signature = hashlib.sha256(b"".join(f.read_bytes().replace(b"\r\n", b"\n") for f in
+                                         (Path(__file__), Path(wind_sim.__file__), wind_sim.PARAMS_FILE))
+                               + repr(sorted(FROST.items())).encode("utf-8")).hexdigest()  # (#2610: and the frost numbers; #2612: the wind)
     bp = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
     if bp and ASSETS.get_metadata_tag(bp, TAG) == signature and ASSETS.does_asset_exist(TABLE) and "--force" not in sys.argv:
         return bp.generated_class()
@@ -316,8 +374,11 @@ def control_class():
                       "HasWind": pp.BOOL, "WindX": pp.REAL, "WindZ": pp.REAL,
                       "LastRain": pp.REAL, "LastSnow": pp.REAL, "LastHail": pp.BOOL, "LastStorm": pp.BOOL,
                       "RowCover": pp.REAL, "SnowCover": pp.REAL, "SnowLies": pp.BOOL, "Shown": pp.BOOL, "LastLive": pp.BOOL,
-                      "ForceCover": pp.REAL, "FrostCover": pp.REAL, "FrostGoal": pp.REAL, "ForceFrost": pp.REAL})
-    for name in ("WeatherFile", "Manual", "ForceCover", "Shown", "ForceFrost", "FrostCover"):  # (instance-editable for tests/captures that hand it a table or reset it)
+                      "ForceCover": pp.REAL, "FrostCover": pp.REAL, "FrostGoal": pp.REAL, "ForceFrost": pp.REAL,
+                      "WindManual": pp.BOOL, "WroteWind": pp.BOOL, "LastWindSpeed": pp.REAL,
+                      "LastWindFrom": pp.REAL, "SimX": pp.REAL, "SimZ": pp.REAL, "HasSim": pp.BOOL,
+                      "SimStamp": pp.REAL, "SimFalls": pp.REAL, "SimStorm": pp.BOOL})
+    for name in ("WeatherFile", "Manual", "ForceCover", "Shown", "ForceFrost", "FrostCover", "WindManual", "WroteWind"):  # (instance-editable for tests/captures that hand it a table or reset it)
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     read_table(bp)
     attach_sky(bp)
@@ -326,6 +387,8 @@ def control_class():
     update_snow(bp, sky_class)
     frost_target(bp)
     update_frost(bp, sky_class)
+    wind_sim.build(bp, ME)
+    apply_wind(bp, sky_class)
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     parse = g.node_of(K + "ParseParamValue", InString=g.pure(K + "GetCommandLine"), InParam="-LundenWeatherBridge=")
@@ -342,6 +405,7 @@ def control_class():
     snow = g.run(ME + "UpdateSnow", Delta=pp.out(tick, "DeltaSeconds"))  # (the calendar's cover also without real weather)
     pp.link(skip, pp.inp(snow, "execute"))
     g.run(ME + "UpdateFrost", Delta=pp.out(tick, "DeltaSeconds"))  # #2610: after the snow cover (no frost under snow)
+    g.run(ME + "ApplyWind")  # (#2612: the simulated wind whenever the hour has no real wind)
     pp.compiled(bp)
     table = ASSETS.load_asset(TABLE) if ASSETS.does_asset_exist(TABLE) else None
     if not table:
@@ -350,7 +414,7 @@ def control_class():
             raise RuntimeError("Could not save the real weather's string table")
     u.get_default_object(bp.generated_class()).set_editor_properties(
         {"TableAsset": table, "TableId": u.StringTableLibrary.get_table_id(table), "Temperature": 10.0, "Overcast": -1.0,
-         "ForceCover": -1.0, "ForceFrost": -1.0})
+         "ForceCover": -1.0, "ForceFrost": -1.0, **wind_sim.defaults()})
     ASSETS.set_metadata_tag(bp, TAG, signature)
     if not ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
         raise RuntimeError("Could not save the real weather")

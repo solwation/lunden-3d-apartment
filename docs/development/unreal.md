@@ -156,6 +156,10 @@ tools/unreal-engine/python/build_ui.py        the menu, settings, compass and fr
 tools/unreal-engine/ui-extensions.json        menu buttons (#2291) and volume rows with sound classes (#2287) the UI builds from
 tools/unreal-engine/tests/test_ui.py          PIE test: compass = web for 9 yaws, menu, Esc, every setting, restart
 tools/unreal-engine/tests/compass-rule.test.mjs  test_ui's compass rows against the web's src/compass.js (Node)
+tools/unreal-engine/export-wind.mjs           writes/checks wind-params.json: WIND and simWind's answers (Node) (#2612)
+tools/unreal-engine/python/wind_sim.py        windsim.js simWind as pure Blueprint functions for BP_LundenRealWeather (#2612)
+tools/unreal-engine/tests/wind_sim_check.py   SimWind and ApplyWind against wind-params.json, headless (#2612)
+tools/unreal-engine/tests/test_wind_sim_live.py  PIE: the sky, MPC_LundenWeather wind and the wind sound follow simWind (#2612)
 tools/unreal-engine/export-audio.mjs          writes/checks audio-params.json: FOOTSTEPS, strides, WIND_SOUND, AMBIENT_BED, ROOM_REVERB,
                                    the river line and the web's own sound-function answers (Node, no browser) (#2287);
                                    hail and the thunder measured from the web's sfx.thunder (#2402)
@@ -1664,6 +1668,25 @@ sky's brightness and the locked exposure.
   `run-python.ps1 tools/unreal-engine/tests/real_weather_check.py` (the Blueprint on the same table, the sky and the
   weather collection's `Overcast`, and the fallbacks); the formula is also covered offline by
   `tests/test_sky_weather_source.py`.
+- **Simulated wind (#2612).** When the hour has no real wind (no launcher, no row, an hour without wind or the player's
+  own weather) `BP_LundenRealWeather.ApplyWind` gives the sky `src/windsim.js` `simWind` for its date and hour every tick,
+  with the sky's `Rain`/`Snow` (what falls) and `Storm` as the web's forced or drawn weather hands them in, so the
+  foliage sway, cloud drift, wind sound and later readers (the window coverings, #2752) follow the web's wind over time.
+  `python/wind_sim.py` transcribes `simWind` line by line into pure functions (`SimWind`; mulberry32 on int64 pins kept
+  in 0…2^32 with 16-bit split products, `gauss`, `regime`, `nudge`; Date.UTC and back by Hinnant's civil algorithms;
+  the `seasonal` blend with `DaysInMonth`); its constants are `tools/unreal-engine/wind-params.json` `wind`, which
+  `node tools/unreal-engine/export-wind.mjs [--check]` reads from `src/config.js` `WIND` together with `simWind`'s own
+  answers (1153 rows of one game clock, 10 s and 10 min apart, and 295 dated rain/storm cases). A wind set on the sky by
+  someone else since the last write (a test, a capture) or `WindManual` on the actor hands the wind over for the visit.
+  `SimWind` costs ~0.34 ms per call in the editor, so `ApplyWind` recomputes it only after 10 s of game clock (or when the
+  date, what falls or the storm changes); in between the last vector stays (the wind moves ~1e-3 m/s in that time).
+  Not ported: the web's 15 s ease when the source changes (real ↔ simulated), so the wind can turn at once when real
+  data arrives. Check: `run-python.ps1 tools/unreal-engine/tests/wind_sim_check.py` (every row within 1e-9 m/s, the
+  same rows folded on Python numbers, the sky's `WindSpeed`/`WindFromDeg`, real wind first and the hand-over) and, in
+  PIE on `L_Lunden` (copied to `Content/Python`), `run-tests.ps1 -Filter Editor.Python.Lunden.test_wind_sim_live`: the
+  running sky against `simulate` for its own clock, `MPC_LundenWeather` `WindX`/`WindY` and `BPC_LundenAudio.WindSpeed`
+  following it, an hour on, and the hand-over (under `-nullrhi` the run is marked failed only by #2724's `BP_LundenLime`).
+  Results: [#2612 verification](../verification/2612/README.md).
 - **Snow cover (#2609).** `src/snowcover.js` (#2176): a snow depth that builds with the real hourly snowfall and melts
   above 0 °C (degree-hours, more with rain on it), shown as `SnowCover` = depth / `SNOW_COVER.full`. The launcher
   (`WeatherBridge.SnowCover`) spins the depth up over the 336 hours before each row's hour on the local clock, as the web's
