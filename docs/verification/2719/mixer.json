@@ -1,0 +1,23 @@
+{
+ "soft": {
+  "channels": 2,
+  "rate": 48000,
+  "seconds": 2.304,
+  "peak": 0.313,
+  "peakAtS": 1.148,
+  "maxLeftRightDifference": 0.0005,
+  "expectedPeak": 0.316,
+  "expectedPeakNote": "sfx.landing(0.4) x masterGain 0.8 (2.5 m: web k 0.375, nearest baked 0.4)"
+ },
+ "hurt": {
+  "channels": 2,
+  "rate": 48000,
+  "seconds": 2.539,
+  "peak": 0.831,
+  "peakAtS": 1.112,
+  "maxLeftRightDifference": 0.0015,
+  "expectedPeak": 0.83,
+  "expectedPeakNote": "sfx.landing(1) x masterGain 0.8; the ouch (peak 0.161 x 0.8) follows 120 ms later"
+ },
+ "note": "Recorded from the main submix in PIE with au.LinearGainScalarForFinalOutut=0 (nothing reached the speakers); the low background is the ambience bed."
+}

@@ -114,6 +114,13 @@
       "class": "/Game/Lunden/Network/Shared/BPC_LundenSharedThings.BPC_LundenSharedThings_C",
       "owner": "#2616",
       "what": "the hand's loose things shared with the web's players: who holds a thing and where it lies, as src/thingshare.js (build_shared_things.py)"
+    },
+    {
+      "target": "character",
+      "name": "Landing",
+      "class": "/Game/Lunden/Player/BPC_LundenLanding.BPC_LundenLanding_C",
+      "owner": "#2719",
+      "what": "the eye's dip, the thud, the ouch, the jolt and the red cover of a landing (src/fall.js land / hurt, build_landing.py)"
     }
   ]
 }

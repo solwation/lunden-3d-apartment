@@ -1,0 +1,74 @@
+{
+ "landing000": {
+  "peakDb": 0.07,
+  "rmsDb": 0.06,
+  "envelopeCorrelation": 0.9999,
+  "envelopeMaxGapDb": 0.26,
+  "audibleEndS": 0.06,
+  "centroidWebHz": 110,
+  "centroidOursHz": 111
+ },
+ "landing010": {
+  "peakDb": -0.15,
+  "rmsDb": -0.12,
+  "envelopeCorrelation": 0.9998,
+  "envelopeMaxGapDb": 0.32,
+  "audibleEndS": 0.07,
+  "centroidWebHz": 109,
+  "centroidOursHz": 112
+ },
+ "landing020": {
+  "peakDb": -0.68,
+  "rmsDb": 0.03,
+  "envelopeCorrelation": 0.9998,
+  "envelopeMaxGapDb": 0.3,
+  "audibleEndS": 0.08,
+  "centroidWebHz": 109,
+  "centroidOursHz": 108
+ },
+ "landing030": {
+  "peakDb": -0.28,
+  "rmsDb": -0.28,
+  "envelopeCorrelation": 0.9997,
+  "envelopeMaxGapDb": 0.53,
+  "audibleEndS": 0.09,
+  "centroidWebHz": 111,
+  "centroidOursHz": 110
+ },
+ "landing040": {
+  "peakDb": -0.0,
+  "rmsDb": -0.12,
+  "envelopeCorrelation": 0.9998,
+  "envelopeMaxGapDb": 0.23,
+  "audibleEndS": 0.1,
+  "centroidWebHz": 105,
+  "centroidOursHz": 107
+ },
+ "landing050": {
+  "peakDb": -0.11,
+  "rmsDb": -0.14,
+  "envelopeCorrelation": 0.9996,
+  "envelopeMaxGapDb": 0.33,
+  "audibleEndS": 0.11,
+  "centroidWebHz": 105,
+  "centroidOursHz": 105
+ },
+ "landing100": {
+  "peakDb": 0.25,
+  "rmsDb": 0.08,
+  "envelopeCorrelation": 0.9995,
+  "envelopeMaxGapDb": 0.74,
+  "audibleEndS": 0.15,
+  "centroidWebHz": 96,
+  "centroidOursHz": 96
+ },
+ "ouch": {
+  "peakDb": 0.1,
+  "rmsDb": 0.09,
+  "envelopeCorrelation": 0.9999,
+  "envelopeMaxGapDb": 0.49,
+  "audibleEndS": 0.54,
+  "centroidWebHz": 867,
+  "centroidOursHz": 866
+ }
+}

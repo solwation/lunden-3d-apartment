@@ -122,6 +122,9 @@ tools/unreal-engine/player-extensions.json    components other issues add to the
 tools/unreal-engine/python/player_parts.py    #2300 part of build_player.py: BPC_LundenStepSurface, BPC_LundenRest, the sprint and death functions
 tools/unreal-engine/tests/test_player.py      PIE test: eye heights, speeds (indoor/outdoor sprint), jump, fall damage, blackout and wake
 tools/unreal-engine/tests/test_player_world.py  PIE test on L_Lunden (#2300): surface classes at the web's control points, sprint, rest, death
+tools/unreal-engine/export-landing.mjs       landing-params.json: the web's landing feedback numbers and answers (#2719)
+tools/unreal-engine/python/build_landing.py  BPC_LundenLanding: eye dip, thud, ouch, jolt and red cover of a landing (#2719); landing_audio.py bakes the sounds
+tools/unreal-engine/tests/test_landing.py    PIE test on L_Lunden (#2719): jump and six drops against the web's answers, silent mixer recording
 unreal/Lunden/Content/Lunden/Player/          BP_LundenPlayer, BP_LundenPlayerController, BP_LundenGameMode, BP_LundenCameraManager,
                                    BPC_LundenStepSurface, BPC_LundenRest, Input/ (LFS)
 tools/unreal-engine/python/build_seasons.py   the season rule /Game/Lunden/Seasons/BPC_LundenSeasons (#2295)
@@ -950,8 +953,8 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   with `SetManualCameraFade`: red to alpha 0.55 over `red`, red fading to black over `black`, black for `hold`. Then
   `Revive()` teleports the player to the first web wake point that fits, starting from a random one (the web picks a
   random point in a random region and checks it). The player faces the wake yaw with a level view, input comes back
-  and the black fades out over `back`. *Not ported:* the cover text, the landing sounds and jolt, and the red flash
-  of a non-fatal hurt. The HUD and sounds belong to #2293 and #2287.
+  and the black fades out over `back`. *Not ported:* the cover text. The landing sounds, the jolt and the red flash
+  of a non-fatal hurt are #2719's ([Landing feedback](#landing-feedback-2719)).
 
 ```text
 run-python.ps1 tools/unreal-engine/python/build_player.py      (also builds both components; lock their .uasset files)
@@ -966,6 +969,51 @@ outdoor 98.5 %) and 20,000 open-ground points (surface 99.5 %). The misses lie w
 floor, both at −3 m).
 
 Results: [docs/verification/2300/](../verification/2300/README.md).
+
+### Landing feedback (#2719)
+
+`BPC_LundenLanding` (character, row `Landing`, `python/build_landing.py`, sounds `python/landing_audio.py`) is what a
+landing looks and sounds like on the web (`src/fall.js` `land`, `hurt`, `update`, `src/player.js` `settleEye`). Its
+numbers come from `tools/unreal-engine/landing-params.json`, which `export-landing.mjs` reads from the web's own modules
+(`FALL`, `AVATAR_JUMP.cameraDip`, the eye's ease and the cover's literals, hashes of `sfx.landing` and `sfx.ouch`, and
+the answers of the web's `Fall` for 16 drops). Every frame the component looks at the pawn:
+
+- **A landing** (Falling to walking) has #2284's drop (`FallFromZ` minus the capsule height now). Unreal falls only
+  in free drops, so the web's gap rule never stops a landing that the web would count. Up to `FALL.soft` (1 m) the eye
+  dips `min(9 cm, 0.1 × drop)` from 35 cm; an ordinary jump on flat ground counts from its take-off and gives nothing.
+  Over 1 m up to `FALL.hurt` (3 m) the thud `sfx.landing(k)` plays with k = `min(1, (drop − 1) / 2) × 0.5` (the
+  nearest of the baked k = 0, 0.1 … 0.5) and the eye dips 30 cm.
+- **A hurt** (over 3 m) waits up to `FALL.ackMs` for #2284's or #2293's answer: Lives down, or Deaths up (a death
+  refills Lives). Offline that is the same frame, online when the room confirms. Then `sfx.landing(1)` and `sfx.ouch()`
+  play, the eye jolts 90 cm down over `red / 2`, and a survived hurt paints the red cover with
+  `SetManualCameraFade`: alpha 0 to 0.55 over `red`, back to 0 over `back`, colour sRGB 150/255 red. A death leaves the
+  fade to #2300's blackout. While a hurt is pending, no other landing counts (as on the web).
+- **The eye.** The dip is an offset on the pawn's `BaseEyeHeight` that eases back at 14 per second (`settleEye`).
+  The component only takes back the offset it added. When something else writes `BaseEyeHeight` (crouch, swimming,
+  rest), it forgets the offset it had applied.
+- **Sounds.** The waves `/Game/Lunden/Audio/Landing/SW_LundenLanding000` … `050`, `100` and `SW_LundenOuch` are
+  baked by `landing_audio.py` from a transcription of the web functions. They are 2D in the Effects class, stored at
+  half level (`sfx.landing(1)` peaks just over 1) and played at `masterGain` × 2. `build_landing.py` refuses to build
+  when the web bodies' hashes in `landing-params.json` differ from the transcribed ones.
+
+```text
+THREE_DIR=<node_modules/three> node tools/unreal-engine/export-landing.mjs [--check]
+git lfs lock unreal/Lunden/Content/Lunden/Player/BP_Lunden{Player,PlayerController,GameMode,CameraManager}.uasset
+run-python.ps1 tools/unreal-engine/python/build_landing.py [--check | --force]     (before build_player.py)
+run-python.ps1 tools/unreal-engine/python/build_player.py
+copy tools\unreal-engine\tests\test_landing.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
+UnrealEditor-Cmd … Automation RunTests Editor.Python.Lunden.test_landing … -RenderOffScreen -dpcvars=au.LinearGainScalarForFinalOutut=0 (see the test's docstring)
+tools/browsertest.sh node tools/unreal-engine/tests/landing-audio-browser.cjs <base URL> <dir>; python3 tools/unreal-engine/tests/landing-audio-compare.py <dir>
+```
+
+`test_landing` (PIE on `L_Lunden`, silent live mixer) makes an ordinary jump at START, then drops from 0.5, 0.9, 1.5,
+2.5, 4.5 and 6.5 m. It compares the drop, the lowest eye in the real view, the sounds and the cover with the web's
+answers for the same drops. It also records the 2.5 m landing and the 4.5 m hurt from the main submix, and checks that
+W and Space still work. `landing-audio-compare.py` compares the baked waves with the web's own functions rendered
+offline. *Not covered:* the online confirmation path in PIE (it uses #2293's verified life sync), the jetpack's
+soft landing, the suit and swimming (not ported).
+
+Results: [docs/verification/2719/](../verification/2719/README.md).
 
 ### Outdoor seats (#2604)
 

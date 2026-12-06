@@ -1,0 +1,228 @@
+{
+ "formatVersion": 1,
+ "kind": "lunden-landing-params",
+ "generator": "tools/unreal-engine/export-landing.mjs",
+ "owner": "#2719",
+ "units": "web units: metres, seconds, 1/s; build_landing.py converts lengths to centimetres",
+ "fall": {
+  "soft": 1,
+  "free": 1,
+  "hurt": 3,
+  "fatal": 6,
+  "maxReport": 100,
+  "ackMs": 10000,
+  "dip": 0.3,
+  "jolt": 0.9,
+  "red": 0.3,
+  "back": 1.2
+ },
+ "cameraDip": {
+  "min": 0.35,
+  "per": 0.1,
+  "max": 0.09
+ },
+ "eyeEase": 14,
+ "hurtCover": {
+  "alpha": 0.55,
+  "red": 0.588235
+ },
+ "sounds": {
+  "landing": {
+   "sha256": "91114d42e23312fe9bf38a98386e021254bb70875e1de5780c8296e27328a935",
+   "lines": 5
+  },
+  "ouch": {
+   "sha256": "7a9ca9db3de43f61fdd758aafd72377fd13b7922302f2f8dede82ce64ff33529",
+   "lines": 25
+  },
+  "about": "src/audio.js sfx.landing(k) and sfx.ouch(); build_landing.py bakes landing at k = 0, 0.1 .. 0.5 (an ordinary soft landing) and 1 (a hurt), and the ouch"
+ },
+ "cases": [
+  {
+   "drop": 0,
+   "result": null,
+   "eyeDip": 0,
+   "sounds": [],
+   "damageRequested": false
+  },
+  {
+   "drop": 0.2,
+   "result": null,
+   "eyeDip": 0,
+   "sounds": [],
+   "damageRequested": false
+  },
+  {
+   "drop": 0.34,
+   "result": null,
+   "eyeDip": 0,
+   "sounds": [],
+   "damageRequested": false
+  },
+  {
+   "drop": 0.35,
+   "result": null,
+   "eyeDip": 0.035,
+   "sounds": [],
+   "damageRequested": false
+  },
+  {
+   "drop": 0.5,
+   "result": null,
+   "eyeDip": 0.05,
+   "sounds": [],
+   "damageRequested": false
+  },
+  {
+   "drop": 0.9,
+   "result": null,
+   "eyeDip": 0.09,
+   "sounds": [],
+   "damageRequested": false
+  },
+  {
+   "drop": 1,
+   "result": null,
+   "eyeDip": 0.09,
+   "sounds": [],
+   "damageRequested": false
+  },
+  {
+   "drop": 1.01,
+   "result": "soft",
+   "eyeDip": 0.3,
+   "sounds": [
+    [
+     "landing",
+     0.0025
+    ]
+   ],
+   "damageRequested": false
+  },
+  {
+   "drop": 1.5,
+   "result": "soft",
+   "eyeDip": 0.3,
+   "sounds": [
+    [
+     "landing",
+     0.125
+    ]
+   ],
+   "damageRequested": false
+  },
+  {
+   "drop": 2,
+   "result": "soft",
+   "eyeDip": 0.3,
+   "sounds": [
+    [
+     "landing",
+     0.25
+    ]
+   ],
+   "damageRequested": false
+  },
+  {
+   "drop": 2.5,
+   "result": "soft",
+   "eyeDip": 0.3,
+   "sounds": [
+    [
+     "landing",
+     0.375
+    ]
+   ],
+   "damageRequested": false
+  },
+  {
+   "drop": 3,
+   "result": "soft",
+   "eyeDip": 0.3,
+   "sounds": [
+    [
+     "landing",
+     0.5
+    ]
+   ],
+   "damageRequested": false
+  },
+  {
+   "drop": 3.01,
+   "result": "hurt",
+   "eyeDip": 0,
+   "sounds": [],
+   "damageRequested": true,
+   "onConfirm": {
+    "sounds": [
+     [
+      "landing",
+      1
+     ],
+     [
+      "ouch"
+     ]
+    ],
+    "joltEye": -0.9
+   }
+  },
+  {
+   "drop": 4.5,
+   "result": "hurt",
+   "eyeDip": 0,
+   "sounds": [],
+   "damageRequested": true,
+   "onConfirm": {
+    "sounds": [
+     [
+      "landing",
+      1
+     ],
+     [
+      "ouch"
+     ]
+    ],
+    "joltEye": -0.9
+   }
+  },
+  {
+   "drop": 6,
+   "result": "hurt",
+   "eyeDip": 0,
+   "sounds": [],
+   "damageRequested": true,
+   "onConfirm": {
+    "sounds": [
+     [
+      "landing",
+      1
+     ],
+     [
+      "ouch"
+     ]
+    ],
+    "joltEye": -0.9
+   }
+  },
+  {
+   "drop": 6.5,
+   "result": "hurt",
+   "eyeDip": 0,
+   "sounds": [],
+   "damageRequested": true,
+   "onConfirm": {
+    "sounds": [
+     [
+      "landing",
+      1
+     ],
+     [
+      "ouch"
+     ]
+    ],
+    "joltEye": -0.9
+   }
+  }
+ ],
+ "source": "src/fall.js Fall.land / resolve / update, src/player.js settleEye, src/config.js FALL and AVATAR_JUMP.cameraDip, src/audio.js sfx.landing / sfx.ouch"
+}
