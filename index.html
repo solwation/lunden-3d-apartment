@@ -13,18 +13,29 @@
       const profile = players?.players?.find(p => p.id === players.active);
       const key = suffix => profile && !profile.legacy ? `lunden.player.${profile.id}.${suffix}` : `lunden.${suffix}`;
       const once = sessionStorage.getItem(key('resume')) ?? localStorage.getItem(key('resume'));
-      if (!/[?&](at=|life(?:[=&]|$))/.test(location.search) && (once ? ok(once, 120000) : ok(sessionStorage.getItem(key('session')), 43200000))) document.documentElement.classList.add('resuming');
+      if (!/[?&](at=|life(?:[=&]|$))/.test(location.search) && (once ? ok(once, 120000) : ok(sessionStorage.getItem(key('session')), 43200000))) {
+        document.documentElement.classList.add('resuming');
+        // #2802: which record carries on. A one-time "Ladda om" record, or the tab's running record on a real reload
+        // (F5), skips the splash; the iOS home-screen app keeps sessionStorage across a relaunch, which is no reload.
+        const nav = performance.getEntriesByType?.('navigation')?.[0]?.type;
+        window.__lundenResumeSkipsSplash = !!once || nav === 'reload' || nav === 'back_forward';
+      }
     } catch { /* storage blocked: the start screen as usual */ }
     // #2802: the splash (download the Unreal version or play online) comes before anything of the web game loads.
     // Also shown in the installed home-screen app (the graphics choice matters most on a phone). Skipped when a visit
-    // carries on (html.resuming) and for any other URL parameter (shared links, debug/test parameters such as
+    // carries on after a real reload or "Ladda om" (__lundenResumeSkipsSplash above) and for any other URL parameter (shared links, debug/test parameters such as
     // testkit's &test); `?splash` forces it. The update reload's `v`/`_update`
     // (src/startup.js) do not count: a cached old page reloads into the new one with them on a plain visit.
     try {
       const html = document.documentElement, params = new URLSearchParams(location.search);
       params.delete('v'); params.delete('_update');
       const q = params.toString() ? '?' + params.toString() : '';
-      if (/[?&]splash(?:[=&]|$)/.test(q) || (!q && !html.classList.contains('resuming'))) html.classList.add('splash');
+      const resuming = html.classList.contains('resuming');
+      if (/[?&]splash(?:[=&]|$)/.test(q) || (!q && !(resuming && window.__lundenResumeSkipsSplash))) {
+        html.classList.add('splash');
+        // the "Laddar…" resume cover would hide the splash: off now, back on "Spela online" so the visit carries on as before
+        if (resuming) { html.classList.remove('resuming'); window.__lundenSplashResume = true; }
+      }
     } catch { /* no splash: straight to loading */ }
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -1983,6 +1994,7 @@
           else { write('lunden.quality.mode', 'manual'); write('lunden.quality.manual', choice); }
         }
         html.classList.remove('splash');
+        if (window.__lundenSplashResume) html.classList.add('resuming');
         try { window.__lundenLoading?.restart?.(); } catch { /* cosmetic */ }
         go();
       }, { once: true });

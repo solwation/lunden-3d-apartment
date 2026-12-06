@@ -64,6 +64,15 @@ const UA = {
         assert.ok(game.some(u => /config\.js/.test(u)), 'a URL parameter loads the game without a click');
         await page.goto(base);
         assert.equal(await page.evaluate(() => document.documentElement.classList.contains('splash')), true, 'a plain visit shows the splash');
+        // iOS home-screen app: sessionStorage's running record survives a relaunch (a navigation, no reload)
+        const record = () => sessionStorage.setItem('lunden.session', JSON.stringify({ mode: 'mouse', ts: Date.now(), x: 0, z: 0, feetY: 0, yaw: 0, pitch: 0 }));
+        await page.evaluate(record);
+        await page.goto(base);
+        assert.deepEqual(await page.evaluate(() => ['splash', 'resuming'].map(c => document.documentElement.classList.contains(c))), [true, false], 'a relaunch with a kept session record shows the splash');
+        await page.evaluate(record);
+        await page.reload();
+        assert.deepEqual(await page.evaluate(() => ['splash', 'resuming'].map(c => document.documentElement.classList.contains(c))), [false, true], 'F5 mid-visit carries on without the splash');
+        await page.evaluate(() => sessionStorage.clear());
         await page.goto(`${base}/?v=abc1234&_update=1`);
         assert.equal(await page.evaluate(() => document.documentElement.classList.contains('splash')), true, 'the update reload (?v=&_update=) still shows the splash');
       }

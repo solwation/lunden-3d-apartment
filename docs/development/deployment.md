@@ -50,7 +50,9 @@ tools/changelog_stamp.py the published changelog.json (run by stamp.sh): `t` per
 
 `index.html` visar en splash-sida (`#splash`) innan något av webbspelet laddas: ladda ned Unreal-versionen eller
 **Spela online**. Huvudets inline-skript sätter `html.splash` vid ett vanligt besök; den hoppas över när ett besök
-fortsätter (`html.resuming`), vid övriga URL-parametrar (delade länkar, testkitets `&test`). Den visas även i
+fortsätter efter en verklig omladdning (F5) eller "Ladda om" (`__lundenResumeSkipsSplash`). iOS hemskärmsapp behåller
+sessionStorage när appen startas om; det är ingen omladdning, så splash visas och `resuming` läggs tillbaka efter
+**Spela online**, vid övriga URL-parametrar (delade länkar, testkitets `&test`). Den visas även i
 den installerade hemskärmsappen. `?splash` tvingar fram den. Uppdateringsomladdningens
 `v`/`_update` räknas inte: en cachad gammal sida laddar om till den nya med dem vid ett vanligt besök. Medan den visas väntar
 `window.__lundenSplash`: `src/bootstrap.js` importerar sina moduler först därefter (deras statiska importer drar in den
