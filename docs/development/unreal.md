@@ -1494,7 +1494,9 @@ sound classes of the three `volumes` rows of `ui-extensions.json`.
   test sets component variables with `PropertyAccessChangeNotifyMode.NEVER`, because the editor's change notification
   rebuilds the actor's components and leaves a stale copy.
 - **Remaining audio work** includes the simulated temperature for the cold snow step without real weather (#2609 follow-up), landing sounds (#2293), music, radios,
-  animals, the playroom zone, and occlusion for the other effects (only remote steps use #2633's estimate). The positioned window voices
+  animals, the playroom zone (with the playroom's port, #2352), occlusion and the web's full room send for the other
+  positioned effects (only remote steps use #2633's estimate and a manual send of 1.0; the rest keep the engine's
+  default 0.3–0.95 send, #2839) and the lift hum's room send (dry on the web, #2790). The positioned window voices
   use the wind model through each open sash.
 
 ```text
