@@ -96,6 +96,7 @@ tree=ast.parse(Path('tools/unreal-engine/python/import_world.py').read_text())
 fn=next(node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name=='stamp_current')
 env={'IMPORTER_VERSION':stamp['importerVersion'],'read_stamp':lambda zone:stamp,'package_files':lambda zone:{},
      'instanced_signature':lambda zone:None,'emissive_import':em,
+     'start_night':types.SimpleNamespace(signature=lambda zone:None),  # #2844: no START asphalt copy in this fixture zone
      'unreal':types.SimpleNamespace(SystemLibrary=types.SimpleNamespace(get_engine_version=lambda:stamp['engine']))}
 exec(compile(ast.Module(body=[fn],type_ignores=[]),'stamp_current','exec'),env)
 assert env['stamp_current']('fixture',{'sha256':'H1'},stamp['materialMap'],stamp['hedgeImport'])[0]
