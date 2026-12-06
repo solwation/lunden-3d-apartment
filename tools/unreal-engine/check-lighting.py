@@ -21,6 +21,7 @@ import parasol_control
 import patio_tone
 import patio_glass_geometry
 import lamp_emissive
+import wet_ground  # #2611: pure (wet-params.json); the receipt hashes its PARAMS and file
 
 PACKAGE = "/Game/Lunden/Lighting/BP_LundenSky"
 ASSET = TOOLS.parents[1] / "unreal/Lunden/Content/Lunden/Lighting/BP_LundenSky.uasset"
@@ -59,7 +60,8 @@ def lighting_signature(measurements):
               sky_clouds=sky_clouds, stair_lamp=stair_lamp, neutral_tonemap=neutral_tonemap,
               window_light=window_light, build_window_light=build_window_light,
               parasol_control=parasol_control, patio_tone=patio_tone, patio_glass_geometry=patio_glass_geometry,
-              lamp_emissive=lamp_emissive, garage_camera_exposure=garage_camera_exposure)
+              lamp_emissive=lamp_emissive, garage_camera_exposure=garage_camera_exposure,
+              wet_ground=wet_ground)
     exec(compile(tree, str(builder), "exec"), ns)
     return ns["spec_hash"](ns["spec_of"](ns["load_measurements"](measurements)))
 
