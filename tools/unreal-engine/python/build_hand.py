@@ -29,6 +29,7 @@ import hand_stores  # noqa: E402
 
 PATH = "/Game/Lunden/Player/BPC_LundenHand"
 COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"
+HOB = "/Game/Lunden/Kitchen/BP_LundenHob"  # #2642, build_hob.py
 REPO = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve().parents[1]
 SPEC_TAG = "Lunden.SpecHash"
 HOME_RADIUS, REPEAT = 6.0, 0.1  # cm round the home beyond the grab box; s
@@ -108,13 +109,22 @@ def inside(g, value, low, high):
     return g.op("InRange_FloatFloat", Value=value, Min=low, Max=high, InclusiveMin=True, InclusiveMax=True)
 
 
-def kitchen_actor(g, coffee):
-    found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(COFFEE))
+def kitchen_actor(g, coffee, path=COFFEE):
+    found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(path))
     absent = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
     return g.cast(found, ["CastToActor"], u.Actor.static_class(), coffee), absent
 
 
-def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost):
+def hob_refresh(g, hob, thing):
+    """#2642: the hob's pan and eggs follow what the hand took or let go of (RefreshMovedHob)."""
+    found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(HOB))
+    absent = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
+    typed = g.cast(found, ["CastToActor"], u.Actor.static_class(), hob)
+    g.run(pp.class_path(HOB) + ":RefreshMovedHob", target=typed, Thing=thing)
+    return absent
+
+
+def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
@@ -292,6 +302,12 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     if coffee:
         kitchen, _ = kitchen_actor(g, coffee)
         g.run(pp.class_path(COFFEE) + ":RefreshMovedCoffee", target=kitchen, Thing=p["Thing"])
+    if hob:
+        thing = p["Thing"]
+        tail = g.named("Utilities|FlowControl|Sequence")
+        g.step(tail, exec_out="then_0")
+        h = g.fork(pp.out(tail, "then_1"), g.y + 300)
+        hob_refresh(h, hob, thing)
 
     inventory.build(bp, me, camera)
     inventory.widget_functions(bp, me, hud_class.get_path_name())
@@ -318,6 +334,11 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     if coffee:
         kitchen, _ = kitchen_actor(g, coffee)
         g.run(pp.class_path(COFFEE) + ":RefreshMovedCoffee", target=kitchen, Thing=g.get("HeldActor"))
+    if hob:
+        tail = g.named("Utilities|FlowControl|Sequence")
+        g.step(tail, exec_out="then_0")
+        h = g.fork(pp.out(tail, "then_1"), g.y + 300)
+        hob_refresh(h, hob, h.get("HeldActor"))
 
     hand_stores.build_put(bp, me)
 
@@ -361,6 +382,30 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         h.step(converge, exec_out="then_0")
         pp.link(same, pp.inp(converge, "execute"))
         pp.link(missing, pp.inp(converge, "execute"))
+    if hob:
+        # #2642: the hob, the pan and the eggs (build_hob.py UseHob): a place on the hob, a put-back, a grab of another box
+        found = h.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(HOB))
+        missing = h.branch(h.pure("KismetSystemLibrary:IsValid", Object=found))
+        typed = h.cast(found, ["CastToActor"], u.Actor.static_class(), hob)
+        uses = h.run(pp.class_path(HOB) + ":UseHob", target=typed, Hit=h.get("HitActor"),
+                     HasHeld=h.op("GreaterEqual_IntInt", A=h.get("Held"), B=0), Held=h.get("HeldActor"))
+        unused = h.branch(pp.out(uses, "Used"))
+        acted(h)
+        h = h.fork(unused, h.y + 250)
+        placing = h.branch(pp.out(uses, "Place"))
+        h.run(me + ":Release", Location=pp.out(uses, "PlaceLocation"), Rotation=pp.out(uses, "PlaceRotation"), Returned=False)
+        acted(h)
+        h = h.fork(placing, h.y + 200)
+        usual = h.branch(pp.out(uses, "PutBack"))
+        return_home(h)
+        h = h.fork(usual, h.y + 200)
+        grab = pp.out(uses, "GrabOverride")
+        same = h.branch(h.pure("KismetSystemLibrary:IsValid", Object=grab))
+        h.set("HitActor", grab)
+        converge = h.named("Utilities|FlowControl|Sequence")
+        h.step(converge, exec_out="then_0")
+        pp.link(same, pp.inp(converge, "execute"))
+        pp.link(missing, pp.inp(converge, "execute"))
     if watering:
         h = watering_hand.try_use(h, acted)
     # #2814: a stored thing (src/stores.js) goes into the free slot of any store nearest the view, before TryTake (a plate
@@ -397,7 +442,20 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     nothing = d.branch(d.get("PlaceValid"))
     d.run(me + ":Release", Location=d.get("PlaceLocation"), Rotation=d.get("PlaceRotation"), Returned=False)
     acted(d)
-    answer(h.fork(nothing, 2000), False)
+    n = h.fork(nothing, 2000)
+    if hob:
+        # #2642: no place for the held thing: a bite of the fried egg (src/cooking.js eat, the held thing's own action)
+        found = n.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(HOB))
+        missing = n.branch(n.pure("KismetSystemLibrary:IsValid", Object=found))
+        answer(n.fork(missing, 2100), False)
+        typed = n.cast(found, ["CastToActor"], u.Actor.static_class(), hob)
+        bite = n.run(pp.class_path(HOB) + ":EatHeld", target=typed, Held=n.get("HeldActor"))
+        none = n.branch(pp.out(bite, "Used"))
+        whole = n.branch(pp.out(bite, "Gone"))
+        return_home(n)
+        acted(n.fork(whole, 2200))
+        n = n.fork(none, 2300)
+    answer(n, False)
     answer(h.fork(empty, 2600), False)
     ev = pp.events(bp)
     pp.event(ev, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
@@ -454,6 +512,22 @@ def main(argv):
         coffee = u.load_class(None, pp.class_path(COFFEE))
         if not coffee:
             raise RuntimeError("Build the kitchen Blueprint before the hand (build_coffee.py)")
+    hob = m["interaction"].get("hob")
+    if hob:
+        # #2642: the pan (a stored thing whose one slot rides in its drawer), the raw egg and the fried egg
+        identity = {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}
+        pan = hob["pan"]
+        carry.setdefault("stores", []).append({"id": "panDrawer", "name": "lådan under hällen", "front": pan["drawer"], "slots": [
+            {"location": {"unreal": pan["location"]}, "axes": pan["axes"], "size": pan["size"], "accepts": "pan", "rides": True}]})
+        for tool, icon, store in ((pan, inventory.FALLBACK_ICON, {"id": "panDrawer", "front": pan["drawer"], "slot": 0, "size": pan["size"], "type": "pan"}),
+                                  (hob["rawEgg"], "\U0001F95A", None), (hob["egg"], "\U0001F95A", None)):
+            carry["items"].append({"id": tool["id"], "held": {k: v for k, v in tool["held"].items() if k != "hand"}, "pocketable": False,  # (UpdateHob shows the pan's and the eggs' parts by state, so none goes into a pocket)
+                                  
+                                   "grab": {"half": tool["pick"]["halfCm"]}, "icon": icon, "hand": tool["held"].get("hand"),
+                                   "rest": {"lift": 0, "axes": identity}, **({"store": store} if store else {})})
+        hob = u.load_class(None, pp.class_path(HOB))
+        if not hob:
+            raise RuntimeError("Build the hob Blueprint before the hand (build_hob.py)")
     if len(carry["keys"]) != inventory.SLOTS:
         raise RuntimeError("The web's inventory keys must name all five slots")
     watering = bool(m["interaction"].get("watering"))
@@ -487,7 +561,7 @@ def main(argv):
         if not pp.ASSETS.save_loaded_asset(hud, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + inventory.WIDGET)
         meshes = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(carry["items"]))
-        build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material())
+        build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)

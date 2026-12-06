@@ -1155,6 +1155,58 @@ press E at a courtyard bench, a swing, both shelters and a football bench, and c
 `spawn.rest`. The test writes
 `Saved/outdoor-rest-result.json`. For native screenshots, run with `-WithRhi` and set `LUNDEN_OUTDOOR_REST_SHOTS`.
 
+### Hob, frying pan and egg (#2642)
+
+The first cooking chain of G13 (#2341): the induction hob, the frying pan and one egg, from the fridge to the plate's
+place and the tap. The oven (#2872), the grills (#2873) and the hob's remaining parts (#2874) are follow-ups.
+
+- **Export.** `export-hob.js` writes the zone `l1007-hob` and `measurements.json` `interaction.hob`: the hob's glow ring
+  and "9" (opacity 0, so missing from the static kitchen), its glass box and front zone, the pan built by the web's own
+  `Pan` at home in the drawer under the hob (`world.panDrawer`, the drawer shut) with its smear, its held pose, the egg
+  anchor and its pose on the zone (`Pan.poseAt`), a raw egg (a life item's look and held pose) and the fried egg in four
+  looks along `EGG.seconds` / `EGG.burnAt` (raw, half, cooked, burnt). It also names the egg carton's stored thing, the
+  kitchen tap and a box round the fridge's slots. The pan's drawer gets the front-only E box that the utensil drawer has
+  (#2814), so the pan in the open drawer can be reached. The export runs on its own seeded random after the coffee zone.
+- **`BP_LundenHob`** (`build_hob.py`, level `Generated/Kitchen/Level_l1007_hob`). E on the hob's glass switches it on and
+  off, not in a power cut ("Strömmen är borta"). A power cut switches it off (`main.js` `power.onCut`). With the pan in the
+  hand, E on the hob stands it on the front zone. With a raw egg, E on the pan or the hob cracks it into the pan, which
+  gets dirty. The refusals are "Ställ stekpannan på hällen först", "Stekpannan är upptagen" and "Diska stekpannan först"
+  (`LIFE.rules.washFirst`). The egg cooks only while the hob is on and the pan stands on the zone. E on the pan with an
+  empty hand takes the egg out. E with the fried egg in the hand and no place in view takes a bite (four bites;
+  "Stek ägget först" while raw), shrinking it as `eggmodels.js` does. The last bite eats it up. A half-eaten egg can be
+  put down and stays. The dirty pan is washed at the running kitchen tap. At a shut tap, or with a clean
+  pan, E goes on to the tap itself, as the web's quiet wash does. With the egg in the pan it says "Ta ur maten först". It cannot go back into its drawer with the egg in it or while dirty.
+- **The pan is a stored thing.** `build_hand.py` adds the store `panDrawer` with one slot that rides in the drawer and
+  takes only the pan (size class 9, above every kitchen slot), so `hand_stores.py` puts it back into the open drawer,
+  opens a shut drawer first and keeps it riding with the drawer. The raw egg and the fried egg are carry items. None of
+  the three goes into a pocket, unlike on the web.
+- **The egg carton.** In the fridge, E takes the carton, as on the web. Put down outside the fridge, E with an empty hand
+  takes one egg. The web opens the carton first, but Unreal treats a carton outside the fridge as open. Only one raw egg
+  can be out at a time. Six eggs, then "Äggkartongen är tom".
+- **Root actors stay hidden.** The pan's and eggs' roots are TargetPoints, which start hidden. `UpdateHob` shows and
+  hides their parts, never the roots.
+- **Hand.** `UseHob` runs after the coffee's use and can ask the hand to place the held thing (the pan on the zone), to
+  send it home (the cracked egg) or to take another box (the egg from the pan, an egg from the carton).
+  `RefreshMovedHob` follows each take and release, and `EatHeld` runs when E finds no place. `UpdateHob` sets what shows
+  every frame, because the hand shows every part of a thing it shows. The refusals are written to `LastRefusal` and the
+  log. Unreal has no refusal line yet (#2874).
+- **Save.** `KitchenValues` keeps `l1007.hob.HobOn`, `EggState` (0 none, 1 in the pan, 2 out), `Cook`, `Bitten`, `Dirty`,
+  `EggsTaken` and `RawOut`. The web keeps the hob on (`keep.js` `on.hob`), the pan's place and cleanliness and the egg
+  with its cooking. The hand's own save keeps the pan's and the eggs' places.
+- **Not ported** (#2874): sounds, the visible refusal line, the carton's lid and egg count, the crack and bite timings,
+  the glow's fade, serving on a plate or bread, other food in the pan and F.
+
+```text
+run-python.ps1 tools/unreal-engine/python/build_interaction.py   (the pan drawer's front box)
+run-python.ps1 tools/unreal-engine/python/build_hob.py           (after import_world.py --zones l1007-hob; before build_hand.py)
+run-python.ps1 tools/unreal-engine/python/build_hand.py          (lock BPC_LundenHand and WBP_LundenInventory)
+run-python.ps1 tools/unreal-engine/python/compose_world.py       (lock L_Lunden.umap)
+copy tools\unreal-engine\tests\test_hob.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
+run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_hob
+```
+
+Results: [docs/verification/2642/](../verification/2642/README.md).
+
 ## Seasons (#2295)
 
 The web shows the Christmas tree only from `XMAS_TREE.season.from` to `.to`, inclusive across the new year (1 Dec –

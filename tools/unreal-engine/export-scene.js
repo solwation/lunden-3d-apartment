@@ -663,6 +663,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     // keeps every slot for interaction.carry.stores.
     const { things: stored, stores: lifeStores } = await exportStoredLife(world);
     world.lifeStores = lifeStores;
+    loose.stored = stored; // (#2642: the egg carton's id and slot for export-hob.js)
     for (const s of stored) {
       loose.root.attach(s.holdable.model);
       loose.holdables.push(s.holdable);
@@ -1098,6 +1099,9 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const t = storage.find((x) => x.object === st.front.object && x.mode === 'drawer' && st.slots.some((k) => k.rides));
     if (t && !t.frontDepth) t.frontDepth = 0.03;
   }
+  // #2642: the pan's drawer under the hob likewise, so the pan in the open drawer stays reachable
+  const panDrawerTarget = world.panDrawer && storage.find((x) => x.object === world.panDrawer.object && x.mode === 'drawer');
+  if (panDrawerTarget && !panDrawerTarget.frontDepth) panDrawerTarget.frontDepth = 0.03;
   for (const targets of visitStorage.values()) for (const target of targets) interactionNodes.set(target.object, null);
   for (const control of visitLights?.switches ?? []) interactionNodes.set(control.rocker, null);
   for (const target of storage) interactionNodes.set(target.object, null);
@@ -1461,6 +1465,17 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const { root, triangles, rows } = await exportCoffee(world, coffee, tap, FORMAT_VERSION, plainGeometry, nameInteractionMaterial);
     await writeInteractionZone({ root, zone: COFFEE_ZONE, triangles, what: 'L1007 coffee brewer, its tools and serving cabinet' });
     measurements.interaction.coffee = { original, ...rows };
+    // #2642: the hob chain (export-hob.js): the hob's glow, the pan in its drawer and the egg from the carton to the plate
+    const hobId = atoms.find((atom) => atom.object === world.hob?.object)?.id, drawerId = interactionNodes.get(world.panDrawer?.object);
+    const fridgeStore = world.lifeStores?.find((s) => s.id === 'fridge'), cartonAt = loose.stored?.find((s) => s.type === 'eggCarton');
+    if (!hobId || !drawerId || !fridgeStore || !cartonAt) throw Error('Missing L1007 hob, pan drawer, fridge or egg carton');
+    const cartonSlot = fridgeStore.slots[cartonAt.slot].position;
+    const fridgeSlots = world.lifeStores.filter((s) => s.id === 'fridge' || s.id === 'fridgeDrawer').flatMap((s) => s.slots.map((k) => k.position));
+    const { HOB_ZONE, exportHob } = await import('./export-hob.js');
+    const hobExport = await exportHob(world, { hob: hobId, drawer: drawerId, carton: cartonAt.id, cartonPosition: cartonSlot.toArray(), tap: tap.id },
+      fridgeSlots, FORMAT_VERSION, plainGeometry, nameInteractionMaterial);
+    await writeInteractionZone({ root: hobExport.root, zone: HOB_ZONE, triangles: hobExport.triangles, what: 'L1007 hob glow, frying pan and eggs' });
+    measurements.interaction.hob = hobExport.rows;
   }
   // Creating variant textures consumes Three's seeded UUIDs. Keep them out of the existing export sequence.
   if (wanted.includes('l1007')) measurements.interaction.furnitureMaterials = editableRugs(byZone.get('l1007'));

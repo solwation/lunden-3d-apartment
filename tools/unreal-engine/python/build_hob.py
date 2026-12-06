@@ -1,0 +1,580 @@
+"""Build L1007's hob chain (#2642): the induction hob, the frying pan in its drawer and an egg fried and eaten.
+
+    run-python.ps1 tools/unreal-engine/python/build_hob.py [<measurements.json>] [--force]
+
+measurements.json interaction.hob (export-hob.js) carries the web's glow ring and "9", the pan with its smear, a raw egg
+and the fried egg's four looks. This builder copies the imported l1007-hob level to Generated/Kitchen/Level_l1007_hob and
+gives it one BP_LundenHob actor that owns the rules (src/hob.js, src/pan.js, src/eggs.js, src/cooking.js dispense / eat,
+src/dishes.js wash, src/keep.js on.hob). The hand (build_hand.py) calls UseHob before its own uses, RefreshMovedHob when
+it takes or lets go of a thing and EatHeld when E finds no place for the held thing. The pan is a stored thing whose only
+slot rides in its drawer (hand_stores.py), so E puts it back into the open drawer and it slides with the drawer.
+Build before build_hand.py.
+"""
+
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+import unreal as u
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import player_parts as pp  # noqa: E402
+from build_pilot_doors import DOOR, attach  # noqa: E402
+from build_coffee import visibility_pick  # noqa: E402
+
+PATH = "/Game/Lunden/Kitchen/BP_LundenHob"
+LEVEL = "/Game/Lunden/Generated/Kitchen/Level_l1007_hob"
+STAMP = "Lunden.SpecHash"
+MPC = "/Game/Lunden/Lighting/MPC_LundenWeather.MPC_LundenWeather"
+LIBRARY = pp.class_path("/Game/Lunden/Save/BFL_LundenSave")
+SAVE = pp.class_path("/Game/Lunden/Save/SG_LundenSave")
+MAP = "/Script/Engine.BlueprintMapLibrary:"
+KL = "KismetStringLibrary:"
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+ACTOR = pp.BP.get_object_reference_type(u.Actor)
+ON_HOB = 5.0  # cm: src/pan.js onHob (0.05 m from the zone)
+IN_PAN = 6.0  # cm: an egg let go this close to the pan's anchor lies in the pan
+LOOKS = ("EggRaw", "EggHalf", "EggCooked", "EggBurnt")
+STATE = {"HobOn": pp.BOOL, "EggState": pp.INT, "Cook": pp.REAL, "Bitten": pp.INT, "Dirty": pp.BOOL, "EggsTaken": pp.INT,
+         "RawOut": pp.BOOL}  # EggState 0: no egg, 1: in the pan, 2: out of the pan (hand, inventory or put down)
+REFS = ("HobBox", "Glow", "Digit", "Pan", "PanBox", "Smear", "RawEgg", "RawEggBox", "Egg", "EggBox", "TapBox", "Carton",
+        "CartonBox", "Drawer")
+VARIABLES = {**{name: ACTOR for name in REFS}, **{name: pp.array(ACTOR) for name in LOOKS + ("RawParts",)}, **STATE,
+             "PanOnHobLocation": pp.VEC, "PanOnHobRotation": pp.ROT, "AnchorLocal": pp.VEC, "FridgeMin": pp.VEC,
+             "FridgeMax": pp.VEC, "EggSeconds": pp.REAL, "BurnAt": pp.REAL, "Bites": pp.INT, "EggCount": pp.INT,
+             "WashFirst": pp.BOOL, "TapTag": pp.NAME, "CartonTag": pp.NAME, "DrawerTag": pp.NAME, "DrawerUseTag": pp.NAME, "LastRefusal": pp.STRING,
+             "Profile": pp.STRING, "NextSave": pp.REAL, "HobLoaded": pp.BOOL, "Placed": pp.BOOL}
+FUNCTIONS = ("FindFixtures", "PanOnHob", "Powered", "EggHeld", "AnchorWorld", "ParkEgg", "EggIntoPan", "UpdateHob", "TickHob",
+             "RefreshMovedHob", "Refuse", "UseHob", "EatHeld", "RestoreHob", "SaveHob", "CheckpointHob")
+
+
+def key(name):
+    return "l1007.hob." + name
+
+
+def join(g, *pins):
+    """One exec line again from several (a Branch on true that every pin enters)."""
+    node = g.at(g.g.add_branch_node())
+    pp.feed(node, "Condition", True)
+    for pin in pins:
+        if pin is not None:
+            pp.link(pin, pp.inp(node, "execute"))
+    g.exec = pp.out(node, "then")
+
+
+def find_fixtures(bp):
+    g, _ = pp.function(bp, "FindFixtures")
+    for var, tag in (("TapBox", "TapTag"), ("CartonBox", "CartonTag"), ("Drawer", "DrawerTag")):
+        found = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=g.get(tag))
+        skip = g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=found), B=0))
+        g.set(var, g.item(found, 0))
+        join(g, g.exec, skip)
+    g.set("Carton", g.pure("Actor:GetAttachParentActor", target=g.get("CartonBox")))
+
+
+def pure_bool(bp, name, body):
+    g, _ = pp.function(bp, name, [], [("Yes", pp.BOOL)], pure=True)
+    g.ret(Yes=body(g))
+
+
+def powered(g):
+    power = g.pure("KismetMaterialLibrary:GetScalarParameterValue", Collection=MPC, ParameterName="PowerAvailable")
+    return g.op("Greater_DoubleDouble", A=power, B=0.5)
+
+
+def anchor_world(g):
+    frame = g.pure("Actor:GetTransform", target=g.get("Pan"))
+    return g.op("TransformLocation", T=frame, Location=g.get("AnchorLocal"))
+
+
+def camera(g):
+    return g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+
+
+def same(g, a, b):
+    return g.op("EqualEqual_ObjectObject", A=a, B=b)
+
+
+def both(g, *conditions):
+    first = conditions[0]
+    for other in conditions[1:]:
+        first = g.op("BooleanAND", A=first, B=other)
+    return first
+
+
+def either(g, *conditions):
+    first = conditions[0]
+    for other in conditions[1:]:
+        first = g.op("BooleanOR", A=first, B=other)
+    return first
+
+
+def hidden(g, actor, hide):
+    g.run("Actor:SetActorHiddenInGame", target=actor, bNewHidden=hide)
+
+
+def hide_all(g, array, hide):
+    part, _, done = g.loop(g.get(array))
+    hidden(g, part, hide)
+    g.exec = done
+
+
+def helpers(bp, me):
+    pure_bool(bp, "PanOnHob", lambda g: g.op("Less_DoubleDouble", B=ON_HOB, A=g.op(
+        "Vector_Distance", V1=g.pure("Actor:K2_GetActorLocation", target=g.get("Pan")), V2=g.get("PanOnHobLocation"))))
+    pure_bool(bp, "Powered", powered)
+    pure_bool(bp, "EggHeld", lambda g: same(g, g.pure("Actor:GetAttachParentActor", target=g.get("Egg")), camera(g)))
+    g, _ = pp.function(bp, "AnchorWorld", [], [("Location", pp.VEC)], pure=True)
+    g.ret(Location=anchor_world(g))
+
+    # EggIntoPan(): the egg lies on the pan's anchor and rides with the pan
+    g, _ = pp.function(bp, "EggIntoPan")
+    g.run("Actor:K2_DetachFromActor", target=g.get("Egg"), LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
+    g.run("Actor:K2_SetActorLocationAndRotation", target=g.get("Egg"), NewLocation=anchor_world(g),
+          NewRotation=g.pure("Actor:K2_GetActorRotation", target=g.get("Pan")), bSweep=False, bTeleport=True)
+    g.run("Actor:K2_AttachToActor", target=g.get("Egg"), ParentActor=g.get("Pan"), LocationRule="KeepWorld",
+          RotationRule="KeepWorld", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
+
+    # ParkEgg(): no egg: the fried egg's actor waits hidden on the pan's anchor, whole again (src/eggs.js: one slot)
+    g, _ = pp.function(bp, "ParkEgg")
+    g.run("Actor:K2_DetachFromActor", target=g.get("Egg"), LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
+    g.run("Actor:SetActorScale3D", target=g.get("Egg"), NewScale3D=g.op("MakeVector", X=1, Y=1, Z=1))
+    g.run(me + ":EggIntoPan")
+
+    # Refuse(Text): the web's blocked action (its prompt text; Unreal has no refusal line yet, so it is kept for tests)
+    g, p = pp.function(bp, "Refuse", [("Text", pp.STRING)])
+    g.set("LastRefusal", p["Text"])
+    g.run("KismetSystemLibrary:PrintString", InString=p["Text"], bPrintToScreen=False, bPrintToLog=True)
+
+
+def update(bp, me):
+    """UpdateHob(): every frame, what shows follows the state (the hand's carry code shows every part of a thing it shows)."""
+    g, _ = pp.function(bp, "UpdateHob")
+    hidden(g, g.get("Glow"), g.op("Not_PreBool", A=g.get("HobOn")))
+    hidden(g, g.get("Digit"), g.op("Not_PreBool", A=g.get("HobOn")))
+    hidden(g, g.get("Smear"), g.op("Not_PreBool", A=g.get("Dirty")))
+    # the raw egg exists only while it is out of the carton; its box only while it lies somewhere (the hand switches it
+    # off while held; a restart restores a put-down egg without a Release)
+    out = g.branch(g.op("Not_PreBool", A=g.get("RawOut")))
+    hidden(g, g.get("RawEgg"), True)
+    join(g, g.exec, out)
+    part, _, done = g.loop(g.get("RawParts"))
+    hidden(g, part, g.op("Not_PreBool", A=g.get("RawOut")))
+    g.exec = done
+    lying = both(g, g.get("RawOut"),
+                 g.op("NotEqual_ObjectObject", A=g.pure("Actor:GetAttachParentActor", target=g.get("RawEgg")), B=camera(g)))
+    g.run("Actor:SetActorEnableCollision", target=g.get("RawEggBox"), bNewActorEnableCollision=lying)
+    # the egg: none = parked hidden on the pan; in the pan = on its anchor (E on the pan takes it, UseHob)
+    parent = g.pure("Actor:GetAttachParentActor", target=g.get("Egg"))
+    park = g.branch(both(g, g.op("EqualEqual_IntInt", A=g.get("EggState"), B=0),
+                         g.op("NotEqual_ObjectObject", A=parent, B=g.get("Pan"))))
+    g.run(me + ":ParkEgg")
+    join(g, g.exec, park)
+    parent = g.pure("Actor:GetAttachParentActor", target=g.get("Egg"))
+    into = g.branch(both(g, g.op("EqualEqual_IntInt", A=g.get("EggState"), B=1), g.op("NotEqual_ObjectObject", A=parent, B=g.get("Pan"))))
+    g.run(me + ":EggIntoPan")
+    join(g, g.exec, into)
+    loose = both(g, g.op("EqualEqual_IntInt", A=g.get("EggState"), B=2),
+                 g.op("NotEqual_ObjectObject", A=g.pure("Actor:GetAttachParentActor", target=g.get("Egg")), B=camera(g)))
+    g.run("Actor:SetActorEnableCollision", target=g.get("EggBox"), bNewActorEnableCollision=loose)
+    # one look by the cooking time (src/eggmodels.js lerps raw → cooked over EGG.seconds and → burnt from EGG.burnAt)
+    cook = g.get("Cook")
+    seconds = g.get("EggSeconds")
+    show = g.op("Not_PreBool", A=g.op("EqualEqual_IntInt", A=g.get("EggState"), B=0))
+    half = g.op("Multiply_DoubleDouble", A=seconds, B=0.5)
+    burnt_from = g.op("Add_DoubleDouble", A=g.get("BurnAt"), B=half)
+    which = {
+        "EggRaw": g.op("Less_DoubleDouble", A=cook, B=half),
+        "EggHalf": g.op("InRange_FloatFloat", Value=cook, Min=half, Max=seconds, InclusiveMin=True, InclusiveMax=False),
+        "EggCooked": g.op("InRange_FloatFloat", Value=cook, Min=seconds, Max=burnt_from, InclusiveMin=True, InclusiveMax=False),
+        "EggBurnt": g.op("GreaterEqual_DoubleDouble", A=cook, B=burnt_from),
+    }
+    for look, condition in which.items():
+        part, _, done = g.loop(g.get(look))
+        hidden(g, part, g.op("Not_PreBool", A=g.op("BooleanAND", A=show, B=condition)))
+        g.exec = done
+
+
+def tick(bp, me):
+    g, p = pp.function(bp, "TickHob", [("Delta", pp.REAL)])
+    # a power cut switches the hob off and it stays off (main.js power.onCut)
+    lost = g.branch(g.op("BooleanAND", A=g.get("HobOn"), B=g.op("Not_PreBool", A=g.pure(me + ":Powered", result="Yes"))))
+    g.set("HobOn", False)
+    g.run(me + ":SaveHob")
+    join(g, g.exec, lost)
+    h = g
+    # src/eggs.js update: the egg in the pan cooks only on the lit hob, up to EGG.burnAt + EGG.seconds
+    h.branch(both(h, h.op("EqualEqual_IntInt", A=h.get("EggState"), B=1), h.get("HobOn"), h.pure(me + ":PanOnHob", result="Yes")))
+    limit = h.op("Add_DoubleDouble", A=h.get("BurnAt"), B=h.get("EggSeconds"))
+    h.set("Cook", h.op("FMin", A=limit, B=h.op("Add_DoubleDouble", A=h.get("Cook"), B=p["Delta"])))
+    h.run(me + ":CheckpointHob")
+
+
+def refresh(bp, me):
+    """RefreshMovedHob(Thing): the hand took or let go of a thing."""
+    g, p = pp.function(bp, "RefreshMovedHob", [("Thing", ACTOR)])
+    thing = p["Thing"]
+    other = g.branch(same(g, thing, g.get("Egg")))
+    held = g.branch(g.op("Not_PreBool", A=g.pure(me + ":EggHeld", result="Yes")))
+    # let go: eaten up (EggState 0) parks it; at the pan's anchor it lies in the pan; anywhere else it is out
+    eaten = g.branch(g.op("Not_PreBool", A=g.op("EqualEqual_IntInt", A=g.get("EggState"), B=0)))
+    near = g.op("Less_DoubleDouble", A=g.op("Vector_Distance", V1=g.pure("Actor:K2_GetActorLocation", target=g.get("Egg")),
+                                               V2=g.pure(me + ":AnchorWorld", result="Location")), B=IN_PAN)
+    g.set("EggState", g.pure("KismetMathLibrary:SelectInt", A=1, B=2, bPickA=near))
+    g.run(me + ":SaveHob")
+    e = g.fork(eaten, 400)
+    e.run(me + ":ParkEgg")
+    e.run(me + ":SaveHob")
+    t = g.fork(held, 700)
+    t.set("EggState", 2)  # taken out of the pan into the hand (src/life.js take)
+    t.run(me + ":SaveHob")
+    o = g.fork(other, 1000)
+    o.run(me + ":SaveHob")
+
+
+def use(bp, me, tap_class):
+    g, p = pp.function(bp, "UseHob", [("Hit", ACTOR), ("Held", ACTOR), ("HasHeld", pp.BOOL)],
+                       [("Used", pp.BOOL), ("GrabOverride", ACTOR), ("PutBack", pp.BOOL), ("Place", pp.BOOL),
+                        ("PlaceLocation", pp.VEC), ("PlaceRotation", pp.ROT)])
+    hit, held, has = p["Hit"], p["Held"], p["HasHeld"]
+    landed = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=hit))
+    g.fork(landed, 300).ret(Used=False)
+
+    def refuse(h, text):
+        h.run(me + ":Refuse", Text=text)
+        h.ret(Used=True)
+
+    def holding(h, var):
+        return h.op("BooleanAND", A=has, B=same(h, held, h.get(var)))
+
+    y = 500
+    # 1. the pan in the hand, aimed at the hob: stand it on the big front zone (main.js #159)
+    a = g.branch(both(g, holding(g, "Pan"), same(g, hit, g.get("HobBox"))))
+    g.ret(Place=True, PlaceLocation=g.get("PanOnHobLocation"), PlaceRotation=g.get("PanOnHobRotation"))
+    g = g.fork(a, y)
+    # 2. the pan back into its drawer: not with food in it, not dirty (src/pan.js backTarget)
+    #    The slot is a target only while the drawer is open (the web's backTarget); its front's own box opens and shuts it.
+    inside = both(g, same(g, g.pure("Actor:GetAttachParentActor", target=hit), g.get("Drawer")),
+                  g.op("Not_PreBool", A=g.pure("Actor:ActorHasTag", target=hit, Tag=g.get("DrawerUseTag"))))
+    b = g.branch(both(g, holding(g, "Pan"), inside))
+    door = g.cast(g.get("Drawer"), ["CastToActor"], u.Actor.static_class(), tap_class)
+    shut = g.branch(g.get("TargetOpen", tap_class.get_path_name(), door))
+    g.fork(shut, y + 450).ret(Used=False)
+    food = g.branch(g.op("EqualEqual_IntInt", A=g.get("EggState"), B=1))
+    refuse(g, "Ta ur maten först")
+    f = g.fork(food, y + 150)
+    clean = f.branch(f.op("BooleanAND", A=f.get("WashFirst"), B=f.get("Dirty")))
+    refuse(f, "Diska stekpannan först")
+    f.fork(clean, y + 300).ret(Used=False)
+    y += 500
+    g = g.fork(b, y)
+    # 3. the dirty pan at the running kitchen tap: washed (src/dishes.js wash)
+    c = g.branch(both(g, holding(g, "Pan"), same(g, hit, g.get("TapBox"))))
+    tap_actor = g.pure("Actor:GetAttachParentActor", target=hit)
+    typed = g.cast(tap_actor, ["CastToActor"], u.Actor.static_class(), tap_class)
+    running = g.branch(g.get("TargetOpen", tap_class.get_path_name(), typed))
+    dirty = g.branch(g.get("Dirty"))
+    food = g.branch(g.op("Not_PreBool", A=g.op("EqualEqual_IntInt", A=g.get("EggState"), B=1)))
+    g.set("Dirty", False)
+    g.run(me + ":SaveHob")
+    g.ret(Used=True)
+    refuse(g.fork(food, y + 150), "Ta ur maten först")
+    # src/dishes.js wash is `quiet` at a shut tap or with a clean pan: E goes on to the tap's own use (on / off)
+    g.fork(dirty, y + 300).ret(Used=False)
+    g.fork(running, y + 450).ret(Used=False)
+    y += 700
+    g = g.fork(c, y)
+    # 4. a raw egg in the hand, aimed at the pan or the hob: crack it into the pan (src/eggs.js crackEgg)
+    d = g.branch(both(g, holding(g, "RawEgg"), either(g, same(g, hit, g.get("PanBox")), same(g, hit, g.get("HobBox")))))
+    not_on = g.branch(g.pure(me + ":PanOnHob", result="Yes"))
+    busy = g.branch(g.op("Not_PreBool", A=g.op("EqualEqual_IntInt", A=g.get("EggState"), B=1)))
+    dirty = g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.get("WashFirst"), B=g.get("Dirty"))))
+    g.set("RawOut", False)
+    g.set("EggState", 1)
+    g.set("Cook", 0)
+    g.set("Bitten", 0)
+    g.set("Dirty", True)
+    g.run("Actor:SetActorScale3D", target=g.get("Egg"), NewScale3D=g.op("MakeVector", X=1, Y=1, Z=1))
+    g.run(me + ":EggIntoPan")
+    g.run(me + ":SaveHob")
+    g.ret(Used=False, PutBack=True)  # the hand lets the egg go home, where it waits hidden
+    refuse(g.fork(dirty, y + 150), "Diska stekpannan först")
+    refuse(g.fork(busy, y + 300), "Stekpannan är upptagen")
+    refuse(g.fork(not_on, y + 450), "Ställ stekpannan på hällen först")
+    y += 700
+    g = g.fork(d, y)
+    # 5. an empty hand on the pan with the egg in it: take the egg (serving; src/life.js take)
+    e = g.branch(both(g, g.op("Not_PreBool", A=has), same(g, hit, g.get("PanBox")), g.op("EqualEqual_IntInt", A=g.get("EggState"), B=1)))
+    g.ret(Used=False, GrabOverride=g.get("EggBox"))
+    g = g.fork(e, y)
+    y += 300
+    # 6. an empty hand on the egg carton out of the fridge: one egg into the hand (src/cooking.js dispense; the web opens the
+    #    carton first, Unreal treats a carton put down outside the fridge as open)
+    spot = g.pure("Actor:K2_GetActorLocation", target=g.get("Carton"))
+    sx = g.node_of("KismetMathLibrary:BreakVector", InVec=spot)
+    lo = g.node_of("KismetMathLibrary:BreakVector", InVec=g.get("FridgeMin"))
+    hi = g.node_of("KismetMathLibrary:BreakVector", InVec=g.get("FridgeMax"))
+    in_fridge = both(g, *[g.op("InRange_FloatFloat", Value=pp.out(sx, k), Min=pp.out(lo, k), Max=pp.out(hi, k), InclusiveMin=True,
+                                InclusiveMax=True) for k in "XYZ"])
+    f = g.branch(both(g, g.op("Not_PreBool", A=has), same(g, hit, g.get("CartonBox")), g.op("Not_PreBool", A=in_fridge)))
+    out = g.branch(g.op("Not_PreBool", A=g.get("RawOut")))
+    empty = g.branch(g.op("Less_IntInt", A=g.get("EggsTaken"), B=g.get("EggCount")))
+    g.set("EggsTaken", g.op("Add_IntInt", A=g.get("EggsTaken"), B=1))
+    g.set("RawOut", True)
+    g.run("Actor:K2_SetActorLocation", target=g.get("RawEgg"),
+          NewLocation=g.op("Add_VectorVector", A=spot, B=g.op("MakeVector", X=0, Y=0, Z=8)), bSweep=False, bTeleport=True)
+    g.run(me + ":SaveHob")
+    g.ret(Used=False, GrabOverride=g.get("RawEggBox"))
+    refuse(g.fork(empty, y + 150), "Äggkartongen är tom")
+    refuse(g.fork(out, y + 300), "Stek ägget du har tagit först")
+    y += 500
+    g = g.fork(f, y)
+    # 7. the hob itself: E switches it on and off (src/hob.js), not in a power cut (main.js POWERED)
+    h = g.branch(same(g, hit, g.get("HobBox")))
+    dark = g.branch(g.op("BooleanOR", A=g.get("HobOn"), B=g.pure(me + ":Powered", result="Yes")))
+    g.set("HobOn", g.op("Not_PreBool", A=g.get("HobOn")))
+    g.run(me + ":SaveHob")
+    g.ret(Used=True)
+    refuse(g.fork(dark, y + 150), "Strömmen är borta")
+    g.fork(h, y + 300).ret(Used=False)
+
+
+def eat(bp, me):
+    """EatHeld(Held) -> Used, Gone: a bite of the fried egg in the hand (src/cooking.js eat; the last bite eats it up)."""
+    g, p = pp.function(bp, "EatHeld", [("Held", ACTOR)], [("Used", pp.BOOL), ("Gone", pp.BOOL)])
+    other = g.branch(same(g, p["Held"], g.get("Egg")))
+    raw = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("Cook"), B=g.get("EggSeconds")))
+    g.set("Bitten", g.op("Add_IntInt", A=g.get("Bitten"), B=1))
+    left = g.op("Subtract_DoubleDouble", A=1, B=g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=g.get("Bitten")),
+                                                     B=g.op("Conv_IntToDouble", InInt=g.get("Bites"))))
+    k = g.op("Sqrt", A=g.op("FMax", A=0.1, B=left))  # src/eggmodels.js: scale sqrt(max(.1, amount))
+    g.run("Actor:SetActorScale3D", target=g.get("Egg"), NewScale3D=g.op("MakeVector", X=k, Y=k, Z=k))
+    left_over = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Bitten"), B=g.get("Bites")))
+    g.set("EggState", 0)
+    g.run(me + ":SaveHob")
+    g.ret(Used=True, Gone=True)
+    r = g.fork(left_over, 500)
+    r.run(me + ":SaveHob")
+    r.ret(Used=True)
+    q = g.fork(raw, 800)
+    q.run(me + ":Refuse", Text="Stek ägget först")
+    q.ret(Used=True)
+    g.fork(other, 1100).ret(Used=False)
+
+
+def from_save(g, number, kind):
+    if kind == pp.BOOL:
+        return g.op("Greater_DoubleDouble", A=number, B=0.5)
+    if kind == pp.INT:
+        return g.op("Round", A=number)
+    return number
+
+
+def to_save(g, value, kind):
+    if kind == pp.BOOL:
+        return g.op("SelectFloat", A=1, B=0, bPickA=value)
+    if kind == pp.INT:
+        return g.op("Conv_IntToDouble", InInt=value)
+    return value
+
+
+def save_functions(bp, me):
+    g, _ = pp.function(bp, "RestoreHob")
+    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
+    g.set("Profile", g.get("PlayerId", SAVE, saved))
+    row = g.get("KitchenValues", SAVE, saved)
+    for name, kind in STATE.items():
+        found = g.node_of(MAP + "Map_Find", TargetMap=row, Key=key(name))
+        g.set(name, from_save(g, pp.out(found, "Value"), kind))
+    left = g.op("Subtract_DoubleDouble", A=1, B=g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=g.get("Bitten")),
+                                                     B=g.op("Conv_IntToDouble", InInt=g.get("Bites"))))
+    k = g.op("Sqrt", A=g.op("FMax", A=0.1, B=left))
+    g.run("Actor:SetActorScale3D", target=g.get("Egg"), NewScale3D=g.op("MakeVector", X=k, Y=k, Z=k))
+    g.set("HobLoaded", True)
+
+    g, _ = pp.function(bp, "SaveHob")
+    g.branch(g.get("HobLoaded"))
+    saved = g.pure(LIBRARY + ":LoadSave", result="Save")
+    g.branch(g.pure(KL + "EqualEqual_StrStr", A=g.get("PlayerId", SAVE, saved), B=g.get("Profile")))
+    row = g.get("KitchenValues", SAVE, saved)
+    for name, kind in STATE.items():
+        g.run(MAP + "Map_Add", TargetMap=row, Key=key(name), Value=to_save(g, g.get(name), kind))
+    g.run(LIBRARY + ":WriteSave", Save=saved)
+
+    g, _ = pp.function(bp, "CheckpointHob")
+    elapsed = g.pure("GameplayStatics:GetTimeSeconds")
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=elapsed, B=g.get("NextSave")))
+    g.set("NextSave", g.op("Add_DoubleDouble", A=elapsed, B=1))
+    g.run(me + ":SaveHob")
+
+
+def build_blueprint(spec):
+    sources = (Path(__file__), Path(pp.__file__))
+    code = b"".join(path.read_bytes().replace(b"\r\n", b"\n") for path in sources)
+    signature = hashlib.sha256(code).hexdigest()
+    bp = pp.ASSETS.load_asset(PATH) if pp.ASSETS.does_asset_exist(PATH) else None
+    if bp and pp.ASSETS.get_metadata_tag(bp, STAMP) == signature and "--force" not in sys.argv:
+        return bp.generated_class()
+    if bp:
+        event_graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
+        event_graph.remove_nodes(list(event_graph.list_all_nodes()))
+        for name in FUNCTIONS:
+            if pp.BP.find_graph(bp, name):
+                pp.BP.remove_function_graph(bp, name)
+        pp.BP.compile_blueprint(bp)
+    else:
+        factory = u.BlueprintFactory()
+        factory.set_editor_property("parent_class", u.Actor)
+        folder, name = PATH.rsplit("/", 1)
+        bp = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Blueprint, factory)
+    if not bp:
+        raise RuntimeError("Could not build " + PATH)
+    pp.variables(bp, VARIABLES)
+    for name in VARIABLES:
+        pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
+    me = pp.class_path(PATH)
+    find_fixtures(bp)
+    helpers(bp, me)
+    save_functions(bp, me)
+    update(bp, me)
+    tick(bp, me)
+    refresh(bp, me)
+    use(bp, me, u.load_class(None, DOOR))
+    eat(bp, me)
+    g = pp.events(bp)
+    pp.event(g, bp, "Add Event|Event BeginPlay", "ReceiveBeginPlay", 0)
+    g.run(me + ":FindFixtures")
+    g.run(me + ":RestoreHob")
+    tick_event = pp.event(g, bp, "Add Event|Event Tick", "ReceiveTick", 500)
+    g.run(me + ":TickHob", Delta=pp.out(tick_event, "DeltaSeconds"))
+    g.run(me + ":UpdateHob")
+    pp.event(g, bp, "Add Event|Event EndPlay", "ReceiveEndPlay", 1000)
+    g.run(me + ":SaveHob")
+    pp.compiled(bp)
+    pp.ASSETS.set_metadata_tag(bp, STAMP, signature)
+    if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
+        raise RuntimeError("Could not save " + PATH)
+    return bp.generated_class()
+
+
+def rotator(axes):
+    return u.MathLibrary.make_rotation_from_axes(u.Vector(*axes["x"]), u.Vector(*axes["y"]), u.Vector(*axes["z"]))
+
+
+def build_level(cls, spec, tap):
+    maps = u.EditorLoadingAndSavingUtils
+    actors = u.get_editor_subsystem(u.EditorActorSubsystem)
+    zone = spec["zone"]
+    source = f"/Game/Lunden/Generated/{zone}/Level_{zone}"
+    if pp.ASSETS.does_asset_exist(LEVEL):
+        maps.new_blank_map(False)
+        if not pp.ASSETS.delete_asset(LEVEL):
+            raise RuntimeError(f"Could not clear previous generated level {LEVEL}")
+    imported = maps.load_map(source)
+    if not imported or not maps.save_map(imported, LEVEL):
+        raise RuntimeError(f"Could not copy {source} to {LEVEL}")
+    world = maps.load_map(LEVEL)
+    by_id = {a.get_actor_label(): a for a in actors.get_all_level_actors() if a.tags}
+    for actor in by_id.values():
+        if isinstance(actor, u.StaticMeshActor):
+            component = actor.static_mesh_component
+            component.set_mobility(u.ComponentMobility.MOVABLE)
+            component.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+    hob = actors.spawn_actor_from_class(cls, u.Vector())
+    hob.set_actor_label("L1007 hob")
+    hob.tags = [u.Name("lunden:hob")]
+
+    def root(name, row, turned=True):
+        anchor = actors.spawn_actor_from_class(u.TargetPoint, u.Vector(*row["location"]),
+                                               rotator(row["axes"]) if turned else u.Rotator())
+        anchor.set_actor_label(name)
+        anchor.root_component.set_mobility(u.ComponentMobility.MOVABLE)
+        return anchor
+
+    def parts(anchor, ids, hide=False):
+        found = []
+        for id_ in ids:
+            actor = by_id[id_]
+            attach(actor, anchor)
+            actor.set_actor_hidden_in_game(hide)
+            found.append(actor)
+        return found
+
+    def grab(anchor, id_, pick):
+        return visibility_pick(actors, anchor, id_ + " grab", "carry:" + id_, pick["centre"], [max(2.0, a) for a in pick["halfCm"]])
+
+    h = spec["hob"]
+    pick = h["pick"]
+    # the glass only (a thin box): the pan's own box above it is hit first
+    top = pick["centre"][2] + pick["halfCm"][2]
+    hob_box = visibility_pick(actors, by_id[h["glow"]], "Hob use", "hob:use", [*pick["centre"][:2], top - 0.5],
+                              [*pick["halfCm"][:2], 1.0])
+    glow, digit = by_id[h["glow"]], by_id[h["digit"]]
+    glow.set_actor_hidden_in_game(True)
+    digit.set_actor_hidden_in_game(True)
+    pan_row = spec["pan"]
+    pan = root(pan_row["id"], pan_row)
+    parts(pan, pan_row["parts"])
+    smear = parts(pan, [pan_row["smear"]], hide=True)[0]
+    pan_box = grab(pan, pan_row["id"], pan_row["pick"])
+    raw_row = spec["rawEgg"]
+    raw = root(raw_row["id"], raw_row, turned=False)
+    raw_parts = parts(raw, raw_row["parts"], hide=True)
+    raw_box = grab(raw, raw_row["id"], raw_row["pick"])
+    raw_box.set_actor_enable_collision(False)
+    egg_row = spec["egg"]
+    egg = root(egg_row["id"], egg_row, turned=False)
+    looks = {look: parts(egg, egg_row["looks"][name], hide=True)
+             for look, name in zip(LOOKS, ("raw", "half", "cooked", "burnt"))}
+    egg_box = grab(egg, egg_row["id"], egg_row["pick"])
+    egg_box.set_actor_enable_collision(False)
+    on = pan_row["onHob"]
+    values = {
+        "HobBox": hob_box, "Glow": glow, "Digit": digit, "Pan": pan, "PanBox": pan_box, "Smear": smear, "RawEgg": raw,
+        "RawEggBox": raw_box, "RawParts": raw_parts, "Egg": egg, "EggBox": egg_box, **looks,
+        "PanOnHobLocation": u.Vector(*on["location"]), "PanOnHobRotation": rotator(on["axes"]),
+        "AnchorLocal": u.Vector(*pan_row["anchorCm"]), "FridgeMin": u.Vector(*spec["fridge"]["min"]),
+        "FridgeMax": u.Vector(*spec["fridge"]["max"]), "EggSeconds": float(spec["eggs"]["seconds"]),
+        "BurnAt": float(spec["eggs"]["burnAt"]), "Bites": int(spec["eggs"]["bites"]), "EggCount": int(spec["eggs"]["count"]),
+        "WashFirst": bool(spec["washFirst"]), "TapTag": u.Name("tap-use:" + tap), "CartonTag": u.Name("carry:" + spec["carton"]),
+        "DrawerTag": u.Name("interact:" + pan_row["drawer"]), "DrawerUseTag": u.Name("storage-use:" + pan_row["drawer"]),
+    }
+    for name, value in values.items():
+        hob.set_editor_property(name, value)
+    if not maps.save_map(world, LEVEL):
+        raise RuntimeError("Could not save " + LEVEL)
+
+
+def main(argv):
+    paths = [arg for arg in argv if not arg.startswith("--")]
+    measurements = Path(paths[0]) if paths else PROJECT / "Import/measurements.json"
+    interaction = json.loads(measurements.read_text(encoding="utf-8"))["interaction"]
+    spec = interaction["hob"]
+    cls = build_blueprint(spec)
+    generated = PROJECT / "Content/Lunden/Generated"
+    imported = json.loads((generated / spec["zone"] / "import-stamp.json").read_text(encoding="utf-8"))
+    level = generated / "Kitchen/Level_l1007_hob.umap"
+    stamp = level.with_name("build-stamp-hob.json")
+    inputs = {"importFingerprint": imported["contentFingerprint"], "importGlb": imported["export"]["sha256"],
+              "blueprint": pp.ASSETS.get_metadata_tag(pp.ASSETS.load_asset(PATH), STAMP),
+              "engine": u.SystemLibrary.get_engine_version(), "recipe": spec}
+    if "--check" in argv:
+        old = json.loads(stamp.read_text(encoding="utf-8")) if stamp.is_file() else {}
+        if old.get("inputs") != inputs or not level.is_file() or old.get("level") != hashlib.sha256(level.read_bytes()).hexdigest():
+            raise RuntimeError(f"{LEVEL} is not built from these inputs")
+        u.log("LUNDEN_HOB_CHECK_OK")
+        return
+    if "--force" not in argv and stamp.is_file() and level.is_file():
+        old = json.loads(stamp.read_text(encoding="utf-8"))
+        if old.get("inputs") == inputs and old.get("level") == hashlib.sha256(level.read_bytes()).hexdigest():
+            u.log("LUNDEN_HOB_BUILD_OK (unchanged)")
+            return
+    build_level(cls, spec, spec["tap"])
+    stamp.write_text(json.dumps({"inputs": inputs, "level": hashlib.sha256(level.read_bytes()).hexdigest()},
+                                indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    u.log("LUNDEN_HOB_BUILD_OK")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
