@@ -109,7 +109,7 @@ for e in [x for x in expected["fresh"] if x["real"]]:
     for k in ("Hail", "Storm"):
         check(got[k] == want[k], f"{tag} {k} {got[k]} != {want[k]}")
     day_overcast = min(1.0, e["overcast"] * (0.7 if kind == 2 else 1.0))  # weather.js update: day.overcast (UpdateSky clamps to 1)
-    mpc_overcast = u.KismetMaterialLibrary.get_scalar_parameter_value(world, mpc, "Overcast")
+    mpc_overcast = u.MaterialLibrary.get_scalar_parameter_value(world, mpc, "Overcast")
     near(mpc_overcast, day_overcast, f"{tag} MPC Overcast", 1e-5)
     if e["wind"]:
         speed = math.hypot(e["wind"]["x"], e["wind"]["z"])
