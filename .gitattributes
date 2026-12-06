@@ -39,3 +39,6 @@ tools/unreal-engine/**/*.json text eol=lf
 docs/verification/2551/*.json -text -diff
 docs/verification/2551/*.log -text -diff
 docs/verification/2551/derived-images/*.png -text -diff
+
+# #2828: the launcher tests compare the weather tables byte for byte with WeatherBridge.Table's LF output.
+unreal/Launcher.Tests/Fixtures/**/*.csv text eol=lf
