@@ -1,0 +1,124 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "cases": [
+    {
+      "case": "armchair",
+      "spot": 4,
+      "kind": "sit",
+      "item": "furn_armchair_l0_x79_z839",
+      "webEntryCm": [
+        197.91,
+        865.99
+      ],
+      "entryCm": [
+        197.91,
+        865.9899999999998,
+        94.64999851584435
+      ],
+      "exitCm": [
+        197.91,
+        865.9899999999998,
+        94.64999851584435
+      ],
+      "exitGapCm": 0.0,
+      "clearanceCm": 2.1499979496002197,
+      "floorActor": "StaticMeshActor_9",
+      "mode": "<MovementMode.MOVE_WALKING: 1>",
+      "restingEyeCm": [
+        72.34,
+        832.34,
+        116.0
+      ],
+      "restingPitch": 0.0,
+      "standingEyeHeight": 67.3499984741211,
+      "eyeHeightAfter": 67.3499984741211,
+      "landingBefore": {
+        "heard": 0,
+        "kind": 0,
+        "drop": 0.0,
+        "hurts": 0,
+        "lowestOffset": 0.0,
+        "lives": 10,
+        "deaths": 0
+      },
+      "landingResting": {
+        "heard": 0,
+        "kind": 0,
+        "drop": 0.0,
+        "hurts": 0,
+        "lowestOffset": 0.0,
+        "lives": 10,
+        "deaths": 0
+      },
+      "landingAfter": {
+        "heard": 0,
+        "kind": 0,
+        "drop": 0.0,
+        "hurts": 0,
+        "lowestOffset": 0.0,
+        "lives": 10,
+        "deaths": 0
+      }
+    },
+    {
+      "case": "daybed",
+      "spot": 27,
+      "kind": "lie",
+      "item": "furn_daybed_l1_x67_z1108",
+      "webEntryCm": [
+        143.94,
+        1131.37
+      ],
+      "entryCm": [
+        143.94,
+        1131.37,
+        419.64999866485596
+      ],
+      "exitCm": [
+        143.94,
+        1131.37,
+        419.64999866485596
+      ],
+      "exitGapCm": 0.0,
+      "clearanceCm": 2.1499979496002197,
+      "floorActor": "StaticMeshActor_36",
+      "mode": "<MovementMode.MOVE_WALKING: 1>",
+      "restingEyeCm": [
+        66.00001858234405,
+        1176.3699892711638,
+        403.00002002715996
+      ],
+      "restingPitch": 83.07886352926148,
+      "standingEyeHeight": 67.3499984741211,
+      "eyeHeightAfter": 67.3499984741211,
+      "landingBefore": {
+        "heard": 0,
+        "kind": 0,
+        "drop": 0.0,
+        "hurts": 0,
+        "lowestOffset": 0.0,
+        "lives": 10,
+        "deaths": 0
+      },
+      "landingResting": {
+        "heard": 0,
+        "kind": 0,
+        "drop": 0.0,
+        "hurts": 0,
+        "lowestOffset": 0.0,
+        "lives": 10,
+        "deaths": 0
+      },
+      "landingAfter": {
+        "heard": 0,
+        "kind": 0,
+        "drop": 0.0,
+        "hurts": 0,
+        "lowestOffset": 0.0,
+        "lives": 10,
+        "deaths": 0
+      }
+    }
+  ]
+}

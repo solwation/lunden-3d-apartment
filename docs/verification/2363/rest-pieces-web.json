@@ -1,0 +1,300 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "ok": true,
+      "name": "armchair: a free entry that focuses the piece",
+      "data": {
+        "piece": "fåtöljen",
+        "spotAim": [
+          0.7234314575050762,
+          0.5399999999999999,
+          8.323431457505077
+        ],
+        "gapToAim": 0.004852813742385905,
+        "entry": [
+          1.9791350316808651,
+          0,
+          8.659896216138353
+        ],
+        "level": 0,
+        "cameraYaw": 1.3089969389957476
+      }
+    },
+    {
+      "ok": true,
+      "name": "armchair: E sits down",
+      "data": {
+        "active": true,
+        "kind": "sit",
+        "piece": "fåtöljen",
+        "camera": [
+          0.7234314575050762,
+          1.16,
+          8.323431457505077
+        ],
+        "pitch": 0,
+        "feet": [
+          1.9791350316808651,
+          0,
+          8.659896216138353
+        ],
+        "eyeOverFeet": 1.62,
+        "level": 0,
+        "gapToEntry": 0,
+        "landings": [],
+        "fallT": -1,
+        "fallPending": false
+      }
+    },
+    {
+      "ok": true,
+      "name": "armchair: E gets up at the entry on the same floor",
+      "data": {
+        "active": false,
+        "kind": null,
+        "camera": [
+          1.9791350316808651,
+          1.62,
+          8.659896216138353
+        ],
+        "pitch": 0,
+        "feet": [
+          1.9791350316808651,
+          0,
+          8.659896216138353
+        ],
+        "eyeOverFeet": 1.62,
+        "level": 0,
+        "gapToEntry": 0,
+        "landings": [],
+        "fallT": -1,
+        "fallPending": false
+      }
+    },
+    {
+      "ok": true,
+      "name": "armchair: no landing reaction (no thud, ouch or cover) and the eye back at standing height",
+      "data": {
+        "landings": [],
+        "eye": 1.62
+      }
+    },
+    {
+      "ok": true,
+      "name": "daybed: a free entry that focuses the piece",
+      "data": {
+        "piece": "dagbädden",
+        "spotAim": [
+          0.66,
+          4.03,
+          11.763700000000002
+        ],
+        "gapToAim": 0.003700000000002035,
+        "entry": [
+          1.4394228634059947,
+          3.25,
+          11.313700000000003
+        ],
+        "level": 1,
+        "cameraYaw": 2.094395102393195
+      }
+    },
+    {
+      "ok": true,
+      "name": "daybed: E lies down",
+      "data": {
+        "active": true,
+        "kind": "lie",
+        "piece": "dagbädden",
+        "camera": [
+          0.66,
+          4.03,
+          11.763700000000002
+        ],
+        "pitch": 1.45,
+        "feet": [
+          1.4394228634059947,
+          3.25,
+          11.313700000000003
+        ],
+        "eyeOverFeet": 1.62,
+        "level": 1,
+        "gapToEntry": 0,
+        "landings": [],
+        "fallT": -1,
+        "fallPending": false
+      }
+    },
+    {
+      "ok": true,
+      "name": "daybed: E gets up at the entry on the same floor",
+      "data": {
+        "active": false,
+        "kind": null,
+        "camera": [
+          1.4394228634059947,
+          4.87,
+          11.313700000000003
+        ],
+        "pitch": 0,
+        "feet": [
+          1.4394228634059947,
+          3.25,
+          11.313700000000003
+        ],
+        "eyeOverFeet": 1.62,
+        "level": 1,
+        "gapToEntry": 0,
+        "landings": [],
+        "fallT": -1,
+        "fallPending": false
+      }
+    },
+    {
+      "ok": true,
+      "name": "daybed: no landing reaction (no thud, ouch or cover) and the eye back at standing height",
+      "data": {
+        "landings": [],
+        "eye": 1.62
+      }
+    },
+    {
+      "ok": true,
+      "name": "no browser page errors",
+      "data": []
+    }
+  ],
+  "summary": {
+    "revision": {
+      "title": "Kv. Lunden L1007",
+      "fov": 72
+    },
+    "cases": [
+      {
+        "name": "armchair",
+        "prep": {
+          "piece": "fåtöljen",
+          "spotAim": [
+            0.7234314575050762,
+            0.5399999999999999,
+            8.323431457505077
+          ],
+          "gapToAim": 0.004852813742385905,
+          "entry": [
+            1.9791350316808651,
+            0,
+            8.659896216138353
+          ],
+          "level": 0,
+          "cameraYaw": 1.3089969389957476
+        },
+        "resting": {
+          "active": true,
+          "kind": "sit",
+          "piece": "fåtöljen",
+          "camera": [
+            0.7234314575050762,
+            1.16,
+            8.323431457505077
+          ],
+          "pitch": 0,
+          "feet": [
+            1.9791350316808651,
+            0,
+            8.659896216138353
+          ],
+          "eyeOverFeet": 1.62,
+          "level": 0,
+          "gapToEntry": 0,
+          "landings": [],
+          "fallT": -1,
+          "fallPending": false
+        },
+        "stood": {
+          "active": false,
+          "kind": null,
+          "camera": [
+            1.9791350316808651,
+            1.62,
+            8.659896216138353
+          ],
+          "pitch": 0,
+          "feet": [
+            1.9791350316808651,
+            0,
+            8.659896216138353
+          ],
+          "eyeOverFeet": 1.62,
+          "level": 0,
+          "gapToEntry": 0,
+          "landings": [],
+          "fallT": -1,
+          "fallPending": false
+        }
+      },
+      {
+        "name": "daybed",
+        "prep": {
+          "piece": "dagbädden",
+          "spotAim": [
+            0.66,
+            4.03,
+            11.763700000000002
+          ],
+          "gapToAim": 0.003700000000002035,
+          "entry": [
+            1.4394228634059947,
+            3.25,
+            11.313700000000003
+          ],
+          "level": 1,
+          "cameraYaw": 2.094395102393195
+        },
+        "resting": {
+          "active": true,
+          "kind": "lie",
+          "piece": "dagbädden",
+          "camera": [
+            0.66,
+            4.03,
+            11.763700000000002
+          ],
+          "pitch": 1.45,
+          "feet": [
+            1.4394228634059947,
+            3.25,
+            11.313700000000003
+          ],
+          "eyeOverFeet": 1.62,
+          "level": 1,
+          "gapToEntry": 0,
+          "landings": [],
+          "fallT": -1,
+          "fallPending": false
+        },
+        "stood": {
+          "active": false,
+          "kind": null,
+          "camera": [
+            1.4394228634059947,
+            4.87,
+            11.313700000000003
+          ],
+          "pitch": 0,
+          "feet": [
+            1.4394228634059947,
+            3.25,
+            11.313700000000003
+          ],
+          "eyeOverFeet": 1.62,
+          "level": 1,
+          "gapToEntry": 0,
+          "landings": [],
+          "fallT": -1,
+          "fallPending": false
+        }
+      }
+    ]
+  }
+}
