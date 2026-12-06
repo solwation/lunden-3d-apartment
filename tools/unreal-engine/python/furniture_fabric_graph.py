@@ -1,4 +1,9 @@
-"""Preview and confirm only the round bedroom rug's exported textile choices."""
+"""Preview and confirm the exported textile choices of every L1007 rug (#2339, #2648).
+
+One receiver holds all rug surfaces in parallel arrays (FabricMeshes, FabricIds, FabricLow/High, FabricChoices,
+FabricRevisions). FabricIndex, FabricActor and FabricId name the surface the player last aimed at; FabricChoice and
+FabricRevision mirror that surface's accepted state. Like src/rearrange.js, each surface keeps its own revision, so a
+choice on one rug never touches another rug or any furniture pose."""
 
 import unreal as u
 
@@ -9,28 +14,40 @@ import player_parts as pp
 
 MATERIAL = pp.BP.get_object_reference_type(u.MaterialInterface.static_class())
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
+MESH = pp.BP.get_object_reference_type(u.StaticMeshComponent.static_class())
 I64 = pp.BP.get_basic_type_by_name("int64")
-FUNCTIONS = ("SetFabric", "CancelFabric", "SelectFabric", "ConfirmFabric", "SyncFabric")
+FUNCTIONS = ("SetFabricOn", "SetFabric", "CancelFabric", "FabricAt", "SelectFabric", "ConfirmFabric", "SyncFabric")
 VARIABLES = {
     "FabricActor": ACTOR, "FabricId": pp.STRING, "FabricSurface": pp.STRING, "FabricLabels": pp.STRING,
-    "FabricCentre": pp.VEC, "FabricRadius": pp.REAL,
     "FabricMaterials": pp.BP.get_map_type(pp.STRING, MATERIAL),
     "FabricAliases": pp.BP.get_map_type(pp.STRING, pp.STRING),
+    "FabricMeshes": pp.array(MESH), "FabricIds": pp.array(pp.STRING),
+    "FabricLow": pp.array(pp.VEC), "FabricHigh": pp.array(pp.VEC),
+    "FabricChoices": pp.array(pp.STRING), "FabricRevisions": pp.array(I64), "FabricIndex": pp.INT,
     "FabricKnown": pp.BOOL, "FabricChoice": pp.STRING, "FabricPreview": pp.STRING,
     "FabricRevision": I64, "FabricBase": I64,
 }
-INSTANCE_FIELDS = ("FabricActor", "FabricId", "FabricSurface", "FabricLabels", "FabricMaterials", "FabricAliases", "FabricCentre", "FabricRadius")
+INSTANCE_FIELDS = ("FabricActor", "FabricId", "FabricSurface", "FabricLabels", "FabricMaterials", "FabricAliases",
+                   "FabricMeshes", "FabricIds", "FabricLow", "FabricHigh", "FabricChoices", "FabricRevisions",
+                   "FabricIndex")
+# src/rearrange.js aims with a mesh raycast; the rugs have no simple collision, so the floor hit is tested against each
+# rug's own mesh box, a little above and below its top.
+SLACK_CM = 5.0
 
 
 def build(bp):
-    g, p = pp.function(bp, "SetFabric", [("Choice", pp.STRING)])
-    actor = g.get("FabricActor")
-    g.branch(g.pure(K + "IsValid", Object=actor))
-    visible = g.pure("Actor:GetComponentByClass", target=actor, ComponentClass="/Script/Engine.StaticMeshComponent")
+    g, p = pp.function(bp, "SetFabricOn", [("Index", pp.INT), ("Choice", pp.STRING)])
+    meshes = g.get("FabricMeshes")
+    g.branch(g.pure("KismetArrayLibrary:Array_IsValidIndex", TargetArray=meshes, IndexToTest=p["Index"]))
+    visible = g.item(meshes, p["Index"])
     g.branch(g.pure(K + "IsValid", Object=visible))
-    matches = g.node_of("BlueprintMapLibrary:Map_Find", TargetMap=g.get("FabricMaterials"), Key=p["Choice"])
+    key = network.join(g, [g.item(g.get("FabricIds"), p["Index"]), "/", p["Choice"]])
+    matches = g.node_of("BlueprintMapLibrary:Map_Find", TargetMap=g.get("FabricMaterials"), Key=key)
     g.branch(pp.out(matches, "ReturnValue"))
     g.run("PrimitiveComponent:SetMaterial", target=visible, ElementIndex=0, Material=pp.out(matches, "Value"))
+
+    g, p = pp.function(bp, "SetFabric", [("Choice", pp.STRING)])
+    g.run(ME + "SetFabricOn", Index=g.get("FabricIndex"), Choice=p["Choice"])
 
     g, _ = pp.function(bp, "CancelFabric")
     g.branch(g.op("Not_PreBool", A=network.empty(g, g.get("FabricPreview"))))
@@ -46,11 +63,35 @@ def build(bp):
     command = network.join(g, [g.get("FabricId"), g.get("FabricSurface"), choice, base], "\t")
     g.run(ME + "SendEdit", Verb="material", Argument=command)
 
+    # The first rug whose mesh box holds the aimed floor point, or -1.
+    g, p = pp.function(bp, "FabricAt", [("Point", pp.VEC)], [("Index", pp.INT)])
+    found = local_value(g, "Found", pp.INT, -1)
+    mesh, index, done = g.loop(g.get("FabricMeshes"))
+    g.branch(g.op("Less_IntInt", A=found, B=0))
+    g.branch(g.pure(K + "IsValid", Object=mesh))
+    frame = g.pure("SceneComponent:K2_GetComponentToWorld", target=mesh)
+    local = g.op("InverseTransformLocation", T=frame, Location=p["Point"])
+    low = g.op("Subtract_VectorVector", A=g.item(g.get("FabricLow"), index), B=f"0,0,{SLACK_CM}")
+    high = g.op("Add_VectorVector", A=g.item(g.get("FabricHigh"), index), B=f"0,0,{SLACK_CM}")
+    # The mesh box is in the component's unscaled space; the slack is a guess that covers the floor under the rug.
+    point, lo, hi = (g.call("KismetMathLibrary:BreakVector") for _ in range(3))
+    for node, source in ((point, local), (lo, low), (hi, high)):
+        pp.feed(node, "InVec", source)
+    inside = None
+    for axis in "XYZ":
+        within = g.op("InRange_FloatFloat", Value=pp.out(point, axis), Min=pp.out(lo, axis), Max=pp.out(hi, axis))
+        inside = within if inside is None else g.op("BooleanAND", A=inside, B=within)
+    g.branch(inside)
+    setter = g.at(g.g.add_set_local_variable_node("Found"))
+    g.step(setter)
+    pp.feed(setter, "Found", index)
+    g.fork(done, 700).ret(Index=found)
+
     g, p = pp.function(bp, "SelectFabric", [("Input", pp.STRING)])
     g.branch(network.empty(g, g.get("EditToken")))
-    actor = g.get("FabricActor")
-    available = g.branch(g.pure(K + "IsValid", Object=actor))
-    g.fork(available, 360).run(ME + "Notice", Text="Mattans tygval är inte tillgängliga.")
+    available = g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length",
+                                                           TargetArray=g.get("FabricMeshes")), B=0))
+    g.fork(available, 360).run(ME + "Notice", Text="Mattornas tygval är inte tillgängliga.")
     known = g.branch(g.get("FabricKnown"))
     g.fork(known, 580).run(ME + "Notice", Text="Väntar på det gemensamma tygvalet.")
     arg = g.pure(S + "ToLower", SourceString=g.pure(S + "Trim", SourceString=p["Input"]))
@@ -58,20 +99,31 @@ def build(bp):
     found = g.branch(pp.out(lookup, "ReturnValue"))
     choices = g.fork(found, 810)
     choices.run(ME + "Notice", Text=network.join(choices, ["Mattans tygval", choices.get("FabricLabels")], " · "))
-    already = g.branch(network.empty(g, g.get("FabricPreview")))
     ray = g.run(ME + "Aim", IgnoreFurniture=True)
-    offset = g.op("Subtract_VectorVector", A=pp.out(ray, "Point"), B=g.get("FabricCentre"))
-    z = g.call("KismetMathLibrary:BreakVector")
-    pp.feed(z, "InVec", offset)
-    above = g.op("Abs", A=pp.out(z, "Z"))
-    height = g.op("LessEqual_DoubleDouble", A=above, B=5)
-    inside = g.op("LessEqual_DoubleDouble", A=g.op("VSizeXY", A=offset), B=g.get("FabricRadius"))
-    in_view = g.op("BooleanAND", A=pp.out(ray, "Hit"), B=g.op("BooleanAND", A=height, B=inside))
+    hit = g.node_of(ME + "FabricAt", Point=pp.out(ray, "Point"))
+    target = local_value(g, "Target", pp.INT, pp.out(hit, "Index"))
+    in_view = g.op("BooleanAND", A=pp.out(ray, "Hit"), B=g.op("GreaterEqual_IntInt", A=target, B=0))
     away = g.branch(in_view)
-    g.fork(away, 1060).run(ME + "Notice", Text="Sikta på den runda mattan i sovrummet för att välja dess tyg.")
+    g.fork(away, 1060).run(ME + "Notice", Text="Sikta på en matta för att välja dess tyg.")
+    # Another rug's unsaved preview goes back to its accepted choice first (src/rearrange.js beginMaterial cancels).
+    other = g.op("NotEqual_IntInt", A=target, B=g.get("FabricIndex"))
+    switch = g.op("BooleanAND", A=other, B=g.op("Not_PreBool", A=network.empty(g, g.get("FabricPreview"))))
+    leave = g.branch(g.op("Not_PreBool", A=switch))
+    restore = g.fork(leave, 1300)
+    restore.run(ME + "CancelFabric")
+    rejoin = g.g.add_branch_node()
+    pp.feed(rejoin, "Condition", True)
+    g.step(rejoin)
+    pp.link(restore.exec, pp.inp(rejoin, "execute"))
+    g.set("FabricIndex", target)
+    g.set("FabricId", g.item(g.get("FabricIds"), target))
+    g.set("FabricActor", g.pure("ActorComponent:GetOwner", target=g.item(g.get("FabricMeshes"), target)))
+    g.set("FabricChoice", g.item(g.get("FabricChoices"), target))
+    g.set("FabricRevision", g.item(g.get("FabricRevisions"), target))
+    already = g.branch(network.empty(g, g.get("FabricPreview")))
     g.run(ME + "CancelPreview")
     g.set("FabricBase", g.get("FabricRevision"))
-    # Keep the original surface revision while switching between swatches in one preview.
+    # Keep the surface revision while switching between swatches in one preview.
     merge = g.g.add_branch_node()
     pp.feed(merge, "Condition", True)
     g.step(merge)
@@ -81,7 +133,7 @@ def build(bp):
     g.run(ME + "Notice", Text="Tygvalet visas lokalt. E sparar det.")
 
     g, _ = pp.function(bp, "SyncFabric")
-    g.branch(g.pure(K + "IsValid", Object=g.get("FabricActor")))
+    g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("FabricMeshes")), B=0))
     transport = connection(g)
     g.branch(g.pure(K + "IsValid", Object=transport))
     session = g.get("SessionPath", pp.class_path(network.COMPONENT), transport)
@@ -95,13 +147,21 @@ def build(bp):
     g.branch(string_eq(g, g.item(lines, 0), "1"))
     g.set("FabricKnown", True)
     line, _, _ = g.loop(lines)
-    entries = split(g, line, "\t")
+    entries = local_value(g, "Entries", pp.array(pp.STRING), split(g, line, "\t"))
     g.branch(g.op("EqualEqual_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=entries), B=4))
-    g.branch(string_eq(g, g.item(entries, 0), g.get("FabricId")))
-    g.branch(string_eq(g, g.item(entries, 1), g.get("FabricSurface")))
-    rev = g.pure(S + "Conv_StringToInt64", InString=g.item(entries, 3))
-    g.branch(g.op("Greater_Int64Int64", A=rev, B=g.get("FabricRevision")))
+    g.branch(string_eq(g, g.item(entries, 1), "textile"))
+    row = local_value(g, "Row", pp.INT, g.pure("KismetArrayLibrary:Array_Find", TargetArray=g.get("FabricIds"),
+                                                   ItemToFind=g.item(entries, 0)))
+    g.branch(g.op("GreaterEqual_IntInt", A=row, B=0))
+    rev = local_value(g, "Edited", I64, g.pure(S + "Conv_StringToInt64", InString=g.item(entries, 3)))
+    # An older surface revision never replaces a newer one (cloudflare/layout.js keeps one revision per surface).
+    g.branch(g.op("Greater_Int64Int64", A=rev, B=g.item(g.get("FabricRevisions"), row)))
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("FabricChoices"), Index=row, Item=g.item(entries, 2),
+          bSizeToFit=False)
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("FabricRevisions"), Index=row, Item=rev, bSizeToFit=False)
+    active = g.branch(g.op("EqualEqual_IntInt", A=row, B=g.get("FabricIndex")))
     g.set("FabricChoice", g.item(entries, 2))
     g.set("FabricRevision", rev)
     g.branch(network.empty(g, g.get("FabricPreview")))
-    g.run(ME + "SetFabric", Choice=g.get("FabricChoice"))
+    g.run(ME + "SetFabricOn", Index=row, Choice=g.item(entries, 2))
+    g.fork(active, 1500).run(ME + "SetFabricOn", Index=row, Choice=g.item(entries, 2))

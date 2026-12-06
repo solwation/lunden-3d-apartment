@@ -17,6 +17,7 @@ import save_isolation
 import viewport_capture
 
 PIECE = "f-zzplant-0-0.37-11.4-0-0"
+ROUND_RUG = "f-rug-1-1.65-2.25-0-0"
 LAYOUT = "/Game/Lunden/Furniture/BP_LundenFurnitureLayout.BP_LundenFurnitureLayout_C"
 SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
@@ -265,13 +266,16 @@ def test():
                                "transform": expected, "realInput": "E"}
             textile_result = None
             if RHI:
-                textile = measured["interaction"]["furnitureMaterials"]
-                surface = receiver.get_editor_property("FabricActor")
-                if not surface:
+                # #2648: every rug is bound; this flow keeps using the round bedroom rug.
+                material_id = ROUND_RUG
+                if not any(row["id"] == material_id for row in measured["interaction"]["furnitureMaterials"]["surfaces"]):
+                    raise RuntimeError("The round rug is not in the exported material catalogue")
+                bound = list(receiver.get_editor_property("FabricIds"))
+                if material_id not in bound:
                     raise RuntimeError("The round rug is not bound to the approved material catalogue")
-                textile_mesh = surface.get_component_by_class(u.StaticMeshComponent)
+                textile_mesh = receiver.get_editor_property("FabricMeshes")[bound.index(material_id)]
+                surface = textile_mesh.get_owner()
                 starting = textile_mesh.get_material(0)
-                material_id = textile["id"]
                 write_table(folder, "furniture-materials.csv", r"1\n" + material_id + r"\ttextile\toriginal\t2")
                 while not receiver.get_editor_property("FabricKnown"):
                     yield from wait()

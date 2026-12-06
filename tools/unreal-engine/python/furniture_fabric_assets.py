@@ -1,4 +1,4 @@
-"""Cook the round bedroom rug's web swatches while retaining its imported material inputs."""
+"""Cook every L1007 rug's web swatches while retaining each rug's imported material inputs (#2339, #2648)."""
 
 import base64
 import hashlib
@@ -22,7 +22,8 @@ def save(asset, stamp):
     return asset
 
 
-def texture(choice, folder):
+def texture(choice, folder=DIR + "/Swatches"):
+    # One texture per catalogue choice: every rug draws the same canvas and only scales it by its own UV repeat.
     name = "T_" + choice["id"].replace("-", "_")
     path = folder + "/" + name
     asset = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else None
@@ -54,7 +55,7 @@ def material_chain(original):
         instances.append(asset)
         asset = asset.get_editor_property("parent")
     if not isinstance(asset, u.Material) or asset.get_editor_property("use_material_attributes"):
-        raise RuntimeError("The original rug does not have a directly editable base colour material")
+        raise RuntimeError("The original rug material has no directly editable base colour: " + original.get_path_name())
     return asset, list(reversed(instances))
 
 
@@ -76,9 +77,9 @@ def variations(original, spec, nanite):
     choices = [choice for choice in spec["choices"] if choice["id"] != "original"]
     tiles = {tuple(choice["repeat"]) for choice in choices}
     if len(tiles) != 1:
-        raise RuntimeError("The round rug swatches do not share the same UV repeat")
+        raise RuntimeError(f"The swatches of {spec['id']} do not share the same UV repeat")
     width, length = tiles.pop()
-    swatches = {choice["id"]: texture(choice, folder) for choice in choices}
+    swatches = {choice["id"]: texture(choice) for choice in choices}
     parent = duplicate(root, folder + "/M_Fabric")
     if not parent:
         raise RuntimeError("Could not copy the original rug material")
@@ -133,25 +134,47 @@ def variations(original, spec, nanite):
     return mats
 
 
-def bind(receiver, by_id, spec):
+def surface_mesh(by_id, spec):
     root = by_id.get(spec["model"])
     if not root or not root.actor_has_tag("webId:" + spec["id"]):
-        raise RuntimeError("The textile export does not identify the original rug")
+        raise RuntimeError("The textile export does not identify the rug " + spec["id"])
     parts = [root, *root.get_attached_actors(recursively_include_attached_actors=True)]
-    surfaces = [(part, comp) for part in parts for comp in part.get_components_by_class(u.StaticMeshComponent)
+    surfaces = [comp for part in parts for comp in part.get_components_by_class(u.StaticMeshComponent)
                 if comp.static_mesh and comp.get_material(0)]
     if len(surfaces) != 1:
-        raise RuntimeError(f"Expected a single rug textile, found {len(surfaces)}")
-    actor, textile = surfaces[0]
-    nanite = textile.static_mesh.get_editor_property("nanite_settings").enabled and not textile.get_editor_property("disallow_nanite")
-    mats = variations(textile.get_material(0), spec, nanite)
-    choices = spec["choices"]
-    labels = " · ".join(choice["name"] for choice in choices)
-    aliases = {choice["name"].lower(): choice["id"] for choice in choices}
-    aliases.update({choice["id"]: choice["id"] for choice in choices})
-    centre, extent = actor.get_actor_bounds(False)
-    props = {"FabricActor": actor, "FabricId": spec["id"], "FabricSurface": spec["surface"],
+        raise RuntimeError(f"Expected a single textile on {spec['id']}, found {len(surfaces)}")
+    return surfaces[0]
+
+
+def bind(receiver, by_id, measured):
+    """All rug surfaces go to one receiver. Materials are keyed `<webId>/<choice>`; the per-surface arrays share an index."""
+    mats, aliases, labels = {}, {}, None
+    meshes, ids, low, high = [], [], [], []
+    for spec in measured["surfaces"]:
+        textile = surface_mesh(by_id, spec)
+        mesh = textile.static_mesh
+        nanite = mesh.get_editor_property("nanite_settings").enabled and not textile.get_editor_property("disallow_nanite")
+        for key, material in variations(textile.get_material(0), spec, nanite).items():
+            mats[spec["id"] + "/" + key] = material
+        flat = [choice for choice in spec["choices"]]
+        names = " · ".join(choice["name"] for choice in flat)
+        if labels not in (None, names):
+            raise RuntimeError("Rug catalogues differ in their flat choices; " + spec["id"] + " needs its own labels")
+        labels = names
+        for choice in flat:
+            for alias in (choice["name"].lower(), choice["id"]):
+                if aliases.setdefault(alias, choice["id"]) != choice["id"]:
+                    raise RuntimeError("Ambiguous textile name " + alias)
+        box = mesh.get_bounding_box()
+        meshes.append(textile)
+        ids.append(spec["id"])
+        low.append(box.min)
+        high.append(box.max)
+        u.log(f"LUNDEN_FURNITURE_FABRIC {spec['id']}: {len(flat)} choices on {textile.get_owner().get_actor_label()}"
+              f" nanite={nanite} unported={spec['unported']}")
+    props = {"FabricActor": meshes[0].get_owner(), "FabricId": ids[0], "FabricSurface": "textile",
              "FabricMaterials": mats, "FabricAliases": aliases, "FabricLabels": labels,
-             "FabricCentre": centre, "FabricRadius": min(extent.x, extent.y)}
+             "FabricMeshes": meshes, "FabricIds": ids, "FabricLow": low, "FabricHigh": high,
+             "FabricChoices": ["original"] * len(ids), "FabricRevisions": [0] * len(ids), "FabricIndex": 0}
     for key, value in props.items():
         receiver.set_editor_property(key, value)

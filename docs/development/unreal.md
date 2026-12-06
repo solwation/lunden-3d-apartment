@@ -2752,6 +2752,33 @@ first-person body use the published resting anchor and the chosen appearance. Th
 and arms from its own camera. Peers use pose 2 with the same rig and appearance path. `test_avatar_lie.py` opens the
 ordinary map with an isolated save and checks the real E input, the three bodies and the return to walking.
 
+## Rug textiles in the shared home (#2339, #2648)
+
+The web's material library (#991) offers each L1007 rug's textile from `MATERIAL_CHOICES` (`src/materialcatalog.js`,
+`src/furniture.js` `bindRugMaterials`). Unreal offers the same flat choices on all six rugs.
+
+- **Export.** `export-scene.js` `editableRugs` walks `RUG_MATERIAL_IDS` after the GLBs are written, applies every
+  choice through the rug's own surface and stores its canvas map (PNG) and UV repeat in
+  `measurements.interaction.furnitureMaterials.surfaces` (one row per rug, original first). A choice that replaces the
+  flat mesh, the living-room rug's `rug-longpile-bluegrey`, and the separate `pile` surface are listed in the row's
+  `unported`; they need the long-pile geometry and stay with the remaining surfaces of #2339.
+- **Assets.** `furniture_fabric_assets.py` imports one sRGB texture per choice (`Generated/Interaction/FurnitureTextile/Swatches`),
+  copies each rug's imported material chain once with a texture parameter on the measured repeat and makes one instance
+  per choice. All rugs go to one `BP_LundenFurnitureLayout` receiver in parallel arrays (`FabricMeshes`, `FabricIds`,
+  `FabricLow/High`, `FabricChoices`, `FabricRevisions`); `FabricMaterials` is keyed `<webId>/<choice>`.
+- **Play.** `/möblera tyg <namn>` previews on the rug under the aim (the floor point inside the rug mesh's own box, 5 cm
+  up or down; the rugs have no simple collision). Aiming at another rug first returns the previous rug's preview to its
+  accepted choice. E sends the rug's id, `textile`, the choice and that surface's own base revision; `/möblera avbryt`
+  restores the accepted choice. `SyncFabric` applies a row only when its surface revision is newer, so an older
+  revision never replaces a newer one, and never touches a pose.
+- **Tests.** `tools/unreal-engine/tests/test_furniture_fabric.py` (RHI, isolated bridge folder) replays two rugs' state,
+  ignores an older revision, previews, cancels, switches rugs and saves the living-room rug, the bath mat and the
+  zigzag rug, and checks that every furnishing keeps its pose. `FurnitureMaterialSharingTests` runs two launcher
+  clients against the repository's real `cloudflare/layout.js` (`cloudflare/dev.mjs`): unlock, conflict on a stale
+  surface revision, independent surfaces, refused foreign choices and an untouched plant pose.
+  `tools/fabric2648browser.cjs` photographs the web from the Unreal cameras. Results:
+  [docs/verification/2648/](../verification/2648/README.md).
+
 ## Pilot camera references (#2246)
 
 Use the [shared five-camera list](../../unreal/Lunden/Tests/views.json) when framing
