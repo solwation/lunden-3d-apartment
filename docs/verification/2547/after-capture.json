@@ -1,0 +1,103 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "map": "/Game/Lunden/Maps/L_Lunden",
+ "exposure": "game",
+ "nanite": "keep",
+ "shadows": "virtual",
+ "naniteOffInMemory": 0,
+ "cvars": {
+  "r.Nanite": 1,
+  "r.Nanite.ProjectEnabled": 1,
+  "r.Shadow.Virtual.Enable": 1
+ },
+ "shots": [
+  {
+   "name": "patio-winter",
+   "camera": "patio-2547",
+   "date": [
+    2026,
+    12,
+    24
+   ],
+   "hour": 14.0,
+   "xyz": [
+    230.0,
+    1610.0,
+    162.0
+   ],
+   "yaw": -81.99999999999997,
+   "pitch": 12.000000000000007,
+   "horizontalFov": 104.50486755371094,
+   "width": 640,
+   "height": 360,
+   "exposureBias": -2.0155957108427245,
+   "sunElevation": 7.3648135420125405
+  },
+  {
+   "name": "patio-summer",
+   "camera": "patio-2547",
+   "date": [
+    2026,
+    6,
+    21
+   ],
+   "hour": 14.0,
+   "xyz": [
+    230.0,
+    1610.0,
+    162.0
+   ],
+   "yaw": -81.99999999999997,
+   "pitch": 12.000000000000007,
+   "horizontalFov": 104.50486755371094,
+   "width": 640,
+   "height": 360,
+   "exposureBias": -1.96503746509552,
+   "sunElevation": 56.38685825268361
+  },
+  {
+   "name": "near-walk-a",
+   "camera": "near-walk-a",
+   "date": [
+    2026,
+    11,
+    16
+   ],
+   "hour": 14.0,
+   "xyz": [
+    -100.0,
+    2380.0,
+    162.0
+   ],
+   "yaw": 90.00000000000004,
+   "pitch": -30.000000000000018,
+   "horizontalFov": 104.50486755371094,
+   "width": 640,
+   "height": 360,
+   "exposureBias": -1.965136485902292,
+   "sunElevation": 10.243979602647897
+  },
+  {
+   "name": "entrance-c",
+   "camera": "entrance-c",
+   "date": [
+    2026,
+    11,
+    16
+   ],
+   "hour": 14.0,
+   "xyz": [
+    -4650.0,
+    2320.0,
+    162.0
+   ],
+   "yaw": 180.0,
+   "pitch": 6.000000000000001,
+   "horizontalFov": 104.50486755371094,
+   "width": 640,
+   "height": 360,
+   "exposureBias": -1.965136485902292,
+   "sunElevation": 10.243979602647897
+  }
+ ]
+}

@@ -1,0 +1,196 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checkEvery": 30,
+  "stable": 0.3,
+  "jobs": [
+    {
+      "camera": "patio-2547",
+      "date": [
+        2026,
+        12,
+        24
+      ],
+      "samples": [
+        {
+          "tick": 30,
+          "change": null
+        },
+        {
+          "tick": 60,
+          "change": 0.013
+        },
+        {
+          "tick": 90,
+          "change": 0.014
+        },
+        {
+          "tick": 120,
+          "change": 0.013
+        },
+        {
+          "tick": 150,
+          "change": 0.004
+        },
+        {
+          "tick": 180,
+          "change": 18.61
+        },
+        {
+          "tick": 210,
+          "change": 0.014
+        },
+        {
+          "tick": 240,
+          "change": 0.013
+        },
+        {
+          "tick": 270,
+          "change": 0.002
+        }
+      ],
+      "converged": true,
+      "ticks": 270,
+      "seconds": 19.23
+    },
+    {
+      "camera": "patio-2547",
+      "date": [
+        2026,
+        6,
+        21
+      ],
+      "samples": [
+        {
+          "tick": 30,
+          "change": null
+        },
+        {
+          "tick": 60,
+          "change": 0.019
+        },
+        {
+          "tick": 90,
+          "change": 0.018
+        },
+        {
+          "tick": 120,
+          "change": 0.02
+        },
+        {
+          "tick": 150,
+          "change": 0.004
+        },
+        {
+          "tick": 180,
+          "change": 0.019
+        },
+        {
+          "tick": 210,
+          "change": 0.018
+        },
+        {
+          "tick": 240,
+          "change": 0.02
+        }
+      ],
+      "converged": true,
+      "ticks": 240,
+      "seconds": 7.44
+    },
+    {
+      "camera": "near-walk-a",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "samples": [
+        {
+          "tick": 30,
+          "change": null
+        },
+        {
+          "tick": 60,
+          "change": 0.004
+        },
+        {
+          "tick": 90,
+          "change": 0.004
+        },
+        {
+          "tick": 120,
+          "change": 0.004
+        },
+        {
+          "tick": 150,
+          "change": 0.001
+        },
+        {
+          "tick": 180,
+          "change": 0.004
+        },
+        {
+          "tick": 210,
+          "change": 0.004
+        },
+        {
+          "tick": 240,
+          "change": 0.004
+        }
+      ],
+      "converged": true,
+      "ticks": 240,
+      "seconds": 7.06
+    },
+    {
+      "camera": "entrance-c",
+      "date": [
+        2026,
+        11,
+        16
+      ],
+      "samples": [
+        {
+          "tick": 30,
+          "change": null
+        },
+        {
+          "tick": 60,
+          "change": 0.009
+        },
+        {
+          "tick": 90,
+          "change": 0.009
+        },
+        {
+          "tick": 120,
+          "change": 0.01
+        },
+        {
+          "tick": 150,
+          "change": 0.002
+        },
+        {
+          "tick": 180,
+          "change": 0.009
+        },
+        {
+          "tick": 210,
+          "change": 0.009
+        },
+        {
+          "tick": 240,
+          "change": 0.01
+        }
+      ],
+      "converged": true,
+      "ticks": 240,
+      "seconds": 6.81
+    }
+  ],
+  "cvars": {
+    "r.Nanite": 1,
+    "r.Nanite.ProjectEnabled": 1,
+    "r.Shadow.Virtual.Enable": 1
+  }
+}

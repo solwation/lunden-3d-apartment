@@ -1,0 +1,16 @@
+{
+  "width": 640,
+  "height": 360,
+  "horizontalFov": 104.5048675537,
+  "cameras": [
+    {"id": "patio-2547", "xyz": [230, 1610, 162], "yaw": -82, "pitch": 12},
+    {"id": "near-walk-a", "xyz": [-100, 2380, 162], "yaw": 90, "pitch": -30},
+    {"id": "entrance-c", "xyz": [-4650, 2320, 162], "yaw": 180, "pitch": 6}
+  ],
+  "shots": [
+    {"name": "patio-winter", "camera": "patio-2547", "date": [2026, 12, 24], "hour": 14, "weather": "clear", "lamps": "none"},
+    {"name": "patio-summer", "camera": "patio-2547", "date": [2026, 6, 21], "hour": 14, "weather": "clear", "lamps": "none"},
+    {"name": "near-walk-a", "camera": "near-walk-a", "date": [2026, 11, 16], "hour": 14, "weather": "clear", "lamps": "none"},
+    {"name": "entrance-c", "camera": "entrance-c", "date": [2026, 11, 16], "hour": 14, "weather": "clear", "lamps": "none"}
+  ]
+}

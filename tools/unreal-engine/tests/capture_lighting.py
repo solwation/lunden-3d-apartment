@@ -12,7 +12,10 @@ or `dusk`: only the lamps tagged auto:dusk, on when the sky's DuskLight is below
 the lamp Blueprint's first reading, which test_lighting checks in play). Each shot takes the game's locked exposure
 (#2313, game_bias); --exposure=manual keeps #2283's fixed bias (0 at 14:00 as the #2246/#2279 pairs, -0.7 otherwise). Nothing is saved; the zones' meshes render with Nanite off in memory (a one-shot
 commandlet capture draws Nanite meshes as coarse loose panels otherwise, also with the full fallback of importer
-version 5, #2279/#2298). Logs LUNDEN_LIGHTING_CAPTURE_OK.
+version 5, #2279/#2298): a commandlet never ticks the engine, so Nanite streams no page beyond each mesh's coarse root
+pages, however many captures it renders (#2547). Nanite kept (`nanite="keep"`, the game's geometry) is only for
+capture_streamed.py, which streams the pages in a ticking hidden editor first. --shadows=virtual keeps the game's
+virtual shadow map instead of the cascades. Logs LUNDEN_LIGHTING_CAPTURE_OK.
 """
 import json
 import math
@@ -84,7 +87,7 @@ def render_game(world, out_dir, name, loc, rot, width, height, fov, excluded, hi
     return observed
 
 
-def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner):
+def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner, nanite="off", shadows="cascades"):
     scene = json.loads(Path(scene_path).read_text(encoding="utf-8"))
     cams = {c["id"]: c for c in scene["cameras"]}
     shots = scene.get("shots", SHOTS)
@@ -92,7 +95,9 @@ def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner):
     selected = [s for s in shots if s["name"] in wanted]
     if not selected:
         raise ValueError("No matching capture shots")
-    world = u.EditorLoadingAndSavingUtils.load_map(MAP)
+    loaded = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
+    # capture_streamed.py has loaded the map and streamed its Nanite pages: reloading would start over (#2547)
+    world = loaded if nanite == "keep" and loaded and loaded.get_path_name().startswith(MAP + ".") else u.EditorLoadingAndSavingUtils.load_map(MAP)
     if not world:
         raise RuntimeError(f"Cannot load {MAP}: run compose_world.py first")
     owner["world"] = world
@@ -102,7 +107,9 @@ def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner):
     season_date = selected[0]["date"]
     hidden = seasons.apply(season_date)
     fallback = 0
-    for path in u.EditorAssetLibrary.list_assets("/Game/Lunden/Generated", recursive=True, include_folder=False):
+    if nanite not in ("off", "keep") or shadows not in ("cascades", "virtual"):
+        raise ValueError(f"nanite must be off or keep and shadows cascades or virtual, not {nanite}/{shadows}")
+    for path in ([] if nanite == "keep" else u.EditorAssetLibrary.list_assets("/Game/Lunden/Generated", recursive=True, include_folder=False)):
         if "/StaticMeshes/" not in path:
             continue
         mesh = u.EditorAssetLibrary.load_asset(path)
@@ -123,7 +130,7 @@ def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner):
     # A real-time sky capture is refreshed by the main view, which a commandlet capture does not render: capture the
     # sky (atmosphere and clouds) once per shot instead (in memory, never saved; the game keeps the real-time capture).
     skylight.set_editor_property("real_time_capture", False, u.PropertyAccessChangeNotifyMode.NEVER)
-    u.SystemLibrary.execute_console_command(world, "r.Shadow.Virtual.Enable 0")
+    u.SystemLibrary.execute_console_command(world, f"r.Shadow.Virtual.Enable {int(shadows == 'virtual')}")
     os.makedirs(out_dir, exist_ok=True)
     observed = []
     if scene.get("settleFacade"):
@@ -193,15 +200,16 @@ def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner):
                          "cloudCover": sky.get_editor_property("CloudCover"), "moonIllumination": sky.get_editor_property("MoonIllumination")})
         u.log(f"LUNDEN_LIGHTING_CAPTURE {name}: sun elevation {sky.get_editor_property('SunElevation'):.3f}°, sun {sun.intensity:.3f} lux")
     (Path(out_dir) / "capture.json").write_text(json.dumps({"engine": u.SystemLibrary.get_engine_version(), "map": MAP, "loadedLevels": seasons.loaded_levels,
-        "exposure": exposure, "trial": trial, "biasOffset": bias_offset, "naniteOffInMemory": fallback, "hiddenCollisionActors": len(excluded), "lamps": len(lamps),
+        "exposure": exposure, "trial": trial, "biasOffset": bias_offset, "nanite": nanite, "shadows": shadows, "naniteOffInMemory": fallback,
+        "cvars": {name: u.SystemLibrary.get_console_variable_int_value(name) for name in ("r.Nanite", "r.Nanite.ProjectEnabled", "r.Shadow.Virtual.Enable")}, "hiddenCollisionActors": len(excluded), "lamps": len(lamps),
         "parasolInitial": parasol.initial, "parasolRestorePolicy": "Require owned-map discard in finally; no live-UObject restore", "shots": observed}, indent=2) + "\n")
     return len(observed)
 
 
-def run(scene_path, out_dir, names=None, exposure="game", trial=None, bias_offset=0.0):
+def run(scene_path, out_dir, names=None, exposure="game", trial=None, bias_offset=0.0, nanite="off", shadows="cascades"):
     owner = {"world": None}
     try:
-        count = _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner)
+        count = _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner, nanite, shadows)
     finally:
         # Only a successfully loaded map owned by this invocation may be discarded.
         # AdvanceParasol's private fields and actual canopy pose return on the next package reload.
@@ -218,9 +226,10 @@ def run(scene_path, out_dir, names=None, exposure="game", trial=None, bias_offse
 # --exposure=game (default: the game's locked exposure, game_bias), manual (#2283's fixed bias) or histogram (#2283's auto
 # exposure);
 # --set=Name:value,... sets BP_LundenSky variables before UpdateSky and --bias=x shifts its exposure by x EV (calibration
-# trials, nothing is saved).
+# trials, nothing is saved); --shadows=virtual uses the game's virtual shadow map (default cascades); --nanite=keep is
+# capture_streamed.py's (#2547).
 _args = [a for a in sys.argv[1:] if a]
 _opt = dict(a[2:].split("=", 1) for a in _args if a.startswith("--") and "=" in a)
 run(*[a for a in _args if not a.startswith("--")], exposure=_opt.get("exposure", "game"),
     trial={k: float(v) for k, v in (kv.split(":") for kv in _opt["set"].split(","))} if "set" in _opt else None,
-    bias_offset=float(_opt.get("bias", 0)))
+    bias_offset=float(_opt.get("bias", 0)), nanite=_opt.get("nanite", "off"), shadows=_opt.get("shadows", "cascades"))

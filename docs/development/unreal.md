@@ -169,6 +169,7 @@ tools/unreal-engine/python/build_lighting.py  sky, sun/moon clock, weather post 
 tools/unreal-engine/tests/test_lighting.py    PIE test: lamp ids = export ids, lamp events, sun/moon cases, rain/snow toggles, PC clock
 tools/unreal-engine/check-sun.mjs             Unreal's sun and moon (lighting-result.json) against the web's daycycle.js/moon.js, 1°
 tools/unreal-engine/tests/capture_lighting.py GPU views of L_Lunden with its own lighting: day, evening, rain and snow (nothing saved)
+tools/unreal-engine/capture-streamed.ps1 + tests/capture_streamed.py  the same views with Nanite kept, streamed in a ticking hidden editor (#2547)
 tools/unreal-engine/python/neutral_tonemap.py  M_LundenNeutralTonemap: three.js r170 NeutralToneMapping in place of Unreal's tonemapper (#2396)
 tools/unreal-engine/tests/neutral_tonemap_probe.py + check-neutral-tonemap.cjs  its curve against three.js itself, within 1/255 (#2396)
 unreal/Lunden/Content/Lunden/Lighting/        BP_LundenSky, BP_LundenLamp, MPC_LundenWeather, M_LundenPrecipitation,
@@ -1682,10 +1683,29 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-
 copy tools\unreal-engine\tests\test_lighting.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_lighting
 node tools/unreal-engine/check-sun.mjs unreal/Lunden/Saved/lighting-result.json
-UnrealEditor-Cmd.exe <uproject> -run=pythonscript "-script=tools/unreal-engine/tests/capture_lighting.py <scene.json> <out> [shot,…] [--exposure=game|manual|histogram] [--set=Var:value,…] [--bias=EV]" -AllowCommandletRendering -RenderOffScreen -unattended -nosplash -nosound
+UnrealEditor-Cmd.exe <uproject> -run=pythonscript "-script=tools/unreal-engine/tests/capture_lighting.py <scene.json> <out> [shot,…] [--exposure=game|manual|histogram] [--set=Var:value,…] [--bias=EV] [--shadows=cascades|virtual]" -AllowCommandletRendering -RenderOffScreen -unattended -nosplash -nosound
 PLAYWRIGHT_MODULE=… THREE_DIR=node_modules/three tools/browsertest.sh node tools/unreal-engine/tests/capture-web-lighting.cjs http://localhost:PORT <out>
 PLAYWRIGHT_MODULE=… node tools/unreal-engine/tests/crop-stats.cjs <out> <crops.json>
 ```
+
+**Nanite captures in a ticking editor (#2547).** `capture_lighting.py` runs in a commandlet, which never ticks the engine: Nanite then keeps only each mesh's coarse
+root pages, so door and window reveals become large bright triangles and small Nanite meshes (cushions, benches,
+bollards) lose their shape or vanish. For a picture with the game's own geometry (Nanite and, with `--shadows=virtual`,
+the virtual shadow map), run the same scene through `capture-streamed.ps1`:
+
+```powershell
+powershell.exe -NoProfile -File tools/unreal-engine/capture-streamed.ps1 <scene.json with shots> <out> [shot+shot] [--shadows=virtual] [--exposure=…]
+```
+
+It starts `UnrealEditor.exe` hidden (`-RenderOffScreen`, `-ExecCmds=py tests/capture_streamed.py …`; join shots with
+`+`, since `-ExecCmds` splits at commas). Each selected camera, with its shot date's seasonal actors, renders once per
+engine frame until three successive 30-frame samples change less than 0.3 RGB8 on average, at least 240 frames. Then
+`capture_lighting.py --nanite=keep` captures as usual in the same editor, where the streamed pages stay resident.
+`<camera>-<date>-ticked.png` keeps the last per-frame picture (the ordinary rendering), and `streaming.json` the
+convergence. `capture.json` records the `r.Nanite`, `r.Nanite.ProjectEnabled` and `r.Shadow.Virtual.Enable` readbacks.
+A timeout kills the editor before the script returns. The scene needs its own `shots`;
+[#2547's patio scene](../verification/2547/scene.json) is an example.
+Results: [#2547 verification](../verification/2547/README.md).
 
 The #2307 comparison shots (`tests/lighting-shots.json`: day, 22:00 with all lamps, 22:00 with only the dusk lamps,
 clear and overcast day, a night with the moon; #2326's patio pair on 21 June and 24 December, which sees the
@@ -3595,7 +3615,11 @@ omgivning 35,759 → 191,358); package bytes under `Generated/` +0.15 % (the ren
 not in the editor packages; a cooked size was not measured, at roughly 44 bytes per raster triangle about 45 MB more);
 import of all zones 4 min instead of about 1.5 (l1007 43 s → 110 s, hus-l 17 s → 44 s, kvarteret 5 s → 31 s).
 A one-shot commandlet capture still draws Nanite meshes as coarse loose panels with the full fallback, so the capture
-scripts keep switching Nanite off in memory ([pictures](../verification/2298/README.md)).
+scripts keep switching Nanite off in memory ([pictures](../verification/2298/README.md)). The cause is measured since
+#2547: a commandlet never ticks the engine, so Nanite streams no page beyond each mesh's coarse root pages, even after
+120 synchronised captures over 5.4 s. The same saved meshes render with straight openings in a ticking hidden editor
+once the pages have streamed, so the assets, their build settings and the game are not affected.
+Nanite captures in a ticking editor ([Lighting, sky and weather](#lighting-sky-and-weather-2283)) keep the game's geometry.
 After a fresh editor start, check the persisted settings without writing assets:
 
 ```powershell
@@ -4113,6 +4137,7 @@ and fails on a single-sided imported mesh. A one-shot commandlet
 capture with Nanite on draws Hus L's round stair drum and brick façade as loose panels
 ([picture](../verification/2279/unreal-start-nanite-fallback.jpg)), also with the full fallback, so the captures switch
 Nanite off in memory; then they match the web. See the [#2279 verification](../verification/2279/README.md).
+The panels are Nanite's unstreamed root pages in a commandlet, not a mesh fault (#2547).
 
 **In the world map.** `world-levels.json` lists the three zone levels and `Level_exterior_collision`
 ([World map](#world-map-l_lunden-2278)). `build_exterior.py` builds the collision where the player can now reach:
