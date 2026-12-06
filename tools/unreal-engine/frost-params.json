@@ -1,0 +1,86 @@
+{
+ "source": "src/config.js FROST (#2195, #2610); written by tools/unreal-engine/tests/frost-cover-fixture.mjs",
+ "temp": [
+  -2.5,
+  1.5
+ ],
+ "overcast": [
+  0.35,
+  0.85
+ ],
+ "wind": [
+  3,
+  6.5
+ ],
+ "rain": 0.05,
+ "snow": [
+  0.05,
+  0.3
+ ],
+ "sun": [
+  -0.02,
+  0.1
+ ],
+ "grow": 0.3,
+ "ease": 3,
+ "color": "#e9f1f7",
+ "noise": 0.5,
+ "shelter": 0.35,
+ "scale": [
+  2.6,
+  0.7
+ ],
+ "grain": 0.035,
+ "kinds": {
+  "grass": {
+   "up": [
+    0.5,
+    0.85
+   ],
+   "side": 0,
+   "strength": 0.82,
+   "rough": 0.9,
+   "shelter": true
+  },
+  "roof": {
+   "up": [
+    0.2,
+    0.6
+   ],
+   "side": 0,
+   "strength": 0.85,
+   "rough": 0.8,
+   "shelter": false
+  },
+  "car": {
+   "up": [
+    0.25,
+    0.65
+   ],
+   "side": 0,
+   "strength": 0.78,
+   "rough": 0.7,
+   "shelter": false
+  },
+  "glass": {
+   "up": [
+    0.2,
+    0.6
+   ],
+   "side": 0.45,
+   "strength": 0.75,
+   "rough": 0.6,
+   "shelter": false
+  },
+  "wood": {
+   "up": [
+    0.5,
+    0.85
+   ],
+   "side": 0,
+   "strength": 0.7,
+   "rough": 0.8,
+   "shelter": false
+  }
+ }
+}

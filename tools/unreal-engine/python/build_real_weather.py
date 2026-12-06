@@ -21,6 +21,14 @@ MPC_LundenVegetation's SnowCover and SnowLies (the hysteresis of snowcover.js ly
 for want of its simulated temperature) to the player's BPC_LundenAudio while its UseSky is on (a test that turns it off
 sets them itself); its PickStep chooses the snow steps.
 
+Hoar frost (#2610): FrostTarget is src/frost.js frostCover (temperature, cloud cover, wind, rain, lying snow, the sun's
+height, the slow build-up after sunset) with FROST's numbers (python/frost_cover.py). UpdateFrost (every tick after
+UpdateSnow) feeds it the real hour's temperature, cloud cover, rain and wind (10 °C, i.e. no frost, without real weather: the
+web's simulated temperature is not ported, #2785), the shown snow cover, the sky's SunDirection.Z and its clock (evening:
+hour ≥ 12), or pins it at ForceFrost when that is 0…1 (the web's &frost=, tests and captures). Like FrostCover.update it
+eases over FROST.ease seconds (Delta ≤ 0 or a forced value snaps) and writes MPC_LundenVegetation's FrostCover (0 below
+0.003) for the frost step of the grass and roof materials.
+
 Fallback: without the argument, the file, a row for the hour or a well-formed row nothing is written and the sky keeps its
 own (manual) weather; an hour without data after real hours resets the sky to clear once. A manual toggle on the sky
 (ToggleRain/Snow/Hail/Storm: the sky's values no longer what this actor wrote) hands the weather back to the player for
@@ -36,6 +44,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
 import snow_cover
+import frost_cover
 from build_network import join, replace
 from build_network_peers import split
 
@@ -50,9 +59,10 @@ ACTOR_TAG = "weather:real"
 S, K, T, M = "KismetStringLibrary:", "KismetSystemLibrary:", "KismetStringTableLibrary:", "KismetMathLibrary:"
 ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
 AUDIO = "/Game/Lunden/Audio/BPC_LundenAudio"
-FUNCTIONS = ("ReadTable", "AttachSky", "Evaluate", "ApplyWeather", "UpdateSnow")
+FUNCTIONS = ("ReadTable", "AttachSky", "Evaluate", "ApplyWeather", "UpdateSnow", "FrostTarget", "UpdateFrost")
 FIELDS = 16            # WeatherBridge.Row: A temp rain kind storm overcast, B temp rain kind storm overcast, hasWind, A x z, B x z, cover
 SNOW = snow_cover.PARAMS
+FROST = frost_cover.PARAMS
 TABLE_SECONDS = 60.0   # the launcher rewrites the table at most every 5 minutes (WeatherBridge.Refresh)
 
 
@@ -224,8 +234,59 @@ def update_snow(bp, sky_class):
     g.set("Temperature", op(g, "SelectFloat", A=g.get("Temperature"), B=10.0, bPickA=real), pp.class_path(AUDIO), audio)
 
 
+def ramp(g, a, b, x):
+    """src/frost.js ramp: smoothstep from a to b (either direction)."""
+    t = op(g, "FClamp", Value=op(g, "Divide_DoubleDouble", A=op(g, "Subtract_DoubleDouble", A=x, B=float(a)), B=float(b - a)), Min=0.0, Max=1.0)
+    return op(g, "Multiply_DoubleDouble", A=op(g, "Multiply_DoubleDouble", A=t, B=t),
+              B=op(g, "Subtract_DoubleDouble", A=3.0, B=op(g, "Multiply_DoubleDouble", A=t, B=2.0)))
+
+
+def frost_target(bp):
+    """FrostTarget(Temp, Overcast, Wind, Rain, Snow, SunY, Evening) → Cover: src/frost.js frostCover."""
+    g, p = pp.function(bp, "FrostTarget", [("Temp", pp.REAL), ("Overcast", pp.REAL), ("Wind", pp.REAL), ("Rain", pp.REAL),
+                                           ("Snow", pp.REAL), ("SunY", pp.REAL), ("Evening", pp.BOOL)], [("Cover", pp.REAL)], pure=True)
+    F = FROST
+    terms = [ramp(g, F["temp"][1], F["temp"][0], p["Temp"]), ramp(g, F["overcast"][1], F["overcast"][0], p["Overcast"]),
+             ramp(g, F["wind"][1], F["wind"][0], p["Wind"]), ramp(g, F["snow"][1], F["snow"][0], p["Snow"]),
+             ramp(g, F["sun"][1], F["sun"][0], p["SunY"]),
+             op(g, "SelectFloat", A=ramp(g, 0.0, F["grow"], op(g, "Multiply_DoubleDouble", A=p["SunY"], B=-1.0)), B=1.0, bPickA=p["Evening"]),
+             op(g, "SelectFloat", A=1.0, B=0.0, bPickA=op(g, "LessEqual_DoubleDouble", A=p["Rain"], B=float(F["rain"])))]
+    cover = terms[0]
+    for t in terms[1:]:
+        cover = op(g, "Multiply_DoubleDouble", A=cover, B=t)
+    g.ret(Cover=cover)
+
+
+def update_frost(bp, sky_class):
+    """UpdateFrost(Delta): src/frost.js FrostCover.update, published to the season collection."""
+    g, p = pp.function(bp, "UpdateFrost", [("Delta", pp.REAL)])
+    g.run(ME + "AttachSky")
+    sky = g.cast(g.get("Sky"), ("CastToActor",), u.Actor.static_class(), sky_class)
+    real = op(g, "BooleanAND", A=g.get("Real"), B=op(g, "Not_PreBool", A=g.get("Manual")))
+    x, z = g.get("WindX"), g.get("WindZ")
+    own = op(g, "Sqrt", A=op(g, "Add_DoubleDouble", A=op(g, "Multiply_DoubleDouble", A=x, B=x), B=op(g, "Multiply_DoubleDouble", A=z, B=z)))
+    wind = op(g, "SelectFloat", A=own, B=g.get("WindSpeed", SKY, sky), bPickA=op(g, "BooleanAND", A=real, B=g.get("HasWind")))
+    sun = g.node_of(M + "BreakVector", InVec=g.get("SunDirection", SKY, sky))
+    target = g.node_of(ME + "FrostTarget", Temp=op(g, "SelectFloat", A=g.get("Temperature"), B=10.0, bPickA=real),
+                       Overcast=g.get("Overcast"), Wind=wind, Rain=op(g, "SelectFloat", A=g.get("Rain"), B=0.0, bPickA=real),
+                       Snow=g.get("SnowCover"), SunY=pp.out(sun, "Z"),
+                       Evening=op(g, "GreaterEqual_DoubleDouble", A=g.get("Hour", SKY, sky), B=12.0))
+    forced = op(g, "GreaterEqual_DoubleDouble", A=g.get("ForceFrost"), B=0.0)
+    goal = op(g, "SelectFloat", A=op(g, "FClamp", Value=g.get("ForceFrost"), Min=0.0, Max=1.0), B=pp.out(target, "Cover"), bPickA=forced)
+    g.set("FrostGoal", goal)
+    shown = g.get("FrostCover")
+    eased = op(g, "Add_DoubleDouble", A=shown, B=op(g, "Multiply_DoubleDouble", A=op(g, "Subtract_DoubleDouble", A=g.get("FrostGoal"), B=shown),
+                                                     B=op(g, "FMin", A=1.0, B=op(g, "Divide_DoubleDouble", A=p["Delta"], B=float(FROST["ease"])))))
+    snap = op(g, "BooleanOR", A=forced, B=op(g, "LessEqual_DoubleDouble", A=p["Delta"], B=0.0))
+    g.set("FrostCover", op(g, "SelectFloat", A=g.get("FrostGoal"), B=eased, bPickA=snap))
+    cover = g.get("FrostCover")
+    g.run("KismetMaterialLibrary:SetScalarParameterValue", Collection=snow_cover.COLLECTION + "." + snow_cover.COLLECTION.rsplit("/", 1)[1],
+          ParameterName=frost_cover.NAMES[0], ParameterValue=op(g, "SelectFloat", A=0.0, B=cover, bPickA=op(g, "Less_DoubleDouble", A=cover, B=0.003)))
+
+
 def control_class():
-    signature = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    signature = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")
+                               + repr(sorted(FROST.items())).encode("utf-8")).hexdigest()  # (#2610: and the frost numbers)
     bp = ASSETS.load_asset(CONTROL) if ASSETS.does_asset_exist(CONTROL) else None
     if bp and ASSETS.get_metadata_tag(bp, TAG) == signature and ASSETS.does_asset_exist(TABLE) and "--force" not in sys.argv:
         return bp.generated_class()
@@ -240,6 +301,7 @@ def control_class():
         bp = u.AssetToolsHelpers.get_asset_tools().create_asset(CONTROL.rsplit("/", 1)[1], FOLDER, u.Blueprint, factory)
     sky_class = u.load_class(None, SKY)
     snow_cover.ensure_collection(check=True)
+    frost_cover.ensure_collection(check=True)
     if not u.load_class(None, pp.class_path(AUDIO)):
         raise RuntimeError("The snow footsteps need BPC_LundenAudio (build_audio.py)")
     if not bp or not sky_class:
@@ -254,14 +316,16 @@ def control_class():
                       "HasWind": pp.BOOL, "WindX": pp.REAL, "WindZ": pp.REAL,
                       "LastRain": pp.REAL, "LastSnow": pp.REAL, "LastHail": pp.BOOL, "LastStorm": pp.BOOL,
                       "RowCover": pp.REAL, "SnowCover": pp.REAL, "SnowLies": pp.BOOL, "Shown": pp.BOOL, "LastLive": pp.BOOL,
-                      "ForceCover": pp.REAL})
-    for name in ("WeatherFile", "Manual", "ForceCover", "Shown"):  # (instance-editable for tests/captures that hand it a table or reset it)
+                      "ForceCover": pp.REAL, "FrostCover": pp.REAL, "FrostGoal": pp.REAL, "ForceFrost": pp.REAL})
+    for name in ("WeatherFile", "Manual", "ForceCover", "Shown", "ForceFrost", "FrostCover"):  # (instance-editable for tests/captures that hand it a table or reset it)
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     read_table(bp)
     attach_sky(bp)
     evaluate(bp)
     apply_weather(bp, sky_class)
     update_snow(bp, sky_class)
+    frost_target(bp)
+    update_frost(bp, sky_class)
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     parse = g.node_of(K + "ParseParamValue", InString=g.pure(K + "GetCommandLine"), InParam="-LundenWeatherBridge=")
@@ -277,6 +341,7 @@ def control_class():
     g.run(ME + "ApplyWeather")
     snow = g.run(ME + "UpdateSnow", Delta=pp.out(tick, "DeltaSeconds"))  # (the calendar's cover also without real weather)
     pp.link(skip, pp.inp(snow, "execute"))
+    g.run(ME + "UpdateFrost", Delta=pp.out(tick, "DeltaSeconds"))  # #2610: after the snow cover (no frost under snow)
     pp.compiled(bp)
     table = ASSETS.load_asset(TABLE) if ASSETS.does_asset_exist(TABLE) else None
     if not table:
@@ -285,7 +350,7 @@ def control_class():
             raise RuntimeError("Could not save the real weather's string table")
     u.get_default_object(bp.generated_class()).set_editor_properties(
         {"TableAsset": table, "TableId": u.StringTableLibrary.get_table_id(table), "Temperature": 10.0, "Overcast": -1.0,
-         "ForceCover": -1.0})
+         "ForceCover": -1.0, "ForceFrost": -1.0})
     ASSETS.set_metadata_tag(bp, TAG, signature)
     if not ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
         raise RuntimeError("Could not save the real weather")

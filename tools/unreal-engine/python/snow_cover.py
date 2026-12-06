@@ -90,18 +90,19 @@ def _ids(asset):
     return out
 
 
-def ensure_collection(check=False):
-    """Add SnowCover and SnowLies (default 0) to the season collection, keeping every existing parameter's GUID."""
+def ensure_collection(check=False, names=NAMES):
+    """Add `names` (SnowCover and SnowLies; #2610 FrostCover) at default 0 to the season collection, keeping every existing
+    parameter's GUID."""
     assets = u.EditorAssetLibrary
     asset = assets.load_asset(COLLECTION) if assets.does_asset_exist(COLLECTION) else None
     if asset is None:
         raise RuntimeError(COLLECTION + " is missing: run build_seasons.py first")
     before = _ids(asset)
-    missing = [n for n in NAMES if n not in before]
+    missing = [n for n in names if n not in before]
     if not missing:
         return asset
     if check:
-        raise RuntimeError(f"{COLLECTION} has no {missing} yet: run build_materials.py (#2609)")
+        raise RuntimeError(f"{COLLECTION} has no {missing} yet: run build_materials.py (#2609, #2610)")
     params = list(asset.get_editor_property("scalar_parameters"))
     for name in missing:
         p = u.CollectionScalarParameter()
@@ -112,7 +113,7 @@ def ensure_collection(check=False):
     after = _ids(asset)
     changed = [n for n, g in before.items() if after.get(n) != g]
     if changed:
-        raise RuntimeError(f"Adding the snow parameters changed the GUIDs of {changed} in {COLLECTION}; not saved")
+        raise RuntimeError(f"Adding {missing} changed the GUIDs of {changed} in {COLLECTION}; not saved")
     if not assets.save_loaded_asset(asset, only_if_is_dirty=False):
         raise RuntimeError(f"Could not save {COLLECTION} (is its .uasset locked with git lfs lock?)")
     u.log(f"LUNDEN_SNOW_COLLECTION added {missing} to {COLLECTION}")

@@ -83,10 +83,10 @@ class Streamer:
             raise ValueError("No matching capture shots")
         self.jobs = []
         for shot in selected:
-            key = (shot["camera"], tuple(shot["date"]), shot.get("snow"))
-            if key not in [(j["camera"]["id"], j["date"], j["snow"]) for j in self.jobs]:
+            key = (shot["camera"], tuple(shot["date"]), shot.get("snow"), shot.get("frost"))
+            if key not in [(j["camera"]["id"], j["date"], j["snow"], j["frost"]) for j in self.jobs]:
                 self.jobs.append({"camera": cams[shot["camera"]], "date": tuple(shot["date"]), "hour": float(shot["hour"]),
-                                  "snow": shot.get("snow")})
+                                  "snow": shot.get("snow"), "frost": shot.get("frost")})
         self.max_ticks = int(self.opt.get("max-ticks", 3000))
         self.virtual = self.opt.get("shadows", "cascades") == "virtual"
         self.report = {"engine": u.SystemLibrary.get_engine_version(), "checkEvery": CHECK_EVERY, "stable": STABLE, "jobs": []}
@@ -127,6 +127,8 @@ class Streamer:
             snow = u.load_asset(SNOW_COLLECTION)
             u.MaterialLibrary.set_scalar_parameter_value(self.world, snow, "SnowCover", float(job["snow"]))
             u.MaterialLibrary.set_scalar_parameter_value(self.world, snow, "SnowLies", float(float(job["snow"]) >= SNOW_LIES))
+        if job["frost"] is not None:  # #2610: a shot's frost cover (the web's &frost=): what BP_LundenRealWeather writes in play
+            u.MaterialLibrary.set_scalar_parameter_value(self.world, u.load_asset(SNOW_COLLECTION), "FrostCover", float(job["frost"]))
         u.AutomationLibrary.finish_loading_before_screenshot()
         actor = spawn(u.SceneCapture2D, u.Vector(*cam["xyz"]), u.Rotator(roll=0, pitch=cam["pitch"], yaw=cam["yaw"]))
         comp = actor.capture_component2d
@@ -147,7 +149,8 @@ class Streamer:
         comp.set_editor_property("post_process_settings", pp)
         comp.set_editor_property("post_process_blend_weight", 1.0)
         self.current = {"actor": actor, "rt": rt, "previous": None, "pairs": 0, "start": time.monotonic(),
-                        "log": {"camera": cam["id"], "date": list(job["date"]), "snow": job["snow"], "samples": []}}
+                        "log": {"camera": cam["id"], "date": list(job["date"]), "snow": job["snow"], "frost": job["frost"],
+                                "samples": []}}
         self.ticks = 0
         return True
 
@@ -156,6 +159,8 @@ class Streamer:
         date = "-".join(f"{v:02d}" for v in cur["log"]["date"])
         if cur["log"]["snow"] is not None:
             date += f"-snow{round(100 * float(cur['log']['snow'])):03d}"
+        if cur["log"]["frost"] is not None:
+            date += f"-frost{round(100 * float(cur['log']['frost'])):03d}"
         export_png(u.RenderingLibrary.export_render_target, self.world, cur["rt"], self.out_dir,
                    f"{cur['log']['camera']}-{date}-ticked", self.scene["width"], self.scene["height"])
         cur["actor"].destroy_actor()

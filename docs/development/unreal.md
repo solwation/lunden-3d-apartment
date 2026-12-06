@@ -1693,6 +1693,25 @@ sky's brightness and the locked exposure.
   `Fixtures/snow-2609/expected.json`), `run-python.ps1 tools/unreal-engine/tests/snow_cover_check.py` (the Blueprint and
   the collection on the same table: rain → snow → thaw, the calendar fallback, easing, `ForceCover`, hysteresis) and
   `test_audio.py` (snow steps on grass follow `ForceCover`).
+- **Hoar frost (#2610).** `src/frost.js` (#2195): `BP_LundenRealWeather.FrostTarget` is the web's `frostCover` (cold
+  `FROST.temp`, clear `FROST.overcast`, calm `FROST.wind`, dry `rain ≤ FROST.rain`, bare `FROST.snow`, the sun below
+  `FROST.sun`, and after noon the slow build-up over `FROST.grow` of sun depth; the web uses no humidity, so the launcher's
+  request is unchanged). `UpdateFrost` runs every tick after `UpdateSnow`: the real hour's temperature, cloud cover, rain
+  and wind (the sky's `WindSpeed` without wind data), the shown snow cover, the sky's `SunDirection.Z` and its clock, or
+  `ForceFrost` when it is 0…1 (the web's `&frost=`; tests and captures). Without real weather the temperature is 10 °C, so
+  there is no frost (the web's simulated temperature is #2785). It eases over `FROST.ease` (3 s) as `FrostCover.update`
+  does and writes `MPC_LundenVegetation.FrostCover` (0 below 0.003). `M_LundenGrass` and `M_LundenTiled` end in
+  `LundenFrost` after `LundenSnow` (`python/frost_cover.py`, numbers in `tools/unreal-engine/frost-params.json` from
+  `src/config.js`): the web's frost step in its phone (`lite`) form, kind `grass` on the lawns and kind `roof` where a
+  tiled instance is a roof (`SnowRoof` 1: Hus L's and Hus A/B/C's felt, the old seam roofs), nothing on paving. The kind
+  comes from the graph, so `material-map.json` and the zones are unchanged. *Not ported (follow-up):* the parked cars'
+  paint and glass and the benches (`car`, `glass`, `wood`: Interchange's own instances, a material-map rule and a zone
+  re-import), the backdrop roofs, and the desktop shelter texture on grass. Checks: `node
+  tools/unreal-engine/tests/frost-cover-fixture.mjs` (`tests/fixtures/frost-2610.json` and `frost-params.json` current:
+  177 swept and seeded states, 178 hours of the #2609 months through `RealWeather.at`, the snow cover and
+  `sunDirection`) and `run-python.ps1 tools/unreal-engine/tests/frost_cover_check.py` (`FrostTarget` on the grid within
+  1e-5, `UpdateFrost` and the collection on the #2609 launcher table within 0.02, frost coming and going, `ForceFrost`,
+  easing, no frost without real weather).
   Rain/hail/thunder sound is implemented by G09; the manual storm flash and source envelope are verified in#2439.
   Extra sky flash colour outside the complete Neutral inverse's finite domain retains the legacy sky;
   the diffuse environment flash remains active there through `WindowAmbientFill`.

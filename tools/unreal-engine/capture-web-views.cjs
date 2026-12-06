@@ -18,6 +18,12 @@ function viewUrl(base, view) {
     assert.ok(snow.trim() && Number.isFinite(cover) && cover >= 0 && cover <= 1, 'Snow cover must be between 0 and 1');
     url.searchParams.set('snow', snow);
   }
+  const frost = new URL(base).searchParams.get('frost'); // #2610: the frost cover (&frost=0…1)
+  if (frost !== null) {
+    const cover = Number(frost);
+    assert.ok(frost.trim() && Number.isFinite(cover) && cover >= 0 && cover <= 1, 'Frost cover must be between 0 and 1');
+    url.searchParams.set('frost', frost);
+  }
   return url.href;
 }
 
@@ -25,7 +31,7 @@ async function capture(page, view, base, out, axes) {
   const light = spec.lighting[view.lighting];
   console.log('Render ' + view.id + ': ' + viewUrl(base, view));
   const {state, image} = await page.evaluate(async ({view, light, eyeHeight}) => {
-    const {camera, player, quality, day, lights, visitLights, patio, weather, snowState, renderer, scene, step, frame, testMode, isPhoneDevice, blinds} = window.__app;
+    const {camera, player, quality, day, lights, visitLights, patio, weather, snowState, frostCover, renderer, scene, step, frame, testMode, isPhoneDevice, blinds} = window.__app;
     // #2529: an optional { webId: position } for curtains and pleated blinds (Blind.set / Curtain.set).
     for (const covering of [...blinds.list, ...blinds.curtains]) {
       if (view.coverings && covering.id in view.coverings) { covering.set(view.coverings[covering.id]); blinds.started = false; }
@@ -61,7 +67,7 @@ async function capture(page, view, base, out, axes) {
       feet: player.pos.toArray(), yaw: camera.rotation.y * 180 / Math.PI, pitch: camera.rotation.x * 180 / Math.PI,
       verticalFov: camera.fov, aspect: camera.aspect, quality: quality.level,
       day: [day.year, day.month, day.date, day.hour, day.paused], lights: lights.forced, weather: weather.force,
-      snowCover: snowState.cover, snowSource: snowState.source,
+      snowCover: snowState.cover, snowSource: snowState.source, frostCover: frostCover.shown,
       pool: lights.slots.filter(slot => slot.lamp).map(({lamp, f}) => ({position: lamp.pos.toArray(), level: lamp.level, share: f})),
       desktop: !isPhoneDevice() && !testMode, contextLost: gl.isContextLost(), draws: renderer.info.render.calls};
     return {state, image: renderer.domElement.toDataURL('image/jpeg', 0.92).split(',')[1]};
@@ -77,6 +83,8 @@ async function capture(page, view, base, out, axes) {
     assert.equal(state.snowCover, Number(snow));
     assert.equal(state.snowSource, 'forced');
   }
+  const frost = new URL(base).searchParams.get('frost');
+  if (frost !== null) assert.equal(state.frostCover, Number(frost));
   assert.equal(state.lights, light.lampsOn); assert.equal(state.weather, spec.weather);
   assert.equal(state.quality, 4); assert.ok(state.desktop && !state.contextLost && state.draws > 0);
   assert.ok(state.pool.every(slot => slot.share >= 0.999), view.id + ': lamp pool still fading');
