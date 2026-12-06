@@ -1,0 +1,5 @@
+LIBRARY xinput1_4.dll
+EXPORTS
+  XInputGetState
+  XInputSetState
+  LundenPadBlock DATA

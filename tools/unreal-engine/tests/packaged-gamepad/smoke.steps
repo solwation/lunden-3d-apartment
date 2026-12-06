@@ -1,0 +1,8 @@
+# #2815 smoke: is the pad polled and does D-pad up reach the game (minimap)?
+wait 40000
+stats loaded
+shot 01-loaded
+tap DPAD_UP
+wait 800
+shot 02-dpad-up
+stats end

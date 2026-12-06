@@ -1,0 +1,50 @@
+000.00 LundenPadBlock RVA 0x2000
+000,02 pid 19772
+003,32 window
+007,57 xinput1_4.dll loaded from C:\Users\olw\AppData\Local\Temp\L2815-1206-run\game\Engine\Binaries\Win64\XINPUT1_4.dll
+047,59 stats loaded: XInputGetState calls 11064, XInputSetState calls 0
+047,84 shot 01-loaded
+047,97 tap X 120 ms
+049,59 shot 02-seated-after-x
+049,71 tap B 120 ms
+051,37 shot 03-stood-up-after-b
+051,67 stick R 0,32767 300 ms
+052,44 shot 04-right-stick-up-300ms
+053,05 stick R 0,-32767 600 ms
+053,69 shot 05-right-stick-down-600ms
+054,00 stick R 32767,0 300 ms
+054,73 shot 06-right-stick-right-300ms
+055,55 stick L 0,32767 800 ms
+056,33 shot 07-left-stick-forward-800ms
+056,46 tap A 120 ms
+056,85 shot 08-a-jump-150ms
+058,49 tap START 120 ms
+059,61 tap DPAD_DOWN 120 ms
+060,34 tap A 120 ms
+061,75 shot 09-settings-open
+061,89 tap DPAD_DOWN 120 ms
+062,71 shot 10-down-1
+062,84 tap DPAD_DOWN 120 ms
+063,74 shot 11-down-2
+063,88 tap DPAD_DOWN 120 ms
+065,07 shot 12-down-3
+065,20 tap DPAD_DOWN 120 ms
+066,12 shot 13-down-4
+066,25 tap DPAD_DOWN 120 ms
+067,15 shot 14-down-5
+067,28 tap DPAD_RIGHT 120 ms
+068,19 shot 15-right-before-a
+068,32 tap A 120 ms
+069,23 shot 16-a-on-slider
+069,35 tap DPAD_RIGHT 120 ms
+070,02 shot 17-right-1
+070,15 tap DPAD_RIGHT 120 ms
+071,06 shot 18-right-2
+071,19 tap A 120 ms
+071,92 tap B 120 ms
+072,90 shot 19-back-b
+073,03 tap START 120 ms
+074,22 shot 20-resumed-start
+074,22 stats end: XInputGetState calls 16184, XInputSetState calls 0
+074.85 killed
+

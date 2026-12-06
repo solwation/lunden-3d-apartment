@@ -1,0 +1,58 @@
+000.00 LundenPadBlock RVA 0x2000
+001,43 pid 17588
+005,56 window
+009,82 xinput1_4.dll loaded from C:\Users\olw\AppData\Local\Temp\L2815-1206-run\game\Engine\Binaries\Win64\XINPUT1_4.dll
+049,83 stats loaded: XInputGetState calls 16660, XInputSetState calls 0
+050,13 shot 01-loaded
+050,27 tap X 120 ms
+052,22 shot 02-seated-after-x
+052,35 tap A 120 ms
+054,25 shot 03-stood-up-after-a
+054,37 tap X 120 ms
+056,07 shot 04-seated-again-after-x
+056,20 tap B 120 ms
+057,90 shot 05-stood-up-after-b
+058,02 tap DPAD_UP 120 ms
+059,23 shot 06-map-dpad-up
+059,36 tap DPAD_UP 120 ms
+060,53 shot 07-map-off-dpad-up
+060,79 stick R 0,-32767 250 ms
+061,22 tap DPAD_RIGHT 120 ms
+062,10 shot 08-measuring-on
+062,26 trigger R 255 150 ms
+063,03 stick R 32767,0 250 ms
+063,50 trigger R 255 150 ms
+064,47 shot 09-measure-two-points-rt
+064,60 tap DPAD_RIGHT 120 ms
+065,79 shot 10-measuring-off
+066,99 stick L 0,-32767 1200 ms
+067,73 shot 11-walked-back-left-stick
+067,85 tap START 120 ms
+069,20 shot 12-menu-start
+069,32 tap DPAD_DOWN 120 ms
+069,97 shot 13-menu-dpad-down
+070,09 tap A 120 ms
+071,40 shot 14-settings-after-a
+071,53 tap DPAD_DOWN 120 ms
+071,96 tap DPAD_DOWN 120 ms
+072,40 tap DPAD_DOWN 120 ms
+073,23 shot 15-settings-dpad-down-3
+073,36 tap A 120 ms
+074,31 shot 16-settings-a-toggled
+074,43 tap A 120 ms
+075,17 tap DPAD_DOWN 120 ms
+075,60 tap DPAD_DOWN 120 ms
+076,32 shot 17-settings-on-slider
+076,44 tap DPAD_RIGHT 120 ms
+077,07 tap A 120 ms
+077,70 tap DPAD_RIGHT 120 ms
+078,13 tap DPAD_RIGHT 120 ms
+078,96 shot 18-slider-stepped
+079,09 tap A 120 ms
+079,72 tap B 120 ms
+080,83 shot 19-back-to-main-b
+080,96 tap START 120 ms
+082,24 shot 20-resumed-start
+082,24 stats end: XInputGetState calls 23248, XInputSetState calls 0
+083.32 killed
+

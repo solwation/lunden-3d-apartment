@@ -1,0 +1,70 @@
+# #2815 run 3, the same sofa placement as run 1: X sits and B stands up, each stick direction from a level view, then
+# the settings page one D-pad step at a time down to the mouse slider (run 1 stopped one row short of it).
+wait 40000
+stats loaded
+shot 01-loaded
+tap X
+wait 1500
+shot 02-seated-after-x
+tap B
+wait 1500
+shot 03-stood-up-after-b
+stick R 0 32767 300
+wait 400
+shot 04-right-stick-up-300ms
+stick R 0 -32767 600
+wait 400
+shot 05-right-stick-down-600ms
+stick R 32767 0 300
+wait 400
+shot 06-right-stick-right-300ms
+stick L 0 32767 800
+wait 600
+shot 07-left-stick-forward-800ms
+tap A
+wait 150
+shot 08-a-jump-150ms
+wait 1500
+tap START
+wait 1000
+tap DPAD_DOWN
+wait 600
+tap A
+wait 1200
+shot 09-settings-open
+tap DPAD_DOWN
+wait 600
+shot 10-down-1
+tap DPAD_DOWN
+wait 600
+shot 11-down-2
+tap DPAD_DOWN
+wait 600
+shot 12-down-3
+tap DPAD_DOWN
+wait 600
+shot 13-down-4
+tap DPAD_DOWN
+wait 600
+shot 14-down-5
+tap DPAD_RIGHT
+wait 600
+shot 15-right-before-a
+tap A
+wait 600
+shot 16-a-on-slider
+tap DPAD_RIGHT
+wait 600
+shot 17-right-1
+tap DPAD_RIGHT
+wait 600
+shot 18-right-2
+tap A
+wait 600
+tap B
+wait 800
+shot 19-back-b
+tap START
+wait 1000
+shot 20-resumed-start
+stats end

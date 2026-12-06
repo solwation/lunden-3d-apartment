@@ -1,0 +1,23 @@
+000.00 LundenPadBlock RVA 0x2000
+000,09 pid 17144
+006,23 window
+012,69 xinput1_4.dll loaded from C:\Users\olw\AppData\Local\Temp\L2815-1206-run\game\Engine\Binaries\Win64\XINPUT1_4.dll
+052,71 stats loaded: XInputGetState calls 17236, XInputSetState calls 0
+053,01 shot 01-loaded
+053,14 tap X 120 ms
+054,60 shot 02-opened-x
+054,74 tap X 120 ms
+055,85 shot 03-tripped-x
+060,00 shot 04-outage
+060,00 down X
+062,35 shot 05-repair-held-x-2s
+062,35 up X
+064,19 shot 06-released-paused
+064,19 down X
+079,32 shot 07-repair-held-x-17s
+094,17 shot 08-repaired-held-x
+094,17 up X
+096,01 shot 09-after-release
+096,01 stats end: XInputGetState calls 33288, XInputSetState calls 0
+096.64 killed
+

@@ -1414,7 +1414,10 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   navigation, A on a button and on a slider, B and Start pass through Slate's navigation and `OnKeyDown` as for a pad.
   The console's `Input.+key` reports a held key as just pressed on every frame, which keeps restarting `Press`'s 1 ms
   `UseDoor` timer; the test therefore taps X before holding it, as a real pad's first frame does. Run it with RHI
-  (hidden, `-RenderOffScreen`) for `Saved/Gamepad2617/*.png`. A real pad and a packaged client remain untested.
+  (hidden, `-RenderOffScreen`) for `Saved/Gamepad2617/*.png`. The packaged client is played with a scripted pad
+  without a driver (#2815, `tools/unreal-engine/tests/packaged-gamepad/`): a test-only stand-in `xinput1_4.dll` next to a
+  copy of the archive's executable (the engine delay-loads XInput1_4 and imports only `XInputGetState`/`XInputSetState`),
+  fed by `PadShot.cs` on a private desktop; see `docs/verification/2815/`. A physical pad remains untested.
   Prompts follow the last input device (#2816): the component's `Device` tags it `Lunden.Pad` after a pad button or a
   stick past the dead zone and drops the tag after a bound keyboard key, a mouse button or mouse movement. The HUD's
   `PadActive` and `BP_LundenPower`'s `PadActive` read the tag, so the use prompt says "X · Använd", the fuse box "Håll X

@@ -1,0 +1,28 @@
+# #2815 run 2, placed 95 cm in front of the power cabinet, looking at it (run.sh ... 125.48 66.49 95.85 -10 180).
+# X opens, X trips, a held X repairs (2 s, let go, then held to the end of the 30 s repair).
+wait 40000
+stats loaded
+shot 01-loaded
+tap X
+wait 1200
+shot 02-opened-x
+tap X
+wait 500
+shot 03-tripped-x
+wait 4000
+shot 04-outage
+down X
+wait 2000
+shot 05-repair-held-x-2s
+up X
+wait 1500
+shot 06-released-paused
+down X
+wait 15000
+shot 07-repair-held-x-17s
+wait 14500
+shot 08-repaired-held-x
+up X
+wait 1500
+shot 09-after-release
+stats end

@@ -1,0 +1,86 @@
+# #2815 run 1, placed 120 cm in front of the sofa's sit spot, looking at it (run.sh ... 432.33 1049.5 95.85 -21 90).
+# Rest (X sits, A and B stand up), the minimap (D-pad up), measuring (D-pad right, RT), the sticks, then the pause menu
+# in #2617's PIE order (Start, D-pad, A on a button and on a slider, B, Start).
+wait 40000
+stats loaded
+shot 01-loaded
+tap X
+wait 1500
+shot 02-seated-after-x
+tap A
+wait 1500
+shot 03-stood-up-after-a
+tap X
+wait 1500
+shot 04-seated-again-after-x
+tap B
+wait 1500
+shot 05-stood-up-after-b
+tap DPAD_UP
+wait 800
+shot 06-map-dpad-up
+tap DPAD_UP
+wait 800
+shot 07-map-off-dpad-up
+stick R 0 -32767 250
+wait 300
+tap DPAD_RIGHT
+wait 600
+shot 08-measuring-on
+trigger R 255 150
+wait 500
+stick R 32767 0 250
+wait 300
+trigger R 255 150
+wait 800
+shot 09-measure-two-points-rt
+tap DPAD_RIGHT
+wait 800
+shot 10-measuring-off
+stick L 0 -32767 1200
+wait 500
+shot 11-walked-back-left-stick
+tap START
+wait 1000
+shot 12-menu-start
+tap DPAD_DOWN
+wait 500
+shot 13-menu-dpad-down
+tap A
+wait 1000
+shot 14-settings-after-a
+tap DPAD_DOWN
+wait 300
+tap DPAD_DOWN
+wait 300
+tap DPAD_DOWN
+wait 500
+shot 15-settings-dpad-down-3
+tap A
+wait 600
+shot 16-settings-a-toggled
+tap A
+wait 600
+tap DPAD_DOWN
+wait 300
+tap DPAD_DOWN
+wait 500
+shot 17-settings-on-slider
+tap DPAD_RIGHT
+wait 500
+tap A
+wait 500
+tap DPAD_RIGHT
+wait 300
+tap DPAD_RIGHT
+wait 500
+shot 18-slider-stepped
+tap A
+wait 500
+tap B
+wait 800
+shot 19-back-to-main-b
+tap START
+wait 1000
+shot 20-resumed-start
+stats end
