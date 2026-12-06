@@ -165,8 +165,8 @@ def apply_weather(bp, sky_class):
     speed = op(g, "Sqrt", A=op(g, "Add_DoubleDouble", A=op(g, "Multiply_DoubleDouble", A=x, B=x), B=op(g, "Multiply_DoubleDouble", A=z, B=z)))
     g.set("WindSpeed", speed, SKY, sky)
     # windsim.js windFrom: (atan2(-x, z) in degrees + 360) % 360, 0 in a calm
-    heading = op(g, "GenericPercent_FloatFloat", A=op(g, "Add_DoubleDouble", A=op(g, "DegAtan2", Y=op(g, "Multiply_DoubleDouble", A=x, B=-1.0), X=z), B=360.0),
-                 B=360.0)
+    angle = op(g, "DegAtan2", Y=op(g, "Multiply_DoubleDouble", A=x, B=-1.0), X=z)
+    heading = op(g, "SelectFloat", A=op(g, "Add_DoubleDouble", A=angle, B=360.0), B=angle, bPickA=op(g, "Less_DoubleDouble", A=angle, B=0.0))
     g.set("WindFromDeg", op(g, "SelectFloat", A=heading, B=0.0, bPickA=op(g, "Greater_DoubleDouble", A=g.get("WindSpeed", SKY, sky), B=0.0)), SKY, sky)
 
 
