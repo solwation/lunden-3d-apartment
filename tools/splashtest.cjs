@@ -72,6 +72,14 @@ const UA = {
         await page.evaluate(record);
         await page.reload();
         assert.deepEqual(await page.evaluate(() => ['splash', 'resuming'].map(c => document.documentElement.classList.contains(c))), [false, true], 'F5 mid-visit carries on without the splash');
+        // the same reload in a home-screen app (navigator.standalone) shows the splash: no F5 there
+        const app = await context.newPage();
+        await app.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+        await app.goto(base);
+        await app.evaluate(record);
+        await app.reload();
+        assert.equal(await app.evaluate(() => document.documentElement.classList.contains('splash')), true, 'home-screen app: a kept session record shows the splash');
+        await app.close();
         await page.evaluate(() => sessionStorage.clear());
         await page.goto(`${base}/?v=abc1234&_update=1`);
         assert.equal(await page.evaluate(() => document.documentElement.classList.contains('splash')), true, 'the update reload (?v=&_update=) still shows the splash');

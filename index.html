@@ -17,8 +17,11 @@
         document.documentElement.classList.add('resuming');
         // #2802: which record carries on. A one-time "Ladda om" record, or the tab's running record on a real reload
         // (F5), skips the splash; the iOS home-screen app keeps sessionStorage across a relaunch, which is no reload.
+        // A home-screen app has no F5 at all (its reloads are "Ladda om"/the automatic one, both one-time records), so
+        // there the running record never skips it, whatever navigation type the relaunch reports.
         const nav = performance.getEntriesByType?.('navigation')?.[0]?.type;
-        window.__lundenResumeSkipsSplash = !!once || nav === 'reload' || nav === 'back_forward';
+        const app = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+        window.__lundenResumeSkipsSplash = !!once || (!app && (nav === 'reload' || nav === 'back_forward'));
       }
     } catch { /* storage blocked: the start screen as usual */ }
     // #2802: the splash (download the Unreal version or play online) comes before anything of the web game loads.
