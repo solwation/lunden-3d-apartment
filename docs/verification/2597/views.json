@@ -1,0 +1,136 @@
+{
+ "viewport": [
+  1280,
+  720
+ ],
+ "verticalFovDeg": 72,
+ "hour": 14,
+ "views": [
+  {
+   "id": "l-travel",
+   "house": "l",
+   "eye": [
+    -18.055,
+    1.62,
+    7.8665
+   ],
+   "yawDeg": -180.0,
+   "pitchDeg": 1.011,
+   "state": {
+    "at": null,
+    "target": 1,
+    "height": -1.8,
+    "v": 1,
+    "lit": [
+     1,
+     false
+    ],
+    "powered": true
+   }
+  },
+  {
+   "id": "l-cut",
+   "house": "l",
+   "eye": [
+    -18.055,
+    1.62,
+    7.8665
+   ],
+   "yawDeg": -180.0,
+   "pitchDeg": 1.011,
+   "state": {
+    "at": 1,
+    "target": null,
+    "height": 0,
+    "v": 0,
+    "lit": null,
+    "powered": false
+   }
+  },
+  {
+   "id": "l-car",
+   "house": "l",
+   "eye": [
+    -18.3025,
+    2.595,
+    11.1695
+   ],
+   "yawDeg": -17.471,
+   "pitchDeg": 5.634,
+   "state": {
+    "at": null,
+    "target": 2,
+    "height": 0.975,
+    "v": 1,
+    "lit": [
+     2,
+     true
+    ],
+    "powered": true
+   }
+  },
+  {
+   "id": "a-travel",
+   "house": "a",
+   "eye": [
+    -0.135,
+    1.62,
+    39.0135
+   ],
+   "yawDeg": -0.0,
+   "pitchDeg": 1.011,
+   "state": {
+    "at": null,
+    "target": 1,
+    "height": -1.8,
+    "v": 1,
+    "lit": [
+     1,
+     false
+    ],
+    "powered": true
+   }
+  },
+  {
+   "id": "a-cut",
+   "house": "a",
+   "eye": [
+    -0.135,
+    1.62,
+    39.0135
+   ],
+   "yawDeg": -0.0,
+   "pitchDeg": 1.011,
+   "state": {
+    "at": 1,
+    "target": null,
+    "height": 0,
+    "v": 0,
+    "lit": null,
+    "powered": false
+   }
+  },
+  {
+   "id": "a-car",
+   "house": "a",
+   "eye": [
+    0.2525,
+    2.52,
+    35.6105
+   ],
+   "yawDeg": -169.306,
+   "pitchDeg": 7.675,
+   "state": {
+    "at": null,
+    "target": 2,
+    "height": 0.9,
+    "v": 1,
+    "lit": [
+     2,
+     true
+    ],
+    "powered": true
+   }
+  }
+ ]
+}

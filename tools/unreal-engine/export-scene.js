@@ -564,6 +564,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     // the off level. The export writes those labels at the lit level (the area is built dark, setLevel(a, 0), #2404).
     extra.labelPower = new Map();
     for (const p of core.parts) for (const m of [p.mats.sign, p.mats.leaf]) if (m) extra.labelPower.set(m, C.POWER.emergency);
+    // #2597: a lift's button plates dim to LIFT_PANEL.darkPlate and its car lamp to 0x2a2a28 (liftpanel.js mains, core.js Lift.mains)
+    for (const [, lift] of extra.lifts) {
+      if (!lift) continue;
+      for (const pl of lift.panel.plates) extra.labelPower.set(pl.mat, C.LIFT_PANEL.darkPlate);
+      extra.labelPower.set(lift.lamp, r4(new THREE.Color(0x2a2a28).r / new THREE.Color(0xfffcf0).r)); // (linear, as three stores colours)
+    }
     for (const a of Object.values(garage.areas)) {
       const k = a.level, probe = a.mats.signs;
       garage.setLevel(a, 1); const on = probe.color.r;
@@ -2430,16 +2436,40 @@ function interactionExtras({ world, atomOf, lightsInfo, lights, lifts, P, storag
       const kind = t.kind === 'liftbtn' ? 'car' : 'call', key = `${kind}_${t.stop}`, n = (seen.get(key) ?? 0) + 1;
       seen.set(key, n);
       const p = t.pickable.getWorldPosition(new THREE.Vector3());
+      // #2597: the way its plate faces (Unreal axes), for the lit ring and the pressed look laid over it
+      const plate = kind === 'car' ? lift.panel.plates[0] : lift.panel.callPlates[t.stop];
       liftButtons.push({ id: `lift_${house}_${key}${n > 1 ? '_' + n : ''}`, house, kind, stop: t.stop,
-        name: t.name ?? null, position: P(p.x, p.y, p.z) });
+        name: t.name ?? null, position: P(p.x, p.y, p.z), normal: facing(plate.mesh) });
     }
   }
   const liftRows = lifts.map(([house, lift]) => liftMotion(house, lift, atomOf, P)).filter(Boolean);
+  for (const row of liftRows) row.panel = liftPanel(lifts.find(([house]) => house === row.house)[1], atomOf, P);
   const cabinet = storageRows && world.lids.find((lid) => lid.fuse);
   const power = cabinet && powerMeasurement(cabinet, interactionNodes, storageRows, P);
   return { switches, taps, ...(visitLights && { visits }), liftButtons, ...(liftRows.length && { lifts: liftRows }), ...(storageRows && { storage: storageRows }), ...(power && { power }),
     source: 'src/lights.js Switch/switchSpots (room lamps and rocker poses), src/water.js Tap + world.taps (taps), '
       + 'src/doors.js, src/liftpanel.js (lift buttons) (#2285), src/openables.js Openable with src/interior.js and src/furniture.js (storage poses, #2332)' };
+}
+
+/** A plane's facing (its local +z) in the world, as a unit vector on Unreal axes (x, z, y of the web). */
+function facing(mesh) {
+  const n = mesh.getWorldDirection(new THREE.Vector3());
+  return [r4(n.x), r4(n.z), r4(n.y)];
+}
+
+/** #2597: what src/liftpanel.js shows on a lift: the floor indicators (the car's first, then one per landing) with their
+ *  centre, facing and size, the stops' names, the car lamp's node and the buttons' ring and pressed look. */
+function liftPanel(lift, atomOf, P) {
+  const L = C.LIFT_PANEL, idOf = (o) => atomOf.get(o)?.id ?? null;
+  let lamp = null;
+  lift.car.traverse((o) => { if (o.isMesh && o.material === lift.lamp) lamp = idOf(o); });
+  const indicators = lift.panel.indicators.map((m) => {
+    const p = m.getWorldPosition(new THREE.Vector3());
+    return { id: idOf(m), centre: P(p.x, p.y, p.z), normal: facing(m), width: r4(L.indW * 100), height: r4(L.indW * 96 / 256 * 100) };
+  });
+  if (!lamp || indicators.some((i) => !i.id)) throw new Error(`Lift ${lift.S.floors}: a panel node is not exported`);
+  return { floors: [...lift.S.floors], lamp, indicators, digit: L.digit, radius: r4(L.radius * 100), ring: 1.32,
+    pressSeconds: L.pressMs / 1000, darkPlate: L.darkPlate, source: 'src/liftpanel.js buildLiftPanel, src/config.js LIFT_PANEL' };
 }
 
 /** #2329: what a lift moves and how (src/core.js Lift): its nodes, stops and rates from its own spec; the doors' travel is

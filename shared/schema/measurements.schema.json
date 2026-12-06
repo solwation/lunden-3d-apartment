@@ -849,7 +849,8 @@
               "storage": { "$ref": "#/properties/interaction/properties/storage" }
             } } },
         "liftButtons": { "type": "array", "description": "the lifts' car buttons (one per stop) and landing call buttons, src/liftpanel.js; house l/a/b/c", "items": { "type": "object", "required": ["id", "house", "kind", "stop", "position"],
-          "properties": { "id": { "type": "string" }, "house": { "type": "string" }, "kind": { "enum": ["car", "call"] }, "stop": { "type": "integer" }, "position": { "$ref": "#/$defs/point" } } } },
+          "properties": { "id": { "type": "string" }, "house": { "type": "string" }, "kind": { "enum": ["car", "call"] }, "stop": { "type": "integer" }, "position": { "$ref": "#/$defs/point" },
+            "normal": { "type": "array", "description": "#2597: the way the button's plate faces, a unit vector on Unreal axes", "minItems": 3, "maxItems": 3, "items": { "type": "number" } } } } },
         "flashlight": { "type": "object", "description": "L1007 handheld flashlight. Distances are Unreal centimetres, angles are cone half angles, the beam uses packed sRGB and the lens uses linear RGB.", "additionalProperties": false,
           "required": ["id", "lensMaterial", "intensityCd", "rangeCm", "outerDeg", "innerDeg", "decay", "tint", "lensTint", "forwardCm", "downCm", "aimCm", "castShadow", "cooldown", "useLabel", "source"],
           "properties": {
@@ -881,6 +882,11 @@
             "car": { "type": "array", "items": { "type": "string" } },
             "carDoors": { "type": "array", "items": { "type": "object", "required": ["id", "travel"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "travel": { "$ref": "#/$defs/point" } } } },
             "landing": { "type": "array", "items": { "type": "array", "items": { "type": "object", "required": ["id", "travel"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "travel": { "$ref": "#/$defs/point" } } } } },
+            "panel": { "type": "object", "description": "#2597: src/liftpanel.js on this lift: floor indicators (the car's first, then one per landing; centre, unit facing on Unreal axes, size in cm), the stops' names, the car lamp's node, the indicator's digit colour, the buttons' radius (cm), ring scale, pressed time (s) and the plates' power-cut share",
+              "required": ["floors", "lamp", "indicators", "radius", "ring", "pressSeconds"],
+              "properties": { "floors": { "type": "array", "items": { "type": "string" } }, "lamp": { "type": "string" },
+                "indicators": { "type": "array", "items": { "type": "object", "required": ["id", "centre", "normal", "width", "height"], "properties": { "id": { "type": "string" }, "centre": { "$ref": "#/$defs/point" }, "normal": { "type": "array", "items": { "type": "number" } }, "width": { "type": "number" }, "height": { "type": "number" } } } },
+                "digit": { "type": "string" }, "radius": { "type": "number" }, "ring": { "type": "number" }, "pressSeconds": { "type": "number" }, "darkPlate": { "type": "number" }, "source": { "type": "string" } } },
             "source": { "type": "string" } } } },
         "source": { "type": "string" }
       }

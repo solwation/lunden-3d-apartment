@@ -130,9 +130,11 @@ export function buildLiftPanel(o) {
   const itex = new THREE.CanvasTexture(ic); itex.colorSpace = THREE.SRGBColorSpace; itex.anisotropy = 4;
   const imat = new THREE.MeshBasicMaterial({ map: itex }), indGeo = new THREE.PlaneGeometry(P.indW, P.indW * 96 / 256);
   const inside = new THREE.Mesh(indGeo, imat); inside.rotation.y = yaw; inside.position.set((d0 + d1) / 2, P.indCarY, B.z0 + dz * 0.105); add(car, inside);
+  self.indicators = [inside]; // (the car's first, then one per landing: the Unreal export places its live displays on them, #2597)
   floors.forEach((f) => {
     const m = new THREE.Mesh(indGeo, imat);
     m.rotation.y = Math.PI - yaw; m.position.set((d0 + d1) / 2, f.y + P.indLandingY, landingZ - dz * 0.012); add(group, m);
+    self.indicators.push(m);
   });
 
   // the mirror on the car's back wall above the handrail: a frame and a baked picture, nothing rendered twice

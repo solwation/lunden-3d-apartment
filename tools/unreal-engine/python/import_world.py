@@ -208,7 +208,15 @@ def instanced_signature(zone):
     return instanced_materials.signature() if zone in instanced_materials.ZONES else None
 
 
-def stamp_current(zone, glb_entry, map_sha, hedge_sha, asset_importer=None):
+def label_signature(glb_path, labels):
+    """#2597: the power-cut shares below 1 of the zone's unlit labels (export-scene.js labelPower). The GLB does not carry
+    them, so a changed share alone must still re-import the zone; None (as in older stamps) when the zone has none."""
+    names = {m.get("name") for m in glb_json(glb_path).get("materials", [])}
+    shares = {k: labels[k].get("powerCut") for k in sorted(names & labels.keys()) if labels[k].get("powerCut", 1) != 1}
+    return hashlib.sha256(json.dumps(shares, sort_keys=True).encode()).hexdigest() if shares else None
+
+
+def stamp_current(zone, glb_entry, map_sha, hedge_sha, asset_importer=None, label_power=None):
     """(True, why) when the zone needs no re-import: same export file, importer, engine, material/conversion inputs, and every
     package file byte-identical to what the last import wrote (a hand edit or a lost file forces a re-import)."""
     stamp = read_stamp(zone)
@@ -216,11 +224,11 @@ def stamp_current(zone, glb_entry, map_sha, hedge_sha, asset_importer=None):
         return False, "no earlier import"
     want = {"glb": glb_entry["sha256"], "importerVersion": IMPORTER_VERSION, "engine": unreal.SystemLibrary.get_engine_version(),
             "materialMap": map_sha, "hedgeImport": hedge_sha, "instancedUsage": instanced_signature(zone),
-            "emissiveImport": emissive_import.signature()}
+            "emissiveImport": emissive_import.signature(), "labelPower": label_power}
     have = {"glb": stamp.get("export", {}).get("sha256"), "importerVersion": stamp.get("importerVersion"),
             "engine": stamp.get("engine"), "materialMap": stamp.get("materialMap"), "hedgeImport": stamp.get("hedgeImport"),
             "instancedUsage": stamp.get("instancedUsage"),
-            "emissiveImport": stamp.get("emissiveImport")}
+            "emissiveImport": stamp.get("emissiveImport"), "labelPower": stamp.get("labelPower")}
     if asset_importer is not None:
         want["assetImporter"], have["assetImporter"] = asset_importer, stamp.get("assetImporter")
     changed = [k for k in want if want[k] != have[k]]
@@ -875,7 +883,7 @@ def clear_zone(zone):
         raise RuntimeError(f"{folder} still lists {len(left)} assets after clearing, e.g. {left[0]}")
 
 
-def write_import_stamp(zone, glb_entry, manifest, map_sha, hedge_sha, content, asset_importer=None):
+def write_import_stamp(zone, glb_entry, manifest, map_sha, hedge_sha, content, asset_importer=None, label_power=None):
     fingerprint, n_actors, n_assets = content
     directory = zone_disk_dir(zone)
     files = package_files(zone)
@@ -886,6 +894,7 @@ def write_import_stamp(zone, glb_entry, manifest, map_sha, hedge_sha, content, a
              **({"instancedUsage": instanced_signature(zone)} if instanced_signature(zone) else {}),
              **({"assetImporter": asset_importer} if asset_importer is not None else {}),
              "emissiveImport": emissive_import.signature(),
+             **({"labelPower": label_power} if label_power else {}),
              "export": {"path": glb_entry["path"], "sha256": glb_entry["sha256"], "sourceCommit": manifest["sourceCommit"],
                         "sourceDirty": manifest["sourceDirty"], "sourceHash": manifest.get("sourceHash")},
              "level": None if asset_importer is not None else level_path(zone), "actors": n_actors, "assets": n_assets,
@@ -977,7 +986,7 @@ def import_zone(zone, glb_path, glb_entry, manifest, table, map_sha, hedge_sha, 
         if not unreal.EditorLoadingAndSavingUtils.save_map(world, level_path(zone)):
             raise RuntimeError(f"could not save render collision policy for {level_path(zone)}")
     content = content_fingerprint(zone)
-    stamp = write_import_stamp(zone, glb_entry, manifest, map_sha, hedge_sha, content)
+    stamp = write_import_stamp(zone, glb_entry, manifest, map_sha, hedge_sha, content, label_power=label_signature(glb_path, labels))
     fingerprint, n_actors, n_assets = content
     unreal.log(f"LUNDEN_IMPORT zone {zone}: imported {glb_entry['path']} ({glb_entry['sha256'][:12]}) -> {folder}: "
                f"{n_actors} actors, {n_assets} assets, {len(stamp['files'])} files, {stamp['bytes']} bytes, {collisions} collision boxes, "
@@ -1089,8 +1098,8 @@ def check_shadows(zone, glb_path):
     unreal.log(f"LUNDEN_IMPORT_SHADOW zone {zone}: {total} mesh actors, {off} without cast shadow under source/architecture policy, {total - off} casting")
 
 
-def check_stamp(zone, glb_entry, map_sha, hedge_sha, asset_importer=None):
-    ok, why = stamp_current(zone, glb_entry, map_sha, hedge_sha, asset_importer)
+def check_stamp(zone, glb_entry, map_sha, hedge_sha, asset_importer=None, label_power=None):
+    ok, why = stamp_current(zone, glb_entry, map_sha, hedge_sha, asset_importer, label_power)
     if not ok:
         raise RuntimeError(f"{zone}: the import does not match the export ({why}): run import_world.py")
     unreal.log(f"LUNDEN_IMPORT_STAMP zone {zone}: {why}, {len(read_stamp(zone)['files'])} package files byte-identical")
@@ -1193,10 +1202,11 @@ def main(argv):
                                  partial(river_ducks.import_model, model=model, overrides=effective_overrides),
                                  partial(river_ducks.fingerprint, spec=model), force, check_only)
             continue
+        shares = label_signature(glb_path, labels)
         if check_only:
-            check_stamp(zone, entry, map_sha, hedge_sha)
+            check_stamp(zone, entry, map_sha, hedge_sha, label_power=shares)
         else:
-            current, why = stamp_current(zone, entry, map_sha, hedge_sha)
+            current, why = stamp_current(zone, entry, map_sha, hedge_sha, label_power=shares)
             if current and not force:
                 unreal.log(f"LUNDEN_IMPORT zone {zone}: skipped, {why} ({len(read_stamp(zone)['files'])} package files byte-identical)")
             else:

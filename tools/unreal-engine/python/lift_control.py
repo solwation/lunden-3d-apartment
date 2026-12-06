@@ -5,16 +5,41 @@ boxes, each door panel hangs on its own blocking box. The functions transcribe s
 and the lit buttons of src/liftpanel.js; every number comes from measurements.json `interaction.lifts`. The blueprint is
 an interaction listener (#2312): a press on one of its buttons (Level_lift_buttons, in another level) reaches it as the
 change event, and the tick attaches the car's buttons to it once their level is loaded.
+
+#2597: what src/liftpanel.js shows (`panel` of each lift row): an amber ring over each button while its call is pending,
+a pressed look for LIFT_PANEL.pressMs (both translucent unlit discs on the button's plate, the car's riding with the
+car), and the floor indicators in the car and at each landing, drawn by the lift into one render target per lift (the
+nearest stop's name and a direction arrow while moving; black in a power cut). The plates and the car lamp dim in a
+power cut through their exported power-cut share (export-scene.js labelPower, the unlit label master).
 """
 import hashlib
 from pathlib import Path
 
 PATH = "/Game/Lunden/Generated/Interaction/BP_LundenLift"
 EVENT = "OnInteractableChanged"
-FUNCTIONS = ("Rescue", "Stand", "Arrive", "Drive", "Doors", "Panels", "Buttons", "InDoorway", "StepLift")
+FUNCTIONS = ("Rescue", "Stand", "Arrive", "Drive", "Doors", "Panels", "Buttons", "InDoorway", "Lights", "Press", "Pressing",
+             "Show", "StepLift")
 MPC = "/Game/Lunden/Lighting/MPC_LundenWeather.MPC_LundenWeather"
 WALL = 1.5      # cm, least half thickness of a blocking box (the car's panels are 3 cm)
 THIN, WIDE = 2.5, 8.0   # cm, least thickness and second dimension of a car node that blocks (not the handrail, lamp, mirror)
+# #2597: the panel's look (src/liftpanel.js Plate.draw / drawIndicator); colours are linear (sRGB #ffbe4d ring, #ff7a1a digits,
+# #0b0b0c display); the pressed look darkens the face #eef0f1 to about #9fa4a8 (a black disc at 0.6)
+FOLDER = "/Game/Lunden/Generated/Interaction"
+DISC = FOLDER + "/M_LundenLiftDisc"
+RING = FOLDER + "/MI_LundenLiftRing"
+PRESS = FOLDER + "/MI_LundenLiftPress"
+SCREEN = FOLDER + "/M_LundenLiftDisplay"
+PLANE = "/Engine/BasicShapes/Plane.Plane"  # 100 cm square in XY, facing +Z, UV 0..1
+FONT = "/Engine/EngineFonts/Roboto.Roboto"
+RING_COLOUR = (1.0, 0.5149, 0.0742)
+DIGIT = "(R=1.0,G=0.1946,B=0.0103,A=1.0)"
+BLACK = "(R=0.0,G=0.0,B=0.0,A=1.0)"
+BOARD = "(R=0.0033,G=0.0033,B=0.0037,A=1.0)"
+BOARD_W, BOARD_H = 256, 96          # drawIndicator's canvas
+TEXT_SCALE = 5.0                    # *assumption*: the engine Roboto scaled to the height of the web's bold 75 px digits (H x 0.78)
+ARROW_LINES = 12                    # the filled triangle as horizontal strokes
+LIFT_TO_PLATE = 0.3                 # cm, a button's pick point lies this far in front of its plate (liftpanel.js)
+DISC_SHADER = "float d = length(UV - 0.5) * 2; return Opacity * saturate((1 - d) * 25) * saturate((d - Inner) * 25);"
 SIGNATURE = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
@@ -22,6 +47,7 @@ def controller(door, listener):
     import unreal as u
     import player_parts as pp
     assets, lib = pp.ASSETS, pp.BP
+    materials()  # #2597: the graph names M_LundenLiftDisplay, so it must exist before the pin is set
     if assets.does_asset_exist(PATH):
         bp = assets.load_asset(PATH)
         if assets.get_metadata_tag(bp, "Lunden.SpecHash") == SIGNATURE:
@@ -38,12 +64,16 @@ def controller(door, listener):
               "CarDoors": pp.array(actor), "CarShut": pp.array(pp.VEC), "CarTravel": pp.array(pp.VEC),
               "Landing": pp.array(actor), "LandingShut": pp.array(pp.VEC), "LandingTravel": pp.array(pp.VEC),
               "ButtonIds": pp.array(pp.STRING), "ButtonStops": pp.array(pp.INT), "ButtonInCar": pp.array(pp.BOOL),
-              "CarButtons": pp.INT, "At": pp.INT, "Target": pp.INT, "Height": pp.REAL}
+              "CarButtons": pp.INT, "At": pp.INT, "Target": pp.INT, "Height": pp.REAL,
+              "Rings": pp.array(actor), "Presses": pp.array(actor), "Shows": pp.array(lib.get_object_reference_type(u.StaticMeshActor)),
+              "Floors": pp.array(pp.STRING), "PressTime": pp.REAL}
     state = {"V": pp.REAL, "DoorOpen": pp.REAL, "WaitLeft": pp.REAL, "Open": pp.BOOL, "Busy": pp.BOOL, "Powered": pp.BOOL,
              "WasPowered": pp.BOOL, "Dirty": pp.BOOL, "LitStop": pp.INT, "LitInCar": pp.BOOL, "Linked": pp.INT,
              "Distance": pp.REAL, "Heading": pp.REAL, "Below": pp.INT, "Want": pp.BOOL, "Index": pp.INT,
              "ShownHeight": pp.REAL, "ShownDoor": pp.REAL, "Rides": pp.INT,
-             "Ordered": pp.BOOL}
+             "Ordered": pp.BOOL, "Echo": pp.BOOL, "PressLeft": pp.REAL, "PressAt": pp.INT, "Near": pp.INT, "Arrow": pp.INT,
+             "Shown": pp.INT, "Board": lib.get_object_reference_type(u.TextureRenderTarget2D),
+             "Display": lib.get_object_reference_type(u.MaterialInstanceDynamic)}
     pp.variables(bp, {**fields, **state})
     for name in fields:
         lib.set_blueprint_variable_instance_editable(bp, name, True)
@@ -168,8 +198,10 @@ def controller(door, listener):
     g.branch(g.op("BooleanOR", A=g.get("Dirty"), B=g.op("Less_IntInt", A=g.get("Linked"), B=g.get("CarButtons"))))
     g.set("Dirty", False)
     g.set("Linked", 0)
+    g.set("Echo", True)  # #2597: the buttons' change events raised from here are not presses
     found = g.node_of("GameplayStatics:GetAllActorsWithTag", Tag=g.get("House"))
-    one, _, _ = g.loop(pp.out(found, "OutActors"))
+    one, _, looped = g.loop(pp.out(found, "OutActors"))
+    g.fork(looped, 1300).set("Echo", False)
     button = g.cast(one, ["CastToActor"], u.Actor, door)
     g.set("Index", find(g, g.get("ButtonIds"), g.get("Id", door_path, button)))
     g.branch(ge0(g, "Index"))
@@ -209,6 +241,74 @@ def controller(door, listener):
         tests += [g.op("Greater_DoubleDouble", A=at, B=pp.out(low, axis)), g.op("Less_DoubleDouble", A=at, B=pp.out(high, axis))]
     g.ret(Inside=both(g, *tests))
 
+    # #2597 sync(): the ring of the last pressed button until the car is there (no ring without power)
+    g, p = pp.function(bp, "Lights")
+    ring, i, _ = g.loop(g.get("Rings"))
+    lit = both(g, g.get("Powered"), ge0(g, "Target"),
+               g.op("EqualEqual_BoolBool", A=g.item(g.get("ButtonInCar"), i), B=g.get("LitInCar")),
+               g.op("EqualEqual_IntInt", A=g.item(g.get("ButtonStops"), i), B=g.get("LitStop")))
+    g.run("Actor:SetActorHiddenInGame", target=ring, bNewHidden=no(g, lit))
+
+    # pressed(): the pressed look for PressTime (a player's press, not the lift's own relighting)
+    g, p = pp.function(bp, "Press", [("Number", pp.INT)])
+    g.branch(no(g, g.get("Echo")))
+    idle = g.branch(ge0(g, "PressAt"))
+    g.run("Actor:SetActorHiddenInGame", target=g.item(g.get("Presses"), g.get("PressAt")), bNewHidden=True)
+    pp.link(idle, pp.inp(g.set("PressAt", p["Number"]), "execute"))
+    g.set("PressLeft", g.get("PressTime"))
+    g.run("Actor:SetActorHiddenInGame", target=g.item(g.get("Presses"), g.get("PressAt")), bNewHidden=False)
+
+    g, p = pp.function(bp, "Pressing", [("Elapsed", pp.REAL)])
+    g.branch(both(g, ge0(g, "PressAt"), g.op("Greater_DoubleDouble", A=g.get("PressLeft"), B=0)))
+    g.set("PressLeft", g.op("Subtract_DoubleDouble", A=g.get("PressLeft"), B=p["Elapsed"]))
+    g.branch(g.op("LessEqual_DoubleDouble", A=g.get("PressLeft"), B=0))
+    g.run("Actor:SetActorHiddenInGame", target=g.item(g.get("Presses"), g.get("PressAt")), bNewHidden=True)
+    g.set("PressAt", -1)
+
+    # drawIndicator(): the nearest stop and, while moving, the direction; redrawn only when that changes
+    g, p = pp.function(bp, "Show")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Board")))
+    g.set("Near", 0)
+    index, done = g.count(0, g.op("Subtract_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("Stops")), B=1))
+    off = lambda k: g.op("Abs", A=g.op("Subtract_DoubleDouble", A=g.item(g.get("Stops"), k), B=g.get("Height")))
+    g.branch(g.op("Less_DoubleDouble", A=off(index), B=off(g.get("Near"))))
+    g.set("Near", index)
+    g = g.fork(done, 600)
+    g.set("Arrow", g.op("SelectInt", A=g.op("FTrunc", A=g.op("SignOfFloat", A=g.get("V"))), B=0, bPickA=lt0(g, "At")))
+    key = g.op("Add_IntInt", A=g.op("Multiply_IntInt", A=g.get("Near"), B=3), B=g.op("Add_IntInt", A=g.get("Arrow"), B=1))
+    g.branch(g.op("NotEqual_IntInt", A=g.op("SelectInt", A=key, B=-1, bPickA=g.get("Powered")), B=g.get("Shown")))
+    g.set("Shown", g.op("SelectInt", A=key, B=-1, bPickA=g.get("Powered")))
+    dark = g.branch(g.get("Powered"))
+    g.run("KismetRenderingLibrary:ClearRenderTarget2D", TextureRenderTarget=g.get("Board"), ClearColor=BOARD)
+    begin = g.node_of("KismetRenderingLibrary:BeginDrawCanvasToRenderTarget", TextureRenderTarget=g.get("Board"))
+    canvas, context = pp.out(begin, "Canvas"), pp.out(begin, "Context")
+    still = g.branch(g.op("NotEqual_IntInt", A=g.get("Arrow"), B=0))
+    # the triangle: apex a = H x 0.26 from the middle (up for +1), base 0.8 a the other side, half width 0.9 a at the base
+    line, drawn = g.count(0, ARROW_LINES)
+    a, cx, cy = BOARD_H * 0.26, BOARD_W * 0.2, BOARD_H / 2
+    heading = g.op("Conv_IntToDouble", InInt=g.get("Arrow"))
+    t = g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=line), B=ARROW_LINES)
+    y = g.op("Lerp", A=g.op("Subtract_DoubleDouble", A=cy, B=g.op("Multiply_DoubleDouble", A=heading, B=a)),
+             B=g.op("Add_DoubleDouble", A=cy, B=g.op("Multiply_DoubleDouble", A=heading, B=a * 0.8)), Alpha=t)
+    half = g.op("Multiply_DoubleDouble", A=t, B=a * 0.9)
+    g.run("Canvas:K2_DrawLine", target=canvas,
+          ScreenPositionA=g.op("MakeVector2D", X=g.op("Subtract_DoubleDouble", A=cx, B=half), Y=y),
+          ScreenPositionB=g.op("MakeVector2D", X=g.op("Add_DoubleDouble", A=cx, B=half), Y=y),
+          Thickness=a * 1.8 / ARROW_LINES + 1.2, RenderColor=DIGIT)
+    text = g.call("/Script/Engine.Canvas:K2_DrawText")
+    for exit_pin in (drawn, still):
+        pp.link(exit_pin, pp.inp(text, "execute"))
+    pp.link(canvas, pp.inp(text, "self"))
+    left = g.op("SelectFloat", A=BOARD_W * 0.58, B=BOARD_W * 0.5, bPickA=g.op("NotEqual_IntInt", A=g.get("Arrow"), B=0))
+    for name, source in {"RenderFont": FONT, "RenderText": g.item(g.get("Floors"), g.get("Near")),
+                         "ScreenPosition": g.op("MakeVector2D", X=left, Y=BOARD_H * 0.54),
+                         "Scale": g.op("MakeVector2D", X=TEXT_SCALE, Y=TEXT_SCALE), "RenderColor": DIGIT, "ShadowColor": "(R=0,G=0,B=0,A=0)",
+                         "ShadowOffset": "(X=0.0,Y=0.0)", "bCentreX": True, "bCentreY": True}.items():
+        pp.feed(text, name, source)
+    after = g.fork(pp.out(text, "then"), 900)
+    after.run("KismetRenderingLibrary:EndDrawCanvasToRenderTarget", Context=context)
+    g.fork(dark, 1200).run("KismetRenderingLibrary:ClearRenderTarget2D", TextureRenderTarget=g.get("Board"), ClearColor=BLACK)
+
     g, p = pp.function(bp, "StepLift", [("Elapsed", pp.REAL), ("Visitor", pp.BOOL), ("Mains", pp.BOOL)])
     g.set("Busy", p["Visitor"])
     g.set("Powered", p["Mains"])
@@ -222,6 +322,9 @@ def controller(door, listener):
     g.run(me + ":Arrive")
     g.run(me + ":Drive", Elapsed=p["Elapsed"])
     g.run(me + ":Doors", Elapsed=p["Elapsed"])
+    g.run(me + ":Lights")
+    g.run(me + ":Pressing", Elapsed=p["Elapsed"])
+    g.run(me + ":Show")
     g.run(me + ":Buttons")
 
     # call(): a press on one of this lift's buttons
@@ -232,6 +335,7 @@ def controller(door, listener):
     number = find(g, g.get("ButtonIds"), pp.out(entry, "Id"))
     g.branch(g.op("GreaterEqual_IntInt", A=number, B=0))
     g.set("Dirty", True)  # a second press switches the interactable off: Buttons lights it again
+    g.run(me + ":Press", Number=number)
     g.branch(pp.out(entry, "IsOpen"))
     g.set("LitStop", g.item(g.get("ButtonStops"), number))
     g.set("LitInCar", g.item(g.get("ButtonInCar"), number))
@@ -244,6 +348,16 @@ def controller(door, listener):
     g.set("Dirty", True)
     g.set("WasPowered", True)
     g.set("ShownHeight", g.get("Height"))
+    g.set("PressAt", -1)
+    g.set("Shown", -9)
+    # #2597: the lift's indicator picture (drawIndicator's canvas), shared by the car's and the landings' indicators
+    g.set("Board", g.pure("KismetRenderingLibrary:CreateRenderTarget2D", Width=BOARD_W, Height=BOARD_H, Format="RTF_RGBA8_SRGB",
+                          ClearColor=BOARD))
+    g.set("Display", g.pure("KismetMaterialLibrary:CreateDynamicMaterialInstance", Parent=SCREEN + "." + SCREEN.rsplit("/", 1)[1]))
+    g.run("MaterialInstanceDynamic:SetTextureParameterValue", target=g.get("Display"), ParameterName="Display", Value=g.get("Board"))
+    show, _, _ = g.loop(g.get("Shows"))
+    g.run("PrimitiveComponent:SetMaterial", target=g.get("StaticMeshComponent", "/Script/Engine.StaticMeshActor", target=show),
+          ElementIndex=0, Material=g.get("Display"))
     tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 600)
     mains = g.op("Greater_DoubleDouble", B=0.01, A=g.pure("KismetMaterialLibrary:GetScalarParameterValue", Collection=MPC,
                                                           ParameterName="PowerAvailable"))
@@ -269,6 +383,102 @@ def controller(door, listener):
     if not assets.save_loaded_asset(bp, only_if_is_dirty=False):
         raise RuntimeError("Could not save " + PATH)
     return bp.generated_class()
+
+
+def materials():
+    """#2597: the translucent unlit disc (ring, pressed look) and the indicator's unlit picture, at the game's display gain."""
+    if _MADE:
+        return _MADE
+    import unreal as u
+    from river_material import display_gain
+    assets, mel, tools = u.EditorAssetLibrary, u.MaterialEditingLibrary, u.AssetToolsHelpers.get_asset_tools()
+    made = {}
+    for path in (DISC, SCREEN):
+        if assets.does_asset_exist(path) and assets.get_metadata_tag(assets.load_asset(path), "Lunden.SpecHash") == SIGNATURE:
+            made[path] = assets.load_asset(path)
+            continue
+        if assets.does_asset_exist(path):
+            assets.delete_asset(path)
+        folder, name = path.rsplit("/", 1)
+        m = tools.create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+        m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
+        gain = mel.create_material_expression(m, u.MaterialExpressionConstant, -600, -200)
+        gain.set_editor_property("r", display_gain())
+        glow = mel.create_material_expression(m, u.MaterialExpressionMultiply, -250, 0)
+        mel.connect_material_expressions(gain, "", glow, "B")
+        if path == DISC:
+            m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
+            colour = mel.create_material_expression(m, u.MaterialExpressionVectorParameter, -600, 0)
+            colour.set_editor_property("parameter_name", "Colour")
+            mel.connect_material_expressions(colour, "", glow, "A")
+            custom = mel.create_material_expression(m, u.MaterialExpressionCustom, -400, 250)
+            custom.set_editor_property("code", DISC_SHADER)
+            custom.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT1)
+            inputs = []
+            for n in ("UV", "Inner", "Opacity"):
+                ci = u.CustomInput()
+                ci.set_editor_property("input_name", n)
+                inputs.append(ci)
+            custom.set_editor_property("inputs", inputs)
+            mel.connect_material_expressions(mel.create_material_expression(m, u.MaterialExpressionTextureCoordinate, -800, 200), "", custom, "UV")
+            for k, (n, v) in enumerate((("Inner", 0.0), ("Opacity", 1.0))):
+                par = mel.create_material_expression(m, u.MaterialExpressionScalarParameter, -800, 300 + 100 * k)
+                par.set_editor_property("parameter_name", n)
+                par.set_editor_property("default_value", v)
+                mel.connect_material_expressions(par, "", custom, n)
+            mel.connect_material_property(custom, "", u.MaterialProperty.MP_OPACITY)
+        else:
+            tex = mel.create_material_expression(m, u.MaterialExpressionTextureSampleParameter2D, -600, 0)
+            tex.set_editor_property("parameter_name", "Display")
+            tex.set_editor_property("texture", u.load_asset("/Engine/EngineResources/Black.Black"))
+            # the exported indicator plane's V runs bottom-up against the canvas' rows (the glTF image is flipped)
+            flip = mel.create_material_expression(m, u.MaterialExpressionCustom, -850, 0)
+            flip.set_editor_property("code", "return float2(UV.x, 1 - UV.y);")
+            flip.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT2)
+            ci = u.CustomInput()
+            ci.set_editor_property("input_name", "UV")
+            flip.set_editor_property("inputs", [ci])
+            mel.connect_material_expressions(mel.create_material_expression(m, u.MaterialExpressionTextureCoordinate, -1050, 0), "", flip, "UV")
+            mel.connect_material_expressions(flip, "", tex, "UVs")
+            mel.connect_material_expressions(tex, "RGB", glow, "A")
+        mel.connect_material_property(glow, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
+        mel.recompile_material(m)
+        assets.set_metadata_tag(m, "Lunden.SpecHash", SIGNATURE)
+        assets.save_loaded_asset(m, only_if_is_dirty=False)
+        made[path] = m
+    for path, colour, inner, opacity in ((RING, RING_COLOUR, 1 / 1.32, 1.0), (PRESS, (0, 0, 0), -1.0, 0.6)):
+        if assets.does_asset_exist(path):
+            assets.delete_asset(path)
+        folder, name = path.rsplit("/", 1)
+        mi = tools.create_asset(name, folder, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
+        mel.set_material_instance_parent(mi, made[DISC])
+        mel.set_material_instance_vector_parameter_value(mi, "Colour", u.LinearColor(*colour, 1.0))
+        mel.set_material_instance_scalar_parameter_value(mi, "Inner", inner)
+        mel.set_material_instance_scalar_parameter_value(mi, "Opacity", opacity)
+        assets.save_loaded_asset(mi, only_if_is_dirty=False)
+        made[path] = mi
+    _MADE.update(made)
+    return made
+
+
+_MADE = {}  # (made once per editor run: the four lifts share them)
+
+
+def overlay(actors, label, tag, centre, normal, size, material):
+    """A hidden flat disc (the engine plane) facing `normal` at `centre`, `size` cm across, that never blocks or shades."""
+    import unreal as u
+    a = actors.spawn_actor_from_class(u.StaticMeshActor, centre, u.MathLibrary.make_rot_from_z(normal))
+    a.set_actor_label(label)
+    a.tags = [u.Name(tag)]
+    c = a.static_mesh_component
+    c.set_mobility(u.ComponentMobility.MOVABLE)
+    c.set_static_mesh(u.load_asset(PLANE))
+    c.set_material(0, material)
+    c.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+    c.set_editor_property("cast_shadow", False)
+    a.set_actor_scale3d(u.Vector(size / 100, size / 100, 1))
+    a.set_actor_hidden_in_game(True)
+    return a
 
 
 def find(g, array_pin, item):
@@ -337,6 +547,28 @@ def spawn(actors, cls, row, buttons, by_id, box, movable, attach):
         "ButtonIds": [b["id"] for b in mine], "ButtonStops": [b["stop"] for b in mine],
         "ButtonInCar": [b["kind"] == "car" for b in mine], "CarButtons": sum(b["kind"] == "car" for b in mine),
         "At": row["start"], "Target": -1, "Height": start}
+    panel = row.get("panel")
+    if panel:  # #2597: the rings, the pressed look and the indicators (the car's ride along with the car)
+        made = materials()
+        rings, presses = [], []
+        for b in mine:
+            n = u.Vector(*b["normal"])
+            n.normalize()
+            at = u.Vector(*b["position"]["unreal"])
+            ring = overlay(actors, b["id"] + " ring", "lift-ring:" + b["id"], at - n * (LIFT_TO_PLATE - 0.1), n,
+                           2 * panel["radius"] * panel["ring"], made[RING])
+            press = overlay(actors, b["id"] + " press", "lift-press:" + b["id"], at - n * (LIFT_TO_PLATE - 0.15), n,
+                            2 * panel["radius"], made[PRESS])
+            if b["kind"] == "car":
+                for a in (ring, press):
+                    a.attach_to_actor(lift, "", u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, False)
+            rings.append(ring)
+            presses.append(press)
+        shows = [by_id[i["id"]] for i in panel["indicators"]]
+        for s in shows:
+            s.static_mesh_component.set_material(0, made[SCREEN])
+        values.update({"Rings": rings, "Presses": presses, "Shows": shows, "Floors": panel["floors"],
+                       "PressTime": panel["pressSeconds"]})
     for name, value in values.items():
         lift.set_editor_property(name, value)
     return lift

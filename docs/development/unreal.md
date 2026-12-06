@@ -1878,8 +1878,22 @@ Their 49 buttons (`interaction.liftButtons`, `src/liftpanel.js` targets) are int
 `lift_<house>_<car|call>_<stop>[_<n>]`, tags `house:<l|a|b|c>`, `lift-house:<…>`, `lift:<car|call>`, `stop:<k>`. The lift
 is an interaction listener: a press reaches it as the change event, and it attaches the car's buttons once their level
 has loaded. The last pressed button stays on until the car arrives (a second press lights it again). `test_lifts` rides
-every lift with the player's keys. Not ported: the lit ring and pressed look, the floor indicators, the sounds, the dark
-car lamp in a power cut and the saved position (#2597, #2598, #2599).
+every lift with the player's keys.
+
+**Lift panels (#2597).** Each lift row's `panel` (export-scene.js `liftPanel`, from `src/liftpanel.js` and
+`LIFT_PANEL`) names the floor indicators (the car's first, then one per landing, with centre, facing and size), the stops'
+names and the car lamp; every `liftButtons` row carries its plate's `normal`. `lift_control.spawn` lays two hidden discs
+on each button's plate (the engine plane with `M_LundenLiftDisc`, translucent unlit at the display gain): the amber ring
+(`MI_LundenLiftRing`, radius × `ring`) and the pressed look (`MI_LundenLiftPress`, a black disc at 0.6 over the face);
+the car's ride along with the car. The lift's `Lights` shows the ring of the pending call (no ring without power),
+`Press` shows the pressed look for `pressSeconds` when a player's press (not the lift's own relighting, `Echo`) raises the
+change event, and `Show` draws the nearest stop's name (Roboto, *assumption*: the web's bold monospace) and, while the car
+moves, a direction triangle into one render target per lift whenever that changes, black in a power cut; the indicators'
+exported meshes take `M_LundenLiftDisplay` with that target. The plates (`darkPlate` 0.3) and the car lamp (0x2a2a28 /
+0xfffcf0) dim through their exported power-cut share on the unlit label master; the import stamp records each zone's
+shares below 1 (`labelPower`), so a changed share alone re-imports the zone. `test_lift_panels` presses a call button
+and renders `docs/verification/2597/views.json` (the web halves: `capture-web.cjs` there). Not ported: the sounds and the
+saved position (#2598, #2599).
 
 **Level.** `/Game/Lunden/Generated/Interaction/Level_l1007_interaction` is a copy of the importer's `Level_l1007`
 where each door leaf and sash hangs on its interactable at the hinge/pivot with a blocking box (closed doors block
