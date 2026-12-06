@@ -133,7 +133,8 @@ public sealed class PeerBadgeTests
             Assert.Equal(new[] { "b\tasa\t\t12 p", "b\tbo\t\t0 p" }, await Tags(r => r.Length == 2));
             await Send(socket, """{"t":"s","i":"asa","p":[1,0,1],"r":0,"score":1234,"h":"nerf","l":7}""");
             await Send(socket, """{"t":"s","i":"bo","p":[2,0,1],"r":0,"score":3,"l":4,"aw":1}""");
-            Assert.Equal(new[] { "b\tasa\t\t1 234 p", "b\tbo\t\t3 p" }, await Tags(r => r.Length == 2 && r[0].EndsWith("234 p")));
+            // Wait for both updates: they can arrive in separate peer packets (flaky CI run 47676093178).
+            Assert.Equal(new[] { "b\tasa\t\t1 234 p", "b\tbo\t\t3 p" }, await Tags(r => r.Length == 2 && r[0].EndsWith("234 p") && r[1].EndsWith("\t3 p")));
             Assert.Equal("1", Packet().Split('\n').Single(r => r.StartsWith("bo\tBo\t", StringComparison.Ordinal)).Split('\t')[9]); // away
 
             // The room drops the socket. The launcher clears the old tags and takes the fresh welcome's values.
