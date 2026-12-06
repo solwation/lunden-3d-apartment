@@ -1,0 +1,223 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "shots": {
+  "rest-seated-after-x": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2633-1205\\unreal\\Lunden\\Saved\\Gamepad2617\\rest-seated-after-x.png",
+  "power-repair-held-x": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2633-1205\\unreal\\Lunden\\Saved\\Gamepad2617\\power-repair-held-x.png",
+  "map-dpad-up": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2633-1205\\unreal\\Lunden\\Saved\\Gamepad2617\\map-dpad-up.png",
+  "measure-two-points-rt": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2633-1205\\unreal\\Lunden\\Saved\\Gamepad2617\\measure-two-points-rt.png",
+  "menu-main-dpad-on-settings": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2633-1205\\unreal\\Lunden\\Saved\\Gamepad2617\\menu-main-dpad-on-settings.png",
+  "menu-settings-slider-stepped": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2633-1205\\unreal\\Lunden\\Saved\\Gamepad2617\\menu-settings-slider-stepped.png"
+ },
+ "rest": {
+  "Gamepad_FaceButton_Bottom": {
+   "sat": 0,
+   "want": 0,
+   "after": -1,
+   "peakUpVelocity": 0.0,
+   "fell": false,
+   "crouched": false,
+   "mode": "<MovementMode.MOVE_WALKING: 1>"
+  },
+  "Gamepad_FaceButton_Right": {
+   "sat": 0,
+   "want": 0,
+   "after": -1,
+   "peakUpVelocity": 0.0,
+   "fell": false,
+   "crouched": false,
+   "mode": "<MovementMode.MOVE_WALKING: 1>"
+  }
+ },
+ "power": {
+  "opened": {
+   "phase": 0,
+   "progress": 0.0,
+   "holding": false,
+   "latched": false,
+   "open": true,
+   "spot": -1
+  },
+  "tripped": {
+   "phase": 1,
+   "progress": 0.0,
+   "holding": false,
+   "latched": false,
+   "open": true,
+   "spot": -1
+  },
+  "outage": {
+   "phase": 2,
+   "progress": 0.0,
+   "holding": false,
+   "latched": false,
+   "open": true,
+   "spot": -1
+  },
+  "holdTrace": [
+   [
+    2,
+    true,
+    true,
+    0.0,
+    1,
+    false
+   ],
+   [
+    2,
+    true,
+    true,
+    0.02,
+    1,
+    true
+   ],
+   [
+    2,
+    true,
+    true,
+    0.041,
+    1,
+    true
+   ],
+   [
+    2,
+    true,
+    true,
+    0.062,
+    1,
+    true
+   ],
+   [
+    2,
+    true,
+    true,
+    0.083,
+    1,
+    true
+   ],
+   [
+    2,
+    true,
+    true,
+    0.103,
+    1,
+    true
+   ],
+   [
+    2,
+    true,
+    true,
+    0.124,
+    1,
+    true
+   ],
+   [
+    2,
+    true,
+    true,
+    0.144,
+    1,
+    true
+   ]
+  ],
+  "held": {
+   "phase": 2,
+   "progress": 2.15,
+   "holding": true,
+   "latched": true,
+   "open": true,
+   "spot": -1
+  },
+  "released": {
+   "phase": 2,
+   "progress": 2.15,
+   "holding": false,
+   "latched": false,
+   "open": true,
+   "spot": -1
+  },
+  "repaired": {
+   "phase": 0,
+   "progress": 0.0,
+   "holding": false,
+   "latched": true,
+   "open": true,
+   "spot": -1
+  },
+  "stillHeld": {
+   "phase": 0,
+   "progress": 0.0,
+   "holding": false,
+   "latched": true,
+   "open": true,
+   "spot": -1
+  },
+  "afterRelease": {
+   "phase": 0,
+   "progress": 0.0,
+   "holding": false,
+   "latched": false,
+   "open": true,
+   "spot": -1
+  }
+ },
+ "tools": {
+  "map0": false,
+  "mapUp": true,
+  "mapUpAgain": false,
+  "measuring": true,
+  "points1": 1,
+  "points2": 2,
+  "distanceCm": 132.1,
+  "measuringAfter": false
+ },
+ "menu": {
+  "startOpens": true,
+  "userFocusOnOpen": true,
+  "virtualOnPlay": [
+   "BtnPlay"
+  ],
+  "toSettings": [
+   [
+    "BtnPlay",
+    "BtnSettings"
+   ]
+  ],
+  "reachedSettings": true,
+  "pageAfterA": 1,
+  "settingsFocus": true,
+  "toFps": [
+   [
+    "BtnQuality",
+    "BtnTarget"
+   ],
+   [
+    "BtnQuality",
+    "BtnResolution"
+   ],
+   [
+    "BtnQuality",
+    "BtnFps"
+   ]
+  ],
+  "fpsToggled": true,
+  "toSlider": [
+   [
+    "BtnQuality",
+    "BtnMap"
+   ],
+   [
+    "BtnQuality",
+    "SensSlider"
+   ]
+  ],
+  "sliderUnlocked": 0.0,
+  "sliderStep": 0.1,
+  "sensitivitySaved": 0.08193,
+  "sliderReleasedFocus": true,
+  "pageAfterB": 0,
+  "mainFocusAfterB": true,
+  "openAfterStart": false,
+  "pausedAfterStart": false
+ },
+ "problems": []
+}

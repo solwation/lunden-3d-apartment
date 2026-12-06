@@ -1250,7 +1250,14 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   run (LB) are rows of `IMC_LundenPlayer`, Start (menu), D-pad up (map) and right (measure) of `IMC_LundenUI` and RT (pick)
   of `IMC_LundenMeasure`. In the menu Slate's own pad navigation moves the focus and A presses; B and Start go back
   (`OnKeyDown`). Build order: `build_gamepad.py`, `build_player.py`, `build_ui.py` (two runs). `test_gamepad` injects the
-  pad keys; the menu's navigation needs a real pad and is not tested.
+  pad keys. `test_gamepad_play` (#2617) covers the rest of play: X sits on a sofa and A or B stands up without a jump
+  or a crouch, X opens the power cabinet, trips it and a held X repairs, D-pad up and right toggle map and measuring,
+  RT places points. It also drives the menu through Slate itself: a `WidgetInteractionComponent`'s `PressKey` is a
+  virtual Slate user (not user 0, so its focus follows the widget the menu gives keyboard focus), so D-pad
+  navigation, A on a button and on a slider, B and Start pass through Slate's navigation and `OnKeyDown` as for a pad.
+  The console's `Input.+key` reports a held key as just pressed on every frame, which keeps restarting `Press`'s 1 ms
+  `UseDoor` timer; the test therefore taps X before holding it, as a real pad's first frame does. Run it with RHI
+  (hidden, `-RenderOffScreen`) for `Saved/Gamepad2617/*.png`. A real pad and a packaged client remain untested.
 - **Remaining G08 work:** inventory bar (#2337), the web's player switch (#2336), presence (#2349)
   and leaderboard (#2343) on the start screen, and compass visibility
   during calendar events (#2359). Touch remains part of the web UI. Chat is tracked with multiplayer in #2293.
