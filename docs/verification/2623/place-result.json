@@ -1,0 +1,773 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "steps": [
+  {
+   "step": "remote taken",
+   "ok": true,
+   "held": 1
+  },
+  {
+   "step": "patio: a place outdoors with the ghost",
+   "ok": true,
+   "held": 1,
+   "valid": true,
+   "outdoors": true,
+   "location": [
+    305.0,
+    1580.0,
+    76.1
+   ],
+   "rotation": [
+    -0.0,
+    0.0,
+    180.0
+   ],
+   "turn": 0,
+   "ghostShown": 17,
+   "ghostMeshes": [
+    "furn_remote_l0_x398_z1072__17",
+    "furn_remote_l0_x398_z1072__16",
+    "furn_remote_l0_x398_z1072__15",
+    "furn_remote_l0_x398_z1072__14",
+    "furn_remote_l0_x398_z1072__13",
+    "furn_remote_l0_x398_z1072__12",
+    "furn_remote_l0_x398_z1072__11",
+    "furn_remote_l0_x398_z1072__10",
+    "furn_remote_l0_x398_z1072__9",
+    "furn_remote_l0_x398_z1072__8",
+    "furn_remote_l0_x398_z1072__7",
+    "furn_remote_l0_x398_z1072__6",
+    "furn_remote_l0_x398_z1072__5",
+    "furn_remote_l0_x398_z1072__4",
+    "furn_remote_l0_x398_z1072__3",
+    "furn_remote_l0_x398_z1072__2",
+    "furn_remote_l0_x398_z1072__1"
+   ],
+   "ghostAt": [
+    305.0,
+    1580.0,
+    76.1
+   ],
+   "ghostRotation": [
+    -0.0,
+    0.0,
+    180.0
+   ],
+   "hit": [
+    325.82,
+    1635.35,
+    -1.0
+   ],
+   "hitDistance": 202.6,
+   "spot": [
+    305.0,
+    1580.0,
+    76.0
+   ],
+   "top": 10,
+   "yaw": 70.0
+  },
+  {
+   "step": "patio: 1 x R turns it",
+   "ok": true,
+   "held": 1,
+   "want": [
+    -0.0,
+    0.0,
+    135.0
+   ],
+   "valid": true,
+   "outdoors": true,
+   "location": [
+    305.0,
+    1580.0,
+    76.1
+   ],
+   "rotation": [
+    -0.0,
+    0.0,
+    135.0
+   ],
+   "turn": 1,
+   "ghostShown": 17,
+   "ghostMeshes": [
+    "furn_remote_l0_x398_z1072__17",
+    "furn_remote_l0_x398_z1072__16",
+    "furn_remote_l0_x398_z1072__15",
+    "furn_remote_l0_x398_z1072__14",
+    "furn_remote_l0_x398_z1072__13",
+    "furn_remote_l0_x398_z1072__12",
+    "furn_remote_l0_x398_z1072__11",
+    "furn_remote_l0_x398_z1072__10",
+    "furn_remote_l0_x398_z1072__9",
+    "furn_remote_l0_x398_z1072__8",
+    "furn_remote_l0_x398_z1072__7",
+    "furn_remote_l0_x398_z1072__6",
+    "furn_remote_l0_x398_z1072__5",
+    "furn_remote_l0_x398_z1072__4",
+    "furn_remote_l0_x398_z1072__3",
+    "furn_remote_l0_x398_z1072__2",
+    "furn_remote_l0_x398_z1072__1"
+   ],
+   "ghostAt": [
+    305.0,
+    1580.0,
+    76.1
+   ],
+   "ghostRotation": [
+    -0.0,
+    0.0,
+    135.0
+   ],
+   "hit": [
+    325.82,
+    1635.35,
+    -1.0
+   ],
+   "hitDistance": 202.6,
+   "spot": [
+    305.0,
+    1580.0,
+    76.0
+   ],
+   "top": 10
+  },
+  {
+   "step": "patio: E puts it where the ghost was",
+   "ok": true,
+   "held": -1,
+   "at": [
+    305.0,
+    1580.0,
+    76.1
+   ],
+   "rotation": [
+    -0.0,
+    0.0,
+    135.0
+   ],
+   "ghostHidden": true
+  },
+  {
+   "step": "patio: taken again, the turn back at 0",
+   "ok": true,
+   "held": 1
+  },
+  {
+   "step": "grass: a place outdoors with the ghost",
+   "ok": true,
+   "held": 1,
+   "valid": true,
+   "outdoors": true,
+   "location": [
+    170.0,
+    1900.0,
+    0.7
+   ],
+   "rotation": [
+    -0.0,
+    -0.0,
+    -90.0
+   ],
+   "turn": 0,
+   "ghostShown": 17,
+   "ghostMeshes": [
+    "furn_remote_l0_x398_z1072__17",
+    "furn_remote_l0_x398_z1072__16",
+    "furn_remote_l0_x398_z1072__15",
+    "furn_remote_l0_x398_z1072__14",
+    "furn_remote_l0_x398_z1072__13",
+    "furn_remote_l0_x398_z1072__12",
+    "furn_remote_l0_x398_z1072__11",
+    "furn_remote_l0_x398_z1072__10",
+    "furn_remote_l0_x398_z1072__9",
+    "furn_remote_l0_x398_z1072__8",
+    "furn_remote_l0_x398_z1072__7",
+    "furn_remote_l0_x398_z1072__6",
+    "furn_remote_l0_x398_z1072__5",
+    "furn_remote_l0_x398_z1072__4",
+    "furn_remote_l0_x398_z1072__3",
+    "furn_remote_l0_x398_z1072__2",
+    "furn_remote_l0_x398_z1072__1"
+   ],
+   "ghostAt": [
+    170.0,
+    1900.0,
+    0.7
+   ],
+   "ghostRotation": [
+    0.0,
+    0.0,
+    -90.0
+   ],
+   "hit": [
+    167.88,
+    1901.12,
+    -1.0
+   ],
+   "hitDistance": 202.6,
+   "spot": [
+    170.0,
+    1900.0,
+    0.6
+   ],
+   "top": -1,
+   "yaw": 190.0
+  },
+  {
+   "step": "grass: 3 x R turns it",
+   "ok": true,
+   "held": 1,
+   "want": [
+    0.0,
+    0.0,
+    135.0
+   ],
+   "valid": true,
+   "outdoors": true,
+   "location": [
+    170.0,
+    1900.0,
+    0.7
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    135.0
+   ],
+   "turn": 3,
+   "ghostShown": 17,
+   "ghostMeshes": [
+    "furn_remote_l0_x398_z1072__17",
+    "furn_remote_l0_x398_z1072__16",
+    "furn_remote_l0_x398_z1072__15",
+    "furn_remote_l0_x398_z1072__14",
+    "furn_remote_l0_x398_z1072__13",
+    "furn_remote_l0_x398_z1072__12",
+    "furn_remote_l0_x398_z1072__11",
+    "furn_remote_l0_x398_z1072__10",
+    "furn_remote_l0_x398_z1072__9",
+    "furn_remote_l0_x398_z1072__8",
+    "furn_remote_l0_x398_z1072__7",
+    "furn_remote_l0_x398_z1072__6",
+    "furn_remote_l0_x398_z1072__5",
+    "furn_remote_l0_x398_z1072__4",
+    "furn_remote_l0_x398_z1072__3",
+    "furn_remote_l0_x398_z1072__2",
+    "furn_remote_l0_x398_z1072__1"
+   ],
+   "ghostAt": [
+    170.0,
+    1900.0,
+    0.7
+   ],
+   "ghostRotation": [
+    -0.0,
+    0.0,
+    135.0
+   ],
+   "hit": [
+    167.88,
+    1901.12,
+    -1.0
+   ],
+   "hitDistance": 202.6,
+   "spot": [
+    170.0,
+    1900.0,
+    0.6
+   ],
+   "top": -1
+  },
+  {
+   "step": "grass: E puts it where the ghost was",
+   "ok": true,
+   "held": -1,
+   "at": [
+    170.0,
+    1900.0,
+    0.7
+   ],
+   "rotation": [
+    -0.0,
+    0.0,
+    135.0
+   ],
+   "ghostHidden": true
+  },
+  {
+   "step": "grass: taken again, the turn back at 0",
+   "ok": true,
+   "held": 1
+  },
+  {
+   "step": "gravel: a place outdoors with the ghost",
+   "ok": true,
+   "held": 1,
+   "valid": true,
+   "outdoors": true,
+   "location": [
+    -2400.0,
+    2470.0,
+    14.04
+   ],
+   "rotation": [
+    -0.0,
+    0.0,
+    90.0
+   ],
+   "turn": 0,
+   "ghostShown": 17,
+   "ghostMeshes": [
+    "furn_remote_l0_x398_z1072__17",
+    "furn_remote_l0_x398_z1072__16",
+    "furn_remote_l0_x398_z1072__15",
+    "furn_remote_l0_x398_z1072__14",
+    "furn_remote_l0_x398_z1072__13",
+    "furn_remote_l0_x398_z1072__12",
+    "furn_remote_l0_x398_z1072__11",
+    "furn_remote_l0_x398_z1072__10",
+    "furn_remote_l0_x398_z1072__9",
+    "furn_remote_l0_x398_z1072__8",
+    "furn_remote_l0_x398_z1072__7",
+    "furn_remote_l0_x398_z1072__6",
+    "furn_remote_l0_x398_z1072__5",
+    "furn_remote_l0_x398_z1072__4",
+    "furn_remote_l0_x398_z1072__3",
+    "furn_remote_l0_x398_z1072__2",
+    "furn_remote_l0_x398_z1072__1"
+   ],
+   "ghostAt": [
+    -2400.0,
+    2470.0,
+    14.04
+   ],
+   "ghostRotation": [
+    -0.0,
+    0.0,
+    90.0
+   ],
+   "hit": [
+    -2395.23,
+    2466.12,
+    -1.0
+   ],
+   "hitDistance": 202.6,
+   "spot": [
+    -2400.0,
+    2470.0,
+    13.94
+   ],
+   "top": -1,
+   "yaw": 10.0
+  },
+  {
+   "step": "gravel: 2 x Gamepad_RightShoulder turns it",
+   "ok": true,
+   "held": 1,
+   "want": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "valid": true,
+   "outdoors": true,
+   "location": [
+    -2400.0,
+    2470.0,
+    14.04
+   ],
+   "rotation": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "turn": 2,
+   "ghostShown": 17,
+   "ghostMeshes": [
+    "furn_remote_l0_x398_z1072__17",
+    "furn_remote_l0_x398_z1072__16",
+    "furn_remote_l0_x398_z1072__15",
+    "furn_remote_l0_x398_z1072__14",
+    "furn_remote_l0_x398_z1072__13",
+    "furn_remote_l0_x398_z1072__12",
+    "furn_remote_l0_x398_z1072__11",
+    "furn_remote_l0_x398_z1072__10",
+    "furn_remote_l0_x398_z1072__9",
+    "furn_remote_l0_x398_z1072__8",
+    "furn_remote_l0_x398_z1072__7",
+    "furn_remote_l0_x398_z1072__6",
+    "furn_remote_l0_x398_z1072__5",
+    "furn_remote_l0_x398_z1072__4",
+    "furn_remote_l0_x398_z1072__3",
+    "furn_remote_l0_x398_z1072__2",
+    "furn_remote_l0_x398_z1072__1"
+   ],
+   "ghostAt": [
+    -2400.0,
+    2470.0,
+    14.04
+   ],
+   "ghostRotation": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "hit": [
+    -2395.23,
+    2466.12,
+    -1.0
+   ],
+   "hitDistance": 202.6,
+   "spot": [
+    -2400.0,
+    2470.0,
+    13.94
+   ],
+   "top": -1
+  },
+  {
+   "step": "gravel: E puts it where the ghost was",
+   "ok": true,
+   "held": -1,
+   "at": [
+    -2400.0,
+    2470.0,
+    14.04
+   ],
+   "rotation": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "ghostHidden": true
+  },
+  {
+   "step": "gravel: taken again, the turn back at 0",
+   "ok": true,
+   "held": 1
+  },
+  {
+   "step": "road: a place outdoors with the ghost",
+   "ok": true,
+   "held": 1,
+   "valid": true,
+   "outdoors": true,
+   "location": [
+    330.0,
+    -1090.0,
+    1.3
+   ],
+   "rotation": [
+    -0.0,
+    0.0,
+    180.0
+   ],
+   "turn": 0,
+   "ghostShown": 17,
+   "ghostMeshes": [
+    "furn_remote_l0_x398_z1072__17",
+    "furn_remote_l0_x398_z1072__16",
+    "furn_remote_l0_x398_z1072__15",
+    "furn_remote_l0_x398_z1072__14",
+    "furn_remote_l0_x398_z1072__13",
+    "furn_remote_l0_x398_z1072__12",
+    "furn_remote_l0_x398_z1072__11",
+    "furn_remote_l0_x398_z1072__10",
+    "furn_remote_l0_x398_z1072__9",
+    "furn_remote_l0_x398_z1072__8",
+    "furn_remote_l0_x398_z1072__7",
+    "furn_remote_l0_x398_z1072__6",
+    "furn_remote_l0_x398_z1072__5",
+    "furn_remote_l0_x398_z1072__4",
+    "furn_remote_l0_x398_z1072__3",
+    "furn_remote_l0_x398_z1072__2",
+    "furn_remote_l0_x398_z1072__1"
+   ],
+   "ghostAt": [
+    330.0,
+    -1090.0,
+    1.3
+   ],
+   "ghostRotation": [
+    -0.0,
+    0.0,
+    180.0
+   ],
+   "hit": [
+    329.09,
+    -1085.72,
+    1.2
+   ],
+   "hitDistance": 202.6,
+   "spot": [
+    330.0,
+    -1090.0,
+    1.2
+   ],
+   "top": -1,
+   "yaw": 70.0
+  },
+  {
+   "step": "road: 1 x Gamepad_RightShoulder turns it",
+   "ok": true,
+   "held": 1,
+   "want": [
+    -0.0,
+    0.0,
+    135.0
+   ],
+   "valid": true,
+   "outdoors": true,
+   "location": [
+    330.0,
+    -1090.0,
+    1.3
+   ],
+   "rotation": [
+    -0.0,
+    0.0,
+    135.0
+   ],
+   "turn": 1,
+   "ghostShown": 17,
+   "ghostMeshes": [
+    "furn_remote_l0_x398_z1072__17",
+    "furn_remote_l0_x398_z1072__16",
+    "furn_remote_l0_x398_z1072__15",
+    "furn_remote_l0_x398_z1072__14",
+    "furn_remote_l0_x398_z1072__13",
+    "furn_remote_l0_x398_z1072__12",
+    "furn_remote_l0_x398_z1072__11",
+    "furn_remote_l0_x398_z1072__10",
+    "furn_remote_l0_x398_z1072__9",
+    "furn_remote_l0_x398_z1072__8",
+    "furn_remote_l0_x398_z1072__7",
+    "furn_remote_l0_x398_z1072__6",
+    "furn_remote_l0_x398_z1072__5",
+    "furn_remote_l0_x398_z1072__4",
+    "furn_remote_l0_x398_z1072__3",
+    "furn_remote_l0_x398_z1072__2",
+    "furn_remote_l0_x398_z1072__1"
+   ],
+   "ghostAt": [
+    330.0,
+    -1090.0,
+    1.3
+   ],
+   "ghostRotation": [
+    -0.0,
+    0.0,
+    135.0
+   ],
+   "hit": [
+    329.09,
+    -1085.72,
+    1.2
+   ],
+   "hitDistance": 202.6,
+   "spot": [
+    330.0,
+    -1090.0,
+    1.2
+   ],
+   "top": -1
+  },
+  {
+   "step": "road: E puts it where the ghost was",
+   "ok": true,
+   "held": -1,
+   "at": [
+    330.0,
+    -1090.0,
+    1.3
+   ],
+   "rotation": [
+    -0.0,
+    0.0,
+    135.0
+   ],
+   "ghostHidden": true
+  },
+  {
+   "step": "road: taken again, the turn back at 0",
+   "ok": true,
+   "held": 1
+  },
+  {
+   "step": "river: IsWet in the channel only, up to the water clearance",
+   "ok": true,
+   "held": 1,
+   "wet": {
+    "at the water": true,
+    "under the water": true,
+    "above the clearance": false,
+    "beside the channel": false
+   },
+   "sample": [
+    -2849.186,
+    13915.5581,
+    -705.1146,
+    294.186
+   ]
+  },
+  {
+   "step": "river: no place on the water and no ghost",
+   "ok": true,
+   "held": 1,
+   "valid": false,
+   "outdoors": true,
+   "location": [
+    330.0,
+    -1090.0,
+    1.3
+   ],
+   "rotation": [
+    -0.0,
+    0.0,
+    180.0
+   ],
+   "turn": 0,
+   "ghostShown": 0,
+   "ghostMeshes": [],
+   "ghostAt": [
+    330.0,
+    -1090.0,
+    1.3
+   ],
+   "ghostRotation": [
+    -0.0,
+    0.0,
+    180.0
+   ],
+   "hit": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "hitDistance": 220.0,
+   "spot": [
+    330.0,
+    -1090.0,
+    1.2
+   ],
+   "top": -1
+  },
+  {
+   "step": "river: E keeps the remote",
+   "ok": true,
+   "held": 1
+  }
+ ],
+ "remoteMeshes": [
+  "furn_remote_l0_x398_z1072__1",
+  "furn_remote_l0_x398_z1072__10",
+  "furn_remote_l0_x398_z1072__11",
+  "furn_remote_l0_x398_z1072__12",
+  "furn_remote_l0_x398_z1072__13",
+  "furn_remote_l0_x398_z1072__14",
+  "furn_remote_l0_x398_z1072__15",
+  "furn_remote_l0_x398_z1072__16",
+  "furn_remote_l0_x398_z1072__17",
+  "furn_remote_l0_x398_z1072__2",
+  "furn_remote_l0_x398_z1072__3",
+  "furn_remote_l0_x398_z1072__4",
+  "furn_remote_l0_x398_z1072__5",
+  "furn_remote_l0_x398_z1072__6",
+  "furn_remote_l0_x398_z1072__7",
+  "furn_remote_l0_x398_z1072__8",
+  "furn_remote_l0_x398_z1072__9"
+ ],
+ "remoteMeshComponents": 17,
+ "view-patio-ghost": {
+  "unreal": [
+   284.2,
+   1521.1,
+   161.0
+  ],
+  "yaw": 70.0,
+  "pitch": -53.1,
+  "fov": 104.5
+ },
+ "view-patio-placed": {
+  "unreal": [
+   284.2,
+   1521.1,
+   161.0
+  ],
+  "yaw": 70.0,
+  "pitch": -53.1,
+  "fov": 104.5
+ },
+ "view-grass-ghost": {
+  "unreal": [
+   287.6,
+   1922.2,
+   161.0
+  ],
+  "yaw": -170.0,
+  "pitch": -53.1,
+  "fov": 104.5
+ },
+ "view-grass-placed": {
+  "unreal": [
+   287.6,
+   1922.2,
+   161.0
+  ],
+  "yaw": -170.0,
+  "pitch": -53.1,
+  "fov": 104.5
+ },
+ "view-gravel-ghost": {
+  "unreal": [
+   -2515.0,
+   2445.0,
+   161.0
+  ],
+  "yaw": 10.0,
+  "pitch": -53.1,
+  "fov": 104.5
+ },
+ "view-gravel-placed": {
+  "unreal": [
+   -2515.0,
+   2445.0,
+   161.0
+  ],
+  "yaw": 10.0,
+  "pitch": -53.1,
+  "fov": 104.5
+ },
+ "view-road-ghost": {
+  "unreal": [
+   287.5,
+   -1200.0,
+   163.2
+  ],
+  "yaw": 70.0,
+  "pitch": -53.1,
+  "fov": 104.5
+ },
+ "view-road-placed": {
+  "unreal": [
+   287.5,
+   -1200.0,
+   163.2
+  ],
+  "yaw": 70.0,
+  "pitch": -53.1,
+  "fov": 104.5
+ },
+ "view-river": {
+  "unreal": [
+   4248.0,
+   11660.1,
+   -417.2
+  ],
+  "yaw": 82.95,
+  "pitch": -63.51,
+  "fov": 104.5
+ },
+ "problems": []
+}
