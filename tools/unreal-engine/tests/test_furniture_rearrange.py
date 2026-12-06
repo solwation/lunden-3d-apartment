@@ -218,7 +218,9 @@ def test():
                 hit = hit[-1] if hit[0] else None
             fields = hit.to_tuple() if hit else None
             actor = fields[9] if fields and fields[0] else None
-            found[name] = (actor.get_actor_label() if actor else None, actor in parts)
+            found[name] = (actor.get_actor_label() if actor else None, actor in parts,
+                           [round(v, 1) for v in fields[5].to_tuple()] if actor else None,
+                           [round(v, 2) for v in fields[7].to_tuple()] if actor else None)
         found["parts"] = [(a.get_actor_label(), str(a.get_component_by_class(u.StaticMeshComponent).get_collision_enabled())
                            if a.get_component_by_class(u.StaticMeshComponent) else None) for a in parts]
         return found
@@ -335,13 +337,21 @@ def test():
             yield from press_e()
             check("the TV is carried, not selected on its own", not tv.get_editor_property("Previewing")
                   and "följer med" in hub.get_editor_property("StatusText"), status=hub.get_editor_property("StatusText"))
+            moves_before = len([f for f in requests(folder) if f[2] == "move"])
             yield from look(u.Vector(unit.x - 40, unit.y + 22, 18))
             yield from press_e()
+            # One press selects only: E reaches the furniture in several successive frames (USE_REPEAT).
+            check("one E selects without placing", len([f for f in requests(folder) if f[2] == "move"]) == moves_before)
             check("E selects the TV bench", bench.get_editor_property("Previewing"), status=hub.get_editor_property("StatusText"))
             members = list(bench.get_editor_property("Members"))
             check("the TV on the bench joins its group", members == [tv], members=[m.get_actor_label() for m in members])
             yield from look(u.Vector(unit.x, unit.y - 60, 150))
-            check("the bench is rejected on a wall", not bench.get_editor_property("ValidSpot"))
+            check("the bench is rejected on a wall", not bench.get_editor_property("ValidSpot"), aim=aimed(bench),
+                  preview=pose(bench.get_editor_property("PreviewRoot")), home=homes[BENCH],
+                  blueprint_aim=str(bench.call_method("Aim", (True,))), floor_spot=str(bench.call_method("FloorSpot")),
+                  state={k: str(bench.get_editor_property(k)) for k in ("Previewing", "EditToken", "Restoring", "ValidSpot")},
+                  hub=hub.get_editor_property("FurnitureId"), sent=[f[1:3] for f in requests(folder)],
+                  tokens={r: receivers[r].get_editor_property("EditToken") for r in receivers})
             chat("/möblera vrid")
             floor_points = [u.Vector(unit.x + dx, unit.y + dy, 0) for dy in (120, 140, 100, 160) for dx in (-120, -90, -60, 60)]
             yield from probe(bench, floor_points)

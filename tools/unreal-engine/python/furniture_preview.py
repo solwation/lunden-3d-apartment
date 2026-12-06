@@ -28,8 +28,12 @@ VARIABLES = {
     # #2647
     "Anchor": pp.INT, "Level": pp.INT, "CrossLevels": pp.BOOL, "Floors": pp.array(pp.REAL), "Ceilings": pp.array(pp.REAL),
     "HomeLocation": pp.VEC, "HomeRotation": pp.ROT, "SupportMin": pp.VEC, "SupportMax": pp.VEC, "BaseDrop": pp.REAL,
-    "Restoring": pp.BOOL, "PieceName": pp.STRING, "WallGap": pp.REAL, "IsHub": pp.BOOL,
+    "Restoring": pp.BOOL, "PieceName": pp.STRING, "WallGap": pp.REAL, "IsHub": pp.BOOL, "LastUse": pp.REAL,
 }
+# One press of E reaches UseFurniture in up to three successive frames (#2647: select, then place, then "Väntar"), so
+# the hub ignores a use this soon after the previous one. The web acts once per keydown (*guess*: shorter than a
+# deliberate second press, longer than a few frames).
+USE_REPEAT = 0.25
 INSTANCE_FIELDS = ("Anchor", "Level", "CrossLevels", "Floors", "Ceilings", "HomeLocation", "HomeRotation", "SupportMin",
                    "SupportMax", "BaseDrop", "PieceName", "WallGap", "IsHub")
 WALL_TAGS = ("kind:wall", "kind:collision", "kind:structure")  # import_world.py tags; furniture is kind:furniture/part
@@ -362,6 +366,11 @@ def use(bp):
     g, _ = pp.function(bp, "UseFurniture", outputs=[("Used", pp.BOOL)])
     inactive = g.branch(g.get("Editing"))
     g.fork(inactive, 420).ret(Used=False)
+    now = g.pure("GameplayStatics:GetRealTimeSeconds")
+    again = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now, B=g.get("LastUse")),
+                          B=USE_REPEAT))
+    g.fork(again, 480).ret(Used=True)
+    g.set("LastUse", g.pure("GameplayStatics:GetRealTimeSeconds"))
     free = g.branch(negate(g, g.pure(ME + "Busy", result="Busy")))
     occupied = g.fork(free, 530)
     occupied.run(ME + "Notice", Text="Lägg ifrån dig det du håller och res dig först.")
