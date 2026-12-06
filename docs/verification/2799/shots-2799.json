@@ -1,0 +1,9 @@
+{
+  "about": "#2799: rain rings in the puddles and splashes on the street at START, soaked (film and puddles 1): raining, after the rain and dry.",
+  "views": [{"id": "street-puddles", "x": 2.875, "z": -12, "feetY": 0, "yawDeg": 180, "pitchDeg": -30, "lighting": "day"}],
+  "shots": [
+    { "name": "street-rain", "camera": "street-puddles", "date": [2026, 6, 21], "hour": 14, "lamps": "none", "weather": "rain", "wet": [1, 1] },
+    { "name": "street-after-rain", "camera": "street-puddles", "date": [2026, 6, 21], "hour": 14, "lamps": "none", "weather": "clear", "wet": [1, 1] },
+    { "name": "street-dry", "camera": "street-puddles", "date": [2026, 6, 21], "hour": 14, "lamps": "none", "weather": "clear", "wet": [0, 0] }
+  ]
+}
