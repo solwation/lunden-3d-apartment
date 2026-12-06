@@ -1,0 +1,8 @@
+{
+  "about": "#2800: the street at START on 14 January 2026 11:00 (snow and frost off), after a clock jump from 05:00 (before three hours of real rain) to 11:00: the film and puddles Unreal's WetClock computed from the real weather's history, and dry as Unreal showed before #2800.",
+  "views": [{"id": "street-puddles", "x": 2.875, "z": -12, "feetY": 0, "yawDeg": 180, "pitchDeg": -30, "lighting": "day"}],
+  "shots": [
+    { "name": "street-after-jump", "camera": "street-puddles", "date": [2026, 1, 14], "hour": 11, "lamps": "none", "weather": "clear", "snow": 0, "frost": 0, "wet": [0.4037, 0.7248] },
+    { "name": "street-before-2800", "camera": "street-puddles", "date": [2026, 1, 14], "hour": 11, "lamps": "none", "weather": "clear", "snow": 0, "frost": 0, "wet": [0, 0] }
+  ]
+}
