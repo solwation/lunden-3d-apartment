@@ -30,7 +30,13 @@ const tasks = definitions.map(d => {
 // src/bedcare.js when a rest begins on a lie spot of a bed (every lie spot the export has is one); Unreal's
 // BPC_LundenRest gives the same moment (Spot becomes a lie spot).
 const SIGNALS = [{ task: 'makeBed', goal: 'rest', event: 'bedRumpled', line: "if (kind === 'bedRumpled') this.completeGoal('makeBed', 'rest');",
-  unreal: 'BPC_LundenRest: a rest begins on a lie spot' }];
+  unreal: 'BPC_LundenRest: a rest begins on a lie spot' },
+// #2651: src/dishes.js emits 'washed' when something is washed up by hand at the kitchen tap; BPC_LundenDishes.Finish
+// registers both goals that event completes.
+{ task: 'washDish', goal: 'wash', event: 'washed', line: "if (kind === 'washed' && (item || data.what)) this.completeGoal('washDish', 'wash');",
+  unreal: 'BPC_LundenDishes: a scrub at the running kitchen tap makes a used or dirty thing clean' },
+{ task: 'resetKitchen', goal: 'dishes', event: 'washed', line: "if ((kind === 'washed' && (item || data.what)) || (kind === 'dishwasher' && data.washed?.length)) {",
+  unreal: 'BPC_LundenDishes: a scrub at the running kitchen tap (the dishwasher is not ported yet)' }];
 for (const s of SIGNALS) if (!tasksJs.includes(s.line)) throw new Error(`src/tasks.js no longer completes ${s.task}.${s.goal} with: ${s.line}`);
 if (!read('src/bedcare.js').includes("if(spot.kind!=='lie')return;")) throw new Error('src/bedcare.js no longer rumples a bed only on a lie spot');
 const signals = SIGNALS.map(({ line, ...s }) => s);

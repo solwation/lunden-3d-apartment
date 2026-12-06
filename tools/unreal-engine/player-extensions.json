@@ -89,6 +89,13 @@
     },
     {
       "target": "character",
+      "name": "Dishes",
+      "class": "/Game/Lunden/Dishes/BPC_LundenDishes.BPC_LundenDishes_C",
+      "owner": "#2651",
+      "what": "washes a used or dirty plate, glass or utensil up by hand at the running kitchen tap and saves each thing's cleanliness (src/dishes.js, build_dishes.py)"
+    },
+    {
+      "target": "character",
       "name": "StepSurface",
       "class": "/Game/Lunden/Player/BPC_LundenStepSurface.BPC_LundenStepSurface_C",
       "owner": "#2300",

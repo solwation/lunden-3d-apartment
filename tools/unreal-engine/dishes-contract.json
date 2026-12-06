@@ -1,0 +1,63 @@
+{
+  "formatVersion": 1,
+  "sources": {
+    "src/dishes.js": "cc18805f086a194b7f0f54208a76b4164f67b45be3c182d3729736016788b9aa",
+    "tools/unreal-engine/dishes-contract.mjs": "e536610cd6cc44f2d24f19106b075771d54f46097db16fcf9f4289a99431b1d3"
+  },
+  "washSeconds": 2.4,
+  "taps": [
+    "köksblandaren"
+  ],
+  "levels": [
+    "clean",
+    "used",
+    "dirty"
+  ],
+  "washable": [
+    {
+      "type": "board",
+      "name": "skärbrädan",
+      "start": "clean"
+    },
+    {
+      "type": "butterKnife",
+      "name": "smörkniven",
+      "start": "clean"
+    },
+    {
+      "type": "cheeseSlicer",
+      "name": "osthyveln",
+      "start": "clean"
+    },
+    {
+      "type": "glass",
+      "name": "dricksglaset",
+      "start": "clean"
+    },
+    {
+      "type": "knife",
+      "name": "kökskniven",
+      "start": "clean"
+    },
+    {
+      "type": "laundryClothes",
+      "name": "plagget",
+      "start": "dirty"
+    },
+    {
+      "type": "plate",
+      "name": "tallriken",
+      "start": "clean"
+    }
+  ],
+  "goals": [
+    {
+      "task": "washDish",
+      "goal": "wash"
+    },
+    {
+      "task": "resetKitchen",
+      "goal": "dishes"
+    }
+  ]
+}

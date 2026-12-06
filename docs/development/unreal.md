@@ -65,6 +65,7 @@ tools/unreal-engine/wire/things.json               shared thing poses web ↔ Un
 tools/unreal-engine/python/build_shared_things.py  BPC_LundenSharedThings (#2616): the hand's things follow the room; ids in shared_thing_ids.py
 tools/unreal-engine/export-stored-life.js         what the kitchen's storage holds on the web (#2615, #2814: src/stores.js + Life.restock): carry items with a `store`, and every store slot
 tools/unreal-engine/python/hand_stores.py         the hand's store slots (#2814): any free slot of any kitchen store, riding slots, saved slot poses
+tools/unreal-engine/python/build_dishes.py        BPC_LundenDishes (#2651): washing up by hand at the kitchen tap, saved cleanliness; dishes_hand.py hooks it into the hand; contract dishes-contract.mjs
 tools/unreal-engine/export-hand.js                the web's arm and hand (src/hand.js Hand) posed round each carry item's held pose, and its meshes (#2619; hand_arm.py builds them)
 tools/unreal-engine/export-world.mjs          export driver (Node + Playwright): serves the repo, runs tools/unreal-engine/export.html +
                                    tools/unreal-engine/export-scene.js (the real buildWorld), writes unreal/Lunden/Import/
@@ -1473,8 +1474,9 @@ ports the day, the selection and the goal and reward rules for the active local 
   Städhjälte), and when all three selected tasks are done it records the day's bonus once (`addTaskDayBonus`).
 - **Ported signal.** Every 0.2 s (*assumption*) `Watch()` looks at `BPC_LundenRest.Spot`: a rest that begins on a lie spot
   of a bed (`furn_bed_`, `furn_bunk_`, `furn_daybed_`; the builder refuses a lie spot on any other piece) completes
-  `makeBed.rest`, as `src/bedcare.js` emits `bedRumpled`. All other goals wait for their flows: making the bed (`bedMade`,
-  #2342), the sandwich, washing up, the dishwasher, wiping, the rubbish, vacuuming, the hall and the grilled chicken.
+  `makeBed.rest`, as `src/bedcare.js` emits `bedRumpled`. Since #2651 a wash at the kitchen tap completes `washDish.wash`
+  and `resetKitchen.dishes` ([washing up](#washing-up-by-hand-2651)). All other goals wait for their flows: making the bed
+  (`bedMade`, #2342), the sandwich, the dishwasher, wiping, the rubbish, vacuuming, the hall and the grilled chicken.
   To add a task later, its ported flow calls `CompleteGoal` with the web's task and goal ids
   and moves its goal from `waiting` to `signals` in the contract.
 - **Window.** Meny → **Vardagsuppdrag** (`WBP_LundenTasks`) shows the panel's title and intro, "Dagens uppdrag · day"
@@ -1497,6 +1499,47 @@ then build_player.py and build_ui.py (twice), which add the Tasks rows
 copy tools\unreal-engine\tests\test_tasks.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_tasks -WithRhi
 tools/browsertest.sh node tools/unreal-engine/tests/tasks-web.cjs http://localhost:PORT OUT   (the web half)
+```
+
+## Washing up by hand (#2651)
+
+The web washes a used or dirty thing in the hand at the running kitchen tap (`src/dishes.js` action `wash`,
+`LIFE.wash`: 2.4 s at `köksblandaren`) and keeps each life item's cleanliness (`src/items.js` `clean`: clean, used,
+dirty) in the home. `build_dishes.py` ports that for the active local player. It owns `/Game/Lunden/Dishes/`,
+`tools/unreal-engine/dishes-contract.mjs` and its JSON, `python/dishes_hand.py`, `tests/test_dishes.py` and the `Dishes`
+row of `player-extensions.json`.
+
+- **Contract.** `node tools/unreal-engine/dishes-contract.mjs` writes `dishes-contract.json`: the wash seconds and taps,
+  the cleanliness values, the item types with a cleanliness (`ITEMS[type].clean`) and the goals the web's `washed`
+  event completes. `--check` fails when `src/dishes.js` or the script changed; the script also fails when the wash lines
+  it follows change. The builder takes the washable things from `measurements.json` (the carry items whose `store.type`
+  is washable: the three plates, the three drinking glasses and the utensil drawer's knife, butter knife and cheese
+  slicer) and the tap ids by the contract's names.
+- **State.** `BPC_LundenDishes` (character row `Dishes`) keeps `Levels` (0 clean, 1 used, 2 dirty) in the active
+  player's `KitchenValues` as `l1007.dishes.<carry id>`; a missing key is clean, as the web's restock gives. Every change
+  is written at once (`Commit` reads the profile right before writing, so the coffee, watering and lift keys survive).
+  Återställ hemmet clears `KitchenValues`, so the dishes start clean again, as the web's reset restocks them.
+- **Washing.** `BPC_LundenHand.TryUse` asks `TryUse(Held, HitActor)` before its stores and the put-down
+  (`dishes_hand.py`). With a washable thing in the hand at a wash tap: a closed tap is turned on; a clean thing turns it
+  off (the web's wash row is quiet then and the tap's own row is next); a used or dirty thing starts the scrub. After
+  `WashSeconds`, `Finish` makes it clean if it is still in the hand and the tap still runs, raises `Washed` and calls
+  `BPC_LundenTasks.CompleteGoal` for `washDish.wash` and `resetKitchen.dishes`.
+- **Dirt.** `Soil(Id, Level)` makes a thing used or dirty, never cleaner. It is the hook for the eating and drinking flows
+  that are not ported yet; until then nothing in the game dirties a dish by itself. A used or dirty thing shows a
+  darker tint on its `BaseColorFactor` (dynamic material per mesh, `TINTS` in the builder, *assumption*).
+- **Not yet (deviations).** No smears, milk film or cup ring (`lifemodels.js`): a tint instead. No scrub animation, no
+  `sfx.handwash` and no Swedish refusal texts ("Sätt på kranen först", "… är redan ren"): the tap simply turns on or
+  off. The coffee cups and the wine glasses are not washable here; no scraping into the bin, no `cleanOnly` refusal in
+  the cabinets, no dishwasher (its door and racks are not exported yet), no shared state with other players (the web
+  keeps the dishes in the private home, so there is none to share).
+
+```text
+node tools/unreal-engine/dishes-contract.mjs [--check]
+node tools/unreal-engine/tasks-contract.mjs [--check]   (then build_tasks.py: the contract lists the two goals as signals)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_dishes.py [--force | --check]
+then build_hand.py and build_player.py, which add the hook and the Dishes row
+copy tools\unreal-engine\tests\test_dishes.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_dishes -WithRhi
 ```
 
 ## Menu, settings and compass (#2286)

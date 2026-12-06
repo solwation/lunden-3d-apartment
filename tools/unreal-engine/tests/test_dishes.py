@@ -1,0 +1,241 @@
+"""#2651: wash a dirty plate up by hand at the running kitchen tap with the normal E, in PIE on L_Lunden.
+
+1. A profile saved with a dirty drinking glass (l1007.dishes.<id> = 2) and a coffee value: the glass restores dirty and
+   tinted, every other washable thing clean; the coffee value survives every dishes write.
+2. The plates' cabinet opened; the top plate (slot 2) soiled (Soil, the hook of the eating flow still to come), shown tinted; E takes it.
+3. At the kitchen tap, closed: E turns it on (the plate stays in the hand). E starts the scrub: nothing before
+   LIFE.wash.seconds, then clean, saved as 0, Washed 1, and today's washDish.wash and resetKitchen.dishes registered.
+4. E with the clean plate turns the tap off; E at the cabinet puts the plate back (untinted).
+5. Restart: the plate clean, the glass still dirty and tinted.
+Writes Saved/Dishes2651/result.json (+ PNGs with a GPU); logs LUNDEN_DISHES_TEST_OK.
+"""
+import json
+from pathlib import Path
+import sys
+import time
+
+import unreal as u
+
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+TOOLS = PROJECT.parents[1] / "tools/unreal-engine"
+sys.path.insert(0, str(TOOLS / "tests"))
+sys.path.insert(0, str(TOOLS / "python"))
+from png_export import export_png
+import save_isolation
+
+MEASURE = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]
+CONTRACT = json.loads((TOOLS / "dishes-contract.json").read_text(encoding="utf-8"))
+UWS = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
+RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
+OUT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) / "Dishes2651"
+MAP = "/Game/Lunden/Maps/L_Lunden"
+HAND = "/Game/Lunden/Player/BPC_LundenHand.BPC_LundenHand_C"
+DISHES = "/Game/Lunden/Dishes/BPC_LundenDishes.BPC_LundenDishes_C"
+TASKS = "/Game/Lunden/Tasks/BPC_LundenTasks.BPC_LundenTasks_C"
+SAVE_LIBRARY = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
+PLATE, GLASS = "furn_life_plates_2", "furn_life_glasses_1"
+KEY = "l1007.dishes."
+COFFEE_WATER = "l1007.coffee.Water"
+PICK = ["washDish", "resetKitchen", "makeBed"]
+
+
+def one(world, tag):
+    found = u.GameplayStatics.get_all_actors_with_tag(world, tag)
+    if len(found) != 1:
+        raise RuntimeError(f"Expected a single {tag}: {len(found)}")
+    return found[0]
+
+
+def need(condition, label):
+    if not condition:
+        raise RuntimeError(label)
+
+
+def until(get, deadline, label):
+    while time.monotonic() < deadline:
+        outcome = get()
+        if outcome:
+            return outcome
+        yield
+    raise RuntimeError(label)
+
+
+def seconds(world, duration):
+    end = u.GameplayStatics.get_time_seconds(world) + duration
+    yield from until(lambda: u.GameplayStatics.get_time_seconds(world) >= end, time.monotonic() + 30, "PIE clock stalled")
+
+
+def press(world, pc, key="E"):
+    u.SystemLibrary.execute_console_command(world, f"Input.+key {key} 1", pc)
+    yield
+    u.SystemLibrary.execute_console_command(world, f"Input.-key {key}", pc)
+    yield from seconds(world, .3)
+
+
+def photo(world, where, target, name):
+    view = one(world, "test:2651-camera")
+    view.set_actor_location_and_rotation(where, u.MathLibrary.find_look_at_rotation(where, target), False, True)
+    comp = view.capture_component2d
+    rt = u.RenderingLibrary.create_render_target2d(world, 960, 600, u.TextureRenderTargetFormat.RTF_RGBA8)
+    rt.set_editor_property("target_gamma", 2.2)
+    pawn = u.GameplayStatics.get_player_character(world, 0)
+    comp.set_editor_properties({"texture_target": rt, "always_persist_rendering_state": True,
+                                "capture_source": u.SceneCaptureSource.SCS_FINAL_COLOR_LDR,
+                                "hidden_actors": [view, pawn], "fov_angle": 55.0})
+    u.AutomationLibrary.finish_loading_before_screenshot()
+    for _ in range(24):
+        comp.capture_scene()
+    (OUT / (name + ".png")).unlink(missing_ok=True)
+    export_png(u.RenderingLibrary.export_render_target, world, rt, OUT, name, 960, 600)
+
+
+u.AutomationScheduler.set_latent_command_timeout(300)
+
+
+@u.AutomationScheduler.add_latent_command
+def run():
+    source_world = u.EditorLoadingAndSavingUtils.load_map(MAP)
+    need(source_world, "Compose L_Lunden first")
+    hand_cls, dishes_cls, tasks_cls = (u.load_class(None, p) for p in (HAND, DISHES, TASKS))
+    need(hand_cls and dishes_cls and tasks_cls, "Build the hand, dishes and tasks components first")
+    library = u.get_default_object(u.load_class(None, SAVE_LIBRARY))
+    OUT.mkdir(parents=True, exist_ok=True)
+    sky = one(source_world, "lunden:sky")
+    sky.set_editor_properties({"UseClock": False, "Hour": 13, "TimeScale": 0, "Rain": 0, "Snow": 0, "Wet": 0})
+    if RHI:
+        capture = u.get_editor_subsystem(u.EditorActorSubsystem).spawn_actor_from_class(u.SceneCapture2D, u.Vector())
+        capture.tags = [u.Name("test:2651-camera")]
+        capture.capture_component2d.set_editor_properties({"capture_every_frame": False, "capture_on_movement": False})
+    isolation = save_isolation.isolate()
+    checked = []
+    report = {"engine": u.SystemLibrary.get_engine_version(), "checks": checked}
+
+    def check(label, condition, **more):
+        need(condition, f"{label} {more}")
+        checked.append(label)
+
+    def play():
+        LEVELS.editor_request_begin_play()
+        deadline = time.monotonic() + 60
+        world = yield from until(UWS.get_game_world, deadline, "No PIE world")
+        pawn = yield from until(lambda: u.GameplayStatics.get_player_character(world, 0), deadline, "No production pawn")
+        hand, dishes = pawn.get_component_by_class(hand_cls), pawn.get_component_by_class(dishes_cls)
+        need(hand and dishes, "The production character is missing the hand or the registered dishes component")
+        yield from until(lambda: hand.get_editor_property("HomeReady") and dishes.get_editor_property("Ready"),
+                         deadline, "The hand or the dishes did not initialize")
+        pc = pawn.get_controller()
+        if RHI:
+            one(world, "lunden:sky").call_method("UpdateSky")
+        return world, pawn, pc, hand, dishes, pc.get_component_by_class(tasks_cls)
+
+    def profile_call(method, *args):
+        return library.call_method(method, (*args, UWS.get_game_world() or source_world))
+
+    def saved_values():
+        saved = u.GameplayStatics.load_game_from_slot(profile_call("SlotName"), 0)
+        need(saved, "The profile slot was not written")
+        return dict(saved.get_editor_property("KitchenValues"))
+
+    def level(dishes, ident):
+        tags = [str(t) for t in dishes.get_editor_property("ItemTags")]
+        return list(dishes.get_editor_property("Levels"))[tags.index(ident)]
+
+    def tinted(dishes, ident):
+        """Whether every look of the thing differs from its own base colour (a used / dirty tint)."""
+        tags = [str(t) for t in dishes.get_editor_property("ItemTags")]
+        mine = [i for i, item in enumerate(dishes.get_editor_property("LookItem")) if item == tags.index(ident)]
+        need(mine, f"No dynamic material on {ident}")
+        looks, base = dishes.get_editor_property("Looks"), dishes.get_editor_property("LookColour")
+        shown = [looks[i].get_vector_parameter_value("BaseColorFactor") for i in mine]
+        return all(abs(s.r - base[i].r) + abs(s.g - base[i].g) + abs(s.b - base[i].b) > .01 for s, i in zip(shown, mine))
+
+    def look(world, pawn, pc, pos, point):
+        half = pawn.capsule_component.get_scaled_capsule_half_height()
+        pawn.set_actor_location(u.Vector(pos[0], pos[1], 1.4 + half + 4), False, True)
+        pawn.character_movement.stop_movement_immediately()
+        yield from seconds(world, .4)
+        pc.set_control_rotation(u.MathLibrary.find_look_at_rotation(pc.player_camera_manager.get_camera_location(), point))
+        yield from seconds(world, .3)
+
+    def aim(world, pawn, pc, hand, target, accepts):
+        for dx, dy in ((-90, 0), (-70, -40), (-70, 40), (-110, 0), (-60, 0)):
+            yield from look(world, pawn, pc, (target.x + dx, target.y + dy), target)
+            hand.call_method("Look")
+            if accepts(hand.get_editor_property("HitActor")):
+                return
+        raise RuntimeError(f"Could not aim a normal hand ray at {target}")
+
+    try:
+        prior = profile_call("LoadSave")
+        prior.set_editor_property("KitchenValues", {COFFEE_WATER: .25, KEY + GLASS: 2.0})
+        need(profile_call("WriteSave", prior), "Could not seed the profile")
+        world, pawn, pc, hand, dishes, tasks = yield from play()
+        washable = [str(t) for t in dishes.get_editor_property("ItemTags")]
+        report["washable"] = washable
+        check("every washable kitchen thing of the export is known", PLATE in washable and GLASS in washable and len(washable) >= 9)
+        check("the saved dirty glass restores dirty, everything else clean",
+              level(dishes, GLASS) == 2 and all(level(dishes, i) == 0 for i in washable if i != GLASS))
+        check("the dirty glass shows tinted, a clean one does not", tinted(dishes, GLASS) and not tinted(dishes, "furn_life_glasses_0"))
+        need(tasks.call_method("Choose", (PICK,)), "Choose refused today's set")
+        plates = one(world, "interact:" + next(i["store"]["front"] for i in MEASURE["carry"]["items"] if i["id"] == PLATE))
+        glasses = one(world, "interact:" + next(i["store"]["front"] for i in MEASURE["carry"]["items"] if i["id"] == GLASS))
+        plates.call_method("OpenDoor")
+        glasses.call_method("OpenDoor")
+        yield from seconds(world, 1.0)
+        check("Soil makes the plate dirty once", dishes.call_method("Soil", (PLATE, 2))
+              and not dishes.call_method("Soil", (PLATE, 1)) and level(dishes, PLATE) == 2 and tinted(dishes, PLATE))
+        check("the dirty plate is saved at once", saved_values().get(KEY + PLATE) == 2)
+        plate, grab = one(world, PLATE), one(world, "carry:" + PLATE)
+        shelf = grab.get_actor_location()
+        if RHI:
+            photo(world, shelf + u.Vector(-75, -35, 13), shelf, "plates-dirty")
+            glass = one(world, GLASS).get_actor_location()
+            photo(world, glass + u.Vector(-70, -25, 18), glass, "glasses-dirty")
+        yield from aim(world, pawn, pc, hand, shelf, lambda hit: hit == grab)
+        yield from press(world, pc)
+        check("normal E takes the dirty plate", hand.get_editor_property("HeldActor") == plate)
+        tap_row = next(t for t in MEASURE["taps"] if t["id"] in dishes.get_editor_property("TapIds"))
+        tap = one(world, "interact:" + tap_row["id"])
+        tap.call_method("CloseDoor")
+        yield from aim(world, pawn, pc, hand, u.Vector(*tap_row["pick"]["unreal"]),
+                       lambda hit: hit and hit.get_attach_parent_actor() == tap)
+        yield from press(world, pc)
+        check("E with the plate turns the closed tap on, the plate stays in the hand",
+              tap.get_editor_property("TargetOpen") and hand.get_editor_property("HeldActor") == plate)
+        yield from press(world, pc)
+        check("the scrub does not finish before its time", level(dishes, PLATE) == 2)
+        yield from seconds(world, CONTRACT["washSeconds"] + .4)
+        check("after LIFE.wash.seconds the plate is clean and untinted", level(dishes, PLATE) == 0 and not tinted(dishes, PLATE))
+        values = saved_values()
+        check("clean is saved; the glass and the coffee value are kept",
+              values.get(KEY + PLATE) == 0 and values.get(KEY + GLASS) == 2 and abs(values.get(COFFEE_WATER, 0) - .25) < .001)
+        check("one wash counted", dishes.get_editor_property("Washed") == 1)
+        goals = [str(x) for x in tasks.call_method("LoadTasks").get_editor_property("Goals")]
+        report["goals"] = goals
+        check("the wash registers washDish.wash and resetKitchen.dishes", "washDish.wash" in goals and "resetKitchen.dishes" in goals)
+        yield from press(world, pc)
+        check("E with the clean plate turns the tap off", not tap.get_editor_property("TargetOpen")
+              and hand.get_editor_property("HeldActor") == plate and dishes.get_editor_property("Washed") == 1)
+        yield from aim(world, pawn, pc, hand, shelf, lambda hit: True)
+        yield from press(world, pc)
+        check("E at the open cabinet puts the clean plate back", hand.get_editor_property("Held") < 0)
+        if RHI:
+            photo(world, shelf + u.Vector(-75, -35, 13), shelf, "plates-washed")
+        LEVELS.editor_request_end_play()
+        yield from until(lambda: not UWS.get_game_world(), time.monotonic() + 35, "PIE did not exit")
+        world, pawn, pc, hand, dishes, tasks = yield from play()
+        check("after a restart the plate is clean, the glass still dirty and tinted",
+              level(dishes, PLATE) == 0 and level(dishes, GLASS) == 2 and tinted(dishes, GLASS) and not tinted(dishes, PLATE))
+        if RHI:
+            glasses = one(world, "interact:" + next(i["store"]["front"] for i in MEASURE["carry"]["items"] if i["id"] == GLASS))
+            glasses.call_method("OpenDoor")
+            yield from seconds(world, 1.0)
+            glass = one(world, GLASS).get_actor_location()
+            photo(world, glass + u.Vector(-70, -25, 18), glass, "glasses-after-restart")
+        (OUT / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        u.log("LUNDEN_DISHES_TEST " + json.dumps(report))
+        u.log("LUNDEN_DISHES_TEST_OK")
+    finally:
+        LEVELS.editor_request_end_play()
+        yield from save_isolation.restore_after_play(isolation, UWS)
