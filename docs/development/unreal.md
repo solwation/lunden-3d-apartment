@@ -32,7 +32,8 @@ unreal/Lunden/ENGINE_VERSION       exact locked engine version (5.8.4); compared
 unreal/Lunden/Config/              DefaultEngine.ini (Lumen/VSM/DX12 SM6, desktop/maximum), DefaultGame.ini
                                    (project id/name, packaging defaults, Asset Manager GameFeatureData rule),
                                    DefaultEditor.ini (Python, no remote exec), DefaultInput.ini (5.8.4 template
-                                   defaults written by the editor: Enhanced Input classes, default axes)
+                                   defaults written by the editor: Enhanced Input classes, default axes),
+                                   DefaultScalability.ini (Lägsta keeps sun shadows and light functions, #2590)
 unreal/Lunden/Content/Python/      test_fixture_material.py (Editor.Python.Lunden.test_fixture_material)
 unreal/Lunden/Content/Lunden/      hand-made content: Materials/, Blueprints/, Maps/, Lighting/ (.gitkeep until real
                                    assets exist); Generated/ is reserved for imports from #2245, never hand-edited;
@@ -1122,7 +1123,7 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   | Key | Values | Effect |
   | --- | --- | --- |
   | `graphics.mode` | `auto`/`manual` (#2525) | absent: `manual` when `graphics.quality` is saved (older saves keep their level), else Auto, like the web's default |
-  | `graphics.quality` | 0–4 = Lägsta, Låg, Medel, Hög, Ultra (`QUALITY.names`) | the manual level: Unreal overall scalability Low … Cinematic; absent: the engine's own level. Auto never writes it |
+  | `graphics.quality` | 0–4 = Lägsta, Låg, Medel, Hög, Ultra (`QUALITY.names`) | the manual level: Unreal overall scalability Low … Cinematic; absent: the engine's own level. Auto never writes it. Lägsta keeps `r.ShadowQuality=1`, `r.LightFunctionQuality=1` and two 1024 shadow cascades (`Config/DefaultScalability.ini`, #2590): the engine's 0/0 let the sun shine through walls and roofs indoors, and its single 512 cascade still leaked through thin walls |
   | `graphics.auto` | 0–3 | the level Auto chose last, applied at the next start in Auto (written by Auto only; absent: the engine's level, at most Hög) |
   | `graphics.fps` | `60`/`30` (default 60) | Auto's frame target: its budget is 1/target s. A load budget, not a cap (the web's `lunden.quality.fps`) |
   | `graphics.resolution` | `WxH` | `GameUserSettings` screen resolution; the button steps through the monitor's full-screen modes (else the convenient window sizes) |
@@ -1660,7 +1661,8 @@ on the existing point lights (#2369). The lights that reach these two regions ha
 `build_lighting.py` builds every mask before it spawns the lamps and assigns it as the lamp's last step (#2381):
 saving a material while lamps were alive killed their component handles, and each Blueprint property set on a lamp
 remakes its light. `BP_LundenLamp` sets the disabled brightness (1, full light where light functions are off) on its
-template, because an instance value did not survive the level's reload. A rebuild keeps `MPC_LundenWeather`'s
+template, because an instance value did not survive the level's reload. Lägsta therefore keeps light functions on
+(`Config/DefaultScalability.ini`, #2590; the engine's `ShadowQuality@0` switches them off). A rebuild keeps `MPC_LundenWeather`'s
 parameter structs by name, so their GUIDs stay put: the materials that read the collection (`M_LundenClouds`,
 `M_LundenPrecipitation`, `M_LundenFoliage`, the facade) resolve parameters by GUID, not by name. `M_LundenClouds` is
 kept when it already reads `CloudCoverage` from the collection and re-copied from Epic's material only otherwise.
