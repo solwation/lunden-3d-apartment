@@ -63,7 +63,8 @@ tools/unreal-engine/coordinates.mjs                web metres ↔ Unreal centime
 tools/unreal-engine/wire/players.json              /players wire fixtures (#2292): Worker test cloudflare/playerswire.test.mjs; the Unreal network test uses the same file
 tools/unreal-engine/wire/things.json               shared thing poses web ↔ Unreal (#2616): unreal/Launcher.Tests SharedThingsTests
 tools/unreal-engine/python/build_shared_things.py  BPC_LundenSharedThings (#2616): the hand's things follow the room; ids in shared_thing_ids.py
-tools/unreal-engine/export-stored-life.js         what the kitchen's hinged storage holds on the web (#2615: src/stores.js + Life.restock): carry items with a `store`
+tools/unreal-engine/export-stored-life.js         what the kitchen's storage holds on the web (#2615, #2814: src/stores.js + Life.restock): carry items with a `store`, and every store slot
+tools/unreal-engine/python/hand_stores.py         the hand's store slots (#2814): any free slot of any kitchen store, riding slots, saved slot poses
 tools/unreal-engine/export-hand.js                the web's arm and hand (src/hand.js Hand) posed round each carry item's held pose, and its meshes (#2619; hand_arm.py builds them)
 tools/unreal-engine/export-world.mjs          export driver (Node + Playwright): serves the repo, runs tools/unreal-engine/export.html +
                                    tools/unreal-engine/export-scene.js (the real buildWorld), writes unreal/Lunden/Import/
@@ -919,17 +920,32 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   config removes Unreal's F1–F4 debug view modes so selection also leaves the editor's play view lit.
   Only the active place is in the view. Taking another thing puts the previous item away when a free place is available. The slot order and
   active place are saved per profile. `test_inventory` uses E, the selection keys and wheel, and restarts the world.
-- **Kitchen storage (#2615).** The export builds the web's `Life`, `buildStores` and `restock` (`export-stored-life.js`)
-  and exports what the pantry (bread and bun bags), the plates' wall cabinet (three plates) and the glass cabinet (three
-  drinking glasses) hold at the start of a visit as carry items `furn_life_<store>_<slot>` at their slots. Each has a
-  `store` with the front's `interaction.storage` id. The things are taken with E like any carried thing (a shut front's
-  use box stops the trace, as the web's shut store hides them). They go back into their own slot with E only while that
-  front is open (`FrontShut`); at a shut front E opens it and the thing stays in the hand, as the web's store target only
-  exists while open. A kept thing aimed at its own slot goes back before `TryTake` (`AimsHome`), so a plate is not swapped
-  for the one under it in the stack. Saving and restoring use the hand's ordinary poses. `test_storage` opens each front
-  with E, takes the thing out, tries a shut front, puts it back, leaves a plate out and restarts twice. *Not yet:* the fridge, the freezer and the cold drawers (their doors
-  are not openable in Unreal), the utensil drawer (its slots ride with the drawer), another free slot of the same store
-  and other life things in a store (`items.js freeSlot`, size classes).
+- **Kitchen storage (#2615, #2814).** The export builds the web's `Life`, `buildStores` and `restock`
+  (`export-stored-life.js`) and exports what the pantry (bread and bun bags), the plates' wall cabinet (three plates), the
+  glass cabinet (three drinking glasses), the utensil drawer (two knives and the cheese slicer), the fridge (cheese,
+  cucumber, eggs, sausages, the butter in a door bin), the freezer (peas) and its drawers (ice cream, two pizza boxes)
+  hold at the start of a visit as carry items `furn_life_<store>_<slot>` at their slots. Each has a `store` with the
+  front's `interaction.storage` id, its home slot, size class and life type. `interaction.carry.stores` lists every slot of
+  those eleven stores with its pose at the exported front state, its size class, the one type it takes (plates, glasses)
+  and whether it rides with its front (the utensil drawer, the cold drawers, the fridge door's bins). The fridge's and
+  the freezer's doors and their cold drawers are storage rows of their own (`coldTargets` in
+  `export-interaction-motion.js`): the door's use box is its steel slab, a drawer's its front wall and grip, so the things
+  behind them stay reachable. `hand_stores.py` gives `BPC_LundenHand` the slots: with a stored thing in the hand, E puts it
+  into the free slot nearest the view that fits it (`AimSlot`: free, size, type; `items.js check`), in any of the stores,
+  before `TryTake`, so a plate is not swapped for the one under it in the stack. An open front's slot counts within the
+  thing's grab radius plus `STORE_RADIUS` of the view ray (*guess*, the web's store box takes the whole store); a shut
+  front's slot only while the view is on that front: E then opens it and the thing stays in the hand, as the web's store
+  target only exists while open. A thing in a riding slot is attached to its front and moves with it. `RestoreHome`
+  caches each slot in its front's frame (`CacheStores`) and, after the saved poses, settles every stored thing on the slot
+  it lies on (`SettleAll`). A thing put into another slot is saved at that slot's level-start pose (`RememberSlot`), so it
+  is in the shut drawer after a restart; one put into its own slot drops its saved pose as before. `test_storage` covers
+  the pantry, plates and glasses (#2615), then opens the fridge with E and moves the cheese to another free slot, puts the
+  cucumber into the crisper drawer and shuts it with E (the cucumber rides in), takes the peas out of the freezer, at the
+  shut freezer E opens it with the peas still in the hand, then puts them into another slot, opens the utensil drawer
+  (the butter knife rides out) and puts the kitchen knife into the pantry, then restarts twice. *Not yet:* the web's refusals while a door or drawer is in
+  the way (the fridge door shuts over an open cold drawer; a drawer opens only with its door open because the shut door's
+  use box stops the trace), the fridge's own sounds, light and door alarm, the dishwasher's racks, the bins under the
+  sink, the cutting board's place and the web's `cleanOnly` rule.
   Build order begins with `build_save.py` and `build_hand.py`. The normal build then runs `build_gamepad.py`,
   `build_player.py`, `build_interaction.py` and `build_ui.py`.
 - **`BPC_LundenSharedThings`** (character, row `SharedThings`, `build_shared_things.py`, #2616). The hand's loose

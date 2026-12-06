@@ -23,10 +23,10 @@ import hand_inventory as inventory  # noqa: E402
 import hand_arm  # noqa: E402
 import pad_input  # noqa: E402
 import watering_hand  # noqa: E402
+import hand_stores  # noqa: E402
 
 PATH = "/Game/Lunden/Player/BPC_LundenHand"
 COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"
-DOOR = "/Game/Lunden/Blueprints/PilotDoors/BP_LundenSwingDoor"  # #2615: the storage front a kept thing goes back behind
 REPO = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve().parents[1]
 SPEC_TAG = "Lunden.SpecHash"
 REACH_SLACK, HOME_RADIUS, REPEAT = 5.0, 6.0, 0.1  # cm past the first hit; cm round the home beyond the grab box; s
@@ -45,11 +45,12 @@ VARIABLES = {"ItemTags": pp.array(pp.NAME), "HeldLocation": pp.array(pp.VEC), "H
              "FlashlightIndex": pp.INT, "FlashlightOwned": pp.BOOL, "FlashlightOn": pp.BOOL,
              "FlashlightClickHeld": pp.BOOL, "FlashlightCooldown": pp.REAL, "LastFlashlightClick": pp.REAL,
              "HintPad": pp.BOOL, "PadTriggerHeld": pp.BOOL,  # #2827
-             "ItemFronts": pp.array(pp.NAME), "Pocketable": pp.array(pp.BOOL), "ItemIconTextures": pp.array(inventory.TEXTURE), "InventoryDirty": pp.BOOL,
+             "Pocketable": pp.array(pp.BOOL), "ItemIconTextures": pp.array(inventory.TEXTURE), "InventoryDirty": pp.BOOL,
              "Count": pp.INT, "Along": pp.REAL, "DX": pp.REAL, "DY": pp.REAL, "Radius": pp.REAL, "Rel": pp.VEC}  # (the last five: one promotable output per use)
 
-FUNCTIONS = ("Look", "FindSpot", "CacheHome", "FrontShut", "AimsHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick",
-             pad_input.FUNCTION) + inventory.FUNCTIONS + hand_arm.FUNCTIONS
+FUNCTIONS = (("Look", "FindSpot", "CacheHome", "AimsHome", "Take", "Release", "TryUse", "IsFlashlightHeld", "TryFlashlightClick",
+              pad_input.FUNCTION) + inventory.FUNCTIONS + hand_arm.FUNCTIONS + hand_stores.FUNCTIONS)
+RETIRED = ("FrontShut",)  # #2814: replaced by hand_stores.py (any free slot of any store); removed from an older asset
 
 
 def rotator(axes):
@@ -76,14 +77,14 @@ def defaults(bp, c, plan, icons, flashlight, meshes):
             "Reach": float(c["reach"]), "Grid": float(c["grid"]), "FloorGrid": float(c["floorGrid"]), "Margin": float(c["margin"]),
             "Turn": float(c["turn"]), "Held": -1,
             "SlotItems": [-1] * inventory.SLOTS, "EmptySlots": [-1] * inventory.SLOTS,
-            "Pocketable": [i["pocketable"] for i in items],
-            "ItemFronts": [u.Name("interact:" + i["store"]["front"] if i.get("store") else "None") for i in items], "ItemIconTextures": [None, *(icons.get(i["icon"], fallback) for i in items)],
+            "Pocketable": [i["pocketable"] for i in items], "ItemIconTextures": [None, *(icons.get(i["icon"], fallback) for i in items)],
             "FlashlightIndex": next((i for i, item in enumerate(items) if item["id"] == flashlight.get("id")), -1),
             "FlashlightCooldown": float(flashlight.get("cooldown", 0.0)), "LastFlashlightClick": -1.0,
             "InventoryDirty": True, "LastUse": -1.0, "HomeLocation": [u.Vector()] * n, "HomeRotation": [u.Rotator()] * n,
             "HomeKnown": [False] * n}.items():
         d.set_editor_property(name, v)
     hand_arm.defaults(d, items, meshes, rotator)
+    hand_stores.defaults(d, c, rotator)
 
 
 def put(g, array, index, source):
@@ -115,7 +116,7 @@ def kitchen_actor(g, coffee):
 
 def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes):
     hud_class = hud.generated_class()
-    pp.variables(bp, {**VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
+    pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
 
     def camera(g):
@@ -218,18 +219,6 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes):
     put(g, "HomeRotation", p["Index"], g.pure("Actor:K2_GetActorRotation", target=p["Thing"]))
     put(g, "HomeKnown", p["Index"], True)
 
-    # #2615: FrontShut(Index): a thing kept in a store (src/stores.js) goes back only while the store's front is open
-    # ("Öppna skafferiet först"); things without a store, or whose front is missing, are never shut out.
-    g, p = pp.function(bp, "FrontShut", [("Index", pp.INT)], [("Shut", pp.BOOL)])
-    front = g.item(g.get("ItemFronts"), p["Index"])
-    kept = g.branch(g.op("NotEqual_NameName", A=front, B="None"))
-    found = g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=front)
-    g.fork(kept, 300).ret(Shut=False)
-    missing = g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=found), B=0))
-    g.fork(missing, 500).ret(Shut=False)
-    door = g.cast(g.item(found, 0), ["CastToActor"], u.Actor.static_class(), u.load_class(None, pp.class_path(DOOR)))
-    g.ret(Shut=g.op("Not_PreBool", A=g.get("TargetOpen", pp.class_path(DOOR), door)))
-
     # AimsHome(): the view (Look) points at the held thing's home: within its grab radius (+HOME_RADIUS) across the ray,
     # in reach and not beyond the first hit by more than that radius.
     g, _ = pp.function(bp, "AimsHome", [], [("Aims", pp.BOOL)])
@@ -271,9 +260,12 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes):
     g.ret(Used=True)
     pad_input.add_pad_active(bp)  # #2827: the inventory hint names RT while the pad was used last
 
+    hand_stores.build_core(bp, me)
+
     # Take(Index, Thing, Box)
     g, p = pp.function(bp, "Take", [("Index", pp.INT), ("Thing", ACTOR), ("Box", ACTOR)])
     g.run(me + ":CacheHome", Index=p["Index"], Thing=p["Thing"])
+    g.run(me + ":Unsettle", Index=p["Index"])  # #2814: out of its store slot
     g.set("Held", p["Index"])
     g.set("HeldActor", p["Thing"])
     g.set("HeldBox", p["Box"])
@@ -320,6 +312,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes):
         kitchen, _ = kitchen_actor(g, coffee)
         g.run(pp.class_path(COFFEE) + ":RefreshMovedCoffee", target=kitchen, Thing=g.get("HeldActor"))
 
+    hand_stores.build_put(bp, me)
+
     # TryUse() -> Used
     g, _ = pp.function(bp, "TryUse", [], [("Used", pp.BOOL)])
 
@@ -331,12 +325,6 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes):
         answer(h, True)
 
     def return_home(h):
-        shut = h.branch(h.pure(me + ":FrontShut", result="Shut", Index=h.get("Held")))
-        # a shut front: the thing stays in the hand and E reaches the front, as on the web; the press still counts as a
-        # use, so its repeats within REPEAT do not put the thing in through the front it just opened
-        h.set("LastUse", h.pure("GameplayStatics:GetTimeSeconds"))
-        answer(h, False)
-        h = h.fork(shut, h.y + 120)
         held = h.get("Held")
         h.run(me + ":Release", Location=h.item(h.get("HomeLocation"), held),
               Rotation=h.item(h.get("HomeRotation"), held), Returned=True)
@@ -368,19 +356,33 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes):
         pp.link(missing, pp.inp(converge, "execute"))
     if watering:
         h = watering_hand.try_use(h, acted)
-    kept = both(h, h.op("GreaterEqual_IntInt", A=h.get("Held"), B=0),
-                h.op("NotEqual_NameName", A=h.item(h.get("ItemFronts"), h.op("Max", A=h.get("Held"), B=0)), B="None"),
-                h.pure(me + ":AimsHome", result="Aims"))
-    other_aim = h.branch(kept)
-    return_home(h)
-    h = h.fork(other_aim, 1080)
+    # #2814: a stored thing (src/stores.js) goes into the free slot of any store nearest the view, before TryTake (a plate
+    # aimed at its stack is not swapped for the one under it); at a shut front E opens it and the thing stays in the
+    # hand, as the web's store target only exists while open; the press still counts as a use, so its repeats within
+    # REPEAT do not put the thing in through the front it just opened
+    storable = h.op("GreaterEqual_IntInt", A=h.item(h.get("ItemSizes"), h.op("Max", A=h.get("Held"), B=0)), B=0)
+    other_aim = h.branch(both(h, h.op("GreaterEqual_IntInt", A=h.get("Held"), B=0), storable))
+    aimed = pp.out(h.node_of(me + ":AimSlot"), "Slot")
+    no_slot = h.branch(h.op("GreaterEqual_IntInt", A=aimed, B=0))
+    shut = h.branch(h.pure(me + ":PutInSlot", result="Used", Slot=aimed))
+    acted(h)
+    s = h.fork(shut, h.y + 120)
+    s.set("LastUse", s.pure("GameplayStatics:GetTimeSeconds"))
+    answer(s, False)
+    onward = h.at(h.g.add_branch_node())
+    pp.feed(onward, "Condition", True)
+    pp.link(other_aim, pp.inp(onward, "execute"))
+    pp.link(no_slot, pp.inp(onward, "execute"))
+    h = h.fork(pp.out(onward, "then"), 1080)
     taken = h.pure(me + ":TryTake", result="Targeted")
     place = h.branch(taken)
     acted(h)
     h = h.fork(place, 1150)
     empty = h.branch(h.op("GreaterEqual_IntInt", A=h.get("Held"), B=0))
     # full hand: home?
-    away = h.branch(h.pure(me + ":AimsHome", result="Aims"))
+    # (a stored thing's home is its slot: AimSlot above; its authored pose may hold another thing now)
+    away = h.branch(both(h, h.pure(me + ":AimsHome", result="Aims"),
+                         h.op("Less_IntInt", A=h.item(h.get("ItemSizes"), h.get("Held")), B=0)))
     return_home(h)
     d = h.fork(away, 1400)
     d.run(me + ":FindSpot")
@@ -454,7 +456,8 @@ def main(argv):
     watering = bool(m["interaction"].get("watering"))
     if "hand" not in carry:
         raise RuntimeError("measurements.json interaction.carry.hand is missing: re-export with this commit (#2619, export-hand.js)")
-    sources = (Path(__file__), Path(pp.__file__), Path(inventory.__file__), Path(hand_arm.__file__), Path(pad_input.__file__))
+    sources = (Path(__file__), Path(pp.__file__), Path(inventory.__file__), Path(hand_arm.__file__), Path(pad_input.__file__),
+               Path(hand_stores.__file__))
     if watering:
         sources += (Path(watering_hand.__file__),)
     files = inventory.icon_files(carry["items"])
@@ -473,7 +476,7 @@ def main(argv):
         u.log(f"LUNDEN_HAND {PATH}: unchanged, nothing saved")
     else:
         # Disconnect the previous Hand graphs before replacing the widget function they call.
-        bp = pp.fresh_component(PATH, FUNCTIONS)
+        bp = pp.fresh_component(PATH, FUNCTIONS + RETIRED)
         hud = inventory.widget(carry["keys"], flashlight.get("useLabel", ""))
         if not pp.ASSETS.save_loaded_asset(hud, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + inventory.WIDGET)

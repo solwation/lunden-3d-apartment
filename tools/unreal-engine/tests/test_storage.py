@@ -1,4 +1,4 @@
-"""#2615: take things out of and put them back into three kinds of kitchen storage with real E presses, and restart.
+"""#2615, #2814: take things out of and put them into the kitchen's storage with real E presses, and restart.
 
 The pantry (bread bag), the plates' wall cabinet (the top plate) and the glass cabinet (a drinking glass) hold what the
 web's src/stores.js stocks there (interaction.carry items with a `store`). For each store: open its front with E, take
@@ -6,6 +6,12 @@ the thing with E, shut the front and check that E at the slot opens the front an
 web, where a shut store's slot is no target), then put it back with E on its slot. Then a plate goes out onto the worktop or floor, the world restarts, and the bread bag and the
 glass are still in their stores and the plate still out; the plate goes back in and stays after another restart. #2619:
 each thing taken out is held by the arm and hand.
+#2814: E opens the fridge, the cheese goes to another free slot on the top shelf; E opens the crisper drawer and the
+cucumber goes into it (another store), the drawer is shut with E and the cucumber rides with it. E opens the freezer, the
+peas come out, E at the shut freezer opens it again and keeps them in the hand, and they go to another free slot in the top
+basket. E opens the utensil drawer and the butter knife rides out with it; the kitchen knife goes into the pantry (another
+cupboard). After a restart all of them are where they were put (the cucumber in the shut drawer); the crisper drawer
+opened again still carries the cucumber, which goes back to its own fridge slot and stays there after a second restart.
 Run: copy this file to unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_storage
 Writes Saved/Storage2615/result.json (and pictures with a GPU); logs LUNDEN_STORAGE_TEST_OK.
@@ -33,9 +39,16 @@ world = u.EditorLoadingAndSavingUtils.load_map("/Game/Lunden/Maps/L_Lunden")
 M = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))
 carry = M["interaction"]["carry"]
 picks = {row["id"]: row["pick"]["centre"]["unreal"] for row in M["interaction"]["storage"]}
+ROWS = {row["id"]: row for row in M["interaction"]["storage"]}
 STORES = {"pantry": "furn_life_pantry_0", "plates": "furn_life_plates_2", "glasses": "furn_life_glasses_1"}
 rows = {i["id"]: (n, i) for n, i in enumerate(carry["items"]) if i.get("store")}
-u.AutomationScheduler.set_latent_command_timeout(540)
+SLOTS = {}  # (store id, slot) -> flat index of the hand's Store* arrays (hand_stores.slots_of)
+FRONT = {}
+for _store in carry.get("stores", []):
+    FRONT[_store["id"]] = _store["front"]
+    for _k, _slot in enumerate(_store["slots"]):
+        SLOTS[(_store["id"], _k)] = (len(SLOTS), _slot)
+u.AutomationScheduler.set_latent_command_timeout(900)
 
 
 @u.AutomationScheduler.add_latent_command
@@ -43,7 +56,7 @@ def run():
     result = {"engine": u.SystemLibrary.get_engine_version(), "checks": []}
     problems = []
     slots = save_isolation.isolate()
-    deadline = time.monotonic() + 460
+    deadline = time.monotonic() + 820
     state = {}
 
     def check(label, assertion, **details):
@@ -128,6 +141,10 @@ def run():
         yield from settle(0.6)
 
     def shot(name):
+        cam = state["camera"]
+        at, turn = cam.get_camera_location(), cam.get_camera_rotation()
+        result.setdefault("shots", {})[name] = {"location": [round(at.x, 1), round(at.y, 1), round(at.z, 1)],
+                                                "pitch": round(turn.pitch, 2), "yaw": round(turn.yaw, 2)}  # (web comparison views)
         if not RHI:
             return
         screenshots = Path(u.Paths.convert_relative_path_to_full(u.Paths.screen_shot_dir()))
@@ -196,6 +213,145 @@ def run():
                   at=loc(thing), home=homes[item], hit=hit())
             if store != "pantry":
                 yield from shot(store + "-back")
+        # #2814: the fridge, its crisper drawer, the freezer and the utensil drawer
+        hand = state["hand"]
+
+        def slot_now(store, k):
+            """Where slot k of the store is now: a riding slot follows its front (the hand's own frame)."""
+            flat, row = SLOTS[(store, k)]
+            if not row["rides"]:
+                return u.Vector(*row["location"]["unreal"])
+            front = actor("interact:" + FRONT[store])
+            return u.MathLibrary.transform_location(front.get_actor_transform(), hand.get_editor_property("StoreLocal")[flat])
+
+        def slot_start(store, k):
+            return list(SLOTS[(store, k)][1]["location"]["unreal"])
+
+        def near(a, b, tolerance=0.5):
+            return math.dist(a, b) < tolerance
+
+        def stand_at(front_id, inside, target, out=85, square=False):
+            """Stand `out` cm in front of a front (a drawer: the way it slides out; else from a point inside it outwards)
+            and look at `target`. `square`: a door stands straight in front of `inside` along the front's thin axis, as a
+            player would (seen at a slant the opened door can be in the way)."""
+            pick, row = picks[front_id], ROWS[front_id]
+            base = pick
+            if row["mode"] == "drawer":
+                dx, dy = (row["open"]["unreal"][k] - row["closed"]["unreal"][k] for k in (0, 1))
+            else:
+                dx, dy = pick[0] - inside[0], pick[1] - inside[1]
+                box = row["pick"]
+                if square and list(box["rotation"]) == [0, 0, 0, 1]:
+                    thin = 0 if box["halfCm"][0] < box["halfCm"][1] else 1
+                    depth = (dx, dy)[thin]
+                    dx, dy = (math.copysign(1.0, depth), 0.0) if thin == 0 else (0.0, math.copysign(1.0, depth))
+                    base = [inside[0] + dx * abs(depth), inside[1] + dy * abs(depth)]
+            d = math.hypot(dx, dy) or 1.0
+            pawn, pc = state["pawn"], state["pc"]
+            half = pawn.capsule_component.get_scaled_capsule_half_height()
+            pawn.set_actor_location(u.Vector(base[0] + out * dx / d, base[1] + out * dy / d, 1.4 + half + 4), False, True)
+            pawn.character_movement.stop_movement_immediately()
+            yield from settle(0.4)
+            look(target)
+            yield from settle(0.3)
+
+        def look(target):
+            state["pc"].set_control_rotation(u.MathLibrary.find_look_at_rotation(state["camera"].get_camera_location(), target))
+
+        def front_open(front_id):
+            return bool(actor("interact:" + front_id).get_editor_property("TargetOpen"))
+
+        def use_front(front_id, want_open, inside):
+            """E at the front's use box (it moves with the front) until it is in the wanted state."""
+            if front_open(front_id) == want_open:
+                return
+            yield from stand_at(front_id, inside, actor("storage-use:" + front_id).get_actor_location())
+            yield from press()
+            yield from settle(0.4)
+
+        def take(item, out=85):
+            thing = actor(item)
+            front = rows[item][1]["store"]["front"]
+            yield from stand_at(front, homes[item], thing.get_actor_location(), out)
+            yield from press()
+            return held() == rows[item][0]
+
+        def put(store, k, out=85):
+            target = slot_now(store, k)
+            yield from stand_at(FRONT[store], [target.x, target.y, target.z], target, out, square=True)
+            yield from press()
+            return held() == -1
+
+        fridge, crisper, freezer, cutlery, pantry = (FRONT[s] for s in ("fridge", "fridgeDrawer", "freezer", "utensils", "pantry"))
+        cheese, cucumber, peas = "furn_life_fridge_0", "furn_life_fridge_1", "furn_life_freezer_3"
+        knife, butter_knife = "furn_life_utensils_0", "furn_life_utensils_1"
+        check("fridge, freezer, cold drawers and utensil drawer exported",
+              all(i in rows for i in (cheese, cucumber, peas, knife, butter_knife)) and all(f in picks for f in (fridge, crisper, freezer, cutlery)),
+              stores=sorted(FRONT))
+        moved = {}
+        # the fridge: E opens it, the cheese goes to another free slot (the top shelf's middle)
+        inside = slot_start("fridge", 0)
+        yield from stand_at(fridge, inside, u.Vector(*picks[fridge]))
+        yield from press()
+        check("fridge: E opens the door", front_open(fridge), hit=hit())
+        yield from settle(0.4)
+        yield from shot("fridge-open")
+        check("fridge: cheese taken out", (yield from take(cheese)), hit=hit(), held=held())
+        check("fridge: cheese into another free slot", (yield from put("fridge", 4)) and near(loc(actor(cheese)), slot_start("fridge", 4)),
+              at=loc(actor(cheese)), want=slot_start("fridge", 4), hit=hit())
+        moved[cheese] = slot_start("fridge", 4)
+        yield from shot("fridge-cheese-moved")
+        # the crisper drawer (another store): E opens it, the cucumber goes in, E shuts it and the cucumber rides along
+        check("crisper: cucumber taken out", (yield from take(cucumber)), hit=hit(), held=held())
+        yield from use_front(crisper, True, slot_start("fridgeDrawer", 0))
+        check("crisper: E opens the drawer", front_open(crisper), hit=hit())
+        yield from settle(0.4)
+        check("crisper: cucumber into the drawer", (yield from put("fridgeDrawer", 0, 70)) and near(loc(actor(cucumber)), [round(v, 1) for v in (lambda p: (p.x, p.y, p.z))(slot_now("fridgeDrawer", 0))]),
+              at=loc(actor(cucumber)), hit=hit())
+        out_at = loc(actor(cucumber))
+        yield from shot("crisper-cucumber")
+        yield from use_front(crisper, False, slot_start("fridgeDrawer", 0))
+        yield from settle(0.4)
+        check("crisper: E shuts the drawer and the cucumber rides in with it",
+              not front_open(crisper) and near(loc(actor(cucumber)), slot_start("fridgeDrawer", 0)) and math.dist(out_at, slot_start("fridgeDrawer", 0)) > 20,
+              at=loc(actor(cucumber)), open_at=out_at, hit=hit())
+        moved[cucumber] = slot_start("fridgeDrawer", 0)
+        actor("interact:" + fridge).call_method("CloseDoor")
+        # the freezer: E opens it, the peas come out, E at the shut freezer opens it and keeps them, another free slot
+        yield from stand_at(freezer, slot_start("freezer", 3), u.Vector(*picks[freezer]))
+        yield from press()
+        check("freezer: E opens the door", front_open(freezer), hit=hit())
+        yield from settle(0.4)
+        yield from shot("freezer-open")
+        check("freezer: peas taken out", (yield from take(peas)), hit=hit(), held=held())
+        actor("interact:" + freezer).call_method("CloseDoor")
+        yield from settle(0.8)
+        yield from stand_at(freezer, slot_start("freezer", 0), u.Vector(*slot_start("freezer", 0)))
+        yield from press()
+        check("freezer: at the shut door E opens it and the peas stay in the hand", front_open(freezer) and held() == rows[peas][0],
+              hit=hit(), held=held())
+        yield from settle(0.8)
+        check("freezer: peas into another free slot", (yield from put("freezer", 0)) and near(loc(actor(peas)), slot_start("freezer", 0)),
+              at=loc(actor(peas)), want=slot_start("freezer", 0), hit=hit())
+        moved[peas] = slot_start("freezer", 0)
+        yield from shot("freezer-peas-moved")
+        actor("interact:" + freezer).call_method("CloseDoor")
+        # the utensil drawer: E opens it and the butter knife rides out; the kitchen knife goes into the pantry
+        before = loc(actor(butter_knife))
+        yield from use_front(cutlery, True, slot_start("utensils", 1))
+        check("utensil drawer: E opens it and the butter knife rides out", front_open(cutlery) and math.dist(loc(actor(butter_knife)), before) > 10,
+              at=loc(actor(butter_knife)), before=before, hit=hit())
+        yield from shot("utensils-open")
+        check("utensil drawer: kitchen knife taken out", (yield from take(knife, 70)), hit=hit(), held=held())
+        yield from use_front(pantry, True, slot_start("pantry", 2))
+        check("pantry: kitchen knife into the pantry (another cupboard)",
+              (yield from put("pantry", 2)) and near(loc(actor(knife)), slot_start("pantry", 2)), at=loc(actor(knife)), hit=hit())
+        moved[knife] = slot_start("pantry", 2)
+        yield from shot("pantry-knife")
+        yield from use_front(cutlery, False, slot_start("utensils", 1))
+        check("utensil drawer: shut, the butter knife is home again", not front_open(cutlery) and near(loc(actor(butter_knife)), before),
+              at=loc(actor(butter_knife)), hit=hit())
+        result["moved"] = moved
         # a plate out onto the worktop or the floor, then a restart
         plate = STORES["plates"]
         yield from stand_before(plate, actor(plate).get_actor_location())
@@ -215,8 +371,24 @@ def run():
         yield from stop()
         yield from play()
         after = {i: loc(actor(i)) for i in rows}
-        check("after restart: bread bag and glass still in their stores",
-              all(math.dist(after[i], homes[i]) < 0.3 for i in rows if i != plate), after=after)
+        check("after restart: the other stored things still in their stores",
+              all(math.dist(after[i], homes.get(i) or loc(actor(i))) < 0.3 for i in rows if i != plate and i not in moved), after=after)
+        check("after restart: cheese, cucumber, peas and knife where they were put",
+              all(near(after[i], moved[i]) for i in moved), after={i: after[i] for i in moved}, want=moved)
+        hand = state["hand"]
+        actor("interact:" + fridge).call_method("OpenDoor")
+        yield from settle(0.9)
+        yield from use_front(crisper, True, slot_start("fridgeDrawer", 0))
+        yield from settle(0.4)
+        check("after restart: the opened crisper drawer carries the cucumber",
+              front_open(crisper) and math.dist(loc(actor(cucumber)), moved[cucumber]) > 20, at=loc(actor(cucumber)), hit=hit())
+        yield from shot("crisper-after-restart")
+        check("after restart: cucumber taken from the drawer", (yield from take(cucumber, 70)), hit=hit(), held=held())
+        check("after restart: cucumber back on its own fridge slot", (yield from put("fridge", 1)) and near(loc(actor(cucumber)), homes[cucumber]),
+              at=loc(actor(cucumber)), want=homes[cucumber], hit=hit())
+        yield from use_front(crisper, False, slot_start("fridgeDrawer", 0))
+        actor("interact:" + fridge).call_method("CloseDoor")
+        yield from settle(0.9)
         check("after restart: plate still out", math.dist(after[plate], floor_at) < 0.3, at=after[plate], want=floor_at)
         yield from stand_before(STORES["pantry"], u.Vector(*picks[rows[STORES["pantry"]][1]["store"]["front"]]))
         if not is_open(STORES["pantry"]):
@@ -238,6 +410,7 @@ def run():
         yield from stop()
         yield from play()
         check("second restart: plate in its cabinet", math.dist(loc(actor(plate)), homes[plate]) < 0.3, at=loc(actor(plate)))
+        check("second restart: cucumber on its own fridge slot", near(loc(actor(cucumber)), homes[cucumber]), at=loc(actor(cucumber)))
         result["problems"] = problems
         (OUT / "result.json").write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         u.log("LUNDEN_STORAGE_TEST " + json.dumps(result, ensure_ascii=False))

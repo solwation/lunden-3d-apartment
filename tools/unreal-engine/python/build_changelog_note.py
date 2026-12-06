@@ -10,7 +10,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import player_parts as pp
 from build_drawings import ensure_asset, save
-from build_interaction import DOOR, LISTENER, interactable, visibility_pick, yaw
+from build_interaction import DOOR, LISTENER, attach, interactable, visibility_pick, yaw
 import changelog_note_widget as widget
 
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
@@ -99,13 +99,28 @@ def mesh(actors, label, role, asset, material, centre, scale, rotation):
     comp.set_material(0, material)
     comp.set_collision_profile_name("NoCollision")
     obj.set_actor_scale3d(u.Vector(*scale))
+    return obj
 
 
-def install(actors, spec, cls, fingerprint):
+def ride(actors, door_id, pieces):
+    """#2814: the note sits on the freezer door, which opens in Unreal too: it swings with the door (main.js attaches it
+    to the door on the web)."""
+    if not door_id:
+        return
+    door = [a for a in actors.get_all_level_actors() if a.actor_has_tag("interact:" + door_id)]
+    if len(door) != 1:
+        raise RuntimeError(f"{len(door)} freezer door pivots tagged interact:{door_id}")
+    for piece in pieces:
+        for comp in piece.get_components_by_class(u.SceneComponent):
+            comp.set_mobility(u.ComponentMobility.MOVABLE)
+        attach(piece, door[0])
+
+
+def install(actors, spec, cls, fingerprint, door_id=None):
     width = spec["widthCm"]
-    mesh(actors, "Fryslapp", "paper", "Cube", paper_material(PAPER, (.92, .87, .64)),
+    paper = mesh(actors, "Fryslapp", "paper", "Cube", paper_material(PAPER, (.92, .87, .64)),
          position(spec, .55), (width / 100, .003, width * .014), u.Rotator(pitch=-spec["angleDeg"]))
-    mesh(actors, "Fryslappens magnet", "magnet", "Cylinder", paper_material(MAGNET, (.62, .05, .035)),
+    magnet = mesh(actors, "Fryslappens magnet", "magnet", "Cylinder", paper_material(MAGNET, (.62, .05, .035)),
          position(spec, 1.4, width * .62), (.032, .032, .012), u.Rotator(roll=90))
     title = mark(actors.spawn_actor_from_class(u.TextRenderActor, u.Vector(*position(spec, 1.6, 3.2)), yaw(-90)),
                  "Ändringar", "title")
@@ -120,12 +135,15 @@ def install(actors, spec, cls, fingerprint):
                   "Läs fryslappen", "use")
     mark(visibility_pick(actors, target, "Läs fryslappen", TAG + ":surface", position(spec, 2.0),
                          (width / 2 + .75, .9, width * .7 + .75), yaw(0)), "Läs fryslappen", "pick")
+    ride(actors, door_id, (paper, magnet, title, target))
     listener = mark(actors.spawn_actor_from_class(cls, u.Vector(*position(spec, 0))), "Fryslappens läspanel", "listener")
     listener.tags = [*listener.tags, u.Name(fingerprint)]
 
 
 def main(check):
-    spec = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]["changelogNote"]
+    interaction = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]
+    spec = interaction["changelogNote"]
+    door_id = next((row["id"] for row in interaction.get("storage", []) if row["name"] == "frysen" and row["mode"] == "hinge"), None)
     rows = json.loads((PROJECT.parents[1] / "data/changelog.json").read_text(encoding="utf-8"))[:spec["limit"]]
     if not rows:
         raise RuntimeError("The shipped note needs an installed copy of the changelog")
@@ -154,7 +172,7 @@ def main(check):
         for actor in existing:
             if not actors.destroy_actor(actor):
                 raise RuntimeError("Could not remove the previous note actor")
-        install(actors, spec, cls, fingerprint)
+        install(actors, spec, cls, fingerprint, door_id)
         world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
         if not LOADER.save_map(world, LEVEL):
             raise RuntimeError("Could not save the generated L1007 interaction level")

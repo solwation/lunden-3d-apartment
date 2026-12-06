@@ -7,7 +7,7 @@
 // Determinism: the caller fixes Date and seeds Math.random before any module loads; this module builds and collects
 // synchronously (nothing loaded later can slip in), walks the scene in its child order, and writes no time stamps.
 import { curtainProfiles, curtainRows } from './export-curtains.js';
-import { storageTargets, storageMotion, switchMotion, powerMeasurement } from './export-interaction-motion.js';
+import { coldTargets, storageTargets, storageMotion, switchMotion, powerMeasurement } from './export-interaction-motion.js';
 import { COVERINGS_ZONE, windowCoveringParts, windowCoveringPoses } from './export-window-coverings.js';
 import { rugPoolProfile, rugPoolRow } from './export-rug-pool.js';
 import { displayPoolProfile, displayPoolRows } from './export-display-pools.js';
@@ -654,11 +654,14 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     loose.of.set(flashlight.model, { id: FLASHLIGHT_ID, type: 'flashlight', name: flashlight.name,
       webId: null, source: 'src/config.js#TOYS.flashlight' });
     loose.flashlight = { flashlight, profile };
-    // #2615: what the kitchen's hinged storage holds on the web (src/stores.js, LIFE_FOOD / LIFE_TOOLS stock): the bread
-    // and bun bags in the pantry, three plates in their wall cabinet and three drinking glasses in the glass cabinet. The
-    // same Life, stores and restock as main.js, on a scene of its own; each model then moves to the loose root at its
-    // slot's world pose and everything the stores hung on the world (anchors, pick boxes) is taken off again.
-    const stored = await exportStoredLife(world);
+    // #2615, #2814: what the kitchen's storage holds on the web (src/stores.js, LIFE_FOOD / LIFE_TOOLS stock): the bread
+    // and bun bags in the pantry, three plates in their wall cabinet, three drinking glasses in the glass cabinet, the
+    // knives and the cheese slicer in the utensil drawer, the food in the fridge, the freezer and its drawers. The same
+    // Life, stores and restock as main.js, on a scene of its own; each model then moves to the loose root at its slot's
+    // world pose and everything the stores hung on the world (anchors, pick boxes) is taken off again. `world.lifeStores`
+    // keeps every slot for interaction.carry.stores.
+    const { things: stored, stores: lifeStores } = await exportStoredLife(world);
+    world.lifeStores = lifeStores;
     for (const s of stored) {
       loose.root.attach(s.holdable.model);
       loose.holdables.push(s.holdable);
@@ -1087,7 +1090,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     if (!mesh.castShadow) noShadow.add(n); // #2426: written as extras.castShadow once the node's extras are final
     return n;
   };
-  const storage = storageTargets(world.lids, world.furnitureTargets), interactionNodes = new Map();
+  const storage = [...storageTargets(world.lids, world.furnitureTargets), ...coldTargets(world.lids)], interactionNodes = new Map(); // #2814: the fridge's and freezer's doors and drawers
+  // #2814: a drawer that holds the life sim's things (the utensil drawer) is used by its front only, so its things stay
+  // reachable while it is open (the web's ray reaches them first; a whole-drawer box would cover them)
+  for (const st of world.lifeStores ?? []) {
+    const t = storage.find((x) => x.object === st.front.object && x.mode === 'drawer' && st.slots.some((k) => k.rides));
+    if (t && !t.frontDepth) t.frontDepth = 0.03;
+  }
   for (const targets of visitStorage.values()) for (const target of targets) interactionNodes.set(target.object, null);
   for (const control of visitLights?.switches ?? []) interactionNodes.set(control.rocker, null);
   for (const target of storage) interactionNodes.set(target.object, null);
@@ -2232,8 +2241,16 @@ function carryData({ holdables, world, atomOf, P, interactionNodes }) {
   const storeOf = (s) => { // #2615: a thing kept in a store goes back only while its front is open (src/stores.js shutText)
     const front = s.front && interactionNodes?.get(s.front.object);
     if (!front) throw Error(`Missing exported front for store ${s.id}`);
-    return { id: s.id, name: s.name, shutText: s.shutText, front };
+    return { id: s.id, name: s.name, shutText: s.shutText, front, slot: s.slot, size: s.size, type: s.type };
   };
+  // #2814: every slot of the kitchen's stores (src/stores.js): its pose at the export's front state, its size class
+  // (src/items.js SIZES), the one type it takes (plates, glasses) and whether it rides with its front
+  const stores = (world.lifeStores ?? []).map((st) => {
+    const front = interactionNodes?.get(st.front.object);
+    if (!front) throw Error(`Missing exported front for store ${st.id}`);
+    return { id: st.id, name: st.name, front, slots: st.slots.map((k) => ({ location: P(k.position.x, k.position.y, k.position.z),
+      axes: axes(k.quaternion, swap), size: k.size, ...(k.accepts && { accepts: k.accepts }), rides: k.rides })) };
+  });
   const items = holdables.flatMap((h) => {
     const id = atomOf.get(h.model)?.id;
     if (!id) return []; // the zone is not in this export
@@ -2258,9 +2275,9 @@ function carryData({ holdables, world, atomOf, P, interactionNodes }) {
   const G = C.LIFE.place, hole = C.STAIR.hole;
   const rugs = C.FURNITURE.filter((it) => it.type === 'rug').map((it) => ({ level: it.level, round: it.shape === 'round', centre: P(it.x, C.LEVELS[it.level].floor + it.h + 0.002, it.z),
     half: it.shape === 'round' ? [r4(50 * it.d), r4(50 * it.d)] : [r4(50 * it.w), r4(50 * it.d)], yaw: it.rot ?? 0 })); // src/rugs.js
-  return { items, hand: handMeshes(), keys: INVENTORY_KEYS, surfaces, rugs, reach: r4(100 * C.HOLD.reach), grid: r4(100 * G.grid), floorGrid: r4(100 * G.floorGrid), margin: r4(100 * G.margin), turn: G.turn,
+  return { items, ...(stores.length && { stores }), hand: handMeshes(), keys: INVENTORY_KEYS, surfaces, rugs, reach: r4(100 * C.HOLD.reach), grid: r4(100 * G.grid), floorGrid: r4(100 * G.floorGrid), margin: r4(100 * G.margin), turn: G.turn,
     floors: C.LEVELS.slice(0, 2).map((l) => P(0, l.floor, 0)), hole: { min: P(hole.x0, 0, hole.z0), max: P(hole.x1, 0, hole.z1) },
-    source: 'src/holdable.js Holdable/restPose, src/main.js floorSpot + snapSpot, src/rugs.js, src/config.js HOLD, LIFE.place, src/stores.js (store), src/hand.js (hand, export-hand.js)' };
+    source: 'src/holdable.js Holdable/restPose, src/main.js floorSpot + snapSpot, src/rugs.js, src/config.js HOLD, LIFE.place, src/stores.js (store, stores), src/hand.js (hand, export-hand.js)' };
 }
 
 /** #2601: the doors of the flats one can visit (VISIT_UNITS: L1004, L1201; src/visitunit.js). The same classes as L1007's,

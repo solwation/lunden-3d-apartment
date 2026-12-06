@@ -15,13 +15,36 @@ export function storageTargets(lids, furniture = []) {
     && !other.has(o.name) && !o.pickSurface && !o.coldDrawer && !o.laundry);
 }
 
-function pickBox(o, isExported, point) {
+/** #2814: the fridge's and the freezer's doors (src/fridge.js Fridge, no Openable: its own swing, `update`) and their cold
+ *  drawers (Openables with `coldDrawer`), as storage targets. The door's use box is its steel slab only, so the things in
+ *  its bins stay reachable; a drawer's is its front wall and grip, so the things inside it do. */
+export function coldTargets(lids) {
+  return lids.filter((f) => f.kind === 'fridge' && f.door).flatMap((f) => [
+    { object: f.door, name: f.name, mode: 'hinge', isOpen: f.isOpen, speed: 1.6, pickMeshes: [f.door.children[0]], // Fridge.update: dt * 1.6
+      pose(t) { f.door.rotation.y = f.sign * t * t * (3 - 2 * t) * THREE.MathUtils.degToRad(f.max); } },
+    ...f.drawers.map((d) => ({ object: d.object, name: d.name, mode: d.mode, isOpen: d.isOpen, speed: d.speed, pose: (t) => d.pose(t),
+      out: d.out, frontDepth: 0.04 })), // its front wall and grip (fridge.js makeDrawer)
+  ]);
+}
+
+/** #2814: a drawer's use box cut to the `depth` (m) of its front, the side it slides out to (`out`, parent space). */
+function frontOnly(o, out, depth) {
+  return (b) => {
+    const d = out.clone().applyQuaternion(o.quaternion.clone().invert()), k = ['x', 'y', 'z'].reduce((a, c) => (Math.abs(d[c]) > Math.abs(d[a]) ? c : a));
+    if (d[k] > 0) b.min[k] = Math.max(b.min[k], b.max[k] - depth);
+    else b.max[k] = Math.min(b.max[k], b.min[k] + depth);
+  };
+}
+
+function pickBox(o, isExported, point, { pickMeshes = null, out = null, frontDepth = 0 } = {}) {
+  const pickTrim = frontDepth > 0 ? frontOnly(o, out, frontDepth) : null;
   const bounds = new THREE.Box3(), inverse = o.matrixWorld.clone().invert();
   o.traverseVisible((m) => {
-    if (!m.isMesh || !isExported(m)) return;
+    if (!m.isMesh || !isExported(m) || (pickMeshes && !pickMeshes.includes(m))) return;
     if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
     bounds.union(m.geometry.boundingBox.clone().applyMatrix4(inverse.clone().multiply(m.matrixWorld)));
   });
+  pickTrim?.(bounds);
   if (bounds.isEmpty()) throw Error('Empty pick box for ' + o.name);
   const centre = bounds.getCenter(new THREE.Vector3()).applyMatrix4(o.matrixWorld);
   const half = bounds.getSize(new THREE.Vector3()).multiply(o.getWorldScale(new THREE.Vector3())).multiplyScalar(0.5);
@@ -34,7 +57,7 @@ export function storageMotion(targets, nodes, isExported, point) {
     if (!id) return [];
     const originalPosition = o.position.clone(), originalRotation = o.quaternion.clone();
     try {
-      const pick = pickBox(o, isExported, point);
+      const pick = pickBox(o, isExported, point, target);
       target.pose(0);
       o.updateWorldMatrix(true, true);
       const closed = position(o), closedRotation = rotation(o);

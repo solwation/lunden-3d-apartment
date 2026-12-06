@@ -193,6 +193,7 @@ def restore(bp, me, camera):
     streaming = g.pure("GameplayStatics:GetStreamingLevel", PackageName=INTERACTION_LEVEL)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=streaming))
     g.branch(g.pure("LevelStreaming:IsLevelVisible", target=streaming))
+    g.run(me + ":CacheStores")  # #2814 (hand_stores.py): while every store front stands at its level-start state
     saved = g.pure(LIBRARY + ":LoadSave", result="Save")
     g.set("HomeProfile", g.get("PlayerId", SAVE, saved))
     g.set("ActiveSlot", g.op("Clamp", Value=g.get("ActiveInventorySlot", SAVE, saved), Min=0, Max=SLOTS - 1))
@@ -219,6 +220,7 @@ def restore(bp, me, camera):
     g.run(me + ":SetCarryHidden", Thing=thing, GrabBox=box, Hidden=True)
 
     finish = g.fork(done, 2400)
+    finish.run(me + ":SettleAll")  # #2814: the stored things outside the inventory take their slots
     finish.run(me + ":ShowActive")
     finish.set("HomeReady", True)
     finish.run("KismetSystemLibrary:K2_ClearTimer", FunctionName="RestoreHome")
