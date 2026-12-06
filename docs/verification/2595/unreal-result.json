@@ -1,0 +1,95 @@
+{
+ "phase": "after",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "realPIE": true,
+ "lampCount": 62,
+ "shots": {
+  "floorlamp-day-off": {
+   "camera": {
+    "id": "floorlamp",
+    "xyz": [
+     240.0,
+     940.0,
+     162.0
+    ],
+    "yaw": -156.16,
+    "pitch": -9.2
+   },
+   "hour": 14.0,
+   "lamps": "none",
+   "file": "floorlamp-day-off.png"
+  },
+  "floorlamp-evening": {
+   "camera": {
+    "id": "floorlamp",
+    "xyz": [
+     240.0,
+     940.0,
+     162.0
+    ],
+    "yaw": -156.16,
+    "pitch": -9.2
+   },
+   "hour": 22.0,
+   "lamps": "all",
+   "file": "floorlamp-evening.png"
+  },
+  "tray-close-day": {
+   "camera": {
+    "id": "tray-close",
+    "xyz": [
+     215.0,
+     880.0,
+     162.0
+    ],
+    "yaw": -132.6,
+    "pitch": -50.0
+   },
+   "hour": 14.0,
+   "lamps": "none",
+   "file": "tray-close-day.png"
+  }
+ },
+ "book": [
+  {
+   "name": "furn_book_l0_x157_z817",
+   "location": [
+    157.0,
+    817.0,
+    48.3
+   ]
+  },
+  {
+   "name": "furn_book_l0_x157_z817__1",
+   "location": [
+    157.18,
+    816.91,
+    49.8
+   ]
+  },
+  {
+   "name": "furn_book_l0_x157_z817__2",
+   "location": [
+    157.0,
+    817.0,
+    48.45
+   ]
+  },
+  {
+   "name": "furn_book_l0_x157_z817__3",
+   "location": [
+    157.0,
+    817.0,
+    51.15
+   ]
+  },
+  {
+   "name": "furn_book_l0_x157_z817__4",
+   "location": [
+    150.38,
+    820.52,
+    49.8
+   ]
+  }
+ ]
+}

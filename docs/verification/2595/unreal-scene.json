@@ -1,0 +1,14 @@
+{
+  "width": 1440,
+  "height": 810,
+  "horizontalFov": 104.50486755371094,
+  "cameras": [
+    {"id": "floorlamp", "xyz": [240.0, 940.0, 162.0], "yaw": -156.16, "pitch": -9.2},
+    {"id": "tray-close", "xyz": [215.0, 880.0, 162.0], "yaw": -132.6, "pitch": -50.0}
+  ],
+  "shots": [
+    {"name": "floorlamp-day-off", "camera": "floorlamp", "date": [2026, 6, 21], "hour": 14.0, "lamps": "none"},
+    {"name": "floorlamp-evening", "camera": "floorlamp", "date": [2026, 6, 21], "hour": 22.0, "lamps": "all"},
+    {"name": "tray-close-day", "camera": "tray-close", "date": [2026, 6, 21], "hour": 14.0, "lamps": "none"}
+  ]
+}

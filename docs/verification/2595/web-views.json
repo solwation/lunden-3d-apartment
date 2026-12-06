@@ -1,0 +1,5 @@
+[
+ {"id": "floorlamp-day-off", "x": 2.40, "z": 9.40, "feetY": 0, "yawDeg": 66.16, "pitchDeg": -9.2, "lighting": "day"},
+ {"id": "floorlamp-evening", "x": 2.40, "z": 9.40, "feetY": 0, "yawDeg": 66.16, "pitchDeg": -9.2, "lighting": "evening"},
+ {"id": "tray-close-day", "x": 2.15, "z": 8.80, "feetY": 0, "yawDeg": 42.6, "pitchDeg": -50, "lighting": "day"}
+]
