@@ -1,0 +1,10 @@
+  Passed Lunden.Launcher.Tests.WeatherBridgeTests.MalformedBodiesAreRejected(text: "<html>not json</html>") [29 ms]
+  Passed Lunden.Launcher.Tests.WeatherBridgeTests.MalformedBodiesAreRejected(text: "{\"error\":true,\"reason\":\"bad\"}") [2 ms]
+  Passed Lunden.Launcher.Tests.WeatherBridgeTests.MalformedBodiesAreRejected(text: "{\"hourly\":{\"time\":[],\"temperature_2m\":[]}}") [1 ms]
+  Passed Lunden.Launcher.Tests.WeatherBridgeTests.FetchesCachesAndKeepsTheFallbackOnErrorsAndBadBodies [3 s]
+LIVE 2026-12-06 02:54 rows=288 temp=2.0 rain=0.00 kind=0 storm=False overcast=0.55 wind=1.9
+  Passed Lunden.Launcher.Tests.WeatherBridgeTests.TheSameSeriesGivesTheWebsTemperatureKindStrengthCloudAndWind [30 ms]
+  Passed Lunden.Launcher.Tests.WeatherBridgeTests.RequestsExactlyTheWebsUrl [7 ms]
+  Passed Lunden.Launcher.Tests.WeatherBridgeTests.CommittedGameTableIsTheLaunchersTable [20 ms]
+  Passed Lunden.Launcher.Tests.WeatherBridgeTests.LiveFetchPublishesTodaysHours [315 ms]
+Total tests: 8

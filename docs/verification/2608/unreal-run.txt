@@ -1,0 +1,11 @@
+=== 03:29:34 tools/unreal-engine/tests/real_weather_check.py
+[2026.12.06-02.30.25:687][  0]LogPython: LUNDEN_REAL_WEATHER_TEST samples=37 sky=37 failures=0 result=C:\Users\olw\AppData\Local\Temp\L2608-1205\unreal\Lunden\Saved\real-weather-result.json
+[2026.12.06-02.30.25:687][  0]LogPython: LUNDEN_REAL_WEATHER_TEST_OK
+=== rc=0
+=== 03:30:23 tools/unreal-engine/python/build_real_weather.py --check
+[2026.12.06-02.30.50:418][  0]LogPython: LUNDEN_REAL_WEATHER_OK actor=1
+=== rc=0
+=== 03:30:50 tools/unreal-engine/python/build_lighting.py --check
+[2026.12.06-02.31.16:281][  0]LogPython: LUNDEN_LIGHTING_REUSE {"checkOnly": true, "cloudUnresolved": [], "complete": true, "force": false, "have": true, "levelMatch": true, "patioMatch": true, "precipMatch": true, "windowMatch": true}
+[2026.12.06-02.31.16:338][  0]LogPython: LUNDEN_LIGHTING_OK check passed (52 lamp light functions)
+=== rc=0
