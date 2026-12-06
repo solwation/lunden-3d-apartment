@@ -196,6 +196,8 @@ def control_class():
                       "Temperature": pp.REAL, "Rain": pp.REAL, "Kind": pp.INT, "Storm": pp.BOOL, "Overcast": pp.REAL,
                       "HasWind": pp.BOOL, "WindX": pp.REAL, "WindZ": pp.REAL,
                       "LastRain": pp.REAL, "LastSnow": pp.REAL, "LastHail": pp.BOOL, "LastStorm": pp.BOOL})
+    for name in ("WeatherFile", "Manual"):  # (instance-editable for tests/captures that hand it a table or reset it)
+        BP.set_blueprint_variable_instance_editable(bp, name, True)
     read_table(bp)
     attach_sky(bp)
     evaluate(bp)
