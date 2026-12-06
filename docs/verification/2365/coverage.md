@@ -14,3 +14,5 @@ Källkontroll på originalets 8bb3bf8f240450a0b10aa74cce1bb5a47239e0a5. Samtliga
 Den här delkontrollen håller huvudärendet öppet för vägar som fortfarande saknar full ordinarie provning eller en entydigt verifierad avgränsning.
 
 Den kvarvarande G16-vägen i #2720 går via **Spela** och synliga medspelare. Webben visar publik poäng och det av servern publicerade livsvärdet på medspelarens namnplatta. Windowsspelarens namnplatta visar namn och borta-status. En separat kontroll behöver två syntetiska roller, förändring av poäng och liv under spel, ett äldre välkomstformat utan livsvärde och en återanslutning som hämtar rätt aktuell skylt. Den egna spelarens topplista och livsrad är separata befintliga vägar.
+
+Module-level follow-up from 2026-12-06, with every named entry of the six groups, its Windows counterpart and its issue: [inventory-2026-12-06.md](inventory-2026-12-06.md).

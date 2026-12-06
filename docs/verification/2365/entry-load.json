@@ -1,0 +1,16 @@
+{
+ "base": "local http.server, port 8365",
+ "seconds": 69,
+ "steps": [
+  "splash visible",
+  "clicked Spela online",
+  "game app ready",
+  "player dialog shown",
+  "look dialog opened: true"
+ ],
+ "checked": 159,
+ "loaded": 159,
+ "missing": [],
+ "pageErrors": [],
+ "revision": "9f7c7c4a"
+}

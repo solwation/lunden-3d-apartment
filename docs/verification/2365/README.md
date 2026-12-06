@@ -20,3 +20,5 @@ Samma ordinarie spelkamera, med syntetiskt dagsljus för läsbarheten. De tre PN
 ![Spelbild med en grupperad ankomstnotis](02-arrival.png)
 
 ![Spelbild med en avskedsnotis](03-departure.png)
+
+Module audit from 2026-12-06: [inventory-2026-12-06.md](inventory-2026-12-06.md), entry load check [entry-load.json](entry-load.json).
