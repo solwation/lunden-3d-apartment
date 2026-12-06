@@ -1,0 +1,109 @@
+{
+ "source": "src/config.js WET_GROUND and WET_SURFACE (#2099, #2175, #2611); written by tools/unreal-engine/tests/wet-ground-fixture.mjs",
+ "wetUp": 0.25,
+ "poolUp": 0.75,
+ "dry": 2.5,
+ "poolDry": 6,
+ "sun": 1,
+ "warm": 0.03,
+ "sky": {
+  "film": 0.35,
+  "pool": 1
+ },
+ "kinds": {
+  "asphalt": {
+   "dark": 0.6,
+   "rough": 0.3,
+   "puddles": 0.3
+  },
+  "paving": {
+   "dark": 0.5,
+   "rough": 0.34,
+   "puddles": 0.24
+  },
+  "gravel": {
+   "dark": 0.52,
+   "rough": 0.5,
+   "puddles": 0.16
+  },
+  "paint": {
+   "dark": 0.85,
+   "rough": 0.32,
+   "puddles": 0
+  }
+ },
+ "puddle": {
+  "scale": [
+   3.4,
+   1.2
+  ],
+  "dark": 0.5,
+  "rough": 0.05,
+  "edge": 0.04,
+  "flat": [
+   0.985,
+   0.998
+  ]
+ },
+ "surface": {
+  "brick": {
+   "dark": 0.6,
+   "rough": 0.5,
+   "streak": 0.4,
+   "shine": 0.14
+  },
+  "render": {
+   "dark": 0.72,
+   "rough": 0.55,
+   "streak": 0.42,
+   "shine": 0.12
+  },
+  "roof": {
+   "dark": 0.55,
+   "rough": 0.16,
+   "streak": 0,
+   "shine": 0.55
+  }
+ },
+ "streak": {
+  "cols": 3.2,
+  "stretch": 2.4,
+  "wall": [
+   0.35,
+   0.1
+  ],
+  "wet": 0.45
+ },
+ "palette": {
+  "dayZenith": [
+   0.0781874217970207,
+   0.2746773120495699,
+   0.6307571363387763
+  ],
+  "dayHorizon": [
+   0.623960391667596,
+   0.7454042095350284,
+   0.8387990117372213
+  ],
+  "nightZenith": [
+   0.001214107934117647,
+   0.0021246888847058823,
+   0.004776953478513362
+  ],
+  "nightHorizon": [
+   0.005181516700061659,
+   0.009134058699157796,
+   0.023153366173251366
+  ],
+  "duskHorizon": [
+   0.8069522576650873,
+   0.3515325994898463,
+   0.16202937562896222
+  ],
+  "overcast": [
+   0.2663556047920505,
+   0.3049873140591091,
+   0.34670405634441115
+  ]
+ }
+}

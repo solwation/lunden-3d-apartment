@@ -27,10 +27,20 @@ function viewUrl(base, view) {
   return url.href;
 }
 
+// #2611: an optional wet ground (&wet=film,puddles, each 0…1): written to the shared wet uniform right before the frame is read
+// (GroundWetness.update would integrate it from the weather again on the next step); not passed to the game.
+function wetOf(base) {
+  const wet = new URL(base).searchParams.get('wet');
+  if (wet === null) return null;
+  const v = wet.split(',').map(Number);
+  assert.ok(v.length === 2 && v.every((x) => Number.isFinite(x) && x >= 0 && x <= 1), 'wet must be film,puddles in 0…1');
+  return v;
+}
+
 async function capture(page, view, base, out, axes) {
   const light = spec.lighting[view.lighting];
   console.log('Render ' + view.id + ': ' + viewUrl(base, view));
-  const {state, image} = await page.evaluate(async ({view, light, eyeHeight}) => {
+  const {state, image} = await page.evaluate(async ({view, light, eyeHeight, wet}) => {
     const {camera, player, quality, day, lights, visitLights, patio, weather, snowState, frostCover, renderer, scene, step, frame, testMode, isPhoneDevice, blinds} = window.__app;
     // #2529: an optional { webId: position } for curtains and pleated blinds (Blind.set / Curtain.set).
     for (const covering of [...blinds.list, ...blinds.curtains]) {
@@ -60,6 +70,7 @@ async function capture(page, view, base, out, axes) {
     const dir = camera.getWorldDirection(camera.position.clone());
     const level = player.aloft ? -1 : Math.max(0, player.level);
     for (let i = 0; i < 2; i++) lights.update(level, player.pos, LIGHTING.poolFade, dir);
+    if (wet) (await import('/src/wetground.js')).wetUniforms.uGroundWet.value.set(wet[0], wet[1], 0); // #2611
     // Read immediately after a full render. The game HUD isn't part of the paired scene.
     renderer.render(scene, camera);
     const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
@@ -71,7 +82,7 @@ async function capture(page, view, base, out, axes) {
       pool: lights.slots.filter(slot => slot.lamp).map(({lamp, f}) => ({position: lamp.pos.toArray(), level: lamp.level, share: f})),
       desktop: !isPhoneDevice() && !testMode, contextLost: gl.isContextLost(), draws: renderer.info.render.calls};
     return {state, image: renderer.domElement.toDataURL('image/jpeg', 0.92).split(',')[1]};
-  }, {view, light, eyeHeight: spec.standingEyeHeightM});
+  }, {view, light, eyeHeight: spec.standingEyeHeightM, wet: wetOf(base)});
   const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-5, `${view.id}: ${actual} != ${expected}`);
   near(state.eye[0], view.x); near(state.eye[2], view.z); near(state.eye[1] - state.feet[1], spec.standingEyeHeightM);
   near(state.feet[1], view.feetY);

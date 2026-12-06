@@ -1653,14 +1653,30 @@ sky's brightness and the locked exposure.
   as Open-Meteo gives it; #2287 reads `WindSpeed`) are public variables. `ToggleRain`, `ToggleSnow`,
   `ToggleHail` and `ToggleStorm` switch mutually exclusive manual weather at full strength or off.
   Hail uses the existing rain visuals and its source hail sound mix; no separate hail-particle parity is claimed.
-  Storm uses the existing audio strike clock and its synchronized light flash (#2439). Tick soaks `Wet` in about 10 minutes of rain and dries it in about 30
-  (*guess*; the web integrates a film in `src/wetground.js`). `UpdateSky` copies the state to `MPC_LundenWeather`.
+  Storm uses the existing audio strike clock and its synchronized light flash (#2439). **Wet ground (#2611).** Tick runs
+  `StepWet` (`python/wet_ground.py`), the web's `src/wetground.js` `wetStep`, on the game clock (seconds × `TimeScale`):
+  the film `Wet` soaks in `WET_GROUND.wetUp` (0.25 h) of full rain or hail, then the puddles `Pool` fill in `poolUp`; dry, the
+  puddles go in `poolDry` and the film in `dry` hours, faster by 1 + sun × `Daylight` × (1 − overcast) + warm × `Temperature`
+  (10 °C, the web's `weather.temp ?? 10`, until a writer sets it), and a damp film stays round the puddles while they last.
+  `UpdateSky` copies the state to `MPC_LundenWeather` (`Wet`, `WetPool`).
   `M_LundenPrecipitation`, a post-process material on the sky actor, draws the web's drop and flake numbers on eight
   cylinders round the eye (1.2–14 m, the web's 13 m radius and 9 m height), slanted or drifting with the wind. A
   sample is drawn only in front of the opaque scene, above the garage deck's soffit and outside four boxes round
   Hus L (which holds L1007) and Hus A/B/C, taken from the export's measurement rays: so it rains outside and through
-  windows, not in the rooms or under the portik. Wet outdoor surfaces darken and catch a faint sky sheen in the same
-  pass (a simple form of `src/wetground.js` and `src/wetsurface.js`; no puddles or ripples). Not ported: the seeded
+  windows, not in the rooms or under the portik. The pass no longer darkens wet surfaces: `M_LundenTiled` and
+  `M_LundenGravel` end in `LundenWet` (after the snow and frost steps), the web's `wetGround` (asphalt, paving, gravel, road
+  paint: darker, glossier, puddles where world-xz value noise lies under the pool level on flat ground) and `wetSurface`
+  (brick, render, roof: darker, glossier, faint run streaks on walls) fragment steps, by the instance parameter `WetKind`
+  (`material-map.json`; 0 stays dry: the indoor tiles and the sheltered patio paving under the balcony, as the web's
+  sheltered paving). `LundenWetSky` adds the web's explicit sky reflection on the film and in the puddles (the
+  `daycycle.js` gradient for the sky's sun and overcast × Fresnel) as emissive in display units, since the world has no
+  engine reflections (#2424). Lying snow fades it out (the web's `bare`). Numbers: `tools/unreal-engine/wet-params.json`
+  from `src/config.js` (`tests/wet-ground-fixture.mjs`). Checks: `node tools/unreal-engine/tests/wet-ground-fixture.mjs`
+  and `run-python.ps1 tools/unreal-engine/tests/wet_ground_check.py` (`StepWet` on the fixture's 224 steps within 1e-5,
+  the drying time in sun and at night, the collection, every instance's `WetKind`). *Not ported (follow-up):* the rain
+  rings and splashes (#2119), car paint, wood and metal, the backdrops, and the web's 12-hour spin-up from the weather
+  history on a clock jump. `capture-web-views.cjs` takes `&wet=film,puddles` and `capture_streamed.py` a shot's `wet`.
+  Not ported: the seeded
   shower calendar, separate hail-particle visuals and frost (snow cover: #2609 below). `WeatherOvercast` (default −1) is the real
   hour's cloud cover: −1 keeps `max(Rain, 0.7 × Snow)`, otherwise the sky's overcast is it (× 0.7 under snow) and the
   lamps' dusk uses it unscaled, as `weather.js`/`main.js` do with `weather.overcast`.

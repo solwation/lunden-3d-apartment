@@ -83,10 +83,11 @@ class Streamer:
             raise ValueError("No matching capture shots")
         self.jobs = []
         for shot in selected:
-            key = (shot["camera"], tuple(shot["date"]), shot.get("snow"), shot.get("frost"))
-            if key not in [(j["camera"]["id"], j["date"], j["snow"], j["frost"]) for j in self.jobs]:
+            wet = tuple(shot["wet"]) if shot.get("wet") is not None else None
+            key = (shot["camera"], tuple(shot["date"]), shot.get("snow"), shot.get("frost"), wet)
+            if key not in [(j["camera"]["id"], j["date"], j["snow"], j["frost"], j["wet"]) for j in self.jobs]:
                 self.jobs.append({"camera": cams[shot["camera"]], "date": tuple(shot["date"]), "hour": float(shot["hour"]),
-                                  "snow": shot.get("snow"), "frost": shot.get("frost")})
+                                  "snow": shot.get("snow"), "frost": shot.get("frost"), "wet": wet})
         self.max_ticks = int(self.opt.get("max-ticks", 3000))
         self.virtual = self.opt.get("shadows", "cascades") == "virtual"
         self.report = {"engine": u.SystemLibrary.get_engine_version(), "checkEvery": CHECK_EVERY, "stable": STABLE, "jobs": []}
@@ -122,6 +123,9 @@ class Streamer:
         # the shot's sun, so the per-frame picture is lit as the capture (the sky's date does not change the geometry)
         for k, v in (("UseClock", False), ("TimeScale", 0.0), ("Year", year), ("Month", month), ("Day", day), ("Hour", job["hour"])):
             self.sky.set_editor_property(k, v, u.PropertyAccessChangeNotifyMode.NEVER)
+        if job["wet"] is not None:  # #2611: a shot's wet film and puddles (the sky's StepWet state, published by UpdateSky)
+            for k, v in zip(("Wet", "Pool"), job["wet"]):
+                self.sky.set_editor_property(k, float(v), u.PropertyAccessChangeNotifyMode.NEVER)
         update_sky_for_capture(self.world, self.sky)
         if job["snow"] is not None:  # #2609: a shot's snow cover (the web's &snow=): what BP_LundenRealWeather writes in play
             snow = u.load_asset(SNOW_COLLECTION)
@@ -149,7 +153,7 @@ class Streamer:
         comp.set_editor_property("post_process_settings", pp)
         comp.set_editor_property("post_process_blend_weight", 1.0)
         self.current = {"actor": actor, "rt": rt, "previous": None, "pairs": 0, "start": time.monotonic(),
-                        "log": {"camera": cam["id"], "date": list(job["date"]), "snow": job["snow"], "frost": job["frost"],
+                        "log": {"camera": cam["id"], "date": list(job["date"]), "snow": job["snow"], "frost": job["frost"], "wet": job["wet"],
                                 "samples": []}}
         self.ticks = 0
         return True
@@ -161,6 +165,8 @@ class Streamer:
             date += f"-snow{round(100 * float(cur['log']['snow'])):03d}"
         if cur["log"]["frost"] is not None:
             date += f"-frost{round(100 * float(cur['log']['frost'])):03d}"
+        if cur["log"]["wet"] is not None:
+            date += "-wet" + "-".join(f"{round(100 * float(x)):03d}" for x in cur["log"]["wet"])
         export_png(u.RenderingLibrary.export_render_target, self.world, cur["rt"], self.out_dir,
                    f"{cur['log']['camera']}-{date}-ticked", self.scene["width"], self.scene["height"])
         cur["actor"].destroy_actor()

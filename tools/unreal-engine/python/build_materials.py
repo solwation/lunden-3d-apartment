@@ -66,6 +66,7 @@ import river_material  # noqa: E402
 import collection_ids  # noqa: E402
 import snow_cover  # noqa: E402
 import frost_cover  # noqa: E402
+import wet_ground  # noqa: E402
 import screen_wall  # noqa: E402
 import site_glass  # noqa: E402
 import stair_daylight  # noqa: E402
@@ -312,10 +313,13 @@ def vector(value):
 def collection_reads(spec):
     """#2408: {collection: parameter names} the entry's graph reads through CollectionParameter expressions."""
     frost = frost_cover.NAMES if spec.get("graph") in frost_cover.MASTERS else ()  # #2610
-    if spec.get("graph") in ("grass", "gravel"):
+    if spec.get("graph") == "grass":
         return {CALENDAR: ("Month",) + snow_cover.NAMES + frost}
+    if spec.get("graph") == "gravel":  # #2611: the wet step reads the weather collection too
+        return {CALENDAR: ("Month",) + snow_cover.NAMES, river_material.WEATHER: wet_ground.WEATHER_NAMES}
     if spec.get("graph") == "tiled":
-        return {river_material.WEATHER: BRICK_WEATHER, CALENDAR: ("Month",) + snow_cover.NAMES + frost}
+        return {river_material.WEATHER: BRICK_WEATHER + tuple(n for n in wet_ground.WEATHER_NAMES if n not in BRICK_WEATHER),
+                CALENDAR: ("Month",) + snow_cover.NAMES + frost}
     if spec.get("graph") == "river":
         return river_material.reads(spec)
     if spec.get("graph") == site_glass.GRAPH:
@@ -355,6 +359,9 @@ def spec_hash(path, spec):
         parts.append({"snow": snow_cover.hlsl(), "hold": snow_cover.MASTER_HOLD[spec["graph"]]})
     if spec.get("graph") in frost_cover.MASTERS:  # #2610: the frost step after the snow step
         parts.append({"frost": frost_cover.hlsl(), "kind": frost_cover.MASTERS[spec["graph"]]})
+    if spec.get("graph") in wet_ground.MASTER_KIND:  # #2611: the wet step and its sky reflection last
+        parts.append({"wet": wet_ground.hlsl(), "sky": wet_ground.sky_hlsl(), "kind": wet_ground.MASTER_KIND[spec["graph"]],
+                      "gain": river_material.display_gain()})
     if spec.get("graph") == backdrop_material.GRAPH:
         parts.extend([backdrop_material.canvas_hash(spec), Path(backdrop_material.__file__).read_text(encoding="utf-8")])
     if spec.get("graph") == BAKED:
@@ -495,7 +502,7 @@ def tiled_graph(m, spec):
     rough = mel.create_material_expression(m, unreal.MaterialExpressionComponentMask, -250, 200)
     for c, on in (("r", False), ("g", False), ("b", False), ("a", True)):
         rough.set_editor_property(c, on)
-    rgb_src = frost_step(m, snow_step(m, custom, "tiled"), "tiled")
+    rgb_src = wet_step(m, frost_step(m, snow_step(m, custom, "tiled"), "tiled"), "tiled")
     mel.connect_material_expressions(rgb_src, "", rgb, "")
     mel.connect_material_expressions(rgb_src, "", rough, "")
     mel.connect_material_property(rgb, "", unreal.MaterialProperty.MP_BASE_COLOR)
@@ -656,6 +663,76 @@ def frost_ok(material, frost):
     return snow if isinstance(snow, unreal.MaterialExpressionCustom) else None
 
 
+def wet_step(m, before, graph):
+    """#2611: the LundenWet Custom node (python/wet_ground.py) after the snow / frost step, and LundenWetSky × the display gain
+    on the emissive colour. Returns the wet node (rgb + roughness)."""
+    weather, calendar = eal.load_asset(river_material.WEATHER), eal.load_asset(CALENDAR)
+    if not weather or not calendar:
+        raise RuntimeError("Run build_lighting.py and build_seasons.py before building the wet step")
+
+    def custom(description, code, names, out, y):
+        node = mel.create_material_expression(m, unreal.MaterialExpressionCustom, -100, y)
+        pins = []
+        for name in names:
+            pin = unreal.CustomInput()
+            pin.set_editor_property("input_name", name)
+            pins.append(pin)
+        node.set_editor_property("inputs", pins)
+        node.set_editor_property("output_type", out)
+        node.set_editor_property("description", description)
+        node.set_editor_property("code", code)
+        return node
+
+    def param(collection, name, y):
+        node = mel.create_material_expression(m, unreal.MaterialExpressionCollectionParameter, -500, y)
+        node.set_editor_property("collection", collection)
+        node.set_editor_property("parameter_name", name)
+        return node
+
+    wet = custom(wet_ground.DESCRIPTION, wet_ground.hlsl(), wet_ground.INPUTS, unreal.CustomMaterialOutputType.CMOT_FLOAT4, 700)
+    sky = custom(wet_ground.SKY_DESCRIPTION, wet_ground.sky_hlsl(), wet_ground.SKY_INPUTS, unreal.CustomMaterialOutputType.CMOT_FLOAT3, 1000)
+    sources = {"Base": before,
+               "WorldCm": mel.create_material_expression(m, unreal.MaterialExpressionWorldPosition, -500, 1400),
+               "Normal": mel.create_material_expression(m, unreal.MaterialExpressionVertexNormalWS, -500, 1460),
+               "WetKind": scalar_param(m, "WetKind", wet_ground.MASTER_KIND[graph], -500, 1520),
+               "SnowCover": param(calendar, "SnowCover", 1600),
+               "EyeVector": mel.create_material_expression(m, unreal.MaterialExpressionCameraVectorWS, -500, 1680)}
+    for i, name in enumerate(("Wet", "WetPool", "SunDir", "Overcast")):
+        sources[name] = param(weather, name, 1760 + 80 * i)
+    for node, names in ((wet, wet_ground.INPUTS), (sky, wet_ground.SKY_INPUTS)):
+        for name in names:
+            if not mel.connect_material_expressions(sources[name], "", node, name):
+                raise RuntimeError("could not connect the wet step's " + name)
+    shown = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, 150, 1000)
+    shown.set_editor_property("const_b", river_material.display_gain())
+    if not mel.connect_material_expressions(sky, "", shown, "A") \
+            or not mel.connect_material_property(shown, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR):
+        raise RuntimeError("could not connect the wet sky reflection")
+    return wet
+
+
+def wet_ok(material, wet):
+    """The saved LundenWet node: current code, its collection inputs and the sky reflection on the emissive; returns the step
+    before it or None."""
+    if wet.get_editor_property("code").splitlines() != wet_ground.hlsl().splitlines():
+        return None
+    pins = dict(zip(mel.get_material_expression_input_names(wet), mel.get_inputs_for_material_expression(material, wet)))
+    for name, path in (("Wet", river_material.WEATHER), ("WetPool", river_material.WEATHER), ("SnowCover", CALENDAR)):
+        node = pins.get(name)
+        if not (isinstance(node, unreal.MaterialExpressionCollectionParameter) and node.get_editor_property("collection") == eal.load_asset(path)
+                and str(node.get_editor_property("parameter_name")) == name):
+            return None
+    if not isinstance(pins.get("WetKind"), unreal.MaterialExpressionScalarParameter):
+        return None
+    shown = mel.get_material_property_input_node(material, unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    sky = (mel.get_inputs_for_material_expression(material, shown) or [None])[0] if isinstance(shown, unreal.MaterialExpressionMultiply) else None
+    if not isinstance(sky, unreal.MaterialExpressionCustom) or sky.get_editor_property("code").splitlines() != wet_ground.sky_hlsl().splitlines() \
+            or abs(shown.get_editor_property("const_b") - river_material.display_gain()) > 1e-4 * river_material.display_gain():
+        return None
+    before = pins.get("Base")
+    return before if isinstance(before, unreal.MaterialExpressionCustom) else None
+
+
 def ground_shader(material):
     """The ground master's own Custom node behind its base colour (through the #2609 snow step and, on grass and tiled,
     the #2610 frost step), or None."""
@@ -666,6 +743,10 @@ def ground_shader(material):
     if len(sources) != 1 or not isinstance(sources[0], unreal.MaterialExpressionCustom):
         return None
     snow = sources[0]
+    if snow.get_editor_property("description") == wet_ground.DESCRIPTION:  # #2611
+        snow = wet_ok(material, snow)
+        if snow is None:
+            return None
     if snow.get_editor_property("description") == frost_cover.DESCRIPTION:
         snow = frost_ok(material, snow)
         if snow is None:
@@ -749,7 +830,7 @@ def gravel_graph(m, spec):
     rough = mel.create_material_expression(m, unreal.MaterialExpressionComponentMask, -250, 200)
     for c, on in (("r", False), ("g", False), ("b", False), ("a", True)):
         rough.set_editor_property(c, on)
-    rgb_src = snow_step(m, custom, "gravel")
+    rgb_src = wet_step(m, snow_step(m, custom, "gravel"), "gravel")
     mel.connect_material_expressions(rgb_src, "", rgb, "")
     mel.connect_material_expressions(rgb_src, "", rough, "")
     mel.connect_material_property(rgb, "", unreal.MaterialProperty.MP_BASE_COLOR)

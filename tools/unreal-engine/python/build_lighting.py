@@ -56,6 +56,7 @@ import build_window_light
 import parasol_control
 import lamp_emissive
 import garage_camera_exposure
+import wet_ground  # #2611: the web's wet film and puddles (StepWet, the LundenWet material steps)
 
 DIR = "/Game/Lunden/Lighting"
 SKY = DIR + "/BP_LundenSky"
@@ -159,8 +160,8 @@ HEMI_SHARE = 0.72
 HEMI_NIGHT_SKY = "6b7da8"
 SKY_LUMINANCE = 9.0 * 8.0 / SUN_LUX
 SKY_OVERCAST = 1.0 * 8.0 / SUN_LUX
-# Wet surfaces soak in about 10 minutes of rain and dry in about 30 (web: src/wetground.js integrates a film; *guess*).
-WET_RATE = {"soak": 1 / 600, "dry": 1 / 1800}
+# #2611: the wet film and puddles follow src/wetground.js wetStep on the game clock (python/wet_ground.py StepWet,
+# tools/unreal-engine/wet-params.json); the ground masters draw them (LundenWet), so the precipitation pass no longer does.
 FOG = {"clear": 0.004, "overcast": 0.03}  # ExponentialHeightFog density (web: fog far 80 m under rain, WEATHER.fogFar)
 
 
@@ -253,7 +254,8 @@ def spec_of(m):
             "lampEmissive": hashlib.sha256(Path(lamp_emissive.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
             "windowShader": hashlib.sha256(Path(window_light.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
             "windowBuilder": hashlib.sha256(Path(build_window_light.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
-            "exposureBias": EXPOSURE_BIAS, "hemiShare": HEMI_SHARE, "hemiNightSky": HEMI_NIGHT_SKY, "skyLuminance": SKY_LUMINANCE, "skyOvercast": SKY_OVERCAST, "wet": WET_RATE, "sunSpecularScale": SUN_SPECULAR_SCALE, "sunSourceAngle": SUN_SOURCE_ANGLE, "fillSpecularScale": FILL_SPECULAR_SCALE, "worldEnvironmentReflection": "none", "fogGrey": FOG_GREY, "fog": FOG,
+            "exposureBias": EXPOSURE_BIAS, "hemiShare": HEMI_SHARE, "hemiNightSky": HEMI_NIGHT_SKY, "skyLuminance": SKY_LUMINANCE, "skyOvercast": SKY_OVERCAST,
+            "wet": {"params": wet_ground.PARAMS, "builder": hashlib.sha256(Path(wet_ground.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()}, "sunSpecularScale": SUN_SPECULAR_SCALE, "sunSourceAngle": SUN_SOURCE_ANGLE, "fillSpecularScale": FILL_SPECULAR_SCALE, "worldEnvironmentReflection": "none", "fogGrey": FOG_GREY, "fog": FOG,
             "snowOvercast": SNOW_OVERCAST, "cloudRange": CLOUD_RANGE,
             "stairBounds": m["stair"].get("lightBounds"),
             "skyShader": hashlib.sha256(Path(sky_clouds.__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
@@ -607,7 +609,8 @@ def build_mpc(spec):
                "Night": 0.0, "CloudCover": 0.0, "CloudCoverage": 0.0,
                "MoonRadius": spec["sky"]["light"]["moonRadius"], "Earthshine": spec["sky"]["light"]["moonEarthshine"],
                # Append: preserve all existing scalar packed indices as well as their GUIDs.
-               "Month": 6.0}
+               "Month": 6.0,
+               "WetPool": 0.0}  # #2611: the puddles (src/wetground.js pool), beside Wet (the film)
     vectors = {"SunDir": u.LinearColor(0, 0, 1, 0), "MoonDir": u.LinearColor(0, 0, -1, 0), "MoonPh": u.LinearColor(0, 1, 1, 0)}
     for i, box in enumerate(spec["boxes"]):
         vectors[f"Box{i}Min"] = u.LinearColor(*box["min"], 1)
@@ -639,17 +642,7 @@ PRECIP_HLSL = r"""
 float3 col = Scene.rgb;
 float3 d = WPos - Cam; float depth = length(d); float3 v = d / max(depth, 1e-3);
 float3 mn[4] = { B0n.xyz, B1n.xyz, B2n.xyz, B3n.xyz }; float3 mx[4] = { B0x.xyz, B1x.xyz, B2x.xyz, B3x.xyz };
-// wet outdoor surfaces: darker, glossier, with a faint sky sheen (src/wetground.js / wetsurface.js in a simple form)
-if (Wet > 0.001 && depth < 1e6) {
-  float3 q = WPos + N.xyz * 10.0; bool inside = q.z < Soffit;
-  for (int b = 0; b < 4; b++) inside = inside || (all(q > mn[b]) && all(q < mx[b]));
-  if (!inside) {
-    float up = saturate(N.z);
-    float k = Wet * (0.35 + 0.25 * up);
-    float fres = 0.04 + 0.96 * pow(1.0 - saturate(dot(-v, N.xyz)), 5.0);
-    col = col * (1.0 - k) + Light * 0.5 * fres * up * Wet;
-  }
-}
+// #2611: wet surfaces are drawn by the ground masters' LundenWet step (python/wet_ground.py), per web material class
 // #2307: the web's moon disc with its phase, its halo and the stars (daycycle.js skyFrag, transcribed in the web's axes: x
 // east, y up, z south) on the sky itself, in display units (x EAI); the clouds cover them as the web mixes its clouds in
 if (depth >= 1e6) {
@@ -1214,7 +1207,7 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
         "Year": ("int", 2026), "Month": ("int", 6), "Day": ("int", 21), "Hour": ("real", 14.0),
         "Hail": ("bool", False), "Storm": ("bool", False),
         "FlashT": ("real", 9.0), "FlashK": ("real", 0.0), "Flash": ("real", 0.0),
-        "Rain": ("real", 0.0), "Snow": ("real", 0.0), "Wet": ("real", 0.0), "WindSpeed": ("real", 0.0), "WindFromDeg": ("real", 245.0),
+        "Rain": ("real", 0.0), "Snow": ("real", 0.0), "Wet": ("real", 0.0), "Pool": ("real", 0.0), "Temperature": ("real", 10.0), "WindSpeed": ("real", 0.0), "WindFromDeg": ("real", 245.0),
         "WeatherOvercast": ("real", -1.0),
         "SunLux": ("real", spec["sunLux"]), "SunOvercast": ("real", light["sunOvercast"]), "SunClear": ("real", light["sunClear"]),
         "Moonlight": ("real", light["moonlight"]), "MoonFloor": ("real", light["moonFloor"]), "MoonExp": ("real", light["moonExp"]),
@@ -1225,7 +1218,6 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
         "AmbientOvercast": ("real", light["ambientOvercast"]), "AmbientClear": ("real", light["ambientClear"] * CLEAR_FILL),
         "NightAmbient": ("real", light["nightAmbient"]),
         "FillOvercast": ("real", spec["fill"]["overcast"]), "FillClear": ("real", spec["fill"]["clear"]),
-        "WetSoak": ("real", WET_RATE["soak"]), "WetDry": ("real", WET_RATE["dry"]),
         "SunDirection": ("vector", None), "MoonDirection": ("vector", None),
         "SunElevation": ("real", 0.0), "MoonIllumination": ("real", 0.0), "Daylight": ("real", 0.0),
         "CloudCover": ("real", 0.0), "DuskLight": ("real", 0.0),
@@ -1233,12 +1225,13 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
     G = Graph(bp)
     garage = spec.get("garageExposure")
     garage_camera_exposure.rebuild(bp, garage)
+    wet_ground.step_function(bp)  # #2611: StepWet, called from Tick below
     G = Graph(bp)
 
     # UpdateSky: the web's sun and moon for Year/Month/Day/Hour, then lights, fog and the weather collection
     start = G.custom("UpdateSky")
     chain = Chain(start)
-    getters = {n: (G.get(n), n) for n in ("Hour", "Month", "Latitude", "Longitude", "PlanNorth", "Rain", "Snow", "Wet", "WindSpeed", "WeatherOvercast",
+    getters = {n: (G.get(n), n) for n in ("Hour", "Month", "Latitude", "Longitude", "PlanNorth", "Rain", "Snow", "Wet", "Pool", "WindSpeed", "WeatherOvercast",
                                           "WindFromDeg", "SunLux", "SunOvercast", "SunClear", "Moonlight", "MoonFloor",
                                           "MoonExp", "SunCut", "FogClear", "FogOvercast", "FogGrey", "AmbientOvercast", "AmbientClear", "NightAmbient",
                                           "HemiShare", "SkyLuminance", "SkyOvercast", "HemiOvercast", "HemiClear", "HemiNight",
@@ -1348,7 +1341,7 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
     chain.then(density)
     for name, value in (("CloudOffsetX", (G.get("CloudOffsetX"), "CloudOffsetX")),
                         ("CloudOffsetY", (G.get("CloudOffsetY"), "CloudOffsetY")),
-                        ("Flash", env["flash"]), ("SkyThreshold", env["skyThr"]), ("Overcast", env["ocl"]), ("Rain", env["Rain"]), ("Snow", env["Snow"]), ("Wet", env["Wet"]), ("WindX", env["windX"]),
+                        ("Flash", env["flash"]), ("SkyThreshold", env["skyThr"]), ("Overcast", env["ocl"]), ("Rain", env["Rain"]), ("Snow", env["Snow"]), ("Wet", env["Wet"]), ("WetPool", env["Pool"]), ("WindX", env["windX"]),
                         ("WindY", env["windY"]), ("Streak", env["streak"]), ("DuskLight", env["duskLight"]),
                         ("Daylight", env["day"]), ("Hour", env["Hour"]), ("Month", env["Month"]), ("Night", env["night"]), ("CloudCover", env["cover"]), ("CloudCoverage", env["coverage"]),
                         ("WindowSkyStrength", env["windowSky"]), ("WindowSunStrength", env["windowSun"]), ("WindowAmbientFill", env["fill"])):
@@ -1433,7 +1426,8 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
 
     # Tick: the clock runs at TimeScale (past midnight to the next date) and the wetness follows the rain
     tick = G.event("Tick", "ReceiveTick")
-    env4 = {n: (G.get(n), n) for n in ("Hour", "TimeScale", "Rain", "Wet", "WetSoak", "WetDry")}
+    env4 = {n: (G.get(n), n) for n in ("Hour", "TimeScale", "Rain", "Snow", "WeatherOvercast", "Daylight")}
+    env4["SnowOvercast"] = SNOW_OVERCAST
     env4["dt"] = (tick, "DeltaSeconds")
     env4["FlashT"] = (G.get("FlashT"), "FlashT")
     for key in ("WindSpeed", "WindFromDeg", "PlanNorth", "CloudDirectionX", "CloudDirectionY", "CloudOffsetX", "CloudOffsetY"):
@@ -1450,7 +1444,8 @@ offsetX = wrap(CloudOffsetX - dt * speed * directionX, 0, Tile)
 offsetY = wrap(CloudOffsetY - dt * speed * directionY, 0, Tile)
 flashAge = FlashT + dt
 h = Hour + dt * TimeScale / 3600
-wet = clamp(Wet + dt * select(Rain > 0.05, WetSoak * Rain, 0 - WetDry), 0, 1)
+dh = dt * TimeScale / 3600
+oc = select(WeatherOvercast >= 0, WeatherOvercast * select(Snow > 0, SnowOvercast, 1), max(Rain, Snow * SnowOvercast))
 """)
     c = Chain(tick)
     if garage is not None:
@@ -1465,9 +1460,18 @@ wet = clamp(Wet + dt * select(Rain > 0.05, WetSoak * Rain, 0 - WetDry), 0, 1)
     age = G.place(G.g.add_set_member_variable_node("FlashT"))
     E4.feed(age, "FlashT", v["flashAge"])
     c.then(age)
-    s = G.place(G.g.add_set_member_variable_node("Wet"))
-    E4.feed(s, "Wet", v["wet"])
-    c.then(s)
+    # #2611: src/wetground.js wetStep on the game clock: rain or hail wets (the sky's Rain carries both), sun and warmth dry
+    step = G.call(bp.generated_class().get_path_name() + ":" + wet_ground.FUNCTION)
+    for pin, value in (("Wet", (G.get("Wet"), "Wet")), ("Pool", (G.get("Pool"), "Pool")), ("Dh", v["dh"]),
+                       ("Falling", (E4.k("FMax", A=(G.get("Rain"), "Rain"), B=0.0), "ReturnValue")),
+                       ("Daylight", (E4.k("FMax", A=(G.get("Daylight"), "Daylight"), B=0.0), "ReturnValue")),
+                       ("Overcast", (E4.k("FMin", A=v["oc"], B=1.0), "ReturnValue")), ("Temp", (G.get("Temperature"), "Temperature"))):
+        E4.feed(step, pin, value)
+    c.then(step)
+    for name, pin in (("Wet", "NewWet"), ("Pool", "NewPool")):
+        s = G.place(G.g.add_set_member_variable_node(name))
+        connect(step, pin, s, name)
+        c.then(s)
     s = G.place(G.g.add_set_member_variable_node("Hour"))
     E4.feed(s, "Hour", v["h"])
     c.then(s)

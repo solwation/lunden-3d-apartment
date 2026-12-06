@@ -59,13 +59,13 @@ MASTER_PARAMS = {
     "site-glass": set(),  # #2455: tint and optical settings follow the export
     "surface": {"BaseColor", "Roughness", "Metallic"},
     "tiled": {"LitterShare", "FilterBrick", "FilterJoint", "BedJoint", "TexelBlur", "HueJitter", "SaturationJitter", "LightnessJitter", "Size", "Color", "JointColor", "Joint", "Bond", "Stagger", "Variation", "Grain", "Roughness", "JointRoughness",
-              "SnowHold", "SnowRoof"},  # #2609: the snow cover (python/snow_cover.py)
+              "SnowHold", "SnowRoof", "WetKind"},  # #2609: the snow cover (python/snow_cover.py); #2611 WetKind (python/wet_ground.py)
     "backdrop-texture": {"BaseColor", "Roughness", "Metallic"},
     "glass": {"BaseColor", "Opacity", "Roughness", "Specular"},
     "grass": {"Color", "Ground", "BladeRange", "BladeLength", "Cell", "StrokeWidth", "StrawTint", "BladeTint",
               "VertexColorWeight", "Roughness", "Tile", "PatchCells", "PatchContrast", "Dry", "Lush", "TuftCount", "TuftRadius",
               "TuftShade", "BedColor", "BedWeight", "SnowHold", "SnowRoof"},
-    "gravel": {"Color", "VertexColorWeight", "SnowHold", "SnowRoof"},
+    "gravel": {"Color", "VertexColorWeight", "SnowHold", "SnowRoof", "WetKind"},
 }
 GLTF_VC = "gltf-vertex-color"  # #2321: build_materials.py's copy of an Interchange glTF master times the vertex colour
 GLTF_MIRROR_TINT = "gltf-mirror-tint"  # #2490: build_materials.py's copy for a tinted mirror's opaque tint
