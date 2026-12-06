@@ -29,6 +29,9 @@ public sealed class WeatherBridgeTests
             v[10] != 0 ? (Lerp(v[11], v[13]), Lerp(v[12], v[14])) : null);
     }
 
+    // #2824: the table prints twelve significant digits, so a row is the web's answer within 1e-9, not to the last bit.
+    static void Near(double want, double got) => Assert.True(Math.Abs(want - got) <= 1e-9, $"{got} != web {want}");
+
     static void Compare(WeatherBridge.Month rec, JsonArray expected)
     {
         int compared = 0;
@@ -42,16 +45,16 @@ public sealed class WeatherBridgeTests
             Assert.Equal(e!["real"]!.GetValue<bool>(), row != null);
             if (row == null) continue;
             var got = Blend(row, hour);
-            Assert.Equal(e["temp"]!.GetValue<double>(), got.Temp, 9);
-            Assert.Equal(e["rain"]!.GetValue<double>(), got.Rain, 9);
+            Near(e["temp"]!.GetValue<double>(), got.Temp);
+            Near(e["rain"]!.GetValue<double>(), got.Rain);
             Assert.Equal(e["kind"]!.GetValue<int>(), got.Kind);
             Assert.Equal(e["storm"]!.GetValue<bool>(), got.Storm);
-            Assert.Equal(e["overcast"]!.GetValue<double>(), got.Overcast, 9);
+            Near(e["overcast"]!.GetValue<double>(), got.Overcast);
             if (e["wind"] is JsonObject w)
             {
                 Assert.NotNull(got.Wind);
-                Assert.Equal(w["x"]!.GetValue<double>(), got.Wind!.Value.X, 9);
-                Assert.Equal(w["z"]!.GetValue<double>(), got.Wind!.Value.Z, 9);
+                Near(w["x"]!.GetValue<double>(), got.Wind!.Value.X);
+                Near(w["z"]!.GetValue<double>(), got.Wind!.Value.Z);
             }
             else Assert.Null(got.Wind);
             compared++;

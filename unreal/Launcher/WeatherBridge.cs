@@ -217,7 +217,10 @@ internal sealed class WeatherBridge : IAsyncDisposable
         return (-Math.Sin(a) * w, Math.Cos(a) * w);
     }
 
-    static string N(double v) => v.ToString("R", CultureInfo.InvariantCulture);
+    // #2824: twelve significant digits so the table is the same on every platform: the wind's Math.Sin/Cos come from the
+    // OS maths library, and Linux and Windows can differ in the last bit of a double, which "R" printed. Twelve digits keep
+    // far more than the game's float, and a one-bit difference crosses a twelfth-digit rounding edge about once in 10^4.
+    static string N(double v) => v.ToString("G12", CultureInfo.InvariantCulture);
 
     /// <summary>The game's row for hour k (or null without a temperature): RealWeather.at's two hours A (k) and B (the next hour
     /// of the month with data, else A again) and their winds (B's falls back to A's), for BPC_LundenRealWeather to blend, and

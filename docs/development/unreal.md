@@ -1802,7 +1802,8 @@ sky's brightness and the locked exposure.
   the time zone; no cookie, referrer or own User-Agent), ports `parseMonth`, `hourState` and the wind vector, keeps the
   web's v2 month cache (`pack`/`unpack`, 3 h for a running month, for good once it is over, 12 months) under
   `<profile>\Weather\Months`, refreshes every 5 minutes and writes `weather.csv` (key `W<yyyyMMddHH>`: the hour and
-  the next hour of `RealWeather.at`, with their winds) into the directory passed as `-LundenWeatherBridge=`; it also runs
+  the next hour of `RealWeather.at`, with their winds; numbers with twelve significant digits, so Linux and Windows
+  write the same table, #2824) into the directory passed as `-LundenWeatherBridge=`; it also runs
   `--offline` from the cache. `build_real_weather.py` places `Generated/RealWeather/BP_LundenRealWeather` on the
   always-loaded Interaction level: it re-reads the table every minute and, ticking before the sky, blends the sky's hour
   like `RealWeather.at` and writes `Rain` (rain or hail), `Snow`, `Hail`, `Storm`, `WeatherOvercast` and, when the hour
