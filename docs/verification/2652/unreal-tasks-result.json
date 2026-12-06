@@ -1,0 +1,421 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "players": {
+  "A": "214446bb-4255-8966-d5f3-c294267bdfd7",
+  "B": "ef261973-43e8-a62e-bec9-389bf97a4f24"
+ },
+ "checks": [
+  {
+   "check": "controller has the tasks component",
+   "ok": true
+  },
+  {
+   "check": "today's record: three unique visible tasks",
+   "ok": true,
+   "record": {
+    "day": "2026-12-07",
+    "selected": [
+     "makeBed",
+     "resetKitchen",
+     "snackClean"
+    ],
+    "goals": [],
+    "done": [],
+    "points": {},
+    "counts": {},
+    "bonusDays": {},
+    "bonusPoints": 0
+   }
+  },
+  {
+   "check": "a real rest in the bed registers makeBed.rest",
+   "ok": true,
+   "record": {
+    "day": "2026-12-07",
+    "selected": [
+     "makeBed",
+     "washDish",
+     "snackClean"
+    ],
+    "goals": [
+     "makeBed.rest"
+    ],
+    "done": [],
+    "points": {},
+    "counts": {},
+    "bonusDays": {},
+    "bonusPoints": 0
+   }
+  },
+  {
+   "check": "the same goal again is refused",
+   "ok": true
+  },
+  {
+   "check": "window after the rest",
+   "ok": true,
+   "shown": {
+    "heading": "Dagens uppdrag · 2026-12-07",
+    "bonus": "",
+    "list": "Städa efter mellanmålet · +10\n   [  ]  Dammsug upp smulor eller damm från golvet\n   Tips: Hämta skaftdammsugaren i klädkammaren under trappan och dammsug golvet.\n\nDiska efter dig · +10\n   [  ]  Diska en använd sak\n   Tips: Använd en tallrik, ett glas eller ett redskap och diska det vid kökskranen.\n\nBädda efter vilan · +15\n   [x]  Vila i en säng\n   [  ]  Bädda en säng efteråt\n   Tips: Lägg dig en stund, res dig och bädda täcket med E.\n\n"
+   }
+  },
+  {
+   "check": "real E bed making finishes makeBed",
+   "ok": true,
+   "record": {
+    "day": "2026-12-07",
+    "selected": [
+     "makeBed",
+     "washDish",
+     "snackClean"
+    ],
+    "goals": [
+     "makeBed.rest",
+     "makeBed.bed"
+    ],
+    "done": [
+     "makeBed"
+    ],
+    "points": {
+     "makeBed": 15
+    },
+    "counts": {
+     "makeBed": 1
+    },
+    "bonusDays": {},
+    "bonusPoints": 0
+   }
+  },
+  {
+   "check": "makeBed paid 15 once, statistics tasks 1",
+   "ok": true,
+   "record": {
+    "day": "2026-12-07",
+    "selected": [
+     "makeBed",
+     "washDish",
+     "snackClean"
+    ],
+    "goals": [
+     "makeBed.rest",
+     "makeBed.bed"
+    ],
+    "done": [
+     "makeBed"
+    ],
+    "points": {
+     "makeBed": 15
+    },
+    "counts": {
+     "makeBed": 1
+    },
+    "bonusDays": {},
+    "bonusPoints": 0
+   }
+  },
+  {
+   "check": "lying down and making the bed again register nothing more",
+   "ok": true,
+   "record": {
+    "day": "2026-12-07",
+    "selected": [
+     "makeBed",
+     "washDish",
+     "snackClean"
+    ],
+    "goals": [
+     "makeBed.rest",
+     "makeBed.bed"
+    ],
+    "done": [
+     "makeBed"
+    ],
+    "points": {
+     "makeBed": 15
+    },
+    "counts": {
+     "makeBed": 1
+    },
+    "bonusDays": {},
+    "bonusPoints": 0
+   }
+  },
+  {
+   "check": "a goal of an unselected task is refused",
+   "ok": true
+  },
+  {
+   "check": "an unknown goal is refused",
+   "ok": true
+  },
+  {
+   "check": "all three done, bonus 15 once, repeats refused",
+   "ok": true,
+   "record": {
+    "day": "2026-12-07",
+    "selected": [
+     "makeBed",
+     "washDish",
+     "snackClean"
+    ],
+    "goals": [
+     "makeBed.rest",
+     "makeBed.bed",
+     "washDish.wash",
+     "snackClean.crumbs"
+    ],
+    "done": [
+     "makeBed",
+     "washDish",
+     "snackClean"
+    ],
+    "points": {
+     "makeBed": 15,
+     "washDish": 10,
+     "snackClean": 10
+    },
+    "counts": {
+     "makeBed": 1,
+     "washDish": 1,
+     "snackClean": 1
+    },
+    "bonusDays": {
+     "2026-12-07": 15
+    },
+    "bonusPoints": 15
+   },
+   "again": [
+    false,
+    false
+   ]
+  },
+  {
+   "check": "window when all are done",
+   "ok": true,
+   "shown": {
+    "heading": "Dagens uppdrag · 2026-12-07",
+    "bonus": "Alla uppdrag avklarade · +15",
+    "list": "Städa efter mellanmålet · +10      Utfört\n   [x]  Dammsug upp smulor eller damm från golvet\n\nDiska efter dig · +10      Utfört\n   [x]  Diska en använd sak\n\nBädda efter vilan · +15      Utfört\n   [x]  Vila i en säng\n   [x]  Bädda en säng efteråt\n\n"
+   }
+  },
+  {
+   "check": "player B: own fresh day",
+   "ok": true,
+   "record": {
+    "day": "2026-12-07",
+    "selected": [
+     "resetKitchen",
+     "snackClean",
+     "makeBed"
+    ],
+    "goals": [],
+    "done": [],
+    "points": {},
+    "counts": {},
+    "bonusDays": {},
+    "bonusPoints": 0
+   }
+  },
+  {
+   "check": "player A's record kept after the restart",
+   "ok": true,
+   "record": {
+    "day": "2026-12-07",
+    "selected": [
+     "makeBed",
+     "washDish",
+     "snackClean"
+    ],
+    "goals": [
+     "makeBed.rest",
+     "makeBed.bed",
+     "washDish.wash",
+     "snackClean.crumbs"
+    ],
+    "done": [
+     "makeBed",
+     "washDish",
+     "snackClean"
+    ],
+    "points": {
+     "makeBed": 15,
+     "washDish": 10,
+     "snackClean": 10
+    },
+    "counts": {
+     "makeBed": 1,
+     "washDish": 1,
+     "snackClean": 1
+    },
+    "bonusDays": {
+     "2026-12-07": 15
+    },
+    "bonusPoints": 15
+   }
+  },
+  {
+   "check": "a new day: fresh selection, no goals, counts kept",
+   "ok": true,
+   "record": {
+    "day": "2026-12-08",
+    "selected": [
+     "makeSandwich",
+     "resetKitchen",
+     "snackClean"
+    ],
+    "goals": [],
+    "done": [],
+    "points": {},
+    "counts": {
+     "makeBed": 1,
+     "washDish": 1,
+     "snackClean": 1
+    },
+    "bonusDays": {
+     "2026-12-07": 15
+    },
+    "bonusPoints": 15
+   }
+  },
+  {
+   "check": "next day: makeBed again after a real rest pays 3",
+   "ok": true,
+   "record": {
+    "day": "2026-12-08",
+    "selected": [
+     "makeBed",
+     "washDish",
+     "snackClean"
+    ],
+    "goals": [
+     "makeBed.rest",
+     "makeBed.bed"
+    ],
+    "done": [
+     "makeBed"
+    ],
+    "points": {
+     "makeBed": 3
+    },
+    "counts": {
+     "makeBed": 2,
+     "washDish": 1,
+     "snackClean": 1
+    },
+    "bonusDays": {
+     "2026-12-07": 15
+    },
+    "bonusPoints": 15
+   }
+  },
+  {
+   "check": "next day window: one of three done",
+   "ok": true,
+   "shown": {
+    "heading": "Dagens uppdrag · 2026-12-08",
+    "bonus": "",
+    "list": "Städa efter mellanmålet · +2\n   [  ]  Dammsug upp smulor eller damm från golvet\n   Tips: Hämta skaftdammsugaren i klädkammaren under trappan och dammsug golvet.\n\nDiska efter dig · +2\n   [  ]  Diska en använd sak\n   Tips: Använd en tallrik, ett glas eller ett redskap och diska det vid kökskranen.\n\nBädda efter vilan · +3      Utfört\n   [x]  Vila i en säng\n   [x]  Bädda en säng efteråt\n\n"
+   }
+  },
+  {
+   "check": "one tasks slot per player",
+   "ok": true,
+   "files": [
+    "LundenTasks-214446BB42558966D5F3C294267BDFD7.sav",
+    "LundenTasks-EF26197343E8A62EBEC9389BF97A4F24.sav"
+   ],
+   "want": [
+    "LundenTasks-214446BB42558966D5F3C294267BDFD7.sav",
+    "LundenTasks-EF26197343E8A62EBEC9389BF97A4F24.sav"
+   ]
+  }
+ ],
+ "A-start": {
+  "day": "2026-12-07",
+  "selected": [
+   "makeBed",
+   "resetKitchen",
+   "snackClean"
+  ],
+  "goals": [],
+  "done": [],
+  "points": {},
+  "counts": {},
+  "bonusDays": {},
+  "bonusPoints": 0
+ },
+ "A-rest-window": {
+  "heading": "Dagens uppdrag · 2026-12-07",
+  "bonus": "",
+  "list": "Städa efter mellanmålet · +10\n   [  ]  Dammsug upp smulor eller damm från golvet\n   Tips: Hämta skaftdammsugaren i klädkammaren under trappan och dammsug golvet.\n\nDiska efter dig · +10\n   [  ]  Diska en använd sak\n   Tips: Använd en tallrik, ett glas eller ett redskap och diska det vid kökskranen.\n\nBädda efter vilan · +15\n   [x]  Vila i en säng\n   [  ]  Bädda en säng efteråt\n   Tips: Lägg dig en stund, res dig och bädda täcket med E.\n\n"
+ },
+ "A-done": {
+  "day": "2026-12-07",
+  "selected": [
+   "makeBed",
+   "washDish",
+   "snackClean"
+  ],
+  "goals": [
+   "makeBed.rest",
+   "makeBed.bed",
+   "washDish.wash",
+   "snackClean.crumbs"
+  ],
+  "done": [
+   "makeBed",
+   "washDish",
+   "snackClean"
+  ],
+  "points": {
+   "makeBed": 15,
+   "washDish": 10,
+   "snackClean": 10
+  },
+  "counts": {
+   "makeBed": 1,
+   "washDish": 1,
+   "snackClean": 1
+  },
+  "bonusDays": {
+   "2026-12-07": 15
+  },
+  "bonusPoints": 15
+ },
+ "A-done-window": {
+  "heading": "Dagens uppdrag · 2026-12-07",
+  "bonus": "Alla uppdrag avklarade · +15",
+  "list": "Städa efter mellanmålet · +10      Utfört\n   [x]  Dammsug upp smulor eller damm från golvet\n\nDiska efter dig · +10      Utfört\n   [x]  Diska en använd sak\n\nBädda efter vilan · +15      Utfört\n   [x]  Vila i en säng\n   [x]  Bädda en säng efteråt\n\n"
+ },
+ "A-next-day": {
+  "day": "2026-12-08",
+  "selected": [
+   "makeSandwich",
+   "resetKitchen",
+   "snackClean"
+  ],
+  "goals": [],
+  "done": [],
+  "points": {},
+  "counts": {
+   "makeBed": 1,
+   "washDish": 1,
+   "snackClean": 1
+  },
+  "bonusDays": {
+   "2026-12-07": 15
+  },
+  "bonusPoints": 15
+ },
+ "A-next-day-window": {
+  "heading": "Dagens uppdrag · 2026-12-08",
+  "bonus": "",
+  "list": "Städa efter mellanmålet · +2\n   [  ]  Dammsug upp smulor eller damm från golvet\n   Tips: Hämta skaftdammsugaren i klädkammaren under trappan och dammsug golvet.\n\nDiska efter dig · +2\n   [  ]  Diska en använd sak\n   Tips: Använd en tallrik, ett glas eller ett redskap och diska det vid kökskranen.\n\nBädda efter vilan · +3      Utfört\n   [x]  Vila i en säng\n   [x]  Bädda en säng efteråt\n\n"
+ },
+ "files": [
+  "LundenTasks-214446BB42558966D5F3C294267BDFD7.sav",
+  "LundenTasks-EF26197343E8A62EBEC9389BF97A4F24.sav"
+ ],
+ "problems": []
+}

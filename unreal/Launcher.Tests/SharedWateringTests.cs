@@ -18,7 +18,7 @@ public sealed partial class PlayerBridgeTests
     public void SharedWateringUsesTheWebPartProtocol()
     {
         var room = new SharedRoom();
-        foreach (string input in new[] { "shared\tlx\tbeds\tx", "shared\tlx\twatering\t", "shared\tlx\twatering\tbad\u0001id",
+        foreach (string input in new[] { "shared\tlx\tmilk\tx", "shared\tlx\twatering\t", "shared\tlx\twatering\tbad\u0001id",
             "shared\tlx\twatering\t" + string.Join('\t', Enumerable.Range(0, 201).Select(i => "sill:" + i)) })
             Assert.False(room.Offer(input));
         Assert.True(room.Offer($"shared\tlx\twatering\t{Zamia}\t{Yucca}"));

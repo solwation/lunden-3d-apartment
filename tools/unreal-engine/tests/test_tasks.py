@@ -4,12 +4,14 @@ Play In Editor on L_Lunden, every Lunden slot moved aside first (save_isolation)
 1. Player A: the controller has BPC_LundenTasks; today's record holds three unique visible tasks for today's local day.
    The day's selection is then fixed to makeBed, washDish and snackClean (the web picks at random; a fixed set makes the
    web and Unreal pictures comparable). Real E on the ordinary L1007 bed lies down: makeBed's "Vila i en säng" is
-   registered once; getting up and lying down again registers nothing more. The window shows 0 of 3 done.
-2. makeBed's "Bädda en säng efteråt" (the web's bedMade, not ported: #2342), washDish and snackClean (flows not ported)
-   are completed through CompleteGoal: each task once, makeBed pays 15 (first), the statistics counter `tasks` is 3 and
-   the whole-set bonus 15 is paid once; repeating any goal changes nothing.
+   registered once. The window shows 0 of 3 done.
+2. #2652: real E on the rumpled bed makes it (BPC_LundenBedCare, the web's bedMade): "Bädda en säng efteråt" finishes
+   makeBed, which pays 15 (first). Lying down again and making the bed again register nothing more. washDish and
+   snackClean (flows not ported) are completed through CompleteGoal: each task once, the statistics counter `tasks` is
+   3 and the whole-set bonus 15 is paid once; repeating any goal changes nothing.
 3. Byt spelare → B (the map restarts as B): B has its own fresh day; → A again: A's record is as it was.
-4. ShiftDay(1): a new day, no goals, three tasks; Counts stay; makeBed again pays 3 (repeat) after a real rest.
+4. ShiftDay(1): a new day, no goals, three tasks; Counts stay; makeBed again pays 3 (repeat) after a real rest and a
+   real E bed making.
 Run: copy this file to unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_tasks [-WithRhi for pictures]
 Writes Saved/Tasks2645/result.json (+ tasks-*.png with a GPU); logs LUNDEN_TASKS_TEST_OK.
@@ -165,6 +167,18 @@ def run():
             yield from until(lambda: rest.get_editor_property("Spot") == -1, "E did not get up")
             yield from wait(game, .5)
 
+        def make_bed(game, pc):
+            """#2652: E on the rumpled bed makes it (BED_CARE.seconds) instead of lying down."""
+            pawn = pc.get_controlled_pawn()
+            rest, care = component(pawn, "BPC_LundenRest_C"), component(pawn, "BPC_LundenBedCare_C")
+            made = care.get_editor_property("Made")
+            yield from approach_bed(game, pawn, pc, rest)
+            yield from press_e(game, pc)
+            yield from until(lambda: care.get_editor_property("Made") == made + 1, "E did not make the bed", 10)
+            if rest.get_editor_property("Spot") != -1:
+                raise RuntimeError("E on the rumpled bed lay down")
+            yield from wait(game, .3)
+
         def menu_button(pc, name):
             menu = component(pc, "BPC_LundenUI_C").get_editor_property("Menu")
             menu.call_method("Open", (False,))
@@ -187,6 +201,7 @@ def run():
             shown = {"heading": text(w, "Heading"), "bonus": text(w, "Bonus"), "list": text(w, "List")}
             yield from picture(game, name)
             w.remove_from_parent()
+            component(pc, "BPC_LundenUI_C").get_editor_property("Menu").call_method("Close")  # (#2652: play goes on)
             yield from frames(2)
             return shown
 
@@ -222,9 +237,6 @@ def run():
         yield from lie_and_rise(game, pc)
         r = record(tasks)
         check("a real rest in the bed registers makeBed.rest", r["goals"] == ["makeBed.rest"] and not r["done"], record=r)
-        yield from lie_and_rise(game, pc)
-        r = record(tasks)
-        check("lying down again registers nothing more", r["goals"] == ["makeBed.rest"] and not r["done"], record=r)
         check("the same goal again is refused", not tasks.call_method("CompleteGoal", ("makeBed", "rest")))
         shown = yield from view(game, pc, "tasks-a-rest.png")
         result["A-rest-window"] = shown
@@ -232,11 +244,17 @@ def run():
               and "Bädda efter vilan · +15" in shown["list"] and "[x]  Vila i en säng" in shown["list"]
               and "[  ]  Bädda en säng efteråt" in shown["list"] and "Utfört" not in shown["list"], shown=shown)
 
-        # 2. the rest of the day's goals through CompleteGoal (their flows are not ported)
-        check("makeBed.bed finishes makeBed", tasks.call_method("CompleteGoal", ("makeBed", "bed")))
+        # 2. #2652: a real E bed making finishes makeBed; the other goals through CompleteGoal (flows not ported)
+        yield from make_bed(game, pc)
         r = record(tasks)
+        check("real E bed making finishes makeBed", sorted(r["goals"]) == ["makeBed.bed", "makeBed.rest"], record=r)
         check("makeBed paid 15 once, statistics tasks 1", r["done"] == ["makeBed"] and r["points"] == {"makeBed": 15}
               and r["counts"] == {"makeBed": 1} and tasks_counter(pc) == 1 and not r["bonusDays"], record=r)
+        yield from lie_and_rise(game, pc)
+        yield from make_bed(game, pc)
+        r = record(tasks)
+        check("lying down and making the bed again register nothing more", len(r["goals"]) == 2 and r["done"] == ["makeBed"]
+              and r["points"] == {"makeBed": 15} and tasks_counter(pc) == 1, record=r)
         check("a goal of an unselected task is refused", not tasks.call_method("CompleteGoal", ("makeSandwich", "prep")))
         check("an unknown goal is refused", not tasks.call_method("CompleteGoal", ("makeBed", "nap")))
         tasks.call_method("CompleteGoal", ("washDish", "wash"))
@@ -274,7 +292,7 @@ def run():
               and r["bonusDays"] == {today: 15}, record=r)
         fix_selection(tasks)
         yield from lie_and_rise(game, pc)
-        tasks.call_method("CompleteGoal", ("makeBed", "bed"))
+        yield from make_bed(game, pc)
         r = record(tasks)
         check("next day: makeBed again after a real rest pays 3", r["done"] == ["makeBed"] and r["points"] == {"makeBed": 3}
               and r["counts"]["makeBed"] == 2 and tasks_counter(pc) == 4, record=r)

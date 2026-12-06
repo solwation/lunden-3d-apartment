@@ -1126,6 +1126,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   const perennialColor = new THREE.Color();
   lightsInfo.materialNodes = new Map();
   const wateringSoilIds = new Map();
+  const bedCareNodeIds = new Map(); // #2652: web mesh -> exported node id, for the duvets src/bedcare.js rumples
   const noteMaterialNode = (mesh, id) => {
     if (!mesh.isMesh) return;
     for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
@@ -1163,6 +1164,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       noteMaterialNode(c, s.name);
       noteInteractionNode(c, s.name, atomId);
       if (c.isMesh && wateringSoil(c.material)) wateringSoilIds.set(c, s.name);
+      if (c.isMesh && c.geometry.getAttribute('bedCare')) bedCareNodeIds.set(c, s.name);
       const season = seasons.get(c); // #2387: a seasonal part inside an all-year piece (the sofa's cushions)
       if (season) s.userData.seasonal = season;
       if (beerParts.has(c)) beerParts.set(c, s.name);
@@ -1457,6 +1459,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     Object.assign(measurements.spawn, { surface: p.surface, rest: p.rest, restExit: p.restExit, respawn: p.respawn });
     playerReport = p.report;
   } catch (e) { playerReport = { error: String(e?.stack ?? e) }; }
+  if (wanted.includes('l1007')) { // #2652: the duvets made and rumpled (export-bedcare.js), after the GLBs, like the player data
+    const { bedCareRows } = await import('./export-bedcare.js');
+    const atomIdOf = new Map(byZone.get('l1007').filter((a) => a.instance === undefined && a.id).map((a) => [a.object, a.id]));
+    const bedCare = bedCareRows({ world, nodeIds: bedCareNodeIds, idOf: (o) => atomIdOf.get(o) ?? null });
+    if (!bedCare) throw Error('Missing the L1007 beds for bed care');
+    measurements.interaction.bedCare = bedCare;
+  }
   if (wanted.includes('l1007')) {
     const tap = measurements.interaction.taps.find((t) => t.name === 'köksblandaren');
     const original = atoms.find((atom) => atom.object === coffee?.object)?.id;

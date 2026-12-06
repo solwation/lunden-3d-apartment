@@ -435,6 +435,7 @@ REST_VARIABLES = {
 }
 CAMERA = "/Script/Engine.PlayerCameraManager"
 HAND = "/Game/Lunden/Player/BPC_LundenHand"  # #2613, build_hand.py
+BED_CARE = "/Game/Lunden/BedCare/BPC_LundenBedCare"  # #2652, build_bedcare.py
 
 
 def build_rest(path):
@@ -576,7 +577,21 @@ def build_rest(path):
     used = other.pure(class_path(HAND) + ":TryUse", target=hand, result="Used")
     other = other.fork(other.branch(used), 700)
     pick = other.node_of(me + ":PickSpot")
-    other.run(me + ":BeginRest", Index=out(pick, "Index"))
+    index = out(pick, "Index")
+    bed_care = u.load_class(None, class_path(BED_CARE))
+    if bed_care:  # #2652: E on a rumpled bed's lie spot makes the bed instead (src/bedcare.js aim: makeBed before lying)
+        care = other.pure("Actor:GetComponentByClass", target=other.pure("ActorComponent:GetOwner"), ComponentClass=class_path(BED_CARE))
+        absent = other.branch(other.pure("KismetSystemLibrary:IsValid", Object=care))
+        typed = cast_component(other, care, BED_CARE)
+        unused = other.branch(other.pure(class_path(BED_CARE) + ":TryMake", target=typed, result="Used", Index=index))
+        lie = other.at(other.g.add_branch_node())
+        feed(lie, "Condition", True)
+        link(absent, inp(lie, "execute"))
+        link(unused, inp(lie, "execute"))
+        other = other.fork(out(lie, "then"), 900)
+    else:
+        u.log_warning("BPC_LundenRest built without bed making: build_bedcare.py first (#2652)")
+    other.run(me + ":BeginRest", Index=index)
 
     # Tick: the keys, then the glide
     g = events(bp)

@@ -26,9 +26,12 @@ internal sealed class SharedRoom
     int life = -1, maxLife = -1;
     // #2650: src/lifeshare.js LifeParts' `watering` part, the room's last word on which plants are watered (the web's
     // src/watering.js ids). Null: the room has no word yet. `partsLive` after the room's `lx a` (it follows the welcome).
-    string[]? watering;
+    // #2652: the `beds` part the same way (src/bedcare.js x.beds: the rumpled care units' ids), one `bed` row.
+    // Part name -> the room's word (null: none yet) and its revision; the row tag the game reads.
+    static readonly (string Part, string Row)[] Parts = [("watering", "wat"), ("beds", "bed")];
+    readonly Dictionary<string, (string[]? Word, long Revision)> parts = Parts.ToDictionary(p => p.Part, _ => ((string[]?)null, 0L));
     bool partsLive;
-    long partsWelcomes, wateringRevision;
+    long partsWelcomes;
     static readonly Regex PlantId = new(@"^[^\u0000-\u001f\u007f\t]{1,120}$", RegexOptions.CultureInvariant);
     const int MaxPlants = 200, PartBytes = 3000; // LIFE_SYNC.part; the room takes a part message up to part + 80 characters
     static readonly JsonSerializerOptions Wire = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -87,10 +90,10 @@ internal sealed class SharedRoom
                 command = new(JsonSerializer.Serialize(new { t = "th", i = f[2], k = "put", n = ++thingRequest,
                     p = ThingSpace.WebPlace(v[0], v[1], v[2]), q = ThingSpace.WebTurn(v[3], v[4], v[5]) }), Thing: true);
                 break;
-            case "lx" when f[2] == "watering" && f.Length - 3 <= MaxPlants && f[3..].All(id => PlantId.IsMatch(id)):
+            case "lx" when parts.ContainsKey(f[2]) && f.Length - 3 <= MaxPlants && f[3..].All(id => PlantId.IsMatch(id)):
                 // The list is sent as JSON text inside the message, ASCII only (the room's rule): non-ASCII ids are \u escapes.
                 string d = JsonSerializer.Serialize(f[3..].Distinct(StringComparer.Ordinal).ToArray());
-                string part = JsonSerializer.Serialize(new { t = "lx", k = "watering", d }, Wire);
+                string part = JsonSerializer.Serialize(new { t = "lx", k = f[2], d }, Wire);
                 if (d.Length > PartBytes || part.Length > PartBytes + 80) return false;
                 command = new(part, Part: true);
                 break;
@@ -120,7 +123,8 @@ internal sealed class SharedRoom
     internal void Reset()
     {
         outgoing.Clear(); events.Clear(); doors.Clear(); typing.Clear(); things.Clear(); life = maxLife = -1; doorRevision++;
-        watering = null; partsLive = false;
+        foreach (var (name, _) in Parts) parts[name] = (null, parts[name].Revision);
+        partsLive = false;
         chatTokens = 3; refilled = Environment.TickCount64;
     }
 
@@ -155,9 +159,11 @@ internal sealed class SharedRoom
         }
         // #2650: `wat welcomes rev has [id …]` once the room's parts have come: a new `welcomes` is a new room state
         // (has 0: the room has no word yet, so the game tells it its own); a higher rev is somebody else's new word.
+        // #2652: `bed welcomes rev has [id …]` for the beds part in the same way.
         if (own.Length > 0 && partsLive)
-            rows.Add(string.Join('\t', ["wat", partsWelcomes.ToString(CultureInfo.InvariantCulture),
-                wateringRevision.ToString(CultureInfo.InvariantCulture), watering == null ? "0" : "1", .. watering ?? []]));
+            foreach (var (name, tag) in Parts)
+                rows.Add(string.Join('\t', [tag, partsWelcomes.ToString(CultureInfo.InvariantCulture),
+                    parts[name].Revision.ToString(CultureInfo.InvariantCulture), parts[name].Word == null ? "0" : "1", .. parts[name].Word ?? []]));
         return string.Join('\n', rows);
     }
 
@@ -167,25 +173,24 @@ internal sealed class SharedRoom
         if (!m.TryGetProperty("k", out var k) || k.ValueKind != JsonValueKind.String) return;
         if (k.GetString() == "a")
         {
-            watering = null;
-            if (m.TryGetProperty("p", out var parts) && parts.ValueKind == JsonValueKind.Array)
-                foreach (var row in parts.EnumerateArray())
+            var words = Parts.ToDictionary(p => p.Part, _ => (string[]?)null);
+            if (m.TryGetProperty("p", out var list) && list.ValueKind == JsonValueKind.Array)
+                foreach (var row in list.EnumerateArray())
                     if (row.ValueKind == JsonValueKind.Array && row.GetArrayLength() == 2 && row[0].ValueKind == JsonValueKind.String &&
-                        row[0].GetString() == "watering" && row[1].ValueKind == JsonValueKind.String)
-                        watering = Plants(row[1].GetString()!) ?? watering;
+                        words.ContainsKey(row[0].GetString()!) && row[1].ValueKind == JsonValueKind.String)
+                        words[row[0].GetString()!] = Plants(row[1].GetString()!) ?? words[row[0].GetString()!];
             partsLive = true;
             partsWelcomes++;
-            wateringRevision++;
+            foreach (var (name, word) in words) parts[name] = (word, parts[name].Revision + 1);
         }
-        else if (partsLive && k.GetString() == "watering" && m.TryGetProperty("d", out var d) && d.ValueKind == JsonValueKind.String &&
+        else if (partsLive && parts.ContainsKey(k.GetString()!) && m.TryGetProperty("d", out var d) && d.ValueKind == JsonValueKind.String &&
                  Plants(d.GetString()!) is { } ids)
         {
-            watering = ids;
-            wateringRevision++;
+            parts[k.GetString()!] = (ids, parts[k.GetString()!].Revision + 1);
         }
     }
 
-    // The part's JSON text: a list of plant ids (src/watering.js save); what is no id is dropped, as the web's load does.
+    // The part's JSON text: a list of ids (src/watering.js / src/bedcare.js save); what is no id is dropped, as the web's load does.
     static string[]? Plants(string d)
     {
         try

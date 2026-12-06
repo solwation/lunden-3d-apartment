@@ -96,6 +96,13 @@
     },
     {
       "target": "character",
+      "name": "BedCare",
+      "class": "/Game/Lunden/BedCare/BPC_LundenBedCare.BPC_LundenBedCare_C",
+      "owner": "#2652",
+      "what": "lying down rumples a bed's duvet and E makes it again (1.4 s), saved per profile and shared as the web's beds part (src/bedcare.js, build_bedcare.py)"
+    },
+    {
+      "target": "character",
       "name": "StepSurface",
       "class": "/Game/Lunden/Player/BPC_LundenStepSurface.BPC_LundenStepSurface_C",
       "owner": "#2300",

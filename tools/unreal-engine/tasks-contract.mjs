@@ -36,9 +36,13 @@ const SIGNALS = [{ task: 'makeBed', goal: 'rest', event: 'bedRumpled', line: "if
 { task: 'washDish', goal: 'wash', event: 'washed', line: "if (kind === 'washed' && (item || data.what)) this.completeGoal('washDish', 'wash');",
   unreal: 'BPC_LundenDishes: a scrub at the running kitchen tap makes a used or dirty thing clean' },
 { task: 'resetKitchen', goal: 'dishes', event: 'washed', line: "if ((kind === 'washed' && (item || data.what)) || (kind === 'dishwasher' && data.washed?.length)) {",
-  unreal: 'BPC_LundenDishes: a scrub at the running kitchen tap (the dishwasher is not ported yet)' }];
+  unreal: 'BPC_LundenDishes: a scrub at the running kitchen tap (the dishwasher is not ported yet)' },
+// #2652: src/bedcare.js makeBed's commit emits bedMade; BPC_LundenBedCare.Finish (build_bedcare.py) calls CompleteGoal
+{ task: 'makeBed', goal: 'bed', event: 'bedMade', line: "if (kind === 'bedMade') this.completeGoal('makeBed', 'bed');",
+  unreal: 'BPC_LundenBedCare.Finish: E on a rumpled bed makes it' }];
 for (const s of SIGNALS) if (!tasksJs.includes(s.line)) throw new Error(`src/tasks.js no longer completes ${s.task}.${s.goal} with: ${s.line}`);
 if (!read('src/bedcare.js').includes("if(spot.kind!=='lie')return;")) throw new Error('src/bedcare.js no longer rumples a bed only on a lie spot');
+if (!read('src/bedcare.js').includes("life.emit('bedMade',{id:u.id})")) throw new Error('src/bedcare.js makeBed no longer emits bedMade');
 const signals = SIGNALS.map(({ line, ...s }) => s);
 const ported = new Set(signals.map(s => `${s.task}.${s.goal}`));
 const waiting = tasks.flatMap(t => t.goals.filter(g => !ported.has(`${t.id}.${g.id}`)).map(g => `${t.id}.${g.id}`));

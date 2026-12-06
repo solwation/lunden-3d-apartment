@@ -1,0 +1,202 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": [
+  {
+   "check": "the character has the bed care",
+   "ok": true
+  },
+  {
+   "check": "six units, every duvet node made",
+   "ok": true,
+   "state": {
+    "rumpled": [],
+    "foreign": [],
+    "made": 0,
+    "shown": [],
+    "hidden": []
+   }
+  },
+  {
+   "check": "today's set fixed",
+   "ok": true
+  },
+  {
+   "check": "a rest in the double bed rumples it",
+   "ok": true,
+   "state": {
+    "rumpled": [
+     "f-bed-1-4.35-2.55-0-0:bed:0"
+    ],
+    "foreign": [],
+    "made": 0,
+    "shown": [
+     "f-bed-1-4.35-2.55-0-0:bed:0",
+     "f-bed-1-4.35-2.55-0-0:bed:0"
+    ],
+    "hidden": [
+     "f-bed-1-4.35-2.55-0-0:bed:0",
+     "f-bed-1-4.35-2.55-0-0:bed:0"
+    ]
+   }
+  },
+  {
+   "check": "and registers makeBed.rest",
+   "ok": true,
+   "goals": [
+    "makeBed.rest"
+   ],
+   "done": []
+  },
+  {
+   "check": "E starts making, no rest",
+   "ok": true,
+   "state": {
+    "rumpled": [
+     "f-bed-1-4.35-2.55-0-0:bed:0"
+    ],
+    "foreign": [],
+    "made": 0,
+    "shown": [
+     "f-bed-1-4.35-2.55-0-0:bed:0",
+     "f-bed-1-4.35-2.55-0-0:bed:0"
+    ],
+    "hidden": [
+     "f-bed-1-4.35-2.55-0-0:bed:0",
+     "f-bed-1-4.35-2.55-0-0:bed:0"
+    ]
+   }
+  },
+  {
+   "check": "the bed is made after BED_CARE.seconds",
+   "ok": true,
+   "state": {
+    "rumpled": [],
+    "foreign": [],
+    "made": 1,
+    "shown": [],
+    "hidden": []
+   }
+  },
+  {
+   "check": "bedMade: makeBed.bed completes makeBed",
+   "ok": true,
+   "goals": [
+    "makeBed.rest",
+    "makeBed.bed"
+   ],
+   "done": [
+    "makeBed"
+   ]
+  },
+  {
+   "check": "lying down again rumples it again",
+   "ok": true,
+   "state": {
+    "rumpled": [
+     "f-bed-1-4.35-2.55-0-0:bed:0"
+    ],
+    "foreign": [],
+    "made": 1,
+    "shown": [
+     "f-bed-1-4.35-2.55-0-0:bed:0",
+     "f-bed-1-4.35-2.55-0-0:bed:0"
+    ],
+    "hidden": [
+     "f-bed-1-4.35-2.55-0-0:bed:0",
+     "f-bed-1-4.35-2.55-0-0:bed:0"
+    ]
+   }
+  },
+  {
+   "check": "after a restart the double bed is still rumpled",
+   "ok": true,
+   "state": {
+    "rumpled": [
+     "f-bed-1-4.35-2.55-0-0:bed:0"
+    ],
+    "foreign": [],
+    "made": 0,
+    "shown": [
+     "f-bed-1-4.35-2.55-0-0:bed:0",
+     "f-bed-1-4.35-2.55-0-0:bed:0"
+    ],
+    "hidden": [
+     "f-bed-1-4.35-2.55-0-0:bed:0",
+     "f-bed-1-4.35-2.55-0-0:bed:0"
+    ]
+   }
+  },
+  {
+   "check": "the room's word replaces ours, keeps a foreign id, is not answered",
+   "ok": true,
+   "state": {
+    "rumpled": [
+     "f-daybed-1-0.66-11.078700000000001-0-0:bed:0"
+    ],
+    "foreign": [
+     "foreign:bed:0"
+    ],
+    "made": 0,
+    "shown": [
+     "f-daybed-1-0.66-11.078700000000001-0-0:bed:0"
+    ],
+    "hidden": [
+     "f-daybed-1-0.66-11.078700000000001-0-0:bed:0"
+    ]
+   },
+   "sent": []
+  },
+  {
+   "check": "a change of ours is told as the whole list",
+   "ok": true,
+   "sent": [
+    "shared\tlx\tbeds\tf-bunk-1-0.7-1.52-0-0:bed:0\tf-daybed-1-0.66-11.078700000000001-0-0:bed:0\tforeign:bed:0"
+   ],
+   "want": "shared\tlx\tbeds\tf-bunk-1-0.7-1.52-0-0:bed:0\tf-daybed-1-0.66-11.078700000000001-0-0:bed:0\tforeign:bed:0"
+  },
+  {
+   "check": "a room without a word is told ours",
+   "ok": true,
+   "sent": [
+    "shared\tlx\tbeds\tf-bunk-1-0.7-1.52-0-0:bed:0\tf-daybed-1-0.66-11.078700000000001-0-0:bed:0\tforeign:bed:0",
+    "shared\tlx\tbeds\tf-bunk-1-0.7-1.52-0-0:bed:0\tf-daybed-1-0.66-11.078700000000001-0-0:bed:0\tforeign:bed:0"
+   ]
+  }
+ ],
+ "camera": {
+  "eye": [
+   503.0,
+   75.0,
+   516.999997138977
+  ],
+  "at": [
+   397.3476135265748,
+   264.5536135265701,
+   395.3503285024146
+  ],
+  "fovH": 48.0,
+  "size": [
+   960,
+   600
+  ]
+ },
+ "final": {
+  "rumpled": [
+   "f-daybed-1-0.66-11.078700000000001-0-0:bed:0",
+   "f-bunk-1-0.7-1.52-0-0:bed:0"
+  ],
+  "foreign": [
+   "foreign:bed:0"
+  ],
+  "made": 0,
+  "shown": [
+   "f-bunk-1-0.7-1.52-0-0:bed:0",
+   "f-daybed-1-0.66-11.078700000000001-0-0:bed:0"
+  ],
+  "hidden": [
+   "f-bunk-1-0.7-1.52-0-0:bed:0",
+   "f-daybed-1-0.66-11.078700000000001-0-0:bed:0"
+  ]
+ },
+ "problems": []
+}

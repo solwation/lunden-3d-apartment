@@ -66,6 +66,7 @@ tools/unreal-engine/python/build_shared_things.py  BPC_LundenSharedThings (#2616
 tools/unreal-engine/export-stored-life.js         what the kitchen's storage holds on the web (#2615, #2814: src/stores.js + Life.restock): carry items with a `store`, and every store slot
 tools/unreal-engine/python/hand_stores.py         the hand's store slots (#2814): any free slot of any kitchen store, riding slots, saved slot poses
 tools/unreal-engine/python/build_dishes.py        BPC_LundenDishes (#2651): washing up by hand at the kitchen tap, saved cleanliness; dishes_hand.py hooks it into the hand; contract dishes-contract.mjs
+tools/unreal-engine/python/build_bedcare.py       BPC_LundenBedCare (#2652): rest rumples a bed, E makes it (makeBed.bed), saved and shared as `beds`; export-bedcare.js writes the rumpled duvets
 tools/unreal-engine/export-hand.js                the web's arm and hand (src/hand.js Hand) posed round each carry item's held pose, and its meshes (#2619; hand_arm.py builds them)
 tools/unreal-engine/export-world.mjs          export driver (Node + Playwright): serves the repo, runs tools/unreal-engine/export.html +
                                    tools/unreal-engine/export-scene.js (the real buildWorld), writes unreal/Lunden/Import/
@@ -1019,6 +1020,32 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   and the Statistik row. Checks: `tests/test_handwash.py` (PIE, normal E presses) and
   [the verification](../verification/2653/README.md). Build after `build_hand.py` and `build_stats.py`, then `build_hand.py`
   again (it picks up the hook) and `build_player.py`.
+- **`BPC_LundenBedCare`** (character, row `BedCare`, `build_bedcare.py`, #2342, #2652). The web's bed care
+  (`src/bedcare.js`): `export-bedcare.js` runs the web's own `BedCare` on the export's world and writes
+  `interaction.bedCare`: the six care units (the double bed, the daybed and the four bunk berths) with the web's ids
+  (`<movable id>:bed:<k>`), their names and berth, and per unit the exported duvet nodes, each rumpled by the web's own
+  `preview(1)` in Unreal world centimetres (corners welded, `BED_CARE.seconds`). The export refuses a duvet node that
+  holds more than its duvet or is shared by two units. The builder makes one `SM_LundenBedRumpled_<n>` per node (pivot
+  at the world origin) and maps every lie spot of `spawn.rest` to its unit (a bunk's berth by the spot's index, as
+  `rest.onBegin`). At BeginPlay `Restore()` waits for the nodes' actors and the profile, adds a hidden overlay
+  StaticMeshComponent (world identity, no collision) to each node's actor and reads the profile's rumpled units
+  (`KitchenValues` `l1007.bed.rumpled.<unit id>`, as the web keeps `x.beds` in the home record). `Apply()` hides a
+  rumpled unit's nodes and shows their overlays with the node's material of the moment. `Watch()` (0.1 s) rumples the
+  unit whose lie spot a rest begins on. `BPC_LundenRest.Use()` asks `TryMake(Index)` with the picked spot before lying
+  down: on a rumpled unit with an empty hand E starts the web's makeBed (1.4 s, further presses ignored), and
+  `Finish()` makes the unit, saves it, tells the room and calls `BPC_LundenTasks.CompleteGoal('makeBed', 'bed')` (the
+  web's `bedMade`). A made bed, or a full hand, lies down as before. The rumpled list is shared as the web's
+  `LifeParts` `beds` part: the launcher's `SharedRoom` writes `bed <welcomes> <rev> <has> [id …]` beside `wat` and sends
+  `shared\tlx\tbeds\t<ids>` as `{t:'lx', k:'beds', d}`, with the same rules as watering (the room's word replaces
+  ours at a welcome and is saved, ids without a Windows unit are kept). *Not ported (deviations):* the timed preview
+  (the duvet changes at the end of the 1.4 s, not gradually), the action's touch menu and its "Lägg ifrån dig det du
+  håller" / "Res dig först" texts (a full hand or a rest simply lies down or stands up), the `städa` cheat's bed
+  making, and the bunks' and daybed's linen choices on the overlay (it copies whatever material the node has). Build
+  after `build_tasks.py`, `build_hand.py`, `build_network_shared.py` and `build_save.py`, then `build_player.py` (the
+  `BedCare` row and the `TryMake` call in `BPC_LundenRest`). Checks: `build_bedcare.py --check`, `tests/test_bedcare.py`
+  (PIE: real E rest and making, overlays, the task goal, a restart, injected `bed` rows) and `dotnet test
+  unreal/Launcher.Tests --filter FullyQualifiedName~Bed` (wire unit test; a private local Worker with a web player from
+  `tests/watering-web-client.mjs ... beds`). [Verification](../verification/2652/README.md).
 - **`BPC_LundenRest`** (character, row `Rest`). E calls `Use()`. When the player is not resting, `PickSpot()` takes the
   spot whose aim point lies nearest the view ray: within `Reach` (`HOLD.reach`, 220 cm), within `PickRadius` of the ray
   and not behind the first thing a visibility trace hits. `BeginRest` then stops walking and collision and glides the
@@ -1472,11 +1499,13 @@ ports the day, the selection and the goal and reward rules for the active local 
   changed anything. The last goal finishes the task: it pays `first` the first time ever and `again` after that (by
   `Counts`, as `taskReward`), raises `Counts` and the statistics counter `tasks` (`BPC_LundenStats.Bump`, the medal
   Städhjälte), and when all three selected tasks are done it records the day's bonus once (`addTaskDayBonus`).
-- **Ported signal.** Every 0.2 s (*assumption*) `Watch()` looks at `BPC_LundenRest.Spot`: a rest that begins on a lie spot
+- **Ported signals.** Every 0.2 s (*assumption*) `Watch()` looks at `BPC_LundenRest.Spot`: a rest that begins on a lie spot
   of a bed (`furn_bed_`, `furn_bunk_`, `furn_daybed_`; the builder refuses a lie spot on any other piece) completes
-  `makeBed.rest`, as `src/bedcare.js` emits `bedRumpled`. Since #2651 a wash at the kitchen tap completes `washDish.wash`
-  and `resetKitchen.dishes` ([washing up](#washing-up-by-hand-2651)). All other goals wait for their flows: making the bed
-  (`bedMade`, #2342), the sandwich, the dishwasher, wiping, the rubbish, vacuuming, the hall and the grilled chicken.
+  `makeBed.rest`, as `src/bedcare.js` emits `bedRumpled`. Making a rumpled bed with E completes `makeBed.bed`
+  (`BPC_LundenBedCare.Finish`, #2652, the web's `bedMade`), so "Bädda efter vilan" is done with ordinary input alone.
+  Since #2651 a wash at the kitchen tap completes `washDish.wash` and `resetKitchen.dishes`
+  ([washing up](#washing-up-by-hand-2651)). All other goals wait for their flows: the sandwich, the dishwasher, wiping,
+  the rubbish, vacuuming, the hall and the grilled chicken.
   To add a task later, its ported flow calls `CompleteGoal` with the web's task and goal ids
   and moves its goal from `waiting` to `signals` in the contract.
 - **Window.** Meny → **Vardagsuppdrag** (`WBP_LundenTasks`) shows the panel's title and intro, "Dagens uppdrag · day"
