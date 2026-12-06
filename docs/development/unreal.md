@@ -1956,8 +1956,26 @@ moves, a direction triangle into one render target per lift whenever that change
 exported meshes take `M_LundenLiftDisplay` with that target. The plates (`darkPlate` 0.3) and the car lamp (0x2a2a28 /
 0xfffcf0) dim through their exported power-cut share on the unlit label master; the import stamp records each zone's
 shares below 1 (`labelPower`), so a changed share alone re-imports the zone. `test_lift_panels` presses a call button
-and renders `docs/verification/2597/views.json` (the web halves: `capture-web.cjs` there). Not ported: the sounds and the
-saved position (#2598, #2599).
+and renders `docs/verification/2597/views.json` (the web halves: `capture-web.cjs` there). Not ported: the saved
+position (#2599).
+
+**Lift sounds (#2598).** `lift_audio.py` bakes `src/audio.js`'s lift sounds into mono waves under
+`/Game/Lunden/Generated/Interaction/LiftAudio` (Effects class): `sfx.click`, `sfx.slide` at each exported `doorTime`, the
+arrival chime and the quiet passing tick of `sfx.liftChime` up and down (with the web's `out()` gains), and `sfx.liftHum`
+as two seamless loops, the sawtooth (the spec's normalised band-limited wave) through its 260 Hz low-pass, baked at the
+cruising 78 Hz, and the cable whirr. The one-shots use
+`ATT_LundenStorage` (inverse within 1.2 m), the loops `ATT_LundenLiftHum` (2 m, the hum's own panner). `BP_LundenLift`
+plays them as `src/liftpanel.js` sync()/pressed() does: the click at the pressed button, the slide at the stop's doorway
+(`DoorMin`/`DoorMax` centre, 1.1 m up) when the doors start to open or close (also in a power cut), the tick when the
+moving car's nearest stop changes to one that is not its goal and the chime on arrival (both under power, at the doorway
+at the car's height, up or down after the last direction). The hum and whirr are attached to the car 1 m up while it
+drives under power, faded in over 0.6 s and out over 0.5 s; each frame `HumHz` and `WhirrGain` approach move()'s
+targets (50 + 14 × 2|v| Hz, 0.008 + 0.006 × 2|v|) with its 0.3 s constant, as the hum's pitch (÷ 78) and the whirr's
+volume (÷ 0.02). Unlike the web, the hum's low-pass moves with the pitch: exact while cruising, and at 55 Hz (starting and
+stopping) within 0.7 dB on the first three harmonics, −3 dB on the fourth and −6 dB on the fifth. Each one-shot is logged in `Heard`/`HeardAt`/`HeardTime` (cleared past 200). `test_lift_audio`
+(silent live mixer, like `test_audio_render`) rides Hus L and A and checks the order and places of the sounds, the hum
+only while driving and a power cut; `tests/lift-audio-browser.cjs` renders the web's own functions offline and
+`tests/lift-audio-compare.py` compares them with the baked waves, the mixer takes and a model of the hum.
 
 **Level.** `/Game/Lunden/Generated/Interaction/Level_l1007_interaction` is a copy of the importer's `Level_l1007`
 where each door leaf and sash hangs on its interactable at the hinge/pivot with a blocking box (closed doors block

@@ -11,14 +11,23 @@ a pressed look for LIFT_PANEL.pressMs (both translucent unlit discs on the butto
 car), and the floor indicators in the car and at each landing, drawn by the lift into one render target per lift (the
 nearest stop's name and a direction arrow while moving; black in a power cut). The plates and the car lamp dim in a
 power cut through their exported power-cut share (export-scene.js labelPower, the unlit label master).
+
+#2598: the sounds of src/liftpanel.js sync()/pressed() and src/core.js Lift (lift_audio.py bakes them): a click at the
+pressed button, the doors' slide at the landing's doorway when they start to open or close, the quiet tick when the
+moving car passes a stop that is not its goal and the two-note chime when it arrives (both under power, at the doorway at
+the car's height, up or down after the last direction), and the drive's hum and whirr attached to the car while it
+drives under power, faded in over 0.6 s and out over 0.5 s, their pitch and level following the speed as move() does.
+Every one-shot is logged in Heard/HeardAt/HeardTime (the last 200) for test_lift_audio.
 """
 import hashlib
 from pathlib import Path
 
+import lift_audio
+
 PATH = "/Game/Lunden/Generated/Interaction/BP_LundenLift"
 EVENT = "OnInteractableChanged"
 FUNCTIONS = ("Rescue", "Stand", "Arrive", "Drive", "Doors", "Panels", "Buttons", "InDoorway", "Lights", "Press", "Pressing",
-             "Show", "StepLift")
+             "Show", "StepLift", "SoundDir", "SoundDoors", "SoundPass", "SoundArrive", "SoundHum", "SoundKeep")
 MPC = "/Game/Lunden/Lighting/MPC_LundenWeather.MPC_LundenWeather"
 WALL = 1.5      # cm, least half thickness of a blocking box (the car's panels are 3 cm)
 THIN, WIDE = 2.5, 8.0   # cm, least thickness and second dimension of a car node that blocks (not the handrail, lamp, mirror)
@@ -40,7 +49,10 @@ TEXT_SCALE = 5.0                    # *assumption*: the engine Roboto scaled to 
 ARROW_LINES = 12                    # the filled triangle as horizontal strokes
 LIFT_TO_PLATE = 0.3                 # cm, a button's pick point lies this far in front of its plate (liftpanel.js)
 DISC_SHADER = "float d = length(UV - 0.5) * 2; return Opacity * saturate((1 - d) * 25) * saturate((d - Inner) * 25);"
-SIGNATURE = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+SIGNATURE = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n") + lift_audio.SPEC.encode()).hexdigest()
+SOUNDS = ("ClickSound", "DoorSound", "ChimeUp", "ChimeDown", "TickUp", "TickDown", "HumSound", "WhirrSound")
+EAR = 110.0  # cm above the floor: liftpanel.js posAt() (the stop's floor + 1.1 m); the hum is 1 m up in the car (core.js)
+HEARD_MAX = 200
 
 
 def controller(door, listener):
@@ -66,14 +78,18 @@ def controller(door, listener):
               "ButtonIds": pp.array(pp.STRING), "ButtonStops": pp.array(pp.INT), "ButtonInCar": pp.array(pp.BOOL),
               "CarButtons": pp.INT, "At": pp.INT, "Target": pp.INT, "Height": pp.REAL,
               "Rings": pp.array(actor), "Presses": pp.array(actor), "Shows": pp.array(lib.get_object_reference_type(u.StaticMeshActor)),
-              "Floors": pp.array(pp.STRING), "PressTime": pp.REAL}
+              "Floors": pp.array(pp.STRING), "PressTime": pp.REAL, "DoorSpot": pp.VEC,
+              **{name: lib.get_object_reference_type(u.SoundBase) for name in SOUNDS}}
     state = {"V": pp.REAL, "DoorOpen": pp.REAL, "WaitLeft": pp.REAL, "Open": pp.BOOL, "Busy": pp.BOOL, "Powered": pp.BOOL,
              "WasPowered": pp.BOOL, "Dirty": pp.BOOL, "LitStop": pp.INT, "LitInCar": pp.BOOL, "Linked": pp.INT,
              "Distance": pp.REAL, "Heading": pp.REAL, "Below": pp.INT, "Want": pp.BOOL, "Index": pp.INT,
              "ShownHeight": pp.REAL, "ShownDoor": pp.REAL, "Rides": pp.INT,
              "Ordered": pp.BOOL, "Echo": pp.BOOL, "PressLeft": pp.REAL, "PressAt": pp.INT, "Near": pp.INT, "Arrow": pp.INT,
              "Shown": pp.INT, "Board": lib.get_object_reference_type(u.TextureRenderTarget2D),
-             "Display": lib.get_object_reference_type(u.MaterialInstanceDynamic)}
+             "Display": lib.get_object_reference_type(u.MaterialInstanceDynamic),
+             "PrevOpen": pp.BOOL, "PrevAt": pp.INT, "PrevNear": pp.INT, "Dir": pp.REAL, "HumHz": pp.REAL, "WhirrGain": pp.REAL,
+             "Hum": lib.get_object_reference_type(u.AudioComponent), "Whirr": lib.get_object_reference_type(u.AudioComponent),
+             "Heard": pp.array(pp.STRING), "HeardAt": pp.array(pp.VEC), "HeardTime": pp.array(pp.REAL)}
     pp.variables(bp, {**fields, **state})
     for name in fields:
         lib.set_blueprint_variable_instance_editable(bp, name, True)
@@ -257,6 +273,8 @@ def controller(door, listener):
     pp.link(idle, pp.inp(g.set("PressAt", p["Number"]), "execute"))
     g.set("PressLeft", g.get("PressTime"))
     g.run("Actor:SetActorHiddenInGame", target=g.item(g.get("Presses"), g.get("PressAt")), bNewHidden=False)
+    # #2598 pressed(): the click, at the button (its pressed-look disc lies on the plate)
+    play(g, "ClickSound", "click", g.pure("Actor:K2_GetActorLocation", target=g.item(g.get("Presses"), g.get("PressAt"))))
 
     g, p = pp.function(bp, "Pressing", [("Elapsed", pp.REAL)])
     g.branch(both(g, ge0(g, "PressAt"), g.op("Greater_DoubleDouble", A=g.get("PressLeft"), B=0)))
@@ -309,6 +327,8 @@ def controller(door, listener):
     after.run("KismetRenderingLibrary:EndDrawCanvasToRenderTarget", Context=context)
     g.fork(dark, 1200).run("KismetRenderingLibrary:ClearRenderTarget2D", TextureRenderTarget=g.get("Board"), ClearColor=BLACK)
 
+    sound_functions(bp, me)  # (#2598: before StepLift, which calls them)
+
     g, p = pp.function(bp, "StepLift", [("Elapsed", pp.REAL), ("Visitor", pp.BOOL), ("Mains", pp.BOOL)])
     g.set("Busy", p["Visitor"])
     g.set("Powered", p["Mains"])
@@ -325,6 +345,10 @@ def controller(door, listener):
     g.run(me + ":Lights")
     g.run(me + ":Pressing", Elapsed=p["Elapsed"])
     g.run(me + ":Show")
+    for name in ("SoundDir", "SoundPass", "SoundArrive", "SoundDoors"):  # (sync(): the chimes before the slide)
+        g.run(me + ":" + name)
+    g.run(me + ":SoundHum", Elapsed=p["Elapsed"])
+    g.run(me + ":SoundKeep")
     g.run(me + ":Buttons")
 
     # call(): a press on one of this lift's buttons
@@ -350,6 +374,8 @@ def controller(door, listener):
     g.set("ShownHeight", g.get("Height"))
     g.set("PressAt", -1)
     g.set("Shown", -9)
+    g.set("PrevAt", g.get("At"))
+    g.set("PrevNear", -1)
     # #2597: the lift's indicator picture (drawIndicator's canvas), shared by the car's and the landings' indicators
     g.set("Board", g.pure("KismetRenderingLibrary:CreateRenderTarget2D", Width=BOARD_W, Height=BOARD_H, Format="RTF_RGBA8_SRGB",
                           ClearColor=BOARD))
@@ -383,6 +409,114 @@ def controller(door, listener):
     if not assets.save_loaded_asset(bp, only_if_is_dirty=False):
         raise RuntimeError("Could not save " + PATH)
     return bp.generated_class()
+
+
+def play(g, sound, label, location):
+    """#2598: one positional one-shot (the storage attenuation and the Effects class come with the wave), logged."""
+    g.run("GameplayStatics:PlaySoundAtLocation", Sound=g.get(sound), Location=location)
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("Heard"), NewItem=label)
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("HeardAt"), NewItem=location)
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("HeardTime"), NewItem=g.pure("GameplayStatics:GetTimeSeconds"))
+
+
+def sound_functions(bp, me):
+    """#2598: src/liftpanel.js sync()'s sounds and core.js's hum, one small function per sound (run after Show, which
+    finds the nearest stop `Near`)."""
+    import player_parts as pp
+
+    def doorway(g, z):
+        """The landing's doorway in the plan, `z` cm high (liftpanel.js posAt: the panel's x, the shaft's front)."""
+        middle = g.node_of("KismetMathLibrary:BreakVector", InVec=g.get("DoorSpot"))
+        return g.op("MakeVector", X=pp.out(middle, "X"), Y=pp.out(middle, "Y"), Z=g.op("Add_DoubleDouble", A=z, B=EAR))
+
+    def stopped(g):
+        return g.op("GreaterEqual_IntInt", A=g.get("At"), B=0)
+
+    # if (lift.v) state.dir = Math.sign(lift.v)
+    g, _ = pp.function(bp, "SoundDir")
+    g.branch(g.op("NotEqual_DoubleDouble", A=g.get("V"), B=0))
+    g.set("Dir", g.op("SignOfFloat", A=g.get("V")))
+
+    # the doors start to open / close (also in a power cut): at the stop's doorway (at ?? nearest)
+    g, _ = pp.function(bp, "SoundDoors")
+    g.branch(g.op("NotEqual_BoolBool", A=g.get("Open"), B=g.get("PrevOpen")))
+    opening = g.op("BooleanAND", A=g.get("Open"), B=g.op("Less_DoubleDouble", A=g.get("DoorOpen"), B=1))
+    closing = g.op("BooleanAND", A=g.op("Not_PreBool", A=g.get("Open")), B=g.op("Greater_DoubleDouble", A=g.get("DoorOpen"), B=0))
+    moving = g.op("BooleanOR", A=opening, B=closing)
+    g.branch(moving)
+    stop = g.op("SelectInt", A=g.get("At"), B=g.get("Near"), bPickA=stopped(g))
+    play(g, "DoorSound", "door", doorway(g, g.item(g.get("Stops"), stop)))
+
+    # passing a floor: moving, the nearest stop changed and it is not the goal; the quiet tick
+    g, _ = pp.function(bp, "SoundPass")
+    g.branch(g.op("BooleanAND", A=g.get("Powered"), B=g.op("Less_IntInt", A=g.get("At"), B=0)))
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("PrevNear"), B=0))
+    g.branch(g.op("BooleanAND", A=g.op("NotEqual_IntInt", A=g.get("Near"), B=g.get("PrevNear")),
+                  B=g.op("NotEqual_IntInt", A=g.get("Near"), B=g.get("Target"))))
+    up = g.op("GreaterEqual_DoubleDouble", A=g.get("Dir"), B=0)
+    at = doorway(g, g.get("Height"))
+    down = g.branch(up)
+    play(g, "TickUp", "tick-up", at)
+    play(g.fork(down, 600), "TickDown", "tick-down", at)
+
+    # arrived: the two-note chime
+    g, _ = pp.function(bp, "SoundArrive")
+    g.branch(g.op("BooleanAND", A=g.get("Powered"), B=g.op("BooleanAND", A=stopped(g),
+                                                            B=g.op("Less_IntInt", A=g.get("PrevAt"), B=0))))
+    at = doorway(g, g.get("Height"))
+    down = g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("Dir"), B=0))
+    play(g, "ChimeUp", "chime-up", at)
+    play(g.fork(down, 600), "ChimeDown", "chime-down", at)
+
+    # the drive's hum while the car drives under power (core.js: liftHum on departure, stop() on arrival or mains off)
+    g, p = pp.function(bp, "SoundHum", [("Elapsed", pp.REAL)])
+    playing = lambda h: h.pure("KismetSystemLibrary:IsValid", Object=h.get("Hum"))
+    idle = g.branch(g.op("BooleanAND", A=g.get("Powered"), B=g.op("Less_IntInt", A=g.get("At"), B=0)))
+    started = g.branch(g.op("Not_PreBool", A=playing(g)))
+    for var, sound in (("Hum", "HumSound"), ("Whirr", "WhirrSound")):
+        voice = g.pure("GameplayStatics:SpawnSoundAttached", Sound=g.get(sound), AttachToComponent=g.pure("Actor:K2_GetRootComponent"),
+                       Location=f"(X=0.0,Y=0.0,Z={EAR - 10:.1f})", LocationType="KeepRelativeOffset",
+                       bStopWhenAttachedToDestroyed=True, bAutoDestroy=True)
+        g.set(var, voice)
+        g.run("AudioComponent:FadeIn", target=g.get(var), FadeInDuration=lift_audio.FADE_IN, FadeVolumeLevel=1.0,
+              StartTime=0.0, FadeCurve="Linear")
+    g.set("HumHz", lift_audio.HUM_HZ)
+    g.set("WhirrGain", lift_audio.WHIRR_GAIN)
+    # move(pos, speed): speed = 2 |v| (m/s); setTargetAtTime(target, now, 0.3) each frame
+    follow = g.g.add_set_member_variable_node("HumHz")
+    g.step(follow)
+    pp.link(started, pp.inp(follow, "execute"))
+    k = g.op("Subtract_DoubleDouble", A=1, B=g.op("Exp", A=g.op("Divide_DoubleDouble", A=g.op(
+        "Multiply_DoubleDouble", A=p["Elapsed"], B=-1), B=lift_audio.SMOOTH)))
+    speed = g.op("Multiply_DoubleDouble", A=g.op("Abs", A=g.get("V")), B=0.02)  # cm/s -> 2 x m/s
+    for var, base, slope in (("HumHz", 50, 14), ("WhirrGain", 0.008, 0.006)):
+        target = g.op("Add_DoubleDouble", A=base, B=g.op("Multiply_DoubleDouble", A=speed, B=slope))
+        value = g.op("Add_DoubleDouble", A=g.get(var), B=g.op("Multiply_DoubleDouble", A=k, B=g.op(
+            "Subtract_DoubleDouble", A=target, B=g.get(var))))
+        if var == "HumHz":
+            pp.feed(follow, var, value)
+        else:
+            g.set(var, value)
+    g.run("AudioComponent:SetPitchMultiplier", target=g.get("Hum"),
+          NewPitchMultiplier=g.op("Divide_DoubleDouble", A=g.get("HumHz"), B=lift_audio.HUM_BAKED_HZ))
+    g.run("AudioComponent:SetVolumeMultiplier", target=g.get("Whirr"),
+          NewVolumeMultiplier=g.op("Divide_DoubleDouble", A=g.get("WhirrGain"), B=lift_audio.WHIRR_GAIN))
+    g = g.fork(idle, 900)
+    g.branch(playing(g))
+    for var in ("Hum", "Whirr"):
+        g.run("AudioComponent:FadeOut", target=g.get(var), FadeOutDuration=lift_audio.FADE_OUT, FadeVolumeLevel=0.0,
+              FadeCurve="Linear")
+    for var in ("Hum", "Whirr"):
+        g.step(g.g.add_set_member_variable_node(var))  # cleared: the faded voices destroy themselves
+
+    # what the next frame compares with; the log keeps the last HEARD_MAX
+    g, _ = pp.function(bp, "SoundKeep")
+    g.set("PrevOpen", g.get("Open"))
+    g.set("PrevAt", g.get("At"))
+    g.set("PrevNear", g.get("Near"))
+    g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("Heard")), B=HEARD_MAX))
+    for var in ("Heard", "HeardAt", "HeardTime"):
+        g.run("KismetArrayLibrary:Array_Clear", TargetArray=g.get(var))
 
 
 def materials():
@@ -547,6 +681,13 @@ def spawn(actors, cls, row, buttons, by_id, box, movable, attach):
         "ButtonIds": [b["id"] for b in mine], "ButtonStops": [b["stop"] for b in mine],
         "ButtonInCar": [b["kind"] == "car" for b in mine], "CarButtons": sum(b["kind"] == "car" for b in mine),
         "At": row["start"], "Target": -1, "Height": start}
+    # #2598: the lift's sounds (lift_audio.py, baked once per editor run)
+    project = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+    waves = lift_audio.build(project, [row["doorTime"]])
+    lo, hi = row["doorway"]["min"]["unreal"], row["doorway"]["max"]["unreal"]
+    values.update({"DoorSpot": u.Vector((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, 0), "ClickSound": waves["Click"], "DoorSound": waves[("Door", row["doorTime"])], "ChimeUp": waves["ChimeUp"],
+                   "ChimeDown": waves["ChimeDown"], "TickUp": waves["TickUp"], "TickDown": waves["TickDown"],
+                   "HumSound": waves["Hum"], "WhirrSound": waves["Whirr"]})
     panel = row.get("panel")
     if panel:  # #2597: the rings, the pressed look and the indicators (the car's ride along with the car)
         made = materials()
