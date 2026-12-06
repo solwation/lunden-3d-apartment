@@ -18,8 +18,18 @@ Builds under /Game/Lunden/Tasks/:
                    Watch(): every 0.2 s, a rest that begins on a bed's lie spot (BPC_LundenRest.Spot) completes
                      makeBed.rest, as src/bedcare.js emits bedRumpled.
                    Describe(): the window's heading, bonus line and task list. Choose(Ids): today's set given from
-                     outside before any goal (a test; the hook for the shared room's set, #2646). ShiftDay(Days): moves
-                     the component's day (test only; 0 in play).
+                     outside before any goal (a test). ShiftDay(Days): moves the component's day (test only; 0 in play).
+                   #2646, the day's chores shared with the other players in the room (#1976: src/choresync.js,
+                     cloudflare/chores.js, main.js ghosts.onChores, TasksManager.completeGoal(task, goal, by)):
+                     Register(Task, Goal, Mine, Name, Tell) is completeGoal: CompleteGoal(Task, Goal) is our own hands
+                     (by null: told to the room), CompleteShared(Task, Goal, Mine, Name) the room's word (Mine: by true,
+                     the room remembers that it was ours; else by the helper's name). A goal of somebody else is kept in
+                     Shared; when the last goal falls into place we are paid only if one goal was our own, otherwise the
+                     task is done for nothing (Points 0, not counted, no day bonus: taskPaid). Key(): the helper key
+                     (lunden.helperKey), 16 random hex digits kept in the record. SyncShared() (0.2 s) reads the
+                     launcher's Shared rows from BPC_LundenSharedRoom: a new `ch <welcomes>` is a new connection, so
+                     Hello() says `hi` and re-sends today's own goals; each new `cg rev day task goal mine name` row of
+                     today goes to CompleteShared. SetManual/StepShared/SentShared: the PIE test feeds the rows itself.
   WBP_LundenTasks  the menu's "Vardagsuppdrag" window (ui-extensions.json row Tasks).
 Titles, goals, hints, rewards, the bonus, Active and the ported signals come from tools/unreal-engine/tasks-contract.json
 (src/tasks.js, src/config.js, index.html). The bed lie spots come from measurements.json spawn.rest.
@@ -35,6 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bestiary_store as store
 import player_parts as pp
 from build_drawings import ensure_asset, save
+from build_network_peers import split, string_eq
 
 ROOT = "/Game/Lunden/Tasks"
 SAVE = ROOT + "/SG_LundenTasks"
@@ -42,6 +53,8 @@ COMPONENT = ROOT + "/BPC_LundenTasks"
 WIDGET = ROOT + "/WBP_LundenTasks"
 STATS = "/Game/Lunden/Stats/BPC_LundenStats"
 REST = "/Game/Lunden/Player/BPC_LundenRest"
+ROOM = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"  # the launcher's Shared rows and SendShared (#2293)
+RC = pp.class_path(ROOM)
 ME = pp.class_path(COMPONENT) + ":"
 WME = pp.class_path(WIDGET) + ":"
 PREFIX = "LundenTasks-"
@@ -55,7 +68,10 @@ UMG = "/Script/UMG."
 STRINGS = pp.array(pp.STRING)
 COUNTS = pp.BP.get_map_type(pp.STRING, pp.INT)
 METHODS = ("Slot", "Today", "OpenSlot", "Store", "NewDay", "LoadTasks", "CountInStats", "CompleteGoal", "Describe",
-           "Watch", "Start", "Choose", "ShiftDay")
+           "Watch", "Start", "Choose", "ShiftDay", "Register", "CompleteShared", "NoteOther", "TellGoal", "Key", "Tell",
+           "SetManual", "Hello", "ReadRow", "StepShared", "OfflineShared", "SyncShared")
+SYNC_SECONDS = 0.2  # how often the launcher's Shared rows are read (bedcare and watering read them as often)
+HEX = "0123456789abcdef"  # src/choresync.js newHelperKey: 8 random bytes as 16 hex digits
 WATCH_SECONDS = 0.2  # how often the rest is looked at (assumption; a rest's entry glide takes REST.move = 0.45 s)
 BEDS = ("furn_bed_", "furn_bunk_", "furn_daybed_")  # src/bedcare.js: the movable pieces with bedCareCount
 INK = u.LinearColor(.05, .09, .12, 1)
@@ -114,8 +130,10 @@ def found(g, map_pin, key):
 
 def create_save():
     bp = new_blueprint(SAVE, u.SaveGame)
+    # (#2646: Shared, today's goals of other players, so a record from before keeps every goal its own, as the web leaves
+    # `own` out while every goal is ours; HelperKey, the room's key for this player, lunden.helperKey)
     pp.variables(bp, {"Day": pp.STRING, "Selected": STRINGS, "Goals": STRINGS, "Done": STRINGS, "Points": COUNTS,
-                      "Counts": COUNTS, "BonusDays": COUNTS, "BonusPoints": pp.INT})
+                      "Counts": COUNTS, "BonusDays": COUNTS, "BonusPoints": pp.INT, "Shared": STRINGS, "HelperKey": pp.STRING})
     pp.compiled(bp)
     save(bp)
     return bp.generated_class()
@@ -160,7 +178,7 @@ def component_functions(bp, save_class):
     g, p = pp.function(bp, "NewDay", [("Tasks", ref)])
     t = p["Tasks"]
     g.set("Day", g.pure(ME + "Today", result="Day"), sg, t)
-    for key in ("Goals", "Done"):
+    for key in ("Goals", "Done", "Shared"):
         g.run(A + "Array_Clear", TargetArray=field(g, key, t))
     g.run(MAP + "Map_Clear", TargetMap=field(g, "Points", t))
     g.run(A + "Array_Clear", TargetArray=g.get("Pool"))
@@ -194,20 +212,70 @@ def component_functions(bp, save_class):
                                         ComponentClass=pp.class_path(STATS)), STATS)
     g.run(pp.class_path(STATS) + ":Bump", stats, Key="tasks", Amount=1)
 
-    # TasksManager.completeGoal + triggerTaskComplete + awardTask + addTaskDayBonus
-    g, p = pp.function(bp, "CompleteGoal", [("Task", pp.STRING), ("Goal", pp.STRING)], [("Changed", pp.BOOL)])
-    key = cat(g, p["Task"], ".", p["Goal"])
-    g.branch(has(g, g.get("GoalKeys"), key))
-    local(g, "Record", ref)
-    lset(g, "Record", pp.out(g.node_of(ME + "LoadTasks"), "Tasks"))
-
     def tasks(chain):
         return lget(chain, "Record")
+
+    g, p = pp.function(bp, "Tell", [("Command", pp.STRING)], [("Sent", pp.BOOL)])
+    keep = g.fork(g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("SentShared")), B=63)), 300)
+    g.run(A + "Array_Clear", TargetArray=g.get("SentShared"))
+    join = g.at(g.g.add_branch_node())  # (both paths go on through one always-true branch)
+    pp.feed(join, "Condition", True)
+    pp.link(g.exec, pp.inp(join, "execute"))
+    pp.link(keep.exec, pp.inp(join, "execute"))
+    g = g.fork(pp.out(join, "then"), 0)
+    g.run(A + "Array_Add", TargetArray=g.get("SentShared"), NewItem=p["Command"])
+    real = g.branch(g.get("Manual"))
+    g.ret(Sent=True)
+    g = g.fork(real, 450)
+    g.branch(g.pure(SYS + "IsValid", Object=g.get("Room")))
+    g.ret(Sent=g.pure(RC + ":SendShared", g.get("Room"), result="Sent", Command=p["Command"]))
+
+    g, p = pp.function(bp, "SetManual", [("On", pp.BOOL)])
+    g.set("Manual", p["On"])
+
+    # lunden.helperKey: made once (16 random hex digits) and kept with the player's own record
+    g, _ = pp.function(bp, "Key", outputs=[("Key", pp.STRING)])
+    local(g, "Record", ref)
+    lset(g, "Record", pp.out(g.node_of(ME + "LoadTasks"), "Tasks"))
+    known = g.fork(g.branch(g.pure(S + "IsEmpty", InString=field(g, "HelperKey", tasks(g)))), 1000)
+    local(g, "Made", pp.STRING, "")
+    _, done = g.count(0, 15)
+    after = g.fork(done, 400)
+    lset(g, "Made", cat(g, lget(g, "Made"), g.pure(S + "GetSubstring", SourceString=HEX,
+                                                    StartIndex=g.op("RandomIntegerInRange", Min=0, Max=15), Length=1)))
+    g = after
+    g.set("HelperKey", lget(g, "Made"), sg, tasks(g))
+    g.run(ME + "Store", Tasks=tasks(g))
+    g.ret(Key=lget(g, "Made"))
+    known.ret(Key=field(known, "HelperKey", tasks(known)))
+
+    g, p = pp.function(bp, "NoteOther", [("Tasks", ref), ("Key", pp.STRING), ("Name", pp.STRING), ("Other", pp.BOOL)])
+    g.branch(p["Other"])
+    g.run(A + "Array_AddUnique", TargetArray=field(g, "Shared", p["Tasks"]), NewItem=p["Key"])
+    g.run(A + "Array_AddUnique", TargetArray=g.get("HelpedBy"), NewItem=p["Name"])
+
+    # tasks.onGoal (main.js): our goal is told to the room while connected; offline, the next welcome re-sends it
+    g, p = pp.function(bp, "TellGoal", [("Task", pp.STRING), ("Goal", pp.STRING), ("Send", pp.BOOL)])
+    g.branch(g.op("BooleanAND", A=p["Send"], B=g.get("Live")))
+    g.run(ME + "Tell", Command=cat(g, "shared\tch\tg\t", g.pure(ME + "Key", result="Key"), "\t", g.pure(ME + "Today", result="Day"),
+                                   "\t", p["Task"], "\t", p["Goal"]))
+
+    # TasksManager.completeGoal + triggerTaskComplete + awardTask + addTaskDayBonus
+    # (#2646: Mine false is another player's goal, by = name; Tell: our own new goal is told to the room, by = null)
+    g, p = pp.function(bp, "Register", [("Task", pp.STRING), ("Goal", pp.STRING), ("Mine", pp.BOOL), ("Name", pp.STRING),
+                                        ("Tell", pp.BOOL)], [("Changed", pp.BOOL)])
+    key = cat(g, p["Task"], ".", p["Goal"])
+    g.branch(has(g, g.get("GoalKeys"), key))
+    g.run(ME + "Key")  # (made and saved before the record below is read, so writing that record back keeps it)
+    local(g, "Record", ref)
+    lset(g, "Record", pp.out(g.node_of(ME + "LoadTasks"), "Tasks"))
 
     g.branch(has(g, field(g, "Selected", tasks(g)), p["Task"]))
     g.branch(g.op("Not_PreBool", A=has(g, field(g, "Done", tasks(g)), p["Task"])))
     g.branch(g.op("Not_PreBool", A=has(g, field(g, "Goals", tasks(g)), key)))
     g.run(A + "Array_Add", TargetArray=field(g, "Goals", tasks(g)), NewItem=key)
+    g.run(ME + "NoteOther", Tasks=tasks(g), Key=key, Name=p["Name"], Other=g.op("Not_PreBool", A=p["Mine"]))
+    g.run(ME + "TellGoal", Task=p["Task"], Goal=p["Goal"], Send=g.op("BooleanAND", A=p["Mine"], B=p["Tell"]))
     local(g, "Missing", pp.BOOL, "false")
     goal, index, done = g.loop(g.get("GoalKeys"))
     after = g.fork(done, 600)
@@ -219,6 +287,19 @@ def component_functions(bp, save_class):
     g.run(ME + "Store", Tasks=tasks(g))
     g.ret(Changed=True)
     g = finish
+    # (#1976: paid only when at least one goal was our own; done wholly by the others it is done, for nothing)
+    local(g, "Own", pp.BOOL, "false")
+    goal, index, done = g.loop(g.get("GoalKeys"))
+    after = g.fork(done, 1000)
+    g.branch(g.pure(S + "EqualEqual_StrStr", A=g.item(g.get("GoalTasks"), index), B=p["Task"]))
+    g.branch(g.op("Not_PreBool", A=has(g, field(g, "Shared", tasks(g)), goal)))
+    lset(g, "Own", True)
+    g = after
+    others = g.fork(g.branch(lget(g, "Own")), 1150)
+    others.run(A + "Array_Add", TargetArray=field(others, "Done", tasks(others)), NewItem=p["Task"])
+    others.run(MAP + "Map_Add", TargetMap=field(others, "Points", tasks(others)), Key=p["Task"], Value=0)
+    others.run(ME + "Store", Tasks=tasks(others))
+    others.ret(Changed=True)
     i = g.pure(A + "Array_Find", TargetArray=g.get("TaskIds"), ItemToFind=p["Task"])
     local(g, "Count", pp.INT, "0")
     lset(g, "Count", found(g, field(g, "Counts", tasks(g)), p["Task"]))
@@ -232,7 +313,9 @@ def component_functions(bp, save_class):
     local(g, "All", pp.BOOL, "true")
     picked, _, done = g.loop(field(g, "Selected", tasks(g)))
     after = g.fork(done, 1200)
-    g.branch(g.op("Not_PreBool", A=has(g, field(g, "Done", tasks(g)), picked)))
+    # (addTaskDayBonus: every selected task done and paid, taskPaid; one done by the others for nothing was not paid)
+    g.branch(g.op("BooleanOR", A=g.op("Not_PreBool", A=has(g, field(g, "Done", tasks(g)), picked)),
+                  B=g.op("LessEqual_IntInt", A=found(g, field(g, "Points", tasks(g)), picked), B=0)))
     lset(g, "All", False)
     g = after
     day = field(g, "Day", tasks(g))
@@ -245,6 +328,71 @@ def component_functions(bp, save_class):
     g.ret(Changed=True)
     paid.run(ME + "Store", Tasks=tasks(paid))
     paid.ret(Changed=True)
+
+    # CompleteGoal: a goal our own hands completed (completeGoal(task, goal), by null: told to the room)
+    g, p = pp.function(bp, "CompleteGoal", [("Task", pp.STRING), ("Goal", pp.STRING)], [("Changed", pp.BOOL)])
+    g.ret(Changed=g.pure(ME + "Register", result="Changed", Task=p["Task"], Goal=p["Goal"], Mine=True, Name="", Tell=True))
+
+    # CompleteShared: the room's word on a goal (main.js ghosts.onChores: by true when it was ours, else the helper's name)
+    g, p = pp.function(bp, "CompleteShared", [("Task", pp.STRING), ("Goal", pp.STRING), ("Mine", pp.BOOL), ("Name", pp.STRING)],
+                       [("Changed", pp.BOOL)])
+    g.ret(Changed=g.pure(ME + "Register", result="Changed", Task=p["Task"], Goal=p["Goal"], Mine=p["Mine"], Name=p["Name"], Tell=False))
+
+    # main.js ghosts.onChores on a welcome: who we are, then the goals our own hands completed today
+    g, _ = pp.function(bp, "Hello")
+    local(g, "Record", ref)
+    lset(g, "Record", pp.out(g.node_of(ME + "LoadTasks"), "Tasks"))
+    g.run(ME + "Tell", Command=cat(g, "shared\tch\thi\t", g.pure(ME + "Key", result="Key")))
+    goal, _, _ = g.loop(field(g, "Goals", tasks(g)))
+    g.branch(g.op("Not_PreBool", A=has(g, field(g, "Shared", tasks(g)), goal)))
+    g.run(ME + "Tell", Command=cat(g, "shared\tch\tg\t", g.pure(ME + "Key", result="Key"), "\t", field(g, "Day", tasks(g)), "\t",
+                                   g.pure(S + "Replace", SourceString=goal, From=".", To="\t")))
+
+    # One Shared row: `ch welcomes` (a new connection) or `cg rev day task goal mine name` (a goal the room told of)
+    g, p = pp.function(bp, "ReadRow", [("Fields", STRINGS)])
+    f = p["Fields"]
+    size = g.pure(A + "Array_Length", TargetArray=f)
+    goal_row = g.fork(g.branch(g.op("BooleanAND", A=string_eq(g, g.item(f, 0), "ch"), B=g.op("GreaterEqual_IntInt", A=size, B=2))), 700)
+    g.branch(g.pure(S + "NotEqual_StrStr", A=g.item(f, 1), B=g.get("RoomSeen")))
+    g.set("RoomSeen", g.item(f, 1))
+    g.set("SeenRev", 0)
+    g.set("TopRev", 0)
+    g.set("Live", True)
+    g.run(ME + "Hello")
+    g = goal_row
+    g.branch(g.op("BooleanAND", A=string_eq(g, g.item(f, 0), "cg"),
+                  B=g.op("BooleanAND", A=g.op("GreaterEqual_IntInt", A=size, B=7), B=g.get("Live"))))
+    rev = g.pure(S + "Conv_StringToInt", InString=g.item(f, 1))
+    g.branch(g.op("Greater_IntInt", A=rev, B=g.get("SeenRev")))
+    g.set("TopRev", g.op("Max", A=g.get("TopRev"), B=g.pure(S + "Conv_StringToInt", InString=g.item(f, 1))))
+    g.branch(g.pure(S + "EqualEqual_StrStr", A=g.item(f, 2), B=g.pure(ME + "Today", result="Day")))  # (r.d !== tasks.day: skipped)
+    g.run(ME + "CompleteShared", Task=g.item(f, 3), Goal=g.item(f, 4), Mine=string_eq(g, g.item(f, 5), "1"), Name=g.item(f, 6))
+
+    g, p = pp.function(bp, "StepShared", [("Packet", pp.STRING)])
+    g.set("TopRev", g.get("SeenRev"))
+    row, _, done = g.loop(split(g, p["Packet"], "\n"))
+    g.run(ME + "ReadRow", Fields=split(g, row, "\t"))
+    g = g.fork(done, 400)
+    g.set("SeenRev", g.op("Max", A=g.get("SeenRev"), B=g.get("TopRev")))
+
+    g, _ = pp.function(bp, "OfflineShared")
+    g.branch(g.pure(S + "NotEqual_StrStr", A=g.get("RoomSeen"), B=""))
+    g.set("RoomSeen", "")
+    g.set("Live", False)
+
+    g, _ = pp.function(bp, "SyncShared")
+    g.branch(g.op("Not_PreBool", A=g.get("Manual")))  # (the PIE test feeds StepShared itself)
+    known = g.branch(g.op("Not_PreBool", A=g.pure(SYS + "IsValid", Object=g.get("Room"))))
+    pc = g.cast(g.pure("ActorComponent:GetOwner"), ["CastToPlayerController"], u.PlayerController.static_class())
+    pawn = g.pure("Controller:K2_GetPawn", pc)
+    g.set("Room", pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=RC), ROOM))
+    after = g.named("Utilities|FlowControl|Sequence")
+    g.step(after, exec_out="then_0")
+    pp.link(known, pp.inp(after, "execute"))
+    g.branch(g.pure(SYS + "IsValid", Object=g.get("Room")))
+    offline = g.branch(g.get("Joined", RC, g.get("Room")))
+    g.run(ME + "StepShared", Packet=g.get("Previous", RC, g.get("Room")))
+    g.fork(offline, 600).run(ME + "OfflineShared")
 
     # TasksManager.renderUI: heading, bonus line and the cards (title · +points, Utfört, goals, the hint)
     g, _ = pp.function(bp, "Describe", outputs=[("Heading", pp.STRING), ("Bonus", pp.STRING), ("Body", pp.STRING)])
@@ -297,9 +445,12 @@ def component_functions(bp, save_class):
     pc = g.cast(g.pure("ActorComponent:GetOwner"), ["CastToPlayerController"], u.PlayerController.static_class())
     g.branch(g.pure("Controller:IsLocalController", pc))
     g.run(ME + "LoadTasks")  # today's selection is kept at once, as the web persists it before the home save
+    # (#2646: the helper key is made before any goal, so a record a goal writes back already carries it)
+    g.run(ME + "Key")
     g.run(SYS + "K2_SetTimer", FunctionName="Watch", Time=WATCH_SECONDS, bLooping=True)
+    g.run(SYS + "K2_SetTimer", FunctionName="SyncShared", Time=SYNC_SECONDS, bLooping=True)
 
-    # Today's set given from outside (a test; later the shared room, #2646): only before any goal of the day, only
+    # Today's set given from outside (a test): only before any goal of the day, only
     # known visible tasks, each once, at most Active.
     g, p = pp.function(bp, "Choose", [("Ids", STRINGS)], [("Chosen", pp.BOOL)])
     local(g, "Record", ref)
@@ -333,7 +484,10 @@ def build_component(save_class, contract, beds):
                       "TaskFirst": pp.array(pp.INT), "TaskAgain": pp.array(pp.INT), "GoalKeys": STRINGS,
                       "GoalTasks": STRINGS, "GoalLabels": STRINGS, "Active": pp.INT, "DayBonus": pp.INT,
                       "RestTask": pp.STRING, "RestGoal": pp.STRING, "BedItems": STRINGS, "Pool": STRINGS,
-                      "DayOffset": pp.INT, "LastSpot": pp.INT})
+                      "DayOffset": pp.INT, "LastSpot": pp.INT,
+                      "Room": pp.BP.get_object_reference_type(u.load_class(None, RC)), "RoomSeen": pp.STRING,
+                      "SeenRev": pp.INT, "TopRev": pp.INT, "Live": pp.BOOL, "Manual": pp.BOOL, "SentShared": STRINGS,
+                      "HelpedBy": STRINGS})
     component_functions(bp, save_class)
     pp.compiled(bp)
     tasks = contract["tasks"]
@@ -473,7 +627,7 @@ def main(argv):
     elif "--check" in argv:
         raise RuntimeError(f"Rebuild the tasks (stored {stored[:16]}, want {stamp[:16]})")
     else:
-        for p in (STATS, REST):
+        for p in (STATS, REST, ROOM):
             if not pp.ASSETS.does_asset_exist(p):
                 raise RuntimeError("Missing tasks dependency " + p)
         save_class = create_save()

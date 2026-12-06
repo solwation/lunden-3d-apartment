@@ -1483,7 +1483,8 @@ The web's daily tasks (`src/tasks.js` `TasksManager`, the note in the cup cabine
 day, selection, goals, receipts and bonus in `lunden.stats` (`src/stats.js` `awardTask`, `keepTaskDay`). `build_tasks.py`
 ports the day, the selection and the goal and reward rules for the active local player. It owns `/Game/Lunden/Tasks/`,
 `tools/unreal-engine/tasks-contract.mjs` and its JSON, `tests/test_tasks.py`, `tests/tasks-web.cjs` and the `Tasks` rows of
-`player-extensions.json` and `ui-extensions.json`.
+`player-extensions.json` and `ui-extensions.json`; since #2646 also `tests/test_chores.py`, `tests/test_chores_live.py`,
+`tests/chores-web-client.mjs` and the chore rows of the launcher's `SharedRoom` (`SharedChoresTests`).
 
 - **Contract.** `node tools/unreal-engine/tasks-contract.mjs` writes `tasks-contract.json`: the seven task definitions
   (title, hidden, goals, hint), `SCORE.tasks` first / repeat rewards, `SCORE.taskDayBonus`, `TASK_POOL.active`, the panel's
@@ -1518,9 +1519,31 @@ ports the day, the selection and the goal and reward rules for the active local 
   (no På/Av toggle). No emoji or ☐/☑ glyphs (the UI font has none), no paper badge or chime when a task is done, no score
   (the Windows game has none yet; `Points` and `BonusPoints` are kept for it), no statistics row "Vardagsuppdrag klara"
   in Statistik. The game's day rolls over at the next `LoadTasks` (the window, a goal or a restart), not at midnight
-  while it stands still. Shared tasks with other players (#1976) are #2646; `CompleteGoal` (a goal from another player)
-  and `Choose(Ids)` (today's set from outside, accepted only before the day's first goal; the test uses it to fix the
-  set the web would pick at random) are the hooks for them.
+  while it stands still. `Choose(Ids)` (today's set from outside, accepted only before the day's first goal) lets the
+  tests fix the set the web would pick at random.
+- **Shared with the other players (#2646).** The web's #1976 (`src/choresync.js`, room `cloudflare/chores.js`, main.js
+  `ghosts.onChores`, `TasksManager.completeGoal(task, goal, by)`; [storage](storage.md#shared-chores-everybody-who-helped-is-paid-1976)).
+  `Register(Task, Goal, Mine, Name, Tell)` is `completeGoal`: `CompleteGoal` is our own hands (by null) and tells the room
+  `shared\tch\tg\t<key>\t<day>\t<task>\t<goal>` while connected; `CompleteShared(Task, Goal, Mine, Name)` is the room's
+  word (by true or the helper's name). Another player's goal counts for our same task (if it is selected today and not
+  done) and is kept in the record's `Shared`; when the last goal falls into place we are paid only if one goal was our
+  own, otherwise the task is done for nothing (`Points` 0, not counted, no statistics, and that day's bonus is not paid,
+  as `taskPaid` blocks `addTaskDayBonus`). A goal is never paid twice. The helper key (`lunden.helperKey`) is 16 random
+  hex digits made once in the record (`HelperKey`, per profile), so a Windows player is one identity across restarts.
+  The launcher's `SharedRoom` sends `{t:'ch', k:'hi'|'g', …}` (goals at least 250 ms apart: the room drops one within
+  0.8 × `CHORE_SYNC.every`) and writes `ch <welcomes>` and one `cg <rev> <day> <task> <goal> <mine> <name>` row per goal
+  the room told of since the welcome (its `L` list after our `hi`, then each `g`; a goal is noted once, at most 600).
+  `SyncShared` (0.2 s) reads them from `BPC_LundenSharedRoom`: a new `ch` value (or the first after a restart) is a new
+  connection, so `Hello` says `hi` and re-sends today's own goals, as the web's welcome does; each new `cg` row of today
+  goes to `CompleteShared`, rows of another day are skipped. Offline nothing is sent: the next welcome re-sends.
+  The room keeps the helpers in memory only, as on the web. *Not ported:* the badges "<namn> hjälpte till med ett
+  uppdrag" and "… blev klart av de andra – inga poäng den här gången" (the Windows game has no badge line yet); a task
+  done by others shows "+0 · Utfört" in the window, as the web's card does.
+  Checks: `dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~Chore` (wire unit test; a local Worker with a web
+  player from `tests/chores-web-client.mjs`, which runs the web's own `choresync.js`, `completeGoal` and `onChores` read
+  from their source), `tests/test_chores.py` (PIE: injected rows, a real rest and E) and the opt-in live test
+  `WindowsGameAndWebShareTheChoresLive` (`LUNDEN_TEST_UE_EDITOR` + `LUNDEN_TEST_CHORES_LIVE=1`: the real game in PIE,
+  `tests/test_chores_live.py`, and the web player in one local Worker). [Verification](../verification/2646/README.md).
 
 ```text
 node tools/unreal-engine/tasks-contract.mjs [--check]
@@ -1529,6 +1552,9 @@ then build_player.py and build_ui.py (twice), which add the Tasks rows
 copy tools\unreal-engine\tests\test_tasks.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_tasks -WithRhi
 tools/browsertest.sh node tools/unreal-engine/tests/tasks-web.cjs http://localhost:PORT OUT   (the web half)
+copy tools\unreal-engine\tests\test_chores.py unreal\Lunden\Content\Python\   (#2646, untracked copy, delete afterwards)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_chores -WithRhi
+dotnet test unreal/Launcher.Tests --filter FullyQualifiedName~Chore   (+ LUNDEN_TEST_UE_EDITOR, LUNDEN_TEST_CHORES_LIVE=1: live)
 ```
 
 ## Washing up by hand (#2651)

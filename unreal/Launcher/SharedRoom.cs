@@ -10,7 +10,7 @@ namespace Lunden.Launcher;
 // The game writes through its existing numbered string-table files. Only the listed commands can leave it.
 internal sealed class SharedRoom
 {
-    internal sealed record Command(string Json, string? LocalChat = null, bool Thing = false, bool Part = false);
+    internal sealed record Command(string Json, string? LocalChat = null, bool Thing = false, bool Part = false, bool Chore = false);
     readonly Queue<Command> outgoing = new();
     readonly Queue<(long At, string Row)> events = new();
     readonly Dictionary<string, (string Name, long Until)> typing = new();
@@ -34,6 +34,17 @@ internal sealed class SharedRoom
     long partsWelcomes;
     static readonly Regex PlantId = new(@"^[^\u0000-\u001f\u007f\t]{1,120}$", RegexOptions.CultureInvariant);
     const int MaxPlants = 200, PartBytes = 3000; // LIFE_SYNC.part; the room takes a part message up to part + 80 characters
+    // #2646: src/choresync.js, the day's chores shared between the players (#1976). The room's goals heard since the welcome
+    // (its `L` list after our `hi`, then each `g`), keyed `day|chore|goal`: Mine when the room says the goal was ours, the
+    // first helper's name otherwise, and a revision that rises on each change. CHORE_SYNC: 3 days x 200 goals; the web's
+    // client reads at most 600 rows of a list.
+    internal sealed record Chore(bool Mine, string Name, long Rev);
+    readonly Dictionary<string, Chore> chores = new(StringComparer.Ordinal);
+    long choreRevision;
+    const int MaxChores = 600, ChoreName = 24; // CHORE_SYNC.name
+    static readonly Regex ChoreDay = new(@"^\d{4}-\d{2}-\d{2}$", RegexOptions.CultureInvariant),
+        ChoreId = new(@"^[a-zA-Z][a-zA-Z0-9]{0,31}$", RegexOptions.CultureInvariant),
+        HelperKey = new(@"^[0-9a-f]{16,32}$", RegexOptions.CultureInvariant);
     static readonly JsonSerializerOptions Wire = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static readonly Regex Invisible = new(@"[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2028\u2029\u2060-\u206f\ufeff\ufff9-\ufffb]|\s+", RegexOptions.CultureInvariant);
     // Whole words as in src/chatfilter.js. The room independently filters every received line.
@@ -97,6 +108,12 @@ internal sealed class SharedRoom
                 if (d.Length > PartBytes || part.Length > PartBytes + 80) return false;
                 command = new(part, Part: true);
                 break;
+            // #2646: src/choresync.js cleanChore: `hi` (who we are, after the welcome) and `g` (we completed goal g of chore i
+            // on our day d). The helper key is the game's, kept with the player's own tasks record.
+            case "ch" when f.Length == 4 && f[2] == "hi" && HelperKey.IsMatch(f[3]):
+                command = new(JsonSerializer.Serialize(new { t = "ch", k = "hi", u = f[3] })); break;
+            case "ch" when f.Length == 7 && f[2] == "g" && HelperKey.IsMatch(f[3]) && ChoreDay.IsMatch(f[4]) && ChoreId.IsMatch(f[5]) && ChoreId.IsMatch(f[6]):
+                command = new(JsonSerializer.Serialize(new { t = "ch", k = "g", u = f[3], d = f[4], i = f[5], g = f[6] }), Chore: true); break;
             default: return false;
         }
         outgoing.Enqueue(command);
@@ -110,13 +127,18 @@ internal sealed class SharedRoom
     // The room drops a part message within 0.6 x LIFE_SYNC.partEvery of the connection's last one (cloudflare/life.js part).
     const long PartGapMs = 600;
     long partSent = long.MinValue / 2;
+    // The room drops a connection's chore goal within 0.8 x CHORE_SYNC.every of its last one (cloudflare/chores.js).
+    const long ChoreGapMs = 250;
+    long choreSent = long.MinValue / 2;
     internal Command? Next()
     {
         if (!outgoing.TryPeek(out var command) || command.Thing && Environment.TickCount64 - thingSent < ThingGapMs
-            || command.Part && Environment.TickCount64 - partSent < PartGapMs) return null;
+            || command.Part && Environment.TickCount64 - partSent < PartGapMs
+            || command.Chore && Environment.TickCount64 - choreSent < ChoreGapMs) return null;
         outgoing.Dequeue();
         if (command.Thing) thingSent = Environment.TickCount64;
         if (command.Part) partSent = Environment.TickCount64;
+        if (command.Chore) choreSent = Environment.TickCount64;
         return command;
     }
 
@@ -125,6 +147,7 @@ internal sealed class SharedRoom
         outgoing.Clear(); events.Clear(); doors.Clear(); typing.Clear(); things.Clear(); life = maxLife = -1; doorRevision++;
         foreach (var (name, _) in Parts) parts[name] = (null, parts[name].Revision);
         partsLive = false;
+        chores.Clear();
         chatTokens = 3; refilled = Environment.TickCount64;
     }
 
@@ -164,7 +187,48 @@ internal sealed class SharedRoom
             foreach (var (name, tag) in Parts)
                 rows.Add(string.Join('\t', [tag, partsWelcomes.ToString(CultureInfo.InvariantCulture),
                     parts[name].Revision.ToString(CultureInfo.InvariantCulture), parts[name].Word == null ? "0" : "1", .. parts[name].Word ?? []]));
+        // #2646: `ch welcomes` (a new value: a new connection, so the game says who it is and re-sends today's own goals) and
+        // one `cg rev day chore goal mine name` row per goal the room told of since that welcome.
+        if (own.Length > 0)
+        {
+            rows.Add($"ch\t{welcomes}");
+            foreach (var (key, c) in chores)
+                rows.Add(string.Join('\t', ["cg", c.Rev.ToString(CultureInfo.InvariantCulture), .. key.Split('|'), c.Mine ? "1" : "0",
+                    PresencePacket.EncodeName(c.Name)]));
+        }
         return string.Join('\n', rows);
+    }
+
+    // src/choresync.js cleanGoal and main.js ghosts.onChores: the room's list after our `hi`, or another player's goal.
+    void ReceiveChore(JsonElement m)
+    {
+        if (!m.TryGetProperty("k", out var k) || k.ValueKind != JsonValueKind.String) return;
+        static string Text(JsonElement v) => v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
+        void Note(JsonElement d, JsonElement i, JsonElement g, bool mine, JsonElement name)
+        {
+            string day = Text(d), chore = Text(i), goal = Text(g);
+            if (!ChoreDay.IsMatch(day) || !ChoreId.IsMatch(chore) || !ChoreId.IsMatch(goal)) return;
+            string who = new string(Text(name).Where(c => !char.IsControl(c)).Take(ChoreName).ToArray());
+            string key = $"{day}|{chore}|{goal}";
+            if (chores.TryGetValue(key, out var known))
+            {
+                if (known.Mine || !mine) return; // (already told: a goal is noted once; only "it was ours" adds anything)
+                chores[key] = new(true, "", ++choreRevision);
+                return;
+            }
+            if (chores.Count >= MaxChores) return;
+            chores[key] = new(mine, mine ? "" : who, ++choreRevision);
+        }
+        if (k.GetString() == "L" && m.TryGetProperty("rows", out var rows) && rows.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var r in rows.EnumerateArray().Take(MaxChores))
+                if (r.ValueKind == JsonValueKind.Array && r.GetArrayLength() >= 3)
+                    Note(r[0], r[1], r[2], r.GetArrayLength() >= 4 && r[3].ValueKind == JsonValueKind.Number && r[3].TryGetInt32(out int mine) && mine == 1,
+                        r.GetArrayLength() >= 5 ? r[4] : default);
+        }
+        else if (k.GetString() == "g")
+            Note(m.TryGetProperty("d", out var d) ? d : default, m.TryGetProperty("i", out var i) ? i : default,
+                m.TryGetProperty("g", out var g) ? g : default, false, m.TryGetProperty("n", out var n) ? n : default);
     }
 
     // src/lifeshare.js LifeParts.receive: `lx a` lists what the room has after the welcome; `lx <part>` is another's word.
@@ -232,6 +296,9 @@ internal sealed class SharedRoom
                 break;
             case "lx":
                 ReceivePart(m);
+                break;
+            case "ch":
+                ReceiveChore(m);
                 break;
             case "dr" when Door(id) && Number(m, "o") is 0 or 1:
                 if (Number(m, "o") == 1) doors.Add(id); else doors.Remove(id);

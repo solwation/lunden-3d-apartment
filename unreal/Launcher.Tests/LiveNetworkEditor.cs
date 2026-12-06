@@ -13,7 +13,8 @@ internal sealed class LiveNetworkEditor : IDisposable
     readonly string staged;
     readonly bool ownsScript;
 
-    internal LiveNetworkEditor(string executable, string root, string userDir, PlayerBridge bridge)
+    // #2646: `script` stages another live PIE leg (test_chores_live: the shared chores in L_Lunden).
+    internal LiveNetworkEditor(string executable, string root, string userDir, PlayerBridge bridge, string script = "test_network_live")
     {
         if (!OperatingSystem.IsWindows() || Path.GetFileName(executable) != "UnrealEditor-Cmd.exe" || !File.Exists(executable))
             throw new ArgumentException("LUNDEN_TEST_UE_EDITOR must be the installed Windows UnrealEditor-Cmd.exe.");
@@ -21,18 +22,18 @@ internal sealed class LiveNetworkEditor : IDisposable
         if (capture != null && (!Path.IsPathFullyQualified(capture) || !Path.GetExtension(capture).Equals(".png", StringComparison.OrdinalIgnoreCase) || File.Exists(capture)))
             throw new ArgumentException("Choose a fresh absolute PNG path for the live capture.");
         string project = Path.Combine(root, "unreal", "Lunden");
-        staged = Path.Combine(project, "Content", "Python", "test_network_live.py");
-        string source = Path.Combine(root, "tools", "unreal-engine", "tests", "test_network_live.py");
+        staged = Path.Combine(project, "Content", "Python", script + ".py");
+        string source = Path.Combine(root, "tools", "unreal-engine", "tests", script + ".py");
         if (File.Exists(staged)) {
             if (!File.ReadAllBytes(source).SequenceEqual(File.ReadAllBytes(staged)))
-                throw new IOException("A different test_network_live.py is already staged in the checkout.");
+                throw new IOException($"A different {script}.py is already staged in the checkout.");
         } else {
             File.Copy(source, staged);
             ownsScript = true;
         }
         try {
             report = Path.Combine(userDir, "Automation");
-            log = Path.Combine(userDir, "network-live.log");
+            log = Path.Combine(userDir, script + ".log");
             Directory.CreateDirectory(report);
             var info = new ProcessStartInfo(executable) {
                 UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = root
@@ -40,7 +41,7 @@ internal sealed class LiveNetworkEditor : IDisposable
             info.Environment["LUNDEN_NETWORK_LIVE_DIR"] = bridge.DirectoryPath;
             foreach (string arg in new[] {
                 Path.Combine(project,"Lunden.uproject"), "-EnablePlugins=PythonAutomationTest",
-                "-ExecCmds=Automation RunTests Editor.Python.Lunden.test_network_live; Quit", "-TestExit=Automation Test Queue Empty",
+                "-ExecCmds=Automation RunTests Editor.Python.Lunden." + script + "; Quit", "-TestExit=Automation Test Queue Empty",
                 "-ReportExportPath="+report, "-abslog="+log, "-UserDir="+userDir,
                 "-unattended", capture == null ? "-nullrhi" : "-RenderOffScreen", "-nosplash", "-nosound", "-nop4", bridge.GameArgument
             }) info.ArgumentList.Add(arg);

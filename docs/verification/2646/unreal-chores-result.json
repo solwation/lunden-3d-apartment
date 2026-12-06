@@ -1,0 +1,353 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": [
+  {
+   "check": "the helper key: 16 hex digits in the record",
+   "ok": true,
+   "key": "9a386563f7367566"
+  },
+  {
+   "check": "a welcome says hi with the key, no goals yet",
+   "ok": true,
+   "sent": [
+    "shared\tch\thi\t9a386563f7367566"
+   ]
+  },
+  {
+   "check": "a real rest registers makeBed.rest as our own",
+   "ok": true,
+   "record": {
+    "day": "2026-12-07",
+    "goals": [
+     "makeBed.rest"
+    ],
+    "done": [],
+    "shared": [],
+    "points": {},
+    "counts": {},
+    "bonusDays": {},
+    "key": "9a386563f7367566"
+   }
+  },
+  {
+   "check": "and tells the room",
+   "ok": true,
+   "sent": [
+    "shared\tch\thi\t9a386563f7367566",
+    "shared\tch\tg\t9a386563f7367566\t2026-12-07\tmakeBed\trest"
+   ]
+  },
+  {
+   "check": "Åsa's bed finishes Bädda efter vilan, paid once for our rest",
+   "ok": true,
+   "record": {
+    "day": "2026-12-07",
+    "goals": [
+     "makeBed.bed",
+     "makeBed.rest"
+    ],
+    "done": [
+     "makeBed"
+    ],
+    "shared": [
+     "makeBed.bed"
+    ],
+    "points": {
+     "makeBed": 15
+    },
+    "counts": {
+     "makeBed": 1
+    },
+    "bonusDays": {},
+    "key": "9a386563f7367566"
+   }
+  },
+  {
+   "check": "counted once in the statistics",
+   "ok": true,
+   "stats": 1,
+   "base": 0
+  },
+  {
+   "check": "Åsa is noted as a helper",
+   "ok": true
+  },
+  {
+   "check": "CompleteShared of a done goal is refused",
+   "ok": true
+  },
+  {
+   "check": "repeated rows and a real E on the rumpled bed pay nothing more",
+   "ok": true,
+   "record": {
+    "day": "2026-12-07",
+    "goals": [
+     "makeBed.bed",
+     "makeBed.rest"
+    ],
+    "done": [
+     "makeBed"
+    ],
+    "shared": [
+     "makeBed.bed"
+    ],
+    "points": {
+     "makeBed": 15
+    },
+    "counts": {
+     "makeBed": 1
+    },
+    "bonusDays": {},
+    "key": "9a386563f7367566"
+   }
+  },
+  {
+   "check": "and tell the room nothing",
+   "ok": true,
+   "sent": []
+  },
+  {
+   "check": "a reconnect says hi and re-sends our rest, not Åsa's bed",
+   "ok": true,
+   "sent": [
+    "shared\tch\thi\t9a386563f7367566",
+    "shared\tch\tg\t9a386563f7367566\t2026-12-07\tmakeBed\trest"
+   ]
+  },
+  {
+   "check": "the room's list after the reconnect changes nothing",
+   "ok": true,
+   "record": {
+    "day": "2026-12-07",
+    "goals": [
+     "makeBed.bed",
+     "makeBed.rest"
+    ],
+    "done": [
+     "makeBed"
+    ],
+    "shared": [
+     "makeBed.bed"
+    ],
+    "points": {
+     "makeBed": 15
+    },
+    "counts": {
+     "makeBed": 1
+    },
+    "bonusDays": {},
+    "key": "9a386563f7367566"
+   }
+  },
+  {
+   "check": "washDish done by Bo alone: done, 0 points, not counted",
+   "ok": true,
+   "record": {
+    "day": "2026-12-07",
+    "goals": [
+     "makeBed.bed",
+     "makeBed.rest",
+     "washDish.wash"
+    ],
+    "done": [
+     "makeBed",
+     "washDish"
+    ],
+    "shared": [
+     "makeBed.bed",
+     "washDish.wash"
+    ],
+    "points": {
+     "makeBed": 15,
+     "washDish": 0
+    },
+    "counts": {
+     "makeBed": 1
+    },
+    "bonusDays": {},
+    "key": "9a386563f7367566"
+   }
+  },
+  {
+   "check": "the third task of our own is paid, but the day's bonus is not (washDish unpaid)",
+   "ok": true,
+   "record": {
+    "day": "2026-12-07",
+    "goals": [
+     "makeBed.bed",
+     "makeBed.rest",
+     "snackClean.crumbs",
+     "washDish.wash"
+    ],
+    "done": [
+     "makeBed",
+     "snackClean",
+     "washDish"
+    ],
+    "shared": [
+     "makeBed.bed",
+     "washDish.wash"
+    ],
+    "points": {
+     "makeBed": 15,
+     "washDish": 0,
+     "snackClean": 10
+    },
+    "counts": {
+     "makeBed": 1,
+     "snackClean": 1
+    },
+    "bonusDays": {},
+    "key": "9a386563f7367566"
+   }
+  },
+  {
+   "check": "after a restart: the same helper key and record",
+   "ok": true,
+   "before": {
+    "day": "2026-12-07",
+    "goals": [
+     "makeBed.bed",
+     "makeBed.rest",
+     "snackClean.crumbs",
+     "washDish.wash"
+    ],
+    "done": [
+     "makeBed",
+     "snackClean",
+     "washDish"
+    ],
+    "shared": [
+     "makeBed.bed",
+     "washDish.wash"
+    ],
+    "points": {
+     "makeBed": 15,
+     "washDish": 0,
+     "snackClean": 10
+    },
+    "counts": {
+     "makeBed": 1,
+     "snackClean": 1
+    },
+    "bonusDays": {},
+    "key": "9a386563f7367566"
+   },
+   "after": {
+    "day": "2026-12-07",
+    "goals": [
+     "makeBed.bed",
+     "makeBed.rest",
+     "snackClean.crumbs",
+     "washDish.wash"
+    ],
+    "done": [
+     "makeBed",
+     "snackClean",
+     "washDish"
+    ],
+    "shared": [
+     "makeBed.bed",
+     "washDish.wash"
+    ],
+    "points": {
+     "makeBed": 15,
+     "washDish": 0,
+     "snackClean": 10
+    },
+    "counts": {
+     "makeBed": 1,
+     "snackClean": 1
+    },
+    "bonusDays": {},
+    "key": "9a386563f7367566"
+   }
+  },
+  {
+   "check": "a new day starts empty",
+   "ok": true,
+   "record": {
+    "day": "2026-12-08",
+    "goals": [],
+    "done": [],
+    "shared": [],
+    "points": {},
+    "counts": {
+     "makeBed": 1,
+     "snackClean": 1
+    },
+    "bonusDays": {},
+    "key": "9a386563f7367566"
+   }
+  },
+  {
+   "check": "rows of another day are skipped",
+   "ok": true,
+   "record": {
+    "day": "2026-12-08",
+    "goals": [],
+    "done": [],
+    "shared": [],
+    "points": {},
+    "counts": {
+     "makeBed": 1,
+     "snackClean": 1
+    },
+    "bonusDays": {},
+    "key": "9a386563f7367566"
+   }
+  },
+  {
+   "check": "a welcome on the new day says hi alone",
+   "ok": true,
+   "sent": [
+    "shared\tch\thi\t9a386563f7367566"
+   ]
+  }
+ ],
+ "view-rest": {
+  "Heading": "Dagens uppdrag · 2026-12-07",
+  "Bonus": "",
+  "List": "Städa efter mellanmålet · +10\n   [  ]  Dammsug upp smulor eller damm från golvet\n   Tips: Hämta skaftdammsugaren i klädkammaren under trappan och dammsug golvet.\n\nDiska efter dig · +10\n   [  ]  Diska en använd sak\n   Tips: Använd en tallrik, ett glas eller ett redskap och diska det vid kökskranen.\n\nBädda efter vilan · +15\n   [x]  Vila i en säng\n   [  ]  Bädda en säng efteråt\n   Tips: Lägg dig en stund, res dig och bädda täcket med E.\n\n"
+ },
+ "view-done": {
+  "Heading": "Dagens uppdrag · 2026-12-07",
+  "Bonus": "",
+  "List": "Städa efter mellanmålet · +10\n   [  ]  Dammsug upp smulor eller damm från golvet\n   Tips: Hämta skaftdammsugaren i klädkammaren under trappan och dammsug golvet.\n\nDiska efter dig · +10\n   [  ]  Diska en använd sak\n   Tips: Använd en tallrik, ett glas eller ett redskap och diska det vid kökskranen.\n\nBädda efter vilan · +15      Utfört\n   [x]  Vila i en säng\n   [x]  Bädda en säng efteråt\n\n"
+ },
+ "view-others": {
+  "Heading": "Dagens uppdrag · 2026-12-07",
+  "Bonus": "",
+  "List": "Städa efter mellanmålet · +10      Utfört\n   [x]  Dammsug upp smulor eller damm från golvet\n\nDiska efter dig · +0      Utfört\n   [x]  Diska en använd sak\n\nBädda efter vilan · +15      Utfört\n   [x]  Vila i en säng\n   [x]  Bädda en säng efteråt\n\n"
+ },
+ "final": {
+  "day": "2026-12-07",
+  "goals": [
+   "makeBed.bed",
+   "makeBed.rest",
+   "snackClean.crumbs",
+   "washDish.wash"
+  ],
+  "done": [
+   "makeBed",
+   "snackClean",
+   "washDish"
+  ],
+  "shared": [
+   "makeBed.bed",
+   "washDish.wash"
+  ],
+  "points": {
+   "makeBed": 15,
+   "washDish": 0,
+   "snackClean": 10
+  },
+  "counts": {
+   "makeBed": 1,
+   "snackClean": 1
+  },
+  "bonusDays": {},
+  "key": "9a386563f7367566"
+ },
+ "problems": []
+}

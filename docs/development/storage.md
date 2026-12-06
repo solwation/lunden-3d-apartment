@@ -1799,6 +1799,8 @@ done is paid at the next visit while the room still exists, otherwise the points
   not shared yet), so today a helper's goal counts although it was done in their own copy of the kitchen.
 - **Tests.** `node --test cloudflare/chores.test.mjs cloudflare/players.test.mjs`; `tools/choresharetest.cjs` (three real pages
   against `cloudflare/dev.mjs`: two helpers are paid, the third is not, a returning helper is remembered).
+- **Windows (#2646).** The Windows game speaks the same protocol through the launcher (`unreal/Launcher/SharedRoom.cs`) and
+  follows the same rules in `BPC_LundenTasks`; see [Unreal](unreal.md#daily-everyday-tasks-2645).
 
 ## Shared kitchen: the life simulator's things (#1981, part of #1964)
 

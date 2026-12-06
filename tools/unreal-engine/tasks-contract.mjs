@@ -6,7 +6,7 @@
 // `node tools/unreal-engine/tasks-contract.mjs --check` fails when the web changed.
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { SCORE, TASK_POOL } from '../../src/config.js';
+import { SCORE, TASK_POOL, CHORE_SYNC } from '../../src/config.js';
 
 const read = path => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const hash = input => createHash('sha256').update(input).digest('hex');
@@ -44,6 +44,15 @@ for (const s of SIGNALS) if (!tasksJs.includes(s.line)) throw new Error(`src/tas
 if (!read('src/bedcare.js').includes("if(spot.kind!=='lie')return;")) throw new Error('src/bedcare.js no longer rumples a bed only on a lie spot');
 if (!read('src/bedcare.js').includes("life.emit('bedMade',{id:u.id})")) throw new Error('src/bedcare.js makeBed no longer emits bedMade');
 const signals = SIGNALS.map(({ line, ...s }) => s);
+// #2646: the day's chores shared with the other players (#1976), as build_tasks.py follows them (Register, Hello, ReadRow):
+// a goal of somebody else counts for our task, we are paid only with one goal of our own, the welcome re-sends our own goals
+// and the room's rows of another day are skipped. The launcher's SharedRoom speaks src/choresync.js to the room.
+const SHARED = [['src/tasks.js', "if (by === null || by === true) task.own.add(goalId); else task.helpers.add(String(by));"],
+  ['src/tasks.js', "} else { task.points = 0; this.onDoneByOthers?.(task); }"],
+  ['src/main.js', "for (const t of tasks.tasks) if (t.active) for (const g of t.own) ghosts.chores({ t: 'ch', k: 'g', u: choreKey, d: tasks.day, i: t.id, g });"],
+  ['src/main.js', "if (!r || r.d !== tasks.day) continue;"]];
+for (const [file, line] of SHARED) if (!read(file).includes(line)) throw new Error(`${file} no longer shares the chores with: ${line}`);
+const shared = { every: CHORE_SYNC.every, name: CHORE_SYNC.name };
 const ported = new Set(signals.map(s => `${s.task}.${s.goal}`));
 const waiting = tasks.flatMap(t => t.goals.filter(g => !ported.has(`${t.id}.${g.id}`)).map(g => `${t.id}.${g.id}`));
 
@@ -54,7 +63,7 @@ if (!html.includes(`<h2>📋 ${panel.title}</h2>`) || !html.includes(`<p class="
 for (const text of ['`Dagens uppdrag · ${this.day}`', '` · ${this.selected.length} tillgängliga`', '`Alla uppdrag avklarade · +${this.bonusPoints}`', '`💡 Tips: ${task.hint}`', '✓ Utfört'])
   if (!tasksJs.includes(text)) throw new Error(`src/tasks.js renderUI no longer has ${text}`);
 
-const contract = { formatVersion: 1, sources, active: TASK_POOL.active, dayBonus: SCORE.taskDayBonus, panel, tasks, signals, waiting };
+const contract = { formatVersion: 1, sources, active: TASK_POOL.active, dayBonus: SCORE.taskDayBonus, panel, tasks, signals, waiting, shared };
 const output = new URL('./tasks-contract.json', import.meta.url);
 const bytes = JSON.stringify(contract, null, 2) + '\n';
 if (process.argv.includes('--check')) {

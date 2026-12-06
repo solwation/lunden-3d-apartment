@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "sources": {
     "src/tasks.js": "d85b620ddcb30b403e18166080001dd4034808e36d4b5788f206f6d1b63e3c23",
-    "tools/unreal-engine/tasks-contract.mjs": "d76a33b68e8008e737016706f2f24b10540c23babbed1b60bbd036da066419af"
+    "tools/unreal-engine/tasks-contract.mjs": "ddcac07de54d0be783842e2612800c4740d2cdd186322f3d62382e0d8ad680e0"
   },
   "active": 3,
   "dayBonus": 15,
@@ -175,5 +175,9 @@
     "grillChicken.fire",
     "grillChicken.place",
     "grillChicken.golden"
-  ]
+  ],
+  "shared": {
+    "every": 0.2,
+    "name": 24
+  }
 }
