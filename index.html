@@ -15,6 +15,14 @@
       const once = sessionStorage.getItem(key('resume')) ?? localStorage.getItem(key('resume'));
       if (!/[?&](at=|life(?:[=&]|$))/.test(location.search) && (once ? ok(once, 120000) : ok(sessionStorage.getItem(key('session')), 43200000))) document.documentElement.classList.add('resuming');
     } catch { /* storage blocked: the start screen as usual */ }
+    // #2802: the splash (download the Unreal version or play online) comes before anything of the web game loads.
+    // Skipped when a visit carries on (html.resuming), for any URL parameter (shared links, debug/test parameters such
+    // as testkit's &test, the update reload's ?v=) and in the installed app; `?splash` forces it.
+    try {
+      const html = document.documentElement, q = location.search;
+      const app = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+      if (/[?&]splash(?:[=&]|$)/.test(q) || (!q && !app && !html.classList.contains('resuming'))) html.classList.add('splash');
+    } catch { /* no splash: straight to loading */ }
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Kv. Lunden L1007</title>
@@ -531,6 +539,27 @@
     .resume { font-size: 14px; background: #e8f2f6; border-radius: 6px; padding: 8px 10px; }
     .resume[hidden] { display: none; }
     .not-windows .windows-only { display: none; }
+    /* #2802 splash: above the loading view (50) and the start screen; below the resume cover (60, never together) */
+    #splash { display: none; position: fixed; inset: 0; z-index: 58; }
+    html.splash #splash { display: grid; place-items: center; padding: max(32px,var(--st)) max(32px,var(--sr)) max(24px,var(--sb)) max(32px,var(--sl)); box-sizing: border-box; }
+    #splash .welcome-copy { background: transparent; box-shadow: none; border: 0; padding: 0; margin: 0; max-width: 540px; text-align: left; }
+    #splash .splash-dl { max-width: 430px; padding: 18px 0 0; border-top: 1px solid #bfc7b5; }
+    #splash .splash-dl h2 { font: 600 15px system-ui, sans-serif; color: #2e493b; margin: 0 0 6px; }
+    #splash .splash-dl > p { color: #556450; font-size: 14px; line-height: 1.6; margin: 6px 0 12px; }
+    #splash .splash-get { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border-radius: 7px; background: #36553f; color: #fff; font: 600 14px system-ui, sans-serif; text-decoration: none; touch-action: manipulation; }
+    #splash .splash-get:hover { background: #2a4532; }
+    #splash .splash-alt { font-size: 13px; color: #68735c; margin: 12px 0 0; line-height: 1.6; }
+    #splash .splash-alt a { color: #374e3c; }
+    #splash .splash-play { width: 100%; min-height: 52px; border: 0; border-radius: 7px; background: #36553f; color: #fff; font: 600 16px system-ui, sans-serif; cursor: pointer; margin-top: 18px; touch-action: manipulation; }
+    #splash .splash-play:hover { background: #2a4532; }
+    #splash .splash-q { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 6px; }
+    #splash .splash-q button { min-height: 44px; border: 1px solid #c4cdbb; border-radius: 7px; background: #f6f5e9; color: #374e3c; font: 600 13px system-ui, sans-serif; cursor: pointer; touch-action: manipulation; }
+    #splash .splash-q button[aria-checked="true"] { background: #48694b; border-color: #48694b; color: #fff; }
+    #splash .splash-q-note { color: #6c7662; font-size: 12px; line-height: 1.5; margin: 4px 0 0; min-height: 3em; }
+    /* desktop only: no download on a touch-only device (body.phone) */
+    body.phone #splash .splash-dl { display: none; }
+    #splash .splash-phone { display: none; color: #6c7662; font-size: 12px; line-height: 1.5; }
+    body.phone #splash .splash-phone { display: block; }
     @media (pointer: coarse) { .windows-signature-help { display: inline-flex; align-items: center; min-height: 44px; } }
     .resume .linkish { margin: 0 0 0 6px; }
     .linkish { border: 0; background: none; color: #6a7c84; font: 13px system-ui, sans-serif; text-decoration: underline; cursor: pointer; padding: 0; margin-top: 12px; }
@@ -779,10 +808,11 @@
     body.welcome-pending #settings-dialog { z-index: 55; }
     body.welcome-pending #privacy-dialog { z-index: 56; }
     body:has(#settings-dialog:not([hidden])) #player-dialog { visibility: hidden; }
-    body:has(#loading:not([hidden]):not(.done)) #rotate, body:has(#overlay:not([hidden])) #rotate, body:has(#settings-dialog:not([hidden])) #rotate { display: none !important; }
+    html.splash #rotate, body:has(#loading:not([hidden]):not(.done)) #rotate, body:has(#overlay:not([hidden])) #rotate, body:has(#settings-dialog:not([hidden])) #rotate { display: none !important; }
     .welcome :focus-visible { outline: 3px solid #ac7840; outline-offset: 4px; }
     @media (min-width: 901px) { body:has(#overlay:not([hidden])) #corner-qr { left: auto; top: auto; right: 20px; bottom: 20px; background: #f6f5e9; color: #526348; border: 1px solid #c8d0be; } }
     @media (max-width: 720px) {
+      html.splash #splash { display: block; padding: max(32px,var(--st)) max(24px,var(--sr)) max(24px,var(--sb)) max(24px,var(--sl)); }
       #loading.welcome, #overlay.welcome { display: block; padding: max(32px,var(--st)) max(24px,var(--sr)) max(24px,var(--sb)) max(24px,var(--sl)); }
       .welcome { background-size: auto 620px !important; background-position: 54% bottom !important; }
       .welcome::before { background: linear-gradient(180deg,#f2f0e5 0%,#f2f0e5f5 32%,#f2f0e56e 66%,#f2f0e51c); }
@@ -796,6 +826,7 @@
       .welcome-foot { margin-top: 0; }
     }
     @media (max-height: 500px) and (min-width: 721px) {
+      html.splash #splash { display: block; padding: 24px 32px; }
       #loading.welcome, #overlay.welcome { display: block; padding: 24px 32px; }
       .welcome-layout { align-items: start; gap: 20px 40px; }
       .welcome-copy h1, #overlay .welcome-copy h1 { font-size: 44px; margin: 12px 0; }
@@ -1009,6 +1040,36 @@
     // touch-only device (phone, tablet): a short start screen (&phone forces it for screenshots)
     if (matchMedia('(pointer: coarse) and (hover: none)').matches || /[?&]phone\b/.test(location.search)) document.body.classList.add('phone');
   </script>
+  <!-- #2802 splash: download the Unreal version or play online; nothing of the web game loads until "Spela online" -->
+  <div id="splash" class="welcome" role="dialog" aria-labelledby="splash-title">
+    <div class="welcome-layout">
+      <div class="welcome-copy">
+        <div class="kicker">KV. LUNDEN · ETT HEM ATT UPPTÄCKA</div>
+        <h1 id="splash-title">Välkommen till<br>Lunden.</h1>
+        <p>Kliv in i L1007, upptäck kvarteret och gör dig hemmastadd. Spela direkt i webbläsaren eller ladda ned spelet till datorn.</p>
+        <div class="splash-dl">
+          <h2>Bäst upplevelse: spelet på datorn</h2>
+          <p>Datorversionen är byggd i Unreal Engine och har bättre grafik: mjukare ljus och skuggor, skarpare material och fler detaljer. Den går ofta jämnare än webben och uppdaterar sig själv.</p>
+          <a class="splash-get" data-splash-get href="https://github.com/solwation/lunden-3d-apartment#windowsversionen-av-lunden">Ladda ned</a>
+          <p class="splash-alt" data-splash-alt></p>
+        </div>
+        <p class="splash-phone">Det finns också en datorversion med bättre grafik, för Windows och Linux.</p>
+      </div>
+      <aside class="welcome-board" aria-labelledby="splash-web-title">
+        <span class="welcome-board-kicker">DIREKT I WEBBLÄSAREN</span>
+        <h2 id="splash-web-title">Spela online</h2>
+        <p class="welcome-board-desc">Välj grafiknivå. Välj en lägre nivå om enheten är långsam eller blir varm. Du kan ändra den senare under Inställningar.</p>
+        <div class="splash-q" role="radiogroup" aria-label="Grafiknivå">
+          <button type="button" role="radio" data-q="auto">Auto</button>
+          <button type="button" role="radio" data-q="1">Låg</button>
+          <button type="button" role="radio" data-q="2">Medel</button>
+          <button type="button" role="radio" data-q="3">Hög</button>
+        </div>
+        <p class="splash-q-note" data-splash-note></p>
+        <button type="button" class="splash-play" data-splash-play>Spela online</button>
+      </aside>
+    </div>
+  </div>
   <div id="loading" class="welcome">
     <div class="welcome-layout">
       <div class="card loading-card welcome-copy">
@@ -1044,7 +1105,7 @@
       const loading = document.getElementById('loading');
       const nameEl = loading.querySelector('[data-loading-step]'), timeEl = loading.querySelector('[data-loading-elapsed]');
       const pulse = loading.querySelector('.loading-pulse'), bar = loading.querySelector('.loading-bar i');
-      const api = window.__lundenLoading = { name: 'Startar', fraction: 0.02, last: performance.now(), beat: performance.now(), steps: [],
+      const api = window.__lundenLoading = { name: 'Startar', fraction: 0.02, last: performance.now(), beat: performance.now(), steps: [], t0: 0,
         step(name, fraction) {
           const at = performance.now();
           api.steps.push({ name, at: Math.round(at) });
@@ -1058,7 +1119,7 @@
         if (loading.hidden || loading.classList.contains('done')) return;
         api.beat = t;
         pulse.style.opacity = (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t / 160))).toFixed(2);
-        timeEl.textContent = `${Math.floor(t / 1000)} s`;
+        timeEl.textContent = `${Math.floor(Math.max(0, t - api.t0) / 1000)} s`;
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
@@ -1071,9 +1132,11 @@
       let visibleAt = performance.now();
       slow.querySelector('button').addEventListener('click', () => location.reload());
       document.addEventListener('visibilitychange', () => { if (!document.hidden) visibleAt = performance.now(); });
+      // #2802: loading begins when the splash is left; time spent on the splash is no loading time
+      api.restart = () => { api.t0 = visibleAt = performance.now(); api.step('Startar', 0.02); };
       const watch = setInterval(() => {
         if (loading.hidden || loading.classList.contains('done')) return clearInterval(watch);
-        if (document.hidden || !slow.hidden || loading.querySelector('[data-startup-retry]')) return;
+        if (document.hidden || !slow.hidden || loading.querySelector('[data-startup-retry]') || document.documentElement.classList.contains('splash')) return;
         if (performance.now() - Math.max(api.last, visibleAt) < api.stallMs) return;
         api.stalled = { name: api.name, at: Math.round(performance.now()) };
         document.documentElement.classList.remove('resuming');
@@ -1868,6 +1931,61 @@
     </div>
   </div>
   <script>
+    // #2802 splash. Dependency-free and before the recovery guard: while it shows, window.__lundenSplash is pending,
+    // bootstrap.js awaits it (nothing of the game is fetched) and the 120 s guard and stall notice wait too.
+    (() => {
+      const html = document.documentElement;
+      if (!html.classList.contains('splash')) return;
+      const root = document.getElementById('splash'), ua = navigator.userAgent;
+      // Download links. Windows: the signed setup in the stable-download block (tools/unreal-engine/stable-download.mjs
+      // writes it). Linux: keep in step with README's "Linuxversionen av Lunden" (tools/splashtest.cjs compares them).
+      const windows = document.querySelector('a.menu-btn.windows-only')?.href;
+      const linux = 'https://github.com/solwation/lunden-3d-apartment/releases/download/app-v0.3.0/Lunden-linux-x64';
+      const help = { windows: 'https://github.com/solwation/lunden-3d-apartment#windowsversionen-av-lunden',
+        linux: 'https://github.com/solwation/lunden-3d-apartment#linuxversionen-av-lunden' };
+      const os = /Windows/.test(ua) ? 'windows' : /Linux|X11/.test(ua) && !/Android|CrOS/.test(ua) ? 'linux' : 'other';
+      const get = root.querySelector('[data-splash-get]'), alt = root.querySelector('[data-splash-alt]');
+      const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+      if (os === 'windows' && windows) {
+        Object.assign(get, { href: windows, textContent: 'Ladda ned för Windows' });
+        alt.innerHTML = `Installationsprogram för Windows (64 bitar). ${link(help.windows, 'Hjälp med installationen')}.<br>Använder du Linux? ${link(linux, 'Ladda ned Linux-betan')}.`;
+      } else if (os === 'linux') {
+        Object.assign(get, { href: linux, textContent: 'Ladda ned för Linux (beta)' });
+        alt.innerHTML = `Startprogram för Linux x86_64. ${link(help.linux, 'Så startar du det')}.` + (windows ? `<br>Använder du Windows? ${link(windows, 'Ladda ned för Windows')}.` : '');
+      } else {
+        // macOS and others: no build of their own, so both platforms are offered side by side
+        Object.assign(get, { href: help.windows, textContent: 'Datorversionen finns för Windows och Linux' });
+        get.target = '_blank'; get.rel = 'noopener';
+        alt.innerHTML = [windows && link(windows, 'Ladda ned för Windows'), link(linux, 'Ladda ned för Linux (beta)')].filter(Boolean).join(' · ');
+      }
+      // Graphics level: the same saved choice as Settings → Grafik (src/quality.js keys; levels from QUALITY.names in
+      // src/config.js: 1 Låg, 2 Medel, 3 Hög). Written only when changed here, so a Lägsta/Ultra choice survives.
+      const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
+      const write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode: this visit only */ } };
+      const manual = Number(read('lunden.quality.manual'));
+      const saved = read('lunden.quality.mode') === 'manual' && read('lunden.quality.manual') !== null && Number.isFinite(manual)
+        ? String(Math.min(3, Math.max(1, Math.round(manual)))) : 'auto';
+      let choice = saved;
+      const notes = { auto: 'Spelet väljer nivå själv efter hur enheten orkar.', 1: 'Enklast grafik. För äldre datorer, surfplattor och mobiler.',
+        2: 'En bra balans för de flesta datorer.', 3: 'Bästa grafiken i webben. Kräver en snabb dator.' };
+      const buttons = [...root.querySelectorAll('[data-q]')], note = root.querySelector('[data-splash-note]');
+      const show = () => { for (const b of buttons) b.setAttribute('aria-checked', String(b.dataset.q === choice)); note.textContent = notes[choice]; };
+      for (const b of buttons) b.addEventListener('click', () => { choice = b.dataset.q; show(); });
+      show();
+      let go;
+      window.__lundenSplash = new Promise(resolve => { go = resolve; });
+      root.querySelector('[data-splash-play]').addEventListener('click', () => {
+        if (choice !== saved) {
+          if (choice === 'auto') write('lunden.quality.mode', 'auto');
+          else { write('lunden.quality.mode', 'manual'); write('lunden.quality.manual', choice); }
+        }
+        html.classList.remove('splash');
+        try { window.__lundenLoading?.restart?.(); } catch { /* cosmetic */ }
+        go();
+      }, { once: true });
+    })();
+  </script>
+  <script>
     // This guard must run without module/network dependencies: even bootstrap's imports can stall.
     // Keep the 120 s budget in sync with STARTUP.recoveryTimeout in src/config.js.
     (() => {
@@ -1937,7 +2055,8 @@
       };
       window.__lundenStartupRecovery = { fail };
       observer.observe(loading, { attributes: true, attributeFilter: ['hidden', 'class'] });
-      timer = setTimeout(fail, 120000);
+      const arm = () => { if (!finished()) timer = setTimeout(fail, 120000); };
+      if (window.__lundenSplash) window.__lundenSplash.then(arm); else arm(); // #2802: not while the splash waits
       if (finished()) stop();
     })();
   </script>

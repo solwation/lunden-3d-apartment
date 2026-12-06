@@ -1,0 +1,82 @@
+// #2802: the splash before the web game. Checks, on the real index.html with ?splash (a plain visit shows it too; any
+// other URL parameter goes straight to loading): nothing of the game (main.js, config.js) is fetched before
+// "Spela online"; the download suggested follows the platform (Windows setup / Linux launcher, the other one linked);
+// the Linux link matches README; the graphics choice is saved in src/quality.js's keys and preselected on the next
+// visit; another URL parameter goes straight to loading. Optional OUTDIR gets screenshots. Usage:
+//   tools/browsertest.sh node tools/splashtest.cjs [http://localhost:8137 | http://lunden.test (served from disk)] [OUTDIR]
+const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const kit = require('./testkit.cjs');
+const base = process.argv[2] || 'http://lunden.test', out = process.argv[3];
+// Without a server URL the repository is served from disk through Playwright routing (http://lunden.test).
+const ROOT = path.join(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+async function serve(context) {
+  if (!base.startsWith('http://lunden.test')) return;
+  await context.route('http://lunden.test/**', r => {
+    const file = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname).replace(/\/$/, '/index.html'));
+    if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return r.fulfill({ status: 404, body: '' });
+    r.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file) });
+  });
+}
+const UA = {
+  windows: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36',
+  linux: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36',
+  mac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15',
+};
+(async () => {
+  if (out) fs.mkdirSync(out, { recursive: true });
+  const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+  const readmeLinux = readme.match(/\(https:\/\/[^)]*\/Lunden-linux-x64\)/)?.[0].slice(1, -1);
+  const browser = await kit.launch();
+  try {
+    for (const os of ['windows', 'linux', 'mac']) {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, userAgent: UA[os] });
+      await serve(context);
+      const page = await context.newPage(), errors = [], game = [];
+      page.on('pageerror', e => errors.push(e.message));
+      page.on('request', r => { if (/src\/(main|config)\.js/.test(r.url())) game.push(r.url()); });
+      await page.goto(`${base}/?splash`);
+      await page.waitForTimeout(600);
+      assert.ok(await page.isVisible('#splash'), `${os}: splash visible`);
+      assert.deepEqual(game, [], `${os}: no game module before Spela online`);
+      const get = await page.$eval('[data-splash-get]', a => ({ href: a.href, text: a.textContent }));
+      const alt = await page.$$eval('[data-splash-alt] a', as => as.map(a => a.href));
+      const linux = [get.href, ...alt].find(h => h.endsWith('Lunden-linux-x64'));
+      assert.equal(linux, readmeLinux, `${os}: Linux link matches README`);
+      if (os === 'windows') { assert.match(get.href, /-win-x64\.exe$/); assert.match(get.text, /Windows/); assert.ok(alt.some(h => h.endsWith('Lunden-linux-x64'))); }
+      if (os === 'linux') { assert.match(get.href, /Lunden-linux-x64$/); assert.match(get.text, /Linux/); assert.ok(alt.some(h => /-win-x64\.exe$/.test(h))); }
+      if (os === 'mac') assert.ok(alt.some(h => /-win-x64\.exe$/.test(h)) && alt.some(h => h.endsWith('Lunden-linux-x64')), 'mac: both offered');
+      if (os === 'windows') {
+        assert.equal(await page.getAttribute('[data-q="auto"]', 'aria-checked'), 'true', 'Auto by default');
+        if (out) await page.screenshot({ path: `${out}/splash-windows.png` });
+        await page.click('[data-q="1"]');
+        await page.click('[data-splash-play]');
+        await page.waitForFunction(() => !document.documentElement.classList.contains('splash'));
+        await page.waitForTimeout(1500);
+        assert.ok(game.some(u => /config\.js/.test(u)), 'loading starts after Spela online');
+        if (out) await page.screenshot({ path: `${out}/after-play.png` });
+        assert.deepEqual(await page.evaluate(() => [localStorage.getItem('lunden.quality.mode'), localStorage.getItem('lunden.quality.manual')]), ['manual', '1']);
+        await page.goto(`${base}/?splash`);
+        assert.equal(await page.getAttribute('[data-q="1"]', 'aria-checked'), 'true', 'Låg preselected next time');
+        game.length = 0;
+        await page.goto(`${base}/?test`);
+        assert.equal(await page.evaluate(() => document.documentElement.classList.contains('splash')), false, 'a URL parameter goes straight to loading');
+        await page.waitForFunction(() => window.__lundenLoading?.steps.some(s => s.name !== 'Startar'), null, { timeout: 15000 });
+        assert.ok(game.some(u => /config\.js/.test(u)), 'a URL parameter loads the game without a click');
+        await page.goto(base);
+        assert.equal(await page.evaluate(() => document.documentElement.classList.contains('splash')), true, 'a plain visit shows the splash');
+      }
+      if (os === 'linux' && out) await page.screenshot({ path: `${out}/splash-linux.png` });
+      assert.deepEqual(errors, [], `${os}: page errors`);
+      await context.close();
+    }
+    const phone = await browser.newContext({ viewport: { width: 412, height: 860 }, hasTouch: true, isMobile: true });
+    await serve(phone);
+    const p = await phone.newPage();
+    await p.goto(`${base}/?splash&phone`);
+    await p.waitForTimeout(500);
+    assert.equal(await p.isVisible('.splash-dl'), false, 'phone: no download');
+    assert.ok(await p.isVisible('[data-splash-play]'), 'phone: Spela online');
+    if (out) await p.screenshot({ path: `${out}/splash-phone.png` });
+    console.log('splash ok');
+  } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exitCode = 1; });

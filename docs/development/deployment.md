@@ -10,6 +10,7 @@ src/viewport.js        renderer/camera sizing is attached before scene loading, 
 src/warmup.js          phone shader/geometry warm-up runs in slices before the first complete scene (#697);
                        main.js keeps the loading/resume cover until that scene has rendered
 index.html            dependency-free inline recovery guard before bootstrap, including failed static dependencies (#864)
+index.html #splash    splash before loading: Unreal download or play online, graphics level (#2802; tools/splashtest.cjs)
 src/startuprecovery.js bounded startup JSON requests with one transient retry; covered recovery and retained startup cause (#864, #1065)
 src/loadingstep.js     loadingStep(name, fraction): names the current startup step on the loading card; awaiting it
                        paints once (rAF, at most STARTUP.stepYield ms) before a long synchronous block (#1130)
@@ -44,6 +45,25 @@ tools/stamp.sh         build the published site with a version stamp (used by CI
 tools/changelog_stamp.py the published changelog.json (run by stamp.sh): `t` per entry from git history, newest first,
                        a warning on duplicate / out-of-order ids (#341)
 ```
+
+## Startsida före webbladdningen (#2802)
+
+`index.html` visar en splash-sida (`#splash`) innan något av webbspelet laddas: ladda ned Unreal-versionen eller
+**Spela online**. Huvudets inline-skript sätter `html.splash` vid ett vanligt besök; den hoppas över när ett besök
+fortsätter (`html.resuming`), vid alla URL-parametrar (delade länkar, testkitets `&test`, uppdateringens `?v=`) och i
+installerad app (`display-mode` standalone/fullscreen). `?splash` tvingar fram den. Medan den visas väntar
+`window.__lundenSplash`: `src/bootstrap.js` importerar sina moduler först därefter (deras statiska importer drar in den
+stora `config.js`), och 120-sekundersvakten och "tar ovanligt lång tid"-notisen startar när spelaren går vidare
+(`__lundenLoading.restart()` nollställer även sekundräknaren).
+
+- **Nedladdning** (bara på dator, inte `body.phone`): Windows föreslår installationen från det markerade
+  `stable-windows-download`-området (som `tools/unreal-engine/stable-download.mjs` skriver), Linux föreslår
+  startprogrammet och den andra plattformen länkas. Övriga datorer (macOS) får båda. Linuxlänken står i
+  splash-skriptet och ska följa README:s "Linuxversionen av Lunden"; `tools/splashtest.cjs` jämför dem.
+- **Grafiknivå:** Auto/Låg/Medel/Hög (nivå 1–3 i `QUALITY.names`) skrivs till samma nycklar som Inställningar →
+  Grafik (`lunden.quality.mode`, `lunden.quality.manual`) och är förvald nästa gång. Valet skrivs bara om spelaren
+  ändrar det, så ett sparat Lägsta/Ultra står kvar.
+- Test: `tools/browsertest.sh node tools/splashtest.cjs` (serverar repot från disk utan server-URL).
 
 ## Välkomstbild under laddningen (#1997)
 

@@ -4918,7 +4918,8 @@ retained byte-exact fromv0.2.0 in the Linux release.
 This is original-only Unreal work; no public web/downstream port applies.
 
 **Published Linux beta0.3.0:** [official release](https://github.com/solwation/lunden-3d-apartment/releases/tag/app-v0.3.0).
-Download `Lunden-linux-x64`, make it executable and run it:
+Download `Lunden-linux-x64`, make it executable and run it (a new Linux release updates the link in README and in
+the web splash in `index.html`, #2802; `tools/splashtest.cjs` checks that they match):
 
 ```sh
 chmod +x Lunden-linux-x64

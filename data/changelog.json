@@ -1,4 +1,5 @@
 [
+  {"id": 1845, "date": "2026-12-06", "text": "Webbplatsen börjar med en startsida där du kan ladda ned datorversionen med bättre grafik eller spela online, och välja grafiknivå innan spelet laddas.", "issues": [2802]},
   {"id": 1844, "date": "2026-12-04", "text": "I en kommande Windows-version dämpas dagsljuset gradvis när du går ner i garaget under gården.", "issues": [2495]},
   {"id": 1843, "date": "2026-12-04", "text": "I en kommande Windows-version får parketten i L1007 tydligare brädor och ett jämnare trämönster utan det täta mörka rastret.", "issues": [2487]},
   {"id": 1842, "date": "2026-12-04", "text": "I en kommande Windows-version får väggen bakom vitrinskåpet i vardagsrummet en mjukare skugga där den möter taket.", "issues": [2484]},

@@ -1,7 +1,13 @@
-import { startWelcome } from './welcome.js';
-import { prepareStartup } from './startup.js';
-import { BUILD } from './version.js';
-import { watchStartup, importWithRetry } from './startuprecovery.js';
+// #2802: index.html's splash (download the Unreal version or play online) holds everything until "Spela online":
+// bootstrap's own modules are imported only then (their static imports pull in the large config.js). The dynamic
+// imports carry bootstrap's build stamp (`?v=`, set by tools/stamp.sh) like the static ones stamp.sh rewrites.
+const stamp = new URL(import.meta.url).searchParams.get('v');
+const load = name => { const url = new URL(name, import.meta.url); if (stamp) url.searchParams.set('v', stamp); return import(url.href); };
+await window.__lundenSplash;
+let modules;
+try { modules = await Promise.all(['./welcome.js', './startup.js', './version.js', './startuprecovery.js'].map(load)); }
+catch (error) { console.error('Startup failed', error); window.__lundenStartupRecovery?.fail(error); throw error; }
+const [{ startWelcome }, { prepareStartup }, { BUILD }, { watchStartup, importWithRetry }] = modules;
 
 // Loading steps (#1130): index.html's dependency-free `__lundenLoading` (bootstrap stays small; main.js uses loadingstep.js).
 const step = (name, fraction) => { try { window.__lundenLoading?.step(name, fraction); } catch { /* cosmetic */ } };
