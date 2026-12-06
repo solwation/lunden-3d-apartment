@@ -17,8 +17,16 @@ src/config.js (WET_GROUND, WET_SURFACE) and daycycle.js skyGradientPalette, and 
 - `LundenWetSky` is the web's explicit sky reflection on the film and in the puddles (uWetHorizon / uWetZenith, daycycle.js's
   gradient for the sky's daylight and overcast), added as emissive in display units (python/river_material.py
   display_gain): the authored world has no engine reflections (#2424), so the low roughness alone would show nothing.
-Not ported here (follow-up): the rain rings and splashes (#2119), car paint, wood and metal (Interchange instances), the
-backdrop facades and roofs, and the web's spin-up of the last 12 hours of weather on a clock jump.
+- #2799: the web's rain rings and splashes (#2119, src/wetground.js rippleGLSL, RAIN_RIPPLES): BP_LundenSky's
+  `StepRipple(Ripple, Rain, Hail, On, Dt)` is rippleStep (the rain that rings the puddles, eased over `fade` real seconds;
+  rain only, not hail or snow; 0 at once when there is nothing to ring), run on Tick's DeltaSeconds and published as
+  `Ripple` in MPC_LundenWeather. `LundenWetRipple` bends the vertex normal by the web's two offset grids of expanding drop
+  rings in the puddles and its small flashing splashes on the film (same hashes, cells and timing in web metres, the
+  clock the material Time wrapped at `wrap` s), faded out with the view distance as on the web. Like the web's bent lit
+  normal it feeds the material's normal (World → Tangent), so the sun and sky light show them, and `LundenWetSky`
+  reflects the sky in it (`Bent`). Not carried: the splashes' lower roughness.
+Not ported here (follow-up): car paint, wood and metal (Interchange instances), the backdrop facades and roofs, and the
+web's spin-up of the last 12 hours of weather on a clock jump.
 """
 import json
 from pathlib import Path
@@ -27,14 +35,18 @@ REPO = Path(__file__).resolve().parents[3]
 PARAMS = json.loads((REPO / "tools/unreal-engine/wet-params.json").read_text(encoding="utf-8"))
 KINDS = ("asphalt", "paving", "gravel", "paint", "brick", "render", "roof")  # WetKind 1…7 (0: dry)
 GROUND = ("asphalt", "paving", "gravel", "paint")  # wetGround kinds (the rest are wetSurface kinds)
-WEATHER_NAMES = ("Wet", "WetPool", "SunDir", "Overcast")  # MPC_LundenWeather: what the two nodes read
+WEATHER_NAMES = ("Wet", "WetPool", "SunDir", "Overcast", "Ripple")  # MPC_LundenWeather: what the two nodes read
 CALENDAR_NAMES = ("SnowCover",)
 INPUTS = ("Base", "WorldCm", "Normal", "Wet", "WetPool", "SnowCover", "WetKind")
-SKY_INPUTS = INPUTS[1:] + ("EyeVector", "SunDir", "Overcast")
+SKY_INPUTS = INPUTS[1:] + ("EyeVector", "SunDir", "Overcast", "Bent")  # #2799: Bent = LundenWetRipple's normal
+RIPPLE_INPUTS = INPUTS[1:] + ("Ripple", "RainTime", "EyeCm")  # #2799: LundenWetRipple
+RIPPLE_DESCRIPTION = "LundenWetRipple"
+RIPPLES = PARAMS["ripples"]  # #2799: src/config.js RAIN_RIPPLES (#2119)
 DESCRIPTION = "LundenWet"
 SKY_DESCRIPTION = "LundenWetSky"
 MASTER_KIND = {"tiled": 0.0, "gravel": float(KINDS.index("gravel") + 1)}  # graph → the master's WetKind default
 FUNCTION = "StepWet"
+RIPPLE_FUNCTION = "StepRipple"  # #2799
 
 
 def f(x):
@@ -107,6 +119,63 @@ o.a = lerp(o.a, {f(q['rough'])}, wetP);
 return o;""")
 
 
+def _hash(v):
+    """The web's wetRipHash (rippleGLSL), inline: a Custom node cannot declare functions."""
+    return f"frac(sin(dot({v}, float2(269.5, 183.3))) * 43758.5453)"
+
+
+def ripple_hlsl():
+    """#2799: src/wetground.js rippleGLSL's body for the sky node: bend `n` by the drop rings (in the puddles) and the splashes
+    (on the film) while it rains (`Ripple` > 0), in web metres (W.xy = the web's xz). Off where the web's `on` is false
+    (lying snow: bare <= 0.5)."""
+    g, sp = RIPPLES["rings"], RIPPLES["splash"]
+    keep = 1 - 2 * (g["radius"] + 2 * g["width"]) / g["cell"]  # (the front and its tail stay inside the cell)
+    splash = [float(RIPPLES["kinds"].get(k, 0)) for k in KINDS]
+    kind = f(splash[-1])
+    for i in range(len(KINDS) - 2, -1, -1):
+        kind = f"(WetKind < {i + 1.5:.1f} ? {f(splash[i])} : {kind})"
+    return f"""float ripK = Ripple * step(0.5, wetBare);
+if (ripK > 0.0) {{
+  float ripD = length(WorldCm - EyeCm) * 0.01;
+  float2 ripS = float2(0.0, 0.0);
+  if (wetP > 0.0 && ripD < {f(g['near'][1])}) {{
+    for (int lay = 0; lay < 2; lay++) {{
+      float fl = (float)lay;
+      float2 p = W.xy + fl * {f(g['cell'] / 2)};
+      float2 c = floor(p / {f(g['cell'])});
+      float ph = RainTime / {f(g['period'])} + {_hash('c + fl * 7.31')};
+      float a = frac(ph);
+      float2 s = c + floor(ph) * float2(0.731, 1.37) + fl * 3.1;
+      if ({_hash('s')} <= lerp({f(g['drops'][0])}, {f(g['drops'][1])}, ripK)) {{
+        float2 d = p - (c + 0.5 + (float2({_hash('s + 5.17')}, {_hash('s + 9.83')}) - 0.5) * {f(keep)}) * {f(g['cell'])};
+        float r = length(d), x = (r - a * {f(g['radius'])}) / ({f(g['width'])} * (1.0 + a));
+        float env = (1.0 - a) * (1.0 - a) * smoothstep(0.0, 0.06, a);
+        ripS += d / max(r, 1e-4) * exp(-x * x) * (2.4 * cos(2.4 * x) - 2.0 * x * sin(2.4 * x)) / 2.4 * env
+          * {f(g['tilt'])} * wetP * (1.0 - smoothstep({f(g['near'][0])}, {f(g['near'][1])}, ripD));
+      }}
+    }}
+  }}
+  float ripA = {kind} * w * w * (1.0 - wetP) * (1.0 - smoothstep({f(sp['near'][0])}, {f(sp['near'][1])}, ripD));
+  if (ripA > 0.0) {{
+    float2 c = floor(W.xy / {f(sp['cell'])});
+    float ph = RainTime * {f(sp['rate'])} + {_hash('c + 41.7')};
+    float a = frac(ph);
+    float2 s = c + floor(ph) * float2(1.13, 0.37);
+    float2 q = frac(W.xy / {f(sp['cell'])}) - 0.5 - (float2({_hash('s + 6.1')}, {_hash('s + 3.3')}) - 0.5) * 0.3;
+    float fl = step({_hash('s + 2.9')}, {f(sp['share'])} * ripK) * (1.0 - a) * (1.0 - a) * (1.0 - smoothstep(0.18, 0.42, length(q)));
+    ripS += normalize(q + 1e-4) * {f(sp['tilt'])} * fl * ripA;
+  }}
+  n = normalize(n - float3(ripS, 0.0));
+}}
+"""
+
+
+def ripple_node_hlsl():
+    """#2799: the LundenWetRipple node (float3, world): the vertex normal bent by the rings and splashes while it rains, else
+    the vertex normal. It feeds the material's normal (lit, as the web bends the lit normal) and LundenWetSky's `Bent`."""
+    return _prelude().replace("{ZERO}", "normalize(Normal)") + ripple_hlsl() + "return n;"
+
+
 def _vec(values):
     return f"float3({', '.join(f(v) for v in values)})"
 
@@ -115,7 +184,8 @@ def sky_hlsl():
     """The LundenWetSky node (float3, before the display gain): the reflected sky gradient × Fresnel × the film / puddles."""
     p, sky = PARAMS["palette"], PARAMS["sky"]
     ground = len(GROUND) + 0.5
-    return (_prelude().replace("{ZERO}", "float3(0.0, 0.0, 0.0)") + f"""float sun = SunDir.z;
+    return (_prelude().replace("{ZERO}", "float3(0.0, 0.0, 0.0)") + f"""n = normalize(Bent);  // #2799: the rain rings and splashes
+float sun = SunDir.z;
 float day = smoothstep(-0.08, 0.18, sun);
 float oc = saturate(Overcast);
 float glow = (1.0 - smoothstep(0.0, 0.35, abs(sun))) * smoothstep(-0.15, 0.05, sun);
@@ -163,4 +233,26 @@ def step_function(bp):
     raining = op("Greater_DoubleDouble", A=fall, B=0.0)
     moves = op("Greater_DoubleDouble", A=dh, B=0.0)
     g.ret(NewWet=sel(sel(wet_up, wet_dn, raining), wet, moves), NewPool=sel(sel(pool_up, pool_dn, raining), pool, moves))
+    u.BlueprintEditorLibrary.compile_blueprint(bp)
+
+
+def ripple_function(bp):
+    """#2799: StepRipple on BP_LundenSky, src/wetground.js rippleStep: NewRipple = 0 unless On; else the rain (0 in hail)
+    eased from Ripple over Dt real seconds by exp(-Dt / fade), snapped to the target within 1e-3; no time, no change."""
+    import unreal as u
+    import player_parts as pp
+    names = {str(n) for n in pp.BP.list_graph_names(bp)}
+    if RIPPLE_FUNCTION in names:
+        pp.BP.remove_function_graph(bp, RIPPLE_FUNCTION)
+    g, p = pp.function(bp, RIPPLE_FUNCTION, [("Ripple", pp.REAL), ("Rain", pp.REAL), ("Hail", pp.BOOL), ("On", pp.BOOL), ("Dt", pp.REAL)],
+                       [("NewRipple", pp.REAL)])
+    op = g.op
+    target = op("SelectFloat", A=0.0, B=op("FClamp", Value=p["Rain"], Min=0.0, Max=1.0), bPickA=p["Hail"])
+    gap = op("Subtract_DoubleDouble", A=p["Ripple"], B=target)
+    eased = op("Add_DoubleDouble", A=target, B=op("Multiply_DoubleDouble", A=gap,
+               B=op("Exp", A=op("Multiply_DoubleDouble", A=p["Dt"], B=-1.0 / float(RIPPLES["fade"])))))
+    near = op("Less_DoubleDouble", A=op("Abs", A=op("Subtract_DoubleDouble", A=eased, B=target)), B=1e-3)
+    moved = op("SelectFloat", A=target, B=eased, bPickA=near)
+    timed = op("SelectFloat", A=moved, B=p["Ripple"], bPickA=op("Greater_DoubleDouble", A=p["Dt"], B=0.0))
+    g.ret(NewRipple=op("SelectFloat", A=timed, B=0.0, bPickA=p["On"]))
     u.BlueprintEditorLibrary.compile_blueprint(bp)

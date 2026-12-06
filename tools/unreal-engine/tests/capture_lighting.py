@@ -149,6 +149,7 @@ def _capture(scene_path, out_dir, names, exposure, trial, bias_offset, owner, na
         for k, v in (("UseClock", False), ("TimeScale", 0.0), ("Year", year), ("Month", month), ("Day", day), ("Hour", hour),
                      ("Rain", 1.0 if weather == "rain" else 0.0), ("Snow", 1.0 if weather == "snow" else 0.0),
                      ("Wet", 1.0 if weather == "rain" else 0.0), ("Pool", 1.0 if weather == "rain" else 0.0),
+                     ("Ripple", 1.0 if weather == "rain" else 0.0),  # #2799: rings and splashes while it rains (StepRipple settled)
                      *zip(("Wet", "Pool"), map(float, shot.get("wet") or ())),  # #2611: a shot's own film and puddles
                      ("CloudOffsetX", 0.0), ("CloudOffsetY", 0.0)):
             # NEVER notify: a property change in the editor world re-runs the construction script, which resets the lights

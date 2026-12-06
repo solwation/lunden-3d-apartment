@@ -136,6 +136,19 @@ def check_graph(master, source, kind):
     raise RuntimeError(f"{master.get_path_name()} has an invalid START night material graph")
 
 
+def signature(zone):
+    """#2799: the build_materials spec hash of the versioned master an asphalt START copy duplicates, for the zone's import
+    stamp: a changed master (the wet step, the rain rings) re-imports the zone, so its copy is made again and never keeps
+    an older graph (or a weather parameter the collection no longer has). None for the plaster copy and other zones."""
+    if zone not in SURFACES or SURFACES[zone][2] != ASPHALT:
+        return None
+    original = ASSETS.load_asset(f"/Game/Lunden/Materials/{SURFACES[zone][1]}")
+    if not isinstance(original, u.MaterialInstanceConstant):
+        raise RuntimeError(f"{zone}: missing the versioned START night source {SURFACES[zone][1]}: run build_materials.py")
+    master = original.get_base_material()
+    return ASSETS.get_metadata_tag(master, "Lunden.SpecHash") or master.get_path_name()
+
+
 def apply(zone, by_id, generated_root, *, check_only=False):
     if zone not in SURFACES:
         return {}

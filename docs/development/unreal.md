@@ -1801,9 +1801,26 @@ sky's brightness and the locked exposure.
   engine reflections (#2424). Lying snow fades it out (the web's `bare`). Numbers: `tools/unreal-engine/wet-params.json`
   from `src/config.js` (`tests/wet-ground-fixture.mjs`). Checks: `node tools/unreal-engine/tests/wet-ground-fixture.mjs`
   and `run-python.ps1 tools/unreal-engine/tests/wet_ground_check.py` (`StepWet` on the fixture's 224 steps within 1e-5,
-  the drying time in sun and at night, the collection, every instance's `WetKind`). *Not ported (follow-up):* the rain
-  rings and splashes (#2119), car paint, wood and metal, the backdrops, and the web's 12-hour spin-up from the weather
-  history on a clock jump. `capture-web-views.cjs` takes `&wet=film,puddles` and `capture_streamed.py` a shot's `wet`.
+  the drying time in sun and at night, the collection, every instance's `WetKind`). **Rain rings and splashes (#2799).**
+  While it rains the web's #2119 drop rings in the puddles and small flashing splashes on the film: `StepRipple`
+  (`python/wet_ground.py`), the web's `rippleStep`, eases the sky's `Ripple` towards `Rain` over `RAIN_RIPPLES.fade`
+  (2.5 s) of Tick's real seconds (0 in hail; 0 at once on dry ground) and `UpdateSky` publishes it in
+  `MPC_LundenWeather`. `LundenWetRipple`, a third Custom node on `M_LundenTiled` and `M_LundenGravel`, is the web's
+  `rippleGLSL`: it bends the vertex normal by two offset grids of expanding rings in the puddles (within 22 m) and the
+  splash cells on asphalt, paving and gravel (within 9 m, not road paint), with the web's hashes in web metres and a
+  material `Time` wrapped at `wrap` (600 s) as the web's `uWetTime`; under lying snow (bare ≤ 0.5) it stays off as on
+  the web. As the web bends the lit normal, the bent normal is the material's normal (World → Tangent; the vertex normal
+  when it does not rain, so dry pixels are unchanged), and `LundenWetSky` reflects the sky in it (`Bent`). Not carried:
+  the splashes' lower roughness. Cost: ALU in the two ground masters only while `Ripple` > 0 and near the eye; no
+  draws, textures or particles. `wet_ground_check.py` also runs `StepRipple` over the fixture's 190 `ripple` steps
+  (the web's answers), `UpdateSky`'s `Ripple` and the masters' inputs. The START asphalt copies of `M_LundenTiled`
+  (`start_night.py`, made at zone import) follow their master: the `l1007-entre` and `omgivning` import stamps carry its
+  `Lunden.SpecHash` (`startNight`), so a changed master re-imports those two zones in the next `sync-import.ps1` instead
+  of leaving the street at START on the old graph. *Not ported (follow-up):* car paint, wood and
+  metal, the backdrops, and the web's 12-hour spin-up from the weather history on a clock jump.
+  `capture-web-views.cjs` takes `&wet=film,puddles[,rain]` and `&weather=`, `capture_streamed.py` a shot's `wet`, and a
+  `rain` shot sets `Ripple` 1 in `capture_lighting.py` (the streamed ticked picture keeps the sky dry: falling rain never
+  lets it settle).
   Not ported: the seeded
   shower calendar, separate hail-particle visuals and frost (snow cover: #2609 below). `WeatherOvercast` (default −1) is the real
   hour's cloud cover: −1 keeps `max(Rain, 0.7 × Snow)`, otherwise the sky's overcast is it (× 0.7 under snow) and the

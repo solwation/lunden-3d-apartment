@@ -12,7 +12,7 @@ function viewUrl(base, view) {
   // A winter lawn comparison can select the production snow-cover control (?snow=0 for bare ground).
   const snow = url.searchParams.get('snow');
   url.search = new URLSearchParams({shot: '', at: at.join(','), quality: '4', res: 'full', cloud: '',
-    time: light.hour, ...spec.date, weather: spec.weather, freeze: '', ...(light.lampsOn ? {lights: ''} : {})});
+    time: light.hour, ...spec.date, weather: weatherOf(base), freeze: '', ...(light.lampsOn ? {lights: ''} : {})});
   if (snow !== null) {
     const cover = Number(snow);
     assert.ok(snow.trim() && Number.isFinite(cover) && cover >= 0 && cover <= 1, 'Snow cover must be between 0 and 1');
@@ -27,13 +27,19 @@ function viewUrl(base, view) {
   return url.href;
 }
 
+// #2799: an optional forced weather (&weather=rain, …) instead of views.json's, as capture_lighting.py's shot weather
+function weatherOf(base) {
+  return new URL(base).searchParams.get('weather') ?? spec.weather;
+}
+
 // #2611: an optional wet ground (&wet=film,puddles, each 0…1): written to the shared wet uniform right before the frame is read
 // (GroundWetness.update would integrate it from the weather again on the next step); not passed to the game.
 function wetOf(base) {
   const wet = new URL(base).searchParams.get('wet');
   if (wet === null) return null;
   const v = wet.split(',').map(Number);
-  assert.ok(v.length === 2 && v.every((x) => Number.isFinite(x) && x >= 0 && x <= 1), 'wet must be film,puddles in 0…1');
+  assert.ok((v.length === 2 || v.length === 3) && v.every((x) => Number.isFinite(x) && x >= 0 && x <= 1),
+    'wet must be film,puddles[,rain] in 0…1'); // #2799: the third value rings the puddles (uGroundWet.z, #2119)
   return v;
 }
 
@@ -70,7 +76,7 @@ async function capture(page, view, base, out, axes) {
     const dir = camera.getWorldDirection(camera.position.clone());
     const level = player.aloft ? -1 : Math.max(0, player.level);
     for (let i = 0; i < 2; i++) lights.update(level, player.pos, LIGHTING.poolFade, dir);
-    if (wet) (await import('/src/wetground.js')).wetUniforms.uGroundWet.value.set(wet[0], wet[1], 0); // #2611
+    if (wet) (await import('/src/wetground.js')).wetUniforms.uGroundWet.value.set(wet[0], wet[1], wet[2] ?? 0); // #2611, #2799
     // Read immediately after a full render. The game HUD isn't part of the paired scene.
     renderer.render(scene, camera);
     const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
@@ -96,7 +102,7 @@ async function capture(page, view, base, out, axes) {
   }
   const frost = new URL(base).searchParams.get('frost');
   if (frost !== null) assert.equal(state.frostCover, Number(frost));
-  assert.equal(state.lights, light.lampsOn); assert.equal(state.weather, spec.weather);
+  assert.equal(state.lights, light.lampsOn); assert.equal(state.weather, weatherOf(base));
   assert.equal(state.quality, 4); assert.ok(state.desktop && !state.contextLost && state.draws > 0);
   assert.ok(state.pool.every(slot => slot.share >= 0.999), view.id + ': lamp pool still fading');
   await fs.writeFile(path.join(out, view.id + '.jpg'), Buffer.from(image, 'base64'));

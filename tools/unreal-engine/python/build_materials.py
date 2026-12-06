@@ -361,7 +361,7 @@ def spec_hash(path, spec):
         parts.append({"frost": frost_cover.hlsl(), "kind": frost_cover.MASTERS[spec["graph"]]})
     if spec.get("graph") in wet_ground.MASTER_KIND:  # #2611: the wet step and its sky reflection last
         parts.append({"wet": wet_ground.hlsl(), "sky": wet_ground.sky_hlsl(), "kind": wet_ground.MASTER_KIND[spec["graph"]],
-                      "gain": river_material.display_gain()})
+                      "gain": river_material.display_gain(), "ripple": wet_ground.ripple_node_hlsl()})  # #2799
     if spec.get("graph") == backdrop_material.GRAPH:
         parts.extend([backdrop_material.canvas_hash(spec), Path(backdrop_material.__file__).read_text(encoding="utf-8")])
     if spec.get("graph") == BAKED:
@@ -691,18 +691,34 @@ def wet_step(m, before, graph):
 
     wet = custom(wet_ground.DESCRIPTION, wet_ground.hlsl(), wet_ground.INPUTS, unreal.CustomMaterialOutputType.CMOT_FLOAT4, 700)
     sky = custom(wet_ground.SKY_DESCRIPTION, wet_ground.sky_hlsl(), wet_ground.SKY_INPUTS, unreal.CustomMaterialOutputType.CMOT_FLOAT3, 1000)
+    # #2799: the rain rings and splashes bend the normal: the material's (lit) and the one LundenWetSky reflects the sky in
+    ripple = custom(wet_ground.RIPPLE_DESCRIPTION, wet_ground.ripple_node_hlsl(), wet_ground.RIPPLE_INPUTS,
+                    unreal.CustomMaterialOutputType.CMOT_FLOAT3, 1300)
     sources = {"Base": before,
                "WorldCm": mel.create_material_expression(m, unreal.MaterialExpressionWorldPosition, -500, 1400),
                "Normal": mel.create_material_expression(m, unreal.MaterialExpressionVertexNormalWS, -500, 1460),
                "WetKind": scalar_param(m, "WetKind", wet_ground.MASTER_KIND[graph], -500, 1520),
                "SnowCover": param(calendar, "SnowCover", 1600),
-               "EyeVector": mel.create_material_expression(m, unreal.MaterialExpressionCameraVectorWS, -500, 1680)}
-    for i, name in enumerate(("Wet", "WetPool", "SunDir", "Overcast")):
+               "EyeVector": mel.create_material_expression(m, unreal.MaterialExpressionCameraVectorWS, -500, 1680),
+               "EyeCm": mel.create_material_expression(m, unreal.MaterialExpressionCameraPositionWS, -500, 2160)}
+    # #2799: the rain rings' clock, real seconds wrapped as the web's uWetTime (RAIN_RIPPLES.wrap)
+    clock = mel.create_material_expression(m, unreal.MaterialExpressionTime, -500, 2240)
+    clock.set_editor_property("override_period", True)
+    clock.set_editor_property("period", float(wet_ground.RIPPLES["wrap"]))
+    sources["RainTime"] = clock
+    for i, name in enumerate(("Wet", "WetPool", "SunDir", "Overcast", "Ripple")):
         sources[name] = param(weather, name, 1760 + 80 * i)
-    for node, names in ((wet, wet_ground.INPUTS), (sky, wet_ground.SKY_INPUTS)):
+    sources["Bent"] = ripple
+    for node, names in ((wet, wet_ground.INPUTS), (sky, wet_ground.SKY_INPUTS), (ripple, wet_ground.RIPPLE_INPUTS)):
         for name in names:
             if not mel.connect_material_expressions(sources[name], "", node, name):
                 raise RuntimeError("could not connect the wet step's " + name)
+    tangent = mel.create_material_expression(m, unreal.MaterialExpressionTransform, 150, 1300)
+    tangent.set_editor_property("transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD)
+    tangent.set_editor_property("transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_TANGENT)
+    if not mel.connect_material_expressions(ripple, "", tangent, "") \
+            or not mel.connect_material_property(tangent, "", unreal.MaterialProperty.MP_NORMAL):
+        raise RuntimeError("could not connect the rain rings' normal")
     shown = mel.create_material_expression(m, unreal.MaterialExpressionMultiply, 150, 1000)
     shown.set_editor_property("const_b", river_material.display_gain())
     if not mel.connect_material_expressions(sky, "", shown, "A") \
@@ -728,6 +744,10 @@ def wet_ok(material, wet):
     sky = (mel.get_inputs_for_material_expression(material, shown) or [None])[0] if isinstance(shown, unreal.MaterialExpressionMultiply) else None
     if not isinstance(sky, unreal.MaterialExpressionCustom) or sky.get_editor_property("code").splitlines() != wet_ground.sky_hlsl().splitlines() \
             or abs(shown.get_editor_property("const_b") - river_material.display_gain()) > 1e-4 * river_material.display_gain():
+        return None
+    tangent = mel.get_material_property_input_node(material, unreal.MaterialProperty.MP_NORMAL)  # #2799: the rain rings
+    ripple = (mel.get_inputs_for_material_expression(material, tangent) or [None])[0] if isinstance(tangent, unreal.MaterialExpressionTransform) else None
+    if not isinstance(ripple, unreal.MaterialExpressionCustom) or ripple.get_editor_property("code").splitlines() != wet_ground.ripple_node_hlsl().splitlines():
         return None
     before = pins.get("Base")
     return before if isinstance(before, unreal.MaterialExpressionCustom) else None

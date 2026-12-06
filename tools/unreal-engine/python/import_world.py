@@ -224,11 +224,13 @@ def stamp_current(zone, glb_entry, map_sha, hedge_sha, asset_importer=None, labe
         return False, "no earlier import"
     want = {"glb": glb_entry["sha256"], "importerVersion": IMPORTER_VERSION, "engine": unreal.SystemLibrary.get_engine_version(),
             "materialMap": map_sha, "hedgeImport": hedge_sha, "instancedUsage": instanced_signature(zone),
-            "emissiveImport": emissive_import.signature(), "labelPower": label_power}
+            "emissiveImport": emissive_import.signature(), "labelPower": label_power,
+            "startNight": start_night.signature(zone)}  # #2799: the START asphalt copy follows its master
     have = {"glb": stamp.get("export", {}).get("sha256"), "importerVersion": stamp.get("importerVersion"),
             "engine": stamp.get("engine"), "materialMap": stamp.get("materialMap"), "hedgeImport": stamp.get("hedgeImport"),
             "instancedUsage": stamp.get("instancedUsage"),
-            "emissiveImport": stamp.get("emissiveImport"), "labelPower": stamp.get("labelPower")}
+            "emissiveImport": stamp.get("emissiveImport"), "labelPower": stamp.get("labelPower"),
+            "startNight": stamp.get("startNight")}
     if asset_importer is not None:
         want["assetImporter"], have["assetImporter"] = asset_importer, stamp.get("assetImporter")
     changed = [k for k in want if want[k] != have[k]]
@@ -895,6 +897,7 @@ def write_import_stamp(zone, glb_entry, manifest, map_sha, hedge_sha, content, a
              **({"assetImporter": asset_importer} if asset_importer is not None else {}),
              "emissiveImport": emissive_import.signature(),
              **({"labelPower": label_power} if label_power else {}),
+             **({"startNight": start_night.signature(zone)} if start_night.signature(zone) else {}),  # #2799
              "export": {"path": glb_entry["path"], "sha256": glb_entry["sha256"], "sourceCommit": manifest["sourceCommit"],
                         "sourceDirty": manifest["sourceDirty"], "sourceHash": manifest.get("sourceHash")},
              "level": None if asset_importer is not None else level_path(zone), "actors": n_actors, "assets": n_assets,

@@ -162,6 +162,7 @@ SKY_LUMINANCE = 9.0 * 8.0 / SUN_LUX
 SKY_OVERCAST = 1.0 * 8.0 / SUN_LUX
 # #2611: the wet film and puddles follow src/wetground.js wetStep on the game clock (python/wet_ground.py StepWet,
 # tools/unreal-engine/wet-params.json); the ground masters draw them (LundenWet), so the precipitation pass no longer does.
+# #2799: while it rains (not hail) StepRipple eases Ripple on real seconds; LundenWetSky draws the rings and splashes from it.
 FOG = {"clear": 0.004, "overcast": 0.03}  # ExponentialHeightFog density (web: fog far 80 m under rain, WEATHER.fogFar)
 
 
@@ -610,7 +611,8 @@ def build_mpc(spec):
                "MoonRadius": spec["sky"]["light"]["moonRadius"], "Earthshine": spec["sky"]["light"]["moonEarthshine"],
                # Append: preserve all existing scalar packed indices as well as their GUIDs.
                "Month": 6.0,
-               "WetPool": 0.0}  # #2611: the puddles (src/wetground.js pool), beside Wet (the film)
+               "WetPool": 0.0,  # #2611: the puddles (src/wetground.js pool), beside Wet (the film)
+               "Ripple": 0.0}  # #2799: the rain that rings the puddles (src/wetground.js uGroundWet.z, StepRipple)
     vectors = {"SunDir": u.LinearColor(0, 0, 1, 0), "MoonDir": u.LinearColor(0, 0, -1, 0), "MoonPh": u.LinearColor(0, 1, 1, 0)}
     for i, box in enumerate(spec["boxes"]):
         vectors[f"Box{i}Min"] = u.LinearColor(*box["min"], 1)
@@ -1207,7 +1209,7 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
         "Year": ("int", 2026), "Month": ("int", 6), "Day": ("int", 21), "Hour": ("real", 14.0),
         "Hail": ("bool", False), "Storm": ("bool", False),
         "FlashT": ("real", 9.0), "FlashK": ("real", 0.0), "Flash": ("real", 0.0),
-        "Rain": ("real", 0.0), "Snow": ("real", 0.0), "Wet": ("real", 0.0), "Pool": ("real", 0.0), "Temperature": ("real", 10.0), "WindSpeed": ("real", 0.0), "WindFromDeg": ("real", 245.0),
+        "Rain": ("real", 0.0), "Snow": ("real", 0.0), "Wet": ("real", 0.0), "Pool": ("real", 0.0), "Ripple": ("real", 0.0), "Temperature": ("real", 10.0), "WindSpeed": ("real", 0.0), "WindFromDeg": ("real", 245.0),
         "WeatherOvercast": ("real", -1.0),
         "SunLux": ("real", spec["sunLux"]), "SunOvercast": ("real", light["sunOvercast"]), "SunClear": ("real", light["sunClear"]),
         "Moonlight": ("real", light["moonlight"]), "MoonFloor": ("real", light["moonFloor"]), "MoonExp": ("real", light["moonExp"]),
@@ -1226,12 +1228,13 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
     garage = spec.get("garageExposure")
     garage_camera_exposure.rebuild(bp, garage)
     wet_ground.step_function(bp)  # #2611: StepWet, called from Tick below
+    wet_ground.ripple_function(bp)  # #2799: StepRipple, called from Tick below
     G = Graph(bp)
 
     # UpdateSky: the web's sun and moon for Year/Month/Day/Hour, then lights, fog and the weather collection
     start = G.custom("UpdateSky")
     chain = Chain(start)
-    getters = {n: (G.get(n), n) for n in ("Hour", "Month", "Latitude", "Longitude", "PlanNorth", "Rain", "Snow", "Wet", "Pool", "WindSpeed", "WeatherOvercast",
+    getters = {n: (G.get(n), n) for n in ("Hour", "Month", "Latitude", "Longitude", "PlanNorth", "Rain", "Snow", "Wet", "Pool", "Ripple", "WindSpeed", "WeatherOvercast",
                                           "WindFromDeg", "SunLux", "SunOvercast", "SunClear", "Moonlight", "MoonFloor",
                                           "MoonExp", "SunCut", "FogClear", "FogOvercast", "FogGrey", "AmbientOvercast", "AmbientClear", "NightAmbient",
                                           "HemiShare", "SkyLuminance", "SkyOvercast", "HemiOvercast", "HemiClear", "HemiNight",
@@ -1341,7 +1344,7 @@ def build_sky(spec, mpc, precip, clouds, tonemap, window_material):
     chain.then(density)
     for name, value in (("CloudOffsetX", (G.get("CloudOffsetX"), "CloudOffsetX")),
                         ("CloudOffsetY", (G.get("CloudOffsetY"), "CloudOffsetY")),
-                        ("Flash", env["flash"]), ("SkyThreshold", env["skyThr"]), ("Overcast", env["ocl"]), ("Rain", env["Rain"]), ("Snow", env["Snow"]), ("Wet", env["Wet"]), ("WetPool", env["Pool"]), ("WindX", env["windX"]),
+                        ("Flash", env["flash"]), ("SkyThreshold", env["skyThr"]), ("Overcast", env["ocl"]), ("Rain", env["Rain"]), ("Snow", env["Snow"]), ("Wet", env["Wet"]), ("WetPool", env["Pool"]), ("Ripple", env["Ripple"]), ("WindX", env["windX"]),
                         ("WindY", env["windY"]), ("Streak", env["streak"]), ("DuskLight", env["duskLight"]),
                         ("Daylight", env["day"]), ("Hour", env["Hour"]), ("Month", env["Month"]), ("Night", env["night"]), ("CloudCover", env["cover"]), ("CloudCoverage", env["coverage"]),
                         ("WindowSkyStrength", env["windowSky"]), ("WindowSunStrength", env["windowSun"]), ("WindowAmbientFill", env["fill"])):
@@ -1472,6 +1475,15 @@ oc = select(WeatherOvercast >= 0, WeatherOvercast * select(Snow > 0, SnowOvercas
         s = G.place(G.g.add_set_member_variable_node(name))
         connect(step, pin, s, name)
         c.then(s)
+    # #2799: src/wetground.js rippleStep on real seconds: the rain (not hail) eased, 0 at once on dry ground (Wet just set)
+    ring = G.call(bp.generated_class().get_path_name() + ":" + wet_ground.RIPPLE_FUNCTION)
+    for pin, value in (("Ripple", (G.get("Ripple"), "Ripple")), ("Rain", (G.get("Rain"), "Rain")), ("Hail", (G.get("Hail"), "Hail")),
+                       ("On", (E4.k("Greater_DoubleDouble", A=(G.get("Wet"), "Wet"), B=0.0), "ReturnValue")), ("Dt", (tick, "DeltaSeconds"))):
+        E4.feed(ring, pin, value)
+    c.then(ring)
+    s = G.place(G.g.add_set_member_variable_node("Ripple"))
+    connect(ring, "NewRipple", s, "Ripple")
+    c.then(s)
     s = G.place(G.g.add_set_member_variable_node("Hour"))
     E4.feed(s, "Hour", v["h"])
     c.then(s)
