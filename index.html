@@ -16,15 +16,15 @@
       if (!/[?&](at=|life(?:[=&]|$))/.test(location.search) && (once ? ok(once, 120000) : ok(sessionStorage.getItem(key('session')), 43200000))) document.documentElement.classList.add('resuming');
     } catch { /* storage blocked: the start screen as usual */ }
     // #2802: the splash (download the Unreal version or play online) comes before anything of the web game loads.
-    // Skipped when a visit carries on (html.resuming), for any other URL parameter (shared links, debug/test parameters
-    // such as testkit's &test) and in the installed app; `?splash` forces it. The update reload's `v`/`_update`
+    // Also shown in the installed home-screen app (the graphics choice matters most on a phone). Skipped when a visit
+    // carries on (html.resuming) and for any other URL parameter (shared links, debug/test parameters such as
+    // testkit's &test); `?splash` forces it. The update reload's `v`/`_update`
     // (src/startup.js) do not count: a cached old page reloads into the new one with them on a plain visit.
     try {
       const html = document.documentElement, params = new URLSearchParams(location.search);
       params.delete('v'); params.delete('_update');
       const q = params.toString() ? '?' + params.toString() : '';
-      const app = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
-      if (/[?&]splash(?:[=&]|$)/.test(q) || (!q && !app && !html.classList.contains('resuming'))) html.classList.add('splash');
+      if (/[?&]splash(?:[=&]|$)/.test(q) || (!q && !html.classList.contains('resuming'))) html.classList.add('splash');
     } catch { /* no splash: straight to loading */ }
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
