@@ -84,7 +84,9 @@ public sealed partial class PlayerBridgeTests
             (Process, System.Collections.Concurrent.ConcurrentQueue<JsonElement>) Web()
             {
                 var info = new ProcessStartInfo("node") { WorkingDirectory = Root(), UseShellExecute = false, CreateNoWindow = true,
-                    RedirectStandardOutput = true, RedirectStandardInput = true };
+                    RedirectStandardOutput = true, RedirectStandardInput = true,
+                    // Node writes and reads UTF-8 on pipes; .NET otherwise uses the console code page on Windows (CP437/850).
+                    StandardOutputEncoding = new System.Text.UTF8Encoding(false), StandardInputEncoding = new System.Text.UTF8Encoding(false) };
                 info.ArgumentList.Add("tools/unreal-engine/tests/watering-web-client.mjs"); info.ArgumentList.Add(endpoint.ToString());
                 var p = Process.Start(info)!;
                 webs.Add(p);
