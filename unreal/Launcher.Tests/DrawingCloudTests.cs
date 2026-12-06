@@ -100,13 +100,16 @@ public sealed class DrawingCloudTests
         if (engine != null && (!OperatingSystem.IsWindows() || !File.Exists(engine) ||
             !Path.GetFileName(engine).Equals("UnrealEditor-Cmd.exe", StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException("LUNDEN_TEST_DRAWINGS_EDITOR must point to the stock Windows UnrealEditor-Cmd.exe.");
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(engine == null ? 25 : 230));
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(engine == null ? 25 : 480));
         var ct = deadline.Token;
+        // #2637: LUNDEN_TEST_DRAWINGS_WORKER_PORT names a fresh loopback cloudflare/dev.mjs that outlives the test, so a
+        // browser can read what the native player taped up (LUNDEN_DRAWINGS_TEST_KEEP keeps it there).
+        string? external = Environment.GetEnvironmentVariable("LUNDEN_TEST_DRAWINGS_WORKER_PORT");
         using var reservation = new TcpListener(IPAddress.Loopback, 0);
         reservation.Start();
-        int port = ((IPEndPoint)reservation.LocalEndpoint).Port;
+        int port = external != null ? int.Parse(external, CultureInfo.InvariantCulture) : ((IPEndPoint)reservation.LocalEndpoint).Port;
         reservation.Stop();
-        var start = new ProcessStartInfo("node")
+        var start = new ProcessStartInfo(external != null ? "cmd.exe" : "node")
         {
             WorkingDirectory = WorkerRoot(),
             UseShellExecute = false,
@@ -114,8 +117,16 @@ public sealed class DrawingCloudTests
             RedirectStandardOutput = true
         };
         start.Environment["LUNDEN_DEV_LOOPBACK"] = "1";
-        start.ArgumentList.Add("cloudflare/dev.mjs");
-        start.ArgumentList.Add(port.ToString(CultureInfo.InvariantCulture));
+        if (external != null)
+        {
+            start.ArgumentList.Add("/c");
+            start.ArgumentList.Add($"echo localhost:{port}");
+        }
+        else
+        {
+            start.ArgumentList.Add("cloudflare/dev.mjs");
+            start.ArgumentList.Add(port.ToString(CultureInfo.InvariantCulture));
+        }
         using var worker = Process.Start(start)!;
         try
         {

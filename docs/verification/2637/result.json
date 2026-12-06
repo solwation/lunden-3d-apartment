@@ -1,0 +1,82 @@
+{
+ "pie": {
+  "initialPositionCm": [
+   287.5,
+   163.2,
+   -1122.0
+  ],
+  "movedPositionCm": [
+   269.5,
+   163.2,
+   -1122.0
+  ],
+  "registeredByProductionPlayer": true,
+  "workerRevision": 1,
+  "removed": true,
+  "player": {
+   "validSpots": 29,
+   "rejectedProbe": 43,
+   "created": {
+    "id": "ue-58f8d03a47946f80a9f80e97adcaa698",
+    "revision": 1,
+    "pos": [
+     2.6037,
+     4.87,
+     2
+    ],
+    "normal": [
+     -1,
+     0,
+     0
+    ],
+    "imageBytes": 19249,
+    "imageSize": [
+     840,
+     594
+    ]
+   },
+   "moved": {
+    "revision": 2,
+    "pos": [
+     2.6037,
+     4.87,
+     3.1067
+    ],
+    "normal": [
+     -1,
+     0,
+     0
+    ]
+   },
+   "removed": {
+    "id": "ue-3ba331f8409e39c6031a2a84e511c47a",
+    "puts": 3,
+    "deletes": 1
+   }
+  }
+ },
+ "web": {
+  "id": "ue-58f8d03a47946f80a9f80e97adcaa698",
+  "errors": [],
+  "pos": [
+   2.6037,
+   4.87,
+   3.1067
+  ],
+  "normal": [
+   -1,
+   0,
+   0
+  ],
+  "updated": 1796575734008,
+  "revision": 2,
+  "canvas": [
+   652,
+   476
+  ],
+  "inkPixels": 12807,
+  "samePlace": true
+ },
+ "worker": "cloudflare/dev.mjs on loopback, fresh in-memory store",
+ "launcherTests": "2 of 2 passed"
+}

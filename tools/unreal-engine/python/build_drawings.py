@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import player_parts as pp
 from build_network import join, replace
 from build_network_peers import local_value, split
+import drawing_hand
 
 ROOT = "/Game/Lunden/Drawings"
 VIEWER = ROOT + "/BPC_LundenDrawings"
@@ -23,7 +24,7 @@ M = "BlueprintMapLibrary:"
 VIEW = pp.class_path(VIEWER) + ":"
 IMAGE = pp.class_path(DRAWING) + ":"
 STRINGS = pp.array(pp.STRING)
-FUNCTIONS = ("Configure", "Request", "TickBridge", "ApplySnapshot", "ApplyRow", "FindOrSpawn", "RemoveMissing")
+FUNCTIONS = ("Configure", "Request", "TickBridge", "ApplySnapshot", "ApplyRow", "FindOrSpawn", "RemoveMissing") + drawing_hand.FUNCTIONS
 
 
 def ensure_asset(path, asset_type, factory):
@@ -61,7 +62,7 @@ def material():
 
 def figure(drawing_material):
     if ASSETS.does_asset_exist(DRAWING):
-        bp = pp.fresh_component(DRAWING, ("SetDrawing",))
+        bp = pp.fresh_component(DRAWING, ("SetDrawing", "ShowTexture"))
     else:
         factory = u.BlueprintFactory()
         factory.set_editor_property("parent_class", u.Actor)
@@ -98,6 +99,14 @@ def figure(drawing_material):
     g.run("MaterialInstanceDynamic:SetTextureParameterValue", target=dynamic, ParameterName="DrawingImage", Value=image)
     g.run("Actor:SetActorHiddenInGame", bNewHidden=False)
     g.set("SourceImage", p["ImagePath"])
+    # #2637: a sheet in the view or on the desk shows a render target, not a file.
+    g, p = pp.function(bp, "ShowTexture", [("Texture", pp.BP.get_object_reference_type(u.Texture.static_class()))])
+    dynamic = pp.out(g.run("PrimitiveComponent:CreateDynamicMaterialInstance", target=g.get("Paper"), ElementIndex=0),
+                     "ReturnValue")
+    g.branch(g.pure(K + "IsValid", Object=dynamic))
+    g.run("MaterialInstanceDynamic:SetTextureParameterValue", target=dynamic, ParameterName="DrawingImage", Value=p["Texture"])
+    g.run("Actor:SetActorHiddenInGame", bNewHidden=False)
+    g.set("SourceImage", "")
     pp.compiled(bp)
     save(bp)
     return bp.generated_class()
@@ -175,6 +184,22 @@ def install_viewer(bp, drawing_class):
     g.branch(g.pure(S + "StartsWith", SourceString=image, InPrefix="drawing-cache-"))
     g.branch(g.op("Not_PreBool", A=g.pure(S + "Contains", SearchIn=image, Substring="/")))
     g.branch(g.op("Not_PreBool", A=g.pure(S + "Contains", SearchIn=image, Substring="\\")))
+    # #2637: the drawing in the player's view, one thrown away here, or an older placement than the one taped up
+    # here (local first) is not put back by a snapshot taken before the launcher sent the change.
+    held = g.op("BooleanAND", A=g.get("Holding"), B=g.pure(S + "EqualEqual_StrStr", A=key, B=g.get("HeldId")))
+    g.branch(g.op("Not_PreBool", A=g.op("BooleanOR", A=held, B=g.pure(A + "Array_Contains", TargetArray=g.get("Removed"), ItemToFind=key))))
+    local = g.node_of(M + "Map_Find", TargetMap=g.get("LocalUpdated"), Key=key)
+    known = g.branch(pp.out(local, "ReturnValue"))
+    older = g.op("Less_DoubleDouble", A=g.pure(S + "Conv_StringToDouble", InString=g.item(fields, 11)), B=pp.out(local, "Value"))
+    confirmed = g.branch(older)
+    g.run(A + "Array_AddUnique", TargetArray=g.get("Seen"), NewItem=key)
+    g = g.fork(confirmed, 700)
+    g.run(M + "Map_Remove", TargetMap=g.get("LocalUpdated"), Key=key)
+    joined = g.g.add_branch_node()
+    pp.feed(joined, "Condition", True)
+    pp.link(g.exec, pp.inp(joined, "execute"))
+    pp.link(known, pp.inp(joined, "execute"))
+    g.exec = pp.out(joined, "then")
     figure = pp.out(g.run(VIEW + "FindOrSpawn", Id=key), "Figure")
     g.branch(g.pure(K + "IsValid", Object=figure))
 
@@ -191,6 +216,7 @@ def install_viewer(bp, drawing_class):
     old = local_value(g, "OldIds", STRINGS, pp.out(keys, "Keys"))
     key, _, _ = g.loop(old)
     g.branch(g.op("Not_PreBool", A=g.pure(A + "Array_Contains", TargetArray=g.get("Seen"), ItemToFind=key)))
+    g.branch(g.op("Not_PreBool", A=g.pure(M + "Map_Contains", TargetMap=g.get("LocalUpdated"), Key=key)))
     found = g.node_of(M + "Map_Find", TargetMap=g.get("Drawings"), Key=key)
     actor = pp.out(found, "Value")
     g.run("Actor:K2_DestroyActor", actor)
@@ -222,17 +248,28 @@ def main():
                       "Sequence": pp.INT, "DelayTicks": pp.INT, "WaitTicks": pp.INT, "Seen": STRINGS,
                       "Drawings": pp.BP.get_map_type(pp.STRING, drawing_type),
                       "RequestTableAsset": table_type, "ResponseTableAsset": table_type,
-                      "RequestTableId": pp.NAME, "ResponseTableId": pp.NAME})
+                      "RequestTableId": pp.NAME, "ResponseTableId": pp.NAME, **drawing_hand.variables(drawing_type)})
     install_viewer(bp, drawing_class)
     install_exchange(bp)
+    drawing_hand.build(bp, VIEW, DRAWING)
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     g.run(VIEW + "Configure", CommandLine=g.pure(K + "GetCommandLine"))
+    drawing_hand.desk_sheet(g, DRAWING)
     g.branch(g.op("Not_PreBool", A=g.pure(S + "IsEmpty", InString=g.get("BridgePath"))))
     g.run(K + "K2_SetTimer", FunctionName="TickBridge", Time=.25, bLooping=True, bMaxOncePerFrame=True)
     pp.event(g, bp, "AddEvent|EventEndPlay", "ReceiveEndPlay", 550)
     g.run(A + "Array_Clear", TargetArray=g.get("Seen"))
     g.run(VIEW + "RemoveMissing")
+    # #2637: the use key (E, pad X) while playing, not in a menu.
+    pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 1100)
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    g.branch(g.pure(K + "IsValid", Object=pc))
+    pressed = g.op("BooleanOR", A=g.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="E"),
+                   B=g.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="Gamepad_FaceButton_Left"))
+    g.branch(drawing_hand.both(g, pressed, g.op("Not_PreBool", A=g.pure("GameplayStatics:IsGamePaused")),
+                               g.op("Not_PreBool", A=g.get("bShowMouseCursor", "/Script/Engine.PlayerController", pc))))
+    g.run(VIEW + "TryUse")
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())
     for name in ("Request", "Response"):

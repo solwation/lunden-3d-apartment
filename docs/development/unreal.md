@@ -1047,6 +1047,39 @@ soft landing, the suit and swimming (not ported).
 
 Results: [docs/verification/2719/](../verification/2719/README.md).
 
+### Shared drawings (#2340, #2637)
+
+`BPC_LundenDrawings` (controller, row `Drawings`, `python/build_drawings.py`) shows the shared wall drawings from the
+launcher's drawing bridge (`unreal/Launcher/DrawingBridge.cs`, a private folder of numbered request and response
+string tables; the launcher talks to the web's Worker `/drawings` and `/paper`). Since #2637 the player can also tape
+drawings up (`python/drawing_hand.py`). The component polls E and the pad's X itself and calls `TryUse()`:
+
+- hand empty (`BPC_LundenHand.Held < 0`), aiming at the Sovrum 3 desk: a sheet goes into the view and a blank sheet
+  lies on the desk. The desk's drawing mode is not ported yet, so the sheet holds a synthetic crayon picture drawn
+  into an 840 × 594 render target (`DRAWING.px`), in the next of `DRAWING.colors`;
+- holding a sheet, aiming at a valid wall: it is up at once (local first, `LocalUpdated` keeps an older snapshot from
+  moving it back) and the bridge sends `PUT /drawings/<id>`. A new sheet goes with its PNG (`drawing-input-<n>.png`,
+  the web's 300 KiB limit is checked by the launcher), a moved one without an image;
+- hand empty, aiming at a taped drawing: it comes down into the view and keeps its id;
+- holding a drawing taken down, aiming at the desk: it is thrown away for everyone (`DELETE /drawings/<id>`).
+
+The spot check follows `Posters.spot()` and `flat()`: an upright surface (|normal z| ≤ 0.08) within `HOLD.reach`,
+not a door, window sash or switch interactable, whose nine probes over the sheet all meet the same component 3 cm in
+(±0.6 cm). Not ported yet: the web's wall-outline test (`DRAWING.wallGap`, so a flat cupboard side counts as a wall),
+the top bunk's ceiling, the fridge and freezer doors, drawing with the crayons at the desk, the shared desk sheet
+(`/paper`), the 30-drawing limit and retries of a failed request. A move sends a new `time`, so web clients redraw
+its tape. The desk, sheet and held-pose numbers are copied from `src/config.js` `DRAWING` into `drawing_hand.py`.
+Two graph pitfalls found here: a number literal set on a promotable operator's pin (vector × float, double + double)
+is dropped, so `drawing_hand.typed_literals` feeds constants through `Conv_StringToDouble`/`Conv_StringToInt`; and a
+pure node is evaluated again at every use, so a value that a later step changes (`HeldImage`, a `Map_Find` before
+`Map_Remove`) is kept in a variable first.
+
+`test_drawings` runs through `DrawingCloudTests` with a fresh loopback `cloudflare/dev.mjs`. Its player phase stands
+in Sovrum 3, takes the sheet, finds valid wall spots, tapes, takes down and moves the drawing, and throws a second one
+away, checking the Worker after each step. With `LUNDEN_TEST_DRAWINGS_WORKER_PORT` the test uses a Worker that the
+caller started and `LUNDEN_DRAWINGS_TEST_KEEP` keeps the moved drawing there, so
+`tools/drawingreadback2637browser.cjs` can read it in a fresh browser afterwards.
+
 ### Outdoor seats (#2604)
 
 `spawn.rest.spots` includes the web's courtyard park benches, pergola benches and swings, both Sankt Lars bus shelter
