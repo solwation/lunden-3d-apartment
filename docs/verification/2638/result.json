@@ -1,0 +1,303 @@
+{
+ "pie": {
+  "initialPositionCm": [
+   78.0,
+   0.0,
+   0.0
+  ],
+  "movedPositionCm": [
+   78.0,
+   0.0,
+   18.0
+  ],
+  "registeredByProductionPlayer": true,
+  "workerRevision": 1,
+  "removed": true,
+  "player": {
+   "validSpots": 34,
+   "rejectedProbe": 38,
+   "created": {
+    "id": "ue-c64ce49740b1649717e7849c12ce02be",
+    "revision": 1,
+    "pos": [
+     2.6037,
+     4.87,
+     2
+    ],
+    "normal": [
+     -1,
+     0,
+     0
+    ],
+    "imageBytes": 19249,
+    "imageSize": [
+     840,
+     594
+    ]
+   },
+   "moved": {
+    "revision": 2,
+    "pos": [
+     2.6037,
+     4.87,
+     3.1067
+    ],
+    "normal": [
+     -1,
+     0,
+     0
+    ]
+   },
+   "removed": {
+    "id": "ue-8e805c7b4d0069b918e526bee16bd1b6",
+    "puts": 3,
+    "deletes": 1
+   }
+  },
+  "doors": {
+   "closed": {
+    "fridge": {
+     "worldCm": [
+      374.64,
+      484.14,
+      136.0
+     ],
+     "offFrameCm": 0.0,
+     "facing": [
+      -0.0,
+      -1.0,
+      0.0
+     ],
+     "doorYaw": 0.0
+    },
+    "freezer": {
+     "worldCm": [
+      434.59,
+      484.14,
+      63.0
+     ],
+     "offFrameCm": 0.0,
+     "facing": [
+      -0.0,
+      -1.0,
+      0.0
+     ],
+     "doorYaw": 0.0
+    }
+   },
+   "open": {
+    "fridge": {
+     "worldCm": [
+      331.65,
+      462.75,
+      136.0
+     ],
+     "offFrameCm": 0.0,
+     "facing": [
+      -0.9659,
+      0.2588,
+      0.0
+     ],
+     "doorYaw": -105.0
+    },
+    "freezer": {
+     "worldCm": [
+      470.09,
+      460.24,
+      63.0
+     ],
+     "offFrameCm": 0.0,
+     "facing": [
+      1.0,
+      -0.0,
+      0.0
+     ],
+     "doorYaw": 90.0
+    }
+   },
+   "playerFridge": {
+    "id": "ue-23ac949c4b40aaab296765bbf8f3820d",
+    "pos": [
+     0.297,
+     0.85,
+     -0.0598
+    ],
+    "normal": [
+     0,
+     0,
+     -1
+    ],
+    "revision": 1
+   },
+   "restarted": {
+    "fridge": {
+     "worldCm": [
+      374.64,
+      484.14,
+      136.0
+     ],
+     "offFrameCm": 0.0,
+     "facing": [
+      -0.0,
+      -1.0,
+      0.0
+     ],
+     "doorYaw": 0.0
+    },
+    "freezer": {
+     "worldCm": [
+      434.59,
+      484.14,
+      63.0
+     ],
+     "offFrameCm": 0.0,
+     "facing": [
+      -0.0,
+      -1.0,
+      0.0
+     ],
+     "doorYaw": 0.0
+    }
+   }
+  }
+ },
+ "web": {
+  "errors": [],
+  "compare": {
+   "fridge-closed": {
+    "gapCm": 0,
+    "facingDot": 1
+   },
+   "freezer-closed": {
+    "gapCm": 0,
+    "facingDot": 1
+   },
+   "fridge-open": {
+    "gapCm": 0,
+    "facingDot": 0.99994
+   },
+   "freezer-open": {
+    "gapCm": 0,
+    "facingDot": 1
+   }
+  },
+  "eyeCm": [
+   405,
+   345,
+   162
+  ],
+  "closed": {
+   "pie-door-fridge": {
+    "surface": "fridge",
+    "pos": [
+     0.297,
+     1.35,
+     -0.058
+    ],
+    "worldCm": [
+     374.64,
+     484.14,
+     136
+    ],
+    "facing": [
+     0,
+     -1,
+     0
+    ]
+   },
+   "pie-door-freezer": {
+    "surface": "freezer",
+    "pos": [
+     -0.297,
+     0.62,
+     -0.058
+    ],
+    "worldCm": [
+     434.59,
+     484.14,
+     63
+    ],
+    "facing": [
+     0,
+     -1,
+     0
+    ]
+   },
+   "ue-23ac949c4b40aaab296765bbf8f3820d": {
+    "surface": "fridge",
+    "pos": [
+     0.297,
+     0.85,
+     -0.0598
+    ],
+    "worldCm": [
+     374.64,
+     483.96,
+     86
+    ],
+    "facing": [
+     0,
+     -1,
+     0
+    ]
+   }
+  },
+  "open": {
+   "pie-door-fridge": {
+    "surface": "fridge",
+    "pos": [
+     0.297,
+     1.35,
+     -0.058
+    ],
+    "worldCm": [
+     331.65,
+     462.75,
+     136
+    ],
+    "facing": [
+     -0.9659,
+     0.2588,
+     0
+    ]
+   },
+   "pie-door-freezer": {
+    "surface": "freezer",
+    "pos": [
+     -0.297,
+     0.62,
+     -0.058
+    ],
+    "worldCm": [
+     470.09,
+     460.24,
+     63
+    ],
+    "facing": [
+     1,
+     0,
+     0
+    ]
+   },
+   "ue-23ac949c4b40aaab296765bbf8f3820d": {
+    "surface": "fridge",
+    "pos": [
+     0.297,
+     0.85,
+     -0.0598
+    ],
+    "worldCm": [
+     331.48,
+     462.8,
+     86
+    ],
+    "facing": [
+     -0.9659,
+     0.2588,
+     0
+    ]
+   }
+  }
+ },
+ "launcherTests": "DrawingCloudTests 2/2 (with LUNDEN_TEST_DRAWINGS_EDITOR) and 2/2 without the editor"
+}

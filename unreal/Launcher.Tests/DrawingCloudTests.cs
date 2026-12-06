@@ -100,7 +100,7 @@ public sealed class DrawingCloudTests
         if (engine != null && (!OperatingSystem.IsWindows() || !File.Exists(engine) ||
             !Path.GetFileName(engine).Equals("UnrealEditor-Cmd.exe", StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException("LUNDEN_TEST_DRAWINGS_EDITOR must point to the stock Windows UnrealEditor-Cmd.exe.");
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(engine == null ? 25 : 480));
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(engine == null ? 25 : 900));
         var ct = deadline.Token;
         // #2637: LUNDEN_TEST_DRAWINGS_WORKER_PORT names a fresh loopback cloudflare/dev.mjs that outlives the test, so a
         // browser can read what the native player taped up (LUNDEN_DRAWINGS_TEST_KEEP keeps it there).
@@ -221,7 +221,9 @@ public sealed class DrawingCloudTests
                     var rows = snapshot.Split('\n');
                     Assert.Equal("ok", rows[0]);
                     var pose = rows[1].Split('\t');
-                    Assert.Equal(13, pose.Length);
+                    Assert.Equal(15, pose.Length);
+                    Assert.Equal("wall", pose[13]);
+                    Assert.Equal(now.ToString(CultureInfo.InvariantCulture), pose[14]);
                     Assert.Equal("synthetic-file-drawing", pose[0]);
                     Assert.Equal(new[] { "150", "325", "200" }, pose[2..5]);
                     Assert.Equal(secondImage.Bytes, await File.ReadAllBytesAsync(Path.Combine(resumed.DirectoryPath, pose[1]), ct));

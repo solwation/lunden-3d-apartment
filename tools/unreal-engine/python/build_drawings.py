@@ -1,4 +1,5 @@
 """Build the stock-Blueprint viewer for shared drawings (#2340)."""
+import json
 from pathlib import Path
 import sys
 
@@ -24,7 +25,19 @@ M = "BlueprintMapLibrary:"
 VIEW = pp.class_path(VIEWER) + ":"
 IMAGE = pp.class_path(DRAWING) + ":"
 STRINGS = pp.array(pp.STRING)
-FUNCTIONS = ("Configure", "Request", "TickBridge", "ApplySnapshot", "ApplyRow", "FindOrSpawn", "RemoveMissing") + drawing_hand.FUNCTIONS
+FUNCTIONS = ("Configure", "Request", "TickBridge", "ApplySnapshot", "ApplyRow", "FindOrSpawn", "RemoveMissing",
+             "DoorActor") + drawing_hand.FUNCTIONS
+REPO = Path(__file__).resolve().parents[3]
+FIELDS = 15  # DrawingSnapshot.cs DrawingPose.ToWire: id, image, pos, right, normal, updated, revision, surface, time
+
+
+def door_tags(measurements):
+    """#2638: the fridge's and the freezer's door pivots (interaction.carry.stores fronts, #2814) by poster surface."""
+    stores = {s["id"]: s["front"] for s in measurements["interaction"]["carry"].get("stores", [])}
+    missing = {"fridge", "freezer"} - stores.keys()
+    if missing:
+        raise RuntimeError(f"measurements.json has no {sorted(missing)} store: re-export with #2814 or later")
+    return {surface: stores[surface] for surface in ("fridge", "freezer")}
 
 
 def ensure_asset(path, asset_type, factory):
@@ -43,18 +56,126 @@ def save(asset):
         raise RuntimeError(f"Could not save {asset.get_name()}")
 
 
+# #2638: src/posters.js paintPoster. A taped drawing is ONE plane showing the paper with a strip of tape over each
+# corner on a slightly bigger, transparent canvas (TW x TH px): PPM = 600 / DRAWING.w px per metre, a MARGIN of 26 px.
+# The four strips come from the web's seeded generator (Park-Miller, seed = the record's `time`), so a drawing has the
+# same tape on the web and here. Canvas colours are sRGB and the canvas blends in sRGB, so the shader does too.
+PAPER_PX = (600, 424)  # PW = round(DRAWING.w * PPM), PH = round(DRAWING.h * PPM)
+MARGIN_PX = 26
+TAPED_CM = tuple((PAPER_PX[i] + 2 * MARGIN_PX) / 600 * 42.0 for i in (0, 1))  # TW / PPM, TH / PPM (cm)
+SHEET_CM = (42.0, 29.7)  # DRAWING.w, DRAWING.h
+PAPER_UV = """
+float2 px = Taped > 0.5 ? UV * float2(TW, TH) : M + UV * float2(PW, PH);
+return saturate((px - M) / float2(PW, PH));
+"""
+POSTER = """
+float2 px = Taped > 0.5 ? UV * float2(TW, TH) : M + UV * float2(PW, PH);
+float3 col = 0;
+float a = 0;
+if (px.x >= M && px.x <= M + PW && px.y >= M && px.y <= M + PH) {
+  float3 picture = pow(saturate(Image.rgb), 1.0 / 2.2);
+  col = lerp(float3(251.0, 250.0, 245.0) / 255.0, picture, Image.a);
+  float edge = min(min(px.x - M, M + PW - px.x), min(px.y - M, M + PH - px.y));
+  if (edge < 1.0) col *= 0.92;  // strokeRect rgba(0,0,0,0.08), 2 px on the edge
+  a = 1;
+}
+if (Taped > 0.5) {
+  int s = (int)SeedHi * 65536 + (int)SeedLo;
+  float2 corners[4] = { float2(M, M), float2(M + PW, M), float2(M + PW, M + PH), float2(M, M + PH) };
+  float turns[4] = { -1, 1, -1, 1 };
+  for (int c = 0; c < 4; c++) {
+    float r[15];
+    for (int k = 0; k < 15; k++) {
+      int hi = s / 127773, lo = s - hi * 127773;
+      s = 16807 * lo - 2836 * hi;
+      if (s <= 0) s += 2147483647;
+      r[k] = s / 2147483647.0;
+    }
+    float2 t = corners[c] + (float2(r[0], r[1]) - 0.5) * 6.0;
+    float ang = turns[c] * (0.78539816 + (r[2] - 0.5) * 0.35);
+    float w = 62.0 + r[3] * 16.0, h = 20.0 + r[4] * 4.0;
+    float2 d = px - t;
+    float cs = cos(ang), sn = sin(ang);
+    float2 l = float2(cs * d.x + sn * d.y, -sn * d.x + cs * d.y);
+    if (abs(l.y) <= h / 2) {
+      float f = clamp((l.y + h / 2) / h * 4.0, 0.0, 4.0);
+      int k0 = min((int)floor(f), 3);
+      float u = f - k0;
+      // torn short ends: the right end's points k = 0..4 (r[5..9]), the left end's k = 4..0 (r[10..14])
+      float right = w / 2 + (lerp(r[5 + k0], r[6 + k0], u) - 0.5) * 3.0;
+      float left = -w / 2 + (lerp(r[14 - k0], r[13 - k0], u) - 0.5) * 3.0;
+      if (l.x >= left && l.x <= right) {
+        float3 tape = float3(250.0, 246.0, 226.0) / 255.0;
+        col = a > 0 ? lerp(col, tape, 0.62) : tape;
+        a = a + 0.62 * (1 - a);
+        if (abs(l.y - (-h / 2 + 1.0)) < 0.75 && abs(l.x) <= w / 2) {  // the light upper edge
+          col = lerp(col, float3(1, 1, 1), 0.35);
+          a = a + 0.35 * (1 - a);
+        }
+      }
+    }
+  }
+}
+// the strips' overhang is translucent (alpha 0.62): dithered over the masked material's 0.5 clip, moving with TSR
+float2 sp = Parameters.SvPosition.xy + View.StateFrameIndexMod8 * 5.588238;
+float noise = frac(52.9829189 * frac(dot(sp, float2(0.06711056, 0.00583715))));
+return float4(pow(col, 2.2), a >= 0.999 ? 1.0 : (a > noise ? 1.0 : 0.0));
+"""
+
+
+def custom(asset, x, y, code, output, names):
+    node = u.MaterialEditingLibrary.create_material_expression(asset, u.MaterialExpressionCustom, x, y)
+    constants = f"const float TW = {PAPER_PX[0] + 2 * MARGIN_PX}.0, TH = {PAPER_PX[1] + 2 * MARGIN_PX}.0, " \
+                f"PW = {PAPER_PX[0]}.0, PH = {PAPER_PX[1]}.0, M = {MARGIN_PX}.0;\n"
+    node.set_editor_property("code", constants + code)
+    node.set_editor_property("output_type", output)
+    pins = []
+    for name in names:
+        pin = u.CustomInput()
+        pin.set_editor_property("input_name", name)
+        pins.append(pin)
+    node.set_editor_property("inputs", pins)
+    return node
+
+
 def material():
     asset = ensure_asset(MATERIAL, u.Material, u.MaterialFactoryNew())
     edit = u.MaterialEditingLibrary
     edit.delete_all_material_expressions(asset)
-    image = edit.create_material_expression(asset, u.MaterialExpressionTextureSampleParameter2D, -270, 0)
+    asset.set_editor_property("blend_mode", u.BlendMode.BLEND_MASKED)
+    asset.set_editor_property("opacity_mask_clip_value", 0.5)
+    uv = edit.create_material_expression(asset, u.MaterialExpressionTextureCoordinate, -1100, 0)
+    taped = edit.create_material_expression(asset, u.MaterialExpressionScalarParameter, -1100, 120)
+    taped.set_editor_property("parameter_name", u.Name("Taped"))
+    taped.set_editor_property("default_value", 0.0)
+    seeds = []
+    for k, name in enumerate(("SeedHi", "SeedLo")):
+        seed = edit.create_material_expression(asset, u.MaterialExpressionScalarParameter, -1100, 240 + 120 * k)
+        seed.set_editor_property("parameter_name", u.Name(name))
+        seed.set_editor_property("default_value", 1.0 if k else 0.0)
+        seeds.append(seed)
+    paper_uv = custom(asset, -800, 0, PAPER_UV, u.CustomMaterialOutputType.CMOT_FLOAT2, ("UV", "Taped"))
+    image = edit.create_material_expression(asset, u.MaterialExpressionTextureSampleParameter2D, -550, 0)
     image.set_editor_property("parameter_name", u.Name("DrawingImage"))
     image.set_editor_property("texture", ASSETS.load_asset("/Engine/EngineResources/DefaultTexture"))
-    roughness = edit.create_material_expression(asset, u.MaterialExpressionConstant, -270, 180)
+    poster = custom(asset, -300, 0, POSTER, u.CustomMaterialOutputType.CMOT_FLOAT4, ("UV", "Image", "Taped", "SeedHi", "SeedLo"))
+    rgb = edit.create_material_expression(asset, u.MaterialExpressionComponentMask, -100, 0)
+    alpha = edit.create_material_expression(asset, u.MaterialExpressionComponentMask, -100, 120)
+    for mask, channels in ((rgb, "rgb"), (alpha, "a")):
+        for c in "rgba":
+            mask.set_editor_property(c, c in channels)
+    roughness = edit.create_material_expression(asset, u.MaterialExpressionConstant, -100, 260)
     roughness.set_editor_property("r", 0.92)
-    if not (edit.connect_material_property(image, "RGB", u.MaterialProperty.MP_BASE_COLOR)
-            and edit.connect_material_property(roughness, "", u.MaterialProperty.MP_ROUGHNESS)):
-        raise RuntimeError("Could not connect drawing material")
+    links = [edit.connect_material_expressions(uv, "", paper_uv, "UV"), edit.connect_material_expressions(taped, "", paper_uv, "Taped"),
+             edit.connect_material_expressions(paper_uv, "", image, "UVs"), edit.connect_material_expressions(uv, "", poster, "UV"),
+             edit.connect_material_expressions(image, "RGBA", poster, "Image"), edit.connect_material_expressions(taped, "", poster, "Taped"),
+             edit.connect_material_expressions(seeds[0], "", poster, "SeedHi"), edit.connect_material_expressions(seeds[1], "", poster, "SeedLo"),
+             edit.connect_material_expressions(poster, "", rgb, ""), edit.connect_material_expressions(poster, "", alpha, ""),
+             edit.connect_material_property(rgb, "", u.MaterialProperty.MP_BASE_COLOR),
+             edit.connect_material_property(alpha, "", u.MaterialProperty.MP_OPACITY_MASK),
+             edit.connect_material_property(roughness, "", u.MaterialProperty.MP_ROUGHNESS)]
+    if not all(links):
+        raise RuntimeError(f"Could not connect drawing material: {links}")
     edit.recompile_material(asset)
     save(asset)
     return asset
@@ -62,7 +183,7 @@ def material():
 
 def figure(drawing_material):
     if ASSETS.does_asset_exist(DRAWING):
-        bp = pp.fresh_component(DRAWING, ("SetDrawing", "ShowTexture"))
+        bp = pp.fresh_component(DRAWING, ("SetDrawing", "ShowTexture", "SetTaped"))
     else:
         factory = u.BlueprintFactory()
         factory.set_editor_property("parent_class", u.Actor)
@@ -85,10 +206,36 @@ def figure(drawing_material):
     paper.set_material(0, drawing_material)
     pp.compiled(bp)
     pp.variables(bp, {"SourceImage": pp.STRING})
+
+    def number(g, value):  # a promotable operator drops a literal on its pin (docs: Blueprint pitfalls)
+        return g.pure(S + "Conv_StringToDouble", InString=repr(float(value)))
+
+    # #2638: SetTaped(Taped, Seed): taped up, the plane is the web's poster canvas (paper, margin and four strips of
+    # tape seeded by the record's time); in the hand or on the desk only the sheet.
+    g, p = pp.function(bp, "SetTaped", [("Taped", pp.BOOL), ("Seed", pp.REAL)])
+    paper = g.get("Paper")
+    size = [g.op("SelectFloat", A=number(g, TAPED_CM[i] / 100), B=number(g, SHEET_CM[i] / 100), bPickA=p["Taped"]) for i in (0, 1)]
+    g.run("SceneComponent:SetRelativeScale3D", target=paper, NewScale3D=g.op("MakeVector", X=size[0], Y=size[1], Z=1.0))
+    dynamic = pp.out(g.run("PrimitiveComponent:CreateDynamicMaterialInstance", target=g.get("Paper"), ElementIndex=0),
+                     "ReturnValue")
+    g.branch(g.pure(K + "IsValid", Object=dynamic))
+    # src/posters.js paintPoster: s = (|seed| % 2147483646) + 1, split so that a float parameter keeps it exactly
+    rest = pp.out(g.node_of("KismetMathLibrary:FMod", Dividend=g.op("Abs", A=p["Seed"]), Divisor=number(g, 2147483646)), "Remainder")
+    seed = g.op("Add_DoubleDouble", A=rest, B=number(g, 1))
+    high = g.op("FFloor", A=g.op("Divide_DoubleDouble", A=seed, B=number(g, 65536)))
+    low = g.op("Subtract_DoubleDouble", A=seed, B=g.op("Multiply_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=high), B=number(g, 65536)))
+    g.run("MaterialInstanceDynamic:SetScalarParameterValue", target=dynamic, ParameterName="SeedHi", Value=g.op("Conv_IntToDouble", InInt=high))
+    g.run("MaterialInstanceDynamic:SetScalarParameterValue", target=dynamic, ParameterName="SeedLo", Value=low)
+    g.run("MaterialInstanceDynamic:SetScalarParameterValue", target=dynamic, ParameterName="Taped",
+          Value=g.op("SelectFloat", A=number(g, 1), B=number(g, 0), bPickA=p["Taped"]))
+    pp.compiled(bp)
+    me = pp.class_path(DRAWING) + ":"
+
     g, p = pp.function(bp, "SetDrawing", [("ImagePath", pp.STRING), ("Location", pp.VEC),
-                                            ("Right", pp.VEC), ("Normal", pp.VEC)])
+                                            ("Right", pp.VEC), ("Normal", pp.VEC), ("Seed", pp.REAL)])
     g.run("Actor:K2_SetActorLocationAndRotation", NewLocation=p["Location"],
           NewRotation=g.op("MakeRotFromXZ", X=p["Right"], Z=p["Normal"]), bSweep=False, bTeleport=True)
+    g.run(me + "SetTaped", Taped=True, Seed=p["Seed"])
     g.branch(g.pure(S + "NotEqual_StrStr", A=g.get("SourceImage"), B=p["ImagePath"]))
     image = pp.out(g.run("KismetRenderingLibrary:ImportFileAsTexture2D", Filename=p["ImagePath"]), "ReturnValue")
     invalid = g.branch(g.pure(K + "IsValid", Object=image))
@@ -101,6 +248,7 @@ def figure(drawing_material):
     g.set("SourceImage", p["ImagePath"])
     # #2637: a sheet in the view or on the desk shows a render target, not a file.
     g, p = pp.function(bp, "ShowTexture", [("Texture", pp.BP.get_object_reference_type(u.Texture.static_class()))])
+    g.run(me + "SetTaped", Taped=False, Seed=0.0)
     dynamic = pp.out(g.run("PrimitiveComponent:CreateDynamicMaterialInstance", target=g.get("Paper"), ElementIndex=0),
                      "ReturnValue")
     g.branch(g.pure(K + "IsValid", Object=dynamic))
@@ -155,6 +303,20 @@ def install_exchange(bp):
     g.run(VIEW + "ApplySnapshot", Packet=packet)
 
 
+def install_doors(bp, tags):
+    """DoorActor(Surface) -> Door: the fridge's or the freezer's door pivot (BP_LundenSwingDoor), else none."""
+    g, p = pp.function(bp, "DoorActor", [("Surface", pp.STRING)], [("Door", pp.BP.get_object_reference_type(u.Actor.static_class()))])
+    for k, (surface, front) in enumerate(tags.items()):
+        other = g.branch(g.pure(S + "EqualEqual_StrStr", A=p["Surface"], B=surface))
+        found = local_value(g, "Found" + surface.title(), pp.array(pp.BP.get_object_reference_type(u.Actor.static_class())),
+                            g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag="interact:" + front))
+        none = g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=found), B=0))
+        g.ret(Door=g.item(found, 0))
+        g.fork(none, 300 + 600 * k).ret()
+        g = g.fork(other, 600 + 600 * k)
+    g.ret()
+
+
 def install_viewer(bp, drawing_class):
     drawing_type = pp.BP.get_object_reference_type(drawing_class)
     g, p = pp.function(bp, "FindOrSpawn", [("Id", pp.STRING)], [("Figure", drawing_type)])
@@ -178,7 +340,7 @@ def install_viewer(bp, drawing_class):
 
     g, p = pp.function(bp, "ApplyRow", [("Fields", STRINGS)])
     fields = p["Fields"]
-    g.branch(g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=fields), B=13))
+    g.branch(g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=fields), B=FIELDS))
     key = g.item(fields, 0)
     image = g.item(fields, 1)
     g.branch(g.pure(S + "StartsWith", SourceString=image, InPrefix="drawing-cache-"))
@@ -207,9 +369,25 @@ def install_viewer(bp, drawing_class):
         numbers = [g.pure(S + "Conv_StringToDouble", InString=g.item(fields, i)) for i in range(start, start + 3)]
         return g.op("MakeVector", **dict(zip(("X", "Y", "Z"), numbers, strict=True)))
 
-    g.run(IMAGE + "SetDrawing", target=figure, ImagePath=join(g, [g.get("BridgePath"), "/", image]),
-          Location=vector(2), Right=vector(5), Normal=vector(8))
+    path = join(g, [g.get("BridgePath"), "/", image])
+    seed = g.pure(S + "Conv_StringToDouble", InString=g.item(fields, 14))
+    # #2638: a fridge or freezer poster is in its door's frame and rides on the door's pivot (src/posters.js build)
+    surface = g.item(fields, 13)
+    walled = g.branch(g.pure(S + "NotEqual_StrStr", A=surface, B="wall"))
+    door = local_value(g, "Door", pp.BP.get_object_reference_type(u.Actor.static_class()),
+                       g.pure(VIEW + "DoorActor", result="Door", Surface=surface))
+    g.branch(g.pure(K + "IsValid", Object=door))  # a door that isn't there: not shown (the web skips it too)
+    frame = g.pure("Actor:GetTransform", target=door)
+    g.run(IMAGE + "SetDrawing", target=figure, ImagePath=path, Location=g.op("TransformLocation", T=frame, Location=vector(2)),
+          Right=g.op("TransformDirection", T=frame, Direction=vector(5)),
+          Normal=g.op("TransformDirection", T=frame, Direction=vector(8)), Seed=seed)
+    g.run("Actor:K2_AttachToActor", target=figure, ParentActor=door, LocationRule="KeepWorld", RotationRule="KeepWorld",
+          ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
     g.run(A + "Array_AddUnique", TargetArray=g.get("Seen"), NewItem=key)
+    w = g.fork(walled, 1000)
+    w.run("Actor:K2_DetachFromActor", target=figure, LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
+    w.run(IMAGE + "SetDrawing", target=figure, ImagePath=path, Location=vector(2), Right=vector(5), Normal=vector(8), Seed=seed)
+    w.run(A + "Array_AddUnique", TargetArray=g.get("Seen"), NewItem=key)
 
     g, _ = pp.function(bp, "RemoveMissing")
     keys = g.node_of(M + "Map_Keys", TargetMap=g.get("Drawings"))
@@ -239,7 +417,9 @@ def install_viewer(bp, drawing_class):
     after.set("LastSnapshot", p["Packet"])
 
 
-def main():
+def main(args=()):
+    m = json.loads((Path(args[0]) if args else REPO / "unreal/Lunden/Import/measurements.json").read_text(encoding="utf-8"))
+    tags = door_tags(m)
     drawing_class = figure(material())
     bp = pp.fresh_component(VIEWER, FUNCTIONS)
     drawing_type = pp.BP.get_object_reference_type(drawing_class)
@@ -249,9 +429,10 @@ def main():
                       "Drawings": pp.BP.get_map_type(pp.STRING, drawing_type),
                       "RequestTableAsset": table_type, "ResponseTableAsset": table_type,
                       "RequestTableId": pp.NAME, "ResponseTableId": pp.NAME, **drawing_hand.variables(drawing_type)})
+    install_doors(bp, tags)
     install_viewer(bp, drawing_class)
     install_exchange(bp)
-    drawing_hand.build(bp, VIEW, DRAWING)
+    drawing_hand.build(bp, VIEW, DRAWING, tags)
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     g.run(VIEW + "Configure", CommandLine=g.pure(K + "GetCommandLine"))
@@ -282,4 +463,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main([a for a in sys.argv[1:] if not a.startswith("-")])

@@ -1047,7 +1047,7 @@ soft landing, the suit and swimming (not ported).
 
 Results: [docs/verification/2719/](../verification/2719/README.md).
 
-### Shared drawings (#2340, #2637)
+### Shared drawings (#2340, #2637, #2638)
 
 `BPC_LundenDrawings` (controller, row `Drawings`, `python/build_drawings.py`) shows the shared wall drawings from the
 launcher's drawing bridge (`unreal/Launcher/DrawingBridge.cs`, a private folder of numbered request and response
@@ -1065,9 +1065,23 @@ drawings up (`python/drawing_hand.py`). The component polls E and the pad's X it
 
 The spot check follows `Posters.spot()` and `flat()`: an upright surface (|normal z| ≤ 0.08) within `HOLD.reach`,
 not a door, window sash or switch interactable, whose nine probes over the sheet all meet the same component 3 cm in
-(±0.6 cm). Not ported yet: the web's wall-outline test (`DRAWING.wallGap`, so a flat cupboard side counts as a wall),
-the top bunk's ceiling, the fridge and freezer doors, drawing with the crayons at the desk, the shared desk sheet
-(`/paper`), the 30-drawing limit and retries of a failed request. A move sends a new `time`, so web clients redraw
+(±0.6 cm). The fridge's and the freezer's doors are the exception (#2638): their door pivots (`BP_LundenSwingDoor`
+tagged `interact:` + the `fridge`/`freezer` store's `front`, `interaction.carry.stores`, read by `build_drawings.py`
+from `measurements.json`) count as surfaces, as in `src/posters.js`. The look can meet another shape in the shut
+door's plane first (the kitchen's collision), so a hit within 1.5 cm of a door's use box (`storage-use:` + the same id,
+its steel slab) also counts as that door (`OnDoorFront`), as the web's `spot()` asks the doors first. A drawing taped there is attached to the pivot and
+sent with `surface` `fridge`/`freezer` and its `pos` and `normal` in the door's frame. The launcher's
+`DrawingPose.ToWire` gives door posters in that frame too (the web's door group is the exported node the pivot stands
+on, so the export's axis swap is the whole conversion) and adds the surface and `time` to each row (15 fields);
+`ApplyRow` turns a door row into world space through the pivot's current transform and attaches it, so it swings
+with the door, and detaches a drawing moved back to a wall. A row for a door that is not in the map is not shown, as on
+the web. A taped drawing is the web's poster canvas (`paintPoster`): `M_LundenDrawing` draws the paper, its thin edge
+and the four strips of tape from the web's seeded generator (Park-Miller seeded by `time`, so the strips match the
+web's) on a plane `TW × TH` = 652 × 476 px at `PPM` = 600 / `DRAWING.w`, blending in sRGB as the canvas does; the
+strips' overhang (alpha 0.62) is dithered (masked material). In the hand and on the desk only the sheet shows
+(`SetTaped`). Not ported yet: the web's wall-outline test (`DRAWING.wallGap`, so a flat cupboard side counts as a
+wall), the top bunk's ceiling, keeping clear of the changelog note on the freezer door (`overNote`), drawing with the
+crayons at the desk, the shared desk sheet (`/paper`), the 30-drawing limit and retries of a failed request. A move sends a new `time`, so web clients redraw
 its tape. The desk, sheet and held-pose numbers are copied from `src/config.js` `DRAWING` into `drawing_hand.py`.
 Two graph pitfalls found here: a number literal set on a promotable operator's pin (vector × float, double + double)
 is dropped, so `drawing_hand.typed_literals` feeds constants through `Conv_StringToDouble`/`Conv_StringToInt`; and a
@@ -1078,7 +1092,11 @@ pure node is evaluated again at every use, so a value that a later step changes 
 in Sovrum 3, takes the sheet, finds valid wall spots, tapes, takes down and moves the drawing, and throws a second one
 away, checking the Worker after each step. With `LUNDEN_TEST_DRAWINGS_WORKER_PORT` the test uses a Worker that the
 caller started and `LUNDEN_DRAWINGS_TEST_KEEP` keeps the moved drawing there, so
-`tools/drawingreadback2637browser.cjs` can read it in a fresh browser afterwards.
+`tools/drawingreadback2637browser.cjs` can read it in a fresh browser afterwards. Its door phase (#2638) puts a
+synthetic drawing on each door through the Worker, checks that each follows its door's frame shut, open and shut
+again, has the player tape a sheet on the fridge door (the Worker gets `surface` `fridge` and a door-frame `pos`),
+and finds all of them on their doors after a PIE restart. `tools/drawingdoors2638browser.cjs` photographs the same
+drawings in a fresh browser from the native pictures' pose, doors shut and open, and compares their world places.
 
 ### Outdoor seats (#2604)
 

@@ -10,6 +10,10 @@ player's use (E or pad X, polled by the component's tick like the web's single u
 - hand free, aiming at a taped drawing: it comes down into the view (src/posters.js take down keeps its id);
 - holding a drawing taken down, aiming at the desk: it is removed from the shared world (DELETE /drawings/<id>).
 
+#2638: the fridge's and the freezer's doors count as surfaces too (src/posters.js spot: the door first). A drawing
+taped there is attached to the door's pivot, so it swings with the door, and is sent with `surface` fridge/freezer and
+its `pos` and `normal` in the door's frame, as the web's tape() writes them.
+
 The spot check follows Posters.spot()/flat(): an upright surface (|normal z| <= 0.08) in HOLD.reach whose nine
 probes over the sheet all meet the same component at the same depth (no door leaf, window, edge or switch under it).
 The web's wall-outline test (D.wallGap) and the bunk-ceiling case are not ported: see docs/development/unreal.md.
@@ -18,6 +22,7 @@ import unreal as u
 
 import player_parts as pp
 from build_network import join
+from build_network_peers import local_value
 
 S = "KismetStringLibrary:"
 K = "KismetSystemLibrary:"
@@ -47,7 +52,7 @@ STROKES = [((180, 520), (180, 300)), ((180, 300), (460, 300)), ((460, 300), (460
            ((350, 420), (350, 520)), ((640, 110), (700, 110)), ((670, 80), (670, 140)), ((628, 70), (712, 150)),
            ((628, 150), (712, 70))]
 
-FUNCTIONS = ("Paint", "Now", "Look", "AimedDesk", "AimedDrawing", "Probe", "FindSpot", "Send", "TakeSheet",
+FUNCTIONS = ("Paint", "Now", "Look", "AimedDesk", "AimedDrawing", "Probe", "OnDoorFront", "FindSpot", "Send", "TakeSheet",
              "TapeUp", "TakeDown", "PutBack", "HandFree", "TryUse")
 
 
@@ -74,7 +79,14 @@ def variables(drawing_type):
             "LocalUpdated": pp.BP.get_map_type(pp.STRING, pp.REAL), "Removed": pp.array(pp.STRING),
             "Eye": pp.VEC, "Ahead": pp.VEC, "HitDistance": pp.REAL, "HitComponent": prim, "HitActor": pp.BP.get_object_reference_type(u.Actor.static_class()), "Normal": pp.VEC, "Right": pp.VEC, "Spot": pp.VEC,
             "Aimed": pp.STRING, "AimedAlong": pp.REAL, "Tapes": pp.INT, "PutCount": pp.INT, "DeleteCount": pp.INT,
-            "WriteNumber": pp.INT, "Stamp": pp.STRING, "Rot": pp.REAL, "Far": pp.VEC, "Traced": pp.BOOL, "Fresh": pp.BOOL}
+            "WriteNumber": pp.INT, "Stamp": pp.STRING, "Rot": pp.REAL, "Far": pp.VEC, "Traced": pp.BOOL, "Fresh": pp.BOOL,
+            "Surface": pp.STRING, "SpotDoor": pp.BP.get_object_reference_type(u.Actor.static_class()),
+            "WirePos": pp.VEC, "WireNormal": pp.VEC}
+
+
+def clear(g, name):
+    """Set an object variable to none (a Set node with its pin left empty)."""
+    g.step(g.at(g.g.add_set_member_variable_node(name)))
 
 
 def literal(colour):
@@ -123,16 +135,16 @@ def typed_literals(original):
     return op
 
 
-def build(bp, me, drawing_path):
+def build(bp, me, drawing_path, door_tags):
     original = pp.Graph.op
     pp.Graph.op = typed_literals(original)
     try:
-        _build(bp, me, drawing_path)
+        _build(bp, me, drawing_path, door_tags)
     finally:
         pp.Graph.op = original
 
 
-def _build(bp, me, drawing_path):
+def _build(bp, me, drawing_path, door_tags):
     image = pp.class_path(drawing_path) + ":"
     hand_class = u.load_class(None, pp.class_path(HAND)) if pp.ASSETS.does_asset_exist(HAND) else None
     door_class = u.load_class(None, pp.class_path(DOOR))
@@ -240,6 +252,24 @@ def _build(bp, me, drawing_path):
     depth = g.op("NearlyEqual_FloatFloat", A=pp.out(hit, "Distance"), B=3.0, ErrorTolerance=0.6)
     g.ret(Flat=both(g, pp.out(trace, "ReturnValue"), same, depth))
 
+    # OnDoorFront(UseTag) -> Inside: Spot lies on the door's use box (its steel slab, #2814), 1.5 cm round it.
+    g, p = pp.function(bp, "OnDoorFront", [("UseTag", pp.STRING)], [("Inside", pp.BOOL)])
+    uses = local_value(g, "Uses", pp.array(pp.BP.get_object_reference_type(u.Actor.static_class())),
+                       g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=g.pure(S + "Conv_StringToName", InString=p["UseTag"])))
+    none = g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=uses), B=0))
+    g.fork(none, 300).ret(Inside=False)
+    comp = g.pure("Actor:GetComponentByClass", target=g.item(uses, 0), ComponentClass="/Script/Engine.BoxComponent")
+    node = g.g.create_node_from_name("Utilities|Casting|CastToActorComponent", u.Vector2D(0, 0), [])
+    if not node or not g.g.retarget_node_class(node, u.ActorComponent.static_class(), u.BoxComponent.static_class()):
+        raise RuntimeError("Could not cast to a box")
+    g.step(node)
+    pp.link(comp, pp.inp(node, "Object"))
+    g.fork(pp.out(node, "CastFailed"), 500).ret(Inside=False)
+    box = pp.cast_out(node)
+    extent = g.op("Add_VectorVector", A=g.pure("BoxComponent:GetUnscaledBoxExtent", target=box), B=g.op("MakeVector", X=1.5, Y=1.5, Z=1.5))
+    g.ret(Inside=g.op("IsPointInBoxWithTransform", Point=g.get("Spot"), BoxWorldTransform=g.pure("SceneComponent:K2_GetComponentToWorld", target=box),
+                      BoxExtent=extent))
+
     # FindSpot() -> Valid: Look() hit an upright, flat surface that is not a door, window or switch.
     g, _ = pp.function(bp, "FindSpot", [], [("Valid", pp.BOOL)])
     g.run(me + "Look")
@@ -250,11 +280,45 @@ def _build(bp, me, drawing_path):
     g.fork(no, 400).ret(Valid=False)
     actor = g.get("HitActor")
     parent = g.pure("Actor:GetAttachParentActor", target=actor)
-    doorish = g.op("BooleanOR", A=g.op("ClassIsChildOf", TestClass=g.pure("GameplayStatics:GetObjectClass", Object=actor), ParentClass=door_class),
+    itself = g.op("ClassIsChildOf", TestClass=g.pure("GameplayStatics:GetObjectClass", Object=actor), ParentClass=door_class)
+    doorish = g.op("BooleanOR", A=itself,
                    B=both(g, g.pure(K + "IsValid", Object=parent),
                           g.op("ClassIsChildOf", TestClass=g.pure("GameplayStatics:GetObjectClass", Object=parent), ParentClass=door_class)))
+    g.set("Surface", "wall")
+    clear(g, "SpotDoor")
     interactable = g.branch(g.op("Not_PreBool", A=doorish))
-    g.fork(interactable, 500).ret(Valid=False)
+    # #2638: a door leaf is no place for a drawing, except the fridge's and the freezer's
+    d = g.fork(interactable, 500)
+    d.set("SpotDoor", parent)
+    pick = d.branch(itself)
+    d.set("SpotDoor", actor)
+    picked = g.g.add_branch_node()
+    pp.feed(picked, "Condition", True)
+    pp.link(d.exec, pp.inp(picked, "execute"))
+    pp.link(pick, pp.inp(picked, "execute"))
+    d.exec = pp.out(picked, "then")
+    resume = None
+    for k, (surface, front) in enumerate(door_tags.items()):
+        other = d.branch(d.pure("Actor:ActorHasTag", target=d.get("SpotDoor"), Tag="interact:" + front))
+        d.set("Surface", surface)
+        if resume is None:
+            resume = g.g.add_branch_node()
+            pp.feed(resume, "Condition", True)
+        pp.link(d.exec, pp.inp(resume, "execute"))
+        d = d.fork(other, 700 + 200 * k)
+    clear(d, "SpotDoor")
+    d.ret(Valid=False)
+    # the look may meet another shape in the door's plane first (the kitchen's collision): a hit on the shut door's
+    # front is still the door, as the web's spot() asks the doors first
+    w = g
+    for k, (surface, front) in enumerate(door_tags.items()):
+        outside = w.branch(w.pure(me + "OnDoorFront", result="Inside", UseTag="storage-use:" + front))
+        w.set("SpotDoor", w.pure(me + "DoorActor", result="Door", Surface=surface))
+        w.set("Surface", surface)
+        pp.link(w.exec, pp.inp(resume, "execute"))
+        w = w.fork(outside, 1100 + 200 * k)
+    pp.link(w.exec, pp.inp(resume, "execute"))
+    g.exec = pp.out(resume, "then")
     # a double-sided face hit from behind can report the far side's normal: it always faces the viewer
     facing = g.op("SelectFloat", A=-1.0, B=1.0, bPickA=g.op("Greater_DoubleDouble", A=g.op("Dot_VectorVector", A=g.get("Normal"), B=g.get("Ahead")), B=0))
     g.set("Normal", g.op("Multiply_VectorFloat", A=g.op("Normal", A=g.op("MakeVector", X=nx, Y=ny, Z=0), Tolerance=0.0001), B=facing))
@@ -296,6 +360,7 @@ def _build(bp, me, drawing_path):
         facing = h.op("MakeRotFromXZ", X=h.op("MakeVector", X=0, Y=1, Z=0), Z=h.op("MakeVector", X=-1, Y=0, Z=0.35))
         h.run("Actor:K2_SetActorRelativeRotation", target=figure, NewRelativeRotation=facing, bSweep=False, bTeleport=True)
         h.run("Actor:SetActorScale3D", target=figure, NewScale3D=vec(h, (HELD_SCALE,) * 3))
+        h.run(image + "SetTaped", target=figure, Taped=False, Seed=0.0)  # #2638: the tape stays behind
         h.run("Actor:SetActorHiddenInGame", target=figure, bNewHidden=False)
         h.set("HeldFigure", figure)
         h.set("Holding", True)
@@ -346,13 +411,30 @@ def _build(bp, me, drawing_path):
     pp.link(g.exec, pp.inp(joined, "execute"))
     pp.link(moved, pp.inp(joined, "execute"))
     g.exec = pp.out(joined, "then")
-    g.run(image + "SetDrawing", target=figure, ImagePath=g.get("HeldImage"), Location=g.get("Spot"), Right=turned, Normal=g.get("Normal"))
+    seed = g.pure(S + "Conv_StringToDouble", InString=g.get("Stamp"))
+    g.run(image + "SetDrawing", target=figure, ImagePath=g.get("HeldImage"), Location=g.get("Spot"), Right=turned, Normal=g.get("Normal"),
+          Seed=seed)
+    g.set("WirePos", g.get("Spot"))
+    g.set("WireNormal", g.get("Normal"))
+    # #2638: on the fridge or freezer door it rides on the door, and the web keeps it in the door's frame
+    walled = g.branch(g.pure(K + "IsValid", Object=g.get("SpotDoor")))
+    frame = g.pure("Actor:GetTransform", target=g.get("SpotDoor"))
+    g.run("Actor:K2_AttachToActor", target=figure, ParentActor=g.get("SpotDoor"), LocationRule="KeepWorld",
+          RotationRule="KeepWorld", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
+    g.set("WirePos", g.op("InverseTransformLocation", T=frame, Location=g.get("Spot")))
+    g.set("WireNormal", g.op("InverseTransformDirection", T=frame, Direction=g.get("Normal")))
+    joined = g.g.add_branch_node()
+    pp.feed(joined, "Condition", True)
+    pp.link(g.exec, pp.inp(joined, "execute"))
+    pp.link(walled, pp.inp(joined, "execute"))
+    g.exec = pp.out(joined, "then")
     g.run(M + "Map_Add", TargetMap=g.get("Drawings"), Key=g.get("HeldId"), Value=figure)
     g.run(M + "Map_Add", TargetMap=g.get("LocalUpdated"), Key=g.get("HeldId"),
           Value=g.pure(S + "Conv_StringToDouble", InString=g.get("Stamp")))
     stamp = g.get("Stamp")
-    packet = join(g, [escaped("put\t{" + '"id":"'), g.get("HeldId"), escaped('","surface":"wall","level":0,"pos":'),
-                      web_triple(g, g.get("Spot"), 0.01), escaped(',"normal":'), web_triple(g, g.get("Normal"), 1.0),
+    packet = join(g, [escaped("put\t{" + '"id":"'), g.get("HeldId"), escaped('","surface":"'), g.get("Surface"),
+                      escaped('","level":0,"pos":'),
+                      web_triple(g, g.get("WirePos"), 0.01), escaped(',"normal":'), web_triple(g, g.get("WireNormal"), 1.0),
                       escaped(',"rot":'), number(g, g.get("Rot")), escaped(',"time":'), stamp, escaped(',"updated":'), stamp, "}"])
     g.run(me + "Send", Packet=packet, WithImage=fresh)
     g.set("PutCount", g.op("Add_IntInt", A=g.get("PutCount"), B=1))

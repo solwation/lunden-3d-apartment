@@ -80,12 +80,12 @@ def distance(a, b):
     return math.dist(web_vector(a), web_vector(b))
 
 
-def capture(world, look, eye, path, keep=False):
+def capture(world, look, eye, path, keep=False, size=(800, 600)):
     actor = next(actor for actor in u.GameplayStatics.get_all_actors_of_class(world, u.SceneCapture2D)
                  if actor.actor_has_tag("test:2340-camera"))
     actor.set_actor_location_and_rotation(eye, look, False, True)
     comp = actor.capture_component2d
-    target = u.RenderingLibrary.create_render_target2d(world, 800, 600, u.TextureRenderTargetFormat.RTF_RGBA8)
+    target = u.RenderingLibrary.create_render_target2d(world, size[0], size[1], u.TextureRenderTargetFormat.RTF_RGBA8)
     target.set_editor_property("target_gamma", 2.2)
     pawn = u.GameplayStatics.get_player_character(world, 0)
     camera = u.GameplayStatics.get_player_camera_manager(world, 0)
@@ -256,7 +256,137 @@ def player_phase(world, viewer, capture_file):
     return out
 
 
-u.AutomationScheduler.set_latent_command_timeout(420)
+# #2638: the fridge's and the freezer's doors -----------------------------------------------------------------------
+# Web door frames (src/fridge.js): the pivot on the hinge edge, the front at local z = -0.055 facing -z, the fridge
+# running +x from its hinge and the freezer -x. A drawing sits DRAWING.lift (3 mm) off the front.
+DOORS = {"fridge": [0.297, 1.35, -0.058], "freezer": [-0.297, 0.62, -0.058]}
+# The browser's pose for the same pictures (tools/drawingdoors2638browser.cjs): eye x 4.05, z 3.45, 1.62 m up (PLAYER.eye), south.
+DOOR_EYE = u.Vector(405, 345, 162)
+DOOR_LOOK = u.Rotator(roll=0, pitch=-6, yaw=90)
+SHOT = (960, 600)
+KITCHEN = u.Vector(390, 405, 100)  # the player stands here to tape a sheet on the fridge door
+
+
+def unreal_local(local):
+    return u.Vector(local[0] * 100, local[2] * 100, local[1] * 100)
+
+
+def door_figure(world, door):
+    return [a for a in visible(world, u.load_class(None, FIGURE)) if a.get_attach_parent_actor() == door]
+
+
+def seconds(n):
+    end = time.monotonic() + n
+    while time.monotonic() < end:
+        yield
+
+
+def door_of(viewer, surface):
+    door = viewer.call_method("DoorActor", (surface,))
+    door = door[0] if isinstance(door, tuple) else door
+    if not door:
+        raise RuntimeError("No door pivot for " + surface)
+    return door
+
+
+def door_poses(world, viewer):
+    """Each door drawing's world place and how far it is from the door's frame applied to its web `pos` (cm)."""
+    poses = {}
+    for surface, local in DOORS.items():
+        door = door_of(viewer, surface)
+        expected = door.get_actor_transform().transform_location(unreal_local(local))
+        shown = sorted(door_figure(world, door), key=lambda a: (a.get_actor_location() - expected).length())
+        if not shown:
+            raise RuntimeError(f"{surface}: no drawing on the door")
+        at = shown[0].get_actor_location()
+        facing = shown[0].get_actor_rotation().get_up_vector()
+        poses[surface] = {"worldCm": [round(v, 2) for v in (at.x, at.y, at.z)], "offFrameCm": round(math.dist(
+            (at.x, at.y, at.z), (expected.x, expected.y, expected.z)), 3),
+            "facing": [round(v, 4) for v in (facing.x, facing.y, facing.z)], "doorYaw": round(door.get_actor_rotation().yaw, 2)}
+        if poses[surface]["offFrameCm"] > 0.5:
+            raise RuntimeError(f"{surface}: the drawing is not on its door frame: {poses[surface]}")
+    return poses
+
+
+def door_phase(world, viewer, capture_file):
+    """Web drawings on both doors ride with them through opening and closing; the player tapes one on the fridge."""
+    out = {}
+    now = int(time.time() * 1000)
+    for k, (surface, local) in enumerate(DOORS.items()):
+        door = door_of(viewer, surface)
+        if door.get_editor_property("TargetOpen"):
+            door.call_method("CloseDoor")
+        row = {"surface": surface, "level": 0, "pos": local, "normal": [0, 0, -1], "rot": (.06, -.05)[k],
+               "time": now + k, "updated": now + k, "image": png()}
+        request = Request(URL + "drawings/pie-door-" + surface, data=json.dumps(row).encode(), method="PUT",
+                          headers={"Content-Type": "application/json"})
+        urlopen(request, timeout=4).close()
+    yield from seconds(1.5)
+    yield from wait_for(lambda: all(door_figure(world, door_of(viewer, s)) for s in DOORS), 30, "the door drawings")
+    yield from frames(30)
+    out["closed"] = door_poses(world, viewer)
+    if capture_file:
+        capture(world, DOOR_LOOK, DOOR_EYE, Path(capture_file).with_name("native-doors-closed.png"), keep=True, size=SHOT)
+    for surface in DOORS:
+        door_of(viewer, surface).call_method("OpenDoor")
+    yield from seconds(2.0)
+    out["open"] = door_poses(world, viewer)
+    for surface in DOORS:
+        moved = math.dist(out["open"][surface]["worldCm"], out["closed"][surface]["worldCm"])
+        if moved < 20:
+            raise RuntimeError(f"{surface}: the drawing did not swing with the door ({moved:.1f} cm)")
+    if capture_file:
+        capture(world, DOOR_LOOK, DOOR_EYE, Path(capture_file).with_name("native-doors-open.png"), keep=True, size=SHOT)
+    for surface in DOORS:
+        door_of(viewer, surface).call_method("CloseDoor")
+    yield from seconds(2.0)
+    again = door_poses(world, viewer)
+    for surface in DOORS:
+        if math.dist(again[surface]["worldCm"], out["closed"][surface]["worldCm"]) > 0.5:
+            raise RuntimeError(f"{surface}: not back at its closed place")
+    # the player: a sheet from the desk onto the fridge door, sent in the door's frame
+    aim_at(world, DESK)
+    yield from frames(3)
+    if not use(viewer):
+        raise RuntimeError("E at the desk did not take a sheet for the fridge")
+    sheet = viewer.get_editor_property("HeldId")
+    fridge = door_of(viewer, "fridge")
+    spot = fridge.get_actor_transform().transform_location(unreal_local([0.297, 0.85, -0.055]))
+    pawn = u.GameplayStatics.get_player_character(world, 0)
+    pawn.set_actor_location(KITCHEN, False, True)
+    yield from frames(3)
+    eye = u.GameplayStatics.get_player_camera_manager(world, 0).get_camera_location()
+    look = u.MathLibrary.find_look_at_rotation(eye, spot)
+    u.GameplayStatics.get_player_controller(world, 0).set_control_rotation(u.Rotator(roll=0, pitch=look.pitch, yaw=look.yaw))
+    yield from frames(3)
+    if not use(viewer) or viewer.get_editor_property("Holding"):
+        raise RuntimeError("E on the fridge door did not tape the sheet up: surface "
+                           + str(viewer.get_editor_property("Surface")) + ", hit " + str(viewer.get_editor_property("HitActor")))
+    row = yield from wait_for(lambda: listed().get(sheet), 20, "the fridge sheet on the Worker")
+    if row["surface"] != "fridge" or abs(row["pos"][1] - 0.85) > 0.03 or abs(row["pos"][0] - 0.297) > 0.03 or \
+            abs(row["pos"][2] + 0.058) > 0.004 or row["normal"][2] > -0.99:
+        raise RuntimeError("The fridge sheet's record is not in the door's frame: " + json.dumps(row))
+    out["playerFridge"] = {"id": sheet, "pos": row["pos"], "normal": row["normal"], "revision": row["revision"]}
+    fridge.call_method("OpenDoor")
+    yield from seconds(2.0)
+    taped = [a for a in door_figure(world, fridge) if math.dist(
+        (lambda v: (v.x, v.y, v.z))(a.get_actor_location()),
+        (lambda v: (v.x, v.y, v.z))(fridge.get_actor_transform().transform_location(unreal_local(row["pos"])))) < 0.5]
+    if len(taped) != 1:
+        raise RuntimeError("The player's fridge sheet does not ride on the open door")
+    fridge.call_method("CloseDoor")
+    yield from seconds(2.0)
+    return out
+
+
+def restored_doors(world, viewer):
+    """After a PIE restart the door drawings are back on their doors."""
+    yield from wait_for(lambda: all(door_figure(world, door_of(viewer, s)) for s in DOORS), 40, "the door drawings after restart")
+    yield from frames(10)
+    return door_poses(world, viewer)
+
+
+u.AutomationScheduler.set_latent_command_timeout(720)
 
 
 @u.AutomationScheduler.add_latent_command
@@ -327,13 +457,24 @@ def run():
         yield from wait_for(lambda: not visible(world, drawing_class), 30, "removal in the native client")
         evidence.update({"registeredByProductionPlayer": True, "workerRevision": accepted["revision"], "removed": True})
         evidence["player"] = yield from player_phase(world, controller_viewer(world, viewer_class), capture_file)
+        evidence["doors"] = yield from door_phase(world, controller_viewer(world, viewer_class), capture_file)
+        levels.editor_request_end_play()
+        yield from wait_for(lambda: not editor.get_game_world(), 30, "the PIE exit after the doors")
+        world = yield from begin()
+        evidence["doors"]["restarted"] = yield from restored_doors(world, controller_viewer(world, viewer_class))
+        keep = os.environ.get("LUNDEN_DRAWINGS_TEST_KEEP")
+        if keep:
+            kept = json.loads(Path(keep).read_text(encoding="utf-8"))
+            kept["doors"] = {s: "pie-door-" + s for s in DOORS} | {"player": evidence["doors"]["playerFridge"]["id"]}
+            kept["unreal"] = evidence["doors"]
+            Path(keep).write_text(json.dumps(kept), encoding="utf-8")
         u.log("LUNDEN_DRAWINGS_PIE_OK " + json.dumps(evidence))
     finally:
         try:
             worker("DELETE")
             if not os.environ.get("LUNDEN_DRAWINGS_TEST_KEEP"):
                 for drawing_id in list(listed()):
-                    if drawing_id.startswith("ue-"):
+                    if drawing_id.startswith(("ue-", "pie-door-")):
                         urlopen(Request(URL + "drawings/" + drawing_id, method="DELETE"), timeout=4).close()
         finally:
             levels.editor_request_end_play()

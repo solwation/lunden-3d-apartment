@@ -5,11 +5,14 @@ namespace Lunden.Launcher;
 
 // Web posters store metres in Y-up coordinates. The stock mesh uses Unreal centimetres and
 // local X for image right, local -Y for image top, and local Z facing out of the picture.
+// A fridge or freezer poster (#2638) keeps the door's own frame (src/posters.js tape): the same
+// conversion gives the pose relative to the door, which the game attaches to that door's pivot.
+// The row ends with the surface and the poster's `time`, the seed of the web's tape strips.
 internal static class DrawingPose
 {
     internal static string? ToWire(DrawingPlacement placement, string image)
     {
-        if (placement.Surface != "wall") return null;
+        if (placement.Surface is not ("wall" or "fridge" or "freezer")) return null;
         Vector3 normal = Vector(placement.Normal);
         if (normal.LengthSquared() < .000001f) return null;
         normal = Vector3.Normalize(normal);
@@ -25,7 +28,8 @@ internal static class DrawingPose
         normal = Unreal(normal);
         return string.Join('\t', placement.Id, image, Wire(position), Wire(right), Wire(normal),
             placement.Updated.ToString(CultureInfo.InvariantCulture),
-            placement.Revision.GetValueOrDefault().ToString(CultureInfo.InvariantCulture));
+            placement.Revision.GetValueOrDefault().ToString(CultureInfo.InvariantCulture), placement.Surface,
+            placement.Time.ToString(CultureInfo.InvariantCulture));
     }
 
     static Vector3 Vector(double[] source) => new((float)source[0], (float)source[1], (float)source[2]);
