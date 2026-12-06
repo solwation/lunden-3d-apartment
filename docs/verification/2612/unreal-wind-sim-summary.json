@@ -1,0 +1,8 @@
+{
+ "rows": 1448,
+ "worstUnreal": 4.440892098500626e-14,
+ "worstFolded": 4.440892098500626e-14,
+ "skyApplied": 121,
+ "failures": [],
+ "note": "per-row samples omitted; rerun tests/wind_sim_check.py for Saved/wind-sim-result.json"
+}
