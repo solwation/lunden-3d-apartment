@@ -1229,8 +1229,9 @@ place and the tap. The oven (#2872), the grills (#2873) and the hob's remaining 
 - **The egg carton.** In the fridge, E takes the carton, as on the web. Put down outside the fridge, E with an empty hand
   takes one egg. The web opens the carton first, but Unreal treats a carton outside the fridge as open. Only one raw egg
   can be out at a time. Six eggs, then "Äggkartongen är tom".
-- **Root actors stay hidden.** The pan's and eggs' roots are TargetPoints, which start hidden. `UpdateHob` shows and
-  hides their parts, never the roots.
+- **Root actors stay hidden.** The pan's and eggs' roots are TargetPoints. A shown TargetPoint draws its marker, and the
+  hand's take shows a root with everything attached to it. `UpdateHob` hides the three roots and their E boxes (TriggerBoxes, which draw an icon when shown) every frame and shows and
+  hides only their parts (#2906).
 - **Hand.** `UseHob` runs after the coffee's use and can ask the hand to place the held thing (the pan on the zone), to
   send it home (the cracked egg) or to take another box (the egg from the pan, an egg from the carton).
   `RefreshMovedHob` follows each take and release, and `EatHeld` runs when E finds no place. `UpdateHob` sets what shows

@@ -34,7 +34,8 @@ KL = "KismetStringLibrary:"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 ACTOR = pp.BP.get_object_reference_type(u.Actor)
 ON_HOB = 5.0  # cm: src/pan.js onHob (0.05 m from the zone)
-IN_PAN = 6.0  # cm: an egg let go this close to the pan's anchor lies in the pan
+IN_PAN = 6.0
+SLOT_AIM = 20.0  # cm round the pan's slot in its open drawer across the view ray (*guess*; hand_stores.py STORE_RADIUS + the pan)  # cm: an egg let go this close to the pan's anchor lies in the pan
 LOOKS = ("EggRaw", "EggHalf", "EggCooked", "EggBurnt")
 STATE = {"HobOn": pp.BOOL, "EggState": pp.INT, "Cook": pp.REAL, "Bitten": pp.INT, "Dirty": pp.BOOL, "EggsTaken": pp.INT,
          "RawOut": pp.BOOL}  # EggState 0: no egg, 1: in the pan, 2: out of the pan (hand, inventory or put down)
@@ -43,7 +44,7 @@ REFS = ("HobBox", "Glow", "Digit", "Pan", "PanBox", "Smear", "RawEgg", "RawEggBo
 VARIABLES = {**{name: ACTOR for name in REFS}, **{name: pp.array(ACTOR) for name in LOOKS + ("RawParts",)}, **STATE,
              "PanOnHobLocation": pp.VEC, "PanOnHobRotation": pp.ROT, "AnchorLocal": pp.VEC, "FridgeMin": pp.VEC,
              "FridgeMax": pp.VEC, "EggSeconds": pp.REAL, "BurnAt": pp.REAL, "Bites": pp.INT, "EggCount": pp.INT,
-             "WashFirst": pp.BOOL, "TapTag": pp.NAME, "CartonTag": pp.NAME, "DrawerTag": pp.NAME, "DrawerUseTag": pp.NAME, "LastRefusal": pp.STRING,
+             "WashFirst": pp.BOOL, "TapTag": pp.NAME, "CartonTag": pp.NAME, "DrawerTag": pp.NAME, "DrawerUseTag": pp.NAME, "PanHomeWorld": pp.VEC, "PanSlotLocal": pp.VEC, "SlotRel": pp.VEC, "LastRefusal": pp.STRING,
              "Profile": pp.STRING, "NextSave": pp.REAL, "HobLoaded": pp.BOOL, "Placed": pp.BOOL}
 FUNCTIONS = ("FindFixtures", "PanOnHob", "Powered", "EggHeld", "AnchorWorld", "ParkEgg", "EggIntoPan", "UpdateHob", "TickHob",
              "RefreshMovedHob", "Refuse", "UseHob", "EatHeld", "RestoreHob", "SaveHob", "CheckpointHob")
@@ -71,6 +72,9 @@ def find_fixtures(bp):
         g.set(var, g.item(found, 0))
         join(g, g.exec, skip)
     g.set("Carton", g.pure("Actor:GetAttachParentActor", target=g.get("CartonBox")))
+    # the pan's slot in its drawer's frame, while the drawer stands shut as at the export
+    g.set("PanSlotLocal", g.op("InverseTransformLocation", T=g.pure("Actor:GetTransform", target=g.get("Drawer")),
+                                Location=g.get("PanHomeWorld")))
 
 
 def pure_bool(bp, name, body):
@@ -154,11 +158,13 @@ def update(bp, me):
     hidden(g, g.get("Glow"), g.op("Not_PreBool", A=g.get("HobOn")))
     hidden(g, g.get("Digit"), g.op("Not_PreBool", A=g.get("HobOn")))
     hidden(g, g.get("Smear"), g.op("Not_PreBool", A=g.get("Dirty")))
+    # the pan's and eggs' TargetPoint roots and E boxes: the hand's SetCarryHidden(False) shows a root and everything
+    # attached to it (the egg's box rides on the pan), and a shown TriggerBox draws its icon and outline; only the attached
+    # parts carry what shows (#2906). Hiding leaves the boxes' collision alone.
+    for root in ("Pan", "Egg", "RawEgg", "PanBox", "EggBox", "RawEggBox", "HobBox"):
+        hidden(g, g.get(root), True)
     # the raw egg exists only while it is out of the carton; its box only while it lies somewhere (the hand switches it
     # off while held; a restart restores a put-down egg without a Release)
-    out = g.branch(g.op("Not_PreBool", A=g.get("RawOut")))
-    hidden(g, g.get("RawEgg"), True)
-    join(g, g.exec, out)
     part, _, done = g.loop(g.get("RawParts"))
     hidden(g, part, g.op("Not_PreBool", A=g.get("RawOut")))
     g.exec = done
@@ -255,7 +261,17 @@ def use(bp, me, tap_class):
     g = g.fork(a, y)
     # 2. the pan back into its drawer: not with food in it, not dirty (src/pan.js backTarget)
     #    The slot is a target only while the drawer is open (the web's backTarget); its front's own box opens and shuts it.
-    inside = both(g, same(g, g.pure("Actor:GetAttachParentActor", target=hit), g.get("Drawer")),
+    #    The view aims at the slot when the ray passes within SLOT_AIM of it (the empty drawer's floor does not stop a trace;
+    #    hand_stores.py AimSlot measures the same way).
+    frame = g.pure("Actor:GetTransform", target=g.get("Drawer"))
+    cam = camera(g)
+    eye = g.pure("PlayerCameraManager:GetCameraLocation", target=cam)
+    ahead = g.op("GetForwardVector", InRot=g.pure("PlayerCameraManager:GetCameraRotation", target=cam))
+    g.set("SlotRel", g.op("Subtract_VectorVector", A=g.op("TransformLocation", T=frame, Location=g.get("PanSlotLocal")), B=eye))
+    along = g.op("Dot_VectorVector", A=g.get("SlotRel"), B=ahead)
+    across = g.op("VSize", A=g.op("Subtract_VectorVector", A=g.get("SlotRel"), B=g.op("Multiply_VectorFloat", A=ahead, B=along)))
+    inside = both(g, g.op("InRange_FloatFloat", Value=along, Min=0, Max=250, InclusiveMin=True, InclusiveMax=True),
+                  g.op("Less_DoubleDouble", A=across, B=SLOT_AIM),
                   g.op("Not_PreBool", A=g.pure("Actor:ActorHasTag", target=hit, Tag=g.get("DrawerUseTag"))))
     b = g.branch(both(g, holding(g, "Pan"), inside))
     door = g.cast(g.get("Drawer"), ["CastToActor"], u.Actor.static_class(), tap_class)
@@ -539,6 +555,7 @@ def build_level(cls, spec, tap):
         "BurnAt": float(spec["eggs"]["burnAt"]), "Bites": int(spec["eggs"]["bites"]), "EggCount": int(spec["eggs"]["count"]),
         "WashFirst": bool(spec["washFirst"]), "TapTag": u.Name("tap-use:" + tap), "CartonTag": u.Name("carry:" + spec["carton"]),
         "DrawerTag": u.Name("interact:" + pan_row["drawer"]), "DrawerUseTag": u.Name("storage-use:" + pan_row["drawer"]),
+        "PanHomeWorld": u.Vector(*pan_row["location"]),
     }
     for name, value in values.items():
         hob.set_editor_property(name, value)
