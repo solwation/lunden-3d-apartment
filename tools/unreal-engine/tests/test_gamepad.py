@@ -102,10 +102,11 @@ def run():
                 and walked["dead"] == 0 and walked["run"] > walked["forward"] + 20
                 and walked["forwardMoved"][0] > 20 and walked["backMoved"][0] < -20 and walked["rightMoved"][1] > 20):
             problems.append(f"left stick: {walked}")
-        # 2. the right stick
+        # 2. the right stick. #2870: real XInput gives Gamepad_RightY < 0 for the stick pushed up (the packaged client,
+        # #2815), so "up" injects -1 and must raise the pitch; the earlier +1 hid the inverted look.
         turned = {}
-        for label, name, value in (("right", "Gamepad_RightX", 1), ("left", "Gamepad_RightX", -1), ("up", "Gamepad_RightY", 1),
-                                   ("down", "Gamepad_RightY", -1), ("dead", "Gamepad_RightX", 0.1)):
+        for label, name, value in (("right", "Gamepad_RightX", 1), ("left", "Gamepad_RightX", -1), ("up", "Gamepad_RightY", -1),
+                                   ("down", "Gamepad_RightY", 1), ("dead", "Gamepad_RightX", 0.1)):
             yield from park()
             key(name, value)
             yield from seconds(0.4)

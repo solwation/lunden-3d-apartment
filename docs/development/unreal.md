@@ -1403,11 +1403,14 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   pawn component's `OnlineVisitors` property. The web's separate site-visitor count stays on the web service.
 - **Gamepad (#2334).** `build_gamepad.py` writes `Player/BPC_LundenGamepad` (a `player-extensions.json` row on the
   character): the left stick walks (analogue), the right stick looks (dead zone 0.2, squared, 160 / 110 degrees a second,
-  *guess*: the web has no gamepad), X is E (`UseDoor` and the rest), A and B stand up from a rest. Jump (A), crouch (B) and
+  *guess*: the web has no gamepad; pushed up looks up: Windows' XInput gives `Gamepad_RightY` < 0 for up, so the pitch
+  takes the opposite sign, #2870; the menu's "Invertera musens höjdled" stays mouse-only and the web has no such
+  setting), X is E (`UseDoor` and the rest), A and B stand up from a rest. Jump (A), crouch (B) and
   run (LB) are rows of `IMC_LundenPlayer`, Start (menu), D-pad up (map) and right (measure) of `IMC_LundenUI` and RT (pick)
   of `IMC_LundenMeasure`. In the menu Slate's own pad navigation moves the focus and A presses; B and Start go back
   (`OnKeyDown`). Build order: `build_gamepad.py`, `build_player.py`, `build_ui.py` (two runs). `test_gamepad` injects the
-  pad keys. `test_gamepad_play` (#2617) covers the rest of play: X sits on a sofa and A or B stands up without a jump
+  pad keys with real XInput's signs (right stick up is `Gamepad_RightY -1`). `test_gamepad_play` (#2617) covers the
+  rest of play: X sits on a sofa and A or B stands up without a jump
   or a crouch, X opens the power cabinet, trips it and a held X repairs, D-pad up and right toggle map and measuring,
   RT places points. It also drives the menu through Slate itself: a `WidgetInteractionComponent`'s `PressKey` is a
   virtual Slate user (not user 0, so its focus follows the widget the menu gives keyboard focus), so D-pad

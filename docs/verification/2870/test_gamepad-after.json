@@ -1,0 +1,93 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "speeds": {
+  "forward": 160.0,
+  "forwardMoved": [
+   90,
+   0
+  ],
+  "half": 53.3,
+  "halfMoved": [
+   30,
+   0
+  ],
+  "dead": 0.0,
+  "deadMoved": [
+   0,
+   0
+  ],
+  "right": 160.0,
+  "rightMoved": [
+   0,
+   93
+  ],
+  "back": 160.0,
+  "backMoved": [
+   -90,
+   0
+  ],
+  "keyboard": 160.0,
+  "keyboardMoved": [
+   91,
+   0
+  ],
+  "run": 480.0
+ },
+ "turned": {
+  "right": [
+   63.8,
+   0.0
+  ],
+  "left": [
+   -62.7,
+   0.0
+  ],
+  "up": [
+   0.0,
+   43.2
+  ],
+  "down": [
+   0.0,
+   -43.1
+  ],
+  "dead": [
+   0.0,
+   0.0
+  ]
+ },
+ "jump": true,
+ "crouch": true,
+ "stands": true,
+ "xOpensDoor": 1,
+ "startOpensMenu": true,
+ "contexts": {
+  "IMC_LundenPlayer": [
+   "A",
+   "D",
+   "Gamepad_FaceButton_Bottom",
+   "Gamepad_FaceButton_Right",
+   "Gamepad_LeftShoulder",
+   "LeftControl",
+   "LeftShift",
+   "MouseX",
+   "MouseY",
+   "S",
+   "SpaceBar",
+   "W"
+  ],
+  "IMC_LundenUI": [
+   "Escape",
+   "Gamepad_DPad_Right",
+   "Gamepad_DPad_Up",
+   "Gamepad_Special_Right",
+   "K",
+   "Q"
+  ],
+  "IMC_LundenMeasure": [
+   "E",
+   "Gamepad_RightTrigger",
+   "LeftMouseButton"
+  ]
+ },
+ "problems": []
+}

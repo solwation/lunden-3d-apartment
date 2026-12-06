@@ -3,10 +3,10 @@
     run-python.ps1 tools/unreal-engine/python/build_gamepad.py [--check]
 
 The component reads the first player's pad state each frame and drives the pawn it sits on: left stick moves (analogue),
-right stick looks, X (left face button) is E: the controller's UseDoor and the player's Rest.Use. A and B stand up from a
-rest. Jump (A), crouch (B) and run (LB) are rows of IMC_LundenPlayer (build_player.py); the pause menu (Start), the map
-(D-pad up) and measuring (D-pad right, pick with RT) are rows of the UI's contexts (build_ui.py). The web has no gamepad:
-the dead zone, the response curve and the turn rates are *guess*.
+right stick looks (pushed up looks up, #2870), X (left face button) is E: the controller's UseDoor and the player's
+Rest.Use. A and B stand up from a rest. Jump (A), crouch (B) and run (LB) are rows of IMC_LundenPlayer (build_player.py);
+the pause menu (Start), the map (D-pad up) and measuring (D-pad right, pick with RT) are rows of the UI's contexts
+(build_ui.py). The web has no gamepad: the dead zone, the response curve and the turn rates are *guess*.
 
 #2816: Device() follows the last input device. A pad button or a stick past the dead zone gives the component the tag
 PAD_TAG; a bound keyboard key, a mouse button or the mouse moving takes it away. The on-screen prompts read it with
@@ -29,6 +29,9 @@ REST = "/Game/Lunden/Player/BPC_LundenRest"
 SPEC_TAG = "Lunden.SpecHash"
 DEADZONE = 0.2            # share of the stick's travel (*guess*; Enhanced Input's default lower threshold)
 YAW_RATE, PITCH_RATE = 160.0, 110.0  # degrees a second at full right stick (*guess*)
+# #2870: Windows' XInput path gives Gamepad_RightY < 0 for the stick pushed up (the packaged client with a real XInput
+# pad looked down, #2815), so the pitch takes the opposite sign; Gamepad_LeftY is positive for up and walks forward as is.
+PITCH_SIGN = -1.0
 FUNCTIONS = ("Stick", "Move", "Press", "Device")
 PAD_TAG = "Lunden.Pad"    # #2816: on the component while the pad was the last input device (read by the prompts)
 PAD_KEYS = tuple("Gamepad_" + k for k in (
@@ -63,7 +66,7 @@ def build():
         return g.pure(me + ":Stick", result="Value", Pad=key, Player=pc)
     for key, axis in (("Gamepad_LeftY", "Forward"), ("Gamepad_LeftX", "Right")):
         g.run("Pawn:AddMovementInput", target=who, WorldDirection=g.pure(f"Actor:GetActor{axis}Vector", target=who), ScaleValue=stick(key))
-    for key, axis, rate in (("Gamepad_RightX", "Yaw", YAW_RATE), ("Gamepad_RightY", "Pitch", PITCH_RATE)):
+    for key, axis, rate in (("Gamepad_RightX", "Yaw", YAW_RATE), ("Gamepad_RightY", "Pitch", PITCH_SIGN * PITCH_RATE)):
         fine = g.op("Multiply_DoubleDouble", A=stick(key), B=g.op("Abs", A=stick(key)))  # squared: finer aim near the centre
         turn = g.op("Multiply_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=fine, B=rate), B=p["Delta"])
         g.run(f"Pawn:AddController{axis}Input", target=who, Val=turn)
