@@ -1361,6 +1361,57 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-
 tools/browsertest.sh node tools/unreal-engine/tests/stats-web.cjs http://localhost:PORT OUT   (the web half)
 ```
 
+## Daily everyday tasks (#2645)
+
+The web's daily tasks (`src/tasks.js` `TasksManager`, the note in the cup cabinet and its panel `#task-note`) keep their
+day, selection, goals, receipts and bonus in `lunden.stats` (`src/stats.js` `awardTask`, `keepTaskDay`). `build_tasks.py`
+ports the day, the selection and the goal and reward rules for the active local player. It owns `/Game/Lunden/Tasks/`,
+`tools/unreal-engine/tasks-contract.mjs` and its JSON, `tests/test_tasks.py`, `tests/tasks-web.cjs` and the `Tasks` rows of
+`player-extensions.json` and `ui-extensions.json`.
+
+- **Contract.** `node tools/unreal-engine/tasks-contract.mjs` writes `tasks-contract.json`: the seven task definitions
+  (title, hidden, goals, hint), `SCORE.tasks` first / repeat rewards, `SCORE.taskDayBonus`, `TASK_POOL.active`, the panel's
+  title and intro, the goals Unreal registers (`signals`, each with the web line it stands for) and the goals still
+  waiting for their flow (`waiting`). `--check` fails when `src/tasks.js` or the contract script changed.
+- **Day and selection.** `BPC_LundenTasks` (controller row `Tasks`) keeps the record in the per-player slot
+  `LundenTasks-<player id as GUID digits>` (`SG_LundenTasks`: `Day`, `Selected`, `Goals`, `Done`, `Points`, `Counts`,
+  `BonusDays`, `BonusPoints`). `LoadTasks()` starts a new day when the local calendar day (`Today()`, YYYY-MM-DD as
+  `localDay`) differs from the record's: today's goals, done tasks and points are cleared, the visible tasks are shuffled
+  (Fisher-Yates, as `ensureDay`) and the first three kept, and the record is written at once. The game does this at
+  BeginPlay, so the day's set is fixed before anything else happens. Återställ hemmet keeps the slot, as `RESET_KEEP`
+  keeps `lunden.stats`.
+- **Goals.** `CompleteGoal(Task, Goal)` registers a goal of a selected, unfinished task once and returns whether it
+  changed anything. The last goal finishes the task: it pays `first` the first time ever and `again` after that (by
+  `Counts`, as `taskReward`), raises `Counts` and the statistics counter `tasks` (`BPC_LundenStats.Bump`, the medal
+  Städhjälte), and when all three selected tasks are done it records the day's bonus once (`addTaskDayBonus`).
+- **Ported signal.** Every 0.2 s (*assumption*) `Watch()` looks at `BPC_LundenRest.Spot`: a rest that begins on a lie spot
+  of a bed (`furn_bed_`, `furn_bunk_`, `furn_daybed_`; the builder refuses a lie spot on any other piece) completes
+  `makeBed.rest`, as `src/bedcare.js` emits `bedRumpled`. All other goals wait for their flows: making the bed (`bedMade`,
+  #2342), the sandwich, washing up, the dishwasher, wiping, the rubbish, vacuuming, the hall and the grilled chicken.
+  To add a task later, its ported flow calls `CompleteGoal` with the web's task and goal ids
+  and moves its goal from `waiting` to `signals` in the contract.
+- **Window.** Meny → **Vardagsuppdrag** (`WBP_LundenTasks`) shows the panel's title and intro, "Dagens uppdrag · day"
+  (with "· N tillgängliga" when fewer than three), "Alla uppdrag avklarade · +15" once the bonus is paid, and the
+  selected tasks in definition order: "title · +points", "Utfört" when done, each goal as `[x]` or `[  ]`, and "Tips: …"
+  while not done. Esc or Stäng closes it.
+- **Not yet (deviations).** No note in the cup cabinet (the list opens from the menu), so reading does not discover the
+  hidden hall task and no pan or grill discovers the chicken: hidden tasks never join the selection. Hints are always on
+  (no På/Av toggle). No emoji or ☐/☑ glyphs (the UI font has none), no paper badge or chime when a task is done, no score
+  (the Windows game has none yet; `Points` and `BonusPoints` are kept for it), no statistics row "Vardagsuppdrag klara"
+  in Statistik. The game's day rolls over at the next `LoadTasks` (the window, a goal or a restart), not at midnight
+  while it stands still. Shared tasks with other players (#1976) are #2646; `CompleteGoal` (a goal from another player)
+  and `Choose(Ids)` (today's set from outside, accepted only before the day's first goal; the test uses it to fix the
+  set the web would pick at random) are the hooks for them.
+
+```text
+node tools/unreal-engine/tasks-contract.mjs [--check]
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_tasks.py [--force | --check]
+then build_player.py and build_ui.py (twice), which add the Tasks rows
+copy tools\unreal-engine\tests\test_tasks.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_tasks -WithRhi
+tools/browsertest.sh node tools/unreal-engine/tests/tasks-web.cjs http://localhost:PORT OUT   (the web half)
+```
+
 ## Menu, settings and compass (#2286)
 
 The web's start overlay and settings dialog (`index.html` `#overlay`, `#settings-dialog`, `src/menusettings.js`), its

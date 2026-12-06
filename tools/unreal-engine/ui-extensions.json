@@ -40,6 +40,13 @@
       "what": "the active player's own statistics and medal levels from the web's counters and tiers (build_stats.py)"
     },
     {
+      "name": "Tasks",
+      "label": "Vardagsuppdrag",
+      "widget": "/Game/Lunden/Tasks/WBP_LundenTasks.WBP_LundenTasks_C",
+      "owner": "#2645",
+      "what": "today's three everyday tasks of the active player with their goals, rewards and the whole-set bonus (build_tasks.py)"
+    },
+    {
       "name": "Bestiary",
       "label": "Djurbok",
       "widget": "/Game/Lunden/Bestiary/WBP_LundenBestiary.WBP_LundenBestiary_C",

@@ -1,0 +1,53 @@
+// The web's daily everyday tasks for the Windows game (#2645, part of #2343).
+// Writes tasks-contract.json from src/tasks.js TASK_DEFINITIONS (ids, titles, goals, hints, hidden), src/config.js
+// SCORE.tasks (first / repeat reward), SCORE.taskDayBonus and TASK_POOL.active, and the panel's texts in index.html.
+// `signals` lists the goals the Windows game can register today, each with the web event it stands for; every other
+// goal waits for its flow to be ported (`waiting`). build_tasks.py reads the JSON;
+// `node tools/unreal-engine/tasks-contract.mjs --check` fails when the web changed.
+import fs from 'node:fs';
+import { createHash } from 'node:crypto';
+import { SCORE, TASK_POOL } from '../../src/config.js';
+
+const read = path => fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+const hash = input => createHash('sha256').update(input).digest('hex');
+const tasksJs = read('src/tasks.js');
+const sources = { 'src/tasks.js': hash(tasksJs), 'tools/unreal-engine/tasks-contract.mjs': hash(read('tools/unreal-engine/tasks-contract.mjs')) };
+
+// src/tasks.js imports three and the browser's storage, so its plain definition literal is read rather than imported.
+const start = tasksJs.indexOf('export const TASK_DEFINITIONS = [');
+const end = tasksJs.indexOf('\n];\n', start);
+if (start < 0 || end < 0) throw new Error('src/tasks.js has no TASK_DEFINITIONS literal');
+const definitions = new Function(`return ${tasksJs.slice(tasksJs.indexOf('[', start), end + 2)}`)();
+
+const tasks = definitions.map(d => {
+  const reward = SCORE.tasks[d.id];
+  if (!reward) throw new Error(`SCORE.tasks has no reward for ${d.id}`);
+  return { id: d.id, title: d.title, hidden: !!d.hidden, hint: d.hint, first: reward.first, again: reward.again,
+    goals: d.goals.map(g => ({ id: g.id, label: g.label })) };
+});
+
+// The goals the Windows game registers, with the web line that completes the same goal. bedRumpled is emitted by
+// src/bedcare.js when a rest begins on a lie spot of a bed (every lie spot the export has is one); Unreal's
+// BPC_LundenRest gives the same moment (Spot becomes a lie spot).
+const SIGNALS = [{ task: 'makeBed', goal: 'rest', event: 'bedRumpled', line: "if (kind === 'bedRumpled') this.completeGoal('makeBed', 'rest');",
+  unreal: 'BPC_LundenRest: a rest begins on a lie spot' }];
+for (const s of SIGNALS) if (!tasksJs.includes(s.line)) throw new Error(`src/tasks.js no longer completes ${s.task}.${s.goal} with: ${s.line}`);
+if (!read('src/bedcare.js').includes("if(spot.kind!=='lie')return;")) throw new Error('src/bedcare.js no longer rumples a bed only on a lie spot');
+const signals = SIGNALS.map(({ line, ...s }) => s);
+const ported = new Set(signals.map(s => `${s.task}.${s.goal}`));
+const waiting = tasks.flatMap(t => t.goals.filter(g => !ported.has(`${t.id}.${g.id}`)).map(g => `${t.id}.${g.id}`));
+
+// The panel (index.html #task-note) and its heading / bonus lines (src/tasks.js renderUI)
+const html = read('index.html');
+const panel = { title: 'Vardagsuppdrag', intro: 'Välj själv vad du vill göra. Du kan göra delarna i valfri ordning.' };
+if (!html.includes(`<h2>📋 ${panel.title}</h2>`) || !html.includes(`<p class="task-intro">${panel.intro}</p>`)) throw new Error('index.html #task-note changed');
+for (const text of ['`Dagens uppdrag · ${this.day}`', '` · ${this.selected.length} tillgängliga`', '`Alla uppdrag avklarade · +${this.bonusPoints}`', '`💡 Tips: ${task.hint}`', '✓ Utfört'])
+  if (!tasksJs.includes(text)) throw new Error(`src/tasks.js renderUI no longer has ${text}`);
+
+const contract = { formatVersion: 1, sources, active: TASK_POOL.active, dayBonus: SCORE.taskDayBonus, panel, tasks, signals, waiting };
+const output = new URL('./tasks-contract.json', import.meta.url);
+const bytes = JSON.stringify(contract, null, 2) + '\n';
+if (process.argv.includes('--check')) {
+  if (fs.readFileSync(output, 'utf8').replaceAll('\r\n', '\n') !== bytes) throw new Error('Tasks contract is out of date: run node tools/unreal-engine/tasks-contract.mjs');
+} else fs.writeFileSync(output, bytes);
+console.log(`tasks-contract: ${tasks.length} tasks, ${signals.length} ported goal(s), ${waiting.length} waiting`);

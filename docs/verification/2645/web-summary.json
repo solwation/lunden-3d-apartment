@@ -1,0 +1,68 @@
+{
+ "start": {
+  "day": "2026-12-06",
+  "selected": [
+   "washDish",
+   "snackClean",
+   "makeBed"
+  ],
+  "goals": [],
+  "done": [],
+  "points": {},
+  "counts": {},
+  "tasks": 0,
+  "bonus": null
+ },
+ "rest": {
+  "list": "Dagens uppdrag · 2026-12-06\n\nStäda efter mellanmålet · +10\n☐\nDammsug upp smulor eller damm från golvet\n💡 Tips: Hämta skaftdammsugaren i klädkammaren under trappan och dammsug golvet.\nDiska efter dig · +10\n☐\nDiska en använd sak\n💡 Tips: Använd en tallrik, ett glas eller ett redskap och diska det vid kökskranen.\nBädda efter vilan · +15\n☑\nVila i en säng\n☐\nBädda en säng efteråt\n💡 Tips: Lägg dig en stund, res dig och bädda täcket med E."
+ },
+ "done": {
+  "list": "Dagens uppdrag · 2026-12-06\n\nAlla uppdrag avklarade · +15\n\nStäda efter mellanmålet · +10\n✓ Utfört\n☑\nDammsug upp smulor eller damm från golvet\nDiska efter dig · +10\n✓ Utfört\n☑\nDiska en använd sak\nBädda efter vilan · +15\n✓ Utfört\n☑\nVila i en säng\n☑\nBädda en säng efteråt"
+ },
+ "nextStart": {
+  "day": "2026-12-07",
+  "selected": [
+   "tidyHall",
+   "resetKitchen",
+   "washDish"
+  ],
+  "goals": [],
+  "done": [],
+  "points": {},
+  "counts": {
+   "makeBed": 1,
+   "washDish": 1,
+   "snackClean": 1
+  },
+  "tasks": 3,
+  "bonus": null
+ },
+ "next": {
+  "day": "2026-12-07",
+  "selected": [
+   "makeBed",
+   "washDish",
+   "snackClean"
+  ],
+  "goals": [
+   "makeBed.rest",
+   "makeBed.bed"
+  ],
+  "done": [
+   "makeBed"
+  ],
+  "points": {
+   "makeBed": 3
+  },
+  "counts": {
+   "makeBed": 2,
+   "washDish": 1,
+   "snackClean": 1
+  },
+  "tasks": 4,
+  "bonus": null
+ },
+ "next-day": {
+  "list": "Dagens uppdrag · 2026-12-07\n\nStäda efter mellanmålet · +2\n☐\nDammsug upp smulor eller damm från golvet\n💡 Tips: Hämta skaftdammsugaren i klädkammaren under trappan och dammsug golvet.\nDiska efter dig · +2\n☐\nDiska en använd sak\n💡 Tips: Använd en tallrik, ett glas eller ett redskap och diska det vid kökskranen.\nBädda efter vilan · +3\n✓ Utfört\n☑\nVila i en säng\n☑\nBädda en säng efteråt"
+ }
+}

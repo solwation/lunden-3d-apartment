@@ -46,6 +46,13 @@
       "what": "counts the active player's doors, taps, lamps, fridge and cupboards opened as the web does and keeps their medal levels (build_stats.py)"
     },
     {
+      "target": "controller",
+      "name": "Tasks",
+      "class": "/Game/Lunden/Tasks/BPC_LundenTasks.BPC_LundenTasks_C",
+      "owner": "#2645",
+      "what": "the active player's daily everyday tasks: the web's day, selection, goals registered once, rewards and the whole-set bonus (build_tasks.py)"
+    },
+    {
       "target": "character",
       "name": "Football",
       "class": "/Game/Lunden/Football/BPC_LundenFootball.BPC_LundenFootball_C",

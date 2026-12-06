@@ -1,0 +1,164 @@
+{
+  "formatVersion": 1,
+  "sources": {
+    "src/tasks.js": "d85b620ddcb30b403e18166080001dd4034808e36d4b5788f206f6d1b63e3c23",
+    "tools/unreal-engine/tasks-contract.mjs": "c91acabba3be9605d0a3308cad7a9d3641964d068ced43618fb78a9bdc2c3da4"
+  },
+  "active": 3,
+  "dayBonus": 15,
+  "panel": {
+    "title": "Vardagsuppdrag",
+    "intro": "Välj själv vad du vill göra. Du kan göra delarna i valfri ordning."
+  },
+  "tasks": [
+    {
+      "id": "makeSandwich",
+      "title": "Gör en macka",
+      "hidden": false,
+      "hint": "Ta fram bröd från skafferiet, smör eller pålägg från kylen och ät mackan.",
+      "first": 15,
+      "again": 3,
+      "goals": [
+        {
+          "id": "prep",
+          "label": "Lägg smör eller pålägg på brödet"
+        },
+        {
+          "id": "eat",
+          "label": "Ät upp mackan"
+        }
+      ]
+    },
+    {
+      "id": "resetKitchen",
+      "title": "Återställ köket",
+      "hidden": false,
+      "hint": "Ställ disk i diskmaskinen eller diska vid kranen, torka av bänken med disktrasan och bär befintliga sopor till behållarna vid parkeringen. Tomma kärl behöver inte tömmas.",
+      "first": 30,
+      "again": 5,
+      "goals": [
+        {
+          "id": "dishes",
+          "label": "Diska eller kör diskmaskinen"
+        },
+        {
+          "id": "wipe",
+          "label": "Torka av köksbänken"
+        },
+        {
+          "id": "rubbish",
+          "label": "Bär ut en soppåse om det finns sopor"
+        }
+      ]
+    },
+    {
+      "id": "snackClean",
+      "title": "Städa efter mellanmålet",
+      "hidden": false,
+      "hint": "Hämta skaftdammsugaren i klädkammaren under trappan och dammsug golvet.",
+      "first": 10,
+      "again": 2,
+      "goals": [
+        {
+          "id": "crumbs",
+          "label": "Dammsug upp smulor eller damm från golvet"
+        }
+      ]
+    },
+    {
+      "id": "tidyHall",
+      "title": "Städa i hallen",
+      "hidden": true,
+      "hint": "Jackan och skorna ligger på golvet i hallen innanför ytterdörren. Häng jackan på kroken eller i hallgarderoben och ställ skorna på skohyllan.",
+      "first": 20,
+      "again": 4,
+      "goals": [
+        {
+          "id": "hallJacket",
+          "label": "Häng upp jackan på kroken eller i hallgarderoben"
+        },
+        {
+          "id": "hallShoes",
+          "label": "Ställ skorna på skohyllan"
+        }
+      ]
+    },
+    {
+      "id": "grillChicken",
+      "title": "Gör något gott av kycklingen",
+      "hidden": true,
+      "hint": "Kycklingen behöver gårdsgrillen. Tänd den, lägg på den råa kycklingen och ta den när den är gyllene, innan den bränns.",
+      "first": 45,
+      "again": 8,
+      "goals": [
+        {
+          "id": "fire",
+          "label": "Tänd grillen på gården"
+        },
+        {
+          "id": "place",
+          "label": "Lägg kycklingen på grillen"
+        },
+        {
+          "id": "golden",
+          "label": "Ta den gyllene kycklingen från grillen"
+        }
+      ]
+    },
+    {
+      "id": "washDish",
+      "title": "Diska efter dig",
+      "hidden": false,
+      "hint": "Använd en tallrik, ett glas eller ett redskap och diska det vid kökskranen.",
+      "first": 10,
+      "again": 2,
+      "goals": [
+        {
+          "id": "wash",
+          "label": "Diska en använd sak"
+        }
+      ]
+    },
+    {
+      "id": "makeBed",
+      "title": "Bädda efter vilan",
+      "hidden": false,
+      "hint": "Lägg dig en stund, res dig och bädda täcket med E.",
+      "first": 15,
+      "again": 3,
+      "goals": [
+        {
+          "id": "rest",
+          "label": "Vila i en säng"
+        },
+        {
+          "id": "bed",
+          "label": "Bädda en säng efteråt"
+        }
+      ]
+    }
+  ],
+  "signals": [
+    {
+      "task": "makeBed",
+      "goal": "rest",
+      "event": "bedRumpled",
+      "unreal": "BPC_LundenRest: a rest begins on a lie spot"
+    }
+  ],
+  "waiting": [
+    "makeSandwich.prep",
+    "makeSandwich.eat",
+    "resetKitchen.dishes",
+    "resetKitchen.wipe",
+    "resetKitchen.rubbish",
+    "snackClean.crumbs",
+    "tidyHall.hallJacket",
+    "tidyHall.hallShoes",
+    "grillChicken.fire",
+    "grillChicken.place",
+    "grillChicken.golden",
+    "washDish.wash",
+    "makeBed.bed"
+  ]
+}
