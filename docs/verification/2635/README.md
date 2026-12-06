@@ -9,7 +9,7 @@ Webbens bilder togs med `capture-web.cjs` på samma ögonpunkter (`web/web-captu
 Kameran låses till #2606:s 90° vågräta synfält. Spelet visar sedan #2620 webbens 72° lodräta synfält.
 Med den fasta vyn hamnar Unreal och webben på samma pixlar, så båda mäts i #2606:s `web`-rutor (`../2606/crops.json`) och
 `crops-l1007.json`. Ärendets siffror (0,466 osv.) kom från #2606:s egna Unreal-rutor och från tiden före kontakt-AO (#2489).
-`before/` är därför huvudgrenen `1e881068` mätt på samma sätt.
+`before/` var därför huvudgrenen `1e881068` mätt på samma sätt; bilderna togs bort när ärendet stängdes och finns kvar i [`a1526914`](https://github.com/solwation/lunden-3d-apartment/tree/a1526914/docs/verification/2635/before) (mätvärdena står kvar i `before/report.json`).
 
 `measure.py` ger Y, alltså medelluminansen i den sparade bilden (sRGB avkodat, Rec. 709-vikter), och X, samma värde före
 Neutral-tonmappningen. X är linjärt i ljuset, så delarna i en isoleringsserie kan dras ifrån varandra. Alla värden finns i `luminance.json`.
