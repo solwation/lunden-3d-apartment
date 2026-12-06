@@ -1,0 +1,80 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "views": {
+  "l-travel": {
+   "height": -179.591671450268,
+   "near": 0,
+   "arrow": 1,
+   "shown": 2,
+   "powered": true,
+   "litRings": [
+    "lift_l_call_1 ring",
+    "lift_l_call_1_2 ring"
+   ]
+  },
+  "l-cut": {
+   "height": 0.0,
+   "near": 1,
+   "arrow": 0,
+   "shown": -1,
+   "powered": false,
+   "litRings": []
+  },
+  "l-car": {
+   "height": 98.960330337286,
+   "near": 1,
+   "arrow": 1,
+   "shown": 5,
+   "powered": true,
+   "litRings": [
+    "lift_l_car_2 ring"
+   ]
+  },
+  "a-travel": {
+   "height": -179.67088902812816,
+   "near": 0,
+   "arrow": 1,
+   "shown": 2,
+   "powered": true,
+   "litRings": [
+    "lift_a_call_1 ring",
+    "lift_a_call_1_2 ring"
+   ]
+  },
+  "a-cut": {
+   "height": 0.0,
+   "near": 1,
+   "arrow": 0,
+   "shown": -1,
+   "powered": false,
+   "litRings": []
+  },
+  "a-car": {
+   "height": 90.56749008595943,
+   "near": 1,
+   "arrow": 1,
+   "shown": 5,
+   "powered": true,
+   "litRings": [
+    "lift_a_car_2 ring"
+   ]
+  }
+ },
+ "press": {
+  "l": {
+   "button": "lift_l_call_3",
+   "pressedShown": true,
+   "pressedGone": true,
+   "ringLit": true,
+   "ringStaysLit": true
+  },
+  "a": {
+   "button": "lift_a_call_4",
+   "pressedShown": true,
+   "pressedGone": true,
+   "ringLit": true,
+   "ringStaysLit": true
+  }
+ },
+ "problems": []
+}
