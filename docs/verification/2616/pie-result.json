@@ -1,0 +1,124 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "steps": [
+  {
+   "step": "welcome lays the remote",
+   "ok": true,
+   "held": -1,
+   "at": [
+    420.0,
+    990.0,
+    0.1
+   ],
+   "sent": []
+  },
+  {
+   "step": "our take is told",
+   "ok": true,
+   "held": 1,
+   "sent": [
+    "shared\tth\te0\ttake"
+   ]
+  },
+  {
+   "step": "our echo changes nothing",
+   "ok": true,
+   "held": 1
+  },
+  {
+   "step": "our put is told",
+   "ok": true,
+   "held": -1,
+   "sent": "shared\tth\te0\tput\t370.0\t1060.0\t48.5\t0.0\t180.0\t0.0",
+   "at": [
+    370.0,
+    1060.0,
+    48.5
+   ]
+  },
+  {
+   "step": "ball held by another is gone",
+   "ok": true,
+   "held": -1
+  },
+  {
+   "step": "cannot take what another holds",
+   "ok": true,
+   "held": -1
+  },
+  {
+   "step": "ball lies where they put it",
+   "ok": true,
+   "held": -1,
+   "at": [
+    170.0,
+    1050.0,
+    325.1
+   ]
+  },
+  {
+   "step": "we take the ball they put",
+   "ok": true,
+   "held": 0,
+   "sent": [
+    "shared\tth\te0\tput\t370.0\t1060.0\t48.5\t0.0\t180.0\t0.0",
+    "shared\tth\to0\ttake"
+   ]
+  },
+  {
+   "step": "refused take leaves the hand",
+   "ok": true,
+   "held": -1
+  },
+  {
+   "step": "ball home again",
+   "ok": true,
+   "held": -1,
+   "at": [
+    32.9,
+    1107.9,
+    475.0
+   ]
+  },
+  {
+   "step": "offline keeps the remote",
+   "ok": true,
+   "held": -1
+  },
+  {
+   "step": "second welcome keeps the place",
+   "ok": true,
+   "held": -1,
+   "at": [
+    370.0,
+    1060.0,
+    48.5
+   ]
+  },
+  {
+   "step": "remote sent home by another",
+   "ok": true,
+   "held": -1,
+   "at": [
+    398.0,
+    1072.0,
+    48.4
+   ]
+  }
+ ],
+ "ids": {
+  "furn_basketball_l1_x33_z1108": "o0",
+  "furn_remote_l0_x398_z1072": "e0",
+  "furn_fruit_0": "q0",
+  "furn_fruit_1": "q1",
+  "furn_fruit_2": "q2",
+  "furn_fruit_3": "q3",
+  "furn_fruit_4": "q4",
+  "furn_fruit_5": "q5",
+  "furn_fruit_6": "q6",
+  "furn_fruit_7": "q7",
+  "furn_fruit_8": "q8",
+  "furn_flashlight_l1007": "f0"
+ },
+ "problems": []
+}

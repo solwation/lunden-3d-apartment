@@ -61,6 +61,8 @@ unreal/Lunden/Import/              the web export (GLB per zone, measurements.js
 shared/README.md, shared/schema/   the web ↔ Unreal data contract: what is canonical where, formats, versions, axes
 tools/unreal-engine/coordinates.mjs                web metres ↔ Unreal centimetres, yaw/pitch conversion (pure); test: tools/unreal-engine/coordinatestest.mjs
 tools/unreal-engine/wire/players.json              /players wire fixtures (#2292): Worker test cloudflare/playerswire.test.mjs; the Unreal network test uses the same file
+tools/unreal-engine/wire/things.json               shared thing poses web ↔ Unreal (#2616): unreal/Launcher.Tests SharedThingsTests
+tools/unreal-engine/python/build_shared_things.py  BPC_LundenSharedThings (#2616): the hand's things follow the room; ids in shared_thing_ids.py
 tools/unreal-engine/export-world.mjs          export driver (Node + Playwright): serves the repo, runs tools/unreal-engine/export.html +
                                    tools/unreal-engine/export-scene.js (the real buildWorld), writes unreal/Lunden/Import/
 tools/unreal-engine/export-player.js          the player data of the export (#2300): the step surface sampled from src/stepsurface.js,
@@ -878,6 +880,21 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   active place are saved per profile. `test_inventory` uses E, the selection keys and wheel, and restarts the world.
   Build order begins with `build_save.py` and `build_hand.py`. The normal build then runs `build_gamepad.py`,
   `build_player.py`, `build_interaction.py` and `build_ui.py`.
+- **`BPC_LundenSharedThings`** (character, row `SharedThings`, `build_shared_things.py`, #2616). The hand's loose
+  things follow the room as on the web (`src/thingshare.js`, `src/thingsync.js`, room `cloudflare/things.js`): the TV
+  remote is `e0`, the basketball `o0`, the hall flashlight `f0` and fruit slot N `qN` (`shared_thing_ids.py`, from
+  `main.js`'s `thingShare.register`). The launcher's `SharedRoom` keeps the room's state of every thing heard of since the
+  welcome and writes it to the Shared table as `things <welcomes>` and `th <id> <rev> <mode> <mine> <refused> [x y z
+  pitch yaw roll]` rows (Unreal cm and degrees). The game sends `shared\tth\t<id>\ttake|home` and `...\tput\t<x y z pitch
+  yaw roll>`, which the launcher turns into the web's `{t:'th', i, k, n, p, q}` (`ThingSpace.cs`: metres, and the web
+  quaternion `(x, y, z, w)` is Unreal's `(-x, -z, -y, w)`, the export's axis swap; fixture `wire/things.json`). The room
+  stays the only authority: a thing another player holds is hidden at its home with its grab box off, one they put
+  down is moved there, a refused take leaves the hand, and a new welcome sends home what the room has at home. Before
+  the welcome and offline the profile's save decides. Older games ignore the new rows; with an older launcher no `things` row comes, so the game keeps its save's state. Not shared yet (each a follow-up):
+  fruit bites, the coffee tools and cups, the watering can (a life item on the web) and the other player's figure
+  holding the thing. `xUnit SharedThingsTests` drives the launcher through a local Worker; `test_shared_things` drives
+  the component in PIE with injected rows and E presses. Build after `build_hand.py` and `build_network_shared.py`,
+  then `build_player.py`.
 - **`BPC_LundenRest`** (character, row `Rest`). E calls `Use()`. When the player is not resting, `PickSpot()` takes the
   spot whose aim point lies nearest the view ray: within `Reach` (`HOLD.reach`, 220 cm), within `PickRadius` of the ray
   and not behind the first thing a visibility trace hits. `BeginRest` then stops walking and collision and glides the

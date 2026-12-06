@@ -10,7 +10,7 @@ namespace Lunden.Launcher;
 // The game writes through its existing numbered string-table files. Only the listed commands can leave it.
 internal sealed class SharedRoom
 {
-    internal sealed record Command(string Json, string? LocalChat = null);
+    internal sealed record Command(string Json, string? LocalChat = null, bool Thing = false);
     readonly Queue<Command> outgoing = new();
     readonly Queue<(long At, string Row)> events = new();
     readonly Dictionary<string, (string Name, long Until)> typing = new();
@@ -18,6 +18,11 @@ internal sealed class SharedRoom
     long refilled = Environment.TickCount64;
     readonly SortedSet<string> doors = new(StringComparer.Ordinal);
     long sequence, doorRevision;
+    // #2616: src/thingsync.js's room state of every shared thing heard of since the welcome; Rev rises on each change.
+    internal sealed record Thing(string Mode, string By, double At, double[]? Place, double[]? Turn, long Rev, bool Refused);
+    readonly Dictionary<string, Thing> things = new(StringComparer.Ordinal);
+    long thingRequest, thingRevision, welcomes;
+    static readonly Regex ThingId = new(@"^[a-z](0|[1-9][0-9]{0,2})$", RegexOptions.CultureInvariant);
     int life = -1, maxLife = -1;
     static readonly JsonSerializerOptions Wire = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static readonly Regex Invisible = new(@"[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2028\u2029\u2060-\u206f\ufeff\ufff9-\ufffb]|\s+", RegexOptions.CultureInvariant);
@@ -67,17 +72,35 @@ internal sealed class SharedRoom
                 && double.TryParse(f[3], NumberStyles.Float, CultureInfo.InvariantCulture, out double drop) && double.IsFinite(drop) && drop >= 0
                 && double.TryParse(f[4], NumberStyles.Float, CultureInfo.InvariantCulture, out double gap) && double.IsFinite(gap) && gap >= 0:
                 command = new(JsonSerializer.Serialize(new { t = "fall", id, drop, gap })); break;
+            case "th" when (f.Length == 4 && f[3] is "take" or "home" || f.Length == 10 && f[3] == "put") && ThingId.IsMatch(f[2]):
+                if (f[3] != "put") { command = new(JsonSerializer.Serialize(new { t = "th", i = f[2], k = f[3], n = ++thingRequest }), Thing: true); break; }
+                var v = new double[6];
+                for (int k = 0; k < 6; k++)
+                    if (!double.TryParse(f[4 + k], NumberStyles.Float, CultureInfo.InvariantCulture, out v[k]) || !double.IsFinite(v[k]) || Math.Abs(v[k]) > 1e7) return false;
+                command = new(JsonSerializer.Serialize(new { t = "th", i = f[2], k = "put", n = ++thingRequest,
+                    p = ThingSpace.WebPlace(v[0], v[1], v[2]), q = ThingSpace.WebTurn(v[3], v[4], v[5]) }), Thing: true);
+                break;
             default: return false;
         }
         outgoing.Enqueue(command);
         return true;
     }
 
-    internal Command? Next() => outgoing.TryDequeue(out var command) ? command : null;
+    // The room drops (unanswered) a connection's thing request that comes within 0.8 x THING_SYNC.every of its last one;
+    // network jitter can bunch two sends, so thing requests leave at least ThingGapMs apart.
+    const long ThingGapMs = 400;
+    long thingSent = long.MinValue / 2;
+    internal Command? Next()
+    {
+        if (!outgoing.TryPeek(out var command) || command.Thing && Environment.TickCount64 - thingSent < ThingGapMs) return null;
+        outgoing.Dequeue();
+        if (command.Thing) thingSent = Environment.TickCount64;
+        return command;
+    }
 
     internal void Reset()
     {
-        outgoing.Clear(); events.Clear(); doors.Clear(); typing.Clear(); life = maxLife = -1; doorRevision++;
+        outgoing.Clear(); events.Clear(); doors.Clear(); typing.Clear(); things.Clear(); life = maxLife = -1; doorRevision++;
         chatTokens = 3; refilled = Environment.TickCount64;
     }
 
@@ -98,6 +121,18 @@ internal sealed class SharedRoom
         if (typing.Count > 0)
             rows.Add("typing\t" + PresencePacket.EncodeName(string.Join(", ", typing.Values.Select(v => v.Name))));
         rows.AddRange(events.Select(e => e.Row));
+        // #2616: one row per thing, `th id rev mode mine refused [x y z pitch yaw roll]` in Unreal centimetres and degrees.
+        // Older games read rows that do not start with a number as nothing. `things n` counts the welcomes: a new n is a
+        // new room state, in which a thing without a row is at home.
+        if (own.Length > 0) rows.Add($"things\t{welcomes}");
+        foreach (var (id, s) in things)
+        {
+            bool mine = own.Length > 0 && (s.By == own || own.Length > 16 && s.By == own[..16]);
+            string row = $"th\t{id}\t{s.Rev}\t{s.Mode}\t{(mine ? 1 : 0)}\t{(s.Refused ? 1 : 0)}";
+            if (s.Mode == "world" && s.Place != null && s.Turn != null)
+                row += "\t" + string.Join('\t', ThingSpace.UnrealPose(s.Place, s.Turn).Select(n => n.ToString("0.###", CultureInfo.InvariantCulture)));
+            rows.Add(row);
+        }
         return string.Join('\n', rows);
     }
 
@@ -111,6 +146,7 @@ internal sealed class SharedRoom
         {
             case "w":
                 Reset();
+                welcomes++;
                 if (m.TryGetProperty("c", out var config) && config.ValueKind == JsonValueKind.Object)
                     maxLife = Number(config, "lives") ?? -1;
                 life = Number(m, "l") ?? -1;
@@ -119,6 +155,13 @@ internal sealed class SharedRoom
                         if (row.ValueKind == JsonValueKind.Array && row.GetArrayLength() == 2 && row[0].ValueKind == JsonValueKind.String &&
                             row[1].ValueKind == JsonValueKind.Number && row[1].TryGetInt32(out int o) && o == 1 && Door(row[0].GetString()!))
                             doors.Add(row[0].GetString()!);
+                if (m.TryGetProperty("things", out var held) && held.ValueKind == JsonValueKind.Array)
+                    foreach (var row in held.EnumerateArray().Take(400))
+                        if (row.ValueKind == JsonValueKind.Array && row.GetArrayLength() >= 3)
+                            Remember(row[0], row[1], row[2], 0, row.GetArrayLength() >= 5 ? row[3] : default, row.GetArrayLength() >= 5 ? row[4] : default, false);
+                break;
+            case "th":
+                ReceiveThing(m);
                 break;
             case "dr" when Door(id) && Number(m, "o") is 0 or 1:
                 if (Number(m, "o") == 1) doors.Add(id); else doors.Remove(id);
@@ -147,5 +190,42 @@ internal sealed class SharedRoom
                 }
                 break;
         }
+    }
+
+    // src/thingsync.js cleanThingState: a broadcast, or our refused request with the room's state.
+    void ReceiveThing(JsonElement m)
+    {
+        bool refused = m.TryGetProperty("no", out var no) && no.ValueKind == JsonValueKind.String;
+        double at = m.TryGetProperty("at", out var a) && a.ValueKind == JsonValueKind.Number && a.TryGetDouble(out double t) && double.IsFinite(t) ? t : 0;
+        Remember(m.TryGetProperty("i", out var i) ? i : default, m.TryGetProperty("m", out var mode) ? mode : default,
+            m.TryGetProperty("by", out var by) ? by : default, at, m.TryGetProperty("p", out var p) ? p : default,
+            m.TryGetProperty("q", out var q) ? q : default, refused);
+    }
+
+    void Remember(JsonElement idValue, JsonElement modeValue, JsonElement byValue, double at, JsonElement place, JsonElement turn, bool refused)
+    {
+        if (idValue.ValueKind != JsonValueKind.String || modeValue.ValueKind != JsonValueKind.String) return;
+        string id = idValue.GetString()!, mode = modeValue.GetString()!;
+        if (!ThingId.IsMatch(id) || mode is not ("held" or "world" or "home")) return;
+        string by = byValue.ValueKind == JsonValueKind.String ? new string(byValue.GetString()!.Where(c => !char.IsControl(c)).Take(16).ToArray()) : "";
+        double[]? p = null, q = null;
+        if (mode == "world")
+        {
+            p = Numbers(place, 3); q = Numbers(turn, 4);
+            if (p == null || q == null) return;
+        }
+        if (!refused && things.TryGetValue(id, out var known) && at < known.At) return; // stale, as ThingLedger.receive
+        if (things.Count >= 400 && !things.ContainsKey(id)) return;
+        things[id] = new(mode, by, at, p, q, ++thingRevision, refused);
+    }
+
+    static double[]? Numbers(JsonElement list, int length)
+    {
+        if (list.ValueKind != JsonValueKind.Array || list.GetArrayLength() != length) return null;
+        var values = new double[length];
+        int k = 0;
+        foreach (var item in list.EnumerateArray())
+            if (item.ValueKind != JsonValueKind.Number || !item.TryGetDouble(out values[k]) || !double.IsFinite(values[k++])) return null;
+        return values;
     }
 }

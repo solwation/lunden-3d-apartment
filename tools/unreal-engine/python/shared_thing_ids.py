@@ -1,0 +1,30 @@
+"""#2616: the room ids (src/thingsync.js THING_SYNC groups) of the loose things the Windows hand can carry.
+
+The ids follow src/main.js's thingShare.register calls, while the hand knows each thing by the exporter's node id
+(measurements.json interaction.carry.items). Things the web shares another way stay local: the watering can is a
+life item (src/lifeshare.js) and the coffee tools are #2615/#2616 follow-up work.
+"""
+import re
+
+RULES = (
+    (r"furn_remote_.*", lambda m: "e0"),            # main.js thingShare.register('e0', remote)
+    (r"furn_basketball_.*", lambda m: "o0"),        # thingShare.register('o0', ball)
+    (r"furn_flashlight_l1007", lambda m: "f0"),     # ['f', [toys.flashlight]]
+    (r"furn_fruit_(\d+)", lambda m: f"q{m[1]}"),    # fruit.fruit.forEach((f, i) => register(`q${i}`)); slot = index
+)
+MAX = {"e": 2, "o": 2, "f": 4, "q": 16}  # src/config.js THING_SYNC.max for these groups
+
+
+def thing_ids(measurements):
+    """{export id: room id} for every carry item that the web shares as a thing."""
+    found = {}
+    for item in measurements["interaction"]["carry"]["items"]:
+        for pattern, wire in RULES:
+            m = re.fullmatch(pattern, item["id"])
+            if m:
+                room = wire(m)
+                if int(room[1:]) >= MAX[room[0]] or room in found.values():
+                    raise ValueError(f"Invalid or duplicate room thing {room!r} for {item['id']!r}")
+                found[item["id"]] = room
+                break
+    return found

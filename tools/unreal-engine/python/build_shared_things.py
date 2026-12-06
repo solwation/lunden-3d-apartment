@@ -1,0 +1,321 @@
+"""Build #2616's BPC_LundenSharedThings: the hand's loose things shared with the web's players (src/thingshare.js).
+
+    run-python.ps1 tools/unreal-engine/python/build_shared_things.py [<measurements.json>] [--check | --force]
+
+The room (cloudflare/things.js) decides who holds a thing and where it lies. The launcher passes its states to the
+game as `th` rows of the Shared table (unreal/Launcher/SharedRoom.cs) and sends the game's `shared\\tth` commands. This
+component follows ThingShare: before the room's welcome and offline the player's own save decides; after it, what the
+hand does is told to the room (take / put / home) and what the room says somebody else did moves the real thing:
+held by another player, it is hidden at home and cannot be taken; lying where somebody put it, it lies there here too.
+Build after build_hand.py and build_network_shared.py, then register with build_player.py.
+"""
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+import unreal as u
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import player_parts as pp  # noqa: E402
+from build_network import join  # noqa: E402
+from build_network_peers import string_eq, split, local_value, S, A, STRINGS  # noqa: E402
+from shared_thing_ids import thing_ids  # noqa: E402
+
+PATH = "/Game/Lunden/Network/Shared/BPC_LundenSharedThings"
+HAND = "/Game/Lunden/Player/BPC_LundenHand"
+ROOM = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"
+TAG = "Lunden.SharedThingsBuild"
+ME, HC, RC = pp.class_path(PATH) + ":", pp.class_path(HAND), pp.class_path(ROOM)
+ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
+MOVED, TURNED, SENT = 0.5, 0.5, 32  # cm, degrees: a put-down thing that moved this much is told again; commands kept
+FUNCTIONS = ("Resolve", "LocalMode", "Send", "Report", "Place", "Evict", "Apply", "Begin", "Finish", "Step", "Offline", "Sync")
+
+
+def both(g, *conditions):
+    first = conditions[0]
+    for other in conditions[1:]:
+        first = g.op("BooleanAND", A=first, B=other)
+    return first
+
+
+def put(g, array, index, item, grow=False):
+    g.run(A + "Array_Set", TargetArray=g.get(array), Index=index, Item=item, bSizeToFit=grow)
+
+
+def build(bp, hand_cls, room_cls):
+    pp.variables(bp, {"WireIds": STRINGS, "ItemIds": pp.array(pp.NAME), "HandIndex": pp.array(pp.INT),
+                      "Things": pp.array(ACTOR), "Boxes": pp.array(ACTOR), "SeenRev": pp.array(pp.INT),
+                      "LastMode": STRINGS, "LastPlace": pp.array(pp.VEC), "LastTurn": pp.array(pp.ROT),
+                      "Present": pp.array(pp.BOOL), "HeldByOther": pp.array(pp.BOOL), "RoomMode": STRINGS,
+                      "RoomMine": pp.array(pp.BOOL), "Sent": STRINGS, "Ready": pp.BOOL, "Live": pp.BOOL,
+                      "RoomSeen": pp.STRING, "Welcoming": pp.BOOL,
+                      "Hand": pp.BP.get_object_reference_type(hand_cls), "Room": pp.BP.get_object_reference_type(room_cls)})
+
+    def hand(g):
+        return g.get("Hand")
+
+    def hget(g, name):
+        return g.get(name, HC, hand(g))
+
+    # Resolve(): the hand, the room and each shared thing's actors, once the hand has restored the save
+    g, _ = pp.function(bp, "Resolve")
+    g.branch(g.op("Not_PreBool", A=g.get("Ready")))
+    owner = g.pure("ActorComponent:GetOwner")
+    g.branch(g.op("EqualEqual_ObjectObject", A=owner, B=g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)))
+    g.set("Hand", pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=owner, ComponentClass=HC), HAND))
+    g.set("Room", pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=owner, ComponentClass=RC), ROOM))
+    g.branch(hget(g, "HomeReady"))
+    item, k, done = g.loop(g.get("ItemIds"))
+    put(g, "HandIndex", k, g.pure(A + "Array_Find", TargetArray=hget(g, "ItemTags"), ItemToFind=item))
+    tag = g.pure(S + "Conv_StringToName", InString=g.pure(S + "Concat_StrStr", A="carry:", B=g.pure(S + "Conv_NameToString", InName=item)))
+    boxes = local_value(g, "Found", pp.array(ACTOR), g.pure("GameplayStatics:GetAllActorsWithTag", result="OutActors", Tag=tag))
+    g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=boxes), B=0))
+    box = g.item(boxes, 0)
+    put(g, "Boxes", k, box, grow=True)
+    put(g, "Things", k, g.pure("Actor:GetAttachParentActor", target=box), grow=True)
+    g.fork(done, 700).set("Ready", True)
+
+    # LocalMode(K) -> Mode: 'held' (in the hand or a place of the inventory), 'world' (put down off its home) or 'home'
+    g, p = pp.function(bp, "LocalMode", [("K", pp.INT)], [("Mode", pp.STRING)])
+    h = g.item(g.get("HandIndex"), p["K"])
+    carried = g.op("BooleanOR", A=g.pure(A + "Array_Contains", TargetArray=hget(g, "SlotItems"), ItemToFind=h),
+                   B=g.op("EqualEqual_IntInt", A=hget(g, "Held"), B=h))
+    loose = g.branch(carried)
+    g.ret(Mode="held")
+    g = g.fork(loose, 500)
+    thing = g.item(g.get("Things"), p["K"])
+    missing = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=thing))
+    off = g.op("Greater_DoubleDouble", A=g.op("VSize", A=g.op("Subtract_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=thing),
+                                                                  B=g.item(hget(g, "HomeLocation"), h))), B=MOVED)
+    turned = g.op("Not_PreBool", A=g.op("EqualEqual_RotatorRotator", A=g.pure("Actor:K2_GetActorRotation", target=thing),
+                                          B=g.item(hget(g, "HomeRotation"), h), ErrorTolerance=TURNED))
+    moved = g.op("BooleanAND", A=g.item(hget(g, "HomeKnown"), h), B=g.op("BooleanOR", A=off, B=turned))
+    g.ret(Mode=g.op("SelectString", A="world", B="home", bPickA=moved))
+    g.fork(missing, 900).ret(Mode="home")
+
+    # Send(Command): through the room's transport; kept in Sent for the test
+    g, p = pp.function(bp, "Send", [("Command", pp.STRING)])
+    g.run(RC + ":SendShared", g.get("Room"), Command=p["Command"])
+    g.run(A + "Array_Add", TargetArray=g.get("Sent"), NewItem=p["Command"])
+    g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("Sent")), B=SENT))
+    g.run(A + "Array_Remove", TargetArray=g.get("Sent"), IndexToRemove=0)
+
+    # Report(K): what the hand did with thing K since the last look, told to the room (ThingShare.update)
+    g, p = pp.function(bp, "Report", [("K", pp.INT)])
+    k = p["K"]
+    mode = local_value(g, "Now", pp.STRING, g.pure(ME + "LocalMode", result="Mode", K=k))
+    thing = g.item(g.get("Things"), k)
+    where = local_value(g, "Where", pp.VEC, g.pure("Actor:K2_GetActorLocation", target=thing))
+    turn = local_value(g, "Turn", pp.ROT, g.pure("Actor:K2_GetActorRotation", target=thing))
+    changed = g.pure(S + "NotEqual_StrStr", A=mode, B=g.item(g.get("LastMode"), k))
+    shifted = g.op("BooleanOR", A=g.op("Greater_DoubleDouble", A=g.op("VSize", A=g.op("Subtract_VectorVector", A=where, B=g.item(g.get("LastPlace"), k))), B=MOVED),
+                   B=g.op("Not_PreBool", A=g.op("EqualEqual_RotatorRotator", A=turn, B=g.item(g.get("LastTurn"), k), ErrorTolerance=TURNED)))
+    g.branch(g.op("BooleanOR", A=changed, B=g.op("BooleanAND", A=string_eq(g, mode, "world"), B=shifted)))
+    put(g, "LastMode", k, mode)
+    put(g, "LastPlace", k, where)
+    put(g, "LastTurn", k, turn)
+    head = join(g, ["shared\tth\t", g.item(g.get("WireIds"), k), "\t"])
+    lying = g.branch(g.op("Not_PreBool", A=string_eq(g, mode, "world")))
+    g.run(ME + "Send", Command=g.pure(S + "Concat_StrStr", A=head, B=g.op("SelectString", A="take", B="home", bPickA=string_eq(g, mode, "held"))))
+    w = g.fork(lying, 700)
+    loc = w.call("KismetMathLibrary:BreakVector")
+    pp.feed(loc, "InVec", where)
+    rot = w.call("KismetMathLibrary:BreakRotator")
+    pp.feed(rot, "InRot", turn)
+    numbers = [w.pure(S + "Conv_DoubleToString", InDouble=pp.out(n, f)) for n, f in
+               ((loc, "X"), (loc, "Y"), (loc, "Z"), (rot, "Pitch"), (rot, "Yaw"), (rot, "Roll"))]
+    w.run(ME + "Send", Command=join(w, [w.pure(S + "Concat_StrStr", A=head, B="put"), *numbers], "\t"))
+
+    # Place(K, Location, Rotation, Hidden): move the real thing (its home is cached first) and show or hide it
+    g, p = pp.function(bp, "Place", [("K", pp.INT), ("Location", pp.VEC), ("Rotation", pp.ROT), ("Hidden", pp.BOOL)])
+    k = p["K"]
+    thing, box = g.item(g.get("Things"), k), g.item(g.get("Boxes"), k)
+    g.run(HC + ":CacheHome", hand(g), Index=g.item(g.get("HandIndex"), k), Thing=thing)
+    g.run("Actor:K2_SetActorLocationAndRotation", target=thing, NewLocation=p["Location"], NewRotation=p["Rotation"], bSweep=False, bTeleport=True)
+    g.run(HC + ":SetCarryHidden", hand(g), Thing=thing, GrabBox=box, Hidden=p["Hidden"])
+    g.run("Actor:SetActorEnableCollision", target=box, bNewActorEnableCollision=g.op("Not_PreBool", A=p["Hidden"]))
+
+    # Evict(K): out of our hand or inventory without putting it anywhere (ThingShare.release)
+    g, p = pp.function(bp, "Evict", [("K", pp.INT)])
+    k = p["K"]
+    h = local_value(g, "Index", pp.INT, g.item(g.get("HandIndex"), k))
+    g.run(HC + ":CacheHome", hand(g), Index=h, Thing=g.item(g.get("Things"), k))
+    stowed = g.branch(g.op("EqualEqual_IntInt", A=hget(g, "Held"), B=h))
+    g.run(HC + ":Release", hand(g), Location=g.item(hget(g, "HomeLocation"), h), Rotation=g.item(hget(g, "HomeRotation"), h), Returned=True)
+    s = g.fork(stowed, 600)
+    slot = local_value(s, "Slot", pp.INT, s.pure(A + "Array_Find", TargetArray=s.get("SlotItems", HC, s.get("Hand")), ItemToFind=h))
+    s.branch(s.op("GreaterEqual_IntInt", A=slot, B=0))
+    s.run(A + "Array_Set", TargetArray=s.get("SlotItems", HC, s.get("Hand")), Index=slot, Item=-1, bSizeToFit=False)
+    s.set("InventoryDirty", True, HC, s.get("Hand"))
+    s.run(HC + ":RememberHome", s.get("Hand"), Placed=False, Index=-1, Returned=False)
+
+    # Apply(Fields): one `th id rev mode mine refused [x y z pitch yaw roll]` row (ThingShare.apply)
+    g, p = pp.function(bp, "Apply", [("Fields", STRINGS)])
+    f = p["Fields"]
+    k = local_value(g, "K", pp.INT, g.pure(A + "Array_Find", TargetArray=g.get("WireIds"), ItemToFind=g.item(f, 1)))
+    g.branch(g.op("GreaterEqual_IntInt", A=k, B=0))
+    g.branch(g.op("GreaterEqual_IntInt", A=g.item(g.get("HandIndex"), k), B=0))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.item(g.get("Things"), k)))
+    rev = g.pure(S + "Conv_StringToInt", InString=g.item(f, 2))
+    g.branch(g.op("Greater_IntInt", A=rev, B=g.item(g.get("SeenRev"), k)))
+    put(g, "SeenRev", k, rev)
+    put(g, "Present", k, True)
+    mode = local_value(g, "Mode", pp.STRING, g.item(f, 3))
+    mine = local_value(g, "Mine", pp.BOOL, string_eq(g, g.item(f, 4), "1"))
+    refused = local_value(g, "Refused", pp.BOOL, string_eq(g, g.item(f, 5), "1"))
+    put(g, "RoomMode", k, mode)
+    put(g, "RoomMine", k, mine)
+    held = string_eq(g, mode, "held")
+    put(g, "HeldByOther", k, g.op("BooleanAND", A=held, B=g.op("Not_PreBool", A=mine)))
+    local = local_value(g, "Here", pp.STRING, g.pure(ME + "LocalMode", result="Mode", K=k))
+    g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=mine, B=g.op("Not_PreBool", A=refused))))  # (our own change, echoed)
+    h = g.item(g.get("HandIndex"), k)
+    home_at, home_turn = g.item(hget(g, "HomeLocation"), h), g.item(hget(g, "HomeRotation"), h)
+    not_held = g.branch(held)
+    # held by somebody else: gone here (hidden at its home, not takeable); we lose it if both took it at once
+    g.branch(g.op("Not_PreBool", A=mine))
+    g.run(ME + "Evict", K=k)
+    g.run(ME + "Place", K=k, Location=home_at, Rotation=home_turn, Hidden=True)
+    put(g, "LastMode", k, "home")
+    g = g.fork(not_held, 900)
+    lying = g.branch(string_eq(g, mode, "world"))
+    # lying where the room says (a refused re-put of a thing we see lying keeps what we see)
+    g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=refused, B=string_eq(g, local, "world"))))
+    g.run(ME + "Evict", K=k)
+    num = [g.pure(S + "Conv_StringToDouble", InString=g.item(f, i)) for i in range(6, 12)]
+    at = local_value(g, "At", pp.VEC, g.op("MakeVector", X=num[0], Y=num[1], Z=num[2]))
+    turn = local_value(g, "Turned", pp.ROT, g.op("MakeRotator", Pitch=num[3], Yaw=num[4], Roll=num[5]))
+    g.run(ME + "Place", K=k, Location=at, Rotation=turn, Hidden=False)
+    put(g, "LastMode", k, "world")
+    put(g, "LastPlace", k, at)
+    put(g, "LastTurn", k, turn)
+    g.run(HC + ":RememberHome", hand(g), Placed=True, Index=h, Thing=g.item(g.get("Things"), k), Returned=False)
+    # home: unless it is in our hand and our take is on its way
+    g = g.fork(lying, 1500)
+    g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=string_eq(g, local, "held"), B=g.op("Not_PreBool", A=refused))))
+    g.run(ME + "Evict", K=k)
+    g.run(ME + "Place", K=k, Location=home_at, Rotation=home_turn, Hidden=False)
+    put(g, "LastMode", k, "home")
+    g.run(HC + ":RememberHome", hand(g), Placed=True, Index=h, Thing=g.item(g.get("Things"), k), Returned=True)
+
+    # Begin(): a new welcome; Finish(): what has no row is at home, and what we carry in is ours (ThingShare.welcome)
+    g, _ = pp.function(bp, "Begin")
+    g.set("Welcoming", True)
+    _, k, _ = g.loop(g.get("WireIds"))
+    put(g, "SeenRev", k, 0)
+    put(g, "Present", k, False)
+    put(g, "HeldByOther", k, False)
+    put(g, "RoomMode", k, "home")
+    put(g, "RoomMine", k, False)
+
+    g, _ = pp.function(bp, "Finish")
+    _, k, done = g.loop(g.get("WireIds"))
+    g.branch(g.op("GreaterEqual_IntInt", A=g.item(g.get("HandIndex"), k), B=0))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.item(g.get("Things"), k)))
+    present = g.branch(g.op("Not_PreBool", A=g.item(g.get("Present"), k)))
+    g.run(ME + "Apply", Fields=split(g, join(g, ["th\t", g.item(g.get("WireIds"), k), "\t1\thome\t0\t0"]), "\t"))
+    after = g.named("Utilities|FlowControl|Sequence")
+    g.step(after, exec_out="then_0")
+    pp.link(present, pp.inp(after, "execute"))
+    mode = local_value(g, "Carried", pp.STRING, g.pure(ME + "LocalMode", result="Mode", K=k))
+    put(g, "LastMode", k, mode)
+    put(g, "LastPlace", k, g.pure("Actor:K2_GetActorLocation", target=g.item(g.get("Things"), k)))
+    put(g, "LastTurn", k, g.pure("Actor:K2_GetActorRotation", target=g.item(g.get("Things"), k)))
+    ours = both(g, string_eq(g, g.item(g.get("RoomMode"), k), "held"), g.item(g.get("RoomMine"), k))
+    g.branch(g.op("BooleanAND", A=string_eq(g, mode, "held"), B=g.op("Not_PreBool", A=ours)))
+    g.run(ME + "Send", Command=join(g, ["shared\tth\t", g.item(g.get("WireIds"), k), "\ttake"]))
+    end = g.fork(done, 1200)
+    end.set("Welcoming", False)
+    end.set("Live", True)
+
+    # Step(Packet): the room's Shared rows, then our own changes
+    g, p = pp.function(bp, "Step", [("Packet", pp.STRING)])
+    rows = local_value(g, "Rows", STRINGS, split(g, p["Packet"], "\n"))
+    row, _, done = g.loop(rows)
+    fields = local_value(g, "Fields", STRINGS, split(g, row, "\t"))
+    count = g.pure(A + "Array_Length", TargetArray=fields)
+    first = g.item(fields, 0)
+    welcome = g.branch(both(g, string_eq(g, first, "things"), g.op("EqualEqual_IntInt", A=count, B=2)))
+    g.branch(g.pure(S + "NotEqual_StrStr", A=g.item(fields, 1), B=g.get("RoomSeen")))
+    g.set("RoomSeen", g.item(fields, 1))
+    g.run(ME + "Begin")
+    t = g.fork(welcome, 800)
+    t.branch(both(t, string_eq(t, first, "th"), t.op("GreaterEqual_IntInt", A=count, B=6), t.get("Ready")))
+    t.run(ME + "Apply", Fields=fields)
+    g = g.fork(done, 1300)
+    starting = g.branch(g.get("Welcoming"))
+    g.run(ME + "Finish")
+    after = g.named("Utilities|FlowControl|Sequence")
+    g.step(after, exec_out="then_0")
+    pp.link(starting, pp.inp(after, "execute"))
+    g.branch(g.get("Live"))
+    _, k, _ = g.loop(g.get("WireIds"))
+    g.branch(g.op("GreaterEqual_IntInt", A=g.item(g.get("HandIndex"), k), B=0))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.item(g.get("Things"), k)))
+    g.branch(g.op("Not_PreBool", A=g.item(g.get("HeldByOther"), k)))
+    g.run(ME + "Report", K=k)
+
+    # Offline(): the connection dropped; what somebody else held comes home, what we see stays (ThingLedger.reset)
+    g, _ = pp.function(bp, "Offline")
+    g.branch(g.pure(S + "NotEqual_StrStr", A=g.get("RoomSeen"), B=""))
+    g.set("RoomSeen", "")
+    g.set("Live", False)
+    _, k, _ = g.loop(g.get("WireIds"))
+    g.branch(g.item(g.get("HeldByOther"), k))
+    put(g, "HeldByOther", k, False)
+    h = g.item(g.get("HandIndex"), k)
+    g.run(ME + "Place", K=k, Location=g.item(hget(g, "HomeLocation"), h), Rotation=g.item(hget(g, "HomeRotation"), h), Hidden=False)
+
+    # Sync(): 5 Hz, from the room component's last Shared snapshot
+    g, _ = pp.function(bp, "Sync")
+    g.run(ME + "Resolve")
+    g.branch(g.get("Ready"))
+    room = g.get("Room")
+    offline = g.branch(g.get("Joined", RC, room))
+    g.run(ME + "Step", Packet=g.get("Previous", RC, room))
+    g.fork(offline, 600).run(ME + "Offline")
+
+    ev = pp.events(bp)
+    pp.event(ev, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
+    ev.run("KismetSystemLibrary:K2_SetTimer", FunctionName="Sync", Time=0.2, bLooping=True, bMaxOncePerFrame=True)
+    pp.compiled(bp)
+
+
+def defaults(bp, ids):
+    d = u.get_default_object(bp.generated_class())
+    n = len(ids)
+    for name, v in {"WireIds": list(ids.values()), "ItemIds": [u.Name(i) for i in ids], "HandIndex": [-1] * n,
+                    "SeenRev": [0] * n, "LastMode": ["home"] * n, "LastPlace": [u.Vector()] * n, "LastTurn": [u.Rotator()] * n,
+                    "Present": [False] * n, "HeldByOther": [False] * n, "RoomMode": ["home"] * n, "RoomMine": [False] * n}.items():
+        d.set_editor_property(name, v)
+
+
+def main(argv):
+    root = Path(__file__).resolve().parents[3]
+    data = next((Path(a) for a in argv if not a.startswith("--")), root / "unreal/Lunden/Import/measurements.json")
+    ids = thing_ids(json.loads(data.read_text(encoding="utf-8")))
+    sources = (Path(__file__), Path(pp.__file__), Path(sys.modules["shared_thing_ids"].__file__))
+    spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
+    assets = pp.ASSETS
+    ready = assets.does_asset_exist(PATH) and assets.get_metadata_tag(assets.load_asset(PATH), TAG) == spec
+    if "--check" in argv:
+        if not ready:
+            raise RuntimeError(f"{PATH} is not built from these inputs")
+    elif ready and "--force" not in argv:
+        u.log(f"LUNDEN_SHARED_THINGS {PATH}: unchanged, nothing saved")
+    else:
+        hand_cls, room_cls = u.load_class(None, HC), u.load_class(None, RC)
+        if not hand_cls or not room_cls:
+            raise RuntimeError("Build the hand (build_hand.py) and the shared room (build_network_shared.py) first")
+        bp = pp.fresh_component(PATH, FUNCTIONS)
+        build(bp, hand_cls, room_cls)
+        defaults(bp, ids)
+        assets.set_metadata_tag(bp, TAG, spec)
+        if not assets.save_loaded_asset(bp, only_if_is_dirty=False):
+            raise RuntimeError("Could not save " + PATH)
+    u.log(f"LUNDEN_SHARED_THINGS_OK things={len(ids)} " + " ".join(f"{k}={v}" for k, v in ids.items()))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

@@ -111,6 +111,15 @@ Build `build_network_shared.py <measurements.json>` after the interaction and pr
 HUD, a real door and two measured landings in PIE. The launcher and the Blueprint use the same
 fixtures in `shared-avatar-poses.json` for standing, crouched, seated and older avatar packets.
 
+## Shared things (#2616)
+
+The launcher also offers `shared\tth\t<id>\ttake|home` and `shared\tth\t<id>\tput\t<x>\t<y>\t<z>\t<pitch>\t<yaw>\t<roll>`
+(Unreal cm and degrees) as the web's `th` requests (`src/thingsync.js`), numbering them itself. After the event rows the
+`Shared` entry carries `things <welcomes>` and one `th <id> <rev> <mode> <mine> <refused> [pose]` row per thing the
+room has spoken of since its welcome; a thing without a row in a new welcome is at home. `things.json` holds the pose
+cases: the web place and quaternion with the Unreal location and node axes by the export's rule. The launcher's
+`SharedThingsTests` checks both directions and runs a web client and the bridge through a local Worker.
+
 Set `LUNDEN_TEST_SHARED_ROOM=1` for the three-client command above to additionally send actual web and
 native chat, open and close a swing door, join with a fresh touch profile while it stands open and
 confirm the same two free drops in the room. With `LUNDEN_TEST_UE_CAPTURE` pointing to a fresh

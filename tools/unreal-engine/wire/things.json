@@ -1,0 +1,207 @@
+{
+ "formatVersion": 1,
+ "owner": "#2616",
+ "about": "Shared things (src/thingsync.js) between the room and the Windows game: the web place p (m) and three.js quaternion q, and the Unreal location (cm) and node axes by the export rule (tools/unreal-engine/export-scene.js carryData axes(q, swap): each web axis x, z, y turned by q, then x, z, y swapped). unreal/Launcher.Tests checks ThingSpace both ways against these.",
+ "cases": [
+  {
+   "what": "the TV remote at home on the coffee table (measurements furnishing furn_remote_l0_x398_z1072)",
+   "web": {
+    "p": [
+     3.98,
+     0.484,
+     10.72
+    ],
+    "q": [
+     0,
+     0.1564,
+     0,
+     0.9877
+    ]
+   },
+   "unreal": {
+    "location": [
+     398,
+     1072,
+     48.4
+    ],
+    "axes": {
+     "x": [
+      0.9511,
+      -0.309,
+      0
+     ],
+     "y": [
+      0.309,
+      0.9511,
+      0
+     ],
+     "z": [
+      0,
+      0,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "what": "a quarter turn about the web up axis",
+   "web": {
+    "p": [
+     -4.5,
+     1.2,
+     7.25
+    ],
+    "q": [
+     0,
+     0.707,
+     0,
+     0.707
+    ]
+   },
+   "unreal": {
+    "location": [
+     -450,
+     725,
+     120
+    ],
+    "axes": {
+     "x": [
+      0,
+      -0.9997,
+      0
+     ],
+     "y": [
+      0.9997,
+      0,
+      0
+     ],
+     "z": [
+      0,
+      0,
+      0.9997
+     ]
+    }
+   }
+  },
+  {
+   "what": "lying on its side, turned",
+   "web": {
+    "p": [
+     -4.2,
+     0.02,
+     7.5
+    ],
+    "q": [
+     0.302,
+     0.503,
+     -0.201,
+     0.785
+    ]
+   },
+   "unreal": {
+    "location": [
+     -420,
+     750,
+     2
+    ],
+    "axes": {
+     "x": [
+      0.414,
+      -0.9111,
+      -0.0118
+     ],
+     "y": [
+      0.6683,
+      0.3124,
+      -0.6763
+     ],
+     "z": [
+      0.6194,
+      0.2719,
+      0.7376
+     ]
+    }
+   }
+  },
+  {
+   "what": "upside down",
+   "web": {
+    "p": [
+     -4.9,
+     0.9,
+     7
+    ],
+    "q": [
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   "unreal": {
+    "location": [
+     -490,
+     700,
+     90
+    ],
+    "axes": {
+     "x": [
+      1,
+      0,
+      0
+     ],
+     "y": [
+      0,
+      -1,
+      0
+     ],
+     "z": [
+      0,
+      0,
+      -1
+     ]
+    }
+   }
+  },
+  {
+   "what": "tilted forward",
+   "web": {
+    "p": [
+     0.5,
+     0.75,
+     1.25
+    ],
+    "q": [
+     -0.402,
+     0.1,
+     0.602,
+     0.683
+    ]
+   },
+   "unreal": {
+    "location": [
+     50,
+     125,
+     75
+    ],
+    "axes": {
+     "x": [
+      0.2557,
+      -0.6206,
+      0.7419
+     ],
+     "y": [
+      -0.3474,
+      0.6573,
+      0.6695
+     ],
+     "z": [
+      -0.9027,
+      -0.4287,
+      -0.0475
+     ]
+    }
+   }
+  }
+ ]
+}

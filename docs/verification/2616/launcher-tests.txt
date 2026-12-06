@@ -1,0 +1,5 @@
+  Passed Lunden.Launcher.Tests.PlayerBridgeTests.SharedThingCommandsAndRoomStatesUseTheWebProtocol [521 ms]
+  Passed Lunden.Launcher.Tests.PlayerBridgeTests.WebAndWindowsTakeTheSameThingThroughTheLocalWorker [2 s]
+  Passed Lunden.Launcher.Tests.PlayerBridgeTests.ThingPosesMatchTheExportAxesBothWays [3 ms]
+Passed!  - Failed:     0, Passed:    90, Skipped:     7, Total:    97, Duration: 20 s - Lunden.Launcher.Tests.dll (net10.0)
+10/10 repeated runs of WebAndWindowsTakeTheSameThingThroughTheLocalWorker passed
