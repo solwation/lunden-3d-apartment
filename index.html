@@ -781,6 +781,11 @@
     }
     /* #1997: the same welcome shell is useful before and after the first complete frame. #2232: its background is the real
        game frame at START (tools/welcomebg.cjs); the entrance is mid-picture, the text sits on the lighter left. */
+    /* #2803: the iOS home-screen app (black-translucent status bar, viewport-fit=cover) can open in portrait with a
+       layout one status bar short, so inset:0 stopped early and the page background showed as a blue strip at the
+       bottom. The welcome views (splash, loading, start screen) and the resume cover reach the large viewport height
+       instead; `height: 100%` stays the fallback where lvh is unknown. */
+    #splash, #loading.welcome, #overlay.welcome, html.resuming body::after { bottom: auto; height: 100%; height: max(100%, 100lvh); }
     .welcome { color: #293e34; background: #eeeee3 url('icons/welcome-lunden.webp') right bottom / auto 100% no-repeat !important; overflow-y: auto; overscroll-behavior: contain; }
     .welcome::before { content: ''; position: fixed; inset: 0; background: linear-gradient(90deg,#f2f0e5 0%,#f2f0e5f2 30%,#f2f0e5a0 58%,#f2f0e520); pointer-events: none; }
     #loading.welcome, #overlay.welcome { display: grid; place-items: center; padding: max(32px,var(--st)) max(32px,var(--sr)) max(24px,var(--sb)) max(32px,var(--sl)); box-sizing: border-box; }
