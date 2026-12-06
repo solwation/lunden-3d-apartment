@@ -1,0 +1,136 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "players": {
+  "A": "5cbc56c1-4d7b-0bcb-4678-469de5a8c96f",
+  "B": "3804d7f7-48ec-8e16-628f-08bed3c61b53"
+ },
+ "checks": [
+  {
+   "check": "controller has the stats component",
+   "ok": true
+  },
+  {
+   "check": "listener spawned",
+   "ok": true
+  },
+  {
+   "check": "player A active",
+   "ok": true
+  },
+  {
+   "check": "door opening counts once",
+   "ok": true,
+   "counters": {
+    "doors": 1
+   }
+  },
+  {
+   "check": "open again and closing count nothing",
+   "ok": true,
+   "counters": {
+    "doors": 1
+   }
+  },
+  {
+   "check": "A: doors 2, lights 1, fridge 1, cabinets 1",
+   "ok": true,
+   "counters": {
+    "doors": 2,
+    "lights": 1,
+    "fridge": 1,
+    "cabinets": 1
+   }
+  },
+  {
+   "check": "A's window rows",
+   "ok": true,
+   "rows": "Dörrar öppnade   2\nKranar påslagna   0\nKylskåpet öppnat   1\nLampor tända   1\n"
+  },
+  {
+   "check": "A's window medals",
+   "ok": true,
+   "count": "0 av 40 medaljer"
+  },
+  {
+   "check": "player B active",
+   "ok": true
+  },
+  {
+   "check": "B starts at zero",
+   "ok": true,
+   "counters": {}
+  },
+  {
+   "check": "B: taps 1, doors 500, Dörrvakt level 1 today",
+   "ok": true,
+   "counters": {
+    "taps": 1,
+    "doors": 500
+   },
+   "levels": {
+    "doors": 1
+   },
+   "dates": {
+    "doors": "6 dec. 2026"
+   }
+  },
+  {
+   "check": "B's window",
+   "ok": true,
+   "medals": "Dörrvakt  ·  Nivå 1  ·  6 dec. 2026\n      500 / 1 250 dörrar öppnade\nAnkmamma  ·  Låst\n      0 / 50 ankor matade\nEkorrvän  ·  Låst\n      0 / 50 ekorrar matade\nKattklappare  ·  Låst\n      0 / 100 katte",
+   "rows": "Dörrar öppnade   500\nKranar påslagna   1\nKylskåpet öppnat   0\nLampor tända   0\n"
+  },
+  {
+   "check": "A kept its own statistics",
+   "ok": true,
+   "counters": {
+    "doors": 2,
+    "lights": 1,
+    "fridge": 1,
+    "cabinets": 1
+   }
+  },
+  {
+   "check": "one slot per player",
+   "ok": true,
+   "files": [
+    "LundenStats-3804D7F748EC8E16628F08BED3C61B53.sav",
+    "LundenStats-5CBC56C14D7B0BCB4678469DE5A8C96F.sav"
+   ],
+   "want": [
+    "LundenStats-3804D7F748EC8E16628F08BED3C61B53.sav",
+    "LundenStats-5CBC56C14D7B0BCB4678469DE5A8C96F.sav"
+   ]
+  }
+ ],
+ "sharedRoom": "could not set ApplyingDoors: AttributeError(\"type object 'SystemLibrary' has no attribute 'set_bool_property_by_name'\")",
+ "A": {
+  "rows": "Dörrar öppnade   2\nKranar påslagna   0\nKylskåpet öppnat   1\nLampor tända   1\n",
+  "count": "0 av 40 medaljer",
+  "medals": [
+   "Ankmamma  ·  Låst",
+   "      0 / 50 ankor matade",
+   "Ekorrvän  ·  Låst",
+   "      0 / 50 ekorrar matade",
+   "Kattklappare  ·  Låst",
+   "      0 / 100 katter klappade"
+  ]
+ },
+ "B": {
+  "rows": "Dörrar öppnade   500\nKranar påslagna   1\nKylskåpet öppnat   0\nLampor tända   0\n",
+  "count": "1 av 40 medaljer",
+  "medals": [
+   "Dörrvakt  ·  Nivå 1  ·  6 dec. 2026",
+   "      500 / 1 250 dörrar öppnade",
+   "Ankmamma  ·  Låst",
+   "      0 / 50 ankor matade",
+   "Ekorrvän  ·  Låst",
+   "      0 / 50 ekorrar matade"
+  ]
+ },
+ "files": [
+  "LundenStats-3804D7F748EC8E16628F08BED3C61B53.sav",
+  "LundenStats-5CBC56C14D7B0BCB4678469DE5A8C96F.sav"
+ ],
+ "problems": []
+}

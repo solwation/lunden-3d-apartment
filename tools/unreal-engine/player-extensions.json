@@ -39,6 +39,13 @@
       "what": "observes visible world animals and saves first-sight photos for the current local profile (build_bestiary.py)"
     },
     {
+      "target": "controller",
+      "name": "Stats",
+      "class": "/Game/Lunden/Stats/BPC_LundenStats.BPC_LundenStats_C",
+      "owner": "#2644",
+      "what": "counts the active player's doors, taps, lamps, fridge and cupboards opened as the web does and keeps their medal levels (build_stats.py)"
+    },
+    {
       "target": "character",
       "name": "Football",
       "class": "/Game/Lunden/Football/BPC_LundenFootball.BPC_LundenFootball_C",

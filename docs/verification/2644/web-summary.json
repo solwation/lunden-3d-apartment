@@ -1,0 +1,30 @@
+{
+ "a": {
+  "rows": [
+   "🚪 Dörrar öppnade 2",
+   "💧 Kranar påslagna 0",
+   "🍗 Kylskåpet öppnat 1",
+   "💡 Lampor tända 1"
+  ],
+  "count": "0 av 40 medaljer",
+  "first": [
+   "🦆 Ankmamma Låst 0 / 50 ankor matade",
+   "🐿️ Ekorrvän Låst 0 / 50 ekorrar matade",
+   "🐈 Kattklappare Låst 0 / 100 katter klappade"
+  ]
+ },
+ "b": {
+  "rows": [
+   "🚪 Dörrar öppnade 500",
+   "💧 Kranar påslagna 1",
+   "🍗 Kylskåpet öppnat 0",
+   "💡 Lampor tända 0"
+  ],
+  "count": "1 av 40 medaljer",
+  "first": [
+   "🚪 Dörrvakt Nivå 1 · 6 dec. 2026 500 / 1 250 dörrar öppnade",
+   "🦆 Ankmamma Låst 0 / 50 ankor matade",
+   "🐿️ Ekorrvän Låst 0 / 50 ekorrar matade"
+  ]
+ }
+}

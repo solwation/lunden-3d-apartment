@@ -1,0 +1,241 @@
+"""#2644: the player's own statistics and medal levels (build_stats.py), with two isolated local players.
+
+Play In Editor on L_Lunden, every Lunden slot moved aside first (save_isolation):
+1. Player A: the controller has BPC_LundenStats and its listener. A door opened with ToggleDoor (what the E use calls)
+   counts once in doors; asking it to open again, and closing it, count nothing; opening it again counts 2. A room
+   switch turned on counts in lights, the fridge in fridge, a window sash in cabinets (no row, as on the web). A door
+   state applied by the shared room (ApplyingDoors) should count nothing; checked only when Python can set the flag
+   (UE 5.8.4: it cannot, result.json says so in sharedRoom). The window "Statistik" from the pause menu shows
+   the rows and "0 av 40 medaljer".
+2. Byt spelare → B (the map restarts as B): B starts at zero, a tap counts in taps; B's doors stand at 499 (seeded
+   through Bump) and one real door opening reaches 500 = Dörrvakt level 1 with today's day; the window shows it.
+3. Byt spelare → A: A's counters are what A did (doors 2, lights 1, no taps), each player has its own slot file.
+Run: copy this file to unreal/Lunden/Content/Python/ (untracked) and
+    run-tests.ps1 -Filter Editor.Python.Lunden.test_stats [-WithRhi for pictures]
+Writes Saved/Stats2644/result.json (+ stats-a.png, stats-b.png with a GPU); logs LUNDEN_STATS_TEST_OK.
+"""
+import json
+from pathlib import Path
+import shutil
+import sys
+import time
+
+import unreal as u
+
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+TESTS = PROJECT.parents[1] / "tools/unreal-engine/tests"
+sys.path.insert(0, str(TESTS))
+import save_isolation  # noqa: E402
+
+OUT = PROJECT / "Saved/Stats2644"
+OUT.mkdir(parents=True, exist_ok=True)
+FOLDER = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_saved_dir())) / "SaveGames"
+LIBRARY = u.get_default_object(u.load_class(None, "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"))
+PLAYERS = u.load_class(None, "/Game/Lunden/Save/WBP_LundenPlayers.WBP_LundenPlayers_C")
+STATS = u.load_class(None, "/Game/Lunden/Stats/WBP_LundenStats.WBP_LundenStats_C")
+DOOR = "door_l0_x85_z305"  # an L1007 room door, closed at start
+DOOR_B = "door_l0_x215_z525"
+SWITCH = "light_fixture_l0_x189_z316"
+FRIDGE = "int_kylskapet_l0_x375_z513__15"
+SASH = "window_l0_x318_z1263"
+TAP = "tap_koksblandaren_l0_x531_z208"
+editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
+result, problems = {"engine": u.SystemLibrary.get_engine_version()}, []
+
+
+def call(name, *args):
+    world = editor.get_game_world() or editor.get_editor_world()
+    return LIBRARY.call_method(name, (*args, world))
+
+
+def check(label, ok, **more):
+    result.setdefault("checks", []).append({"check": label, "ok": bool(ok), **more})
+    if not ok:
+        problems.append(f"{label}: {more}")
+
+
+slots = save_isolation.isolate()
+first = call("ListPlayers")[2]
+call("SetPlayerName", "Spelare A")
+second = call("CreatePlayer", "Spelare B")
+call("SelectPlayer", first)
+result["players"] = {"A": first, "B": second}
+
+world = u.EditorLoadingAndSavingUtils.load_map("/Game/Lunden/Maps/L_Lunden")
+world.get_world_settings().set_editor_property(
+    "default_game_mode", u.load_class(None, "/Game/Lunden/Player/BP_LundenGameMode.BP_LundenGameMode_C"))
+u.AutomationScheduler.set_latent_command_timeout(900)
+levels.editor_request_begin_play()
+
+
+@u.AutomationScheduler.add_latent_command
+def run():
+    try:
+        deadline = time.monotonic() + 780
+
+        def wait(frames):
+            for _ in range(frames):
+                yield
+
+        def pawn_in(old=None):
+            while True:
+                if time.monotonic() > deadline:
+                    raise RuntimeError("no pawn")
+                game = editor.get_game_world()
+                pc = u.GameplayStatics.get_player_controller(game, 0) if game else None
+                pawn = pc.get_controlled_pawn() if pc else None
+                if pawn and game != old:
+                    yield from wait(10)
+                    return game, pc
+                yield
+
+        def component(actor, name):
+            return next((x for x in actor.get_components_by_class(u.ActorComponent) if x.get_class().get_name() == name), None)
+
+        def thing(game, ident):
+            """The interactable for an export id; waits until its streamed level is in."""
+            while True:
+                found = u.GameplayStatics.get_all_actors_with_tag(game, "interact:" + ident)
+                if found:
+                    return found[0]
+                if time.monotonic() > deadline:
+                    raise RuntimeError("no interactable " + ident)
+                yield
+
+        def use(game, ident, method="ToggleDoor"):
+            actor = yield from thing(game, ident)
+            actor.call_method(method)
+            yield from wait(5)
+
+        def counters(stats):
+            saved = stats.call_method("LoadStats")
+            return {str(k): int(v) for k, v in saved.get_editor_property("Counters").items()}, \
+                {str(k): int(v) for k, v in saved.get_editor_property("MedalLevels").items()}, \
+                {str(k): str(v) for k, v in saved.get_editor_property("MedalDates").items()}
+
+        def menu_button(pc, name):
+            ui = component(pc, "BPC_LundenUI_C")
+            menu = ui.get_editor_property("Menu")
+            menu.call_method("Open", (False,))
+            yield
+            menu.get_editor_property("Ext" + name).get_editor_property("on_clicked").broadcast()
+            yield from wait(3)
+
+        def window(game, pc, cls, name):
+            yield from menu_button(pc, name)
+            made = [w for w in u.ObjectIterator(cls) if w.get_world() == game and w.is_in_viewport()]
+            if len(made) != 1:
+                raise RuntimeError(f"{name} made {len(made)} windows")
+            return made[0]
+
+        def text(w, key):
+            return str(w.get_editor_property(key).get_content().get_text())
+
+        def picture(game, name):
+            if "-nullrhi" in u.SystemLibrary.get_command_line().lower():
+                return
+            yield from wait(30)
+            shots = PROJECT / "Saved/Screenshots/WindowsEditor"
+            before = {f.name for f in shots.glob("*.png")} if shots.exists() else set()
+            u.SystemLibrary.execute_console_command(game, "shot showui")
+            yield from wait(60)
+            new = [f for f in shots.glob("*.png") if f.name not in before] if shots.exists() else []
+            if new:
+                (OUT / name).write_bytes(max(new, key=lambda f: f.stat().st_mtime).read_bytes())
+
+        def switch_to(game, pc, index):
+            w = yield from window(game, pc, PLAYERS, "Players")
+            w.call_method("Pick", (index,))
+            return (yield from pawn_in(game))
+
+        # 1. player A
+        game, pc = yield from pawn_in()
+        stats = component(pc, "BPC_LundenStats_C")
+        check("controller has the stats component", stats is not None)
+        listener = stats.get_editor_property("Listener")
+        check("listener spawned", listener is not None and listener.get_class().get_name() == "BP_LundenStatsListener_C")
+        check("player A active", call("GetPlayerId") == first)
+        yield from use(game, DOOR)
+        c, _, _ = counters(stats)
+        check("door opening counts once", c.get("doors") == 1, counters=c)
+        yield from use(game, DOOR, "OpenDoor")
+        yield from use(game, DOOR, "CloseDoor")
+        c, _, _ = counters(stats)
+        check("open again and closing count nothing", c.get("doors") == 1, counters=c)
+        yield from use(game, DOOR)
+        yield from use(game, SWITCH)
+        yield from use(game, FRIDGE)
+        yield from use(game, SASH)
+        c, _, _ = counters(stats)
+        check("A: doors 2, lights 1, fridge 1, cabinets 1", (c.get("doors"), c.get("lights"), c.get("fridge"), c.get("cabinets"))
+              == (2, 1, 1, 1), counters=c)
+        room = component(pc.get_controlled_pawn(), "BPC_LundenSharedRoom_C")
+        applying = None
+        if room:
+            try:  # not instance-editable: set as Blueprint code would
+                u.SystemLibrary.set_bool_property_by_name(room, "ApplyingDoors", True)
+                applying = room.get_editor_property("ApplyingDoors")
+            except Exception as e:
+                result["sharedRoom"] = "could not set ApplyingDoors: " + repr(e)
+        if applying:
+            yield from use(game, DOOR_B)
+            u.SystemLibrary.set_bool_property_by_name(room, "ApplyingDoors", False)
+            yield from use(game, DOOR_B)  # closes it again: nothing either
+            c, _, _ = counters(stats)
+            check("a door from the shared room counts nothing", c.get("doors") == 2, counters=c)
+        else:
+            result.setdefault("sharedRoom", "no BPC_LundenSharedRoom on the pawn: not checked")
+        w = yield from window(game, pc, STATS, "Stats")
+        rows, count, medals = text(w, "Rows"), text(w, "Count"), text(w, "Medals")
+        result["A"] = {"rows": rows, "count": count, "medals": medals.splitlines()[:6]}
+        check("A's window rows", "Dörrar öppnade   2" in rows and "Lampor tända   1" in rows and "Kranar påslagna   0" in rows, rows=rows)
+        check("A's window medals", count == "0 av 40 medaljer" and "Dörrvakt  ·  Låst" in medals
+              and "2 / 500 dörrar öppnade" in medals and medals.rstrip().endswith("Hemlig medalj"), count=count)
+        yield from picture(game, "stats-a.png")
+        w.remove_from_parent()
+
+        # 2. player B
+        game, pc = yield from switch_to(game, pc, 1)
+        stats = component(pc, "BPC_LundenStats_C")
+        check("player B active", call("GetPlayerId") == second)
+        c, _, _ = counters(stats)
+        check("B starts at zero", c == {}, counters=c)
+        yield from use(game, TAP)
+        stats.call_method("Bump", ("doors", 499))
+        yield from use(game, DOOR)
+        c, m, d = counters(stats)
+        today = stats.call_method("Today")
+        check("B: taps 1, doors 500, Dörrvakt level 1 today", c.get("taps") == 1 and c.get("doors") == 500
+              and m.get("doors") == 1 and d.get("doors") == today, counters=c, levels=m, dates=d)
+        w = yield from window(game, pc, STATS, "Stats")
+        rows, count, medals = text(w, "Rows"), text(w, "Count"), text(w, "Medals")
+        result["B"] = {"rows": rows, "count": count, "medals": medals.splitlines()[:6]}
+        check("B's window", count == "1 av 40 medaljer" and medals.startswith(f"Dörrvakt  ·  Nivå 1  ·  {today}")
+              and "500 / 1 250 dörrar öppnade" in medals and "Kranar påslagna   1" in rows, medals=medals[:200], rows=rows)
+        yield from picture(game, "stats-b.png")
+        w.remove_from_parent()
+
+        # 3. back to A
+        game, pc = yield from switch_to(game, pc, 0)
+        stats = component(pc, "BPC_LundenStats_C")
+        c, m, _ = counters(stats)
+        check("A kept its own statistics", call("GetPlayerId") == first and c.get("doors") == 2 and c.get("lights") == 1
+              and "taps" not in c and m == {}, counters=c)
+        files = sorted(f.name for f in FOLDER.glob("LundenStats-*.sav"))
+        guids = sorted(f"LundenStats-{x.replace('-', '').upper()}.sav" for x in (first, second))  # Conv_GuidToString digits
+        check("one slot per player", files == guids, files=files, want=guids)
+        for f in files:
+            shutil.copy(FOLDER / f, OUT / f)
+        result["files"] = files
+    except Exception as e:
+        problems.append("PIE part: " + repr(e))
+    finally:
+        levels.editor_request_end_play()
+        yield from save_isolation.restore_after_play(slots, editor)
+        result["problems"] = problems
+        (OUT / "result.json").write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        u.log("LUNDEN_STATS_TEST " + json.dumps(result, ensure_ascii=False))
+        if problems:
+            raise RuntimeError("LUNDEN_STATS_TEST failed: " + "; ".join(problems))
+        u.log("LUNDEN_STATS_TEST_OK")

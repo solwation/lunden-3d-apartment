@@ -33,6 +33,13 @@
       "what": "the shared rankings for completed everyday tasks and total medals (build_boards.py)"
     },
     {
+      "name": "Stats",
+      "label": "Statistik",
+      "widget": "/Game/Lunden/Stats/WBP_LundenStats.WBP_LundenStats_C",
+      "owner": "#2644",
+      "what": "the active player's own statistics and medal levels from the web's counters and tiers (build_stats.py)"
+    },
+    {
       "name": "Bestiary",
       "label": "Djurbok",
       "widget": "/Game/Lunden/Bestiary/WBP_LundenBestiary.WBP_LundenBestiary_C",

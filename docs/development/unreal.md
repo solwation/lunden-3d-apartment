@@ -1319,6 +1319,48 @@ an editor that stopped mid-test is kept as the user's file at the next start. Th
 `python3 tools/unreal-engine/tests/save_isolation_test.py` checks the file handling. `test_save.py` keeps its own
 handling and still rewrites the slot on purpose. The game's save behaviour is unchanged.
 
+## Own statistics and medals (#2644)
+
+The web keeps the visitor's counters and medal levels in `lunden.stats` (`src/stats.js`, `src/medals.js`,
+`src/medalcatalog.js`). `build_stats.py` ports the part the Windows game can count today. It owns
+`/Game/Lunden/Stats/`, `tools/unreal-engine/stats-contract.mjs` and its JSON, `tests/test_stats.py`,
+`tests/stats-web.cjs` and the `Stats` rows of `player-extensions.json` and `ui-extensions.json`.
+
+- **Contract.** `node tools/unreal-engine/stats-contract.mjs` writes `stats-contract.json` from the web: all 40 medals with
+  counter, name, unit, secret flag and the counter value of each of the ten levels (`thresholdOf`, checked against
+  `levelOf`), the ported stat rows (labels from `statRows`, without the emoji) and the short Swedish months. `--check`
+  fails when `src/medalcatalog.js`, the rows or the counting lines in `src/main.js` changed.
+- **Counting.** `BPC_LundenStats` (controller row `Stats`) spawns `BP_LundenStatsListener`, a child of
+  `BP_LundenInteractionListener` (#2312). On a real change to open it raises the counter in `CounterOf`, which the builder
+  writes from `measurements.json` with the web's rules: a door that opens counts in `doors` (`useDoor`; the visited
+  flats' doors use `visitUse` and count nothing, the garage door is opened by its buttons), a room switch turned on in
+  `lights`, a tap turned on in `taps`, the fridge or freezer in `fridge`, and every other cupboard, drawer and window
+  sash in `cabinets` (the web's `Openable` kind `cabinet`, no row and no medal). Closing, or asking for the state an
+  interactable already has, counts nothing. A door state applied from the shared room (`BPC_LundenSharedRoom.ApplyingDoors`)
+  is another player's use and is not counted, as the web's door sync never calls `useDoor`. `test_stats` cannot exercise that filter (Python can neither set the flag nor call a setter), so it is built
+  but untested.
+- **Saving.** `Bump(Key, Amount)` reads the active player's slot `LundenStats-<player id as GUID digits>`
+  (`SG_LundenStats`: `Counters`, `MedalLevels`, `MedalDates`), raises the counter, records each medal level the new
+  value reaches with the day ("6 dec. 2026", as `src/medals.js` shows it) and writes the slot at once. Every player has
+  their own slot; a profile switch restarts the map as that player. Återställ hemmet keeps the slot, as `RESET_KEEP`
+  keeps `lunden.stats`.
+- **Window.** Meny → **Statistik** (`WBP_LundenStats`) shows the ported rows and the medal list in the web grid's order
+  (unlocked with level and day, then locked with "have / next unit", secrets last as "???"), and "N av 40 medaljer".
+  Esc or Stäng closes it.
+- **Not yet (deviations).** Only `doors`, `taps`, `lights`, `fridge` and `cabinets` are counted; the web's other rows
+  (steps, time, sitting, cats, food …) are not shown until their events are ported. No emoji (the UI font has none), no
+  progress bar, no spinning medal or bonus points (the Windows game has no score yet), no server restore of medal
+  levels and no upload to the shared boards. A removed player's stats slot is left on disk.
+
+```text
+node tools/unreal-engine/stats-contract.mjs [--check]
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_stats.py [--force | --check]
+then build_player.py and build_ui.py (twice), which add the Stats rows
+copy tools\unreal-engine\tests\test_stats.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_stats -WithRhi
+tools/browsertest.sh node tools/unreal-engine/tests/stats-web.cjs http://localhost:PORT OUT   (the web half)
+```
+
 ## Menu, settings and compass (#2286)
 
 The web's start overlay and settings dialog (`index.html` `#overlay`, `#settings-dialog`, `src/menusettings.js`), its

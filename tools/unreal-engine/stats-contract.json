@@ -1,0 +1,804 @@
+{
+  "formatVersion": 1,
+  "sources": {
+    "src/medalcatalog.js": "d1ffb73dbcaae7bd83b8f3d32adb58cea0ed469e9c0751c9f771f01114e084f2",
+    "src/stats.js": "a268b8067ca8eb3f41f9767b5dcedf20b1ebde6bcdcd30020028880de9dcf44b",
+    "src/main.js": "ce680a7099ab63f823d5276fab443d99280e46a11c888ac9c8a69441515eeb55",
+    "tools/unreal-engine/stats-contract.mjs": "925e851d5ee209e6313e677609a40819077f89277eb949fd4aa0579272cb10ff"
+  },
+  "maxLevel": 10,
+  "medals": [
+    {
+      "id": "ducks",
+      "counter": "duckFeeds",
+      "name": "Ankmamma",
+      "unit": "ankor matade",
+      "secret": false,
+      "thresholds": [
+        50,
+        125,
+        238,
+        406,
+        659,
+        1039,
+        1609,
+        2463,
+        3744,
+        5667
+      ]
+    },
+    {
+      "id": "squirrels",
+      "counter": "squirrelFeeds",
+      "name": "Ekorrvän",
+      "unit": "ekorrar matade",
+      "secret": false,
+      "thresholds": [
+        50,
+        125,
+        238,
+        406,
+        659,
+        1039,
+        1609,
+        2463,
+        3744,
+        5667
+      ]
+    },
+    {
+      "id": "cats",
+      "counter": "petted",
+      "name": "Kattklappare",
+      "unit": "katter klappade",
+      "secret": false,
+      "thresholds": [
+        100,
+        250,
+        475,
+        813,
+        1319,
+        2078,
+        3217,
+        4926,
+        7489,
+        11333
+      ]
+    },
+    {
+      "id": "catfish",
+      "counter": "catFishFeeds",
+      "name": "Kattmatare",
+      "unit": "fiskar till katter",
+      "secret": false,
+      "thresholds": [
+        25,
+        63,
+        119,
+        203,
+        330,
+        520,
+        804,
+        1231,
+        1872,
+        2833
+      ]
+    },
+    {
+      "id": "butts",
+      "counter": "catButts",
+      "name": "Rumpspanare",
+      "unit": "kattrumpor sedda",
+      "secret": false,
+      "thresholds": [
+        100,
+        250,
+        475,
+        813,
+        1319,
+        2078,
+        3217,
+        4926,
+        7489,
+        11333
+      ]
+    },
+    {
+      "id": "ponies",
+      "counter": "ponyPets",
+      "name": "Ponyvän",
+      "unit": "hästar klappade",
+      "secret": false,
+      "thresholds": [
+        100,
+        250,
+        475,
+        813,
+        1319,
+        2078,
+        3217,
+        4926,
+        7489,
+        11333
+      ]
+    },
+    {
+      "id": "flushes",
+      "counter": "flushes",
+      "name": "Spolmästare",
+      "unit": "spolningar",
+      "secret": false,
+      "thresholds": [
+        50,
+        125,
+        238,
+        406,
+        659,
+        1039,
+        1609,
+        2463,
+        3744,
+        5667
+      ]
+    },
+    {
+      "id": "doors",
+      "counter": "doors",
+      "name": "Dörrvakt",
+      "unit": "dörrar öppnade",
+      "secret": false,
+      "thresholds": [
+        500,
+        1250,
+        2375,
+        4063,
+        6594,
+        10391,
+        16086,
+        24629,
+        37443,
+        56665
+      ]
+    },
+    {
+      "id": "taps",
+      "counter": "taps",
+      "name": "Kranvän",
+      "unit": "kranar påslagna",
+      "secret": false,
+      "thresholds": [
+        200,
+        500,
+        950,
+        1625,
+        2638,
+        4156,
+        6434,
+        9852,
+        14977,
+        22666
+      ]
+    },
+    {
+      "id": "sat",
+      "counter": "sat",
+      "name": "Soffpotatis",
+      "unit": "gånger satt ner",
+      "secret": false,
+      "thresholds": [
+        100,
+        250,
+        475,
+        813,
+        1319,
+        2078,
+        3217,
+        4926,
+        7489,
+        11333
+      ]
+    },
+    {
+      "id": "dance",
+      "counter": "danceSeconds",
+      "name": "Dansdrake",
+      "unit": "danssekunder",
+      "secret": false,
+      "thresholds": [
+        180,
+        450,
+        855,
+        1463,
+        2374,
+        3741,
+        5791,
+        8866,
+        13480,
+        20399
+      ]
+    },
+    {
+      "id": "gym",
+      "counter": "gymReps",
+      "name": "Utegymmare",
+      "unit": "repetitioner",
+      "secret": false,
+      "thresholds": [
+        100,
+        250,
+        475,
+        813,
+        1319,
+        2078,
+        3217,
+        4926,
+        7489,
+        11333
+      ]
+    },
+    {
+      "id": "washed",
+      "counter": "washed",
+      "name": "Diskhjälte",
+      "unit": "saker diskade",
+      "secret": false,
+      "thresholds": [
+        25,
+        63,
+        119,
+        203,
+        330,
+        520,
+        804,
+        1231,
+        1872,
+        2833
+      ]
+    },
+    {
+      "id": "sandwiches",
+      "counter": "sandwiches",
+      "name": "Mackmästare",
+      "unit": "mackor",
+      "secret": false,
+      "thresholds": [
+        25,
+        63,
+        119,
+        203,
+        330,
+        520,
+        804,
+        1231,
+        1872,
+        2833
+      ]
+    },
+    {
+      "id": "hotdogs",
+      "counter": "hotdogs",
+      "name": "Korvkung",
+      "unit": "korvar med bröd",
+      "secret": false,
+      "thresholds": [
+        25,
+        63,
+        119,
+        203,
+        330,
+        520,
+        804,
+        1231,
+        1872,
+        2833
+      ]
+    },
+    {
+      "id": "vacuumed",
+      "counter": "vacuumed",
+      "name": "Dammsugarkung",
+      "unit": "m² dammsugna",
+      "secret": false,
+      "thresholds": [
+        500,
+        1250,
+        2375,
+        4063,
+        6594,
+        10391,
+        16086,
+        24629,
+        37443,
+        56665
+      ]
+    },
+    {
+      "id": "steps",
+      "counter": "steps",
+      "name": "Vandrare",
+      "unit": "steg",
+      "secret": false,
+      "thresholds": [
+        10000,
+        25000,
+        47500,
+        81250,
+        131875,
+        207813,
+        321719,
+        492578,
+        748867,
+        1133301
+      ]
+    },
+    {
+      "id": "cycling",
+      "counter": "cycleMetres",
+      "name": "Cyklist",
+      "unit": "meter cyklade",
+      "secret": false,
+      "thresholds": [
+        1000,
+        2500,
+        4750,
+        8125,
+        13188,
+        20781,
+        32172,
+        49258,
+        74887,
+        113330
+      ]
+    },
+    {
+      "id": "swimming",
+      "counter": "swimMetres",
+      "name": "Åsimmare",
+      "unit": "meter simmade",
+      "secret": false,
+      "thresholds": [
+        100,
+        250,
+        475,
+        813,
+        1319,
+        2078,
+        3217,
+        4926,
+        7489,
+        11333
+      ]
+    },
+    {
+      "id": "diving",
+      "counter": "diveSeconds",
+      "name": "Dykare",
+      "unit": "sekunder under ytan",
+      "secret": false,
+      "thresholds": [
+        60,
+        150,
+        285,
+        488,
+        791,
+        1247,
+        1930,
+        2955,
+        4493,
+        6800
+      ]
+    },
+    {
+      "id": "stairs",
+      "counter": "stairs",
+      "name": "Trappspringare",
+      "unit": "trappturer",
+      "secret": false,
+      "thresholds": [
+        100,
+        250,
+        475,
+        813,
+        1319,
+        2078,
+        3217,
+        4926,
+        7489,
+        11333
+      ]
+    },
+    {
+      "id": "jetpack",
+      "counter": "flights",
+      "name": "Jetpackpilot",
+      "unit": "flygningar",
+      "secret": false,
+      "thresholds": [
+        25,
+        63,
+        119,
+        203,
+        330,
+        520,
+        804,
+        1231,
+        1872,
+        2833
+      ]
+    },
+    {
+      "id": "astronaut",
+      "counter": "jetpackMetres",
+      "name": "Astronaut",
+      "unit": "höjdmeter uppåt med jetpack",
+      "secret": false,
+      "thresholds": [
+        100,
+        250,
+        475,
+        813,
+        1319,
+        2078,
+        3217,
+        4926,
+        7489,
+        11333
+      ]
+    },
+    {
+      "id": "scooter-km",
+      "counter": "scooterMetres",
+      "name": "Sparkcykelåkare",
+      "unit": "meter med elsparkcykel",
+      "secret": false,
+      "thresholds": [
+        1000,
+        2500,
+        4750,
+        8125,
+        13188,
+        20781,
+        32172,
+        49258,
+        74887,
+        113330
+      ]
+    },
+    {
+      "id": "scooter-jumps",
+      "counter": "scooterJumps",
+      "name": "Kanthoppare",
+      "unit": "hopp med elsparkcykel",
+      "secret": false,
+      "thresholds": [
+        25,
+        63,
+        119,
+        203,
+        330,
+        520,
+        804,
+        1231,
+        1872,
+        2833
+      ]
+    },
+    {
+      "id": "dribbles",
+      "counter": "dribbles",
+      "name": "Basketstudsare",
+      "unit": "studsar",
+      "secret": false,
+      "thresholds": [
+        500,
+        1250,
+        2375,
+        4063,
+        6594,
+        10391,
+        16086,
+        24629,
+        37443,
+        56665
+      ]
+    },
+    {
+      "id": "fish",
+      "counter": "fishCaught",
+      "name": "Fiskelycka",
+      "unit": "fiskar fångade i Höje å",
+      "secret": false,
+      "thresholds": [
+        5,
+        13,
+        24,
+        41,
+        66,
+        104,
+        161,
+        246,
+        374,
+        567
+      ]
+    },
+    {
+      "id": "outdoorcats",
+      "counter": "outdoorCatRounds",
+      "name": "Kattspårare",
+      "unit": "omgångar",
+      "secret": false,
+      "thresholds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "id": "tasks",
+      "counter": "tasks",
+      "name": "Städhjälte",
+      "unit": "vardagsuppdrag klara",
+      "secret": false,
+      "thresholds": [
+        20,
+        50,
+        95,
+        163,
+        264,
+        416,
+        643,
+        985,
+        1498,
+        2267
+      ]
+    },
+    {
+      "id": "t-makeSandwich",
+      "counter": "task_makeSandwich",
+      "name": "Macksnickare",
+      "unit": "gånger \"Gör en macka\"",
+      "secret": false,
+      "thresholds": [
+        10,
+        25,
+        48,
+        81,
+        132,
+        208,
+        322,
+        493,
+        749,
+        1133
+      ]
+    },
+    {
+      "id": "t-resetKitchen",
+      "counter": "task_resetKitchen",
+      "name": "Köksfixare",
+      "unit": "gånger köket återställt",
+      "secret": false,
+      "thresholds": [
+        10,
+        25,
+        48,
+        81,
+        132,
+        208,
+        322,
+        493,
+        749,
+        1133
+      ]
+    },
+    {
+      "id": "t-snackClean",
+      "counter": "task_snackClean",
+      "name": "Smulplockare",
+      "unit": "gånger städat efter mellanmålet",
+      "secret": false,
+      "thresholds": [
+        10,
+        25,
+        48,
+        81,
+        132,
+        208,
+        322,
+        493,
+        749,
+        1133
+      ]
+    },
+    {
+      "id": "t-tidyHall",
+      "counter": "task_tidyHall",
+      "name": "Hallvärd",
+      "unit": "gånger hallen städad",
+      "secret": false,
+      "thresholds": [
+        10,
+        25,
+        48,
+        81,
+        132,
+        208,
+        322,
+        493,
+        749,
+        1133
+      ]
+    },
+    {
+      "id": "t-grillChicken",
+      "counter": "task_grillChicken",
+      "name": "Grillmästare",
+      "unit": "gånger kycklingen grillad",
+      "secret": false,
+      "thresholds": [
+        10,
+        25,
+        48,
+        81,
+        132,
+        208,
+        322,
+        493,
+        749,
+        1133
+      ]
+    },
+    {
+      "id": "t-washDish",
+      "counter": "task_washDish",
+      "name": "Diskmästare",
+      "unit": "gånger diskat efter sig",
+      "secret": false,
+      "thresholds": [
+        10,
+        25,
+        48,
+        81,
+        132,
+        208,
+        322,
+        493,
+        749,
+        1133
+      ]
+    },
+    {
+      "id": "t-makeBed",
+      "counter": "task_makeBed",
+      "name": "Sängbäddare",
+      "unit": "gånger sängen bäddad",
+      "secret": false,
+      "thresholds": [
+        10,
+        25,
+        48,
+        81,
+        132,
+        208,
+        322,
+        493,
+        749,
+        1133
+      ]
+    },
+    {
+      "id": "falls",
+      "counter": "falls",
+      "name": "Klumpeduns",
+      "unit": "fall",
+      "secret": true,
+      "thresholds": [
+        10,
+        25,
+        48,
+        81,
+        132,
+        208,
+        322,
+        493,
+        749,
+        1133
+      ]
+    },
+    {
+      "id": "burnt",
+      "counter": "burnt",
+      "name": "Brandchef",
+      "unit": "brända fiskpinnar",
+      "secret": true,
+      "thresholds": [
+        10,
+        25,
+        48,
+        81,
+        132,
+        208,
+        322,
+        493,
+        749,
+        1133
+      ]
+    },
+    {
+      "id": "scooter-tunes",
+      "counter": "scooterTunes",
+      "name": "Trimmare",
+      "unit": "trimmade elsparkcyklar",
+      "secret": true,
+      "thresholds": [
+        2,
+        5,
+        10,
+        16,
+        26,
+        42,
+        64,
+        99,
+        150,
+        227
+      ]
+    },
+    {
+      "id": "hugs",
+      "counter": "pingpingHugs",
+      "name": "Pingpings bästis",
+      "unit": "kramar",
+      "secret": true,
+      "thresholds": [
+        10,
+        25,
+        48,
+        81,
+        132,
+        208,
+        322,
+        493,
+        749,
+        1133
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "label": "Dörrar öppnade",
+      "counter": "doors"
+    },
+    {
+      "label": "Kranar påslagna",
+      "counter": "taps"
+    },
+    {
+      "label": "Kylskåpet öppnat",
+      "counter": "fridge"
+    },
+    {
+      "label": "Lampor tända",
+      "counter": "lights"
+    }
+  ],
+  "months": [
+    "jan.",
+    "feb.",
+    "mars",
+    "apr.",
+    "maj",
+    "juni",
+    "juli",
+    "aug.",
+    "sep.",
+    "okt.",
+    "nov.",
+    "dec."
+  ]
+}
