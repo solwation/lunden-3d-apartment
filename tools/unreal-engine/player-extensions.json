@@ -82,6 +82,13 @@
     },
     {
       "target": "character",
+      "name": "HandWash",
+      "class": "/Game/Lunden/HandWash/BPC_LundenHandWash.BPC_LundenHandWash_C",
+      "owner": "#2653",
+      "what": "washes the hands at a running basin tap with a free hand and dries them on a bathroom towel; wet hands look wet and dry by themselves (src/handwash.js, build_handwash.py)"
+    },
+    {
+      "target": "character",
       "name": "StepSurface",
       "class": "/Game/Lunden/Player/BPC_LundenStepSurface.BPC_LundenStepSurface_C",
       "owner": "#2300",

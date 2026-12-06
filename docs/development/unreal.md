@@ -1000,6 +1000,24 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   Worker (`cloudflare/dev.mjs`) with a web player from `tests/watering-web-client.mjs`, using the web's own `LifeParts`.
   It covers late connection and reconnection. `tests/test_watering.py` (PIE) covers the normal E watering, the
   injected rows and a restart. [Verification](../verification/2650/README.md).
+- **`BPC_LundenHandWash`** (character, row `HandWash`, `build_handwash.py`, #2342, #2653). Washing and drying the hands as
+  `src/handwash.js` (#437). With a free hand at a running basin tap (the export's taps without the showers), E washes: both
+  hands rub in the stream for `HANDWASH.wash` s (two of the hand's own meshes, the curl nearest `Hand.rub`'s 0.3, posed as
+  `Hand.rub` in the camera's frame: out from below, kept low in the view, circling). The web offers this as the marked first
+  row of the tap's choice menu, so E is that row; the game has no choice menu. At a shut tap E turns it on; during a job or within 5 s
+  of a wash E turns it off (`tapRows`; the component runs these rows itself, since E reaches `TryUse` twice per press). With
+  a thing in the hand the hand's other uses and the ordinary toggle decide. Washed hands stay wet for `HANDWASH.wetFor` s and dry
+  by themselves; `M_LundenHandWet` darkens the skin to x 0.88 and lowers its roughness to 0.24 by `min(1, wet / fade)`, on
+  the rubbing hands and on the hand that holds things (`src/hand.js setWet`). E on a bathroom towel (any mesh of a
+  `towelhooks` piece; they have no collision, so the view ray is tested against their bounds plus 4 cm before the first
+  blocking hit, as the watering can aims at plants) with wet free hands dries them for `HANDWASH.dry` s; dry hands at a towel do nothing. A finished wash
+  counts `handwash` and a drying `handdry` in `BPC_LundenStats` (no row in Statistik yet). Not saved and not shared, as on the
+  web. `handwash_hand.py` gives the component its turn in `BPC_LundenHand.TryUse` while the hand is free; `build_handwash.py`
+  refuses to build when `HANDWASH`, `src/hand.js` SKIN or the just-washed rule changed. *Not ported:* the kitchen towel on
+  the oven's handle (not exported), the towel's swing, the drops on wet hands, the wash and rub sounds, the choice menu
+  and the Statistik row. Checks: `tests/test_handwash.py` (PIE, normal E presses) and
+  [the verification](../verification/2653/README.md). Build after `build_hand.py` and `build_stats.py`, then `build_hand.py`
+  again (it picks up the hook) and `build_player.py`.
 - **`BPC_LundenRest`** (character, row `Rest`). E calls `Use()`. When the player is not resting, `PickSpot()` takes the
   spot whose aim point lies nearest the view ray: within `Reach` (`HOLD.reach`, 220 cm), within `PickRadius` of the ray
   and not behind the first thing a visibility trace hits. `BeginRest` then stops walking and collision and glides the

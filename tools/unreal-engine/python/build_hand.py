@@ -26,6 +26,7 @@ import hand_place  # noqa: E402
 import pad_input  # noqa: E402
 import watering_hand  # noqa: E402
 import hand_stores  # noqa: E402
+import handwash_hand  # noqa: E402
 
 PATH = "/Game/Lunden/Player/BPC_LundenHand"
 COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"
@@ -124,7 +125,7 @@ def hob_refresh(g, hob, thing):
     return absent
 
 
-def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None):
+def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
@@ -408,6 +409,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         pp.link(missing, pp.inp(converge, "execute"))
     if watering:
         h = watering_hand.try_use(h, acted)
+    if handwash:
+        h = handwash_hand.try_use(h, acted)  # #2653: a free hand washes at a running basin tap or dries on a towel
     # #2814: a stored thing (src/stores.js) goes into the free slot of any store nearest the view, before TryTake (a plate
     # aimed at its stack is not swapped for the one under it); at a shut front E opens it and the thing stays in the
     # hand, as the web's store target only exists while open; the press still counts as a use, so its repeats within
@@ -539,6 +542,9 @@ def main(argv):
                Path(hand_stores.__file__), Path(hand_place.__file__))
     if watering:
         sources += (Path(watering_hand.__file__),)
+    handwash = pp.ASSETS.does_asset_exist(handwash_hand.COMPONENT)
+    if handwash:
+        sources += (Path(handwash_hand.__file__),)
     files = inventory.icon_files(carry["items"])
     image_hashes = {symbol: hashlib.sha256(file.read_bytes()).hexdigest() for symbol, file in files.items()}
     spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n")
@@ -561,7 +567,7 @@ def main(argv):
         if not pp.ASSETS.save_loaded_asset(hud, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + inventory.WIDGET)
         meshes = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(carry["items"]))
-        build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob)
+        build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob, handwash=handwash)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)
