@@ -1,0 +1,156 @@
+{
+ "near_xm": {
+  "listenerCm": [
+   287.5,
+   -1200.0,
+   167.35
+  ],
+  "sourceCm": [
+   256.5,
+   -1385.0,
+   5.0
+  ],
+  "yaw": 0.0,
+  "profile": "hard",
+  "zone": "open"
+ },
+ "near_x0": {
+  "listenerCm": [
+   287.5,
+   -1200.0,
+   167.35
+  ],
+  "sourceCm": [
+   287.5,
+   -1385.0,
+   5.0
+  ],
+  "yaw": 0.0,
+  "profile": "hard",
+  "zone": "open"
+ },
+ "near_xp": {
+  "listenerCm": [
+   287.5,
+   -1200.0,
+   167.35
+  ],
+  "sourceCm": [
+   318.5,
+   -1385.0,
+   5.0
+  ],
+  "yaw": 0.0,
+  "profile": "hard",
+  "zone": "open"
+ },
+ "far_xm": {
+  "listenerCm": [
+   287.5,
+   -520.0,
+   167.35
+  ],
+  "sourceCm": [
+   256.5,
+   -1385.0,
+   5.0
+  ],
+  "yaw": 0.0,
+  "profile": "hard",
+  "zone": "open"
+ },
+ "far_x0": {
+  "listenerCm": [
+   287.5,
+   -520.0,
+   167.35
+  ],
+  "sourceCm": [
+   287.5,
+   -1385.0,
+   5.0
+  ],
+  "yaw": 0.0,
+  "profile": "hard",
+  "zone": "open"
+ },
+ "far_xp": {
+  "listenerCm": [
+   287.5,
+   -520.0,
+   167.35
+  ],
+  "sourceCm": [
+   318.5,
+   -1385.0,
+   5.0
+  ],
+  "yaw": 0.0,
+  "profile": "hard",
+  "zone": "open"
+ },
+ "door_open": {
+  "listenerCm": [
+   130.665,
+   409.97,
+   167.35
+  ],
+  "sourceCm": [
+   130.665,
+   199.97,
+   5.0
+  ],
+  "yaw": -90.0,
+  "profile": "hard",
+  "zone": "bright",
+  "door": "door_l0_x85_z305"
+ },
+ "door_closed": {
+  "listenerCm": [
+   130.665,
+   409.97,
+   167.35
+  ],
+  "sourceCm": [
+   130.665,
+   199.97,
+   5.0
+  ],
+  "yaw": -90.0,
+  "profile": "hard",
+  "zone": "bright",
+  "door": "door_l0_x85_z305"
+ },
+ "door_open_xm": {
+  "listenerCm": [
+   130.665,
+   409.97,
+   167.35
+  ],
+  "sourceCm": [
+   99.66499999999999,
+   199.97,
+   5.0
+  ],
+  "yaw": -90.0,
+  "profile": "hard",
+  "zone": "bright",
+  "door": "door_l0_x85_z305"
+ },
+ "door_open_xp": {
+  "listenerCm": [
+   130.665,
+   409.97,
+   167.35
+  ],
+  "sourceCm": [
+   161.665,
+   199.97,
+   5.0
+  ],
+  "yaw": -90.0,
+  "profile": "hard",
+  "zone": "bright",
+  "door": "door_l0_x85_z305"
+ }
+}

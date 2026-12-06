@@ -1,0 +1,208 @@
+{
+ "windowsPackaged": {
+  "farVsNearDb": -17.04,
+  "closedVsOpenDb": -6.91
+ },
+ "web": {
+  "farVsNearDb": -16.93,
+  "closedVsOpenDb": -4.78
+ },
+ "windowsPie2335": {
+  "farVsNearDb": -16.93,
+  "closedVsOpenDb": -6.12
+ },
+ "sessions": [
+  {
+   "session": "near-c",
+   "listenerFromRoom": [
+    2.88,
+    0.03,
+    -12
+   ],
+   "backgroundDbPerChannel": [
+    -58.8,
+    -58.8
+   ],
+   "phases": [
+    {
+     "door": null,
+     "steps": 21,
+     "medianDb": -54.23,
+     "iqrDb": [
+      -54.47,
+      -53.75
+     ],
+     "rightRiseOverBackground": -5.135234459885396e-09,
+     "rightRiseDbRelStep": -245.8
+    },
+    {
+     "door": null,
+     "steps": 21,
+     "medianDb": -53.79,
+     "iqrDb": [
+      -54.09,
+      -53.19
+     ],
+     "rightRiseOverBackground": -2.3305801732931286e-09,
+     "rightRiseDbRelStep": -246.2
+    }
+   ]
+  },
+  {
+   "session": "far-c",
+   "listenerFromRoom": [
+    2.88,
+    0.03,
+    -5.2
+   ],
+   "backgroundDbPerChannel": [
+    -58.5,
+    -58.5
+   ],
+   "phases": [
+    {
+     "door": null,
+     "steps": 21,
+     "medianDb": -71.01,
+     "iqrDb": [
+      -71.39,
+      -70.53
+     ],
+     "rightRiseOverBackground": 7.685810032853624e-08,
+     "rightRiseDbRelStep": -0.1
+    },
+    {
+     "door": null,
+     "steps": 19,
+     "medianDb": -71.09,
+     "iqrDb": [
+      -71.51,
+      -70.58
+     ],
+     "rightRiseOverBackground": 5.3785242926096544e-08,
+     "rightRiseDbRelStep": -1.6
+    }
+   ]
+  },
+  {
+   "session": "door-c",
+   "listenerFromRoom": [
+    1.31,
+    0.02,
+    4.1
+   ],
+   "backgroundDbPerChannel": [
+    -71.1,
+    -71.1
+   ],
+   "phases": [
+    {
+     "door": "closed",
+     "steps": 20,
+     "medianDb": -57.35,
+     "iqrDb": [
+      -58.57,
+      -56.47
+     ],
+     "rightRiseOverBackground": 4.2721924842226144e-07
+    },
+    {
+     "door": "open",
+     "steps": 21,
+     "medianDb": -50.4,
+     "iqrDb": [
+      -50.93,
+      -50.18
+     ],
+     "rightRiseOverBackground": 2.0803631457511074e-06
+    },
+    {
+     "door": "closed",
+     "steps": 23,
+     "medianDb": -57.16,
+     "iqrDb": [
+      -57.96,
+      -56.68
+     ],
+     "rightRiseOverBackground": 4.528944543835678e-07
+    },
+    {
+     "door": "open",
+     "steps": 14,
+     "medianDb": -50.29,
+     "iqrDb": [
+      -50.66,
+      -50.0
+     ],
+     "rightRiseOverBackground": 2.3320318121022865e-06
+    }
+   ]
+  }
+ ],
+ "webRenders": {
+  "near_xm": {
+   "rmsDb": -60.27,
+   "occlusion": null
+  },
+  "near_x0": {
+   "rmsDb": -59.72,
+   "occlusion": null
+  },
+  "near_xp": {
+   "rmsDb": -59.5,
+   "occlusion": null
+  },
+  "far_xm": {
+   "rmsDb": -76.76,
+   "occlusion": null
+  },
+  "far_x0": {
+   "rmsDb": -76.75,
+   "occlusion": null
+  },
+  "far_xp": {
+   "rmsDb": -76.76,
+   "occlusion": null
+  },
+  "door_open": {
+   "rmsDb": -61.63,
+   "occlusion": {
+    "gain": 0.8709635899560807,
+    "hz": 9000,
+    "parts": [
+     "openDoor"
+    ]
+   }
+  },
+  "door_closed": {
+   "rmsDb": -66.41,
+   "occlusion": {
+    "gain": 0.5011872336272722,
+    "hz": 2200,
+    "parts": [
+     "door"
+    ]
+   }
+  },
+  "door_open_xm": {
+   "rmsDb": -61.71,
+   "occlusion": {
+    "gain": 0.8709635899560807,
+    "hz": 9000,
+    "parts": [
+     "openDoor"
+    ]
+   }
+  },
+  "door_open_xp": {
+   "rmsDb": -61.7,
+   "occlusion": {
+    "gain": 0.8709635899560807,
+    "hz": 9000,
+    "parts": [
+     "openDoor"
+    ]
+   }
+  }
+ }
+}

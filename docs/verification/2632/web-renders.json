@@ -1,0 +1,96 @@
+{
+  "near_xm": {
+    "rms": 0.0009688902942268499,
+    "stereoBalanceDb": -21.597122224252352,
+    "highFrequencyRatio": 0.0003083693352055874,
+    "tailFraction": 0,
+    "occlusion": null
+  },
+  "near_x0": {
+    "rms": 0.001032420869080936,
+    "stereoBalanceDb": -168.85046045778748,
+    "highFrequencyRatio": 0.000321620198281618,
+    "tailFraction": 0,
+    "occlusion": null
+  },
+  "near_xp": {
+    "rms": 0.0010595823489483458,
+    "stereoBalanceDb": -21.597122262443666,
+    "highFrequencyRatio": 0.0002943045246377918,
+    "tailFraction": 0,
+    "occlusion": null
+  },
+  "far_xm": {
+    "rms": 0.00014520136487918407,
+    "stereoBalanceDb": -34.936760042769734,
+    "highFrequencyRatio": 0.00029430453784825677,
+    "tailFraction": 0,
+    "occlusion": null
+  },
+  "far_x0": {
+    "rms": 0.00014539145114044895,
+    "stereoBalanceDb": -151.82410238890245,
+    "highFrequencyRatio": 0.00029430452501540757,
+    "tailFraction": 0,
+    "occlusion": null
+  },
+  "far_xp": {
+    "rms": 0.00014520136487918407,
+    "stereoBalanceDb": -34.936760042769734,
+    "highFrequencyRatio": 0.00029430453784825677,
+    "tailFraction": 0,
+    "occlusion": null
+  },
+  "door_open": {
+    "rms": 0.0008293453216381221,
+    "stereoBalanceDb": 0.04708320564127461,
+    "highFrequencyRatio": 0.000306575819507154,
+    "tailFraction": 0.00012636096878792554,
+    "occlusion": {
+      "gain": 0.8709635899560807,
+      "hz": 9000,
+      "parts": [
+        "openDoor"
+      ]
+    }
+  },
+  "door_closed": {
+    "rms": 0.0004780852751288053,
+    "stereoBalanceDb": 0.04726204491287875,
+    "highFrequencyRatio": 0.00031236400613674495,
+    "tailFraction": 0.00012664396763057345,
+    "occlusion": {
+      "gain": 0.5011872336272722,
+      "hz": 2200,
+      "parts": [
+        "door"
+      ]
+    }
+  },
+  "door_open_xm": {
+    "rms": 0.0008216395049272737,
+    "stereoBalanceDb": -1.2305075729418302,
+    "highFrequencyRatio": 0.0003063745288921639,
+    "tailFraction": 0.0001287595742692616,
+    "occlusion": {
+      "gain": 0.8709635899560807,
+      "hz": 9000,
+      "parts": [
+        "openDoor"
+      ]
+    }
+  },
+  "door_open_xp": {
+    "rms": 0.0008222901757646681,
+    "stereoBalanceDb": 1.3246739281732955,
+    "highFrequencyRatio": 0.00030677677320732616,
+    "tailFraction": 0.00012396615379020614,
+    "occlusion": {
+      "gain": 0.8709635899560807,
+      "hz": 9000,
+      "parts": [
+        "openDoor"
+      ]
+    }
+  }
+}

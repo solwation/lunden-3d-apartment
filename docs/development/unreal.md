@@ -1398,6 +1398,15 @@ tools/browsertest.sh node tools/unreal-engine/tests/peer-audio-browser.cjs <base
 python3 tools/unreal-engine/tests/peer-audio-compare.py <Saved/peer-audio> <web.json> <comparison.json>
 ```
 
+**Packaged game, two clients (#2632).** A Shipping build has no console and no submix recording, so it is
+measured from outside. WASAPI process loopback (`VAD\Process_Loopback`) records the game process's own output while
+its Windows audio session is at 10⁻⁴. The capture follows the session volume linearly, so nothing reaches the
+speakers. The game runs on a private desktop and never has focus. Its `-UserDir` therefore needs
+`Saved/Config/Windows/Engine.ini` with `[Audio] UnfocusedVolumeMultiplier=1.0`; without it the capture is all zeros.
+The launcher's real `PlayerBridge` against `cloudflare/dev.mjs` gives the ordinary network path. Keep the peer's
+timestamps on the Windows clock (Windows `node.exe`), because the WSL clock drifts seconds from Windows. Scripts and
+results: [docs/verification/2632/](../verification/2632/README.md).
+
 **Results (2026-11-21, UE 5.8.4).** All pure functions agree with the web's answers: 1,152 pickStep cases exactly and
 the wind/bed formulas within 5·10⁻⁷. The player was tested on #2300's nine surface control points. Each point gave 2
 steps per 2.5 strides (also sprinting, on the parquet), with the web's profile: parquet `wood`, tile and patio slabs `hard`,
