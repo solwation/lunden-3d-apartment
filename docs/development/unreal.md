@@ -1301,12 +1301,23 @@ sound classes of the three `volumes` rows of `ui-extensions.json`.
   and away figures are silent, as are teleport-like motion and steep vertical motion. The existing surface sensor
   picks the step at the remote figure's feet. `ATT_LundenPeerStep` gives the mono MetaSound its position, Web Audio's
   inverse distance curve, and a send to the listener's selected room. Distance fading, voice admission and the
-  eight-voice cap come from `SOUNDS`. The collision trace gives a closed leaf the web's 6 dB / 2.2 kHz setting.
-  A clear path through an open leaf plays at full level. For a directly left source the component moves only the
+  eight-voice cap come from `SOUNDS`. For a directly left source the component moves only the
   playback origin forward by 0.1% of the listener distance to compensate for Unreal 5.8.4's zero-projection panning
-  behavior. Surface and gain use the foot position. The stock occlusion trace uses the playback origin. Distinct acoustics for walls,
-  slabs and façades and the web's light open-door filter remain separate work. The stride survives short pauses between
+  behavior. Surface and gain use the foot position. The stride survives short pauses between
   receiver snapshots and resets when the figure stops.
+- **What lies between** (#2633, `peer_audio.py` `PeerStepOcclusion`). `soundocclusion.js` `occlusionFor`'s parts with
+  `OCCLUSION`'s numbers (`audio-params.json` `peerSteps.occlusion`), once when a step starts. Unreal has no acoustic
+  cells, so one visibility trace from the camera to the playback origin decides: a hit door leaf (an actor, or its
+  parent, tagged `interact:door…`) is `door`; a clear line through an exported doorway (`DoorwayA/B`: every swing and
+  sliding door of `measurements.json`, threshold to head height) is `openDoor`; any other hit is `wall`, or `facade`
+  when `StepInfo`'s `Outdoor` differs between the listener's and the source's feet; indoor ↔ outdoor with a clear line
+  and no doorway (an open window) is `facade`; both indoors and more than `floorGap` apart in height adds `floor`. The
+  losses add up to `maxDb`, the lowest cut-off wins (at least `minHz`), and the voice gets the gain and
+  `SetLowPassFilterFrequency`. The stock attenuation occlusion is off. *Approximations:* Unreal's source low-pass is a
+  one-pole filter where the web uses a biquad (Q 0.7); furniture in the sightline counts as a wall, where the web ignores
+  it within a room; the web's same-storey room/wall-segment test and its asymmetric storey test (a listener below a
+  source hears it unoccluded) are replaced by the trace. `LastPeerStepParts`, `LastPeerStepOcclusionGain` and
+  `LastPeerStepOcclusionHz` record the last estimate for tests.
 - **Hail and thunder** (#2402, `weather_audio.py`). Hail is weather.js's rain sound for the kind `hail`: the same
   rain path of `MS_LundenAmbience`, `hail.loud` (1.6) times louder and low-passed at `hail.cutoff` (9 kHz) outdoors;
   indoors it keeps the rain's 0.3 and 900 Hz. Thunder is `MS_LundenThunder`, one one-shot MetaSound of `sfx.thunder`:
@@ -1330,8 +1341,14 @@ sound classes of the three `volumes` rows of `ui-extensions.json`.
   class: a core is `concrete`, an indoor hard floor is `bright`, any other indoor floor is `soft`. Outside that,
   `roomreverb.js`'s courtyard rectangle gives `courtyard`, and the rest is `open`. A change of zone calls
   `ActivateReverbEffect(RE_Lunden<Zone>)`, or `DeactivateReverbEffect` for open, over `ROOM_REVERB.fade`. Each
-  `RE_Lunden*` takes decay = `rt60`, gain = `wet`, late delay = `pre`, HF decay ratio = `damp[1] / damp[0]`, and for the
-  courtyard the first slap echo as the reflections.
+  `RE_Lunden*` takes decay = `rt60`, gain = `wet` × `REVERB_TAIL_MATCH[zone]` (#2633), late delay = `pre`, HF decay
+  ratio = `damp[1] / damp[0]`, and for the courtyard the first slap echo as the reflections. The web's convolver
+  normalizes its impulse response (Web Audio's −58 dB calibration), so `wet` = 0.5 is a quiet room there, while
+  Unreal's plate reverb at gain 0.5 left a step's 0.30–0.65 s tail 8–23 dB above the web's (#2335, #2790). The factor
+  is measured so that this saved tail matches the web's at the same source and listener. The plate reverb cannot
+  decay as fast as the short web rooms (DecayTime 0.1 still rings about 1.6 s on a step), so `soft`, `bright` and
+  `courtyard` keep less early and more late reverb than the web around the matched window; `concrete` (stairwell,
+  lift) follows the web's decay closely. Measurement: [docs/verification/2633/](../verification/2633/README.md).
 - **Sound classes and volumes.** `SC_LundenMaster` (root) > `SC_LundenEffects` (2D reverb send 1, as the web sends
   every effect to the room) > `SC_LundenAmbience` (send 0: the beds are dry on the web) and `SC_LundenMaster` >
   `SC_LundenMusic`. The steps are in Effects, the loops in Ambience. The menu's three sliders (#2286) now apply to
@@ -1357,7 +1374,7 @@ sound classes of the three `volumes` rows of `ui-extensions.json`.
   test sets component variables with `PropertyAccessChangeNotifyMode.NEVER`, because the editor's change notification
   rebuilds the actor's components and leaves a stale copy.
 - **Remaining audio work** includes the simulated temperature for the cold snow step without real weather (#2609 follow-up), landing sounds (#2293), music, radios,
-  animals, the playroom zone and the rest of the web's acoustic-cell behavior (#2181). The positioned window voices
+  animals, the playroom zone, and occlusion for the other effects (only remote steps use #2633's estimate). The positioned window voices
   use the wind model through each open sash.
 
 ```text
@@ -1368,8 +1385,8 @@ copy tools\unreal-engine\tests\test_audio.py unreal\Lunden\Content\Python\   (un
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-tests.ps1 -Filter Editor.Python.Lunden.test_audio
 ```
 
-`--component-only` reuses the saved sounds and effects. It writes `BPC_LundenAudio.uasset` and
-`ATT_LundenPeerStep.uasset`, so take those two LFS locks before this build. The step surface, sky and #2292's
+`--component-only` reuses the saved sounds. It writes `BPC_LundenAudio.uasset`, `ATT_LundenPeerStep.uasset` and the
+four small `RE_Lunden*.uasset` room effects (#2633), so take those six LFS locks before this build. The step surface, sky and #2292's
 peer receiver and figure classes must already exist.
 
 A new or changed `player-extensions.json` row needs `build_player.py`, and a changed `volumes` class needs `build_ui.py`

@@ -10,7 +10,7 @@ Assets (one owner, #2287), all in /Game/Lunden/Audio/:
   MS_LundenStep_<p>      one-shot MetaSound per footstep profile p of src/config.js FOOTSTEPS.profiles (wood = parquet,
                          hard = tile/paving/stone, grass, gravel, and the variants stair, wet, snow, snowCold, leaves):
                          src/footsteps.js synthFootstep (a gliding sine body plus low-passed noise, crackle, partial)
-  ATT_LundenPeerStep     localized remote footsteps with distance, room send and doorway occlusion (#2335)
+  ATT_LundenPeerStep     localized remote footsteps with distance and room send (#2335; occlusion: peer_audio.py, #2633)
   MS_LundenWindowWind    one localized wind loop per opening sash, with ATT_LundenWindowWind
   MS_LundenWind          looping MetaSound: src/audio.js sfx.windBed (one noise, low-pass body + band-pass rustle/whistle)
   MS_LundenAmbience      looping MetaSound: river babble, city hum and the rain hiss/roof/metal/leaves/water of sfx.rain
@@ -31,7 +31,7 @@ it with the web's own answers stored in audio-params.json.
 
 A run whose inputs (audio-params.json, the tree feet, this script) match the hash on BPC_LundenAudio saves nothing.
 --force rebuilds anyway; --check verifies without saving. Ends with LUNDEN_AUDIO_OK.
---component-only reuses the saved sounds and effects, rebuilding only BPC_LundenAudio and ATT_LundenPeerStep.
+--component-only reuses the saved sounds, rebuilding BPC_LundenAudio, ATT_LundenPeerStep and the RE_Lunden* effects (#2633).
 Take `git lfs lock` on the Audio/*.uasset files the selected build writes.
 """
 import ast
@@ -369,11 +369,21 @@ def build_classes():
     return made
 
 
-def reverb_settings(profile):
+# #2633: Unreal's plate reverb (the ReverbEffect behind ActivateReverbEffect) decays far slower than the web's convolver
+# impulse responses below about 1 s (even DecayTime 0.1 rings for about 1.6 s on a step), and its level is not the
+# web's normalized convolution. Each zone's Gain is therefore the web's `wet` times a factor measured so that a step's
+# saved room tail (energy 0.30-0.65 s after its onset over its first 0.75 s, #2335's metric) matches the web's at the
+# same source and listener: test_peer_occlusion.py's sweep against peer-occlusion-browser.cjs, docs/verification/2633/.
+# The shorter zones keep a little more early reverb and less late reverb than the web's; see that README.
+REVERB_TAIL_MATCH = {"soft": 0.0025, "bright": 0.0556, "concrete": 0.318, "courtyard": 0.0742}
+
+
+def reverb_settings(profile, zone=None):
     """ROOM_REVERB profile -> ReverbEffect (*guess*, a simple form of the web's convolver): decay = rt60, gain = the
-    send's wet level, late delay = pre-delay, HF decay ratio = the tail's darkening damp[1] / damp[0], and the courtyard's
-    first slap echo as the reflections delay and gain."""
-    s = {"decay_time": profile["rt60"], "gain": profile["wet"], "late_delay": min(0.1, profile.get("pre", 0)),
+    send's wet level times the measured tail match (#2633), late delay = pre-delay, HF decay ratio = the tail's
+    darkening damp[1] / damp[0], and for the courtyard the first slap echo as the reflections delay and gain."""
+    s = {"decay_time": max(0.1, profile["rt60"]), "gain": profile["wet"] * REVERB_TAIL_MATCH.get(zone, 1.0),
+         "late_delay": min(0.1, profile.get("pre", 0)),
          "decay_hf_ratio": max(0.1, min(2.0, profile["damp"][1] / profile["damp"][0]))}
     taps = profile.get("taps")
     if taps:
@@ -390,7 +400,7 @@ def build_reverbs(P):
             re = ASSETS.load_asset(path)
         else:
             re = create(path, u.ReverbEffect, u.ReverbEffectFactory())
-        for key, value in reverb_settings(P["reverb"]["profiles"][zone]).items():
+        for key, value in reverb_settings(P["reverb"]["profiles"][zone], zone).items():
             re.set_editor_property(key, float(value))
         save(re)
         made.append(re)
@@ -648,7 +658,7 @@ def component_variables(bp, sound_type, reverb_type):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
 
 
-def build_component(P, trees, sounds, wind, bed, reverbs, sashes, peer_step_att):
+def build_component(P, trees, sounds, wind, bed, reverbs, sashes, peer_step_att, ways):
     bp = pp.fresh_component(COMPONENT, FUNCTIONS + window_audio.FUNCTIONS + weather_audio.FUNCTIONS + peer_audio.FUNCTIONS)
     sound_type = BP.get_object_reference_type(u.SoundBase.static_class())
     reverb_type = BP.get_object_reference_type(u.ReverbEffect.static_class())
@@ -924,6 +934,7 @@ def build_component(P, trees, sounds, wind, bed, reverbs, sashes, peer_step_att)
     pp.compiled(bp)
     defaults(bp, P, trees, sounds, wind, bed, reverbs)
     window_audio.defaults(u.get_default_object(bp.generated_class()), sashes, ASSETS.load_asset)
+    peer_audio.defaults(u.get_default_object(bp.generated_class()), ways)
     weather_audio.defaults(u.get_default_object(bp.generated_class()), P, ASSETS.load_asset)
     d = u.get_default_object(bp.generated_class())
     d.set_editor_property("PeerStepAttenuation", peer_step_att)
@@ -977,7 +988,7 @@ def tree_feet(measurements):
     return sorted({(float(t["foot"]["unreal"][0]), float(t["foot"]["unreal"][1])) for t in measurements["vegetation"]["trees"]})
 
 
-def spec_hash(P, trees, sashes):
+def spec_hash(P, trees, sashes, ways):
     text = Path(__file__).read_bytes().replace(b"\r\n", b"\n")
     h = hashlib.sha256(text)
     h.update(json.dumps(P, sort_keys=True).encode())
@@ -986,6 +997,7 @@ def spec_hash(P, trees, sashes):
     h.update(Path(peer_audio.__file__).read_bytes().replace(b"\r\n", b"\n"))
     h.update(Path(weather_audio.__file__).read_bytes().replace(b"\r\n", b"\n"))
     h.update(json.dumps(sashes).encode())
+    h.update(json.dumps(ways).encode())
     return h.hexdigest()
 
 
@@ -1024,7 +1036,8 @@ def main(argv):
     sashes = window_audio.sash_centres(measurements)
     if not trees:
         raise RuntimeError("measurements.json vegetation.trees is empty: re-export (#2281)")
-    want = spec_hash(P, trees, sashes)
+    ways = peer_audio.doorways(measurements)
+    want = spec_hash(P, trees, sashes, ways)
     if "--check" in flags:
         check(P, want)
         u.log(f"LUNDEN_AUDIO_CHECK_OK {len(asset_paths(P))} assets, spec {want[:12]}")
@@ -1049,7 +1062,7 @@ def main(argv):
         sounds = {name: ASSETS.load_asset(f"{DIR}/MS_LundenStep_{name}") for name in step_names(P)}
         wind = ASSETS.load_asset(DIR + "/MS_LundenWind")
         bed = ASSETS.load_asset(DIR + "/MS_LundenAmbience")
-        reverbs = [ASSETS.load_asset(f"{DIR}/RE_Lunden{zone.capitalize()}") for zone in ZONES]
+        reverbs = build_reverbs(P)  # #2633: four small effects, rebuilt with the component
     else:
         classes = build_classes()
         reverbs = build_reverbs(P)
@@ -1058,7 +1071,7 @@ def main(argv):
         u.log("LUNDEN_AUDIO_OK metasounds only")
         return
     att = peer_audio.build_asset(P, load_or_create, save)
-    bp = build_component(P, trees, sounds, wind, bed, reverbs, sashes, att)
+    bp = build_component(P, trees, sounds, wind, bed, reverbs, sashes, att, ways)
     ASSETS.set_metadata_tag(bp, SPEC_TAG, want)
     save(bp)
     STAMP.write_text(json.dumps({"spec": want, "about": "build_audio.py input hash (#2287, #2335)"}, indent=1) + "\n", encoding="utf-8")

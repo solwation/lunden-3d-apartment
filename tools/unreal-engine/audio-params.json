@@ -137,13 +137,30 @@
   "duration": 0.28,
   "refDistance": 1.2,
   "rolloff": 1.2,
-  "door": {
-   "db": 6,
-   "hz": 2200
-  },
-  "openDoor": {
-   "db": 1.2,
-   "hz": 9000
+  "occlusion": {
+   "wall": {
+    "db": 9,
+    "hz": 1500
+   },
+   "door": {
+    "db": 6,
+    "hz": 2200
+   },
+   "openDoor": {
+    "db": 1.2,
+    "hz": 9000
+   },
+   "floor": {
+    "db": 11,
+    "hz": 1000
+   },
+   "facade": {
+    "db": 10,
+    "hz": 1700
+   },
+   "maxDb": 18,
+   "minHz": 700,
+   "floorGap": 2.3
   },
   "cases": [
    [

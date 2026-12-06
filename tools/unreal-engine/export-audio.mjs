@@ -194,8 +194,9 @@ const peerSteps = {
   duration: F.voiceDuration,
   refDistance: panner.refDistance,
   rolloff: panner.rolloffFactor,
-  door: C.OCCLUSION.door,
-  openDoor: C.OCCLUSION.openDoor,
+  // #2633: soundocclusion.js occlusionFor's parts (db loss, low-pass hz), how they combine, and the storey gap
+  occlusion: Object.fromEntries(['wall', 'door', 'openDoor', 'floor', 'facade', 'maxDb', 'minHz', 'floorGap']
+    .map((k) => [k, C.OCCLUSION[k]])),
   cases: [-1, 0, 1, 3, 10, 20, 23, 25, 30].map((distance) => [distance, distanceGain(distance, C.SOUNDS.range.step) * C.SOUNDS.gain.step]),
 };
 
