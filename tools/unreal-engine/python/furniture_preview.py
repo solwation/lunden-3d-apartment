@@ -1,24 +1,38 @@
-"""Normal camera picking, floor preview and placement for shared furnishings (#2339)."""
+"""Normal camera picking, floor and wall previews, groups and placement for shared furnishings (#2339, #2647).
+
+Each receiver previews its own piece. `Anchor` follows src/rearrange.js `update`: 0 stands on the floor, 1 hangs on a
+wall (`piece.picture`), 2 is placed on a support (`usesSupport`) and is, for now, only carried by the piece below it.
+A floor piece carries the receivers whose piece stands on its top (src/furnituregroups.js `groupFor`/`onTop`): their
+previews follow the carrier's preview and their poses are written in the same revision-checked operation."""
 
 import unreal as u
 
 import build_network as network
 from build_network_peers import local_value
-from furniture_edit_graph import ME, K, S
+from furniture_edit_graph import CLS, ME, K, S
 import player_parts as pp
 
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 COLLISION = "TraceTypeQuery1"  # Visibility, like Hand.Look
 HAND = "/Game/Lunden/Player/BPC_LundenHand"
 REST = "/Game/Lunden/Player/BPC_LundenRest"
-FUNCTIONS = ("ShowPreview", "CancelPreview", "RotatePreview", "Aim", "RefreshPreview", "Busy", "TryFurniture")
+FUNCTIONS = ("ShowPreview", "ShowGroup", "PlaceMembers", "CancelPreview", "RotatePreview", "Aim", "FloorSpot", "WallSpot",
+             "RefreshPreview", "Busy", "GatherMembers", "BeginPiece", "PlacePiece", "RestorePiece", "UseFurniture",
+             "TryFurniture")
 VARIABLES = {
     "PreviewRoot": ACTOR, "FurnitureParts": pp.array(ACTOR), "PreviewParts": pp.array(ACTOR),
     "Previewing": pp.BOOL, "ValidSpot": pp.BOOL, "FloorZ": pp.REAL, "FloorLift": pp.REAL,
     "PlanMax": pp.VEC, "Footprint": pp.VEC, "FootprintOffset": pp.VEC, "AimActors": pp.array(ACTOR),
     "Reach": pp.REAL, "Grid": pp.REAL, "TurnStep": pp.REAL, "Turn": pp.REAL,
     "BaseRevision": pp.BP.get_basic_type_by_name("int64"), "BaseRotation": pp.ROT,
+    # #2647
+    "Anchor": pp.INT, "Level": pp.INT, "CrossLevels": pp.BOOL, "Floors": pp.array(pp.REAL), "Ceilings": pp.array(pp.REAL),
+    "HomeLocation": pp.VEC, "HomeRotation": pp.ROT, "SupportMin": pp.VEC, "SupportMax": pp.VEC, "BaseDrop": pp.REAL,
+    "Restoring": pp.BOOL, "PieceName": pp.STRING, "WallGap": pp.REAL, "IsHub": pp.BOOL,
 }
+INSTANCE_FIELDS = ("Anchor", "Level", "CrossLevels", "Floors", "Ceilings", "HomeLocation", "HomeRotation", "SupportMin",
+                   "SupportMax", "BaseDrop", "PieceName", "WallGap", "IsHub")
+WALL_TAGS = ("kind:wall", "kind:collision", "kind:structure")  # import_world.py tags; furniture is kind:furniture/part
 
 
 def vector(g, value):
@@ -31,6 +45,13 @@ def both(g, *parts):
     result = parts[0]
     for part in parts[1:]:
         result = g.op("BooleanAND", A=result, B=part)
+    return result
+
+
+def either(g, *parts):
+    result = parts[0]
+    for part in parts[1:]:
+        result = g.op("BooleanOR", A=result, B=part)
     return result
 
 
@@ -58,6 +79,15 @@ def hit_field(g, hit, *fields):
     return [pp.out(node, field) for field in fields]
 
 
+def feet_height(g):
+    """The player's feet above the world origin (the capsule's bottom)."""
+    pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
+    _, _, centre = vector(g, g.pure("Actor:K2_GetActorLocation", target=pawn))
+    capsule = g.get("CapsuleComponent", "/Script/Engine.Character", pawn)
+    half = g.pure("CapsuleComponent:GetScaledCapsuleHalfHeight", target=capsule)
+    return g.op("Subtract_DoubleDouble", A=centre, B=half)
+
+
 def visibility(bp):
     g, p = pp.function(bp, "ShowPreview", [("Show", pp.BOOL)])
     part, _, done = g.loop(g.get("PreviewParts"))
@@ -66,15 +96,32 @@ def visibility(bp):
     part, _, _ = original.loop(original.get("FurnitureParts"))
     original.run("Actor:SetActorHiddenInGame", part, bNewHidden=p["Show"])
 
+    g, p = pp.function(bp, "ShowGroup", [("Show", pp.BOOL)])
+    g.run(ME + "ShowPreview", Show=p["Show"])
+    member, _, _ = g.loop(g.get("Members"))
+    g.run(ME + "ShowPreview", target=member, Show=p["Show"])
+
+    # The carried pieces keep their pose relative to the carrier (src/rearrange.js confirm: delta × matrixWorld).
+    g, _ = pp.function(bp, "PlaceMembers")
+    carrier = g.pure("Actor:GetTransform", target=g.get("FurnitureActor"))
+    preview = g.pure("Actor:GetTransform", target=g.get("PreviewRoot"))
+    member, _, _ = g.loop(g.get("Members"))
+    own = g.pure("Actor:GetTransform", target=g.get("FurnitureActor", CLS, member))
+    relative = g.op("MakeRelativeTransform", A=own, RelativeTo=carrier)
+    g.run("Actor:K2_SetActorTransform", g.get("PreviewRoot", CLS, member),
+          NewTransform=g.op("ComposeTransforms", A=relative, B=preview), bSweep=False, bTeleport=True)
+
     g, _ = pp.function(bp, "CancelPreview")
     g.set("Previewing", False)
     g.set("ValidSpot", False)
-    g.run(ME + "ShowPreview", Show=False)
+    g.set("Restoring", False)
+    g.run(ME + "ShowGroup", Show=False)
+    g.run("KismetArrayLibrary:Array_Clear", TargetArray=g.get("Members"))
 
     g, _ = pp.function(bp, "RotatePreview")
-    missing = g.branch(g.get("Previewing"))
-    g.fork(missing, 330).run(ME + "Notice", Text="Välj växten först.")
+    g.branch(g.get("Previewing"))
     g.branch(network.empty(g, g.get("EditToken")))
+    g.branch(negate(g, g.get("Restoring")))
     g.set("Turn", g.op("Add_DoubleDouble", A=g.get("Turn"), B=g.get("TurnStep")))
 
 
@@ -88,10 +135,14 @@ def aim(bp):
     g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("AimActors"), NewItem=pawn)
     simple = g.branch(p["IgnoreFurniture"])
     g.run("KismetArrayLibrary:Array_Append", TargetArray=g.get("AimActors"), SourceArray=g.get("FurnitureParts"))
+    member, _, carried = g.loop(g.get("Members"))
+    g.run("KismetArrayLibrary:Array_Append", TargetArray=g.get("AimActors"),
+          SourceArray=g.get("FurnitureParts", CLS, member))
     simple_path = g.fork(simple, 640)
-    # Both rays use the same camera. The move ray skips the uncommitted object's originals.
+    # Both rays use the same camera. The move ray skips the uncommitted group's originals.
     merge = g.g.add_branch_node()
     pp.feed(merge, "Condition", True)
+    g.exec = carried
     g.step(merge)
     pp.link(simple_path.exec, pp.inp(merge, "execute"))
     cam = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
@@ -99,28 +150,22 @@ def aim(bp):
     forward = g.op("GetForwardVector", InRot=g.pure("PlayerCameraManager:GetCameraRotation", target=cam))
     end = g.op("Add_VectorVector", A=eye, B=g.op("Multiply_VectorFloat", A=forward, B=g.get("Reach")))
     # Imported decorative meshes have a visible surface but may lack simple collision.
-    # Floor placement and textile aim still use the authored simple room collision.
+    # Floor and wall placement and textile aim still use the authored simple room collision.
     ray = trace(g, "LineTraceSingle", eye, end, complex_surface=negate(g, p["IgnoreFurniture"]))
     point, normal, actor = hit_field(g, pp.out(ray, "OutHit"), "ImpactPoint", "ImpactNormal", "HitActor")
     g.ret(Point=point, Normal=normal, HitActor=actor, Hit=pp.out(ray, "ReturnValue"))
 
 
-def destination(bp):
-    g, _ = pp.function(bp, "RefreshPreview")
-    g.branch(g.get("Previewing"))
-    g.branch(network.empty(g, g.get("EditToken")))
-    g.set("ValidSpot", False)
+def floor_spot(bp):
+    """src/rearrange.js update, floor branch: the aimed floor point on the 10 cm grid, inside the plan, clear of walls."""
+    g, _ = pp.function(bp, "FloorSpot", outputs=[("Valid", pp.BOOL)])
     ray = g.run(ME + "Aim", IgnoreFurniture=True)
     hit = g.branch(pp.out(ray, "Hit"))
-    g.fork(hit, 400).run(ME + "ShowPreview", Show=False)
+    g.fork(hit, 400).ret(Valid=False)
     _, _, up = vector(g, pp.out(ray, "Normal"))
     px, py, pz = vector(g, pp.out(ray, "Point"))
     floor = g.get("FloorZ")
-    pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
-    _, _, centre = vector(g, g.pure("Actor:K2_GetActorLocation", target=pawn))
-    capsule = g.get("CapsuleComponent", "/Script/Engine.Character", pawn)
-    half = g.pure("CapsuleComponent:GetScaledCapsuleHalfHeight", target=capsule)
-    feet = g.op("Subtract_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=centre, B=half), B=floor)
+    feet = g.op("Subtract_DoubleDouble", A=feet_height(g), B=floor)
     mx, my, _ = vector(g, g.get("PlanMax"))
     sx, sy = snap(g, px), snap(g, py)
     floor_hit = g.op("Subtract_DoubleDouble", A=pz, B=floor)
@@ -128,23 +173,93 @@ def destination(bp):
                             inside(g, floor_hit, -2, 4), inside(g, feet, -5, 5),
                             inside(g, sx, 20, g.op("Subtract_DoubleDouble", A=mx, B=20)),
                             inside(g, sy, -200, g.op("Add_DoubleDouble", A=my, B=500))))
-    g.fork(allowed, 680).run(ME + "ShowPreview", Show=False)
+    g.fork(allowed, 680).ret(Valid=False)
     at = local_value(g, "NewLocation", pp.VEC, g.op("MakeVector", X=sx, Y=sy,
                      Z=g.op("Add_DoubleDouble", A=floor, B=g.get("FloorLift"))))
     turn = g.op("MakeRotator", Roll=0, Pitch=0, Yaw=g.get("Turn"))
-    angle = local_value(g, "NewRotation", VARIABLES["BaseRotation"],
-                        g.op("ComposeRotators", A=g.get("BaseRotation"), B=turn))
+    angle = local_value(g, "NewRotation", pp.ROT, g.op("ComposeRotators", A=g.get("BaseRotation"), B=turn))
     box_centre = g.op("Add_VectorVector", A=at, B=g.op("GreaterGreater_VectorRotator", A=g.get("FootprintOffset"), B=angle))
     # A shallow box at the base prevents a preview crossing a wall on the snap grid.
     # Trace upward a fraction of a centimetre so the sweep also catches an initial overlap.
     box_end = g.op("Add_VectorVector", A=box_centre, B="0,0,0.2")
     blocked = trace(g, "BoxTraceSingle", box_centre, box_end, HalfSize=g.get("Footprint"), Orientation=angle)
     overlap = g.branch(negate(g, pp.out(blocked, "ReturnValue")))
-    g.fork(overlap, 940).run(ME + "ShowPreview", Show=False)
+    g.fork(overlap, 940).ret(Valid=False)
     g.run("Actor:K2_SetActorLocationAndRotation", g.get("PreviewRoot"),
           NewLocation=at, NewRotation=angle, bSweep=False, bTeleport=True)
+    g.ret(Valid=True)
+
+
+def wall_spot(bp):
+    """src/rearrange.js update, picture branch: on a wall (horizontal normal), facing out of it, turned about the
+    normal by R, inside one storey with 2 cm to spare; a piece that cannot change storey stays on its own."""
+    g, _ = pp.function(bp, "WallSpot", outputs=[("Valid", pp.BOOL)])
+    ray = g.run(ME + "Aim", IgnoreFurniture=True)
+    hit = g.branch(pp.out(ray, "Hit"))
+    g.fork(hit, 400).ret(Valid=False)
+    normal = pp.out(ray, "Normal")
+    _, _, nz = vector(g, normal)
+    surface = pp.out(ray, "HitActor")
+    wall = either(g, *(g.pure("Actor:ActorHasTag", target=surface, Tag=tag) for tag in WALL_TAGS))
+    upright = g.branch(both(g, g.op("Less_DoubleDouble", A=g.op("Abs", A=nz), B=0.1), wall))
+    g.fork(upright, 620).ret(Valid=False)
+    _, _, pz = vector(g, pp.out(ray, "Point"))
+    storey = local_value(g, "Storey", pp.INT, -1)
+    floor_z, index, found = g.loop(g.get("Floors"))
+    top = g.op("Add_DoubleDouble", A=floor_z, B=g.item(g.get("Ceilings"), index))
+    g.branch(inside(g, pz, floor_z, top))
+    setter = g.at(g.g.add_set_local_variable_node("Storey"))
+    g.step(setter)
+    pp.feed(setter, "Storey", index)
+    g = g.fork(found, 900)
+    level = pp.out(g.at(g.g.add_get_local_variable_node("Storey")), "Storey")
+    known = g.op("GreaterEqual_IntInt", A=level, B=0)
+    own = either(g, g.get("CrossLevels"), g.op("EqualEqual_IntInt", A=level, B=g.get("Level")))
+    chosen = g.branch(both(g, known, own))
+    g.fork(chosen, 1100).ret(Valid=False)
+    base = g.item(g.get("Floors"), level)
+    feet = g.op("Subtract_DoubleDouble", A=feet_height(g), B=base)
+    present = g.branch(inside(g, feet, -5, 5))  # src/rearrange.js: destination === this.player.level
+    g.fork(present, 1300).ret(Valid=False)
+    at = g.op("Add_VectorVector", A=pp.out(ray, "Point"), B=g.op("Multiply_VectorFloat", A=normal, B=g.get("WallGap")))
+    facing = g.op("MakeRotFromYZ", Y=normal, Z="0,0,1")
+    # The web turns a picture by +45 degrees about its facing (local +Z); in the exported Unreal basis that axis is the
+    # actor's local Y and the same turn is a positive pitch. Turn accumulates TurnStep, the reflected floor yaw step.
+    turn = g.op("MakeRotator", Roll=0, Pitch=g.op("Multiply_DoubleDouble", A=g.get("Turn"), B=-1.0), Yaw=0)
+    angle = g.op("ComposeRotators", A=turn, B=facing)
+    g.run("Actor:K2_SetActorLocationAndRotation", g.get("PreviewRoot"),
+          NewLocation=at, NewRotation=angle, bSweep=False, bTeleport=True)
+    bounds = g.node_of("GameplayStatics:GetActorArrayBounds", Actors=g.get("PreviewParts"), bOnlyCollidingComponents=False)
+    _, _, cz = vector(g, pp.out(bounds, "Center"))
+    _, _, ez = vector(g, pp.out(bounds, "BoxExtent"))
+    low = g.op("Subtract_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=cz, B=ez), B=base)
+    high = g.op("Subtract_DoubleDouble", A=g.op("Add_DoubleDouble", A=cz, B=ez), B=base)
+    ceiling = g.op("Subtract_DoubleDouble", A=g.item(g.get("Ceilings"), level), B=2)
+    g.ret(Valid=both(g, g.op("GreaterEqual_DoubleDouble", A=low, B=2), g.op("LessEqual_DoubleDouble", A=high, B=ceiling)))
+
+
+def destination(bp):
+    g, _ = pp.function(bp, "RefreshPreview")
+    g.branch(g.get("Previewing"))
+    g.branch(network.empty(g, g.get("EditToken")))
+    g.branch(negate(g, g.get("Restoring")))
+    g.set("ValidSpot", False)
+    on_wall = g.branch(g.op("EqualEqual_IntInt", A=g.get("Anchor"), B=1))
+    spot = g.run(ME + "WallSpot")
+    wall_bad = g.branch(pp.out(spot, "Valid"))
+    floor = g.fork(on_wall, 300)
+    floor_spot_node = floor.run(ME + "FloorSpot")
+    floor_bad = floor.branch(pp.out(floor_spot_node, "Valid"))
+    merge = g.g.add_branch_node()
+    pp.feed(merge, "Condition", True)
+    g.step(merge)
+    pp.link(floor.exec, pp.inp(merge, "execute"))
+    hide = g.fork(wall_bad, 600)
+    hidden = hide.run(ME + "ShowGroup", Show=False)
+    pp.link(floor_bad, pp.inp(hidden, "execute"))
+    g.run(ME + "PlaceMembers")
     g.set("ValidSpot", True)
-    g.run(ME + "ShowPreview", Show=True)
+    g.run(ME + "ShowGroup", Show=True)
 
 
 def use(bp):
@@ -163,47 +278,120 @@ def use(bp):
         g = g.fork(active, index * 420)
     g.ret(Busy=False)
 
-    g, _ = pp.function(bp, "TryFurniture", outputs=[("Used", pp.BOOL)])
+    # src/furnituregroups.js onTop: a piece whose base rests on this piece's top, within supportGap, moves with it.
+    g, _ = pp.function(bp, "GatherMembers")
+    g.run("KismetArrayLibrary:Array_Clear", TargetArray=g.get("Members"))
+    g.branch(g.op("EqualEqual_IntInt", A=g.get("Anchor"), B=0))
+    carrier = g.pure("Actor:GetTransform", target=g.get("FurnitureActor"))
+    other, _, _ = g.loop(g.get("Receivers"))
+    model = g.get("FurnitureActor", CLS, other)
+    g.branch(both(g, g.pure(K + "IsValid", Object=model),
+                  g.op("NotEqual_IntInt", A=g.get("Anchor", CLS, other), B=1),
+                  negate(g, g.pure(S + "EqualEqual_StrStr", A=g.get("FurnitureId", CLS, other), B=g.get("FurnitureId")))))
+    base = g.op("Subtract_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=model),
+                B=g.op("MakeVector", X=0, Y=0, Z=g.get("BaseDrop", CLS, other)))
+    lx, ly, lz = vector(g, g.op("InverseTransformLocation", T=carrier, Location=base))
+    nx, ny, nz = vector(g, g.get("SupportMin"))
+    xx, xy, xz = vector(g, g.get("SupportMax"))
+    g.branch(both(g, inside(g, lx, nx, xx), inside(g, ly, ny, xy), inside(g, lz, nz, xz)))
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("Members"), NewItem=other)
+
+    g, _ = pp.function(bp, "BeginPiece")
+    carried = g.branch(g.op("NotEqual_IntInt", A=g.get("Anchor"), B=2))
+    held = g.fork(carried, 330)
+    held.run(ME + "Notice", Text=network.join(held, [held.get("PieceName"), " följer med möbeln den står på."]))
+    g.set("BaseRevision", g.get("PieceRevision"))
+    g.set("BaseRotation", g.pure("Actor:K2_GetActorRotation", target=g.get("FurnitureActor")))
+    g.set("Turn", 0.0)
+    g.set("Restoring", False)
+    g.run(ME + "GatherMembers")
+    g.set("Previewing", True)
+    wall = g.branch(g.op("EqualEqual_IntInt", A=g.get("Anchor"), B=1))
+    g.run(ME + "Notice", Text=network.join(g, ["Sikta på en vägg. E hänger upp ", g.get("PieceName"), "."]))
+    floor = g.fork(wall, 560)
+    floor.run(ME + "Notice", Text=network.join(floor, ["Sikta på en ny plats. E placerar ", floor.get("PieceName"), "."]))
+
+    g, _ = pp.function(bp, "PlacePiece")
+    fresh = g.branch(negate(g, g.get("Restoring")))
+    g.run(ME + "RefreshPreview")
+    merge = g.g.add_branch_node()
+    pp.feed(merge, "Condition", True)
+    g.step(merge)
+    pp.link(fresh, pp.inp(merge, "execute"))
+    invalid = g.branch(g.get("ValidSpot"))
+    blocked = g.fork(invalid, 860)
+    wall = blocked.op("EqualEqual_IntInt", A=blocked.get("Anchor"), B=1)
+    blocked.run(ME + "Notice", Text=blocked.op("SelectString", A="Sikta på en vägg.", B="Sikta på en ledig plats på golvet.",
+                                                bPickA=wall))
+    blocked.ret()
+    if not g.g.add_local_variable("Rows", pp.array(pp.STRING), ""):
+        raise RuntimeError("Could not add local Rows")
+    rows = pp.out(g.at(g.g.add_get_local_variable_node("Rows")), "Rows")
+    g.run("KismetArrayLibrary:Array_Clear", TargetArray=rows)
+
+    def pose_fields(c, piece_id, revision, model):
+        location = vector(c, c.pure("Actor:K2_GetActorLocation", target=model))
+        rotation = c.op("Conv_RotatorToQuaternion", InRot=c.pure("Actor:K2_GetActorRotation", target=model))
+        quat = c.call("KismetMathLibrary:BreakQuat")
+        pp.feed(quat, "InQuat", rotation)
+        numbers = location + [pp.out(quat, axis) for axis in "XYZW"]
+        fields = [piece_id, c.pure(S + "Conv_Int64ToString", InInt=revision)]
+        fields += [c.pure(S + "Conv_DoubleToString", InDouble=number) for number in numbers]
+        c.run("KismetArrayLibrary:Array_Add", TargetArray=rows, NewItem=network.join(c, fields, "\t"))
+
+    pose_fields(g, g.get("FurnitureId"), g.get("BaseRevision"), g.get("PreviewRoot"))
+    member, _, done = g.loop(g.get("Members"))
+    pose_fields(g, g.get("FurnitureId", CLS, member), g.get("PieceRevision", CLS, member),
+                g.get("PreviewRoot", CLS, member))
+    send = g.fork(done, 1300)
+    # One operation for the whole group: the launcher sends every row as one `moves` write (src/rearrange.js confirm).
+    send.run(ME + "SendEdit", Verb="move", Argument=send.pure(S + "JoinStringArray", SourceArray=rows, Separator="\t"))
+
+    # src/rearrange.js restoreOriginal: the selected piece returns to its exported pose, carrying its group.
+    g, _ = pp.function(bp, "RestorePiece")
+    g.branch(g.get("Previewing"))
+    g.branch(network.empty(g, g.get("EditToken")))
+    g.set("Restoring", True)
+    g.run("Actor:K2_SetActorLocationAndRotation", g.get("PreviewRoot"), NewLocation=g.get("HomeLocation"),
+          NewRotation=g.get("HomeRotation"), bSweep=False, bTeleport=True)
+    g.run(ME + "PlaceMembers")
+    g.set("ValidSpot", True)
+    g.run(ME + "ShowGroup", Show=True)
+    g.run(ME + "PlacePiece")
+
+    g, _ = pp.function(bp, "UseFurniture", outputs=[("Used", pp.BOOL)])
     inactive = g.branch(g.get("Editing"))
     g.fork(inactive, 420).ret(Used=False)
     free = g.branch(negate(g, g.pure(ME + "Busy", result="Busy")))
     occupied = g.fork(free, 530)
     occupied.run(ME + "Notice", Text="Lägg ifrån dig det du håller och res dig först.")
     occupied.ret(Used=False)
-    waiting = g.branch(network.empty(g, g.get("EditToken")))
-    g.fork(waiting, 620).ret(Used=True)
-    floor = g.branch(g.op("Not_PreBool", A=network.empty(g, g.get("FabricPreview"))))
-    g.run(ME + "ConfirmFabric")
+    receivers = g.get("Receivers")
+    textile, _, fabric_done = g.loop(receivers)
+    g.branch(g.op("Not_PreBool", A=network.empty(g, g.get("FabricPreview", CLS, textile))))
+    g.run(ME + "ConfirmFabric", target=textile)
     g.ret(Used=True)
-    g = g.fork(floor, 730)
-    selecting = g.branch(g.get("Previewing"))
-    g.run(ME + "RefreshPreview")
-    invalid = g.branch(g.get("ValidSpot"))
-    blocked = g.fork(invalid, 860)
-    blocked.run(ME + "Notice", Text="Sikta på en ledig plats på golvet.")
-    blocked.ret(Used=True)
-    model = g.get("PreviewRoot")
-    location = vector(g, g.pure("Actor:K2_GetActorLocation", target=model))
-    rotation = g.op("Conv_RotatorToQuaternion", InRot=g.pure("Actor:K2_GetActorRotation", target=model))
-    quat = g.call("KismetMathLibrary:BreakQuat")
-    pp.feed(quat, "InQuat", rotation)
-    numbers = location + [pp.out(quat, axis) for axis in "XYZW"]
-    fields = [g.get("FurnitureId"), g.pure(S + "Conv_Int64ToString", InInt=g.get("BaseRevision"))]
-    fields += [g.pure(S + "Conv_DoubleToString", InDouble=number) for number in numbers]
-    g.run(ME + "SendEdit", Verb="move", Argument=network.join(g, fields, "\t"))
+    g = g.fork(fabric_done, 730)
+    piece, _, moves_done = g.loop(receivers)
+    g.branch(g.get("Previewing", CLS, piece))
+    g.run(ME + "PlacePiece", target=piece)
     g.ret(Used=True)
-
-    begin = g.fork(selecting, 1220)
-    ray = begin.run(ME + "Aim", IgnoreFurniture=False)
-    target = begin.pure("KismetArrayLibrary:Array_Contains", TargetArray=begin.get("FurnitureParts"),
-                        ItemToFind=pp.out(ray, "HitActor"))
-    missed = begin.branch(both(begin, pp.out(ray, "Hit"), target))
-    show = begin.fork(missed, 1450)
-    show.run(ME + "Notice", Text="Sikta på växten för att välja den.")
+    g = g.fork(moves_done, 1000)
+    ray = g.run(ME + "Aim", IgnoreFurniture=False)
+    aimed = g.branch(pp.out(ray, "Hit"))
+    g.fork(aimed, 1150).run(ME + "Notice", Text="Sikta på en möbel, tavla eller spegel och välj den.")
+    piece, _, missed = g.loop(receivers)
+    g.branch(g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("FurnitureParts", CLS, piece),
+                    ItemToFind=pp.out(ray, "HitActor")))
+    g.run(ME + "BeginPiece", target=piece)
+    g.ret(Used=True)
+    show = g.fork(missed, 1450)
+    show.run(ME + "Notice", Text="Sikta på en möbel, tavla eller spegel och välj den.")
     show.ret(Used=True)
-    begin.set("BaseRevision", begin.get("PieceRevision"))
-    begin.set("BaseRotation", begin.pure("Actor:K2_GetActorRotation", target=begin.get("FurnitureActor")))
-    begin.set("Turn", 0.0)
-    begin.set("Previewing", True)
-    begin.run(ME + "Notice", Text="Sikta på en ny plats. E placerar växten.")
-    begin.ret(Used=True)
+
+    # The controller reaches whichever receiver GetActorOfClass returns (build_pilot_doors.py furniture_input).
+    g, _ = pp.function(bp, "TryFurniture", outputs=[("Used", pp.BOOL)])
+    here = g.branch(g.get("IsHub"))
+    g.ret(Used=g.pure(ME + "UseFurniture", result="Used"))
+    away = g.fork(here, 200)
+    away.ret(Used=away.pure(ME + "UseFurniture", target=away.get("Hub"), result="Used"))

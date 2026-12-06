@@ -176,6 +176,71 @@ public sealed class FurnitureLayoutTests
     }
 
     [Fact]
+    public void GroupMovesAreOneOperationWithDistinctValidRows()
+    {
+        string[] Row(string id, string revision = "4") => [id, revision, "425", "820", "45", "0", "0", "0", "1"];
+        var group = FurnitureMove.ManyFromUnreal([.. Row("f-byas-0-4.25-8.01-0-0"), .. Row("f-tv-0-4.25-8-0-0", "7")]);
+        Assert.NotNull(group);
+        Assert.Equal(new[] { "f-byas-0-4.25-8.01-0-0", "f-tv-0-4.25-8-0-0" }, group!.Select(move => move.Id));
+        Assert.Equal(new long[] { 4, 7 }, group.Select(move => move.Base));
+        Assert.Equal(new[] { 4.25, 0.45, 8.2 }, group[1].Pos);
+        Assert.Single(FurnitureMove.ManyFromUnreal(Row("f-painting-0-5.5-11.35-0-0"))!);
+        Assert.Null(FurnitureMove.ManyFromUnreal([.. Row("f-tv-0-4.25-8-0-0"), .. Row("f-tv-0-4.25-8-0-0")]));
+        Assert.Null(FurnitureMove.ManyFromUnreal([.. Row("f-tv-0-4.25-8-0-0"), "f-byas-0-4.25-8.01-0-0"]));
+        Assert.Null(FurnitureMove.ManyFromUnreal([.. Row("f-tv-0-4.25-8-0-0"), .. Row("not-a-piece")]));
+        Assert.Null(FurnitureMove.ManyFromUnreal([]));
+        var many = Enumerable.Range(0, FurnitureMove.MaxGroup + 1).SelectMany(i => Row("f-piece-" + i)).ToArray();
+        Assert.Null(FurnitureMove.ManyFromUnreal(many));
+    }
+
+    [Fact]
+    public async Task GroupEditSendsEveryRowInOneWrite()
+    {
+        var directory = Directory.CreateTempSubdirectory("lunden-layout-group-");
+        using var stop = new CancellationTokenSource();
+        var worker = new LayoutGroupResponse();
+        using var client = new HttpClient(worker);
+        var bridge = new FurnitureLayoutBridge(directory.FullName, stop.Token, client,
+            new Uri("http://127.0.0.1:8080/furniture"),
+            code => code == "synthetic-layout-code" ? new FurnitureCredential(1, "synthetic-digest") : null);
+        try
+        {
+            await bridge.OfferEdit("furniture-edit\t" + Guid.NewGuid().ToString("N") + "\tunlock\tsynthetic-layout-code");
+            string token = Guid.NewGuid().ToString("N");
+            await bridge.OfferEdit("furniture-edit\t" + token + "\tmove\tf-byas-0-4.25-8.01-0-0\t5\t400\t800\t0\t0\t0\t0\t1" +
+                                   "\tf-tv-0-4.25-8-0-0\t5\t400\t800\t45\t0\t0\t0\t1");
+            using var file = File.OpenRead(Path.Combine(directory.FullName, "furniture-edit.csv"));
+            Assert.Equal(token + "\tapplied", PresencePacket.Read(file));
+            Assert.Equal(1, worker.Writes);
+        }
+        finally
+        {
+            stop.Cancel();
+            await bridge.Close();
+            directory.Delete(true);
+        }
+    }
+
+    sealed class LayoutGroupResponse : HttpMessageHandler
+    {
+        internal int Writes { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            using var json = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
+            var moves = json.RootElement.GetProperty("moves").EnumerateArray().ToArray();
+            Assert.Equal(new[] { "f-byas-0-4.25-8.01-0-0", "f-tv-0-4.25-8-0-0" }, moves.Select(move => move.GetProperty("id").GetString()));
+            Assert.All(moves, move => Assert.Equal(5, move.GetProperty("base").GetInt64()));
+            Assert.Equal(0.45, moves[1].GetProperty("pos")[1].GetDouble());
+            Writes++;
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"revision":6,"pieces":{"f-byas-0-4.25-8.01-0-0":{"revision":6,"pos":[4,0,8],"quat":[0,0,0,1]},"f-tv-0-4.25-8-0-0":{"revision":6,"pos":[4,0.45,8],"quat":[0,0,0,1]}}}""")
+            };
+        }
+    }
+
+    [Fact]
     public async Task MaterialEditUsesTheSurfaceRevisionAndLeavesTheFurniturePoseIntact()
     {
         var directory = Directory.CreateTempSubdirectory("lunden-layout-material-");
