@@ -3209,6 +3209,12 @@ What is exported:
   at its home pose on the coffee table, turned 18°. Only the object: pointing it at a TV belongs to the TV group
   (#2354). Its LED is exported unlit (the web lights it only on a press). `test_furnishing` point 6 fails when the
   export loses the bowl, the ball or the remote, and checks the remote's black body material.
+- **Book (#2595).** Likewise `new Book(scene, camera, stubPanel, () => {})` from `src/book.js` (#140): one `furniture`
+  node `furn_book_l0_x157_z817` (`source` `src/config.js#BOOK`, name `boken`, pages, boards, cover and spine as
+  parts) at its home pose on the RANDERS tray table by the armchair, turned 28°, with its canvas cover as a texture.
+  A stub stands in for `#book-panel`: reading the book is not exported. The book is built and written on its own
+  seeded `Math.random` (as the watering can and the flashlight), so the other zones' GLBs keep their bytes.
+  `test_furnishing` point 6 checks that it is exported with its blue cloth (`std_2f4f6b_r70_m0`).
 - **Nodes** carry `extras` (`shared/schema/node-extras.schema.json`): stable `id` (= node name; kind + level +
   position in cm), `kind` (`wall | structure | door | window | furniture | interactive | light | collision | fixture |
   part`), `zone`, `level`, `source` (a pointer such as `data/plan.json#/floors/0/doors/0` or

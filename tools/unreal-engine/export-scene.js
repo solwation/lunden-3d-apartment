@@ -608,6 +608,18 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     loose.carryables.push(remote);
     loose.holdables.push(remote);
     loose.of.set(remote.model, { type: 'remote', name: remote.name, webId: null, source: 'src/config.js#REMOTE' });
+    // #2595: the book on the RANDERS tray table by the armchair (src/book.js, #140), the same way: main.js builds it next
+    // to the world, so it was missing. A stub panel stands in for #book-panel; reading it is not exported. Built (and
+    // written below) on its own seeded random, so its three.js UUIDs leave the scene's sequence (the tap splash) as it was.
+    const { Book } = await import('../../src/book.js');
+    const stub = { addEventListener() {} }, sceneRandom = Math.random;
+    let book;
+    Math.random = wateringRandom(2595);
+    try { book = new Book(loose.root, camera, { querySelector: () => stub }, () => {}); } finally { Math.random = sceneRandom; }
+    loose.ownRandom = new Map([[book.model, 2596]]);
+    loose.carryables.push(book);
+    loose.holdables.push(book);
+    loose.of.set(book.model, { type: 'book', name: book.name, webId: null, source: 'src/config.js#BOOK' });
     for (const fruit of bowl.fruit) {
       loose.holdables.push(fruit);
       loose.of.set(fruit.model, { id: `furn_fruit_${fruit.slot}`, type: fruit.kind, name: fruit.name,
@@ -1141,10 +1153,10 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
         node = meshNode(a.object, furnish, material);
         node && (Array.isArray(node.material) ? node.material : [node.material]).forEach((m) => keys.add(m.name));
       }
-      else if (a.id === WATERING_CAN_ID || a.id === FLASHLIGHT_ID) {
-        // New loose props cannot perturb the existing seeded geometry (e.g. the tap splash).
+      else if (a.id === WATERING_CAN_ID || a.id === FLASHLIGHT_ID || loose.ownRandom?.has(a.object)) {
+        // New loose props cannot perturb the existing seeded geometry (e.g. the tap splash; #2595: the book).
         const sceneRandom = Math.random;
-        Math.random = wateringRandom(a.id === WATERING_CAN_ID ? 2343 : 2357);
+        Math.random = wateringRandom(loose.ownRandom?.get(a.object) ?? (a.id === WATERING_CAN_ID ? 2343 : 2357));
         try { node = subtree(a.object, a.id, counter, keys, furnish); }
         finally { Math.random = sceneRandom; }
       } else node = subtree(a.object, a.id, counter, keys, furnish);

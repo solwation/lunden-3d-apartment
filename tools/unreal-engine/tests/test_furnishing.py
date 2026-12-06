@@ -17,9 +17,9 @@
 5. Patio beers (#2406): the slat table's two pints (`furnishing.patioBeers`, src/patio.js) stand where the web stands
    them: each glass, bottom, beer and foam mesh actor's bounds centre within 1 cm of the web's mesh centre, and every one
    carries the export's date and clock-hour window as season tags (seasonFrom/To, seasonHourFrom/To) for BPC_LundenSeasons.
-6. Furnishings main.js builds next to the world (#2310, #2429): the export holds the fruit bowl, the basketball and the
-   TV remote (by their `source`), so they cannot silently drop out of the export (point 1 only checks what is exported);
-   the remote's body carries its export material key (the web's black plastic) in every level that holds it.
+6. Furnishings main.js builds next to the world (#2310, #2429): the export holds the fruit bowl, the basketball, the
+   TV remote and the book (#2595) (by their `source`), so they cannot silently drop out of the export (point 1 only checks what is exported);
+   the remote's body (the web's black plastic) and the book's cloth carry their export material keys in every level that holds them.
 7. The snowman (#2445, `furnishing.snowman`, src/patio.js): exported (by its `source`, as point 6), its actor within 1 cm
    of the web's PATIO.snowman spot in every level that holds it, and carrying the export's date window as season tags.
 
@@ -140,6 +140,7 @@ def handmade_errors(mesh_actors, level):
 
 # 6. (#2310, #2429) source → a material key that must be on the node's meshes (None: placement only)
 LOOSE = {"src/config.js#FRUIT": None, "src/config.js#BASKET.ball": None, "src/config.js#REMOTE": "std_17181b_r55_m10",
+         "src/config.js#BOOK": "std_2f4f6b_r70_m0",  # #2595
          "src/config.js#PATIO.snowman": None}  # #2445
 loose_seen = {}
 
