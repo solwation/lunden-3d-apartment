@@ -1,0 +1,177 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "cats": 11,
+  "scenes": {
+    "greta-wash": {
+      "cat": "Greta",
+      "season": "summer",
+      "second": 46886,
+      "clip": "Wash",
+      "missCm": 0.0,
+      "atCm": [
+        -2500.0,
+        6100.0,
+        -300.0
+      ],
+      "shot": {
+        "size": [
+          1014,
+          550
+        ],
+        "eyeCm": [
+          -2200.0,
+          6350.0,
+          -139.0
+        ],
+        "yaw": -140.19442890773482,
+        "pitch": -20.499145434463436,
+        "horizontalFov": 106.51303844452285,
+        "catCm": [
+          -2500.0,
+          6100.0,
+          -300.0
+        ]
+      },
+      "boneMotionCm": 3.71
+    },
+    "pelle-walk": {
+      "cat": "Pelle",
+      "season": "summer",
+      "second": 50460,
+      "clip": "Walk",
+      "missCm": 0.0,
+      "atCm": [
+        -4684.91,
+        17947.93,
+        -310.45
+      ],
+      "shot": {
+        "size": [
+          1014,
+          550
+        ],
+        "eyeCm": [
+          -4384.91,
+          18247.93,
+          -143.17
+        ],
+        "yaw": -135.0,
+        "pitch": -19.744153505921556,
+        "horizontalFov": 106.51303844452285,
+        "catCm": [
+          -4684.91,
+          17947.93,
+          -310.45
+        ]
+      },
+      "boneMotionCm": 6.29
+    },
+    "greta-creep": {
+      "cat": "Greta",
+      "season": "summer",
+      "second": 36734,
+      "clip": "Creep",
+      "missCm": 0.0,
+      "atCm": [
+        -499.55,
+        6220.52,
+        -300.0
+      ],
+      "sequence": [
+        "Creep",
+        "Pounce",
+        "Look"
+      ],
+      "shot": {
+        "size": [
+          1014,
+          550
+        ],
+        "eyeCm": [
+          -199.55,
+          5970.52,
+          -139.0
+        ],
+        "yaw": 140.19442890773476,
+        "pitch": -20.49914543446345,
+        "horizontalFov": 106.51303844452285,
+        "catCm": [
+          -499.55,
+          6220.52,
+          -300.0
+        ]
+      },
+      "boneMotionCm": 7.541
+    },
+    "greta-pounce": {
+      "cat": "Greta",
+      "season": "summer",
+      "second": 36741.6,
+      "clip": "Pounce",
+      "missCm": 0.0,
+      "atCm": [
+        -404.19,
+        6334.94,
+        -300.0
+      ],
+      "shot": {
+        "size": [
+          1014,
+          550
+        ],
+        "eyeCm": [
+          -104.19,
+          6084.94,
+          -139.0
+        ],
+        "yaw": 140.19442890773476,
+        "pitch": -20.49914543446345,
+        "horizontalFov": 106.51303844452285,
+        "catCm": [
+          -404.19,
+          6334.94,
+          -300.0
+        ]
+      },
+      "boneMotionCm": 24.402
+    },
+    "tiger-chase": {
+      "cat": "Tiger",
+      "season": "summer",
+      "second": 40030,
+      "clip": "Chase",
+      "missCm": 0.0,
+      "atCm": [
+        -7487.84,
+        21376.62,
+        -302.35
+      ],
+      "shot": {
+        "size": [
+          1014,
+          550
+        ],
+        "eyeCm": [
+          -7137.84,
+          21576.62,
+          -140.21
+        ],
+        "yaw": -150.25511870305778,
+        "pitch": -20.052506276489947,
+        "horizontalFov": 106.51303844452285,
+        "catCm": [
+          -7487.84,
+          21376.62,
+          -302.35
+        ]
+      },
+      "boneMotionCm": 14.319
+    }
+  },
+  "weather": {
+    "rainLimit": 0.12,
+    "snowHidden": true,
+    "snowSource": "MPC_LundenVegetation SnowLies set by the test",
+    "springKeys": 5015
+  }
+}

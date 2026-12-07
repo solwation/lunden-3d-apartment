@@ -1,0 +1,11 @@
+{
+  "note": "#2654: matched web/Unreal encounters with the outdoor cats' baked days (second = s into the baked day, offset = camera feet from the cat, m east/south).",
+  "scenes": [
+    { "file": "greta-wash", "label": "Greta washes on the lawn between Hus A and Hus B", "cat": "Greta", "season": "summer", "second": 46886, "offset": [3.0, 2.5] },
+    { "file": "pelle-walk", "label": "Pelle walks his loop on the south river bank", "cat": "Pelle", "season": "summer", "second": 50460, "offset": [3.0, 3.0] },
+    { "file": "greta-creep", "label": "Greta stalks: the creep", "cat": "Greta", "season": "summer", "second": 36734, "offset": [3.0, -2.5],
+      "watch": 18, "sequence": ["Creep", "Pounce", "Look"] },
+    { "file": "greta-pounce", "label": "Greta stalks: the pounce", "cat": "Greta", "season": "summer", "second": 36741.6, "offset": [3.0, -2.5] },
+    { "file": "tiger-chase", "label": "Tiger chases a butterfly by the paddock", "cat": "Tiger", "season": "summer", "second": 40030, "offset": [3.5, 2.0] }
+  ]
+}

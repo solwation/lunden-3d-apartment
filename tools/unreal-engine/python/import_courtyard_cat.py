@@ -1,4 +1,4 @@
-"""Interchange art adapter for the Kanel skeletal export zone (#2344)."""
+"""Interchange art adapter for the Kanel skeletal export zone (#2344) and the other outdoor cats' zones (#2654, coat CAT_COAT)."""
 
 import hashlib
 import json
@@ -8,6 +8,7 @@ import unreal as u
 ZONE = "gard-kanel"
 ASSETS = u.EditorAssetLibrary
 COAT = "M_KanelCoat"
+CAT_COAT = "M_OutdoorCatCoat"  # (#2654: the other cats' zones)
 
 
 def one(asset_paths, cls, label, name=None):
@@ -17,10 +18,10 @@ def one(asset_paths, cls, label, name=None):
     return matches[0]
 
 
-def coat_materials(rig, folder, overrides):
+def coat_materials(rig, folder, overrides, coat=COAT):
     # Interchange's untextured glTF master ignores COLOR_0; reuse the Lunden coat-colour
     # multiply, with skeletal usage on a generated copy for this rig only.
-    path = folder + "/M_KanelCoat"
+    path = folder + "/" + coat
     existing = ASSETS.does_asset_exist(path)
     master = ASSETS.load_asset(path) if existing else ASSETS.duplicate_asset(
         "/Game/Lunden/Materials/M_LundenGltfVertexColor", path)
@@ -59,7 +60,7 @@ def model_assets(folder, spec):
     return rig, clips, assets
 
 
-def import_assets(glb_path, folder, spec, overrides):
+def import_assets(glb_path, folder, spec, overrides, coat=COAT):
     task = u.AssetImportTask()
     task.filename = glb_path
     task.destination_path = folder
@@ -67,10 +68,10 @@ def import_assets(glb_path, folder, spec, overrides):
     task.save = True
     u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     rig, _, _ = model_assets(folder, spec)
-    coat_materials(rig, folder, overrides)
+    coat_materials(rig, folder, overrides, coat)
 
 
-def fingerprint(folder, spec):
+def fingerprint(folder, spec, coat=COAT):
     rig, clips, assets = model_assets(folder, spec)
     slots = [slot.get_editor_property("material_interface") for slot in rig.get_editor_property("materials")]
     material_paths = []
@@ -78,7 +79,7 @@ def fingerprint(folder, spec):
         if not isinstance(material, u.MaterialInstanceConstant):
             raise RuntimeError("Kanel requires generated glTF material instances")
         master = material.get_base_material()
-        if not master or master.get_path_name() != f"{folder}/{COAT}.{COAT}":
+        if not master or master.get_path_name() != f"{folder}/{coat}.{coat}":
             raise RuntimeError("Kanel's mesh has a slot without the generated coat master")
         material_paths.append(material.get_path_name())
     if not material_paths:

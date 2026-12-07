@@ -13,9 +13,9 @@ export const COURTYARD_CAT_ZONE = 'gard-kanel';
 const RATE = 30;
 const KEYS = [['position', THREE.VectorKeyframeTrack], ['quaternion', THREE.QuaternionKeyframeTrack], ['scale', THREE.VectorKeyframeTrack]];
 
-function tag(object, id, kind) {
+function tag(object, id, kind, zone = COURTYARD_CAT_ZONE) {
   object.name = id;
-  object.userData = { id, kind, zone: COURTYARD_CAT_ZONE };
+  object.userData = { id, kind, zone };
   return object;
 }
 
@@ -70,28 +70,42 @@ function bindGeometry(mesh, firstBone, tail) {
   return geometry.applyMatrix4(mesh.matrixWorld);
 }
 
-function preview(puppet, walk) {
-  // Sample the live outdoor renderer looking about at an ordinary stop, or in a steady walk.
-  const scene = { now: () => OUTDOOR_CATS.epoch, camera: { position: new THREE.Vector3() }, still: 1 };
-  const cat = { puppet, t: 0, st: walk ? 'route' : 'look', h: 0, restLeft: 70, restDone: 0 };
-  puppet.initLife(seedOf('Kanel'));
-  puppet.stand = puppet.wantStand = Number(walk);
+// Kanel's two clips (#2344): looking about at an ordinary stop, and a steady walk on its loop.
+const KANEL_CLIPS = [
+  { name: 'Walk', walk: true, activity: 'walk', st: 'route', speed: OUTDOOR_CATS.speed },
+  { name: 'Rest', walk: false, activity: 'look', st: 'look' },
+];
+
+function preview(puppet, spec, seed = 'Kanel') {
+  // Sample the live outdoor renderer (outdoorcats.js animate) in one activity. `spec.clock`: the shared clock runs with
+  // the clip (grooming); `spec.hop(t)`: the brain's hop for a leap or chase (outdoorcatbrain.js poseAt).
+  const { walk, activity, st = 'route', speed = 0, clock = false, hop = null, up = false } = spec;
+  const cat = { puppet, t: 0, st, h: 0, restLeft: 70, restDone: 0 };
+  const scene = { now: () => OUTDOOR_CATS.epoch + (clock ? cat.t : 0), camera: { position: new THREE.Vector3() }, still: 1 };
+  puppet.initLife(seedOf(seed));
+  puppet.stand = puppet.wantStand = Number(walk || up);
   puppet.gaitAmp = Number(walk);
   puppet.gaitPhase = 0;
   return dt => {
-    OutdoorCats.prototype.animate.call(scene, cat, dt, walk, dt * OUTDOOR_CATS.speed, walk ? 'walk' : 'look');
+    if (hop) cat.hop = hop(cat.t + dt);
+    OutdoorCats.prototype.animate.call(scene, cat, dt, walk, dt * speed, activity);
     puppet.object.updateMatrixWorld(true);
   };
 }
 
-function clip(puppet, bones, matrices, walk) {
-  const duration = walk ? 3 * CAT_WALK.stride * puppet.shape.size / OUTDOOR_CATS.speed : 2 * Math.PI / 2.3;
+/** A clip's length: three strides for a gait, its own cycle otherwise. */
+export function clipSeconds(spec, size) {
+  return spec.walk ? 3 * CAT_WALK.stride * size / spec.speed : spec.seconds ?? 2 * Math.PI / 2.3;
+}
+
+function clip(puppet, bones, matrices, spec, label = 'Kanel', seed = 'Kanel') {
+  const duration = clipSeconds(spec, puppet.shape.size);
   const steps = Math.ceil(duration * RATE);
   const times = Array.from({ length: steps + 1 }, (_, frame) => duration * frame / steps);
   const data = bones.map(() => [[], [], []]);
   const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
   const previous = bones.map(() => new THREE.Quaternion());
-  const animate = preview(puppet, walk);
+  const animate = preview(puppet, spec, seed);
   for (let frame = 0; frame < steps; frame++) {
     animate(frame ? duration / steps : 0);
     matrices().forEach((value, i) => {
@@ -107,30 +121,31 @@ function clip(puppet, bones, matrices, walk) {
     values.push(...values.slice(0, dataSize));
     return new Track(`${bone.name}.${name}`, times, values);
   }));
-  return new THREE.AnimationClip(walk ? 'Kanel_Walk' : 'Kanel_Rest', duration, tracks);
+  return new THREE.AnimationClip(`${label}_${spec.name}`, duration, tracks);
 }
 
-export function exportCourtyardCat(formatVersion, nameMaterial) {
-  const catalogue = OUTDOOR_CATS.cats.find(cat => cat.name === 'Kanel');
+/** One outdoor cat of OUTDOOR_CATS.cats as a skinned mesh with `clips` sampled from the production puppet (#2344, #2654).
+ *  `zone`: its export zone; `prefix`: its node names; `label`: the clip prefix (ASCII). */
+export function catRig(catalogue, { zone, prefix, label, clips, formatVersion, nameMaterial }) {
   const breed = BREEDS.find(item => item.name === catalogue.breed);
   const coat = breed.coats.find(item => item.name === catalogue.coat);
   // The installed neutral GLB and this stock production fallback share the same validated primitive buffers.
   const puppet = createCatPuppet(breed, coat, false, { loadModel: false });
   puppet.parts.hand.removeFromParent();
-  preview(puppet, false)(0);
+  preview(puppet, clips.find(c => !c.walk) ?? clips[0], catalogue.name)(0);
   const parts = [];
   puppet.object.traverseVisible(mesh => { if (mesh.isMesh) parts.push(mesh); });
   const tail = puppet.parts.tail;
   const matrices = () => parts.flatMap(part => part === tail ? tailPoses(part) : [part.matrixWorld]);
-  const root = tag(new THREE.Group(), COURTYARD_CAT_ZONE, 'zone');
+  const root = tag(new THREE.Group(), zone, 'zone', zone);
   root.userData.formatVersion = formatVersion;
-  const baseBone = tag(new THREE.Bone(), 'kanel-root', 'part');
+  const baseBone = tag(new THREE.Bone(), `${prefix}-root`, 'part', zone);
   const references = matrices();
   const boneNames = parts.flatMap(part => part === tail
     ? Array(tailShape(part).tubularSegments + 1).fill(null)
-    : [part.name === 'cat-nose' ? 'kanel-nose' : part === puppet.parts.body ? 'kanel-body' : null]);
+    : [part.name === 'cat-nose' ? `${prefix}-nose` : part === puppet.parts.body ? `${prefix}-body` : null]);
   const bones = references.map((matrix, index) => {
-    const bone = tag(new THREE.Bone(), boneNames[index] ?? `kanel-bone-${index + 1}`, 'part');
+    const bone = tag(new THREE.Bone(), boneNames[index] ?? `${prefix}-bone-${index + 1}`, 'part', zone);
     matrix.decompose(bone.position, bone.quaternion, bone.scale);
     baseBone.add(bone);
     return bone;
@@ -144,7 +159,7 @@ export function exportCourtyardCat(formatVersion, nameMaterial) {
       // Coat markings are the actual vertex colours on the body and head.
       material.vertexColors = true;
       const index = materials.length;
-      materials.push(nameMaterial(material, `kanel-material-${index + 1}`));
+      materials.push(nameMaterial(material, `${prefix}-material-${index + 1}`));
       materialSlots.set(part.material, index);
     }
     groups.push(materialSlots.get(part.material));
@@ -153,23 +168,30 @@ export function exportCourtyardCat(formatVersion, nameMaterial) {
     return geometry;
   });
   const geometry = mergeGeometries(meshes, true);
-  if (!geometry) throw Error('Could not combine the production Kanel geometry for skinning');
+  if (!geometry) throw Error(`Could not combine the production ${catalogue.name} geometry for skinning`);
   geometry.groups.forEach((group, i) => { group.materialIndex = groups[i]; });
-  const mesh = tag(new THREE.SkinnedMesh(geometry, materials), 'kanel-skinned', 'interactive');
-  mesh.userData.source = 'src/config.js OUTDOOR_CATS.cats (Kanel); src/cat.js createCatPuppet';
+  const mesh = tag(new THREE.SkinnedMesh(geometry, materials), `${prefix}-skinned`, 'interactive', zone);
+  mesh.userData.source = `src/config.js OUTDOOR_CATS.cats (${catalogue.name}); src/cat.js createCatPuppet`;
   mesh.userData.name = catalogue.name;
   mesh.add(baseBone);
   root.add(mesh);
   root.updateMatrixWorld(true);
   mesh.bind(new THREE.Skeleton([baseBone, ...bones]));
-  const animations = [clip(puppet, bones, matrices, true), clip(puppet, bones, matrices, false)];
+  const animations = clips.map(spec => clip(puppet, bones, matrices, spec, label, catalogue.name));
+  return { root, animations, triangles: geometry.index.count / 3, size: puppet.shape.size, source: mesh.userData.source };
+}
+
+export function exportCourtyardCat(formatVersion, nameMaterial) {
+  const catalogue = OUTDOOR_CATS.cats.find(cat => cat.name === 'Kanel');
+  const { root, animations, triangles, source } = catRig(catalogue, { zone: COURTYARD_CAT_ZONE, prefix: 'kanel', label: 'Kanel',
+    clips: KANEL_CLIPS, formatVersion, nameMaterial });
   const route = catalogue.route.map(([x, z], i) => {
     const world = [x, Math.max(groundY(x, z), renderedTerrainY(x, z)), z];
     return { world, unreal: webToUnrealRounded(world), restSeconds: catalogue.rest[i] };
   });
-  return { root, animations, triangles: geometry.index.count / 3, rows: {
+  return { root, animations, triangles, rows: {
     version: 1, model: COURTYARD_CAT_ZONE, name: catalogue.name, breed: catalogue.breed, coat: catalogue.coat,
     area: catalogue.zone, speedCm: OUTDOOR_CATS.speed * 100, dryWeatherMax: OUTDOOR_CATS.rain, route,
-    clips: animations.map(animation => ({ name: animation.name, seconds: animation.duration })), source: mesh.userData.source,
+    clips: animations.map(animation => ({ name: animation.name, seconds: animation.duration })), source,
   } };
 }

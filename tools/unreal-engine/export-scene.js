@@ -1502,6 +1502,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     await writeInteractionZone({ root, zone: COURTYARD_CAT_ZONE, triangles, animations, what: 'Kanel, animated courtyard cat' });
     measurements.interaction.courtyardCat = rows;
     measurements.interaction.bestiary = exportBestiary(rows);
+    // #2654: the other outdoor cats, on main.js's ground, walkable and free tests (src/main.js new OutdoorCats)
+    const { exportOutdoorCats } = await import('./export-outdoor-cats.js');
+    const outdoorCats = exportOutdoorCats(FORMAT_VERSION, nameInteractionMaterial, await outdoorCatSite(world));
+    for (const { root: catRoot, zone, triangles: catTriangles, animations: catClips, what } of outdoorCats.models) {
+      await writeInteractionZone({ root: catRoot, zone, triangles: catTriangles, animations: catClips, what });
+    }
+    measurements.interaction.outdoorCats = outdoorCats.rows;
   }
   if (wanted.includes('paddock')) {
     const { exportPaddock } = await import('./export-paddock.js');
@@ -1550,6 +1557,23 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
 /** GLTFExporter encodes images asynchronously (canvas.toBlob, FileReader) and appends each one's bytes when it is done,
  *  so their order in the binary chunk varies between runs. This puts the image buffer views back in image order (they
  *  are the last views, after all geometry), so two exports of one commit stay byte-identical (#2289). */
+/** #2654: what main.js gives OutdoorCats: the cats' ground (cathabitat.js createCatGround), walkable (not water, road or
+ *  vehicle lanes) and free (no mapped building, and the visitor's walls on the street level, as for a visitor outdoors). */
+async function outdoorCatSite(world) {
+  const { createCatGround, catHabitatFree } = await import('../../src/cathabitat.js');
+  const { skirtTop } = await import('../../src/edgebackdrop.js');
+  const { parkGround } = await import('../../src/surroundings.js');
+  const { onRoad, onVehicle } = await import('../../src/roads.js');
+  const { Player } = await import('../../src/player.js');
+  const ground = createCatGround(parkGround, renderedTerrainY, skirtTop, C.OUTDOOR, C.EDGE_BACKDROP.level);
+  const player = new Player(world, new THREE.PerspectiveCamera());
+  player.pos.set(C.START.x, 0, C.START.z); // (START: outdoors on the street, so no core, garage or flat walls)
+  const margin = C.OUTDOOR_CATS.exploration.footRadius - C.PLAYER.radius;
+  return { ground, feet: treeFeet, crowns: aoTrees,
+    walkable: (x, z) => ground(x, z) > waterYAt(x, z) + 0.3 && !onRoad(x, z, 0.8) && !onVehicle(x, z, C.OUTDOOR_CATS.exploration.roadMargin),
+    free: (x, z) => catHabitatFree(x, z) && player.isFree(x, z, 0, margin) };
+}
+
 function canonicalImages(buf) {
   const dv = new DataView(buf), jsonLen = dv.getUint32(12, true);
   const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jsonLen)));

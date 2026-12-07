@@ -1164,6 +1164,10 @@ def main(argv):
     unreal.log(f"LUNDEN_IMPORT export from {manifest['sourceCommit']} (dirty: {manifest['sourceDirty']}), engine {unreal.SystemLibrary.get_engine_version()}"
                f"{', check only' if check_only else ''}{', forced' if force else ''}")
     duck_models = {m["zone"]: m for m in measurements["site"].get("riverDucks", {}).get("models", [])}
+    # #2654: the other outdoor cats' model zones come with the courtyard, as Kanel's does
+    cat_models = {m["zone"]: m for m in measurements["interaction"].get("outdoorCats", {}).get("cats", [])}
+    if zones and "gard" in zones:
+        zones.update(cat_models)
     if zones and "omgivning" in zones:
         zones.update(duck_models)
     entries = [e for e in manifest["files"] if e["kind"] == "glb" and (not zones or e["zone"] in zones)]
@@ -1197,6 +1201,13 @@ def main(argv):
             import_skeletal_zone(zone, glb_path, entry, manifest, map_sha, hedge_sha, import_courtyard_cat.__file__,
                                  partial(import_courtyard_cat.import_assets, spec=cat, overrides=effective_overrides),
                                  partial(import_courtyard_cat.fingerprint, spec=cat), force, check_only)
+            continue
+        if zone in cat_models:
+            cat = cat_models[zone]
+            import_skeletal_zone(zone, glb_path, entry, manifest, map_sha, hedge_sha, import_courtyard_cat.__file__,
+                                 partial(import_courtyard_cat.import_assets, spec=cat, overrides=effective_overrides,
+                                         coat=import_courtyard_cat.CAT_COAT),
+                                 partial(import_courtyard_cat.fingerprint, spec=cat, coat=import_courtyard_cat.CAT_COAT), force, check_only)
             continue
         if zone in duck_models:
             import river_ducks

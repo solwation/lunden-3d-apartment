@@ -5332,6 +5332,32 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-
 Results, pictures and the courtyard frame-time measurement: [#2281 verification](../verification/2281/README.md); grass,
 trunk collision and the frame time after them: [#2308 verification](../verification/2308/README.md).
 
+### Outdoor cats (#2344, #2654)
+
+Kanel walks its courtyard loop with its own patrol (`export-courtyard-cat.js`, `build_courtyard_cat.py`, two clips). The
+other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
+
+- **Models:** one zone per cat, `utekatt-<name>` (ASCII: `snoboll`), with the production puppet (`src/cat.js`
+  createCatPuppet, the cat's breed and coat) skinned as Kanel's (`catRig` in `export-courtyard-cat.js`) and nine clips
+  sampled from `src/outdoorcats.js` animate: Walk, Creep, Chase, Climb, Look, Wash, Sleep, Sniff, Pounce. The
+  importer runs them through `import_courtyard_cat.py` with the coat master `M_OutdoorCatCoat` (vertex colours).
+- **Routines:** the web brain is a pure function of the wall clock, so the export samples `OutdoorCatBrain.schedulePose`
+  every 0.5 s for one whole day per season (a butterfly month, July, and a month without butterflies, April; local
+  midnight, so the hour is the time of day), on main.js's ground, walkable and free tests (`outdoorCatSite` in
+  `export-scene.js`, the visitor's walls as for a visitor on the street), and keeps only the keys straight interpolation
+  needs (2 cm, 2°, a clip change). The day holds the loops, rests and every outing: exploring, the stalk with its creep and
+  pounce, the butterfly chase, the tree climb, sleeping and washing (`measurements.interaction.outdoorCats`).
+- **Game:** `build_outdoor_cats.py` puts each cat and a `BP_LundenOutdoorCat` on `Level_kvarteret_interaction`. The
+  controller plays the summer day in May–September and the spring day otherwise, at the sky's `Hour` (a fixed 18-step
+  binary search, then interpolation and the key's clip), and hides the cat in rain above `OUTDOOR_CATS.rain` and while
+  `MPC_LundenVegetation` `SnowLies` is set (the web's `snowLies`). Cull distance is the web's `drawDist` (32 m).
+- **Test:** `tests/test_outdoor_cats.py` (PIE) with the scenes in `tests/outdoor-cats-scenes.json`; the matching web
+  pictures come from `tests/outdoor-cats-web.cjs`.
+- **Not ported (#2654):** every day in Unreal is the baked day (the web's days differ by date: lap direction, needs,
+  exploration day); the visitor's local layer (notice, seek, follow, flee, becoming the ordinary cat, fish, nuzzling,
+  chattering at birds, hunting real squirrels and birds); snow-day outings (`catOut`); the butterfly itself; the fade;
+  the far LOD; the directed strands and sheen of `src/catfur.js` (vertex colours only).
+
 ### Backdrop houses (#2323)
 
 **Zone `fond`** (listed last, so every earlier GLB and id stays byte-identical, verified against the export before it):

@@ -1,0 +1,233 @@
+"""Verify the other outdoor cats' baked days in the composed game world (#2654).
+
+For each scene in outdoor-cats-scenes.json (shared with the web capture, tools/unreal-engine/tests/outdoor-cats-web.cjs) the
+sky's hour and month are set, the cat must stand where its baked day has it with that key's clip and a live pose, and a
+picture is taken from the scene's offset. A hunting scene runs the clock and must show the creep, the pounce and the look
+after it in order. Rain above the limit and lying snow hide the cats; a spring month loads the spring day.
+"""
+
+import json
+from pathlib import Path
+import sys
+import time
+
+import unreal as u
+
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+TESTS = PROJECT.parents[1] / "tools/unreal-engine/tests"
+sys.path.insert(0, str(TESTS))
+import player_view  # noqa: E402
+import save_isolation  # noqa: E402
+import viewport_capture  # noqa: E402
+
+SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
+REAL_WEATHER = "/Game/Lunden/Generated/RealWeather/BP_LundenRealWeather.BP_LundenRealWeather_C"
+COLLECTION = "/Game/Lunden/Seasons/MPC_LundenVegetation"
+WORLD = "/Game/Lunden/Maps/L_Lunden"
+RESULTS = PROJECT / "Saved/OutdoorCats2654"
+RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
+editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
+levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
+u.AutomationScheduler.set_latent_command_timeout(600)
+
+
+def xyz(p):
+    return [round(p.x, 2), round(p.y, 2), round(p.z, 2)]
+
+
+def expected(day, second):
+    """The pose the controller must show at `second` (the same interpolation as BP_LundenOutdoorCat AdvanceDay)."""
+    times = day["times"]
+    key = max(i for i, t in enumerate(times) if t <= second)
+    after = min(key + 1, len(times) - 1)
+    span = max(times[after] - times[key], 0.001)
+    k = min(1.0, max(0.0, (second - times[key]) / span))
+    cm = [a + (b - a) * k for a, b in zip(day["cm"][key], day["cm"][after], strict=True)]
+    return key, cm, day["clip"][key]
+
+
+@u.AutomationScheduler.add_latent_command
+def outdoor_cats():
+    spec = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]["outdoorCats"]
+    scenes = json.loads((TESTS / "outdoor-cats-scenes.json").read_text(encoding="utf-8"))
+    cats = {cat["name"]: cat for cat in spec["cats"]}
+    clip_names = spec["clipNames"]
+    result = {"engine": u.SystemLibrary.get_engine_version(), "cats": len(cats), "scenes": {}}
+    start_world = u.EditorLoadingAndSavingUtils.load_map(WORLD)
+    if not start_world:
+        raise RuntimeError("The composed world is required")
+    authored_sky, = u.GameplayStatics.get_all_actors_of_class(start_world, u.load_class(None, SKY))
+    authored_sky.set_editor_properties({"UseClock": False, "Hour": 12.0, "Month": 7, "Day": 15, "TimeScale": 0.0,
+                                       "Rain": 0.0, "Snow": 0.0, "Wet": 0.0})
+    saved = save_isolation.isolate()
+    until = time.monotonic() + 420
+
+    def wait():
+        if time.monotonic() > until:
+            raise RuntimeError("Timed out in the outdoor cat game test")
+        yield
+
+    try:
+        levels.editor_request_begin_play()
+        while True:
+            game = editor.get_game_world()
+            pawn = u.GameplayStatics.get_player_character(game, 0) if game else None
+            if pawn and len([a for a in u.GameplayStatics.get_all_actors_of_class(game, u.SkeletalMeshActor)
+                             if any(str(t).startswith("outdoor-cat:") for t in a.tags)]) >= len(cats):
+                break
+            yield from wait()
+        sky, = u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, SKY))
+        control = pawn.get_controller()
+
+        def one(tag):
+            found = u.GameplayStatics.get_all_actors_with_tag(game, tag)
+            if len(found) != 1:
+                raise RuntimeError(f"Expected one actor tagged {tag}, found {len(found)}")
+            return found[0]
+
+        actors = {name: (one(f"outdoor-cat:{name}"), one(f"outdoor-cat-day:{name}")) for name in cats}
+        for name, (cat, day) in actors.items():
+            if not (cat.actor_has_tag(f"cat-breed:{cats[name]['breed']}") and cat.actor_has_tag(f"cat-coat:{cats[name]['coat']}")):
+                raise RuntimeError(f"{name} must keep its catalogue breed and coat")
+            figure = cat.skeletal_mesh_component
+            if not all(figure.get_material(i).get_base_material().get_name() == "M_OutdoorCatCoat" for i in range(figure.get_num_materials())):
+                raise RuntimeError(f"{name}'s mesh must draw the exported coat colours")
+            if len(day.get_editor_property("Clips")) != len(clip_names):
+                raise RuntimeError(f"{name} lacks some of its activity clips")
+
+        def game_time():
+            return u.GameplayStatics.get_time_seconds(game)
+
+        def frames(seconds):
+            end = game_time() + seconds
+            while game_time() < end:
+                yield from wait()
+
+        def set_clock(month, second, scale=0.0):
+            sky.set_editor_properties({"Month": month, "Hour": second / 3600.0, "TimeScale": scale, "Rain": 0.0})
+
+        def pose(cat):
+            figure = cat.skeletal_mesh_component
+            names = [str(n) for n in figure.get_all_socket_names()][:40]
+            here = cat.get_actor_location()
+            return [figure.get_socket_location(n) - here for n in names]
+
+        def photograph(name, cat, offset_m):
+            target = cat.get_actor_location()
+            feet = target + u.Vector(offset_m[0] * 100, offset_m[1] * 100, 0)
+            half = pawn.capsule_component.get_scaled_capsule_half_height()
+            pawn.set_actor_location(u.Vector(feet.x, feet.y, target.z + half + 30), False, True)
+            pawn.character_movement.stop_movement_immediately()
+            yield from frames(0.5)
+            camera = control.player_camera_manager
+            control.set_control_rotation(u.MathLibrary.find_look_at_rotation(camera.get_camera_location(), target + u.Vector(0, 0, 15)))
+            yield from frames(0.3)
+            if not RHI:
+                return None
+            RESULTS.mkdir(parents=True, exist_ok=True)
+            path = RESULTS / (name + ".png")
+            path.unlink(missing_ok=True)
+            expected_shot = viewport_capture.request(game, path, control)
+            while not path.is_file() or path.stat().st_size < 32:
+                yield from wait()
+            view = camera.get_camera_rotation()
+            size = viewport_capture.verify(path, expected_shot)
+            return {"size": size, "eyeCm": xyz(camera.get_camera_location()), "yaw": view.yaw, "pitch": view.pitch,
+                    "horizontalFov": player_view.horizontal_fov(camera, *size[:2]), "catCm": xyz(cat.get_actor_location())}
+
+        for scene in scenes["scenes"]:
+            name, season = scene["cat"], scene["season"]
+            cat, day = actors[name]
+            baked = cats[name]["days"][season]
+            month = 7 if season == "summer" else 4
+            set_clock(month, scene["second"])
+            yield from frames(1.3)  # (UpdateWeather loads the season's day once a second)
+            key, cm, clip = expected(baked, scene["second"])
+            got = cat.get_actor_location()
+            miss = max(abs(a - b) for a, b in zip(xyz(got), cm, strict=True))
+            active = day.get_editor_property("ActiveClip")
+            if miss > 5 or active != clip or cat.get_editor_property("hidden"):
+                raise RuntimeError(f"{scene['label']}: {name} at {xyz(got)} with clip {active}, baked {cm} with {clip} (key {key})")
+            row = {"cat": name, "season": season, "second": scene["second"], "clip": clip_names[clip], "missCm": round(miss, 2),
+                   "atCm": xyz(got)}
+            if scene.get("watch"):
+                set_clock(month, scene["second"], 1.0)
+                seen, end = [], game_time() + scene["watch"]
+                while game_time() < end:
+                    now = clip_names[day.get_editor_property("ActiveClip")]
+                    if not seen or seen[-1] != now:
+                        seen.append(now)
+                    yield from frames(0.05)
+                row["sequence"] = seen
+                want = scene["sequence"]
+                at = 0
+                for clip_name in seen:
+                    if at < len(want) and clip_name == want[at]:
+                        at += 1
+                if at < len(want):
+                    raise RuntimeError(f"{scene['label']}: expected {want} in order, saw {seen}")
+                set_clock(month, scene["second"])
+                yield from frames(0.3)
+            shot = yield from photograph(scene["file"], cat, scene["offset"])
+            if shot:
+                row["shot"] = shot
+            # a live pose while in view (a skeletal mesh actor ticks its pose only while it is drawn)
+            before = pose(cat)
+            yield from frames(0.5)
+            row["boneMotionCm"] = round(max((a - b).length() for a, b in zip(before, pose(cat), strict=True)), 3)
+            if RHI and row["boneMotionCm"] < 0.05 and clip_names[clip] != "Sleep":
+                raise RuntimeError(f"{scene['label']}: {name}'s {clip_names[clip]} clip does not move its bones")
+            result["scenes"][scene["file"]] = row
+        # weather: rain above the limit hides every cat, dry weather shows them again; lying snow hides them
+        first = scenes["scenes"][0]
+        cat, _ = actors[first["cat"]]
+        set_clock(7 if first["season"] == "summer" else 4, first["second"])
+        sky.set_editor_property("Rain", 0.8)
+        yield from frames(1.3)
+        if not all(c.get_editor_property("hidden") for c, _ in actors.values()):
+            raise RuntimeError("The outdoor cats must shelter in rain above the web's limit")
+        sky.set_editor_property("Rain", 0.0)
+        yield from frames(1.3)
+        if cat.get_editor_property("hidden"):
+            raise RuntimeError("The outdoor cats must come out again in dry weather")
+        # lying snow: BP_LundenRealWeather publishes the web's snowLies (MPC_LundenVegetation SnowLies); a forced full cover
+        # (without the real weather actor on this level, the collection value it would write is set directly)
+        weathers = u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, REAL_WEATHER)) if u.load_class(None, REAL_WEATHER) else []
+        collection = u.load_asset(COLLECTION)
+
+        def snow(cover):
+            if weathers:
+                weathers[0].set_editor_property("ForceCover", cover)
+            else:
+                u.MaterialLibrary.set_scalar_parameter_value(game, collection, "SnowLies", 1.0 if cover >= 0.3 else 0.0)
+
+        snow(1.0)
+        hidden_at = None
+        end = game_time() + 20
+        while game_time() < end and hidden_at is None:
+            if cat.get_editor_property("hidden"):
+                hidden_at = game_time()
+            yield from frames(0.25)
+        if hidden_at is None:
+            raise RuntimeError("The outdoor cats must stay in while snow lies")
+        snow(0.0)
+        end = game_time() + 20
+        while game_time() < end and cat.get_editor_property("hidden"):
+            yield from frames(0.25)
+        if cat.get_editor_property("hidden"):
+            raise RuntimeError("The outdoor cats must come out again once the snow is gone")
+        if weathers:
+            weathers[0].set_editor_property("ForceCover", -1.0)
+        _, day = actors[first["cat"]]
+        sky.set_editor_properties({"Month": 4})
+        yield from frames(1.3)
+        if len(day.get_editor_property("Times")) != len(cats[first["cat"]]["days"]["spring"]["times"]):
+            raise RuntimeError("A spring month must load the spring day")
+        result["weather"] = {"rainLimit": spec["dryWeatherMax"], "snowHidden": True, "snowSource": "BP_LundenRealWeather ForceCover" if weathers else "MPC_LundenVegetation SnowLies set by the test", "springKeys": len(day.get_editor_property("Times"))}
+        RESULTS.mkdir(parents=True, exist_ok=True)
+        (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        u.log("LUNDEN_OUTDOOR_CATS_PIE_OK " + json.dumps({k: {kk: vv for kk, vv in v.items() if kk != "shot"}
+                                                          for k, v in result["scenes"].items()}, ensure_ascii=False))
+    finally:
+        levels.editor_request_end_play()
+        yield from save_isolation.restore_after_play(saved, editor)

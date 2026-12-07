@@ -808,6 +808,35 @@
             "source": { "type": "string" }
           }
         },
+        "outdoorCats": {
+          "type": "object", "additionalProperties": false,
+          "description": "#2654: the other outdoor cats: each cat's model zone and clips, and a baked day of its web schedule per season (keys in s of the day, Unreal cm, yaw/roll in degrees, clip index).",
+          "required": ["version", "source", "clipNames", "stepSeconds", "toleranceCm", "daySeconds", "summerMonths", "snowMonths", "dryWeatherMax", "drawDistanceCm", "bakeDays", "cats"],
+          "properties": {
+            "version": { "const": 1 }, "source": { "type": "string" },
+            "clipNames": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+            "stepSeconds": { "type": "number", "minimum": 0.001 }, "toleranceCm": { "type": "number", "minimum": 0 },
+            "daySeconds": { "const": 86400 },
+            "summerMonths": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 12 } },
+            "snowMonths": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 12 } },
+            "dryWeatherMax": { "type": "number", "minimum": 0, "maximum": 1 },
+            "drawDistanceCm": { "type": "number", "minimum": 1 },
+            "bakeDays": { "type": "object" },
+            "cats": { "type": "array", "minItems": 1, "items": {
+              "type": "object", "additionalProperties": false,
+              "required": ["name", "zone", "breed", "coat", "area", "kind", "explores", "clips", "days"],
+              "properties": {
+                "name": { "type": "string" }, "zone": { "type": "string", "pattern": "^utekatt-[a-z]+$" },
+                "breed": { "type": "string" }, "coat": { "type": "string" }, "area": { "type": "string" }, "kind": { "type": "string" },
+                "explores": { "type": "boolean" },
+                "clips": { "type": "array", "minItems": 1, "items": {
+                  "type": "object", "additionalProperties": false, "required": ["name", "seconds"],
+                  "properties": { "name": { "type": "string" }, "seconds": { "type": "number", "minimum": 0.001 } } } },
+                "days": { "type": "object", "required": ["summer", "spring"] }
+              }
+            } }
+          }
+        },
         "windowCoverings": { "type": "array", "description": "#2332: the exact source alternate of each original L1007 curtain and pleated blind part. Bounds are in Unreal centimetres.", "items": {
           "type": "object", "required": ["id", "kind", "name", "level", "room", "roomNormal", "drawn", "parts"],
           "properties": {
