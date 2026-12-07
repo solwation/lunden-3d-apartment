@@ -11,6 +11,8 @@
      2 tap: show/hide Water and WaterSplash, fade its sound and move TapLever when present), TargetOpen (the state), PartnerTags (wardrobe: opening this closes the partner,
      src/doors.js wardrobeDoors), ChangeCount (+1 exactly once per change of state; a request for the state it is
      already in changes nothing).
+   #2849: Blockers (the fridge's or freezer's drawer interactables) and BlockedText; Blocked() is true while
+   the door is open and a blocker is open, and Apply then refuses to shut it (src/fridge.js Fridge.blocked).
    Events: OpenDoor, CloseDoor, ToggleDoor (all set Wanted, then Apply). Open by id without a player (#2292/#2293):
    Get All Actors With Tag "interact:<id>" and call OpenDoor / CloseDoor / ToggleDoor.
    The change event (#2312): on every real change, right after ChangeCount rises, Apply calls
@@ -47,6 +49,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import furniture_layout
 import garage_control
+import player_parts as pp
 import lift_control
 import power_control
 import tap_audio
@@ -288,7 +291,7 @@ def build_listener():
 def check():
     """--check: both classes carry this script's hash, compile without errors, and the door's Apply calls the listener."""
     problems = []
-    graphs_for = {LISTENER: [EVENT], DOOR: ["EventGraph"]}
+    graphs_for = {LISTENER: [EVENT], DOOR: ["EventGraph", "Blocked"]}
     measurements = PROJECT / "Import/measurements.json"
     lifts = measurements.is_file() and json.loads(measurements.read_text(encoding="utf-8"))["interaction"].get("lifts")
     if lifts:
@@ -341,11 +344,14 @@ def build_class(listener):
                    "CloseSound": BP.get_object_reference_type(u.SoundBase),
                    "WaterSplash": BP.get_object_reference_type(u.Actor),
                    "TapLever": BP.get_object_reference_type(u.Actor),
-                   "SwitchRocker": BP.get_object_reference_type(u.Actor), "RockerOn": rot, "RockerOff": rot})
+                   "SwitchRocker": BP.get_object_reference_type(u.Actor), "RockerOn": rot, "RockerOff": rot,
+                   "Blockers": BP.get_array_type(BP.get_object_reference_type(u.Actor)),
+                   "BlockedText": BP.get_basic_type_by_name("string")})
     lamp = ASSETS.load_asset(LAMP)
     if not lamp:
         raise RuntimeError(LAMP + " is missing: build #2283's lighting first (build_lighting.py)")
     gr = G(bp)
+    blocked_function(bp)
     apply = gr.custom("Apply")
     BP.compile_blueprint(bp)  # Apply must exist on the class before the events can call it
     for name, wanted in (("OpenDoor", "true"), ("CloseDoor", "false"), ("ToggleDoor", None)):
@@ -368,9 +374,17 @@ def build_class(listener):
     differs = gr.call("KismetMathLibrary:NotEqual_BoolBool")
     connect(gr.get("Wanted"), "Wanted", differs, "A")
     connect(gr.get("TargetOpen"), "TargetOpen", differs, "B")
+    # #2849: an open fridge or freezer door does not shut while one of its drawers is out (src/fridge.js toggle)
+    free = gr.call("KismetMathLibrary:Not_PreBool")
+    blocked = gr.call(bp.generated_class().get_path_name() + ":Blocked")  # impure: the HUD calls it on another door
+    connect(apply, "then", blocked, "execute")
+    connect(blocked, "IsBlocked", free, "A")
+    allowed = gr.call("KismetMathLibrary:BooleanAND")
+    connect(differs, "ReturnValue", allowed, "A")
+    connect(free, "ReturnValue", allowed, "B")
     changed = gr.branch()
-    connect(apply, "then", changed, "execute")
-    connect(differs, "ReturnValue", changed, "Condition")
+    connect(blocked, "then", changed, "execute")
+    connect(allowed, "ReturnValue", changed, "Condition")
     state = gr.set("TargetOpen")
     connect(changed, "then", state, "execute")
     connect(gr.get("Wanted"), "Wanted", state, "TargetOpen")
@@ -693,6 +707,28 @@ def rotation_stops(actor, delta, initially_open):
     return (u.Quat(*closed).rotator(), u.Quat(*opened).rotator())
 
 
+def blocked_function(bp):
+    """#2849: Blocked(): open, and one of Blockers (the fridge's or freezer's drawers) is open, as src/fridge.js
+    Fridge.blocked. Apply refuses to shut a blocked door; the HUD's use prompt shows BlockedText while one is aimed at.
+    Both functions are impure on purpose: a call to a pure function of a Blueprint's own class gets no self (Target)
+    pin from BlueprintGraphEditor (UE 5.8), so neither another door's IsOpen() nor the HUD's Blocked() could be aimed."""
+    for name in ("Blocked", "IsOpen"):
+        if name in map(str, BP.list_graph_names(bp)):
+            BP.remove_function_graph(bp, name)
+    # IsOpen() reads TargetOpen for another instance (a member get of the own class has no target pin either)
+    g, _ = pp.function(bp, "IsOpen", [], [("Open", pp.BOOL)])
+    g.ret(Open=g.get("TargetOpen"))
+    g, _ = pp.function(bp, "Blocked", [], [("IsBlocked", pp.BOOL)])
+    shut = g.branch(g.get("TargetOpen"))
+    blocker, _, done = g.loop(g.get("Blockers"))
+    typed = g.cast(blocker, ["CastToActor"], u.Actor.static_class(), bp.generated_class())
+    g.branch(g.pure(bp.generated_class().get_path_name() + ":IsOpen", target=typed, result="Open"))
+    g.ret(IsBlocked=True)
+    g.fork(done, 500).ret(IsBlocked=False)
+    g.fork(shut, 800).ret(IsBlocked=False)
+    BP.compile_blueprint(bp)
+
+
 def interactable(actors, cls, row_id, kind, location, rotation, **props):
     a = actors.spawn_actor_from_class(cls, u.Vector(*location), rotation)
     a.set_actor_label(row_id + " interact")
@@ -736,6 +772,13 @@ def build_storage(actors, cls, by_id, rows):
         pick = row["pick"]
         visibility_pick(actors, pivot, ident + " use", "storage-use:" + ident, pick["centre"]["unreal"],
                         pick["halfCm"], u.Quat(*pick["rotation"]).rotator())
+    for row in rows:  # #2849: the fridge's and freezer's doors know their drawers
+        if row.get("blockedBy"):
+            missing = [b for b in row["blockedBy"] if b not in pivots]
+            if missing:
+                raise RuntimeError(f"{row['id']}: its drawers {missing} are not storage pivots")
+            pivots[row["id"]].set_editor_property("Blockers", [pivots[b] for b in row["blockedBy"]])
+            pivots[row["id"]].set_editor_property("BlockedText", row.get("blockedText") or "")
     return pivots
 
 

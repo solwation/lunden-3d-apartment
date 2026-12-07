@@ -990,9 +990,13 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   the pantry, plates and glasses (#2615), then opens the fridge with E and moves the cheese to another free slot, puts the
   cucumber into the crisper drawer and shuts it with E (the cucumber rides in), takes the peas out of the freezer, at the
   shut freezer E opens it with the peas still in the hand, then puts them into another slot, opens the utensil drawer
-  (the butter knife rides out) and puts the kitchen knife into the pantry, then restarts twice. *Not yet:* the web's refusals while a door or drawer is in
-  the way (the fridge door shuts over an open cold drawer; a drawer opens only with its door open because the shut door's
-  use box stops the trace), the fridge's own sounds, light and door alarm, the dishwasher's racks, the bins under the
+  (the butter knife rides out) and puts the kitchen knife into the pantry, then restarts twice. #2849: the fridge's and
+  the freezer's door rows name their drawers (`blockedBy`) and the web's `blockedText`; `build_interaction.py` gives the
+  door interactable `Blockers` and `BlockedText`, its `Blocked()` (open with a blocker open, `Fridge.blocked`) makes
+  `Apply` refuse to shut, and the HUD's use prompt shows "Skjut in lådorna först" instead of "E · Använd" while such a
+  door is aimed at. `test_storage` presses E on both doors with a drawer out and again with it in. Unlike the web, a
+  drawer still sliding in no longer blocks (its `TargetOpen` is already false). *Not yet:* a drawer opens only with its
+  door open because the shut door's use box stops the trace (the web refuses the drawer outright), the fridge's own sounds, light and door alarm, the dishwasher's racks, the bins under the
   sink, the cutting board's place and the web's `cleanOnly` rule.
   Build order begins with `build_save.py` and `build_hand.py`. The normal build then runs `build_gamepad.py`,
   `build_player.py`, `build_interaction.py` and `build_ui.py`.

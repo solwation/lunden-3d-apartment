@@ -12,6 +12,8 @@ peas come out, E at the shut freezer opens it again and keeps them in the hand, 
 basket. E opens the utensil drawer and the butter knife rides out with it; the kitchen knife goes into the pantry (another
 cupboard). After a restart all of them are where they were put (the cucumber in the shut drawer); the crisper drawer
 opened again still carries the cucumber, which goes back to its own fridge slot and stays there after a second restart.
+#2849: E on the open fridge door while the crisper drawer is out leaves it open and the use prompt says the web's "Skjut in
+lådorna först"; with the drawer shut, E shuts the door. The same for the freezer door and its top drawer.
 Run: copy this file to unreal/Lunden/Content/Python/ (untracked) and
     run-tests.ps1 -Filter Editor.Python.Lunden.test_storage
 Writes Saved/Storage2615/result.json (and pictures with a GPU); logs LUNDEN_STORAGE_TEST_OK.
@@ -40,6 +42,7 @@ M = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"
 carry = M["interaction"]["carry"]
 picks = {row["id"]: row["pick"]["centre"]["unreal"] for row in M["interaction"]["storage"]}
 ROWS = {row["id"]: row for row in M["interaction"]["storage"]}
+BLOCKED = "Skjut in lådorna först"  # src/fridge.js Fridge.blockedText (#2849)
 STORES = {"pantry": "furn_life_pantry_0", "plates": "furn_life_plates_2", "glasses": "furn_life_glasses_1"}
 rows = {i["id"]: (n, i) for n, i in enumerate(carry["items"]) if i.get("store")}
 SLOTS = {}  # (store id, slot) -> flat index of the hand's Store* arrays (hand_stores.slots_of)
@@ -258,6 +261,21 @@ def run():
         def look(target):
             state["pc"].set_control_rotation(u.MathLibrary.find_look_at_rotation(state["camera"].get_camera_location(), target))
 
+        def prompt():
+            ui = next((x for x in state["pc"].get_components_by_class(u.ActorComponent)
+                       if x.get_class().get_name() == "BPC_LundenUI_C"), None)
+            hud = ui.get_editor_property("Hud") if ui else None
+            return str(hud.get_editor_property("UsePromptLabel").get_content().get_text()) if hud else None
+
+        def press_door(front_id, inside):
+            """E on an open door's use box (it swings with the door); returns the use prompt seen before the press."""
+            yield from stand_at(front_id, inside, actor("storage-use:" + front_id).get_actor_location())
+            yield from settle(0.3)
+            seen = prompt()
+            yield from press()
+            yield from settle(0.4)
+            return seen
+
         def front_open(front_id):
             return bool(actor("interact:" + front_id).get_editor_property("TargetOpen"))
 
@@ -288,6 +306,10 @@ def run():
         check("fridge, freezer, cold drawers and utensil drawer exported",
               all(i in rows for i in (cheese, cucumber, peas, knife, butter_knife)) and all(f in picks for f in (fridge, crisper, freezer, cutlery)),
               stores=sorted(FRONT))
+        check("fridge and freezer doors name their drawers and the web's refusal (#2849)",
+              crisper in ROWS[fridge].get("blockedBy", []) and FRONT["freezerDrawer1"] in ROWS[freezer].get("blockedBy", [])
+              and ROWS[fridge].get("blockedText") == BLOCKED == ROWS[freezer].get("blockedText"),
+              fridge=ROWS[fridge].get("blockedBy"), freezer=ROWS[freezer].get("blockedBy"))
         moved = {}
         # the fridge: E opens it, the cheese goes to another free slot (the top shelf's middle)
         inside = slot_start("fridge", 0)
@@ -310,12 +332,19 @@ def run():
               at=loc(actor(cucumber)), hit=hit())
         out_at = loc(actor(cucumber))
         yield from shot("crisper-cucumber")
+        # #2849: the fridge door does not shut over the drawer that is out (src/fridge.js Fridge.blocked)
+        seen = yield from press_door(fridge, slot_start("fridge", 0))
+        check("fridge: E does not shut the door while the crisper drawer is out, the prompt says why",
+              front_open(fridge) and front_open(crisper) and seen == BLOCKED, prompt=seen, hit=hit())
+        yield from shot("fridge-refused")
         yield from use_front(crisper, False, slot_start("fridgeDrawer", 0))
         yield from settle(0.4)
         check("crisper: E shuts the drawer and the cucumber rides in with it",
               not front_open(crisper) and near(loc(actor(cucumber)), slot_start("fridgeDrawer", 0)) and math.dist(out_at, slot_start("fridgeDrawer", 0)) > 20,
               at=loc(actor(cucumber)), open_at=out_at, hit=hit())
         moved[cucumber] = slot_start("fridgeDrawer", 0)
+        seen = yield from press_door(fridge, slot_start("fridge", 0))
+        check("fridge: with the drawer in, E shuts the door", not front_open(fridge) and seen != BLOCKED, prompt=seen, hit=hit())
         actor("interact:" + fridge).call_method("CloseDoor")
         # the freezer: E opens it, the peas come out, E at the shut freezer opens it and keeps them, another free slot
         yield from stand_at(freezer, slot_start("freezer", 3), u.Vector(*picks[freezer]))
@@ -335,6 +364,18 @@ def run():
               at=loc(actor(peas)), want=slot_start("freezer", 0), hit=hit())
         moved[peas] = slot_start("freezer", 0)
         yield from shot("freezer-peas-moved")
+        # #2849: the same for the freezer door and its top drawer
+        ice = FRONT["freezerDrawer1"]
+        yield from use_front(ice, True, slot_start("freezerDrawer1", 0))
+        check("freezer drawer: E pulls it out", front_open(ice), hit=hit())
+        seen = yield from press_door(freezer, slot_start("freezer", 3))
+        check("freezer: E does not shut the door while a drawer is out, the prompt says why",
+              front_open(freezer) and front_open(ice) and seen == BLOCKED, prompt=seen, hit=hit())
+        yield from shot("freezer-refused")
+        yield from use_front(ice, False, slot_start("freezerDrawer1", 0))
+        seen = yield from press_door(freezer, slot_start("freezer", 3))
+        check("freezer: with the drawer in, E shuts the door", not front_open(ice) and not front_open(freezer) and seen != BLOCKED,
+              prompt=seen, hit=hit())
         actor("interact:" + freezer).call_method("CloseDoor")
         # the utensil drawer: E opens it and the butter knife rides out; the kitchen knife goes into the pantry
         before = loc(actor(butter_knife))

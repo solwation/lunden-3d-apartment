@@ -16,11 +16,13 @@ export function storageTargets(lids, furniture = []) {
 }
 
 /** #2814: the fridge's and the freezer's doors (src/fridge.js Fridge, no Openable: its own swing, `update`) and their cold
- *  drawers (Openables with `coldDrawer`), as storage targets. The door's use box is its steel slab only, so the things in
+ *  drawers (Openables with `coldDrawer`), as storage targets. #2849: a door row names its drawers (`blockedBy`) and the
+ *  web's refusal (`blockedText`): it does not shut while one of them is out. The door's use box is its steel slab only, so the things in
  *  its bins stay reachable; a drawer's is its front wall and grip, so the things inside it do. */
 export function coldTargets(lids) {
   return lids.filter((f) => f.kind === 'fridge' && f.door).flatMap((f) => [
     { object: f.door, name: f.name, mode: 'hinge', isOpen: f.isOpen, speed: 1.6, pickMeshes: [f.door.children[0]], // Fridge.update: dt * 1.6
+      blockers: f.drawers.map((d) => d.object), blockedText: f.blockedText, // #2849: Fridge.blocked, an open drawer keeps the door open
       pose(t) { f.door.rotation.y = f.sign * t * t * (3 - 2 * t) * THREE.MathUtils.degToRad(f.max); } },
     ...f.drawers.map((d) => ({ object: d.object, name: d.name, mode: d.mode, isOpen: d.isOpen, speed: d.speed, pose: (t) => d.pose(t),
       out: d.out, frontDepth: 0.04 })), // its front wall and grip (fridge.js makeDrawer)
@@ -72,8 +74,9 @@ export function storageMotion(targets, nodes, isExported, point) {
       target.pose(1);
       o.updateWorldMatrix(true, true);
       const opened = position(o), delta = rotation(o).multiply(closedRotation.invert());
+      const blocked = target.blockers ? { blockedBy: target.blockers.map((b) => nodes.get(b)).filter(Boolean), blockedText: target.blockedText } : {};
       return [{ id, name: target.name, mode: target.mode, initiallyOpen: target.isOpen, seconds: 1 / target.speed,
-        closed: point(...closed), open: point(...opened), openRotationDelta: quat(delta), pick }];
+        closed: point(...closed), open: point(...opened), openRotationDelta: quat(delta), pick, ...blocked }];
     } finally {
       o.position.copy(originalPosition);
       o.quaternion.copy(originalRotation);

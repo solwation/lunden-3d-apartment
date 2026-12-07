@@ -1434,7 +1434,13 @@ def hud(values, maps):
     checked, no_hit = interaction_target(g.g, g.exec, u.load_class(None, DOOR), player)
     g.exec = out(checked, "then")
     g.x = 2150
-    set_label(g, "UsePromptLabel", pad_text(g, "E · Använd", "X · Använd"))  # #2816: the pad's X is the use key
+    # #2849: a door that refuses to shut (an open fridge or freezer with a drawer out) shows the web's reason instead
+    aimed = cast_out(checked)
+    reason = g.at(g.g.add_get_member_variable_node("BlockedText", DOOR))
+    link(aimed, inp(reason, "self"))
+    words = select_string(g, g.pure(DOOR + ":Blocked", target=aimed, result="IsBlocked"), out(reason, "BlockedText"),
+                          pad_text(g, "E · Använd", "X · Använd"))  # #2816: the pad's X is the use key
+    set_label(g, "UsePromptLabel", words)
     g.run(me + ":SetUsePrompt", Show=True)
     hide = Graph(g.g, unavailable)
     hide.x, hide.y = 2150, 440

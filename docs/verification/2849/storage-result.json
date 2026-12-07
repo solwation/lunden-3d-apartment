@@ -1,0 +1,920 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "checks": [
+  {
+   "check": "three stores exported",
+   "ok": true,
+   "stored": [
+    "furn_life_freezerDrawer3_0",
+    "furn_life_freezerDrawer4_0",
+    "furn_life_freezerDrawer4_1",
+    "furn_life_freezer_3",
+    "furn_life_fridge_0",
+    "furn_life_fridge_1",
+    "furn_life_fridge_11",
+    "furn_life_fridge_2",
+    "furn_life_fridge_6",
+    "furn_life_glasses_0",
+    "furn_life_glasses_1",
+    "furn_life_glasses_2",
+    "furn_life_pantry_0",
+    "furn_life_pantry_1",
+    "furn_life_plates_0",
+    "furn_life_plates_1",
+    "furn_life_plates_2",
+    "furn_life_utensils_0",
+    "furn_life_utensils_1",
+    "furn_life_utensils_2"
+   ],
+   "stores": [
+    "freezer",
+    "freezerDrawer3",
+    "freezerDrawer4",
+    "fridge",
+    "glasses",
+    "pantry",
+    "plates",
+    "utensils"
+   ]
+  },
+  {
+   "check": "pantry: E opens the front",
+   "ok": true,
+   "hit": "int_skapet_l0_x520_z430 use"
+  },
+  {
+   "check": "pantry: taken out",
+   "ok": true,
+   "hit": "L1007 collision col_l0_x565_z635_y150",
+   "item": "furn_life_pantry_0",
+   "at": [
+    473.0,
+    447.2,
+    133.8
+   ]
+  },
+  {
+   "check": "pantry: held by the hand",
+   "ok": true,
+   "meshes": [
+    "SM_LundenHand_075",
+    "SM_LundenHandCuff",
+    "SM_LundenHandArm"
+   ],
+   "curl": 0.75
+  },
+  {
+   "check": "pantry: at a shut front E opens it and the thing stays in the hand",
+   "ok": true,
+   "hit": "L1007 collision col_l0_x565_z635_y150",
+   "held": 14,
+   "open": true,
+   "at": [
+    473.0,
+    447.2,
+    133.8
+   ]
+  },
+  {
+   "check": "pantry: put back in",
+   "ok": true,
+   "at": [
+    531.6,
+    430.5,
+    147.0
+   ],
+   "home": [
+    531.6,
+    430.5,
+    147.0
+   ],
+   "hit": "L1007 collision col_l0_x565_z635_y150"
+  },
+  {
+   "check": "plates: E opens the front",
+   "ok": true,
+   "hit": "int_skapet_l0_x520_z316 use"
+  },
+  {
+   "check": "plates: taken out",
+   "ok": true,
+   "hit": "furn_life_plates_1 grab",
+   "item": "furn_life_plates_2",
+   "at": [
+    474.3,
+    333.3,
+    135.6
+   ]
+  },
+  {
+   "check": "plates: held by the hand",
+   "ok": true,
+   "meshes": [
+    "SM_LundenHand_075",
+    "SM_LundenHandCuff",
+    "SM_LundenHandArm"
+   ],
+   "curl": 0.75
+  },
+  {
+   "check": "plates: at a shut front E opens it and the thing stays in the hand",
+   "ok": true,
+   "hit": "furn_life_plates_1 grab",
+   "held": 18,
+   "open": true,
+   "at": [
+    474.3,
+    333.3,
+    135.6
+   ]
+  },
+  {
+   "check": "plates: put back in",
+   "ok": true,
+   "at": [
+    539.4,
+    316.4,
+    150.8
+   ],
+   "home": [
+    539.4,
+    316.4,
+    150.8
+   ],
+   "hit": "furn_life_plates_1 grab"
+  },
+  {
+   "check": "glasses: E opens the front",
+   "ok": true,
+   "hit": "int_skapet_l0_x520_z225 use"
+  },
+  {
+   "check": "glasses: taken out",
+   "ok": true,
+   "hit": "L1007 collision col_l0_x565_z635_y150",
+   "item": "furn_life_glasses_1",
+   "at": [
+    471.2,
+    240.9,
+    135.0
+   ]
+  },
+  {
+   "check": "glasses: held by the hand",
+   "ok": true,
+   "meshes": [
+    "SM_LundenHand_075",
+    "SM_LundenHandCuff",
+    "SM_LundenHandArm"
+   ],
+   "curl": 0.75
+  },
+  {
+   "check": "glasses: at a shut front E opens it and the thing stays in the hand",
+   "ok": true,
+   "hit": "L1007 collision col_l0_x565_z635_y150",
+   "held": 20,
+   "open": true,
+   "at": [
+    471.2,
+    240.9,
+    135.0
+   ]
+  },
+  {
+   "check": "glasses: put back in",
+   "ok": true,
+   "at": [
+    530.1,
+    224.7,
+    147.0
+   ],
+   "home": [
+    530.1,
+    224.6,
+    147.0
+   ],
+   "hit": "L1007 collision col_l0_x565_z635_y150"
+  },
+  {
+   "check": "fridge, freezer, cold drawers and utensil drawer exported",
+   "ok": true,
+   "stores": [
+    "freezer",
+    "freezerDrawer1",
+    "freezerDrawer2",
+    "freezerDrawer3",
+    "freezerDrawer4",
+    "fridge",
+    "fridgeDrawer",
+    "glasses",
+    "pantry",
+    "plates",
+    "utensils"
+   ]
+  },
+  {
+   "check": "fridge and freezer doors name their drawers and the web's refusal (#2849)",
+   "ok": true,
+   "fridge": [
+    "int_kylskapet_l0_x375_z513__5"
+   ],
+   "freezer": [
+    "int_frysen_l0_x435_z513__5",
+    "int_frysen_l0_x435_z513__8",
+    "int_frysen_l0_x435_z513__11",
+    "int_frysen_l0_x435_z513__14"
+   ]
+  },
+  {
+   "check": "fridge: E opens the door",
+   "ok": true,
+   "hit": "int_kylskapet_l0_x375_z513__15 use"
+  },
+  {
+   "check": "fridge: cheese taken out",
+   "ok": true,
+   "hit": "L1007 collision col_l0_x340_z529_y150",
+   "held": 25
+  },
+  {
+   "check": "fridge: cheese into another free slot",
+   "ok": true,
+   "at": [
+    374.6,
+    517.7,
+    153.4
+   ],
+   "want": [
+    374.63,
+    517.68,
+    153.4
+   ],
+   "hit": "L1007 collision col_l0_x450_z553_y150"
+  },
+  {
+   "check": "crisper: cucumber taken out",
+   "ok": true,
+   "hit": "L1007 collision col_l0_x450_z553_y150",
+   "held": 26
+  },
+  {
+   "check": "crisper: E opens the drawer",
+   "ok": true,
+   "hit": "L1007 collision col_l0_x288_z635_ym10"
+  },
+  {
+   "check": "crisper: cucumber into the drawer",
+   "ok": true,
+   "at": [
+    363.0,
+    485.7,
+    10.8
+   ],
+   "hit": "L1007 collision col_l0_x288_z635_ym10"
+  },
+  {
+   "check": "fridge: E does not shut the door while the crisper drawer is out, the prompt says why",
+   "ok": true,
+   "prompt": "Skjut in lådorna först",
+   "hit": "int_kylskapet_l0_x375_z513__15 use"
+  },
+  {
+   "check": "crisper: E shuts the drawer and the cucumber rides in with it",
+   "ok": true,
+   "at": [
+    363.0,
+    515.7,
+    10.8
+   ],
+   "open_at": [
+    363.0,
+    485.7,
+    10.8
+   ],
+   "hit": "int_kylskapet_l0_x375_z513__5 use"
+  },
+  {
+   "check": "fridge: with the drawer in, E shuts the door",
+   "ok": true,
+   "prompt": "E · Använd",
+   "hit": "int_kylskapet_l0_x375_z513__15 use"
+  },
+  {
+   "check": "freezer: E opens the door",
+   "ok": true,
+   "hit": "int_frysen_l0_x435_z513__24 use"
+  },
+  {
+   "check": "freezer: peas taken out",
+   "ok": true,
+   "hit": "L1007 collision col_l0_x450_z553_y150",
+   "held": 30
+  },
+  {
+   "check": "freezer: at the shut door E opens it and the peas stay in the hand",
+   "ok": true,
+   "hit": "L1007 collision col_l0_x450_z553_y150",
+   "held": 30
+  },
+  {
+   "check": "freezer: peas into another free slot",
+   "ok": true,
+   "at": [
+    420.6,
+    519.7,
+    161.4
+   ],
+   "want": [
+    420.59,
+    519.68,
+    161.4
+   ],
+   "hit": "L1007 collision col_l0_x450_z553_y150"
+  },
+  {
+   "check": "freezer drawer: E pulls it out",
+   "ok": true,
+   "hit": "int_frysen_l0_x435_z513__5 use"
+  },
+  {
+   "check": "freezer: E does not shut the door while a drawer is out, the prompt says why",
+   "ok": true,
+   "prompt": "Skjut in lådorna först",
+   "hit": "int_frysen_l0_x435_z513__24 use"
+  },
+  {
+   "check": "freezer: with the drawer in, E shuts the door",
+   "ok": true,
+   "prompt": "E · Använd",
+   "hit": "int_frysen_l0_x435_z513__24 use"
+  },
+  {
+   "check": "utensil drawer: E opens it and the butter knife rides out",
+   "ok": true,
+   "at": [
+    462.5,
+    371.1,
+    81.5
+   ],
+   "before": [
+    504.1,
+    371.1,
+    81.5
+   ],
+   "hit": "int_ladan_l0_x521_z371 use"
+  },
+  {
+   "check": "utensil drawer: kitchen knife taken out",
+   "ok": true,
+   "hit": "furn_life_utensils_1 grab",
+   "held": 22
+  },
+  {
+   "check": "pantry: kitchen knife into the pantry (another cupboard)",
+   "ok": true,
+   "at": [
+    532.1,
+    442.2,
+    186.1
+   ],
+   "hit": "L1007 collision col_l0_x565_z635_y150"
+  },
+  {
+   "check": "utensil drawer: shut, the butter knife is home again",
+   "ok": true,
+   "at": [
+    504.1,
+    371.1,
+    81.5
+   ],
+   "hit": "int_ladan_l0_x521_z371 use"
+  },
+  {
+   "check": "plate taken again",
+   "ok": true,
+   "hit": "furn_life_plates_1 grab",
+   "plate": "furn_life_plates_2"
+  },
+  {
+   "check": "plate out of the cabinet",
+   "ok": true,
+   "at": [
+    390.0,
+    320.0,
+    0.1
+   ]
+  },
+  {
+   "check": "after restart: the other stored things still in their stores",
+   "ok": true,
+   "after": {
+    "furn_life_pantry_0": [
+     531.6,
+     430.5,
+     147.0
+    ],
+    "furn_life_pantry_1": [
+     532.1,
+     418.7,
+     186.1
+    ],
+    "furn_life_plates_0": [
+     539.4,
+     316.4,
+     147.0
+    ],
+    "furn_life_plates_1": [
+     539.4,
+     316.4,
+     148.9
+    ],
+    "furn_life_plates_2": [
+     390.0,
+     320.0,
+     0.1
+    ],
+    "furn_life_glasses_0": [
+     530.1,
+     214.3,
+     147.0
+    ],
+    "furn_life_glasses_1": [
+     530.1,
+     224.6,
+     147.0
+    ],
+    "furn_life_glasses_2": [
+     530.1,
+     235.0,
+     147.0
+    ],
+    "furn_life_utensils_0": [
+     532.1,
+     442.2,
+     186.1
+    ],
+    "furn_life_utensils_1": [
+     504.1,
+     371.1,
+     81.5
+    ],
+    "furn_life_utensils_2": [
+     508.6,
+     371.1,
+     81.5
+    ],
+    "furn_life_fridge_0": [
+     374.6,
+     517.7,
+     153.4
+    ],
+    "furn_life_fridge_1": [
+     363.0,
+     515.7,
+     10.8
+    ],
+    "furn_life_fridge_6": [
+     362.8,
+     493.4,
+     82.5
+    ],
+    "furn_life_fridge_2": [
+     390.5,
+     517.7,
+     46.4
+    ],
+    "furn_life_fridge_11": [
+     384.0,
+     517.7,
+     121.4
+    ],
+    "furn_life_freezer_3": [
+     420.6,
+     519.7,
+     161.4
+    ],
+    "furn_life_freezerDrawer3_0": [
+     423.0,
+     515.7,
+     75.8
+    ],
+    "furn_life_freezerDrawer4_0": [
+     423.0,
+     515.7,
+     103.8
+    ],
+    "furn_life_freezerDrawer4_1": [
+     446.2,
+     515.7,
+     103.8
+    ]
+   }
+  },
+  {
+   "check": "after restart: cheese, cucumber, peas and knife where they were put",
+   "ok": true,
+   "after": {
+    "furn_life_fridge_0": [
+     374.6,
+     517.7,
+     153.4
+    ],
+    "furn_life_fridge_1": [
+     363.0,
+     515.7,
+     10.8
+    ],
+    "furn_life_freezer_3": [
+     420.6,
+     519.7,
+     161.4
+    ],
+    "furn_life_utensils_0": [
+     532.1,
+     442.2,
+     186.1
+    ]
+   },
+   "want": {
+    "furn_life_fridge_0": [
+     374.63,
+     517.68,
+     153.4
+    ],
+    "furn_life_fridge_1": [
+     363.02,
+     515.68,
+     10.8
+    ],
+    "furn_life_freezer_3": [
+     420.59,
+     519.68,
+     161.4
+    ],
+    "furn_life_utensils_0": [
+     532.12,
+     442.16,
+     186.1
+    ]
+   }
+  },
+  {
+   "check": "after restart: the opened crisper drawer carries the cucumber",
+   "ok": true,
+   "at": [
+    363.0,
+    485.7,
+    10.8
+   ],
+   "hit": "int_kylskapet_l0_x375_z513__5 use"
+  },
+  {
+   "check": "after restart: cucumber taken from the drawer",
+   "ok": true,
+   "hit": "col_l0_x288_z635_ym10",
+   "held": 26
+  },
+  {
+   "check": "after restart: cucumber back on its own fridge slot",
+   "ok": true,
+   "at": [
+    374.6,
+    517.7,
+    46.4
+   ],
+   "want": [
+    374.6,
+    517.7,
+    46.4
+   ],
+   "hit": "col_l0_x450_z553_y150"
+  },
+  {
+   "check": "after restart: plate still out",
+   "ok": true,
+   "at": [
+    390.0,
+    320.0,
+    0.1
+   ],
+   "want": [
+    390.0,
+    320.0,
+    0.1
+   ]
+  },
+  {
+   "check": "after restart: plate taken again",
+   "ok": true,
+   "hit": "col_l0_x288_z635_ym10"
+  },
+  {
+   "check": "after restart: plate back in its cabinet",
+   "ok": true,
+   "at": [
+    539.4,
+    316.4,
+    150.8
+   ]
+  },
+  {
+   "check": "second restart: plate in its cabinet",
+   "ok": true,
+   "at": [
+    539.4,
+    316.4,
+    150.8
+   ]
+  },
+  {
+   "check": "second restart: cucumber on its own fridge slot",
+   "ok": true,
+   "at": [
+    374.6,
+    517.7,
+    46.4
+   ]
+  }
+ ],
+ "homes": {
+  "furn_life_pantry_0": [
+   531.6,
+   430.5,
+   147.0
+  ],
+  "furn_life_pantry_1": [
+   532.1,
+   418.7,
+   186.1
+  ],
+  "furn_life_plates_0": [
+   539.4,
+   316.4,
+   147.0
+  ],
+  "furn_life_plates_1": [
+   539.4,
+   316.4,
+   148.9
+  ],
+  "furn_life_plates_2": [
+   539.4,
+   316.4,
+   150.8
+  ],
+  "furn_life_glasses_0": [
+   530.1,
+   214.3,
+   147.0
+  ],
+  "furn_life_glasses_1": [
+   530.1,
+   224.6,
+   147.0
+  ],
+  "furn_life_glasses_2": [
+   530.1,
+   235.0,
+   147.0
+  ],
+  "furn_life_utensils_0": [
+   501.1,
+   371.1,
+   81.5
+  ],
+  "furn_life_utensils_1": [
+   504.1,
+   371.1,
+   81.5
+  ],
+  "furn_life_utensils_2": [
+   508.6,
+   371.1,
+   81.5
+  ],
+  "furn_life_fridge_0": [
+   358.7,
+   517.7,
+   46.4
+  ],
+  "furn_life_fridge_1": [
+   374.6,
+   517.7,
+   46.4
+  ],
+  "furn_life_fridge_6": [
+   362.8,
+   493.4,
+   82.5
+  ],
+  "furn_life_fridge_2": [
+   390.5,
+   517.7,
+   46.4
+  ],
+  "furn_life_fridge_11": [
+   384.0,
+   517.7,
+   121.4
+  ],
+  "furn_life_freezer_3": [
+   448.6,
+   514.7,
+   133.6
+  ],
+  "furn_life_freezerDrawer3_0": [
+   423.0,
+   515.7,
+   75.8
+  ],
+  "furn_life_freezerDrawer4_0": [
+   423.0,
+   515.7,
+   103.8
+  ],
+  "furn_life_freezerDrawer4_1": [
+   446.2,
+   515.7,
+   103.8
+  ]
+ },
+ "shots": {
+  "pantry-open": {
+   "location": [
+    434.9,
+    430.1,
+    162.0
+   ],
+   "pitch": -8.82,
+   "yaw": 0.22
+  },
+  "pantry-taken": {
+   "location": [
+    434.9,
+    430.1,
+    162.0
+   ],
+   "pitch": -8.82,
+   "yaw": 0.22
+  },
+  "plates-taken": {
+   "location": [
+    434.9,
+    316.2,
+    162.0
+   ],
+   "pitch": -6.12,
+   "yaw": 0.07
+  },
+  "plates-back": {
+   "location": [
+    434.9,
+    316.2,
+    162.0
+   ],
+   "pitch": -6.12,
+   "yaw": 0.09
+  },
+  "glasses-taken": {
+   "location": [
+    434.9,
+    225.1,
+    162.0
+   ],
+   "pitch": -8.95,
+   "yaw": -0.25
+  },
+  "glasses-back": {
+   "location": [
+    434.9,
+    225.1,
+    162.0
+   ],
+   "pitch": -8.96,
+   "yaw": -0.28
+  },
+  "fridge-open": {
+   "location": [
+    413.9,
+    411.8,
+    162.0
+   ],
+   "pitch": -38.86,
+   "yaw": 117.51
+  },
+  "fridge-cheese-moved": {
+   "location": [
+    374.6,
+    402.2,
+    162.0
+   ],
+   "pitch": -4.26,
+   "yaw": 90.0
+  },
+  "crisper-cucumber": {
+   "location": [
+    374.6,
+    423.7,
+    162.0
+   ],
+   "pitch": -67.37,
+   "yaw": 100.62
+  },
+  "fridge-refused": {
+   "location": [
+    413.9,
+    411.8,
+    162.0
+   ],
+   "pitch": -36.13,
+   "yaw": 147.68
+  },
+  "freezer-open": {
+   "location": [
+    396.0,
+    411.5,
+    162.0
+   ],
+   "pitch": -38.86,
+   "yaw": 62.99
+  },
+  "freezer-peas-moved": {
+   "location": [
+    420.6,
+    402.2,
+    162.0
+   ],
+   "pitch": -0.29,
+   "yaw": 90.0
+  },
+  "freezer-refused": {
+   "location": [
+    396.0,
+    411.5,
+    162.0
+   ],
+   "pitch": -38.48,
+   "yaw": 34.48
+  },
+  "utensils-open": {
+   "location": [
+    409.2,
+    371.1,
+    162.0
+   ],
+   "pitch": -43.26,
+   "yaw": 0.0
+  },
+  "pantry-knife": {
+   "location": [
+    434.9,
+    442.2,
+    162.0
+   ],
+   "pitch": 13.93,
+   "yaw": 0.0
+  },
+  "crisper-after-restart": {
+   "location": [
+    374.6,
+    408.7,
+    162.0
+   ],
+   "pitch": -58.92,
+   "yaw": 90.0
+  },
+  "pantry-after-restart": {
+   "location": [
+    434.9,
+    430.1,
+    162.0
+   ],
+   "pitch": 15.14,
+   "yaw": 0.25
+  }
+ },
+ "moved": {
+  "furn_life_fridge_0": [
+   374.63,
+   517.68,
+   153.4
+  ],
+  "furn_life_fridge_1": [
+   363.02,
+   515.68,
+   10.8
+  ],
+  "furn_life_freezer_3": [
+   420.59,
+   519.68,
+   161.4
+  ],
+  "furn_life_utensils_0": [
+   532.12,
+   442.16,
+   186.1
+  ]
+ },
+ "problems": []
+}

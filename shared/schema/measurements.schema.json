@@ -649,6 +649,8 @@
             "id": { "type": "string", "description": "Existing pivot in the apartment zone GLB" }, "name": { "type": "string" },
             "mode": { "enum": ["drawer", "hinge", "flap"] }, "initiallyOpen": { "type": "boolean" }, "seconds": { "type": "number", "exclusiveMinimum": 0 },
             "closed": { "$ref": "#/$defs/point" }, "open": { "$ref": "#/$defs/point" }, "openRotationDelta": { "$ref": "#/$defs/quat" },
+            "blockedBy": { "type": "array", "items": { "type": "string" }, "description": "#2849: storage ids of the drawers that keep this door from shutting while out (src/fridge.js Fridge.blocked)" },
+            "blockedText": { "type": "string", "description": "#2849: the web's refusal while blocked (Fridge.blockedText)" },
             "pick": { "type": "object", "required": ["centre", "halfCm", "rotation"], "additionalProperties": false,
               "properties": { "centre": { "$ref": "#/$defs/point" }, "halfCm": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number", "exclusiveMinimum": 0 } }, "rotation": { "$ref": "#/$defs/quat" } } }
           } } },
