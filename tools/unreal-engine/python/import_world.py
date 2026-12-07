@@ -1168,6 +1168,8 @@ def main(argv):
     cat_models = {m["zone"]: m for m in measurements["interaction"].get("outdoorCats", {}).get("cats", [])}
     if zones and "gard" in zones:
         zones.update(cat_models)
+    # #2663: the squirrels' model zones come with the site, as the mallards' do
+    squirrel_models = {m["zone"]: m for m in measurements["site"].get("squirrels", {}).get("animals", [])}
     # #2655: the indoor cat's model zones come with L1007
     indoor_models = {m["zone"]: m for m in measurements["interaction"].get("indoorCats", {}).get("cats", [])}
     cat_models.update(indoor_models)
@@ -1175,6 +1177,7 @@ def main(argv):
         zones.update(indoor_models)
     if zones and "omgivning" in zones:
         zones.update(duck_models)
+        zones.update(squirrel_models)
     pony_models = {m["zone"]: m for m in measurements["site"].get("paddockPonies", {}).get("models", [])}  # #2658
     if zones and "paddock" in zones:
         zones.update(pony_models)
@@ -1230,6 +1233,13 @@ def main(argv):
             import_skeletal_zone(zone, glb_path, entry, manifest, map_sha, hedge_sha, paddock_ponies.__file__,
                                  partial(paddock_ponies.import_model, model=model, overrides=effective_overrides),
                                  partial(paddock_ponies.fingerprint, spec=model), force, check_only)
+            continue
+        if zone in squirrel_models:
+            import squirrels
+            model = squirrel_models[zone]
+            import_skeletal_zone(zone, glb_path, entry, manifest, map_sha, hedge_sha, squirrels.__file__,
+                                 partial(squirrels.import_model, model=model, overrides=effective_overrides),
+                                 partial(squirrels.fingerprint, spec=model), force, check_only)
             continue
         shares = label_signature(glb_path, labels)
         if check_only:

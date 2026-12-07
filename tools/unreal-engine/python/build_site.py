@@ -37,6 +37,7 @@ from import_world import clear_zone, node_extras  # noqa: E402
 from prepare_nanite_materials import static_mesh_editor  # noqa: E402  set_editor_property leaves the fallback (#2297)
 import river_ducks  # noqa: E402
 import paddock_ponies  # noqa: E402
+import squirrels  # noqa: E402
 import river_swim  # noqa: E402
 import courtyard_boule  # noqa: E402
 import pad_input  # noqa: E402
@@ -77,10 +78,10 @@ def collision_rows(export_dir):
         raise RuntimeError("measurements.json has no `ground.collision`: export with the zones gard and omgivning (#2280)")
     return (ground["collision"], measurements["spawn"].get("rest", {}).get("outdoorBlockers", []),
             measurements["site"].get("riverDucks"), measurements["site"].get("riverSwim"),
-            measurements["site"].get("paddockPonies"))
+            measurements["site"].get("paddockPonies"), measurements["site"].get("squirrels"))
 
 
-def inputs(collision, blockers, ducks, swim, ponies=None):
+def inputs(collision, blockers, ducks, swim, ponies=None, animals=None):
     stamps = {}
     for zone in ZONES:
         path = content / f"Lunden/Generated/{zone}/import-stamp.json"
@@ -98,6 +99,12 @@ def inputs(collision, blockers, ducks, swim, ponies=None):
             "route": hashlib.sha256(json.dumps(ducks, sort_keys=True).encode()).hexdigest(),
             "builder": text_sha(river_ducks.__file__),
             "models": {zone: sha(content / f"Lunden/Generated/{zone}/import-stamp.json") for zone in river_ducks.ZONES},
+        }
+    if animals:
+        wanted["squirrels"] = {
+            "day": hashlib.sha256(json.dumps(animals, sort_keys=True).encode()).hexdigest(),
+            "builder": text_sha(squirrels.__file__),
+            "models": {zone: sha(content / f"Lunden/Generated/{zone}/import-stamp.json") for zone in squirrels.zones(animals)},
         }
     if swim:
         wanted["riverSwim"] = {"reach": swim, "builder": text_sha(river_swim.__file__)}
@@ -136,7 +143,7 @@ def collect(collision):
     return found
 
 
-def build(found, blockers, ducks, scoreboard, swim, ponies=None):
+def build(found, blockers, ducks, scoreboard, swim, ponies=None, animals=None):
     tools = u.AssetToolsHelpers.get_asset_tools()
     assets = u.EditorAssetLibrary
     clear_zone("SiteWorld")
@@ -185,6 +192,7 @@ def build(found, blockers, ducks, scoreboard, swim, ponies=None):
             actor.tags = [u.Name(t) for t in ("kind:collision", "derived:outdoor-rest-collision", "source:" + box["id"])]
     river_ducks.build(ducks, FOLDER, spawner)
     paddock_ponies.build(ponies, FOLDER, spawner)
+    squirrels.build(animals, FOLDER, spawner)
     courtyard_boule.build(FOLDER, spawner, scoreboard)
     if swim:
         river_swim.build(swim, spawner)
@@ -197,8 +205,8 @@ def build(found, blockers, ducks, scoreboard, swim, ponies=None):
 def main(argv):
     args = [a for a in argv if a and a != "--force"]
     export_dir = args[0] if args else os.path.join(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()), "Import")
-    collision, blockers, ducks, swim, ponies = collision_rows(export_dir)
-    wanted = inputs(collision, blockers, ducks, swim, ponies)
+    collision, blockers, ducks, swim, ponies, animals = collision_rows(export_dir)
+    wanted = inputs(collision, blockers, ducks, swim, ponies, animals)
     if "--force" not in argv and unchanged(wanted):
         u.log(f"LUNDEN_SITE_BUILD skipped, unchanged since the imports of {', '.join(ZONES)}")
     else:
@@ -207,7 +215,7 @@ def main(argv):
                       if extras.get("name") == "boule-scoreboard"]
         if len(scoreboard) != 1:
             raise RuntimeError(f"Expected one courtyard boule scoreboard, found {len(scoreboard)}")
-        triangles = build(found, blockers, ducks, scoreboard[0], swim, ponies)
+        triangles = build(found, blockers, ducks, scoreboard[0], swim, ponies, animals)
         files = {p.relative_to(out_dir).as_posix(): sha(p) for p in package_files()}
         stamp_path.write_text(json.dumps({"inputs": wanted, "files": files}, indent=1, sort_keys=True) + "\n",
                               encoding="utf-8")

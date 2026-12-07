@@ -1540,6 +1540,15 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       measurements.zones.push({ id: zone, what: 'Höje å mallard skeletal model and gait clips', status: 'exported', box: null });
     }
     measurements.site.riverDucks = rows;
+    // #2663: the ten squirrels, each look on the web's rig, and a summer day of the web's Squirrels on this site
+    const { squirrelExport } = await import('./export-squirrels.js');
+    const squirrels = await squirrelExport(FORMAT_VERSION);
+    for (const { zone, model, nodes, triangles } of squirrels.models) {
+      glbs[`${zone}.glb`] = glbBase64(model);
+      zoneReport.push({ zone, nodes, triangles, bytes: model.byteLength });
+      measurements.zones.push({ id: zone, what: 'squirrel skeletal model and clips', status: 'exported', box: null });
+    }
+    measurements.site.squirrels = squirrels.rows;
   }
   if (wanted.includes('gard')) {
     const { clubhouseMeasurements } = await import('./export-clubhouse.js');

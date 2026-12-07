@@ -1,0 +1,401 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "date": [
+    2026,
+    7,
+    15
+  ],
+  "animals": [
+    {
+      "name": "Den stora",
+      "rig": "squirrel-den-stora",
+      "keys": 7121,
+      "scale": 1.25
+    },
+    {
+      "name": "Vitsvansen",
+      "rig": "squirrel-vitsvansen",
+      "keys": 9685,
+      "scale": 1.0
+    },
+    {
+      "name": "Den smala",
+      "rig": "squirrel-den-smala",
+      "keys": 20665,
+      "scale": 0.92
+    },
+    {
+      "name": "Parkekorren",
+      "rig": "squirrel-parkekorren",
+      "keys": 17239,
+      "scale": 1.08
+    },
+    {
+      "name": "G\u00e5rdsekorren",
+      "rig": "squirrel-gardsekorren",
+      "keys": 6386,
+      "scale": 0.95
+    },
+    {
+      "name": "Tofsen",
+      "rig": "squirrel-tofsen",
+      "keys": 3359,
+      "scale": 1.05
+    },
+    {
+      "name": "Klockan",
+      "rig": "squirrel-klockan",
+      "keys": 9053,
+      "scale": 1.1
+    },
+    {
+      "name": "R\u00f6dp\u00e4lsen",
+      "rig": "squirrel-rodpalsen",
+      "keys": 3438,
+      "scale": 1.0
+    },
+    {
+      "name": "Svartsvansen",
+      "rig": "squirrel-svartsvansen",
+      "keys": 4418,
+      "scale": 0.98
+    },
+    {
+      "name": "Ljusbuken",
+      "rig": "squirrel-ljusbuken",
+      "keys": 6191,
+      "scale": 1.02
+    }
+  ],
+  "scenes": [
+    {
+      "scene": "1-ground",
+      "squirrel": "Den smala",
+      "hour": 7.3743,
+      "dayClock": 26547.55,
+      "sourceHour": 11.37304,
+      "key": 15213,
+      "clip": "run",
+      "offBakedCm": 0.0,
+      "hidden": false,
+      "cm": [
+        -11075.715,
+        19308.010000000002,
+        -564.19
+      ],
+      "rate": 1.5,
+      "clipTime": 0.075,
+      "expectedClipTime": 0.05,
+      "head": [
+        -11067.527635112405,
+        19305.52560959805,
+        -551.7699995064736
+      ],
+      "tail": [
+        -11084.518618159833,
+        19310.681387529323,
+        -557.2899997258187
+      ],
+      "replays": 1,
+      "asset": "squirrel-den-smalarun",
+      "camera": {
+        "eyeCm": [
+          -11083.767308557295,
+          19488.10764109199,
+          -524.19
+        ],
+        "yaw": -87.43996517182354,
+        "pitch": -10.065395023400342,
+        "horizontalFov": 40
+      }
+    },
+    {
+      "scene": "2-climbing",
+      "squirrel": "Den smala",
+      "hour": 7.3746,
+      "dayClock": 26548.5,
+      "sourceHour": 11.37331,
+      "key": 15219,
+      "clip": "climb",
+      "offBakedCm": 0.0,
+      "hidden": false,
+      "cm": [
+        -10950.61,
+        19266.4,
+        -332.81
+      ],
+      "rate": 1,
+      "clipTime": 0.102,
+      "expectedClipTime": 0.25,
+      "head": [
+        -10938.691654085265,
+        19262.905798672673,
+        -324.2539997971058
+      ],
+      "tail": [
+        -10943.988696714037,
+        19264.458777040374,
+        -342.0100001370907
+      ],
+      "replays": 1,
+      "asset": "squirrel-den-smalaclimb",
+      "camera": {
+        "eyeCm": [
+          -10940.860693919056,
+          19086.38624766163,
+          -292.81
+        ],
+        "yaw": 93.1000348281759,
+        "pitch": -10.065395023400278,
+        "horizontalFov": 40
+      }
+    },
+    {
+      "scene": "2b-climbing-next-loop",
+      "squirrel": "Den smala",
+      "hour": 7.8652,
+      "dayClock": 26548.5,
+      "sourceHour": 11.37331,
+      "key": 15219,
+      "clip": "climb",
+      "offBakedCm": 0.0,
+      "hidden": false,
+      "cm": [
+        -10950.61,
+        19266.4,
+        -332.81
+      ],
+      "rate": 1,
+      "clipTime": 0.235,
+      "expectedClipTime": 0.25,
+      "head": [
+        -10938.691654085265,
+        19262.905798672673,
+        -324.2539997971058
+      ],
+      "tail": [
+        -10943.988696714037,
+        19264.458777040374,
+        -342.0100001370907
+      ],
+      "replays": 1,
+      "asset": "squirrel-den-smalaclimb"
+    },
+    {
+      "scene": "3-in-the-crown",
+      "squirrel": "Den smala",
+      "hour": 7.3749,
+      "dayClock": 26549.5,
+      "sourceHour": 11.37358,
+      "key": 15226,
+      "clip": "run",
+      "offBakedCm": 0.0,
+      "hidden": false,
+      "cm": [
+        -11082.76,
+        19336.73,
+        -84.07499999999999
+      ],
+      "rate": 1.5,
+      "clipTime": 0.127,
+      "expectedClipTime": 0.125,
+      "head": [
+        -11081.988598559601,
+        19335.972620184544,
+        -69.03196615160302
+      ],
+      "tail": [
+        -11074.257100328232,
+        19328.995647595508,
+        -84.43624280080822
+      ],
+      "replays": 1,
+      "asset": "squirrel-den-smalarun",
+      "camera": {
+        "eyeCm": [
+          -11152.779764797835,
+          19170.605852033317,
+          -44.07499999999999
+        ],
+        "yaw": 67.1450348281758,
+        "pitch": -10.065395023400285,
+        "horizontalFov": 40
+      }
+    },
+    {
+      "scene": "nest-Den stora",
+      "squirrel": "Den stora",
+      "hour": 3.0,
+      "dayClock": 10800,
+      "sourceHour": 3.0,
+      "key": 0,
+      "clip": null,
+      "offBakedCm": 0.0,
+      "hidden": true,
+      "cm": [
+        -27267.46,
+        26259.75,
+        734.89
+      ]
+    },
+    {
+      "scene": "nest-Vitsvansen",
+      "squirrel": "Vitsvansen",
+      "hour": 3.0,
+      "dayClock": 10800,
+      "sourceHour": 3.0,
+      "key": 0,
+      "clip": null,
+      "offBakedCm": 0.0,
+      "hidden": true,
+      "cm": [
+        -27272.160000000003,
+        26257.69,
+        734.89
+      ]
+    },
+    {
+      "scene": "nest-Den smala",
+      "squirrel": "Den smala",
+      "hour": 3.0,
+      "dayClock": 10800,
+      "sourceHour": 3.0,
+      "key": 0,
+      "clip": null,
+      "offBakedCm": 0.0,
+      "hidden": true,
+      "cm": [
+        18024.0,
+        6878.35,
+        1032.29
+      ]
+    },
+    {
+      "scene": "nest-Parkekorren",
+      "squirrel": "Parkekorren",
+      "hour": 3.0,
+      "dayClock": 10800,
+      "sourceHour": 3.0,
+      "key": 0,
+      "clip": null,
+      "offBakedCm": 0.0,
+      "hidden": true,
+      "cm": [
+        7408.029999999999,
+        11182.32,
+        361.05
+      ]
+    },
+    {
+      "scene": "nest-G\u00e5rdsekorren",
+      "squirrel": "G\u00e5rdsekorren",
+      "hour": 3.0,
+      "dayClock": 10800,
+      "sourceHour": 3.0,
+      "key": 0,
+      "clip": null,
+      "offBakedCm": 0.0,
+      "hidden": true,
+      "cm": [
+        -1143.23,
+        2125.26,
+        454.0
+      ]
+    },
+    {
+      "scene": "nest-Tofsen",
+      "squirrel": "Tofsen",
+      "hour": 3.0,
+      "dayClock": 10800,
+      "sourceHour": 3.0,
+      "key": 0,
+      "clip": null,
+      "offBakedCm": 0.0,
+      "hidden": true,
+      "cm": [
+        -1486.32,
+        4557.43,
+        96.22000000000003
+      ]
+    },
+    {
+      "scene": "nest-Klockan",
+      "squirrel": "Klockan",
+      "hour": 3.0,
+      "dayClock": 10800,
+      "sourceHour": 3.0,
+      "key": 0,
+      "clip": null,
+      "offBakedCm": 0.0,
+      "hidden": true,
+      "cm": [
+        4560.57,
+        -17384.92,
+        1567.93
+      ]
+    },
+    {
+      "scene": "nest-R\u00f6dp\u00e4lsen",
+      "squirrel": "R\u00f6dp\u00e4lsen",
+      "hour": 3.0,
+      "dayClock": 10800,
+      "sourceHour": 3.0,
+      "key": 0,
+      "clip": null,
+      "offBakedCm": 0.0,
+      "hidden": true,
+      "cm": [
+        -3144.34,
+        33309.44,
+        1402.31
+      ]
+    },
+    {
+      "scene": "nest-Svartsvansen",
+      "squirrel": "Svartsvansen",
+      "hour": 3.0,
+      "dayClock": 10800,
+      "sourceHour": 3.0,
+      "key": 0,
+      "clip": null,
+      "offBakedCm": 0.0,
+      "hidden": true,
+      "cm": [
+        -19440.46,
+        21942.57,
+        729.1299999999999
+      ]
+    },
+    {
+      "scene": "nest-Ljusbuken",
+      "squirrel": "Ljusbuken",
+      "hour": 3.0,
+      "dayClock": 10800,
+      "sourceHour": 3.0,
+      "key": 0,
+      "clip": null,
+      "offBakedCm": 0.0,
+      "hidden": true,
+      "cm": [
+        11076.94,
+        10739.92,
+        705.4
+      ]
+    }
+  ],
+  "loop": {
+    "squirrel": "Den smala",
+    "start": 26540.4,
+    "length": 1766.1,
+    "until": 74225.1,
+    "source": 40935.8,
+    "eveningSource": 73856.2
+  },
+  "climb": {
+    "squirrel": "Den smala",
+    "fromHour": 7.3743,
+    "toHour": 7.3748,
+    "riseCm": 480.1
+  },
+  "snowHides": true
+}

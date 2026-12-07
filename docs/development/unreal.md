@@ -5510,6 +5510,49 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   hide instead); the ears and tail life of `src/catlife.js` beyond the clips; the hurt cat; the strands and sheen of
   `src/catfur.js` (vertex colours only, #2921). Follow-ups: #2937 (Miele, kittens), #2938 (fish fingers, sounds, small motions).
 
+### Squirrels (#2345, #2663)
+
+The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squirrel-<name>` in ASCII, exported with
+`omgivning`) and live on the derived `SiteWorld` level (`squirrels.py`, called by `build_site.py`):
+
+- **Models:** the web's `models/squirrel-rigged.glb` with each animal's `squirrelRigGeometry(spec)` (the near look: coat,
+  belly, tail and tail tip as vertex colours, roughness 0.85) and the rig's five clips (idle, run, flick, climb, eat). The
+  importer keeps COLOR_0 through `M_SquirrelCoat` (a skeletal copy of `M_LundenGltfVertexColor`). The look's `scale` is
+  the component's scale and the rig sits `HAUNCH` (6.5 cm × scale) ahead of the actor along the body, as `Squirrels.pose`
+  puts the group's origin at the haunch, so sitting up and climbing pivot there. No shadow (the web casts none).
+- **Day:** `squirrelDay()` builds the web's own `Squirrels` on the export's site (main.js's arguments: `treeFeet`,
+  `southTreeFeet`, `treeForms` with every tree's climbing frame from `src/squirrelclimb.js`, `squirrelWalk`, the nut rule,
+  `onVehicle`, `farWalls`) with a seeded random source and nobody near, and drives it as a solo leader's
+  `Squirrels.update` does (the NutField out, `focus` then `SquirrelBrain.update` at 20 Hz) from 22:00 the day before
+  through 15 July 2027 (`BAKE_DAY`; the brains' wall clock, which drifts the home ranges, is that day's). Sampled every
+  0.1 s: the haunch's place and the body's turn as `pose` computes them (yaw, and nose-up pitch plus sitting-up `rise`
+  × 1.05 as roll about the nose axis), the clip `pose` would pick (eat/take → eat, on a trunk → climb, running → run at
+  `max(0.6, run × speed)` in 0.5 steps, else idle; the drey → −1, hidden). A dash's wary stop or rate step shorter than
+  0.45 s between two runs keeps the run's clip (the place still stops); then the keys straight interpolation needs
+  (4 cm, 8°). It holds the spiral climbs up and head-first descents on the drawn trunks, the runs along limbs and hops
+  between crowns, the ground trips, journeys and the night in the drey (`measurements.site.squirrels`).
+- **Loop (#2952):** the whole day at that fidelity is ~170 000 keys per squirrel (a dash stops and starts several times a
+  second), too much for a level actor. `loopDay` keeps the drey, the morning out of it and the evening back, and
+  repeats one 15–30 min stretch of the squirrel's own day in between: a stretch that starts and ends standing at the same
+  spot (< 30 cm) and holds climbs, chosen to keep the fewest keys (~3 000–20 000 per squirrel, ~20× fewer). `day.loop`
+  (`start`, `length`, `until`, `source`, `eveningSource`) maps a clock: as is before `start`, `start` + (t − `start`) mod
+  `length` until `until` (a whole number of loops after `start`, nearest the evening's real start), shifted back after it.
+  `BP_LundenSquirrel.loop_clock` applies it before the key search. Unreal need not replay the web's day key for key.
+- **Game:** `BP_LundenSquirrel` (one per animal) plays the day at `BP_LundenSky.Hour`, as `BP_LundenRiverDuck` does:
+  the loop's clock, binary search for the key, interpolated place and rotation, the key's clip at its rate and at the clip time the hour
+  gives (a stuck clip is played again, `Replays`), hidden in the drey and while `MPC_LundenVegetation` `SnowLies` is set
+  (the web's `winterMonth`). Every Windows player therefore sees the same squirrel on the same trunk at the same hour,
+  also one who joins later.
+- **Test:** `tests/test_squirrels.py` (PIE in L_Lunden): every animal with its own look and day; a squirrel's run over
+  the ground, its climb up the trunk (nose up) and its place in the crown, each joined mid-behaviour at the baked place,
+  clip and clip time; the climb again one loop later; at most 25 000 keys each; all ten in the drey at 03:00; snow keeps them in. The web pictures come from
+  `tests/squirrels-web.cjs`, which puts the real app's squirrel at the pose Unreal played (the key at `dayClock`),
+  poses it with `Squirrels.pose` and renders the canvas from Unreal's eye (re-baking inside the app gave another day) ([#2663 verification](../verification/2663/README.md)).
+- **Not ported (#2663):** sharing with web players (the web's `sq` leader model; #2946), nuts, feeding, the lure, the
+  chirp and the scare from a running or rising player (#2947), the tail wave, head jerks, eating paws and the hop's
+  bounce of `squirrellife.js` / `pose`, the flick's random timing (only the clips), the crown's wind sway on a limb, the
+  far LOD, clip blending (#2954), and every day other than the baked July day. The birds of `birdflock.js` follow in #2945.
+
 ### Backdrop houses (#2323)
 
 **Zone `fond`** (listed last, so every earlier GLB and id stays byte-identical, verified against the export before it):

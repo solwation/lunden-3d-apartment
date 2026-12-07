@@ -169,6 +169,59 @@
             "bobHz": { "type": "number", "exclusiveMinimum": 0 }
           }
         },
+        "squirrels": {
+          "type": "object", "additionalProperties": false,
+          "description": "The web's ten squirrels (#2663): each look's rigged model zone and a whole summer day of the web's own Squirrels (SquirrelBrain on the tree graph with every tree's climbing frame, the NutField), baked with nobody near. A clip of -1 is the night in the drey (hidden). Version 2 (#2663, #2952): the day keeps the drey, the morning and the evening and repeats one 15-30 min stretch of the squirrel's own day in between (day.loop).",
+          "required": ["version", "source", "clipNames", "stepSeconds", "daySeconds", "toleranceCm", "toleranceDeg", "bakeDay", "drawDistanceCm", "haunchCm", "snowMonths", "animals"],
+          "properties": {
+            "version": { "const": 2 },
+            "source": { "type": "string" },
+            "clipNames": { "type": "array", "minItems": 5, "maxItems": 5, "items": { "type": "string" } },
+            "stepSeconds": { "type": "number", "exclusiveMinimum": 0 },
+            "daySeconds": { "const": 86400 },
+            "toleranceCm": { "type": "number", "exclusiveMinimum": 0 },
+            "toleranceDeg": { "type": "number", "exclusiveMinimum": 0 },
+            "bakeSeconds": { "type": "number", "minimum": 0 },
+            "bakeDay": { "type": "object", "required": ["start", "month"], "properties": { "start": { "type": "string" }, "month": { "type": "integer", "minimum": 1, "maximum": 12 } } },
+            "drawDistanceCm": { "type": "number", "exclusiveMinimum": 0 },
+            "haunchCm": { "type": "number", "exclusiveMinimum": 0 },
+            "snowMonths": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 12 } },
+            "animals": {
+              "type": "array", "minItems": 1,
+              "items": {
+                "type": "object", "additionalProperties": false,
+                "required": ["name", "zone", "scale", "home", "clips", "seconds", "day"],
+                "properties": {
+                  "name": { "type": "string" },
+                  "zone": { "type": "string", "pattern": "^squirrel-[a-z0-9-]+$" },
+                  "scale": { "type": "number", "exclusiveMinimum": 0 },
+                  "home": { "type": "string" },
+                  "clips": { "type": "array", "items": { "type": "object", "required": ["name", "seconds"], "properties": { "name": { "type": "string" }, "seconds": { "type": "number", "exclusiveMinimum": 0 } } } },
+                  "seconds": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0 } },
+                  "fullKeys": { "type": "integer", "minimum": 1, "description": "Keys of the whole reduced web day before the loop" },
+                  "day": {
+                    "type": "object", "additionalProperties": false,
+                    "required": ["times", "cm", "yaw", "roll", "clip", "rate"],
+                    "properties": {
+                      "times": { "type": "array", "items": { "type": "number" } },
+                      "cm": { "type": "array", "items": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } } },
+                      "yaw": { "type": "array", "items": { "type": "number" } },
+                      "roll": { "type": "array", "items": { "type": "number" } },
+                      "clip": { "type": "array", "items": { "type": "integer", "minimum": -1, "maximum": 4 } },
+                      "rate": { "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 } },
+                      "loop": {
+                        "type": ["object", "null"], "additionalProperties": false,
+                        "description": "Clock t plays t before start, start + (t - start) mod length until `until`, and t - (until - start - length) after it; source and eveningSource are the web day's own times of the loop's and the evening's first key",
+                        "required": ["start", "length", "until", "source", "eveningSource"],
+                        "properties": { "start": { "type": "number", "minimum": 0 }, "length": { "type": "number", "exclusiveMinimum": 0 }, "until": { "type": "number", "minimum": 0 }, "source": { "type": "number", "minimum": 0 }, "eveningSource": { "type": "number", "minimum": 0 } }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "riverDucks": {
           "type": "object", "additionalProperties": false,
           "description": "A whole baked day of the web's local mallard flock (DuckFlock, DuckActivity, duckNight) on the drawn terrain, the take-off rule and the clips (#2662).",
