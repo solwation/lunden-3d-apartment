@@ -1299,6 +1299,45 @@ copy tools\unreal-engine\tests\test_drinks.py unreal\Lunden\Content\Python\   (u
 run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_drinks
 ```
 
+### Microwave (#2640)
+
+The first slice of the ready-meal chain of G13 (#2341): L1007's microwave as `src/microwave.js` runs it, with a plate on
+the turntable. The frozen meals themselves (Billys and Gorby's out of the freezer, unwrapped, heated, eaten and kept) are
+the next slice; the microwave's sounds, lamp and turning plate are a follow-up.
+
+- **Export.** The door (`src/ovens.js` ApplianceDoor `mikron`, the free edge to −x up to 85°) is a storage row
+  (`export-interaction-motion.js` `applianceTargets`), so the interaction level swings it with E like a cupboard (with
+  the cupboard's sounds). `export-microwave.js` writes `measurements.json` `interaction.microwave` (rows only, no zone):
+  the panel's and the time button's boxes, the display's place and facing, the turntable's spot, the cavity box, the
+  stored plates' ids, `MICROWAVE.presets` / `clock` and the web's texts.
+- **`BP_LundenMicrowave`** (`build_microwave.py`, level `Generated/Kitchen/Level_l1007_microwave`, made from a blank
+  map). E on the panel starts it when the door is shut, the mains are on and a plate stands on the turntable
+  ("Stäng luckan först", "Strömmen är borta", "Ställ in en tallrik först") and stops it while it runs. E on the time
+  button cycles 30 / 60 / 90 / 120 display seconds ("Stoppa mikron först" while running). It counts down
+  `MICROWAVE.clock` display seconds per real second while the door has stood shut for the door's swing; an open door
+  pauses it, a power cut stops it, and at 0:00 it stops and shows "End" until the door is opened. The display is two
+  unlit TextRender actors (blue idle, green running, dark in a power cut) in front of the web's display plane.
+- **Hand.** `UseMicrowave` runs in `BPC_LundenHand.TryUse` after the drinks' use. With a plate in the hand, E on the
+  open microwave's cavity puts it on the turntable ("Mikron är igång", "Det står redan en tallrik i mikron"). The cavity
+  box answers only while a plate is in the hand and the door is open, as the web's pick box, so an empty hand takes the
+  plate out through it. Refusals go to `LastRefusal` and the log (no refusal line yet, #2874).
+- **Save.** As on the web (`src/keep.js` `NOT_OPENABLE`), the microwave itself is not kept: a restart finds it off at
+  60 s. The plate stays where the hand's save put it.
+- **Not ported:** the food (heat, warm / hot / burnt, the frozen meals), the hum, the ding, the door's own sound, the
+  click, the lamp and the turning plate.
+
+```text
+run-python.ps1 tools/unreal-engine/python/build_interaction.py   (the door's storage row)
+run-python.ps1 tools/unreal-engine/python/build_microwave.py     (before build_hand.py)
+run-python.ps1 tools/unreal-engine/python/build_hand.py          (lock BPC_LundenHand and WBP_LundenInventory)
+run-python.ps1 tools/unreal-engine/python/compose_world.py       (lock L_Lunden.umap)
+copy tools\unreal-engine\tests\test_microwave.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
+run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_microwave
+tools/browsertest.sh node tools/unreal-engine/tests/microwave-web.cjs http://localhost:PORT OUT RESULT_JSON   (the web half)
+```
+
+Results: [docs/verification/2640/](../verification/2640/README.md).
+
 Results: [docs/verification/2641/](../verification/2641/README.md).
 
 ## Seasons (#2295)

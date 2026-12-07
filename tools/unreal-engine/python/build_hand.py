@@ -33,6 +33,7 @@ PATH = "/Game/Lunden/Player/BPC_LundenHand"
 COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"
 HOB = "/Game/Lunden/Kitchen/BP_LundenHob"  # #2642, build_hob.py
 DRINKS = "/Game/Lunden/Kitchen/BP_LundenDrinks"  # #2641, build_drinks.py
+MICROWAVE = "/Game/Lunden/Kitchen/BP_LundenMicrowave"  # #2640, build_microwave.py
 REPO = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve().parents[1]
 SPEC_TAG = "Lunden.SpecHash"
 HOME_RADIUS, REPEAT = 6.0, 0.1  # cm round the home beyond the grab box; s
@@ -127,7 +128,8 @@ def hob_refresh(g, hob, thing):
     return absent
 
 
-def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None):
+def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None,
+          microwave=None):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
@@ -438,6 +440,23 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         h = h.fork(unused, h.y + 250)
         h.step(converge, exec_out="then_0")
         pp.link(missing, pp.inp(converge, "execute"))
+    if microwave:
+        # #2640: the microwave (build_microwave.py UseMicrowave): its panel and time button, a plate onto the turntable
+        found = h.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(MICROWAVE))
+        missing = h.branch(h.pure("KismetSystemLibrary:IsValid", Object=found))
+        typed = h.cast(found, ["CastToActor"], u.Actor.static_class(), microwave)
+        uses = h.run(pp.class_path(MICROWAVE) + ":UseMicrowave", target=typed, Hit=h.get("HitActor"),
+                     HasHeld=h.op("GreaterEqual_IntInt", A=h.get("Held"), B=0), Held=h.get("HeldActor"))
+        unused = h.branch(pp.out(uses, "Used"))
+        acted(h)
+        h = h.fork(unused, h.y + 250)
+        placing = h.branch(pp.out(uses, "Place"))
+        h.run(me + ":Release", Location=pp.out(uses, "PlaceLocation"), Rotation=pp.out(uses, "PlaceRotation"), Returned=False)
+        acted(h)
+        converge = h.named("Utilities|FlowControl|Sequence")
+        h = h.fork(placing, h.y + 200)
+        h.step(converge, exec_out="then_0")
+        pp.link(missing, pp.inp(converge, "execute"))
     if watering:
         h = watering_hand.try_use(h, acted)
     if dishes:
@@ -574,6 +593,11 @@ def main(argv):
         drinks = u.load_class(None, pp.class_path(DRINKS))
         if not drinks:
             raise RuntimeError("Build the drinks Blueprint before the hand (build_drinks.py)")
+    microwave = None
+    if m["interaction"].get("microwave"):
+        microwave = u.load_class(None, pp.class_path(MICROWAVE))  # #2640
+        if not microwave:
+            raise RuntimeError("Build the microwave Blueprint before the hand (build_microwave.py)")
     if len(carry["keys"]) != inventory.SLOTS:
         raise RuntimeError("The web's inventory keys must name all five slots")
     watering = bool(m["interaction"].get("watering"))
@@ -614,7 +638,7 @@ def main(argv):
             raise RuntimeError("Could not save " + inventory.WIDGET)
         meshes = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(carry["items"]))
         build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob, handwash=handwash, dishes=dishes,
-              drinks=drinks)
+              drinks=drinks, microwave=microwave)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)

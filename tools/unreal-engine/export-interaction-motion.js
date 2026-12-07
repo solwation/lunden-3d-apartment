@@ -27,6 +27,14 @@ export function coldTargets(lids) {
   ]);
 }
 
+/** #2640: the microwave's side-hinged door (src/ovens.js ApplianceDoor `mikron`, no Openable: its own swing in `update`,
+ *  dt * 2.2, the free edge to -x up to `maxAngle`), as a storage target, so it opens and shuts with E like a cupboard. */
+export function applianceTargets(lids) {
+  return lids.filter((l) => l.kind === 'appliance' && l.name === 'mikron' && l.cav).map((d) => ({
+    object: d.door, name: d.name, mode: 'hinge', isOpen: d.isOpen, speed: 2.2,
+    pose(t) { d.door.rotation.y = -t * t * (3 - 2 * t) * d.maxAngle; } }));
+}
+
 /** #2814: a drawer's use box cut to the `depth` (m) of its front, the side it slides out to (`out`, parent space). */
 function frontOnly(o, out, depth) {
   return (b) => {

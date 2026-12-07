@@ -7,7 +7,7 @@
 // Determinism: the caller fixes Date and seeds Math.random before any module loads; this module builds and collects
 // synchronously (nothing loaded later can slip in), walks the scene in its child order, and writes no time stamps.
 import { curtainProfiles, curtainRows } from './export-curtains.js';
-import { coldTargets, storageTargets, storageMotion, switchMotion, powerMeasurement } from './export-interaction-motion.js';
+import { applianceTargets, coldTargets, storageTargets, storageMotion, switchMotion, powerMeasurement } from './export-interaction-motion.js';
 import { COVERINGS_ZONE, windowCoveringParts, windowCoveringPoses } from './export-window-coverings.js';
 import { rugPoolProfile, rugPoolRow } from './export-rug-pool.js';
 import { displayPoolProfile, displayPoolRows } from './export-display-pools.js';
@@ -1092,7 +1092,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     if (!mesh.castShadow) noShadow.add(n); // #2426: written as extras.castShadow once the node's extras are final
     return n;
   };
-  const storage = [...storageTargets(world.lids, world.furnitureTargets), ...coldTargets(world.lids)], interactionNodes = new Map(); // #2814: the fridge's and freezer's doors and drawers
+  const storage = [...storageTargets(world.lids, world.furnitureTargets), ...coldTargets(world.lids), ...applianceTargets(world.lids)], interactionNodes = new Map(); // #2814: the fridge's and freezer's doors and drawers; #2640: the microwave's door
   // #2814: a drawer that holds the life sim's things (the utensil drawer) is used by its front only, so its things stay
   // reachable while it is open (the web's ray reaches them first; a whole-drawer box would cover them)
   for (const st of world.lifeStores ?? []) {
@@ -1492,6 +1492,12 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const drinks = await exportDrinks(world, { fridge: fridgeLid, fridgeDoor, glasses }, FORMAT_VERSION, plainGeometry, nameInteractionMaterial);
     await writeInteractionZone({ root: drinks.root, zone: DRINKS_ZONE, triangles: drinks.triangles, what: 'L1007 milk carton and the milk in the drinking glasses' });
     measurements.interaction.drinks = drinks.rows;
+    // #2640: the microwave's panel, time button, display and turntable (export-microwave.js; rows only, no zone: its door is
+    // a storage row above, the plates are the stored plates)
+    const microDoor = world.lids.find((l) => l.kind === 'appliance' && l.name === 'mikron' && l.cav);
+    const plates = (loose.stored ?? []).filter((s) => s.type === 'plate').map((s) => s.id);
+    const { microwaveRows } = await import('./export-microwave.js');
+    measurements.interaction.microwave = microwaveRows(microDoor, interactionNodes.get(microDoor?.door), plates);
   }
   // Creating variant textures consumes Three's seeded UUIDs. Keep them out of the existing export sequence.
   if (wanted.includes('l1007')) measurements.interaction.furnitureMaterials = editableRugs(byZone.get('l1007'));
