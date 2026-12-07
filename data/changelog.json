@@ -1,4 +1,5 @@
 [
+  {"id": 1860, "date": "2026-12-07", "platform": "unreal", "text": "I en kommande Windows-version kan du klappa innekatten, ta upp den i famnen och sätta ner den på golvet, i sängen eller soffan, och andra spelare ser katten du bär.", "group": "cats", "issues": [2656]},
   {"id": 1859, "date": "2026-12-07", "platform": "unreal", "text": "I en kommande Windows-version springer parkens tio ekorrar omkring, klättrar upp i träden och sover i boet på natten, som på webben.", "group": "squirrels", "issues": [2663]},
   {"id": 1858, "date": "2026-12-07", "platform": "unreal", "text": "I en kommande Windows-version går ponnyerna Zoey och Princess omkring och betar i hästhagen, som på webben.", "group": "ponies", "issues": [2658]},
   {"id": 1857, "date": "2026-12-06", "platform": "unreal", "text": "I en kommande Windows-version hörs kaffebryggaren som på webben: klick, hällning, skopan, sjudande bryggning som tystnar vid strömavbrott och kaffet som hälls i koppen.", "group": "kitchen", "issues": [2643]},

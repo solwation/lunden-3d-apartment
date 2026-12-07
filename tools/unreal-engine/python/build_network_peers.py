@@ -17,6 +17,11 @@ PEER = ROOT + "/BP_LundenPeer"
 RECEIVER = ROOT + "/BPC_LundenNetworkPeers"
 RIG = "/Game/Lunden/Avatar/Rig/BP_LundenAvatar"
 LOOK = "/Game/Lunden/Avatar/Looks/BPC_LundenLook"
+CAT = "/Game/Lunden/Cats/BP_LundenIndoorCat"  # #2656: the indoor cat's models (build_indoor_cats.py LookOf)
+# #2656: src/config.js GHOST_CAT: the carried cat sits on the forearms gripY 1.02 m up and gripZ 0.38 m in front of the
+# figure, turned to look back at its carrier (yaw +90: the figure's heading is its yaw + 90, see build_indoor_cats.py)
+HELD_CAT_CM = (38.0, 0.0, 102.0)
+HELD_CAT_YAW = 90.0
 S, A, MAP = "KismetStringLibrary:", "KismetArrayLibrary:", "BlueprintMapLibrary:"
 INTERVAL = 0.2  # the web publishes five positions per second
 TAG_Z_CM = 198.0  # src/config.js GHOST.tagY (metres)
@@ -55,7 +60,7 @@ def local_value(g, name, kind, source):
 
 def new_figure():
     if ASSETS.does_asset_exist(PEER):
-        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "Dress", "Motion"))
+        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "ShowHeldCat", "Dress", "Motion"))
     factory = u.BlueprintFactory()
     factory.set_editor_property("parent_class", u.Actor)
     bp = u.AssetToolsHelpers.get_asset_tools().create_asset("BP_LundenPeer", ROOT, u.Blueprint, factory)
@@ -87,6 +92,12 @@ def visual_components(bp, rig):
     proxy.set_editor_property("relative_scale3d", u.Vector(.4, .4, 1.75))
     proxy.set_editor_property("relative_location", u.Vector(0, 0, 87.5))
     proxy.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+    cat = component("HeldCat", u.SkeletalMeshComponent)
+    cat.set_editor_property("relative_location", u.Vector(*HELD_CAT_CM))
+    cat.set_editor_property("relative_rotation", u.Rotator(roll=0.0, pitch=0.0, yaw=HELD_CAT_YAW))
+    cat.set_editor_property("visible", False)
+    cat.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+    cat.set_editor_property("animation_mode", u.AnimationMode.ANIMATION_SINGLE_NODE)
     tag = component("NameTag", u.TextRenderComponent)
     tag.set_editor_property("relative_location", u.Vector(0, 0, TAG_Z_CM))
     tag.set_editor_property("horizontal_alignment", u.HorizTextAligment.EHTA_CENTER)
@@ -115,7 +126,7 @@ def figure_graphs(bp, rig, look):
         "ShownScore": pp.STRING, "ShownLife": pp.STRING,
         "Crouch": pp.BOOL, "Pose": pp.INT, "ViewPitch": pp.REAL, "HeadYaw": pp.REAL,
         "HasTarget": pp.BOOL, "StartFeet": pp.VEC, "TargetFeet": pp.VEC, "StartTurn": pp.ROT,
-        "TargetTurn": pp.ROT, "Progress": pp.REAL, "SpeedCm": pp.REAL,
+        "TargetTurn": pp.ROT, "Progress": pp.REAL, "SpeedCm": pp.REAL, "CatBreed": pp.INT, "CatCoat": pp.INT,
     })
     own = pp.class_path(PEER) + ":"
     g, p = pp.function(bp, "ShowName", [("Encoded", pp.STRING)])
@@ -138,6 +149,26 @@ def figure_graphs(bp, rig, look):
     g.set("ShownScore", p["Score"])
     for line, value in (("ScoreTag", p["Score"]), ("LifeTag", p["Life"])):
         g.run("TextRenderComponent:K2_SetText", g.get(line), Value=g.pure("KismetTextLibrary:Conv_StringToText", InString=value))
+
+    # #2656: the carried cat's look (src/ghostcat.js GhostCat.set): the web's breed and coat indices, -1 for none. A kitten
+    # shows the grown cat of its breed and coat; a look without an Unreal model (Miele) shows none.
+    g, p = pp.function(bp, "ShowHeldCat", [("Breed", pp.INT), ("Coat", pp.INT), ("Kitten", pp.BOOL)])
+    g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=p["Breed"], B=g.get("CatBreed")),
+                                         B=g.op("EqualEqual_IntInt", A=p["Coat"], B=g.get("CatCoat")))))
+    g.set("CatBreed", p["Breed"])
+    g.set("CatCoat", p["Coat"])
+    g.run("SceneComponent:SetVisibility", g.get("HeldCat"), bNewVisibility=False, bPropagateToChildren=False)
+    cat = ref(CAT)
+    if cat:
+        g.branch(g.op("GreaterEqual_IntInt", A=p["Breed"], B=0))
+        found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=cat.get_path_name())
+        g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
+        typed = g.cast(found, ["CastToActor"], u.Actor.static_class(), cat)
+        look_of = g.node_of(pp.class_path(CAT) + ":LookOf", typed, Breed=p["Breed"], Coat=p["Coat"])
+        g.branch(pp.out(look_of, "Found"))
+        g.run("SkeletalMeshComponent:SetSkeletalMeshAsset", g.get("HeldCat"), NewMesh=pp.out(look_of, "Mesh"))
+        g.run("SkeletalMeshComponent:PlayAnimation", g.get("HeldCat"), NewAnimToPlay=pp.out(look_of, "Clip"), bLooping=True)
+        g.run("SceneComponent:SetVisibility", g.get("HeldCat"), bNewVisibility=True, bPropagateToChildren=False)
 
     g, p = pp.function(bp, "Dress", [("Code", pp.STRING)])
     code = g.op("SelectString", A=PLAIN_LOOK, B=p["Code"], bPickA=string_eq(g,p["Code"],""))
@@ -263,6 +294,17 @@ def receiver_graphs(bp):
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
     g.run(pp.class_path(PEER) + ":ShowBadge", figure, Life=g.item(fields, 2), Score=g.item(fields, 3))
 
+    # #2656: "k", id, breed, coat, kitten (0/1): the carried cat's look, -1 for none (unreal/Launcher/PlayerRoom.cs)
+    g, p = pp.function(bp, "ReadHeldCat", [("Fields", STRINGS)])
+    fields = p["Fields"]
+    g.branch(g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=fields), B=5),
+                  B=string_eq(g, g.item(fields, 0), "k")))
+    found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=g.item(fields, 1))
+    figure = pp.out(found, "Value")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
+    g.run(pp.class_path(PEER) + ":ShowHeldCat", figure, Breed=g.pure(S + "Conv_StringToInt", InString=g.item(fields, 2)),
+          Coat=g.pure(S + "Conv_StringToInt", InString=g.item(fields, 3)), Kitten=string_eq(g, g.item(fields, 4), "1"))
+
     g, _ = pp.function(bp, "RemoveMissing")
     keys = g.node_of(MAP + "Map_Keys", TargetMap=g.get("Peers"))
     # Map_Keys is pure. Copy the keys before mutating the map during iteration.
@@ -289,6 +331,7 @@ def receiver_graphs(bp):
     g.branch(g.op("Greater_IntInt", A=index, B=0))
     g.run(own + "ReadPeer", Fields=split(g,row,"\t"))
     g.run(own + "ReadBadge", Fields=split(g,row,"\t"))
+    g.run(own + "ReadHeldCat", Fields=split(g,row,"\t"))
     g.fork(done,600).run(own + "RemoveMissing")
 
     g = pp.events(bp)
@@ -302,7 +345,7 @@ def main(argv):
     rig, look = ref(RIG), ref(LOOK)
     # A pre-#2290 checkout can still show named figures. Refresh that proxy once the avatar becomes available.
     digest = hashlib.sha256(Path(__file__).read_bytes() + Path(pp.__file__).read_bytes() +
-                            bytes((bool(rig), bool(look)))).hexdigest()
+                            bytes((bool(rig), bool(look), bool(ref(CAT))))).hexdigest()
     paths = (PEER, RECEIVER)
     current = all(ASSETS.does_asset_exist(path) and ASSETS.get_metadata_tag(ASSETS.load_asset(path), TAG) == digest
                   for path in paths)
@@ -317,7 +360,9 @@ def main(argv):
         actor_tick = defaults.get_editor_property("primary_actor_tick")
         actor_tick.set_editor_property("start_with_tick_enabled", True)
         defaults.set_editor_property("primary_actor_tick", actor_tick)
-        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "RemoveMissing", "FindOrSpawnPeer"))
+        defaults.set_editor_property("CatBreed", -1)  # #2656: no carried cat shown yet
+        defaults.set_editor_property("CatCoat", -1)
+        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "RemoveMissing", "FindOrSpawnPeer"))
         receiver_graphs(receiver)
         for asset in (figure, receiver):
             ASSETS.set_metadata_tag(asset, TAG, digest)

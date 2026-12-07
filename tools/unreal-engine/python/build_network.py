@@ -29,6 +29,7 @@ PEERS = DIR + "/BPC_LundenNetworkPeers"
 GAME_TABLE = DIR + "/ST_LundenGame"
 PEER_TABLE = DIR + "/ST_LundenPeers"
 REST = "/Game/Lunden/Player/BPC_LundenRest"
+CAT = "/Game/Lunden/Cats/BP_LundenIndoorCat"  # #2656, build_indoor_cats.py
 SAVE = "/Game/Lunden/Save/BFL_LundenSave.BFL_LundenSave_C"
 SLOT = "/Game/Lunden/Save/SG_LundenSave.SG_LundenSave_C"
 TAG = "Lunden.SpecHash"
@@ -190,6 +191,14 @@ def player(bp):
         fields.append(g.pure(S + "Conv_DoubleToString", InDouble=number))
     fields += [g.op("SelectString", A="1", B="0", bPickA=p["Crouched"]), g.pure(S + "Conv_IntToString", InInt=p["Pose"]),
                g.pure(S + "Conv_DoubleToString", InDouble=p["HeadYaw"])]
+    cat = u.load_class(None, pp.class_path(CAT))
+    if cat:
+        # #2656: the carried cat's look, src/ghostcat.js heldCatState ("breed,coat,kitten" or empty); the launcher sends `cat`
+        found = g.pure("GameplayStatics:GetActorOfClass", ActorClass=cat.get_path_name())
+        alone = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
+        typed = g.cast(found, ["CastToActor"], u.Actor.static_class(), cat)
+        g.ret(Packet=join(g, fields + [g.pure(pp.class_path(CAT) + ":HeldCatState", target=typed, result="State")], "\n"))
+        g = g.fork(alone, 400)
     g.ret(Packet=join(g, fields, "\n"))
 
     g, _ = pp.function(bp, "LocalFrame", outputs=[("Packet", pp.STRING)])
@@ -291,7 +300,7 @@ def main(argv):
     hz = fixture["limits"]["clientHz"]
     anchors = [s.get("networkRoot") for s in rest["spots"]]
     spec = hashlib.sha256(Path(__file__).read_bytes() + Path(pp.__file__).read_bytes() + network_events.graph_sources() +
-                          json.dumps([hz, anchors, rest.get("networkBodyScales")], sort_keys=True).encode()).hexdigest()
+                          json.dumps([hz, anchors, rest.get("networkBodyScales"), bool(u.EditorAssetLibrary.does_asset_exist(CAT))], sort_keys=True).encode()).hexdigest()
     if not u.load_class(None, pp.class_path(PEERS)):
         raise RuntimeError("Build build_network_peers.py before build_network.py")
     listener = network_events.listener("--check" in argv)

@@ -8,7 +8,7 @@
 // outdoor cats (catRig) with the clips the indoor cat needs.
 import * as THREE from 'three';
 import { BREEDS, CAT_NAMES, CatSpawner } from '../../src/cat.js';
-import { CAT_FURNITURE, CAT_IGNORED, CAT_LEAVE, CAT_LIFE, CAT_REST, CAT_WALK } from '../../src/config.js';
+import { CAT_FURNITURE, CAT_IGNORED, CAT_LEAVE, CAT_LIFE, CAT_OUTDOOR, CAT_REST, CAT_WALK, MIELE } from '../../src/config.js';
 import { midMonth, sunDirection } from '../../src/daycycle.js';
 import { inWarmZone, sunOnFloor, windowsOf } from '../../src/catrest.js';
 import { rugLift } from '../../src/rugs.js';
@@ -20,6 +20,7 @@ import { roundCm, webRotationYToUnrealYaw, webToUnrealRounded } from './coordina
 // (the tail round the paws / looking, catlife sitChoice), it sleeps curled up where it rests, and walks off when left alone.
 export const INDOOR_CLIPS = ['Walk', 'Look', 'Wash', 'Sleep'].map((n) => CAT_CLIPS.find((c) => c.name === n));
 const CHANCES = { appear: 0.3, steal: 0.12, vanish: 0.5 }; // src/cat.js CHANCE_APPEAR / CHANCE_STEAL / CHANCE_VANISH
+const PET_SECONDS = 4.5; // #2656: src/cat.js PET_TIME (module-private there)
 const SLUG = { ö: 'o', ä: 'a', å: 'a', é: 'e', ' ': '' };
 const slug = (s) => s.toLowerCase().replace(/[öäåé ]/g, (c) => SLUG[c]);
 const pascal = (s) => s.split(' ').map((w) => slug(w)).map((w) => w[0].toUpperCase() + w.slice(1)).join('');
@@ -98,9 +99,16 @@ export function exportIndoorCats(formatVersion, nameMaterial, world, doorIds) {
       const rig = catRig({ name: label, breed: breed.name, coat: coat.name }, { zone, prefix, label: asset, clips: INDOOR_CLIPS, formatVersion, nameMaterial });
       models.push({ zone, root: rig.root, animations: rig.animations, triangles: rig.triangles, what: `indoor cat, ${label}` });
       cats.push({ name: label, zone, breed: breed.name, coat: coat.name, rare: !!breed.rare,
+        web: [BREEDS.indexOf(breed), breed.coats.indexOf(coat)], // #2656: src/ghostcat.js heldCatState's [breed, coat] indices
         weight: roundCm(breed.weight / breed.coats.length), clips: rig.animations.map((a) => ({ name: a.name, seconds: a.duration })) });
     }
   }
+  // #2656: where a carried cat may be put down (src/main.js: `softOnly`, never on a table or a worktop): the beds and sofas
+  // among world.cupSurfaces (the hard tops are measurements.interaction.carry.surfaces), in Unreal cm
+  const soft = (world.cupSurfaces ?? []).filter((m) => m.userData.soft).map((m) => {
+    const b = new THREE.Box3().setFromObject(m), y = m.userData.surface;
+    return { min: webToUnrealRounded([b.min.x, y, b.min.z]), max: webToUnrealRounded([b.max.x, y, b.max.z]), name: m.userData.name ?? null };
+  });
   let top = world.doors[0]?.object;
   while (top?.parent) top = top.parent;
   top?.updateMatrixWorld(true);
@@ -129,7 +137,12 @@ export function exportIndoorCats(formatVersion, nameMaterial, world, doorIds) {
     }
   });
   return { models, rows: {
-    version: 1, source: 'src/cat.js CatSpawner (onOpen, placeBehind, roomSpot, furnitureSpot, restSpot, wardrobeSpot, countIgnored, leave); src/catrest.js; src/catlife.js sitChoice; src/config.js CAT_*',
+    version: 2, source: 'src/cat.js CatSpawner (onOpen, placeBehind, roomSpot, furnitureSpot, restSpot, wardrobeSpot, countIgnored, leave, pet, pickUp, putDown, releasedBehave); src/miele.js MieleHeld; src/ghostcat.js heldCatState; src/catrest.js; src/catlife.js sitChoice; src/config.js CAT_*, MIELE',
+    // #2656: petting, carrying and putting down (src/cat.js PET_TIME, src/miele.js MieleHeld with MIELE.held in the camera,
+    // releasedBehave's MIELE.linger, CAT_OUTDOOR.stay for a cat put down outdoors), the soft places it may go down on
+    carry: { petSeconds: PET_SECONDS, lingerSeconds: MIELE.linger, outdoorStay: CAT_OUTDOOR.stay,
+      heldCm: [roundCm(-100 * MIELE.held.z), roundCm(100 * MIELE.held.x), roundCm(100 * MIELE.held.y)], heldTiltDeg: roundCm(MIELE.held.tilt * 180 / Math.PI),
+      webBreeds: BREEDS.length, soft },
     clipNames: INDOOR_CLIPS.map((c) => c.name), chances: { ...CHANCES, furniture: CAT_FURNITURE.chance, rest: CAT_REST.chance },
     rest: { minSun: CAT_REST.minSun, lowSun: CAT_REST.lowSun, evening: [...CAT_REST.evening], wakeCm: CAT_REST.wake * 100, stayScale: CAT_REST.stayScale,
       stretchSeconds: CAT_LIFE.stretch.secs },

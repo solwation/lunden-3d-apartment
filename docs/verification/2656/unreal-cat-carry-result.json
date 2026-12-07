@@ -1,0 +1,317 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": {
+    "cat-on-the-floor": {
+      "ok": true,
+      "spot": 308
+    },
+    "pet": {
+      "ok": true,
+      "pets": 1,
+      "petT": 4.19,
+      "clip": 1
+    },
+    "take-up": {
+      "ok": true,
+      "carried": true,
+      "parent": "BP_LundenCameraManager_C_0",
+      "held": -1
+    },
+    "held-cat-state": {
+      "ok": true,
+      "state": "1,0,0"
+    },
+    "presence-frame": {
+      "ok": true,
+      "rows": 12,
+      "cat": "1,0,0"
+    },
+    "vantage-table": {
+      "ok": true,
+      "tops": 32,
+      "tried": [
+        [
+          636,
+          271,
+          -0.0,
+          75,
+          137
+        ],
+        [
+          571,
+          336,
+          120.0,
+          0,
+          137
+        ],
+        [
+          479,
+          336,
+          -0.0,
+          null,
+          137
+        ]
+      ]
+    },
+    "table-refused": {
+      "ok": true,
+      "refusals": 1,
+      "placeOn": -1,
+      "tableCm": [
+        525.1,
+        224.6,
+        93.0
+      ],
+      "hitDistance": 220.0,
+      "spotTop": 21,
+      "spotDistance": 138.42326251457462,
+      "topAlong": 138.42326251457462,
+      "floorAlong": -1.0
+    },
+    "vantage-sofa": {
+      "ok": true,
+      "soft": 3
+    },
+    "on-the-sofa": {
+      "ok": true,
+      "placeOn": 1,
+      "atCm": [
+        364.0,
+        1154.8,
+        44.0
+      ],
+      "softZ": 44,
+      "name": null
+    },
+    "sofa-turns-away": {
+      "ok": true,
+      "leaving": true,
+      "leaveD": 0.0
+    },
+    "take-up-again": {
+      "ok": true,
+      "pickUps": 2
+    },
+    "floor-in-view": {
+      "ok": true,
+      "eye": [
+        474.9,
+        1200.7,
+        162.0
+      ]
+    },
+    "on-the-floor": {
+      "ok": true,
+      "placeOn": 2,
+      "atCm": [
+        420.0,
+        1070.0,
+        1.4
+      ]
+    },
+    "walks-off": {
+      "ok": true,
+      "leaving": true,
+      "leaveD": 300.0
+    },
+    "busy-hand-pets-only": {
+      "ok": true,
+      "used": true,
+      "carried": false,
+      "pickUps": 2
+    },
+    "peer-cat": {
+      "ok": true,
+      "look": [
+        0,
+        1
+      ],
+      "cat": "huskatt rödrandig",
+      "noModelBreed": 7
+    }
+  },
+  "shots": {
+    "01-pet": {
+      "size": [
+        1014,
+        550
+      ],
+      "eyeCm": [
+        408.2,
+        611.8,
+        162.0
+      ],
+      "yaw": -1.27,
+      "pitch": -52.62,
+      "fov": 104.5,
+      "catCm": [
+        518.2,
+        609.4,
+        0.0
+      ]
+    },
+    "02-carrying": {
+      "size": [
+        1014,
+        550
+      ],
+      "eyeCm": [
+        408.2,
+        611.8,
+        162.0
+      ],
+      "yaw": -1.27,
+      "pitch": -5.71,
+      "fov": 104.5,
+      "catCm": [
+        453.7,
+        610.8,
+        114.2
+      ]
+    },
+    "03-table-refused": {
+      "size": [
+        1014,
+        550
+      ],
+      "eyeCm": [
+        479.2,
+        335.5,
+        162.0
+      ],
+      "yaw": -67.5,
+      "pitch": -29.9,
+      "fov": 104.5,
+      "catCm": [
+        487.6,
+        315.3,
+        99.8
+      ]
+    },
+    "04-on-the-sofa": {
+      "size": [
+        1014,
+        550
+      ],
+      "eyeCm": [
+        474.9,
+        1200.7,
+        162.0
+      ],
+      "yaw": -157.5,
+      "pitch": -40.64,
+      "fov": 104.5,
+      "catCm": [
+        364.0,
+        1154.8,
+        44.0
+      ]
+    },
+    "05-put-down": {
+      "size": [
+        1014,
+        550
+      ],
+      "eyeCm": [
+        474.9,
+        1200.7,
+        162.0
+      ],
+      "yaw": -112.78,
+      "pitch": -45.77,
+      "fov": 104.5,
+      "catCm": [
+        420.0,
+        1070.0,
+        1.4
+      ]
+    },
+    "06-other-player-carries": {
+      "size": [
+        1014,
+        550
+      ],
+      "eyeCm": [
+        474.9,
+        1200.7,
+        162.0
+      ],
+      "yaw": -112.78,
+      "pitch": -14.0,
+      "fov": 104.5,
+      "catCm": [
+        405.0,
+        1034.2,
+        1.4
+      ]
+    },
+    "07-after-reconnect": {
+      "size": [
+        1014,
+        550
+      ],
+      "eyeCm": [
+        474.9,
+        1200.7,
+        162.0
+      ],
+      "yaw": -112.78,
+      "pitch": -14.0,
+      "fov": 104.5,
+      "catCm": [
+        405.0,
+        1034.2,
+        1.4
+      ]
+    }
+  },
+  "cat": {
+    "name": "siames siames",
+    "web": [
+      1,
+      0
+    ],
+    "atCm": [
+      518.2,
+      609.4,
+      0.0
+    ]
+  },
+  "vantage": [
+    [
+      636,
+      271,
+      -0.0,
+      75,
+      137
+    ],
+    [
+      571,
+      336,
+      120.0,
+      0,
+      137
+    ],
+    [
+      479,
+      336,
+      -0.0,
+      null,
+      137
+    ],
+    [
+      475,
+      1201,
+      -0.0,
+      null,
+      167
+    ]
+  ],
+  "tableAim": {
+    "hitDistance": 220.0,
+    "spotTop": 21,
+    "spotDistance": 138.42326251457462,
+    "topAlong": 138.42326251457462,
+    "floorAlong": -1.0
+  }
+}

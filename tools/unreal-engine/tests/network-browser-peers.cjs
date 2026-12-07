@@ -197,8 +197,8 @@ async function run() {
       }
       try {
         const csv = await fs.readFile(output, 'utf8');
-        // #2720: leave out the four-field name-tag rows ("b", id, life, score).
-        return csv.match(/"Packet","([^"]*)"/)?.[1].split('\\n').map(row => row.split('\\t')).filter(row => !(row.length === 4 && row[0] === 'b')) || [];
+        // #2720: leave out the four-field name-tag rows ("b", id, life, score); #2656: the five-field carried-cat rows ("k", …).
+        return csv.match(/"Packet","([^"]*)"/)?.[1].split('\\n').map(row => row.split('\\t')).filter(row => !(row.length === 4 && row[0] === 'b') && !(row.length === 5 && row[0] === 'k')) || [];
       } catch (e) { if (e.code !== 'ENOENT') throw e; return []; }
     }
     function matchesGhost(ghost, id, px, pz, yaw, look) {

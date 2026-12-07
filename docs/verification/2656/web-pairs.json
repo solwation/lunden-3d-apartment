@@ -1,0 +1,107 @@
+{
+ "cat": {
+  "name": "siames siames",
+  "web": [
+   1,
+   0
+  ],
+  "atCm": [
+   518.2,
+   609.4,
+   0
+  ]
+ },
+ "shots": {
+  "01-pet": {
+   "mode": "pet",
+   "cat": "siames siames",
+   "held": false,
+   "petting": true,
+   "at": [
+    5.182,
+    0,
+    6.094
+   ],
+   "on": null,
+   "eye": [
+    4.082,
+    1.62,
+    6.117999999999999
+   ],
+   "blocked": false
+  },
+  "02-carrying": {
+   "mode": "carry",
+   "cat": "siames siames",
+   "held": true,
+   "petting": false,
+   "at": [
+    4.537,
+    1.142,
+    6.108
+   ],
+   "on": null,
+   "eye": [
+    4.082,
+    1.62,
+    6.117999999999999
+   ],
+   "blocked": false
+  },
+  "03-table-refused": {
+   "mode": "carry",
+   "cat": "siames siames",
+   "held": true,
+   "petting": false,
+   "at": [
+    4.876,
+    0.998,
+    3.153
+   ],
+   "on": null,
+   "eye": [
+    4.792,
+    1.62,
+    3.355
+   ],
+   "blocked": true
+  },
+  "04-on-the-sofa": {
+   "mode": "sofa",
+   "cat": "siames siames",
+   "held": false,
+   "petting": false,
+   "at": [
+    3.64,
+    0.44,
+    11.548
+   ],
+   "on": "sit",
+   "eye": [
+    4.749,
+    1.62,
+    12.007
+   ],
+   "blocked": false
+  },
+  "05-put-down": {
+   "mode": "floor",
+   "cat": "siames siames",
+   "held": false,
+   "petting": false,
+   "at": [
+    4.2,
+    0.014,
+    10.7
+   ],
+   "on": null,
+   "eye": [
+    4.749,
+    1.62,
+    12.007
+   ],
+   "blocked": false
+  }
+ },
+ "errors": []
+}

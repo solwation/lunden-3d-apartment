@@ -11,6 +11,17 @@ export-indoor-cats.js runs the production placement on the real world for every 
 choice can give (measurements.json interaction.indoorCats). BP_LundenIndoorCat (a child of BP_LundenInteractionListener,
 #2312) makes the web's draws on every door change and plays one of the breed/coat models (import_courtyard_cat.py) with
 its Walk, Look, Wash and Sleep clips. Logs LUNDEN_INDOOR_CATS_OK.
+
+#2656: petting, carrying and putting down (src/cat.js pet / pickUp / putDown / releasedBehave, src/miele.js MieleHeld,
+src/main.js cat.interact.options and `softOnly`). BPC_LundenHand.TryUse asks UseCat first (cat_hand.py): E on the cat pets
+it (PET_TIME, then it walks off); a second E while it is petted, with a free hand, takes it into the arms (Unreal has no
+choice menu). Carried, it rides in the camera (MIELE.held, the Look clip as the sitting pose) and every E goes to
+PutDownAim: a bed or a sofa (the export's soft places), the floor or the ground outdoors; never a table or a worktop. Put
+down it looks at the player for MIELE.linger s, then walks off (outdoors it stays, CAT_OUTDOOR.stay). Something taken
+into the hand puts it down at the feet (MieleHeld.putBack). HeldCatState gives the web's `cat` field for the presence
+packet (build_network.py) and LookOf the model a remote player's carried cat is shown with (build_network_peers.py).
+The controller is versioned (/Game/Lunden/Cats, not Generated) so the hand, the network and the peer may name it; the
+level actor and its figures stay generated.
 """
 
 import hashlib
@@ -27,8 +38,10 @@ from import_world import GENERATED_ROOT, read_stamp, sha256_file
 from import_courtyard_cat import model_assets
 
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
-DEST = "/Game/Lunden/Generated/IndoorCats"
+DEST = "/Game/Lunden/Cats"  # #2656: versioned (the hand, the network and the peer call it); its level actor stays generated
 CONTROL = DEST + "/BP_LundenIndoorCat"
+OLD_CONTROL = "/Game/Lunden/Generated/IndoorCats/BP_LundenIndoorCat"  # #2655's generated copy, removed once replaced
+HAND = "/Game/Lunden/Player/BPC_LundenHand"
 LEVEL = "/Game/Lunden/Generated/Interaction/Level_l1007_interaction"
 SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
 ME = pp.class_path(CONTROL) + ":"
@@ -37,21 +50,27 @@ ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
 ACTOR = BP.get_object_reference_type(u.Actor.static_class())
 FIGURE = BP.get_object_reference_type(u.SkeletalMeshComponent.static_class())
 ANIMATION = BP.get_object_reference_type(u.AnimationAsset.static_class())
+MESH = BP.get_object_reference_type(u.SkeletalMesh.static_class())
 WALK, LOOK, WASH, SLEEP = range(4)  # clip order (export-indoor-cats.js INDOOR_CLIPS)
 LEAVE_OFFSETS = [0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.2, -2.2]  # src/cat.js leave(): radians off "away"
 LEAVE_CLEAR = 16.0  # cm: src/cat.js leave() keeps 0.16 m from a wall
+AIM_LIFT, AIM_RADIUS = 18.0, 24.0  # cm: #2656 *guess*: the sitting cat's middle and the view ray's slack (the figure has no collision)
+PLACE_SLACK = 5.0  # cm past the view's first hit a put-down spot may lie (hand_place.py REACH_SLACK)
+DROP_AHEAD = 45.0  # cm: src/main.js miele.dropSpot, at the feet a little in front
 R, I, B, S, V = pp.REAL, pp.INT, pp.BOOL, pp.STRING, pp.VEC
 TUNABLES = {
     "Appear": R, "Steal": R, "Vanish": R, "FurnitureChance": R, "RestChance": R, "MinSun": R, "LowSun": R,
     "EveningFrom": R, "EveningTo": R, "WakeCm": R, "StayScale": R, "StretchSeconds": R, "SitBlock": R, "GroomWeight": R,
     "WrapWeight": R, "LookWeight": R, "IgnoredSeconds": R, "LeaveDistCm": R, "LeaveSpeedCm": R, "LeaveFade": R, "Rise": R,
     "Sets": I, "ClipCount": I,
+    "PetSeconds": R, "LingerSeconds": R, "OutdoorStay": R, "HeldCm": V, "HeldTilt": R,  # #2656
 }
 DATA = {
     "FigureActors": pp.array(ACTOR), "Figures": pp.array(FIGURE), "AllClips": pp.array(ANIMATION), "Weights": pp.array(R),
     "Names": pp.array(S), "Breeds": pp.array(S), "DoorIds": pp.array(S), "DoorCentres": pp.array(V), "DoorNormals": pp.array(V),
     "SpotCm": pp.array(V), "SpotYaw": pp.array(R), "SpotOn": pp.array(I), "SpotSleep": pp.array(I),
     "SetStart": pp.array(I), "SetCount": pp.array(I), "SetSpots": pp.array(I), "LeaveOffsets": pp.array(R),
+    "SoftMin": pp.array(V), "SoftMax": pp.array(V), "WebBreed": pp.array(I), "WebCoat": pp.array(I),  # #2656
 }
 STATE = {
     "Sky": ACTOR, "Visible": B, "Figure": I, "CatName": S, "CatDoor": S, "ClosedSince": B, "Rest": I, "Waking": B,
@@ -60,9 +79,13 @@ STATE = {
     "Roll": R, "BestD": R, "BestYaw": R, "Away": R, "TryD": R, "Encounters": I, "Wakes": I, "Leaves": I, "Vanished": I,
     # test hooks (#2655): -1 = the web's own draw
     "ForceRoll": R, "ForceSet": I, "ForceSpot": I, "ForceFigure": I,
+    # #2656: petting, carrying, putting down
+    "PetT": R, "Carried": B, "Released": B, "ReleasedT": R, "Outdoor": B, "Pets": I, "PickUps": I, "PutDowns": I, "Refusals": I,
+    "TopAlong": R, "FloorAlong": R, "FloorSpot": V, "Limit": R, "SoftAlong": R, "SoftTry": R, "SoftSpot": V, "PlaceOn": I,
 }
 VARIABLES = {**TUNABLES, **DATA, **STATE}
-FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "PlaceBehind", "StartLeave", "LeaveStep", "Step")
+FUNCTIONS = ("PlayClip", "HideCat", "DrawRoll", "ChooseSet", "MaybeNewCat", "PlaceBehind", "StartLeave", "LeaveStep", "Step",
+             "Pet", "PickUp", "PutDown", "PutBack", "UseCat", "NoteIndoorSpot", "PutDownAim", "HeldCatState", "LookOf", "HandBusy")
 EVENT = "OnInteractableChanged"
 
 
@@ -92,7 +115,8 @@ def play_clip(bp):
 def hide_cat(bp):
     """HideCat: src/cat.js hide()."""
     g, _ = pp.function(bp, "HideCat")
-    for name, value in (("Visible", False), ("CatDoor", ""), ("Leaving", False), ("Rest", 0), ("Waking", False), ("Clip", -1)):
+    for name, value in (("Visible", False), ("CatDoor", ""), ("Leaving", False), ("Rest", 0), ("Waking", False), ("Clip", -1),
+                        ("PetT", 0.0), ("Released", False), ("Outdoor", False)):
         g.set(name, value)
     g.branch(op(g, "GreaterEqual_IntInt", A=g.get("Figure"), B=0))
     g.run("Actor:SetActorHiddenInGame", figure_actor(g), bNewHidden=True)
@@ -205,7 +229,7 @@ def on_changed(bp):
     graph.remove_nodes([n for n in graph.list_all_nodes() if n != entry])
     g = pp.Graph(graph, pp.out(entry, "then"), bp)
     door = g.pure(ARRAY + "Array_Find", TargetArray=g.get("DoorIds"), ItemToFind=pp.out(entry, "Id"))
-    g.branch(op(g, "GreaterEqual_IntInt", A=door, B=0))
+    g.branch(op(g, "BooleanAND", A=op(g, "GreaterEqual_IntInt", A=door, B=0), B=op(g, "Not_PreBool", A=g.get("Carried"))))  # (#2656: not from the arms)
     ours = op(g, "BooleanAND", A=g.get("Visible"), B=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("CatDoor"), B=pp.out(entry, "Id")))
     closed = g.branch(pp.out(entry, "IsOpen"))
     shut = g.fork(closed, 300)
@@ -298,16 +322,249 @@ def leave_step(bp):
     g.run(ME + "HideCat")
 
 
+# --- #2656: petting, carrying and putting down ---------------------------------------------------------------------------
+
+def figure_location(g):
+    return g.pure("Actor:K2_GetActorLocation", figure_actor(g))
+
+
+def split(g, vector):
+    node = g.node_of("KismetMathLibrary:BreakVector", InVec=vector)
+    return [pp.out(node, k) for k in "XYZ"]
+
+
+def both(g, *conditions):
+    first = conditions[0]
+    for other in conditions[1:]:
+        first = op(g, "BooleanAND", A=first, B=other)
+    return first
+
+
+def inside(g, value, low, high):
+    return op(g, "InRange_FloatFloat", Value=value, Min=low, Max=high, InclusiveMin=True, InclusiveMax=True)
+
+
+def face_yaw(g, at, towards):
+    """The figure's yaw facing `towards` from `at` (the figure's heading is its yaw + 90, see StartLeave)."""
+    rel = split(g, op(g, "Subtract_VectorVector", A=towards, B=at))
+    return op(g, "Subtract_DoubleDouble", A=op(g, "DegAtan2", Y=rel[1], X=rel[0]), B=90.0)
+
+
+def pet(bp):
+    """Pet: src/cat.js pet(): a cat on its way stays; PET_TIME of purring (the Look clip: the head turns), then it leaves."""
+    g, _ = pp.function(bp, "Pet")
+    g.branch(both(g, g.get("Visible"), op(g, "Not_PreBool", A=g.get("Carried"))))
+    for name, value in (("Leaving", False), ("Released", False), ("Rest", 0), ("Waking", False), ("Ignored", 0.0)):
+        g.set(name, value)
+    g.set("PetT", g.get("PetSeconds"))
+    g.set("Pets", op(g, "Add_IntInt", A=g.get("Pets"), B=1))
+    g.set("Clip", -1)
+    g.run(ME + "PlayClip", Index=LOOK)
+
+
+def pick_up(bp):
+    """PickUp: src/cat.js pickUp() with src/miele.js MieleHeld: into the arms, a child of the camera at MIELE.held, sitting
+    (the Look clip), facing the player and tipped up by MIELE.held.tilt; nothing else going on."""
+    g, _ = pp.function(bp, "PickUp")
+    g.branch(both(g, g.get("Visible"), op(g, "Not_PreBool", A=g.get("Carried")), op(g, "GreaterEqual_IntInt", A=g.get("Figure"), B=0)))
+    for name, value in (("Carried", True), ("PetT", 0.0), ("Leaving", False), ("Released", False), ("Rest", 0), ("Waking", False),
+                        ("Ignored", 0.0), ("CatDoor", ""), ("Outdoor", False), ("On", 0)):
+        g.set(name, value)
+    g.set("PickUps", op(g, "Add_IntInt", A=g.get("PickUps"), B=1))
+    camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    g.run("Actor:K2_AttachToActor", figure_actor(g), ParentActor=camera, LocationRule="SnapToTarget", RotationRule="SnapToTarget",
+          ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
+    g.run("Actor:K2_SetActorRelativeLocation", figure_actor(g), NewRelativeLocation=g.get("HeldCm"), bSweep=False, bTeleport=True)
+    g.run("Actor:K2_SetActorRelativeRotation", figure_actor(g), NewRelativeRotation=op(g, "MakeRotator", Roll=g.get("HeldTilt"), Pitch=0.0, Yaw=90.0),
+          bSweep=False, bTeleport=True)
+    g.set("Clip", -1)
+    g.run(ME + "PlayClip", Index=LOOK)
+
+
+def put_down(bp):
+    """PutDown(Location, OnSoft, Outside): src/cat.js putDown(): at the spot facing the player; on a bed or a sofa, or outdoors,
+    it sits (`on`); releasedBehave then looks at the player for MIELE.linger s."""
+    g, p = pp.function(bp, "PutDown", [("Location", V), ("OnSoft", B), ("Outside", B)])
+    g.branch(g.get("Carried"))
+    g.run("Actor:K2_DetachFromActor", figure_actor(g), LocationRule="KeepWorld", RotationRule="KeepWorld", ScaleRule="KeepWorld")
+    yaw = face_yaw(g, p["Location"], g.pure("PlayerCameraManager:GetCameraLocation", target=g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)))
+    g.run("Actor:K2_SetActorLocationAndRotation", figure_actor(g), NewLocation=p["Location"],
+          NewRotation=op(g, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=yaw), bSweep=False, bTeleport=True)
+    for name, value in (("Carried", False), ("Released", True), ("ReleasedT", 0.0), ("Ignored", 0.0), ("Leaving", False)):
+        g.set(name, value)
+    g.set("Outdoor", p["Outside"])
+    g.set("On", op(g, "SelectInt", A=1, B=0, bPickA=op(g, "BooleanOR", A=p["OnSoft"], B=p["Outside"])))
+    g.set("PutDowns", op(g, "Add_IntInt", A=g.get("PutDowns"), B=1))
+    g.set("Clip", -1)
+    g.run(ME + "PlayClip", Index=LOOK)
+
+
+def put_back(bp):
+    """PutBack: src/miele.js putBack() / dropSpot: the hand is needed, so down at the feet, a little in front."""
+    g, _ = pp.function(bp, "PutBack")
+    g.branch(g.get("Carried"))
+    pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pawn))
+    pawn = g.pure("GameplayStatics:GetPlayerCharacter", PlayerIndex=0)
+    capsule = g.get("CapsuleComponent", "/Script/Engine.Character", target=pawn)
+    half = g.pure("CapsuleComponent:GetScaledCapsuleHalfHeight", target=capsule)
+    ahead = g.op("Normal", A=g.op("Multiply_VectorVector", A=g.pure("Actor:GetActorForwardVector", target=pawn), B=g.op("MakeVector", X=1.0, Y=1.0, Z=0.0)))
+    feet = op(g, "Subtract_VectorVector", A=g.pure("Actor:K2_GetActorLocation", target=pawn), B=op(g, "MakeVector", X=0.0, Y=0.0, Z=half))
+    g.run(ME + "PutDown", Location=op(g, "Add_VectorVector", A=feet, B=op(g, "Multiply_VectorFloat", A=ahead, B=DROP_AHEAD)),
+          OnSoft=False, Outside=False)
+
+
+def hand_busy(bp, hand_class):
+    """HandBusy -> Busy: the player's BPC_LundenHand holds something (its Held index), so the cat cannot be taken."""
+    g, _ = pp.function(bp, "HandBusy", outputs=[("Busy", B)], pure=True)
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    found = g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=hand_class.get_path_name())
+    absent = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=found))
+    hand = g.cast(found, ["CastToActorComponent"], u.ActorComponent.static_class(), hand_class)
+    g.ret(Busy=op(g, "GreaterEqual_IntInt", A=g.get("Held", pp.class_path(HAND), hand), B=0))
+    g.fork(absent, 400).ret(Busy=False)
+
+
+def use_cat(bp):
+    """UseCat(HasHeld, Eye, Ahead, HitDistance, Reach) -> Used: BPC_LundenHand.TryUse's first question (cat_hand.py). The view
+    ray passes the cat within reach and before what it hits: E pets it (src/main.js cat.interact.options' first choice); a
+    second E while it purrs, with a free hand, takes it up (the "ta upp" choice; #2656 decision: Unreal has no choice menu)."""
+    g, p = pp.function(bp, "UseCat", [("HasHeld", B), ("Eye", V), ("Ahead", V), ("HitDistance", R), ("Reach", R)], [("Used", B)])
+    shown = g.branch(both(g, g.get("Visible"), op(g, "Not_PreBool", A=g.get("Carried")), op(g, "GreaterEqual_IntInt", A=g.get("Figure"), B=0)))
+    middle = op(g, "Add_VectorVector", A=figure_location(g), B=op(g, "MakeVector", X=0.0, Y=0.0, Z=AIM_LIFT))
+    along = op(g, "Dot_VectorVector", A=op(g, "Subtract_VectorVector", A=middle, B=p["Eye"]), B=p["Ahead"])
+    nearest = op(g, "Add_VectorVector", A=p["Eye"], B=op(g, "Multiply_VectorFloat", A=p["Ahead"], B=along))
+    miss = op(g, "Vector_Distance", V1=middle, V2=nearest)
+    limit = op(g, "FMin", A=p["Reach"], B=op(g, "Add_DoubleDouble", A=p["HitDistance"], B=AIM_RADIUS))
+    aimed = g.branch(both(g, inside(g, along, 0.0, limit), op(g, "LessEqual_DoubleDouble", A=miss, B=AIM_RADIUS)))
+    petting = g.branch(both(g, op(g, "Greater_DoubleDouble", A=g.get("PetT"), B=0.0), op(g, "Not_PreBool", A=p["HasHeld"])))
+    g.run(ME + "PickUp")
+    g.ret(Used=True)
+    pet_ = g.fork(petting, 500)
+    pet_.run(ME + "Pet")
+    pet_.ret(Used=True)
+    for pin, y in ((shown, 700), (aimed, 800)):
+        g.fork(pin, y).ret(Used=False)
+
+
+def note_indoor_spot(bp):
+    """NoteIndoorSpot(Top, Distance, Spot, Limit): the hand's FindSpot answer (a hard top, else the floor indoors) before
+    OutdoorSpot overwrites it."""
+    g, p = pp.function(bp, "NoteIndoorSpot", [("Top", I), ("Distance", R), ("Spot", V), ("Limit", R)])
+    found = both(g, op(g, "GreaterEqual_DoubleDouble", A=p["Distance"], B=0.0), op(g, "LessEqual_DoubleDouble", A=p["Distance"], B=p["Limit"]))
+    top = op(g, "GreaterEqual_IntInt", A=p["Top"], B=0)
+    g.set("TopAlong", op(g, "SelectFloat", A=p["Distance"], B=-1.0, bPickA=both(g, found, top)))
+    g.set("FloorAlong", op(g, "SelectFloat", A=p["Distance"], B=-1.0, bPickA=both(g, found, op(g, "Not_PreBool", A=top))))
+    g.set("FloorSpot", p["Spot"])
+    g.set("Limit", p["Limit"])
+
+
+def put_down_aim(bp):
+    """PutDownAim(Eye, Ahead, Reach, Outdoor, OutdoorFound, OutdoorSpot): src/main.js place for a `softOnly` thing: the nearest
+    top under the view; a bed or a sofa takes the cat, a table or a worktop refuses it ("Katten får inte vara på bordet");
+    else the floor indoors, else the ground outdoors (put down outside it stays sitting there)."""
+    g, p = pp.function(bp, "PutDownAim", [("Eye", V), ("Ahead", V), ("Reach", R), ("Outdoor", B), ("OutdoorFound", B), ("OutdoorSpot", V)])
+    g.branch(g.get("Carried"))
+    g.set("SoftAlong", -1.0)
+    g.set("PlaceOn", 0)
+    _, _, az = split(g, p["Ahead"])
+    _, _, ez = split(g, p["Eye"])
+    down = g.branch(op(g, "Less_DoubleDouble", A=az, B=-0.001))
+    low, index, done = g.loop(g.get("SoftMin"))
+    x0, y0, z = split(g, low)
+    x1, y1, _ = split(g, g.item(g.get("SoftMax"), index))
+    g.set("SoftTry", op(g, "Divide_DoubleDouble", A=op(g, "Subtract_DoubleDouble", A=z, B=ez), B=az))  # (a variable, as FindSpot's Along)
+    along = g.get("SoftTry")
+    point = op(g, "Add_VectorVector", A=p["Eye"], B=op(g, "Multiply_VectorFloat", A=p["Ahead"], B=along))
+    px, py, _ = split(g, point)
+    nearer = op(g, "BooleanOR", A=op(g, "Less_DoubleDouble", A=g.get("SoftAlong"), B=0.0), B=op(g, "Less_DoubleDouble", A=along, B=g.get("SoftAlong")))
+    g.branch(both(g, inside(g, along, 0.0, op(g, "FMin", A=p["Reach"], B=g.get("Limit"))), inside(g, px, x0, x1), inside(g, py, y0, y1), nearer))
+    g.set("SoftAlong", along)
+    g.set("SoftSpot", op(g, "MakeVector", X=px, Y=py, Z=z))
+    d = g.fork(done, 700)
+    top = d.get("TopAlong")
+    soft = d.get("SoftAlong")
+    has_soft = op(d, "GreaterEqual_DoubleDouble", A=soft, B=0.0)
+    hard_first = both(d, op(d, "GreaterEqual_DoubleDouble", A=top, B=0.0),
+                      op(d, "BooleanOR", A=op(d, "Not_PreBool", A=has_soft), B=op(d, "Less_DoubleDouble", A=top, B=soft)))
+    not_table = d.branch(op(d, "Not_PreBool", A=hard_first))
+    on_soft = d.branch(has_soft)
+    d.set("PlaceOn", 1)
+    d.run(ME + "PutDown", Location=d.get("SoftSpot"), OnSoft=True, Outside=False)
+    refuse = d.fork(not_table, 1000)
+    refuse.set("Refusals", op(refuse, "Add_IntInt", A=refuse.get("Refusals"), B=1))
+    refuse.set("PlaceOn", -1)
+    f = d.fork(on_soft, 1200)
+    no_floor = f.branch(op(f, "GreaterEqual_DoubleDouble", A=f.get("FloorAlong"), B=0.0))
+    f.set("PlaceOn", 2)
+    f.run(ME + "PutDown", Location=f.get("FloorSpot"), OnSoft=False, Outside=False)
+    o = f.fork(no_floor, 1400)
+    o.branch(both(o, p["Outdoor"], p["OutdoorFound"]))
+    o.set("PlaceOn", 3)
+    o.run(ME + "PutDown", Location=p["OutdoorSpot"], OnSoft=False, Outside=True)
+    # looking up: no top, no floor; the ground outdoors only
+    u_ = g.fork(down, 1600)
+    u_.branch(both(u_, p["Outdoor"], p["OutdoorFound"]))
+    u_.set("PlaceOn", 3)
+    u_.run(ME + "PutDown", Location=p["OutdoorSpot"], OnSoft=False, Outside=True)
+
+
+def held_cat_state(bp):
+    """HeldCatState -> State: src/ghostcat.js heldCatState for the presence packet: "breed,coat,0" (the web's BREEDS and
+    coats indices; no kittens indoors yet) while the cat is in the arms, else empty."""
+    g, _ = pp.function(bp, "HeldCatState", outputs=[("State", S)], pure=True)
+    figure = g.get("Figure")
+    carried = both(g, g.get("Carried"), op(g, "GreaterEqual_IntInt", A=figure, B=0))
+    safe = op(g, "Max", A=figure, B=0)
+    text = g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.item(g.get("WebBreed"), safe)), B=",")
+    text = g.pure("KismetStringLibrary:Concat_StrStr", A=text, B=g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.item(g.get("WebCoat"), safe)))
+    text = g.pure("KismetStringLibrary:Concat_StrStr", A=text, B=",0")
+    g.ret(State=op(g, "SelectString", A=text, B="", bPickA=carried))
+
+
+def look_of(bp):
+    """LookOf(Breed, Coat) -> Mesh, Clip, Found: the model of the web's breed and coat indices and its Look clip (a remote
+    player's carried cat, build_network_peers.py)."""
+    g, p = pp.function(bp, "LookOf", [("Breed", I), ("Coat", I)], [("Mesh", MESH), ("Clip", ANIMATION), ("Found", B)])
+    breed, index, done = g.loop(g.get("WebBreed"))
+    g.branch(both(g, op(g, "EqualEqual_IntInt", A=breed, B=p["Breed"]), op(g, "EqualEqual_IntInt", A=g.item(g.get("WebCoat"), index), B=p["Coat"])))
+    mesh = g.pure("SkeletalMeshComponent:GetSkeletalMeshAsset", g.item(g.get("Figures"), index))
+    clip = g.item(g.get("AllClips"), op(g, "Add_IntInt", A=op(g, "Multiply_IntInt", A=index, B=g.get("ClipCount")), B=LOOK))
+    g.ret(Mesh=mesh, Clip=clip, Found=True)
+    g.fork(done, 500).ret(Found=False)
+
+
 def step(bp):
     """Step(Dt): every frame while the cat is out: leaving, left alone (countIgnored), asleep / waking (restBehave), sitting."""
     g, p = pp.function(bp, "Step", [("Dt", R)])
     g.branch(g.get("Visible"))
+    # #2656: in the arms (put down at the feet when the hand takes something), just put down, purring
+    loose = g.branch(g.get("Carried"))
+    busy = g.branch(g.pure(ME + "HandBusy", result="Busy"))
+    g.run(ME + "PutBack")
+    r = g.fork(loose, 150)
+    lingering = r.branch(r.get("Released"))
+    r.set("ReleasedT", op(r, "Add_DoubleDouble", A=r.get("ReleasedT"), B=p["Dt"]))
+    r.set("Ignored", 0.0)
+    r.branch(op(r, "GreaterEqual_DoubleDouble", A=r.get("ReleasedT"), B=r.get("LingerSeconds")))
+    r.set("Released", False)
+    r.branch(op(r, "Not_PreBool", A=r.get("Outdoor")))
+    r.run(ME + "StartLeave")
+    q = r.fork(lingering, 220)
+    purring = q.branch(op(q, "Greater_DoubleDouble", A=q.get("PetT"), B=0.0))
+    q.set("PetT", op(q, "Subtract_DoubleDouble", A=q.get("PetT"), B=p["Dt"]))
+    q.set("Ignored", 0.0)
+    q.branch(op(q, "LessEqual_DoubleDouble", A=q.get("PetT"), B=0.0))
+    q.set("PetT", 0.0)
+    q.run(ME + "StartLeave")
+    g = q.fork(purring, 260)
     staying = g.branch(g.get("Leaving"))
     g.run(ME + "LeaveStep", Dt=p["Dt"])
     s = g.fork(staying, 300)
     scale = op(s, "SelectFloat", A=s.get("StayScale"), B=1.0, bPickA=op(s, "Greater_IntInt", A=s.get("Rest"), B=0))
     s.set("Ignored", op(s, "Add_DoubleDouble", A=s.get("Ignored"), B=op(s, "Multiply_DoubleDouble", A=p["Dt"], B=scale)))
-    stay = s.branch(op(s, "GreaterEqual_DoubleDouble", A=s.get("Ignored"), B=s.get("IgnoredSeconds")))
+    after = op(s, "SelectFloat", A=s.get("OutdoorStay"), B=s.get("IgnoredSeconds"), bPickA=s.get("Outdoor"))  # (CAT_OUTDOOR.stay, #1287)
+    stay = s.branch(op(s, "GreaterEqual_DoubleDouble", A=s.get("Ignored"), B=after))
     s.run(ME + "StartLeave")
     a = s.fork(stay, 600)
     sitting = a.branch(op(a, "Greater_IntInt", A=a.get("Rest"), B=0))
@@ -343,7 +600,8 @@ def control_class():
     if existing:
         pp.events(existing)
         for name in FUNCTIONS:
-            BP.remove_function_graph(existing, name)
+            if name in {str(n) for n in BP.list_graph_names(existing)}:
+                BP.remove_function_graph(existing, name)
         bp = existing
     else:
         factory = u.BlueprintFactory()
@@ -354,6 +612,9 @@ def control_class():
     sky_class = u.load_class(None, SKY)
     if not sky_class:
         raise RuntimeError("BP_LundenSky is required for the indoor cat's rest plan")
+    hand_class = u.load_class(None, pp.class_path(HAND))
+    if not hand_class:
+        raise RuntimeError("BPC_LundenHand is required for carrying the indoor cat (build_hand.py)")
     pp.variables(bp, VARIABLES)
     for name in VARIABLES:
         BP.set_blueprint_variable_instance_editable(bp, name, True)
@@ -365,6 +626,16 @@ def control_class():
     place_behind(bp)
     start_leave(bp)
     leave_step(bp)
+    hand_busy(bp, hand_class)
+    pet(bp)
+    put_down(bp)
+    pick_up(bp)
+    put_back(bp)
+    use_cat(bp)
+    note_indoor_spot(bp)
+    put_down_aim(bp)
+    held_cat_state(bp)
+    look_of(bp)
     step(bp)
     pp.compiled(bp)
     on_changed(bp)
@@ -428,6 +699,9 @@ def build(import_dir):
     controller.set_actor_label("Indoor cat")
     controller.tags = [u.Name("indoor-cat")]
     sp, ch, rest, sit, lv = spec["spots"], spec["chances"], spec["rest"], spec["sit"], spec["leave"]
+    carry = spec.get("carry")
+    if not carry:
+        raise RuntimeError("measurements.json interaction.indoorCats.carry is missing: re-export with this commit (#2656)")
     values = {
         "Appear": ch["appear"], "Steal": ch["steal"], "Vanish": ch["vanish"], "FurnitureChance": ch["furniture"], "RestChance": ch["rest"],
         "MinSun": rest["minSun"], "LowSun": rest["lowSun"], "EveningFrom": rest["evening"][0], "EveningTo": rest["evening"][1],
@@ -443,10 +717,16 @@ def build(import_dir):
         "SetStart": spec["setStart"], "SetCount": spec["setCount"], "SetSpots": spec["setSpots"],
         "LeaveOffsets": [float(o) for o in LEAVE_OFFSETS], "Figure": -1, "Clip": -1, "Block": -1, "LastSet": -1, "LastSpot": -1,
         "ForceRoll": -1.0, "ForceSet": -1, "ForceSpot": -1, "ForceFigure": -1,
+        "PetSeconds": carry["petSeconds"], "LingerSeconds": carry["lingerSeconds"], "OutdoorStay": carry["outdoorStay"],
+        "HeldCm": u.Vector(*carry["heldCm"]), "HeldTilt": carry["heldTiltDeg"],
+        "SoftMin": [u.Vector(*b["min"]) for b in carry["soft"]], "SoftMax": [u.Vector(*b["max"]) for b in carry["soft"]],
+        "WebBreed": [c["web"][0] for c in spec["cats"]], "WebCoat": [c["web"][1] for c in spec["cats"]],
     }
     controller.set_editor_properties(values)
     if not levels.save_map(world, LEVEL):
         raise RuntimeError("Could not save the generated L1007 interaction level")
+    if ASSETS.does_asset_exist(OLD_CONTROL) and not ASSETS.delete_asset(OLD_CONTROL):
+        u.log_warning("LUNDEN_INDOOR_CATS could not remove the old generated " + OLD_CONTROL)
     u.log(f"LUNDEN_INDOOR_CATS_OK {len(spec['cats'])} models, {len(spec['doors'])} doors, {len(sp['cm'])} spots")
 
 

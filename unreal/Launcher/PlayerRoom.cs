@@ -7,11 +7,13 @@ using System.Text.Json;
 namespace Lunden.Launcher;
 
 // The local game sends feet in centimetres and control rotation in degrees. Only public presence fields go on /players.
-internal sealed record PresenceFrame(string Name, string Message, string Look, string Posture, double[] Position, double Yaw, double Pitch, double HeadYaw)
+// #2656: a twelfth row (empty, or "breed,coat,kitten" as 0/1) is the carried cat's look, the web's `cat` (src/ghostcat.js
+// heldCatState); a game from before #2656 sends eleven rows.
+internal sealed record PresenceFrame(string Name, string Message, string Look, string Posture, double[] Position, double Yaw, double Pitch, double HeadYaw, string Cat = "")
 {
     internal bool ChangedFrom(PresenceFrame? previous)
     {
-        if (previous == null || Name != previous.Name || Look != previous.Look || Posture != previous.Posture)
+        if (previous == null || Name != previous.Name || Look != previous.Look || Posture != previous.Posture || Cat != previous.Cat)
             return true;
         double distanceSquared = Position.Zip(previous.Position, (a, b) => (a - b) * (a - b)).Sum();
         static double Turn(double a, double b) => Math.Abs(Math.IEEERemainder(a - b, 2 * Math.PI));
@@ -22,7 +24,9 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
     internal static PresenceFrame? Read(string body)
     {
         string[] f = body.Split('\n');
-        if (f.Length != 11 || f[0] != "1" || f[9] is not ("0" or "1" or "2")) return null;
+        if (f.Length is not (11 or 12) || f[0] != "1" || f[9] is not ("0" or "1" or "2")) return null;
+        int[]? cat = f.Length == 12 ? HeldCat.Read(f[11]) : null;
+        if (f.Length == 12 && f[11].Length != 0 && cat == null) return null;
         string name = PresencePacket.DecodeName(f[1]).Trim(), look = f[2];
         if (name.Length > 20 || name.Any(char.IsControl) || look.Length > 100 ||
             look.Any(c => !char.IsAsciiLetterOrDigit(c)) || f[8] is not ("0" or "1")) return null;
@@ -43,6 +47,7 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
         if (f[9] != "2") state["look"] = new[] { headYaw, pitch };
         if (f[8] == "1") state["c"] = true;
         if (f[9] != "0") state["pose"] = int.Parse(f[9], CultureInfo.InvariantCulture);
+        if (cat != null) state["cat"] = new object[] { cat[0], cat[1], cat[2] == 1 };
         int digits = look.TakeWhile(char.IsAsciiDigit).Count();
         if (digits > 0)
         {
@@ -50,8 +55,31 @@ internal sealed record PresenceFrame(string Name, string Message, string Look, s
             if (digits < look.Length) state["ax"] = look[digits..];
         }
         string json = JsonSerializer.Serialize(state);
-        return Encoding.UTF8.GetByteCount(json) <= 256 ? new(name, json, look, f[8] + f[9], position, yaw, pitch, headYaw) : null;
+        return Encoding.UTF8.GetByteCount(json) <= 256 ? new(name, json, look, f[8] + f[9], position, yaw, pitch, headYaw, cat == null ? "" : string.Join(',', cat)) : null;
     }
+}
+
+// #2656: the carried cat's look on the wire, src/ghostcat.js heldCatState: [breed, coat, kitten], the web's BREEDS and
+// coat indices. The room (cloudflare/players.js) keeps only valid looks; the game shows "k" rows of breed, coat, 0/1.
+internal static class HeldCat
+{
+    internal const string None = "-1\t-1\t0";
+
+    internal static int[]? Read(string text)
+    {
+        string[] p = text.Split(',');
+        if (p.Length != 3 || p[2] is not ("0" or "1")) return null;
+        return int.TryParse(p[0], NumberStyles.None, CultureInfo.InvariantCulture, out int breed) && breed <= 99 &&
+               int.TryParse(p[1], NumberStyles.None, CultureInfo.InvariantCulture, out int coat) && coat <= 99
+            ? [breed, coat, p[2] == "1" ? 1 : 0] : null;
+    }
+
+    internal static string Row(JsonElement row) =>
+        row.TryGetProperty("cat", out var c) && c.ValueKind == JsonValueKind.Array && c.GetArrayLength() == 3 &&
+        c[0].ValueKind == JsonValueKind.Number && c[0].TryGetInt32(out int breed) && breed is >= 0 and <= 99 &&
+        c[1].ValueKind == JsonValueKind.Number && c[1].TryGetInt32(out int coat) && coat is >= 0 and <= 99 &&
+        c[2].ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? $"{breed}\t{coat}\t{(c[2].ValueKind == JsonValueKind.True ? 1 : 0)}" : None;
 }
 
 // The other player's name tag (src/ghostbadge.js, src/ghosts.js refreshBadge): the public score always, the room's
@@ -81,7 +109,7 @@ internal static class PeerBadge
 
 internal sealed record RoomPeer(string Name = "", string Appearance = "", double[]? Position = null,
     double Yaw = 0, double Pitch = 0, bool Crouched = false, bool Away = false, int Pose = 0, double HeadYaw = 0,
-    long Score = 0, int? Lives = null, bool Armed = false)
+    long Score = 0, int? Lives = null, bool Armed = false, string Cat = HeldCat.None)
 {
     internal string Badge(bool localArmed = PeerBadge.LocalArmed) =>
         PeerBadge.LifeLine(Lives, localArmed, Armed) + "\t" + PeerBadge.ScoreLine(Score);
@@ -104,7 +132,7 @@ internal sealed record RoomPeer(string Name = "", string Appearance = "", double
         return new(name, appearance, [p[0] * 100, p[2] * 100, p[1] * 100], Math.IEEERemainder(-90 - r * 180 / Math.PI, 360), pitch,
             row.TryGetProperty("c", out var c) && c.ValueKind == JsonValueKind.True, away,
             row.TryGetProperty("pose", out var s) && s.ValueKind == JsonValueKind.Number && s.TryGetInt32(out int pose) ? pose : 0, headYaw,
-            PeerBadge.Score(row), PeerBadge.Lives(row), armed);
+            PeerBadge.Score(row), PeerBadge.Lives(row), armed, HeldCat.Row(row));
     }
 }
 
@@ -183,6 +211,10 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
             // #2720 (which reads only twelve-field rows) skips it and keeps its name-only tag.
             foreach (var (id, p) in peers)
                 if (p.Position != null) result.Append("\nb\t").Append(id).Append('\t').Append(p.Badge());
+            // #2656: one carried-cat row per shown figure, five fields ("k", id, breed, coat, kitten; -1 for none), which a
+            // game from before #2656 skips.
+            foreach (var (id, p) in peers)
+                if (p.Position != null) result.Append("\nk\t").Append(id).Append('\t').Append(p.Cat);
             return result.ToString();
         }
     }

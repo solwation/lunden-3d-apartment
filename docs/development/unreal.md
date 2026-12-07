@@ -5505,8 +5505,30 @@ The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.j
   `tests/indoor-cats-scenes.json`; the matching web pictures come from `tests/indoor-cats-web.cjs` ([#2655
   verification](../verification/2655/README.md)). Test hooks on the
   controller: `ForceRoll`, `ForceSet`, `ForceSpot`, `ForceFigure` (-1 = the web's own draw).
-- **Not ported (#2655):** Miele (her painted tabby textures) and kittens (their shape, toys and play); petting, carrying and
-  putting down (#2656); fish fingers; meowing and purring; the tail-up idle; the stretch pose and the fade (Look and a
+- **Petting, carrying, putting down (#2656):** `BP_LundenIndoorCat` now lives in the versioned `/Game/Lunden/Cats/` (its
+  level actor and figures stay generated) so the hand, the network and the peer can call it. `BPC_LundenHand.TryUse` asks
+  it first (`python/cat_hand.py`, right after `Look`): E, X or the left mouse on the cat (the view ray passes within 24 cm of
+  its middle, before what the ray hits; the figure has no collision) pets it (`Pet`: `PET_TIME` 4.5 s with the Look clip,
+  a cat on its way stays, then `StartLeave`). A second press while it purrs, with a free hand, takes it up (`PickUp`; the
+  web's choice list "klappa / ta upp" has no Unreal menu, so *decided* (#2656): petting first, then up). In the arms it is
+  a child of the camera at `MIELE.held` (50 cm ahead, 43 cm down, tipped up 17°, facing the player) with the Look clip,
+  and every press is the cat's: the hand's `FindSpot`/`OutdoorSpot` answers go to `PutDownAim`, which puts it on the
+  nearest bed or sofa (the export's `carry.soft`, the soft `world.cupSurfaces` the carry tops leave out), refuses a hard
+  top (`Refusals`, src/main.js `softOnly`), else the floor indoors or the ground outdoors. Put down it faces the player and
+  looks for `MIELE.linger` s (`Released`), then walks off (on a bed or sofa it turns away where it is); outdoors it stays
+  (`CAT_OUTDOOR.stay`). Something taken into the hand puts it down at the feet (`PutBack`, MieleHeld.putBack); a door
+  event never moves a carried cat. `HeldCatState` gives the web's `cat` field ("breed,coat,0", the export's `web` indices
+  into `BREEDS`): `BPC_LundenNetwork.FormatFrame` sends it as the presence frame's twelfth row and the launcher
+  (`PlayerRoom.cs` `HeldCat`) sends `cat: [breed, coat, false]` and gives the game one `k` row per figure
+  (`k, id, breed, coat, kitten`, -1 for none; older games skip five-field rows). `BP_LundenPeer.ShowHeldCat` shows the
+  model of that breed and coat (`LookOf`) with its Look clip on its `HeldCat` component at `GHOST_CAT`'s cradle (1.02 m
+  up, 0.38 m ahead, looking back at the carrier); a kitten shows the grown model, Miele none.
+  Tests: `tests/test_cat_carry.py` (PIE with real E presses: pet, take up, a table refused, the sofa, the floor, a busy
+  hand, and with `-LundenPlayersBridge=<dir>` holding `cat-carry-2656-fixture` another player's cat before and after a
+  reconnect), `HeldCatTests` (the wire and a local Worker, both ways and across reconnects; opt-in
+  `LUNDEN_TEST_BROWSER_PEERS=1` runs `tests/held-cat-web.cjs`, the web's own Ghosts client in a page)
+  ([#2656 verification](../verification/2656/README.md)).
+- **Not ported (#2655):** Miele (her painted tabby textures) and kittens (their shape, toys and play); fish fingers; meowing and purring; the tail-up idle; the stretch pose and the fade (Look and a
   hide instead); the ears and tail life of `src/catlife.js` beyond the clips; the hurt cat; the strands and sheen of
   `src/catfur.js` (vertex colours only, #2921). Follow-ups: #2937 (Miele, kittens), #2938 (fish fingers, sounds, small motions).
 
