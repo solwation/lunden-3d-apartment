@@ -1175,6 +1175,9 @@ def main(argv):
         zones.update(indoor_models)
     if zones and "omgivning" in zones:
         zones.update(duck_models)
+    pony_models = {m["zone"]: m for m in measurements["site"].get("paddockPonies", {}).get("models", [])}  # #2658
+    if zones and "paddock" in zones:
+        zones.update(pony_models)
     entries = [e for e in manifest["files"] if e["kind"] == "glb" and (not zones or e["zone"] in zones)]
     if any(e["zone"] in ("fond", "omgivning") for e in entries):
         prepare_landscape_materials(table, check_only, measurements["site"].get("riverSurface"))
@@ -1220,6 +1223,13 @@ def main(argv):
             import_skeletal_zone(zone, glb_path, entry, manifest, map_sha, hedge_sha, river_ducks.__file__,
                                  partial(river_ducks.import_model, model=model, overrides=effective_overrides),
                                  partial(river_ducks.fingerprint, spec=model), force, check_only)
+            continue
+        if zone in pony_models:
+            import paddock_ponies
+            model = pony_models[zone]
+            import_skeletal_zone(zone, glb_path, entry, manifest, map_sha, hedge_sha, paddock_ponies.__file__,
+                                 partial(paddock_ponies.import_model, model=model, overrides=effective_overrides),
+                                 partial(paddock_ponies.fingerprint, spec=model), force, check_only)
             continue
         shares = label_signature(glb_path, labels)
         if check_only:

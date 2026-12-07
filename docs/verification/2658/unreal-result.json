@@ -1,0 +1,229 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "site": "h\u00e4sthagen",
+  "date": [
+    2026,
+    6,
+    15
+  ],
+  "hour": 13,
+  "sampleHz": 5,
+  "forwardSeconds": 300,
+  "states": {
+    "graze": 906,
+    "idle": 269,
+    "walk": 1827
+  },
+  "ponies": [
+    {
+      "name": "Zoey",
+      "rig": "/Game/Lunden/Generated/paddock-pony-zoey/paddock-pony-zoey/SkeletalMeshes/paddock-pony-zoey.paddock-pony-zoey",
+      "samples": 1501,
+      "patrolSamples": 3030
+    },
+    {
+      "name": "Princess",
+      "rig": "/Game/Lunden/Generated/paddock-pony-princess/paddock-pony-princess/SkeletalMeshes/paddock-pony-princess.paddock-pony-princess",
+      "samples": 1501,
+      "patrolSamples": 3030
+    }
+  ],
+  "stretches": [
+    {
+      "pony": "Zoey",
+      "gait": "walk",
+      "state": "walk",
+      "cursor": 236.08439959213138,
+      "fromCm": [
+        -13096.94,
+        22857.77,
+        -315.25
+      ],
+      "cm": [
+        -13099.13496064663,
+        22951.068041161896,
+        -314.81662401616575
+      ],
+      "yaw": 84.6,
+      "actorYaw": -5.4000000953674325,
+      "seconds": 2.0168799124658108,
+      "movedCm": 93.32385727608458,
+      "speedCmS": 46.27140004681194,
+      "webSpeedCmS": 37.52648198272825,
+      "groundCm": -315.9255340706694,
+      "aboveGroundCm": 1.1089100545036672,
+      "headingDot": 1.0,
+      "clipPhase": 0.8168800473213196,
+      "others": {
+        "Princess": [
+          -12500.0,
+          24500.0,
+          -352.46,
+          -103.73999786376955
+        ]
+      },
+      "camera": {
+        "eyeCm": [
+          -13593.300103910602,
+          23248.894855238294,
+          -144.81662401616575
+        ],
+        "yaw": -31.076815681838287,
+        "pitch": -8.865892765849765,
+        "horizontalFov": 50,
+        "size": [
+          960,
+          600
+        ]
+      },
+      "pictureCursor": 236.08439959213138
+    },
+    {
+      "pony": "Princess",
+      "gait": "walk",
+      "state": "walk",
+      "cursor": 29.003843002021313,
+      "fromCm": [
+        -12500.0,
+        24500.0,
+        -352.46
+      ],
+      "cm": [
+        -12488.860845460445,
+        24646.02533103436,
+        -354.1607686004043
+      ],
+      "yaw": 90.75,
+      "actorYaw": 0.7500000000000003,
+      "seconds": 2.000768594443798,
+      "movedCm": 146.44957517026438,
+      "speedCmS": 73.19665831269033,
+      "webSpeedCmS": 64.73012919035422,
+      "groundCm": -354.3056640030288,
+      "aboveGroundCm": 0.14489540262451328,
+      "headingDot": 1.0,
+      "clipPhase": 0.8007684350013733,
+      "others": {
+        "Zoey": [
+          -13099.13496064663,
+          22951.068041161896,
+          -314.81662401616575,
+          -5.4000000953674325
+        ]
+      },
+      "camera": {
+        "eyeCm": [
+          -13012.088694691765,
+          24889.197323230765,
+          -184.1607686004043
+        ],
+        "yaw": -24.92681568183826,
+        "pitch": -8.865892765849745,
+        "horizontalFov": 50,
+        "size": [
+          960,
+          600
+        ]
+      },
+      "pictureCursor": 29.003843002021313
+    },
+    {
+      "pony": "Princess",
+      "gait": "graze",
+      "state": "graze",
+      "cursor": 90.05484801903367,
+      "fromCm": [
+        -12499.38,
+        25452.28,
+        -346.91
+      ],
+      "cm": [
+        -12499.38,
+        25452.28,
+        -346.91
+      ],
+      "yaw": 90.75,
+      "actorYaw": 0.7500000000000003,
+      "seconds": 2.0109695978462696,
+      "movedCm": 0.0,
+      "speedCmS": 0.0,
+      "webSpeedCmS": 0.0,
+      "groundCm": -346.9139603378297,
+      "aboveGroundCm": 0.0039603378296533265,
+      "headingDot": 1.0,
+      "clipPhase": 2.010969638824463,
+      "others": {
+        "Zoey": [
+          -13099.13496064663,
+          22951.068041161896,
+          -314.81662401616575,
+          -5.4000000953674325
+        ]
+      },
+      "camera": {
+        "eyeCm": [
+          -13022.607849231319,
+          25695.451992196402,
+          -163.0799853277731
+        ],
+        "yaw": -24.92681568183826,
+        "pitch": -10.201524597952153,
+        "horizontalFov": 50,
+        "size": [
+          960,
+          600
+        ]
+      },
+      "pictureCursor": 90.05484801903367
+    },
+    {
+      "pony": "Zoey",
+      "gait": "idle",
+      "state": "idle",
+      "cursor": 197.5704305358231,
+      "fromCm": [
+        -13096.94,
+        22857.77,
+        -315.25
+      ],
+      "cm": [
+        -13096.94,
+        22857.77,
+        -315.25
+      ],
+      "yaw": -126.1,
+      "actorYaw": 143.8999938964844,
+      "seconds": 1.5140861012041569,
+      "movedCm": 0.0,
+      "speedCmS": 0.0,
+      "webSpeedCmS": 0.0,
+      "groundCm": -316.2554661596163,
+      "aboveGroundCm": 1.005466159616276,
+      "headingDot": 0.9999999999999942,
+      "clipPhase": 1.514086127281189,
+      "others": {
+        "Princess": [
+          -12499.38,
+          25452.28,
+          -346.91,
+          0.7500000000000003
+        ]
+      },
+      "camera": {
+        "eyeCm": [
+          -12824.08434971136,
+          22349.390423201756,
+          -145.25
+        ],
+        "yaw": 118.22318431816183,
+        "pitch": -8.865892765849761,
+        "horizontalFov": 50,
+        "size": [
+          960,
+          600
+        ]
+      },
+      "pictureCursor": 197.5704305358231
+    }
+  ]
+}

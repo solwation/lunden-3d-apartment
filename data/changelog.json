@@ -1,4 +1,5 @@
 [
+  {"id": 1858, "date": "2026-12-07", "platform": "unreal", "text": "I en kommande Windows-version går ponnyerna Zoey och Princess omkring och betar i hästhagen, som på webben.", "group": "ponies", "issues": [2658]},
   {"id": 1857, "date": "2026-12-06", "platform": "unreal", "text": "I en kommande Windows-version hörs kaffebryggaren som på webben: klick, hällning, skopan, sjudande bryggning som tystnar vid strömavbrott och kaffet som hälls i koppen.", "group": "kitchen", "issues": [2643]},
   {"id": 1856, "date": "2026-12-06", "platform": "unreal", "text": "I en kommande Windows-version går det att välja tyg till alla mattor i det delade hemmet, inte bara den runda sovrumsmattan.", "issues": [2648]},
   {"id": 1855, "date": "2026-12-06", "platform": "unreal", "text": "I en kommande Windows-version är marken blöt och pölarna kvar efter regnet redan när spelet startar och efter ett hopp i tiden, som på webben.", "group": "weather", "issues": [2800]},

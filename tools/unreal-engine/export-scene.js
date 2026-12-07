@@ -1521,6 +1521,15 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const { root, triangles, rows } = exportPaddock(FORMAT_VERSION, nameInteractionMaterial);
     await writeInteractionZone({ root, zone: 'paddock', triangles, what: 'the web paddock fence, stile, trough and shelter with walking collision' });
     measurements.site.paddock = rows;
+    // #2658: the two ponies, each a skeletal zone of its own with the web's clips, and their sampled day in the paddock
+    const { paddockPonyExport } = await import('./export-paddock-ponies.js');
+    const ponies = await paddockPonyExport(FORMAT_VERSION);
+    for (const { zone, model, nodes, triangles, name } of ponies.models) {
+      glbs[`${zone}.glb`] = glbBase64(model);
+      zoneReport.push({ zone, nodes, triangles, bytes: model.byteLength });
+      measurements.zones.push({ id: zone, what: `${name}, paddock pony skeletal model and clips`, status: 'exported', box: null });
+    }
+    measurements.site.paddockPonies = ponies.rows;
   }
   if (wanted.includes('omgivning')) {
     const { riverDuckExport } = await import('./export-river-ducks.js');
