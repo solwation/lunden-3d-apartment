@@ -124,6 +124,8 @@ tools/unreal-engine/python/build_player.py    the production player in /Game/Lun
                                    succeeds build_pilot_player.py); moves the pilot assets, extension components
 tools/unreal-engine/player-extensions.json    components other issues add to the player and its controller (#2284 owns the format)
 tools/unreal-engine/python/player_parts.py    #2300 part of build_player.py: BPC_LundenStepSurface, BPC_LundenRest, the sprint and death functions
+tools/unreal-engine/python/rest_use.py        #2917 part of build_player.py: BPC_LundenRest's Use and Tick without its own E (UseDoor dispatches)
+tools/unreal-engine/tests/test_use_once.py    PIE test (#2917): one hand TryUse per E, pad X and mouse press; the sofa; a full hand rests
 tools/unreal-engine/tests/test_player.py      PIE test: eye heights, speeds (indoor/outdoor sprint), jump, fall damage, blackout and wake
 tools/unreal-engine/tests/test_player_world.py  PIE test on L_Lunden (#2300): surface classes at the web's control points, sprint, rest, death
 tools/unreal-engine/export-landing.mjs       landing-params.json: the web's landing feedback numbers and answers (#2719)
@@ -901,7 +903,13 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   (`runOutdoor`, 480 cm/s) when `FeetInfo` says outdoors, else `RunSpeed` (320). That is `src/player.js` `runSpeed`:
   outdoors and not in the garage or a stairwell.
 - **`BPC_LundenHand`** (character, row `Hand`, `build_hand.py`, #2613 and #2614). E, the left mouse button and
-  the pad's X call `TryUse()` before other interactions. A carry box in reach takes priority. A held thing can
+  the pad's X call `TryUse()` before other interactions, exactly once per press: the controller's `UseDoor` (E, and X
+  through `BPC_LundenGamepad`'s timer) and `UseClick` (the left mouse when the flashlight does not take it) are the only
+  callers (#2917). `UseDoor` asks the furniture editor, then the hand; when the hand did nothing it toggles the door the
+  view hits, else it calls `BPC_LundenRest.Use()` (stand up while resting, else make a rumpled bed or sit or lie down),
+  as `src/main.js`'s E: a focused thing first, then `standUp`. `UseClick` has no rest. The controller's `HandUses`
+  counts the calls; `tests/test_use_once.py` checks one call per E, X and mouse press, the sofa with E and X, a full
+  hand resting and the source's callers. A carry box in reach takes priority. A held thing can
   be put back at its authored anchor or on the nearest top or floor, on the 5 / 10 cm grid and 45° turn from
   `interaction.carry`. The active item follows the camera. The basketball and each piece of fruit can move into
   an inventory place. The TV remote occupies the hand until put down, following the web's `pocketable()` rule.
@@ -1007,7 +1015,8 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   hands rub in the stream for `HANDWASH.wash` s (two of the hand's own meshes, the curl nearest `Hand.rub`'s 0.3, posed as
   `Hand.rub` in the camera's frame: out from below, kept low in the view, circling). The web offers this as the marked first
   row of the tap's choice menu, so E is that row; the game has no choice menu. At a shut tap E turns it on; during a job or within 5 s
-  of a wash E turns it off (`tapRows`; the component runs these rows itself, since E reaches `TryUse` twice per press). With
+  of a wash E turns it off (`tapRows`; the component runs these rows itself; since #2917 one E reaches `TryUse` once, so the first E at a shut
+  tap only turns it on and the next washes, as `test_hob` checks). With
   a thing in the hand the hand's other uses and the ordinary toggle decide. Washed hands stay wet for `HANDWASH.wetFor` s and dry
   by themselves; `M_LundenHandWet` darkens the skin to x 0.88 and lowers its roughness to 0.24 by `min(1, wet / fade)`, on
   the rubbing hands and on the hand that holds things (`src/hand.js setWet`). E on a bathroom towel (any mesh of a
@@ -1046,13 +1055,14 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   (PIE: real E rest and making, overlays, the task goal, a restart, injected `bed` rows) and `dotnet test
   unreal/Launcher.Tests --filter FullyQualifiedName~Bed` (wire unit test; a private local Worker with a web player from
   `tests/watering-web-client.mjs ... beds`). [Verification](../verification/2652/README.md).
-- **`BPC_LundenRest`** (character, row `Rest`). E calls `Use()`. When the player is not resting, `PickSpot()` takes the
+- **`BPC_LundenRest`** (character, row `Rest`). E and the pad's X reach `Use()` through the controller's `UseDoor`,
+  after the hand and the door (#2917); the component does not read E itself. When the player is not resting, `PickSpot()` takes the
   spot whose aim point lies nearest the view ray: within `Reach` (`HOLD.reach`, 220 cm), within `PickRadius` of the ray
   and not behind the first thing a visibility trace hits. `BeginRest` then stops walking and collision and glides the
   eye to the spot over `REST.move` with smoothstep, turning to the spot's start view (`Rest.begin`). After that it
   clamps the camera manager's view to the spot's yaw ± the kind's yaw and its pitch range (`Rest.clampLook`). E,
-  Space or Ctrl get up facing the current view, with level pitch after lying down. The keys are read with
-  `WasInputKeyJustPressed`, so E still opens doors through the controller. After a player rebuild, run
+  Space or Ctrl get up facing the current view, with level pitch after lying down. Space and Ctrl are read with
+  `WasInputKeyJustPressed`; E while resting first lets the hand use a thing in reach, then stands up. After a player rebuild, run
   `build_rest_exit.py` from the same export or use the standard `sync-import.ps1`. Its independent `--check`
   verifies the saved rest component. The L1007 sofa prefers a clear position toward the seated view. A safe bed entry
   stays the first choice, and a blocked entry can fall back to a checked nearby point. The original safe entry still
@@ -1721,7 +1731,7 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   character): the left stick walks (analogue), the right stick looks (dead zone 0.2, squared, 160 / 110 degrees a second,
   *guess*: the web has no gamepad; pushed up looks up: Windows' XInput gives `Gamepad_RightY` < 0 for up, so the pitch
   takes the opposite sign, #2870; the menu's "Invertera musens höjdled" stays mouse-only and the web has no such
-  setting), X is E (`UseDoor` and the rest), A and B stand up from a rest. Jump (A), crouch (B) and
+  setting), X is E (`UseDoor`, which also reaches the rest, #2917), A and B stand up from a rest. Jump (A), crouch (B) and
   run (LB) are rows of `IMC_LundenPlayer`, Start (menu), D-pad up (map) and right (measure) of `IMC_LundenUI` and RT (pick)
   of `IMC_LundenMeasure`. In the menu Slate's own pad navigation moves the focus and A presses; B and Start go back
   (`OnKeyDown`). Build order: `build_gamepad.py`, `build_player.py`, `build_ui.py` (two runs). `test_gamepad` injects the

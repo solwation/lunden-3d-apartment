@@ -1,0 +1,68 @@
+"""#2917: BPC_LundenRest without its own E: the controller's UseDoor is the one use dispatcher.
+
+build_player.py calls rewire() right after player_parts.build_rest. Before #2917 Rest's Tick read E itself and Use()
+asked BPC_LundenHand.TryUse again, so one press could reach the hand twice (the controller's UseDoor asked it too): at a
+shut tap with the dirty pan the tap opened and the pan was washed with one press. Now:
+
+- Use(): resting: StandUp; else PickSpot, a rumpled bed's TryMake (#2652) and BeginRest. No TryUse: UseDoor
+  (build_pilot_doors.py use_function) calls Use() only after the hand and the door had nothing, as src/main.js's E
+  does (a focused thing first, then standUp). The pad's X reaches it the same way, through UseDoor.
+- Tick: Space and Ctrl stand up from a rest (WasInputKeyJustPressed), then the glide. E is not read here.
+
+A module of its own (not player_parts.py), since eleven builders hash player_parts.py into their specs.
+"""
+import unreal as u
+
+import player_parts as pp
+
+BED_CARE = "/Game/Lunden/BedCare/BPC_LundenBedCare"  # #2652, build_bedcare.py
+
+
+def clear_function(bp, name):
+    """The function's graph emptied but its entry kept, so callers stay valid while it is rebuilt."""
+    graph = pp.GRAPH.get_graph_editor_by_name(bp, name)
+    if not graph:
+        raise RuntimeError(f"BPC_LundenRest has no {name}: build it with player_parts.build_rest first")
+    graph.remove_nodes([node for node in graph.list_all_nodes() if node.get_class().get_name() != "K2Node_FunctionEntry"])
+    return pp.Graph(graph, graph.find_graph_entry_pin(), bp)
+
+
+def rewire(bp, path):
+    me = pp.class_path(path)
+
+    # Use(): E and the pad's X, from the controller's UseDoor
+    g = clear_function(bp, "Use")
+    standing = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Spot"), B=0))
+    g.run(me + ":StandUp")
+    other = g.fork(standing, 500)
+    pick = other.node_of(me + ":PickSpot")
+    index = pp.out(pick, "Index")
+    if u.load_class(None, pp.class_path(BED_CARE)):  # #2652: E on a rumpled bed's lie spot makes the bed instead
+        care = other.pure("Actor:GetComponentByClass", target=other.pure("ActorComponent:GetOwner"),
+                          ComponentClass=pp.class_path(BED_CARE))
+        absent = other.branch(other.pure("KismetSystemLibrary:IsValid", Object=care))
+        typed = pp.cast_component(other, care, BED_CARE)
+        unused = other.branch(other.pure(pp.class_path(BED_CARE) + ":TryMake", target=typed, result="Used", Index=index))
+        lie = other.at(other.g.add_branch_node())
+        pp.feed(lie, "Condition", True)
+        pp.link(absent, pp.inp(lie, "execute"))
+        pp.link(unused, pp.inp(lie, "execute"))
+        other = other.fork(pp.out(lie, "then"), 900)
+    else:
+        u.log_warning("BPC_LundenRest built without bed making: build_bedcare.py first (#2652)")
+    other.run(me + ":BeginRest", Index=index)
+
+    # Tick: Space and Ctrl, then the glide (no E)
+    g = pp.events(bp)  # (emptied)
+    tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 0)
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    up = g.op("BooleanOR", A=g.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="SpaceBar"),
+              B=g.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="LeftControl"))
+    resting = g.op("GreaterEqual_IntInt", A=g.get("Spot"), B=0)
+    after = g.branch(g.op("BooleanAND", A=up, B=resting))
+    g.run(me + ":StandUp")
+    g.run(me + ":Glide", DeltaSeconds=pp.out(tick, "DeltaSeconds"))
+    k = g.fork(after, 1000)
+    k.run(me + ":Glide", DeltaSeconds=pp.out(tick, "DeltaSeconds"))
+    pp.compiled(bp)
+    return bp

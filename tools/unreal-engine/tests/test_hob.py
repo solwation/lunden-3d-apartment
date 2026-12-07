@@ -283,14 +283,12 @@ def run():
         tap_actor = actor(tap).get_attach_parent_actor()
         was = tap_actor.get_editor_property("TargetOpen")
         yield from use(at(tap))
-        # One E can reach the hand twice (the controller and BPC_LundenRest both call TryUse, #2867): the first call turns
-        # the tap on, the second washes. A second press washes when it does not.
-        presses = 1
-        if hob("Dirty") and tap_actor.get_editor_property("TargetOpen"):
-            yield from use(at(tap))
-            presses = 2
-        check("E at the shut tap with the dirty pan turns the tap on and the pan is washed under it",
-              not was and tap_actor.get_editor_property("TargetOpen") and not hob("Dirty") and held() == pan, presses=presses)
+        # #2917: one E reaches the hand once: the first press only turns the tap on, the second washes under it
+        opened_dirty = tap_actor.get_editor_property("TargetOpen") and hob("Dirty")
+        check("one E at the shut tap with the dirty pan only turns the tap on", not was and opened_dirty and held() == pan)
+        yield from use(at(tap))
+        check("the next E washes the pan under the running tap",
+              tap_actor.get_editor_property("TargetOpen") and not hob("Dirty") and held() == pan)
         yield from use(at(tap))
         check("with the clean pan, E turns the tap off", not tap_actor.get_editor_property("TargetOpen") and held() == pan)
         yield from use(slot(), 400)

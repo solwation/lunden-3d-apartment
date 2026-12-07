@@ -1,0 +1,106 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "steps": [
+  {
+   "step": "E takes the remote",
+   "key": "E",
+   "tryUse": 1,
+   "held": 1,
+   "spot": -1,
+   "ok": true
+  },
+  {
+   "step": "E puts the remote home",
+   "key": "E",
+   "tryUse": 1,
+   "held": -1,
+   "spot": -1,
+   "ok": true
+  },
+  {
+   "step": "Rest.Use alone leaves the hand alone",
+   "tryUse": 0,
+   "held": -1,
+   "spot": -1,
+   "ok": true
+  },
+  {
+   "step": "E at the ceiling",
+   "key": "E",
+   "tryUse": 1,
+   "held": -1,
+   "spot": -1,
+   "ok": true
+  },
+  {
+   "step": "E on the sofa sits",
+   "key": "E",
+   "tryUse": 1,
+   "held": -1,
+   "spot": 0,
+   "ok": true
+  },
+  {
+   "step": "E while seated stands up",
+   "key": "E",
+   "tryUse": 1,
+   "held": -1,
+   "spot": -1,
+   "ok": true
+  },
+  {
+   "step": "Gamepad_FaceButton_Left on the sofa sits",
+   "key": "Gamepad_FaceButton_Left",
+   "tryUse": 1,
+   "held": -1,
+   "spot": 0,
+   "ok": true
+  },
+  {
+   "step": "Gamepad_FaceButton_Left while seated stands up",
+   "key": "Gamepad_FaceButton_Left",
+   "tryUse": 1,
+   "held": -1,
+   "spot": -1,
+   "ok": true
+  },
+  {
+   "step": "the left mouse on the sofa does not sit",
+   "key": "LeftMouseButton",
+   "tryUse": 1,
+   "held": -1,
+   "spot": -1,
+   "ok": true
+  },
+  {
+   "step": "E takes the remote again",
+   "key": "E",
+   "tryUse": 1,
+   "held": 1,
+   "spot": -1,
+   "ok": true
+  },
+  {
+   "step": "E on the sofa with the remote sits",
+   "key": "E",
+   "tryUse": 1,
+   "held": 1,
+   "spot": 0,
+   "ok": true
+  },
+  {
+   "step": "E while seated with the remote stands up",
+   "key": "E",
+   "tryUse": 1,
+   "held": 1,
+   "spot": -1,
+   "ok": true
+  }
+ ],
+ "heldConsoleE": {
+  "seconds": 0.12,
+  "useDoorCalls": 6,
+  "held": -1
+ },
+ "problems": []
+}

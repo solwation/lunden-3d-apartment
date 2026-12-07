@@ -98,6 +98,9 @@ HAND_TAG = "Lunden.HandGate"
 FLASHLIGHT_TAG = "Lunden.FlashlightClick"
 FURNITURE = "/Game/Lunden/Furniture/BP_LundenFurnitureLayout.BP_LundenFurnitureLayout_C"
 FURNITURE_TAG = "Lunden.FurnitureGate"
+REST = "/Game/Lunden/Player/BPC_LundenRest.BPC_LundenRest_C"  # #2300, player_parts.py; built before the controller
+REST_TAG = "Lunden.RestGate"  # #2917: UseDoor calls Rest.Use, the one use dispatcher
+REST_GATE = "1"
 
 
 def furniture_input(graph, entry, furniture):
@@ -141,7 +144,7 @@ def primary_click(bp, hand, already_wired, fresh):
     cast, = [node for node in g.g.list_all_nodes() if node.get_class().get_name() == "K2Node_DynamicCast"]
     click = g.run(HAND + ":TryFlashlightClick", target=as_hand)
     unused = g.branch(pp.out(click, "Used"))
-    fallback = g.fork(unused, 650).run(bp.generated_class().get_path_name() + ":UseDoor")
+    fallback = g.fork(unused, 650).run(bp.generated_class().get_path_name() + ":UseClick")  # no rest (#2917)
     pp.link(pp.out(cast, "CastFailed"), pp.inp(fallback, "execute"))
     if already_wired:
         return
@@ -176,67 +179,98 @@ def bind_use_events(bp, events, mouse):
         connect(pressed, "Pressed", use, "execute")
 
 
-def controller_class(door, path):
-    """The door use (E / left mouse) on a PlayerController. Since #2284 the controller is the production
-    /Game/Lunden/Player/BP_LundenPlayerController, which build_player.py creates through this function."""
-    bp, fresh = blueprint(path, u.PlayerController)
-    hand = u.load_class(None, HAND) if ASSETS.does_asset_exist(HAND.split(".")[0]) else None
-    furniture = u.load_class(None, FURNITURE) if ASSETS.does_asset_exist(FURNITURE.split(".")[0]) else None
-    gated = ASSETS.get_metadata_tag(bp, HAND_TAG) == "1"
-    gate_version = "2" if furniture else "0"
-    saved_version = ASSETS.get_metadata_tag(bp, FURNITURE_TAG) or "0"
-    wired = ASSETS.get_metadata_tag(bp, FLASHLIGHT_TAG) == "1"
-    hand_bp = ASSETS.load_asset(HAND.split(".")[0]) if hand else None
-    flashlight = hand_bp is not None and "TryFlashlightClick" in map(str, BP.list_graph_names(hand_bp))
-    if not fresh and (gated or not hand) and saved_version == gate_version and (wired or not flashlight):
-        return bp.generated_class()
-    existing = "UseDoor" in map(str, BP.list_graph_names(bp))
+def use_function(bp, name, door, hand, furniture, rest):
+    """One use dispatcher (#2917): the furniture editor, then BPC_LundenHand.TryUse (its Used ends the press), then the
+    door the view trace hits, and with `rest` BPC_LundenRest.Use when no door is hit (stand up while resting, else a
+    rumpled bed's TryMake or a rest spot; src/main.js's E: a focused thing first, then standUp). Nothing else calls
+    TryUse or Rest.Use for a press, so one press reaches the hand exactly once; HandUses counts the calls for
+    test_use_once.py."""
+    import player_parts as pp
+
+    existing = name in map(str, BP.list_graph_names(bp))
     if not existing:
-        BP.add_function_graph(bp, "UseDoor")
-    graph = GRAPH.get_graph_editor_by_name(bp, "UseDoor")
+        BP.add_function_graph(bp, name)
+    graph = GRAPH.get_graph_editor_by_name(bp, name)
     if existing:
         # Keep the function entry so existing E, mouse and gamepad callers remain valid during compilation.
         graph.remove_nodes([node for node in graph.list_all_nodes() if node.get_class().get_name() != "K2Node_FunctionEntry"])
     entry = graph.find_graph_entry_pin()
     if furniture:
         entry = furniture_input(graph, entry, furniture)
-    if hand:  # #2613: the hand first (take, put down); its Used stops the door
+    if hand:  # #2613: the hand first (take, put down); its Used stops the door and the rest
         comp = call(graph, "Actor:GetComponentByClass", -650, 700)
         connect(call(graph, "Controller:K2_GetPawn", -950, 700), "ReturnValue", comp, "self")
         BP.find_input_pin(comp, "ComponentClass").set_pin_value(HAND)
         as_hand = graph.create_node_from_name("Utilities|Casting|CastToActorComponent", u.Vector2D(-450, 0), [])
         if not as_hand or not graph.retarget_node_class(as_hand, u.ActorComponent.static_class(), hand):
             raise RuntimeError("Could not cast to the hand")
-        use = call(graph, HAND + ":TryUse", -200, 0)
-        fork = graph.add_branch_node()
-        merge = graph.add_branch_node()  # both ways on to the door end here
-        BP.find_input_pin(merge, "Condition").set_pin_value("true")
         connect(comp, "ReturnValue", as_hand, "Object")
         if not entry.try_create_connection(BP.find_input_pin(as_hand, "execute")):
             raise RuntimeError("Could not wire the hand")
-        pin, = [str(x.get_pin_name()) for x in BP.list_output_pins(as_hand) if str(x.get_pin_name()).startswith("As")]
-        connect(as_hand, "then", use, "execute")
-        connect(as_hand, pin, use, "self")
-        connect(use, "then", fork, "execute")
-        connect(use, "Used", fork, "Condition")
+        pin, = [x for x in BP.list_output_pins(as_hand) if str(x.get_pin_name()).startswith("As")]
+        g = pp.Graph(graph, BP.find_output_pin(as_hand, "then"), bp)
+        g.x, g.y = -200, 0
+        g.set("HandUses", g.op("Add_IntInt", A=g.get("HandUses"), B=1))
+        unused = g.branch(g.pure(HAND + ":TryUse", target=pin, result="Used"))
+        merge = graph.add_branch_node()  # both ways on to the door end here
+        BP.find_input_pin(merge, "Condition").set_pin_value("true")
         connect(as_hand, "CastFailed", merge, "execute")
-        connect(fork, "else", merge, "execute")
+        pp.link(unused, BP.find_input_pin(merge, "execute"))
         entry = BP.find_output_pin(merge, "then")
-    cast, _ = interaction_target(graph, entry, door)
+    cast, missed = interaction_target(graph, entry, door)
     toggle = call(graph, door.get_path_name() + ":ToggleDoor", 1860, 0)
     connect(cast, "then", toggle, "execute")
     result, = [str(pin.get_pin_name()) for pin in BP.list_output_pins(cast) if str(pin.get_pin_name()).startswith("As")]
     connect(cast, result, toggle, "self")
+    if rest:  # #2917: no door hit: the rest (it no longer reads E itself)
+        merge = pos(graph.add_branch_node(), 1860, 500)
+        value(merge, "Condition", "true")
+        connect(cast, "CastFailed", merge, "execute")
+        pp.link(missed, BP.find_input_pin(merge, "execute"))
+        r = pp.Graph(graph, BP.find_output_pin(merge, "then"), bp)
+        r.x, r.y = 2100, 500
+        found = r.pure("Actor:GetComponentByClass", target=r.pure("Controller:K2_GetPawn"), ComponentClass=REST)
+        as_rest = r.cast(found, ["CastToActorComponent"], u.ActorComponent.static_class(), rest)
+        r.run(REST + ":Use", target=as_rest)
+    return graph
+
+
+def controller_class(door, path):
+    """The use input (E / left mouse / the pad's X) on a PlayerController. Since #2284 the controller is the production
+    /Game/Lunden/Player/BP_LundenPlayerController, which build_player.py creates through this function. UseDoor (E and
+    the pad's X through BPC_LundenGamepad's timer) includes the rest; UseClick (the left mouse when the flashlight
+    does not take it) does not, as before #2917."""
+    bp, fresh = blueprint(path, u.PlayerController)
+    hand = u.load_class(None, HAND) if ASSETS.does_asset_exist(HAND.split(".")[0]) else None
+    furniture = u.load_class(None, FURNITURE) if ASSETS.does_asset_exist(FURNITURE.split(".")[0]) else None
+    rest = u.load_class(None, REST) if ASSETS.does_asset_exist(REST.split(".")[0]) else None
+    gated = ASSETS.get_metadata_tag(bp, HAND_TAG) == "1"
+    gate_version = "2" if furniture else "0"
+    saved_version = ASSETS.get_metadata_tag(bp, FURNITURE_TAG) or "0"
+    rest_version = REST_GATE if rest else "0"
+    saved_rest = ASSETS.get_metadata_tag(bp, REST_TAG) or "0"
+    wired = ASSETS.get_metadata_tag(bp, FLASHLIGHT_TAG) == "1"
+    hand_bp = ASSETS.load_asset(HAND.split(".")[0]) if hand else None
+    flashlight = hand_bp is not None and "TryFlashlightClick" in map(str, BP.list_graph_names(hand_bp))
+    if (not fresh and (gated or not hand) and saved_version == gate_version and saved_rest == rest_version
+            and (wired or not flashlight)):
+        return bp.generated_class()
+    import player_parts as pp
+    pp.variables(bp, {"HandUses": pp.INT})
+    BP.compile_blueprint(bp)
+    graph = use_function(bp, "UseDoor", door, hand, furniture, rest)
+    use_function(bp, "UseClick", door, hand, furniture, None)
     BP.compile_blueprint(bp)
     if hand:
         ASSETS.set_metadata_tag(bp, HAND_TAG, "1")
     ASSETS.set_metadata_tag(bp, FURNITURE_TAG, gate_version)
+    ASSETS.set_metadata_tag(bp, REST_TAG, rest_version)
     if flashlight:
         primary_click(bp, hand, wired, fresh)
         ASSETS.set_metadata_tag(bp, FLASHLIGHT_TAG, "1")
     events = GRAPH.get_graph_editor_by_name(bp, "EventGraph")
     if fresh and not flashlight:
-        bind_use_events(bp, events, mouse="UseDoor")
+        bind_use_events(bp, events, mouse="UseClick")
     compile_save(bp, graph)
     if events.list_nodes_with_errors():
         raise RuntimeError("Controller input failed to compile")

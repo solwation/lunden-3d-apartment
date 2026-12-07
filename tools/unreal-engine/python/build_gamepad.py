@@ -3,8 +3,8 @@
     run-python.ps1 tools/unreal-engine/python/build_gamepad.py [--check]
 
 The component reads the first player's pad state each frame and drives the pawn it sits on: left stick moves (analogue),
-right stick looks (pushed up looks up, #2870), X (left face button) is E: the controller's UseDoor and the player's
-Rest.Use. A and B stand up from a rest. Jump (A), crouch (B) and run (LB) are rows of IMC_LundenPlayer (build_player.py);
+right stick looks (pushed up looks up, #2870), X (left face button) is E: the controller's UseDoor (which also calls
+Rest.Use, #2917). A and B stand up from a rest. Jump (A), crouch (B) and run (LB) are rows of IMC_LundenPlayer (build_player.py);
 the pause menu (Start), the map (D-pad up) and measuring (D-pad right, pick with RT) are rows of the UI's contexts
 (build_ui.py). The web has no gamepad: the dead zone, the response curve and the turn rates are *guess*.
 
@@ -76,13 +76,13 @@ def build():
     pc = g.cast(g.pure("Pawn:GetController", target=pp.owner_character(g)), ["CastToPlayerController"], u.PlayerController.static_class())
     use = g.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="Gamepad_FaceButton_Left")
     other = g.branch(use)
+    # #2917: UseDoor is the one use dispatcher (the hand, the door, then the rest), so X does not call Rest.Use itself
     g.run("KismetSystemLibrary:K2_SetTimer", Object=pc, FunctionName="UseDoor", Time=0.001, bLooping=False)
     rest = pp.class_path(REST)
 
     def resting(h):
         found = h.pure("Actor:GetComponentByClass", target=h.pure("ActorComponent:GetOwner"), ComponentClass=rest)
         return h.cast(found, ["CastToActorComponent"], u.ActorComponent.static_class(), u.load_class(None, rest))
-    g.run(rest + ":Use", target=resting(g))
     h = g.fork(other, 700)
     up = h.op("BooleanOR", A=h.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="Gamepad_FaceButton_Bottom"),
               B=h.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="Gamepad_FaceButton_Right"))

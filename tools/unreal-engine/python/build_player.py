@@ -40,6 +40,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).parent))
 from player_pitch import pitch_limit_rad  # noqa: E402
 import view_fov  # noqa: E402  #2620
+import rest_use  # noqa: E402  #2917: BPC_LundenRest's Use and Tick without its own E
 import player_parts  # noqa: E402  #2300: the step surface sensor and rest components, the sprint and death functions
 
 REPO = Path(__file__).resolve().parents[3]
@@ -731,7 +732,9 @@ def main(argv):
     shared_life = ((Path(__file__).parent / "shared_room_life.py").read_text(encoding="utf-8")
                    if any(row["owner"] == "#2293" for row in rows) else "")
     spec = hashlib.sha256(json.dumps({"sharedLife": shared_life, "values": values, "rows": rows, "script": Path(__file__).read_text(encoding="utf-8"),
-                                      "parts": (Path(__file__).parent / "player_parts.py").read_text(encoding="utf-8")},
+                                      "parts": (Path(__file__).parent / "player_parts.py").read_text(encoding="utf-8"),
+                                      "restUse": (Path(__file__).parent / "rest_use.py").read_text(encoding="utf-8"),
+                                      "doors": (Path(__file__).parent / "build_pilot_doors.py").read_text(encoding="utf-8")},
                                      sort_keys=True).encode()).hexdigest()
 
     migrate(check_only)
@@ -754,7 +757,6 @@ def main(argv):
         return
 
     _, mapping = input_assets()
-    controller = controller_asset()
     # #2300: the components first: the character's graph casts to them and the extension rows load them
     if ASSETS.does_asset_exist(CHARACTER):
         existing_character = ASSETS.load_asset(CHARACTER)
@@ -768,15 +770,21 @@ def main(argv):
     parts_text = (Path(__file__).parent / "player_parts.py").read_text(encoding="utf-8")
     for path, build, data in ((STEP_SURFACE, player_parts.build_step_surface, values["surface"]),
                               (REST, player_parts.build_rest, values["rest"])):
-        part_spec = hashlib.sha256(json.dumps({"data": data, "clearance": FLOOR_CLEARANCE, "parts": parts_text},
-                                              sort_keys=True).encode()).hexdigest()
+        inputs = {"data": data, "clearance": FLOOR_CLEARANCE, "parts": parts_text}
+        if path == REST:  # #2917: rest_use.py rewires Use and Tick (the controller's UseDoor is the one use dispatcher)
+            inputs["use"] = (Path(__file__).parent / "rest_use.py").read_text(encoding="utf-8")
+        part_spec = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
         if ASSETS.does_asset_exist(path) and ASSETS.get_metadata_tag(ASSETS.load_asset(path), SPEC_TAG) == part_spec:
             u.log(f"LUNDEN_PLAYER {path}: unchanged")
             continue
         part = build(path)
+        if path == REST:
+            rest_use.rewire(part, REST)
         player_parts.component_defaults(path, part, data, values)
         ASSETS.set_metadata_tag(part, SPEC_TAG, part_spec)
         save(part)
+    # #2917: the controller after BPC_LundenRest, since its UseDoor calls Rest.Use (the one use dispatcher)
+    controller = controller_asset()
     network_dependencies(rows, measurements_file, False)
     char = ASSETS.load_asset(CHARACTER) if ASSETS.does_asset_exist(CHARACTER) else new_blueprint(CHARACTER, u.Character)
     character_graph(char, mapping, any(row["owner"] == "#2293" for row in rows))
