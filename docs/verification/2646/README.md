@@ -37,8 +37,17 @@ here is a private `cloudflare/dev.mjs` on a loopback port, never production; the
   row finishes the task, paid once (+15, statistics +1); repeated rows, a third player's same goal and a real E on the
   rumpled bed pay and tell nothing; a reconnect sends `hi` and the rest only; a task done by Bo alone is done for 0 and
   blocks the day's bonus; the record and key survive a restart; another day's rows are skipped.
-- The opt-in live test `WindowsGameAndWebShareTheChoresLive` (the real game in PIE and the web player in one local
-  Worker): not run yet at this commit.
+- The opt-in live test `WindowsGameAndWebShareTheChoresLive` (`LUNDEN_TEST_UE_EDITOR`, `LUNDEN_TEST_CHORES_LIVE=1`): the real
+  game in PIE on `L_Lunden` (`test_chores_live.py`, profile "Klara") and the web player ("Åsa") through the launcher's
+  PlayerBridge and one local Worker ([live-run.txt](live-run.txt)). Every step passed: Klara's real rest (E) reached Åsa as
+  `{k:'g', g:'rest', n:'Klara'}`; Åsa's bed paid Åsa once (+15) and finished Klara's task once (+15, `Shared`
+  `makeBed.bed`); Klara's real E on the rumpled bed and Åsa's repeated bed goal changed and told nothing; Åsa's reconnect
+  got `rest:0:Klara`, `bed:1:` and was not paid again; after a restart of PIE the game said `hi`, re-sent its rest, read
+  the room's list (`SeenRev` 3) and its record was unchanged, with the same helper key.
+  The run was made with `-nullrhi`, and the automation run ended with exit 255: under `-nullrhi`, L_Lunden's canvas monitors
+  (`BP_LundenLime`, `BP_LundenLift`: `BeginDrawCanvasToRenderTarget` gives no canvas) log Blueprint runtime errors that
+  fail any automation test in that map. `LiveNetworkEditor` now starts this script with `-RenderOffScreen`. A clean rerun
+  with rendering was not possible before handing over, because the editor slot was taken by other work.
 
 ![The Windows tasks window: after the rest, after Åsa made the bed, and with a task done by others](unreal-tasks-window.jpg)
 

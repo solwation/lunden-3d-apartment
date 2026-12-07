@@ -1,0 +1,29 @@
+# #2646 live run (WindowsGameAndWebShareTheChoresLive, OLW-B-W11, main 4cf30509, editor -nullrhi), 2026-12-07.
+# "game" lines: the PIE game's chores-live.json at each step; "web" lines: chores-web-client.mjs (Åsa).
+# Every step and assertion passed; the automation run itself ended with exit 255 because L_Lunden's canvas monitors
+# (BP_LundenLime, BP_LundenLift) log Blueprint errors under -nullrhi. LiveNetworkEditor now renders for this script.
+game ready: {"stage": "ready", "record": {"goals": [], "done": [], "shared": [], "points": {}, "counts": {}, "key": "e98e5ae4f76bc74d"}, "sent": ["shared\tch\thi\te98e5ae4f76bc74d"], "day": "2026-12-07"}
+web {"ev":"welcome","i":"1f52ee7d","key":"e7958a9fc48889af"}
+web {"ev":"sent","m":{"t":"ch","k":"hi","u":"e7958a9fc48889af"}}
+web {"ev":"heard","m":{"t":"ch","k":"L","rows":[]}}
+web {"ev":"state","day":"2026-12-07","tasks":{"makeBed":{"goals":[],"own":[],"helpers":[],"done":false,"points":null,"count":0}}}
+game rest: {"stage": "rest", "record": {"goals": ["makeBed.rest"], "done": [], "shared": [], "points": {}, "counts": {}, "key": "e98e5ae4f76bc74d"}, "sent": ["shared\tch\thi\te98e5ae4f76bc74d", "shared\tch\tg\te98e5ae4f76bc74d\t2026-12-07\tmakeBed\trest"]}
+web {"ev":"heard","m":{"t":"ch","k":"g","d":"2026-12-07","i":"makeBed","g":"rest","n":"Klara"}}
+web {"ev":"badge","text":"Klara hjälpte till med ett uppdrag"}
+web {"ev":"state","day":"2026-12-07","tasks":{"makeBed":{"goals":["rest"],"own":[],"helpers":["Klara"],"done":false,"points":null,"count":0}}}
+web {"ev":"sent","m":{"t":"ch","k":"g","u":"e7958a9fc48889af","d":"2026-12-07","i":"makeBed","g":"bed"}}
+web {"ev":"paid","task":"makeBed","points":15}
+web {"ev":"state","day":"2026-12-07","tasks":{"makeBed":{"goals":["bed","rest"],"own":["bed"],"helpers":["Klara"],"done":true,"points":15,"count":1}}}
+game paid: {"stage": "paid", "record": {"goals": ["makeBed.bed", "makeBed.rest"], "done": ["makeBed"], "shared": ["makeBed.bed"], "points": {"makeBed": 15}, "counts": {"makeBed": 1}, "key": "e98e5ae4f76bc74d"}, "sent": ["shared\tch\thi\te98e5ae4f76bc74d", "shared\tch\tg\te98e5ae4f76bc74d\t2026-12-07\tmakeBed\trest"], "helped": ["äsa"]}
+game dup: {"stage": "dup", "record": {"goals": ["makeBed.bed", "makeBed.rest"], "done": ["makeBed"], "shared": ["makeBed.bed"], "points": {"makeBed": 15}, "counts": {"makeBed": 1}, "key": "e98e5ae4f76bc74d"}, "sent": ["shared\tch\thi\te98e5ae4f76bc74d", "shared\tch\tg\te98e5ae4f76bc74d\t2026-12-07\tmakeBed\trest"]}
+web {"ev":"sent","m":{"t":"ch","k":"g","u":"e7958a9fc48889af","d":"2026-12-07","i":"makeBed","g":"bed"}}
+web {"ev":"closed"}
+web {"ev":"welcome","i":"2860fb72","key":"e7958a9fc48889af"}
+web {"ev":"sent","m":{"t":"ch","k":"hi","u":"e7958a9fc48889af"}}
+web {"ev":"sent","m":{"t":"ch","k":"g","u":"e7958a9fc48889af","d":"2026-12-07","i":"makeBed","g":"bed"}}
+web {"ev":"heard","m":{"t":"ch","k":"L","rows":[["2026-12-07","makeBed","rest",0,"Klara"],["2026-12-07","makeBed","bed",1,""]]}}
+web {"ev":"state","day":"2026-12-07","tasks":{"makeBed":{"goals":["bed","rest"],"own":["bed"],"helpers":["Klara"],"done":true,"points":15,"count":1}}}
+game restarted: {"stage": "restarted", "record": {"goals": ["makeBed.bed", "makeBed.rest"], "done": ["makeBed"], "shared": ["makeBed.bed"], "points": {"makeBed": 15}, "counts": {"makeBed": 1}, "key": "e98e5ae4f76bc74d"}, "sent": ["shared\tch\thi\te98e5ae4f76bc74d", "shared\tch\tg\te98e5ae4f76bc74d\t2026-12-07\tmakeBed\trest"], "seen": 3}
+web {"ev":"closed"}
+[xUnit.net 00:01:41.86]       System.InvalidOperationException : The three-client editor exited 255; private automation report: <private temp folder> Lunden.Launcher.Tests.PlayerBridgeTests.WindowsGameAndWebShareTheChoresLive [1 m 40 s]
+System.InvalidOperationException : The three-client editor exited 255; private automation report: <private temp folder>

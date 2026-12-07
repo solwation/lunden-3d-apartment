@@ -13,7 +13,8 @@ internal sealed class LiveNetworkEditor : IDisposable
     readonly string staged;
     readonly bool ownsScript;
 
-    // #2646: `script` stages another live PIE leg (test_chores_live: the shared chores in L_Lunden).
+    // #2646: `script` stages another live PIE leg (test_chores_live: the shared chores in L_Lunden). L_Lunden renders:
+    // under -nullrhi its canvas monitors (BP_LundenLime, BP_LundenLift) log Blueprint errors that fail the automation run.
     internal LiveNetworkEditor(string executable, string root, string userDir, PlayerBridge bridge, string script = "test_network_live")
     {
         if (!OperatingSystem.IsWindows() || Path.GetFileName(executable) != "UnrealEditor-Cmd.exe" || !File.Exists(executable))
@@ -43,7 +44,7 @@ internal sealed class LiveNetworkEditor : IDisposable
                 Path.Combine(project,"Lunden.uproject"), "-EnablePlugins=PythonAutomationTest",
                 "-ExecCmds=Automation RunTests Editor.Python.Lunden." + script + "; Quit", "-TestExit=Automation Test Queue Empty",
                 "-ReportExportPath="+report, "-abslog="+log, "-UserDir="+userDir,
-                "-unattended", capture == null ? "-nullrhi" : "-RenderOffScreen", "-nosplash", "-nosound", "-nop4", bridge.GameArgument
+                "-unattended", capture == null && script == "test_network_live" ? "-nullrhi" : "-RenderOffScreen", "-nosplash", "-nosound", "-nop4", bridge.GameArgument
             }) info.ArgumentList.Add(arg);
             editor = Process.Start(info) ?? throw new IOException("Could not start headless Unreal.");
         } catch {
