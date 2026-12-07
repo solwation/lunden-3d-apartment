@@ -554,6 +554,9 @@ def check_vertex_color(zone, table, checked_garage, start_night_sources):
     """--check (#2321): every vertex-coloured key's instance in the zone draws the vertex colour."""
     rx, masters = vertex_color_masters(table)
     wanted, bad, seen = set(masters.values()), [], set()
+    vc_sources = {v.split(".")[0] for v in wanted}
+    wanted |= {f"{path}.{path.rsplit('/', 1)[-1]}" for path, spec in table["materials"].items()  # #2792: their frost copies
+               if spec.get("graph") == "gltf-frost" and str(spec.get("from")).split(".")[0] in vc_sources}
     for _, mesh in zone_meshes(zone):
         for slot in mesh.static_materials:
             mi = slot.material_interface
@@ -774,14 +777,37 @@ def imported_instances(zone):
 
 
 def overridden_instances(zone, table):
-    """Yield the first zone-scoped instanceOverrides entry matching each imported instance."""
-    entries = instance_overrides(table, zone)
+    """Yield the first zone-scoped instanceOverrides entry matching each imported instance (entries with `mesh` change a
+    copy per mesh instead, mesh_overrides)."""
+    entries = [(rx, e) for rx, e in instance_overrides(table, zone) if not e.get("mesh")]
     if not entries:
         return
     for mi in imported_instances(zone):
         entry = next((e for rx, e in entries if rx.search(mi.get_name())), None)
         if entry is not None:
             yield mi, entry
+
+
+MESH_COPY = "__mesh"  # #2792: <key>__mesh<n>, the copy of a key's instance for the meshes a `mesh` entry names
+
+
+def mesh_overrides(zone, table):
+    """#2792: yield (mesh, slot index, entry) for every slot of a mesh whose asset name matches a zone-scoped
+    instanceOverrides entry's `mesh` regex and whose instance key matches its `match`: the key's instance is shared with
+    meshes the entry does not name (the bus-stop furniture's key also draws the campus window frames), so the override
+    goes onto a copy of the instance for those meshes only."""
+    entries = [(rx, re.compile(e["mesh"]), e) for rx, e in instance_overrides(table, zone) if e.get("mesh")]
+    if not entries:
+        return
+    for _, mesh in zone_meshes(zone):
+        for i, slot in enumerate(mesh.static_materials):
+            mi = slot.material_interface
+            if not isinstance(mi, unreal.MaterialInstanceConstant) or not mi.get_path_name().startswith(f"{GENERATED_ROOT}/{zone}/"):
+                continue
+            key = re.sub(MESH_COPY + r"\d+$", "", mi.get_name())
+            entry = next((e for rx, mx, e in entries if rx.search(key) and mx.search(mesh.get_name())), None)
+            if entry is not None:
+                yield mesh, i, entry
 
 
 def apply_gltf_translucency(zone, table, check_only=False):
@@ -844,7 +870,34 @@ def apply_instance_overrides(zone, table):
         if mi.get_blend_mode() != want:
             raise RuntimeError(f"{mi.get_path_name()}: blend mode {mi.get_blend_mode()} after the override, wanted {want}")
         done += 1
-    unreal.log(f"LUNDEN_IMPORT_INSTANCE_OVERRIDES zone {zone}: {done} imported instances changed")
+    copies = {}
+    for mesh, i, entry in list(mesh_overrides(zone, table)):
+        slots = list(mesh.static_materials)
+        mi = slots[i].material_interface
+        if mi.get_path_name() not in copies:
+            folder, n = mi.get_path_name().rsplit("/", 1)[0], len(copies) + 1
+            copy = eal.duplicate_asset(mi.get_path_name(), f"{folder}/{mi.get_name()}{MESH_COPY}{n}")
+            if copy is None:
+                raise RuntimeError(f"could not copy {mi.get_path_name()} for instanceOverrides entry {entry['match']}")
+            base = copy.get_base_material().get_path_name()
+            target = (entry.get("masters") or {}).get(base)
+            if target is None:
+                raise RuntimeError(f"{mi.get_path_name()} has master {base}, which instanceOverrides entry {entry['match']} does not map")
+            if target not in loaded:
+                loaded[target] = eal.load_asset(target)
+                if loaded[target] is None:
+                    raise RuntimeError(f"material-map.json names {target}, which does not exist: run tools/unreal-engine/python/build_materials.py")
+            overrides = effective_overrides(mi)
+            unreal.MaterialEditingLibrary.set_material_instance_parent(copy, loaded[target])
+            copy.set_editor_property("base_property_overrides", overrides)
+            unreal.MaterialEditingLibrary.update_material_instance(copy)
+            if copy.get_blend_mode() != mi.get_blend_mode():
+                raise RuntimeError(f"{copy.get_path_name()}: blend mode {copy.get_blend_mode()} after the override, wanted {mi.get_blend_mode()}")
+            copies[mi.get_path_name()] = copy
+        slots[i].material_interface = copies[mi.get_path_name()]
+        mesh.set_editor_property("static_materials", slots)
+        done += 1
+    unreal.log(f"LUNDEN_IMPORT_INSTANCE_OVERRIDES zone {zone}: {done} imported instances or mesh slots changed")
     return done
 
 
@@ -858,6 +911,12 @@ def check_instance_overrides(zone, table):
         masters = {v.split(".")[0] for v in (entry.get("masters") or {}).values()}
         if masters and mi.get_base_material().get_path_name().split(".")[0] not in masters:
             bad.append(f"{mi.get_name()} is on {mi.get_base_material().get_path_name()}, not {sorted(masters)}")
+    for mesh, i, entry in mesh_overrides(zone, table):  # #2792: the named meshes wear a copy on the listed master
+        n += 1
+        mi = mesh.static_materials[i].material_interface
+        masters = {v.split(".")[0] for v in (entry.get("masters") or {}).values()}
+        if not re.search(MESH_COPY + r"\d+$", mi.get_name()) or mi.get_base_material().get_path_name().split(".")[0] not in masters:
+            bad.append(f"{mesh.get_name()} slot {i} wears {mi.get_name()} on {mi.get_base_material().get_path_name()}, not a copy on {sorted(masters)}")
     if bad:
         raise RuntimeError(f"{zone}: {len(bad)} imported instances without their instanceOverrides entry, e.g. {bad[:3]}: run import_world.py")
     unreal.log(f"LUNDEN_IMPORT_INSTANCE_OVERRIDES zone {zone}: {n} overridden instances, each as listed")

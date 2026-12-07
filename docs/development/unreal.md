@@ -2405,9 +2405,14 @@ sky's brightness and the locked exposure.
   `LundenFrost` after `LundenSnow` (`python/frost_cover.py`, numbers in `tools/unreal-engine/frost-params.json` from
   `src/config.js`): the web's frost step in its phone (`lite`) form, kind `grass` on the lawns and kind `roof` where a
   tiled instance is a roof (`SnowRoof` 1: Hus L's and Hus A/B/C's felt, the old seam roofs), nothing on paving. The kind
-  comes from the graph, so `material-map.json` and the zones are unchanged. *Not ported (follow-up):* the parked cars'
-  paint and glass and the benches (`car`, `glass`, `wood`: Interchange's own instances, a material-map rule and a zone
-  re-import), the backdrop roofs, and the desktop shelter texture on grass. Checks: `node
+  comes from the graph, so `material-map.json` and the zones are unchanged. #2792 adds the kinds `car`, `glass` and
+  `wood` on Interchange's own instances: `material-map.json` `instanceOverrides` re-parent the outdoor parked cars' paint
+  (`^std_[0-9a-f]{6}_r20_m12$`) and glass (`std_33495c_r5_m55`, also on the side windows) in `omgivning`, the bus stop's
+  furniture (a `mesh` entry: the key also draws the campus window frames, so only `mesh_bus-stop-furniture_*` wears a
+  copy `<key>__mesh<n>`) and the courtyard benches' slats in `gard` onto generated `gltf-frost` copies of the glTF master
+  (or its vertex-colour copy): the same step via `frost_cover.hlsl(GLTF_KINDS, amount=True)`, which also lerps the
+  metallic to 0 by its `FrostA` output as the web does. The garage cars have their own keys and stay clear, as on the web.
+  *Not ported (follow-up):* the backdrop roofs and the desktop shelter texture on grass. Checks: `node
   tools/unreal-engine/tests/frost-cover-fixture.mjs` (`tests/fixtures/frost-2610.json` and `frost-params.json` current:
   177 swept and seeded states, 178 hours of the #2609 months through `RealWeather.at`, the snow cover and
   `sunDirection`) and `run-python.ps1 tools/unreal-engine/tests/frost_cover_check.py` (`FrostTarget` on the grid within

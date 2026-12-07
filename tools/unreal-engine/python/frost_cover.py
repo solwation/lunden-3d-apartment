@@ -6,6 +6,10 @@ src/config.js FROST and checks without --write.
 - The cover lives in the season collection MPC_LundenVegetation (`FrostCover` 0…1) beside `Month`, `SnowCover` and
   `SnowLies`, for the same reason as the snow (#2609): M_LundenTiled already reads two collections, the engine's limit.
   BP_LundenRealWeather (build_real_weather.py: FrostTarget, UpdateFrost) writes it every tick.
+- #2792: the parked cars' paint (`car`) and glass (`glass`, also on the sides) outdoors and the bus-stop and courtyard
+  benches (`wood`) keep their Interchange instances, re-parented by import_world.py (material-map.json `instanceOverrides`)
+  onto generated copies of the glTF master (build_materials.py graph `gltf-frost`) that run the same step on the copy's base
+  colour and roughness (hlsl(GLTF_KINDS, amount=True)) and lerp its metallic to 0 by the extra output FrostA, as the web.
 - `LundenFrost`, a Custom node after the #2609 `LundenSnow` step of M_LundenGrass (kind grass) and M_LundenTiled (kind roof
   where the instance is a roof, `SnowRoof` 1; nothing elsewhere), is the web's frost fragment step in its phone (`lite`)
   form: a whitish, grained film on faces that look up (FROST.kinds[kind].up), patchy by two octaves of world-xz value noise
@@ -23,6 +27,11 @@ INPUTS = ("Base", "WorldCm", "Normal", "FrostCover", "Kind")
 DESCRIPTION = "LundenFrost"
 KINDS = ("grass", "roof")  # Kind 1, 2 (0: none)
 MASTERS = {"grass": "grass", "tiled": "roof"}  # graph → kind (tiled: only where SnowRoof is 1)
+# #2792: the parked cars' paint and glass and the benches, on generated copies of Interchange's glTF master
+# (build_materials.py graph `gltf-frost`, material-map.json `instanceOverrides`): Kind 1, 2, 3 of their own node code,
+# which also gives the frost amount as the extra output FrostA (the web mixes the metalness to 0 under the film).
+GLTF_KINDS = ("car", "glass", "wood")
+AMOUNT = "FrostA"
 
 
 def linear(hex_text):
@@ -38,14 +47,23 @@ def f(x):
     return f"{float(x):.4f}"
 
 
-def hlsl():
-    """The LundenFrost node's code (float4 Base = rgb + roughness in, the same out); src/frost.js frostGLSL (lite)."""
+def choose(values):
+    """HLSL choosing values[Kind - 1] (Kind 1…n): `Kind < 1.5 ? a : b` for two kinds, nested for more."""
+    out = f(values[-1])
+    for i in range(len(values) - 2, -1, -1):
+        out = f"Kind < {i + 1.5:g} ? {f(values[i])} : {out}"
+    return out
+
+
+def hlsl(kinds=KINDS, amount=False):
+    """The LundenFrost node's code (float4 Base = rgb + roughness in, the same out); src/frost.js frostGLSL (lite).
+    `kinds` are Kind 1…n; with `amount` the node also writes the frost amount 0…1 to its extra output FrostA (#2792)."""
     p = PARAMS
-    kinds = [p["kinds"][k] for k in KINDS]
-    pick = lambda key: f"Kind < 1.5 ? {f(kinds[0][key])} : {f(kinds[1][key])}"  # noqa: E731
-    up0 = f"Kind < 1.5 ? {f(kinds[0]['up'][0])} : {f(kinds[1]['up'][0])}"
-    up1 = f"Kind < 1.5 ? {f(kinds[0]['up'][1])} : {f(kinds[1]['up'][1])}"
-    return f"""float4 o = Base;
+    kinds = [p["kinds"][k] for k in kinds]
+    pick = lambda key: choose([k[key] for k in kinds])  # noqa: E731
+    up0 = choose([k["up"][0] for k in kinds])
+    up1 = choose([k["up"][1] for k in kinds])
+    code = f"""float4 o = Base;
 if (FrostCover <= 0.0 || Kind < 0.5) return o;
 float frostUp = max({pick('side')}, smoothstep({up0}, {up1}, normalize(Normal).z));
 if (frostUp <= 0.0) return o;
@@ -70,6 +88,9 @@ frostA = clamp(frostA * (0.8 + 0.4 * frostG), 0.0, 1.0);
 o.rgb = lerp(o.rgb, float3({', '.join(map(f, linear(p['color'])))}) * (0.92 + 0.12 * frostG), frostA);
 o.a = lerp(o.a, {pick('rough')}, frostA);
 return o;"""
+    if amount:  # the extra output is written before any return
+        code = f"{AMOUNT} = 0.0;\n" + code.replace("o.a = lerp(", f"{AMOUNT} = frostA;\no.a = lerp(")
+    return code
 
 
 def ensure_collection(check=False):

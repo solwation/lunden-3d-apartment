@@ -39,7 +39,8 @@
      roles on the taps' meshes: the splash ring) are not labels and must not carry `unlit`/`powerCut`.
  12. (#2440) `instanceOverrides`: every entry matches a key of the export in its zones that no rule replaces, says why,
      draws only a near-opaque key opaque (web opacity >= OPAQUE_MIN), and maps the key's Interchange master onto a listed
-     `gltf-surface-forward` (or #2490 `gltf-mirror-tint`) copy of that master under /Game/Lunden/Generated/. Every translucent key with an emissive
+     `gltf-surface-forward` (or #2490 `gltf-mirror-tint`, #2792 `gltf-frost`) copy of that master under /Game/Lunden/Generated/
+     (an untextured vertex-coloured key's master is then its `vertexColor` copy; a `mesh` entry must select a mesh). Every translucent key with an emissive
      colour (a glowing translucent fitting: the patio beer) has a rule or an override: on Interchange's translucent
      instance the translucency volume lit the beer at about 0.3 of an opaque surface (grey-brown instead of golden).
  13. (#2459) the shared glTF translucency target is a generated ForwardShading copy of the standard lit master.
@@ -70,6 +71,8 @@ MASTER_PARAMS = {
 GLTF_VC = "gltf-vertex-color"  # #2321: build_materials.py's copy of an Interchange glTF master times the vertex colour
 GLTF_MIRROR_TINT = "gltf-mirror-tint"  # #2490: build_materials.py's copy for a tinted mirror's opaque tint
 GLTF_FORWARD = "gltf-surface-forward"  # #2440: build_materials.py's copy of an Interchange master with ForwardShading
+GLTF_FROST = "gltf-frost"  # #2792: build_materials.py's copy of a glTF master with the hoar-frost step (python/frost_cover.py)
+FROST_KINDS = ("car", "glass", "wood")  # #2792: frost_cover.GLTF_KINDS
 OPAQUE_MIN = 0.85  # #2440: a translucent key drawn opaque loses at most this much see-through
 BAKED = "baked-light"  # #2431: build_materials.py's unlit master, emissive = vertex colour x display gain x power
 GLTF_LABEL = "gltf-unlit-label"  # #2435: Interchange's unlit master x display gain x power, for the web's unlit labels
@@ -246,6 +249,24 @@ def glb_master(m):
     return next((path for ext, path in GLTF_MASTERS if ext in (m.get("extensions") or {})), GLTF_DEFAULT)
 
 
+def effective_master(table, key, m):
+    """The master an imported instance has when the overrides run: the vertex-colour copy (`vertexColor`) for an untextured
+    vertex-coloured key, else Interchange's glTF master."""
+    master, vc = glb_master(m), table.get("vertexColor") or {}
+    textured_ = "baseColorTexture" in ((m.get("pbrMetallicRoughness") or {}))
+    if re.search(vc.get("match", "_vc"), key) and not textured_:
+        return (vc.get("masters") or {}).get(master, master)
+    return master
+
+
+def mesh_keys(path):
+    """(material key, glTF mesh name) pairs of a GLB; the mesh name is the StaticMesh asset name a `mesh` regex sees."""
+    g = glb_json(path)
+    names = [m.get("name", "") for m in g.get("materials", [])]
+    return {(names[p["material"]], mesh.get("name", "")) for mesh in g.get("meshes", [])
+            for p in mesh.get("primitives", []) if p.get("material") is not None}
+
+
 def instance_override_check(export_dir, table, rule_rx, errors):
     """#2440: `instanceOverrides.entries` against the export; returns {key: entry match} of the overridden keys."""
     mats = table["materials"]
@@ -272,8 +293,15 @@ def instance_override_check(export_dir, table, rule_rx, errors):
             errors.append(f"instanceOverrides {e['match']}: blend {e['blend']!r} is not supported (only \"opaque\")")
         for src, dst in (e.get("masters") or {}).items():
             spec = mats.get(dst.split(".")[0])
-            if not spec or spec.get("graph") not in (GLTF_FORWARD, GLTF_MIRROR_TINT) or str(spec.get("from")).split(".")[0] != src.split(".")[0] or not dst.startswith("/Game/Lunden/Generated/"):
-                errors.append(f"instanceOverrides {e['match']}: {src} -> {dst} is not a listed generated {GLTF_FORWARD} or {GLTF_MIRROR_TINT} copy of {src}")
+            if not spec or spec.get("graph") not in (GLTF_FORWARD, GLTF_MIRROR_TINT, GLTF_FROST) or str(spec.get("from")).split(".")[0] != src.split(".")[0] or not dst.startswith("/Game/Lunden/Generated/"):
+                errors.append(f"instanceOverrides {e['match']}: {src} -> {dst} is not a listed generated {GLTF_FORWARD}, {GLTF_MIRROR_TINT} or {GLTF_FROST} copy of {src}")
+        if e.get("mesh"):  # #2792: the entry changes a copy of the instance for the meshes it names; they must exist
+            mx, named = re.compile(e["mesh"]), set()
+            for name in sorted(os.listdir(export_dir)):
+                if name.endswith(".glb") and (not e.get("zones") or name[:-4] in e["zones"]):
+                    named |= {n for k, n in mesh_keys(os.path.join(export_dir, name)) if rx.search(k) and mx.search(n)}
+            if not named:
+                errors.append(f"instanceOverrides {e['match']}: mesh {e['mesh']!r} selects no mesh with that key in {e.get('zones') or 'any zone'}")
         for zone, key, m in where:
             hits[key] = e["match"]
             if replaced(key):
@@ -282,8 +310,8 @@ def instance_override_check(export_dir, table, rule_rx, errors):
             if e.get("blend") == "opaque" and opacity < OPAQUE_MIN:
                 errors.append(f"instanceOverrides {e['match']}: {key} is {opacity:.0%} opaque on the web; drawing it opaque "
                               f"needs at least {OPAQUE_MIN:.0%}")
-            if e.get("masters") and glb_master(m) not in e["masters"]:
-                errors.append(f"instanceOverrides {e['match']}: {zone}/{key} gets {glb_master(m)} from Interchange, which it does not map")
+            if e.get("masters") and effective_master(table, key, m) not in e["masters"]:
+                errors.append(f"instanceOverrides {e['match']}: {zone}/{key} is on {effective_master(table, key, m)} before the overrides, which it does not map")
     for (zone, key), m in sorted(used.items()):
         if re.search(r"_a\d+", key) and re.search(r"_e[0-9a-f]{6}", key) and not replaced(key):
             first = next((e for e in entries if re.search(e["match"], key)), None)
@@ -522,8 +550,12 @@ def main(argv):
                 errors.append(f"{path}: FilterJoint (#2497) is the non-brick joint filter and needs the web canvas TexelBlur")
             if unknown:
                 errors.append(f"{path}: {parent.get('graph')} master has no parameter(s) {sorted(unknown)}")
-        elif spec.get("graph", "constant") not in ("constant", "river", GLTF_VC, GLTF_FORWARD, GLTF_MIRROR_TINT, BAKED, GLTF_LABEL, *MASTER_PARAMS):
+        elif spec.get("graph", "constant") not in ("constant", "river", GLTF_VC, GLTF_FORWARD, GLTF_MIRROR_TINT, BAKED, GLTF_LABEL, GLTF_FROST, *MASTER_PARAMS):
             errors.append(f"{path}: unknown graph {spec.get('graph')}")
+        if spec.get("graph") == GLTF_FROST and (not path.startswith("/Game/Lunden/Generated/") or spec.get("frost") not in FROST_KINDS
+                                                or not spec.get("from")):
+            errors.append(f"{path}: a {GLTF_FROST} master is generated (under /Game/Lunden/Generated/) from a `from` master "
+                          f"with a frost kind {FROST_KINDS}")
         if "opacityScale" in spec:
             profile = spec["opacityScale"]
             if (spec.get("graph") != GLTF_FORWARD or not isinstance(profile, dict)

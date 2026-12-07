@@ -31,6 +31,11 @@ Every entry under `materials` becomes one asset in /Game/Lunden/Materials/:
   - "graph": "gltf-mirror-tint"  (#2490) a copy of Interchange's glTF master `from` for a tinted mirror's opaque tint
                          (`mirrorTint`: lit tint x alpha x the tint gain plus (1 - alpha) x the reflector colour x the reflected
                          room's level by MPC_LundenWeather.Daylight as emissive; Specular 0). Generated like the forward copies;
+  - "graph": "gltf-frost"  (#2792) a copy of Interchange's glTF master `from` (M_Default, or the project's vertex-colour
+                         copy of it) with the #2610 frost step of kind `frost` (car, glass, wood) on its BaseColor and
+                         Roughness and its Metallic lerped to 0 by the frost amount: the parked cars' paint and glass and the
+                         benches, whose instances import_world.py re-parents onto it (`instanceOverrides`). Generated like the
+                         forward copies;
   - "graph": "gltf-unlit-label"  (#2435) a copy of Interchange's unlit glTF master `from` (M_Unlit) whose EmissiveColor is
                          multiplied by the display gain and (PowerCut + (1 - PowerCut) x PowerAvailable), PowerCut a scalar
                          parameter (default 1): the web's unlit signs and labels with their image (MeshBasicMaterial with a
@@ -313,6 +318,8 @@ def vector(value):
 def collection_reads(spec):
     """#2408: {collection: parameter names} the entry's graph reads through CollectionParameter expressions."""
     frost = frost_cover.NAMES if spec.get("graph") in frost_cover.MASTERS else ()  # #2610
+    if spec.get("graph") == GLTF_FROST:  # #2792
+        return {CALENDAR: frost_cover.NAMES}
     if spec.get("graph") == "grass":
         return {CALENDAR: ("Month",) + snow_cover.NAMES + frost}
     if spec.get("graph") == "gravel":  # #2611: the wet step reads the weather collection too
@@ -371,6 +378,8 @@ def spec_hash(path, spec):
             parts.append(stair_daylight.detail_hlsl(spec["stairDaylight"]))  # #2521 (the texture by its hash in the spec)
     if spec.get("graph") == GLTF_STRAND:
         parts.extend([unreal.SystemLibrary.get_engine_version(), screen_strand_hlsl(spec["screenStrand"])])
+    if spec.get("graph") == GLTF_FROST:  # #2792: the frost step of the copy's kind
+        parts.extend([unreal.SystemLibrary.get_engine_version(), gltf_frost_hlsl()])
     if spec.get("graph") in (GLTF_VC, GLTF_LABEL, GLTF_FORWARD, GLTF_MIRROR_TINT):  # a copy of an engine material: a new engine version rebuilds it
         parts.append(unreal.SystemLibrary.get_engine_version())
     if spec.get("graph") == GLTF_LABEL:
@@ -987,6 +996,7 @@ BAKED = "baked-light"  # #2431: generated at import time (prepare_generated_mate
 GLTF_FORWARD = "gltf-surface-forward"  # #2440: Interchange's master with ForwardShading translucency, generated at import
 GLTF_MIRROR_TINT = "gltf-mirror-tint"  # #2490: a mirror's opaque tint over the web's planar reflector, generated at import
 GLTF_STRAND = "gltf-screen-strand"  # #2630: thin strands (the goal nets) at least about a pixel wide, generated at import
+GLTF_FROST = "gltf-frost"  # #2792: Interchange's master (or its vertex-colour copy) with the frost step, generated at import
 GLTF_LABEL = "gltf-unlit-label"  # #2435: Interchange's unlit master x display gain x power, also generated at import time
 POWER_CUT = "PowerCut"  # #2435: the share of an unlit label's colour a power cut leaves (the instance's scalar parameter)
 VC_OUTPUTS = {"BaseColor": unreal.MaterialProperty.MP_BASE_COLOR, "EmissiveColor": unreal.MaterialProperty.MP_EMISSIVE_COLOR}
@@ -1189,6 +1199,107 @@ def mirror_tint_ok(m, spec):
             return False
     specular = mel.get_material_property_input_node(m, P.MP_SPECULAR)
     return isinstance(specular, unreal.MaterialExpressionConstant) and specular.get_editor_property("r") == 0
+
+
+def gltf_frost_hlsl():
+    """#2792: the LundenFrost code of the gltf-frost copies (kinds car, glass, wood; with the FrostA amount output)."""
+    return frost_cover.hlsl(frost_cover.GLTF_KINDS, amount=True)
+
+
+def gltf_frost(m, kind):
+    """#2792: put the LundenFrost step (python/frost_cover.py) between a glTF master copy's colour / roughness and its outputs:
+    Base = (BaseColor.rgb, Roughness), out .rgb -> BaseColor, .a -> Roughness, Metallic x (1 - FrostA) (the web mixes the
+    metalness to 0 under the film). Kind is a constant (frost_cover.GLTF_KINDS index + 1)."""
+    P = unreal.MaterialProperty
+    colour, colour_out = mel.get_material_property_input_node(m, P.MP_BASE_COLOR), mel.get_material_property_input_node_output_name(m, P.MP_BASE_COLOR)
+    rough, rough_out = mel.get_material_property_input_node(m, P.MP_ROUGHNESS), mel.get_material_property_input_node_output_name(m, P.MP_ROUGHNESS)
+    metal, metal_out = mel.get_material_property_input_node(m, P.MP_METALLIC), mel.get_material_property_input_node_output_name(m, P.MP_METALLIC)
+    calendar = eal.load_asset(CALENDAR)
+    if colour is None or rough is None or metal is None or calendar is None:
+        raise RuntimeError(f"{m.get_path_name()}: the frost step needs the glTF colour, roughness, metallic and {CALENDAR}")
+    x = 600
+    rgb = mel.create_material_expression(m, unreal.MaterialExpressionComponentMask, x, 400)
+    for c in ("r", "g", "b"):
+        rgb.set_editor_property(c, True)
+    base = mel.create_material_expression(m, unreal.MaterialExpressionAppendVector, x + 150, 450)
+    node = mel.create_material_expression(m, unreal.MaterialExpressionCustom, x + 350, 500)
+    pins = []
+    for name in frost_cover.INPUTS:
+        pin = unreal.CustomInput()
+        pin.set_editor_property("input_name", name)
+        pins.append(pin)
+    node.set_editor_property("inputs", pins)
+    node.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    amount = unreal.CustomOutput()
+    amount.set_editor_property("output_name", frost_cover.AMOUNT)
+    amount.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    node.set_editor_property("additional_outputs", [amount])
+    node.set_editor_property("description", frost_cover.DESCRIPTION)
+    node.set_editor_property("code", gltf_frost_hlsl())
+    world = mel.create_material_expression(m, unreal.MaterialExpressionWorldPosition, x, 600)
+    normal = mel.create_material_expression(m, unreal.MaterialExpressionVertexNormalWS, x, 660)
+    cover = mel.create_material_expression(m, unreal.MaterialExpressionCollectionParameter, x, 720)
+    cover.set_editor_property("collection", calendar)
+    cover.set_editor_property("parameter_name", frost_cover.NAMES[0])
+    k = mel.create_material_expression(m, unreal.MaterialExpressionConstant, x, 800)
+    k.set_editor_property("r", float(frost_cover.GLTF_KINDS.index(kind) + 1))
+    out_rgb = mel.create_material_expression(m, unreal.MaterialExpressionComponentMask, x + 600, 450)
+    for c in ("r", "g", "b"):
+        out_rgb.set_editor_property(c, True)
+    out_a = mel.create_material_expression(m, unreal.MaterialExpressionComponentMask, x + 600, 550)
+    out_a.set_editor_property("a", True)
+    bare = mel.create_material_expression(m, unreal.MaterialExpressionLinearInterpolate, x + 600, 650)
+    bare.set_editor_property("const_b", 0.0)
+    links = ((colour, colour_out, rgb, ""), (rgb, "", base, "A"), (rough, rough_out, base, "B"), (base, "", node, "Base"),
+             (world, "", node, "WorldCm"), (normal, "", node, "Normal"), (cover, "", node, "FrostCover"), (k, "", node, "Kind"),
+             (node, "", out_rgb, ""), (node, "", out_a, ""), (metal, metal_out, bare, "A"), (node, frost_cover.AMOUNT, bare, "Alpha"))
+    for link in links:
+        if not mel.connect_material_expressions(*link):
+            raise RuntimeError(f"{m.get_path_name()}: could not wire the frost step ({link[3] or 'input'} of {link[2].get_class().get_name()})")
+    if not (mel.connect_material_property(out_rgb, "", P.MP_BASE_COLOR) and mel.connect_material_property(out_a, "", P.MP_ROUGHNESS)
+            and mel.connect_material_property(bare, "", P.MP_METALLIC)):
+        raise RuntimeError(f"{m.get_path_name()}: could not connect the frost step to BaseColor, Roughness and Metallic")
+
+
+def build_gltf_frost(path, spec, existing):
+    """#2792: duplicate the glTF master `from` (parameter names kept, as build_gltf_forward) with the frost step of `frost`."""
+    folder, name = path.rsplit("/", 1)
+    unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous([spec["from"].rsplit("/", 1)[0]], True)
+    source = eal.load_asset(spec["from"])
+    if not isinstance(source, unreal.Material):
+        raise RuntimeError(f"{path}: source master {spec['from']} does not exist")
+    if existing is not None and not eal.delete_asset(path):
+        raise RuntimeError(f"could not delete {path} to rebuild it")
+    m = unreal.AssetToolsHelpers.get_asset_tools().duplicate_asset(name, folder, source)
+    if m is None:
+        raise RuntimeError(f"could not duplicate {spec['from']} to {path}")
+    gltf_frost(m, spec["frost"])
+    mel.set_base_material_usage(m, NANITE, True)
+    errors = list(mel.recompile_material(m) or [])
+    if errors:
+        raise RuntimeError(f"{path}: material compile failed: {errors}")
+    return m
+
+
+def gltf_frost_ok(m, spec):
+    """The saved copy: BaseColor from the frost step with the current code, its Kind and the collection's FrostCover."""
+    if not isinstance(m, unreal.Material):
+        return False
+    P = unreal.MaterialProperty
+    mask = mel.get_material_property_input_node(m, P.MP_BASE_COLOR)
+    if not isinstance(mask, unreal.MaterialExpressionComponentMask):
+        return False
+    node = next(iter(mel.get_inputs_for_material_expression(m, mask)), None)
+    if not isinstance(node, unreal.MaterialExpressionCustom) or node.get_editor_property("code") != gltf_frost_hlsl():
+        return False
+    pins = dict(zip(mel.get_material_expression_input_names(node), mel.get_inputs_for_material_expression(m, node)))
+    kind, cover = pins.get("Kind"), pins.get("FrostCover")
+    return (isinstance(kind, unreal.MaterialExpressionConstant)
+            and kind.get_editor_property("r") == float(frost_cover.GLTF_KINDS.index(spec["frost"]) + 1)
+            and isinstance(cover, unreal.MaterialExpressionCollectionParameter)
+            and cover.get_editor_property("collection") == eal.load_asset(CALENDAR)
+            and str(cover.get_editor_property("parameter_name")) == frost_cover.NAMES[0]
+            and isinstance(mel.get_material_property_input_node(m, P.MP_METALLIC), unreal.MaterialExpressionLinearInterpolate))
 
 
 def screen_strand_hlsl(profile):
@@ -1565,6 +1676,8 @@ def check(table):
             problems.append(f"{path}: incorrect Surface ForwardShading or daylight opacity wiring")
         if spec.get("graph") == GLTF_MIRROR_TINT and not mirror_tint_ok(asset, spec):
             problems.append(f"{path}: incorrect mirror tint colour, emissive or specular wiring")
+        if spec.get("graph") == GLTF_FROST and not gltf_frost_ok(asset, spec):
+            problems.append(f"{path}: BaseColor / Roughness / Metallic not through the current frost step of {spec.get('frost')}")
         if spec.get("graph") == GLTF_STRAND and not screen_strand_ok(asset, spec):
             problems.append(f"{path}: incorrect screen strand World Position Offset")
         if spec.get("graph") == GLTF_LABEL and not unlit_label_ok(asset):
@@ -1617,6 +1730,7 @@ def build_entries(materials, force=False):
                 and (spec.get("graph") != GLTF_FORWARD or gltf_forward_ok(existing, spec))
                 and (spec.get("graph") != GLTF_MIRROR_TINT or mirror_tint_ok(existing, spec))
                 and (spec.get("graph") != GLTF_STRAND or screen_strand_ok(existing, spec))
+                and (spec.get("graph") != GLTF_FROST or gltf_frost_ok(existing, spec))
                 and (spec.get("graph") != "glass" or glass_ok(existing))
                 and not (isinstance(existing, unreal.Material) and collection_ids.unresolved(existing))):
             unreal.log(f"LUNDEN_MATERIAL {path}: kept (spec {want})")
@@ -1626,6 +1740,7 @@ def build_entries(materials, force=False):
                  else build_gltf_unlit_label if spec.get("graph") == GLTF_LABEL
                  else build_gltf_forward if spec.get("graph") == GLTF_FORWARD
                  else build_gltf_mirror_tint if spec.get("graph") == GLTF_MIRROR_TINT
+                 else build_gltf_frost if spec.get("graph") == GLTF_FROST
                  else build_gltf_screen_strand if spec.get("graph") == GLTF_STRAND else build_master)
         asset = build(path, spec, existing)
         stamp(asset, path, spec)
@@ -1663,7 +1778,7 @@ def prepare_generated_materials(table, check_only):
     These masters live under /Game/Lunden/Generated/ (Git-ignored). The importer makes them on
     each machine and keeps already current assets.
     """
-    graphs = (BAKED, GLTF_LABEL, GLTF_FORWARD, GLTF_MIRROR_TINT, GLTF_STRAND, screen_wall.GRAPH)
+    graphs = (BAKED, GLTF_LABEL, GLTF_FORWARD, GLTF_MIRROR_TINT, GLTF_STRAND, GLTF_FROST, screen_wall.GRAPH)
     subset = {path: spec for path, spec in table["materials"].items()
               if spec.get("graph") in graphs or (spec.get("graph") == site_glass.GRAPH and "siteGlass" in spec)}
     if not subset:
