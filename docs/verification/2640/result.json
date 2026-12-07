@@ -1,0 +1,222 @@
+{
+  "source": "b36f9ccd00e2f05c58af9cde744a68b08f3f1d5a",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "a fresh microwave is off at the default time",
+      "ok": true,
+      "shown": "1:00"
+    },
+    {
+      "check": "the door starts shut",
+      "ok": true
+    },
+    {
+      "check": "start without a plate is refused",
+      "ok": true,
+      "refusal": "St\u00e4ll in en tallrik f\u00f6rst",
+      "hit": {
+        "target": [
+          495.92,
+          100.24,
+          152.0
+        ],
+        "handHit": "Microwave panel"
+      }
+    },
+    {
+      "check": "a plate is taken from its cupboard",
+      "ok": true,
+      "hit": {
+        "target": [
+          539.3700122833252,
+          316.36900901794434,
+          149.10000286102294
+        ],
+        "handHit": "furn_life_plates_1 grab"
+      }
+    },
+    {
+      "check": "E opens the microwave's door",
+      "ok": true
+    },
+    {
+      "check": "E with the plate in the open microwave puts it on the turntable",
+      "ok": true,
+      "hit": {
+        "target": [
+          515.42,
+          69.99,
+          149.3
+        ],
+        "handHit": "Microwave cavity"
+      },
+      "at": "<Struct 'Vector' (0x0000025DF3768D30) {x: 515.420000, y: 69.990000, z: 143.300000}>"
+    },
+    {
+      "check": "start with the door open is refused",
+      "ok": true,
+      "refusal": "St\u00e4ng luckan f\u00f6rst"
+    },
+    {
+      "check": "E shuts the door",
+      "ok": true,
+      "hit": {
+        "target": [
+          472.8385633044008,
+          49.805922100170534,
+          158.0
+        ],
+        "handHit": "int_mikron_l0_x495_z69 use"
+      }
+    },
+    {
+      "check": "start in a power cut is refused",
+      "ok": true,
+      "refusal": "Str\u00f6mmen \u00e4r borta"
+    },
+    {
+      "check": "the time button cycles the presets",
+      "ok": true,
+      "presets": [
+        [
+          2,
+          "1:30"
+        ],
+        [
+          3,
+          "2:00"
+        ],
+        [
+          0,
+          "0:30"
+        ],
+        [
+          1,
+          "1:00"
+        ]
+      ]
+    },
+    {
+      "check": "the shortest time is chosen",
+      "ok": true,
+      "shown": "0:30"
+    },
+    {
+      "check": "E on the panel starts it",
+      "ok": true,
+      "left": 4.636300899088383,
+      "refusal": ""
+    },
+    {
+      "check": "it counts down",
+      "ok": true,
+      "left": 3.4289297983050346,
+      "shown": "0:21"
+    },
+    {
+      "check": "the time cannot change while it runs",
+      "ok": true
+    },
+    {
+      "check": "an open door pauses it",
+      "ok": true,
+      "left": 0.9916931912302971,
+      "paused": 0.9916931912302971
+    },
+    {
+      "check": "the plate is taken out of the open microwave",
+      "ok": true,
+      "hit": {
+        "target": [
+          515.42,
+          69.99,
+          144.3
+        ],
+        "handHit": "Microwave cavity"
+      }
+    },
+    {
+      "check": "a plate into the running microwave is refused",
+      "ok": true,
+      "refusal": "Mikron \u00e4r ig\u00e5ng"
+    },
+    {
+      "check": "E on the panel stops it",
+      "ok": true
+    },
+    {
+      "check": "the plate goes back in",
+      "ok": true
+    },
+    {
+      "check": "started again with the door shut",
+      "ok": true
+    },
+    {
+      "check": "a power cut stops it",
+      "ok": true
+    },
+    {
+      "check": "started once more",
+      "ok": true,
+      "left": 4.648404996842146
+    },
+    {
+      "check": "at 0:00 it stops and shows End",
+      "ok": true,
+      "shown": "End"
+    },
+    {
+      "check": "opening the door clears End",
+      "ok": true,
+      "shown": "0:30"
+    },
+    {
+      "check": "running when the game is left",
+      "ok": true
+    },
+    {
+      "check": "after a restart the microwave is off at the default time and the plate still inside",
+      "ok": true,
+      "inside": 1,
+      "door": false
+    }
+  ],
+  "lastAim": {
+    "target": [
+      495.92,
+      100.24,
+      152.0
+    ],
+    "handHit": "Microwave panel"
+  },
+  "view": {
+    "eye": [
+      400.0,
+      77.99,
+      161.99999561309815
+    ],
+    "pitch": -12,
+    "yaw": 0
+  },
+  "pictures": {
+    "microwave-open-plate.png": [
+      1014,
+      550
+    ],
+    "microwave-running.png": [
+      1014,
+      550
+    ],
+    "microwave-end.png": [
+      1014,
+      550
+    ],
+    "microwave-after-restart.png": [
+      1014,
+      550
+    ]
+  },
+  "doorOpenAfterRestart": false
+}

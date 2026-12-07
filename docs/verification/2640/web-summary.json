@@ -1,0 +1,16 @@
+{
+  "web-microwave-running": {
+    "running": true,
+    "done": false,
+    "left": 3.766666666666671,
+    "plate": true,
+    "fov": 72
+  },
+  "web-microwave-end": {
+    "running": false,
+    "done": true,
+    "left": 0,
+    "plate": true,
+    "fov": 72
+  }
+}
