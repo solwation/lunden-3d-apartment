@@ -176,6 +176,160 @@ public sealed class FurnitureLayoutTests
     }
 
     [Fact]
+    public void GroupMovesAreOneOperationWithDistinctValidRows()
+    {
+        string[] Row(string id, string revision = "4") => [id, revision, "425", "820", "45", "0", "0", "0", "1"];
+        var group = FurnitureMove.ManyFromUnreal([.. Row("f-byas-0-4.25-8.01-0-0"), .. Row("f-tv-0-4.25-8-0-0", "7")]);
+        Assert.NotNull(group);
+        Assert.Equal(new[] { "f-byas-0-4.25-8.01-0-0", "f-tv-0-4.25-8-0-0" }, group!.Select(move => move.Id));
+        Assert.Equal(new long[] { 4, 7 }, group.Select(move => move.Base));
+        Assert.Equal(new[] { 4.25, 0.45, 8.2 }, group[1].Pos);
+        Assert.Single(FurnitureMove.ManyFromUnreal(Row("f-painting-0-5.5-11.35-0-0"))!);
+        Assert.Null(FurnitureMove.ManyFromUnreal([.. Row("f-tv-0-4.25-8-0-0"), .. Row("f-tv-0-4.25-8-0-0")]));
+        Assert.Null(FurnitureMove.ManyFromUnreal([.. Row("f-tv-0-4.25-8-0-0"), "f-byas-0-4.25-8.01-0-0"]));
+        Assert.Null(FurnitureMove.ManyFromUnreal([.. Row("f-tv-0-4.25-8-0-0"), .. Row("not-a-piece")]));
+        Assert.Null(FurnitureMove.ManyFromUnreal([]));
+        var many = Enumerable.Range(0, FurnitureMove.MaxGroup + 1).SelectMany(i => Row("f-piece-" + i)).ToArray();
+        Assert.Null(FurnitureMove.ManyFromUnreal(many));
+    }
+
+    [Fact]
+    public async Task GroupEditSendsEveryRowInOneWrite()
+    {
+        var directory = Directory.CreateTempSubdirectory("lunden-layout-group-");
+        using var stop = new CancellationTokenSource();
+        var worker = new LayoutGroupResponse();
+        using var client = new HttpClient(worker);
+        var bridge = new FurnitureLayoutBridge(directory.FullName, stop.Token, client,
+            new Uri("http://127.0.0.1:8080/furniture"),
+            code => code == "synthetic-layout-code" ? new FurnitureCredential(1, "synthetic-digest") : null);
+        try
+        {
+            await bridge.OfferEdit("furniture-edit\t" + Guid.NewGuid().ToString("N") + "\tunlock\tsynthetic-layout-code");
+            string token = Guid.NewGuid().ToString("N");
+            await bridge.OfferEdit("furniture-edit\t" + token + "\tmove\tf-byas-0-4.25-8.01-0-0\t5\t400\t800\t0\t0\t0\t0\t1" +
+                                   "\tf-tv-0-4.25-8-0-0\t5\t400\t800\t45\t0\t0\t0\t1");
+            using var file = File.OpenRead(Path.Combine(directory.FullName, "furniture-edit.csv"));
+            Assert.Equal(token + "\tapplied", PresencePacket.Read(file));
+            Assert.Equal(1, worker.Writes);
+        }
+        finally
+        {
+            stop.Cancel();
+            await bridge.Close();
+            directory.Delete(true);
+        }
+    }
+
+    // #2647: the same group write through a private local Worker (cloudflare/dev.mjs on a loopback port, in-memory
+    // storage, never the production KV). The bench and the TV are one revision; a second client still holding the old
+    // revisions gets a conflict with the newer layout, and the newer poses stay.
+    [Fact]
+    public async Task GroupMoveIsAtomicAndAStaleWriteCannotOverwriteItInTheLocalWorker()
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using var reservation = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        reservation.Start();
+        int port = ((IPEndPoint)reservation.LocalEndpoint).Port;
+        reservation.Stop();
+        var start = new System.Diagnostics.ProcessStartInfo("node") { WorkingDirectory = Root(), UseShellExecute = false,
+            CreateNoWindow = true, RedirectStandardOutput = true };
+        start.ArgumentList.Add("cloudflare/dev.mjs"); start.ArgumentList.Add(port.ToString(CultureInfo.InvariantCulture));
+        start.Environment["LUNDEN_DEV_LOOPBACK"] = "1";
+        using var worker = System.Diagnostics.Process.Start(start)!;
+        var endpoint = new Uri($"http://127.0.0.1:{port}/furniture");
+        // The public, versioned layout credential (src/privatecodes.js layoutWriteCredential), so no code is needed here.
+        FurnitureCredential? Credential(string code) => code == "synthetic-layout-code"
+            ? new FurnitureCredential(1, "fafc1c9031ca1709b37efc55d70c1ed185a33160adf2ff350b5aff93164d829c") : null;
+        var first = Directory.CreateTempSubdirectory("lunden-layout-worker-a-");
+        var second = Directory.CreateTempSubdirectory("lunden-layout-worker-b-");
+        using var stop = new CancellationTokenSource();
+        using var client = new HttpClient();
+        var a = new FurnitureLayoutBridge(first.FullName, stop.Token, client, endpoint, Credential);
+        var b = new FurnitureLayoutBridge(second.FullName, stop.Token, client, endpoint, Credential);
+        const string Bench = "f-byas-0-4.25-8.01-0-0", Tv = "f-tv-0-4.25-8-0-0", Painting = "f-painting-0-5.5-11.35-0-0";
+        try
+        {
+            Assert.Contains("localhost", await worker.StandardOutput.ReadLineAsync(deadline.Token));
+            await Request(a, first, "unlock\tsynthetic-layout-code", "unlocked");
+            await Request(b, second, "unlock\tsynthetic-layout-code", "unlocked");
+            await Request(a, first, $"move\t{Painting}\t0\t540\t1110\t150\t0\t0\t0\t1", "applied");
+            await Request(a, first, $"move\t{Bench}\t0\t400\t900\t0\t0\t0\t0.3826834\t0.9238795" +
+                                    $"\t{Tv}\t0\t400\t900\t45\t0\t0\t0.3826834\t0.9238795", "applied");
+            using (var state = JsonDocument.Parse(await client.GetStringAsync(endpoint, deadline.Token)))
+            {
+                var root = state.RootElement;
+                Assert.Equal(2, root.GetProperty("revision").GetInt64());
+                Assert.Equal(2, root.GetProperty("pieces").GetProperty(Bench).GetProperty("revision").GetInt64());
+                Assert.Equal(2, root.GetProperty("pieces").GetProperty(Tv).GetProperty("revision").GetInt64());
+                Assert.Equal(0.45, root.GetProperty("pieces").GetProperty(Tv).GetProperty("pos")[1].GetDouble(), 9);
+            }
+            // The other client still starts from revision 0 for the bench (and the TV): the whole group is refused.
+            await Request(b, second, $"move\t{Bench}\t0\t300\t800\t0\t0\t0\t0\t1\t{Tv}\t0\t300\t800\t45\t0\t0\t0\t1", "conflict");
+            Assert.StartsWith("2\n", Table(second, "furniture.csv"));
+            using (var state = JsonDocument.Parse(await client.GetStringAsync(endpoint, deadline.Token)))
+            {
+                var pieces = state.RootElement.GetProperty("pieces");
+                Assert.Equal(2, state.RootElement.GetProperty("revision").GetInt64());
+                Assert.Equal(4.0, pieces.GetProperty(Bench).GetProperty("pos")[0].GetDouble(), 9);
+                Assert.Equal(4.0, pieces.GetProperty(Tv).GetProperty("pos")[0].GetDouble(), 9);
+                Assert.Equal(1, pieces.GetProperty(Painting).GetProperty("revision").GetInt64());
+            }
+            // From the newer revision the same client's group write is accepted.
+            await Request(b, second, $"move\t{Bench}\t2\t425\t801\t0\t0\t0\t0\t1\t{Tv}\t2\t425\t800\t45\t0\t0\t0\t1", "applied");
+            Assert.StartsWith("3\n", Table(second, "furniture.csv"));
+        }
+        finally
+        {
+            stop.Cancel();
+            await a.Close();
+            await b.Close();
+            if (!worker.HasExited) worker.Kill(true);
+            first.Delete(true);
+            second.Delete(true);
+        }
+
+        static string Table(DirectoryInfo folder, string name)
+        {
+            using var file = File.OpenRead(Path.Combine(folder.FullName, name));
+            return PresencePacket.Read(file)!;
+        }
+
+        static async Task Request(FurnitureLayoutBridge bridge, DirectoryInfo folder, string command, string expected)
+        {
+            string token = Guid.NewGuid().ToString("N");
+            await bridge.OfferEdit("furniture-edit\t" + token + "\t" + command);
+            Assert.Equal(token + "\t" + expected, Table(folder, "furniture-edit.csv"));
+        }
+    }
+
+    static string Root()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+            if (File.Exists(Path.Combine(dir.FullName, "cloudflare/dev.mjs"))) return dir.FullName;
+        throw new FileNotFoundException("The repository's local Worker (cloudflare/dev.mjs) is required.");
+    }
+
+    sealed class LayoutGroupResponse : HttpMessageHandler
+    {
+        internal int Writes { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            using var json = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
+            var moves = json.RootElement.GetProperty("moves").EnumerateArray().ToArray();
+            Assert.Equal(new[] { "f-byas-0-4.25-8.01-0-0", "f-tv-0-4.25-8-0-0" }, moves.Select(move => move.GetProperty("id").GetString()));
+            Assert.All(moves, move => Assert.Equal(5, move.GetProperty("base").GetInt64()));
+            Assert.Equal(0.45, moves[1].GetProperty("pos")[1].GetDouble());
+            Writes++;
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"revision":6,"pieces":{"f-byas-0-4.25-8.01-0-0":{"revision":6,"pos":[4,0,8],"quat":[0,0,0,1]},"f-tv-0-4.25-8-0-0":{"revision":6,"pos":[4,0.45,8],"quat":[0,0,0,1]}}}""")
+            };
+        }
+    }
+
+    [Fact]
     public async Task MaterialEditUsesTheSurfaceRevisionAndLeavesTheFurniturePoseIntact()
     {
         var directory = Directory.CreateTempSubdirectory("lunden-layout-material-");

@@ -109,7 +109,10 @@ def test():
                 if receivers:
                     break
                 yield from wait()
-            receiver, = receivers
+            # #2647: one receiver per movable piece; the plant's is also the hub that holds the unlocked state.
+            receiver, = [r for r in receivers if r.get_editor_property("FurnitureId") == PIECE]
+            if not receiver.get_editor_property("IsHub"):
+                raise RuntimeError("The plant's receiver is no longer the hub this test unlocks")
             model = receiver.get_editor_property("FurnitureActor")
             if not model or not model.actor_has_tag("webId:" + PIECE):
                 raise RuntimeError("The layout receiver does not own the measured web furniture")

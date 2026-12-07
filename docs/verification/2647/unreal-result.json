@@ -1,0 +1,634 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "exportCommit": "6caaac2eaebb76b562b2139b5de898b72d06fdf4",
+  "checks": [
+    {
+      "check": "anchors follow the web's rules",
+      "pass": true,
+      "bound": [
+        "f-byas-0-4.25-8.01-0-0",
+        "f-painting-0-5.5-11.35-0-0",
+        "f-pineapple-1-0.202-3.645-0-0",
+        "f-stringshelf-0-2.15-1.06-0-0",
+        "f-tv-0-4.25-8-0-0",
+        "f-winerack-0-0.202-9.52-0-0",
+        "f-zzplant-0-0.37-11.4-0-0"
+      ]
+    },
+    {
+      "check": "bound pieces start at the exported pose",
+      "pass": true,
+      "pieces": 7
+    },
+    {
+      "check": "E selects the painting",
+      "pass": true,
+      "status": "Sikta p\u00e5 en v\u00e4gg. E h\u00e4nger upp tavlan.",
+      "aim": {
+        "complex": [
+          "furn_painting_l0_x549_z1135__1",
+          true,
+          [
+            547.9,
+            1134.1,
+            155.0
+          ],
+          [
+            -1.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "simple": [
+          "col_l0_x565_z635_y150",
+          false,
+          [
+            555.1,
+            1141.8,
+            154.7
+          ],
+          [
+            -1.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "parts": [
+          [
+            "furn_painting_l0_x549_z1135",
+            null
+          ],
+          [
+            "furn_painting_l0_x549_z1135__3",
+            "<CollisionEnabled.QUERY_AND_PHYSICS: 3>"
+          ],
+          [
+            "furn_painting_l0_x549_z1135__2",
+            "<CollisionEnabled.QUERY_AND_PHYSICS: 3>"
+          ],
+          [
+            "furn_painting_l0_x549_z1135__1",
+            "<CollisionEnabled.QUERY_AND_PHYSICS: 3>"
+          ]
+        ]
+      }
+    },
+    {
+      "check": "the painting is rejected on the floor",
+      "pass": true
+    },
+    {
+      "check": "E on the floor sends nothing",
+      "pass": true
+    },
+    {
+      "check": "the painting is rejected on other furniture",
+      "pass": true
+    },
+    {
+      "check": "the preview faces out of the wall",
+      "pass": true,
+      "facing": [
+        -1.0000000000000002,
+        -4.440892098500626e-16,
+        0.0
+      ]
+    },
+    {
+      "check": "the original stays while previewing",
+      "pass": true
+    },
+    {
+      "check": "vrid turns the painting like the web",
+      "pass": true,
+      "unreal": [
+        0.27059805007309873,
+        -0.2705980500730988,
+        0.6532814824381881,
+        0.6532814824381882
+      ],
+      "web": [
+        0.2705980500730986,
+        -0.2705980500730984,
+        0.6532814824381885,
+        0.653281482438188
+      ]
+    },
+    {
+      "check": "avbryt ends the preview",
+      "pass": true
+    },
+    {
+      "check": "avbryt leaves the painting and sends nothing",
+      "pass": true
+    },
+    {
+      "check": "E selects the painting again",
+      "pass": true
+    },
+    {
+      "check": "the painting is saved alone from base revision 0",
+      "pass": true,
+      "rows": {
+        "f-painting-0-5.5-11.35-0-0": [
+          0,
+          [
+            554.319982,
+            1000.971926,
+            155.704915,
+            0.0,
+            0.0,
+            0.707107,
+            0.707107
+          ]
+        ]
+      }
+    },
+    {
+      "check": "the accepted painting hangs where the preview was",
+      "pass": true
+    },
+    {
+      "check": "the TV is carried, not selected on its own",
+      "pass": true,
+      "status": "TV:n f\u00f6ljer med m\u00f6beln den st\u00e5r p\u00e5."
+    },
+    {
+      "check": "one E selects without placing",
+      "pass": true
+    },
+    {
+      "check": "E selects the TV bench",
+      "pass": true,
+      "status": "Sikta p\u00e5 en ny plats. E placerar TV-b\u00e4nken."
+    },
+    {
+      "check": "the TV on the bench joins its group",
+      "pass": true,
+      "members": [
+        "Shared furniture layout f-tv-0-4.25-8-0-0"
+      ]
+    },
+    {
+      "check": "the bench is rejected on a wall",
+      "pass": true,
+      "aim": {
+        "complex": [
+          "wall_l0_x440_z770_y150",
+          false,
+          [
+            427.0,
+            780.4,
+            151.2
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ]
+        ],
+        "simple": [
+          "col_l0_x440_z770_y150",
+          false,
+          [
+            427.0,
+            780.4,
+            151.2
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ]
+        ],
+        "parts": [
+          [
+            "furn_byas_l0_x425_z801",
+            null
+          ],
+          [
+            "furn_byas_l0_x425_z801__20",
+            "<CollisionEnabled.QUERY_AND_PHYSICS: 3>"
+          ],
+          [
+            "furn_byas_l0_x425_z801__19",
+            "<CollisionEnabled.QUERY_AND_PHYSICS: 3>"
+          ],
+          [
+            "furn_byas_l0_x425_z801__18",
+            "<CollisionEnabled.QUERY_AND_PHYSICS: 3>"
+          ],
+          [
+            "furn_byas_l0_x425_z801__17",
+            "<CollisionEnabled.QUERY_AND_PHYSICS: 3>"
+          ],
+          [
+            "furn_byas_l0_x425_z801__16",
+            null
+          ],
+          [
+            "furn_byas_l0_x425_z801__15 interact",
+            null
+          ],
+          [
+            "furn_byas_l0_x425_z801__15 use",
+            null
+          ],
+          [
+            "furn_byas_l0_x425_z801__15",
+            null
+          ],
+          [
+            "furn_byas_l0_x425_z801__14",
+            "<CollisionEnabled.QUERY_AND_PHYSICS: 3>"
+          ],
+          [
+            "furn_byas_l0_x425_z801__13",
+            "<CollisionEnabled.QUERY_AND_PHYSICS: 3>"
+          ],
+          [
+            "furn_byas_l0_x425_z801__12",
+            "<CollisionEnabled.QUERY_AND_PHYSICS: 3>"
+          ],
+          [
+            "furn_byas_l0_x425_z801__11",
+            "<CollisionEnabled.QUERY_AND_PHYSICS: 3>"
+          ],
+          [
+            "furn_byas_l0_x425_z801__10",
+            "<CollisionEnabled.QUERY_AND_PHYSICS: 3>"
+          ],
+          [
+            "furn_byas_l0_x425_z801__9",
+            "<CollisionEnabled.QUERY_AND_PHYSICS: 3>"
+          ],
+          [
+            "furn_byas_l0_x425_z801__8",
+            null
+          ],
+          [
+            "furn_byas_l0_x425_z801__7 interact",
+            null
+          ],
+          [
+            "furn_byas_l0_x425_z801__7 use",
+            null
+          ],
+          [
+            "furn_byas_l0_x425_z801__7",
+            null
+          ],
+          [
+            "furn_byas_l0_x425_z801__6",
+            "<CollisionEnabled.QUERY_AND_PHYSICS: 3>"
+          ],
+          [
+            "furn_byas_l0_x425_z801__5",
+            "<CollisionEnabled.QUERY_AND_PHYSICS: 3>"
+          ],
+          [
+            "furn_byas_l0_x425_z801__4",
+            "<CollisionEnabled.QUERY_AND_PHYSICS: 3>"
+          ],
+          [
+            "furn_byas_l0_x425_z801__3",
+            "<CollisionEnabled.QUERY_AND_PHYSICS: 3>"
+          ],
+          [
+            "furn_byas_l0_x425_z801__2",
+            "<CollisionEnabled.QUERY_AND_PHYSICS: 3>"
+          ],
+          [
+            "furn_byas_l0_x425_z801__1",
+            "<CollisionEnabled.QUERY_AND_PHYSICS: 3>"
+          ]
+        ]
+      },
+      "preview": [
+        380.0,
+        790.0,
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "home": [
+        425.0,
+        801.0000228881836,
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "blueprint_aim": "(<Struct 'Vector' (0x000001C0B494FAD0) {x: 427.037221, y: 780.419979, z: 151.222332}>, <Struct 'Vector' (0x000001C0B494FA30) {x: 0.000000, y: 1.000000, z: 0.000000}>, <Object '/Game/Lunden/Generated/Interaction/UEDPIE_0_Level_l1007_interaction.Level_l1007_interaction:PersistentLevel.col_l0_x440_z770_y150' (0x000001C074015F00) Class 'StaticMeshActor'>, True)",
+      "floor_spot": "False",
+      "state": {
+        "Previewing": "True",
+        "EditToken": "",
+        "Restoring": "False",
+        "ValidSpot": "False"
+      },
+      "hub": "f-zzplant-0-0.37-11.4-0-0",
+      "sent": [
+        [
+          "9038524A41C748EAB229E2B54BEF37D0",
+          "unlock"
+        ],
+        [
+          "70E6DEBB4564C8D61E30BDB9BDAE9F7E",
+          "move"
+        ]
+      ],
+      "tokens": {
+        "f-zzplant-0-0.37-11.4-0-0": "",
+        "f-winerack-0-0.202-9.52-0-0": "",
+        "f-stringshelf-0-2.15-1.06-0-0": "",
+        "f-painting-0-5.5-11.35-0-0": "",
+        "f-pineapple-1-0.202-3.645-0-0": "",
+        "f-byas-0-4.25-8.01-0-0": "",
+        "f-tv-0-4.25-8-0-0": ""
+      }
+    },
+    {
+      "check": "the TV preview keeps its place on the bench preview",
+      "pass": true
+    },
+    {
+      "check": "the bench preview is turned 45 degrees",
+      "pass": true
+    },
+    {
+      "check": "bench and TV are saved in one operation",
+      "pass": true,
+      "rows": {
+        "f-byas-0-4.25-8.01-0-0": [
+          0,
+          [
+            250.0,
+            860.0,
+            0.0,
+            0.0,
+            0.0,
+            -0.382683,
+            0.92388
+          ]
+        ],
+        "f-tv-0-4.25-8-0-0": [
+          0,
+          [
+            249.292877,
+            859.292877,
+            44.999999,
+            0.0,
+            0.0,
+            -0.382683,
+            0.92388
+          ]
+        ]
+      }
+    },
+    {
+      "check": "the accepted bench and TV stand where the previews were",
+      "pass": true
+    },
+    {
+      "check": "a stale layout leaves every newer pose",
+      "pass": true
+    },
+    {
+      "check": "the saved poses return after a restart",
+      "pass": true
+    },
+    {
+      "check": "E selects the moved painting",
+      "pass": true
+    },
+    {
+      "check": "the conflicting write starts from revision 2",
+      "pass": true
+    },
+    {
+      "check": "a conflict shows the newer layout and ends the preview",
+      "pass": true
+    },
+    {
+      "check": "E selects the moved bench",
+      "pass": true,
+      "status": "Sikta p\u00e5 en ny plats. E placerar TV-b\u00e4nken."
+    },
+    {
+      "check": "the TV is still on the moved bench",
+      "pass": true
+    },
+    {
+      "check": "\u00e5terst\u00e4ll sends the bench's exported pose with the TV",
+      "pass": true,
+      "rows": {
+        "f-byas-0-4.25-8.01-0-0": [
+          3,
+          [
+            425.0,
+            801.000023,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "f-tv-0-4.25-8-0-0": [
+          3,
+          [
+            424.999999,
+            800.0,
+            44.999999,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "check": "the bench and TV are back at the export",
+      "pass": true
+    }
+  ],
+  "images": {
+    "painting-before.png": {
+      "eye": [
+        388.7500000093132,
+        965.0000381469727,
+        161.99999713897705
+      ],
+      "forward": [
+        0.6850568067100257,
+        0.7278728571294022,
+        -0.029971243460077148
+      ],
+      "fov": 104.50486755371094
+    },
+    "painting-preview.png": {
+      "eye": [
+        388.7500000093132,
+        965.0000381469727,
+        161.99999713897705
+      ],
+      "forward": [
+        0.9767464160164585,
+        0.21118841427382887,
+        -0.03695798256816839
+      ],
+      "fov": 104.50486755371094
+    },
+    "painting-after.png": {
+      "eye": [
+        388.7500000093132,
+        965.0000381469727,
+        161.99999713897705
+      ],
+      "forward": [
+        0.9761832830361872,
+        0.21369985046236153,
+        -0.037397484314531396
+      ],
+      "fov": 104.50486755371094
+    },
+    "painting-after-same.png": {
+      "eye": [
+        388.7500000093132,
+        965.0000381469727,
+        161.99999713897705
+      ],
+      "forward": [
+        0.6850568067100257,
+        0.7278728571294022,
+        -0.029971243460077148
+      ],
+      "fov": 104.50486755371094
+    },
+    "bench-before.png": {
+      "eye": [
+        445.0,
+        1103.75,
+        161.99999713897705
+      ],
+      "forward": [
+        -0.061945480230017946,
+        -0.9291822034502707,
+        -0.36439427859170914
+      ],
+      "fov": 104.50486755371094
+    },
+    "bench-preview.png": {
+      "eye": [
+        445.0,
+        1103.75,
+        161.99999713897705
+      ],
+      "forward": [
+        -0.5493328293030129,
+        -0.6961372923064045,
+        -0.46219726622975005
+      ],
+      "fov": 104.50486755371094
+    },
+    "bench-after.png": {
+      "eye": [
+        445.0,
+        1103.75,
+        161.99999713897705
+      ],
+      "forward": [
+        -0.583193746546588,
+        -0.7304607098013298,
+        -0.35540428447824246
+      ],
+      "fov": 104.50486755371094
+    },
+    "bench-after-same.png": {
+      "eye": [
+        445.0,
+        1103.75,
+        161.99999713897705
+      ],
+      "forward": [
+        -0.061945480230017946,
+        -0.9291822034502707,
+        -0.36439427859170914
+      ],
+      "fov": 104.50486755371094
+    }
+  },
+  "painting": {
+    "home": [
+      550.0,
+      1135.0000381469727,
+      154.99999523162842,
+      0.0,
+      -0.0,
+      0.7071067811865477,
+      0.7071067811865475
+    ],
+    "placed": [
+      554.3199817657471,
+      1000.9719260943098,
+      155.70491503291979,
+      0.0,
+      -0.0,
+      0.7071067811865477,
+      0.7071067811865475
+    ],
+    "wallAim": [
+      573.7500000093132,
+      1005.0000381469727,
+      154.99999523162842
+    ]
+  },
+  "group": {
+    "home": {
+      "f-byas-0-4.25-8.01-0-0": [
+        425.0,
+        801.0000228881836,
+        0.0,
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ],
+      "f-tv-0-4.25-8-0-0": [
+        425.0,
+        800.0,
+        44.999998807907104,
+        0.0,
+        -0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "placed": {
+      "f-byas-0-4.25-8.01-0-0": [
+        250.0,
+        860.0,
+        0.0,
+        -0.0,
+        0.0,
+        -0.3826834323650898,
+        0.9238795325112866
+      ],
+      "f-tv-0-4.25-8-0-0": [
+        249.2928770344236,
+        859.2928770344237,
+        44.999998807907104,
+        -0.0,
+        0.0,
+        -0.3826834323650898,
+        0.9238795325112866
+      ]
+    }
+  },
+  "ok": true
+}

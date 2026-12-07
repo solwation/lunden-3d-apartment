@@ -1,7 +1,13 @@
-"""Build the shared layout viewer and editor for an independent L1007 furnishing (#2339)."""
+"""Build the shared layout viewer and editor for the movable L1007 furnishings (#2339, #2647).
+
+One BP_LundenFurnitureLayout receiver per bound piece. Which pieces hang on a wall, can change storey or stand on a
+support is read from the web's own source (src/furniture.js `picture`, src/rearrange.js `crossesLevels`, `usesSupport`
+and `NAMES`), so the same rules drive both versions. PORTED lists the pieces whose dependants (lamps, seats, stored
+things, hand surfaces) are known to follow or not to exist; the rest stay where the export put them (#2647 follow-up)."""
 
 import hashlib
 from pathlib import Path
+import re
 import sys
 
 import unreal as u
@@ -30,21 +36,54 @@ REVISION = BP.get_basic_type_by_name("int64")
 OBJECT_REF = BP.get_object_reference_type(u.Object.static_class())
 ACTOR_REF = BP.get_object_reference_type(u.Actor.static_class())
 FUNCTIONS = ("ApplyLayoutRow", "SyncFurnitureLayout") + edits.FUNCTIONS + preview.FUNCTIONS + fabric.FUNCTIONS
+REPO = Path(__file__).resolve().parents[3]
 SPEC_TAG = "Lunden.FurnitureLayout"
-# Only furniture that can move independently gets bound until attachments, player rest
-# anchors and the powered fixtures can follow their owning pieces.
-BOUND_PIECES = ("f-zzplant-0-0.37-11.4-0-0",)
+# #2339's plant, #2647's wall pieces without lamps (winerack, string shelf, painting, pineapple mirror) and the TV bench
+# with the TV on it. Pieces with lamps (BESTÅ, mirrors with night lights, lamps), seats and beds (rest anchors), the
+# basketball holder and the support-placed pieces' own placement are not bound yet: their dependants would stay behind.
+PORTED = ("f-zzplant-0-0.37-11.4-0-0", "f-winerack-0-0.202-9.52-0-0", "f-stringshelf-0-2.15-1.06-0-0",
+          "f-painting-0-5.5-11.35-0-0", "f-pineapple-1-0.202-3.645-0-0", "f-byas-0-4.25-8.01-0-0", "f-tv-0-4.25-8-0-0")
+FLOOR, WALL, CARRIED = 0, 1, 2
+SUPPORT_GAP = 6.0  # src/config.js REARRANGE.supportGap 0.06 m, in centimetres
+WALL_GAP = 0.8  # src/rearrange.js update: a picture stands 0.008 m out from the wall
+
+
+def web_rules():
+    """The web's own lists: wall pieces, pieces that may change storey, support-placed pieces and display names."""
+    furniture = (REPO / "src/furniture.js").read_text(encoding="utf-8")
+    rearrange = (REPO / "src/rearrange.js").read_text(encoding="utf-8")
+    words = lambda text: re.findall(r"'([A-Za-z]+)'", text)
+    wall = re.search(r"picture: \[([^\]]+)\]\.includes\(item\.type\)", furniture)
+    cross = re.search(r"const crossesLevels = \(piece\) => \[([^\]]+)\]", rearrange)
+    support = re.search(r"const usesSupport = \(piece\) => (.+);", rearrange)
+    names = re.search(r"const NAMES = \{(.+?)\};", rearrange)
+    if not (wall and cross and support and names):
+        raise RuntimeError("Could not read the web's rearrangement rules from src/furniture.js and src/rearrange.js")
+    return {"wall": set(words(wall.group(1))), "cross": set(words(cross.group(1))),
+            "support": set(re.findall(r"type === '([A-Za-z]+)'", support.group(1))),
+            "names": dict(re.findall(r"(\w+): '([^']+)'", names.group(1)))}
+
+
+def anchor_of(web_id, rules):
+    kind = web_id.split("-")[1]
+    if kind in rules["wall"] or "-mirror-" in web_id:
+        return WALL
+    return CARRIED if kind in rules["support"] else FLOOR
 
 
 def build_graphs(bp):
+    me = BP.get_object_reference_type(bp.generated_class())
+    pp.variables(bp, {"Receivers": pp.array(me), "Hub": me, "Members": pp.array(me)})
     pp.variables(bp, {
         "FurnitureId": pp.STRING, "FurnitureActor": ACTOR_REF, "LayoutAsset": OBJECT_REF,
         "LayoutTable": pp.NAME, "LastPacket": pp.STRING, "PieceRevision": REVISION,
         **edits.VARIABLES, **preview.VARIABLES, **fabric.VARIABLES,
     })
     for field in ("FurnitureId", "FurnitureActor", "FurnitureParts", "PreviewRoot", "PreviewParts",
-                  "FloorZ", "FloorLift", "PlanMax", "Footprint", "FootprintOffset", "Reach", "Grid", "TurnStep", *fabric.INSTANCE_FIELDS):
+                  "FloorZ", "FloorLift", "PlanMax", "Footprint", "FootprintOffset", "Reach", "Grid", "TurnStep",
+                  "Receivers", "Hub", *preview.INSTANCE_FIELDS, *fabric.INSTANCE_FIELDS):
         BP.set_blueprint_variable_instance_editable(bp, field, True)
+    edits.build_access(bp)
     g, p = pp.function(bp, "ApplyLayoutRow", [("Row", pp.STRING)])
     fields = split(g, p["Row"], "\t")
     count = g.pure("KismetArrayLibrary:Array_Length", TargetArray=fields)
@@ -78,20 +117,25 @@ def build_graphs(bp):
     g.branch(g.op("Not_PreBool", A=string_eq(g, packet, g.get("LastPacket"))))
     g.set("LastPacket", packet)
     row, _, _ = g.loop(split(g, packet, "\n"))
-    g.run(ME + "ApplyLayoutRow", Row=row)
+    # The hub reads the launcher's snapshot once and offers every row to every piece (#2647).
+    receiver, _, _ = g.loop(g.get("Receivers"))
+    g.run(ME + "ApplyLayoutRow", target=receiver, Row=row)
 
     edits.build_request(bp)
     preview.visibility(bp)
     preview.aim(bp)
+    preview.floor_spot(bp)
+    preview.wall_spot(bp)
     preview.destination(bp)
     fabric.build(bp)
     preview.use(bp)
     edits.build_results(bp)
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
-    g.run(K + "K2_SetTimer", FunctionName="SyncFurnitureLayout", Time=3.0, bLooping=True)
     g.run(K + "K2_SetTimer", FunctionName="SyncFabric", Time=3.0, bLooping=True)
     g.run(K + "K2_SetTimer", FunctionName="PollEdit", Time=0.15, bLooping=True, bMaxOncePerFrame=True)
+    g.branch(g.get("IsHub"))
+    g.run(K + "K2_SetTimer", FunctionName="SyncFurnitureLayout", Time=3.0, bLooping=True)
     pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 560)
     g.run(ME + "RefreshPreview")
 
@@ -157,6 +201,9 @@ def preview_parts(actors, model, originals, material):
     root.set_actor_label("Furniture preview " + model.get_actor_label())
     root.tags = [u.Name("layout:preview")]
     root.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
+    # A named profile is re-applied when the level loads, so the profile itself must be NoCollision (#2647: the hidden
+    # copy of a wall piece otherwise caught the complex selection ray in front of the original).
+    root.static_mesh_component.set_collision_profile_name("NoCollision")
     root.static_mesh_component.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
     root.set_actor_transform(model.get_actor_transform(), False, True)
     copies = []
@@ -171,6 +218,7 @@ def preview_parts(actors, model, originals, material):
         component.set_mobility(u.ComponentMobility.MOVABLE)
         component.set_static_mesh(source.static_mesh)
         copy.set_actor_transform(source.get_world_transform(), False, True)
+        component.set_collision_profile_name("NoCollision")
         component.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
         component.set_editor_property("cast_shadow", False)
         component.set_editor_property("disallow_nanite", True)  # The preview uses a translucent material.
@@ -185,16 +233,48 @@ def preview_parts(actors, model, originals, material):
     return root, copies
 
 
+def local_box(model, parts):
+    """The parts' mesh bounds in the model's local frame (centimetres before scale), as (min, max) vectors."""
+    inverse = model.get_actor_transform()
+    low, high = [float("inf")] * 3, [float("-inf")] * 3
+    for actor in parts:
+        for mesh in actor.get_components_by_class(u.StaticMeshComponent):
+            if not mesh.static_mesh:
+                continue
+            origin, extent, _ = u.SystemLibrary.get_component_bounds(mesh)
+            for sx in (-1, 1):
+                for sy in (-1, 1):
+                    for sz in (-1, 1):
+                        corner = u.Vector(origin.x + sx * extent.x, origin.y + sy * extent.y, origin.z + sz * extent.z)
+                        local = u.MathLibrary.inverse_transform_location(inverse, corner)
+                        for axis, v in enumerate((local.x, local.y, local.z)):
+                            low[axis], high[axis] = min(low[axis], v), max(high[axis], v)
+    if low[0] == float("inf"):
+        raise RuntimeError("No visible parts for " + model.get_actor_label())
+    return u.Vector(*low), u.Vector(*high)
+
+
+def lowest(parts):
+    return min(origin.z - extent.z for actor in parts for mesh in actor.get_components_by_class(u.StaticMeshComponent)
+               if mesh.static_mesh for origin, extent, _ in [u.SystemLibrary.get_component_bounds(mesh)])
+
+
 def bind(actors, by_id, measurements):
     furniture = {row["webId"]: row for row in measurements["furnishing"]["items"] if row["kind"] == "furniture"}
+    rules = web_rules()
     cls = build()
     material = ghost_material()
     carry = measurements["interaction"]["carry"]
     plan = measurements["plan"]["size"]
-    for web_id in BOUND_PIECES:
+    storeys = measurements["plan"]["levels"]
+    floors = [level["unreal"]["floorZ"] for level in storeys]
+    ceilings = [level["unreal"]["ceilingZ"] - level["unreal"]["floorZ"] for level in storeys]
+    receivers = []
+    for web_id in PORTED:
         row = furniture.get(web_id)
         if not row or row["zone"] != "l1007" or row["id"] not in by_id:
             raise RuntimeError(f"Could not find imported layout furniture {web_id}")
+        kind, anchor, level = web_id.split("-")[1], anchor_of(web_id, rules), row["level"]
         model = by_id[row["id"]]
         originals = [model, *model.get_attached_actors(recursively_include_attached_actors=True)]
         for actor in originals:
@@ -206,8 +286,9 @@ def bind(actors, by_id, measurements):
         receiver.set_editor_property("FurnitureActor", model)
         root, copies = preview_parts(actors, model, originals, material)
         centre, extent = model.get_actor_bounds(False, True)
-        floor = carry["floors"][0]["unreal"][2]
+        floor = floors[level]
         origin = model.get_actor_location()
+        low, high = local_box(model, originals)
         props = {
             "FurnitureParts": originals, "PreviewRoot": root, "PreviewParts": copies,
             "FloorZ": floor, "FloorLift": origin.z - floor,
@@ -218,12 +299,26 @@ def bind(actors, by_id, measurements):
             "Reach": 600.0,  # src/config.js REARRANGE.reach, converted to centimetres
             "Grid": carry["floorGrid"],
             "TurnStep": -carry["turn"],  # the exported Unreal basis reflects the web's positive Y rotation
+            "Anchor": anchor, "Level": level, "CrossLevels": kind in rules["cross"],
+            "Floors": floors, "Ceilings": ceilings, "WallGap": WALL_GAP,
+            "HomeLocation": origin, "HomeRotation": model.get_actor_rotation(),
+            # The carrier's top within supportGap (src/furnituregroups.js onTop); wall pieces carry nothing.
+            "SupportMin": u.Vector(low.x, low.y, high.z - SUPPORT_GAP) if anchor == FLOOR else u.Vector(1, 1, 1),
+            "SupportMax": u.Vector(high.x, high.y, high.z + SUPPORT_GAP) if anchor == FLOOR else u.Vector(-1, -1, -1),
+            "BaseDrop": origin.z - lowest(originals),
+            "PieceName": rules["names"].get(kind, row["name"] or "möbeln"),
         }
         for key, value in props.items():
             receiver.set_editor_property(key, value)
-        if material_spec := measurements["interaction"].get("furnitureMaterials"):
-            fabric_assets.bind(receiver, by_id, material_spec)
-        u.log(f"LUNDEN_FURNITURE_LAYOUT {web_id}: bound {row['id']}")
+        receivers.append(receiver)
+        u.log(f"LUNDEN_FURNITURE_LAYOUT {web_id}: bound {row['id']} anchor {anchor} level {level}")
+    hub = receivers[0]
+    for receiver in receivers:
+        receiver.set_editor_property("Receivers", receivers)
+        receiver.set_editor_property("Hub", hub)
+        receiver.set_editor_property("IsHub", receiver == hub)
+    if material_spec := measurements["interaction"].get("furnitureMaterials"):
+        fabric_assets.bind(hub, by_id, material_spec)
 
 
 def build_player_input():

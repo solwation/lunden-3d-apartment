@@ -105,9 +105,9 @@ internal sealed class FurnitureLayoutBridge(string directory, CancellationToken 
 
         var fields = edit.Argument.Split('\t');
         JsonContent content;
-        if (edit.Verb == "move" && FurnitureMove.FromUnreal(fields) is { } move)
+        if (edit.Verb == "move" && FurnitureMove.ManyFromUnreal(fields) is { } moves)
         {
-            content = JsonContent.Create(new { credential, moves = new[] { move } }, options: Wire);
+            content = JsonContent.Create(new { credential, moves }, options: Wire);
         }
         else if (edit.Verb == "material" && FurnitureMaterialEdit.FromWire(fields) is { } material)
         {

@@ -31,6 +31,24 @@ internal sealed record FurnitureMove(string Id, long Base, double[] Pos, double[
             return null;
         return new FurnitureMove(fields[0], revision, position, rotation);
     }
+
+    // #2647: a group (a TV bench with the TV on it) is one operation, like src/rearrange.js confirm's `moves`.
+    internal const int MaxGroup = 32;
+
+    internal static FurnitureMove[]? ManyFromUnreal(string[] fields)
+    {
+        if (fields.Length == 0 || fields.Length % 9 != 0 || fields.Length / 9 > MaxGroup)
+            return null;
+        var moves = new FurnitureMove[fields.Length / 9];
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 0; i < moves.Length; i++)
+        {
+            if (FromUnreal(fields[(i * 9)..(i * 9 + 9)]) is not { } move || !ids.Add(move.Id))
+                return null;
+            moves[i] = move;
+        }
+        return moves;
+    }
 }
 
 internal sealed record FurnitureMaterialEdit(string Id, string Surface, string Choice, long Base)

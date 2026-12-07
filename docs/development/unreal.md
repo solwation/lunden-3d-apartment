@@ -2974,6 +2974,43 @@ fruit bowl's copper wire). In every level that mesh must wear the rule's materia
 material's colour, roughness, metalness and two-sided setting must equal the export key's, and a `raster` material's
 mesh must be off Nanite. Results: [docs/verification/2289/](../verification/2289/README.md).
 
+## Rearranging furniture (#2339, #2647)
+
+`furniture_layout.py` (called by `build_interaction.py`) spawns one `BP_LundenFurnitureLayout` receiver per bound L1007
+piece; `furniture_preview.py`, `furniture_edit_graph.py` and `furniture_fabric_graph.py` build its graphs. The launcher
+(`unreal/Launcher/FurnitureLayoutBridge.cs`) reads and writes the shared layout and exchanges it with the game through
+`furniture.csv` and `furniture-edit.csv` in the presence bridge folder.
+
+- **Rules from the web's source.** `web_rules` reads `src/furniture.js` (`picture`: the wall pieces) and
+  `src/rearrange.js` (`crossesLevels`, `usesSupport`, `NAMES`). Anchor 0 stands on the floor (10 cm grid, inside the
+  plan, a base box clear of walls), 1 hangs on a wall (a horizontal normal on a `kind:wall`/`kind:collision`/`kind:structure`
+  actor, 0.8 cm out, inside one storey with 2 cm to spare, on the player's own storey; only `crossesLevels` pieces may
+  change storey), 2 stands on a support and so far only moves with the piece below it. `/möblera vrid` turns a floor
+  piece 45° about the vertical and a wall piece 45° about the wall normal, both like the web.
+- **Groups.** When a floor piece is selected, every other receiver whose base (`BaseDrop` below its origin) lies inside
+  the selected piece's top box (`SupportMin`/`SupportMax`, local, ±`REARRANGE.supportGap`) joins it
+  (`src/furnituregroups.js` `onTop`). Members keep their pose relative to the carrier's preview and every row is sent
+  as one `moves` write (`FurnitureMove.ManyFromUnreal`, up to 32 rows, distinct ids).
+- **One hub.** The controller's E (`TryFurniture`) and the chat's `/möblera` (`FurnitureCommand`) reach whichever
+  receiver `GetActorOfClass` returns; both forward to the receiver marked `IsHub`, which dispatches to `Receivers`.
+  Only the hub requests and reads the shared snapshot; every receiver applies its own row only when the row's revision
+  is newer. `Notice` writes the status to every receiver. `/möblera återställ` sends the selected piece's exported pose
+  with its group (src/rearrange.js `restoreOriginal`).
+- **Bound so far (`PORTED`).** The wardrobe plant (#2339), the wine rack, the string shelf, the living-room painting,
+  the pineapple mirror, the TV bench and the TV on it (#2647). Not yet bound, because something would stay behind:
+  BESTÅ and the mirrors with night lights (their lamps and washes), lamps, seats and beds (rest anchors), the
+  basketball holder, support placement of the TV/laptop/speakers, and the hand's put-down surfaces and stored things,
+  which BPC_LundenHand reads as fixed world positions (a moved TV bench keeps its old put-down surface). Contact
+  shadows and baked AO stay at the export pose. The rest is #2845.
+- **Test.** `tools/unreal-engine/tests/test_furniture_rearrange.py` (RHI, isolated bridge folder) selects with E, turns,
+  cancels, places and saves the painting and the TV bench with its TV, rejects the floor and furniture for the
+  painting and a wall for the bench, ignores an older snapshot, replays the saved poses after a second game start,
+  loads the newer layout after a conflict and resets the bench. `FurnitureLayoutTests`
+  `GroupMoveIsAtomicAndAStaleWriteCannotOverwriteItInTheLocalWorker` sends the bench and TV through two launcher
+  bridges to a private local Worker (`cloudflare/dev.mjs` on loopback): one revision for the group, a stale group write
+  gets a conflict and leaves the newer poses. `tools/rearrange2647browser.cjs` photographs the web from the same cameras
+  with the same poses. Results: [docs/verification/2647/](../verification/2647/README.md).
+
 ## Avatars: skeleton and movement (#2290)
 
 G15's first half: human figures stand, walk, run, crouch, jump and sit on Epic's Mannequin, as other players (#2292)
