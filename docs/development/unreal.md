@@ -5442,6 +5442,39 @@ with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, c
   Unreal day is the baked day; the web's flock is random per page load, so web and Unreal birds are not at the same
   places.
 
+### Indoor cat (#2344, #2655)
+
+The web's cat that turns up behind a door the visitor opens in L1007 (`src/cat.js` CatSpawner) comes from
+`export-indoor-cats.js`:
+
+- **Models:** one zone per breed and coat of `BREEDS` (`innekatt-<breed>-<coat>`, ASCII, spaces dropped; 18 zones), the
+  production puppet skinned as the outdoor cats (`catRig`) with four of their clips: Walk, Look, Wash, Sleep. They come
+  with `import_world.py --zones l1007` and use the outdoor cats' coat master `M_OutdoorCatCoat`.
+- **Spots:** the web draws the spot when the door opens (roomSpot: a rest place, furniture or the floor beyond the door,
+  free and seen from the doorway; wardrobeSpot inside a wardrobe). That needs the web's walls, doors, furniture rays and
+  windows, so the export runs the production CatSpawner methods (an instance without puppet or sound) on the real world
+  for every door except the front door and both sides it can be opened from, on its own seeded random, and keeps up to six
+  spots per choice: the floor, furniture (`on`: sit, lie, table), the bed (evening), a radiator, and a sun patch for each
+  month (the 15th) and hour (half past) from restSpot's own floor samples and `sunOnFloor`. Set index:
+  `(door * 2 + side) * sets + set`, side 0 when the player stands on the door's `normal` side.
+- **Game:** `build_indoor_cats.py` makes `BP_LundenIndoorCat` (a child of `BP_LundenInteractionListener`, #2312) and puts it
+  and one hidden figure per model on `Level_l1007_interaction`. On a door's change it makes the web's draws: appear 30 %,
+  steal 12 %, a reopened door (closed since) vanish 50 % else move; rest (`CAT_REST.chance`) where restPlan says (the sky's
+  `SunDirection.Z` and overcast against `minSun`: the month and hour's sun set; evening: the bed; else a radiator) when
+  that set has a spot, else furniture (`CAT_FURNITURE.chance`), else the floor; a new cat by pickCat's breed weight and
+  coat (Miele left out) and a name. A sleeper (clip Sleep) wakes when the player comes within `CAT_REST.wake` (Look for
+  `CAT_LIFE.stretch.secs`), then sits: 18 s blocks of washing or looking about (the first washes, sitChoice's weights).
+  Left alone (`CAT_IGNORED.after`, × `stayScale` asleep) it walks off away from the player, the freest of leave()'s nine
+  directions by a Visibility trace, and is gone after the fade time; on furniture it turns away where it is.
+- **Test:** `tests/test_indoor_cats.py` (PIE, real doors opened with the player on one side) with the scenes in
+  `tests/indoor-cats-scenes.json`; the matching web pictures come from `tests/indoor-cats-web.cjs` ([#2655
+  verification](../verification/2655/README.md)). Test hooks on the
+  controller: `ForceRoll`, `ForceSet`, `ForceSpot`, `ForceFigure` (-1 = the web's own draw).
+- **Not ported (#2655):** Miele (her painted tabby textures) and kittens (their shape, toys and play); petting, carrying and
+  putting down (#2656); fish fingers; meowing and purring; the tail-up idle; the stretch pose and the fade (Look and a
+  hide instead); the ears and tail life of `src/catlife.js` beyond the clips; the hurt cat; the strands and sheen of
+  `src/catfur.js` (vertex colours only, #2921). Follow-ups: #2937 (Miele, kittens), #2938 (fish fingers, sounds, small motions).
+
 ### Backdrop houses (#2323)
 
 **Zone `fond`** (listed last, so every earlier GLB and id stays byte-identical, verified against the export before it):

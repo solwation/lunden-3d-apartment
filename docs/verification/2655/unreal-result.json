@@ -1,0 +1,193 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "models": 18,
+  "doors": 17,
+  "spots": 1398,
+  "scenes": {
+    "bed-sleep": {
+      "door": "door_l1_x432_z413",
+      "side": 0,
+      "set": 2,
+      "spot": 1312,
+      "cat": "huskatt svartvit",
+      "atCm": [
+        503.0,
+        300.0,
+        411.91
+      ],
+      "missCm": 0.0,
+      "on": 2,
+      "sleep": 3,
+      "clip": "Sleep",
+      "name": "Mysan",
+      "shot": {
+        "size": [
+          1014,
+          550
+        ],
+        "eyeCm": [
+          431.91,
+          443.46,
+          486.54
+        ],
+        "yaw": -63.63979864635057,
+        "pitch": -39.449135119291924,
+        "horizontalFov": 106.51303844452285
+      },
+      "woke": true
+    },
+    "sun-sleep": {
+      "door": "door_l1_x263_z780",
+      "side": 1,
+      "set": 164,
+      "spot": 1265,
+      "cat": "huskatt grå",
+      "atCm": [
+        204.68,
+        1044.12,
+        325.0
+      ],
+      "missCm": 0.0,
+      "on": 0,
+      "sleep": 1,
+      "clip": "Sleep",
+      "name": "Ludde",
+      "shot": {
+        "size": [
+          1014,
+          550
+        ],
+        "eyeCm": [
+          220.08,
+          750.42,
+          487.0
+        ],
+        "yaw": 93.00152432769916,
+        "pitch": -27.022699105571288,
+        "horizontalFov": 106.51303844452285
+      }
+    },
+    "chair-sit": {
+      "door": "door_l0_x85_z305",
+      "side": 1,
+      "set": 1,
+      "spot": 76,
+      "cat": "maine coon rödrandig",
+      "atCm": [
+        293.5,
+        103.5,
+        45.0
+      ],
+      "missCm": 0.0,
+      "on": 1,
+      "sleep": 0,
+      "clip": "Wash",
+      "name": "Pepparkaka",
+      "shot": {
+        "size": [
+          1014,
+          550
+        ],
+        "eyeCm": [
+          130.67,
+          334.97,
+          162.0
+        ],
+        "yaw": -54.875127856759995,
+        "pitch": -20.3557525863841,
+        "horizontalFov": 106.51303844452285
+      },
+      "leave": {
+        "plannedCm": 0.0,
+        "walkedCm": 0.0
+      }
+    },
+    "floor-walk": {
+      "door": "door_l0_x335_z570",
+      "side": 1,
+      "set": 0,
+      "spot": 308,
+      "cat": "siames siames",
+      "atCm": [
+        518.2,
+        609.38,
+        0.0
+      ],
+      "missCm": 0.0,
+      "on": 0,
+      "sleep": 0,
+      "clip": "Wash",
+      "name": "Frasse",
+      "shot": {
+        "size": [
+          1014,
+          550
+        ],
+        "eyeCm": [
+          305.14,
+          615.43,
+          162.0
+        ],
+        "yaw": -1.626519965128723,
+        "pitch": -35.135712557605274,
+        "horizontalFov": 106.51303844452285
+      },
+      "leave": {
+        "plannedCm": 135.7,
+        "walkedCm": 135.7
+      }
+    }
+  },
+  "plan": [
+    {
+      "label": "evening: the bed",
+      "door": "door_l1_x275_z501",
+      "side": 1,
+      "hour": 21.5,
+      "month": 7,
+      "restChance": 1.0,
+      "want": 2,
+      "got": 2,
+      "sunY": 0.0077
+    },
+    {
+      "label": "overcast day: a radiator",
+      "door": "door_l1_x263_z780",
+      "side": 1,
+      "hour": 12.5,
+      "month": 1,
+      "overcast": 1.0,
+      "restChance": 1.0,
+      "want": 3,
+      "got": 3,
+      "sunY": 0.2247
+    },
+    {
+      "label": "July sun at half past four: the sun patch",
+      "door": "door_l1_x263_z780",
+      "side": 1,
+      "hour": 16.5,
+      "month": 7,
+      "restChance": 1.0,
+      "want": 164,
+      "got": 164,
+      "sunY": 0.645
+    },
+    {
+      "label": "no rest: the floor",
+      "door": "door_l0_x215_z525",
+      "side": 0,
+      "hour": 14.0,
+      "month": 7,
+      "restChance": 0.0,
+      "want": 0,
+      "got": 0,
+      "sunY": 0.8161
+    }
+  ],
+  "reopen": {
+    "moved": true,
+    "vanished": true,
+    "noAppearAbove": 0.3
+  }
+}

@@ -1,0 +1,85 @@
+{
+ "scenes": {
+  "bed-sleep": {
+   "door": "skjutdörren",
+   "open": true,
+   "cat": "huskatt svartvit",
+   "at": [
+    5.03,
+    4.1191,
+    3
+   ],
+   "yaw": -1.078788010657695,
+   "rest": "bed",
+   "on": "lie",
+   "eye": [
+    4.319100000000001,
+    4.87,
+    4.4346
+   ],
+   "visible": true,
+   "hour": 21.5
+  },
+  "sun-sleep": {
+   "door": "dörren",
+   "open": true,
+   "cat": "huskatt grå",
+   "at": [
+    2.0468,
+    3.25,
+    10.441199999999998
+   ],
+   "yaw": 3.4002504487353526,
+   "rest": "sun",
+   "on": null,
+   "eye": [
+    2.2008,
+    4.87,
+    7.5042
+   ],
+   "visible": true,
+   "hour": 16.5
+  },
+  "chair-sit": {
+   "door": "dörren",
+   "open": true,
+   "cat": "maine coon rödrandig",
+   "at": [
+    2.935,
+    0.45,
+    1.035
+   ],
+   "yaw": -1.0632545803149456,
+   "rest": null,
+   "on": "sit",
+   "eye": [
+    1.3067,
+    1.62,
+    3.3497000000000003
+   ],
+   "visible": true,
+   "hour": 14.00000027777778
+  },
+  "floor-walk": {
+   "door": "dörren",
+   "open": true,
+   "cat": "siames siames",
+   "at": [
+    5.182,
+    0,
+    6.0938
+   ],
+   "yaw": -0.9079202768874504,
+   "rest": null,
+   "on": null,
+   "eye": [
+    3.0513999999999997,
+    1.62,
+    6.154299999999999
+   ],
+   "visible": true,
+   "hour": 14
+  }
+ },
+ "errors": []
+}

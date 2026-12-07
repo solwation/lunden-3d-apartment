@@ -855,6 +855,32 @@
             } }
           }
         },
+        "indoorCats": {
+          "type": "object", "additionalProperties": false,
+          "description": "#2655: the indoor cat behind L1007's doors: a model zone per breed and coat, the web's chances and timings, and per door and side the spots each choice can give (Unreal cm, yaw in degrees; set index (door * 2 + side) * sets + set).",
+          "required": ["version", "source", "clipNames", "chances", "rest", "sit", "ignoredSeconds", "leave", "sets", "setNames", "names", "cats", "doors", "spots", "setStart", "setCount", "setSpots"],
+          "properties": {
+            "version": { "const": 1 }, "source": { "type": "string" },
+            "clipNames": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+            "chances": { "type": "object" }, "rest": { "type": "object" }, "sit": { "type": "object" }, "leave": { "type": "object" },
+            "ignoredSeconds": { "type": "number", "minimum": 0 }, "sets": { "type": "integer", "minimum": 1 }, "setNames": { "type": "object" },
+            "names": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+            "cats": { "type": "array", "minItems": 1, "items": {
+              "type": "object", "additionalProperties": false, "required": ["name", "zone", "breed", "coat", "rare", "weight", "clips"],
+              "properties": {
+                "name": { "type": "string" }, "zone": { "type": "string", "pattern": "^innekatt-[a-z]+-[a-z]+$" },
+                "breed": { "type": "string" }, "coat": { "type": "string" }, "rare": { "type": "boolean" }, "weight": { "type": "number", "minimum": 0 },
+                "clips": { "type": "array", "minItems": 1, "items": {
+                  "type": "object", "additionalProperties": false, "required": ["name", "seconds"],
+                  "properties": { "name": { "type": "string" }, "seconds": { "type": "number", "minimum": 0.001 } } } }
+              } } },
+            "doors": { "type": "array", "items": { "type": "object", "required": ["id", "kind", "centreCm", "normal"] } },
+            "spots": { "type": "object", "required": ["cm", "yaw", "on", "sleep"] },
+            "setStart": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+            "setCount": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+            "setSpots": { "type": "array", "items": { "type": "integer", "minimum": 0 } }
+          }
+        },
         "windowCoverings": { "type": "array", "description": "#2332: the exact source alternate of each original L1007 curtain and pleated blind part. Bounds are in Unreal centimetres.", "items": {
           "type": "object", "required": ["id", "kind", "name", "level", "room", "roomNormal", "drawn", "parts"],
           "properties": {

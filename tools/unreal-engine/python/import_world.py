@@ -1168,6 +1168,11 @@ def main(argv):
     cat_models = {m["zone"]: m for m in measurements["interaction"].get("outdoorCats", {}).get("cats", [])}
     if zones and "gard" in zones:
         zones.update(cat_models)
+    # #2655: the indoor cat's model zones come with L1007
+    indoor_models = {m["zone"]: m for m in measurements["interaction"].get("indoorCats", {}).get("cats", [])}
+    cat_models.update(indoor_models)
+    if zones and "l1007" in zones:
+        zones.update(indoor_models)
     if zones and "omgivning" in zones:
         zones.update(duck_models)
     entries = [e for e in manifest["files"] if e["kind"] == "glb" and (not zones or e["zone"] in zones)]

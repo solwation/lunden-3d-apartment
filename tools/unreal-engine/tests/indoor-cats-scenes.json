@@ -1,0 +1,16 @@
+{
+  "note": "#2655: matched web/Unreal indoor cat encounters. door = export id, side 0 = the player on the door's normal side (side 1 the other), set = 0 floor, 1 furniture, 2 bed, 3 radiator, 4 + (month - 1) * 24 + hour sun; spot = index in that set; figure = index in interaction.indoorCats.cats. plan = unpinned rest-plan cases (want = the set the sky must choose).",
+  "eyeFromDoorCm": 30,
+  "scenes": [
+    { "file": "bed-sleep", "label": "A cat asleep on the bed behind the upstairs sliding door, a July evening", "door": "door_l1_x432_z413", "side": 0, "set": 2, "spot": 0, "figure": 0, "hour": 21.5, "month": 7, "wake": true },
+    { "file": "sun-sleep", "label": "A cat asleep in the July afternoon sun patch behind an upstairs door", "door": "door_l1_x263_z780", "side": 1, "set": 164, "spot": 1, "figure": 2, "hour": 16.5, "month": 7 },
+    { "file": "chair-sit", "label": "A cat up on a dining chair behind the living-room door, washing", "door": "door_l0_x85_z305", "side": 1, "set": 1, "spot": 3, "figure": 8, "hour": 14.0, "month": 7, "leave": true },
+    { "file": "floor-walk", "label": "A cat on the floor behind a ground-floor door walks off when left alone", "door": "door_l0_x335_z570", "side": 1, "set": 0, "spot": 1, "figure": 6, "hour": 14.0, "month": 7, "leave": true }
+  ],
+  "plan": [
+    { "label": "evening: the bed", "door": "door_l1_x275_z501", "side": 1, "hour": 21.5, "month": 7, "restChance": 1.0, "want": 2 },
+    { "label": "overcast day: a radiator", "door": "door_l1_x263_z780", "side": 1, "hour": 12.5, "month": 1, "overcast": 1.0, "restChance": 1.0, "want": 3 },
+    { "label": "July sun at half past four: the sun patch", "door": "door_l1_x263_z780", "side": 1, "hour": 16.5, "month": 7, "restChance": 1.0, "want": 164 },
+    { "label": "no rest: the floor", "door": "door_l0_x215_z525", "side": 0, "hour": 14.0, "month": 7, "restChance": 0.0, "want": 0 }
+  ]
+}

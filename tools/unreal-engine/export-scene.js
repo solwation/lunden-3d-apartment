@@ -1557,6 +1557,15 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
   }
   if (wanted.includes('l1007')) measurements.interaction.changelogNote = changelogNoteMeasurements();
   if (extra.core && !extra.error) measurements.site.garageExposure = garageExposureContract(extra.core);
+  if (wanted.includes('l1007')) {
+    // #2655: the indoor cat behind the doors (export-indoor-cats.js); last, so every earlier zone keeps its bytes
+    const { exportIndoorCats } = await import('./export-indoor-cats.js');
+    const indoorCats = exportIndoorCats(FORMAT_VERSION, nameInteractionMaterial, world, world.doors.map((d, i) => measurements.doors[i]?.id ?? null));
+    for (const { root: catRoot, zone, triangles: catTriangles, animations: catClips, what } of indoorCats.models) {
+      await writeInteractionZone({ root: catRoot, zone, triangles: catTriangles, animations: catClips, what });
+    }
+    measurements.interaction.indoorCats = indoorCats.rows;
+  }
   return { glbs, measurements, report: { zones: zoneReport, kinds: stats, skipped, lightsError: lightsInfo.error, extraError: extra.error, looseError: loose.error, atoms: atoms.length, split, unassigned, player: playerReport } };
 }
 
