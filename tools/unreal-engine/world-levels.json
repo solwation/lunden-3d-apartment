@@ -35,6 +35,13 @@
       "what": "L1007's induction hob, the frying pan in its drawer and an egg to fry and eat"
     },
     {
+      "package": "/Game/Lunden/Generated/Kitchen/Level_l1007_drinks",
+      "owner": "#2641",
+      "builder": "import_world.py --zones l1007-drinks, then build_drinks.py",
+      "streaming": "always",
+      "what": "L1007's milk carton in the fridge and the milk poured into the drinking glasses"
+    },
+    {
       "package": "/Game/Lunden/Generated/l1007-uteplats/Level_l1007-uteplats",
       "owner": "#2289",
       "builder": "import_world.py --zones l1007-uteplats",

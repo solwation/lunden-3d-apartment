@@ -1485,6 +1485,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       fridgeSlots, FORMAT_VERSION, plainGeometry, nameInteractionMaterial);
     await writeInteractionZone({ root: hobExport.root, zone: HOB_ZONE, triangles: hobExport.triangles, what: 'L1007 hob glow, frying pan and eggs' });
     measurements.interaction.hob = hobExport.rows;
+    // #2641: the milk carton in the fridge and the milk in the drinking glasses (export-drinks.js), on its own seeded random
+    const fridgeLid = world.lids.find((l) => l.kind === 'fridge' && !l.freezer), fridgeDoor = interactionNodes.get(fridgeLid?.door);
+    const glasses = (loose.stored ?? []).filter((s) => s.type === 'glass').map((s) => ({ id: s.id, model: s.holdable.model }));
+    const { DRINKS_ZONE, exportDrinks } = await import('./export-drinks.js');
+    const drinks = await exportDrinks(world, { fridge: fridgeLid, fridgeDoor, glasses }, FORMAT_VERSION, plainGeometry, nameInteractionMaterial);
+    await writeInteractionZone({ root: drinks.root, zone: DRINKS_ZONE, triangles: drinks.triangles, what: 'L1007 milk carton and the milk in the drinking glasses' });
+    measurements.interaction.drinks = drinks.rows;
   }
   // Creating variant textures consumes Three's seeded UUIDs. Keep them out of the existing export sequence.
   if (wanted.includes('l1007')) measurements.interaction.furnitureMaterials = editableRugs(byZone.get('l1007'));

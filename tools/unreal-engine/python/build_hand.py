@@ -32,6 +32,7 @@ import dishes_hand  # noqa: E402
 PATH = "/Game/Lunden/Player/BPC_LundenHand"
 COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"
 HOB = "/Game/Lunden/Kitchen/BP_LundenHob"  # #2642, build_hob.py
+DRINKS = "/Game/Lunden/Kitchen/BP_LundenDrinks"  # #2641, build_drinks.py
 REPO = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())).resolve().parents[1]
 SPEC_TAG = "Lunden.SpecHash"
 HOME_RADIUS, REPEAT = 6.0, 0.1  # cm round the home beyond the grab box; s
@@ -126,7 +127,7 @@ def hob_refresh(g, hob, thing):
     return absent
 
 
-def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False):
+def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
@@ -260,7 +261,23 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
 
     g, _ = pp.function(bp, "TryFlashlightClick", outputs=[("Used", pp.BOOL)])
     unrelated = g.branch(g.pure(me + ":IsFlashlightHeld", result="Active"))
-    g.fork(unrelated, 650).ret(Used=False)
+    n = g.fork(unrelated, 650)
+    if drinks:
+        # #2641: a click / the pad's RT with a drinking glass in the hand takes a sip (src/dishes.js drink, the web's
+        # "Dricka"), not while loading, paused or in a menu
+        pc = n.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+        idle = n.branch(both(n, n.get("HomeReady"), n.op("GreaterEqual_IntInt", A=n.get("Held"), B=0),
+                             n.op("Not_PreBool", A=n.pure("GameplayStatics:IsGamePaused")),
+                             n.op("Not_PreBool", A=n.get("bShowMouseCursor", "/Script/Engine.PlayerController", pc))))
+        found = n.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(DRINKS))
+        missing = n.branch(n.pure("KismetSystemLibrary:IsValid", Object=found))
+        typed = n.cast(found, ["CastToActor"], u.Actor.static_class(), drinks)
+        sip = n.run(pp.class_path(DRINKS) + ":DrinkHeld", target=typed, Held=n.get("HeldActor"))
+        n.ret(Used=pp.out(sip, "Used"))
+        n = n.fork(idle, 800)
+        pp.link(missing, pp.inp(n.ret(Used=False), "execute"))
+    else:
+        n.ret(Used=False)
     # Consume the held lamp's click even during cooldown, so it cannot fall through to putting the lamp down.
     repeated = g.branch(g.op("Not_PreBool", A=g.get("FlashlightClickHeld")))
     g.fork(repeated, 750).ret(Used=True)
@@ -408,6 +425,19 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         h.step(converge, exec_out="then_0")
         pp.link(same, pp.inp(converge, "execute"))
         pp.link(missing, pp.inp(converge, "execute"))
+    if drinks:
+        # #2641: the milk carton in the hand aimed at a drinking glass pours (build_drinks.py UseDrinks)
+        found = h.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(DRINKS))
+        missing = h.branch(h.pure("KismetSystemLibrary:IsValid", Object=found))
+        typed = h.cast(found, ["CastToActor"], u.Actor.static_class(), drinks)
+        uses = h.run(pp.class_path(DRINKS) + ":UseDrinks", target=typed, Hit=h.get("HitActor"),
+                     HasHeld=h.op("GreaterEqual_IntInt", A=h.get("Held"), B=0), Held=h.get("HeldActor"))
+        unused = h.branch(pp.out(uses, "Used"))
+        acted(h)
+        converge = h.named("Utilities|FlowControl|Sequence")
+        h = h.fork(unused, h.y + 250)
+        h.step(converge, exec_out="then_0")
+        pp.link(missing, pp.inp(converge, "execute"))
     if watering:
         h = watering_hand.try_use(h, acted)
     if dishes:
@@ -534,6 +564,16 @@ def main(argv):
         hob = u.load_class(None, pp.class_path(HOB))
         if not hob:
             raise RuntimeError("Build the hob Blueprint before the hand (build_hob.py)")
+    drinks = m["interaction"].get("drinks")
+    if drinks:
+        # #2641: the milk carton (a carry item whose home is its fridge shelf; it goes into a pocket, as the web's Milk)
+        c = drinks["carton"]
+        carry["items"].append({"id": c["id"], "held": {k: v for k, v in c["held"].items() if k != "hand"}, "pocketable": True,
+                               "grab": {"half": c["pick"]["halfCm"]}, "icon": inventory.FALLBACK_ICON, "hand": c["held"].get("hand"),
+                               "rest": {"lift": 0, "axes": {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}}})
+        drinks = u.load_class(None, pp.class_path(DRINKS))
+        if not drinks:
+            raise RuntimeError("Build the drinks Blueprint before the hand (build_drinks.py)")
     if len(carry["keys"]) != inventory.SLOTS:
         raise RuntimeError("The web's inventory keys must name all five slots")
     watering = bool(m["interaction"].get("watering"))
@@ -573,7 +613,8 @@ def main(argv):
         if not pp.ASSETS.save_loaded_asset(hud, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + inventory.WIDGET)
         meshes = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(carry["items"]))
-        build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob, handwash=handwash, dishes=dishes)
+        build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob, handwash=handwash, dishes=dishes,
+              drinks=drinks)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)

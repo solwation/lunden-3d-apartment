@@ -1254,6 +1254,43 @@ run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_hob
 
 Results: [docs/verification/2642/](../verification/2642/README.md).
 
+### Milk from the fridge, poured and drunk (#2641)
+
+The first cold drink of G13 (#2341): the milk carton in L1007's fridge, poured into a drinking glass from the glass
+cabinet and drunk a sip at a time, as `src/dishes.js` `pourIn` / `drink` and `src/milk.js` do on the web.
+
+- **Export.** `export-drinks.js` writes the zone `l1007-drinks` and `measurements.json` `interaction.drinks`: the carton
+  built by the web's own `Milk` at its home on the fridge shelf (`fridge.milkAt`, the door shut), its held pose and hand,
+  and for each stored drinking glass the life glass's own milk (`drinks.js` `GlassLiquid`) at ten levels, placed in that
+  glass. It also carries `MILK.ml`, `ITEMS.glass.capacity`, `LIFE.drink` (pour and sip amounts, sip time), the fridge
+  door's interaction id and the refusal texts. The export runs on its own seeded random after the hob zone.
+- **`BP_LundenDrinks`** (`build_drinks.py`, level `Generated/Kitchen/Level_l1007_drinks`). With the carton in the hand,
+  E on a glass that stands out (on a top or in the open cabinet) pours `LIFE.drink.pourMl` ml, or what is left in the
+  carton, never over the brim: "Dricksglaset är fullt", "Mjölken är slut". A click or the pad's RT with the glass in the
+  hand (the web's "Dricka") takes a sip of `LIFE.drink.sip` ml, at most one per `LIFE.drink.seconds`; an empty glass
+  says "Dricksglaset är tomt" and stays in the hand. A milk sip leaves a film, so the glass becomes dirty through
+  `BPC_LundenDishes.Soil` (#2651) and is washed up there. Each glass shows the milk level nearest its amount (ten steps;
+  the web's level is continuous), hidden while the glass is in a pocket. The carton is a carry item whose home is its
+  shelf: it is reached only with the fridge open, goes back with E on its place and goes into a pocket, as on the web.
+- **Hand.** `UseDrinks` runs in `BPC_LundenHand.TryUse` after the hob's use; `DrinkHeld` runs in `TryFlashlightClick`
+  while no lamp is held (not while loading, paused or in a menu). Refusals go to `LastRefusal` and the log.
+- **Save.** `KitchenValues` keeps `l1007.drinks.milk` (ml left in the carton; missing = full, as the web's `keepState`)
+  and `l1007.drinks.<glass id>` (ml of milk; missing = empty). Återställ hemmet clears them. The hand's save keeps the
+  carton's and the glass's places, `l1007.dishes.<glass id>` their dirt.
+- **Not ported** (child issues of #2641): the empty carton into the bin and its return when the fridge is next opened,
+  milk into coffee cups, tap water into the glass and pouring out at the tap, washing a glass that still holds milk (the
+  web empties it first), the pour and sip animations and sounds, the "Drick" hint, the beer cans and other fridge drinks.
+
+```text
+run-python.ps1 tools/unreal-engine/python/build_drinks.py        (after import_world.py --zones l1007-drinks and build_dishes.py; before build_hand.py)
+run-python.ps1 tools/unreal-engine/python/build_hand.py          (lock BPC_LundenHand and WBP_LundenInventory)
+run-python.ps1 tools/unreal-engine/python/compose_world.py       (lock L_Lunden.umap)
+copy tools\unreal-engine\tests\test_drinks.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
+run-tests.ps1 -WithRhi -Filter Editor.Python.Lunden.test_drinks
+```
+
+Results: [docs/verification/2641/](../verification/2641/README.md).
+
 ## Seasons (#2295)
 
 The web shows the Christmas tree only from `XMAS_TREE.season.from` to `.to`, inclusive across the new year (1 Dec –

@@ -1,0 +1,273 @@
+{
+  "source": "6caaac2eaebb76b562b2139b5de898b72d06fdf4",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "check": "a fresh profile: the carton full and the glasses empty",
+      "ok": true
+    },
+    {
+      "check": "the fridge starts shut",
+      "ok": true
+    },
+    {
+      "check": "through the shut fridge E opens the door and does not take the carton",
+      "ok": true
+    },
+    {
+      "check": "int_skapet_l0_x520_z225 is open",
+      "ok": true
+    },
+    {
+      "check": "a drinking glass is taken from the cabinet",
+      "ok": true
+    },
+    {
+      "check": "the empty glass is put down on the worktop",
+      "ok": true
+    },
+    {
+      "check": "the carton is taken from the open fridge",
+      "ok": true
+    },
+    {
+      "check": "E on the glass with the carton pours LIFE.drink.pourMl",
+      "ok": true,
+      "glass": 200.0,
+      "milk": 800.0,
+      "refusal": ""
+    },
+    {
+      "check": "the second pour fills to the brim only",
+      "ok": true,
+      "glass": 250.0,
+      "milk": 750.0
+    },
+    {
+      "check": "a full glass is refused",
+      "ok": true
+    },
+    {
+      "check": "the full glass shows its top level",
+      "ok": true,
+      "shown": [
+        10
+      ]
+    },
+    {
+      "check": "E at the carton's place puts it back in the fridge",
+      "ok": true,
+      "at": "<Struct 'Vector' (0x0000024C72D63EE0) {x: 362.630000, y: 517.680000, z: 121.300000}>"
+    },
+    {
+      "check": "the full glass is taken",
+      "ok": true
+    },
+    {
+      "check": "the glass starts clean",
+      "ok": true
+    },
+    {
+      "check": "a click takes a sip of milk",
+      "ok": true,
+      "glass": 210.0
+    },
+    {
+      "check": "the milk's film makes the glass dirty",
+      "ok": true
+    },
+    {
+      "check": "the level nearest the amount shows",
+      "ok": true,
+      "shown": [
+        8
+      ]
+    },
+    {
+      "check": "another sip",
+      "ok": true,
+      "glass": 170.0
+    },
+    {
+      "check": "the glass with milk left is put down",
+      "ok": true
+    },
+    {
+      "check": "the carton's and the glass's milk and the glass's dirt are in the profile",
+      "ok": true,
+      "saved": {
+        "l1007.drinks.milk": 750.0,
+        "l1007.drinks.furn_life_glasses_0": 170.0,
+        "l1007.drinks.furn_life_glasses_1": 0.0,
+        "l1007.drinks.furn_life_glasses_2": 0.0,
+        "l1007.dishes.furn_life_glasses_0": 2.0
+      }
+    },
+    {
+      "check": "after a restart the milk is back in the carton and the glass",
+      "ok": true,
+      "milk": 750.0,
+      "glass": 170.0
+    },
+    {
+      "check": "the glass stands where it was and its milk rides with it",
+      "ok": true,
+      "shown": [
+        7
+      ]
+    },
+    {
+      "check": "int_kylskapet_l0_x375_z513__15 is open",
+      "ok": true
+    },
+    {
+      "check": "the carton is taken again",
+      "ok": true
+    },
+    {
+      "check": "the last 30 ml pour in",
+      "ok": true,
+      "glass": 200.0,
+      "milk": 0.0
+    },
+    {
+      "check": "the empty carton is refused",
+      "ok": true
+    },
+    {
+      "check": "the empty carton goes back on its shelf",
+      "ok": true
+    },
+    {
+      "check": "the glass is taken again",
+      "ok": true
+    },
+    {
+      "check": "sips drink the glass empty",
+      "ok": true,
+      "glass": 0.0
+    },
+    {
+      "check": "an empty glass refuses a sip and stays in the hand",
+      "ok": true
+    }
+  ],
+  "lastAim": {
+    "target": [
+      515.0,
+      435.0,
+      98.6
+    ],
+    "handHit": "int_ladan_l0_x521_z446 use"
+  },
+  "view": {
+    "eye": [
+      430.0,
+      434.45,
+      161.99999561309815
+    ],
+    "pitch": -30,
+    "yaw": 0,
+    "webAt": [
+      4.3,
+      4.3445,
+      -90,
+      -30,
+      0
+    ]
+  },
+  "pictures": {
+    "milk-poured.png": [
+      1014,
+      550
+    ],
+    "milk-in-hand.png": [
+      1014,
+      550
+    ],
+    "milk-after-restart.png": [
+      1014,
+      550
+    ]
+  },
+  "web": [
+    {
+      "file": "web-milk-poured",
+      "glass": [
+        515.0,
+        435.0,
+        93.1
+      ],
+      "ml": 250.0,
+      "dirty": false
+    },
+    {
+      "file": "web-milk-after-restart",
+      "glass": [
+        515.0,
+        435.0,
+        93.1
+      ],
+      "ml": 170.0,
+      "dirty": true
+    }
+  ],
+  "clicks": [
+    {
+      "sips": [
+        0,
+        1
+      ],
+      "refusal": ""
+    },
+    {
+      "sips": [
+        1,
+        2
+      ],
+      "refusal": ""
+    },
+    {
+      "sips": [
+        0,
+        1
+      ],
+      "refusal": ""
+    },
+    {
+      "sips": [
+        1,
+        2
+      ],
+      "refusal": ""
+    },
+    {
+      "sips": [
+        2,
+        3
+      ],
+      "refusal": ""
+    },
+    {
+      "sips": [
+        3,
+        4
+      ],
+      "refusal": ""
+    },
+    {
+      "sips": [
+        4,
+        5
+      ],
+      "refusal": ""
+    },
+    {
+      "sips": [
+        5,
+        5
+      ],
+      "refusal": "Dricksglaset \u00e4r tomt"
+    }
+  ]
+}
