@@ -1,0 +1,439 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "site": "H\u00f6je \u00e5",
+  "date": [
+    2026,
+    6,
+    15
+  ],
+  "birds": [
+    {
+      "id": 0,
+      "mate": 3,
+      "sex": "female",
+      "rig": "river-duck-female",
+      "keys": 12315
+    },
+    {
+      "id": 3,
+      "mate": 0,
+      "sex": "male",
+      "rig": "river-duck-male",
+      "keys": 12459
+    },
+    {
+      "id": 2,
+      "mate": 1,
+      "sex": "female",
+      "rig": "river-duck-female",
+      "keys": 14637
+    },
+    {
+      "id": 1,
+      "mate": 2,
+      "sex": "male",
+      "rig": "river-duck-male",
+      "keys": 21086
+    }
+  ],
+  "scenes": [
+    {
+      "scene": "swim",
+      "duck": 0,
+      "hour": 6.4413,
+      "key": 44,
+      "clip": "swim",
+      "rate": 1,
+      "offBakedCm": 0.0,
+      "clipTime": 0.489,
+      "expectedClipTime": 0.5,
+      "headingDot": 1.0,
+      "head": [
+        -16684.873808695425,
+        20625.761577214635,
+        -670.9849985694885
+      ],
+      "tail": [
+        -16620.89938754344,
+        20623.95225783079,
+        -698.9849986886978
+      ],
+      "cm": [
+        -16656.885000000002,
+        20624.97,
+        -731.985
+      ],
+      "asset": "river-duck-femaleswim",
+      "playRate": 1.0,
+      "global_anim_rate_scale": "1.0",
+      "pause_anims": "False",
+      "enable_update_rate_optimizations": "False",
+      "no_skeleton_update": "False",
+      "replays": 1,
+      "tickEnabled": true,
+      "tickOption": "<VisibilityBasedAnimTickOption.ALWAYS_TICK_POSE_AND_REFRESH_BONES: 0>",
+      "dilation": 1.0,
+      "registered": null,
+      "camera": {
+        "eyeCm": [
+          -16861.893763548702,
+          20450.69605797701,
+          -599.985
+        ],
+        "yaw": 40.3672124958168,
+        "pitch": -20.20011314665079,
+        "horizontalFov": 50
+      }
+    },
+    {
+      "scene": "dabble",
+      "duck": 0,
+      "hour": 6.4526,
+      "key": 77,
+      "clip": "dabble",
+      "rate": 1.0269,
+      "offBakedCm": 0.0,
+      "clipTime": 1.499,
+      "expectedClipTime": 1.528,
+      "headingDot": 1.0,
+      "head": [
+        -18436.760611266687,
+        20702.01100024301,
+        -727.9053637865837
+      ],
+      "tail": [
+        -18456.96498518308,
+        20657.67654798991,
+        -673.4520337183736
+      ],
+      "cm": [
+        -18457.05,
+        20657.49,
+        -733.58
+      ],
+      "asset": "river-duck-femaledabble",
+      "playRate": 1.026900053024292,
+      "global_anim_rate_scale": "1.0",
+      "pause_anims": "False",
+      "enable_update_rate_optimizations": "False",
+      "no_skeleton_update": "False",
+      "replays": 1,
+      "tickEnabled": true,
+      "tickOption": "<VisibilityBasedAnimTickOption.ALWAYS_TICK_POSE_AND_REFRESH_BONES: 0>",
+      "dilation": 1.0,
+      "registered": null,
+      "camera": {
+        "eyeCm": [
+          -18537.90438022653,
+          20914.127037853432,
+          -601.58
+        ],
+        "yaw": -72.51278750418318,
+        "pitch": -20.200113146650853,
+        "horizontalFov": 50
+      }
+    },
+    {
+      "scene": "preen",
+      "duck": 0,
+      "hour": 6.4294,
+      "key": 10,
+      "clip": "preen",
+      "rate": 0.9842,
+      "offBakedCm": 0.0,
+      "clipTime": 1.958,
+      "expectedClipTime": 1.968,
+      "headingDot": 0.996,
+      "head": [
+        -16013.428788901005,
+        20399.95380549188,
+        -671.5343817389306
+      ],
+      "tail": [
+        -16007.002262663005,
+        20453.15561116214,
+        -698.3799989271164
+      ],
+      "cm": [
+        -16008.02,
+        20417.17,
+        -731.38
+      ],
+      "asset": "river-duck-femalepreen",
+      "playRate": 0.9842000007629395,
+      "global_anim_rate_scale": "1.0",
+      "pause_anims": "False",
+      "enable_update_rate_optimizations": "False",
+      "no_skeleton_update": "False",
+      "replays": 1,
+      "tickEnabled": true,
+      "tickOption": "<VisibilityBasedAnimTickOption.ALWAYS_TICK_POSE_AND_REFRESH_BONES: 0>",
+      "dilation": 1.0,
+      "registered": null,
+      "camera": {
+        "eyeCm": [
+          -15833.746057977009,
+          20212.1612364513,
+          -599.38
+        ],
+        "yaw": 130.3672124958168,
+        "pitch": -20.20011314665079,
+        "horizontalFov": 50
+      }
+    },
+    {
+      "scene": "shake",
+      "duck": 0,
+      "hour": 6.4476,
+      "key": 61,
+      "clip": "shake",
+      "rate": 1.0461,
+      "offBakedCm": 0.0,
+      "clipTime": 0.512,
+      "expectedClipTime": 0.523,
+      "headingDot": 1.0,
+      "head": [
+        -18248.59628190779,
+        20689.649652670156,
+        -667.5557505838636
+      ],
+      "tail": [
+        -18204.46596084084,
+        20735.94773448632,
+        -695.5370976142341
+      ],
+      "cm": [
+        -18227.09,
+        20707.85,
+        -733.41
+      ],
+      "asset": "river-duck-femaleshake",
+      "playRate": 1.0461000204086304,
+      "global_anim_rate_scale": "1.0",
+      "pause_anims": "False",
+      "enable_update_rate_optimizations": "False",
+      "no_skeleton_update": "False",
+      "replays": 1,
+      "tickEnabled": true,
+      "tickOption": "<VisibilityBasedAnimTickOption.ALWAYS_TICK_POSE_AND_REFRESH_BONES: 0>",
+      "dilation": 1.0,
+      "registered": null
+    },
+    {
+      "scene": "sleep-0",
+      "duck": 0,
+      "hour": 4.9,
+      "key": 0,
+      "clip": "sleep",
+      "rate": 1,
+      "offBakedCm": 0.0,
+      "clipTime": 0.245,
+      "expectedClipTime": 0.25,
+      "headingDot": 0.945,
+      "head": [
+        -16029.161728007886,
+        20117.74035716379,
+        -528.3832707897818
+      ],
+      "tail": [
+        -16016.181713368258,
+        20153.14451702563,
+        -539.7657225179672
+      ],
+      "cm": [
+        -16016.81,
+        20117.15,
+        -570.38
+      ],
+      "asset": "river-duck-femalesleep",
+      "playRate": 1.0,
+      "global_anim_rate_scale": "1.0",
+      "pause_anims": "False",
+      "enable_update_rate_optimizations": "False",
+      "no_skeleton_update": "False",
+      "replays": 1,
+      "tickEnabled": true,
+      "tickOption": "<VisibilityBasedAnimTickOption.ALWAYS_TICK_POSE_AND_REFRESH_BONES: 0>",
+      "dilation": 1.0,
+      "registered": null,
+      "camera": {
+        "eyeCm": [
+          -15840.327896159306,
+          19914.039027810013,
+          -438.38
+        ],
+        "yaw": 130.98721249581675,
+        "pitch": -20.20011314665082,
+        "horizontalFov": 50
+      }
+    },
+    {
+      "scene": "sleep-3",
+      "duck": 3,
+      "hour": 4.9,
+      "key": 0,
+      "clip": "sleep",
+      "rate": 1,
+      "offBakedCm": 0.0,
+      "clipTime": 0.232,
+      "expectedClipTime": 0.25,
+      "headingDot": 0.945,
+      "head": [
+        -16078.612309617483,
+        20102.572520030968,
+        -528.4582301346458
+      ],
+      "tail": [
+        -16061.736286075728,
+        20136.29395453465,
+        -539.8406818628312
+      ],
+      "cm": [
+        -16087.51,
+        20111.16,
+        -570.45
+      ],
+      "asset": "river-duck-malesleep",
+      "playRate": 1.0,
+      "global_anim_rate_scale": "1.0",
+      "pause_anims": "False",
+      "enable_update_rate_optimizations": "False",
+      "no_skeleton_update": "False",
+      "replays": 1,
+      "tickEnabled": true,
+      "tickOption": "<VisibilityBasedAnimTickOption.ALWAYS_TICK_POSE_AND_REFRESH_BONES: 0>",
+      "dilation": 1.0,
+      "registered": null
+    },
+    {
+      "scene": "sleep-2",
+      "duck": 2,
+      "hour": 4.9,
+      "key": 0,
+      "clip": "sleep",
+      "rate": 1,
+      "offBakedCm": 0.0,
+      "clipTime": 0.246,
+      "expectedClipTime": 0.25,
+      "headingDot": 0.945,
+      "head": [
+        -20826.789848989636,
+        21255.660890384417,
+        -532.7829269901907
+      ],
+      "tail": [
+        -20789.987405601412,
+        21263.877670546044,
+        -544.1653787183761
+      ],
+      "cm": [
+        -20820.61,
+        21244.95,
+        -574.78
+      ],
+      "asset": "river-duck-femalesleep",
+      "playRate": 1.0,
+      "global_anim_rate_scale": "1.0",
+      "pause_anims": "False",
+      "enable_update_rate_optimizations": "False",
+      "no_skeleton_update": "False",
+      "replays": 1,
+      "tickEnabled": true,
+      "tickOption": "<VisibilityBasedAnimTickOption.ALWAYS_TICK_POSE_AND_REFRESH_BONES: 0>",
+      "dilation": 1.0,
+      "registered": null
+    },
+    {
+      "scene": "sleep-1",
+      "duck": 1,
+      "hour": 4.9,
+      "key": 0,
+      "clip": "sleep",
+      "rate": 1,
+      "offBakedCm": 0.0,
+      "clipTime": 0.246,
+      "expectedClipTime": 0.25,
+      "headingDot": 0.945,
+      "head": [
+        -20895.35908926378,
+        21272.635501316585,
+        -532.8631854359305
+      ],
+      "tail": [
+        -20871.564015882534,
+        21301.88836097763,
+        -544.2456371641159
+      ],
+      "cm": [
+        -20902.18,
+        21282.95,
+        -574.86
+      ],
+      "asset": "river-duck-malesleep",
+      "playRate": 1.0,
+      "global_anim_rate_scale": "1.0",
+      "pause_anims": "False",
+      "enable_update_rate_optimizations": "False",
+      "no_skeleton_update": "False",
+      "replays": 1,
+      "tickEnabled": true,
+      "tickOption": "<VisibilityBasedAnimTickOption.ALWAYS_TICK_POSE_AND_REFRESH_BONES: 0>",
+      "dilation": 1.0,
+      "registered": null
+    },
+    {
+      "scene": "before-takeoff",
+      "duck": 0,
+      "hour": 6.4398,
+      "key": 44,
+      "clip": "swim",
+      "rate": 1,
+      "offBakedCm": 0.0,
+      "clipTime": 0.04,
+      "expectedClipTime": 0.05,
+      "headingDot": 1.0,
+      "head": [
+        -16149.588006416458,
+        20610.591177150047,
+        -670.4935985673964
+      ],
+      "tail": [
+        -16085.613585264473,
+        20608.781857766204,
+        -698.4935986866057
+      ],
+      "cm": [
+        -16121.599197721034,
+        20609.799599935413,
+        -731.4935999979078
+      ],
+      "asset": "river-duck-femaleswim",
+      "playRate": 1.0,
+      "global_anim_rate_scale": "1.0",
+      "pause_anims": "False",
+      "enable_update_rate_optimizations": "False",
+      "no_skeleton_update": "False",
+      "replays": 1,
+      "tickEnabled": true,
+      "tickOption": "<VisibilityBasedAnimTickOption.ALWAYS_TICK_POSE_AND_REFRESH_BONES: 0>",
+      "dilation": 1.0,
+      "registered": null
+    },
+    {
+      "scene": "takeoff",
+      "duck": 0,
+      "bodyAboveFeetCm": 103.0,
+      "camera": {
+        "eyeCm": [
+          -16326.607961269734,
+          20435.52565791242,
+          -599.4935999979078
+        ],
+        "yaw": 40.3672124958168,
+        "pitch": -20.20011314665079,
+        "horizontalFov": 50
+      },
+      "resumed": "swim"
+    }
+  ]
+}

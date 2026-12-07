@@ -171,38 +171,56 @@
         },
         "riverDucks": {
           "type": "object", "additionalProperties": false,
-          "description": "Daytime mallard positions from the web's actual local flock and drawn terrain.",
-          "required": ["sampleHz", "turnFrames", "drawDistanceCm", "birds", "models"],
+          "description": "A whole baked day of the web's local mallard flock (DuckFlock, DuckActivity, duckNight) on the drawn terrain, the take-off rule and the clips (#2662).",
+          "required": ["version", "source", "clipNames", "stepSeconds", "daySeconds", "toleranceCm", "drawDistanceCm", "takeoff", "birds", "models"],
           "properties": {
-            "sampleHz": { "type": "integer", "minimum": 1, "maximum": 30 },
-            "turnFrames": { "type": "integer", "minimum": 1 },
+            "version": { "const": 2 },
+            "source": { "type": "string" },
+            "clipNames": { "type": "array", "minItems": 11, "maxItems": 11, "items": { "type": "string" } },
+            "stepSeconds": { "type": "number", "exclusiveMinimum": 0 },
+            "daySeconds": { "const": 86400 },
+            "toleranceCm": { "type": "number", "exclusiveMinimum": 0 },
             "drawDistanceCm": { "type": "number", "exclusiveMinimum": 0 },
+            "takeoff": {
+              "type": "object", "additionalProperties": false,
+              "required": ["disturbCm", "disturbCmPerSec", "maxCmPerSec", "heightCm", "cooldownSeconds", "seconds", "alertSeconds"],
+              "properties": {
+                "disturbCm": { "type": "number", "exclusiveMinimum": 0 },
+                "disturbCmPerSec": { "type": "number", "exclusiveMinimum": 0 },
+                "maxCmPerSec": { "type": "number", "exclusiveMinimum": 0 },
+                "heightCm": { "type": "number", "exclusiveMinimum": 0 },
+                "cooldownSeconds": { "type": "number", "minimum": 0 },
+                "seconds": { "type": "number", "exclusiveMinimum": 0 },
+                "alertSeconds": { "type": "number", "minimum": 0 }
+              }
+            },
             "birds": { "type": "array", "minItems": 4, "maxItems": 4, "items": {
-              "type": "object", "additionalProperties": false, "required": ["id", "female", "pair", "mate", "frames"],
+              "type": "object", "additionalProperties": false, "required": ["id", "female", "pair", "mate", "day"],
               "properties": {
                 "id": { "type": "integer", "minimum": 0 },
                 "female": { "type": "boolean" },
                 "pair": { "type": "integer", "minimum": 0 },
                 "mate": { "type": "integer", "minimum": 0 },
-                "frames": { "type": "array", "minItems": 2, "items": {
-                  "type": "object", "additionalProperties": false, "required": ["cm", "yaw", "waterCm", "gait"],
+                "day": {
+                  "type": "object", "additionalProperties": false, "required": ["times", "cm", "yaw", "clip", "rate"],
                   "properties": {
-                    "cm": { "$ref": "#/$defs/vec3" },
-                    "yaw": { "type": "number", "minimum": -180, "maximum": 180 },
-                    "waterCm": { "type": "number" },
-                    "gait": { "enum": ["idle", "swim", "waddle"] }
+                    "times": { "type": "array", "minItems": 2, "items": { "type": "number", "minimum": 0 } },
+                    "cm": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/vec3" } },
+                    "yaw": { "type": "array", "minItems": 2, "items": { "type": "number", "minimum": -180, "maximum": 180 } },
+                    "clip": { "type": "array", "minItems": 2, "items": { "type": "integer", "minimum": 0, "maximum": 10 } },
+                    "rate": { "type": "array", "minItems": 2, "items": { "type": "number", "exclusiveMinimum": 0 } }
                   }
-                } }
+                }
               }
             } },
             "models": { "type": "array", "minItems": 2, "maxItems": 2, "items": {
               "type": "object", "additionalProperties": false, "required": ["zone", "clips"],
               "properties": {
                 "zone": { "enum": ["river-duck-female", "river-duck-male"] },
-                "clips": { "type": "array", "minItems": 3, "maxItems": 3, "items": {
+                "clips": { "type": "array", "minItems": 11, "maxItems": 11, "items": {
                   "type": "object", "additionalProperties": false, "required": ["name", "seconds"],
                   "properties": {
-                    "name": { "enum": ["idle", "swim", "waddle"] },
+                    "name": { "enum": ["idle", "swim", "waddle", "flap", "eat", "sleep", "dabble", "preen", "preenLeft", "shake", "takeoff"] },
                     "seconds": { "type": "number", "exclusiveMinimum": 0 }
                   }
                 } }

@@ -1,37 +1,78 @@
+// The Höje å mallards for Unreal (#2345, #2662): the web's rigged models with their gait clips plus the body language of
+// src/duckmotion.js and src/ducklife.js baked into clips, and a whole day of the web's local flock (DuckFlock with the
+// seeded DuckActivity per bird and duckNight's dusk-to-dawn rest) baked from the drawn terrain. The game plays the day by
+// the shared sky hour; the take-off from a rushing player runs live in river_ducks.py.
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Group, MeshStandardMaterial } from 'three';
-import { DuckFlock, DUCKS } from '../../src/duckbrain.js';
-import { duckHabitat } from '../../src/duckhabitat.js';
+import { AnimationClip, Euler, Group, MeshStandardMaterial, Quaternion, QuaternionKeyframeTrack, Vector3, VectorKeyframeTrack } from 'three';
 import { duckRigGeometry } from '../../src/duckmodel.js';
-import { waterYAt } from '../../src/riverbridge.js';
-import { roundCm, webRotationYToUnrealYaw, webToUnrealRounded } from './coordinates.mjs';
+import { DuckActivity, duckPose, blankPose } from '../../src/duckmotion.js';
+import { duckSleepPose } from '../../src/ducklife.js';
+import { DUCK_GAITS, DUCK_POSES, duckDay } from './river-duck-day.mjs';
 
 export const DUCK_ZONES = ['river-duck-female', 'river-duck-male'];
 const DUCK_RIG = new URL('../../models/duck-rigged.glb', import.meta.url);
-const CLIPS = ['idle', 'swim', 'waddle'];
-const SAMPLE_HZ = 5;
-const FORWARD_SECONDS = 120;
-const TURN_SECONDS = 2;
-const SIM_STEPS_PER_SAMPLE = 4;
+const GAITS = DUCK_GAITS, POSES = DUCK_POSES;
+const CLIP_HZ = 30;
 
-/** Rebind the actual rig and clips exactly as Ducks.setupRigged does for each sex. */
+const turn = (q, x, y, z) => { if (x || y || z) q.multiply(new Quaternion().setFromEuler(new Euler(x, y, z))); };
+
+/** One pose clip: the base rig clip sampled at CLIP_HZ with ducks.js's additive bone offsets, the body's pitch, roll,
+ *  lift and forward shift (the web moves the whole mesh) on Joint_Root, whose rest is the model origin at the feet. */
+function poseClip(spec, female, bones, base) {
+  const frames = Math.round(spec.seconds * CLIP_HZ), times = [], values = {};
+  const tracks = base.tracks.map((t) => ({ t, at: t.createInterpolant(), node: t.name.split('.')[0], path: t.name.split('.')[1] }));
+  const names = ['Joint_Root', 'Joint_Neck', 'Joint_Head', 'Joint_Tail', 'Joint_Wing_L', 'Joint_Wing_R', ...tracks.map((t) => t.node)];
+  const touched = [...new Set(names)];
+  for (const n of touched) values[n] = { q: [], p: [] };
+  const activity = spec.kind ? Object.assign(new DuckActivity(1), { kind: spec.kind, dur: spec.seconds, side: spec.side ?? 1 }) : null;
+  const still = { swimming: false, moving: false, kissing: false };
+  for (let f = 0; f <= frames; f++) {
+    const t = (f / frames) * spec.seconds;
+    times.push(t);
+    const local = Object.fromEntries(touched.map((n) => [n, { q: bones[n].quaternion.clone(), p: bones[n].position.clone() }]));
+    let o;
+    if (activity) { activity.t = t; o = duckPose(still, activity); } else o = duckSleepPose(blankPose(), 1, t * (2 * Math.PI / spec.seconds) / 1.8, female ? 1 : -1);
+    // The take-off flaps until 85% (ducks.js: o.flap), then holds the idle clip.
+    const clip = spec.kind === 'takeoff' && !o.flap ? null : base;
+    if (clip) for (const tr of tracks) {
+      const v = tr.at.evaluate(t % base.duration);
+      if (tr.path === 'quaternion') local[tr.node].q.fromArray(v); else if (tr.path === 'position') local[tr.node].p.fromArray(v);
+    }
+    const neck = local.Joint_Neck;
+    neck.p.add(new Vector3(o.neckSide, o.neckDown, o.neckBack));
+    turn(neck.q, o.neckX, o.neckY, 0); turn(local.Joint_Head.q, o.headX, 0, 0); turn(local.Joint_Tail.q, 0, o.tailY, 0);
+    turn(local.Joint_Wing_L.q, 0, 0, -o.wing); turn(local.Joint_Wing_R.q, 0, 0, o.wing);
+    local.Joint_Root.p.set(0, o.lift + o.ty, o.surge + o.tz);
+    local.Joint_Root.q.setFromEuler(new Euler(o.pitch, 0, o.roll, 'YXZ'));
+    for (const n of touched) { values[n].q.push(...local[n].q.toArray()); values[n].p.push(...local[n].p.toArray()); }
+  }
+  const out = [];
+  for (const n of touched) {
+    out.push(new QuaternionKeyframeTrack(`${n}.quaternion`, times, values[n].q));
+    if (n === 'Joint_Root' || n === 'Joint_Neck') out.push(new VectorKeyframeTrack(`${n}.position`, times, values[n].p));
+  }
+  return new AnimationClip(spec.name, spec.seconds, out);
+}
+
+/** Rebind the actual rig and clips exactly as Ducks.setupRigged does for each sex, plus the baked pose clips. */
 export async function exportDuckModel(bytes, female, formatVersion) {
   const gltf = await new GLTFLoader().parseAsync(bytes, '');
   const zone = DUCK_ZONES[female ? 0 : 1];
-  const rig = [];
-  gltf.scene.traverse(mesh => { if (mesh.isSkinnedMesh) rig.push(mesh); });
+  const rig = [], bones = {};
+  gltf.scene.traverse(node => { if (node.isSkinnedMesh) rig.push(node); if (node.isBone) bones[node.name] = node; });
   if (rig.length !== 1) throw Error(`Expected one ${zone} rigged mesh`);
   const [mesh] = rig;
   mesh.geometry = duckRigGeometry(female);
   mesh.material = new MeshStandardMaterial({ vertexColors: true, roughness: 1 });
   if (!mesh.geometry.index || mesh.geometry.attributes.skinIndex.count !== mesh.geometry.attributes.position.count ||
       mesh.geometry.attributes.skinWeight.count !== mesh.geometry.attributes.position.count) throw Error(`Incomplete skin for ${zone}`);
-  const animations = CLIPS.map(name => {
+  const gaits = GAITS.map(name => {
     const clip = gltf.animations.find(item => item.name === name);
     if (!clip?.tracks.length || clip.duration <= 0) throw Error(`Web duck rig lacks ${name}`);
     return clip;
   });
+  const animations = [...gaits, ...POSES.map((spec) => poseClip(spec, female, bones, gaits[GAITS.indexOf(spec.base)]))];
   const root = new Group();
   root.name = zone;
   root.userData = { id: zone, kind: 'zone', zone, formatVersion };
@@ -56,28 +97,7 @@ export async function riverDuckExport(ground, formatVersion) {
   if (!response.ok) throw Error(`The source duck rig could not be loaded (HTTP ${response.status})`);
   const bytes = await response.arrayBuffer();
   const models = await Promise.all([true, false].map(female => exportDuckModel(bytes, female, formatVersion)));
-  const patrol = duckPatrol(ground);
-  return { models, rows: { ...patrol, models: models.map(({ zone, clips }) => ({ zone, clips })) } };
+  const day = duckDay(ground);
+  return { models, rows: { ...day, models: models.map(({ zone, clips }) => ({ zone, clips })) } };
 }
 
-/** Sample the real local, unbaited daytime flock on the terrain already drawn by the web exporter. */
-export function duckPatrol(ground) {
-  const habitat = duckHabitat(ground);
-  const flock = new DuckFlock(habitat);
-  const birds = flock.brains.map(({ id, female, pair, mate }) => ({ id, female, pair, mate, frames: [] }));
-  for (let i = 0; i <= FORWARD_SECONDS * SAMPLE_HZ; i++) {
-    if (i) for (let tick = 0; tick < SIM_STEPS_PER_SAMPLE; tick++) flock.update(1 / (SAMPLE_HZ * SIM_STEPS_PER_SAMPLE));
-    for (const [j, b] of flock.brains.entries()) {
-      if (!habitat.contains(b.x, b.z)) throw Error(`Duck ${b.id} left its river habitat at frame ${i}`);
-      const { water } = habitat.surface(b.x, b.z), level = waterYAt(b.x, b.z);
-      const lift = water ? DUCKS.bob * Math.sin(b.phase) : 0;
-      birds[j].frames.push({
-        cm: webToUnrealRounded([b.x, b.y + lift, b.z]),
-        yaw: roundCm(webRotationYToUnrealYaw(b.yaw)),
-        waterCm: roundCm(100 * level),
-        gait: !b.moving ? 'idle' : water ? 'swim' : 'waddle',
-      });
-    }
-  }
-  return { sampleHz: SAMPLE_HZ, turnFrames: TURN_SECONDS * SAMPLE_HZ, drawDistanceCm: DUCKS.draw * 100, birds };
-}

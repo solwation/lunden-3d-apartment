@@ -1,4 +1,5 @@
-"""Verify the shipped mallard routes and take two daylight PIE pictures on Höje å."""
+"""#2662: the mallards' baked day by the sky hour (swim, dabble, preen, shake, the night roost), a player joining
+mid-behaviour, and the live take-off from a running player, with PIE pictures on Höje å."""
 
 import json
 import math
@@ -20,7 +21,6 @@ MAP = "/Game/Lunden/Maps/L_Lunden"
 EDITOR = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 LEVELS = u.get_editor_subsystem(u.LevelEditorSubsystem)
 RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
-GAIT = {"idle": 0, "swim": 1, "waddle": 2}
 
 
 def need(condition, message):
@@ -73,11 +73,27 @@ def picture(world, location, yaw, name):
     return {"eyeCm": [eye.x, eye.y, eye.z], "yaw": angle.yaw, "pitch": angle.pitch, "horizontalFov": 50}
 
 
-def continuous_frame(patrol):
-    cursor = patrol.get_editor_property("Cursor")
-    points = patrol.get_editor_property("Positions")
-    i = math.floor(cursor)
-    return points[i] + (points[(i + 1) % len(points)] - points[i]) * (cursor - i)
+def baked(day, clock):
+    """The exported pose at `clock` s: (key, location, yaw), as BP_LundenRiverDuck interpolates it."""
+    times = day["times"]
+    key = max(i for i, t in enumerate(times) if t <= clock)
+    after = min(key + 1, len(times) - 1)
+    alpha = 0 if after == key else min(1, max(0, (clock - times[key]) / (times[after] - times[key])))
+    a, b = u.Vector(*day["cm"][key]), u.Vector(*day["cm"][after])
+    turn = (day["yaw"][after] - day["yaw"][key] + 540) % 360 - 180
+    return key, a + (b - a) * alpha, day["yaw"][key] + turn * alpha
+
+
+def span_of(day, clip, least):
+    """The first key of `clip` lasting at least `least` s, after 06:00 (the morning's own keys)."""
+    times = day["times"]
+    return next(i for i in range(len(times) - 1)
+                if day["clip"][i] == clip and times[i] > 6 * 3600 and times[i + 1] - times[i] >= least)
+
+
+def bone(figure, suffix):
+    names = [figure.get_bone_name(i) for i in range(figure.get_num_bones())]
+    return figure.get_socket_location(next(n for n in names if str(n).endswith(suffix)))
 
 
 def nose_alignment(figure, yaw):
@@ -89,12 +105,19 @@ def nose_alignment(figure, yaw):
     return (direction.x * math.cos(desired) + direction.y * math.sin(desired)) / math.hypot(direction.x, direction.y)
 
 
-u.AutomationScheduler.set_latent_command_timeout(180)
+u.AutomationScheduler.set_latent_command_timeout(300)
+
+
+def set_hour(world, hour):
+    sky = one(world, "lunden:sky")
+    sky.set_editor_properties({"Hour": hour})
+    sky.call_method("UpdateSky")
 
 
 @u.AutomationScheduler.add_latent_command
 def run():
     spec = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["site"]["riverDucks"]
+    names = spec["clipNames"]
     source_world = u.EditorLoadingAndSavingUtils.load_map(MAP)
     need(source_world, "Could not load the normal player map")
     sky = one(source_world, "lunden:sky")
@@ -107,8 +130,8 @@ def run():
         view.capture_component2d.set_editor_properties({"capture_every_frame": False, "capture_on_movement": False})
     OUT.mkdir(parents=True, exist_ok=True)
     original = save_isolation.isolate()
-    result = {"engine": u.SystemLibrary.get_engine_version(), "site": "Höje å", "date": [2026, 6, 15],
-              "hour": 13, "birds": [], "pictures": []}
+    result = {"engine": u.SystemLibrary.get_engine_version(), "site": "Höje å", "date": [2026, 6, 15], "birds": [],
+              "scenes": []}
     try:
         LEVELS.editor_request_begin_play()
         world = yield from await_value(EDITOR.get_game_world, 35, "The normal map did not start PIE")
@@ -116,47 +139,134 @@ def run():
             ident = row["id"]
             bird = yield from await_value(lambda: one(world, f"river-duck:{ident}"), 30, f"Mallard {ident} did not stream")
             patrol = one(world, f"river-duck-patrol:{ident}")
-            need(patrol and patrol.get_editor_property("Bird") == bird, f"Mallard {ident} is missing the actual patrol")
+            need(patrol and patrol.get_editor_property("Bird") == bird, f"Mallard {ident} is missing its day controller")
             rig = bird.skeletal_mesh_component.get_editor_property("skeletal_mesh_asset")
             want = "female" if row["female"] else "male"
             need(rig and f"river-duck-{want}" in rig.get_path_name(), f"Mallard {ident} carries the wrong sex-specific rig")
             need(bird.actor_has_tag(f"river-duck-pair:{row['pair']}"), f"Mallard {ident} lacks its stable web pair")
-            result["birds"].append({"id": ident, "mate": row["mate"], "sex": want, "rig": rig.get_name()})
-
-        one(world, "lunden:sky").call_method("UpdateSky")
-        focal = spec["birds"][0]
-        patrol = one(world, f"river-duck-patrol:{focal['id']}")
-        bird = one(world, f"river-duck:{focal['id']}")
+            need(len(patrol.get_editor_property("Times")) == len(row["day"]["times"]), f"Mallard {ident} lost day keys")
+            # The bones refresh only while the main view renders the bird; the test reads them and captures offscreen.
+            bird.skeletal_mesh_component.set_editor_property(
+                "visibility_based_anim_tick_option", u.VisibilityBasedAnimTickOption.ALWAYS_TICK_POSE_AND_REFRESH_BONES)
+            result["birds"].append({"id": ident, "mate": row["mate"], "sex": want, "rig": rig.get_name(),
+                                    "keys": len(row["day"]["times"])})
         pawn = yield from await_value(lambda: u.GameplayStatics.get_player_character(world, 0), 25, "No normal player")
-        approach = u.Vector(*focal["frames"][0]["cm"]) + u.Vector(0, 0, 150)
-        pawn.set_actor_location(approach, False, True)
-        figure = bird.skeletal_mesh_component
-        for gait in ("waddle", "swim"):
-            frames = focal["frames"]
-            index = next(i for i in range(2, len(frames) - 7) if all(f["gait"] == gait for f in frames[i:i + 7]))
-            patrol.set_editor_property("Cursor", float(index))
-            yield from seconds(world, .12)
-            first = bird.get_actor_location()
-            yield from seconds(world, .52)
-            last = bird.get_actor_location()
-            cursor = patrol.get_editor_property("Cursor")
-            need(cursor > index + 2, f"The mallard did not advance through its {gait} route")
-            need((last - first).length() > 15, f"The mallard did not move while in {gait}")
-            need((last - continuous_frame(patrol)).length() < 2, f"The mallard left its exported {gait} route")
-            need(patrol.get_editor_property("ActiveGait") == GAIT[gait], f"The {gait} animation was not selected")
+
+        control = u.GameplayStatics.get_player_controller(world, 0)
+
+        def look_at(where, offset=u.Vector(-320, 0, 160)):
+            """The player stands near and looks at the bird: its bones and clip advance while the main view renders it."""
+            pawn.set_actor_location(where + offset, False, True)
+            pawn.character_movement.stop_movement_immediately()
+            yield from seconds(world, .1)
+            eye = control.player_camera_manager.get_camera_location()
+            control.set_control_rotation(u.MathLibrary.find_look_at_rotation(eye, where + u.Vector(0, 0, 25)))
+            yield from seconds(world, .15)
+
+        def scene(row, clock, clip, label, picture_too=True):
+            """The bird at `clock` as a player joining then sees it: baked place, clip and clip time."""
+            ident = row["id"]
+            patrol, bird = one(world, f"river-duck-patrol:{ident}"), one(world, f"river-duck:{ident}")
+            figure = bird.skeletal_mesh_component
+            key, where, yaw = baked(row["day"], clock)
+            yield from look_at(where)
+            patrol.set_editor_property("ActiveClip", -1)  # as BeginPlay leaves it for a player who joins now
+            set_hour(world, clock / 3600)
+            yield from seconds(world, .25)
+            here = bird.get_actor_location()
+            need(patrol.get_editor_property("Key") == key, f"{label}: key {patrol.get_editor_property('Key')} not {key}")
+            need((here - where).length() < 4, f"{label}: {(here - where).length():.1f} cm from the baked day")  # (Hour is a float)
+            active = patrol.get_editor_property("ActiveClip")
+            need(names[active] == clip, f"{label}: plays {names[active]}, not {clip}")
+            rate = row["day"]["rate"][key]
+            length = patrol.get_editor_property("Lengths")[active]
+            # The hour stands still (TimeScale 0): the clip started where the hour put it and has played on .25 s since.
+            expected = ((clock - row["day"]["times"][key]) * rate + .25 * rate) % length
             phase = figure.get_position()
-            need(figure.is_playing() and phase > .03, f"The skeletal clip did not play during {gait}")
-            row = frames[math.floor(cursor)]
-            aim = nose_alignment(figure, row["yaw"])
-            need(aim > .85, f"The visible duck faces away from the exported heading during {gait}: dot {aim}")
-            if gait == "swim":
-                need(abs(last.z - (row["waterCm"] - 12)) < 3, "Mallard swimming height differs from the exported submerged hull")
-            motion = {"gait": gait, "duck": focal["id"], "cursor": cursor, "cm": [last.x, last.y, last.z],
-                      "heading": row["yaw"], "movedCm": (last - first).length(), "waterCm": row["waterCm"],
-                      "animationPhase": phase, "headingDot": aim}
-            if RHI:
-                motion["camera"] = picture(world, last, row["yaw"], gait)
-            result["pictures"].append(motion)
+            drift = min(abs(phase - expected), length - abs(phase - expected))
+            out = {"scene": label, "duck": ident, "hour": round(clock / 3600, 4), "key": key, "clip": clip,
+                   "rate": rate, "offBakedCm": round((here - where).length(), 2), "clipTime": round(phase, 3),
+                   "expectedClipTime": round(expected, 3), "headingDot": round(nose_alignment(figure, yaw), 3),
+                   "head": list(bone(figure, "Joint_Head").to_tuple()), "tail": list(bone(figure, "Joint_Tail").to_tuple()),
+                   "cm": [here.x, here.y, here.z]}
+            single = figure.get_anim_instance()
+            asset = single.get_animation_asset() if isinstance(single, u.AnimSingleNodeInstance) else None
+            out["asset"] = asset.get_name() if asset else (single.get_class().get_name() if single else None)
+            out["playRate"] = figure.get_play_rate()
+            out["replays"] = patrol.get_editor_property("Replays")  # (river_ducks.py plays a clip stuck after streaming again)
+            u.log("LUNDEN_RIVER_DUCKS_SCENE " + json.dumps(out))
+            need(figure.is_playing() and drift < .12 * rate + .05, f"{label}: clip time {phase:.2f} s, not {expected:.2f} s")
+            if RHI and picture_too:
+                out["camera"] = picture(world, here, yaw, label)
+            result["scenes"].append(out)
+            return out
+
+        focal = spec["birds"][0]
+        day = focal["day"]
+        clip = names.index
+        # The focal bird's clip plays on by itself (also after the level's streaming re-registered the figure).
+        f0 = one(world, f"river-duck:{focal['id']}").skeletal_mesh_component
+        yield from look_at(one(world, f"river-duck:{focal['id']}").get_actor_location())
+
+        def advancing():
+            start = f0.get_position()
+            yield from seconds(world, .3)
+            return abs(f0.get_position() - start) > .05
+        for _ in range(20):
+            if (yield from advancing()):
+                break
+        else:
+            raise RuntimeError("The mallard's clip does not advance in PIE")
+        i = span_of(day, clip("swim"), 6)
+        swim = yield from scene(focal, (day["times"][i] + day["times"][i + 1]) / 2, "swim", "swim")
+        need(swim["headingDot"] > .85, f"The swimming mallard faces away from its heading: {swim['headingDot']}")
+        # Dabbling (#2126 "dyk"): joined mid-behaviour, at the clip time the hour gives, head under and tail up.
+        i = span_of(day, clip("dabble"), 2)
+        t = day["times"][i] + .45 * (day["times"][i + 1] - day["times"][i])
+        dabble = yield from scene(focal, t, "dabble", "dabble")
+        need(dabble["asset"] and dabble["asset"].endswith("dabble"), f"The dabble clip is not on the mallard: {dabble['asset']}")
+        need(dabble["head"][2] < dabble["tail"][2] - 5, "The dabbling mallard did not tip its head under its tail")
+        for kind in ("preen", "shake"):
+            i = span_of(day, clip(kind), .5)
+            yield from scene(focal, day["times"][i] + .5 * (day["times"][i + 1] - day["times"][i]), kind, kind, kind == "preen")
+        # Night rest (#2202): before dawn every bird sleeps on its roost with the neck tucked.
+        for row in spec["birds"]:
+            yield from scene(row, 4.9 * 3600, "sleep", f"sleep-{row['id']}", row is focal)
+        sleep = result["scenes"][-len(spec["birds"])]
+        need(sleep["head"][2] < swim["head"][2] - swim["cm"][2] + sleep["cm"][2] - 3, "The sleeping mallard did not lower its head")
+
+        # The take-off: run at a swimming duck (DUCK_MOTION.takeoff): slow does nothing, fast starts the clip and lift.
+        i = span_of(day, clip("swim"), 8)
+        clock = day["times"][i] + 1
+        yield from scene(focal, clock, "swim", "before-takeoff", False)
+        patrol, bird = one(world, f"river-duck-patrol:{focal['id']}"), one(world, f"river-duck:{focal['id']}")
+        need(patrol.get_editor_property("Takeoffs") == 0, "A take-off happened before the rush")
+        take = spec["takeoff"]
+
+        def rush(speed):
+            here = bird.get_actor_location()
+            pawn.set_actor_location(here + u.Vector(-160, 0, 90), False, True)
+            control.set_control_rotation(u.Rotator(pitch=-20, yaw=0))
+            pawn.launch_character(u.Vector(speed, 0, 0), True, True)
+        rush(take["disturbCmPerSec"] * .4)
+        yield from seconds(world, .15)
+        need(patrol.get_editor_property("Takeoffs") == 0, "A slow walk startled the mallard")
+        rush(take["disturbCmPerSec"] * 1.8)
+        yield from await_value(lambda: patrol.get_editor_property("Takeoffs") == 1, 3, "Running at the mallard did not startle it")
+        need(names[patrol.get_editor_property("ActiveClip")] == "takeoff", "The startled mallard did not play its take-off")
+        yield from seconds(world, .9)
+        lifted = bone(bird.skeletal_mesh_component, "Joint_Body").z - bird.get_actor_location().z
+        flight = {"scene": "takeoff", "duck": focal["id"], "bodyAboveFeetCm": round(lifted, 1)}
+        need(lifted > 29 + 40, f"The startled mallard did not lift off: body {lifted:.1f} cm over its feet")
+        if RHI:
+            flight["camera"] = picture(world, bird.get_actor_location(), baked(day, clock)[2], "takeoff")
+        rush(take["disturbCmPerSec"] * 1.8)
+        yield from seconds(world, .3)
+        need(patrol.get_editor_property("Takeoffs") == 1, "The cooldown did not hold a second take-off back")
+        yield from seconds(world, take["seconds"])
+        need(names[patrol.get_editor_property("ActiveClip")] != "takeoff", "The take-off did not end")
+        flight["resumed"] = names[patrol.get_editor_property("ActiveClip")]
+        result["scenes"].append(flight)
         (OUT / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         u.log("LUNDEN_RIVER_DUCKS_PIE_OK " + json.dumps(result))
     finally:

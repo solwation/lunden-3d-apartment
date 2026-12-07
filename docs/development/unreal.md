@@ -5407,6 +5407,41 @@ other eleven cats of `OUTDOOR_CATS.cats` come from `export-outdoor-cats.js`:
   chattering at birds, hunting real squirrels and birds); snow-day outings (`catOut`); the butterfly itself; the fade;
   the far LOD; the directed strands and sheen of `src/catfur.js` (vertex colours only).
 
+### River mallards (#2345, #2662)
+
+The four Höje å mallards come from `export-river-ducks.js` (zones `river-duck-female` / `river-duck-male`, exported
+with `omgivning`) and live on the derived `SiteWorld` level (`river_ducks.py`, called by `build_site.py`):
+
+- **Models:** the web's `models/duck-rigged.glb` rebound with `duckRigGeometry` per sex, its five clips (idle, swim,
+  waddle, flap, eat) and six clips baked from `src/duckmotion.js` `duckPose` and `src/ducklife.js` `duckSleepPose` on top
+  of a rig clip: sleep (tucked neck, breathing), dabble (head under, tail up about the waterline pivot), preen (both
+  sides), shake and the take-off (lift, wing beats, flap until 85%). The body's pitch, roll, lift and forward shift,
+  which the web puts on the whole mesh, go on `Joint_Root` (its rest is the model origin at the feet).
+- **Day:** `river-duck-day.mjs` runs the web's local flock without a player (`DuckFlock.update` with `duckNight(hour)`
+  and each bird's seeded `DuckActivity`, `DUCKS.maxStep` steps) from 18:00 the day before through a whole day, samples
+  it every 0.25 s and keeps the keys straight interpolation needs (2 cm, 2°, every clip or rate change). It holds the
+  daytime wandering with pairs and grouping, the resting behaviours (dabble, preen, shake) and the dusk walk to the
+  dry-bank roosts with the night's sleep (`measurements.site.riverDucks`, version 2). The bake memoises the web's
+  `onRoad` on 5 cm cells (one call cost 55 µs) and skips deep-night steps while all four sleep; on the web's analytic
+  river ground it takes about 12 s (`node tools/unreal-engine/river-duck-day-test.mjs`).
+- **Game:** `BP_LundenRiverDuck` (one per bird) plays the day at `BP_LundenSky.Hour`, the shared room time: binary search
+  for the key, interpolated position and yaw, the key's clip at its play rate (a behaviour's seeded duration over the
+  clip's fixed length) and at the clip time the hour gives. A clip whose time stands still between two ticks is played again (a
+  clip started while the level still streams in reports playing but never advances; `Replays` counts it). A player who joins mid-behaviour therefore sees the same bird
+  at the same moment of the same behaviour as everyone else at that hour. **Take-off** (live, `Startle`): the player
+  pawn within 2.6 m, moving toward the bird faster than 2.2 m/s (below 15 m/s, within 3 m height) starts the take-off
+  clip, not while a resting behaviour runs (as `DuckActivity`), with the 25 s cooldown; the bird then stays awake 15 s
+  (idle instead of the roost's sleep, `restAlert`). It is local, as on the web: nothing goes over the wire.
+- **Test:** `tests/test_river_ducks.py` (PIE in L_Lunden): swim, dabble, preen and shake joined mid-behaviour at the
+  baked place and clip time, all four asleep before dawn, and the take-off from a run (not from a walk, cooldown); the
+  web pictures come from the web's own `tools/duckmotion2126browser.cjs` and `tools/ducklife2202browser.cjs`
+  ([#2662 verification](../verification/2662/README.md)).
+- **Not ported (#2662):** feeding with bread (no bread slice in Unreal yet), the lure and the eating pause, the V wake,
+  the DuckKiss greeting, the swim stroke's surge, roll and head bob and the 1.5 cm bob, clip blending (the web fades
+  0.18 s and eases the sleep pose), wakes from food or a visitor beyond the take-off, calls and wing sounds. Every
+  Unreal day is the baked day; the web's flock is random per page load, so web and Unreal birds are not at the same
+  places.
+
 ### Backdrop houses (#2323)
 
 **Zone `fond`** (listed last, so every earlier GLB and id stays byte-identical, verified against the export before it):
