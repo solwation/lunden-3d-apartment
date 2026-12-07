@@ -34,6 +34,13 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   [affected Later groups](docs/development/unreal-inventory.md#affected-later-groups) list. Not applicable groups
   (G22, G23) need nothing. Report the Unreal outcome in the completion comment, like the public transfer. This rule
   and the Unreal version are original-only: nothing of it transfers to `solwation/kvarteret-lunden`.
+- **Unreal may be better than the web (user, 2026-12-07; #2952).** The web is the source for *what* exists and
+  how it behaves (objects, placement, dimensions, materials, colours, rules); it is not a ceiling on rendering quality.
+  Where Unreal has a better or more realistic way (real lighting/GI, reflections, bloom, shadows, acoustics, animation),
+  use it even when the picture then differs from the web. Never make Unreal worse just to match a web approximation
+  (camera-facing halos, fake fill lights or reflexes, post-tonemap layers, flattened light). Judge such differences by
+  realism and plausibility, not by a luminance band against the web; wrong colours, missing objects and broken
+  behaviour remain bugs. Details: [Unreal version](docs/development/unreal.md#web-as-source-unreal-may-be-better).
 - **Unreal releases (user, 2026-11-28; #2510, #2513).** The conductor checks the
   [release cadence](.orchestra/project.md#unreal-release-cadence) separately for Windows
   and Linux x86_64 at startup, after Unreal deliveries, on queue drain and during the
@@ -214,7 +221,8 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   changes), explain this in the completion comment and provide the relevant concrete verification instead.
   **Every visible difference needs an open issue (user, 2026-11-21; #2318, #2319).** Review the whole picture, not
   only the issue's own subject: every visible difference between a web and an Unreal (or before and after) picture
-  must map to an *open* issue before closing, or be marked as an intended, documented deviation. Pointing at a closed
+  must map to an *open* issue before closing, or be marked as an intended, documented deviation. A difference where
+  Unreal is deliberately more realistic than the web (#2952) is such a deviation; say so in the completion comment. Pointing at a closed
   issue is not coverage; file the gap then. The white façade brick went unnoticed for hours that way. Prefer tests that
   fail on a fallback to a default material over tests that accept it.
 - **Image retention (user, 2026-11-06; #1879).** The repository keeps only images that are long-term

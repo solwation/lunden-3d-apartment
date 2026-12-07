@@ -23,6 +23,24 @@ actor per object, ids as actor names and tags, the fixture within 0.000 cm, an i
 round trip ([Import into Unreal](#import-into-unreal-verified-2026-11-20)). The ~249 MB of generated assets are rebuilt
 locally, not versioned ([Generated assets](#generated-assets-rebuilt-not-versioned-decided)).
 
+## Web as source, Unreal may be better
+
+User decision 2026-12-07 (#2952): the Unreal version does not have to look 100 % like the web. The web stays the
+source for content and behaviour: which objects exist, where they stand, their dimensions, materials, colours, clips
+and rules. Rendering quality is not capped by the web. When Unreal offers a better or more realistic way (Lumen/real
+light bounce instead of fill lights, real reflections instead of baked reflexes, bloom and emissive instead of
+camera-facing halo sprites, physically plausible shadows, contrast, haze, rain and acoustics, animation blending), use
+it, even if the picture then differs from the web. Never degrade Unreal to reproduce a web approximation.
+
+For comparisons this means:
+
+- A web/Unreal difference where Unreal is more realistic is an intended, documented deviation, not a bug. Note it in
+  the completion comment instead of filing a parity issue.
+- Acceptance is plausibility and realism (no light through walls, no black-crushed shadows, no blown-out rooms, the
+  right material and colour), not a 0.90–1.10 luminance band against the web. Bands against the web remain useful
+  for colour identity (a wall that should be peach is not white) and for regressions.
+- Wrong colours, missing objects, wrong placement or broken behaviour remain bugs.
+
 ## Module and file map
 
 ```text
