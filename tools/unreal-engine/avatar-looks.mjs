@@ -245,6 +245,8 @@ const mirror = {
   width: round((T.w - 2 * T.frame) * 100), height: round((T.h - 2 * T.frame) * 100),
   view: { webAt: `${round(viewWeb[0])},${round(viewWeb[1])},${viewYawWeb}`, unreal: webToUnreal([viewWeb[0], 0, viewWeb[1]]).map(round),
     unrealYaw: round(webYawToUnrealYaw(viewYawWeb)), eyeCm: round(C.PLAYER.eye * 100) },
+  // #2669: the own standing body is rooted this far behind the eye (m before avatar scaling; src/avatarselfview.js standRoot)
+  selfStand: { back: C.SELF_STAND.back, crouchBack: C.SELF_STAND.crouchBack },
 };
 
 const looks = {

@@ -62,6 +62,9 @@ GLB = REPO / "models/avatar-rigged.glb"
 LIE_GLB = PROJECT / "Saved/avatar-lie/AvatarLie.glb"
 LIE_INPUTS = ("tools/unreal-engine/avatar-lie.mjs", "tools/buildavatarglb.mjs", "src/config.js",
               "src/olof.js", "src/remote-pose.js")
+LONG_SIT_GLB = PROJECT / "Saved/avatar-longsit/AvatarLongSit.glb"  # #2669: node tools/unreal-engine/avatar-longsit.mjs
+LONG_SIT_INPUTS = ("tools/unreal-engine/avatar-longsit.mjs", "tools/buildavatarglb.mjs", "src/config.js",
+                   "src/olof.js", "src/remote-pose.js")
 TEMPLATE = Path(u.Paths.convert_relative_path_to_full(u.Paths.engine_dir())).parent / \
     "Templates/TemplateResources/High/Characters/Content/Mannequins"
 
@@ -90,6 +93,7 @@ IK_MANNY = RIG + "/IK_LundenMannequin"
 RTG = RIG + "/RTG_LundenWebToMannequin"
 SIT = ANIM + "/AS_LundenSit"
 LIE = ANIM + "/AS_LundenLie"
+LONG_SIT = ANIM + "/AS_LundenLongSit"
 
 # The web rig's retarget chains (models/avatar-rigged.glb), named like the Mannequin template's auto chains.
 WEB_CHAINS = [("Spine", "torso", "torso"), ("Head", "head", "head"),
@@ -449,25 +453,34 @@ def retarget():
     save(SIT)
 
 
-def lying_inputs():
-    return {name: hashlib.sha256((REPO / name).read_bytes().replace(b"\r\n", b"\n")).hexdigest() for name in LIE_INPUTS}
+def lying_inputs(names=LIE_INPUTS):
+    return {name: hashlib.sha256((REPO / name).read_bytes().replace(b"\r\n", b"\n")).hexdigest() for name in names}
 
 
 def retarget_lie():
     """Retarget the source rest pose without modifying the existing web rig or sit clip."""
-    receipt = LIE_GLB.with_suffix(".glb.json")
-    if not LIE_GLB.is_file() or not receipt.is_file():
-        raise RuntimeError("Run node tools/unreal-engine/avatar-lie.mjs before building the lying pose")
+    retarget_pose(LIE_GLB, LIE_INPUTS, LIE, "tools/unreal-engine/avatar-lie.mjs", "Lie")
+
+
+def retarget_long_sit():
+    """#2669: the web's long sit (pose 3), baked and retargeted exactly as the lying pose."""
+    retarget_pose(LONG_SIT_GLB, LONG_SIT_INPUTS, LONG_SIT, "tools/unreal-engine/avatar-longsit.mjs", "LongSit")
+
+
+def retarget_pose(glb, names, dest, script, tag):
+    receipt = glb.with_suffix(".glb.json")
+    if not glb.is_file() or not receipt.is_file():
+        raise RuntimeError(f"Run node {script} before building {dest}")
     inputs = json.loads(receipt.read_text(encoding="utf-8"))
-    if inputs != {"glb": hashlib.sha256(LIE_GLB.read_bytes()).hexdigest(), "inputs": lying_inputs()}:
-        raise RuntimeError("The lying pose predates its web inputs; rerun node tools/unreal-engine/avatar-lie.mjs")
-    incoming, outgoing = RIG + "/_LieSource", ANIM + "/_LieRetarget"
+    if inputs != {"glb": hashlib.sha256(glb.read_bytes()).hexdigest(), "inputs": lying_inputs(names)}:
+        raise RuntimeError(f"{dest} predates its web inputs; rerun node {script}")
+    incoming, outgoing = RIG + f"/_{tag}Source", ANIM + f"/_{tag}Retarget"
     for folder in (incoming, outgoing):
         if ASSETS.does_directory_exist(folder):
             raise RuntimeError(f"Remove the earlier temporary lying pose import at {folder}")
     try:
         task = u.AssetImportTask()
-        task.filename = str(LIE_GLB)
+        task.filename = str(glb)
         task.destination_path = incoming
         task.automated = True
         task.save = False
@@ -489,12 +502,12 @@ def retarget_lie():
         sequence = retargeted[0].get_asset()
         sequence.set_preview_skeletal_mesh(target)
         sequence.clear_retarget_source_asset()
-        if ASSETS.does_asset_exist(LIE):
-            if not ASSETS.consolidate_assets(sequence, [ASSETS.load_asset(LIE)]):
-                raise RuntimeError("Could not replace the earlier lying clip")
-        if not TOOLS.rename_assets([u.AssetRenameData(asset=sequence, new_package_path=ANIM, new_name="AS_LundenLie")]):
-            raise RuntimeError("Could not save the retargeted lying clip")
-        save(LIE)
+        if ASSETS.does_asset_exist(dest):
+            if not ASSETS.consolidate_assets(sequence, [ASSETS.load_asset(dest)]):
+                raise RuntimeError(f"Could not replace the earlier {dest}")
+        if not TOOLS.rename_assets([u.AssetRenameData(asset=sequence, new_package_path=ANIM, new_name=dest.rsplit("/", 1)[1])]):
+            raise RuntimeError(f"Could not save the retargeted {dest}")
+        save(dest)
     finally:
         for folder in (outgoing, incoming):
             if ASSETS.does_directory_exist(folder):
@@ -877,7 +890,15 @@ def update_zones_graph(bp):
 
 ABP_VARS = {"Speed": REAL, "Moving": BOOL, "Running": BOOL, "WalkTime": REAL, "JogTime": REAL,
             "WalkNatural": REAL, "JogNatural": REAL, "WalkLength": REAL, "JogLength": REAL, "RunSwitch": REAL,
-            "Airborne": BOOL, "Sitting": BOOL, "Pose": INT, "PelvisOffset": VECTOR, "SpineLean": ROTATOR}
+            "Airborne": BOOL, "Sitting": BOOL, "Pose": INT, "PelvisOffset": VECTOR, "SpineLean": ROTATOR,
+            # #2669: the stair gait (src/avatarstairs.js): the figure's own filtered climb (cm/s up, cm/s along the
+            # ground) from its frame-to-frame motion, the climb gradient StairC, and the lean/sink it adds
+            "StairLast": VECTOR, "StairHas": BOOL, "StairVz": REAL, "StairVh": REAL, "StairC": REAL,
+            "StairRoll": REAL, "StairSink": REAL}
+# #2669 *guess*: the climb is filtered over about one stair step (a 28 cm tread at walking pace) so the stepped capsule
+# height reads as the stair's slope; the web probes the ground ahead/behind instead (AVATAR_STAIRS.probe) and keeps tau
+STAIR_FILTER = 0.25
+STAIR_TELEPORT = 100.0  # cm in one frame: a teleport/respawn, not a step; the filters restart
 
 
 def anim_node(graph, name, x, y, **props):
@@ -911,7 +932,7 @@ def anim_blueprint():
     return abp
 
 
-def abp_event_graph(abp):
+def abp_event_graph(abp, stairs=None, scale=1.0):
     ed = GRAPH.get_graph_editor_by_name(abp, "EventGraph")
     ed.remove_nodes([n for n in ed.list_all_nodes()])
     g = Graph(ed)
@@ -927,8 +948,7 @@ def abp_event_graph(abp):
     link(out(owner, "ReturnValue"), inp(cast, "Object"))
     typed = [p for p in BP.list_output_pins(cast) if str(p.get_pin_name()).startswith("As")][0]
     sets = []
-    sources = {"Speed": "Speed", "Moving": "Moving", "Airborne": "Airborne", "Sitting": "Sitting", "Pose": "Pose",
-               "PelvisOffset": "MeshPelvisOffset", "SpineLean": "MeshSpineLean"}
+    sources = {"Speed": "Speed", "Moving": "Moving", "Airborne": "Airborne", "Sitting": "Sitting", "Pose": "Pose"}
     for i, (mine, theirs) in enumerate(sources.items()):
         getter = g.get(theirs, class_path(BP_PATH), x=800 + i * 280, y=250)
         link(typed, inp(getter, "self"))
@@ -963,8 +983,85 @@ def abp_event_graph(abp):
     s = g.set("Running", x=x, y=0)
     link(out(gt, "ReturnValue"), inp(s, "Running"))
     sets.append(s)
+    sets += stair_sets(g, typed, out(event, "DeltaTimeX"), owner, stairs, scale, x + 300)
     link(exec_out(event), inp(cast, "execute"))
     chain(exec_out(cast), sets)
+
+
+def stair_sets(g, typed, dt, owner, K, scale, x):
+    """#2669: src/avatarstairs.js stairTerms on the figure's own motion: lean forward and sink the hips going up,
+    lean back and sink more going down, both faded by the walking speed. Adds them to the crouch's pelvis/spine."""
+    M = "KismetMathLibrary:"
+    col = [x]
+
+    def f(name, **pins_):
+        node = g.call(M + name, col[0], 700)
+        col[0] += 140
+        # wires first: a promotable operator's pins take a literal only once a wire has fixed their type
+        for pin, src in sorted(pins_.items(), key=lambda kv: isinstance(kv[1], (int, float))):
+            if isinstance(src, (int, float)):
+                value(node, pin, src)
+            else:
+                link(src, inp(node, pin))
+        return node
+
+    def r(name, **pins_):
+        return out(f(name, **pins_), "ReturnValue")
+
+    def var(name):
+        return out(g.get(name, x=col[0], y=900), name)
+
+    def smooth(v, lo, hi):
+        t = r("FClamp", Value=r("Divide_DoubleDouble", A=r("Subtract_DoubleDouble", A=v, B=lo), B=hi - lo), Min=0.0, Max=1.0)
+        return r("Multiply_DoubleDouble", A=r("Multiply_DoubleDouble", A=t, B=t),
+                 B=r("Subtract_DoubleDouble", A=3.0, B=r("Multiply_DoubleDouble", A=t, B=2.0)))
+
+    def setter(name, src):
+        s = g.set(name, x=col[0], y=0)
+        col[0] += 280
+        link(src, inp(s, name))
+        return s
+
+    sets = []
+    node = g.call("Actor:K2_GetActorLocation", col[0], 700)
+    link(out(owner, "ReturnValue"), inp(node, "self"))
+    loc = out(node, "ReturnValue")
+    d = r("Subtract_VectorVector", A=loc, B=var("StairLast"))
+    dh = r("VSizeXY", A=d)
+    dz = out(f("BreakVector", InVec=d), "Z")
+    step = r("FMax", A=dt, B=0.0001)
+    valid = r("BooleanAND", A=var("StairHas"), B=r("BooleanAND", A=r("Greater_DoubleDouble", A=dt, B=0.0),
+                                                     B=r("Less_DoubleDouble", A=r("VSize", A=d), B=STAIR_TELEPORT)))
+    k = r("Subtract_DoubleDouble", A=1.0, B=r("Exp", A=r("Divide_DoubleDouble", A=r("Multiply_DoubleDouble", A=dt, B=-1.0), B=STAIR_FILTER)))
+    for name, delta in (("StairVz", dz), ("StairVh", dh)):
+        now = var(name)
+        follow = r("Add_DoubleDouble", A=now, B=r("Multiply_DoubleDouble", A=r("Subtract_DoubleDouble", A=r("Divide_DoubleDouble", A=delta, B=step), B=now), B=k))
+        sets.append(setter(name, r("SelectFloat", A=follow, B=0.0, bPickA=valid)))
+    sets.append(setter("StairLast", loc))
+    has = g.set("StairHas", x=col[0], y=0)
+    col[0] += 280
+    value(has, "StairHas", "true")
+    sets.append(has)
+    vh = var("StairVh")
+    c = r("Divide_DoubleDouble", A=var("StairVz"), B=r("FMax", A=vh, B=1.0))
+    sets.append(setter("StairC", c))
+    sp = smooth(r("Divide_DoubleDouble", A=var("StairVh"), B=100.0), *K["speed"])
+    cc = var("StairC")
+    up = r("Multiply_DoubleDouble", A=smooth(cc, *K["slope"]), B=sp)
+    down = r("Multiply_DoubleDouble", A=smooth(r("Multiply_DoubleDouble", A=cc, B=-1.0), *K["slope"]), B=sp)
+    lean = r("Subtract_DoubleDouble", A=r("Multiply_DoubleDouble", A=up, B=K["upLean"]), B=r("Multiply_DoubleDouble", A=down, B=K["downLean"]))
+    sets.append(setter("StairRoll", r("Multiply_DoubleDouble", A=lean, B=-math.degrees(1.0))))  # roll < 0 leans forward (MeshLeanPerCrouch)
+    sink = r("Add_DoubleDouble", A=r("Multiply_DoubleDouble", A=up, B=K["upHip"]), B=r("Multiply_DoubleDouble", A=down, B=K["downHip"]))
+    sets.append(setter("StairSink", r("Multiply_DoubleDouble", A=sink, B=100.0)))
+    getter = g.get("MeshPelvisOffset", class_path(BP_PATH), x=col[0], y=900)
+    link(typed, inp(getter, "self"))
+    drop = r("MakeVector", X=0.0, Y=0.0, Z=r("Multiply_DoubleDouble", A=var("StairSink"), B=-1.0 / scale))
+    sets.append(setter("PelvisOffset", r("Add_VectorVector", A=out(getter, "MeshPelvisOffset"), B=drop)))
+    getter = g.get("MeshSpineLean", class_path(BP_PATH), x=col[0], y=900)
+    link(typed, inp(getter, "self"))
+    roll = out(f("BreakRotator", InRot=out(getter, "MeshSpineLean")), "Roll")
+    sets.append(setter("SpineLean", r("MakeRotator", Roll=r("Add_DoubleDouble", A=roll, B=var("StairRoll")), Pitch=0.0, Yaw=0.0)))
+    return sets
 
 
 def abp_anim_graph(abp):
@@ -1049,9 +1146,20 @@ def abp_anim_graph(abp):
     is_lying = g.call("KismetMathLibrary:EqualEqual_IntInt", -600, 1140)
     link(var("Pose", -850, 1140), inp(is_lying, "A"))
     value(is_lying, "B", 2)
+    # #2669: the long sit (pose 3) comes through the same bake as the lying clip, so it faces the same way
+    long_sit = anim_node(g, "Animation|Sequences|SequencePlayer", -300, 1300, sequence=ASSETS.load_asset(LONG_SIT), loop_animation=True)
+    is_long = g.call("KismetMathLibrary:EqualEqual_IntInt", -300, 1500)
+    link(var("Pose", -550, 1500), inp(is_long, "A"))
+    value(is_long, "B", 3)
+    seat = anim_node(g, "Animation|Blends|BlendPosesbybool", 0, 1000)
+    link(out(long_sit, "Pose"), inp(seat, "BlendPose_0"))
+    link(out(sit_ls, "Pose"), inp(seat, "BlendPose_1"))
+    link(out(is_long, "ReturnValue"), inp(seat, "bActiveValue"))
+    value(seat, "BlendTime_0", 0.3)
+    value(seat, "BlendTime_1", 0.3)
     rest = anim_node(g, "Animation|Blends|BlendPosesbybool", 300, 700)
     link(out(lie, "Pose"), inp(rest, "BlendPose_0"))
-    link(out(sit_ls, "Pose"), inp(rest, "BlendPose_1"))
+    link(out(seat, "Pose"), inp(rest, "BlendPose_1"))
     link(out(is_lying, "ReturnValue"), inp(rest, "bActiveValue"))
     value(rest, "BlendTime_0", 0.3)
     value(rest, "BlendTime_1", 0.3)
@@ -1070,18 +1178,19 @@ def spec_hash(contract_text, rows_text, glb_hash):
     h = hashlib.sha256()
     # line endings normalised, so a CRLF (autocrlf) checkout hashes the script like LF (#2309)
     for part in (Path(__file__).read_bytes().replace(b"\r\n", b"\n"), contract_text.encode(), rows_text.encode(), glb_hash.encode(),
-                 json.dumps(lying_inputs(), sort_keys=True).encode(), u.SystemLibrary.get_engine_version().encode()):
+                 json.dumps(lying_inputs(), sort_keys=True).encode(),
+                 json.dumps(lying_inputs(LONG_SIT_INPUTS), sort_keys=True).encode(), u.SystemLibrary.get_engine_version().encode()):
         h.update(hashlib.sha256(part).digest())
     return h.hexdigest()
 
 
 def all_assets():
-    return list(MANNEQUIN.values()) + [NEUTRAL, WEB_MESH, WEB_SIT, IK_WEB, IK_MANNY, RTG, SIT, LIE, ABP_PATH, BP_PATH]
+    return list(MANNEQUIN.values()) + [NEUTRAL, WEB_MESH, WEB_SIT, IK_WEB, IK_MANNY, RTG, SIT, LIE, LONG_SIT, ABP_PATH, BP_PATH]
 
 
-def build_animation(gait):
+def build_animation(gait, contract):
     abp = anim_blueprint()
-    abp_event_graph(abp)
+    abp_event_graph(abp, contract["stairs"], contract["motion"]["standardHeight"] * 100 / mesh_height())
     abp_anim_graph(abp)
     compiled(abp, ["EventGraph", "AnimGraph"])
     default = u.get_default_object(abp.generated_class())
@@ -1103,10 +1212,20 @@ def main(argv):
         if required:
             raise RuntimeError(f"Build the existing avatar rig before adding the lying pose: {required}")
         retarget_lie()
-        build_animation(gait_speeds(contract))
+        build_animation(gait_speeds(contract), contract)
         ASSETS.set_metadata_tag(ASSETS.load_asset(BP_PATH), SPEC_TAG, spec)
         save(ABP_PATH, BP_PATH)
         u.log("LUNDEN_AVATAR_LIE_BUILD_OK")
+        return
+    if "--long-sit-only" in argv:  # #2669: the long sit and the stair gait; the rig, clips and BP_LundenAvatar's graphs stay
+        required = [p for p in missing if p != LONG_SIT]
+        if required:
+            raise RuntimeError(f"Build the existing avatar rig before adding the long sit: {required}")
+        retarget_long_sit()
+        build_animation(gait_speeds(contract), contract)
+        ASSETS.set_metadata_tag(ASSETS.load_asset(BP_PATH), SPEC_TAG, spec)
+        save(ABP_PATH, BP_PATH)
+        u.log("LUNDEN_AVATAR_LONG_SIT_BUILD_OK")
         return
     if check:
         if missing or have != spec:
@@ -1122,12 +1241,13 @@ def main(argv):
     web_source(glb_hash)
     retarget()
     retarget_lie()
+    retarget_long_sit()
     clips()
     gait = gait_speeds(contract)
     scale = contract["motion"]["standardHeight"] * 100 / mesh_height()
     report["mesh"] = {"heightCm": round(mesh_height(), 2), "scale": round(scale, 5)}
     bp, templates = avatar_blueprint(contract, rows)
-    build_animation(gait)
+    build_animation(gait, contract)
     zones = configure_components(bp, templates, contract, scale)
     update_zones_graph(bp)
     BP.compile_blueprint(bp)

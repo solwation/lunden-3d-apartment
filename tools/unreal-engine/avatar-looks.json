@@ -1607,6 +1607,10 @@
    ],
    "unrealYaw": 0,
    "eyeCm": 162
+  },
+  "selfStand": {
+   "back": 0.2,
+   "crouchBack": 0.1
   }
  }
 }

@@ -1,0 +1,83 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "look": "495374113",
+  "standing": {
+    "hidden": false,
+    "pose": 0,
+    "lookCode": "495374113",
+    "backCm": 20.0,
+    "heightScale": 1.0,
+    "sideCm": 0.0
+  },
+  "walking": {
+    "hidden": false,
+    "speed": 160.0,
+    "moving": true,
+    "stairC": 0.0,
+    "mirrorSpeed": 160.0
+  },
+  "sitAttempts": 2,
+  "sitting": {
+    "hidden": false,
+    "pose": 1,
+    "mirrorPose": 1,
+    "toMirrorCm": 0.0
+  },
+  "standUp": {
+    "seatedHipsOverFeet": 63.8,
+    "midHipsOverFeet": 61.9,
+    "standingHipsOverFeet": 88.2,
+    "hidden": false,
+    "pose": 0
+  },
+  "frame": [
+    "1",
+    "",
+    "495374113",
+    "385.0",
+    "75.0",
+    "327.149999",
+    "180.0",
+    "-55.0",
+    "0",
+    "0",
+    "0.0"
+  ],
+  "longSitCm": {
+    "hips": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "footL": [
+      83.1,
+      6.0,
+      0.9
+    ],
+    "footR": [
+      83.1,
+      -6.0,
+      0.9
+    ],
+    "head": [
+      -6.4,
+      0.0,
+      63.7
+    ]
+  },
+  "stairsPeer": {
+    "up": {
+      "stairC": 0.643,
+      "roll": -15.47,
+      "sinkCm": 2.0,
+      "speed": 0.0
+    },
+    "down": {
+      "stairC": -0.643,
+      "roll": 7.45,
+      "sinkCm": 3.5,
+      "speed": 0.0
+    }
+  }
+}

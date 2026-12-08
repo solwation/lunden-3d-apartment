@@ -1145,6 +1145,7 @@ def build_first_person_rest(bp, avatar_cls):
     fn.cur = failed
     fn.finish(fresh=True, Ready=False)
     fn.cur = ready
+    fn.set("SelfTorsoHidden", False)  # #2669: fresh pieces show their torso until SetSelfTorso hides it
     fn.exec_call(me + "HideRestUpperBody", Mesh=other_get(fn, target_look, "Figure", COMPONENT_CLASS))
     pieces = fn.macro("ForEachLoop", Array=other_get(fn, target_look, "PieceComps", COMPONENT_CLASS))
     fn.cur = out(pieces, "LoopBody")
@@ -1153,8 +1154,39 @@ def build_first_person_rest(bp, avatar_cls):
     fn.finish(fresh=True, Ready=True)
     BP.compile_blueprint(bp)
 
+    # #2669: sitting and standing the own camera sees the lap and legs, not the inside of the shirt: the web clips the
+    # chest with an inner near plane (src/avatarselfview.js), Unreal hides the web rig's torso subtree (chest, arms, head;
+    # the legs hang from the hips). Lying keeps #2348's view: only head and arms hidden. Applied only on change.
+    fn = Fn(bp, "SetSelfTorso", [("Hide", BOOL)])
+    fn.cur, _ = fn.branch(fn.f(M + "NotEqual_BoolBool", A=fn.params["Hide"], B=fn.get("SelfTorsoHidden")))
+    fn.set("SelfTorsoHidden", fn.params["Hide"])
+    look = other_get(fn, fn.get("FirstPersonRest"), "Look", AVATAR_CLASS)
+    loop = fn.macro("ForEachLoop", Array=other_get(fn, look, "PieceComps", COMPONENT_CLASS))
+    for body in ("loop", "figure"):
+        if body == "loop":
+            fn.cur = out(loop, "LoopBody")
+            mesh = out(loop, "Array Element")
+        else:
+            fn.cur = out(loop, "Completed")
+            mesh = other_get(fn, look, "Figure", COMPONENT_CLASS)
+        hide, show = fn.branch(fn.params["Hide"])
+        fn.cur = hide
+        fn.exec_call("SkinnedMeshComponent:HideBoneByName", self_=mesh, BoneName="torso", PhysBodyOption="PBO_None")
+        hidden_end = fn.cur
+        fn.cur = show
+        fn.exec_call("SkinnedMeshComponent:UnHideBoneByName", self_=mesh, BoneName="torso")
+        for bone in ("head", "shoulderL", "shoulderR"):
+            fn.exec_call("SkinnedMeshComponent:HideBoneByName", self_=mesh, BoneName=bone, PhysBodyOption="PBO_None")
+        if body == "figure":
+            fn.finish(fresh=True)
+            fn.cur = hidden_end
+            fn.finish(fresh=True)
+    BP.compile_blueprint(bp)
+
+    # #2669: the same first-person body sits, lies (#2348) and, rooted behind the eye, stands and walks (#2145)
     fn = Fn(bp, "UpdateRestBody", [("Pawn", BP.get_object_reference_type(u.Pawn.static_class())),
-                                  ("Visible", BOOL), ("Feet", VECTOR), ("Yaw", REAL)])
+                                  ("Visible", BOOL), ("Feet", VECTOR), ("Yaw", REAL), ("Pose", INT),
+                                  ("Speed", REAL), ("Crouch", REAL)])
     show, hide = fn.branch(fn.params["Visible"])
     fn.cur = hide
     fn.cur, _ = fn.branch(fn.f(valid_node, Object=fn.get("FirstPersonRest")))
@@ -1167,22 +1199,24 @@ def build_first_person_rest(bp, avatar_cls):
     body = fn.get("FirstPersonRest")
     fn.exec_call("Actor:K2_SetActorLocationAndRotation", self_=body, NewLocation=fn.params["Feet"],
                  NewRotation=fn.f(M + "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=fn.params["Yaw"]), bSweep=False, bTeleport=True)
-    fn.exec_call(AVATAR_CLASS + ":SetMotion", self_=body, InSpeed=0.0, InCrouch=0.0, InAirborne=False, InPose=2)
+    fn.exec_call(AVATAR_CLASS + ":SetMotion", self_=body, InSpeed=fn.params["Speed"], InCrouch=fn.params["Crouch"],
+                 InAirborne=False, InPose=fn.params["Pose"])
+    fn.exec_call(me + "SetSelfTorso", Hide=fn.f(M + "NotEqual_IntInt", A=fn.params["Pose"], B=2))
     fn.exec_call("Actor:SetActorHiddenInGame", self_=body, bNewHidden=False)
     fn.finish(fresh=True)
-    compiled(bp, ["HideRestUpperBody", "PrepareRestBody", "DressRestBody", "UpdateRestBody"])
+    compiled(bp, ["HideRestUpperBody", "PrepareRestBody", "DressRestBody", "SetSelfTorso", "UpdateRestBody"])
 
 
 def build_mirror(looks):
     m = looks["mirror"]
     bp = blueprint(MIRROR, u.Actor)
-    rest_functions = ("RestTransform", "HideRestUpperBody", "PrepareRestBody", "DressRestBody", "UpdateRestBody")
+    rest_functions = ("RestTransform", "HideRestUpperBody", "PrepareRestBody", "DressRestBody", "SetSelfTorso", "UpdateRestBody")
     remove_functions(bp, ("SelfAvatar", "Setup", "Update") + rest_functions)
     avatar_cls = u.load_class(None, AVATAR_CLASS)
     variables(bp, {"Glass": BP.get_object_reference_type(u.StaticMeshComponent),
                    "Capture": BP.get_object_reference_type(u.SceneCaptureComponent2D),
                    "Avatar": BP.get_object_reference_type(avatar_cls), "FirstPersonRest": BP.get_object_reference_type(avatar_cls),
-                   "GlassWidth": REAL, "GlassHeight": REAL,
+                   "GlassWidth": REAL, "GlassHeight": REAL, "SelfTorsoHidden": BOOL,
                    "Reflected": VECTOR})
     BP.compile_blueprint(bp)
     self_avatar(bp)
@@ -1246,10 +1280,24 @@ def build_mirror(looks):
     fn.exec_call("Actor:K2_SetActorLocationAndRotation", self_=fn.get("Avatar"), NewLocation=feet,
                  NewRotation=fn.f(M + "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=body_yaw), bSweep=False, bTeleport=True)
     vel = fn.f("Actor:GetVelocity", self_=pawn)
-    fn.exec_call(AVATAR_CLASS + ":SetMotion", self_=fn.get("Avatar"), InSpeed=fn.f(M + "VSizeXY", A=vel), InCrouch=0.0,
+    speed = fn.f(M + "VSizeXY", A=vel)
+    moves = fn.f("Pawn:GetMovementComponent", self_=pawn)
+    crouch = fn.f(M + "SelectFloat", A=1.0, B=0.0, bPickA=fn.f("NavMovementComponent:IsCrouching", self_=moves))
+    fn.exec_call(AVATAR_CLASS + ":SetMotion", self_=fn.get("Avatar"), InSpeed=speed, InCrouch=crouch,
                  InAirborne=False, InPose=pose)
-    is_lying = fn.f(M + "EqualEqual_IntInt", A=pose, B=2)
-    fn.exec_call(me + "UpdateRestBody", Pawn=pawn, Visible=fn.all(is_lying, out(rest, "Settled")), Feet=feet, Yaw=body_yaw)
+    # #2669 (src/avatarselfview.js): resting, the body shows once settled on its spot (restBodyReady); otherwise only
+    # on the ground, not carried by anything (standBodyReady), rooted SELF_STAND back (+crouchBack) behind the eye
+    valid_node = "/Script/Engine.KismetSystemLibrary:IsValid"
+    standing = fn.all(fn.f(M + "Not_PreBool", A=active), fn.f("NavMovementComponent:IsMovingOnGround", self_=moves),
+                      fn.f(M + "Not_PreBool", A=fn.f(valid_node, Object=fn.f("Actor:GetAttachParentActor", self_=pawn))))
+    back = fn.f(M + "Multiply_DoubleDouble", A=fn.f(M + "Add_DoubleDouble",  # (a wire first: promotable pins)
+                                                  A=fn.f(M + "Multiply_DoubleDouble", A=crouch, B=float(looks["mirror"]["selfStand"]["crouchBack"] * 100)),
+                                                  B=float(looks["mirror"]["selfStand"]["back"] * 100)),
+                B=other_get(fn, fn.get("Avatar"), "HeightScale", AVATAR_CLASS))
+    behind = fn.f(M + "Subtract_VectorVector", A=feet, B=fn.f(M + "Multiply_VectorFloat", B=back,
+                  A=fn.f(M + "GetForwardVector", InRot=fn.f(M + "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=yaw))))
+    fn.exec_call(me + "UpdateRestBody", Pawn=pawn, Visible=fn.any(fn.all(active, out(rest, "Settled")), standing),
+                 Feet=fn.f(M + "SelectVector", A=feet, B=behind, bPickA=active), Yaw=body_yaw, Pose=pose, Speed=speed, Crouch=crouch)
     cam = fn.f("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
     loc = fn.f("PlayerCameraManager:GetCameraLocation", self_=cam)
     rot = fn.f("PlayerCameraManager:GetCameraRotation", self_=cam)

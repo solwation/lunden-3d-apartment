@@ -3141,6 +3141,7 @@ and `tests/capture_avatar_rig.py`.
 ```text
 node tools/unreal-engine/avatar-contract.mjs [--check]
 node tools/unreal-engine/avatar-lie.mjs
+node tools/unreal-engine/avatar-longsit.mjs
 git lfs lock <every .uasset under unreal/Lunden/Content/Lunden/Avatar/>
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/build_avatar_rig.py [--force | --check]
 copy tools\unreal-engine\tests\test_avatar_rig.py unreal\Lunden\Content\Python\   (untracked copy, delete afterwards)
@@ -3148,7 +3149,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-
 ```
 
 The looks, height and mirror came in #2291. The ordinary lying pose came in #2348. Gestures, carrying, facial
-motion, the web's foot IK on stairs and slopes (`avatarfootik.js`, `avatarstairs.js`), turning steps and idle sway
+motion, the web's foot IK on stairs and slopes (`avatarfootik.js`; the stair lean came in #2669), turning steps and idle sway
 remain in the porting backlog. The template walk is a brisk 3 m/s stride, so at the web's 1.6 m/s the steps
 are longer and slower than the web's (`AVATAR_GAIT.stepHz`); stride warping would need another Epic plugin.
 Results: [docs/verification/2290/](../verification/2290/README.md).
@@ -3245,6 +3246,27 @@ The L1007 bed keeps the existing rest action. `E` lies down and a second `E` res
 first-person body use the published resting anchor and the chosen appearance. The first-person body hides the head
 and arms from its own camera. Peers use pose 2 with the same rig and appearance path. `test_avatar_lie.py` opens the
 ordinary map with an isolated save and checks the real E input, the three bodies and the return to walking.
+
+## Avatars: own body, long sit and stairs (#2669)
+
+- **Own body.** `BP_LundenMirror`'s `FirstPersonRest` figure is the player's own body at all times it fits the
+  view (`src/avatarselfview.js`): settled on a sit or lie spot, and standing, walking or crouching on the ground
+  (`IsMovingOnGround`, not attached to anything). Standing, it is rooted `SELF_STAND.back` (+`crouchBack` at full
+  crouch) times the height scale behind the eye (`avatar-looks.json` `mirror.selfStand`). Head and arms stay hidden
+  from the own camera and the body is hidden in scene captures; the mirror keeps its full figure. One actor carries
+  every pose, so getting up plays the ABP's 0.3 s sit-to-stand blend instead of a cut.
+- **Long sit.** `avatar-longsit.mjs` bakes the web's pose 3 (#1237, legs out on the furniture) like `avatar-lie.mjs`
+  into `Saved/avatar-longsit/`; the rig builder retargets it to `AS_LundenLongSit` and the ABP plays it for pose 3
+  (a web peer's chaise, sofa bed or sun lounger). Run `node tools/unreal-engine/avatar-longsit.mjs` before the rig
+  builder; `--long-sit-only` rebuilds the clip and the ABP. Unreal's own rest spots do not yet export `legsUp`, so the
+  local player still sits ordinarily on such spots.
+- **Stairs and slopes.** `ABP_LundenAvatar` derives each figure's climb gradient from its own frame-to-frame motion
+  (cm up per cm along the ground, filtered over `STAIR_FILTER` 0.25 s, a *guess* that spans one step) and applies
+  `stairTerms`' lean and hip sink from `avatar-contract.json` `stairs` (`AVATAR_STAIRS`) on top of the crouch's
+  pelvis and spine modifiers. The template clips keep their own stride and swing height, so `lift`, `shrink`, the
+  handrail hand and the foot IK on steps (`avatarfootik.js`) remain unported.
+- `test_avatar_selfbody.py` checks the standing root, walking speed against the mirror, the seated anchor, the
+  visible stand-up blend, a pose-3 peer and a peer climbing and descending an 18/28 cm stair.
 
 ## Rug textiles in the shared home (#2339, #2648)
 

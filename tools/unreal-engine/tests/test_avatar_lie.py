@@ -258,15 +258,17 @@ def run():
                                        "mirrorPose": mirrored.get_editor_property("Pose"),
                                        "restSpot": rest.get_editor_property("Spot")}
             u.log("LUNDEN_AVATAR_STANDING " + json.dumps(result["afterStanding"]))
-            require(result["afterStanding"]["firstPersonHidden"], "The first-person body remained visible after standing")
+            # #2669: standing, the same body walks along behind the eye (src/avatarselfview.js standBodyReady)
+            require(not result["afterStanding"]["firstPersonHidden"] and first.get_editor_property("Pose") == 0,
+                    "The first-person body did not stand up with the player")
             require(result["afterStanding"]["mirrorPose"] == 0, "The mirror did not resume standing")
             sit_index, _ = yield from approach_bed(game, pawn, controller, rest, spots, "sit")
             yield from press_e(game, controller)
             yield from wait_for(lambda: rest.get_editor_property("Alpha") >= 1 and rest.get_editor_property("Spot") == sit_index,
                                 "E did not enter the ordinary sitting spot")
             yield from wait(game, .6)
-            require(mirrored.get_editor_property("Pose") == 1 and first.get_editor_property("hidden"),
-                    "Sitting was replaced by the lying first-person body")
+            require(mirrored.get_editor_property("Pose") == 1 and first.get_editor_property("Pose") == 1
+                    and not first.get_editor_property("hidden"), "Sitting was replaced by the lying first-person body")
             mesh = mirrored.get_editor_property("Body")
             sit = projection(bone_points(mesh, ("pelvis", "calf_l", "foot_l")), "pelvis", mirrored.get_actor_forward_vector())
             require(sit["calf_l"][0] > 20 and sit["foot_l"][2] < -20 and abs(sit["foot_l"][0]) < 60,
