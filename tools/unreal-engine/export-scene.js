@@ -1556,6 +1556,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     zoneReport.push({ zone: fish.rows.zone, nodes: fish.nodes, triangles: fish.triangles, bytes: fish.model.byteLength });
     measurements.zones.push({ id: fish.rows.zone, what: 'Höje å fish species meshes and the rise ring', status: 'exported', box: null });
     measurements.site.riverFish = fish.rows;
+    // #2665: the river's stones, weed, lily pads and flowers, the mussels' bed and the drift ribbon
+    const { riverHabitatExport } = await import('./export-river-habitat.js');
+    const habitat = await riverHabitatExport(FORMAT_VERSION);
+    glbs[`${habitat.rows.zone}.glb`] = glbBase64(habitat.model);
+    zoneReport.push({ zone: habitat.rows.zone, nodes: habitat.nodes, triangles: habitat.triangles, bytes: habitat.model.byteLength });
+    measurements.zones.push({ id: habitat.rows.zone, what: 'Höje å flora, mussel and drift meshes', status: 'exported', box: null });
+    measurements.site.riverHabitat = habitat.rows;
   }
   if (wanted.includes('gard')) {
     const { clubhouseMeasurements } = await import('./export-clubhouse.js');

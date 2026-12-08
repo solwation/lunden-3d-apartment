@@ -1,0 +1,82 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "counts": {
+    "stone": {
+      "instances": 475,
+      "components": 1,
+      "material": "M_LundenRiverStone"
+    },
+    "weed": {
+      "instances": 432,
+      "components": 1,
+      "material": "M_LundenRiverWeed"
+    },
+    "lily": {
+      "instances": 92,
+      "components": 1,
+      "material": "M_LundenRiverLily"
+    },
+    "flower": {
+      "instances": 28,
+      "components": 1,
+      "material": "M_LundenRiverLilyFlower"
+    },
+    "mussel": {
+      "instances": 343,
+      "components": 1,
+      "material": "M_LundenRiverMussel"
+    }
+  },
+  "views": [
+    {
+      "view": "footpath",
+      "eyesClear": 16,
+      "camera": {
+        "eyeCm": [
+          -25546.8,
+          24149.87,
+          -417.03
+        ],
+        "yaw": 33.223499830010205,
+        "pitch": -12.734544170037328,
+        "horizontalFov": 40
+      },
+      "habitatPixels": 1348
+    },
+    {
+      "view": "bank",
+      "eyesClear": 16,
+      "camera": {
+        "eyeCm": [
+          -24917.12,
+          24464.04,
+          -464.46
+        ],
+        "yaw": 40.17890426530469,
+        "pitch": -21.16435516395837,
+        "horizontalFov": 40
+      },
+      "habitatPixels": 10380,
+      "lilyPixels": 5406,
+      "januaryPixels": 0
+    },
+    {
+      "view": "bridge",
+      "eyesClear": 1,
+      "camera": {
+        "eyeCm": [
+          1795.65,
+          12276.09,
+          -140.0
+        ],
+        "yaw": 170.506487638673,
+        "pitch": -38.69177837796368,
+        "horizontalFov": 40
+      },
+      "habitatPixels": 4159,
+      "movedPixels": 23000,
+      "samePixels": 66
+    }
+  ],
+  "clockSeconds": 46800.0
+}

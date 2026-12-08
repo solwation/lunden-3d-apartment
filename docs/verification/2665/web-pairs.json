@@ -1,0 +1,81 @@
+{
+ "views": {
+  "footpath": {
+   "flora": {
+    "at": 664.7164741270757,
+    "total": {
+     "stones": 475,
+     "weeds": 432,
+     "lilies": 92,
+     "flowers": 28
+    },
+    "drawn": {
+     "stones": 0,
+     "weeds": 0,
+     "lilies": 14,
+     "flowers": 6
+    },
+    "calls": 2
+   },
+   "drift": true
+  },
+  "bank": {
+   "flora": {
+    "at": 663.4826012935813,
+    "total": {
+     "stones": 475,
+     "weeds": 432,
+     "lilies": 92,
+     "flowers": 28
+    },
+    "drawn": {
+     "stones": 0,
+     "weeds": 0,
+     "lilies": 14,
+     "flowers": 6
+    },
+    "calls": 2
+   },
+   "drift": true
+  },
+  "bank-january": {
+   "flora": {
+    "at": 663.4826012935813,
+    "total": {
+     "stones": 475,
+     "weeds": 432,
+     "lilies": 92,
+     "flowers": 28
+    },
+    "drawn": {
+     "stones": 0,
+     "weeds": 0,
+     "lilies": 0,
+     "flowers": 0
+    },
+    "calls": 0
+   },
+   "drift": true
+  },
+  "bridge": {
+   "flora": {
+    "at": 360.2718298247596,
+    "total": {
+     "stones": 475,
+     "weeds": 432,
+     "lilies": 92,
+     "flowers": 28
+    },
+    "drawn": {
+     "stones": 0,
+     "weeds": 0,
+     "lilies": 3,
+     "flowers": 0
+    },
+    "calls": 1
+   },
+   "drift": true
+  }
+ },
+ "errors": []
+}

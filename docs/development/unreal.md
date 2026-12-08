@@ -5672,6 +5672,46 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
   out of the river and its respawn, the winter cover without lily pads (all #2965); the web's flattened look (replaced, see
   above).
 
+### Flora, mussels and drift in Höje å (#2345, #2665)
+
+What grows, lies and drifts in the river comes from `export-river-habitat.js` (zone `river-habitat`, exported with
+`omgivning`, imported by `river_habitat.py` through `import_world.py`'s adapter path) and lives on the derived `SiteWorld`
+level (`river_habitat.build`, called by `build_site.py`):
+
+- **Meshes:** the web's own geometry functions, one static mesh each: a field stone, a ribbon-weed clump (UV0.x = its height
+  for the sway), a water-lily pad with its stem, a lily flower (src/riverfloraview.js) and a blue mussel (src/mussels.js
+  `musselGeometry`), all with the web's vertex colours; plus the drift ribbon (below). No Nanite, no collision, no shadow.
+- **Places:** `measurements.site.riverHabitat` lists every instance the web draws: RiverFlora's 475 stones, 432 weed clumps,
+  92 lily pads and 28 flowers on the drawn bed and water line (main.js's `swimBedY` / `swimWater`), and the 343 mussels of
+  `musselSpots` with main.js's arguments (`counts`). Each row is the Unreal
+  transform (web turn `a` about +Y = Unreal yaw −a; scale (sx, sy, sz) = Unreal (sx, sz, sy)) and, for stones and weed, the
+  instance's linear tone. `build` adds them as foliage instances (one instanced draw per kind) and writes the tone (custom
+  data 0–2) and the weed's sway phase (3, the web's x × 1.7 + z × 2.3). Cull distances are the web's: `RIVER_FLORA.drawDist`
+  (80 m) for the flora, `MUSSELS.near` (9 m) for the mussels.
+- **Materials:** `M_LundenRiverStone` / `M_LundenRiverWeed` (vertex shade × tone; the weed leans downstream and sways by its
+  height squared as the web's `weedMat`, World Position Offset), `M_LundenRiverLily` / `M_LundenRiverLilyFlower` (masked to
+  `RIVER_FLORA.lilies.months` and `bloom` by `MPC_LundenVegetation.Month`, as `floraSeason`), `M_LundenRiverMussel`.
+- **Drift:** the web moves 300 flecks of foam (and one leaf in twenty) round the camera every frame. Unreal draws them in the
+  material of one ribbon lying `RIVER_DRIFT.surface.lift` over the water along the drift path's smoothed centre line
+  (`driftRiver`), whose lanes bend round the bridge piers in its geometry (the web's `DriftField.around`); UV0 = (chainage m,
+  lane −1 … 1), UV1.x = the lane's half width. The water's own coordinate (chainage − `speed` × seconds) is cut into cells
+  `cellM` (0.64 m) long and four lanes wide; a cell holds a fleck with chance 0.5, the web's 3.1 flecks per metre of river.
+  The web's hash gives each its place in its cell, size, stretch, kind, colour and opacity, and the web's soft dot its shape;
+  the river's ends fade over `endFade`, the distance over 56–75 m (`drawDist`). Translucent (lit per pixel, as the fish) with the web's
+  soft partial opacity, lit like the water. The seconds are the shared room time: `BP_LundenRiverDriftClock` writes
+  `BP_LundenSky.Hour` × 3600 into `MPC_LundenRiverHabitat.Seconds` every frame, so every Windows player sees the same flecks
+  at the same place. Nothing runs per fleck on the CPU, and the flecks are drawn the whole river long, not only in a window
+  round the eye (#2952).
+- **Seen from above:** as on the web the stones, weed and mussels lie under the opaque water surface; they show to a camera
+  under the water only (Unreal has surface swimming and no diving yet).
+- **Test:** `tests/test_river_habitat.py` (PIE in L_Lunden): every instance of the export at its place, turn and scale with
+  its material; the drift clock; for `site.riverHabitat.views` (a flowering lily patch from a park path and from the bank
+  top, the drift from the GC bridge) the picture with and without the habitat, the lilies gone in January, the flecks moved
+  three seconds of the clock later and the same at the same hour. The web pictures come from `tests/river-habitat-web.cjs`
+  ([#2665 verification](../verification/2665/README.md)).
+- **Not ported (#2665):** the specks under the surface for a diver (`RiverDriftUnder`) and taking, putting down and cracking
+  mussels: both need diving (#2969). The web's butterflies exist only as the outdoor cats' chase (#2926).
+
 ### Backdrop houses (#2323)
 
 **Zone `fond`** (listed last, so every earlier GLB and id stays byte-identical, verified against the export before it):

@@ -124,7 +124,7 @@ export function fishLoop(cover, t0 = 0) {
 const EYE = 1.6; // m: an eye over the path (the player's eye height, *guess* for the pictures only)
 /** Points every metre along the river park's paths (SITE.riverPark.paths) that onParkPath confirms, and along the GC bridge's
  *  deck over the river (SITE.bridges.gc): [x, z, ground y]. */
-function pathPoints() {
+export function pathPoints() {
   const out = [], line = (pts, keep) => {
     for (let i = 1; i < pts.length; i++) {
       const [a, b] = pts[i - 1], [c, d] = pts[i], n = Math.max(1, Math.ceil(Math.hypot(c - a, d - b)));
@@ -137,7 +137,7 @@ function pathPoints() {
 }
 const TRUNK = 0.8; // m: a sight line keeps this clear of every tree foot (treeFeet, filled once the site is built)
 /** True when the drawn ground stays under and every trunk clear of the straight line from the eye [x, y, z] to the point looked at. */
-function clearSight(eye, look) {
+export function clearSight(eye, look) {
   const [ex, ey, ez] = eye, [lx, ly, lz] = look, n = Math.ceil(Math.hypot(lx - ex, lz - ez) / 0.25);
   for (let i = 1; i < n; i++) {
     const k = i / n, x = ex + (lx - ex) * k, z = ez + (lz - ez) * k, y = ey + (ly - ey) * k;
