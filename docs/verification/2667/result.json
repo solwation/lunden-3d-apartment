@@ -1,0 +1,203 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "cards": 38,
+  "source": "fe8fe596c802ab645397791458c8e02fbfdadbc1",
+  "checks": {
+    "empty-at-start": {
+      "ok": true,
+      "seen": [],
+      "found": [],
+      "actions": {}
+    },
+    "pony-pat": {
+      "ok": true,
+      "pets": 1,
+      "id": "pony:Zoey"
+    },
+    "pony-found": {
+      "ok": true,
+      "afterSeconds": 0.14,
+      "row": {
+        "seen": [
+          "pony:Zoey"
+        ],
+        "found": [
+          "pony:Zoey"
+        ],
+        "actions": {
+          "pony:Zoey|pet": 1
+        }
+      }
+    },
+    "pat-renewed-not-counted": {
+      "ok": true,
+      "row": {
+        "seen": [
+          "pony:Zoey",
+          "pony:Princess"
+        ],
+        "found": [
+          "pony:Zoey"
+        ],
+        "actions": {
+          "pony:Zoey|pet": 1
+        }
+      }
+    },
+    "second-pat-counted": {
+      "ok": true,
+      "row": {
+        "seen": [
+          "pony:Zoey",
+          "pony:Princess"
+        ],
+        "found": [
+          "pony:Zoey"
+        ],
+        "actions": {
+          "pony:Zoey|pet": 2
+        }
+      }
+    },
+    "cat-shown": {
+      "ok": true
+    },
+    "cat-pat": {
+      "ok": true,
+      "pets": 1,
+      "card": "cat:siames:siames:adult"
+    },
+    "cat-found": {
+      "ok": true,
+      "row": {
+        "seen": [
+          "pony:Zoey",
+          "pony:Princess",
+          "squirrel:Gårdsekorren",
+          "cat:siames:siames:adult"
+        ],
+        "found": [
+          "pony:Zoey",
+          "cat:siames:siames:adult"
+        ],
+        "actions": {
+          "pony:Zoey|pet": 2,
+          "cat:siames:siames:adult|pet": 1
+        }
+      }
+    },
+    "saved-at-once": {
+      "ok": true,
+      "saved": {
+        "seen": [
+          "pony:Zoey",
+          "pony:Princess",
+          "squirrel:Gårdsekorren",
+          "cat:siames:siames:adult"
+        ],
+        "found": [
+          "pony:Zoey",
+          "cat:siames:siames:adult"
+        ],
+        "actions": {
+          "pony:Zoey|pet": 2,
+          "cat:siames:siames:adult|pet": 1
+        }
+      }
+    },
+    "book-shows-found": {
+      "ok": true,
+      "count": "Sedda djur: 4 av 38 · Hittade: 2 av 38",
+      "pony": {
+        "seen": true,
+        "state": "Hittad · Klappningar: 2"
+      },
+      "cat": {
+        "seen": true,
+        "state": "Hittad · Klappningar: 1"
+      }
+    },
+    "restart-same-profile": {
+      "ok": true
+    },
+    "restart-keeps-collection": {
+      "ok": true,
+      "live": {
+        "seen": [
+          "pony:Zoey",
+          "pony:Princess",
+          "squirrel:Gårdsekorren",
+          "cat:siames:siames:adult"
+        ],
+        "found": [
+          "pony:Zoey",
+          "cat:siames:siames:adult"
+        ],
+        "actions": {
+          "pony:Zoey|pet": 2,
+          "cat:siames:siames:adult|pet": 1
+        }
+      }
+    },
+    "restart-book": {
+      "ok": true,
+      "count": "Sedda djur: 4 av 38 · Hittade: 2 av 38"
+    },
+    "profile-b-active": {
+      "ok": true
+    },
+    "profile-b-own": {
+      "ok": true,
+      "count": "Sedda djur: 0 av 38 · Hittade: 0 av 38",
+      "b": {
+        "seen": [],
+        "found": [],
+        "actions": {}
+      }
+    }
+  },
+  "viewPonyPat": [
+    1280,
+    720
+  ],
+  "viewCatPat": [
+    1280,
+    720
+  ],
+  "viewBookA": [
+    1280,
+    720
+  ],
+  "viewBookACat": [
+    1280,
+    720
+  ],
+  "viewRestart": [
+    1280,
+    720
+  ],
+  "viewBookB": [
+    1280,
+    720
+  ],
+  "profiles": {
+    "a": "f22df3e4-46ef-7b95-c328-5994214d5979",
+    "b": "34604ccf-40b2-aac4-2104-a694b2775bf8",
+    "savedA": {
+      "seen": [
+        "pony:Zoey",
+        "pony:Princess",
+        "squirrel:Gårdsekorren",
+        "cat:siames:siames:adult"
+      ],
+      "found": [
+        "pony:Zoey",
+        "cat:siames:siames:adult"
+      ],
+      "actions": {
+        "pony:Zoey|pet": 2,
+        "cat:siames:siames:adult|pet": 1
+      }
+    }
+  }
+}

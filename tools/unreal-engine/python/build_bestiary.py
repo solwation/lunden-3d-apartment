@@ -4,6 +4,11 @@ SG_LundenBestiary holds a profile's collection (SeenIds, web card ids) and Kanel
 the placed animals of its watch list (actor tags from the animal ports, card ids and aim heights from the export) as
 src/bestiaryworld.js BestiaryObserver does: every observeSeconds, near, in frame and not occluded, at most
 occlusionChecks sight traces a tick. WBP_LundenBestiary shows a card per watched variant, Sedd or Oupptäckt.
+
+#2667: Hittad. src/bestiarystore.js record(id, action): an ordinary play action (discoverCreature from the animal's own
+interaction) makes the card seen and found and counts the action. ObserveActs reads the real interactions' own counters
+(the paddock ponies' and the indoor cat's Pets, which only the local player's E raises) and records each new pat once
+in the profile's FoundIds and ActionKeys/ActionCounts.
 """
 import hashlib
 import json
@@ -27,7 +32,7 @@ ME = pp.class_path(COMPONENT) + ":"
 PROJECT = Path(__file__).resolve().parents[3] / "unreal/Lunden"
 SPEC_TAG = "Lunden.BestiarySpec"
 SYS = "KismetSystemLibrary:"
-METHODS = ("Restore", "Resolve", "MarkSeen", "Visible", "VisibleCat", "ClearPhotoWork", "FinishPhoto", "EncodePhoto", "TakePhoto",
+METHODS = ("Restore", "Resolve", "MarkSeen", "AddAction", "Record", "Track", "CountPets", "ObserveActs", "Visible", "VisibleCat", "ClearPhotoWork", "FinishPhoto", "EncodePhoto", "TakePhoto",
            "ObservePhoto", "ObserveAll", "Observe")
 ARRAY = "KismetArrayLibrary:"
 SIGHT_PASSES = 4  # see-through hits passed per sight line (Unreal only: the web filters its list of meshes first)
@@ -36,6 +41,9 @@ RESOLVE_SECONDS = 2.0  # how often streamed-in animal actors are picked up (Unre
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 AVATAR = "/Game/Lunden/Avatar/Rig/BP_LundenAvatar.BP_LundenAvatar_C"
 LOOK = "/Game/Lunden/Avatar/Looks/BPC_LundenLook.BPC_LundenLook_C"
+PONY = pp.class_path("/Game/Lunden/Paddock/BP_LundenPaddockPony")  # paddock_ponies.py: Pets, DiscoveryId (#2659)
+INDOOR_CAT = pp.class_path("/Game/Lunden/Cats/BP_LundenIndoorCat")  # build_indoor_cats.py: Pets, Figure, FigureActors (#2656)
+KEY_SEPARATOR = "|"  # ActionKeys rows are "<card id>|<action>" (the web keeps row.actions[action] per card)
 
 
 def new_blueprint(path, parent):
@@ -46,7 +54,9 @@ def new_blueprint(path, parent):
 
 def create_save():
     bp = new_blueprint(SAVE, u.SaveGame)
-    pp.variables(bp, {"SeenEntry": pp.STRING, "PhotoBytes": store.BYTES, "SeenIds": pp.array(pp.STRING)})
+    pp.variables(bp, {"SeenEntry": pp.STRING, "PhotoBytes": store.BYTES, "SeenIds": pp.array(pp.STRING),
+                      # #2667: found cards and the counted actions (src/bestiarystore.js row.found, row.actions)
+                      "FoundIds": pp.array(pp.STRING), "ActionKeys": pp.array(pp.STRING), "ActionCounts": pp.array(pp.INT)})
     pp.BP.set_blueprint_variable_instance_editable(bp, "PhotoBytes", True)
     pp.compiled(bp)
     save(bp)
@@ -133,6 +143,83 @@ def mark_seen(bp, save_class, kanel):
     g.run(store.GAME + "SaveGameToSlot", SaveGameObject=book, SlotName=store.slot(g, g.get("Profile")), UserIndex=0)
     g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=p["Id"], B=kanel))
     g.set("Seen", True)
+
+
+def record(bp, save_class):
+    """Record(Id, Action, Times): src/bestiarystore.js record(id, action) for an action: the card is seen and found, and
+    the action counts Times more. Saved at once, like a new sighting."""
+    owner = save_class.get_path_name()
+    g, p = pp.function(bp, "AddAction", [("Key", pp.STRING)])
+    keys = g.get("ActionKeys", owner, g.get("Book"))
+    g.branch(g.op("Less_IntInt", A=g.pure(ARRAY + "Array_Find", TargetArray=keys, ItemToFind=p["Key"]), B=0))
+    g.run(ARRAY + "Array_Add", TargetArray=g.get("ActionKeys", owner, g.get("Book")), NewItem=p["Key"])
+    g.run(ARRAY + "Array_Add", TargetArray=g.get("ActionCounts", owner, g.get("Book")), NewItem=0)
+
+    g, p = pp.function(bp, "Record", [("Id", pp.STRING), ("Action", pp.STRING), ("Times", pp.INT)])
+    g.branch(g.pure(SYS + "IsValid", Object=g.get("Book")))
+    g.branch(g.op("Greater_IntInt", A=g.pure("KismetStringLibrary:Len", S=p["Id"]), B=0))
+    g.run(ARRAY + "Array_AddUnique", TargetArray=g.get("SeenIds", owner, g.get("Book")), NewItem=p["Id"])
+    g.run(ARRAY + "Array_AddUnique", TargetArray=g.get("FoundIds", owner, g.get("Book")), NewItem=p["Id"])
+    key = g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Concat_StrStr", A=p["Id"], B=KEY_SEPARATOR),
+                 B=p["Action"])
+    g.set("ActionKey", key)
+    g.run(ME + "AddAction", Key=g.get("ActionKey"))
+    at = g.pure(ARRAY + "Array_Find", TargetArray=g.get("ActionKeys", owner, g.get("Book")), ItemToFind=g.get("ActionKey"))
+    g.set("ActionAt", at)
+    g.run(ARRAY + "Array_Set", TargetArray=g.get("ActionCounts", owner, g.get("Book")), Index=g.get("ActionAt"),
+          Item=g.op("Add_IntInt", A=g.item(g.get("ActionCounts", owner, g.get("Book")), g.get("ActionAt")), B=p["Times"]),
+          bSizeToFit=False)
+    g.run(store.GAME + "SaveGameToSlot", SaveGameObject=g.get("Book"), SlotName=store.slot(g, g.get("Profile")), UserIndex=0)
+    g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=p["Id"], B=g.get("KanelId")))
+    g.set("Seen", True)
+
+
+def count_pets(bp):
+    """CountPets(Doer, Pets, Id): the interaction's own pat counter against the last one read; every new pat is one
+    record(id, 'pet'), as discoverCreature on a fresh pat. An empty Id (the indoor cat gone again) only moves the counter."""
+    g, p = pp.function(bp, "Track", [("Doer", ACTOR)])
+    g.branch(g.op("Less_IntInt", A=g.pure(ARRAY + "Array_Find", TargetArray=g.get("Doers"), ItemToFind=p["Doer"]), B=0))
+    g.run(ARRAY + "Array_Add", TargetArray=g.get("Doers"), NewItem=p["Doer"])
+    g.run(ARRAY + "Array_Add", TargetArray=g.get("DoerPets"), NewItem=0)  # a world starts with no pats
+
+    g, p = pp.function(bp, "CountPets", [("Doer", ACTOR), ("Pets", pp.INT), ("Id", pp.STRING)])
+    g.run(ME + "Track", Doer=p["Doer"])
+    g.set("DoerAt", g.pure(ARRAY + "Array_Find", TargetArray=g.get("Doers"), ItemToFind=p["Doer"]))
+    g.set("NewPets", g.op("Subtract_IntInt", A=p["Pets"], B=g.item(g.get("DoerPets"), g.get("DoerAt"))))
+    g.branch(g.op("Greater_IntInt", A=g.get("NewPets"), B=0))
+    g.run(ARRAY + "Array_Set", TargetArray=g.get("DoerPets"), Index=g.get("DoerAt"), Item=p["Pets"], bSizeToFit=False)
+    g.run(ME + "Record", Id=p["Id"], Action="pet", Times=g.get("NewPets"))
+
+
+def observe_acts(bp):
+    """ObserveActs: the ponies' and the indoor cat's pats since the last tick (#2667)."""
+    g, _ = pp.function(bp, "ObserveActs")
+    g.branch(g.pure(SYS + "IsValid", Object=g.get("Book")))
+    ponies = pp.out(g.node_of(store.GAME + "GetAllActorsOfClass", ActorClass=PONY), "OutActors")
+    actor, _, done = g.loop(ponies)
+    cats = g.fork(done, 700)
+    pony = g.cast(actor, ["CastToActor"], u.Actor.static_class(), u.load_class(None, PONY))
+    g.run(ME + "CountPets", Doer=pony, Pets=g.get("Pets", PONY, pony), Id=g.get("DiscoveryId", PONY, pony))
+
+    g = cats
+    found = pp.out(g.node_of(store.GAME + "GetAllActorsOfClass", ActorClass=INDOOR_CAT), "OutActors")
+    actor, _, _ = g.loop(found)
+    cat = g.cast(actor, ["CastToActor"], u.Actor.static_class(), u.load_class(None, INDOOR_CAT))
+    gone = g.fork(g.branch(g.op("GreaterEqual_IntInt", A=g.get("Figure", INDOOR_CAT, cat), B=0)), 1000)
+    gone.run(ME + "CountPets", Doer=cat, Pets=gone.get("Pets", INDOOR_CAT, cat), Id="")
+    # The shown figure's tags (build_indoor_cats.py): cat-breed:<breed>, cat-coat:<coat> -> src/bestiary.js catEntryId (adult).
+    model = g.item(g.get("FigureActors", INDOOR_CAT, cat), g.get("Figure", INDOOR_CAT, cat))
+    tags = g.get("Tags", "/Script/Engine.Actor", model)
+
+    def part(index, prefix):
+        name = g.pure("KismetStringLibrary:Conv_NameToString", InName=g.item(tags, index))
+        return g.pure("KismetStringLibrary:Replace", SourceString=name, From=prefix, To="")
+
+    ident = g.pure("KismetStringLibrary:Concat_StrStr", A="cat:", B=part(1, "cat-breed:"))
+    ident = g.pure("KismetStringLibrary:Concat_StrStr", A=ident, B=":")
+    ident = g.pure("KismetStringLibrary:Concat_StrStr", A=ident, B=part(2, "cat-coat:"))
+    ident = g.pure("KismetStringLibrary:Concat_StrStr", A=ident, B=":adult")
+    g.run(ME + "CountPets", Doer=cat, Pets=g.get("Pets", INDOOR_CAT, cat), Id=ident)
 
 
 def in_frame(g, pc, point, limit, require):
@@ -337,6 +424,7 @@ def observe(bp, save_class, spec):
     g.run(ME + "MarkSeen", Id=g.item(g.get("ActorIds"), at))
 
     g, _ = pp.function(bp, "Observe")
+    g.run(ME + "ObserveActs")
     g.branch(g.op("Not_PreBool", A=g.get("PhotoPending")))
     g.run(ME + "ObservePhoto")
     g.run(ME + "ObserveAll")
@@ -351,10 +439,16 @@ def build_component(save_class, spec, watch):
                       "Book": pp.BP.get_object_reference_type(save_class), "HasPhoto": pp.BOOL,
                       "WatchTags": pp.array(pp.NAME), "WatchIds": pp.array(pp.STRING), "WatchAims": pp.array(pp.REAL),
                       "Actors": pp.array(ACTOR), "ActorIds": pp.array(pp.STRING), "ActorAims": pp.array(pp.REAL),
-                      "Cursor": pp.INT, "Checks": pp.INT, "SightClear": pp.BOOL, "SightDone": pp.BOOL})
+                      "Cursor": pp.INT, "Checks": pp.INT, "SightClear": pp.BOOL, "SightDone": pp.BOOL,
+                      # #2667
+                      "Doers": pp.array(ACTOR), "DoerPets": pp.array(pp.INT), "NewPets": pp.INT, "DoerAt": pp.INT,
+                      "ActionKey": pp.STRING, "ActionAt": pp.INT, "KanelId": pp.STRING})
     restore(bp, save_class, spec)
     resolve(bp, save_class)
     mark_seen(bp, save_class, spec["entry"]["id"])
+    record(bp, save_class)
+    count_pets(bp)
+    observe_acts(bp)
     visible(bp, spec)
     visible_cat(bp, spec)
     finish_photo(bp, save_class, spec["entry"]["id"], spec["photo"])
@@ -368,6 +462,7 @@ def build_component(save_class, spec, watch):
     defaults.set_editor_property("WatchTags", [u.Name(row[0]) for row in watch])
     defaults.set_editor_property("WatchIds", [row[1] for row in watch])
     defaults.set_editor_property("WatchAims", [float(row[2]) for row in watch])
+    defaults.set_editor_property("KanelId", spec["entry"]["id"])
     return bp
 
 

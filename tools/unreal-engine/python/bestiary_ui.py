@@ -15,6 +15,11 @@ CARDS_WIDTH, CARDS_HEIGHT = 960, 470
 LABELS = (("size", "Storlek"), ("weight", "Vikt"), ("where", "Plats"), ("when", "När"), ("likes", "Tycker om"))
 WIDGET_REF = pp.BP.get_object_reference_type(u.Widget.static_class())
 TEXT_REF = pp.BP.get_object_reference_type(u.TextBlock.static_class())
+CONTENT_REF = pp.BP.get_object_reference_type(u.ContentWidget.static_class())
+# src/catbinder.js actionNames: the counted play actions on a found card, in the web's order (#2667)
+ACTION_NAMES = (("pet", "Klappningar"), ("hug", "Kramar"), ("feed", "Matningar"), ("catch", "Fångster"),
+                ("scare", "Skrämningar"), ("greet", "Hälsningar"))
+KEY_SEPARATOR = "|"  # build_bestiary.py ActionKeys: "<card id>|<action>"
 
 
 def card_details(row):
@@ -159,14 +164,16 @@ def build_widget(save_class, entry, photo, cards):
     tree(bp, entry, photo, cards)
     editor = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
     editor.remove_nodes(list(editor.list_all_nodes()))
-    for method in ("OnPreviewKeyDown", "OpenBook", "LoadBook", "ShowCard"):
+    for method in ("OnPreviewKeyDown", "OpenBook", "LoadBook", "ShowCard", "ActionText", "CardState"):
         if pp.BP.find_graph(bp, method):
             pp.BP.remove_function_graph(bp, method)
-    pp.variables(bp, {"SeenCount": pp.INT})
+    pp.variables(bp, {"SeenCount": pp.INT, "FoundCount": pp.INT, "Words": pp.STRING})
     owner = save_class.get_path_name()
 
     # The active profile's collection: card ids (with #2347's Kanel-only SeenEntry) and Kanel's photo.
-    g, _ = pp.function(bp, "LoadBook", outputs=[("Ids", pp.array(pp.STRING)), ("Photo", store.BYTES), ("Found", pp.BOOL)])
+    g, _ = pp.function(bp, "LoadBook", outputs=[("Ids", pp.array(pp.STRING)), ("Photo", store.BYTES), ("Found", pp.BOOL),
+                                                ("FoundIds", pp.array(pp.STRING)), ("ActionKeys", pp.array(pp.STRING)),
+                                                ("ActionCounts", pp.array(pp.INT))])
     empty = g.g.add_return_node()
     pp.BP.set_node_pos(empty, u.IntPoint(2400, 600))
     pp.feed(empty, "Found", False)
@@ -186,8 +193,10 @@ def build_widget(save_class, entry, photo, cards):
     legacy = g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("SeenEntry", owner, saved), B=entry["id"])
     done = g.fork(g.branch(legacy), 700)
     g.run(ARRAY + "Array_AddUnique", TargetArray=ids, NewItem=entry["id"])
-    g.ret(Ids=ids, Photo=g.get("PhotoBytes", owner, saved), Found=True)
-    done.ret(Ids=done.get("SeenIds", owner, saved), Photo=done.get("PhotoBytes", owner, saved), Found=True)
+    found = {key: g.get(key, owner, saved) for key in ("FoundIds", "ActionKeys", "ActionCounts")}
+    g.ret(Ids=ids, Photo=g.get("PhotoBytes", owner, saved), Found=True, **found)
+    found = {key: done.get(key, owner, saved) for key in ("FoundIds", "ActionKeys", "ActionCounts")}
+    done.ret(Ids=done.get("SeenIds", owner, saved), Photo=done.get("PhotoBytes", owner, saved), Found=True, **found)
 
     # One card: the name, Sedd and its information when seen, ??? and Oupptäckt when not (src/catbinder.js dex tiles).
     shown = [(f"Known{i}", WIDGET_REF) for i in range(3)] + [(f"Unknown{i}", WIDGET_REF) for i in range(2)]
@@ -200,18 +209,50 @@ def build_widget(save_class, entry, photo, cards):
             side.run(UMG + "Widget:SetVisibility", p[f"Unknown{i}"], InVisibility=off)
     g.set("SeenCount", g.op("Add_IntInt", A=g.get("SeenCount"), B=1))
 
+    # #2667: a found card says Hittad and counts its actions (src/catbinder.js: "✓ Hittad", the "Dina möten" list).
+    g, p = pp.function(bp, "ActionText", [("Id", pp.STRING), ("Action", pp.STRING), ("Label", pp.STRING),
+                                          ("Keys", pp.array(pp.STRING)), ("Counts", pp.array(pp.INT))], [("Words", pp.STRING)])
+    key = g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Concat_StrStr", A=p["Id"], B=KEY_SEPARATOR),
+                 B=p["Action"])
+    at = g.pure(ARRAY + "Array_Find", TargetArray=p["Keys"], ItemToFind=key)
+    g.fork(g.branch(g.op("GreaterEqual_IntInt", A=at, B=0)), 500).ret(Words="")
+    label = g.pure("KismetStringLibrary:Concat_StrStr", A=" · ", B=g.pure("KismetStringLibrary:Concat_StrStr", A=p["Label"], B=": "))
+    at = g.pure(ARRAY + "Array_Find", TargetArray=p["Keys"], ItemToFind=key)
+    g.ret(Words=g.pure("KismetStringLibrary:Concat_StrStr", A=label,
+                       B=g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.item(p["Counts"], at))))
+
+    g, p = pp.function(bp, "CardState", [("Box", CONTENT_REF), ("Id", pp.STRING), ("FoundIds", pp.array(pp.STRING)),
+                                         ("Keys", pp.array(pp.STRING)), ("Counts", pp.array(pp.INT))])
+    block = g.cast(g.pure(UMG + "ContentWidget:GetContent", p["Box"]), ["CastToTextBlock"], u.TextBlock.static_class())
+    g.set("Words", "Sedd")
+    seen = g.fork(g.branch(g.pure(ARRAY + "Array_Contains", TargetArray=p["FoundIds"], ItemToFind=p["Id"])), 500)
+    g.set("FoundCount", g.op("Add_IntInt", A=g.get("FoundCount"), B=1))
+    g.set("Words", "Hittad")
+    for action, name in ACTION_NAMES:
+        part = g.node_of(ME + "ActionText", Id=p["Id"], Action=action, Label=name, Keys=p["Keys"], Counts=p["Counts"])
+        g.set("Words", g.pure("KismetStringLibrary:Concat_StrStr", A=g.get("Words"), B=pp.out(part, "Words")))
+    g.run(UMG + "TextBlock:SetText", block, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=g.get("Words")))
+    seen.run(UMG + "TextBlock:SetText", block, InText=seen.pure("KismetTextLibrary:Conv_StringToText", InString=seen.get("Words")))
+
     g, _ = pp.function(bp, "OpenBook")
     for key, visibility in (("Undiscovered", "Visible"), ("Pages", "Collapsed"), ("PhotoSize", "Collapsed")):
         g.run(UMG + "Widget:SetVisibility", g.get(key), InVisibility=visibility)
     g.set("SeenCount", 0)
+    g.set("FoundCount", 0)
     book = g.node_of(ME + "LoadBook")
     ids = pp.out(book, "Ids")
     for n, row in enumerate(cards):
         seen = g.pure(ARRAY + "Array_Contains", TargetArray=ids, ItemToFind=row["id"])
         g.run(ME + "ShowCard", Seen=seen, Known0=g.get(f"CardNameBox{n}"), Known1=g.get(f"CardSeenBox{n}"),
               Known2=g.get(f"CardInfoBox{n}"), Unknown0=g.get(f"CardUnknownBox{n}"), Unknown1=g.get(f"CardUnseenBox{n}"))
+        g.run(ME + "CardState", Box=g.get(f"CardSeenBox{n}"), Id=row["id"], FoundIds=pp.out(book, "FoundIds"),
+              Keys=pp.out(book, "ActionKeys"), Counts=pp.out(book, "ActionCounts"))
     words = g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Concat_StrStr", A="Sedda djur: ",
                    B=g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.get("SeenCount"))), B=f" av {len(cards)}")
+    # src/catbinder.js counts both: Hittade and Sedda of all cards.
+    words = g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Concat_StrStr", A=words,
+                   B=g.pure("KismetStringLibrary:Concat_StrStr", A=" · Hittade: ",
+                            B=g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.get("FoundCount")))), B=f" av {len(cards)}")
     count = g.cast(g.pure(UMG + "ContentWidget:GetContent", g.get("CountBox")), ["CastToTextBlock"], u.TextBlock.static_class())
     g.run(UMG + "TextBlock:SetText", count, InText=g.pure("KismetTextLibrary:Conv_StringToText", InString=words))
     g.branch(g.op("Greater_IntInt", A=g.get("SeenCount"), B=0))

@@ -5267,7 +5267,7 @@ against the web sample, clip, heading, hooves on the Unreal ground) and saves a 
 `Pet(From = eye)`, whatever the hand holds (as src/main.js). The patrol waits, the body turns to the visitor at
 `PADDOCK.pony.turn` with the rig's pet clip for `PADDOCK.pony.pet` s, then turns back to the sample's heading and walks on.
 A fresh pat (not one during a pat) counts in `Pets`, sets `Discovered` (`DiscoveryId` `pony:<name>`: the hook for
-the bestiary's **Hittad** (#2667; the ponies' cards are **Sedd** by sight since #2666); the score `ponyPets` waits for #2343), whinnies
+the bestiary's **Hittad** (#2667: BPC_LundenBestiary reads `Pets` and `DiscoveryId`; the ponies' cards are **Sedd** by sight since #2666); the score `ponyPets` waits for #2343), whinnies
 (`pony_audio.py`: src/audio.js `sfx.whinny` baked per pony pitch, refuses to bake when the web body changed) and sends
 ten hearts up (src/pingping.js `Hearts` at the pony scale: StaticMeshActors on the engine plane with the generated
 pink `M_LundenPonyHeart` (lit, with a glow), turned to the camera; the web's alpha fade is their size). The hay: `export-paddock.js`
@@ -5758,9 +5758,26 @@ times. `Traced` tells a blocked view from one that never got to the trace. A new
 its own collection. `WBP_LundenBestiary` shows "Sedda djur: N av M", Kanel's photo page and a card per variant in a
 scroll box: number, family and rarity, then name, **Sedd** and src/catbinder.js's information list with the first two
 facts, or **???** and **Oupptäckt**. A source widget cannot be moved or removed, so a book built for a different set
-of cards is deleted and made anew at the same path (the menu's class reference survives). **Hittad** and unlocks by
-interaction are #2667; the photo album #2668. Test: `tests/test_bestiary_species.py` (D3D12 PIE: a hidden and a walled
+of cards is deleted and made anew at the same path (the menu's class reference survives). The photo album is #2668. Test: `tests/test_bestiary_species.py` (D3D12 PIE: a hidden and a walled
 mallard are not recorded, then it is; a pony, a squirrel and a fish; the book's cards; a second profile's empty book).
+
+**Hittad (#2667).** src/bestiarystore.js `record(id, action)`: an ordinary play action makes the card seen *and* found
+and counts the action (`row.found`, `row.actions[action]`). `SG_LundenBestiary` keeps `FoundIds` and the counted actions
+as `ActionKeys` (`<card id>|<action>`) with `ActionCounts`; `Record(Id, Action, Times)` adds them and saves at once.
+`ObserveActs` (first in every `Observe` tick, also while Kanel's photo encodes) reads the real interactions' own
+counters instead of the animals calling the book, so the versioned pony and cat Blueprints are unchanged:
+`BP_LundenPaddockPony.Pets` (only a fresh pat by the local player's E counts, as src/paddock.js discovers on `fresh`
+and `!from`) with its `DiscoveryId`, and `BP_LundenIndoorCat.Pets` with the shown figure's `cat-breed:`/`cat-coat:` tags
+(src/bestiary.js `catEntryId`, adult). Each new pat since the last tick is one `record(id, 'pet')`; a world starts its
+counters at nought, so a restart or a profile change (which reloads the world) counts nothing twice, and a pat while the
+indoor cat is already gone only moves its counter. The card's state line is **Sedd**, or **Hittad** followed by the
+counted actions with src/catbinder.js `actionNames` (`Hittad · Klappningar: 2`), and the count line adds
+`Hittade: N av M`. Only petting is ported as a play action today: feeding the mallards (#2939), the squirrels' scare
+and nuts (#2947), feeding and catching a given fish (#2965) and hugging a cat have no Unreal interaction yet, so their
+cards are found once those land (each then raises a counter or calls `Record`). Small difference: Unreal's indoor cat
+counts a second E while it purrs and the hand is full as a new pat (`Pets`), the web counts only a fresh pat.
+Test: `tests/test_bestiary_found.py` (D3D12 PIE: Zoey and the indoor cat petted with the real E; a renewed pat is not
+counted, a fresh one is; the book's lines; PIE restarted with the same collection; a second profile without it).
 
 ### Backdrop houses (#2323)
 
