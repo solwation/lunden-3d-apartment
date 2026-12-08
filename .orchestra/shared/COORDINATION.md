@@ -171,6 +171,12 @@ For sub-issues, follow [Issueflow](ISSUE-WORKFLOW.md) parent rules: the first ac
 child's worker adds the missing parent work label; only the conductor removes it or
 closes the parent, after the guide's child-state and acceptance checks. The parent's
 summary shows progress, not ownership or capacity, and does not block other children.
+Reconcile it at fixed moments, since nothing else removes it: whenever the conductor
+closes, pauses, releases or hands back a child, and for every parent carrying a work
+label at each complete queue fetch, before idle entry and in the
+[session review](#review-the-session). Remove the parent's work label when none of its
+children is active or `integration-ready` and no work continues on the parent itself;
+keep it while one is. A parent label without such a child is a leftover label.
 
 Use the [handoff procedure](ORCHESTRA.md#handoff-for-integration) for ownership and
 Issueflow transitions. Blocked work stays open; device/user testing follows
@@ -186,7 +192,8 @@ reviewed; this pass looks for what only shows up across them:
 - conflicting or duplicated changes between deliveries, and integration regressions;
 - acceptance that a closed issue claimed but the delivered revision does not show;
 - documentation, configuration or instructions left inconsistent with the changes;
-- leftover claims, work labels, worktrees, servers or unpublished commits, separating
+- leftover claims, work labels (including parent labels without an active or
+  `integration-ready` child), worktrees, servers or unpublished commits, separating
   valid waiting handoffs from abandoned work. Remove the checkouts whose work is proven
   integrated and preserve the rest, across the host's whole worktree root
   ([clean up checkouts](ORCHESTRA.md#clean-up-checkouts)).
