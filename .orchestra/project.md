@@ -478,7 +478,21 @@ and after each Unreal delivery, run the
 
 ## Shared version and maintenance
 
-Shared release: **v0.17.0**, commit **c89a738ae9ef843ad30df524b8ff9629fca902d0**. Imported with
+Shared release: **v0.17.1**, commit **15efb27be2d46d47dc684ac7dd83a42cc43d7ef8**. Imported with
+`git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git 15efb27be2d46d47dc684ac7dd83a42cc43d7ef8 --squash`
+in [original #2976](https://github.com/solwation/lunden-3d-apartment/issues/2976),
+paired with [public #365](https://github.com/solwation/kvarteret-lunden/issues/365).
+The [reviewed v0.17.0..v0.17.1 diff](https://github.com/solwation/dirigenten-och-orkestern/compare/c89a738ae9ef843ad30df524b8ff9629fca902d0...15efb27be2d46d47dc684ac7dd83a42cc43d7ef8)
+gives the conductor fixed moments to reconcile a parent's work label (closing, pausing,
+releasing or handing back a child, every complete queue fetch, before idle and in the
+session review) and to remove it when no child is active or `integration-ready`
+(upstream #97, prompted by four Lunden parents left `in-progress` for up to two days).
+It matches this host's existing parent rule under
+[claim only work starting now](#claim-only-work-starting-now); no host rule changes.
+The Issueflow snapshot is byte-identical. The stable release and tag were checked on
+2026-12-08. This is a development tooling change.
+
+Previous Shared release: **v0.17.0**, commit **c89a738ae9ef843ad30df524b8ff9629fca902d0**. Imported with
 `git subtree pull --prefix=.orchestra/shared https://github.com/solwation/dirigenten-och-orkestern.git c89a738ae9ef843ad30df524b8ff9629fca902d0 --squash`
 in [original #2705](https://github.com/solwation/lunden-3d-apartment/issues/2705),
 paired with [public #364](https://github.com/solwation/kvarteret-lunden/issues/364).
