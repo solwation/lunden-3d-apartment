@@ -1509,7 +1509,7 @@ In the editor it is `unreal/Lunden/Saved/SaveGames/LundenSave.sav`. #2288 owns `
   `test_reset` checks two players in the editor and the menu in PIE.
 - **What the save covers (#2336).** Per player today: place, look, name, moved loose and stored things, the hand and
   inventory (#2626, #2614, #2615), coffee, plants, curtains and lifts (`KitchenValues`), the bestiary
-  (`LundenBestiary-<id>`) and Lime's best score (`LundenKlossar-<id>`). Settings are shared, as on the web. Doors,
+  (`LundenBestiary-<id>` with its album photos `LundenBestiaryPhoto-<id>-<n>`, #2668) and Lime's best score (`LundenKlossar-<id>`). Settings are shared, as on the web. Doors,
   windows, fronts and lamps are not saved yet (#2840); the web keeps them in `lunden.playerWorld`. A ported feature
   with player state (the fridge #2814, life #2341–#2342, quests, score and statistics #2343, photos #2347) saves it in
   the active player's slot, or in a `<Name>-<id>` slot added to `RESET_SLOTS` when a reset drops it. An installed
@@ -5744,8 +5744,8 @@ level (`river_habitat.build`, called by `build_site.py`):
 
 ### Bestiary: species, variant cards and sight (#2347, #2666)
 
-`export-bestiary.js` writes `interaction.bestiary` (version 2): src/config.js `BESTIARY` (`observeEvery`, `seenDistance`,
-`occlusionChecks`), the frame limit and the aim heights of src/bestiaryworld.js `BestiaryObserver.candidates()`
+`export-bestiary.js` writes `interaction.bestiary` (version 3 since #2668): src/config.js `BESTIARY` (`observeEvery`, `seenDistance`,
+`occlusionChecks`, and for the album `maxPhotos`, `photoGlobalEvery`, `photoQueue`, `photoEveryMs` as `album`), the frame limit and the aim heights of src/bestiaryworld.js `BestiaryObserver.candidates()`
 (`aimCm`), Kanel's photo `entry` (#2347) and `cards`: every web registry card of a family with ported animals (cats,
 ducks, squirrels, fish, ponies; the modules that register them are imported by the export). `build_bestiary.py`
 derives its watch list from the placed animals' own sections and tags: `courtyard-cat:Kanel`, `outdoor-cat:<name>` and
@@ -5754,19 +5754,19 @@ derives its watch list from the placed animals' own sections and tags: `courtyar
 without a web card; the book shows only the cards the watch list can reach (38 today; kittens, the shark, gulls,
 butterflies and figures wait for their ports).
 
-`BPC_LundenBestiary` keeps the profile's `SG_LundenBestiary` open as `Book` (`SeenIds`, Kanel's `SeenEntry` and photo;
-a #2347 save with only `SeenEntry` is carried into `SeenIds`). `Resolve` (every 2 s, as streaming adds actors) collects
-the placed actors of the cards not yet seen. `Observe` (every `observeSeconds`) runs Kanel's photo step and then
+`BPC_LundenBestiary` keeps the profile's `SG_LundenBestiary` open as `Book` (`SeenIds`; a #2347 save with only
+Kanel's `SeenEntry` is carried into `SeenIds`, and its one `PhotoBytes` photo into the album, #2668). `Resolve` (every 2 s, as streaming adds actors) collects
+the placed actors of the cards not yet seen. `Observe` (every `observeSeconds`) runs the album's photo step (`ObservePhotos`, below) and then
 `ObserveAll`: a cursor over the candidates, skipping seen cards, at most `occlusionChecks` sight traces a tick, as the
 web. `Visible(Target, Aim)` is the sight rule: not hidden, within `seenDistance`, inside the frame limit, and a complex
 Visibility trace from the camera (ignoring the player and the animal) that meets no opaque drawn mesh: as src/marks.js
 `sightBlocked`, a hit on a part that draws nothing (the ponies' query-only pick box), on a translucent material or on
 Höje å's surface (`RiverMaterials`; the web looks at its fish under it, *guess*) is passed and traced again, at most four
 times. `Traced` tells a blocked view from one that never got to the trace. A new card is saved at once (`LundenBestiary-<profile>`), so every profile keeps
-its own collection. `WBP_LundenBestiary` shows "Sedda djur: N av M", Kanel's photo page and a card per variant in a
+its own collection. `WBP_LundenBestiary` shows "Sedda djur: N av M" and a card per variant in a
 scroll box: number, family and rarity, then name, **Sedd** and src/catbinder.js's information list with the first two
 facts, or **???** and **Oupptäckt**. A source widget cannot be moved or removed, so a book built for a different set
-of cards is deleted and made anew at the same path (the menu's class reference survives). The photo album is #2668. Test: `tests/test_bestiary_species.py` (D3D12 PIE: a hidden and a walled
+of cards (or without #2668's card page) is deleted and made anew at the same path (the menu's class reference survives). Test: `tests/test_bestiary_species.py` (D3D12 PIE: a hidden and a walled
 mallard are not recorded, then it is; a pony, a squirrel and a fish; the book's cards; a second profile's empty book).
 
 **Hittad (#2667).** src/bestiarystore.js `record(id, action)`: an ordinary play action makes the card seen *and* found
@@ -5786,6 +5786,32 @@ cards are found once those land (each then raises a counter or calls `Record`). 
 counts a second E while it purrs and the hand is full as a new pat (`Pets`), the web counts only a fresh pat.
 Test: `tests/test_bestiary_found.py` (D3D12 PIE: Zoey and the indoor cat petted with the real E; a renewed pat is not
 counted, a fresh one is; the book's lines; PIE restarted with the same collection; a second profile without it).
+
+**Card page and photo album (#2668).** As src/catbinder.js, a card is a button that opens its page in the book: the
+card's head, name, family · variant, information and first two facts; "Dina möten" with **Första mötet** (src/catbinder.js
+`date()`, "8 dec. 2026", or "Inte ännu"), **Hittad** (the sum of the counted actions, the web's `foundCount`) and each
+counted action; and **Mötesfoton**, the card's photos newest first, or "Inga mötesfoton ännu.". A photo opens large
+(560 × 420, *Unreal layout*) with "<name> · Mötesfoto k av n · <date>" and steps to the album's other photos
+(← Förra fotot / Nästa foto →); ← Förra / Nästa → step between the cards as the web's detail page. Back (the buttons,
+Escape or the pad's B) goes photo → card → all animals → closed, as `BinderPanel.back()`. Not ported: the web's "Sedd"
+count on the page (Unreal does not count repeated sightings), the 3D model thumbnails and the adjacent next card.
+
+The photos follow src/bestiarystore.js and src/bestiaryphotos.js: a card's first sighting (`MarkSeen`) and every
+counted play action (`Record`) ask for a photo (`RequestPhoto`: not within `perEntrySeconds` (30 s) of the card's last
+photo, once in the queue, at most `queue` (8) waiting); `ObservePhotos` takes one in all per `globalSeconds` (5 s), of
+the first queued card whose placed animal is still in sight (`Locate`: the card's watch rows and `Visible`), with
+#2347's camera and encoding (`TakePhoto`, the BMP of `bestiary_photo.py`, `EncodePhoto` over several frames). A card
+out of sight leaves the queue, as the web's `continue`; Unreal looks at one queued card per observe tick. `StorePhoto`
+writes each photo to its own SaveGame slot `LundenBestiaryPhoto-<profile>-<serial>` (an `SG_LundenBestiary` holding
+`PhotoBytes` and the card id as `SeenEntry`), so the book stays small and is saved at once as before; the book lists
+`PhotoIds`, `PhotoSlots`, `PhotoTimes` (taking order) and `PhotoSerial`. A card keeps its newest `maxPhotos` (3): the
+fourth photo deletes the oldest one's slot. So "taking a photo again" is the web's: meet or pet the animal again after
+30 s. `FirstIds`/`FirstTimes` hold each card's first meeting (sighting or action). Removing a player
+(`BFL_LundenSave.RemoveBestiary`) deletes every photo slot of the book and then the book. Test:
+`tests/test_bestiary_album.py` (D3D12 PIE: Zoey's first sighting and real pats fill three photos, a fourth drops the
+oldest slot; the card page, the large photo, browsing and back; PIE restarted with the same album; profile B's own
+empty album; removing profile A deletes its book and every photo slot); `tests/test_bestiary.py` (#2347, two editor
+processes) reads Kanel's photo from the album.
 
 ### Backdrop houses (#2323)
 

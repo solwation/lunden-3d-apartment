@@ -9,6 +9,13 @@ occlusionChecks sight traces a tick. WBP_LundenBestiary shows a card per watched
 interaction) makes the card seen and found and counts the action. ObserveActs reads the real interactions' own counters
 (the paddock ponies' and the indoor cat's Pets, which only the local player's E raises) and records each new pat once
 in the profile's FoundIds and ActionKeys/ActionCounts.
+
+#2668: the encounter-photo album. src/bestiarystore.js keeps at most maxPhotos photos per card, newest first, and a new
+one drops the oldest; src/bestiaryphotos.js BestiaryPhotoQueue asks for a photo on a card's first sighting and on every
+play action (at most one per card per perEntrySeconds, one in all per globalSeconds, queue of `queue`), and takes it only
+if the animal is still in sight. Each photo is its own SaveGame slot (LundenBestiaryPhoto-<profile>-<serial>, the
+#2347 BMP encoding in SG_LundenBestiary.PhotoBytes); the book lists PhotoIds/PhotoSlots/PhotoTimes and each card's first
+meeting (FirstIds/FirstTimes). #2347's single Kanel photo in the book is moved into the album on Restore.
 """
 import hashlib
 import json
@@ -33,7 +40,10 @@ PROJECT = Path(__file__).resolve().parents[3] / "unreal/Lunden"
 SPEC_TAG = "Lunden.BestiarySpec"
 SYS = "KismetSystemLibrary:"
 METHODS = ("Restore", "Resolve", "MarkSeen", "AddAction", "Record", "Track", "CountPets", "ObserveActs", "Visible", "VisibleCat", "ClearPhotoWork", "FinishPhoto", "EncodePhoto", "TakePhoto",
-           "ObservePhoto", "ObserveAll", "Observe")
+           "ObservePhoto", "ObserveAll", "Observe",
+           # #2668 (VisibleCat and ObservePhoto above are #2347's Kanel-only photo, removed by it)
+           "SaveBook", "Meet", "StorePhoto", "MigratePhoto", "SinceLast", "RequestPhoto", "RememberShot", "Locate",
+           "ObservePhotos")
 ARRAY = "KismetArrayLibrary:"
 SIGHT_PASSES = 4  # see-through hits passed per sight line (Unreal only: the web filters its list of meshes first)
 RIVER_MATERIALS = "/Game/Lunden/Generated/RiverMaterials/"  # material-map.json graph "river" (Höje å)
@@ -56,7 +66,11 @@ def create_save():
     bp = new_blueprint(SAVE, u.SaveGame)
     pp.variables(bp, {"SeenEntry": pp.STRING, "PhotoBytes": store.BYTES, "SeenIds": pp.array(pp.STRING),
                       # #2667: found cards and the counted actions (src/bestiarystore.js row.found, row.actions)
-                      "FoundIds": pp.array(pp.STRING), "ActionKeys": pp.array(pp.STRING), "ActionCounts": pp.array(pp.INT)})
+                      "FoundIds": pp.array(pp.STRING), "ActionKeys": pp.array(pp.STRING), "ActionCounts": pp.array(pp.INT),
+                      # #2668: the album (each photo its own slot; this class with PhotoBytes and SeenEntry = card id)
+                      # and each card's first meeting (src/bestiarystore.js row.photos, row.firstSeen)
+                      "PhotoIds": pp.array(pp.STRING), "PhotoSlots": pp.array(pp.STRING), "PhotoTimes": pp.array(store.DATE),
+                      "PhotoSerial": pp.INT, "FirstIds": pp.array(pp.STRING), "FirstTimes": pp.array(store.DATE)})
     pp.BP.set_blueprint_variable_instance_editable(bp, "PhotoBytes", True)
     pp.compiled(bp)
     save(bp)
@@ -109,8 +123,7 @@ def restore(bp, save_class, spec):
     legacy = g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("SeenEntry", save_class.get_path_name(), saved), B=kanel)
     seen = g.op("BooleanOR", A=legacy, B=g.pure(ARRAY + "Array_Contains", TargetArray=ids, ItemToFind=kanel))
     g.set("Seen", seen)
-    photo = g.get("PhotoBytes", save_class.get_path_name(), saved)
-    g.set("HasPhoto", g.op("Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=photo), B=0))
+    g.run(ME + "MigratePhoto")
     # #2347's book kept Kanel only in SeenEntry: carry it into the collection.
     g.branch(legacy)
     g.run(ARRAY + "Array_AddUnique", TargetArray=g.get("SeenIds", save_class.get_path_name(), g.get("Book")), NewItem=kanel)
@@ -140,7 +153,9 @@ def mark_seen(bp, save_class, kanel):
     ids = g.get("SeenIds", save_class.get_path_name(), book)
     g.branch(g.op("Not_PreBool", A=g.pure(ARRAY + "Array_Contains", TargetArray=ids, ItemToFind=p["Id"])))
     g.run(ARRAY + "Array_Add", TargetArray=ids, NewItem=p["Id"])
-    g.run(store.GAME + "SaveGameToSlot", SaveGameObject=book, SlotName=store.slot(g, g.get("Profile")), UserIndex=0)
+    g.run(ME + "Meet", Id=p["Id"])
+    g.run(ME + "SaveBook")
+    g.run(ME + "RequestPhoto", Id=p["Id"])  # src/main.js onRecord: a first sighting asks for a photo
     g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=p["Id"], B=kanel))
     g.set("Seen", True)
 
@@ -160,6 +175,7 @@ def record(bp, save_class):
     g.branch(g.op("Greater_IntInt", A=g.pure("KismetStringLibrary:Len", S=p["Id"]), B=0))
     g.run(ARRAY + "Array_AddUnique", TargetArray=g.get("SeenIds", owner, g.get("Book")), NewItem=p["Id"])
     g.run(ARRAY + "Array_AddUnique", TargetArray=g.get("FoundIds", owner, g.get("Book")), NewItem=p["Id"])
+    g.run(ME + "Meet", Id=p["Id"])
     key = g.pure("KismetStringLibrary:Concat_StrStr", A=g.pure("KismetStringLibrary:Concat_StrStr", A=p["Id"], B=KEY_SEPARATOR),
                  B=p["Action"])
     g.set("ActionKey", key)
@@ -169,7 +185,8 @@ def record(bp, save_class):
     g.run(ARRAY + "Array_Set", TargetArray=g.get("ActionCounts", owner, g.get("Book")), Index=g.get("ActionAt"),
           Item=g.op("Add_IntInt", A=g.item(g.get("ActionCounts", owner, g.get("Book")), g.get("ActionAt")), B=p["Times"]),
           bSizeToFit=False)
-    g.run(store.GAME + "SaveGameToSlot", SaveGameObject=g.get("Book"), SlotName=store.slot(g, g.get("Profile")), UserIndex=0)
+    g.run(ME + "SaveBook")
+    g.run(ME + "RequestPhoto", Id=p["Id"])  # src/main.js onRecord: every play action asks for a photo
     g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=p["Id"], B=g.get("KanelId")))
     g.set("Seen", True)
 
@@ -293,15 +310,6 @@ def visible(bp, spec):
     after.ret(Visible=True, Traced=True, Eye=eye, Point=point)
 
 
-def visible_cat(bp, spec):
-    g, _ = pp.function(bp, "VisibleCat", outputs=[("Visible", pp.BOOL), ("Eye", pp.VEC), ("Point", pp.VEC)])
-    actors = pp.out(g.node_of(store.GAME + "GetAllActorsWithTag", Tag=spec["entry"]["actorTag"]), "OutActors")
-    single = g.op("EqualEqual_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=actors), B=1)
-    g.fork(g.branch(single), 650).ret(Visible=False)
-    view = g.node_of(ME + "Visible", Target=g.item(actors, 0), Aim=spec["entry"]["aimCm"])
-    g.ret(Visible=pp.out(view, "Visible"), Eye=pp.out(view, "Eye"), Point=pp.out(view, "Point"))
-
-
 def camera_projection(g, eye, point, spec):
     distance = g.op("Vector_Distance", V1=eye, V2=point)
     ratio = g.op("Divide_DoubleDouble", A=spec["radiusCm"], B=g.op("FMax", A=distance, B=1))
@@ -332,6 +340,109 @@ def hide_player(g, pc, lens):
     return g.fork(done, 400)
 
 
+def album(bp, save_class, spec, album):
+    """#2668: the book's helpers for the album (SaveBook, Meet, StorePhoto, MigratePhoto) and the photo queue."""
+    owner = save_class.get_path_name()
+    g, _ = pp.function(bp, "SaveBook")
+    g.branch(g.pure(SYS + "IsValid", Object=g.get("Book")))
+    g.run(store.GAME + "SaveGameToSlot", SaveGameObject=g.get("Book"), SlotName=store.slot(g, g.get("Profile")), UserIndex=0)
+
+    # src/bestiarystore.js row.firstSeen: the first sighting or action.
+    g, p = pp.function(bp, "Meet", [("Id", pp.STRING)])
+    g.branch(g.pure(SYS + "IsValid", Object=g.get("Book")))
+    g.branch(g.op("Not_PreBool", A=g.pure(ARRAY + "Array_Contains", TargetArray=g.get("FirstIds", owner, g.get("Book")),
+                                           ItemToFind=p["Id"])))
+    g.run(ARRAY + "Array_Add", TargetArray=g.get("FirstIds", owner, g.get("Book")), NewItem=p["Id"])
+    g.run(ARRAY + "Array_Add", TargetArray=g.get("FirstTimes", owner, g.get("Book")), NewItem=g.op("Now"))
+
+    # writePhoto: the photo in PhotoBytes for PhotoId goes into a slot of its own; the card keeps its newest maxPhotos.
+    g, _ = pp.function(bp, "StorePhoto")
+    g.branch(g.pure(SYS + "IsValid", Object=g.get("Book")))
+    g.branch(g.op("Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("PhotoBytes")), B=0))
+    g.set("PhotoSerial", g.op("Add_IntInt", A=g.get("PhotoSerial", owner, g.get("Book")), B=1), owner, g.get("Book"))
+    name = g.pure("KismetStringLibrary:Concat_StrStr", A=store.PHOTO_PREFIX, B=g.pure(
+        "KismetStringLibrary:Concat_StrStr", A=g.get("Profile"), B=g.pure("KismetStringLibrary:Concat_StrStr", A="-",
+                                                                          B=g.pure("KismetStringLibrary:Conv_IntToString", InInt=g.get("PhotoSerial", owner, g.get("Book"))))))
+    g.set("PhotoSlot", name)
+    fresh = g.pure(store.GAME + "CreateSaveGameObject", SaveGameClass=owner)
+    shot = g.cast(fresh, ["CastToSaveGame"], u.SaveGame.static_class(), save_class)
+    g.set("PhotoBytes", g.get("PhotoBytes"), owner, shot)
+    g.set("SeenEntry", g.get("PhotoId"), owner, shot)
+    g.branch(g.pure(store.GAME + "SaveGameToSlot", SaveGameObject=shot, SlotName=g.get("PhotoSlot"), UserIndex=0))
+    for field, item in (("PhotoIds", g.get("PhotoId")), ("PhotoSlots", g.get("PhotoSlot")), ("PhotoTimes", g.op("Now"))):
+        g.run(ARRAY + "Array_Add", TargetArray=g.get(field, owner, g.get("Book")), NewItem=item)
+    g.set("Matches", 0)
+    each, _, done = g.loop(g.get("PhotoIds", owner, g.get("Book")))
+    g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=each, B=g.get("PhotoId")))
+    g.set("Matches", g.op("Add_IntInt", A=g.get("Matches"), B=1))
+    g = g.fork(done, 900)
+    keep = g.fork(g.branch(g.op("Greater_IntInt", A=g.get("Matches"), B=album["maxPhotos"])), 1300)
+    keep.run(ME + "SaveBook")
+    # The oldest of this card's photos is its first in the list (photos are appended as they are taken).
+    g.set("OldestAt", g.pure(ARRAY + "Array_Find", TargetArray=g.get("PhotoIds", owner, g.get("Book")), ItemToFind=g.get("PhotoId")))
+    g.run(store.GAME + "DeleteGameInSlot", SlotName=g.item(g.get("PhotoSlots", owner, g.get("Book")), g.get("OldestAt")), UserIndex=0)
+    for field in ("PhotoIds", "PhotoSlots", "PhotoTimes"):
+        g.run(ARRAY + "Array_Remove", TargetArray=g.get(field, owner, g.get("Book")), IndexToRemove=g.get("OldestAt"))
+    g.run(ME + "SaveBook")
+
+    # #2347 kept Kanel's one photo in the book: it becomes the first photo of Kanel's album.
+    g, _ = pp.function(bp, "MigratePhoto")
+    g.branch(g.pure(SYS + "IsValid", Object=g.get("Book")))
+    g.branch(g.op("Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("PhotoBytes", owner, g.get("Book"))), B=0))
+    g.set("PhotoBytes", g.get("PhotoBytes", owner, g.get("Book")))
+    g.set("PhotoId", spec["entry"]["id"])
+    g.run(ARRAY + "Array_Clear", TargetArray=g.get("PhotoBytes", owner, g.get("Book")))
+    g.run(ME + "StorePhoto")
+    g.run(ARRAY + "Array_Clear", TargetArray=g.get("PhotoBytes"))
+
+    # BestiaryPhotoQueue.request: not within perEntrySeconds of the card's last photo, once in the queue, queue not full.
+    g, p = pp.function(bp, "SinceLast", [("Id", pp.STRING)], [("Seconds", pp.REAL)])
+    at = g.pure(ARRAY + "Array_Find", TargetArray=g.get("LastIds"), ItemToFind=p["Id"])
+    g.fork(g.branch(g.op("GreaterEqual_IntInt", A=at, B=0)), 500).ret(Seconds=1e9)
+    g.ret(Seconds=g.op("Subtract_DoubleDouble", A=g.pure(store.GAME + "GetTimeSeconds"),
+                       B=g.item(g.get("LastTimes"), g.pure(ARRAY + "Array_Find", TargetArray=g.get("LastIds"), ItemToFind=p["Id"]))))
+
+    g, p = pp.function(bp, "RequestPhoto", [("Id", pp.STRING)])
+    since = pp.out(g.node_of(ME + "SinceLast", Id=p["Id"]), "Seconds")
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=since, B=album["perEntrySeconds"]))
+    g.branch(g.op("Not_PreBool", A=g.pure(ARRAY + "Array_Contains", TargetArray=g.get("Queue"), ItemToFind=p["Id"])))
+    g.branch(g.op("Less_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Queue")), B=album["queue"]))
+    g.run(ARRAY + "Array_Add", TargetArray=g.get("Queue"), NewItem=p["Id"])
+
+    g, p = pp.function(bp, "RememberShot", [("Id", pp.STRING)])
+    at = g.pure(ARRAY + "Array_Find", TargetArray=g.get("LastIds"), ItemToFind=p["Id"])
+    g.set("LastAt", at)
+    fresh = g.fork(g.branch(g.op("GreaterEqual_IntInt", A=g.get("LastAt"), B=0)), 600)
+    g.run(ARRAY + "Array_Set", TargetArray=g.get("LastTimes"), Index=g.get("LastAt"), Item=g.pure(store.GAME + "GetTimeSeconds"),
+          bSizeToFit=False)
+    fresh.run(ARRAY + "Array_Add", TargetArray=fresh.get("LastIds"), NewItem=p["Id"])
+    fresh.run(ARRAY + "Array_Add", TargetArray=fresh.get("LastTimes"), NewItem=fresh.pure(store.GAME + "GetTimeSeconds"))
+
+    # The card's placed animals (several rows may share a card) and the first of them in sight now.
+    g, p = pp.function(bp, "Locate", [("Id", pp.STRING)], [("Visible", pp.BOOL), ("Eye", pp.VEC), ("Point", pp.VEC)])
+    each, index, done = g.loop(g.get("WatchIds"))
+    g.fork(done, 1200).ret(Visible=False)
+    g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=each, B=p["Id"]))
+    actors = pp.out(g.node_of(store.GAME + "GetAllActorsWithTag", Tag=g.item(g.get("WatchTags"), index)), "OutActors")
+    actor, _, _ = g.loop(actors)
+    view = g.node_of(ME + "Visible", Target=actor, Aim=g.item(g.get("WatchAims"), index))
+    g.branch(pp.out(view, "Visible"))
+    g.ret(Visible=True, Eye=pp.out(view, "Eye"), Point=pp.out(view, "Point"))
+
+    # BestiaryPhotoQueue.update: one photo in all per globalSeconds, of the first queued card still in sight (a card
+    # out of sight leaves the queue, as the web's `continue`; Unreal looks at one card per observe tick).
+    g, _ = pp.function(bp, "ObservePhotos")
+    g.branch(g.op("Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=g.get("Queue")), B=0))
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=g.pure(store.GAME + "GetTimeSeconds"), B=g.get("NextPhoto")))
+    g.set("PhotoId", g.item(g.get("Queue"), 0))
+    g.run(ARRAY + "Array_Remove", TargetArray=g.get("Queue"), IndexToRemove=0)
+    view = g.node_of(ME + "Locate", Id=g.get("PhotoId"))
+    g.branch(pp.out(view, "Visible"))
+    g.run(ME + "RememberShot", Id=g.get("PhotoId"))
+    g.set("NextPhoto", g.op("Add_DoubleDouble", A=g.pure(store.GAME + "GetTimeSeconds"), B=album["globalSeconds"]))
+    g.run(ME + "TakePhoto", Eye=pp.out(view, "Eye"), Point=pp.out(view, "Point"))
+
+
 def finish_photo(bp, save_class, entry_id, spec):
     g, _ = pp.function(bp, "ClearPhotoWork")
     for array in ("PhotoSamples", "PhotoBytes"):
@@ -346,16 +457,8 @@ def finish_photo(bp, save_class, entry_id, spec):
     image = g.get("PhotoBytes")
     texture = g.pure(store.RENDER + "ImportBufferAsTexture2D", Buffer=image)
     g.fork(g.branch(g.pure(SYS + "IsValid", Object=texture)), 750).run(ME + "ClearPhotoWork")
-    book = g.get("Book")
-    g.fork(g.branch(g.pure(SYS + "IsValid", Object=book)), 950).run(ME + "ClearPhotoWork")
-    owner = save_class.get_path_name()
-    g.set("PhotoBytes", image, owner, book)
-    g.set("SeenEntry", entry_id, owner, book)
-    g.run(ARRAY + "Array_AddUnique", TargetArray=g.get("SeenIds", owner, book), NewItem=entry_id)
-    saved = g.pure(store.GAME + "SaveGameToSlot", SaveGameObject=book, SlotName=store.slot(g, g.get("Profile")), UserIndex=0)
+    g.run(ME + "StorePhoto")
     g.run(ME + "ClearPhotoWork")
-    g.branch(saved)
-    g.set("HasPhoto", True)
 
     g, _ = pp.function(bp, "EncodePhoto")
     g = encode_batch(g, spec["width"], spec["height"])
@@ -391,17 +494,6 @@ def take_photo(bp, spec):
 
 
 def observe(bp, save_class, spec):
-    g, _ = pp.function(bp, "ObservePhoto")
-    g.branch(g.op("Not_PreBool", A=g.get("HasPhoto")))
-    view = g.node_of(ME + "VisibleCat")
-    g.branch(pp.out(view, "Visible"))
-    g.run(ME + "MarkSeen", Id=spec["entry"]["id"])
-    g.branch(g.get("Seen"))
-    clock = g.pure(store.GAME + "GetTimeSeconds")
-    g.branch(g.op("GreaterEqual_DoubleDouble", A=clock, B=g.get("NextPhoto")))
-    g.set("NextPhoto", g.op("Add_DoubleDouble", A=clock, B=5))
-    g.run(ME + "TakePhoto", Eye=pp.out(view, "Eye"), Point=pp.out(view, "Point"))
-
     # BestiaryObserver.update: a cursor over the candidates, at most occlusionChecks sight traces a tick.
     g, _ = pp.function(bp, "ObserveAll")
     g.set("Checks", 0)
@@ -426,7 +518,7 @@ def observe(bp, save_class, spec):
     g, _ = pp.function(bp, "Observe")
     g.run(ME + "ObserveActs")
     g.branch(g.op("Not_PreBool", A=g.get("PhotoPending")))
-    g.run(ME + "ObservePhoto")
+    g.run(ME + "ObservePhotos")
     g.run(ME + "ObserveAll")
 
 
@@ -436,23 +528,26 @@ def build_component(save_class, spec, watch):
                       "PhotoPending": pp.BOOL, "PhotoOffset": pp.INT, "PhotoBytes": store.BYTES,
                       "PhotoSamples": pp.array(pp.BP.get_struct_type(u.LinearColor.static_struct())),
                       # #2666
-                      "Book": pp.BP.get_object_reference_type(save_class), "HasPhoto": pp.BOOL,
+                      "Book": pp.BP.get_object_reference_type(save_class),
                       "WatchTags": pp.array(pp.NAME), "WatchIds": pp.array(pp.STRING), "WatchAims": pp.array(pp.REAL),
                       "Actors": pp.array(ACTOR), "ActorIds": pp.array(pp.STRING), "ActorAims": pp.array(pp.REAL),
                       "Cursor": pp.INT, "Checks": pp.INT, "SightClear": pp.BOOL, "SightDone": pp.BOOL,
                       # #2667
                       "Doers": pp.array(ACTOR), "DoerPets": pp.array(pp.INT), "NewPets": pp.INT, "DoerAt": pp.INT,
-                      "ActionKey": pp.STRING, "ActionAt": pp.INT, "KanelId": pp.STRING})
+                      "ActionKey": pp.STRING, "ActionAt": pp.INT, "KanelId": pp.STRING,
+                      # #2668
+                      "PhotoId": pp.STRING, "PhotoSlot": pp.STRING, "Matches": pp.INT, "OldestAt": pp.INT, "LastAt": pp.INT,
+                      "Queue": pp.array(pp.STRING), "LastIds": pp.array(pp.STRING), "LastTimes": pp.array(pp.REAL)})
+    visible(bp, spec)
+    take_photo(bp, spec["photo"])
+    album(bp, save_class, spec, spec["album"])
     restore(bp, save_class, spec)
     resolve(bp, save_class)
     mark_seen(bp, save_class, spec["entry"]["id"])
     record(bp, save_class)
     count_pets(bp)
     observe_acts(bp)
-    visible(bp, spec)
-    visible_cat(bp, spec)
     finish_photo(bp, save_class, spec["entry"]["id"], spec["photo"])
-    take_photo(bp, spec["photo"])
     observe(bp, save_class, spec)
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
@@ -491,7 +586,7 @@ def main(argv):
     path = Path(args[0]) if args else PROJECT / "Import/measurements.json"
     measurements = json.loads(path.read_text(encoding="utf-8"))
     spec = measurements["interaction"]["bestiary"]
-    if spec["version"] != 2 or spec["photo"]["minFov"] > spec["photo"]["maxFov"]:
+    if spec["version"] != 3 or spec["photo"]["minFov"] > spec["photo"]["maxFov"]:
         raise RuntimeError("Invalid bestiary export contract")
     watch = watch_rows(measurements, spec)
     shown = {row[1] for row in watch}
@@ -513,7 +608,7 @@ def main(argv):
         save_class = create_save()
         create_camera()
         bp = build_component(save_class, spec, watch)
-        build_widget(save_class, spec["entry"], spec["photo"], cards)
+        build_widget(save_class, spec["entry"], spec["photo"], cards, spec["album"])
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, stamp)
         save(bp)
     u.log(f"LUNDEN_BESTIARY_OK {spec['entry']['id']} {len(cards)} cards {len(watch)} watched tags {stamp[:16]}")

@@ -1,4 +1,4 @@
-"""Discover Kanel in actual D3D12 PIE and reopen Djurbok in a new editor process (#2347).
+"""Discover Kanel in actual D3D12 PIE and reopen Djurbok in a new editor process (#2347; the photo in the album, #2668).
 
 Run in a dedicated Windows project with an empty Saved/SaveGames. Place "discover" in
 Saved/Bestiary2347/phase.txt before the first run, then change it to "restart" for a fresh editor.
@@ -73,9 +73,15 @@ def kanel_seen(profile, entry="cat:maine coon:rödrandig:adult"):
     return bool(stored) and entry in [str(i) for i in stored.get_editor_property("SeenIds")]
 
 
-def photo_bytes(profile):
+def photo_bytes(profile, entry="cat:maine coon:rödrandig:adult"):
+    """#2668: Kanel's first album photo, in its own slot listed by the book."""
     stored = u.GameplayStatics.load_game_from_slot(book_slot(profile), 0)
-    return bytes(stored.get_editor_property("PhotoBytes")) if stored else b""
+    if not stored:
+        return b""
+    slots = [s for i, s in zip(stored.get_editor_property("PhotoIds"), stored.get_editor_property("PhotoSlots"))
+             if str(i) == entry]
+    shot = u.GameplayStatics.load_game_from_slot(str(slots[0]), 0) if slots else None
+    return bytes(shot.get_editor_property("PhotoBytes")) if shot else b""
 
 
 def inspect_photo(data):
@@ -113,8 +119,20 @@ def book(world, menu):
     return panels[0]
 
 
+def kanel_card(panel, entry="cat:maine coon:rödrandig:adult"):
+    return [str(i) for i in panel.get_editor_property("CardIds")].index(entry)
+
+
 def is_seen(panel):
-    return panel.get_editor_property("Pages").get_visibility() == VISIBLE
+    return panel.get_editor_property(f"CardNameBox{kanel_card(panel)}").get_visibility() == VISIBLE
+
+
+def has_photo(panel):
+    """#2668: Kanel's card page shows its album."""
+    button(panel, f"CardButton{kanel_card(panel)}")
+    shown = panel.get_editor_property("Thumb0").get_visibility() == VISIBLE
+    button(panel, "DetailBack")
+    return shown
 
 
 def aim(pawn, pc, cat, away=False):
@@ -182,7 +200,7 @@ def run():
 
             def photo_saved():
                 samples.append(time.monotonic())
-                return save.is_file() and save.stat().st_size >= 54 + 320 * 240 * 4 and kanel_seen(profile)
+                return kanel_seen(profile) and len(photo_bytes(profile)) >= 54 + 320 * 240 * 4
 
             yield from wait_for(photo_saved, 14, "discovery and real world photo")
             result["lookToSavedPhotoMs"] = (time.monotonic() - aimed_at) * 1000
@@ -191,14 +209,13 @@ def run():
             assert proof["size"] == (320, 240) and proof["bytes"] > 1600, proof
             (OUT / "profile-a-photo.bmp").write_bytes(photo)
             panel = yield from book(world, menu)
-            assert is_seen(panel) and panel.get_editor_property("PhotoSize").get_visibility() == VISIBLE
-            assert str(panel.get_editor_property("AnimalTitle").get_content().get_text()) == "Maine coon · rödrandig"
+            assert is_seen(panel) and has_photo(panel)
             result.update(profileA=profile, profileB=active_call("CreatePlayer", "Djurbok test B"), photo=proof)
             result["maxObservedFrameMs"] = max((b - a) * 1000 for a, b in zip(samples, samples[1:])) if len(samples) > 1 else None
             result["viewport"] = yield from capture(world, pc, "profile-a-discover")
         else:
             assert profile == before["profileA"] and is_seen(panel), "A's discovery did not survive process restart"
-            assert panel.get_editor_property("PhotoSize").get_visibility() == VISIBLE
+            assert has_photo(panel)
             assert inspect_photo(photo_bytes(profile))["sha256"] == before["photo"]["sha256"]
             result["viewportA"] = yield from capture(world, pc, "profile-a-reopen")
             button(panel, "CloseButton")
@@ -214,7 +231,7 @@ def run():
             new_menu = yield from wait_for(lambda: new_ui.get_editor_property("Menu"), 8, "B's menu")
             assert active_call("GetPlayerId") == before["profileB"]
             panel = yield from book(replaced, new_menu)
-            assert not is_seen(panel) and panel.get_editor_property("PhotoSize").get_visibility() == COLLAPSED
+            assert not is_seen(panel) and not has_photo(panel)
             assert not kanel_seen(before["profileB"])
             result["viewportB"] = yield from capture(replaced, new_pc, "profile-b-empty")
             assert not active_call("RemovePlayer", before["profileB"])

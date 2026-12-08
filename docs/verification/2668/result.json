@@ -1,0 +1,202 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "cards": 38,
+  "source": "fe8fe596c802ab645397791458c8e02fbfdadbc1",
+  "album": {
+    "maxPhotos": 3,
+    "globalSeconds": 5,
+    "queue": 8,
+    "perEntrySeconds": 30
+  },
+  "checks": {
+    "empty-at-start": {
+      "ok": true
+    },
+    "first-sighting-photo": {
+      "ok": true,
+      "album": [
+        [
+          "LundenBestiaryPhoto-AB437D444F676D7476E992AD382FF108-1",
+          "2026.12.08-17.27.36"
+        ]
+      ]
+    },
+    "three-photos": {
+      "ok": true,
+      "album": [
+        [
+          "LundenBestiaryPhoto-AB437D444F676D7476E992AD382FF108-1",
+          "2026.12.08-17.27.36"
+        ],
+        [
+          "LundenBestiaryPhoto-AB437D444F676D7476E992AD382FF108-2",
+          "2026.12.08-17.27.52"
+        ],
+        [
+          "LundenBestiaryPhoto-AB437D444F676D7476E992AD382FF108-4",
+          "2026.12.08-17.28.05"
+        ]
+      ],
+      "pets": 2
+    },
+    "retake-drops-oldest": {
+      "ok": true,
+      "before": [
+        [
+          "LundenBestiaryPhoto-AB437D444F676D7476E992AD382FF108-1",
+          "2026.12.08-17.27.36"
+        ],
+        [
+          "LundenBestiaryPhoto-AB437D444F676D7476E992AD382FF108-2",
+          "2026.12.08-17.27.52"
+        ],
+        [
+          "LundenBestiaryPhoto-AB437D444F676D7476E992AD382FF108-4",
+          "2026.12.08-17.28.05"
+        ]
+      ],
+      "after": [
+        [
+          "LundenBestiaryPhoto-AB437D444F676D7476E992AD382FF108-2",
+          "2026.12.08-17.27.52"
+        ],
+        [
+          "LundenBestiaryPhoto-AB437D444F676D7476E992AD382FF108-4",
+          "2026.12.08-17.28.05"
+        ],
+        [
+          "LundenBestiaryPhoto-AB437D444F676D7476E992AD382FF108-5",
+          "2026.12.08-17.28.18"
+        ]
+      ],
+      "deleted": "LundenBestiaryPhoto-AB437D444F676D7476E992AD382FF108-1"
+    },
+    "book-grid": {
+      "ok": true,
+      "CardsHolder": true,
+      "DetailHolder": false,
+      "PhotoView": false
+    },
+    "card-page": {
+      "ok": true,
+      "name": "Zoey",
+      "stats": "Första mötet: 8 dec. 2026\nHittad: 3\nKlappningar: 3",
+      "thumbs": [
+        true,
+        true,
+        true
+      ],
+      "times": [
+        "2026.12.08-17.28.18",
+        "2026.12.08-17.28.05",
+        "2026.12.08-17.27.52"
+      ],
+      "position": "37 / 38"
+    },
+    "photo-large": {
+      "ok": true,
+      "caption": "Zoey · Mötesfoto 2 av 3 · 8 dec. 2026",
+      "size": [
+        320,
+        240
+      ]
+    },
+    "browse": {
+      "ok": true,
+      "last": "Zoey · Mötesfoto 3 av 3 · 8 dec. 2026",
+      "newest": "Zoey · Mötesfoto 1 av 3 · 8 dec. 2026"
+    },
+    "back": {
+      "ok": true,
+      "fromPhoto": {
+        "CardsHolder": false,
+        "DetailHolder": true,
+        "PhotoView": false
+      },
+      "fromCard": {
+        "CardsHolder": true,
+        "DetailHolder": false,
+        "PhotoView": false
+      }
+    },
+    "restart-same-profile": {
+      "ok": true
+    },
+    "restart-keeps-album": {
+      "ok": true,
+      "album": [
+        [
+          "LundenBestiaryPhoto-AB437D444F676D7476E992AD382FF108-2",
+          "2026.12.08-17.27.52"
+        ],
+        [
+          "LundenBestiaryPhoto-AB437D444F676D7476E992AD382FF108-4",
+          "2026.12.08-17.28.05"
+        ],
+        [
+          "LundenBestiaryPhoto-AB437D444F676D7476E992AD382FF108-5",
+          "2026.12.08-17.28.18"
+        ]
+      ]
+    },
+    "restart-card-page": {
+      "ok": true,
+      "thumbs": [
+        true,
+        true,
+        true
+      ]
+    },
+    "profile-b-active": {
+      "ok": true
+    },
+    "profile-b-own": {
+      "ok": true,
+      "b": []
+    },
+    "remove-a-deletes-album": {
+      "ok": true,
+      "removed": true,
+      "left": [],
+      "slots": [
+        "LundenBestiaryPhoto-AB437D444F676D7476E992AD382FF108-2",
+        "LundenBestiaryPhoto-AB437D444F676D7476E992AD382FF108-3",
+        "LundenBestiaryPhoto-AB437D444F676D7476E992AD382FF108-4",
+        "LundenBestiaryPhoto-AB437D444F676D7476E992AD382FF108-5"
+      ],
+      "bookLeft": false
+    }
+  },
+  "viewFirst": [
+    1280,
+    720
+  ],
+  "viewRetake": [
+    1280,
+    720
+  ],
+  "viewCardTop": [
+    1280,
+    720
+  ],
+  "viewCard": [
+    1280,
+    720
+  ],
+  "viewLarge": [
+    1280,
+    720
+  ],
+  "viewRestart": [
+    1280,
+    720
+  ],
+  "viewBookB": [
+    1280,
+    720
+  ],
+  "profiles": {
+    "a": "ab437d44-4f67-6d74-76e9-92ad382ff108",
+    "b": "3198da07-424a-ae60-be03-b5b3f5eeca90"
+  }
+}

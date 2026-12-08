@@ -21,7 +21,7 @@ export async function exportBestiary(courtyardCat) {
   const families = new Set(PORTED);
   const { width, height, radius, minFov, maxFov } = CAT_PHOTO_FRAME;
   return {
-    version: 2,
+    version: 3,
     observeSeconds: BESTIARY.observeEvery,
     maxDistanceCm: BESTIARY.seenDistance * 100,
     frameLimit: BESTIARY_FRAME_LIMIT,
@@ -29,10 +29,13 @@ export async function exportBestiary(courtyardCat) {
     // The lift above each animal's origin that src/bestiaryworld.js BestiaryObserver.candidates() looks at (metres there).
     aimCm: { cat: CAT_AIM_HEIGHT * 100, duck: 40, squirrelPerScale: 12, pony: 100, fish: 0 },
     photo: { width, height, radiusCm: radius * 100, minFov, maxFov },
+    // #2668: the encounter-photo album (src/bestiarystore.js maxPhotos, src/bestiaryphotos.js BestiaryPhotoQueue).
+    album: { maxPhotos: BESTIARY.maxPhotos, globalSeconds: BESTIARY.photoGlobalEvery, queue: BESTIARY.photoQueue,
+      perEntrySeconds: BESTIARY.photoEveryMs / 1000 },
     entry: { ...card(kanel), actorTag: `courtyard-cat:${courtyardCat.name}`, actorName: courtyardCat.name, aimCm: CAT_AIM_HEIGHT * 100 },
     // Every web card of a ported family; build_bestiary.py shows those its watch list (the placed animals) can reach.
     cards: registry.list().filter((entry) => families.has(entry.family.id)).map(card),
     source: 'src/bestiaryworld.js BestiaryObserver; src/bestiarymetadata.js registerCats; src/ducks.js, src/squirrels.js, '
-      + 'src/paddock.js, src/riverfish.js creature(); src/catphoto.js CAT_PHOTO_FRAME',
+      + 'src/paddock.js, src/riverfish.js creature(); src/catphoto.js CAT_PHOTO_FRAME; src/bestiaryphotos.js BestiaryPhotoQueue',
   };
 }
