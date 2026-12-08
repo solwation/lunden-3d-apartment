@@ -3,19 +3,36 @@ import { BESTIARY_FRAME_LIMIT, CAT_AIM_HEIGHT } from '../../src/bestiaryworld.js
 import { CAT_PHOTO_FRAME } from '../../src/catphoto.js';
 import { BESTIARY } from '../../src/config.js';
 
-export function exportBestiary(courtyardCat) {
+// #2666: the families whose animals are ported to Unreal. Their modules (imported below with literal paths, so
+// sources.mjs counts them as export sources) register the web's cards as a side effect.
+const PORTED = ['cats', 'ducks', 'squirrels', 'ponies', 'fish'];
+
+const card = (entry) => ({ id: entry.id, number: entry.no, name: entry.name, variant: entry.variant,
+  family: entry.family.label, rarity: entry.rarity?.label ?? '', facts: entry.facts,
+  info: { size: entry.info.size ?? '', weight: entry.info.weight ?? '', where: entry.info.where ?? '',
+    when: entry.info.when ?? '', likes: entry.info.likes ?? '' } });
+
+export async function exportBestiary(courtyardCat) {
+  await Promise.all([import('../../src/cat.js'), import('../../src/ducks.js'), import('../../src/squirrels.js'),
+    import('../../src/paddock.js'), import('../../src/riverfish.js')]);
   const id = catEntryId(courtyardCat.breed, courtyardCat.coat);
-  const card = registry.get(id);
-  if (!card) throw Error(`The courtyard cat has no Web bestiary card: ${id}`);
+  const kanel = registry.get(id);
+  if (!kanel) throw Error(`The courtyard cat has no Web bestiary card: ${id}`);
+  const families = new Set(PORTED);
   const { width, height, radius, minFov, maxFov } = CAT_PHOTO_FRAME;
   return {
-    version: 1,
+    version: 2,
     observeSeconds: BESTIARY.observeEvery,
     maxDistanceCm: BESTIARY.seenDistance * 100,
     frameLimit: BESTIARY_FRAME_LIMIT,
+    occlusionChecks: BESTIARY.occlusionChecks,
+    // The lift above each animal's origin that src/bestiaryworld.js BestiaryObserver.candidates() looks at (metres there).
+    aimCm: { cat: CAT_AIM_HEIGHT * 100, duck: 40, squirrelPerScale: 12, pony: 100, fish: 0 },
     photo: { width, height, radiusCm: radius * 100, minFov, maxFov },
-    entry: { id, actorTag: `courtyard-cat:${courtyardCat.name}`, actorName: courtyardCat.name, aimCm: CAT_AIM_HEIGHT * 100,
-      number: card.no, name: card.name, variant: card.variant, family: card.family.label, facts: card.facts, info: card.info },
-    source: 'src/bestiaryworld.js outdoorCats; src/bestiarymetadata.js registerCats; src/catphoto.js CAT_PHOTO_FRAME',
+    entry: { ...card(kanel), actorTag: `courtyard-cat:${courtyardCat.name}`, actorName: courtyardCat.name, aimCm: CAT_AIM_HEIGHT * 100 },
+    // Every web card of a ported family; build_bestiary.py shows those its watch list (the placed animals) can reach.
+    cards: registry.list().filter((entry) => families.has(entry.family.id)).map(card),
+    source: 'src/bestiaryworld.js BestiaryObserver; src/bestiarymetadata.js registerCats; src/ducks.js, src/squirrels.js, '
+      + 'src/paddock.js, src/riverfish.js creature(); src/catphoto.js CAT_PHOTO_FRAME',
   };
 }

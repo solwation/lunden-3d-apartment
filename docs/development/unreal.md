@@ -5245,7 +5245,7 @@ against the web sample, clip, heading, hooves on the Unreal ground) and saves a 
 `Pet(From = eye)`, whatever the hand holds (as src/main.js). The patrol waits, the body turns to the visitor at
 `PADDOCK.pony.turn` with the rig's pet clip for `PADDOCK.pony.pet` s, then turns back to the sample's heading and walks on.
 A fresh pat (not one during a pat) counts in `Pets`, sets `Discovered` (`DiscoveryId` `pony:<name>`: the hook for
-#2347, whose Unreal bestiary has no pony entry yet; the score `ponyPets` waits for #2343), whinnies
+the bestiary's **Hittad** (#2667; the ponies' cards are **Sedd** by sight since #2666); the score `ponyPets` waits for #2343), whinnies
 (`pony_audio.py`: src/audio.js `sfx.whinny` baked per pony pitch, refuses to bake when the web body changed) and sends
 ten hearts up (src/pingping.js `Hearts` at the pony scale: StaticMeshActors on the engine plane with the generated
 pink `M_LundenPonyHeart` (lit, with a glow), turned to the camera; the web's alpha fade is their size). The hay: `export-paddock.js`
@@ -5711,6 +5711,34 @@ level (`river_habitat.build`, called by `build_site.py`):
   ([#2665 verification](../verification/2665/README.md)).
 - **Not ported (#2665):** the specks under the surface for a diver (`RiverDriftUnder`) and taking, putting down and cracking
   mussels: both need diving (#2969). The web's butterflies exist only as the outdoor cats' chase (#2926).
+
+### Bestiary: species, variant cards and sight (#2347, #2666)
+
+`export-bestiary.js` writes `interaction.bestiary` (version 2): src/config.js `BESTIARY` (`observeEvery`, `seenDistance`,
+`occlusionChecks`), the frame limit and the aim heights of src/bestiaryworld.js `BestiaryObserver.candidates()`
+(`aimCm`), Kanel's photo `entry` (#2347) and `cards`: every web registry card of a family with ported animals (cats,
+ducks, squirrels, fish, ponies; the modules that register them are imported by the export). `build_bestiary.py`
+derives its watch list from the placed animals' own sections and tags: `courtyard-cat:Kanel`, `outdoor-cat:<name>` and
+`indoor-cat-model:<zone>` (src/bestiary.js `catEntryId`, adult form), `river-duck:<id>` (`duck:female`/`duck:male`),
+`squirrel:<name>`, `paddock-pony:<name>` and `river-fish-species:<node>` (`fish:<name>`). It refuses a placed animal
+without a web card; the book shows only the cards the watch list can reach (38 today; kittens, the shark, gulls,
+butterflies and figures wait for their ports).
+
+`BPC_LundenBestiary` keeps the profile's `SG_LundenBestiary` open as `Book` (`SeenIds`, Kanel's `SeenEntry` and photo;
+a #2347 save with only `SeenEntry` is carried into `SeenIds`). `Resolve` (every 2 s, as streaming adds actors) collects
+the placed actors of the cards not yet seen. `Observe` (every `observeSeconds`) runs Kanel's photo step and then
+`ObserveAll`: a cursor over the candidates, skipping seen cards, at most `occlusionChecks` sight traces a tick, as the
+web. `Visible(Target, Aim)` is the sight rule: not hidden, within `seenDistance`, inside the frame limit, and a complex
+Visibility trace from the camera (ignoring the player and the animal) that meets no opaque drawn mesh: as src/marks.js
+`sightBlocked`, a hit on a part that draws nothing (the ponies' query-only pick box), on a translucent material or on
+Höje å's surface (`RiverMaterials`; the web looks at its fish under it, *guess*) is passed and traced again, at most four
+times. `Traced` tells a blocked view from one that never got to the trace. A new card is saved at once (`LundenBestiary-<profile>`), so every profile keeps
+its own collection. `WBP_LundenBestiary` shows "Sedda djur: N av M", Kanel's photo page and a card per variant in a
+scroll box: number, family and rarity, then name, **Sedd** and src/catbinder.js's information list with the first two
+facts, or **???** and **Oupptäckt**. A source widget cannot be moved or removed, so a book built for a different set
+of cards is deleted and made anew at the same path (the menu's class reference survives). **Hittad** and unlocks by
+interaction are #2667; the photo album #2668. Test: `tests/test_bestiary_species.py` (D3D12 PIE: a hidden and a walled
+mallard are not recorded, then it is; a pony, a squirrel and a fish; the book's cards; a second profile's empty book).
 
 ### Backdrop houses (#2323)
 

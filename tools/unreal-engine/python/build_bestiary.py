@@ -1,4 +1,10 @@
-"""Build Kanel's world observation, actual in-game photo, and profile collection (#2347)."""
+"""Build the bestiary: Kanel's in-game photo (#2347) and the web's cards and sight rules for every ported animal (#2666).
+
+SG_LundenBestiary holds a profile's collection (SeenIds, web card ids) and Kanel's photo. BPC_LundenBestiary looks for
+the placed animals of its watch list (actor tags from the animal ports, card ids and aim heights from the export) as
+src/bestiaryworld.js BestiaryObserver does: every observeSeconds, near, in frame and not occluded, at most
+occlusionChecks sight traces a tick. WBP_LundenBestiary shows a card per watched variant, Sedd or Oupptäckt.
+"""
 import hashlib
 import json
 from pathlib import Path
@@ -21,7 +27,12 @@ ME = pp.class_path(COMPONENT) + ":"
 PROJECT = Path(__file__).resolve().parents[3] / "unreal/Lunden"
 SPEC_TAG = "Lunden.BestiarySpec"
 SYS = "KismetSystemLibrary:"
-METHODS = ("Restore", "MarkSeen", "VisibleCat", "ClearPhotoWork", "FinishPhoto", "EncodePhoto", "TakePhoto", "Observe")
+METHODS = ("Restore", "Resolve", "MarkSeen", "Visible", "VisibleCat", "ClearPhotoWork", "FinishPhoto", "EncodePhoto", "TakePhoto",
+           "ObservePhoto", "ObserveAll", "Observe")
+ARRAY = "KismetArrayLibrary:"
+SIGHT_PASSES = 4  # see-through hits passed per sight line (Unreal only: the web filters its list of meshes first)
+RIVER_MATERIALS = "/Game/Lunden/Generated/RiverMaterials/"  # material-map.json graph "river" (Höje å)
+RESOLVE_SECONDS = 2.0  # how often streamed-in animal actors are picked up (Unreal only; the web reads its live lists)
 ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 AVATAR = "/Game/Lunden/Avatar/Rig/BP_LundenAvatar.BP_LundenAvatar_C"
 LOOK = "/Game/Lunden/Avatar/Looks/BPC_LundenLook.BPC_LundenLook_C"
@@ -35,7 +46,7 @@ def new_blueprint(path, parent):
 
 def create_save():
     bp = new_blueprint(SAVE, u.SaveGame)
-    pp.variables(bp, {"SeenEntry": pp.STRING, "PhotoBytes": store.BYTES})
+    pp.variables(bp, {"SeenEntry": pp.STRING, "PhotoBytes": store.BYTES, "SeenIds": pp.array(pp.STRING)})
     pp.BP.set_blueprint_variable_instance_editable(bp, "PhotoBytes", True)
     pp.compiled(bp)
     save(bp)
@@ -75,23 +86,53 @@ def restore(bp, save_class, spec):
     profile, valid = store.active_profile(g)
     g.branch(valid)
     g.set("Profile", profile)
+    fresh = g.pure(store.GAME + "CreateSaveGameObject", SaveGameClass=save_class.get_path_name())
+    g.set("Book", g.cast(fresh, ["CastToSaveGame"], u.SaveGame.static_class(), save_class))
     g.run(SYS + "K2_SetTimer", FunctionName="Observe", Time=spec["observeSeconds"], bLooping=True)
+    g.run(SYS + "K2_SetTimer", FunctionName="Resolve", Time=RESOLVE_SECONDS, bLooping=True)
     present = g.pure(store.GAME + "DoesSaveGameExist", SlotName=store.slot(g, profile), UserIndex=0)
     g.branch(present)
     saved = store.load(g, profile, save_class)
-    entry = g.get("SeenEntry", save_class.get_path_name(), saved)
-    g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=entry, B=spec["entry"]["id"]))
-    g.set("Seen", True)
+    g.set("Book", saved)
+    kanel = spec["entry"]["id"]
+    ids = g.get("SeenIds", save_class.get_path_name(), saved)
+    legacy = g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("SeenEntry", save_class.get_path_name(), saved), B=kanel)
+    seen = g.op("BooleanOR", A=legacy, B=g.pure(ARRAY + "Array_Contains", TargetArray=ids, ItemToFind=kanel))
+    g.set("Seen", seen)
     photo = g.get("PhotoBytes", save_class.get_path_name(), saved)
-    g.branch(g.op("Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=photo), B=0))
-    g.run(SYS + "K2_ClearTimer", FunctionName="Observe")
+    g.set("HasPhoto", g.op("Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=photo), B=0))
+    # #2347's book kept Kanel only in SeenEntry: carry it into the collection.
+    g.branch(legacy)
+    g.run(ARRAY + "Array_AddUnique", TargetArray=g.get("SeenIds", save_class.get_path_name(), g.get("Book")), NewItem=kanel)
 
 
-def mark_seen(bp, save_class, entry_id):
-    g, _ = pp.function(bp, "MarkSeen")
-    g.branch(g.op("Not_PreBool", A=g.get("Seen")))
-    saved = store.write(g, g.get("Profile"), save_class, entry_id)
-    g.set("Seen", saved)
+def resolve(bp, save_class):
+    """The placed actors of the animals not yet in the book (#2666). Streaming adds actors, so it runs on a timer."""
+    g, _ = pp.function(bp, "Resolve")
+    for array in ("Actors", "ActorIds", "ActorAims"):
+        g.run(ARRAY + "Array_Clear", TargetArray=g.get(array))
+    g.branch(g.pure(SYS + "IsValid", Object=g.get("Book")))
+    tag, index, _ = g.loop(g.get("WatchTags"))
+    entry = g.item(g.get("WatchIds"), index)
+    ids = g.get("SeenIds", save_class.get_path_name(), g.get("Book"))
+    g.branch(g.op("Not_PreBool", A=g.pure(ARRAY + "Array_Contains", TargetArray=ids, ItemToFind=entry)))
+    found = pp.out(g.node_of(store.GAME + "GetAllActorsWithTag", Tag=tag), "OutActors")
+    actor, _, _ = g.loop(found)
+    g.run(ARRAY + "Array_Add", TargetArray=g.get("Actors"), NewItem=actor)
+    g.run(ARRAY + "Array_Add", TargetArray=g.get("ActorIds"), NewItem=g.item(g.get("WatchIds"), index))
+    g.run(ARRAY + "Array_Add", TargetArray=g.get("ActorAims"), NewItem=g.item(g.get("WatchAims"), index))
+
+
+def mark_seen(bp, save_class, kanel):
+    g, p = pp.function(bp, "MarkSeen", [("Id", pp.STRING)])
+    book = g.get("Book")
+    g.branch(g.pure(SYS + "IsValid", Object=book))
+    ids = g.get("SeenIds", save_class.get_path_name(), book)
+    g.branch(g.op("Not_PreBool", A=g.pure(ARRAY + "Array_Contains", TargetArray=ids, ItemToFind=p["Id"])))
+    g.run(ARRAY + "Array_Add", TargetArray=ids, NewItem=p["Id"])
+    g.run(store.GAME + "SaveGameToSlot", SaveGameObject=book, SlotName=store.slot(g, g.get("Profile")), UserIndex=0)
+    g.branch(g.pure("KismetStringLibrary:EqualEqual_StrStr", A=p["Id"], B=kanel))
+    g.set("Seen", True)
 
 
 def in_frame(g, pc, point, limit, require):
@@ -106,11 +147,14 @@ def in_frame(g, pc, point, limit, require):
         require(g.op("Less_DoubleDouble", A=g.op("Abs", A=offset), B=edge))
 
 
-def visible_cat(bp, spec):
-    g, _ = pp.function(bp, "VisibleCat", outputs=[("Visible", pp.BOOL), ("Eye", pp.VEC), ("Point", pp.VEC)])
+def visible(bp, spec):
+    """src/bestiaryworld.js observable() and main.js's sight test: near, in frame and nothing in between."""
+    g, p = pp.function(bp, "Visible", [("Target", ACTOR), ("Aim", pp.REAL)],
+                       outputs=[("Visible", pp.BOOL), ("Traced", pp.BOOL), ("Eye", pp.VEC), ("Point", pp.VEC)])
     failure = g.g.add_return_node()
     pp.BP.set_node_pos(failure, u.IntPoint(4200, 650))
     pp.feed(failure, "Visible", False)
+    pp.feed(failure, "Traced", False)
 
     def require(condition):
         pp.link(g.branch(condition), pp.inp(failure, "execute"))
@@ -118,27 +162,57 @@ def visible_cat(bp, spec):
     pc = controller(g)
     pawn = g.pure("Controller:K2_GetPawn", pc)
     require(g.pure(SYS + "IsValid", Object=pawn))
-    actors = pp.out(g.node_of(store.GAME + "GetAllActorsWithTag", Tag=spec["entry"]["actorTag"]), "OutActors")
-    require(g.op("EqualEqual_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=actors), B=1))
-    cat = g.item(actors, 0)
-    hidden = g.get("bHidden", "/Script/Engine.Actor", cat)
-    require(g.op("Not_PreBool", A=hidden))
+    target = p["Target"]
+    require(g.pure(SYS + "IsValid", Object=target))
+    require(g.op("Not_PreBool", A=g.get("bHidden", "/Script/Engine.Actor", target)))
     manager = g.get("PlayerCameraManager", "/Script/Engine.PlayerController", pc)
     require(g.pure(SYS + "IsValid", Object=manager))
     eye = g.pure("PlayerCameraManager:GetCameraLocation", manager)
-    location = g.pure("Actor:K2_GetActorLocation", cat)
-    point = g.op("Add_VectorVector", A=location, B=f"0,0,{spec['entry']['aimCm']}")
+    location = g.pure("Actor:K2_GetActorLocation", target)
+    point = g.op("Add_VectorVector", A=location, B=g.op("MakeVector", X=0, Y=0, Z=p["Aim"]))
     distance = g.op("Vector_Distance", V1=eye, V2=point)
     require(g.op("LessEqual_DoubleDouble", A=distance, B=spec["maxDistanceCm"]))
     in_frame(g, pc, point, spec["frameLimit"], require)
     if not g.g.add_local_variable("Ignored", pp.array(ACTOR), ""):
         raise RuntimeError("Could not add the bestiary trace ignore list")
     ignored = pp.out(g.at(g.g.add_get_local_variable_node("Ignored")), "Ignored")
-    g.run("KismetArrayLibrary:Array_Add", TargetArray=ignored, NewItem=pawn)
-    hit = g.pure(SYS + "LineTraceSingle", Start=eye, End=point, TraceChannel="TraceTypeQuery1",
-                 bTraceComplex=True, ActorsToIgnore=ignored, DrawDebugType="None", bIgnoreSelf=True)
-    require(g.op("Not_PreBool", A=hit))
-    g.ret(Visible=True, Eye=eye, Point=point)
+    g.run(ARRAY + "Array_Add", TargetArray=ignored, NewItem=pawn)
+    g.run(ARRAY + "Array_Add", TargetArray=ignored, NewItem=target)
+    # src/marks.js sightBlocked: only an opaque drawn mesh blocks. A hit on a part that draws nothing (the ponies' pick
+    # box), on a translucent material or on Höje å's surface (the web looks at its fish under it, *guess*) is passed
+    # through and traced again, at most SIGHT_PASSES times.
+    g.set("SightClear", False)
+    g.set("SightDone", False)
+    _, done = g.count(1, SIGHT_PASSES)
+    after = g.fork(done, 1100)
+    g.branch(g.op("Not_PreBool", A=g.get("SightDone")))
+    trace = g.node_of(SYS + "LineTraceSingle", Start=eye, End=point, TraceChannel="TraceTypeQuery1",
+                      bTraceComplex=True, ActorsToIgnore=ignored, DrawDebugType="None", bIgnoreSelf=True)
+    clear = g.fork(g.branch(pp.out(trace, "ReturnValue")), 700)
+    clear.set("SightClear", True)
+    clear.set("SightDone", True)
+    hit = g.node_of(store.GAME + "BreakHitResult", Hit=pp.out(trace, "OutHit"))
+    material = g.pure("PrimitiveComponent:GetMaterial", pp.out(hit, "HitComponent"), ElementIndex=0)
+    bare = g.fork(g.branch(g.pure(SYS + "IsValid", Object=material)), 900)
+    bare.run(ARRAY + "Array_Add", TargetArray=ignored, NewItem=pp.out(hit, "HitActor"))
+    blend = g.op("Conv_ByteToInt", InByte=g.pure("MaterialInterface:GetBlendMode", material))
+    base = g.pure(SYS + "GetPathName", Object=g.pure("MaterialInterface:GetBaseMaterial", material))
+    water = g.pure("KismetStringLibrary:Contains", SearchIn=base, Substring=RIVER_MATERIALS)
+    solid = g.op("BooleanAND", A=g.op("LessEqual_IntInt", A=blend, B=1), B=g.op("Not_PreBool", A=water))
+    through = g.fork(g.branch(solid), 1000)
+    through.run(ARRAY + "Array_Add", TargetArray=ignored, NewItem=pp.out(hit, "HitActor"))
+    g.set("SightDone", True)
+    after.fork(after.branch(after.get("SightClear")), 1300).ret(Visible=False, Traced=True, Eye=eye, Point=point)
+    after.ret(Visible=True, Traced=True, Eye=eye, Point=point)
+
+
+def visible_cat(bp, spec):
+    g, _ = pp.function(bp, "VisibleCat", outputs=[("Visible", pp.BOOL), ("Eye", pp.VEC), ("Point", pp.VEC)])
+    actors = pp.out(g.node_of(store.GAME + "GetAllActorsWithTag", Tag=spec["entry"]["actorTag"]), "OutActors")
+    single = g.op("EqualEqual_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=actors), B=1)
+    g.fork(g.branch(single), 650).ret(Visible=False)
+    view = g.node_of(ME + "Visible", Target=g.item(actors, 0), Aim=spec["entry"]["aimCm"])
+    g.ret(Visible=pp.out(view, "Visible"), Eye=pp.out(view, "Eye"), Point=pp.out(view, "Point"))
 
 
 def camera_projection(g, eye, point, spec):
@@ -185,10 +259,16 @@ def finish_photo(bp, save_class, entry_id, spec):
     image = g.get("PhotoBytes")
     texture = g.pure(store.RENDER + "ImportBufferAsTexture2D", Buffer=image)
     g.fork(g.branch(g.pure(SYS + "IsValid", Object=texture)), 750).run(ME + "ClearPhotoWork")
-    saved = store.write(g, g.get("Profile"), save_class, entry_id, image)
+    book = g.get("Book")
+    g.fork(g.branch(g.pure(SYS + "IsValid", Object=book)), 950).run(ME + "ClearPhotoWork")
+    owner = save_class.get_path_name()
+    g.set("PhotoBytes", image, owner, book)
+    g.set("SeenEntry", entry_id, owner, book)
+    g.run(ARRAY + "Array_AddUnique", TargetArray=g.get("SeenIds", owner, book), NewItem=entry_id)
+    saved = g.pure(store.GAME + "SaveGameToSlot", SaveGameObject=book, SlotName=store.slot(g, g.get("Profile")), UserIndex=0)
     g.run(ME + "ClearPhotoWork")
     g.branch(saved)
-    g.run(SYS + "K2_ClearTimer", FunctionName="Observe")
+    g.set("HasPhoto", True)
 
     g, _ = pp.function(bp, "EncodePhoto")
     g = encode_batch(g, spec["width"], spec["height"])
@@ -223,46 +303,107 @@ def take_photo(bp, spec):
     g.run(SYS + "K2_SetTimer", FunctionName="EncodePhoto", Time=.001, bLooping=True, bMaxOncePerFrame=True)
 
 
-def observe(bp):
-    g, _ = pp.function(bp, "Observe")
-    g.branch(g.op("Not_PreBool", A=g.get("PhotoPending")))
+def observe(bp, save_class, spec):
+    g, _ = pp.function(bp, "ObservePhoto")
+    g.branch(g.op("Not_PreBool", A=g.get("HasPhoto")))
     view = g.node_of(ME + "VisibleCat")
     g.branch(pp.out(view, "Visible"))
-    g.run(ME + "MarkSeen")
+    g.run(ME + "MarkSeen", Id=spec["entry"]["id"])
     g.branch(g.get("Seen"))
     clock = g.pure(store.GAME + "GetTimeSeconds")
     g.branch(g.op("GreaterEqual_DoubleDouble", A=clock, B=g.get("NextPhoto")))
     g.set("NextPhoto", g.op("Add_DoubleDouble", A=clock, B=5))
     g.run(ME + "TakePhoto", Eye=pp.out(view, "Eye"), Point=pp.out(view, "Point"))
 
+    # BestiaryObserver.update: a cursor over the candidates, at most occlusionChecks sight traces a tick.
+    g, _ = pp.function(bp, "ObserveAll")
+    g.set("Checks", 0)
+    g.branch(g.pure(SYS + "IsValid", Object=g.get("Book")))
+    count = g.pure(ARRAY + "Array_Length", TargetArray=g.get("Actors"))
+    g.branch(g.op("Greater_IntInt", A=count, B=0))
+    index, done = g.count(0, g.op("Subtract_IntInt", A=count, B=1))
+    after = g.fork(done, 900)
+    after.set("Cursor", after.op("Percent_IntInt", A=after.op("Add_IntInt", A=after.get("Cursor"), B=spec["occlusionChecks"]),
+                                 B=after.pure(ARRAY + "Array_Length", TargetArray=after.get("Actors"))))
+    at = g.op("Percent_IntInt", A=g.op("Add_IntInt", A=g.get("Cursor"), B=index), B=count)
+    g.branch(g.op("Less_IntInt", A=g.get("Checks"), B=spec["occlusionChecks"]))
+    entry = g.item(g.get("ActorIds"), at)
+    ids = g.get("SeenIds", save_class.get_path_name(), g.get("Book"))
+    g.branch(g.op("Not_PreBool", A=g.pure(ARRAY + "Array_Contains", TargetArray=ids, ItemToFind=entry)))
+    view = g.node_of(ME + "Visible", Target=g.item(g.get("Actors"), at), Aim=g.item(g.get("ActorAims"), at))
+    g.branch(pp.out(view, "Traced"))
+    g.set("Checks", g.op("Add_IntInt", A=g.get("Checks"), B=1))
+    g.branch(pp.out(view, "Visible"))
+    g.run(ME + "MarkSeen", Id=g.item(g.get("ActorIds"), at))
 
-def build_component(save_class, spec):
+    g, _ = pp.function(bp, "Observe")
+    g.branch(g.op("Not_PreBool", A=g.get("PhotoPending")))
+    g.run(ME + "ObservePhoto")
+    g.run(ME + "ObserveAll")
+
+
+def build_component(save_class, spec, watch):
     bp = pp.fresh_component(COMPONENT, METHODS)
     pp.variables(bp, {"Profile": pp.STRING, "Seen": pp.BOOL, "NextPhoto": pp.REAL,
                       "PhotoPending": pp.BOOL, "PhotoOffset": pp.INT, "PhotoBytes": store.BYTES,
-                      "PhotoSamples": pp.array(pp.BP.get_struct_type(u.LinearColor.static_struct()))})
+                      "PhotoSamples": pp.array(pp.BP.get_struct_type(u.LinearColor.static_struct())),
+                      # #2666
+                      "Book": pp.BP.get_object_reference_type(save_class), "HasPhoto": pp.BOOL,
+                      "WatchTags": pp.array(pp.NAME), "WatchIds": pp.array(pp.STRING), "WatchAims": pp.array(pp.REAL),
+                      "Actors": pp.array(ACTOR), "ActorIds": pp.array(pp.STRING), "ActorAims": pp.array(pp.REAL),
+                      "Cursor": pp.INT, "Checks": pp.INT, "SightClear": pp.BOOL, "SightDone": pp.BOOL})
     restore(bp, save_class, spec)
+    resolve(bp, save_class)
     mark_seen(bp, save_class, spec["entry"]["id"])
+    visible(bp, spec)
     visible_cat(bp, spec)
     finish_photo(bp, save_class, spec["entry"]["id"], spec["photo"])
     take_photo(bp, spec["photo"])
-    observe(bp)
+    observe(bp, save_class, spec)
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     g.run(ME + "Restore")
     pp.compiled(bp)
+    defaults = u.get_default_object(bp.generated_class())
+    defaults.set_editor_property("WatchTags", [u.Name(row[0]) for row in watch])
+    defaults.set_editor_property("WatchIds", [row[1] for row in watch])
+    defaults.set_editor_property("WatchAims", [float(row[2]) for row in watch])
     return bp
+
+
+def watch_rows(measurements, spec):
+    """(actor tag, web card id, aim cm) for every placed animal the book can see; the tags are those the ports give them."""
+    interaction, site, aim = measurements["interaction"], measurements["site"], spec["aimCm"]
+    cat = lambda row: f"cat:{row['breed']}:{row['coat']}:adult"  # src/bestiary.js catEntryId, the adult form
+    rows = [(spec["entry"]["actorTag"], spec["entry"]["id"], spec["entry"]["aimCm"])]
+    rows += [(f"outdoor-cat:{c['name']}", cat(c), aim["cat"]) for c in interaction.get("outdoorCats", {}).get("cats", [])]
+    rows += [(f"indoor-cat-model:{c['zone']}", cat(c), aim["cat"]) for c in interaction.get("indoorCats", {}).get("cats", [])]
+    rows += [(f"river-duck:{b['id']}", "duck:female" if b["female"] else "duck:male", aim["duck"])
+             for b in site.get("riverDucks", {}).get("birds", [])]
+    rows += [(f"squirrel:{a['name']}", f"squirrel:{a['name']}", aim["squirrelPerScale"] * a["scale"])
+             for a in site.get("squirrels", {}).get("animals", [])]
+    rows += [(f"paddock-pony:{p['name']}", f"pony:{p['name']}", aim["pony"]) for p in site.get("paddockPonies", {}).get("ponies", [])]
+    rows += [(f"river-fish-species:{f['node']}", f"fish:{f['name']}", aim["fish"]) for f in site.get("riverFish", {}).get("species", [])]
+    known = {c["id"] for c in spec["cards"]}
+    missing = sorted({row[1] for row in rows} - known)
+    if missing:
+        raise RuntimeError(f"Placed animals without a web bestiary card: {missing}")
+    return rows
 
 
 def main(argv):
     args = [arg for arg in argv if not arg.startswith("--")]
     path = Path(args[0]) if args else PROJECT / "Import/measurements.json"
-    spec = json.loads(path.read_text(encoding="utf-8"))["interaction"]["bestiary"]
-    if spec["version"] != 1 or spec["photo"]["minFov"] > spec["photo"]["maxFov"]:
+    measurements = json.loads(path.read_text(encoding="utf-8"))
+    spec = measurements["interaction"]["bestiary"]
+    if spec["version"] != 2 or spec["photo"]["minFov"] > spec["photo"]["maxFov"]:
         raise RuntimeError("Invalid bestiary export contract")
+    watch = watch_rows(measurements, spec)
+    shown = {row[1] for row in watch}
+    cards = [card for card in spec["cards"] if card["id"] in shown]
     source = [Path(__file__).with_name(name) for name in
               ("build_bestiary.py", "bestiary_store.py", "bestiary_ui.py", "bestiary_photo.py")]
-    digest = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
+    digest = hashlib.sha256(json.dumps([spec, watch], sort_keys=True).encode())
     for file in source:
         digest.update(file.read_text(encoding="utf-8").encode())
     stamp = digest.hexdigest()
@@ -276,11 +417,11 @@ def main(argv):
     else:
         save_class = create_save()
         create_camera()
-        bp = build_component(save_class, spec)
-        build_widget(save_class, spec["entry"], spec["photo"])
+        bp = build_component(save_class, spec, watch)
+        build_widget(save_class, spec["entry"], spec["photo"], cards)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, stamp)
         save(bp)
-    u.log(f"LUNDEN_BESTIARY_OK {spec['entry']['id']} {stamp[:16]}")
+    u.log(f"LUNDEN_BESTIARY_OK {spec['entry']['id']} {len(cards)} cards {len(watch)} watched tags {stamp[:16]}")
 
 
 if __name__ == "__main__":

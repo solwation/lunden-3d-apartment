@@ -1507,7 +1507,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const { root, animations, triangles, rows } = exportCourtyardCat(FORMAT_VERSION, nameInteractionMaterial);
     await writeInteractionZone({ root, zone: COURTYARD_CAT_ZONE, triangles, animations, what: 'Kanel, animated courtyard cat' });
     measurements.interaction.courtyardCat = rows;
-    measurements.interaction.bestiary = exportBestiary(rows);
+    measurements.interaction.bestiary = await exportBestiary(rows);
     // #2654: the other outdoor cats, on main.js's ground, walkable and free tests (src/main.js new OutdoorCats)
     const { exportOutdoorCats } = await import('./export-outdoor-cats.js');
     const outdoorCats = exportOutdoorCats(FORMAT_VERSION, nameInteractionMaterial, await outdoorCatSite(world));

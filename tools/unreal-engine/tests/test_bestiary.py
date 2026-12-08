@@ -67,6 +67,12 @@ def book_slot(profile):
     return "LundenBestiary-" + uuid.UUID(profile).hex.upper()
 
 
+def kanel_seen(profile, entry="cat:maine coon:rödrandig:adult"):
+    """#2666: the book is a collection; other animals in view may save it before Kanel is seen."""
+    stored = u.GameplayStatics.load_game_from_slot(book_slot(profile), 0)
+    return bool(stored) and entry in [str(i) for i in stored.get_editor_property("SeenIds")]
+
+
 def photo_bytes(profile):
     stored = u.GameplayStatics.load_game_from_slot(book_slot(profile), 0)
     return bytes(stored.get_editor_property("PhotoBytes")) if stored else b""
@@ -148,7 +154,7 @@ def run():
         save = SAVES / (book_slot(profile) + ".sav")
         panel = yield from book(world, menu)
         if mode == "discover":
-            assert not is_seen(panel) and not save.exists()
+            assert not is_seen(panel) and not kanel_seen(profile)
             button(panel, "CloseButton")
             sky, = u.GameplayStatics.get_all_actors_of_class(world, sky_cls)
             cats = yield from wait_for(lambda: u.GameplayStatics.get_all_actors_with_tag(world, "courtyard-cat:Kanel"),
@@ -161,13 +167,13 @@ def run():
             assert cat.get_editor_property("hidden")
             aim(pawn, pc, cat)
             yield from advance(world, 1.7)
-            assert not save.exists(), "Kanel should not be discovered while hidden in rain"
+            assert not kanel_seen(profile), "Kanel should not be discovered while hidden in rain"
 
             aim(pawn, pc, cat, away=True)
             sky.set_editor_property("Rain", 0.0)
             yield from advance(world, 1.9)
             assert not cat.get_editor_property("hidden")
-            assert not save.exists(), "Looking away should not discover Kanel"
+            assert not kanel_seen(profile), "Looking away should not discover Kanel"
             aim(pawn, pc, cat)
             yield from advance(world, .1)
             aim(pawn, pc, cat)
@@ -176,7 +182,7 @@ def run():
 
             def photo_saved():
                 samples.append(time.monotonic())
-                return save.is_file() and save.stat().st_size >= 54 + 320 * 240 * 4
+                return save.is_file() and save.stat().st_size >= 54 + 320 * 240 * 4 and kanel_seen(profile)
 
             yield from wait_for(photo_saved, 14, "discovery and real world photo")
             result["lookToSavedPhotoMs"] = (time.monotonic() - aimed_at) * 1000
@@ -209,7 +215,7 @@ def run():
             assert active_call("GetPlayerId") == before["profileB"]
             panel = yield from book(replaced, new_menu)
             assert not is_seen(panel) and panel.get_editor_property("PhotoSize").get_visibility() == COLLAPSED
-            assert not u.GameplayStatics.does_save_game_exist(book_slot(before["profileB"]), 0)
+            assert not kanel_seen(before["profileB"])
             result["viewportB"] = yield from capture(replaced, new_pc, "profile-b-empty")
             assert not active_call("RemovePlayer", before["profileB"])
             assert active_call("RemovePlayer", before["profileA"])

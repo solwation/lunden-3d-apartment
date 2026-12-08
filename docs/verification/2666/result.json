@@ -1,0 +1,93 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "cards": 38,
+  "watchedTags": 52,
+  "source": "fe8fe596c802ab645397791458c8e02fbfdadbc1",
+  "candidatesByTimer": {
+    "watchTags": 52,
+    "actors": 0,
+    "seen": [],
+    "duckTags": [
+      "river-duck:0",
+      "river-duck-pair:0"
+    ]
+  },
+  "candidatesByCall": {
+    "watchTags": 52,
+    "actors": 64,
+    "seen": [],
+    "duckTags": [
+      "river-duck:0",
+      "river-duck-pair:0"
+    ]
+  },
+  "mallard": {
+    "id": "duck:female",
+    "hidden": [
+      false,
+      false
+    ],
+    "behindWall": [
+      false,
+      true
+    ],
+    "eyeCm": [
+      -17866.95,
+      20533.54,
+      -500.73000152587895
+    ],
+    "pointCm": [
+      -18516.95,
+      20533.54,
+      -688.08
+    ],
+    "seenAfterMs": 359,
+    "timerDroppedSeen": true
+  },
+  "viewMallard": [
+    1280,
+    720
+  ],
+  "species": {
+    "pony:Zoey": {
+      "seen": true
+    },
+    "squirrel:Gårdsekorren": {
+      "seen": true
+    },
+    "fish:gädda": {
+      "seen": true
+    }
+  },
+  "profileA": {
+    "profile": "e630504b-42a6-7a4d-5ddc-aaaf14ef6197",
+    "saved": [
+      "duck:male",
+      "squirrel:Svartsvansen",
+      "duck:female",
+      "squirrel:Den stora",
+      "pony:Zoey",
+      "squirrel:Gårdsekorren",
+      "fish:abborre",
+      "fish:gädda"
+    ],
+    "count": "Sedda djur: 8 av 38"
+  },
+  "viewBookA": [
+    1280,
+    720
+  ],
+  "viewBookATop": [
+    1280,
+    720
+  ],
+  "profileB": {
+    "profile": "ebdd5d70-4c16-e17d-51ef-d3bd56ea389d",
+    "saved": [],
+    "count": "Sedda djur: 0 av 38"
+  },
+  "viewBookB": [
+    1280,
+    720
+  ]
+}
