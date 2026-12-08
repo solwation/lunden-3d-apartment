@@ -5253,10 +5253,32 @@ adds the web's two hay boxes (`src/paddockfeed.js`) to the `paddock` zone, `padd
 `paddock-hay-<i>` with its origin on the box floor; pony i eats from box i while its sampled state is `feed` and it is
 not petted, the hay going down at `PADDOCK.feed.rate` a second, refilled `refillSeconds` after it ran empty, and the hay
 actor's height scale follows the amount (the web's `aAmount`). Retraced, a feeding stretch keeps its heading to the box
-with a turn on the spot before and after it. The ponies are not shared between players in Unreal (#2660): each client
-plays the same baked day and its own pats and hay, so a network interruption changes nothing for them.
+with a turn on the spot before and after it.
 `tests/test_paddock_petting.py` pats Zoey with real E presses and checks the hay.
-Not ported here: rain cover, winter stalls, rugs (#1397) and sync (#2660); the visitor's
+**Shared clock, rain cover, winter, rugs (#2660).** The patrol plays its day on `BP_LundenSky.Hour` (the launcher's shared
+room time), as the ducks and squirrels: the cursor is hour × 3600 × `Rate` wrapped onto the patrol, so every Windows client
+sees each pony at the same place and a client that joins or reconnects reads it back from the clock; the hay is the
+amount the day has there (`HayAt`, src/paddockfeed.js's rules run over the patrol in `build`). A pat holds the pony
+(`Lag` grows) and it then walks `CatchUp` (25 %) faster until it is back on the clock; pats stay local to the client that
+gives them. `ClockDriven` off (the older tests) gives #2659's local cursor and hay clock. `UpdateWeather` (every 0.25 s)
+reads the sky's `Rain` and `MPC_LundenVegetation` `SnowLies` (the web's `snowLies`: real snow cover, else the snow
+months). Rain: the web's `RainWatch` (`PADDOCK.rain` on/off/dry); when a shower begins each pony seeks cover with `chance`
+(at least one), pony 1 after pony 0, and takes the web's best free place (two stalls under the shelter roof and four on a
+ring under each shade tree, `PADDOCK.pony.gap` apart, distance plus a random share of 25 m); the random numbers come
+from the shower's date and hour, so two clients that see the shower begin decide alike. Dry for `dry` s, it walks back to
+where its day will be and rejoins it. Snow lying: both walk into their own stalls and stand facing out (in the first 2 s
+of play they are put there at once, as the web's `restInShed` when nobody watches); the rug (`paddock-rug-<i>`, the web's
+blanket geometry and colours, #1397) hangs on the pony (snapped to its actor; the static mesh and the rig share their local
+axes, `RugYaw` 0) and the shelter's straw, garland and bulbs (`paddock-winter-decor`, `paddock-winter-bulbs`, #1345) show.
+The web walks a straight line and its ponies pass through the shelter's plank walls; Unreal walks round them (#2952):
+`export-paddock-ponies.js` `weatherRows` lays a 2 m grid over the paddock and, for every place and cell, the next cell of
+the shortest clear way, string-pulled (clear: the web's `clear` — inside the fence by `keep` − 0.8 m, 1.6 m off trunks —
+plus 0.6 m off the shelter's back and side walls and the trough); the export follows every route and fails on one that
+does not arrive. The walks follow the ground by a trace on the camera channel (the pick boxes answer only the view ray).
+`tests/test_paddock_weather.py` checks the clock and a reconnect, a shower with the walk on clear ground, the way back and
+winter with rugs and decor, and takes the pictures ([#2660 verification](../verification/2660/README.md)).
+Not ported here: following a web leader's ponies (`pk`, the web's shared paddock) and sending pats to other clients
+(#2962); the visitor's
 curiosity and watching, the head turn, the procedural ear, tail, weight-shift and mane motion (#2127), the crossfade
 between clips and the legs during slow grazing steps (#2950); voices, breath (#2188) and the grass mask's tufts (#2951). [Verification](../verification/2658/README.md).
 

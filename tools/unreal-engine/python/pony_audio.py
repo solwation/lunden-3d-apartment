@@ -15,7 +15,7 @@ from pathlib import Path
 
 from lift_audio import Mix, SAMPLE_RATE, write
 
-FOLDER = "/Game/Lunden/Generated/Paddock/PonyAudio"
+FOLDER = "/Game/Lunden/Generated/PaddockPonies/Audio"  # #2660: outside the paddock zone folder (its import stamp)
 SPEC_TAG = "Lunden.PonyAudioSpec"
 SPEC = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 TRANSCRIBED = "fc95dee6b5bc4fc9a85e688fbb8a3b0ed9c25f56e8a5d637281875063d1c0837"  # src/audio.js whinny(), to its closing "},"

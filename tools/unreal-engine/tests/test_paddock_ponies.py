@@ -143,6 +143,7 @@ def run():
             pony = yield from await_value(lambda: one(world, f"paddock-pony:{name}"), 40, f"Pony {name} did not stream")
             patrol = one(world, f"paddock-pony-patrol:{name}")
             need(patrol and patrol.get_editor_property("Bird") == pony, f"Pony {name} is missing its patrol")
+            patrol.set_editor_property("ClockDriven", False)  # #2660: the stretches set the cursor themselves
             rig = pony.skeletal_mesh_component.get_editor_property("skeletal_mesh_asset")
             need(rig and models[name] in rig.get_path_name(), f"Pony {name} carries another pony's rig")
             actors[name] = (pony, patrol)

@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { PADDOCK, SITE } from '../../src/config.js';
 import { fenceGeometry, paddockLayout } from '../../src/paddock.js';
 import { PaddockFeed } from '../../src/paddockfeed.js';
+import { blanketGeometry } from '../../src/ponyblanket.js';
+import { shelterWinter } from '../../src/shelterwinter.js';
 import { shelterSpots } from '../../src/paddockshelter.js';
 import { fenceSegments, gateSpan, insideFence, posts, stile, stileWalls } from '../../src/paddockgeo.js';
 import { stileBase, stileSurface } from '../../src/farwalk.js';
@@ -12,6 +14,9 @@ import { webToUnrealRounded } from './coordinates.mjs';
 import { footprintCollision } from './export-parked-vehicles.js';
 
 const zone = 'paddock';
+/** #2660: the shelter's winter decor nodes (shown by BP_LundenPaddockPony while snow lies) and pony i's rug. */
+export const WINTER_DECOR = ['paddock-winter-decor', 'paddock-winter-bulbs'];
+export const rugId = (i) => `paddock-rug-${i}`;
 const MESH = 'paddock-fence';
 
 function box(id, [x0, z0, x1, z1], width, base, top) {
@@ -129,10 +134,57 @@ export function exportPaddock(formatVersion, nameMaterial) {
       hayTriangles += g.getAttribute('position').count / 3;
     }
   });
+  const winter = winterParts(root, spots, nameMaterial);
   const blockers = paddockBlockers(parkGround);
-  const triangles = geometry.getAttribute('position').count / 3 + hayTriangles +
+  const triangles = geometry.getAttribute('position').count / 3 + hayTriangles + winter.triangles +
     footprintCollision(root, blockers, 'src/paddockgeo.js and src/farwalk.js paddock collision');
   return { root, triangles, rows: { mesh: MESH, gate: placement(gate), trough: placement(spots.trough),
     shelter: placement(spots.shelter), hay: hay.slots.map(({ x, y, z, yaw }, i) => ({ id: `paddock-hay-${i}`, box: `paddock-hay-box-${i}`,
-      ...placement({ x, z, yaw }, y), baseCm: PADDOCK.feed.base * 100 })), stile: { ...placement(stile), base: stileBase() }, route: paddockRoute(), blockers } };
+      ...placement({ x, z, yaw }, y), baseCm: PADDOCK.feed.base * 100 })), stile: { ...placement(stile), base: stileBase() }, route: paddockRoute(), blockers, winter: winter.rows } };
+}
+
+const boxOf = (node) => {
+  node.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(node);
+  return { x0: b.min.x, y0: b.min.y, z0: b.min.z, x1: b.max.x, y1: b.max.y, z1: b.max.z };
+};
+
+/** #2660: the snow months' things (src/ponyblanket.js #1397, src/shelterwinter.js #1345): one winter rug per pony
+ *  (`paddock-rug-<i>`, the web's blanket geometry in the pony's own frame with its colour times the geometry's tone,
+ *  double-sided as the web draws it; placed in its stall here, Unreal hangs it on its pony) and the shelter's straw
+ *  bedding with its front-beam garland (`paddock-winter-decor`, lit, with the web's faint warm emissive) and the
+ *  garland's bulbs (`paddock-winter-bulbs`, unlit as the web's MeshBasicMaterial). Like the web, none collides or casts
+ *  a shadow; BP_LundenPaddockPony shows them while snow lies. */
+function winterParts(root, spots, nameMaterial) {
+  const B = PADDOCK.blanket, rows = { rugs: [], decor: [] };
+  let triangles = 0;
+  const rug = blanketGeometry(), tone = rug.getAttribute('color');
+  const sheds = shelterSpots(spots.shelter, (x, z) => insideFence(x, z, PADDOCK.keep - 0.8)).filter((q) => q.kind === 'shed');
+  const rugMaterial = nameMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }), 'paddock-rug_vc');
+  PADDOCK.pony.animals.forEach((animal, i) => {
+    const g = rug.clone(), colour = new THREE.Color(B.colors[i % B.colors.length]), rgb = new Float32Array(tone.count * 3);
+    for (let k = 0; k < tone.count; k++) rgb.set([colour.r * tone.getX(k), colour.g * tone.getY(k), colour.b * tone.getZ(k)], k * 3);
+    g.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3));
+    const sp = sheds[i % sheds.length], id = rugId(i), node = new THREE.Mesh(g, rugMaterial);
+    node.name = id; node.position.set(sp.x, parkGround(sp.x, sp.z), sp.z); node.rotation.y = spots.shelter.yaw;
+    node.userData = { id, zone, kind: 'structure', castShadow: false, noCollision: true, source: 'src/ponyblanket.js#blanketGeometry', materialKeys: [rugMaterial.name], box: boxOf(node) };
+    root.add(node);
+    triangles += g.getAttribute('position').count / 3;
+    rows.rugs.push({ id, pony: animal.name, colour: '#' + colour.getHexString(), triangles: g.getAttribute('position').count / 3 });
+  });
+  rug.dispose();
+  const group = shelterWinter(parkGround, spots.shelter);
+  group.updateMatrixWorld(true);
+  for (const [mesh, id] of [[group.getObjectByName('shelter-straw-garland'), WINTER_DECOR[0]], [group.getObjectByName('shelter-winter-bulbs'), WINTER_DECOR[1]]]) {
+    if (!mesh) throw Error(`The web's shelter winter decor lacks ${id}`);
+    const m = mesh.material, material = nameMaterial(m.isMeshBasicMaterial ? new THREE.MeshBasicMaterial({ vertexColors: true })
+      : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: m.roughness, emissive: m.emissive.clone(), emissiveIntensity: m.emissiveIntensity }), `${id}_vc`);
+    const node = new THREE.Mesh(mesh.geometry, material);
+    node.name = id; node.position.copy(group.position); node.rotation.y = spots.shelter.yaw;
+    node.userData = { id, zone, kind: 'structure', castShadow: false, noCollision: true, source: 'src/shelterwinter.js#shelterWinter', materialKeys: [material.name], box: boxOf(node) };
+    root.add(node);
+    triangles += mesh.geometry.getAttribute('position').count / 3;
+    rows.decor.push({ id, triangles: mesh.geometry.getAttribute('position').count / 3, unlit: !!m.isMeshBasicMaterial });
+  }
+  return { triangles, rows };
 }

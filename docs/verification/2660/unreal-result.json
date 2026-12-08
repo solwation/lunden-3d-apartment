@@ -1,0 +1,303 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "rain": {
+    "on": 0.12,
+    "off": 0.03,
+    "dry": 20,
+    "chance": 0.8,
+    "choice": 25
+  },
+  "gapCm": 220.00000000000003,
+  "grid": {
+    "cellCm": 200,
+    "nx": 87,
+    "ny": 62,
+    "clearCells": 2106,
+    "mostLegs": 9
+  },
+  "checks": {
+    "dry-on-the-shared-clock": {
+      "ok": true,
+      "Zoey": {
+        "cursor": 81.47,
+        "clockCursor": 81.57,
+        "samplesOff": 0.101,
+        "ponyFromSampleCm": 0.0,
+        "hay": 0.0,
+        "hayAt": 0.0,
+        "mode": 0
+      },
+      "Princess": {
+        "cursor": 81.47,
+        "clockCursor": 81.57,
+        "samplesOff": 0.101,
+        "ponyFromSampleCm": 0.0,
+        "hay": 0.0,
+        "hayAt": 0.0,
+        "mode": 0
+      }
+    },
+    "no-winter-things": {
+      "ok": true,
+      "rugsHidden": [
+        true,
+        true
+      ]
+    },
+    "reconnect-reads-back": {
+      "ok": true,
+      "Zoey": {
+        "hour": 13.50012,
+        "cursor": 2917.96,
+        "clockCursor": 2918.09,
+        "ponyFromClockPlaceCm": 0.0,
+        "hay": 0.946,
+        "hayAt": 0.946
+      },
+      "Princess": {
+        "hour": 13.50012,
+        "cursor": 2917.96,
+        "clockCursor": 2918.09,
+        "ponyFromClockPlaceCm": 2.3,
+        "hay": 0.0,
+        "hayAt": 0.0
+      }
+    },
+    "shower-sends-one-at-least": {
+      "ok": true,
+      "seek": [
+        true,
+        false
+      ],
+      "modes": [
+        1,
+        0
+      ],
+      "rainNow": 1.0
+    },
+    "rain-cover": {
+      "ok": true,
+      "ponies": {
+        "Zoey": {
+          "spot": 2,
+          "kind": "tree",
+          "mode": 2,
+          "fromPlaceCm": 22.8,
+          "walkSamples": 10,
+          "gait": 0
+        }
+      },
+      "apart": true,
+      "offClearGround": []
+    },
+    "dry-again-rejoins": {
+      "ok": true,
+      "seconds": 55.3,
+      "lags": [
+        69.14,
+        0.0
+      ],
+      "offClearGround": []
+    },
+    "winter-stalls-rugs-decor": {
+      "ok": true,
+      "ponies": {
+        "Zoey": {
+          "mode": 2,
+          "spot": 0,
+          "stall": 0,
+          "fromStallCm": 20.4,
+          "facingOffDeg": 0.0,
+          "rugShown": true,
+          "rugFromPonyCm": 0.0,
+          "rugTurnOffDeg": 0.0,
+          "snowNow": 1.0
+        },
+        "Princess": {
+          "mode": 2,
+          "spot": 1,
+          "stall": 1,
+          "fromStallCm": 22.3,
+          "facingOffDeg": 0.0,
+          "rugShown": true,
+          "rugFromPonyCm": 0.0,
+          "rugTurnOffDeg": 0.0,
+          "snowNow": 1.0
+        }
+      },
+      "decorShown": [
+        true,
+        true
+      ]
+    }
+  },
+  "shots": {
+    "unreal-torrt": {
+      "size": [
+        1014,
+        550
+      ],
+      "eyeCm": [
+        -14754.2,
+        25403.2,
+        -181.8
+      ],
+      "yaw": 129.58,
+      "pitch": -10.11,
+      "fov": 104.5,
+      "hour": 13.035491609389412,
+      "ponies": {
+        "Zoey": [
+          -15455.1,
+          26251.0,
+          -362.3,
+          103.5,
+          1
+        ],
+        "Princess": [
+          -15758.4,
+          23135.6,
+          -313.4,
+          73.6,
+          1
+        ]
+      }
+    },
+    "unreal-regn": {
+      "size": [
+        1014,
+        550
+      ],
+      "eyeCm": [
+        -15704.5,
+        24361.0,
+        -155.7
+      ],
+      "yaw": 153.38,
+      "pitch": -9.25,
+      "fov": 104.5,
+      "hour": 13.042260477256475,
+      "ponies": {
+        "Zoey": [
+          -16777.2,
+          24898.7,
+          -308.5,
+          139.5,
+          0
+        ],
+        "Princess": [
+          -16953.0,
+          23486.2,
+          -306.0,
+          73.6,
+          2
+        ]
+      }
+    },
+    "unreal-vinter": {
+      "size": [
+        1014,
+        550
+      ],
+      "eyeCm": [
+        -11733.0,
+        23010.8,
+        -151.5
+      ],
+      "yaw": -167.1,
+      "pitch": -7.93,
+      "fov": 104.5,
+      "hour": 13.000176706028482,
+      "ponies": {
+        "Zoey": [
+          -12611.7,
+          22905.7,
+          -315.4,
+          -77.1,
+          0
+        ],
+        "Princess": [
+          -12577.5,
+          22740.3,
+          -316.5,
+          -77.1,
+          0
+        ]
+      }
+    }
+  },
+  "dry": {
+    "Zoey": [
+      -12643.6,
+      22900.7,
+      -314.4
+    ],
+    "Princess": [
+      -12522.2,
+      25050.6,
+      -356.1
+    ]
+  },
+  "rainStart": {
+    "cursor": 705,
+    "hour": 13.035491609389412,
+    "fromShelterCm": [
+      4465,
+      3165
+    ]
+  },
+  "rainWalks": {
+    "0": [
+      [
+        -15743.9,
+        26109.7,
+        -357.5
+      ],
+      [
+        -15857.0,
+        25977.1,
+        -350.8
+      ],
+      [
+        -15972.3,
+        25841.9,
+        -341.6
+      ],
+      [
+        -16083.6,
+        25711.6,
+        -334.0
+      ],
+      [
+        -16194.7,
+        25581.3,
+        -325.7
+      ],
+      [
+        -16306.6,
+        25450.2,
+        -321.0
+      ],
+      [
+        -16418.5,
+        25319.2,
+        -316.4
+      ],
+      [
+        -16528.9,
+        25189.8,
+        -312.4
+      ],
+      [
+        -16642.3,
+        25056.9,
+        -311.0
+      ],
+      [
+        -16752.7,
+        24927.4,
+        -308.8
+      ]
+    ]
+  }
+}

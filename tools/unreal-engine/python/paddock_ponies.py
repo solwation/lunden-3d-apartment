@@ -30,6 +30,7 @@ import unreal as u
 
 import player_parts as pp
 import pony_audio
+import snow_cover
 
 PREFIX = "paddock-pony-"
 GAITS = ("idle", "walk", "graze", "pet")
@@ -40,11 +41,17 @@ BP = u.BlueprintEditorLibrary
 MEL = u.MaterialEditingLibrary
 DEST = "/Game/Lunden/Paddock"  # #2659: versioned, the hand names it
 CONTROL = DEST + "/BP_LundenPaddockPony"
-ME = pp.class_path(CONTROL) + ":"
-GENERATED = "/Game/Lunden/Generated/Paddock"
+CONTROL_CLASS = pp.class_path(CONTROL)
+ME = CONTROL_CLASS + ":"
+GENERATED = "/Game/Lunden/Generated/PaddockPonies"  # #2660: outside the paddock zone folder (its import stamp)
 HEART = GENERATED + "/M_LundenPonyHeart"
 PLANE = "/Engine/BasicShapes/Plane.Plane"  # 100 x 100 cm, facing +Z
 GRAPH_TAG = "Lunden.PaddockPonyGraph"
+SKY = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
+SNOW = snow_cover.COLLECTION + "." + snow_cover.COLLECTION.rsplit("/", 1)[1]
+WEATHER_STEP = 0.25  # s between UpdateWeather runs (the web's RainWatch runs per frame; 0.25 s is far below its 20 s)
+STARTUP = 2.0  # s after BeginPlay in which snow lying puts the ponies straight into their stalls
+MODES = ("patrol", "to-cover", "in-cover", "back")
 SOURCES = (Path(__file__), Path(pony_audio.__file__))
 ACTOR = BP.get_object_reference_type(u.Actor.static_class())
 FIGURE = BP.get_object_reference_type(u.SkeletalMeshComponent.static_class())
@@ -63,9 +70,22 @@ VARS = {
     "DiscoveryId": pp.STRING, "Whinny": BP.get_object_reference_type(u.SoundBase.static_class()), "HeadUp": R,
     "HeadAhead": R, "Hearts": pp.array(ACTOR), "HeartDir": pp.array(V), "HeartFrom": pp.array(V),
     "HeartVel": pp.array(V), "HeartStart": R, "HeartLife": R, "HeartStagger": R, "HeartCm": R, "HeartScale": R,
+    # #2660: the shared clock, rain cover, the winter stall, the rug and the shelter's winter decor
+    "ClockDriven": B, "Sky": ACTOR, "Lag": R, "CatchUp": R, "HayAt": pp.array(R), "Raw": R, "Index": I, "Other": ACTOR,
+    "Mode": I, "Spot": I, "Stall": I, "SpotPoints": pp.array(V), "SpotYaws": pp.array(R), "SpotFaces": pp.array(B),
+    "Routes": pp.array(I), "GridX0": R, "GridY0": R, "Cell": R, "GridNX": I, "GridNY": I, "WalkCm": R, "Arrive": R,
+    "Gap": R, "RainOn": R, "RainOff": R, "RainDry": R, "SeekChance": R, "Choice": R, "SeekDelay": R, "ReleaseDelay": R,
+    "WinterDelay": R, "RainNow": R, "SnowNow": R, "KeyNow": R, "Wanted": B, "DryFor": R, "Winter": B, "WinterSeen": B,
+    "Started": B, "Decided": B, "Seek": B, "ShowerAt": R, "ShowerKey": R, "ReleaseAt": R, "WinterAt": R, "Best": I,
+    "BestScore": R, "Taken": V, "HasTaken": B, "Back": pp.array(V), "BackI": I, "BackDone": B, "BackCursor": R,
+    "ChainP": V, "Eta": R, "BornAt": R, "Step": R, "Heading": R, "Covers": I,
+    "Rug": ACTOR, "RugTag": pp.NAME, "RugYaw": R, "Decor": pp.array(ACTOR), "DecorTags": pp.array(pp.NAME),
     "HeartsLive": B, "HeartNow": R, "HeartDelay": pp.array(R), "HeartPhase": pp.array(R), "HeartFade": R, "HeartT": R, "HeartWobble": R, "HeartOut": R, "HeartDrift": R, "PickHalf": V, "PickLift": R, "PickAhead": R,
 }
-FUNCTIONS = ("AdvancePatrol", "StepHay", "FindHay", "StepHearts", "Burst", "Pet", "PetStep", "ReturnStep", "Follow")
+FUNCTIONS = ("PlayGait", "AdvancePatrol", "StepHay", "ShowHay", "FindHay", "StepHearts", "Burst", "Pet", "PetStep", "ReturnStep",
+             "Follow", "WrapCursor", "UpdateCursor", "ReadSky", "RainWatch", "WinterEdge", "Choose", "ReadOther",
+             "ChooseSpot", "StartBack", "Rejoin", "CellOf", "RoutePoint", "WalkTo", "ShelterStep", "UpdateWeather",
+             "ShowWinter", "PlaceInStall", "Claim")
 HEART_CODE = """float2 p = (UV - 0.5) * 2.7;
 p.y = 0.2 - p.y;
 float a = p.x * p.x + p.y * p.y - 1.0;
@@ -221,8 +241,14 @@ def play_gait(g, gait):
 
 def step_hay(bp):
     """StepHay(Delta, Eating): src/paddockfeed.js step/update: a bite of `rate` a second while it eats, refilled to 1
-    `refillSeconds` after it ran empty; the hay actor's height follows the amount (the web's aAmount)."""
+    `refillSeconds` after it ran empty; the hay actor's height follows the amount (the web's aAmount). #2660: on the
+    shared clock (ClockDriven) the amount is the one the baked day has at the cursor (HayAt, the same rules run over
+    the day in build), so every client shows the same hay, also one that joins later."""
     g, p = pp.function(bp, "StepHay", [("Delta", R), ("Eating", B)])
+    local = g.branch(g.get("ClockDriven"))
+    g.set("HayAmount", g.item(g.get("HayAt"), op(g, "FFloor", A=g.get("Cursor"))))
+    g.run(ME + "ShowHay")
+    g = g.fork(local, 400)
     t = now(g)
     eaten = op(g, "FMax", A=0.0, B=op(g, "Subtract_DoubleDouble", A=g.get("HayAmount"),
                                           B=op(g, "Multiply_DoubleDouble", A=g.get("HayRate"), B=p["Delta"])))
@@ -235,12 +261,23 @@ def step_hay(bp):
                op(g, "GreaterEqual_DoubleDouble", A=t, B=g.get("HayRefillAt")))
     g.set("HayAmount", op(g, "SelectFloat", A=1.0, B=g.get("HayAmount"), bPickA=due))
     g.set("HayRefillAt", op(g, "SelectFloat", A=-1.0, B=g.get("HayRefillAt"), bPickA=due))
+    g.run(ME + "ShowHay")
+
+
+def show_hay(bp):
+    """ShowHay: the hay actor's height scale is the amount; the parts are looked for while one is missing."""
+    g, _ = pp.function(bp, "ShowHay")
     missing = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Hay")))
     g.run("Actor:SetActorScale3D", target=g.get("Hay"),
           NewScale3D=op(g, "MakeVector", X=1.0, Y=1.0, Z=op(g, "FMax", A=g.get("HayAmount"), B=0.001)))
-    f = g.fork(missing, 500)
-    f.branch(op(f, "Greater_DoubleDouble", A=now(f), B=f.get("HayLook")))
-    f.run(ME + "FindHay")
+    complete = both(g, g.pure("KismetSystemLibrary:IsValid", Object=g.get("Rug")),
+                    op(g, "EqualEqual_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("Decor")),
+                       B=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("DecorTags"))))
+    incomplete = g.branch(complete)
+    for k, exec_pin in enumerate((missing, incomplete)):
+        f = g.fork(exec_pin, 500 + 300 * k)
+        f.branch(op(f, "Greater_DoubleDouble", A=now(f), B=f.get("HayLook")))
+        f.run(ME + "FindHay")
 
 
 def find_hay(bp):
@@ -253,6 +290,30 @@ def find_hay(bp):
     g.set("Hay", g.item(found, 0))
     g.run("SceneComponent:SetMobility", target=g.pure("Actor:K2_GetRootComponent", target=g.get("Hay")),
           NewMobility="Movable")
+    find_rug(g.fork(g.exec, 500))
+
+
+def find_rug(g):
+    """#2660: this pony's winter rug (tag `paddock-rug-<i>`), hung on the pony: snapped to its skeletal actor (the
+    imported static mesh and the rig share their local axes; RugYaw 0), so it follows place, heading and scale as the web's
+    rug shares the body's matrix; and the shelter's winter decor. Shown while snow lies (ShowWinter)."""
+    rugs = pp.out(g.run("GameplayStatics:GetAllActorsWithTag", Tag=g.get("RugTag")), "OutActors")
+    g.branch(op(g, "Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=rugs), B=0))
+    g.set("Rug", g.item(rugs, 0))
+    g.run("SceneComponent:SetMobility", target=g.pure("Actor:K2_GetRootComponent", target=g.get("Rug")),
+          NewMobility="Movable")
+    g.run("Actor:K2_AttachToActor", target=g.get("Rug"), ParentActor=g.get("Bird"), LocationRule="SnapToTarget",
+          RotationRule="SnapToTarget", ScaleRule="KeepWorld", bWeldSimulatedBodies=False)
+    g.run("Actor:K2_SetActorRelativeRotation", target=g.get("Rug"),
+          NewRelativeRotation=op(g, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=g.get("RugYaw")), bSweep=False, bTeleport=True)
+    g.run("Actor:SetActorEnableCollision", target=g.get("Rug"), bNewActorEnableCollision=False)
+    g.run("KismetArrayLibrary:Array_Clear", TargetArray=g.get("Decor"))
+    tag, _, done = g.loop(g.get("DecorTags"))
+    found = pp.out(g.run("GameplayStatics:GetAllActorsWithTag", Tag=tag), "OutActors")
+    g.branch(op(g, "Greater_IntInt", A=g.pure("KismetArrayLibrary:Array_Length", TargetArray=found), B=0))
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("Decor"), NewItem=g.item(found, 0))
+    d = g.fork(done, 900)
+    d.run(ME + "ShowWinter")
 
 
 def burst(bp):
@@ -368,6 +429,381 @@ def return_step(bp):
     play_gait(g, 0)
 
 
+def sample_at(g, cursor):
+    """The sampled position at a cursor (any real number: wrapped onto the patrol's samples first)."""
+    count = g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("Positions"))
+    length = op(g, "Conv_IntToDouble", InInt=count)
+    wrapped = op(g, "Subtract_DoubleDouble", A=cursor, B=op(g, "Multiply_DoubleDouble", A=length,
+                 B=op(g, "Conv_IntToDouble", InInt=op(g, "FFloor", A=op(g, "Divide_DoubleDouble", A=cursor, B=length)))))
+    index = op(g, "FFloor", A=wrapped)
+    following = op(g, "Percent_IntInt", A=op(g, "Add_IntInt", A=index, B=1), B=count)
+    alpha = op(g, "Subtract_DoubleDouble", A=wrapped, B=op(g, "Conv_IntToDouble", InInt=index))
+    return op(g, "VLerp", A=g.item(g.get("Positions"), index), B=g.item(g.get("Positions"), following), Alpha=alpha)
+
+
+def hash01(g, salt):
+    """A number 0..1 from the shower's key (the sky's date and whole hour when it began) and `salt`: the same on every
+    client, as the web's per-pony random decides each shower (frac(sin(k) x 43758.5453), the shader classic)."""
+    shift = salt * 78.233 if isinstance(salt, (int, float)) else op(g, "Multiply_DoubleDouble", A=salt, B=78.233)
+    arg = op(g, "Add_DoubleDouble", A=op(g, "Multiply_DoubleDouble", A=g.get("ShowerKey"), B=12.9898), B=shift)
+    x = op(g, "Multiply_DoubleDouble", A=op(g, "Sin", A=arg), B=43758.5453)
+    return op(g, "Subtract_DoubleDouble", A=x, B=op(g, "Conv_IntToDouble", InInt=op(g, "FFloor", A=x)))
+
+
+def mode_is(g, *modes):
+    result = None
+    for m in modes:
+        test = op(g, "EqualEqual_IntInt", A=g.get("Mode"), B=MODES.index(m))
+        result = test if result is None else op(g, "BooleanOR", A=result, B=test)
+    return result
+
+
+def wrap_cursor(bp):
+    """WrapCursor: Cursor = Raw wrapped onto the patrol's samples."""
+    g, _ = pp.function(bp, "WrapCursor")
+    length = op(g, "Conv_IntToDouble", InInt=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("Positions")))
+    whole = op(g, "Multiply_DoubleDouble", A=length,
+               B=op(g, "Conv_IntToDouble", InInt=op(g, "FFloor", A=op(g, "Divide_DoubleDouble", A=g.get("Raw"), B=length))))
+    g.set("Cursor", op(g, "Subtract_DoubleDouble", A=g.get("Raw"), B=whole))
+
+
+def update_cursor(bp, sky_class):
+    """UpdateCursor(Delta), #2660: the patrol's place in its day. Shared (ClockDriven, the default): the sky's hour
+    (BP_LundenSky.Hour, the launcher's shared room time) x 3600 x Rate, less Lag: so every Windows client sees the ponies
+    at the same place and a client that joins or reconnects reads them back from the clock, as the ducks and squirrels.
+    A pat (and the turn back after it) holds the pony here: Lag grows; afterwards it walks CatchUp faster until it is
+    back on the clock (a negative Lag, early back from cover, waits). Local (ClockDriven off, tests): the cursor runs
+    on at Rate from where it is, held while petted, as #2659."""
+    g, p = pp.function(bp, "UpdateCursor", [("Delta", R)])
+    g.set("Step", op(g, "Multiply_DoubleDouble", A=p["Delta"], B=g.get("Rate")))
+    held = op(g, "BooleanOR", A=op(g, "Greater_DoubleDouble", A=g.get("PetT"), B=0.0),
+              B=both(g, g.get("Returning"), mode_is(g, "patrol")))
+    patrolling = mode_is(g, "patrol")
+    step = g.get("Step")
+    caught = op(g, "SelectFloat", A=op(g, "FMax", A=0.0, B=op(g, "Subtract_DoubleDouble", A=g.get("Lag"),
+                                                              B=op(g, "Multiply_DoubleDouble", A=step, B=g.get("CatchUp")))),
+                B=op(g, "FMin", A=0.0, B=op(g, "Add_DoubleDouble", A=g.get("Lag"), B=step)),
+                bPickA=op(g, "Greater_DoubleDouble", A=g.get("Lag"), B=0.0))
+    lag = op(g, "SelectFloat", A=op(g, "SelectFloat", A=op(g, "Add_DoubleDouble", A=g.get("Lag"), B=step), B=caught, bPickA=held),
+             B=g.get("Lag"), bPickA=patrolling)
+    g.set("Raw", op(g, "Add_DoubleDouble", A=g.get("Cursor"), B=op(g, "SelectFloat", A=0.0, B=step, bPickA=held)))
+    local = g.branch(both(g, g.get("ClockDriven"), g.pure("KismetSystemLibrary:IsValid", Object=g.get("Sky"))))
+    g.set("Lag", lag)
+    sky = g.cast(g.get("Sky"), ("CastToActor",), u.Actor.static_class(), sky_class)
+    seconds = op(g, "Multiply_DoubleDouble", A=g.get("Hour", SKY, sky), B=3600.0)
+    g.set("Raw", op(g, "Subtract_DoubleDouble", A=op(g, "Multiply_DoubleDouble", A=seconds, B=g.get("Rate")), B=g.get("Lag")))
+    g.run(ME + "WrapCursor")
+    f = g.fork(local, 600)
+    f.set("Lag", 0.0)
+    f.run(ME + "WrapCursor")
+
+
+def read_sky(bp, sky_class):
+    """ReadSky: the sky's rain (0..1; the web's Paddock.update gets the weather's rain, 0 in snow) and the shower key."""
+    g, _ = pp.function(bp, "ReadSky")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Sky")))
+    sky = g.cast(g.get("Sky"), ("CastToActor",), u.Actor.static_class(), sky_class)
+    g.set("RainNow", g.get("Rain", SKY, sky))
+    day = op(g, "Add_IntInt", A=op(g, "Multiply_IntInt", A=g.get("Month", SKY, sky), B=31), B=g.get("Day", SKY, sky))
+    g.set("KeyNow", op(g, "Add_DoubleDouble", A=op(g, "Multiply_DoubleDouble", A=op(g, "Conv_IntToDouble", InInt=day), B=24.0),
+                       B=op(g, "Conv_IntToDouble", InInt=op(g, "FFloor", A=g.get("Hour", SKY, sky)))))
+
+
+def rain_watch(bp):
+    """RainWatch: src/paddockshelter.js RainWatch: a shower begins at RainOn and ends once the rain has been under
+    RainOff for RainDry s; at its end the pony is let out after its ReleaseDelay."""
+    g, _ = pp.function(bp, "RainWatch")
+    wanted = g.branch(op(g, "Not_PreBool", A=g.get("Wanted")))
+    g.branch(op(g, "GreaterEqual_DoubleDouble", A=g.get("RainNow"), B=g.get("RainOn")))
+    g.set("Wanted", True)
+    g.set("DryFor", 0.0)
+    g.set("ShowerAt", now(g))
+    g.set("ShowerKey", g.get("KeyNow"))
+    g.set("Decided", False)
+    f = g.fork(wanted, 400)
+    f.set("DryFor", op(f, "SelectFloat", A=op(f, "Add_DoubleDouble", A=f.get("DryFor"), B=WEATHER_STEP), B=0.0,
+                       bPickA=op(f, "Less_DoubleDouble", A=f.get("RainNow"), B=f.get("RainOff"))))
+    f.branch(op(f, "GreaterEqual_DoubleDouble", A=f.get("DryFor"), B=f.get("RainDry")))
+    f.set("Wanted", False)
+    f.set("ReleaseAt", op(f, "Add_DoubleDouble", A=now(f), B=f.get("ReleaseDelay")))
+
+
+def winter_edge(bp):
+    """WinterEdge: snow starts or stops lying (MPC_LundenVegetation SnowLies, the web's snowLies: real snow cover, else
+    SEASON.snowMonths). The first reading (BeginPlay) in winter puts the pony in its stall at once, as the web does
+    while nobody sees the paddock (restInShed); later changes walk it there or let it out after WinterDelay."""
+    g, _ = pp.function(bp, "WinterEdge")
+    started = g.branch(g.get("Started"))
+    g.branch(op(g, "NotEqual_BoolBool", A=g.get("Winter"), B=g.get("WinterSeen")))
+    g.set("WinterSeen", g.get("Winter"))
+    g.set("WinterAt", op(g, "Add_DoubleDouble", A=now(g), B=g.get("WinterDelay")))
+    g.set("ReleaseAt", op(g, "Add_DoubleDouble", A=now(g), B=g.get("WinterDelay")))
+    g.set("Decided", False)
+    # The first STARTUP s (the snow cover's first readings, whichever actor ticks first): in the stall at once.
+    f = g.fork(started, 400)
+    f.set("Started", op(f, "GreaterEqual_DoubleDouble", A=now(f), B=op(f, "Add_DoubleDouble", A=f.get("BornAt"), B=STARTUP)))
+    f.set("WinterSeen", f.get("Winter"))
+    f.branch(f.get("Winter"))
+    f.run(ME + "PlaceInStall")
+
+
+def place_in_stall(bp):
+    """PlaceInStall: src/paddock.js restInShed: straight into the stall, facing out of the shelter."""
+    g, _ = pp.function(bp, "PlaceInStall")
+    g.set("Spot", g.get("Stall"))
+    g.set("Mode", MODES.index("in-cover"))
+    g.run("Actor:K2_SetActorLocationAndRotation", target=g.get("Bird"), NewLocation=g.item(g.get("SpotPoints"), g.get("Stall")),
+          NewRotation=op(g, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=g.item(g.get("SpotYaws"), g.get("Stall"))),
+          bSweep=False, bTeleport=True)
+
+
+def choose(bp):
+    """Choose: src/paddock.js shelterDecide. Winter: to the own stall and stay. A shower: after SeekDelay (pony 1 after
+    pony 0, as the web's nudges) the pony seeks cover with SeekChance (at least one of the two does: both clients draw
+    both ponies' numbers from the same key) and takes the best free place. Dry again / winter over: out of cover after
+    ReleaseDelay, back to where its day is (StartBack)."""
+    g, _ = pp.function(bp, "Choose")
+    t = now(g)
+    stall = g.branch(both(g, g.get("Winter"), op(g, "GreaterEqual_DoubleDouble", A=t, B=g.get("WinterAt"))))
+    g.branch(op(g, "BooleanOR", A=op(g, "NotEqual_IntInt", A=g.get("Spot"), B=g.get("Stall")), B=mode_is(g, "patrol", "back")))
+    g.set("Spot", g.get("Stall"))
+    g.set("Mode", MODES.index("to-cover"))
+    g.set("Covers", op(g, "Add_IntInt", A=g.get("Covers"), B=1))
+    r = g.fork(stall, 500)
+    t = now(r)
+    rain = r.branch(both(r, op(r, "Not_PreBool", A=r.get("Winter")), r.get("Wanted"), op(r, "Not_PreBool", A=r.get("Decided")),
+                         op(r, "GreaterEqual_DoubleDouble", A=t, B=op(r, "Add_DoubleDouble", A=r.get("ShowerAt"), B=r.get("SeekDelay")))))
+    r.set("Decided", True)
+    chance = r.get("SeekChance")
+    first = op(r, "Less_DoubleDouble", A=hash01(r, 10.0), B=chance)
+    second = op(r, "Less_DoubleDouble", A=hash01(r, 11.0), B=chance)
+    zero = op(r, "EqualEqual_IntInt", A=r.get("Index"), B=0)
+    mine = op(r, "BooleanOR", A=both(r, zero, op(r, "BooleanOR", A=first, B=op(r, "Not_PreBool", A=second))),
+              B=both(r, op(r, "Not_PreBool", A=zero), second))
+    r.set("Seek", mine)
+    r.branch(r.get("Seek"))
+    r.run(ME + "ReadOther")
+    r.run(ME + "ChooseSpot")
+    out = r.fork(rain, 900)
+    t = now(out)
+    covered_for_rain = both(out, out.get("Wanted"), out.get("Seek"))
+    out.branch(both(out, mode_is(out, "in-cover"), op(out, "Not_PreBool", A=out.get("Winter")),
+                    op(out, "Not_PreBool", A=covered_for_rain), op(out, "GreaterEqual_DoubleDouble", A=t, B=out.get("ReleaseAt"))))
+    out.run(ME + "StartBack")
+
+
+def claim(bp):
+    """Claim -> Place, Busy: the place this pony took or walks to (asked by the other pony's ReadOther)."""
+    g, _ = pp.function(bp, "Claim", outputs=[("Place", I), ("Busy", B)])
+    g.ret(Place=g.get("Spot"), Busy=mode_is(g, "to-cover", "in-cover"))
+
+
+def read_other(bp, own_class):
+    """ReadOther: the place the other pony took or walks to (kept PADDOCK.pony.gap away from, as the web's `taken`)."""
+    g, _ = pp.function(bp, "ReadOther")
+    g.set("HasTaken", False)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Other")))
+    other = g.cast(g.get("Other"), ("CastToActor",), u.Actor.static_class(), own_class)
+    claim = g.node_of(ME + "Claim", target=other)
+    spot = pp.out(claim, "Place")
+    g.set("HasTaken", both(g, pp.out(claim, "Busy"), op(g, "GreaterEqual_IntInt", A=spot, B=0)))
+    g.set("Taken", g.item(g.get("SpotPoints"), op(g, "Max", A=spot, B=0)))
+
+
+def choose_spot(bp):
+    """ChooseSpot: the web's best free place: distance + a random share of Choice m (here from the shower key), skipping
+    places within Gap of the other pony's."""
+    g, _ = pp.function(bp, "ChooseSpot")
+    g.set("Best", -1)
+    g.set("BestScore", 1.0e12)
+    here = g.pure("Actor:K2_GetActorLocation", target=g.get("Bird"))
+    point, index, done = g.loop(g.get("SpotPoints"))
+    blocked = both(g, g.get("HasTaken"), op(g, "Less_DoubleDouble", A=op(g, "Vector_Distance2D", V1=point, V2=g.get("Taken")),
+                                            B=g.get("Gap")))
+    salt = op(g, "Add_DoubleDouble", A=op(g, "Add_DoubleDouble", A=20.0,
+                                          B=op(g, "Multiply_DoubleDouble", A=op(g, "Conv_IntToDouble", InInt=g.get("Index")), B=20.0)),
+              B=op(g, "Conv_IntToDouble", InInt=index))
+    score = op(g, "Add_DoubleDouble", A=op(g, "Vector_Distance2D", V1=point, V2=here),
+               B=op(g, "Multiply_DoubleDouble", A=hash01(g, salt), B=g.get("Choice")))
+    better = both(g, op(g, "Not_PreBool", A=blocked), op(g, "Less_DoubleDouble", A=score, B=g.get("BestScore")))
+    g.set("Best", op(g, "SelectInt", A=index, B=g.get("Best"), bPickA=better))
+    g.set("BestScore", op(g, "SelectFloat", A=score, B=g.get("BestScore"), bPickA=better))
+    d = g.fork(done, 700)
+    d.branch(op(d, "GreaterEqual_IntInt", A=d.get("Best"), B=0))
+    d.set("Spot", d.get("Best"))
+    d.set("Mode", MODES.index("to-cover"))
+    d.set("Covers", op(d, "Add_IntInt", A=d.get("Covers"), B=1))
+
+
+def cell_of(bp):
+    """CellOf(At) -> Cell: the route grid's cell under a point (clamped to the grid)."""
+    g, p = pp.function(bp, "CellOf", [("At", V)], [("Cell", I)])
+    x, y, _ = split(g, p["At"])
+    i = op(g, "Clamp", Value=op(g, "FFloor", A=op(g, "Divide_DoubleDouble", A=op(g, "Subtract_DoubleDouble", A=x, B=g.get("GridX0")),
+                                                   B=g.get("Cell"))), Min=0, Max=op(g, "Subtract_IntInt", A=g.get("GridNX"), B=1))
+    j = op(g, "Clamp", Value=op(g, "FFloor", A=op(g, "Divide_DoubleDouble", A=op(g, "Subtract_DoubleDouble", A=y, B=g.get("GridY0")),
+                                                   B=g.get("Cell"))), Min=0, Max=op(g, "Subtract_IntInt", A=g.get("GridNY"), B=1))
+    g.ret(Cell=op(g, "Add_IntInt", A=op(g, "Multiply_IntInt", A=j, B=g.get("GridNX")), B=i))
+
+
+def route_point(bp):
+    """RoutePoint(At) -> Point, Direct: where to walk next on the way from `At` to the chosen place: the route grid's
+    next cell centre, or the place itself once it is in clear sight (Direct)."""
+    g, p = pp.function(bp, "RoutePoint", [("At", V)], [("Point", V), ("Direct", B)])
+    cell = pp.out(g.node_of(ME + "CellOf", At=p["At"]), "Cell")
+    n = op(g, "Multiply_IntInt", A=g.get("GridNX"), B=g.get("GridNY"))
+    t = g.item(g.get("Routes"), op(g, "Add_IntInt", A=op(g, "Multiply_IntInt", A=op(g, "Max", A=g.get("Spot"), B=0), B=n), B=cell))
+    direct = op(g, "Less_IntInt", A=t, B=0)
+    k = op(g, "Max", A=t, B=0)
+    _, _, z = split(g, p["At"])
+    centre = op(g, "MakeVector",
+                X=op(g, "Add_DoubleDouble", A=g.get("GridX0"), B=op(g, "Multiply_DoubleDouble", A=g.get("Cell"),
+                     B=op(g, "Add_DoubleDouble", A=op(g, "Conv_IntToDouble", InInt=op(g, "Percent_IntInt", A=k, B=g.get("GridNX"))), B=0.5))),
+                Y=op(g, "Add_DoubleDouble", A=g.get("GridY0"), B=op(g, "Multiply_DoubleDouble", A=g.get("Cell"),
+                     B=op(g, "Add_DoubleDouble", A=op(g, "Conv_IntToDouble", InInt=op(g, "Divide_IntInt", A=k, B=g.get("GridNX"))), B=0.5))),
+                Z=z)
+    g.ret(Point=op(g, "SelectVector", A=g.item(g.get("SpotPoints"), op(g, "Max", A=g.get("Spot"), B=0)), B=centre, bPickA=direct),
+          Direct=direct)
+
+
+def start_back(bp):
+    """StartBack: out of cover towards the place its day has reached by the time it gets there (the cursor plus the
+    walk's estimated time), along the route grid's way from there to this place walked backwards (Back), so it goes
+    round the shelter's walls and the trunks again. There it joins its day (Rejoin)."""
+    g, _ = pp.function(bp, "StartBack")
+    here = g.pure("Actor:K2_GetActorLocation", target=g.get("Bird"))
+    g.set("Eta", op(g, "Divide_DoubleDouble", A=op(g, "Multiply_DoubleDouble", A=op(g, "Vector_Distance2D", V1=here, V2=sample_at(g, g.get("Cursor"))), B=1.3),
+                    B=op(g, "FMax", A=g.get("WalkCm"), B=1.0)))
+    g.set("BackCursor", op(g, "Add_DoubleDouble", A=g.get("Cursor"), B=op(g, "Multiply_DoubleDouble", A=g.get("Eta"), B=g.get("Rate"))))
+    g.set("ChainP", sample_at(g, g.get("BackCursor")))
+    g.run("KismetArrayLibrary:Array_Clear", TargetArray=g.get("Back"))
+    g.set("BackDone", False)
+    _, done = g.count(0, 40)
+    g.branch(op(g, "Not_PreBool", A=g.get("BackDone")))
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("Back"), NewItem=g.get("ChainP"))
+    step = g.node_of(ME + "RoutePoint", At=g.get("ChainP"))
+    g.set("BackDone", pp.out(step, "Direct"))
+    g.set("ChainP", pp.out(step, "Point"))
+    e = g.fork(done, 700)
+    e.set("BackI", op(e, "Subtract_IntInt", A=e.pure("KismetArrayLibrary:Array_Length", TargetArray=e.get("Back")), B=1))
+    e.set("Spot", -1)
+    e.set("Mode", MODES.index("back"))
+
+
+def rejoin(bp):
+    """Rejoin: back at the sampled place: the day goes on from BackCursor; on the shared clock that is a Lag (positive:
+    it catches up, negative: it waits), locally the cursor itself. Then it turns to the sample's heading (ReturnStep)."""
+    g, _ = pp.function(bp, "Rejoin")
+    length = op(g, "Conv_IntToDouble", InInt=g.pure("KismetArrayLibrary:Array_Length", TargetArray=g.get("Positions")))
+    d = op(g, "Subtract_DoubleDouble", A=g.get("Cursor"), B=g.get("BackCursor"))
+    near = op(g, "Subtract_DoubleDouble", A=d, B=op(g, "Multiply_DoubleDouble", A=length,
+              B=op(g, "Conv_IntToDouble", InInt=op(g, "Round", A=op(g, "Divide_DoubleDouble", A=d, B=length)))))
+    g.set("Lag", op(g, "SelectFloat", A=op(g, "Add_DoubleDouble", A=g.get("Lag"), B=near), B=0.0, bPickA=g.get("ClockDriven")))
+    g.set("Raw", op(g, "SelectFloat", A=g.get("Cursor"), B=g.get("BackCursor"), bPickA=g.get("ClockDriven")))
+    g.run(ME + "WrapCursor")
+    g.set("Mode", MODES.index("patrol"))
+    g.set("Returning", True)
+
+
+def walk_to(bp):
+    """WalkTo(Delta, Target) -> Arrived: one step of a walk at PADDOCK.pony.speed along the ground (a line trace down
+    from above the next step; the web's ground(x, z)), after turning towards the target at the pet turn rate (on the spot
+    while it is more than 45 degrees off). The walk clip plays."""
+    g, p = pp.function(bp, "WalkTo", [("Delta", R), ("Target", V)], [("Arrived", B)])
+    here = g.pure("Actor:K2_GetActorLocation", target=g.get("Bird"))
+    tx, ty, _ = split(g, p["Target"])
+    hx, hy, hz = split(g, here)
+    flat = op(g, "MakeVector", X=op(g, "Subtract_DoubleDouble", A=tx, B=hx), Y=op(g, "Subtract_DoubleDouble", A=ty, B=hy), Z=0.0)
+    distance = op(g, "VSize", A=flat)
+    arrived = op(g, "LessEqual_DoubleDouble", A=distance, B=g.get("Arrive"))
+    g.set("Heading", op(g, "Subtract_DoubleDouble", A=pp.out(g.node_of("KismetMathLibrary:BreakRotator", InRot=op(g, "Conv_VectorToRotator", InVec=flat)), "Yaw"),
+                        B=90.0))
+    want = op(g, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=g.get("Heading"))
+    current = g.pure("Actor:K2_GetActorRotation", target=g.get("Bird"))
+    turned = op(g, "RInterpTo_Constant", Current=current, Target=want, DeltaTime=p["Delta"], InterpSpeed=g.get("TurnRate"))
+    off = pp.out(g.node_of("KismetMathLibrary:BreakRotator", InRot=op(g, "NormalizedDeltaRotator", A=turned, B=want)), "Yaw")
+    facing = op(g, "Less_DoubleDouble", A=op(g, "Abs", A=off), B=45.0)
+    g.set("Step", op(g, "SelectFloat", A=op(g, "FMin", A=distance, B=op(g, "Multiply_DoubleDouble", A=g.get("WalkCm"), B=p["Delta"])),
+                     B=0.0, bPickA=both(g, facing, op(g, "Not_PreBool", A=arrived))))
+    g.set("ChainP", op(g, "Add_VectorVector", A=here, B=op(g, "Multiply_VectorFloat", A=op(g, "Normal", A=flat), B=g.get("Step"))))
+    start = op(g, "Add_VectorVector", A=g.get("ChainP"), B=op(g, "MakeVector", X=0.0, Y=0.0, Z=200.0))
+    end = op(g, "Subtract_VectorVector", A=g.get("ChainP"), B=op(g, "MakeVector", X=0.0, Y=0.0, Z=400.0))
+    ignored = g.named("Utilities|Array|MakeArray")
+    # The camera channel: the ground and walls block it, the ponies' pick boxes (view ray only) do not.
+    trace = g.run("KismetSystemLibrary:LineTraceSingle", Start=start, End=end, TraceChannel="TraceTypeQuery2",
+                  bTraceComplex=False, ActorsToIgnore=pp.out(ignored, "Array"), bIgnoreSelf=True)
+    pp.link(g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0), pp.inp(ignored, "[0]"))
+    hit = g.node_of("GameplayStatics:BreakHitResult", Hit=pp.out(trace, "OutHit"))
+    nx, ny, _ = split(g, g.get("ChainP"))
+    _, _, ground = split(g, pp.out(hit, "ImpactPoint"))
+    z = op(g, "SelectFloat", A=ground, B=hz, bPickA=pp.out(trace, "ReturnValue"))
+    g.run("Actor:K2_SetActorLocationAndRotation", target=g.get("Bird"), NewLocation=op(g, "MakeVector", X=nx, Y=ny, Z=z),
+          NewRotation=turned, bSweep=False, bTeleport=True)
+    g.run(ME + "PlayGait", Gait=GAITS.index("walk"))
+    g.ret(Arrived=arrived)
+
+
+def play_gait_fn(bp):
+    """PlayGait(Gait): the clip of a gait, started only when it changes (a call that always returns)."""
+    g, p = pp.function(bp, "PlayGait", [("Gait", I)])
+    play_gait(g, p["Gait"])
+
+
+def shelter_step(bp):
+    """ShelterStep(Delta): away from the patrol. To cover: along the route grid to the place, then in cover. In cover:
+    it stands (idle), in a stall facing out of the shelter (restInShed's yaw). Back: the Back points in reverse, then
+    Rejoin. The hay keeps its own clock."""
+    g, p = pp.function(bp, "ShelterStep", [("Delta", R)])
+    g.run(ME + "StepHay", Delta=p["Delta"], Eating=False)
+    moving = g.branch(mode_is(g, "in-cover"))
+    g.run(ME + "PlayGait", Gait=GAITS.index("idle"))
+    spot = op(g, "Max", A=g.get("Spot"), B=0)
+    g.branch(g.item(g.get("SpotFaces"), spot))
+    bird = g.get("Bird")
+    turned = op(g, "RInterpTo_Constant", Current=g.pure("Actor:K2_GetActorRotation", target=bird),
+                Target=op(g, "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=g.item(g.get("SpotYaws"), spot)),
+                DeltaTime=p["Delta"], InterpSpeed=g.get("TurnRate"))
+    g.run("Actor:K2_SetActorRotation", target=g.get("Bird"), NewRotation=turned, bTeleportPhysics=True)
+    w = g.fork(moving, 500)
+    back = w.branch(mode_is(w, "to-cover"))
+    here = w.pure("Actor:K2_GetActorLocation", target=w.get("Bird"))
+    route = w.node_of(ME + "RoutePoint", At=here)
+    walk = w.node_of(ME + "WalkTo", Delta=p["Delta"], Target=pp.out(route, "Point"))
+    w.branch(both(w, pp.out(walk, "Arrived"), pp.out(route, "Direct")))
+    w.set("Mode", MODES.index("in-cover"))
+    b = w.fork(back, 900)
+    b.branch(op(b, "GreaterEqual_IntInt", A=b.get("BackI"), B=0))
+    walk = b.node_of(ME + "WalkTo", Delta=p["Delta"], Target=b.item(b.get("Back"), op(b, "Max", A=b.get("BackI"), B=0)))
+    b.branch(pp.out(walk, "Arrived"))
+    b.set("BackI", op(b, "Subtract_IntInt", A=b.get("BackI"), B=1))
+    b.branch(op(b, "Less_IntInt", A=b.get("BackI"), B=0))
+    b.run(ME + "Rejoin")
+
+
+def show_winter(bp):
+    """ShowWinter: the rug (#1397) and the shelter's straw, garland and bulbs (#1345) while snow lies, as the web's
+    registerSeasonal(snowLies)."""
+    g, _ = pp.function(bp, "ShowWinter")
+    part, _, done = g.loop(g.get("Decor"))
+    g.run("Actor:SetActorHiddenInGame", target=part, bNewHidden=op(g, "Not_PreBool", A=g.get("Winter")))
+    r = g.fork(done, 400)
+    r.branch(r.pure("KismetSystemLibrary:IsValid", Object=r.get("Rug")))
+    r.run("Actor:SetActorHiddenInGame", target=r.get("Rug"), bNewHidden=op(r, "Not_PreBool", A=r.get("Winter")))
+
+
+def update_weather(bp):
+    """UpdateWeather (every WEATHER_STEP s): snow lying and the sky's rain, the rain watch, winter, the decision."""
+    g, _ = pp.function(bp, "UpdateWeather")
+    snow = g.pure("KismetMaterialLibrary:GetScalarParameterValue", Collection=SNOW, ParameterName="SnowLies")
+    g.set("SnowNow", snow)
+    g.set("Winter", op(g, "GreaterEqual_DoubleDouble", A=g.get("SnowNow"), B=0.5))
+    g.run(ME + "ReadSky")
+    g.run(ME + "RainWatch")
+    g.run(ME + "WinterEdge")
+    g.run(ME + "Choose")
+    g.run(ME + "ShowWinter")
+
+
 def follow(bp):
     """Follow: the patrol actor (and its Pick box) stands where its pony stands."""
     g, _ = pp.function(bp, "Follow")
@@ -377,28 +813,35 @@ def follow(bp):
 
 
 def install_tick(bp):
+    """AdvancePatrol(Delta): hearts, the day's cursor (UpdateCursor), then a pat, the patrol (with the turn back after a
+    pat or cover) or, away from the patrol (#2660), ShelterStep."""
     graph, parameters = pp.function(bp, "AdvancePatrol", [("Delta", pp.REAL)])
     dt = parameters["Delta"]
     graph.run(ME + "StepHearts")
+    graph.run(ME + "UpdateCursor", Delta=dt)
+    graph.run("SkeletalMeshComponent:SetPlayRate", target=graph.get("Figure"), Rate=1.0)
     petted = graph.branch(op(graph, "Greater_DoubleDouble", A=graph.get("PetT"), B=0.0))
     graph.run(ME + "PetStep", Delta=dt)
     graph = graph.fork(petted, 500)
+    away = graph.branch(mode_is(graph, "patrol"))
     walking = graph.branch(graph.get("Returning"))
     graph.run(ME + "ReturnStep", Delta=dt)
     graph = graph.fork(walking, 900)
-    cursor = graph.op("Add_DoubleDouble", A=graph.get("Cursor"),
-                      B=graph.op("Multiply_DoubleDouble", A=dt, B=graph.get("Rate")))
-    count = graph.pure("KismetArrayLibrary:Array_Length", TargetArray=graph.get("Positions"))
-    length = graph.op("Conv_IntToDouble", InInt=count)
-    cycles = graph.op("FFloor", A=graph.op("Divide_DoubleDouble", A=cursor, B=length))
-    removed = graph.op("Multiply_DoubleDouble", A=length, B=graph.op("Conv_IntToDouble", InInt=cycles))
-    graph.set("Cursor", graph.op("Subtract_DoubleDouble", A=cursor, B=removed))
     pos, rota, index = lerp_sample(graph)
     bird = graph.get("Bird")
     graph.run("Actor:K2_SetActorLocation", target=bird, NewLocation=pos, bSweep=False, bTeleport=True)
     graph.run("Actor:K2_SetActorRotation", target=bird, NewRotation=rota, bTeleportPhysics=True)
     graph.run(ME + "StepHay", Delta=dt, Eating=op(graph, "GreaterEqual_IntInt", A=graph.item(graph.get("Feeds"), index), B=0))
-    play_gait(graph, graph.item(graph.get("Gaits"), index))
+    gait = graph.item(graph.get("Gaits"), index)
+    waiting = op(graph, "Less_DoubleDouble", A=graph.get("Lag"), B=0.0)
+    graph.run(ME + "PlayGait", Gait=op(graph, "SelectInt", A=0, B=gait, bPickA=waiting))
+    catching = both(graph, op(graph, "Greater_DoubleDouble", A=graph.get("Lag"), B=0.0),
+                    op(graph, "EqualEqual_IntInt", A=gait, B=GAITS.index("walk")))
+    graph.run("SkeletalMeshComponent:SetPlayRate", target=graph.get("Figure"),
+              Rate=op(graph, "SelectFloat", A=op(graph, "Add_DoubleDouble", A=1.0, B=graph.get("CatchUp")), B=1.0, bPickA=catching))
+    a = graph.fork(away, 1300)
+    a.set("Returning", False)
+    a.run(ME + "ShelterStep", Delta=dt)
 
 
 def begin_play(graph):
@@ -410,6 +853,10 @@ def begin_play(graph):
               bSweep=False, bTeleport=True)
     graph.run(ME + "Follow")
     graph.run(ME + "FindHay")
+    graph.set("BornAt", now(graph))
+    graph.set("Sky", graph.pure("GameplayStatics:GetActorOfClass", ActorClass=SKY))
+    graph.run(ME + "UpdateWeather")
+    graph.run("KismetSystemLibrary:K2_SetTimer", FunctionName="UpdateWeather", Time=WEATHER_STEP, bLooping=True)
 
 
 def pick_box(bp):
@@ -457,7 +904,15 @@ def patrol_class():
     for prop in VARS:
         BP.set_blueprint_variable_instance_editable(bp, prop, True)
     pp.compiled(bp)
+    sky_class = u.load_class(None, SKY)
+    if not sky_class:
+        raise RuntimeError("BP_LundenSky is required for the ponies' shared clock and rain (#2660)")
+    own_class = bp.generated_class()
+    play_gait_fn(bp)
+    wrap_cursor(bp)
+    show_winter(bp)
     find_hay(bp)
+    show_hay(bp)
     step_hay(bp)
     burst(bp)
     step_hearts(bp)
@@ -465,6 +920,22 @@ def patrol_class():
     pet_step(bp)
     return_step(bp)
     follow(bp)
+    cell_of(bp)
+    route_point(bp)
+    walk_to(bp)
+    rejoin(bp)
+    start_back(bp)
+    update_cursor(bp, sky_class)
+    read_sky(bp, sky_class)
+    rain_watch(bp)
+    place_in_stall(bp)
+    winter_edge(bp)
+    claim(bp)
+    read_other(bp, own_class)
+    choose_spot(bp)
+    choose(bp)
+    shelter_step(bp)
+    update_weather(bp)
     install_tick(bp)
     graph = pp.events(bp)
     pp.event(graph, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
@@ -518,12 +989,39 @@ def heart_material():
     return mat
 
 
+def hay_day(samples, feed, hz):
+    """#2660: the hay in this pony's box at every sample of its patrol on the shared clock: src/paddockfeed.js's rules
+    (rate a second while it eats, refilled refillSeconds after it ran empty) run over the patrol twice from a full box,
+    the second round kept, so a client joining at any moment shows what one that played all along shows."""
+    dt, amount, refill_at, t, out = 1.0 / hz, 1.0, -1.0, 0.0, []
+    for lap in range(2):
+        for frame in samples:
+            if frame.get("feed", -1) >= 0:
+                amount = max(0.0, amount - feed["rate"] * dt)
+            if amount <= feed["empty"] and refill_at < 0:
+                refill_at = t + feed["refillSeconds"]
+            if refill_at >= 0 and t >= refill_at:
+                amount, refill_at = 1.0, -1.0
+            if lap:
+                out.append(round(amount, 5))
+            t += dt
+    return out
+
+
 def build(spec, folder, spawner):
     if not spec:
         return
-    feed, pat = spec.get("feed"), spec.get("pet")
-    if not feed or not pat:
-        raise RuntimeError("measurements.json site.paddockPonies lacks feed/pet: re-export with this commit (#2659)")
+    feed, pat, weather = spec.get("feed"), spec.get("pet"), spec.get("weather")
+    if not feed or not pat or not weather:
+        raise RuntimeError("measurements.json site.paddockPonies lacks feed/pet/weather: re-export with this commit (#2660)")
+    grid = weather["grid"]
+    cells = grid["nx"] * grid["ny"]
+    if any(len(route) != cells for route in weather["routes"]) or len(weather["routes"]) != len(weather["spots"]):
+        raise RuntimeError("site.paddockPonies.weather routes do not match its grid and places")
+    routes = [k for route in weather["routes"] for k in route]
+    spot_points = [u.Vector(*spot["cm"]) for spot in weather["spots"]]
+    spot_yaws = [(spot["yaw"] - 90.0) if spot["yaw"] is not None else 0.0 for spot in weather["spots"]]
+    spot_faces = [spot["yaw"] is not None for spot in weather["spots"]]
     control = patrol_class()
     heart = heart_material()
     plane = ASSETS.load_asset(PLANE)
@@ -533,6 +1031,7 @@ def build(spec, folder, spawner):
     hay_turn = math.ceil(180 / pat["turnDegrees"] * spec["sampleHz"])
     count = pat["hearts"]
     directions = [u.Vector(math.sin(i * 2.39996), math.cos(i * 2.39996), 0) for i in range(count)]
+    patrols = []
     for n, row in enumerate(spec["ponies"]):
         rig, clips = rigs[row["name"]]
         slots = {frame["feed"] for frame in row["frames"] if frame["feed"] >= 0}
@@ -568,6 +1067,7 @@ def build(spec, folder, spawner):
             h.set_actor_scale3d(u.Vector(.001, .001, .001))
             h.set_actor_hidden_in_game(True)
             hearts.append(h)
+        hay_at = hay_day(samples, feed, spec["sampleHz"])
         patrol = spawner.spawn_actor_from_class(control, points[0], u.Rotator())
         patrol.set_actor_label(f"Pony patrol {row['name']}")
         patrol.tags = [u.Name(f"paddock-pony-patrol:{row['name']}")]
@@ -586,6 +1086,21 @@ def build(spec, folder, spawner):
             "HeartDelay": [i * pat["staggerSeconds"] for i in range(count)], "HeartPhase": [float(i) for i in range(count)], "HeartCm": pat["heartCm"],
             "HeartScale": pat["heartScale"], "HeartsLive": False,
             "PickHalf": u.Vector(pat["pickCm"][0] / 2, pat["pickCm"][2] / 2, pat["pickCm"][1] / 2),
-            "PickLift": float(pat["pickLiftCm"]), "PickAhead": float(pat["pickAheadCm"])})
+            "PickLift": float(pat["pickLiftCm"]), "PickAhead": float(pat["pickAheadCm"]),
+            # #2660
+            "ClockDriven": True, "Lag": 0.0, "CatchUp": weather["catchUp"], "HayAt": hay_at, "Index": n, "Mode": 0,
+            "Spot": -1, "Stall": weather["stalls"][n], "SpotPoints": spot_points, "SpotYaws": spot_yaws,
+            "SpotFaces": spot_faces, "Routes": routes, "GridX0": float(grid["x0Cm"]), "GridY0": float(grid["y0Cm"]),
+            "Cell": float(grid["cellCm"]), "GridNX": grid["nx"], "GridNY": grid["ny"], "WalkCm": weather["walkCmS"],
+            "Arrive": float(weather["arriveCm"]), "Gap": weather["gapCm"], "RainOn": weather["rain"]["on"],
+            "RainOff": weather["rain"]["off"], "RainDry": float(weather["rain"]["dry"]),
+            "SeekChance": weather["rain"]["chance"], "Choice": weather["rain"]["choice"] * 100.0,
+            "SeekDelay": weather["seekDelay"][n], "ReleaseDelay": weather["releaseDelay"][n],
+            "WinterDelay": weather["winterDelay"][n], "Wanted": False, "Winter": False, "WinterSeen": False,
+            "Started": False, "Decided": False, "Seek": False, "BackI": -1, "Covers": 0,
+            "RugTag": u.Name(weather["rugs"][n]), "RugYaw": 0.0, "DecorTags": [u.Name(tag) for tag in weather["decor"]]})
+        patrols.append(patrol)
+    for n, patrol in enumerate(patrols):
+        patrol.set_editor_property("Other", patrols[1 - n] if len(patrols) == 2 else None)
     u.log(f"LUNDEN_PADDOCK_PONIES_OK {len(spec['ponies'])} ponies, {len(spec['ponies'][0]['frames'])} samples each "
           f"at {spec['sampleHz']} per second, hay {[slot['id'] for slot in feed['slots']]}")

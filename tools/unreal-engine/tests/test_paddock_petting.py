@@ -93,6 +93,8 @@ def paddock_petting():
         u.SystemLibrary.execute_console_command(game, "DisableAllScreenMessages", control)
         pony = patrol.get_editor_property("Bird")
         other = one(game, "paddock-pony-patrol:Princess")
+        for each in (patrol, other):  # #2660: the pats and the hay are checked on the local cursor and hay clock
+            each.set_editor_property("ClockDriven", False)
         hay = patrol.get_editor_property("Hay")
         frames = rows["Zoey"]["frames"]
 

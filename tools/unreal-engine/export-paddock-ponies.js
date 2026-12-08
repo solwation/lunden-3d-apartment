@@ -5,10 +5,11 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HOLD, PADDOCK, PLAYER } from '../../src/config.js';
 import { Paddock } from '../../src/paddock.js';
-import { centre } from '../../src/paddockgeo.js';
+import { centre, insideFence } from '../../src/paddockgeo.js';
 import { parkGround, treeFeet } from '../../src/surroundings.js';
 import { roundCm, webRotationYToUnrealYaw, webToUnrealRounded } from './coordinates.mjs';
 import { wateringRandom } from './export-watering.js';
+import { WINTER_DECOR, rugId } from './export-paddock.js';
 
 const PONY_RIG = new URL('../../models/pony-rigged.glb', import.meta.url);
 export const PONY_ZONE_PREFIX = 'paddock-pony-';
@@ -107,6 +108,7 @@ export function ponyPatrol() {
       states: Object.fromEntries([...states].sort()), ponies,
       feed: feedRows(paddock),
       pet: petRows(),
+      weather: weatherRows(paddock),
       source: 'src/paddock.js Paddock.stepPony (decide, hop, driftPony, PaddockFeed) on parkGround/treeFeet; models/pony-rigged.glb',
     };
   }
@@ -123,6 +125,131 @@ function feedRows(paddock) {
       yaw: roundCm(webRotationYToUnrealYaw(yaw)) })),
     rate: F.rate, empty: F.empty, refillSeconds: F.refillSeconds, seconds: F.seconds, interval: F.interval,
     source: 'src/paddockfeed.js PaddockFeed (#1396)',
+  };
+}
+
+/** #2660: rain cover and the winter stalls (src/paddockshelter.js, Paddock.shelterTick / shelterDecide, #1316/#1352).
+ *  `spots`: the web's sheltered places (two under the field shelter's roof, `treeSpots` on a ring under each shade
+ *  tree), each with the yaw a pony stands at in it (the shelter's own yaw in a stall, `restInShed`; null under a tree,
+ *  where it keeps the way it came). `stalls[i]` is pony i's winter place (`stable(i)`). `rain` is RainWatch's
+ *  hysteresis and the share of ponies that seek cover (at least one does); `seekDelay`/`releaseDelay`/`winterDelay` the
+ *  web's `nudge` times per pony (pony 1 decides after pony 0, so it sees which place pony 0 took).
+ *  `routes`: the web walks a straight line to a place (or to the waypoint nearest it, `hop`), and its ponies pass
+ *  through the shelter's plank walls. Unreal walks round them instead (#2952): a grid of `cellCm` cells over the
+ *  fence's box, and for every place and cell the cell to walk to next (the farthest cell of the shortest way whose
+ *  straight line to it stays clear), or -1 when the place itself is in clear sight. Clear = inside the fence by
+ *  PADDOCK.keep - 0.8 m and 1.6 m from trunks (the web's `clear`), and `wallCm` from the shelter's back and side walls
+ *  and the trough. A cell that is not clear points to the nearest clear cell reachable without crossing a wall. */
+export function weatherRows(paddock) {
+  const R = PADDOCK.rain, S = PADDOCK.shelter, T = PADDOCK.trough, shelter = paddock.spots.shelter;
+  const places = paddock.shelterPlaces, sheds = paddock.sheds;
+  if (!shelter || sheds.length !== 2) throw Error(`Expected the web shelter with two stalls, got ${sheds.length}`);
+  const frame = ({ x, z, yaw }) => { const c = Math.cos(yaw), s = Math.sin(yaw); return (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c]; };
+  const sh = frame(shelter), hw = S.w / 2, hd = S.d / 2;
+  const walls = [[sh(-hw, -hd), sh(hw, -hd)], [sh(-hw, -hd), sh(-hw, hd)], [sh(hw, -hd), sh(hw, hd)]];
+  if (paddock.spots.trough) {
+    const tr = frame(paddock.spots.trough), a = tr(-T.w / 2, -T.d / 2), b = tr(T.w / 2, -T.d / 2), c = tr(T.w / 2, T.d / 2), d = tr(-T.w / 2, T.d / 2);
+    walls.push([a, b], [b, c], [c, d], [d, a]);
+  }
+  const WALL = 0.6, CELL = 2;
+  const segDist = (px, pz, [[ax, az], [bx, bz]]) => {
+    const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(px - ax - t * dx, pz - az - t * dz);
+  };
+  const crosses = (x0, z0, x1, z1, [[ax, az], [bx, bz]]) => {
+    const o = (px, pz, qx, qz, rx, rz) => Math.sign((qx - px) * (rz - pz) - (qz - pz) * (rx - px));
+    return o(x0, z0, x1, z1, ax, az) !== o(x0, z0, x1, z1, bx, bz) && o(ax, az, bx, bz, x0, z0) !== o(ax, az, bx, bz, x1, z1);
+  };
+  const trunk = (x, z) => paddock.trees.some((t) => Math.hypot(t.x - x, t.z - z) < 1.6);
+  const free = (x, z) => insideFence(x, z, PADDOCK.keep - 0.8) && !trunk(x, z) && walls.every((w) => segDist(x, z, w) >= WALL);
+  const clear = (x0, z0, x1, z1) => {
+    const k = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.4));
+    for (let i = 1; i <= k; i++) if (!free(x0 + (x1 - x0) * i / k, z0 + (z1 - z0) * i / k)) return false;
+    return true;
+  };
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const p of paddock.waypoints.concat(places.map((q) => [q.x, q.z]))) {
+    const [x, z] = Array.isArray(p) ? p : [p.x, p.z];
+    x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z);
+  }
+  x0 = Math.floor(x0 - 12); z0 = Math.floor(z0 - 12);
+  const nx = Math.ceil((x1 + 12 - x0) / CELL), nz = Math.ceil((z1 + 12 - z0) / CELL), N = nx * nz;
+  const cx = (c) => x0 + ((c % nx) + 0.5) * CELL, cz = (c) => z0 + (Math.floor(c / nx) + 0.5) * CELL;
+  const ok = new Uint8Array(N);
+  for (let c = 0; c < N; c++) ok[c] = free(cx(c), cz(c)) ? 1 : 0;
+  const steps = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  const neighbours = (c) => steps.map(([di, dj]) => [c % nx + di, Math.floor(c / nx) + dj]).filter(([i, j]) => i >= 0 && j >= 0 && i < nx && j < nz).map(([i, j]) => j * nx + i);
+  // The nearest clear cell for a cell that is not clear (no wall crossed on the way).
+  const escape = new Int32Array(N).fill(-1);
+  for (let c = 0; c < N; c++) if (!ok[c]) {
+    let best = -1, bd = Infinity;
+    for (let e = 0; e < N; e++) if (ok[e]) {
+      const d = Math.hypot(cx(e) - cx(c), cz(e) - cz(c));
+      if (d < bd && d < 40 && !walls.some((w) => crosses(cx(c), cz(c), cx(e), cz(e), w))) { bd = d; best = e; }
+    }
+    escape[c] = best;
+  }
+  const routes = places.map((spot) => {
+    // Dijkstra from the place over clear cells (8-neighbour edges whose straight line is clear).
+    const dist = new Float64Array(N).fill(Infinity), next = new Int32Array(N).fill(-2), done = new Uint8Array(N);
+    for (let c = 0; c < N; c++) if (ok[c] && Math.hypot(cx(c) - spot.x, cz(c) - spot.z) < 3 && clear(cx(c), cz(c), spot.x, spot.z)) {
+      dist[c] = Math.hypot(cx(c) - spot.x, cz(c) - spot.z); next[c] = -1;
+    }
+    for (;;) {
+      let c = -1, bd = Infinity;
+      for (let k = 0; k < N; k++) if (!done[k] && dist[k] < bd) { bd = dist[k]; c = k; }
+      if (c < 0) break;
+      done[c] = 1;
+      for (const e of neighbours(c)) {
+        if (!ok[e] || done[e]) continue;
+        const d = bd + Math.hypot(cx(e) - cx(c), cz(e) - cz(c));
+        if (d < dist[e] && clear(cx(e), cz(e), cx(c), cz(c))) { dist[e] = d; next[e] = c; }
+      }
+    }
+    // String pulling: from each cell, the farthest point of its way (within 30 m) in clear sight.
+    const out = new Array(N);
+    for (let c = 0; c < N; c++) {
+      if (!ok[c]) { out[c] = escape[c] >= 0 ? escape[c] : -1; continue; }
+      if (next[c] === -2) { out[c] = -1; continue; } // cut off from the place: straight there (the web's walk)
+      let target = next[c] === -1 ? -1 : next[c], k = next[c];
+      if (clear(cx(c), cz(c), spot.x, spot.z) && Math.hypot(spot.x - cx(c), spot.z - cz(c)) < 30) { out[c] = -1; continue; }
+      while (k >= 0) {
+        if (Math.hypot(cx(k) - cx(c), cz(k) - cz(c)) > 30 || !clear(cx(c), cz(c), cx(k), cz(k))) break;
+        target = k; k = next[k];
+      }
+      out[c] = target;
+    }
+    return out;
+  });
+  // Every clear cell's way, followed cell by cell, reaches its place in clear sight within 40 legs.
+  const cellAt = (x, z) => Math.min(nz - 1, Math.max(0, Math.floor((z - z0) / CELL))) * nx + Math.min(nx - 1, Math.max(0, Math.floor((x - x0) / CELL)));
+  let legs = 0;
+  routes.forEach((route, s) => {
+    for (let c = 0; c < N; c++) if (ok[c]) {
+      let x = cx(c), z = cz(c), n = 0;
+      for (; n < 40; n++) {
+        const t = route[cellAt(x, z)];
+        if (t < 0) break;
+        if (!clear(x, z, cx(t), cz(t))) throw Error(`Route ${s} from cell ${c} leaves the clear ground`);
+        x = cx(t); z = cz(t);
+      }
+      if (n === 40 || !clear(x, z, places[s].x, places[s].z) && Math.hypot(x - places[s].x, z - places[s].z) > CELL)
+        throw Error(`Route ${s} from cell ${c} does not reach its place`);
+      legs = Math.max(legs, n + 1);
+    }
+  });
+  const stalls = [0, 1].map((i) => places.indexOf(sheds[i % sheds.length]));
+  return {
+    rain: { on: R.on, off: R.off, dry: R.dry, chance: R.chance, choice: 25 },
+    gapCm: PADDOCK.pony.gap * 100, walkCmS: PADDOCK.pony.speed * 100, chase: 1.5, catchUp: 0.25, arriveCm: 25,
+    seekDelay: [0, 1].map((i) => 0.3 + i * 1.5), releaseDelay: [0, 1].map((i) => 0.5 + i * 2.5), winterDelay: [0, 1].map((i) => 0.3 + i * 3),
+    spots: places.map((q) => ({ kind: q.kind, cm: webToUnrealRounded([q.x, parkGround(q.x, q.z), q.z]),
+      yaw: q.kind === 'shed' ? roundCm(webRotationYToUnrealYaw(shelter.yaw)) : null })),
+    stalls, rugs: [0, 1].map(rugId), decor: WINTER_DECOR,
+    grid: { x0Cm: x0 * 100, y0Cm: z0 * 100, cellCm: CELL * 100, nx, ny: nz, clearCells: ok.reduce((a, b) => a + b, 0), wallCm: WALL * 100, mostLegs: legs,
+      clear: Array.from(ok, (v) => (v ? '1' : '0')).join('') },
+    routes,
+    source: 'src/paddockshelter.js shelterSpots/RainWatch, src/paddock.js shelterTick/shelterDecide/restInShed/clear (#1316, #1352)',
   };
 }
 

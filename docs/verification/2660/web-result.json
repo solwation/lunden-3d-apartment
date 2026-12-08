@@ -1,0 +1,82 @@
+{
+  "shots": [
+    {
+      "file": "web-torrt.png",
+      "url": "http://127.0.0.1:8766/?shot&at=-147.542,254.032,0,0&quality=4&res=full&year=2026&month=6&day=15&time=13&weather=clear&snow=0&freeze",
+      "placed": {
+        "Zoey": {
+          "unreal": [
+            -15489.54,
+            26242.73,
+            -362.46
+          ],
+          "state": "walk"
+        },
+        "Princess": {
+          "unreal": [
+            -15792.38,
+            23145.6,
+            -313.15
+          ],
+          "state": "walk"
+        }
+      },
+      "winter": false,
+      "rainy": false,
+      "rugs": false,
+      "errors": []
+    },
+    {
+      "file": "web-regn.png",
+      "url": "http://127.0.0.1:8766/?shot&at=-157.045,243.61,0,0&quality=4&res=full&year=2026&month=6&day=15&time=13&weather=rain&snow=0&freeze",
+      "placed": {
+        "Zoey": {
+          "unreal": [
+            -16777.2,
+            24898.7,
+            -306.03
+          ],
+          "state": "idle"
+        },
+        "Princess": {
+          "unreal": [
+            -16953,
+            23486.2,
+            -305.98
+          ],
+          "state": "graze"
+        }
+      },
+      "winter": false,
+      "rainy": true,
+      "rugs": false,
+      "errors": []
+    },
+    {
+      "file": "web-vinter.png",
+      "url": "http://127.0.0.1:8766/?shot&at=-117.33,230.108,0,0&quality=4&res=full&year=2026&month=12&day=15&time=13&weather=clear&snow=1&freeze",
+      "placed": {
+        "Zoey": {
+          "unreal": [
+            -12614.16,
+            22917.58,
+            -314.25
+          ],
+          "state": "idle"
+        },
+        "Princess": {
+          "unreal": [
+            -12575.1,
+            22728.71,
+            -315.54
+          ],
+          "state": "idle"
+        }
+      },
+      "winter": true,
+      "rainy": false,
+      "rugs": true,
+      "errors": []
+    }
+  ]
+}
