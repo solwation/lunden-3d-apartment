@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.17.1 — 2026-12-08
+
+- COORDINATION.md: the conductor reconciles a parent's work label at fixed moments (closing, pausing,
+  releasing or handing back a child; every complete queue fetch; before idle; session review) and
+  removes it when no child is active or `integration-ready`, so parent labels no longer linger after
+  the last active child (#97).
+
 ## 0.17.0 — 2026-12-04
 
 - Capacity can now follow the computer's load: the new
