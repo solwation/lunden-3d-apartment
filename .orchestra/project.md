@@ -405,7 +405,7 @@ evidence (for example "docs-only: no result images"). Listed order is execution 
 
 | Hook | Phase and trigger/timing | Procedure | Requirement and completion evidence |
 | --- | --- | --- | --- |
-| Read topics | `planning`: every change, entry | CLAUDE.md topic table and the linked topic docs; reference images in `docs/` from the issue | Plan names the topics read, the 2–3 risk-based checks, result-image views and follow-up destination |
+| Read topics | `planning`: every change, entry | CLAUDE.md topic table and the linked topic docs; reference images in `docs/` from the issue | Plan names the topics read, the target versions (web, Unreal, public; CLAUDE.md #2968), the 2–3 risk-based checks, result-image views and follow-up destination |
 | House equivalents | `planning`: house layout/geometry fixes, before implementation | Identify the A/B/C/L equivalents and data variants per CLAUDE.md; independent defects become separate issues | Plan/issue lists houses to check; each variant keeps its own dimensions, openings and budget |
 | Preserve scope | `implementation`: every change, exit | Inspect the patch for unrelated edits; preserve concurrent work and cancelled/original-only scope decisions in CLAUDE.md | No unrelated changes; out-of-scope findings filed as `Bugg:` issues |
 | Changelog entry | `implementation`: user-visible changes, exit | Add one short Swedish sentence to `data/changelog.json` with the right `group`; the id is provisional | Entry present in the same commit; none for instruction-only work |

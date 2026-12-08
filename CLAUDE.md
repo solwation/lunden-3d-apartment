@@ -34,6 +34,12 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   [affected Later groups](docs/development/unreal-inventory.md#affected-later-groups) list. Not applicable groups
   (G22, G23) need nothing. Report the Unreal outcome in the completion comment, like the public transfer. This rule
   and the Unreal version are original-only: nothing of it transfers to `solwation/kvarteret-lunden`.
+- **Decide the target versions of every new feature (user, 2026-12-07; #2968).** When creating an issue or planning a
+  feature, state which of the three versions it belongs in — the original web version, the Unreal version (Windows and
+  Linux) and the public downstream `solwation/kvarteret-lunden` — one, two or all three, with a one-line reason
+  (`Versioner:` in the issue body). Apply the existing limits: the Unreal inventory's R1/Later groups, the downstream's
+  exclusions (personal content, gameplay, Cloudflare services) and #2952. A web-only or Unreal-only decision is valid,
+  but it is made explicitly, not by omission; the carry-over rules below still govern how the work moves between them.
 - **Unreal may be better than the web (user, 2026-12-07; #2952).** The web is the source for *what* exists and
   how it behaves (objects, placement, dimensions, materials, colours, rules); it is not a ceiling on rendering quality.
   Where Unreal has a better or more realistic way (real lighting/GI, reflections, bloom, shadows, acoustics, animation),
