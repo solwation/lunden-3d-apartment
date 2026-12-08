@@ -1234,9 +1234,12 @@ def main(argv):
     cat_models.update(indoor_models)
     if zones and "l1007" in zones:
         zones.update(indoor_models)
+    # #2664: the fish species meshes and the ring come with the site too
+    fish_models = {m["zone"]: m for m in [measurements["site"].get("riverFish")] if m}
     if zones and "omgivning" in zones:
         zones.update(duck_models)
         zones.update(squirrel_models)
+        zones.update(fish_models)
     pony_models = {m["zone"]: m for m in measurements["site"].get("paddockPonies", {}).get("models", [])}  # #2658
     if zones and "paddock" in zones:
         zones.update(pony_models)
@@ -1299,6 +1302,13 @@ def main(argv):
             import_skeletal_zone(zone, glb_path, entry, manifest, map_sha, hedge_sha, squirrels.__file__,
                                  partial(squirrels.import_model, model=model, overrides=effective_overrides),
                                  partial(squirrels.fingerprint, spec=model), force, check_only)
+            continue
+        if zone in fish_models:
+            import river_fish
+            model = fish_models[zone]
+            import_skeletal_zone(zone, glb_path, entry, manifest, map_sha, hedge_sha, river_fish.__file__,
+                                 partial(river_fish.import_model, model=model, overrides=effective_overrides),
+                                 partial(river_fish.fingerprint, spec=model), force, check_only)
             continue
         shares = label_signature(glb_path, labels)
         if check_only:

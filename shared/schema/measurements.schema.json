@@ -169,6 +169,33 @@
             "bobHz": { "type": "number", "exclusiveMinimum": 0 }
           }
         },
+        "riverFish": {
+          "type": "object",
+          "description": "The fish in Höje å (#2664): one static mesh per RIVER_FISH species and the rise ring in zone river-fish, and a loop of `length` s (a divisor of a day) of the web's own swim and school functions (riverfishswim.js, riverfishschool.js presentAt) from web fish time t0, its last blendSeconds eased into its start. Played at the sky hour x 3600 mod length. rings: each shared rise and school take of the loop once (born: loop s, cm: Unreal place on the water, life s, r: [start, end] radius m, glow).",
+          "required": ["version", "zone", "ringNode", "species", "drawDistanceCm", "wag", "flex", "ring", "water", "murk", "length", "t0", "fish", "rings"],
+          "properties": {
+            "version": { "const": 1 },
+            "zone": { "const": "river-fish" },
+            "ringNode": { "type": "string" },
+            "species": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["name", "node", "lengthCm", "widthCm", "heightCm"] } },
+            "drawDistanceCm": { "type": "number", "exclusiveMinimum": 0 },
+            "length": { "type": "number", "exclusiveMinimum": 0 },
+            "t0": { "type": "number" },
+            "fish": {
+              "type": "array", "minItems": 1,
+              "items": {
+                "type": "object", "required": ["id", "species", "wag", "keys"],
+                "properties": {
+                  "id": { "type": "integer", "minimum": 0 }, "species": { "type": "string" }, "wag": { "type": "number" },
+                  "keys": { "type": "object", "required": ["times", "cm", "yaw", "speed", "waterCm"] }
+                }
+              }
+            },
+            "rings": { "type": "array", "items": { "type": "object", "required": ["born", "cm", "life", "r", "glow"] } },
+            "schools": { "type": "array", "description": "The fish ids of each loose school (riverfishschool.js schoolsOf), leader first", "items": { "type": "array", "items": { "type": "integer", "minimum": 0 } } },
+            "views": { "type": "array", "description": "Footpath views for the PIE test and the pictures: loop clock, the fish, their mean depth, the eye over a park path and the point looked at", "items": { "type": "object", "required": ["clock", "fish", "eyeCm", "lookCm"] } }
+          }
+        },
         "squirrels": {
           "type": "object", "additionalProperties": false,
           "description": "The web's ten squirrels (#2663): each look's rigged model zone and a whole summer day of the web's own Squirrels (SquirrelBrain on the tree graph with every tree's climbing frame, the NutField), baked with nobody near. A clip of -1 is the night in the drey (hidden). Version 2 (#2663, #2952): the day keeps the drey, the morning and the evening and repeats one 15-30 min stretch of the squirrel's own day in between (day.loop).",

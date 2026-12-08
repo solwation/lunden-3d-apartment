@@ -1,0 +1,259 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "loopSeconds": 3200,
+  "fish": [
+    {
+      "id": 0,
+      "species": "abborre",
+      "mesh": "river-fish-abborre",
+      "keys": 2143
+    },
+    {
+      "id": 1,
+      "species": "braxen",
+      "mesh": "river-fish-braxen",
+      "keys": 2091
+    },
+    {
+      "id": 2,
+      "species": "g\u00e4dda",
+      "mesh": "river-fish-gadda",
+      "keys": 2743
+    },
+    {
+      "id": 3,
+      "species": "abborre",
+      "mesh": "river-fish-abborre",
+      "keys": 2977
+    },
+    {
+      "id": 4,
+      "species": "m\u00f6rt",
+      "mesh": "river-fish-mort",
+      "keys": 3304
+    },
+    {
+      "id": 5,
+      "species": "braxen",
+      "mesh": "river-fish-braxen",
+      "keys": 2548
+    },
+    {
+      "id": 6,
+      "species": "g\u00e4dda",
+      "mesh": "river-fish-gadda",
+      "keys": 2296
+    },
+    {
+      "id": 7,
+      "species": "m\u00f6rt",
+      "mesh": "river-fish-mort",
+      "keys": 2227
+    },
+    {
+      "id": 8,
+      "species": "\u00f6ring",
+      "mesh": "river-fish-oring",
+      "keys": 3243
+    },
+    {
+      "id": 9,
+      "species": "m\u00f6rt",
+      "mesh": "river-fish-mort",
+      "keys": 2825
+    },
+    {
+      "id": 10,
+      "species": "abborre",
+      "mesh": "river-fish-abborre",
+      "keys": 3374
+    },
+    {
+      "id": 11,
+      "species": "\u00f6ring",
+      "mesh": "river-fish-oring",
+      "keys": 2587
+    },
+    {
+      "id": 12,
+      "species": "g\u00e4dda",
+      "mesh": "river-fish-gadda",
+      "keys": 2231
+    },
+    {
+      "id": 13,
+      "species": "braxen",
+      "mesh": "river-fish-braxen",
+      "keys": 3157
+    },
+    {
+      "id": 14,
+      "species": "abborre",
+      "mesh": "river-fish-abborre",
+      "keys": 2675
+    },
+    {
+      "id": 15,
+      "species": "abborre",
+      "mesh": "river-fish-abborre",
+      "keys": 2383
+    },
+    {
+      "id": 16,
+      "species": "m\u00f6rt",
+      "mesh": "river-fish-mort",
+      "keys": 3414
+    },
+    {
+      "id": 17,
+      "species": "m\u00f6rt",
+      "mesh": "river-fish-mort",
+      "keys": 3128
+    }
+  ],
+  "views": [
+    {
+      "view": "1-school",
+      "blocked": [
+        "mesh_site-terrain-remainder_l0_xm500_z6000_y155"
+      ]
+    },
+    {
+      "view": "2-school-bank",
+      "hour": 12.55417,
+      "clock": 395,
+      "eyeCm": [
+        -15047.13,
+        20131.31,
+        -409.5
+      ],
+      "bridge": false,
+      "bank": true,
+      "places": [
+        {
+          "fish": 0,
+          "species": "abborre",
+          "key": 261,
+          "cm": [
+            -14956.02833330676,
+            20495.981667102427,
+            -730.4066667124629
+          ],
+          "offCm": 0.0,
+          "underWaterCm": 12.0,
+          "overBedCm": 114.7,
+          "waterData": -718.4
+        },
+        {
+          "fish": 3,
+          "species": "abborre",
+          "key": 342,
+          "cm": [
+            -14963.2,
+            20455.83,
+            -728.38
+          ],
+          "offCm": 0.0,
+          "underWaterCm": 10.0,
+          "overBedCm": 98.8,
+          "waterData": -718.4
+        },
+        {
+          "fish": 10,
+          "species": "abborre",
+          "key": 377,
+          "cm": [
+            -14918.93,
+            20517.61,
+            -729.97
+          ],
+          "offCm": 0.0,
+          "underWaterCm": 11.6,
+          "overBedCm": 125.7,
+          "waterData": -718.4
+        }
+      ],
+      "nextLoopCm": 0.0,
+      "eyesTried": [
+        1944,
+        1623,
+        1393,
+        1186,
+        864,
+        820
+      ],
+      "camera": {
+        "eyeCm": [
+          -15047.13,
+          20131.31,
+          -409.5
+        ],
+        "yaw": 74.18591581611017,
+        "pitch": -41.030134579212024,
+        "horizontalFov": 30
+      },
+      "fishPixels": 1939
+    },
+    {
+      "view": "3-g\u00e4dda",
+      "blocked": [
+        "Site collision mesh_site-terrain-remainder_l0_xm500_z6000_y155",
+        "mesh_site-terrain-remainder_l0_xm500_z6000_y155"
+      ]
+    },
+    {
+      "view": "4-g\u00e4dda-bridge",
+      "hour": 13.27639,
+      "clock": 2995,
+      "eyeCm": [
+        1793.04,
+        12671.74,
+        -140.0
+      ],
+      "bridge": true,
+      "bank": false,
+      "places": [
+        {
+          "fish": 12,
+          "species": "g\u00e4dda",
+          "key": 2098,
+          "cm": [
+            -200.94,
+            12703.130000000001,
+            -712.68875
+          ],
+          "offCm": 0.0,
+          "underWaterCm": 10.3,
+          "overBedCm": 115.6,
+          "waterData": -702.4
+        }
+      ],
+      "nextLoopCm": 0.0,
+      "eyesTried": [
+        242
+      ],
+      "camera": {
+        "eyeCm": [
+          1793.04,
+          12671.74,
+          -140.0
+        ],
+        "yaw": 179.09329479932924,
+        "pitch": -16.16546898227563,
+        "horizontalFov": 30
+      },
+      "fishPixels": 236
+    }
+  ],
+  "joins": [
+    {
+      "hour": 12.55417,
+      "movedCm": 0.0
+    }
+  ],
+  "ring": {
+    "born": 47.816607108144865,
+    "take": false,
+    "shown": 2
+  }
+}

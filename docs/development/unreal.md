@@ -5624,6 +5624,54 @@ The web's ten squirrels come from `export-squirrels.js` (one zone per look, `squ
   bounce of `squirrellife.js` / `pose`, the flick's random timing (only the clips), the crown's wind sway on a limb, the
   far LOD, clip blending (#2954), and every day other than the baked July day. The birds of `birdflock.js` follow in #2945.
 
+### Fish in Höje å (#2345, #2664)
+
+The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.js` (zone `river-fish`, exported with
+`omgivning`, imported by `river_fish.py` through `import_world.py`'s adapter path) and live on the derived `SiteWorld` level
+(`river_fish.build`, called by `build_site.py`):
+
+- **Models:** one static mesh per species (`river-fish-<species>` in ASCII): `src/fishsurface.js` `buildFishSurface` at the
+  live density, normalised as `riverfishmodel.js` does and scaled to the species' `len`, `w`, `h`, with the species' own
+  skin colours as vertex colours. UV0 carries the web's flex (`x` the tail share, `y` the amplitude in m), so
+  `M_LundenRiverFish` bends the tail as `fishSpeciesMaterial` does, as World Position Offset. Plus the rise ring
+  (`river-fish-ring`, the web's `RingGeometry`). No Nanite, no collision, no shadow, culled at `RIVER_FISH.drawDist`.
+- **Loop:** the fish are pure functions of the room's clock on the web (riverfishswim.js `fishAt`, riverfishschool.js
+  `presentAt`: loose schools, still moments in the lee of a stone or lily pad from RiverFlora's summer cover, quick takes
+  at the surface), and nothing depends on the hour. `river-fish-day.mjs` samples `presentAt` every 0.2 s over one loop of a
+  divisor of a day (the one with the smallest seam, 3200 s today), eases its last 60 s into its start along the river (so a
+  fish never cuts across a bank) and keeps the keys straight interpolation needs (3 cm, 6°; ~49 000 keys for all 18). The
+  loop's rings (each shared rise moved by `moveRing`, each school take) are listed once with their birth and size.
+  `node tools/unreal-engine/river-fish-day-test.mjs` checks the species, the loop's closure, every key in open water over
+  the drawn bed and under the water line, and the keys against the web within 6 cm.
+- **Game:** `BP_LundenRiverFish` (one per fish) plays the loop at `BP_LundenSky.Hour` × 3600 mod the loop length: binary
+  search, interpolated place, yaw, speed and water line, the web's body wag (`RIVER_FISH.wag`, faster with speed) about the
+  vertical, and the water line handed to the material (custom primitive data 0; 1 = the flex phase). It does nothing while
+  the camera is far from the fish's whole stretch. `BP_LundenRiverFishRings` shows the loop's rings alive within the draw
+  distance on a pool of 16 ring meshes (`M_LundenRiverFishRing`: additive, the web's glow dimmed at night by the weather
+  collection's `Daylight`). Every Windows player, and one who joins later, sees the same fish at the same place.
+- **Under the water (#2952):** the web paints a flattened, darkened shape on its opaque water. Unreal draws the fish where
+  it swims: `M_LundenRiverFish` is translucent and lit with its own depth test against the scene depth. Seen from above it
+  shows the fish where the first opaque thing along the view ray is the water surface (within 10 cm) or further, so banks,
+  bridges and piers still hide it; Schlick's Fresnel for water and the path through the water (1/e over 120 cm, *guess*
+  for a turbid lowland stream) fade it and shift it toward the water colour. From under the water it is depth-tested as
+  usual. The fish therefore look deeper and dimmer than the web's, and fade at grazing angles from far banks.
+- **Sharing:** on the web `riverfishsync.js` shares only the room's clock, the seed and the caught fish (fish ids gone until
+  their respawn); every client computes the same fish. Unreal plays the deterministic loop on the shared sky clock (the
+  same fish for all Windows players, not the web's places at the same instant) and has no caught fish: its river fishing
+  (#2355, `river_fishing_play.py`) lands a fixed perch and does not take a fish out of the river.
+- **Test:** `tests/test_river_fish.py` (PIE in L_Lunden): all 18 fish with their species mesh and material; for each
+  view in `site.riverFish.views` (a school or a big lone fish at its best loop moment from the nearest park path 3–25 m
+  away, the first school also from the bank top, and the fish nearest the GC bridge from its footway) the first exported
+  eyes the game's trace sees through, the fish at the loop's place, under the water line, over the bed and not inside a
+  bank, the same one loop later, and the picture with and without the fish from the eye where they change it most; a ring
+  of the loop showing; PIE started again (a late joiner) with the fish at the same places. From the park paths the near
+  bank's crest hides the water in Unreal, so the school and the pike are seen from the bank top and the GC bridge. The
+  web pictures come from `tests/river-fish-web.cjs`, which puts the real app's RiverFish on the same fish clock
+  ([#2664 verification](../verification/2664/README.md)).
+- **Not ported (#2664):** the shark (#1769), feeding and scaring by a swimmer (`riverfishfeed.js`), catching a given fish
+  out of the river and its respawn, the winter cover without lily pads (all #2965); the web's flattened look (replaced, see
+  above).
+
 ### Backdrop houses (#2323)
 
 **Zone `fond`** (listed last, so every earlier GLB and id stays byte-identical, verified against the export before it):

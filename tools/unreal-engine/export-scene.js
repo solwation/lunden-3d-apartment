@@ -1549,6 +1549,13 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
       measurements.zones.push({ id: zone, what: 'squirrel skeletal model and clips', status: 'exported', box: null });
     }
     measurements.site.squirrels = squirrels.rows;
+    // #2664: the fish in Höje å, one mesh per species and the ring, and a loop of the web's swim and school functions
+    const { riverFishExport } = await import('./export-river-fish.js');
+    const fish = await riverFishExport(FORMAT_VERSION);
+    glbs[`${fish.rows.zone}.glb`] = glbBase64(fish.model);
+    zoneReport.push({ zone: fish.rows.zone, nodes: fish.nodes, triangles: fish.triangles, bytes: fish.model.byteLength });
+    measurements.zones.push({ id: fish.rows.zone, what: 'Höje å fish species meshes and the rise ring', status: 'exported', box: null });
+    measurements.site.riverFish = fish.rows;
   }
   if (wanted.includes('gard')) {
     const { clubhouseMeasurements } = await import('./export-clubhouse.js');

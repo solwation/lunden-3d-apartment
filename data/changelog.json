@@ -1,4 +1,5 @@
 [
+  {"id": 1865, "date": "2026-12-08", "platform": "unreal", "text": "I en kommande Windows-version simmar fiskarna och deras stim under ytan i Höje å, och alla spelare ser dem på samma ställe.", "group": "fish", "issues": [2664]},
   {"id": 1864, "date": "2026-12-08", "platform": "unreal", "text": "I en kommande Windows-version söker ponnyerna skydd när det regnar, står i sina bås med täcken när snön ligger, och alla spelare ser dem på samma ställe.", "group": "ponies", "issues": [2660]},
   {"id": 1863, "date": "2026-12-08", "platform": "unreal", "text": "I en kommande Windows-version kan du klappa ponnyerna i hästhagen, och de äter hö under taket, som på webben.", "group": "ponies", "issues": [2659]},
   {"id": 1862, "date": "2026-12-08", "platform": "unreal", "text": "I en kommande Windows-version lägger sig rimfrosten också på de parkerade bilarnas lack och rutor och på bänkarna, som på webben.", "group": "weather", "issues": [2792]},
