@@ -149,7 +149,7 @@ def run():
             result["ponies"].append({"name": name, "rig": rig.get_path_name(), "samples": len(row["frames"]),
                                      "patrolSamples": len(patrol.get_editor_property("Positions"))})
         one(world, "lunden:sky").call_method("UpdateSky")
-        hide = [pawn] + [pony for pony, _ in actors.values()]
+        hide = [pawn] + [actor for pair in actors.values() for actor in pair]  # (#2659: the patrol carries the pick box)
         for name, gait, run, span in STRETCHES:
             pony, patrol = actors[name]
             frames = rows[name]["frames"]

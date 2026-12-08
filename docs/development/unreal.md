@@ -5226,19 +5226,37 @@ level → shore path → Höje å valley, each checkpoint within 20 cm of the we
 the elevation grid on purpose (src/surroundings.js `terrainSurface`). Results: [#2280 verification](../verification/2280/README.md).
 
 **Paddock ponies (#2658).** `export-paddock-ponies.js` (with the `paddock` zone) writes one skeletal zone per pony,
-`paddock-pony-zoey` and `paddock-pony-princess`: the web's `models/pony-rigged.glb` with its idle, walk and graze clips,
+`paddock-pony-zoey` and `paddock-pony-princess`: the web's `models/pony-rigged.glb` with its idle, walk, graze and (#2659) pet clips,
 and each pony's palette atlas (`createPonyTexture`: coat, mane/points, eyes/hooves, star, muzzle by UV region) multiplied
 into COLOR_0, so the generated vertex-colour master `M_PonyCoat` shows the same coat without a texture. It also steps the
 web's own `Paddock` (`stepPony`: `decide`, `hop`, `driftPony`, the grass mask) for 300 s at 20 Hz on `parkGround` and
 `treeFeet`, in summer daylight without rain and with nobody within `PADDOCK.curious`, and writes 5 samples a second
 (position, heading, state) as `site.paddockPonies`; on its own seeded random, so the rest of the export keeps its
-sequence. The hay boxes (#1396) are not in the Unreal paddock, so that sample leaves their feeding out.
+sequence. Since #2659 the sample includes the ponies' walks to their hay boxes and their portions (`feed`: the hay slot
+while the state is `feed`).
 `paddock_ponies.py` imports the zones through `import_skeletal_zone` (like the mallards) and `build_site.py` places both
 ponies in `Level_site_collision`: `BP_LundenPaddockPony` follows the samples with its own frame-following `install_tick` (the mallards' patrol before #2662 baked their day; out,
 a 3 s turn on the spot, back facing the way it walks, a turn again) and switches the clip per state.
 `tests/test_paddock_ponies.py` (PIE on `L_Lunden`) checks both rigs, a walking, grazing and standing stretch (speed
 against the web sample, clip, heading, hooves on the Unreal ground) and saves a picture of each from a recorded camera.
-Not ported here: petting and hay (#2659); rain cover, winter stalls, rugs (#1397) and sync (#2660); the visitor's
+**Petting and hay (#2659).** `BP_LundenPaddockPony` is versioned (`/Game/Lunden/Paddock`, LFS) because
+`BPC_LundenHand.TryUse` names it (`pony_hand.py`, after the indoor cat): its `Pick` box (the web's invisible pick box,
+75 × 150 × 210 cm, query only, blocks only Visibility) follows the pony, so the hand's view ray hits the patrol and E calls
+`Pet(From = eye)`, whatever the hand holds (as src/main.js). The patrol waits, the body turns to the visitor at
+`PADDOCK.pony.turn` with the rig's pet clip for `PADDOCK.pony.pet` s, then turns back to the sample's heading and walks on.
+A fresh pat (not one during a pat) counts in `Pets`, sets `Discovered` (`DiscoveryId` `pony:<name>`: the hook for
+#2347, whose Unreal bestiary has no pony entry yet; the score `ponyPets` waits for #2343), whinnies
+(`pony_audio.py`: src/audio.js `sfx.whinny` baked per pony pitch, refuses to bake when the web body changed) and sends
+ten hearts up (src/pingping.js `Hearts` at the pony scale: StaticMeshActors on the engine plane with the generated
+pink `M_LundenPonyHeart` (lit, with a glow), turned to the camera; the web's alpha fade is their size). The hay: `export-paddock.js`
+adds the web's two hay boxes (`src/paddockfeed.js`) to the `paddock` zone, `paddock-hay-box-<i>` and the hay
+`paddock-hay-<i>` with its origin on the box floor; pony i eats from box i while its sampled state is `feed` and it is
+not petted, the hay going down at `PADDOCK.feed.rate` a second, refilled `refillSeconds` after it ran empty, and the hay
+actor's height scale follows the amount (the web's `aAmount`). Retraced, a feeding stretch keeps its heading to the box
+with a turn on the spot before and after it. The ponies are not shared between players in Unreal (#2660): each client
+plays the same baked day and its own pats and hay, so a network interruption changes nothing for them.
+`tests/test_paddock_petting.py` pats Zoey with real E presses and checks the hay.
+Not ported here: rain cover, winter stalls, rugs (#1397) and sync (#2660); the visitor's
 curiosity and watching, the head turn, the procedural ear, tail, weight-shift and mane motion (#2127), the crossfade
 between clips and the legs during slow grazing steps (#2950); voices, breath (#2188) and the grass mask's tufts (#2951). [Verification](../verification/2658/README.md).
 

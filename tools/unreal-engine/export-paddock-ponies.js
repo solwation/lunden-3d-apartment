@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { PADDOCK } from '../../src/config.js';
+import { HOLD, PADDOCK, PLAYER } from '../../src/config.js';
 import { Paddock } from '../../src/paddock.js';
 import { centre } from '../../src/paddockgeo.js';
 import { parkGround, treeFeet } from '../../src/surroundings.js';
@@ -12,9 +12,9 @@ import { wateringRandom } from './export-watering.js';
 
 const PONY_RIG = new URL('../../models/pony-rigged.glb', import.meta.url);
 export const PONY_ZONE_PREFIX = 'paddock-pony-';
-// The clips the sampled states play (src/paddock.js write(): walk → walk, graze/feed → graze, else idle).
-// watch and pet belong to the visitor (curiosity, #2659 petting) and are not part of the sampled stretch.
-const CLIPS = ['idle', 'walk', 'graze'];
+// The clips the sampled states play (src/paddock.js write(): walk → walk, graze/feed → graze, else idle), and #2659's
+// pet, which the visitor's pat plays. watch belongs to the visitor's curiosity and is not ported yet.
+const CLIPS = ['idle', 'walk', 'graze', 'pet'];
 const SAMPLE_HZ = 5;
 const STEPS_PER_SAMPLE = 4; // 20 Hz simulation, the web's frame step capped at 0.1 s
 const FORWARD_SECONDS = 300;
@@ -70,15 +70,14 @@ async function ponyModel(bytes, animal, formatVersion) {
 
 const gaitOf = (state) => state === 'walk' ? 'walk' : state === 'graze' || state === 'feed' ? 'graze' : 'idle';
 
-/** Step the web's own Paddock (its decisions, waypoints, grass mask, slow grazing steps) on the drawn park ground, in
- *  summer daylight without rain, with nobody within its curiosity range. The hay boxes are not in the Unreal paddock,
- *  so their feeding is left out. */
+/** Step the web's own Paddock (its decisions, waypoints, grass mask, slow grazing steps and, #2659, the walks to the
+ *  shelter's hay boxes and their portions, src/paddockfeed.js) on the drawn park ground, in summer daylight without
+ *  rain, with nobody within its curiosity range. */
 export function ponyPatrol() {
   {
     const camera = new THREE.PerspectiveCamera();
     camera.position.set(centre.x, parkGround(centre.x, centre.z) + 1.6, centre.z - 150); // seen from afar: no `curious` walks
     const paddock = new Paddock({ scene: new THREE.Scene(), camera, ground: parkGround, trees: treeFeet });
-    paddock.feed.decide = () => false;
     const ponies = paddock.ponies.map((p) => ({ name: p.name, frames: [] }));
     const dt = 1 / (SAMPLE_HZ * STEPS_PER_SAMPLE);
     const states = new Map();
@@ -87,6 +86,7 @@ export function ponyPatrol() {
         paddock.time += dt;
         paddock.shelterTick(dt, 0, true);
         paddock.growGrass(dt);
+        paddock.feed.update(dt, true);
         paddock.ponies.forEach((p, i) => paddock.stepPony(p, i, dt));
       }
       paddock.ponies.forEach((p, i) => {
@@ -97,6 +97,7 @@ export function ponyPatrol() {
           yaw: roundCm(webRotationYToUnrealYaw(p.yaw)),
           gait: gaitOf(p.state),
           state: p.state,
+          feed: p.state === 'feed' ? p.feedGoal : -1,
         });
       });
     }
@@ -104,9 +105,44 @@ export function ponyPatrol() {
       sampleHz: SAMPLE_HZ, turnFrames: TURN_SECONDS * SAMPLE_HZ, forwardSeconds: FORWARD_SECONDS,
       drawDistanceCm: PADDOCK.viewDist * 100, waypoints: paddock.waypoints.length,
       states: Object.fromEntries([...states].sort()), ponies,
-      source: 'src/paddock.js Paddock.stepPony (decide, hop, driftPony) on parkGround/treeFeet; models/pony-rigged.glb',
+      feed: feedRows(paddock),
+      pet: petRows(),
+      source: 'src/paddock.js Paddock.stepPony (decide, hop, driftPony, PaddockFeed) on parkGround/treeFeet; models/pony-rigged.glb',
     };
   }
+}
+
+/** #2659: the hay boxes the sample's ponies eat from (src/paddockfeed.js: `slots` in the shelter's frame), and the
+ *  rules the Unreal hay follows while a pony stands at it in its `feed` state: `rate` of a portion per second while it
+ *  eats, empty at `empty`, refilled to 1 `refillSeconds` after it ran empty. */
+function feedRows(paddock) {
+  const F = PADDOCK.feed;
+  if (paddock.feed.slots.length !== 2) throw Error(`Expected the web's two hay boxes, got ${paddock.feed.slots.length}`);
+  return {
+    slots: paddock.feed.slots.map(({ x, y, z, yaw }, i) => ({ id: `paddock-hay-${i}`, cm: webToUnrealRounded([x, y + F.base, z]),
+      yaw: roundCm(webRotationYToUnrealYaw(yaw)) })),
+    rate: F.rate, empty: F.empty, refillSeconds: F.refillSeconds, seconds: F.seconds, interval: F.interval,
+    source: 'src/paddockfeed.js PaddockFeed (#1396)',
+  };
+}
+
+/** #2659: a pat (src/paddock.js pet / petShow, PADDOCK.pony): the pony stops for `seconds`, turns its body to the
+ *  visitor at `turnDegrees` a second and plays the pet clip; a fresh pat (not while it is already petted) whinnies
+ *  (src/audio.js sfx.whinny at the pony's `pitch`) and sends `hearts` hearts (src/pingping.js Hearts at `heartScale`:
+ *  `lifeSeconds`, one after another `staggerSeconds` apart) up from above its head. The web's pick box: `pickCm` (width,
+ *  height, length) centred `pickLiftCm` up and `pickAheadCm` forward. The hearts are three.js points of `size` × scale
+ *  with size attenuation: at a pixel ratio of 1 that is size × tan(fov / 2) m high in the world (`heartCm`). */
+function petRows() {
+  const P = PADDOCK.pony, n = P.neck, size = 0.045 * P.heartScale;
+  return {
+    seconds: P.pet, turnDegrees: roundCm(P.turn * 180 / Math.PI), hearts: P.hearts, heartScale: P.heartScale,
+    lifeSeconds: 1.6, staggerSeconds: 0.03, heartCm: roundCm(size * Math.tan(PLAYER.fov * Math.PI / 360) * 100),
+    pitch: PADDOCK.pony.animals.map((_, i) => (i ? 0.92 : 1.08)),
+    headCm: { up: roundCm((n[1] + 0.25) * 100), ahead: roundCm(n[2] * 100) },
+    pickCm: [75, 150, 210], pickLiftCm: 80, pickAheadCm: 15, reachCm: roundCm(HOLD.reach * 100),
+    discovery: PADDOCK.pony.animals.map(({ name }) => `pony:${name}`),
+    source: 'src/paddock.js pet/petShow/headPos; src/pingping.js Hearts; src/audio.js sfx.whinny; PADDOCK.pony',
+  };
 }
 
 /** Built on its own seeded random (the grass mask's patches, three.js UUIDs), so the scene's sequence after the

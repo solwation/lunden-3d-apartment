@@ -1,0 +1,128 @@
+{
+  "story": {
+    "shared": {
+      "a": {
+        "lead": true,
+        "following": false,
+        "connected": true,
+        "hay": [
+          1,
+          1
+        ],
+        "ponies": [
+          {
+            "x": -133.39,
+            "z": 227.23,
+            "state": "walk"
+          },
+          {
+            "x": -125,
+            "z": 245,
+            "state": "graze"
+          }
+        ]
+      },
+      "b": {
+        "lead": false,
+        "following": true,
+        "connected": true,
+        "hay": [
+          1,
+          1
+        ],
+        "ponies": [
+          {
+            "x": -132.73,
+            "z": 227.77,
+            "state": "walk"
+          },
+          {
+            "x": -125,
+            "z": 245,
+            "state": "graze"
+          }
+        ]
+      },
+      "gapM": 0.8527602242131241
+    },
+    "cut": {
+      "localAfterS": 2.789,
+      "b": {
+        "lead": false,
+        "following": false,
+        "connected": false,
+        "hay": [
+          1,
+          1
+        ],
+        "ponies": [
+          {
+            "x": -134.67,
+            "z": 226.18,
+            "state": "walk"
+          },
+          {
+            "x": -125.25,
+            "z": 244.34,
+            "state": "walk"
+          }
+        ]
+      },
+      "movedM": 2.252221125911031,
+      "connected": false
+    },
+    "offlinePat": {
+      "a": [
+        "walk",
+        0
+      ],
+      "b": [
+        "pet",
+        1
+      ]
+    },
+    "apartOffline": 5.66325877918361,
+    "back": {
+      "rejoinS": 12.247,
+      "gapM": 0.847230783199,
+      "hayA": [
+        0.014502950012683868,
+        1
+      ],
+      "hayB": [
+        0.009999999776482582,
+        1
+      ]
+    }
+  },
+  "checks": [
+    {
+      "ok": true,
+      "text": "before: B follows A (largest pony gap 0.85 m)"
+    },
+    {
+      "ok": true,
+      "text": "B offline: its ponies run on its own simulation after 2.8 s (moved 2.25 m in 3 s; states walk,walk)"
+    },
+    {
+      "ok": true,
+      "text": "A keeps leading alone (followers 0)"
+    },
+    {
+      "ok": true,
+      "text": "a pat while B is offline shows and scores at B only (A: walk,0, B: pet,1)"
+    },
+    {
+      "ok": true,
+      "text": "back online: B follows A again after 12.2 s (gap 0.85 m)"
+    },
+    {
+      "ok": true,
+      "text": "the same hay at both again (0.014502950012683868,1 / 0.009999999776482582,1)"
+    },
+    {
+      "ok": true,
+      "text": "no page errors: []"
+    }
+  ]
+}

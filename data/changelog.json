@@ -1,4 +1,5 @@
 [
+  {"id": 1863, "date": "2026-12-08", "platform": "unreal", "text": "I en kommande Windows-version kan du klappa ponnyerna i hästhagen, och de äter hö under taket, som på webben.", "group": "ponies", "issues": [2659]},
   {"id": 1862, "date": "2026-12-08", "platform": "unreal", "text": "I en kommande Windows-version lägger sig rimfrosten också på de parkerade bilarnas lack och rutor och på bänkarna, som på webben.", "group": "weather", "issues": [2792]},
   {"id": 1861, "date": "2026-12-07", "platform": "unreal", "text": "I en kommande Windows-version går kyl- och frysdörren inte att stänga medan en låda är utdragen, och spelet säger åt dig att skjuta in lådorna först, som på webben.", "group": "kitchen", "issues": [2849]},
   {"id": 1860, "date": "2026-12-07", "platform": "unreal", "text": "I en kommande Windows-version kan du klappa innekatten, ta upp den i famnen och sätta ner den på golvet, i sängen eller soffan, och andra spelare ser katten du bär.", "group": "cats", "issues": [2656]},

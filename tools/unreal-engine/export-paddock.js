@@ -3,7 +3,9 @@
 import * as THREE from 'three';
 import { PADDOCK, SITE } from '../../src/config.js';
 import { fenceGeometry, paddockLayout } from '../../src/paddock.js';
-import { fenceSegments, gateSpan, posts, stile, stileWalls } from '../../src/paddockgeo.js';
+import { PaddockFeed } from '../../src/paddockfeed.js';
+import { shelterSpots } from '../../src/paddockshelter.js';
+import { fenceSegments, gateSpan, insideFence, posts, stile, stileWalls } from '../../src/paddockgeo.js';
 import { stileBase, stileSurface } from '../../src/farwalk.js';
 import { parkGround, treeFeet } from '../../src/surroundings.js';
 import { webToUnrealRounded } from './coordinates.mjs';
@@ -74,6 +76,29 @@ function paddockRoute() {
   ];
 }
 
+/** #2659: the web's two hay boxes under the shelter roof (src/paddockfeed.js, #1396), split into the wooden box and the
+ *  hay, each slot placed in the shelter's frame. The hay's origin is the box floor (PADDOCK.feed.base), so Unreal scales
+ *  it in height by the amount left, as the web's vertex shader does (aAmount). Like the web, neither collides. */
+export function hayBoxes(spots) {
+  const sheds = shelterSpots(spots.shelter, (x, z) => insideFence(x, z, PADDOCK.keep - 0.8)).filter((q) => q.kind === 'shed');
+  const feed = new PaddockFeed(new THREE.Scene(), parkGround, spots.shelter, sheds);
+  const source = feed.mesh.geometry, food = source.getAttribute('aFood'), base = PADDOCK.feed.base;
+  const part = (wanted, lift) => {
+    const position = source.getAttribute('position'), color = source.getAttribute('color'), pos = [], col = [];
+    for (let i = 0; i < position.count; i++) if ((food.getX(i) > 0.5) === wanted) {
+      pos.push(position.getX(i), position.getY(i) - lift, position.getZ(i)); col.push(color.getX(i), color.getY(i), color.getZ(i));
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    return g;
+  };
+  const geometry = { box: part(false, 0), hay: part(true, base) };
+  source.dispose();
+  return { geometry, slots: feed.slots.map(({ x, y, z, yaw }) => ({ x, y, z, yaw })) };
+}
+
 export function exportPaddock(formatVersion, nameMaterial) {
   const { spots, gate } = paddockLayout(parkGround, treeFeet);
   if (!spots.trough || !spots.shelter) throw Error('The exported paddock needs the web shelter and trough');
@@ -89,9 +114,25 @@ export function exportPaddock(formatVersion, nameMaterial) {
   mesh.userData = { id: MESH, zone, kind: 'structure', castShadow: false, noCollision: true, source: 'src/paddock.js#fenceGeometry', materialKeys: [material.name],
     box: { x0: min.x, y0: min.y, z0: min.z, x1: max.x, y1: max.y, z1: max.z } };
   root.add(mesh);
+  const hay = hayBoxes(spots);
+  let hayTriangles = 0;
+  hay.slots.forEach(({ x, y, z, yaw }, i) => {
+    for (const [kind, lift] of [['box', 0], ['hay', PADDOCK.feed.base]]) {
+      const id = `paddock-hay${kind === 'box' ? '-box' : ''}-${i}`, g = hay.geometry[kind];
+      const node = new THREE.Mesh(g, material);
+      node.name = id; node.position.set(x, y + lift, z); node.rotation.y = yaw;
+      node.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(node);
+      node.userData = { id, zone, kind: 'structure', castShadow: false, noCollision: true, source: 'src/paddockfeed.js#PaddockFeed', materialKeys: [material.name],
+        box: { x0: box.min.x, y0: box.min.y, z0: box.min.z, x1: box.max.x, y1: box.max.y, z1: box.max.z } };
+      root.add(node);
+      hayTriangles += g.getAttribute('position').count / 3;
+    }
+  });
   const blockers = paddockBlockers(parkGround);
-  const triangles = geometry.getAttribute('position').count / 3 +
+  const triangles = geometry.getAttribute('position').count / 3 + hayTriangles +
     footprintCollision(root, blockers, 'src/paddockgeo.js and src/farwalk.js paddock collision');
   return { root, triangles, rows: { mesh: MESH, gate: placement(gate), trough: placement(spots.trough),
-    shelter: placement(spots.shelter), stile: { ...placement(stile), base: stileBase() }, route: paddockRoute(), blockers } };
+    shelter: placement(spots.shelter), hay: hay.slots.map(({ x, y, z, yaw }, i) => ({ id: `paddock-hay-${i}`, box: `paddock-hay-box-${i}`,
+      ...placement({ x, z, yaw }, y), baseCm: PADDOCK.feed.base * 100 })), stile: { ...placement(stile), base: stileBase() }, route: paddockRoute(), blockers } };
 }

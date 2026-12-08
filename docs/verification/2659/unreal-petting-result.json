@@ -1,0 +1,337 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "pet": {
+    "seconds": 2.6,
+    "turnDegrees": 80.21,
+    "hearts": 10,
+    "heartScale": 2.5,
+    "lifeSeconds": 1.6,
+    "staggerSeconds": 0.03,
+    "heartCm": 8.17,
+    "pitch": [
+      1.08,
+      0.92
+    ],
+    "headCm": {
+      "up": 137,
+      "ahead": 55
+    },
+    "pickCm": [
+      75,
+      150,
+      210
+    ],
+    "pickLiftCm": 80,
+    "pickAheadCm": 15,
+    "reachCm": 220,
+    "discovery": [
+      "pony:Zoey",
+      "pony:Princess"
+    ],
+    "source": "src/paddock.js pet/petShow/headPos; src/pingping.js Hearts; src/audio.js sfx.whinny; PADDOCK.pony"
+  },
+  "feedRules": {
+    "rate": 0.09,
+    "empty": 0.015,
+    "refillSeconds": 120
+  },
+  "checks": {
+    "pat-starts": {
+      "ok": true,
+      "petT": 2.302504500746727,
+      "pets": 1,
+      "discovered": true,
+      "id": "pony:Zoey",
+      "gait": 3,
+      "heartsShown": 10,
+      "from": [
+        -14025.8,
+        23384.2,
+        -160.9
+      ]
+    },
+    "patrol-waits": {
+      "ok": true,
+      "cursorAtPat": 232.70224049314857,
+      "cursorNow": 232.70224049314857,
+      "movedCm": 2.0
+    },
+    "second-pat-renews": {
+      "ok": true,
+      "pets": 1,
+      "petTBefore": 1.3607845962047578,
+      "petTAfter": 2.508479701727629
+    },
+    "turned-to-visitor": {
+      "ok": true,
+      "dot": 1.0,
+      "gait": 3
+    },
+    "walks-on": {
+      "ok": true,
+      "cursorAfter": 232.70224049314857,
+      "cursorNow": 237.72657349333167,
+      "gait": 1
+    },
+    "hay-in-place": {
+      "ok": true,
+      "tag": "paddock-hay-0",
+      "actorCm": [
+        -12528.1,
+        22921.0,
+        -308.1
+      ],
+      "exportCm": [
+        -12528.07,
+        22921.02,
+        -308.11
+      ]
+    },
+    "eats-at-its-box": {
+      "ok": true,
+      "ratePerS": 0.09,
+      "webRate": 0.09,
+      "gait": 2,
+      "dot": 0.999,
+      "hayDistanceCm": 117.3,
+      "amount": 0.682,
+      "hayScaleZ": 0.682
+    },
+    "pat-pauses-eating": {
+      "ok": true,
+      "amountAtPat": 0.6564,
+      "amountNow": 0.6564,
+      "pets": 2
+    },
+    "eats-on-and-runs-empty": {
+      "ok": true,
+      "amountBefore": 0.02,
+      "amount": 0.0141,
+      "refillInS": 120.0
+    },
+    "refilled": {
+      "ok": true,
+      "amount": 0.9725628159567715,
+      "hayScaleZ": 0.973
+    }
+  },
+  "shots": {
+    "pet-hearts": {
+      "size": [
+        1014,
+        550
+      ],
+      "eyeCm": [
+        -14067.1,
+        23260.9,
+        -155.8
+      ],
+      "yaw": 71.47,
+      "pitch": -7.03,
+      "fov": 104.5,
+      "ponyCm": [
+        -13973.0,
+        23541.7,
+        -325.8
+      ]
+    },
+    "pet-turned": {
+      "size": [
+        1014,
+        550
+      ],
+      "eyeCm": [
+        -14067.1,
+        23260.9,
+        -155.8
+      ],
+      "yaw": 71.47,
+      "pitch": -25.0,
+      "fov": 104.5,
+      "ponyCm": [
+        -13973.0,
+        23541.7,
+        -325.8
+      ]
+    },
+    "feeding": {
+      "size": [
+        1014,
+        550
+      ],
+      "eyeCm": [
+        -12606.7,
+        22739.9,
+        -154.3
+      ],
+      "yaw": 66.52,
+      "pitch": -34.11,
+      "fov": 104.5,
+      "ponyCm": [
+        -12643.6,
+        22900.7,
+        -314.4
+      ]
+    }
+  },
+  "stands": [
+    {
+      "turn": 0,
+      "side": 1,
+      "cm": [
+        -14026,
+        23384,
+        -321
+      ]
+    },
+    {
+      "turn": 0,
+      "side": -1,
+      "cm": [
+        -12607,
+        22740,
+        -316
+      ]
+    }
+  ],
+  "hearts": [
+    {
+      "cm": [
+        -13988.5,
+        23523.7,
+        -163.3
+      ],
+      "scale": 0.0522,
+      "material": "M_LundenPonyHeart",
+      "mesh": "Plane",
+      "visible": true
+    },
+    {
+      "cm": [
+        -13966.4,
+        23465.0,
+        -166.3
+      ],
+      "scale": 0.0478,
+      "material": "M_LundenPonyHeart",
+      "mesh": "Plane",
+      "visible": true
+    },
+    {
+      "cm": [
+        -14007.2,
+        23491.0,
+        -169.7
+      ],
+      "scale": 0.0431,
+      "material": "M_LundenPonyHeart",
+      "mesh": "Plane",
+      "visible": true
+    },
+    {
+      "cm": [
+        -13963.4,
+        23511.4,
+        -165.6
+      ],
+      "scale": 0.0379,
+      "material": "M_LundenPonyHeart",
+      "mesh": "Plane",
+      "visible": true
+    },
+    {
+      "cm": [
+        -13999.5,
+        23450.1,
+        -167.6
+      ],
+      "scale": 0.0324,
+      "material": "M_LundenPonyHeart",
+      "mesh": "Plane",
+      "visible": true
+    },
+    {
+      "cm": [
+        -14005.6,
+        23511.3,
+        -170.2
+      ],
+      "scale": 0.0266,
+      "material": "M_LundenPonyHeart",
+      "mesh": "Plane",
+      "visible": true
+    },
+    {
+      "cm": [
+        -13962.8,
+        23482.2,
+        -178.1
+      ],
+      "scale": 0.0206,
+      "material": "M_LundenPonyHeart",
+      "mesh": "Plane",
+      "visible": true
+    },
+    {
+      "cm": [
+        -14006.5,
+        23480.3,
+        -182.5
+      ],
+      "scale": 0.0143,
+      "material": "M_LundenPonyHeart",
+      "mesh": "Plane",
+      "visible": true
+    },
+    {
+      "cm": [
+        -13982.8,
+        23505.4,
+        -184.6
+      ],
+      "scale": 0.0078,
+      "material": "M_LundenPonyHeart",
+      "mesh": "Plane",
+      "visible": true
+    },
+    {
+      "cm": [
+        -13979.0,
+        23463.6,
+        -184.6
+      ],
+      "scale": 0.0011,
+      "material": "M_LundenPonyHeart",
+      "mesh": "Plane",
+      "visible": true
+    }
+  ],
+  "heartVars": {
+    "HeartCm": 8.17,
+    "HeartLife": 1.6,
+    "HeartStagger": 0.03,
+    "HeartScale": 2.5,
+    "HeartStart": 1.373624611645937,
+    "HeartFade": 0.013418117495357568,
+    "HeartT": 0.004887397885322553,
+    "now": 1.6485120095312595
+  },
+  "hay": {
+    "zoey": {
+      "tag": "paddock-hay-0",
+      "cm": [
+        -12528.1,
+        22921.0,
+        -308.1
+      ]
+    },
+    "princess": {
+      "tag": "paddock-hay-1",
+      "cm": [
+        -12487.9,
+        22745.6,
+        -309.3
+      ]
+    }
+  }
+}

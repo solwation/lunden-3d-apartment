@@ -621,6 +621,9 @@ the leader as `{ t: 'pk', k: 'pet', i }`; the room adds the patter's feet, and t
 (`pony.face`) without scoring. Snapshots older than 3.5 s, no room or solo play: the local simulation as before (`Paddock.resume`).
 Tests: `node --test cloudflare/paddock.test.mjs` and `node tools/paddockpeertest.cjs GAME WORKER OUT` (two real Ghosts + Paddock
 clients through `node cloudflare/dev.mjs PORT`, plus an offline one); `tools/paddocktest.cjs` for the solo paddock.
+A network interruption (#2659, `node tools/paddockdropouttest.cjs GAME WORKER OUT`): the cut-off follower simulates its
+ponies locally once the leader's snapshot is 3.5 s old (its own pats score only there), the leader carries on alone, and
+the ghosts' retry brings the follower back to the leader's ponies and hay ([evidence](../verification/2659/README.md)).
 
 ## Wind sound outdoors (#2177)
 

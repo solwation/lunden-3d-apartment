@@ -22,7 +22,8 @@ this script and every output package are unchanged. The optional mallards (#2345
 add their independent skeletal assets plus their sampled local route to the build inputs. The local boule court
 (#2350) adds a generated game actor and a scoreboard over the imported courtyard lectern.
 The local river swim actor (#2358) uses the exported reach in the same streamed world. The paddock's two ponies
-(#2658, paddock_ponies.py) follow their sampled web day here too, with their own skeletal zones as build inputs.
+(#2658, paddock_ponies.py) follow their sampled web day here too, with their own skeletal zones as build inputs; #2659
+adds their hearts and the versioned BP_LundenPaddockPony that the hand pets.
 """
 import hashlib
 import json
@@ -111,7 +112,7 @@ def inputs(collision, blockers, ducks, swim, ponies=None, animals=None):
     if ponies:
         wanted["paddockPonies"] = {
             "route": hashlib.sha256(json.dumps(ponies, sort_keys=True).encode()).hexdigest(),
-            "builder": text_sha(paddock_ponies.__file__),
+            "builder": [text_sha(source) for source in paddock_ponies.SOURCES],  # #2659: and the whinny's baker
             "models": {zone: sha(content / f"Lunden/Generated/{zone}/import-stamp.json") for zone in paddock_ponies.zones(ponies)},
         }
     return wanted
