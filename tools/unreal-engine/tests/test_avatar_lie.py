@@ -212,7 +212,7 @@ def run():
                     "The first-person body cannot be rendered in the game camera")
             require(mirrored.get_editor_property("Look").get_editor_property("CaptureOnly"),
                     "The full mirror body would intrude into the game camera")
-            frame = network.call_method("LocalFrame").split("\n")
+            frame = network.call_method("LocalFrame").rstrip("\n").split("\n")
             require(len(frame) == 11 and frame[2] == LOOK and frame[9] == "2", f"Unexpected presence frame: {frame}")
             anchor = u.Vector(*(float(v) for v in frame[3:6]))
             require((mirrored.get_actor_location() - anchor).length() < 1 and (first.get_actor_location() - anchor).length() < 1,
@@ -267,12 +267,18 @@ def run():
             yield from wait_for(lambda: rest.get_editor_property("Alpha") >= 1 and rest.get_editor_property("Spot") == sit_index,
                                 "E did not enter the ordinary sitting spot")
             yield from wait(game, .6)
-            require(mirrored.get_editor_property("Pose") == 1 and first.get_editor_property("Pose") == 1
+            # #2669: sitting up in bed is the web's long sit (furniture.js sitUp legsUp, measurements spawn.restLegsUp)
+            want = 3 if json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["spawn"].get(
+                "restLegsUp", {}).get("legsUp", [False] * (sit_index + 1))[sit_index] else 1
+            require(mirrored.get_editor_property("Pose") == want and first.get_editor_property("Pose") == want
                     and not first.get_editor_property("hidden"), "Sitting was replaced by the lying first-person body")
             mesh = mirrored.get_editor_property("Body")
             sit = projection(bone_points(mesh, ("pelvis", "calf_l", "foot_l")), "pelvis", mirrored.get_actor_forward_vector())
-            require(sit["calf_l"][0] > 20 and sit["foot_l"][2] < -20 and abs(sit["foot_l"][0]) < 60,
-                    f"The original sitting leg posture changed: {sit}")
+            if want == 1:
+                require(sit["calf_l"][0] > 20 and sit["foot_l"][2] < -20 and abs(sit["foot_l"][0]) < 60,
+                        f"The original sitting leg posture changed: {sit}")
+            else:
+                require(sit["foot_l"][0] > 60 and abs(sit["foot_l"][2]) < 25, f"The long sit's legs are not out on the bed: {sit}")
             yield from press_e(game, controller)
             yield from wait_for(lambda: rest.get_editor_property("Spot") == -1, "E did not leave the sitting spot")
             result.update({"bed": spot["item"], "anchorCm": anchor.to_tuple(),

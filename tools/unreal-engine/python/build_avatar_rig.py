@@ -894,11 +894,13 @@ ABP_VARS = {"Speed": REAL, "Moving": BOOL, "Running": BOOL, "WalkTime": REAL, "J
             # #2669: the stair gait (src/avatarstairs.js): the figure's own filtered climb (cm/s up, cm/s along the
             # ground) from its frame-to-frame motion, the climb gradient StairC, and the lean/sink it adds
             "StairLast": VECTOR, "StairHas": BOOL, "StairVz": REAL, "StairVh": REAL, "StairC": REAL,
-            "StairRoll": REAL, "StairSink": REAL}
+            "StairRoll": REAL, "StairSink": REAL, "StairShrink": REAL, "StairLift": REAL,
+            "FootOffL": REAL, "FootOffR": REAL, "MeshFootL": VECTOR, "MeshFootR": VECTOR}
 # #2669 *guess*: the climb is filtered over about one stair step (a 28 cm tread at walking pace) so the stepped capsule
 # height reads as the stair's slope; the web probes the ground ahead/behind instead (AVATAR_STAIRS.probe) and keeps tau
 STAIR_FILTER = 0.25
 STAIR_TELEPORT = 100.0  # cm in one frame: a teleport/respawn, not a step; the filters restart
+FOOT_PLANTED, FOOT_SWING = 13.0, 6.0  # cm *guess*: the template walk's planted ankle height and how much higher a foot is in full swing
 
 
 def anim_node(graph, name, x, y, **props):
@@ -932,7 +934,7 @@ def anim_blueprint():
     return abp
 
 
-def abp_event_graph(abp, stairs=None, scale=1.0):
+def abp_event_graph(abp, stairs=None, scale=1.0, feet=None):
     ed = GRAPH.get_graph_editor_by_name(abp, "EventGraph")
     ed.remove_nodes([n for n in ed.list_all_nodes()])
     g = Graph(ed)
@@ -960,10 +962,17 @@ def abp_event_graph(abp, stairs=None, scale=1.0):
     x = 800 + len(sources) * 280
     dt = out(event, "DeltaTimeX")
     M = "KismetMathLibrary:"
+    # #2669: the stair terms first: the clocks below take their stride shrink (shorter steps at the same ground speed)
+    stair = stair_sets(g, typed, dt, owner, stairs, scale, x, feet)
+    sets += stair
+    x += 400 * len(stair)
     for name, natural, length in (("WalkTime", "WalkNatural", "WalkLength"), ("JogTime", "JogNatural", "JogLength")):
         div = g.call(M + "Divide_DoubleDouble", x, 300)
         link(out(g.get("Speed", x=x, y=500), "Speed"), inp(div, "A"))
-        link(out(g.get(natural, x=x, y=600), natural), inp(div, "B"))
+        short = g.call(M + "Multiply_DoubleDouble", x - 140, 600)
+        link(out(g.get(natural, x=x - 280, y=600), natural), inp(short, "A"))
+        link(out(g.get("StairShrink", x=x - 280, y=700), "StairShrink"), inp(short, "B"))
+        link(out(short, "ReturnValue"), inp(div, "B"))
         step = g.call(M + "Multiply_DoubleDouble", x + 140, 300)
         link(out(div, "ReturnValue"), inp(step, "A"))
         link(dt, inp(step, "B"))
@@ -983,19 +992,18 @@ def abp_event_graph(abp, stairs=None, scale=1.0):
     s = g.set("Running", x=x, y=0)
     link(out(gt, "ReturnValue"), inp(s, "Running"))
     sets.append(s)
-    sets += stair_sets(g, typed, out(event, "DeltaTimeX"), owner, stairs, scale, x + 300)
     link(exec_out(event), inp(cast, "execute"))
     chain(exec_out(cast), sets)
 
 
-def stair_sets(g, typed, dt, owner, K, scale, x):
+def stair_sets(g, typed, dt, owner, K, scale, x, F):
     """#2669: src/avatarstairs.js stairTerms on the figure's own motion: lean forward and sink the hips going up,
     lean back and sink more going down, both faded by the walking speed. Adds them to the crouch's pelvis/spine."""
     M = "KismetMathLibrary:"
     col = [x]
 
     def f(name, **pins_):
-        node = g.call(M + name, col[0], 700)
+        node = g.call(name if ":" in name else M + name, col[0], 700)
         col[0] += 140
         # wires first: a promotable operator's pins take a literal only once a wire has fixed their type
         for pin, src in sorted(pins_.items(), key=lambda kv: isinstance(kv[1], (int, float))):
@@ -1053,9 +1061,54 @@ def stair_sets(g, typed, dt, owner, K, scale, x):
     sets.append(setter("StairRoll", r("Multiply_DoubleDouble", A=lean, B=-math.degrees(1.0))))  # roll < 0 leans forward (MeshLeanPerCrouch)
     sink = r("Add_DoubleDouble", A=r("Multiply_DoubleDouble", A=up, B=K["upHip"]), B=r("Multiply_DoubleDouble", A=down, B=K["downHip"]))
     sets.append(setter("StairSink", r("Multiply_DoubleDouble", A=sink, B=100.0)))
+    shrink = r("Subtract_DoubleDouble", A=r("Subtract_DoubleDouble", A=r("Multiply_DoubleDouble", A=up, B=-(1 - K["upShrink"])), B=r("Multiply_DoubleDouble", A=down, B=1 - K["downShrink"])), B=-1.0)
+    sets.append(setter("StairShrink", r("FMax", A=shrink, B=0.5)))
+    lift = r("Add_DoubleDouble", A=r("Multiply_DoubleDouble", A=up, B=K["upLift"] * 100), B=r("Multiply_DoubleDouble", A=down, B=K["downLift"] * 100))
+    sets.append(setter("StairLift", lift))
+    # #2669 (src/avatarfootik.js footGround): each foot onto the ground under it. The planned foot is the clip's ik_foot bone
+    # (last frame, minus this offset); the ground is the first blocking hit under it from stepUp above the root down to maxDrop
+    # below. A swinging foot also lifts by the stair gait's `lift`. Planted feet follow at rateStance and never sink under a
+    # newly reached tread (#2208), swinging ones at `rate`. In the air everything eases back to nothing.
+    comp = out(g.call("AnimInstance:GetOwningComponent", col[0], 1100), "ReturnValue")
+    root_z = out(f("BreakVector", InVec=loc), "Z")
+    grounded = r("Not_PreBool", A=var("Airborne"))
+    for side in ("L", "R"):
+        name = "FootOff" + side
+        bone_loc = g.call("SceneComponent:GetSocketLocation", col[0], 1100)
+        col[0] += 140
+        link(comp, inp(bone_loc, "self"))
+        value(bone_loc, "InSocketName", "ik_foot_" + side.lower())
+        foot = out(bone_loc, "ReturnValue")
+        fx, fy, fz = (out(f("BreakVector", InVec=foot), c) for c in "XYZ")
+        top = r("Add_DoubleDouble", A=root_z, B=F["maxRise"] * 100 + F["reach"] * 100)
+        bottom = r("Subtract_DoubleDouble", A=root_z, B=F["maxDrop"] * 100)
+        trace = g.call("KismetSystemLibrary:LineTraceSingle", col[0], 1100)
+        col[0] += 200
+        link(r("MakeVector", X=fx, Y=fy, Z=top), inp(trace, "Start"))
+        link(r("MakeVector", X=fx, Y=fy, Z=bottom), inp(trace, "End"))
+        value(trace, "TraceChannel", "TraceTypeQuery1")  # Visibility, as the player's floor probes
+        value(trace, "bIgnoreSelf", "true")
+        sets.append(trace)  # (an impure call: it runs in the update's exec chain before the setters read its hit)
+        hit_z = out(f("BreakVector", InVec=out(f("GameplayStatics:BreakHitResult", Hit=out(trace, "OutHit")), "Location")), "Z")
+        ground = r("SelectFloat", A=r("Subtract_DoubleDouble", A=hit_z, B=root_z), B=0.0, bPickA=out(trace, "ReturnValue"))
+        # how high the clip lifts this foot over its planted height (*guess* 13 cm planted ankle, full swing 6 cm above it)
+        height = r("Subtract_DoubleDouble", A=r("Subtract_DoubleDouble", A=fz, B=root_z), B=var(name))
+        swing = r("FClamp", Value=r("Divide_DoubleDouble", A=r("Subtract_DoubleDouble", A=height, B=FOOT_PLANTED), B=FOOT_SWING), Min=0.0, Max=1.0)
+        goal = r("FClamp", Value=r("Add_DoubleDouble", A=ground, B=r("Multiply_DoubleDouble", A=var("StairLift"), B=swing)),
+                 Min=-F["maxDrop"] * 100, Max=F["maxRise"] * 100)
+        goal = r("SelectFloat", A=goal, B=0.0, bPickA=grounded)
+        planted = r("Less_DoubleDouble", A=swing, B=0.5)
+        rate = r("SelectFloat", A=float(F["rateStance"]), B=float(F["rate"]), bPickA=planted)
+        k2 = r("Subtract_DoubleDouble", A=1.0, B=r("Exp", A=r("Multiply_DoubleDouble", A=r("Multiply_DoubleDouble", A=dt, B=-1.0), B=rate)))
+        now = var(name)
+        follow = r("Add_DoubleDouble", A=now, B=r("Multiply_DoubleDouble", A=r("Subtract_DoubleDouble", A=goal, B=now), B=k2))
+        held = r("SelectFloat", A=r("FMax", A=follow, B=ground), B=follow, bPickA=r("BooleanAND", A=planted, B=grounded))
+        sets.append(setter(name, held))
+        sets.append(setter("MeshFoot" + side, r("MakeVector", X=0.0, Y=0.0, Z=r("Multiply_DoubleDouble", A=var(name), B=1.0 / scale))))
+    hips = r("Multiply_DoubleDouble", A=r("Add_DoubleDouble", A=var("FootOffL"), B=var("FootOffR")), B=F["hipFollow"] * 0.5)
     getter = g.get("MeshPelvisOffset", class_path(BP_PATH), x=col[0], y=900)
     link(typed, inp(getter, "self"))
-    drop = r("MakeVector", X=0.0, Y=0.0, Z=r("Multiply_DoubleDouble", A=var("StairSink"), B=-1.0 / scale))
+    drop = r("MakeVector", X=0.0, Y=0.0, Z=r("Multiply_DoubleDouble", A=r("Subtract_DoubleDouble", A=hips, B=var("StairSink")), B=1.0 / scale))
     sets.append(setter("PelvisOffset", r("Add_VectorVector", A=out(getter, "MeshPelvisOffset"), B=drop)))
     getter = g.get("MeshSpineLean", class_path(BP_PATH), x=col[0], y=900)
     link(typed, inp(getter, "self"))
@@ -1109,6 +1162,14 @@ def abp_anim_graph(abp):
     link(out(pelvis, "Pose"), inp(spine, "ComponentPose"))
     link(var("SpineLean", -1500, 400), inp(spine, "Rotation"))
     last = spine
+    for i, side in enumerate("LR"):  # #2669: the feet onto the ground (FootOffL/R), before the leg IK reaches them
+        lift = anim_node(g, "Animation|SkeletalControls|Transform(Modify)Bone", -1050 + i * 150, -150, bone_to_modify=bone("ik_foot_" + side.lower()),
+                         translation_mode=u.BoneModificationMode.BMM_ADDITIVE,
+                         translation_space=u.BoneControlSpace.BCS_COMPONENT_SPACE,
+                         rotation_mode=u.BoneModificationMode.BMM_IGNORE, scale_mode=u.BoneModificationMode.BMM_IGNORE)
+        link(out(last, "Pose"), inp(lift, "ComponentPose"))
+        link(var("MeshFoot" + side, -1200 + i * 150, -300), inp(lift, "Translation"))
+        last = lift
     for i, (foot, pole) in enumerate(KNEE_POLES.items()):
         target = u.BoneSocketTarget()
         target.set_editor_property("bone_reference", bone("ik_" + foot))
@@ -1190,12 +1251,13 @@ def all_assets():
 
 def build_animation(gait, contract):
     abp = anim_blueprint()
-    abp_event_graph(abp, contract["stairs"], contract["motion"]["standardHeight"] * 100 / mesh_height())
+    abp_event_graph(abp, contract["stairs"], contract["motion"]["standardHeight"] * 100 / mesh_height(), contract["footIK"])
     abp_anim_graph(abp)
     compiled(abp, ["EventGraph", "AnimGraph"])
     default = u.get_default_object(abp.generated_class())
     for name, val in gait.items():
         default.set_editor_property(name, val)
+    default.set_editor_property("StairShrink", 1.0)  # #2669: full stride until the first update
 
 
 def main(argv):
@@ -1221,7 +1283,8 @@ def main(argv):
         required = [p for p in missing if p != LONG_SIT]
         if required:
             raise RuntimeError(f"Build the existing avatar rig before adding the long sit: {required}")
-        retarget_long_sit()
+        if LONG_SIT in missing or "--retarget" in argv:  # (a committed clip stays as it is; a full build retargets anyway)
+            retarget_long_sit()
         build_animation(gait_speeds(contract), contract)
         ASSETS.set_metadata_tag(ASSETS.load_asset(BP_PATH), SPEC_TAG, spec)
         save(ABP_PATH, BP_PATH)

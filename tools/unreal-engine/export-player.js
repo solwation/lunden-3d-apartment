@@ -397,7 +397,7 @@ function outdoorRestBlockers(targets) {
 }
 
 /** Rest spots (src/rest.js restTarget), using the web's neutral swing pose when exporting the scene at rest. */
-function restData(world, idOf, byZone) {
+function restData(world, idOf, byZone, legs = []) {
   const spots = [], skipped = [];
   const outdoorTargets = outdoorRestTargets(world, byZone);
   const indoorTargets = (world.furnitureTargets ?? []).filter((t) => t.kind === 'rest').map((target) => ({ target, item: idOf(target.pickable) }));
@@ -412,6 +412,7 @@ function restData(world, idOf, byZone) {
       const pitchDeg = webPitchToUnrealPitch(deg(startPitch));
       // The web's invisible pick bounds are at the furniture. When they have no aim point, use the seat top for the native sight ray.
       const aim = sp.aimPos ?? (outdoor ? { x: eye.x, y: eye.y - C.REST.sitEye, z: eye.z } : eye);
+      legs.push(!!sp.legsUp); // #2669: pose 3, the long sit (#1237), kept beside spawn.rest so its consumers' hashes stay
       spots.push({ networkRoot: networkRestRoot(sp), item, ...(outdoor ? { outdoor } : {}), name: t.name, verb: t.verbText ?? null, index, kind: sp.kind, eye: P(eye.x, eye.y, eye.z), aim: P(aim.x, aim.y, aim.z),
         yaw: roundCm(webYawToUnrealYaw(deg(sp.yaw))), startYaw: roundCm(webYawToUnrealYaw(deg(startYaw))),
         // A bed faces its upper stop exactly. Measured seat directions are rounded like their yaw.
@@ -506,7 +507,9 @@ export function playerData({ world, core, garage, idOf, byZone }) {
   const player = new Player(pw, new THREE.PerspectiveCamera());
   const S = surfaceData(world, core, garage, player);
   const surface = { ...S.data, control: controlPoints(world, core, garage, S) };
-  const rest = restData(world, idOf, byZone);
+  const legs = [];
+  const rest = restData(world, idOf, byZone, legs);
+  const restLegsUp = { source: 'src/furniture.js, src/outdoorseats.js spot.legsUp; src/remote-pose.js restState pose 3 (#1237)', legsUp: legs };
   const respawn = respawnData(player);
-  return { surface, rest, restExit: restExitData(player, rest, idOf), respawn, report: S.report };
+  return { surface, rest, restLegsUp, restExit: restExitData(player, rest, idOf), respawn, report: S.report };
 }

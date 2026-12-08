@@ -137,6 +137,54 @@ def external_picture(game, view, origin, facing, name):
     export_png(u.RenderingLibrary.export_render_target, game, target, OUT, name, 960, 600)
 
 
+# The flat's own winder stair (src/config.js STAIR; Unreal X = web x, Y = web z, cm): flight A east, the winders round
+# the pivot (4.645, 6.654), flight B west to the upper slab
+STAIR_PATH = [(300, 713), (440, 712), (500, 695), (512, 662), (500, 628), (455, 618), (395, 618), (330, 618)]
+
+
+def walk_stair(game, pawn, controller, first, samples):
+    half = pawn.capsule_component.get_scaled_capsule_half_height()
+    pawn.set_actor_location(u.Vector(STAIR_PATH[0][0], STAIR_PATH[0][1], half + 5), False, True)
+    pawn.character_movement.stop_movement_immediately()
+    yield from wait(game, .5)
+    key(game, controller, "W", True)
+    try:
+        for x, y in STAIR_PATH[1:]:
+            stop = u.GameplayStatics.get_time_seconds(game) + 6
+            while True:
+                p = pawn.get_actor_location()
+                if math.hypot(x - p.x, y - p.y) <= 22:
+                    break
+                require(u.GameplayStatics.get_time_seconds(game) < stop, f"The stair walk stalled at {p} on the way to {(x, y)}")
+                controller.set_control_rotation(u.Rotator(yaw=math.degrees(math.atan2(y - p.y, x - p.x)), pitch=-45))
+                a = anim(first)
+                samples.append({"z": round(p.z - half, 1), "c": round(a.get_editor_property("StairC"), 3),
+                                "roll": round(a.get_editor_property("StairRoll"), 2), "shrink": round(a.get_editor_property("StairShrink"), 3),
+                                "lift": round(a.get_editor_property("StairLift"), 2),
+                                "footL": round(a.get_editor_property("FootOffL"), 1), "footR": round(a.get_editor_property("FootOffR"), 1)})
+                yield
+    finally:
+        key(game, controller, "W", False)
+
+
+def floor_beside(game, pawn, around):
+    """A floor point within 10 cm of the player's own floor height, 90-160 cm beside `around` (for a peer that stands, not floats)."""
+    half = pawn.capsule_component.get_scaled_capsule_half_height()
+    level = pawn.get_actor_location().z - half
+    for r in (110, 140, 160, 90):
+        for a in range(0, 360, 30):
+            above = around + u.Vector(r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), 0)
+            above.z = level + 60
+            hit = u.SystemLibrary.line_trace_single(game, above, above - u.Vector(0, 0, 120),
+                                                    u.TraceTypeQuery.ECC_VISIBILITY, False, [pawn], u.DrawDebugTrace.NONE, True)
+            if isinstance(hit, tuple):
+                hit = hit[-1] if hit[0] else None
+            hit = hit.to_tuple() if hit else None
+            if hit and hit[0] and abs(hit[5].z - level) < 10:
+                return hit[5]
+    raise RuntimeError("No floor beside the player for the peer")
+
+
 def peer_row(frame, feet=None, yaw=None, pose=None):
     f = list(frame)
     if feet is not None:
@@ -197,6 +245,7 @@ def run():
         result["standing"] = stand
         u.log("LUNDEN_SELFBODY_STANDING " + json.dumps(stand))
         require(not stand["hidden"] and stand["pose"] == 0, "The own body is not shown standing")
+        require(not first.get_actor_enable_collision(), "The own body can catch the player's use ray")
         require(stand["lookCode"] == LOOK, "The own body does not wear the chosen look")
         require(abs(back - LOOKS["mirror"]["selfStand"]["back"] * 100 * scale) < 2 and stand["sideCm"] < 2,
                 "The standing body is not rooted SELF_STAND.back behind the eye")
@@ -225,7 +274,9 @@ def run():
         yield from wait(game, .3)
 
         # 3. Sitting on the bed, then getting up: the body stays, sits, and blends back up
+        long_spots = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["spawn"]["restLegsUp"]["legsUp"]
         index, spot = yield from approach_bed(game, pawn, controller, rest, spots, "sit")
+        want = 3 if long_spots[index] else 1  # #2669: the web sits up in bed with the legs on the duvet (furniture.js sitUp, legsUp)
         for attempt in range(3):  # (an E injected on the frame after a teleport can be dropped)
             yield from press_e(game, controller)
             yield from wait(game, 1.0)
@@ -237,16 +288,31 @@ def run():
         yield from wait(game, .6)
         figure = first.get_editor_property("Look").get_editor_property("Figure")
         seated_hips = figure.get_socket_location("hips")
-        sit = {"hidden": first.get_editor_property("hidden"), "pose": first.get_editor_property("Pose"),
-               "mirrorPose": mirrored.get_editor_property("Pose"),
+        bridge = OUT / "bridge"
+        bridge.mkdir(exist_ok=True)
+        network.call_method("ConfigureBridge", ("-LundenPlayersBridge=" + str(bridge).replace(" ", "%20"),))
+        frame_seated = network.call_method("LocalFrame").rstrip("\n").split("\n")
+        legs = projection(bone_points(figure, ("hips", "footL", "footR")), "hips", mirrored.get_actor_forward_vector())
+        sit = {"spot": index, "item": spot["item"], "want": want, "hidden": first.get_editor_property("hidden"),
+               "pose": first.get_editor_property("Pose"), "mirrorPose": mirrored.get_editor_property("Pose"),
+               "framePose": frame_seated[9] if len(frame_seated) > 9 else None, "legsCm": legs,
+               "longSitSpots": [i for i, v in enumerate(long_spots) if v],
                "toMirrorCm": round((first.get_actor_location() - mirrored.get_actor_location()).length(), 2)}
         result["sitting"] = sit
-        require(not sit["hidden"] and sit["pose"] == 1 and sit["mirrorPose"] == 1, "The own body is not shown sitting")
+        u.log("LUNDEN_SELFBODY_SITTING " + json.dumps(sit))
+        require(not sit["hidden"] and sit["pose"] == want and sit["mirrorPose"] == want and sit["framePose"] == str(want),
+                f"The own body, mirror and presence frame do not sit in pose {want}")
+        if want == 3:
+            for side in "LR":
+                f = legs["foot" + side]
+                require(f[0] > 65 and abs(f[2]) < 25, f"local long sit: foot{side} {f} is not stretched out on the bed")
         require(sit["toMirrorCm"] < 1, "The seated own body and the mirror figure are not at the same anchor")
         if RHI:
             controller.set_control_rotation(u.Rotator(yaw=spot["yaw"], pitch=-55))
             yield from wait(game, .3)
             yield from picture(game, controller, "first-person-seated")
+            view, = u.GameplayStatics.get_all_actors_with_tag(game, "test:2669-camera")
+            yield from external_picture(game, view, mirrored.get_actor_location(), mirrored.get_actor_forward_vector(), "mirror-figure-long-sit")
         yield from press_e(game, controller)
         yield from wait_for(lambda: rest.get_editor_property("Spot") == -1, "E did not leave the sitting spot")
         yield from wait(game, .08)
@@ -269,7 +335,7 @@ def run():
         frame = network.call_method("LocalFrame").rstrip("\n").split("\n")
         result["frame"] = frame
         require(len(frame) == 11 and frame[2] == LOOK, f"Unexpected presence frame: {frame}")
-        origin = pawn.get_nav_agent_location() + u.Vector(150, 0, 0)
+        origin = floor_beside(game, pawn, pawn.get_nav_agent_location())
         receiver.call_method("ApplyPeers", (peer_row(frame, origin, 0.0, 3),))
         remote = yield from wait_for(lambda: next(iter(u.GameplayStatics.get_all_actors_of_class(game, u.load_class(None, PEER))), None),
                                      "The stock peer receiver did not spawn a figure")
@@ -287,6 +353,34 @@ def run():
         require(long_sit["head"][2] > 50, "The long sit's torso is not upright")
         if RHI:
             yield from external_picture(game, view, avatar.get_actor_location(), facing, "peer-long-sit")
+        # 5. The own body on the flat's real stair (the same ABP as the mirror and every peer)
+        samples = []
+        yield from walk_stair(game, pawn, controller, first, samples)
+        climb = [x for x in samples if x["c"] > 0.2]
+        result["realStair"] = {"samples": len(samples), "climbing": len(climb),
+                               "maxC": max((x["c"] for x in samples), default=0), "minRoll": min((x["roll"] for x in samples), default=0),
+                               "minShrink": min((x["shrink"] for x in samples), default=1), "maxLift": max((x["lift"] for x in samples), default=0),
+                               "footRange": [min(min(x["footL"], x["footR"]) for x in samples), max(max(x["footL"], x["footR"]) for x in samples)],
+                               "risesCm": round(samples[-1]["z"] - samples[0]["z"], 1) if samples else 0}
+        u.log("LUNDEN_SELFBODY_REAL_STAIR " + json.dumps(result["realStair"]))
+        (OUT / "stair-samples.json").write_text(json.dumps(samples) + "\n", encoding="utf-8")
+        rs = result["realStair"]
+        require(rs["risesCm"] > 150, f"The walk did not climb the stair ({rs})")
+        require(rs["maxC"] > 0.4 and rs["minRoll"] < -8 and rs["minShrink"] < 0.97 and rs["maxLift"] > 4, f"No stair gait on the real stair ({rs})")
+        require(rs["footRange"][0] < -3 or rs["footRange"][1] > 3, f"The feet never followed the treads ({rs})")
+        if RHI:
+            # half way up flight A: look down at the own feet on the treads, then photograph the mirror figure there
+            half = pawn.capsule_component.get_scaled_capsule_half_height()
+            pawn.set_actor_location(u.Vector(300, 713, half + 5), False, True)
+            controller.set_control_rotation(u.Rotator(yaw=0, pitch=-10))
+            key(game, controller, "W", True)
+            yield from wait_for(lambda: pawn.get_actor_location().x > 405, "Did not reach the middle of flight A", 8)
+            controller.set_control_rotation(u.Rotator(yaw=0, pitch=-60))
+            yield from picture(game, controller, "first-person-stair")
+            key(game, controller, "W", False)
+            mirrored_on = mirrored.get_actor_location()
+            view, = u.GameplayStatics.get_all_actors_with_tag(game, "test:2669-camera")
+            yield from external_picture(game, view, mirrored_on, mirrored.get_actor_forward_vector(), "mirror-figure-stair")
         stairs = {}
         for name, rise_per_cm in (("up", 18 / 28), ("down", -18 / 28)):
             start = origin + u.Vector(0, 0, 300 if name == "down" else 0)

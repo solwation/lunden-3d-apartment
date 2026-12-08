@@ -1099,7 +1099,9 @@ def build_mirror_motion(bp):
     height = other_get(fn, fn.get("Avatar"), "HeightScale", AVATAR_CLASS)
     feet = fn.f(M + "Add_VectorVector", A=get_at(fn, bases, spot),
                 B=fn.f(M + "Multiply_VectorFloat", A=get_at(fn, offsets, spot), B=height))
-    pose = fn.f(M + "SelectInt", A=2, B=1, bPickA=get_at(fn, lies, spot))
+    # #2669: pose 3 (the long sit, #1237) where the web stretches the legs out (measurements spawn.restLegsUp)
+    long_sit = fn.f(A + "Array_Contains", TargetArray=fn.get("LongSitSpots"), ItemToFind=spot)
+    pose = fn.f(M + "SelectInt", A=2, B=fn.f(M + "SelectInt", A=3, B=1, bPickA=long_sit), bPickA=get_at(fn, lies, spot))
     settled = fn.f(M + "GreaterEqual_DoubleDouble", A=other_get(fn, rest, "Alpha", REST_CLASS), B=1)
     fn.finish(fresh=True, Active=True, Settled=settled, Feet=feet, Yaw=get_at(fn, headings, spot), Pose=pose)
     compiled(bp, ["RestTransform"])
@@ -1123,6 +1125,8 @@ def build_first_person_rest(bp, avatar_cls):
     fn.cur = spawn
     body = spawn_avatar(fn, avatar_cls)
     fn.exec_call("Actor:SetActorHiddenInGame", self_=body, bNewHidden=True)
+    # #2669: the own body walks with the player now: it must never catch the player's use/focus ray or capsule
+    fn.exec_call("Actor:SetActorEnableCollision", self_=body, bNewActorEnableCollision=False)
     fn.exec_call("Actor:SetOwner", self_=body, NewOwner=fn.params["Pawn"])
     fn.set("FirstPersonRest", body)
     fn.finish()
@@ -1217,6 +1221,7 @@ def build_mirror(looks):
                    "Capture": BP.get_object_reference_type(u.SceneCaptureComponent2D),
                    "Avatar": BP.get_object_reference_type(avatar_cls), "FirstPersonRest": BP.get_object_reference_type(avatar_cls),
                    "GlassWidth": REAL, "GlassHeight": REAL, "SelfTorsoHidden": BOOL,
+                   "LongSitSpots": INTS,
                    "Reflected": VECTOR})
     BP.compile_blueprint(bp)
     self_avatar(bp)
@@ -1332,6 +1337,7 @@ def build_mirror(looks):
     tick = d.get_editor_property("primary_actor_tick")
     tick.set_editor_property("tick_group", u.TickingGroup.TG_POST_UPDATE_WORK)  # after the camera has moved this frame
     d.set_editor_property("primary_actor_tick", tick)
+    d.set_editor_property("LongSitSpots", [i for i, v in enumerate(rest_legs_up()) if v])
     d.set_editor_property("GlassWidth", float(m["width"]))
     d.set_editor_property("GlassHeight", float(m["height"]))
     return bp
@@ -1469,10 +1475,17 @@ def build_menu(parts):
     return wbp
 
 
+def rest_legs_up():
+    """#2669: per rest spot, the long sit (measurements.json spawn.restLegsUp; empty for an older export: plain sitting)."""
+    spawn = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["spawn"]
+    return [bool(v) for v in spawn.get("restLegsUp", {}).get("legsUp", [])]
+
+
 def spec_hash(data_text, parts_text):
     h = hashlib.sha256()
     # line endings normalised, so a CRLF (autocrlf) checkout hashes the script like LF (#2309)
     for part in (Path(__file__).read_bytes().replace(b"\r\n", b"\n"), data_text.encode(), parts_text.encode(),
+                 json.dumps(rest_legs_up()).encode(),
                  u.SystemLibrary.get_engine_version().encode()):
         h.update(hashlib.sha256(part).digest())
     return h.hexdigest()

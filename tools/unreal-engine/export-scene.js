@@ -1456,7 +1456,7 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     for (const list of byZone.values()) for (const a of list) if (a.instance === undefined && a.id) atomIdOf.set(a.object, a.id);
     const idOf = (o) => { for (; o; o = o.parent) if (atomIdOf.has(o)) return atomIdOf.get(o); return null; };
     const p = playerData({ world, core: extra.core ?? null, garage: extra.garage ?? null, idOf, byZone });
-    Object.assign(measurements.spawn, { surface: p.surface, rest: p.rest, restExit: p.restExit, respawn: p.respawn });
+    Object.assign(measurements.spawn, { surface: p.surface, rest: p.rest, restLegsUp: p.restLegsUp, restExit: p.restExit, respawn: p.respawn });
     playerReport = p.report;
   } catch (e) { playerReport = { error: String(e?.stack ?? e) }; }
   if (wanted.includes('l1007')) { // #2652: the duvets made and rumpled (export-bedcare.js), after the GLBs, like the player data

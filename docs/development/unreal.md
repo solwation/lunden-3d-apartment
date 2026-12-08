@@ -3256,17 +3256,25 @@ ordinary map with an isolated save and checks the real E input, the three bodies
   from the own camera and the body is hidden in scene captures; the mirror keeps its full figure. One actor carries
   every pose, so getting up plays the ABP's 0.3 s sit-to-stand blend instead of a cut.
 - **Long sit.** `avatar-longsit.mjs` bakes the web's pose 3 (#1237, legs out on the furniture) like `avatar-lie.mjs`
-  into `Saved/avatar-longsit/`; the rig builder retargets it to `AS_LundenLongSit` and the ABP plays it for pose 3
-  (a web peer's chaise, sofa bed or sun lounger). Run `node tools/unreal-engine/avatar-longsit.mjs` before the rig
-  builder; `--long-sit-only` rebuilds the clip and the ABP. Unreal's own rest spots do not yet export `legsUp`, so the
-  local player still sits ordinarily on such spots.
+  into `Saved/avatar-longsit/`; the rig builder retargets it to `AS_LundenLongSit` and the ABP plays it for pose 3.
+  Run `node tools/unreal-engine/avatar-longsit.mjs` before the rig builder; `--long-sit-only` rebuilds the ABP (and the
+  clip only when it is missing or with `--retarget`). `export-player.js` exports `spawn.restLegsUp.legsUp`, one flag per
+  `spawn.rest.spots` index (the sofa's chaise, sitting up in bed, the sun loungers), beside `spawn.rest` so the player's
+  and the rest exit's hashes stay. The mirror (`LongSitSpots`, own body and mirror figure) and `BPC_LundenNetwork`'s
+  `LocalFrame` (`LongSitSpots`, what other players see) turn those spots into pose 3.
 - **Stairs and slopes.** `ABP_LundenAvatar` derives each figure's climb gradient from its own frame-to-frame motion
   (cm up per cm along the ground, filtered over `STAIR_FILTER` 0.25 s, a *guess* that spans one step) and applies
-  `stairTerms`' lean and hip sink from `avatar-contract.json` `stairs` (`AVATAR_STAIRS`) on top of the crouch's
-  pelvis and spine modifiers. The template clips keep their own stride and swing height, so `lift`, `shrink`, the
-  handrail hand and the foot IK on steps (`avatarfootik.js`) remain unported.
-- `test_avatar_selfbody.py` checks the standing root, walking speed against the mirror, the seated anchor, the
-  visible stand-up blend, a pose-3 peer and a peer climbing and descending an 18/28 cm stair.
+  `stairTerms` from `avatar-contract.json` `stairs` (`AVATAR_STAIRS`): the lean and hip sink on top of the crouch's
+  pelvis and spine modifiers, and the stride shrink as a faster walk/jog clock (shorter steps at the same ground speed).
+- **Feet on the ground.** Per foot the ABP traces the ground under the clip's `ik_foot_*` bone, from `maxRise` over
+  the root down to `maxDrop` under it, and eases the foot onto it at `rate` (swinging) or `rateStance` (planted, never
+  under a reached tread, #2208) from `footIK` (`AVATAR_FOOT_IK`, `src/avatarfootik.js`); a swinging foot also rises by
+  the stair gait's `lift`. The offsets move the `ik_foot_*` bones before the leg IK; the hips follow by `hipFollow`.
+  Whether a foot swings is read from its clip height (`FOOT_PLANTED` 13 cm, full at +`FOOT_SWING` 6 cm, *guesses*).
+  The sole's slope pitch and the handrail hand (the web's registered rail polylines, not exported) remain unported.
+- `test_avatar_selfbody.py` checks the standing root, walking speed against the mirror, the bed's long sit for the own
+  body, mirror and presence frame, the visible stand-up blend, a walk up the flat's own winder stair (gradient, lean,
+  stride, foot offsets), a pose-3 peer beside the player and a peer climbing and descending an 18/28 cm stair.
 
 ## Rug textiles in the shared home (#2339, #2648)
 

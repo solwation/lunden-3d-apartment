@@ -221,7 +221,9 @@ def player(bp):
                               Crouched=walk.get("bIsCrouched", "/Script/Engine.Character", pawn), Pose=0, HeadYaw=0))
     seat_yaw = g.item(headings, spot)
     lie = g.item(g.get("SpotLie", pp.class_path(REST), rest), spot)
-    pose = g.op("SelectInt", A=2, B=1, bPickA=lie)
+    # #2669: pose 3, the long sit, where the web stretches the legs out (measurements spawn.restLegsUp)
+    long_sit = g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("LongSitSpots"), ItemToFind=spot)
+    pose = g.op("SelectInt", A=2, B=g.op("SelectInt", A=3, B=1, bPickA=long_sit), bPickA=lie)
     delta = g.op("NormalizeAxis", Angle=g.op("Subtract_DoubleDouble", A=yaw, B=seat_yaw))
     head = g.op("SelectFloat", A=0, B=delta, bPickA=lie)
     bases = g.get("RootBases")
@@ -256,7 +258,7 @@ def build(rest, hz, listener):
                       "LastGameFile": pp.STRING, "GameTableAsset": table_type, "PeerTableAsset": table_type,
                       "GameTableId": pp.NAME, "PeerTableId": pp.NAME, "FirstHeight": pp.INT,
                       "RootBases": pp.array(pp.VEC), "RootOffsets": pp.array(pp.VEC), "BodyScale": pp.REAL,
-                      "HeightScales": pp.array(pp.REAL), "SeedScales": pp.array(pp.REAL)})
+                      "HeightScales": pp.array(pp.REAL), "SeedScales": pp.array(pp.REAL), "LongSitSpots": pp.array(pp.INT)})
     network_events.build(bp, listener)
     profile(bp)
     exchange(bp)
@@ -299,8 +301,9 @@ def main(argv):
     fixture = json.loads((root / "tools/unreal-engine/wire/players.json").read_text(encoding="utf-8"))
     hz = fixture["limits"]["clientHz"]
     anchors = [s.get("networkRoot") for s in rest["spots"]]
+    long_sit = [i for i, v in enumerate(json.loads(measurements.read_text(encoding="utf-8"))["spawn"].get("restLegsUp", {}).get("legsUp", [])) if v]
     spec = hashlib.sha256(Path(__file__).read_bytes() + Path(pp.__file__).read_bytes() + network_events.graph_sources() +
-                          json.dumps([hz, anchors, rest.get("networkBodyScales"), bool(u.EditorAssetLibrary.does_asset_exist(CAT))], sort_keys=True).encode()).hexdigest()
+                          json.dumps([hz, anchors, long_sit, rest.get("networkBodyScales"), bool(u.EditorAssetLibrary.does_asset_exist(CAT))], sort_keys=True).encode()).hexdigest()
     if not u.load_class(None, pp.class_path(PEERS)):
         raise RuntimeError("Build build_network_peers.py before build_network.py")
     listener = network_events.listener("--check" in argv)
@@ -317,6 +320,8 @@ def main(argv):
                 raise RuntimeError(f"{COMPONENT}.{prop} must reference {path}")
     else:
         bp = build(rest, hz, listener)
+        pp.BP.compile_blueprint(bp)
+        u.get_default_object(bp.generated_class()).set_editor_property("LongSitSpots", long_sit)
         ASSETS.set_metadata_tag(bp, TAG, spec)
         if not ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + COMPONENT)

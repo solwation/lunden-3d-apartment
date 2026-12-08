@@ -63,6 +63,8 @@
             "outdoorBlockers": { "type": "array", "items": { "type": "object", "required": ["id", "centre", "extentCm", "yaw"], "properties": {
               "id": { "type": "string" }, "centre": { "$ref": "#/$defs/point" }, "extentCm": { "$ref": "#/$defs/vec3" }, "yaw": { "type": "number" } } } }
           } },
+        "restLegsUp": { "type": "object", "description": "#2669: per spawn.rest.spots index, whether the web sits there with the legs stretched out on the furniture (spot.legsUp, pose 3, #1237)", "required": ["source", "legsUp"],
+          "properties": { "source": { "type": "string" }, "legsUp": { "type": "array", "items": { "type": "boolean" } } } },
         "restExit": { "type": "object", "description": "#2363: source-checked floor candidates for supported indoor rest spots (Unreal cm).", "required": ["source", "rows"],
           "properties": {
             "source": { "type": "string" },
