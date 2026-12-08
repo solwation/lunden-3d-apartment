@@ -1612,5 +1612,1053 @@
    "back": 0.2,
    "crouchBack": 0.1
   }
- }
+ },
+ "choices": [
+  {
+   "key": "gender",
+   "group": "Kropp",
+   "title": "Figur",
+   "values": [
+    {
+     "value": 0,
+     "name": "Man"
+    },
+    {
+     "value": 1,
+     "name": "Kvinna"
+    }
+   ]
+  },
+  {
+   "key": "height",
+   "group": "Kropp",
+   "title": "Längd",
+   "values": [
+    {
+     "value": 100,
+     "name": "100 cm"
+    },
+    {
+     "value": 105,
+     "name": "105 cm"
+    },
+    {
+     "value": 110,
+     "name": "110 cm"
+    },
+    {
+     "value": 115,
+     "name": "115 cm"
+    },
+    {
+     "value": 120,
+     "name": "120 cm"
+    },
+    {
+     "value": 125,
+     "name": "125 cm"
+    },
+    {
+     "value": 130,
+     "name": "130 cm"
+    },
+    {
+     "value": 135,
+     "name": "135 cm"
+    },
+    {
+     "value": 140,
+     "name": "140 cm"
+    },
+    {
+     "value": 145,
+     "name": "145 cm"
+    },
+    {
+     "value": 150,
+     "name": "150 cm"
+    },
+    {
+     "value": 155,
+     "name": "155 cm"
+    },
+    {
+     "value": 160,
+     "name": "160 cm"
+    },
+    {
+     "value": 165,
+     "name": "165 cm"
+    },
+    {
+     "value": 170,
+     "name": "170 cm"
+    },
+    {
+     "value": 175,
+     "name": "175 cm"
+    },
+    {
+     "value": 180,
+     "name": "180 cm"
+    },
+    {
+     "value": 185,
+     "name": "185 cm"
+    },
+    {
+     "value": 190,
+     "name": "190 cm"
+    },
+    {
+     "value": 195,
+     "name": "195 cm"
+    },
+    {
+     "value": 200,
+     "name": "200 cm"
+    }
+   ]
+  },
+  {
+   "key": "skin",
+   "group": "Kropp",
+   "title": "Hudfärg",
+   "values": [
+    {
+     "value": 5,
+     "name": "Hudfärg 1"
+    },
+    {
+     "value": 0,
+     "name": "Hudfärg 2"
+    },
+    {
+     "value": 6,
+     "name": "Hudfärg 3"
+    },
+    {
+     "value": 1,
+     "name": "Hudfärg 4"
+    },
+    {
+     "value": 2,
+     "name": "Hudfärg 5"
+    },
+    {
+     "value": 7,
+     "name": "Hudfärg 6"
+    },
+    {
+     "value": 3,
+     "name": "Hudfärg 7"
+    },
+    {
+     "value": 8,
+     "name": "Hudfärg 8"
+    },
+    {
+     "value": 4,
+     "name": "Hudfärg 9"
+    },
+    {
+     "value": 9,
+     "name": "Hudfärg 10"
+    }
+   ]
+  },
+  {
+   "key": "style",
+   "group": "Hår",
+   "title": "Frisyr",
+   "values": [
+    {
+     "value": 0,
+     "name": "Kort"
+    },
+    {
+     "value": 1,
+     "name": "Långt"
+    },
+    {
+     "value": 2,
+     "name": "Knut"
+    },
+    {
+     "value": 3,
+     "name": "Mössa"
+    },
+    {
+     "value": 4,
+     "name": "Lockigt"
+    }
+   ]
+  },
+  {
+   "key": "hair",
+   "group": "Hår",
+   "title": "Hårfärg",
+   "values": [
+    {
+     "value": 0,
+     "name": "Mörkbrunt hår"
+    },
+    {
+     "value": 1,
+     "name": "Brunt hår"
+    },
+    {
+     "value": 2,
+     "name": "Ljusbrunt hår"
+    },
+    {
+     "value": 3,
+     "name": "Guldbrunt hår"
+    },
+    {
+     "value": 4,
+     "name": "Blont hår"
+    },
+    {
+     "value": 5,
+     "name": "Grått hår"
+    },
+    {
+     "value": 6,
+     "name": "Rött hår"
+    },
+    {
+     "value": 7,
+     "name": "Svart hår"
+    }
+   ]
+  },
+  {
+   "key": "facial",
+   "group": "Hår",
+   "title": "Ansiktshår",
+   "values": [
+    {
+     "value": 0,
+     "name": "Inget"
+    },
+    {
+     "value": 1,
+     "name": "Skägg"
+    },
+    {
+     "value": 2,
+     "name": "Mustasch"
+    },
+    {
+     "value": 3,
+     "name": "Skägg & mustasch"
+    },
+    {
+     "value": 4,
+     "name": "Stubb"
+    },
+    {
+     "value": 5,
+     "name": "Kort skägg"
+    }
+   ]
+  },
+  {
+   "key": "brows",
+   "group": "Ansikte",
+   "title": "Ögonbryn",
+   "values": [
+    {
+     "value": -1,
+     "name": "Som håret"
+    },
+    {
+     "value": 0,
+     "name": "Mörkbruna"
+    },
+    {
+     "value": 1,
+     "name": "Bruna"
+    },
+    {
+     "value": 2,
+     "name": "Ljusbruna"
+    },
+    {
+     "value": 3,
+     "name": "Guldbruna"
+    },
+    {
+     "value": 4,
+     "name": "Blonda"
+    },
+    {
+     "value": 5,
+     "name": "Grå"
+    },
+    {
+     "value": 6,
+     "name": "Röda"
+    },
+    {
+     "value": 7,
+     "name": "Svarta"
+    }
+   ]
+  },
+  {
+   "key": "eyes",
+   "group": "Ansikte",
+   "title": "Ögon",
+   "values": [
+    {
+     "value": 0,
+     "name": "Bruna"
+    },
+    {
+     "value": 1,
+     "name": "Mörkbruna"
+    },
+    {
+     "value": 2,
+     "name": "Hasselbruna"
+    },
+    {
+     "value": 3,
+     "name": "Gröna"
+    },
+    {
+     "value": 4,
+     "name": "Gröngrå"
+    },
+    {
+     "value": 5,
+     "name": "Blå"
+    },
+    {
+     "value": 6,
+     "name": "Ljusblå"
+    },
+    {
+     "value": 7,
+     "name": "Grå"
+    }
+   ]
+  },
+  {
+   "key": "lipstick",
+   "group": "Ansikte",
+   "title": "Läppfärg",
+   "values": [
+    {
+     "value": 0,
+     "name": "Ingen läppfärg"
+    },
+    {
+     "value": 1,
+     "name": "Rosa"
+    },
+    {
+     "value": 2,
+     "name": "Röd"
+    },
+    {
+     "value": 3,
+     "name": "Vinröd"
+    },
+    {
+     "value": 4,
+     "name": "Nude"
+    }
+   ]
+  },
+  {
+   "key": "top",
+   "group": "Kläder",
+   "title": "Tröja",
+   "values": [
+    {
+     "value": 0,
+     "name": "Blå tröja"
+    },
+    {
+     "value": 1,
+     "name": "Röd tröja"
+    },
+    {
+     "value": 2,
+     "name": "Grön tröja"
+    },
+    {
+     "value": 3,
+     "name": "Gul tröja"
+    },
+    {
+     "value": 4,
+     "name": "Lila tröja"
+    },
+    {
+     "value": 5,
+     "name": "Rosa tröja"
+    },
+    {
+     "value": 6,
+     "name": "Turkos tröja"
+    },
+    {
+     "value": 7,
+     "name": "Ljusgrå tröja"
+    },
+    {
+     "value": 8,
+     "name": "Mörkgrå tröja"
+    },
+    {
+     "value": 9,
+     "name": "Orange tröja"
+    },
+    {
+     "value": 10,
+     "name": "Vinröd tröja (som Olofs)"
+    }
+   ]
+  },
+  {
+   "key": "cut",
+   "group": "Kläder",
+   "title": "Modell",
+   "values": [
+    {
+     "value": 0,
+     "name": "T-shirt"
+    },
+    {
+     "value": 1,
+     "name": "Linne"
+    },
+    {
+     "value": 2,
+     "name": "Luvtröja"
+    }
+   ]
+  },
+  {
+   "key": "sleeves",
+   "group": "Kläder",
+   "title": "Ärmar",
+   "values": [
+    {
+     "value": 0,
+     "name": "Kort ärm"
+    },
+    {
+     "value": 1,
+     "name": "Lång ärm"
+    }
+   ]
+  },
+  {
+   "key": "legs",
+   "group": "Kläder",
+   "title": "Byxor och kjol",
+   "values": [
+    {
+     "value": 0,
+     "name": "Raka"
+    },
+    {
+     "value": 1,
+     "name": "Shorts"
+    },
+    {
+     "value": 2,
+     "name": "Vida"
+    },
+    {
+     "value": 3,
+     "name": "Kjol"
+    },
+    {
+     "value": 4,
+     "name": "Klänning"
+    }
+   ]
+  },
+  {
+   "key": "pants",
+   "group": "Kläder",
+   "title": "Byxfärg",
+   "values": [
+    {
+     "value": 0,
+     "name": "Mörkblå byxor"
+    },
+    {
+     "value": 1,
+     "name": "Mörkgrå byxor"
+    },
+    {
+     "value": 2,
+     "name": "Blågrå byxor"
+    },
+    {
+     "value": 3,
+     "name": "Bruna byxor"
+    },
+    {
+     "value": 4,
+     "name": "Svarta byxor"
+    },
+    {
+     "value": 5,
+     "name": "Grå byxor"
+    }
+   ]
+  },
+  {
+   "key": "shoeModel",
+   "group": "Kläder",
+   "title": "Skor",
+   "values": [
+    {
+     "value": 0,
+     "name": "Gymnastikskor"
+    },
+    {
+     "value": 1,
+     "name": "Känga"
+    },
+    {
+     "value": 2,
+     "name": "Lågskor"
+    },
+    {
+     "value": 3,
+     "name": "Sandaler"
+    }
+   ]
+  },
+  {
+   "key": "shoes",
+   "group": "Kläder",
+   "title": "Skofärg",
+   "values": [
+    {
+     "value": 0,
+     "name": "Svarta skor"
+    },
+    {
+     "value": 1,
+     "name": "Vita skor"
+    },
+    {
+     "value": 2,
+     "name": "Bruna skor"
+    },
+    {
+     "value": 3,
+     "name": "Mörkblå skor"
+    }
+   ]
+  },
+  {
+   "key": "socks",
+   "group": "Kläder",
+   "title": "Strumpor",
+   "values": [
+    {
+     "value": 0,
+     "name": "Inga strumpor"
+    },
+    {
+     "value": 1,
+     "name": "Vita"
+    },
+    {
+     "value": 2,
+     "name": "Mörka"
+    },
+    {
+     "value": 3,
+     "name": "Grå"
+    }
+   ]
+  },
+  {
+   "key": "hat",
+   "group": "Tillbehör",
+   "title": "Huvudbonad",
+   "values": [
+    {
+     "value": 0,
+     "name": "Ingen huvudbonad"
+    },
+    {
+     "value": 1,
+     "name": "Keps framåt"
+    },
+    {
+     "value": 2,
+     "name": "Keps bakåt"
+    },
+    {
+     "value": 3,
+     "name": "Mössa"
+    },
+    {
+     "value": 4,
+     "name": "Hatt"
+    }
+   ]
+  },
+  {
+   "key": "glasses",
+   "group": "Tillbehör",
+   "title": "Glasögon",
+   "values": [
+    {
+     "value": 0,
+     "name": "Inga glasögon"
+    },
+    {
+     "value": 1,
+     "name": "Runda"
+    },
+    {
+     "value": 2,
+     "name": "Fyrkantiga"
+    },
+    {
+     "value": 3,
+     "name": "Solglasögon"
+    },
+    {
+     "value": 4,
+     "name": "Pilotsolglasögon"
+    }
+   ]
+  },
+  {
+   "key": "earrings",
+   "group": "Tillbehör",
+   "title": "Örhängen",
+   "values": [
+    {
+     "value": 0,
+     "name": "Inga örhängen"
+    },
+    {
+     "value": 1,
+     "name": "Knoppar"
+    },
+    {
+     "value": 2,
+     "name": "Ringar"
+    },
+    {
+     "value": 3,
+     "name": "Hängen"
+    },
+    {
+     "value": 4,
+     "name": "Pärlknoppar"
+    }
+   ]
+  },
+  {
+   "key": "phones",
+   "group": "Tillbehör",
+   "title": "Hörlurar",
+   "values": [
+    {
+     "value": 0,
+     "name": "Inga hörlurar"
+    },
+    {
+     "value": 1,
+     "name": "På öronen"
+    },
+    {
+     "value": 2,
+     "name": "Runt halsen"
+    }
+   ]
+  },
+  {
+   "key": "necklace",
+   "group": "Tillbehör",
+   "title": "Halsband",
+   "values": [
+    {
+     "value": 0,
+     "name": "Inget halsband"
+    },
+    {
+     "value": 1,
+     "name": "Tunn kedja"
+    },
+    {
+     "value": 2,
+     "name": "Pärlor"
+    },
+    {
+     "value": 3,
+     "name": "Hänge"
+    },
+    {
+     "value": 4,
+     "name": "Guldkedja"
+    }
+   ]
+  },
+  {
+   "key": "ring",
+   "group": "Tillbehör",
+   "title": "Ring",
+   "values": [
+    {
+     "value": 0,
+     "name": "Ingen ring"
+    },
+    {
+     "value": 1,
+     "name": "Tumme, vänster hand"
+    },
+    {
+     "value": 2,
+     "name": "Pekfinger, vänster hand"
+    },
+    {
+     "value": 3,
+     "name": "Långfinger, vänster hand"
+    },
+    {
+     "value": 4,
+     "name": "Ringfinger, vänster hand"
+    },
+    {
+     "value": 5,
+     "name": "Lillfinger, vänster hand"
+    },
+    {
+     "value": 6,
+     "name": "Tumme, höger hand"
+    },
+    {
+     "value": 7,
+     "name": "Pekfinger, höger hand"
+    },
+    {
+     "value": 8,
+     "name": "Långfinger, höger hand"
+    },
+    {
+     "value": 9,
+     "name": "Ringfinger, höger hand"
+    },
+    {
+     "value": 10,
+     "name": "Lillfinger, höger hand"
+    }
+   ]
+  },
+  {
+   "key": "bracelet",
+   "group": "Tillbehör",
+   "title": "Armband",
+   "values": [
+    {
+     "value": 0,
+     "name": "Inget armband"
+    },
+    {
+     "value": 1,
+     "name": "Tunt band, vänster handled"
+    },
+    {
+     "value": 2,
+     "name": "Flätat, vänster handled"
+    },
+    {
+     "value": 3,
+     "name": "Bred manschett, vänster handled"
+    },
+    {
+     "value": 4,
+     "name": "Tunt band, höger handled"
+    },
+    {
+     "value": 5,
+     "name": "Flätat, höger handled"
+    },
+    {
+     "value": 6,
+     "name": "Bred manschett, höger handled"
+    }
+   ]
+  },
+  {
+   "key": "watch",
+   "group": "Tillbehör",
+   "title": "Klocka",
+   "values": [
+    {
+     "value": 0,
+     "name": "Ingen klocka"
+    },
+    {
+     "value": 1,
+     "name": "Klassiskt, vänster handled"
+    },
+    {
+     "value": 2,
+     "name": "Fyrkantigt, vänster handled"
+    },
+    {
+     "value": 3,
+     "name": "Sport, vänster handled"
+    },
+    {
+     "value": 4,
+     "name": "Klassiskt, höger handled"
+    },
+    {
+     "value": 5,
+     "name": "Fyrkantigt, höger handled"
+    },
+    {
+     "value": 6,
+     "name": "Sport, höger handled"
+    }
+   ]
+  }
+ ],
+ "choiceRule": {
+  "skinNear": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "skinOld": 5,
+  "topDigit": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   1
+  ],
+  "topsSeeded": 10,
+  "uPack": 16,
+  "beardFacial": [
+   0,
+   1,
+   2,
+   3,
+   0,
+   3
+  ],
+  "beardCut": [
+   0,
+   0,
+   0,
+   0,
+   1,
+   2
+  ],
+  "tagBase": [
+   0,
+   -1,
+   -1,
+   4,
+   4,
+   4,
+   4,
+   4,
+   4,
+   4,
+   4,
+   4,
+   4,
+   4,
+   4,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   -1,
+   0,
+   0,
+   -1,
+   -1
+  ]
+ },
+ "choiceEditsChecked": 96600,
+ "choiceSamples": [
+  {
+   "code": "012340100177c267u26k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
+   "choice": "gender",
+   "value": 1,
+   "result": "012340110177c267u26k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22"
+  },
+  {
+   "code": "012340110177c267u26k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
+   "choice": "height",
+   "value": 150,
+   "result": "012340110150c267u26k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22"
+  },
+  {
+   "code": "012340110150c267u26k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
+   "choice": "skin",
+   "value": 8,
+   "result": "312340110150c267u74k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22"
+  },
+  {
+   "code": "312340110150c267u74k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
+   "choice": "style",
+   "value": 4,
+   "result": "312344110150c267u74k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22"
+  },
+  {
+   "code": "312344110150c267u74k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
+   "choice": "hair",
+   "value": 7,
+   "result": "312374110150c267u74k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22"
+  },
+  {
+   "code": "312374110150c267u74k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
+   "choice": "facial",
+   "value": 2,
+   "result": "312374112150c267u74k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22"
+  },
+  {
+   "code": "312374112150c267u74k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33v1p11m22",
+   "choice": "brows",
+   "value": -1,
+   "result": "312374112150c267u74k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33p11m22"
+  },
+  {
+   "code": "312374112150c267u74k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33p11m22",
+   "choice": "eyes",
+   "value": 4,
+   "result": "312374112150c268u74k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33p11m22"
+  },
+  {
+   "code": "312374112150c268u74k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33p11m22",
+   "choice": "lipstick",
+   "value": 4,
+   "result": "312374112150c268u74k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33p41m22"
+  },
+  {
+   "code": "312374112150c268u74k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33p41m22",
+   "choice": "top",
+   "value": 0,
+   "result": "302374112150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33p41m22"
+  },
+  {
+   "code": "302374112150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33p41m22",
+   "choice": "cut",
+   "value": 1,
+   "result": "302374112150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33p41m22"
+  },
+  {
+   "code": "302374112150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33p41m22",
+   "choice": "sleeves",
+   "value": 0,
+   "result": "302374012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33p41m22"
+  },
+  {
+   "code": "302374012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33p41m22",
+   "choice": "legs",
+   "value": 2,
+   "result": "302374012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33p42m22"
+  },
+  {
+   "code": "302374012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33p42m22",
+   "choice": "pants",
+   "value": 4,
+   "result": "304374012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33p42m22"
+  },
+  {
+   "code": "304374012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33p42m22",
+   "choice": "shoeModel",
+   "value": 1,
+   "result": "304374012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33p42m22"
+  },
+  {
+   "code": "304374012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33p42m22",
+   "choice": "shoes",
+   "value": 0,
+   "result": "304074012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33p42m22"
+  },
+  {
+   "code": "304074012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f51x1i2z33p42m22",
+   "choice": "socks",
+   "value": 3,
+   "result": "304074012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f131x1i2z33p42m22"
+  },
+  {
+   "code": "304074012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g12q21f131x1i2z33p42m22",
+   "choice": "hat",
+   "value": 2,
+   "result": "304074012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g12q22f131x1i2z33p42m22"
+  },
+  {
+   "code": "304074012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g12q22f131x1i2z33p42m22",
+   "choice": "glasses",
+   "value": 4,
+   "result": "304074012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g14q22f131x1i2z33p42m22"
+  },
+  {
+   "code": "304074012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g14q22f131x1i2z33p42m22",
+   "choice": "earrings",
+   "value": 1,
+   "result": "304074012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g14q22f131x1i2z33p42m22"
+  },
+  {
+   "code": "304074012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g14q22f131x1i2z33p42m22",
+   "choice": "phones",
+   "value": 2,
+   "result": "304074012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g14q22f132x1i2z33p42m22"
+  },
+  {
+   "code": "304074012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g14q22f132x1i2z33p42m22",
+   "choice": "necklace",
+   "value": 0,
+   "result": "304074012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g14q22f132i2z33p42m22"
+  },
+  {
+   "code": "304074012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g14q22f132i2z33p42m22",
+   "choice": "ring",
+   "value": 3,
+   "result": "304074012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g14q22f132i3z33p42m22"
+  },
+  {
+   "code": "304074012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g14q22f132i3z33p42m22",
+   "choice": "bracelet",
+   "value": 3,
+   "result": "304074012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g14q22f132i3z41p42m22"
+  },
+  {
+   "code": "304074012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g14q22f132i3z41p42m22",
+   "choice": "watch",
+   "value": 3,
+   "result": "304074012150c268u64k6e2o2w2l2j2n12b2r2t2y2h2a2g14q22f132i3z97p42m22"
+  }
+ ]
 }

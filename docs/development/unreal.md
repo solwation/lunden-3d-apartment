@@ -3194,8 +3194,10 @@ G15's second half: a web look code gives the same figure in Unreal. #2291 owns `
   name or id). The menu button **Utseende** (`ui-extensions.json` row `Look`, #2286's `OpenExtension`) opens
   `WBP_LundenLookMenu`: a code field (a pasted web code works), Föregående/Nästa through the 16 sample looks,
   **Använd koden** (`ApplyLook` on the figure, then `SetLookCode` with the code as the web re-encodes it; an invalid code
-  changes nothing) and **Klar**. The web's customizer (sliders, colour pickers, opened with E at a mirror) is not
-  ported: the menu takes codes.
+  changes nothing) and **Klar**. Under the code box two rows step through the **choices** (#2670): `‹ Del ›` (for
+  example "Hår – Frisyr") and `‹ Värde ›` (for example "Långt (2 av 5)"); clicking the words steps forward too. See
+  [Avatars: look choices (#2670)](#avatars-look-choices-2670). The web's sliders and colour pickers themselves are not
+  ported.
 - **The mirror** (`BP_LundenMirror`, sub-level `Level_LundenMirror`, placed by the builder at the web's hall NISSEDAL:
   `HALL_WALL.tall` through `avatar-looks.mjs` and `coordinates.mjs`, 1 mm in front of the imported glass). At BeginPlay
   a plane the size of the glass gets `M_LundenMirror` (unlit; the render target at the screen position, mirrored left to
@@ -3233,6 +3235,37 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/unreal-engine/run-
 and saves codes, refuses an invalid one, checks the child's head bone, the figure at the player's feet and the capture
 at the reflected camera, and that the chosen look is back after a second PIE start. After `build_avatar_rig.py` rebuilds `BP_LundenAvatar`, rebuild the looks with `--force` (the
 component calls the avatar's functions). Results: [docs/verification/2291/](../verification/2291/README.md).
+
+## Avatars: look choices (#2670)
+
+The look menu's choices are the web customizer's (`index.html`, `src/customizer.js`) for every part the Unreal figure
+draws: 25 choices, 161 values, in the web's order and words. `avatar-looks.mjs` writes them to `avatar-looks.json`
+`choices` (key, group, title, values with names), with `choiceRule` (the tables of the edit) and `choiceSamples`.
+
+- **Kropp:** Figur, Längd (100–210 cm in 5 cm steps, a *guess*: the web's slider is per cm; a typed height between the
+  steps is shown and kept), Hudfärg (the ten tones). **Hår:** Frisyr, Hårfärg, Ansiktshår (the web's six: none, beard,
+  moustache, both, stubble, short beard). **Ansikte:** Ögonbryn (as the hair or a colour), Ögon, Läppfärg.
+  **Kläder:** Tröja (eleven), Modell, Ärmar, Byxor och kjol, Byxfärg, Skor, Skofärg, Strumpor. **Tillbehör:**
+  Huvudbonad, Glasögon, Örhängen, Hörlurar, Halsband, Ring (finger and hand), Armband and Klocka (model and wrist).
+- **The edit.** `BPC_LundenLook.SetChoice(Code, Choice, Value) -> Result` writes the field into its digit or tag and
+  drops a tag back at its value when absent, as the web's encoder does; the skin tone writes the old tone's digit and
+  the extended tone, the top its digit, facial hair the beard's cut too (`setBeardChoice`); then the `u` tag (a top
+  beyond the digit's ten, an extended tone) and the `z` tag (no metal without a ring, bracelet or watch) are
+  re-derived. `ChoiceValue(Choice)` reads a choice back; `SetField(Name, Value)` is the generic write.
+  `avatar-looks.mjs --check` runs the same edit for every choice and value on 600 looks (96,600 edits) and compares
+  it with the web customizer's own setter followed by `encodeAvatarLook`: the code must be identical.
+- **The menu.** `WBP_LundenLookMenu` keeps `Choice` and the flattened table (`ChoiceKeys`, `ChoiceTitles`,
+  `ChoiceStart`, `ChoiceCount`, `ValueList`, `ValueNames`); `StepValue` sets the next or previous value through
+  `SetChoice` and then `Apply`, so a choice dresses the figure and is saved exactly as a typed code. The widget tree
+  carries the metadata `Lunden.MenuTree`; an older tree is made again by the builder. `--choices-only` rebuilds the
+  component's functions and the menu from the existing pieces.
+- **Not offered** (the figure keeps the bind shape, see the looks section): face and head sliders, nose form, body
+  build, hair length, age, freckles, birthmarks and uneven skin, eye make-up, blush, metal, pattern and outerwear. A
+  code that carries them keeps them through every choice.
+- `tests/test_avatar_choices.py` checks `SetChoice` against `choiceSamples`, then in PIE steps every choice with the
+  menu's own `ValueNext` from the samples' "everything at once" look to the web-checked code of each step, and
+  compares the own body, the mirror figure, the presence frame and a synthetic peer (code, pieces, colours, scale).
+  Results: [docs/verification/2670/](../verification/2670/README.md).
 
 ## Avatars: lying down (#2348)
 

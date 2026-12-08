@@ -249,6 +249,132 @@ const mirror = {
   selfStand: { back: C.SELF_STAND.back, crouchBack: C.SELF_STAND.crouchBack },
 };
 
+// #2670: the look menu's choices (WBP_LundenLookMenu). Every choice the Unreal figure draws, in the web customizer's own
+// order and words (index.html's customizer buttons, src/customizer.js's generated sections). What Unreal keeps in the
+// bind shape (face and head sliders, body build, hair length, age, skin variation, eye make-up, blush, metal, pattern,
+// outerwear) is not offered: choosing it would change nothing on the figure (docs/development/unreal.md).
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+function buttons(type) {
+  const rows = [...html.matchAll(new RegExp(`<button data-type="${type}" data-index="(-?\\d+)"([^>]*)>([^<]*)</button>`, 'g'))];
+  if (!rows.length) throw new Error(`avatar-looks: index.html has no ${type} buttons`);
+  const unescape = (t) => t.replace(/&amp;/g, '&');
+  return rows.map((m) => ({ value: Number(m[1]), name: unescape(m[3] || /aria-label="([^"]*)"/.exec(m[2])?.[1] || '') }));
+}
+const listed = (names, none) => names.map((n, i) => ({ value: i, name: i === 0 && none ? none : n }));
+const EYE_NAMES = ['Bruna', 'Mörkbruna', 'Hasselbruna', 'Gröna', 'Gröngrå', 'Blå', 'Ljusblå', 'Grå']; // src/customizer.js EYE_NAMES
+const BROW_NAMES = ['Mörkbruna', 'Bruna', 'Ljusbruna', 'Guldbruna', 'Blonda', 'Grå', 'Röda', 'Svarta']; // src/customizer.js BROW_NAMES
+const H = C.AVATAR_HEIGHT, heights = [];
+for (let cm = H.min; cm <= H.max; cm += 5) heights.push({ value: cm, name: `${cm} cm` }); // the web's slider is per cm (*guess*: 5 cm steps)
+const sided = (sides, per, names) => sides.flatMap((side, si) => per.map((n, k) => ({ value: 1 + si * per.length + k, name: `${n}, ${side.toLowerCase()}` })));
+const choices = [
+  { key: 'gender', group: 'Kropp', title: 'Figur', values: buttons('gender') },
+  { key: 'height', group: 'Kropp', title: 'Längd', values: heights },
+  { key: 'skin', group: 'Kropp', title: 'Hudfärg', values: buttons('skin') },
+  { key: 'style', group: 'Hår', title: 'Frisyr', values: buttons('style') },
+  { key: 'hair', group: 'Hår', title: 'Hårfärg', values: buttons('hair') },
+  { key: 'facial', group: 'Hår', title: 'Ansiktshår', values: buttons('facial') },
+  { key: 'brows', group: 'Ansikte', title: 'Ögonbryn', values: [{ value: -1, name: 'Som håret' }, ...listed(BROW_NAMES)] },
+  { key: 'eyes', group: 'Ansikte', title: 'Ögon', values: listed(EYE_NAMES) },
+  { key: 'lipstick', group: 'Ansikte', title: 'Läppfärg', values: listed(C.AVATAR_MAKEUP.lips.names, 'Ingen läppfärg') },
+  { key: 'top', group: 'Kläder', title: 'Tröja', values: buttons('top') },
+  { key: 'cut', group: 'Kläder', title: 'Modell', values: buttons('cut') },
+  { key: 'sleeves', group: 'Kläder', title: 'Ärmar', values: buttons('sleeves') },
+  { key: 'legs', group: 'Kläder', title: 'Byxor och kjol', values: buttons('legs') },
+  { key: 'pants', group: 'Kläder', title: 'Byxfärg', values: buttons('pants') },
+  { key: 'shoeModel', group: 'Kläder', title: 'Skor', values: buttons('shoeModel') },
+  { key: 'shoes', group: 'Kläder', title: 'Skofärg', values: buttons('shoes') },
+  { key: 'socks', group: 'Kläder', title: 'Strumpor', values: buttons('socks') },
+  { key: 'hat', group: 'Tillbehör', title: 'Huvudbonad', values: listed(C.AVATAR_HAT.names, 'Ingen huvudbonad') },
+  { key: 'glasses', group: 'Tillbehör', title: 'Glasögon', values: listed(C.AVATAR_GLASSES.names, 'Inga glasögon') },
+  { key: 'earrings', group: 'Tillbehör', title: 'Örhängen', values: listed(C.AVATAR_EARRINGS.names, 'Inga örhängen') },
+  { key: 'phones', group: 'Tillbehör', title: 'Hörlurar', values: listed(C.AVATAR_PHONES.names, 'Inga hörlurar') },
+  { key: 'necklace', group: 'Tillbehör', title: 'Halsband', values: listed(C.AVATAR_NECKLACE.names, 'Inget halsband') },
+  { key: 'ring', group: 'Tillbehör', title: 'Ring', values: [{ value: 0, name: 'Ingen ring' }, ...sided(C.AVATAR_RING.sides, C.AVATAR_RING.fingers)] },
+  { key: 'bracelet', group: 'Tillbehör', title: 'Armband', values: [{ value: 0, name: 'Inget armband' }, ...sided(C.AVATAR_WRIST.sides, C.AVATAR_WRIST.bracelets.slice(1))] },
+  { key: 'watch', group: 'Tillbehör', title: 'Klocka', values: [{ value: 0, name: 'Ingen klocka' }, ...sided(C.AVATAR_WRIST.sides, C.AVATAR_WRIST.watches.slice(1))] },
+];
+// The edit BPC_LundenLook.SetChoice implements: write the field into its digit or tag (a tag back at its value when
+// absent is dropped, as the encoder drops it), the compound choices as the web's setters, then the `u` tag (the top
+// beyond the digit's ten and the extended skin tone) and the `z` tag (no metal without a ring, bracelet or watch).
+const fieldOf = Object.fromEntries(fields.map((f) => [f.name, f]));
+const tagBase = Object.fromEntries(tags.map(({ tag }) => {
+  const fs_ = fields.filter((f) => f.at === tag);
+  return [tag, fs_.some((f) => f.none < 0) ? -1 : fs_.reduce((s, f) => s + f.none * f.mult, 0)];
+}));
+const uTopF = fieldOf.uTop, skinExtF = fieldOf.skinExt;
+const rule = { // topsSeeded: the first top the `u` tag carries
+  skinNear: C.SKIN_TONES.map((t) => t.near), skinOld: C.SKIN.length, topDigit: C.TOPS.map((t) => Number(encode(Object.assign(decode('012340100'), { top: t }))[1])),
+  topsSeeded: C.TOPS.findIndex((t) => 'u' in tagOf(Object.assign(decode('012340100'), { top: t }))), uPack: skinExtF.mult, beardFacial: [0, 1, 2, 3, 0, 3], beardCut: [0, 0, 0, 0, 1, 2],
+  tagBase: tags.map((t) => tagBase[t.tag]),
+};
+if (rule.beardFacial.some((f, i) => { const lk = C.setBeardChoice(decode('012340100'), i); return lk.facial !== f || lk.beardCut !== rule.beardCut[i]; }))
+  throw new Error('avatar-looks: setBeardChoice changed');
+function setField(p, name, v) {
+  const f = fieldOf[name];
+  const d = p.digits.length === 7 ? p.digits + '00' : p.digits;
+  if (typeof f.at === 'number') { p.digits = d.slice(0, f.at) + v + d.slice(f.at + 1); return; }
+  if (f.at === 'height') { p.digits = d.slice(0, 9) + (v >= 0 ? String(v) : ''); return; }
+  if (f.none < 0) { if (v < 0) delete p.tagv[f.at]; else p.tagv[f.at] = v; return; }
+  const base = tagBase[f.at], old = f.at in p.tagv ? p.tagv[f.at] : base;
+  const cur = Math.floor(old / f.mult) % (f.radix || 1 << 30), now = old + (v - cur) * f.mult;
+  if (now === base) delete p.tagv[f.at]; else p.tagv[f.at] = now;
+}
+function choiceValue(p, key) {
+  const get = (n) => field(p, fieldOf[n]);
+  if (key === 'skin') return get('skinExt') > 0 ? rule.skinOld - 1 + get('skinExt') : get('skinDigit');
+  if (key === 'top') return get('uTop') >= 0 ? get('uTop') : get('topDigit');
+  if (key === 'facial') return get('beardCut') === 1 ? 4 : get('beardCut') === 2 ? 5 : get('facial');
+  return get(key);
+}
+function setChoice(code, key, v) {
+  const p = parse(code);
+  let top = choiceValue(p, 'top'), tone = field(p, skinExtF);
+  const clamp = (arr) => arr[Math.min(Math.max(v, 0), arr.length - 1)];
+  const name = key === 'skin' ? 'skinDigit' : key === 'top' ? 'topDigit' : key;
+  setField(p, name, key === 'skin' ? clamp(rule.skinNear) : key === 'top' ? clamp(rule.topDigit) : key === 'facial' ? clamp(rule.beardFacial) : v);
+  if (key === 'facial') setField(p, 'beardCut', clamp(rule.beardCut));
+  if (key === 'top') top = v;
+  if (key === 'skin') tone = Math.max(0, v - rule.skinOld + 1);
+  delete p.tagv[uTopF.at];
+  if (tone > 0 || top >= rule.topsSeeded) p.tagv[uTopF.at] = top + rule.uPack * tone;
+  if (field(p, fieldOf.ring) === 0 && field(p, fieldOf.bracelet) === 0 && field(p, fieldOf.watch) === 0) delete p.tagv[fieldOf.metal.at];
+  return unrealEncode(p);
+}
+// The web's own setter for each choice (src/customizer.js's click handler), then its encoder.
+function webSet(code, key, v) {
+  const lk = decode(code, 'avatar-looks');
+  if (key === 'skin') lk.skin = C.SKIN_TONES[v].c;
+  else if (key === 'facial') C.setBeardChoice(lk, v);
+  else if (key === 'brows') lk.brows = v < 0 ? null : C.HAIR[v];
+  else if (key in { top: 1, pants: 1, shoes: 1, hair: 1, eyes: 1 }) lk[key] = { top: C.TOPS, pants: C.PANTS, shoes: C.SHOES, hair: C.HAIR, eyes: C.EYES }[key][v];
+  else lk[key] = v;
+  return encode(lk);
+}
+const choiceSamples = [];
+let choiceEdits = 0;
+for (let i = 0; i < 600; i++) {
+  const base = i < samples.length ? samples[i].code : encode(decode(String(pick(5)) + pick(10) + pick(6) + pick(4) + pick(8) + pick(5) + pick(2) + pick(2) + pick(4) + (pick(2) ? String(100 + pick(101)) : ''), 'x'));
+  const code = encode(decode(base, 'avatar-looks'));
+  const start = i < samples.length ? code : setChoice(setChoice(setChoice(code, 'ring', pick(11)), 'top', pick(11)), 'skin', pick(10));
+  for (const c of choices) for (const { value } of c.values) {
+    const got = setChoice(start, c.key, value), want = webSet(start, c.key, value);
+    choiceEdits++;
+    if (got !== want) failures.push(`choice ${c.key}=${value} on ${start}: table ${got}, web ${want}`);
+    else if (choiceValue(parse(got), c.key) !== value) failures.push(`choice ${c.key}=${value} on ${start}: reads back ${choiceValue(parse(got), c.key)}`);
+  }
+}
+// Fixed edits for tests/test_avatar_looks.py: one per choice, and a chain over every choice from one look.
+let chain = samples.find((s) => s.what === 'everything at once').encoded;
+for (const [i, c] of choices.entries()) {
+  const v = c.values[(i * 7 + 3) % c.values.length].value, result = setChoice(chain, c.key, v);
+  choiceSamples.push({ code: chain, choice: c.key, value: v, result });
+  chain = result;
+}
+if (failures.length) {
+  console.error(`avatar-looks: the menu's choices disagree with the web for ${failures.length} edits:\n  ${failures.slice(0, 12).join('\n  ')}`);
+  process.exit(1);
+}
+
 const looks = {
   formatVersion: 1,
   what: '#2291: look codes for Unreal (build_avatar_looks.py, tests/test_avatar_looks.py). Generated by ' +
@@ -266,14 +392,15 @@ const looks = {
   samples,
   edgeCases,
   mirror,
+  choices, choiceRule: rule, choiceEditsChecked: choiceEdits, choiceSamples,
 };
 const text = JSON.stringify(looks, (k, v) => (k === 'fields' && Array.isArray(v) ? v.map((f) => `@@${JSON.stringify(f)}@@`) : v), 1)
   .replace(/"@@(.*?)@@"/g, (m, r) => JSON.parse(`"${r}"`)) + '\n';
 if (process.argv.includes('--check')) {
   const old = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
   if (old !== text) { console.error(`avatar-looks: ${path.relative(root, out)} is stale; run node tools/unreal-engine/avatar-looks.mjs`); process.exit(1); }
-  console.log(`avatar-looks: ${path.relative(root, out)} matches src/config.js (${RANDOM} random looks and ${samples.length} samples agree)`);
+  console.log(`avatar-looks: ${path.relative(root, out)} matches src/config.js (${RANDOM} random looks, ${samples.length} samples and ${choiceEdits} menu edits agree)`);
 } else {
   fs.writeFileSync(out, text);
-  console.log(`avatar-looks: wrote ${path.relative(root, out)} (${tags.length} tags, ${fields.length} fields; ${RANDOM} random looks and ${samples.length} samples agree with the web)`);
+  console.log(`avatar-looks: wrote ${path.relative(root, out)} (${tags.length} tags, ${fields.length} fields; ${RANDOM} random looks, ${samples.length} samples and ${choiceEdits} menu edits agree with the web)`);
 }

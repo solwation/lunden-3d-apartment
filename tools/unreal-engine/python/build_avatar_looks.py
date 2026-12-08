@@ -272,8 +272,11 @@ VARS = {
     "KnownTags": STRINGS, "EncodeTags": STRINGS,
     "FieldNames": STRINGS, "FieldDigit": INTS, "FieldTag": STRINGS, "FieldMult": INTS, "FieldRadix": INTS, "FieldNone": INTS,
     "LookCode": STRING, "LookValid": BOOL, "Digits": STRING, "Tags": TAGMAP,
+    # #2670: the menu's choices (avatar-looks.json choiceRule)
+    "TagBase": INTS, "SkinNear": INTS, "SkinOld": INT, "TopDigits": INTS, "TopsSeeded": INT, "UPack": INT,
+    "BeardFacial": INTS, "BeardCuts": INTS,
 }
-FUNCTIONS = ("ParseLook", "EncodeLook", "LookField", "LookValues", "EnsureFigure", "ChoosePieces", "ColourLook", "ScaleLook",
+FUNCTIONS = ("ParseLook", "EncodeLook", "LookField", "SetField", "ChoiceValue", "SetChoice", "LookValues", "EnsureFigure", "ChoosePieces", "ColourLook", "ScaleLook",
              "ApplyLook")
 
 
@@ -343,6 +346,9 @@ def data_defaults(data):
         # radix 0 (the rest of the value) reads as a modulus no tag value reaches
         "FieldRadix": [f["radix"] or 1 << 30 for f in fields],
         "FieldNone": [f["none"] for f in fields],
+        "TagBase": data["choiceRule"]["tagBase"], "SkinNear": data["choiceRule"]["skinNear"], "SkinOld": data["choiceRule"]["skinOld"],
+        "TopDigits": data["choiceRule"]["topDigit"], "TopsSeeded": data["choiceRule"]["topsSeeded"], "UPack": data["choiceRule"]["uPack"],
+        "BeardFacial": data["choiceRule"]["beardFacial"], "BeardCuts": data["choiceRule"]["beardCut"],
     }
 
 
@@ -472,6 +478,148 @@ def look_field(bp, ndigits):
     link(fn.cur, BP.find_execute_pin(ret))
 
 
+def join(fn, pins, path, **ins):
+    """Call `path` after any of the exec `pins` (the paths of a branch meet again); returns the node."""
+    node = fn.call(path, **ins)
+    for pin in pins:
+        link(pin, BP.find_execute_pin(node))
+    fn.cur = BP.find_then_pin(node)
+    return node
+
+
+def set_field(bp, ndigits):
+    """#2670 SetField(Name, Value): write one field of the table into the digits or its tag (avatar-looks.mjs setField).
+    A tag back at its value when absent (TagBase) is dropped, as the web's encoder drops it; a one-field tag whose field
+    has no value when absent (-1: body build, brows) is dropped for a negative value."""
+    fn = Fn(bp, "SetField", [("Name", STRING), ("Value", INT)])
+    name, value = fn.params["Name"], fn.params["Value"]
+    fn.local("D", STRING)
+    fn.local("Old", INT)
+    i = fn.f(A + "Array_Find", TargetArray=fn.get("FieldNames"), ItemToFind=name)
+    at = lambda arr: get_at(fn, fn.get(arr), i)  # noqa: E731
+    digit, tag, mult, radix, none = at("FieldDigit"), at("FieldTag"), at("FieldMult"), at("FieldRadix"), at("FieldNone")
+    digits = fn.get("Digits")
+    seven = fn.f(M + "EqualEqual_IntInt", A=fn.f(S + "Len", S=digits), B=7)
+    fn.set("D", fn.f(S + "Concat_StrStr", A=digits, B=fn.f(M + "SelectString", A="00", B="", bPickA=seven)), local=True)
+    is_digit, not_digit = fn.branch(fn.all(fn.f(M + "GreaterEqual_IntInt", A=digit, B=0), fn.f(M + "Less_IntInt", A=digit, B=ndigits)))
+    fn.cur = is_digit
+    d = fn.lget("D")
+    head = fn.f(S + "Concat_StrStr", A=fn.f(S + "Left", SourceString=d, Count=digit), B=fn.f(S + "Conv_IntToString", InInt=value))
+    fn.set("Digits", fn.f(S + "Concat_StrStr", A=head, B=fn.f(S + "RightChop", SourceString=d, Count=fn.f(M + "Add_IntInt", A=digit, B=1))))
+    fn.finish()
+    fn.cur = not_digit
+    height, tagged = fn.branch(fn.f(M + "EqualEqual_IntInt", A=digit, B=ndigits))
+    fn.cur = height
+    cm = fn.f(M + "SelectString", A=fn.f(S + "Conv_IntToString", InInt=value), B="", bPickA=fn.f(M + "GreaterEqual_IntInt", A=value, B=0))
+    fn.set("Digits", fn.f(S + "Concat_StrStr", A=fn.f(S + "Left", SourceString=fn.lget("D"), Count=ndigits), B=cm))
+    fn.finish(fresh=True)
+    fn.cur = tagged
+    single, packed = fn.branch(fn.f(M + "Less_IntInt", A=none, B=0))
+    fn.cur = single
+    drop1, keep1 = fn.branch(fn.f(M + "Less_IntInt", A=value, B=0))
+    fn.cur = drop1
+    fn.exec_call(MAP + "Map_Remove", TargetMap=fn.get("Tags"), Key=tag)
+    fn.finish(fresh=True)
+    fn.cur = keep1
+    fn.exec_call(MAP + "Map_Add", TargetMap=fn.get("Tags"), Key=tag, Value=value)
+    fn.finish(fresh=True)
+    fn.cur = packed
+    base = get_at(fn, fn.get("TagBase"), fn.f(A + "Array_Find", TargetArray=fn.get("KnownTags"), ItemToFind=tag))
+    find = fn.call(MAP + "Map_Find", TargetMap=fn.get("Tags"), Key=tag)
+    fn.set("Old", fn.f(M + "SelectInt", A=out(find, "Value"), B=base, bPickA=out(find, "ReturnValue")), local=True)
+    old = fn.lget("Old")
+    cur = fn.f(M + "Percent_IntInt", A=fn.f(M + "Divide_IntInt", A=old, B=mult), B=radix)
+    now = fn.f(M + "Add_IntInt", A=old, B=fn.f(M + "Multiply_IntInt", A=fn.f(M + "Subtract_IntInt", A=value, B=cur), B=mult))
+    fn.set("Old", now, local=True)
+    drop2, keep2 = fn.branch(fn.f(M + "EqualEqual_IntInt", A=fn.lget("Old"), B=base))
+    fn.cur = drop2
+    fn.exec_call(MAP + "Map_Remove", TargetMap=fn.get("Tags"), Key=tag)
+    fn.finish(fresh=True)
+    fn.cur = keep2
+    fn.exec_call(MAP + "Map_Add", TargetMap=fn.get("Tags"), Key=tag, Value=fn.lget("Old"))
+    fn.finish(fresh=True)
+
+
+def choice_value(bp):
+    """#2670 ChoiceValue(Choice) -> Value: a menu choice's current value (avatar-looks.mjs choiceValue): the skin tone
+    0-9, the top 0-10, the web's six-way facial hair (4 stubble, 5 short beard), else the field."""
+    fn = Fn(bp, "ChoiceValue", [("Choice", STRING)], [("Value", INT)], pure=True)
+    key = fn.params["Choice"]
+    field = lambda n: fn.f(mine("LookField"), pin="Value", Name=n)  # noqa: E731
+    eq_s = lambda a, b: fn.f(S + "EqualEqual_StrStr", A=a, B=b)  # noqa: E731
+    eq = lambda a, b: fn.f(M + "EqualEqual_IntInt", A=a, B=b)  # noqa: E731
+    ext = field("skinExt")
+    skin = fn.f(M + "SelectInt", A=fn.f(M + "Add_IntInt", A=fn.f(M + "Subtract_IntInt", A=fn.get("SkinOld"), B=1), B=ext),
+                B=field("skinDigit"), bPickA=fn.f(M + "Greater_IntInt", A=ext, B=0))
+    u_top = field("uTop")
+    top = fn.f(M + "SelectInt", A=u_top, B=field("topDigit"), bPickA=fn.f(M + "GreaterEqual_IntInt", A=u_top, B=0))
+    cut = field("beardCut")
+    beard = fn.f(M + "SelectInt", A=4, B=fn.f(M + "SelectInt", A=5, B=field("facial"), bPickA=eq(cut, 2)), bPickA=eq(cut, 1))
+    v = fn.f(M + "SelectInt", A=skin, B=fn.f(M + "SelectInt", A=top, B=fn.f(M + "SelectInt", A=beard, B=field(key),
+             bPickA=eq_s(key, "facial")), bPickA=eq_s(key, "top")), bPickA=eq_s(key, "skin"))
+    ret = fn.result
+    fn.wire(ret, {"Value": v})
+    link(fn.cur, BP.find_execute_pin(ret))
+
+
+def set_choice(bp):
+    """#2670 SetChoice(Code, Choice, Value) -> Result: the code with one menu choice set as the web's customizer sets it
+    (avatar-looks.mjs setChoice, checked there against the web's setters and encoder): parse, write the field (the skin
+    tone's old digit, the top's digit, facial hair and the beard's cut), then the `u` tag (top beyond the digit's ten,
+    extended skin tone) and the `z` tag (no metal without a ring, bracelet or watch). An invalid code returns ""."""
+    fn = Fn(bp, "SetChoice", [("Code", STRING), ("Choice", STRING), ("Value", INT)], [("Result", STRING)])
+    key, value = fn.params["Choice"], fn.params["Value"]
+    fn.local("Top", INT)
+    fn.local("Tone", INT)
+    parsed = fn.exec_call(mine("ParseLook"), Code=fn.params["Code"])
+    good, bad = fn.branch(out(parsed, "Valid"))
+    fn.cur = bad
+    fn.finish(Result="")
+    fn.cur = good
+    fn.set("Top", fn.f(mine("ChoiceValue"), pin="Value", Choice="top"), local=True)
+    fn.set("Tone", fn.f(mine("LookField"), pin="Value", Name="skinExt"), local=True)
+    eq_s = lambda a, b: fn.f(S + "EqualEqual_StrStr", A=a, B=b)  # noqa: E731
+    eq = lambda a, b: fn.f(M + "EqualEqual_IntInt", A=a, B=b)  # noqa: E731
+
+    def clamp(arr):
+        last = fn.f(M + "Subtract_IntInt", A=fn.f(A + "Array_Length", TargetArray=fn.get(arr)), B=1)
+        return get_at(fn, fn.get(arr), fn.f(M + "Clamp", Value=value, Min=0, Max=last))
+    is_skin, is_top, is_facial = eq_s(key, "skin"), eq_s(key, "top"), eq_s(key, "facial")
+    name = fn.f(M + "SelectString", A="skinDigit", B=fn.f(M + "SelectString", A="topDigit", B=key, bPickA=is_top), bPickA=is_skin)
+    v = fn.f(M + "SelectInt", A=clamp("SkinNear"), B=fn.f(M + "SelectInt", A=clamp("TopDigits"), B=fn.f(M + "SelectInt",
+             A=clamp("BeardFacial"), B=value, bPickA=is_facial), bPickA=is_top), bPickA=is_skin)
+    fn.exec_call(mine("SetField"), Name=name, Value=v)
+    beard, no_beard = fn.branch(is_facial)
+    fn.cur = beard
+    fn.exec_call(mine("SetField"), Name="beardCut", Value=clamp("BeardCuts"))
+    top = fn.f(M + "SelectInt", A=value, B=fn.lget("Top"), bPickA=is_top)
+    meet = fn.place(fn.g.add_set_local_variable_node("Top"))  # both paths meet here
+    fn.wire(meet, {"Top": top})
+    link(fn.cur, BP.find_execute_pin(meet))
+    link(no_beard, BP.find_execute_pin(meet))
+    fn.cur = BP.find_then_pin(meet)
+    tone = fn.f(M + "SelectInt", A=fn.f(M + "Max", A=0, B=fn.f(M + "Add_IntInt", A=fn.f(M + "Subtract_IntInt", A=value, B=fn.get("SkinOld")), B=1)),
+                B=fn.lget("Tone"), bPickA=is_skin)
+    fn.set("Tone", tone, local=True)
+    fn.exec_call(MAP + "Map_Remove", TargetMap=fn.get("Tags"), Key="u")
+    has_u, no_u = fn.branch(fn.any(fn.f(M + "Greater_IntInt", A=fn.lget("Tone"), B=0),
+                                   fn.f(M + "GreaterEqual_IntInt", A=fn.lget("Top"), B=fn.get("TopsSeeded"))))
+    fn.cur = has_u
+    fn.exec_call(MAP + "Map_Add", TargetMap=fn.get("Tags"), Key="u",
+                 Value=fn.f(M + "Add_IntInt", A=fn.lget("Top"), B=fn.f(M + "Multiply_IntInt", A=fn.get("UPack"), B=fn.lget("Tone"))))
+    field = lambda n: fn.f(mine("LookField"), pin="Value", Name=n)  # noqa: E731
+    bare = fn.all(eq(field("ring"), 0), eq(field("bracelet"), 0), eq(field("watch"), 0))
+    branch = fn.place(fn.g.add_branch_node())
+    fn.wire(branch, {"Condition": bare})
+    link(fn.cur, BP.find_execute_pin(branch))
+    link(no_u, BP.find_execute_pin(branch))
+    fn.cur = out(branch, "then")
+    fn.exec_call(MAP + "Map_Remove", TargetMap=fn.get("Tags"), Key="z")
+    encode = join(fn, [fn.cur, out(branch, "else")], mine("EncodeLook"))
+    fn.set("LookCode", out(encode, "Code"))
+    fn.finish(fresh=True, Result=fn.get("LookCode"))
+
+
 def build_component(data, parts):
     bp = blueprint(COMPONENT, u.ActorComponent)
     remove_functions(bp, FUNCTIONS)
@@ -482,6 +630,11 @@ def build_component(data, parts):
     look_field(bp, ndigits)
     BP.compile_blueprint(bp)
     parse_look(bp, ndigits)
+    set_field(bp, ndigits)  # #2670: the menu's choices
+    choice_value(bp)
+    BP.compile_blueprint(bp)
+    set_choice(bp)
+    BP.compile_blueprint(bp)
     avatar_cls = u.load_class(None, AVATAR_CLASS)
     # each compiled before the next, which calls it
     for step in (look_values, ensure_figure, choose_pieces, colour_look, lambda b: scale_look(b, avatar_cls)):
@@ -1362,6 +1515,136 @@ def build_mirror_level(looks):
         raise RuntimeError("Could not save " + MIRROR_LEVEL)
 
 
+MENU_TREE = "2670"
+MENU_FUNCTIONS = ("SelfAvatar", "ShowChoice", "Refresh", "Apply", "Next", "Prev", "StepPart", "StepValue", "PartNext", "PartPrev",
+                  "ValueNext", "ValuePrev", "Done")  # the widget tree's version (metadata Lunden.MenuTree): an older tree is made again
+
+
+def choice_rows(add):
+    """#2670: the choice rows under the code box: ‹ part › and ‹ value ›. The words sit in a button (a TextBlock is no
+    Blueprint variable and Python cannot make it one): clicking them steps forward too."""
+    for row, prev, mid, nxt in (("PartRow", "BtnPartPrev", "BtnPartText", "BtnPartNext"),
+                                ("ValueRow", "BtnValuePrev", "BtnValueText", "BtnValueNext")):
+        box = add(u.HorizontalBox, row, "Panel")
+        box.get_editor_property("slot").set_padding(u.Margin(0, 6, 0, 0))
+        for name, words in ((prev, "‹"), (mid, ""), (nxt, "›")):
+            b = add(u.Button, name, row)
+            t = add(u.TextBlock, name + "Label", name)
+            t.set_text(u.Text(words))
+            if name == mid:
+                t.set_editor_property("min_desired_width", 420.0)
+                t.set_editor_property("justification", u.TextJustify.CENTER)
+                b.get_editor_property("slot").set_padding(u.Margin(8, 0, 8, 0))
+
+
+def label(fn, button):
+    """The TextBlock inside one of the menu's buttons."""
+    return cast(fn, fn.f("/Script/UMG.ContentWidget:GetContent", self_=fn.get(button)), u.TextBlock.static_class())
+
+
+def show_choice(wbp):
+    """#2670 ShowChoice, StepPart(Delta), StepValue(Delta) and the four buttons' calls: one choice of
+    avatar-looks.json `choices` at a time; a value step sets it on the player's figure through BPC_LundenLook.SetChoice
+    (the web customizer's edit), then Apply dresses and saves the new code as a typed code would."""
+    me = MENU_CLASS + ":"
+    text_of = lambda fn, s: fn.f("KismetTextLibrary:Conv_StringToText", InString=s)  # noqa: E731
+    look_of = lambda fn: other_get(fn, out(fn.exec_call(me + "SelfAvatar"), "Avatar"), "Look", AVATAR_CLASS)  # noqa: E731
+
+    fn = Fn(wbp, "ShowChoice", [])
+    fn.local("Pos", INT)
+    look = look_of(fn)
+    key = get_at(fn, fn.get("ChoiceKeys"), fn.get("Choice"))
+    start, count = get_at(fn, fn.get("ChoiceStart"), fn.get("Choice")), get_at(fn, fn.get("ChoiceCount"), fn.get("Choice"))
+    cur = fn.f(COMPONENT_CLASS + ":ChoiceValue", pin="Value", self_=look, Choice=key)
+    fn.set("Pos", -1, local=True)
+    loop = fn.macro("ForLoop", FirstIndex=0, LastIndex=fn.f(M + "Subtract_IntInt", A=count, B=1))
+    fn.cur = out(loop, "LoopBody")
+    k = out(loop, "Index")
+    hit, _ = fn.branch(fn.f(M + "EqualEqual_IntInt", A=get_at(fn, fn.get("ValueList"), fn.f(M + "Add_IntInt", A=start, B=k)), B=cur))
+    fn.cur = hit
+    fn.set("Pos", k, local=True)
+    fn.cur = out(loop, "Completed")
+    fn.exec_call("/Script/UMG.TextBlock:SetText", self_=label(fn, "BtnPartText"),
+                 InText=text_of(fn, get_at(fn, fn.get("ChoiceTitles"), fn.get("Choice"))))
+    pos = fn.lget("Pos")
+    named = get_at(fn, fn.get("ValueNames"), fn.f(M + "Add_IntInt", A=start, B=fn.f(M + "Max", A=pos, B=0)))
+    of = fn.f(S + "Concat_StrStr", A=fn.f(S + "Concat_StrStr", A="  (", B=fn.f(S + "Conv_IntToString", InInt=fn.f(M + "Add_IntInt", A=pos, B=1))),
+              B=fn.f(S + "Concat_StrStr", A=" av ", B=fn.f(S + "Concat_StrStr", A=fn.f(S + "Conv_IntToString", InInt=count), B=")")))
+    listed = fn.f(S + "Concat_StrStr", A=named, B=of)
+    unit = fn.f(M + "SelectString", A=" cm", B="", bPickA=fn.f(S + "EqualEqual_StrStr", A=key, B="height"))
+    other = fn.f(S + "Concat_StrStr", A=fn.f(S + "Conv_IntToString", InInt=cur), B=unit)  # a value between the steps (a typed 177 cm)
+    fn.exec_call("/Script/UMG.TextBlock:SetText", self_=label(fn, "BtnValueText"),
+                 InText=text_of(fn, fn.f(M + "SelectString", A=listed, B=other, bPickA=fn.f(M + "GreaterEqual_IntInt", A=pos, B=0))))
+    fn.finish()
+    BP.compile_blueprint(wbp)
+
+
+def choice_steps(wbp):
+    me = MENU_CLASS + ":"
+    text_of = lambda fn, s: fn.f("KismetTextLibrary:Conv_StringToText", InString=s)  # noqa: E731
+    look_of = lambda fn: other_get(fn, out(fn.exec_call(me + "SelfAvatar"), "Avatar"), "Look", AVATAR_CLASS)  # noqa: E731
+
+    fn = Fn(wbp, "StepPart", [("Delta", INT)])
+    n = fn.f(A + "Array_Length", TargetArray=fn.get("ChoiceKeys"))
+    fn.set("Choice", fn.f(M + "Percent_IntInt", A=fn.f(M + "Add_IntInt", A=fn.f(M + "Add_IntInt", A=fn.get("Choice"), B=fn.params["Delta"]), B=n), B=n))
+    fn.exec_call(me + "ShowChoice")
+    fn.finish()
+    BP.compile_blueprint(wbp)
+
+    fn = Fn(wbp, "StepValue", [("Delta", INT)])
+    delta = fn.params["Delta"]
+    for name in ("Pos", "NextK", "PrevK", "Target"):
+        fn.local(name, INT)
+    look = look_of(fn)
+    key = get_at(fn, fn.get("ChoiceKeys"), fn.get("Choice"))
+    start, count = get_at(fn, fn.get("ChoiceStart"), fn.get("Choice")), get_at(fn, fn.get("ChoiceCount"), fn.get("Choice"))
+    cur = fn.f(COMPONENT_CLASS + ":ChoiceValue", pin="Value", self_=look, Choice=key)
+    for name in ("Pos", "NextK", "PrevK"):
+        fn.set(name, -1, local=True)
+    loop = fn.macro("ForLoop", FirstIndex=0, LastIndex=fn.f(M + "Subtract_IntInt", A=count, B=1))
+    fn.cur = out(loop, "LoopBody")
+    k = out(loop, "Index")
+    val = get_at(fn, fn.get("ValueList"), fn.f(M + "Add_IntInt", A=start, B=k))
+    fn.set("Pos", fn.f(M + "SelectInt", A=k, B=fn.lget("Pos"), bPickA=fn.f(M + "EqualEqual_IntInt", A=val, B=cur)), local=True)
+    first_above = fn.all(fn.f(M + "Greater_IntInt", A=val, B=cur), fn.f(M + "Less_IntInt", A=fn.lget("NextK"), B=0))
+    fn.set("NextK", fn.f(M + "SelectInt", A=k, B=fn.lget("NextK"), bPickA=first_above), local=True)
+    fn.set("PrevK", fn.f(M + "SelectInt", A=k, B=fn.lget("PrevK"), bPickA=fn.f(M + "Less_IntInt", A=val, B=cur)), local=True)
+    fn.cur = out(loop, "Completed")
+    # a listed value steps round; a value between the steps goes to the nearest one in that direction
+    stepped = fn.f(M + "Percent_IntInt", A=fn.f(M + "Add_IntInt", A=fn.f(M + "Add_IntInt", A=fn.lget("Pos"), B=delta), B=count), B=count)
+    up = fn.f(M + "SelectInt", A=fn.lget("NextK"), B=0, bPickA=fn.f(M + "GreaterEqual_IntInt", A=fn.lget("NextK"), B=0))
+    down = fn.f(M + "SelectInt", A=fn.lget("PrevK"), B=fn.f(M + "Subtract_IntInt", A=count, B=1), bPickA=fn.f(M + "GreaterEqual_IntInt", A=fn.lget("PrevK"), B=0))
+    between = fn.f(M + "SelectInt", A=up, B=down, bPickA=fn.f(M + "Greater_IntInt", A=delta, B=0))
+    fn.set("Target", fn.f(M + "SelectInt", A=stepped, B=between, bPickA=fn.f(M + "GreaterEqual_IntInt", A=fn.lget("Pos"), B=0)), local=True)
+    value = get_at(fn, fn.get("ValueList"), fn.f(M + "Add_IntInt", A=start, B=fn.lget("Target")))
+    code = other_get(fn, look, "LookCode", COMPONENT_CLASS)
+    made = fn.exec_call(COMPONENT_CLASS + ":SetChoice", self_=look, Code=code, Choice=key, Value=value)
+    fn.exec_call("/Script/UMG.EditableTextBox:SetText", self_=fn.get("CodeBox"), InText=text_of(fn, out(made, "Result")))
+    fn.exec_call(me + "Apply")
+    fn.finish()
+    BP.compile_blueprint(wbp)
+
+    for name, call, delta in (("PartNext", "StepPart", 1), ("PartPrev", "StepPart", -1),
+                              ("ValueNext", "StepValue", 1), ("ValuePrev", "StepValue", -1)):
+        fn = Fn(wbp, name, [])
+        fn.exec_call(me + call, Delta=delta)
+        fn.finish()
+        BP.compile_blueprint(wbp)
+
+
+def choice_defaults(data):
+    keys, titles, starts, counts, values, names = [], [], [], [], [], []
+    for c in data["choices"]:
+        keys.append(c["key"])
+        titles.append(f'{c["group"]} – {c["title"]}')
+        starts.append(len(values))
+        counts.append(len(c["values"]))
+        values += [v["value"] for v in c["values"]]
+        names += [v["name"] for v in c["values"]]
+    return {"ChoiceKeys": keys, "ChoiceTitles": titles, "ChoiceStart": starts, "ChoiceCount": counts,
+            "ValueList": values, "ValueNames": names}
+
+
 def menu_tree(wbp, add):
     add(u.CanvasPanel, "Root", "")
     back = add(u.Image, "Shade", "Root")
@@ -1378,6 +1661,7 @@ def menu_tree(wbp, add):
     title.set_text(u.Text("Utseende – din utseendekod (fungerar också från webben)"))
     codebox = add(u.EditableTextBox, "CodeBox", "Panel")
     codebox.set_editor_property("minimum_desired_width", 520.0)
+    choice_rows(add)
     for n, words in (("BtnPrev", "Föregående"), ("BtnNext", "Nästa"), ("BtnApply", "Använd koden"), ("BtnClose", "Klar")):
         b = add(u.Button, n, "Panel")
         t = add(u.TextBlock, n + "Label", n)
@@ -1385,22 +1669,29 @@ def menu_tree(wbp, add):
         b.get_editor_property("slot").set_padding(u.Margin(0, 4, 0, 4))
 
 
-def build_menu(parts):
+def build_menu(parts, data):
     """WBP_LundenLookMenu (ui-extensions.json menuButtons row "Look"): the look code to type or paste (a web code works),
     the samples to step through, Använd (apply to the player's figure and save it) and Klar."""
     folder, name = MENU.rsplit("/", 1)
-    fresh = not ASSETS.does_asset_exist(MENU)  # Python cannot clear a widget tree: an existing one is kept, its graphs rebuilt
+    # Python cannot clear a widget tree: an existing one of this tree version is kept and its graphs rebuilt, an older
+    # one (without #2670's choice rows) is made again
+    if ASSETS.does_asset_exist(MENU) and ASSETS.get_metadata_tag(ASSETS.load_asset(MENU), "Lunden.MenuTree") != MENU_TREE:
+        if not ASSETS.delete_asset(MENU):
+            raise RuntimeError("Could not remove the older " + MENU)
+    fresh = not ASSETS.does_asset_exist(MENU)
     wbp = TOOLS.create_asset(name, folder, u.WidgetBlueprint, u.WidgetBlueprintFactory()) if fresh else ASSETS.load_asset(MENU)
     if not fresh:
-        remove_functions(wbp, ("SelfAvatar", "Refresh", "Apply", "Next", "Prev", "Done"))
+        remove_functions(wbp, MENU_FUNCTIONS)
     W = u.EditorUtilityLibrary
     add = lambda cls, n, parent: W.add_source_widget(wbp, cls, n, parent)  # noqa: E731
     if fresh:
         menu_tree(wbp, add)
-    variables(wbp, {"Presets": STRINGS, "Index": INT})
+    variables(wbp, {"Presets": STRINGS, "Index": INT, "ChoiceKeys": STRINGS, "ChoiceTitles": STRINGS, "ChoiceStart": INTS,
+                    "ChoiceCount": INTS, "ValueList": INTS, "ValueNames": STRINGS, "Choice": INT})
     BP.compile_blueprint(wbp)
     self_avatar(wbp)
     BP.compile_blueprint(wbp)
+    show_choice(wbp)
     me = MENU_CLASS + ":"
     text_of = lambda fn, s: fn.f("KismetTextLibrary:Conv_StringToText", InString=s)  # noqa: E731
 
@@ -1408,6 +1699,7 @@ def build_menu(parts):
     avatar = out(fn.exec_call(me + "SelfAvatar"), "Avatar")
     code = other_get(fn, other_get(fn, avatar, "Look", AVATAR_CLASS), "LookCode", COMPONENT_CLASS)
     fn.exec_call("/Script/UMG.EditableTextBox:SetText", self_=fn.get("CodeBox"), InText=text_of(fn, code))
+    fn.exec_call(me + "ShowChoice")
     fn.finish()
     BP.compile_blueprint(wbp)
 
@@ -1438,6 +1730,8 @@ def build_menu(parts):
         fn.finish()
         BP.compile_blueprint(wbp)
 
+    choice_steps(wbp)
+
     fn = Fn(wbp, "Done", [])
     fn.exec_call("/Script/UMG.Widget:RemoveFromParent")
     fn.finish()
@@ -1449,7 +1743,9 @@ def build_menu(parts):
         raise RuntimeError("WBP_LundenLookMenu: no Construct event")
     cur, x, y = BP.find_then_pin(construct), 300, 400
     BP.compile_blueprint(wbp)
-    for button, call in (("BtnPrev", "Prev"), ("BtnNext", "Next"), ("BtnApply", "Apply"), ("BtnClose", "Done")):
+    for button, call in (("BtnPrev", "Prev"), ("BtnNext", "Next"), ("BtnApply", "Apply"), ("BtnClose", "Done"),
+                         ("BtnPartPrev", "PartPrev"), ("BtnPartNext", "PartNext"), ("BtnValuePrev", "ValuePrev"), ("BtnValueNext", "ValueNext"),
+                         ("BtnPartText", "PartNext"), ("BtnValueText", "ValueNext")):
         widget = out(ed.add_get_member_variable_node(button, ""), button)
         choices = [str(c) for c in ed.list_available_nodes([widget]) if str(c).endswith("|AssignOnClicked")]
         before = {nd.get_name() for nd in ed.list_all_nodes()}
@@ -1470,8 +1766,12 @@ def build_menu(parts):
         BP.compile_blueprint(wbp)
     refresh = ed.add_call_function_node(me + "Refresh")
     link(cur, BP.find_execute_pin(refresh))
-    compiled(wbp, ["SelfAvatar", "Refresh", "Apply", "Next", "Prev", "Done", "EventGraph"])
-    u.get_default_object(wbp.generated_class()).set_editor_property("Presets", [smp["code"] for smp in parts["samples"]])
+    compiled(wbp, list(MENU_FUNCTIONS) + ["EventGraph"])
+    default = u.get_default_object(wbp.generated_class())
+    default.set_editor_property("Presets", [smp["code"] for smp in parts["samples"]])
+    for key, value in choice_defaults(data).items():
+        default.set_editor_property(key, value)
+    ASSETS.set_metadata_tag(wbp, "Lunden.MenuTree", MENU_TREE)
     return wbp
 
 
@@ -1511,6 +1811,17 @@ def main(argv):
                 raise RuntimeError(f"Could not save {package}")
         u.log("LUNDEN_AVATAR_MIRROR_BUILD_OK")
         return
+    if "--choices-only" in argv:  # #2670: the component's code functions and the look menu, from the existing pieces
+        if [p for p in missing if p != MENU]:  # (the menu itself is made when missing)
+            raise RuntimeError(f"Build the existing avatar looks before updating the choices: {missing}")
+        bp = build_component(data, parts)
+        build_menu(parts, data)
+        ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
+        for package in (COMPONENT, MENU):
+            if not ASSETS.save_asset(package, only_if_is_dirty=False):
+                raise RuntimeError(f"Could not save {package}")
+        u.log("LUNDEN_AVATAR_CHOICES_BUILD_OK")
+        return
     if check:
         if missing or have != spec:
             raise RuntimeError(f"avatar looks out of date: missing {missing}, spec {have} != {spec}")
@@ -1531,7 +1842,7 @@ def main(argv):
     anim_pull_head()
     build_mirror_material()
     build_mirror(data)
-    build_menu(parts)
+    build_menu(parts, data)
     ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
     for path in assets:
         if path == MIRROR_LEVEL:
