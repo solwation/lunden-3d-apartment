@@ -1104,7 +1104,7 @@ function* worldParts(plan, { batchVisitFronts = true } = {}) {
 
   buildStructure(scene, lower, l1, W, D, M, OURS.opening); // the slab, the roof zone, the stair and its railing
   // the other flats you can walk into (#574), each at its own slot in the row
-  const slots = husLLayout(W).units;
+  const layout = husLLayout(W), slots = layout.units;
   const units = [];
   for (let ui = 0; ui < VISIT_UNITS.length; ui++) {
     const U = VISIT_UNITS[ui];
@@ -1200,7 +1200,16 @@ function* worldParts(plan, { batchVisitFronts = true } = {}) {
   const boule = new Boule(); // #1370: pétanque on the boule court, with its scoreboard lectern
   scene.add(boule.object);
   outdoor.push(...boule.segments);
-  const entrances = [...l0.openings.north.filter(o=>o.entryPane), ...exterior.userData.entryLeaves.filter(o=>o.y0<.05)];
+  // Street-facing ground-floor doors are supplied by either the façade or a visited flat.
+  const entrances = [...l0.openings.north.filter(o => o.entryPane),
+    ...exterior.userData.entryLeaves.filter(o => o.y0 < 0.05)];
+  for (const unit of units.filter(unit => unit.ground)) {
+    for (const { x0, x1, entryPane } of unit.openings[0].north) {
+      if (entryPane) entrances.push({ x0: x0 + unit.ox, x1: x1 + unit.ox });
+    }
+  }
+  const [portikWest, portikEast] = layout.portik;
+  entrances.push({ x0: portikWest, x1: portikEast });
   yield 0.72;
   const life = buildStreetLife({entrances}); // parked cars, bikes, the square in front of Hus C (#113)
   scene.add(life.object);
@@ -1214,7 +1223,7 @@ function* worldParts(plan, { batchVisitFronts = true } = {}) {
   // the walkable block (#355): OUTDOOR's rectangle round Kv. Lunden; Hus L's row is a wall all round except our own
   // façades (the flat's walls take over there) and the portik through the stair core; the neighbours' screen walls and
   // hedges block like ours, the Å-husen's outlines and the garage box's edge (except down its stairs) like walls
-  const o = OUTDOOR, w = WALK, { xw, xe, portik: [p0, p1] } = husLLayout(W);
+  const o = OUTDOOR, w = WALK, { xw, xe, portik: [p0, p1] } = layout;
   // a visited flat's façades are its own walls, like ours (#574): the row's lines are cut out there
   const cut = (segs) => segs.flatMap(([ax, az, bx, bz]) => {
     if (az !== bz) return [[ax, az, bx, bz]];

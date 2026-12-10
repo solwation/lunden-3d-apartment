@@ -81,14 +81,12 @@ const legs = [
       setDoor(patio, false);
 
       // 2. START → along the street → L1004's front door (test_visits.py: (2.87, −3.0) → (−23.5, −3.0), door ± 1 m). The web's
-      // entrance hedge strip (SITE.parking.strip, z −3.5…−2.9) is open only at the doorways, so the street leg runs at z −4.
+      // entrance strip (SITE.life.strip, z −3.5…−2.9) has hedge runs between the openings. The street leg stays at z −4.
       p.spawn(START.x, START.z, Math.PI); tick(20);
-      // The strip's hedge has no gap at L1004's door (only at Hus L's own entrances, streetlife.js `entrances`), so the
-      // straight approach is recorded and the route goes in at the portik's opening and west along the entrance path.
       const direct = [walk('street, L1004', -23.5, -4.0, 0.25), walk('L1004, straight across the strip', -23.5, -1.0)];
       p.spawn(START.x, START.z, Math.PI); tick(20);
-      const way = [walk('street, L1007', 2.87, -4.0, 0.25), walk('street, portik', -9.6, -4.0, 0.25),
-        walk('portik opening in the strip', -9.6, -1.3, 0.25), walk('entrance path, L1004', -23.5, -1.3, 0.25)];
+      const way = [walk('street, L1007', 2.87, -4.0, 0.25), walk('street, existing opening', -9.6, -4.0, 0.25),
+        walk('existing opening in the strip', -9.6, -1.3, 0.25), walk('entrance path, L1004', -23.5, -1.3, 0.25)];
       const unit = A.world.units.find((u) => -23.5 > u.box.x0 - 1 && -23.5 < u.box.x1 + 1 && u.box.z0 > -4);
       const front = unit.doors.filter((d) => d.exterior && d.hinge).sort((a, b) =>
         Math.hypot(a.opening().center[0] + 23.5, a.opening().center[1] + 1) - Math.hypot(b.opening().center[0] + 23.5, b.opening().center[1] + 1))[0];
@@ -102,6 +100,14 @@ const legs = [
       r.l1004 = { unit: unit.id, door: { hinge: front.hinge, center: c }, direct, way, outside, held, inside,
         heldShut: !held.arrived && held.feet[2] < c[1], walkedIn: inside.arrived, floorInside: inside.feet[1] };
       setDoor(front, false);
+
+      const { husLLayout } = await import('/src/exterior.js');
+      const [west, east] = husLLayout().portik;
+      const portikX = (west + east) / 2;
+      p.spawn(portikX, -5, Math.PI); tick(20);
+      r.portik = walk('street to the portik', portikX, -1.3);
+      p.spawn(-19, -5, Math.PI); tick(20);
+      r.entranceHedge = walk('street into a continuous part of the hedge', -19, -1.3);
 
       // 3. Freinet → Sankt Thomas schoolyard (export-campus.js route)
       p.spawn(72, -108, Math.PI / 2); tick(30);
@@ -130,8 +136,10 @@ const legs = [
     check(result.patioDoor.heldShut, 'the shut patio door holds the player', result.patioDoor);
     for (const w of result.l1007) check(w.arrived, `L1007 route: ${w.label}`, w.feet);
     for (const [name, s] of Object.entries(result.stuck)) check(s, `${name} stops the player`, s);
-    console.log(`INFO straight from the street to L1004's door: ${result.l1004.direct[1].arrived ? 'through' : 'held by the strip at ' + JSON.stringify(result.l1004.direct[1].feet)}`);
-    check(result.l1004.way.every((w) => w.arrived), 'START along the street, through the portik opening, to L1004', result.l1004.way.map((w) => w.feet));
+    check(result.l1004.direct.every((w) => w.arrived), 'straight from the street to L1004', result.l1004.direct);
+    check(result.portik.arrived, 'straight from the street to the portik', result.portik);
+    check(!result.entranceHedge.arrived && result.entranceHedge.feet[2] < -3.4, 'the remaining entrance hedge still stops the player', result.entranceHedge);
+    check(result.l1004.way.every((w) => w.arrived), 'START along the street, through the existing strip opening, to L1004', result.l1004.way.map((w) => w.feet));
     check(result.l1004.heldShut, "L1004's shut front door holds the player", result.l1004.held.feet);
     check(result.l1004.walkedIn, 'open, the player walks 1 m into L1004', result.l1004.inside.feet);
     for (const w of result.campus) check(w.arrived, `schoolyard: ${w.label}`, w.feet);

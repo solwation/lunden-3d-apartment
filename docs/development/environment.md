@@ -106,7 +106,7 @@ src/streetsigns.js     street name signs (SITE.streetSigns, #583): a pole per ju
                        edges another: two draw calls, no shadows, no collision
 src/streetlife.js      life on the street (SITE.life, #113): the car park as on the situation plan (#260): asphalt from the hedge (SITE.shrubs,
                        z −16.3; the drive through it in front of the portik) to a low green strip along Hus L's entrances (z −3.5…−2.9, open
-                       at the portik, no collision), one row of stalls nose to the hedge west of the drive with parked cars (instanced, a colour
+                       at the portik and ground-floor doors, collision along clipped hedge runs), one row of stalls nose to the hedge west of the drive with parked cars (instanced, a colour
                        each, collision); no bikes along Hus L's entrances (#529); the bike yard NW of Hus L / north of Hus C (lawns, a tree, two rows of
                        racks; west of x −66 is left for #256's stair down to Karpvägen); #683 uses one shared city-bike model across the site,
                        courtyard and basement, with an alpha spoke atlas; #436: low concrete edges (`life.edges`, one
