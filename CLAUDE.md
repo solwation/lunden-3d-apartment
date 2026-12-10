@@ -107,6 +107,15 @@ in Swedish. Code, comments and this file are in English; UI text is Swedish.
   without a routine user question; finished integration-ready handoffs take no active slot.
   Use a short scope/risk plan, parallel helpers only when useful, one complete delivery
   for small changes, and scoped verification without routine duplicate runs.
+- **Continuous process improvement (user direction).** Look for recurring bottlenecks while doing the work and improve
+  the workflow as you go. Reduce wall-clock time, memory, repeated setup and token use across the whole delivery.
+  Reuse warm checkouts, caches and evidence tied to the relevant revision. Batch compatible work, use compact
+  context and choose the least expensive model and checks sufficient for the risk. Compare meaningful changes
+  against a comparable baseline when you can, and record observed savings separately from estimates.
+  A modest quality trade-off is acceptable when the result still serves its purpose and the time or resource
+  saving warrants it. For example, use lower-resolution captures, simpler render settings or a narrower
+  verification pass when they still demonstrate the behavior being checked. Record consequential trade-offs
+  and what the evidence supports. Respect the issue's acceptance criteria and explicit release gates.
 - **Issueflow authority (user, 2026-10-23).** Follow
   [.orchestra/shared/ISSUE-WORKFLOW.md](.orchestra/shared/ISSUE-WORKFLOW.md), sourced from
   github-dashboard's public Issue workflow instructions, for labels/status/closure.
