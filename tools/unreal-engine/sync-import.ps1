@@ -122,18 +122,17 @@ function Invoke-LocalExport {
 
 function Invoke-UnrealStep([string]$name, [string]$script, [string[]]$scriptArgs = @()) {
     $steps.Add($name)
-    $line = "run-python.ps1 tools/unreal-engine/python/$script $($scriptArgs -join ' ')".TrimEnd()
+    $line = "run-python.ps1 -Summary tools/unreal-engine/python/$script $($scriptArgs -join ' ')".TrimEnd()
     if ($DryRun) { Write-Host "DRY-RUN [$name] $line"; return }
     Write-Host "[$name] $line"
-    $runArgs = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $tools 'run-python.ps1'), "tools/unreal-engine/python/$script") + $scriptArgs
+    $runArgs = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $tools 'run-python.ps1'), '-Summary', "tools/unreal-engine/python/$script") + $scriptArgs
     if ($EngineDir) { $runArgs += @('-EngineDir', $EngineDir) }
     $old = $ErrorActionPreference
     try {
         $ErrorActionPreference = 'Continue'
         Push-Location $root
-        # the editor's full log stays in unreal/Lunden/Saved/Logs; show the Lunden result lines, errors and the summary
-        & $ps @runArgs 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -match 'LUNDEN_|Error|PYTHON ERROR|exit code|^ERROR|Traceback' -and $_ -notmatch 'GetLastError' } |
-            ForEach-Object { Write-Host "  $_" }
+        # The wrapper summarizes its log. A native pipeline can stay open in the editor's services.
+        & $ps @runArgs
         $code = $LASTEXITCODE
     } finally { Pop-Location; $ErrorActionPreference = $old }
     if ($code -ne 0) { Fail $name "run-python.ps1 $script exited $code; see the log named above" }

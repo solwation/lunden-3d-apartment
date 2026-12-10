@@ -8,6 +8,33 @@ $engine = Join-Path $temp 'engine'
 $project = Join-Path $temp 'unreal\Lunden'
 $previous = $env:LUNDEN_TEST_EDITOR
 try {
+    . "$tools\common.ps1"
+    New-Item -ItemType Directory -Path $temp | Out-Null
+    $releaseHelper = Join-Path $temp 'release-helper'
+    $helperPidFile = Join-Path $temp 'helper-pid'
+    $helper = $null
+    $helperCommand = @"
+`$deadline = (Get-Date).AddSeconds(15)
+while (-not (Test-Path -LiteralPath '$releaseHelper') -and (Get-Date) -lt `$deadline) { Start-Sleep -Milliseconds 50 }
+"@
+    $helperEncoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($helperCommand))
+    $editorCommand = @"
+`$helper = Start-Process -FilePath '$runner' -ArgumentList '-NoProfile -NonInteractive -EncodedCommand $helperEncoded' -NoNewWindow -PassThru
+Set-Content -LiteralPath '$helperPidFile' -Value `$helper.Id
+exit 23
+"@
+    $editorEncoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($editorCommand))
+    try {
+        $code = Invoke-UnrealProcess $runner "-NoProfile -NonInteractive -EncodedCommand $editorEncoded"
+        if ($code -ne 23) { throw "Editor process returned $code, expected 23" }
+        $helper = Get-Process -Id (Get-Content -LiteralPath $helperPidFile) -ErrorAction SilentlyContinue
+        if (-not $helper) { throw 'Editor wrapper waited for the background helper.' }
+        Write-Host 'PASS: editor process exit is independent of its background helper.'
+    } finally {
+        New-Item -ItemType File -Path $releaseHelper | Out-Null
+        if ($helper) { Wait-Process -InputObject $helper -Timeout 5 -ErrorAction SilentlyContinue }
+    }
+
     New-Item -ItemType Directory -Path $fixture, $project, "$engine\Engine\Build", "$engine\Engine\Binaries\Win64" | Out-Null
     Copy-Item "$tools\common.ps1", "$tools\run-tests.ps1" $fixture
     Copy-Item "$tools\..\..\unreal\Lunden\ENGINE_VERSION", "$tools\..\..\unreal\Lunden\Lunden.uproject" $project

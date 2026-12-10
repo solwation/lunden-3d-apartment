@@ -208,10 +208,20 @@ function Format-UnrealCommand([string]$Exe, [string]$ArgLine) {
 }
 
 function Invoke-UnrealProcess([string]$Exe, [string]$ArgLine) {
-	<# Runs the engine tool in this console, waits, and returns its exit code. #>
+	<# Wait for the editor itself. Its Trace/Zen services can outlive it. #>
 	Write-Host ('> ' + (Format-UnrealCommand $Exe $ArgLine))
-	$proc = Start-Process -FilePath $Exe -ArgumentList $ArgLine -NoNewWindow -Wait -PassThru
-	$proc.ExitCode
+	$start = New-Object System.Diagnostics.ProcessStartInfo
+	$start.FileName = $Exe
+	$start.Arguments = $ArgLine
+	$start.WorkingDirectory = $ExecutionContext.SessionState.Path.CurrentFileSystemLocation.ProviderPath
+	$start.UseShellExecute = $false
+	$proc = [System.Diagnostics.Process]::Start($start)
+	try {
+		$proc.WaitForExit()
+		$proc.ExitCode
+	} finally {
+		$proc.Dispose()
+	}
 }
 
 function New-UnrealLogPath([string]$Name) {

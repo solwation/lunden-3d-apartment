@@ -4,6 +4,8 @@
 .DESCRIPTION
   UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script="<script> <args>" -unattended -nullrhi -nosplash ...
   Fails (exit 1) when the editor exits non-zero or the log contains a Python error. Uses the prebuilt Epic editor. Without a usable engine it only prints the command. Log under unreal/Lunden/Saved/Logs.
+.PARAMETER Summary
+  Print selected lines from the editor log after exit instead of streaming the editor's console output.
 .EXAMPLE
   powershell.exe -NoProfile -File tools/unreal-engine/run-python.ps1 tools/unreal-engine/python/smoke_create_asset.py
 #>
@@ -11,7 +13,8 @@
 param(
 	[Parameter(Mandatory = $true, Position = 0)][string]$Script,
 	[Parameter(Position = 1, ValueFromRemainingArguments = $true)][string[]]$ScriptArgs = @(),
-	[string]$EngineDir
+	[string]$EngineDir,
+	[switch]$Summary
 )
 . (Join-Path $PSScriptRoot 'common.ps1')
 
@@ -25,9 +28,10 @@ if (-not (Test-Path -LiteralPath $scriptPath)) {
 # is an escape (verified #2243 phase B: C:\...\tools became C:\...<TAB>ools and the script failed to load).
 $scriptPath = [System.IO.Path]::GetFullPath($scriptPath).Replace('\', '/')
 $log = '<unreal/Lunden/Saved/Logs/run-python-TIME.log>'
+$stdout = if ($Summary) { '' } else { ' -stdout -FullStdOutLogOutput' }
 $argsFor = { param($logPath)
 	$inner = (@($scriptPath) + $ScriptArgs) -join ' '
-	"$(ConvertTo-UnrealArg $p.UProject) -run=pythonscript -script=$(ConvertTo-UnrealArg $inner) -unattended -nullrhi -nosplash -nosound -nop4 -stdout -FullStdOutLogOutput -abslog=$(ConvertTo-UnrealArg $logPath)" }
+	"$(ConvertTo-UnrealArg $p.UProject) -run=pythonscript -script=$(ConvertTo-UnrealArg $inner) -unattended -nullrhi -nosplash -nosound -nop4$stdout -abslog=$(ConvertTo-UnrealArg $logPath)" }
 $envr = Resolve-UnrealForRun $EngineDir 'run-python' -SkipToolchain { param($root) Format-UnrealCommand (Join-Path $root 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe') (& $argsFor $log) }
 
 $log = New-UnrealLogPath 'run-python'
@@ -35,7 +39,14 @@ $code = Invoke-UnrealProcess $envr.Engine.EditorCmd (& $argsFor $log)
 # Verified on 5.8.4 (#2243): a raised exception or an unloadable script makes the commandlet exit -1, and any error in
 # the final log summary makes it exit 1. The log is still checked so a swallowed Python error also fails.
 $pyErrors = @()
-if (Test-Path -LiteralPath $log) { $pyErrors = @(Select-String -LiteralPath $log -Pattern 'LogPython: Error:|Traceback \(most recent call last\)' | Select-Object -First 20) }
+if (Test-Path -LiteralPath $log) {
+	if ($Summary) {
+		Select-String -LiteralPath $log -Pattern 'LUNDEN_|Error|Traceback' |
+			Where-Object { $_.Line -notmatch 'GetLastError' } |
+			ForEach-Object { Write-Host "  $($_.Line)" }
+	}
+	$pyErrors = @(Select-String -LiteralPath $log -Pattern 'LogPython: Error:|Traceback \(most recent call last\)' | Select-Object -First 20)
+}
 foreach ($e in $pyErrors) { Write-Host "PYTHON ERROR: $($e.Line)" -ForegroundColor Red }
 Write-Host "UnrealEditor-Cmd exit code $code; python errors $($pyErrors.Count); log $log"
 if ($code -ne 0 -or $pyErrors.Count) { exit $UnrealExit.Failed }

@@ -354,6 +354,10 @@ Exit codes (all scripts): 0 ok, 1 command failed, 2 engine not found, 3 wrong en
 When the environment is not usable the scripts run **nothing**: they print the problems and the exact command they
 would have run.
 
+The Windows wrappers wait for the primary editor process. Trace and Zen services may keep running.
+`sync-import.ps1` uses `run-python.ps1 -Summary` to print selected lines from the editor log
+after each step and keep the live editor output out of the import pipeline.
+
 Verified engine behaviour (5.8.4): `UnrealEditor-Cmd` returns non-zero whenever the log's final *Warning/Error
 Summary* contains an error (exit 1, e.g. two Asset Manager errors before the GameFeatureData rule existed), −1 when
 a Python script raises or cannot be loaded, and 255 when an Automation Test fails. `run-python.ps1` passes the script
