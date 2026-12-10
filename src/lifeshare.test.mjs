@@ -202,6 +202,11 @@ function partsWorld(storage = new Map()) {
     p.parts = new LifeParts({ connected: () => p.open, send: (m) => { p.out.push(m); return true; }, now: () => clock.t / 1000 });
     p.parts.add('beds', { save: () => (home.beds.length ? home.beds : null), load: (v) => { home.beds = Array.isArray(v) ? v : []; }, sig: (v) => JSON.stringify([...(v ?? [])].sort()) });
     p.parts.add('dishwasher', { save: () => home.dw, load: (v) => { home.dw = v; home.loads = (home.loads ?? 0) + 1; }, sig: (v) => (v?.s ? `${v.s}|${(v.ids ?? []).join()}` : 'idle') });
+    p.parts.add('watering', {
+      save: () => home.watering ?? null,
+      load: (v) => { home.watering = v; },
+      sig: (v) => JSON.stringify([...(v ?? [])].sort()),
+    });
     p.parts.add('secret', { save: () => 1, load: () => {} }); // (not a name the room takes: never registered)
     peers.push(p);
     p.parts.receive({ t: 'lx', k: 'reset' });
@@ -246,6 +251,46 @@ test('parts: ours is told to a room that has none; a newcomer gets the room\'s; 
   assert.deepEqual(a.home.beds, []);
   const again = new RoomLife(w.ctx, () => {}, () => []); await again.ready;
   assert.equal(again.parts.get('beds'), 'null');
+});
+
+test('parts: watering round-trips accented and supplementary characters, then keeps syncing', async () => {
+  const w = partsWorld();
+  const a = await w.join('A', { beds: [], dw: null });
+  const b = await w.join('B', { beds: [], dw: null });
+  await w.settle();
+
+  a.home.watering = ['thing:yuccapalmen:sekretären', 'thing:blomkrukan:byrå', 'kruka:ö🌱'];
+  await w.settle();
+  assert.deepEqual(b.home.watering, a.home.watering);
+
+  a.home.watering.push('sill:0:0');
+  await w.settle();
+  assert.deepEqual(b.home.watering, a.home.watering);
+
+  const late = await w.join('C', { beds: [], dw: null });
+  await w.settle();
+  assert.deepEqual(late.home.watering, a.home.watering);
+});
+
+test('parts: an oversized wire payload stays unsent and leaves other parts free to sync', async () => {
+  const w = partsWorld();
+  const a = await w.join('A', { beds: [], dw: null });
+  const b = await w.join('B', { beds: [], dw: null });
+  await w.settle();
+
+  // The inner JSON fits after escaping, but the outer JSON adds another slash for
+  // each escaped character. The room applies separate bounds to both strings.
+  a.home.watering = ['ä'.repeat(450)];
+  const wateringSignature = a.parts.last.get('watering');
+  a.home.dw = { s: 'running', left: 100, ids: ['plate#1'] };
+  await w.settle();
+  assert.equal(w.room.parts.has('watering'), false);
+  assert.equal(a.parts.last.get('watering'), wateringSignature);
+  assert.deepEqual(b.home.dw, a.home.dw);
+
+  a.home.watering = ['thing:kaktusen:byrån'];
+  await w.settle();
+  assert.deepEqual(b.home.watering, a.home.watering);
 });
 
 test('parts: a programme is told when it starts and ends, not while its time runs down', async () => {

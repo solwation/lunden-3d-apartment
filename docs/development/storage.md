@@ -1836,6 +1836,8 @@ instances follow it.
   JSON text }`, kept by the room in the storage value `lix` and sent to a newcomer after the kitchen's pages (`k: 'a'`). The parts
   are the ones `life.keepPart` already saves; a programme's signature leaves out its countdown, so it is told when it starts,
   pauses and ends, and every client counts down for itself. A room without a part gets ours when it says anything.
+  Clients encode non-ASCII characters in the part JSON with Unicode escapes (#2887), so existing accented plant IDs
+  survive the room's printable ASCII requirement. The sender checks both JSON sizes and records the signature after sending.
 - **Crumbs, dust and smears** (#1990; `MessShare`, `window.__messShare`): a spot never moves, so it is its place (`messKey`:
   `kind|level|x|y|z` in mm) and needs no id. What a client adds or takes is sent as a CHANGE of amount per spot (`{ t: 'lm', o:
   [[kind, level, x, y, z, surf, room, delta, rot] …] }`, at most every `LIFE_SYNC.messEvery` s), so two players crumbling and

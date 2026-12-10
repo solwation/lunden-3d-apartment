@@ -41,8 +41,11 @@ export class LifeParts {
     for (const [name, p] of this.parts) {
       const s = this.sig(name);
       if (s === this.last.get(name)) continue;
-      const d = JSON.stringify(p.save() ?? null);
-      if (d.length <= this.cfg.part && /^[\x20-\x7e]+$/.test(d) && !this.send({ t: 'lx', k: name, d })) return; // (cannot go now: next frame)
+      // The room accepts printable ASCII inside d. Escape each UTF-16 code unit so JSON.parse recovers the original value.
+      const d = JSON.stringify(p.save() ?? null).replace(/[\u007f-\uffff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+      const message = { t: 'lx', k: name, d };
+      if (d.length > this.cfg.part || JSON.stringify(message).length > this.cfg.part + 80) continue;
+      if (!this.send(message)) return; // (cannot go now: next frame)
       this.last.set(name, s); this.sentAt = this.now();
       return;
     }
