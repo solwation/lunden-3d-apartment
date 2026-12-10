@@ -36,7 +36,7 @@ luminans 0,99–1,04 av webbens på nivå 0 och 2 och 0,90–0,96 på nivå 3. S
 båda starterna och följer nivåns skuggor, inte någon färgväxling. Kvällsbilderna är inte jämförbara med webbens tända
 kvällsbild, eftersom ingen lampa tändes i provet.
 
-![Före: 0.2.14, natt](before/night-0.2.14-starts.jpg)
+![Före: 0.2.14, natt](https://raw.githubusercontent.com/solwation/lunden-3d-apartment/40ee9466e2e07eb173b06a0325d85dee03b4d9d3/docs/verification/2591/before/night-0.2.14-starts.jpg)
 
 ![Efter: 0.2.15, natt](night-0.2.15-starts.jpg)
 
