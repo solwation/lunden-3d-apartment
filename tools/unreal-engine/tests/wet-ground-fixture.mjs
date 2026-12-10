@@ -19,6 +19,7 @@
 process.env.TZ = 'UTC'; // (before any Date: gameHours and dayShape on whole local days, see `jump`)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import path from 'node:path';
 
 globalThis.localStorage = undefined;
@@ -123,14 +124,34 @@ const params = { source: 'src/config.js WET_GROUND and WET_SURFACE (#2099, #2175
   ripples: RAIN_RIPPLES }; // #2799: the rain rings and splashes (#2119)
 const fixture = { source: 'src/wetground.js wetStep (#2099, #2611), rippleStep (#2119, #2799) and GroundWetness.update after a clock jump (#2800)',
   course, steps, ripple, jump };
+const paramsFile = path.join(root, 'tools/unreal-engine/wet-params.json');
 const files = { [path.join(root, 'tools/unreal-engine/tests/fixtures/wet-2611.json')]: JSON.stringify(fixture, null, 1) + '\n',
-  [path.join(root, 'tools/unreal-engine/wet-params.json')]: JSON.stringify(params, null, 1) + '\n' };
+  [paramsFile]: JSON.stringify(params, null, 1) + '\n' };
+
+function paramsMatch(text) {
+  const { palette: actualPalette, ...actualParams } = JSON.parse(text);
+  const { palette: expectedPalette, ...expectedParams } = params;
+  if (!isDeepStrictEqual(actualParams, expectedParams)) return false;
+  if (!actualPalette || !isDeepStrictEqual(Object.keys(actualPalette).sort(), Object.keys(expectedPalette).sort())) return false;
+  // RGB components are normalized. Allow roundoff from Math.pow across runtimes and architectures.
+  const tolerance = 1e-12;
+  return Object.entries(expectedPalette).every(([key, expected]) => {
+    const actual = actualPalette[key];
+    return Array.isArray(actual) && actual.length === expected.length &&
+      expected.every((value, i) => Number.isFinite(actual[i]) && Math.abs(actual[i] - value) <= tolerance);
+  });
+}
 const pooled = steps.filter((x) => x.pool > 0).length, damp = steps.filter((x) => x.wet > 0 && x.wet < 1).length;
 if (process.argv.includes('--write')) {
   for (const [file, text] of Object.entries(files)) writeFileSync(file, text);
   console.log(`wrote wet-2611.json and wet-params.json (${steps.length} steps, ${pooled} with puddles, ${damp} damp; dry in ${course.sunHours} h sun / ${course.nightHours} h night; ${jump.length} jump rows)`);
 } else {
-  const stale = Object.entries(files).filter(([file, text]) => { try { return readFileSync(file, 'utf8') !== text; } catch { return true; } });
+  const stale = Object.entries(files).filter(([file, expected]) => {
+    try {
+      const actual = readFileSync(file, 'utf8');
+      return file === paramsFile ? !paramsMatch(actual) : actual !== expected;
+    } catch { return true; }
+  });
   if (stale.length) { console.error(`stale: ${stale.map(([f]) => path.relative(root, f)).join(', ')} (run with --write)`); process.exit(1); }
   console.log(`WET_GROUND_FIXTURE_OK steps=${steps.length} pooled=${pooled} damp=${damp} sun=${course.sunHours}h night=${course.nightHours}h ripple=${ripple.length} jump=${jump.length} spun=${jump.filter((x) => x.spun).length}`);
 }

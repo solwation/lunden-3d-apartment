@@ -2284,7 +2284,8 @@ sky's brightness and the locked exposure.
   sheltered paving). `LundenWetSky` adds the web's explicit sky reflection on the film and in the puddles (the
   `daycycle.js` gradient for the sky's sun and overcast × Fresnel) as emissive in display units, since the world has no
   engine reflections (#2424). Lying snow fades it out (the web's `bare`). Numbers: `tools/unreal-engine/wet-params.json`
-  from `src/config.js` (`tests/wet-ground-fixture.mjs`). Checks: `node tools/unreal-engine/tests/wet-ground-fixture.mjs`
+  from `src/config.js` (`tests/wet-ground-fixture.mjs`). Its check allows RGB roundoff up to 1e-12 (#2979).
+  Checks: `node tools/unreal-engine/tests/wet-ground-fixture.mjs`
   and `run-python.ps1 tools/unreal-engine/tests/wet_ground_check.py` (`StepWet` on the fixture's 224 steps within 1e-5,
   the drying time in sun and at night, the collection, every instance's `WetKind`). **Rain rings and splashes (#2799).**
   While it rains the web's #2119 drop rings in the puddles and small flashing splashes on the film: `StepRipple`
