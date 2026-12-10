@@ -9,6 +9,18 @@ export class DuckBrain {
   }
   random() { this.seed = this.seed * 16807 % 2147483647; return this.seed / 2147483647; }
   feed() { if (this.cooldown > 0) return false; this.eating = DUCKS.eat; this.cooldown = DUCKS.cooldown; return true; }
+  bankStep(dx, dz, step, stride) {
+    // Limit 3D travel on the actual bank, including the final position after shrinking the step.
+    for (let i = 0; i < 5; i++) {
+      const y = this.habitat.surface(this.x + dx * step, this.z + dz * step).y;
+      const travel = Math.hypot(step, y - this.y);
+      if (travel <= stride + 1e-6) break;
+      step *= stride / travel * .98;
+    }
+    const x = this.x + dx * step, z = this.z + dz * step;
+    const y = this.habitat.surface(x, z).y;
+    return Math.hypot(step, y - this.y) <= stride + 1e-6 && this.habitat.contains(x, z) ? step : 0;
+  }
   update(dt, food = null, social = null) {
     dt = Math.min(Math.max(dt, 0), DUCKS.maxStep); this.cooldown = Math.max(0, this.cooldown - dt);
     this.eating = Math.max(0, this.eating - dt); this.quack -= dt * (social?.quiet ?? 1);
@@ -23,18 +35,32 @@ export class DuckBrain {
       this.mode = this.mode === 'swim' ? 'walk' : 'swim';
       this.goal = goal = this.habitat.goal(this.mode, this.random(), this.random(), this.pair ?? 0);
     }
+    const wandering = goal === this.goal && !this.lured && social?.goal == null;
     if (this.habitat.next) goal = this.habitat.next(this,goal);
     const dx=goal.x-this.x, dz=goal.z-this.z, d=Math.hypot(dx,dz), surface=this.habitat.surface(this.x,this.z);
     this.swimming=surface.water; this.sleeping=!!(social?.rest && !this.lured && !this.eating && !surface.water && d<=DUCK_LIFE.arrive);
     this.moving=!this.sleeping && d>DUCKS.stopReach && !this.eating && !(this.hold && !this.lured);
     // #2126: `hold` (set by duckmotion's resting behaviours) pauses wandering, never a food approach.
     if(this.moving){
-      const stride=dt*(surface.water?DUCKS.swimSpeed:DUCKS.speed)*(social?.speed ?? 1); let step=Math.min(d,stride);
-      // Slow on the actual bank slope; keep the feet on its surface rather than interpolating through it.
-      for(let i=0;i<5;i++){const y=this.habitat.surface(this.x+dx/d*step,this.z+dz/d*step).y,travel=Math.hypot(step,y-this.y);if(travel<=stride+1e-6)break;step*=stride/travel*.98;}
-      if(Math.hypot(step,this.habitat.surface(this.x+dx/d*step,this.z+dz/d*step).y-this.y)>stride+1e-6)step=0;
-      if (!this.habitat.contains(this.x+dx/d*step,this.z+dz/d*step)) step=0;
-      this.moving=step>0; this.x+=dx/d*step;this.z+=dz/d*step;this.yaw=Math.atan2(dx,dz);this.phase+=step*(surface.water?DUCKS.phaseSwim:DUCKS.phaseWalk);
+      const stride = dt * (surface.water ? DUCKS.swimSpeed : DUCKS.speed) * (social?.speed ?? 1);
+      const distance = Math.min(d, stride);
+      let ux = dx / d, uz = dz / d;
+      let step = stride > 0 ? this.bankStep(ux, uz, distance, stride) : 0;
+      if (step === 0 && stride > 0) {
+        const heading = Math.atan2(dx, dz);
+        for (const turn of DUCKS.bankTurns) {
+          ux = Math.sin(heading + turn);
+          uz = Math.cos(heading + turn);
+          step = this.bankStep(ux, uz, distance, stride);
+          if (step > 0) break;
+        }
+        if (step === 0 && wandering) this.goal = null;
+      }
+      this.moving = step > 0;
+      this.x += ux * step;
+      this.z += uz * step;
+      this.yaw = step > 0 ? Math.atan2(ux, uz) : Math.atan2(dx, dz);
+      this.phase += step * (surface.water ? DUCKS.phaseSwim : DUCKS.phaseWalk);
     }
     this.y=this.habitat.surface(this.x,this.z).y;
     return sound && !this.sleeping;

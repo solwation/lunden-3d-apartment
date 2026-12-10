@@ -10794,6 +10794,8 @@ export const DUCKS = Object.freeze({
   count: 4, near: 65, draw: 100, speed: .65, swimSpeed: .85, feedReach: 2.6, cooldown: 2.4,
   eat: 1.3, quackFirst: [3, 2], quackInterval: [14, 20], quackCooldown: 3,
   lureReach: 9, goalReach: .25, stopReach: .2, maxStep: .1, phaseSwim: 5, phaseWalk: 15,
+  // Guess: try short diagonal and sideways steps to find gentler ground around a sharp bank edge.
+  bankTurns: [Math.PI / 6, -Math.PI / 6, Math.PI / 3, -Math.PI / 3, Math.PI / 2, -Math.PI / 2],
   bob: .015, waddle: .13, eatNod: .10, eatPhase: 15, maxFeedHeight: 3,
   // #1839 guesses: two stable pairs, one anchored at the familiar reach, one ranging downstream.
   social: { seed: 1839, femaleFraction: .5, follow: 1.05, pairWait: 2.7, catchup: 1.35,

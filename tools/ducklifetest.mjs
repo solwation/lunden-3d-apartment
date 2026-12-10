@@ -23,6 +23,26 @@ test('real habitat pairs walk to supported dry shore at night, sleep without swi
  const b=f.brains[0],food={x:b.x+.7,z:b.z,y:b.y};f.update(.1,food,()=>true,1);assert(!b.sleeping);assert(b.lured);assert(b.moving);
  for(let i=0;i<100;i++)f.update(.05,null,()=>true,0);assert(f.brains.every(b=>!b.sleeping&&!b.roosting));assert.notDeepEqual(f.brains.map(b=>[b.x,b.z]),day);
 });
+test('a steep bank does not leave either daytime pair standing still', () => {
+  const habitat = duckHabitat((x, z) => riverGround(x, z, 0));
+  const flock = new DuckFlock(habitat);
+  const dt = 1 / 60;
+  for (let frame = 0; frame < 60 * 90; frame++) flock.update(dt);
+  const starts = flock.brains.map(({x, z}) => ({x, z}));
+  const ranges = starts.map(() => 0);
+  for (let frame = 0; frame < 60 * 15; frame++) {
+    flock.update(dt);
+    flock.brains.forEach((bird, i) => {
+      const start = starts[i];
+      ranges[i] = Math.max(ranges[i], Math.hypot(bird.x - start.x, bird.z - start.z));
+    });
+  }
+  assert(ranges.every(range => range > 0.5), 'each duck must get past the bank: ' + ranges);
+  for (const bird of flock.brains) {
+    assert(habitat.contains(bird.x, bird.z));
+    assert.equal(bird.y, habitat.surface(bird.x, bird.z).y);
+  }
+});
 test('night quack clock is slower, food and alert cancel sleep, hidden pairs freeze; pose tucks neck without a new mesh',()=>{
  const h=duckHabitat((x,z)=>riverGround(x,z,0)),f=new DuckFlock(h),b=f.brains[0];b.quack=10;f.update(.1,null,()=>true,1);assert(Math.abs(b.quack-(10-.1*L.quiet))<1e-9);
  b.restAlert=1;f.update(.1,null,()=>true,1);assert(!b.roosting);b.restAlert=0;b.eating=1;f.update(.1,null,()=>true,1);assert(!b.roosting);

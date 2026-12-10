@@ -1451,6 +1451,10 @@ stowed/stale hands and a reserved Life action cannot feed a duck. Player eating/
 #1827 adds the successful-feed counter and capped reward described below. The flock is local gameplay, without a new multiplayer protocol or
 public-project transfer. Checks and images: [#1815 verification](verification.md#river-ducks-1815).
 
+When a steep bank blocks a step (#2941), the duck tries diagonal and sideways steps subject to the same stride and
+habitat bounds. A blocked follower can therefore reach its waiting mate. A duck with a wandering goal picks a new one
+if all directions fail. The Unreal day export uses the same movement logic.
+
 Duck habitat, model dimensions, movement and feeding tuning are centralized in `DUCKS` in `src/config.js`; `duckbrain.js` reexports the same object. Native keyboard/touch integration was rerun after this mechanical relocation (#1815).
 
 ## Duck feeding rewards (#1827)
