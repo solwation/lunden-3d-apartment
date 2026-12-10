@@ -1,4 +1,5 @@
 [
+  {"id": 1869, "date": "2026-12-10", "text": "Efter ett tidshopp torkar regnvåta ytor i takt med solen enligt spelets klocka.", "issues": [2851]},
   {"id": 1868, "date": "2026-12-10", "text": "Gräsänderna tar sig runt branta strandkanter i Höje å så att paren kan fortsätta röra sig.", "issues": [2941]},
   {"id": 1867, "date": "2026-12-10", "text": "Vattning fortsätter att synkas mellan spelare även för växter med å, ä eller ö i namnet eller platsen.", "issues": [2887]},
   {"id": 1866, "date": "2026-12-08", "platform": "unreal", "text": "I en kommande Windows-version flyter näckrosblad och blommor på Höje å och skum och löv driver med strömmen, som på webben.", "issues": [2665]},

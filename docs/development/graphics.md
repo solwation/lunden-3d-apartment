@@ -686,8 +686,8 @@ src/weather.js         weather (WEATHER, #248): a seeded draw per date (`showers
 src/wetground.js       wet ground in and after rain (#2099, WET_GROUND, all *guess*): `GroundWetness` (main.js, after weather.update) integrates a film
                        `wet` and puddles `pool` (0…1) on the game clock from what falls (rain / melting hail; snow and the snow months stay dry), drying
                        gradually (faster in sun and warmth); at start or after a clock jump it integrates the last 12 h from `Weather.fallAt` (forced,
-                       real data or the seeded draw), so a dry afternoon after a morning shower starts damp. `wetGround(material, kind)` chains a
-                       fragment-only patch (unique cache key `|wet2099-<kind>`, lampwash wraps it as before) onto the outdoor ground: the site
+                       real data or the seeded draw), so a dry afternoon after a morning shower starts damp. History drying follows the local
+                       game hour (#2851). `wetGround(material, kind)` chains a fragment-only patch (unique cache key `|wet2099-<kind>`, lampwash wraps it as before) onto the outdoor ground: the site
                        asphalt and park asphalt paths, street kerbs / asphalt patches / zebra paint / cobbles, site pavements, courtyard paving and
                        brick, the exposed patio, every gravel surface and the west/east/north backdrops' access surfaces. Soaked: albedo × `dark` (damp
                        darkens at wet × 1.6), roughness down to `rough` (by wet²); puddles where a world

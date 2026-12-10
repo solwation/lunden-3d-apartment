@@ -12,8 +12,8 @@
 // of more than WET_GROUND.jump h or one backwards integrates the last spinUp hours of that history, a shorter one is one
 // wetStep with the weather now. 3 h of rain on 14 January 2026, then jumps of 2, 3, 6, 12 and 20 h, back 5 h, from
 // before the rain to after it and the player's own clear or rainy weather (forced: the same as now for the whole history).
-// Run in UTC (TZ), so gameHours' day starts at midnight as Unreal's GameHours does (in a browser east of UTC the web's
-// spin-up sun shape lags by the offset, #2851).
+// Run in UTC (TZ), so the fixture's absolute history hours match Unreal's GameHours. The web derives
+// the spin-up sunlight from its local game clock (#2851).
 // tests/wet_ground_check.py runs the sky's StepWet, StepRipple and WetClock over the same steps. Without --write it checks that
 // the files are current.
 process.env.TZ = 'UTC'; // (before any Date: gameHours and dayShape on whole local days, see `jump`)

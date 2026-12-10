@@ -71,7 +71,10 @@ export class GroundWetness {
     let s = { wet: 0, pool: 0 };
     const temp = this.weather.temp ?? 10;
     for (let t = now - this.P.spinUp; t < now - 1e-9; t += this.P.step) {
-      const falling = this.fallAt(t), h = ((t % 24) + 24) % 24;
+      const falling = this.fallAt(t);
+      // Anchor sunlight to the game clock. Absolute hours carry the host time zone's offset.
+      const hour = this.day.hour + (t - now);
+      const h = ((hour % 24) + 24) % 24;
       s = wetStep(s, { falling, daylight: dayShape(h), overcast: falling > 0 ? 1 : 0.4, temp }, Math.min(this.P.step, now - t), this.P);
     }
     Object.assign(this, s);

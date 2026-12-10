@@ -58,6 +58,33 @@ test('GroundWetness: spin-up from history, live drying after a shower, snow mont
   assert.equal(f.wet, 1); f.weather.fallAt = () => ({ rain: 0, kind: null }); f.day.date = 20; f.update(); assert.equal(f.wet, 0);
 });
 
+test('ground wetness after a time jump uses the same local solar hour in UTC and Stockholm', () => {
+  const savedTimezone = process.env.TZ;
+  try {
+    const afterJump = (timezone, month, hour) => {
+      process.env.TZ = timezone;
+      const day = { year: 2026, month, date: 14, hour: hour + 4 };
+      const target = gameHours({ ...day, hour });
+      const shower = (t) => t >= target - 6 && t < target - 3 ? 1 : 0;
+      const ground = new GroundWetness(mock(shower), day, { ...W, dry: 18, poolDry: 18 });
+      ground.update();
+      day.hour = hour;
+      ground.update();
+      return [ground.wet, ground.pool];
+    };
+    for (const [month, hour] of [[1, 12], [7, 12], [7, 1]]) {
+      const expected = afterJump('UTC', month, hour);
+      const actual = afterJump('Europe/Stockholm', month, hour);
+      assert(expected.every(value => value > 0 && value < 1));
+      assert(actual.every((value, i) => Math.abs(value - expected[i]) < 1e-9),
+        'same drying after a jump to local hour ' + hour + ' in month ' + month);
+    }
+  } finally {
+    if (savedTimezone === undefined) delete process.env.TZ;
+    else process.env.TZ = savedTimezone;
+  }
+});
+
 const physical = () => ({ uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader });
 test('wetGround: chains the existing callback, unique keys per kind, fragment only, every change behind the wet guard', () => {
   const m = new THREE.MeshStandardMaterial({ color: 0x888888 }), calls = [];
