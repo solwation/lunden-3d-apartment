@@ -103,7 +103,7 @@ export class RiverFish {
     this.shark = new Shark({ scene, camera, sync: this.sync }); // #1769: the rare shark (src/shark.js; Fishing bites it through `shark.near`)
     const fishMat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: C.opacity, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     this.fish = new THREE.InstancedMesh(fishGeometry(), fishSpeciesMaterial(fishMat), C.count);
-    this.fish.geometry.setAttribute('aFish',new THREE.InstancedBufferAttribute(new Float32Array(C.count*2),2).setUsage(THREE.DynamicDrawUsage));
+    this.fish.geometry.setAttribute('aFish',new THREE.InstancedBufferAttribute(new Float32Array(C.count * 3), 3).setUsage(THREE.DynamicDrawUsage));
     const ringGeo = new THREE.RingGeometry(0.88, 1, 32, 1).rotateX(-Math.PI / 2);
     ringGeo.deleteAttribute('uv');
     const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true });
@@ -175,16 +175,18 @@ export class RiverFish {
       const oy = e && e.rise > vRise ? vy + (water - sp.h * (0.5 - C.rise.show) - vy) * e.rise : vy, y = up > 0 ? cy + (oy - cy) * up : cy; // (a fish at the hand of a swimmer at the surface breaks it with half its body: easier to see than a rising fish's back)
       const wag = C.wag[0] * Math.sin(t * C.wag[1] * (0.6 + 0.6 * Math.min(1, p && !e ? p.speed : o.speed)) + f.wag);
       Q.setFromAxisAngle(UP, (e ? e.yaw : p ? p.yaw : o.yaw) + wag);
+      let fade = 0;
       if (sub) { // seen from under the water: the whole fish where it is
         P.set(vx + (e?.x ?? 0), vy + (e?.y ?? 0), vz + (e?.z ?? 0)); S.set(sp.w, sp.h, sp.len);
         tint.setHex(sp.color);
       } else {
         P.set(vx + (e?.x ?? 0), Math.max(y, water - sp.h * 0.4), vz + (e?.z ?? 0)); S.set(sp.w * wide, sp.h * ys, sp.len);
-        tint.setHex(sp.color).multiplyScalar(C.look.shade + (1 - C.look.shade) * up).lerp(deepTone, C.murk * Math.max(0, deep) * (1 - up));
+        fade = THREE.MathUtils.smoothstep(deep, C.look.clearDepth, 1) * (1 - up);
+        tint.setHex(sp.color).multiplyScalar(C.look.shade + (1 - C.look.shade) * up).lerp(deepTone, C.look.deepTint * fade);
       }
       this.fish.setMatrixAt(n, M.compose(P, Q, S));
       this.fish.setColorAt(n, tint);
-      this.fish.geometry.attributes.aFish.setXY(n,f.species,f.wag);
+      this.fish.geometry.attributes.aFish.setXYZ(n, f.species, f.wag, (1 - C.look.deepOpacity) * fade);
       this.shown.push({ id, born: f.born, species: sp.name, x: o.x, y: o.y, z: o.z, rise: o.rise, drawnY: P.y, ...(e && { off: [e.x, e.y, e.z], mode: e.mode }),
         ...((so.x || so.y || so.z) && { school: [so.x, so.y, so.z] }), ...(p?.hold > 0 && { hold: p.hold }), ...(p?.take > 0 && { take: p.take }) });
       n++;

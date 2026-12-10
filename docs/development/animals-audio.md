@@ -1224,6 +1224,8 @@ does not jump, depth between `bedAt` and `waterAt`, the #1350 fall anchored at t
 is opaque, so a fish under it is a flattened, widened, darkened, half-transparent shape just over the surface (`look`), getting its full height
 and colour when it rises so its back breaks the surface; rings are additive flat rings that grow and fade, dimmed at night. Both meshes are
 hidden (no draw call) unless the eye is within `drawDist` m of the river centre line, and only fish within that distance are filled in.
+From above, each fish fades towards the water colour and loses opacity as it approaches the bed (#2967). A fish at
+the surface keeps its contrast. Below the surface the fish keeps its full silhouette and the existing dive fog applies.
 `&nofish` disables the module. Sync: see [environment](environment.md#fish-in-höje-å-1752) and `src/riverfishsync.js`; the room
 (`cloudflare/riverfish.js`) supplies its clock, the seed and the caught fish, in memory only. Ready for #1753: `RiverFish.near(x, z, r)` lists
 the fish within reach, `RiverFish.catchFish(id)` takes one out of the room (arbitrated, reach-checked; it returns as `born + 1` after

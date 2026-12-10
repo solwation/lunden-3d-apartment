@@ -24,7 +24,7 @@ function show(mode='caught'){
   const s=C.species[i%6],row=Math.floor((i%6)/3),up=mode==='live-down'?0:1,ys=C.look.flat+(1-C.look.flat)*up,wide=C.look.wide+(1-C.look.wide)*up;
   const p=new T.Vector3((i%3-1)*.8,s.h*ys/2+.012,row*.65-.325+Math.floor(i/6)*.8),q=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI/2),scale=new T.Vector3(s.w*wide,s.h*ys,s.len);
   river.fish.setMatrixAt(i,new T.Matrix4().compose(p,q,scale));river.fish.setColorAt(i,new T.Color(s.color).multiplyScalar(C.look.shade+(1-C.look.shade)*up));
-  const a=river.fish.geometry.attributes.aFish;if(a)a.setXY(i,i%6,0);
+  const a=river.fish.geometry.attributes.aFish;if(a?.itemSize===3)a.setXYZ(i,i%6,0,0);else if(a)a.setXY(i,i%6,0);
  }river.fish.instanceMatrix.needsUpdate=true;river.fish.instanceColor.needsUpdate=true;if(river.fish.geometry.attributes.aFish)river.fish.geometry.attributes.aFish.needsUpdate=true;}
  camera.fov=mode==='live-normal'?70:40;camera.position.set(.3,!live?.8:mode==='live-normal'?1.62:1.3,mode==='live-normal'?1.5:2.7);camera.lookAt(0,!live?.34:0,0);camera.updateProjectionMatrix();camera.updateMatrixWorld();scene.updateMatrixWorld(true);renderer.render(scene,camera);
 }

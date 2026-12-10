@@ -15,7 +15,7 @@ const octEncode=n=>{
 };
 // Five quantized vec4 targets pack position XYZ and two oct-normal bytes in W.
 // Base position + base oct normal + five targets + colour + instanceMatrix(4)
-// + instanceColor + species/phase = 14 active slots, below WebGL2's minimum16.
+// + instanceColor + species/phase/fade = 14 active slots, below WebGL2's minimum16.
 export function riverFishGeometry(neutral=null){
   const sources=RIVER_FISH.species.map(s=>normalized(s.name)),g=sources[0],count=g.attributes.position.count;
   const normal0=new Int8Array(count*2),grey=new Uint8Array(count*3),v=new THREE.Vector3();
@@ -47,7 +47,8 @@ export function fishSpeciesMaterial(material){
   const time={value:0};material.userData.fishTime=time;
   material.onBeforeCompile=shader=>{
     shader.uniforms.uFishTime=time;
-    shader.vertexShader=`attribute vec2 aFish;attribute vec2 aFishNormal0;
+    shader.vertexShader=`attribute vec3 aFish;attribute vec2 aFishNormal0;
+varying float vFishFade;
 attribute vec4 aFishTarget1,aFishTarget2,aFishTarget3,aFishTarget4,aFishTarget5;
 uniform float uFishTime;
 vec3 fishNormal(vec2 oct){vec3 n=vec3(oct,1.-abs(oct.x)-abs(oct.y));if(n.z<0.)n.xy=(1.-abs(n.yx))*sign(n.xy+vec2(.000001));return normalize(n);}
@@ -62,7 +63,10 @@ float fishPhase=uFishTime+aFish.y-fishTail*${FISH_SURFACE.flex.waves.toFixed(8)}
 float fishDerivative=fishAmplitude*(-2.*fishTail*sin(fishPhase)+fishTail*fishTail*${FISH_SURFACE.flex.waves.toFixed(8)}*cos(fishPhase));
 vec3 objectNormal=fishNormal(aFish.x<.5?aFishNormal0:fishOct);objectNormal.z-=fishDerivative*objectNormal.x;`);
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=fishLocal;
-transformed.x+=fishAmplitude*fishTail*fishTail*sin(fishPhase);`);
+transformed.x+=fishAmplitude*fishTail*fishTail*sin(fishPhase);
+vFishFade=aFish.z;`);
+    shader.fragmentShader = 'varying float vFishFade;\n' + shader.fragmentShader.replace('#include <color_fragment>',
+      '#include <color_fragment>\ndiffuseColor.a *= 1.0 - vFishFade;');
   };
-  material.customProgramCacheKey=()=> 'fish-species-1922';return material;
+  material.customProgramCacheKey=()=> 'fish-species-depth-fade';return material;
 }

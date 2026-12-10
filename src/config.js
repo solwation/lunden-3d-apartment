@@ -9935,6 +9935,7 @@ export const SQUIRRELS = {
 //  sync: a visitor within `enter` m of the river centre line joins the room's fish (`leave` m to leave); a catch (#1753) is accepted when the
 //    player stands within `reach` m of the fish, at most one per `catchEvery` s per connection; the caught fish comes back as a new fish
 //    (born + 1) after `respawn` [min, max] s.
+// clearDepth, deepTint and deepOpacity are visual guesses for the fade between surface and bed.
 export const RIVER_FISH = {
   count: 18, seed: 1754, epoch: 1793491200, // (seed 1754: the first lives of the 18 include pike, trout, bream, perch and roach; 1752 had no pike)
   species: [
@@ -9948,7 +9949,7 @@ export const RIVER_FISH = {
   ends: 15, range: [8, 22], periods: [90, 200], side: 0.85, edge: 0.35, depth: [0.12, 0.1], pierClear: 0.6,
   rise: { every: [16, 36], chance: 0.6, up: 1.1, down: 0.9, show: 0.35 },
   ring: { life: 3.2, r: [0.1, 1.5], second: 0.5, glow: 0.5, night: 0.15 },
-  drawDist: 45, wag: [0.14, 7.5], murk: 0.5, opacity: 0.85, look: { flat: 0.45, wide: 1.9, shade: 0.32, deepTone: 0.6 },
+  drawDist: 45, wag: [0.14, 7.5], murk: 0.5, opacity: 0.85, look: { flat: 0.45, wide: 1.9, shade: 0.32, deepTone: 0.6, clearDepth: 0.18, deepTint: 0.85, deepOpacity: 0.07 },
   sync: { enter: 70, leave: 90, reach: 30, catchEvery: 2, respawn: [300, 600] },
   // #1946: feeding from the hand and scaring, a local drawing layer (src/riverfishfeed.js); every number a *guess* (the user: "like the
   // squirrels take nuts", "if you move the fish get scared and swim away"). A swimmer making no stroke with a cracked mussel in the hand for
