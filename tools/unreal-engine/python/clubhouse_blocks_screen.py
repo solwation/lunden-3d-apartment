@@ -1,6 +1,7 @@
 """Pay the draw cost for the physical Lime monitor only while it is in use."""
 
 import unreal as u
+import lime_shared
 import pad_input
 import player_parts as pp
 from clubhouse_blocks_rules import arithmetic, column_row
@@ -71,6 +72,24 @@ def caption(g, label, value):
     return g.pure("KismetStringLibrary:Concat_StrStr", A=label, B=digits)
 
 
+def notice(g, canvas, w, h):
+    """#2691: the room's notice (a refusal, another player's control) along the monitor's foot while it lasts."""
+    now = g.pure("GameplayStatics:GetTimeSeconds")
+    shown = g.op("Less_DoubleDouble", A=now, B=g.get("NoticeUntil"))
+    band = g.op("MakeColor", R=.004, G=.006, B=.014, A=g.op("SelectFloat", A=.92, B=0, bPickA=shown))
+    rectangle(g, canvas, 0, round(h * .87), w, h - round(h * .87), band)
+    text(g, canvas, g.op("SelectString", A=g.get("Notice"), B="", bPickA=shown), round(w * .04), round(h * .895), 1.8, 0xFFD25E)
+
+
+def shared_title(g):
+    """#2691: the shared computer's app as its card's title (lime_shared.TITLES), KLOSSAR for the local Lime."""
+    title = "KLOSSAR"
+    for app, words in lime_shared.TITLES.items():
+        title = g.op("SelectString", A=words, B=title, bPickA=g.op("BooleanAND", A=g.get("Shared"),
+                                                                     B=g.pure("KismetStringLibrary:EqualEqual_StrStr", A=g.get("RoomApp"), B=app)))
+    return title
+
+
 def install(bp, spec, method):
     w, h = spec["canvas"]
     cols, rows = spec["rules"]["cols"], spec["rules"]["rows"]
@@ -92,12 +111,35 @@ def install(bp, spec, method):
     drawing = g.node_of(RENDER + "BeginDrawCanvasToRenderTarget", TextureRenderTarget=g.get("RenderTarget"))
     canvas = pp.out(drawing, "Canvas")
     rectangle(g, canvas, 0, 0, w, h, color(0x0A1220))
+    # #2691: switched off through the room: the dark monitor glass (COMPUTER_MEDIA.offColor, ComputerHub.syncPower)
+    lit = g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.get("Shared"), B=g.op("Not_PreBool", A=g.get("RoomPower")))))
+    dark = g.fork(lit, 700)
+    rectangle(dark, canvas, 0, 0, w, h, color(0x030407))
+    notice(dark, canvas, w, h)
+    dark.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
     rectangle(g, canvas, 0, 0, w, max(3, h // 42), color(0x94E76B))
-    idle = g.branch(g.get("Session"))
+    idle = g.branch(g.op("BooleanOR", A=g.get("Session"), B=g.get("Watching")))
     rested = g.fork(idle, 1100)
-    text(rested, canvas, "KLOSSAR", round(w * .23), round(h * .23), 4.2, 0x94E76B)
-    text(rested, canvas, "E   ·   DATOR LIME", round(w * .23), round(h * .55), 2.5)
+    # (shared: the room's app and who uses the computer, as drawComputerMenu / drawArcadeCard)
+    other = rested.op("BooleanAND", A=rested.get("Shared"), B=rested.op("EqualEqual_IntInt", A=rested.get("RoomOwner"), B=2))
+    klossar = rested.pure("KismetStringLibrary:EqualEqual_StrStr", A=rested.get("RoomApp"), B="blocks")
+    user = rested.pure("KismetStringLibrary:Concat_StrStr", A=rested.get("RoomName"),
+                       B=rested.op("SelectString", A=" spelar.", B=lime_shared.IN_USE, bPickA=klossar))
+    text(rested, canvas, shared_title(rested), round(w * .23), round(h * .23), 4.2, 0x94E76B)
+    text(rested, canvas, rested.op("SelectString", A=user, B="E   ·   DATOR LIME", bPickA=other), round(w * .23), round(h * .55), 2.5)
+    notice(rested, canvas, w, h)
     rested.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
+
+    # #2691: in control of the shared computer with another app than Klossar: its card and the app keys
+    menu = g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.op("BooleanAND", A=g.get("Session"), B=g.get("Shared")),
+                                                B=g.pure("KismetStringLibrary:NotEqual_StrStr", A=g.get("RoomApp"), B="blocks"))))
+    start = g.fork(menu, 1500)
+    text(start, canvas, shared_title(start), round(w * .1), round(h * .12), 3.4, 0x94E76B)
+    text(start, canvas, "Du styr datorn. Välj Spel · Klossar.", round(w * .1), round(h * .34), 1.9)
+    for row, keyboard, pad in lime_shared.KEYS:
+        text(start, canvas, pad_input.words(start, method, keyboard, pad), round(w * .1), round(h * row), 1.8, SECONDARY_TEXT)
+    notice(start, canvas, w, h)
+    start.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
 
     rectangle(g, canvas, ox - 2, oy - 2, bw + 4, bh + 4, color(0x94E76B))
     rectangle(g, canvas, ox, oy, bw, bh, color(0x111C2E))
@@ -133,14 +175,25 @@ def install(bp, spec, method):
     running = running.fork(preview_done, 4200)
     for row, name, label in ((.36, "Score", "Poäng  "), (.57, "Lines", "Rader  "), (.76, "Level", "Nivå  ")):
         text(running, canvas, caption(running, label, running.get(name)), sidebar, oy + h * row, 2.1)
+    # #2691: another player's game: whose it is
+    text(running, canvas, running.op("SelectString", A=running.pure("KismetStringLibrary:Concat_StrStr", A=running.get("RoomName"), B=" spelar"),
+                                     B="", bPickA=running.get("Watching")), sidebar, oy + h * .9, 1.6, SECONDARY_TEXT)
+    notice(running, canvas, w, h)
     running.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
 
     paused = g.fork(stopped, 5000)
     text(paused, canvas, "KLOSSAR", sidebar, oy + h * .04, 2.55, 0x94E76B)
     text(paused, canvas, caption(paused, "Poäng  ", paused.get("Score")), sidebar, oy + h * .24, 1.95)
-    text(paused, canvas, caption(paused, "Rekord  ", paused.get("BestScore")), sidebar, oy + h * .40, 1.95)
+    text(paused, canvas, paused.op("SelectString", A=paused.pure("KismetStringLibrary:Concat_StrStr", A=paused.get("RoomName"), B=" spelar"),
+                                   B=caption(paused, "Rekord  ", paused.get("BestScore")), bPickA=paused.get("Watching")),
+         sidebar, oy + h * .40, 1.95)
     # #2818: the pad's buttons while the pad was used last (build_clubhouse_blocks.py CONTROLS)
     for row, keyboard, pad in ((.61, "Mellanslag · spela", "A · spela"), (.72, "Pilar · flytta och vrid", "Spaken · flytta och vrid"),
                                (.83, "E · lämna", "X · lämna")):
         text(paused, canvas, pad_input.words(paused, method, keyboard, pad), sidebar, oy + h * row, 1.65, SECONDARY_TEXT)
+    # #2691: the shared computer's other keys while we control it
+    shared_keys = paused.op("BooleanAND", A=paused.get("Shared"), B=paused.get("Session"))
+    text(paused, canvas, paused.op("SelectString", A=pad_input.words(paused, method, "1 · startsida   0 · stäng av", "Styrkors · startsida / av"),
+                                   B="", bPickA=shared_keys), sidebar, oy + h * .92, 1.45, SECONDARY_TEXT)
+    notice(paused, canvas, w, h)
     paused.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))

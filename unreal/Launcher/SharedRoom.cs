@@ -69,6 +69,7 @@ internal sealed class SharedRoom
     readonly SharedFootball football = new(); // #2684: the campus football (SharedFootball.cs)
     readonly SharedHomeTv homeTv = new(); // #2688: the home TVs' channel, film and control (SharedHomeTv.cs)
     readonly SharedCinema cinema = new(); // #2678: the BIO's shared film (SharedCinema.cs)
+    readonly SharedComputers computers = new(); // #2691: the computers' power, app, control and game picture (SharedComputers.cs)
     // #2682: the clubhouse billiard table (#1355, src/billiardsync.js, cloudflare/players.js poolMsg). The room owns the game;
     // the game asks `pool k q [dx dz w]` and reads the room's last table message (`T` a table, `S` a stroke with its end
     // snapshot) and its last refusal of ours as `pool` / `poolno` rows, stamped `welcomes.revision` so a new connection or
@@ -131,6 +132,8 @@ internal sealed class SharedRoom
             case "ft" when football.Offer(f) is { } kick: command = new(kick); break; // #2684
             case "tv" when SharedHomeTv.Offer(f) is { } tv: command = new(tv); break; // #2688
             case "ci" when SharedCinema.Offer(f) is { } film: command = new(film); break; // #2678
+            case "pc" when SharedComputers.Offer(f) is { } pc: command = new(pc); break; // #2691
+            case "scr": return computers.OfferFrame(f); // #2691: kept as the newest picture, sent by Next when due
             case "dr" when f.Length == 4 && Door(f[2]) && f[3] is "1" or "0":
                 command = new(JsonSerializer.Serialize(new { t = "dr", i = f[2], o = f[3] == "1" ? 1 : 0 })); break;
             case "fall" when f.Length == 5 && int.TryParse(f[2], NumberStyles.None, CultureInfo.InvariantCulture, out int id) && id > 0
@@ -190,12 +193,13 @@ internal sealed class SharedRoom
     // The room refuses ('fast') a connection's table request within 0.8 x PLAYERS.pool.every of its last one.
     const long PoolGapMs = 450;
     long poolSent = long.MinValue / 2;
-    internal Command? Next()
+    /// <summary>The next command that may leave now; with `own` (the socket's slot is free this round) and `watched` (somebody
+    /// else stands in a computer's room) otherwise a due game picture (#2691).</summary>
+    internal Command? Next(string? own = null, Func<SharedComputers.Station, bool>? watched = null)
     {
-        if (!outgoing.TryPeek(out var command) || command.Thing && Environment.TickCount64 - thingSent < ThingGapMs
-            || command.Part && Environment.TickCount64 - partSent < PartGapMs
-            || command.Chore && Environment.TickCount64 - choreSent < ChoreGapMs
-            || command.Pool && Environment.TickCount64 - poolSent < PoolGapMs) return null;
+        if (own is { Length: > 0 } && watched != null && (outgoing.Count == 0 || Blocked(outgoing.Peek()))
+            && computers.NextFrame(own, watched) is { } frame) return new(frame);
+        if (!outgoing.TryPeek(out var command) || Blocked(command)) return null;
         outgoing.Dequeue();
         if (command.Thing) thingSent = Environment.TickCount64;
         if (command.Part) partSent = Environment.TickCount64;
@@ -203,6 +207,11 @@ internal sealed class SharedRoom
         if (command.Pool) poolSent = Environment.TickCount64;
         return command;
     }
+
+    bool Blocked(Command command) => command.Thing && Environment.TickCount64 - thingSent < ThingGapMs
+        || command.Part && Environment.TickCount64 - partSent < PartGapMs
+        || command.Chore && Environment.TickCount64 - choreSent < ChoreGapMs
+        || command.Pool && Environment.TickCount64 - poolSent < PoolGapMs;
 
     internal void Reset()
     {
@@ -212,7 +221,7 @@ internal sealed class SharedRoom
         chores.Clear();
         chatTokens = 3; refilled = Environment.TickCount64;
         conversationSeq = embraceSeq = 0; conversationCapability = 0;
-        boule.Reset(); football.Reset(); homeTv.Reset(); cinema.Reset();
+        boule.Reset(); football.Reset(); homeTv.Reset(); cinema.Reset(); computers.Reset();
         pool = null; poolRefusal = null; poolAsked = -1;
     }
 
@@ -243,6 +252,7 @@ internal sealed class SharedRoom
         if (own.Length > 0) rows.AddRange(football.Rows(own)); // #2684
         if (own.Length > 0) rows.AddRange(homeTv.Rows(own)); // #2688
         if (own.Length > 0) rows.AddRange(cinema.Rows(own)); // #2678
+        if (own.Length > 0) rows.AddRange(computers.Rows(own)); // #2691
         foreach (var (id, s) in things)
         {
             bool mine = own.Length > 0 && (s.By == own || own.Length > 16 && s.By == own[..16]);
@@ -481,6 +491,7 @@ internal sealed class SharedRoom
         football.Receive(kind, m); // #2684
         if (kind is "w" or "cinema") homeTv.Receive(kind, m, Add); // #2688 (after the welcome's Reset)
         if (kind is "w" or "cinema") cinema.Receive(kind, m, Add); // #2678 (after the welcome's Reset)
+        if (kind is "w" or "cinema" or "scr") computers.Receive(kind, m, Add); // #2691
     }
 
     // src/thingsync.js cleanThingState: a broadcast, or our refused request with the room's state.

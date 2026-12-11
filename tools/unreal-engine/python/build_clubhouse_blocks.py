@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bestiary_store
 import clubhouse_blocks_rules as rules
 import clubhouse_blocks_screen as screen
+import lime_shared
 import pad_input
 import player_parts as pp
 from build_clubhouse import LEVEL, PROJECT, rgb_linear, solid
@@ -28,9 +29,11 @@ USE_INTERVAL_SECONDS = .18
 PC = "/Script/Engine.PlayerController"
 ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
 # #2818: each control also has its pad key (pad_input.PAD): A plays and drops, the left stick moves and turns
+# #2691: then the shared computer's start page, Klossar and power off (lime_shared.KEYS) on 1 / 2 / 0 and the D-pad
 CONTROLS = tuple(keys + (pad_input.PAD[keys[0]],)
-                 for keys in (("SpaceBar",), ("Down", "S"), ("Up", "W"), ("Left", "A"), ("Right", "D")))
-REPEATS = (False, True, False, True, True)
+                 for keys in (("SpaceBar",), ("Down", "S"), ("Up", "W"), ("Left", "A"), ("Right", "D"))) + (
+    ("One", "Gamepad_DPad_Left"), ("Two", "Gamepad_DPad_Right"), ("Zero", "Gamepad_DPad_Up"))
+REPEATS = (False, True, False, True, True, False, False, False)
 
 
 def objects(cls):
@@ -91,7 +94,6 @@ def session_graphs(bp, method):
     g.set("Session", False)
     g.set("Running", False)
     g.set("Piece", -1)
-    g.run("Actor:SetActorTickEnabled", bEnabled=False)
     g.run(method + "DrawMonitor")
     user = g.get("Player")
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=user))
@@ -118,7 +120,6 @@ def session_graphs(bp, method):
     g.set("JumpZVelocity", 0, "/Script/Engine.CharacterMovementComponent", movement)
     g.run(method + "ReadControls", DeltaSeconds=0)
     g.set("Session", True)
-    g.run("Actor:SetActorTickEnabled", bEnabled=True)
     g.run(method + "DrawMonitor")
 
 
@@ -164,9 +165,17 @@ def input_graphs(bp, method):
 
     g, p = pp.function(bp, "PlayInput", [("DeltaSeconds", pp.REAL)])
     values = g.node_of(method + "ReadControls", DeltaSeconds=p["DeltaSeconds"])
+    # #2691: the shared computer's app and power keys ask the room (lime_shared)
+    for i, (action, args) in ((5, ("ChooseApp", {"App": "menu"})), (6, ("ChooseApp", {"App": "blocks"})), (7, ("PowerOff", {}))):
+        side = lime_shared._side(g)
+        side.branch(pp.out(values, f"Button{i}"))
+        side.run(method + action, **args)
     default = g.branch(g.get("Running"))
     standby = g.fork(default, 1200)
     standby.branch(pp.out(values, "Button0"))
+    # (on the shared computer a round starts only while it runs Klossar)
+    standby.branch(standby.op("Not_PreBool", A=standby.op("BooleanAND", A=standby.get("Shared"),
+                   B=standby.pure("KismetStringLibrary:NotEqual_StrStr", A=standby.get("RoomApp"), B="blocks"))))
     standby.run(method + "StartRound")
     standby.run(method + "DrawMonitor")
     standby.ret()
@@ -212,18 +221,18 @@ def event_graphs(bp, method):
     now = g.pure("GameplayStatics:GetTimeSeconds")
     g.branch(g.op("GreaterEqual_DoubleDouble", A=now, B=g.get("NextUseAt")))
     g.set("NextUseAt", g.op("Add_DoubleDouble", A=now, B=USE_INTERVAL_SECONDS))
-    start = g.fork(g.branch(g.get("Session")), 850)
-    start.run(method + "BeginSession")
-    g.run(method + "EndSession")
+    g.run(method + "Use") # #2691: the local game, or the shared computer through the room
 
     events = pp.events(bp)
     pp.event(events, bp, "Event BeginPlay", "ReceiveBeginPlay", 0)
     events.run(method + "InitMonitor")
     events.run(method + "DrawMonitor")
-    events.run("Actor:SetActorTickEnabled", bEnabled=False)
     tick = pp.event(events, bp, "Event Tick", "ReceiveTick", 600)
+    events.run(method + "ReadRoom") # #2691: the room's computer, every tick
+    events.run(method + "NoticeTick")
     events.branch(events.get("Session"))
     events.run(method + "FollowDevice")
+    events.run(method + "ShareFrame")
     delta = pp.out(tick, "DeltaSeconds")
     events.run(method + "PlayInput", DeltaSeconds=delta)
     events.branch(events.get("Running"))
@@ -238,7 +247,7 @@ def make_receiver(spec):
     save(storage)
     parent = u.load_class(None, pp.class_path(LISTENER))
     digest = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
-    for module in (Path(__file__), Path(rules.__file__), Path(screen.__file__), Path(pad_input.__file__)):
+    for module in (Path(__file__), Path(rules.__file__), Path(screen.__file__), Path(pad_input.__file__), Path(lime_shared.__file__)):
         digest.update(module.read_bytes().replace(b"\r\n", b"\n"))
     existing = ASSETS.load_asset(ACTOR) if ASSETS.does_asset_exist(ACTOR) else None
     if existing and ASSETS.get_metadata_tag(existing, FLAG) == digest.hexdigest():
@@ -259,16 +268,20 @@ def make_receiver(spec):
         "Player": objects(u.PlayerController), "MoveComponent": objects(u.CharacterMovementComponent),
         "HeldControls": pp.array(pp.BOOL), "NextRepeat": pp.array(pp.REAL),
         "Surface": objects(u.Actor), "Font": objects(u.Font), "RenderTarget": objects(u.TextureRenderTarget2D),
-        "Palette": pp.array(BP.get_struct_type(u.LinearColor.static_struct())),
+        "Palette": pp.array(BP.get_struct_type(u.LinearColor.static_struct())), **lime_shared.variables(),
     })
-    for name in ("Surface", "Font", "Palette", *rules.defaults(spec["rules"])):
+    for name in ("Surface", "Font", "Palette", *rules.defaults(spec["rules"]), *lime_shared.EDITABLE):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     record_graphs(bp, storage.generated_class())
     rules.install(bp, spec["rules"], method)
     pad_input.add_pad_active(bp)
     screen.install(bp, spec, method)
+    lime_shared.basic_graphs(bp, method)
     input_graphs(bp, method)
     session_graphs(bp, method)
+    for install_shared in (lime_shared.apply_graph, lime_shared.read_graph, lime_shared.frame_graph, lime_shared.use_graph,
+                           lime_shared.notice_graph):
+        install_shared(bp, method)
     follow_device(bp, method)
     event_graphs(bp, method)
     pp.compiled(bp)

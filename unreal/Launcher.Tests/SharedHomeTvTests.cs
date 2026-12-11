@@ -91,12 +91,12 @@ public sealed partial class PlayerBridgeTests
             });
         }
 
-        internal static async Task<TvWebPlayer> Join(int port, string name, double[] at, CancellationToken ct)
+        internal static async Task<TvWebPlayer> Join(int port, string name, double[] at, CancellationToken ct, string script = "tools/unreal-engine/tests/tv-web-client.mjs")
         {
             var start = new ProcessStartInfo("node") { WorkingDirectory = Root(), UseShellExecute = false, CreateNoWindow = true,
                 RedirectStandardInput = true, RedirectStandardOutput = true,
                 StandardOutputEncoding = new UTF8Encoding(false), StandardInputEncoding = new UTF8Encoding(false) };
-            foreach (string a in new[] { "tools/unreal-engine/tests/tv-web-client.mjs", $"ws://127.0.0.1:{port}/players", name }) start.ArgumentList.Add(a);
+            foreach (string a in new[] { script, $"ws://127.0.0.1:{port}/players", name }) start.ArgumentList.Add(a); // (#2691: also pc-web-client.mjs)
             var player = new TvWebPlayer(Process.Start(start)!);
             player.Id = (await player.Next(e => e.TryGetProperty("welcome", out _), ct)).GetProperty("welcome").GetString()!;
             await player.Do(new { at });

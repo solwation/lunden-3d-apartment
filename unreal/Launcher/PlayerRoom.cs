@@ -365,7 +365,10 @@ internal sealed class PlayerRoom(Uri endpoint, string capFile) : IAsyncDisposabl
                     last = current.Message; lastWrite = now;
                 }
                 SharedRoom.Command? action;
-                lock (gate) action = generation == startingGeneration ? shared.Next() : null;
+                // #2691: a computer's game picture only in a round without a presence message (PLAYERS.perSecond), and only
+                // while somebody else stands in that computer's room
+                lock (gate) action = generation == startingGeneration ? shared.Next(outgoing == null ? ownId : null,
+                    station => peers.Values.Any(p => !p.Away && p.Position is { } at && SharedComputers.Viewer(station, at))) : null;
                 if (action != null) {
                     await ws.SendAsync(Encoding.UTF8.GetBytes(action.Json).AsMemory(), WebSocketMessageType.Text, true, session.Token);
                     if (action.LocalChat is { } line)

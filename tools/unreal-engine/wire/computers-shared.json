@@ -1,0 +1,300 @@
+{
+  "formatVersion": 1,
+  "what": "#2691: the Lime computer messages the game receives from the real RoomCinema and its #2241 relay; rows = SharedComputers.cs rows after each",
+  "messages": [
+    {
+      "t": "w",
+      "i": "self"
+    },
+    {
+      "t": "cinema",
+      "screen": "pc-lime",
+      "k": "state",
+      "s": {
+        "q": 0,
+        "owner": null,
+        "name": "",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012000000,
+        "app": "menu",
+        "power": false
+      },
+      "now": 1797012000000
+    },
+    {
+      "t": "cinema",
+      "screen": "pc-lime",
+      "k": "state",
+      "s": {
+        "q": 1,
+        "owner": null,
+        "name": "",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012000000,
+        "app": "menu",
+        "power": true
+      },
+      "now": 1797012000000
+    },
+    {
+      "t": "cinema",
+      "screen": "pc-lime",
+      "k": "state",
+      "s": {
+        "q": 2,
+        "owner": "webb1",
+        "name": "Webb",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012000000,
+        "app": "menu",
+        "power": true
+      },
+      "now": 1797012000300
+    },
+    {
+      "t": "cinema",
+      "screen": "pc-lime",
+      "k": "state",
+      "s": {
+        "q": 3,
+        "owner": "webb1",
+        "name": "Webb",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012000600,
+        "app": "blocks",
+        "power": true
+      },
+      "now": 1797012000600
+    },
+    {
+      "t": "scr",
+      "screen": "pc-lime",
+      "app": "blocks",
+      "n": 1001,
+      "f": "183T8TTT5|Z20211112,4,2|S|38,0,1|r",
+      "i": "webb1"
+    },
+    {
+      "t": "scr",
+      "screen": "pc-lime",
+      "app": "blocks",
+      "n": 1002,
+      "f": "176Z6T1ZZ5TTTZ4|S21221011,3,1|L|69,0,1|r",
+      "i": "webb1"
+    },
+    {
+      "t": "cinema",
+      "screen": "pc-lime",
+      "k": "no",
+      "why": "owned"
+    },
+    {
+      "t": "cinema",
+      "screen": "pc-lime",
+      "k": "state",
+      "s": {
+        "q": 3,
+        "owner": "webb1",
+        "name": "Webb",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012000600,
+        "app": "blocks",
+        "power": true
+      },
+      "now": 1797012001500
+    },
+    {
+      "t": "cinema",
+      "screen": "pc-lime",
+      "k": "state",
+      "s": {
+        "q": 4,
+        "owner": null,
+        "name": "",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012000600,
+        "app": "blocks",
+        "power": true
+      },
+      "now": 1797012001800
+    },
+    {
+      "t": "cinema",
+      "screen": "pc-lime",
+      "k": "state",
+      "s": {
+        "q": 5,
+        "owner": "self",
+        "name": "Klara",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012000600,
+        "app": "blocks",
+        "power": true
+      },
+      "now": 1797012002100
+    },
+    {
+      "t": "cinema",
+      "screen": "pc-lime",
+      "k": "state",
+      "s": {
+        "q": 6,
+        "owner": "self",
+        "name": "Klara",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012002400,
+        "app": "menu",
+        "power": true
+      },
+      "now": 1797012002400
+    },
+    {
+      "t": "cinema",
+      "screen": "pc-lime",
+      "k": "state",
+      "s": {
+        "q": 7,
+        "owner": "self",
+        "name": "Klara",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012002700,
+        "app": "blocks",
+        "power": true
+      },
+      "now": 1797012002700
+    },
+    {
+      "t": "cinema",
+      "screen": "pc-lime",
+      "k": "state",
+      "s": {
+        "q": 8,
+        "owner": null,
+        "name": "",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012002700,
+        "app": "blocks",
+        "power": true
+      },
+      "now": 1797012003000
+    },
+    {
+      "t": "w",
+      "i": "self2"
+    },
+    {
+      "t": "cinema",
+      "screen": "pc-lime",
+      "k": "state",
+      "s": {
+        "q": 8,
+        "owner": null,
+        "name": "",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012002700,
+        "app": "blocks",
+        "power": true
+      },
+      "now": 1797012004000
+    },
+    {
+      "t": "cinema",
+      "screen": "pc-lime",
+      "k": "state",
+      "s": {
+        "q": 9,
+        "owner": null,
+        "name": "",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012004000,
+        "app": "menu",
+        "power": false
+      },
+      "now": 1797012004000
+    }
+  ],
+  "rows": [
+    [],
+    [
+      "pc\tpc-lime\t0\t0\t0\tmenu\t"
+    ],
+    [
+      "pc\tpc-lime\t1\t0\t1\tmenu\t"
+    ],
+    [
+      "pc\tpc-lime\t2\t2\t1\tmenu\tWebb"
+    ],
+    [
+      "pc\tpc-lime\t3\t2\t1\tblocks\tWebb"
+    ],
+    [
+      "pc\tpc-lime\t3\t2\t1\tblocks\tWebb",
+      "pcscr\tpc-lime\t1001\t00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000030000000033300000\t4\t1\t4\t2\t3\t38\t0\t1\tr"
+    ],
+    [
+      "pc\tpc-lime\t3\t2\t1\tblocks\tWebb",
+      "pcscr\tpc-lime\t1002\t00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000500000030550000033350000\t3\t1\t3\t1\t6\t69\t0\t1\tr"
+    ],
+    [
+      "N\tpcno\tpc-lime\towned",
+      "pc\tpc-lime\t3\t2\t1\tblocks\tWebb",
+      "pcscr\tpc-lime\t1002\t00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000500000030550000033350000\t3\t1\t3\t1\t6\t69\t0\t1\tr"
+    ],
+    [
+      "N\tpcno\tpc-lime\towned",
+      "pc\tpc-lime\t3\t2\t1\tblocks\tWebb",
+      "pcscr\tpc-lime\t1002\t00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000500000030550000033350000\t3\t1\t3\t1\t6\t69\t0\t1\tr"
+    ],
+    [
+      "N\tpcno\tpc-lime\towned",
+      "pc\tpc-lime\t4\t0\t1\tblocks\t"
+    ],
+    [
+      "N\tpcno\tpc-lime\towned",
+      "pc\tpc-lime\t5\t1\t1\tblocks\tKlara"
+    ],
+    [
+      "N\tpcno\tpc-lime\towned",
+      "pc\tpc-lime\t6\t1\t1\tmenu\tKlara"
+    ],
+    [
+      "N\tpcno\tpc-lime\towned",
+      "pc\tpc-lime\t7\t1\t1\tblocks\tKlara"
+    ],
+    [
+      "N\tpcno\tpc-lime\towned",
+      "pc\tpc-lime\t8\t0\t1\tblocks\t"
+    ],
+    [],
+    [
+      "pc\tpc-lime\t8\t0\t1\tblocks\t"
+    ],
+    [
+      "pc\tpc-lime\t9\t0\t0\tmenu\t"
+    ]
+  ]
+}
