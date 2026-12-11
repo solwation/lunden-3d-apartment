@@ -1,0 +1,362 @@
+{
+  "formatVersion": 1,
+  "what": "The shared boule room messages (#2681) and the rows the launcher makes of them (rows: written by SharedBouleTests when LUNDEN_WRITE_FIXTURE=1).",
+  "messages": [
+    {
+      "t": "w",
+      "i": "self",
+      "boule": {
+        "v": 1,
+        "e": {
+          "q": 1,
+          "rules": {
+            "balls": 3,
+            "target": 13,
+            "scores": [
+              0,
+              0
+            ],
+            "mene": 1,
+            "jackTeam": 0,
+            "over": false,
+            "winner": null,
+            "last": null,
+            "phase": "ball",
+            "turn": 0,
+            "left": [
+              3,
+              3
+            ],
+            "lastTeam": null,
+            "message": "Lag 1 kastar första klotet"
+          },
+          "objects": [
+            {
+              "id": 0,
+              "team": -1,
+              "r": 0.015,
+              "m": 0.015,
+              "x": -34.818290070612655,
+              "z": 26.821551296571485,
+              "vx": 0,
+              "vz": 0,
+              "active": true
+            },
+            {
+              "id": 1,
+              "team": 0,
+              "r": 0.0375,
+              "m": 0.7,
+              "x": 0,
+              "z": 0,
+              "vx": 0,
+              "vz": 0,
+              "active": false
+            },
+            {
+              "id": 2,
+              "team": 1,
+              "r": 0.0375,
+              "m": 0.7,
+              "x": 0,
+              "z": 0,
+              "vx": 0,
+              "vz": 0,
+              "active": false
+            },
+            {
+              "id": 3,
+              "team": 0,
+              "r": 0.0375,
+              "m": 0.7,
+              "x": 0,
+              "z": 0,
+              "vx": 0,
+              "vz": 0,
+              "active": false
+            },
+            {
+              "id": 4,
+              "team": 1,
+              "r": 0.0375,
+              "m": 0.7,
+              "x": 0,
+              "z": 0,
+              "vx": 0,
+              "vz": 0,
+              "active": false
+            },
+            {
+              "id": 5,
+              "team": 0,
+              "r": 0.0375,
+              "m": 0.7,
+              "x": 0,
+              "z": 0,
+              "vx": 0,
+              "vz": 0,
+              "active": false
+            },
+            {
+              "id": 6,
+              "team": 1,
+              "r": 0.0375,
+              "m": 0.7,
+              "x": 0,
+              "z": 0,
+              "vx": 0,
+              "vz": 0,
+              "active": false
+            }
+          ]
+        },
+        "seats": [
+          "webb",
+          null
+        ]
+      }
+    },
+    {
+      "t": "bl",
+      "v": 1,
+      "e": {
+        "q": 2,
+        "rules": {
+          "balls": 3,
+          "target": 13,
+          "scores": [
+            0,
+            0
+          ],
+          "mene": 1,
+          "jackTeam": 0,
+          "over": false,
+          "winner": null,
+          "last": null,
+          "phase": "ball",
+          "turn": 1,
+          "left": [
+            2,
+            3
+          ],
+          "lastTeam": 0,
+          "message": "Lag 1 ligger närmast – Lag 2 kastar"
+        },
+        "objects": [
+          {
+            "id": 0,
+            "team": -1,
+            "r": 0.015,
+            "m": 0.015,
+            "x": -34.818290070612655,
+            "z": 26.821551296571485,
+            "vx": 0,
+            "vz": 0,
+            "active": true
+          },
+          {
+            "id": 1,
+            "team": 0,
+            "r": 0.0375,
+            "m": 0.7,
+            "x": -34.672518461503564,
+            "z": 26.20542136814622,
+            "vx": 0,
+            "vz": 0,
+            "active": true
+          },
+          {
+            "id": 2,
+            "team": 1,
+            "r": 0.0375,
+            "m": 0.7,
+            "x": 0,
+            "z": 0,
+            "vx": 0,
+            "vz": 0,
+            "active": false
+          },
+          {
+            "id": 3,
+            "team": 0,
+            "r": 0.0375,
+            "m": 0.7,
+            "x": 0,
+            "z": 0,
+            "vx": 0,
+            "vz": 0,
+            "active": false
+          },
+          {
+            "id": 4,
+            "team": 1,
+            "r": 0.0375,
+            "m": 0.7,
+            "x": 0,
+            "z": 0,
+            "vx": 0,
+            "vz": 0,
+            "active": false
+          },
+          {
+            "id": 5,
+            "team": 0,
+            "r": 0.0375,
+            "m": 0.7,
+            "x": 0,
+            "z": 0,
+            "vx": 0,
+            "vz": 0,
+            "active": false
+          },
+          {
+            "id": 6,
+            "team": 1,
+            "r": 0.0375,
+            "m": 0.7,
+            "x": 0,
+            "z": 0,
+            "vx": 0,
+            "vz": 0,
+            "active": false
+          }
+        ]
+      },
+      "seats": [
+        "webb",
+        null
+      ],
+      "action": {
+        "start": {
+          "q": 1,
+          "rules": {
+            "balls": 3,
+            "target": 13,
+            "scores": [
+              0,
+              0
+            ],
+            "mene": 1,
+            "jackTeam": 0,
+            "over": false,
+            "winner": null,
+            "last": null,
+            "phase": "ball",
+            "turn": 0,
+            "left": [
+              3,
+              3
+            ],
+            "lastTeam": null,
+            "message": "Lag 1 kastar första klotet"
+          },
+          "objects": [
+            {
+              "id": 0,
+              "team": -1,
+              "r": 0.015,
+              "m": 0.015,
+              "x": -34.818290070612655,
+              "z": 26.821551296571485,
+              "vx": 0,
+              "vz": 0,
+              "active": true
+            },
+            {
+              "id": 1,
+              "team": 0,
+              "r": 0.0375,
+              "m": 0.7,
+              "x": 0,
+              "z": 0,
+              "vx": 0,
+              "vz": 0,
+              "active": false
+            },
+            {
+              "id": 2,
+              "team": 1,
+              "r": 0.0375,
+              "m": 0.7,
+              "x": 0,
+              "z": 0,
+              "vx": 0,
+              "vz": 0,
+              "active": false
+            },
+            {
+              "id": 3,
+              "team": 0,
+              "r": 0.0375,
+              "m": 0.7,
+              "x": 0,
+              "z": 0,
+              "vx": 0,
+              "vz": 0,
+              "active": false
+            },
+            {
+              "id": 4,
+              "team": 1,
+              "r": 0.0375,
+              "m": 0.7,
+              "x": 0,
+              "z": 0,
+              "vx": 0,
+              "vz": 0,
+              "active": false
+            },
+            {
+              "id": 5,
+              "team": 0,
+              "r": 0.0375,
+              "m": 0.7,
+              "x": 0,
+              "z": 0,
+              "vx": 0,
+              "vz": 0,
+              "active": false
+            },
+            {
+              "id": 6,
+              "team": 1,
+              "r": 0.0375,
+              "m": 0.7,
+              "x": 0,
+              "z": 0,
+              "vx": 0,
+              "vz": 0,
+              "active": false
+            }
+          ]
+        },
+        "cmd": {
+          "k": "t",
+          "q": 1,
+          "aim": [
+            -34.699999999999996,
+            26.299999999999997
+          ]
+        },
+        "seed": 2025,
+        "from": [
+          -34.8,
+          1.17,
+          20.7
+        ],
+        "at": 0,
+        "ms": 1625,
+        "elapsed": 0
+      }
+    }
+  ],
+  "rows": [
+    [
+      "boule\t1\t1\t0\t0\t1\t3\t3\t0\t0\t0\t0\t1\t-3481.829\t2682.155\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"
+    ],
+    [
+      "boule\t2\t1\t1\t0\t1\t2\t3\t0\t0\t0\t0\t1\t-3481.829\t2682.155\t1\t-3467.252\t2620.542\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0",
+      "boulea\t2\t1\t-3480\t2070\t117\t-3468.14\t2570.82\t2.258\t126.471\t0.842\t140.022\t0\t1625"
+    ]
+  ]
+}

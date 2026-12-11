@@ -46,6 +46,7 @@ import courtyard_boule  # noqa: E402
 import pad_input  # noqa: E402
 import boule_physics  # noqa: E402
 import boule_rules  # noqa: E402
+import boule_shared  # noqa: E402
 
 FOLDER = "/Game/Lunden/Generated/SiteWorld"
 TARGET = FOLDER + "/Level_site_collision"
@@ -96,7 +97,7 @@ def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=Non
     listed = hashlib.sha256(json.dumps([collision, blockers], sort_keys=True).encode()).hexdigest()
     wanted = {"zones": stamps, "collision": listed, "builder": text_sha(__file__), "engine": u.SystemLibrary.get_engine_version()}
     wanted["courtyardBoule"] = {Path(module.__file__).stem: text_sha(module.__file__)
-                                for module in (courtyard_boule, boule_physics, boule_rules, pad_input)}
+                                for module in (courtyard_boule, boule_physics, boule_rules, boule_shared, pad_input)}
     wanted["courtyardBoule"]["contract"] = text_sha(courtyard_boule.CONTRACT_FILE)
     if ducks:
         wanted["riverDucks"] = {

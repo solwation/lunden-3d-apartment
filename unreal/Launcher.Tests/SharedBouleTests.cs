@@ -27,6 +27,33 @@ public sealed partial class PlayerBridgeTests
     }
 
     [Fact]
+    public void BouleRowsMatchTheGameFixture()
+    {
+        // tools/unreal-engine/wire/boule-shared.json: the real room's messages and the rows test_boule_shared.py feeds the game
+        string file = Path.Combine(Root(), "tools/unreal-engine/wire/boule-shared.json");
+        var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file))!;
+        var room = new SharedRoom();
+        var rows = new List<string[]>();
+        foreach (var message in node["messages"]!.AsArray())
+        {
+            using var m = JsonDocument.Parse(message!.ToJsonString());
+            room.Receive(m.RootElement.GetProperty("t").GetString()!, m.RootElement, id => id);
+            rows.Add(room.Snapshot("self").Split('\n').Where(r => r.StartsWith("boule", StringComparison.Ordinal)).ToArray());
+        }
+        var made = new System.Text.Json.Nodes.JsonArray(rows.Select(r => (System.Text.Json.Nodes.JsonNode)new System.Text.Json.Nodes.JsonArray(
+            r.Select(x => (System.Text.Json.Nodes.JsonNode)System.Text.Json.Nodes.JsonValue.Create(x)!).ToArray())).ToArray());
+        if (Environment.GetEnvironmentVariable("LUNDEN_WRITE_FIXTURE") == "1")
+        {
+            node["rows"] = made;
+            File.WriteAllText(file, node.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) + "\n");
+        }
+        Assert.Equal(node["rows"]!.ToJsonString(), made.ToJsonString());
+        Assert.Single(rows[0]);
+        Assert.Equal(2, rows[1].Length); // the state and the running throw
+        Assert.StartsWith("boulea\t2\t1\t", rows[1][1]);
+    }
+
+    [Fact]
     public async Task BouleThrowsLandWhereTheWebLandsThem()
     {
         // the same flight as src/boulesync.js playBoule for the room's seed: the jack, a boule among others, a clamped aim

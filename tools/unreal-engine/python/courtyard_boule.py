@@ -8,6 +8,7 @@ import unreal as u
 
 import boule_physics as physics
 import boule_rules as rules
+import boule_shared as shared
 import pad_input
 import player_parts as pp
 
@@ -200,7 +201,7 @@ def simulate_graph(bp, base):
     settled = at_rest.op("Not_PreBool", A=at_rest.get("Rolling"))
     expiry = at_rest.op("GreaterEqual_DoubleDouble", A=at_rest.get("Elapsed"), B=CONF["maxSeconds"])
     at_rest.branch(at_rest.op("BooleanOR", A=settled, B=expiry))
-    at_rest.run(base + "FinishThrow")
+    at_rest.run(base + "EndThrow")  # (FinishThrow, or the room's end state for a room throw: boule_shared.py)
     at_rest.run(base + "UpdateBoard")
 
 
@@ -282,6 +283,9 @@ def input_graph(bp, base):
     circle_gap = g.op("VSize", A=physics.sub(g, flat(g, eye), g.get("Circle")))
     g.branch(g.op("LessEqual_DoubleDouble", A=circle_gap, B=CONF["circleReach"]))
     g.branch(pp.out(g.run(base + "CanPlay"), "Allowed"))
+    alone = g.branch(g.get("Shared"))  # #2681: in a room the room plays the throw
+    g.run(base + "SendCourt", Aim=aim)
+    g = g.fork(alone, 350)
     play = g.branch(g.op("GreaterEqual_IntInt", A=g.get("Phase"), B=rules.DONE))
     g.run(base + "ResetCourt", NewGame=is_phase(g, rules.OVER))
     go = g.fork(play, 700)
@@ -337,6 +341,10 @@ def lectern_graph(bp, base):
     g.fork(missed, g.y + 700).ret(Used=False)
     blocked = g.branch(pp.out(g.run(base + "CanPlay"), "Allowed"))
     g.fork(blocked, g.y + 900).ret(Used=False)
+    alone = g.branch(g.get("Shared"))  # #2681: in a room the room restarts
+    g.run(base + "SendDesk", Round=left)
+    g.ret(Used=True)
+    g = g.fork(alone, g.y + 1050)
     game = g.branch(left)
     g.run(base + "RestartRound")
     g.ret(Used=True)
@@ -353,8 +361,8 @@ def control_class(folder):
     bp = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Blueprint, factory)
     if not bp:
         raise RuntimeError("Could not build the courtyard boule controller")
-    pp.variables(bp, VARS)
-    for prop in VARS:
+    pp.variables(bp, {**VARS, **shared.variables()})
+    for prop in [*VARS, *shared.variables()]:
         BP.set_blueprint_variable_instance_editable(bp, prop, True)
     physics.install(bp, base, CONTRACT)
     rules.install(bp, base, CONF)
@@ -363,6 +371,7 @@ def control_class(folder):
     follow_device(bp, base)
     board_face_graph(bp)
     render_graph(bp)
+    shared.install(bp, base, CONF, CONTRACT["circle"][2])  # #2681: the room's court
     scatter_graph(bp)
     throw_graph(bp, base)
     flight_graph(bp, base)
@@ -382,6 +391,7 @@ def control_class(folder):
     controller = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
     no_controller = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=controller))
     g.run(base + "FollowDevice")
+    g.run(base + "SyncShared")  # #2681
     pressing = pad_input.key(g, controller, "E")  # #2818: or the pad's X
     no_e = g.branch(pressing)
     desk = g.node_of(base + "UseDesk")  # #2680: a lectern button first, else the throwing circle
@@ -500,4 +510,5 @@ def build(folder, spawner, scoreboard):
         "BoardFaceMaterial": surface, "Circle": circle, "Positions": [u.Vector()] * count,
         "Velocities": [u.Vector()] * count, "Active": [False] * count, "Radii": radii,
         "InverseMasses": [1 / mass for mass in masses], "Score": [0, 0], "Left": [CONF["balls"]] * 2, "Closest": [0, 0],
-        "DeskCentre": centre, "DeskNormal": normal, "DeskUp": up, "DeskRight": right, "ButtonActors": buttons})
+        "DeskCentre": centre, "DeskNormal": normal, "DeskUp": up, "DeskRight": right, "ButtonActors": buttons,
+        **shared.defaults()})
