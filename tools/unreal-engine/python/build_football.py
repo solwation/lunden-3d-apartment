@@ -188,6 +188,8 @@ def build(spec):
     pp.variables(asset, {"Balls": pp.array(pp.BP.get_object_reference_type(ball)), "Board": pp.BP.get_object_reference_type(board),
                          "Velocity": pp.VEC, "Dribbling": pp.BOOL, "ResetAt": pp.REAL, "Accumulator": pp.REAL,
                          "First": pp.INT, "Second": pp.INT, "LastLabel": pp.STRING, **roll.VARIABLES})
+    for name in [*roll.VARIABLES, "First", "Second"]:  # (the PIE tests set the state)
+        pp.BP.set_blueprint_variable_instance_editable(asset, name, True)
     if "Ball" in {str(n) for n in pp.BP.list_member_variable_names(asset)}:
         pp.BP.remove_member_variable(asset, "Ball") if hasattr(pp.BP, "remove_member_variable") else None
     pad_input.add_pad_active(asset)
