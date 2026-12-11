@@ -18,6 +18,8 @@ globalThis.self ??= globalThis;
 const C = await import(pathToFileURL(path.join(ROOT, 'src/config.js')).href);
 const { armTarget } = await import(pathToFileURL(path.join(ROOT, 'src/avatar.js')).href);
 const { SH, HIP } = await import(pathToFileURL(path.join(ROOT, 'src/olof.js')).href);
+const W = await import(pathToFileURL(path.join(ROOT, 'src/conversationwire.js')).href);
+const { hugAmount } = await import(pathToFileURL(path.join(ROOT, 'src/hug.js')).href);
 
 // src/ghosts.js animate(): `hands.R = armTarget.up(-1, (G.wave - this.waveT) * 11)` (the rate is a literal there)
 const ghosts = fs.readFileSync(path.join(ROOT, 'src/ghosts.js'), 'utf8');
@@ -38,6 +40,16 @@ const samples = [0, 0.1, 0.4, 1, 1.7, wave - 0.05].map((t) => {
   return { t: round6(t), at: r3(h.at), pole: r3(h.pole) };
 });
 
+// src/ghosts.js choices(): the row words of another player's menu (the verbs before the name)
+const labelsMatch = ghosts.match(/const labels = \{ greet: '([^']+)', hug: '([^']+)', kiss: '([^']+)' \}/);
+if (!labelsMatch) throw new Error('avatar-social: src/ghosts.js choices() no longer has its labels table');
+// src/conversation.js rows(): the talk row, the conversation and reply rows, back, and Conversation.reason's words
+const conv = fs.readFileSync(path.join(ROOT, 'src/conversation.js'), 'utf8');
+const words = (re, what) => { const m = conv.match(re); if (!m) throw new Error('avatar-social: src/conversation.js: ' + what); return m[1]; };
+if (!/\{ reason: '[^']+' \}\), \.\.\.\(id === 'greet'/.test(ghosts)) throw new Error('avatar-social: src/ghosts.js choices() lost its too-far reason');
+const H = C.HUG;
+const hugSamples = [0, 0.35, 0.7, 1.3, 1.9, 2.25, H.duration - 0.05, H.duration].map((t) => ({ t: round6(t), amount: round6(hugAmount(t)) }));
+
 const out = {
   formatVersion: 1,
   what: 'Greeting another player (#673) and the greeter\'s wave, for the Unreal port (#2672). Positions in metres in the web figure\'s frame: x its left, y up, z forward, floor at 0.',
@@ -56,6 +68,35 @@ const out = {
     // to the figure's actual shoulder, so it follows the body down as the web's `held` hand does
     shoulder: r3([-SH[0], HIP + SH[1], 0]),
     samples,
+  },
+  // src/ghosts.js choices + src/conversation.js rows: main page (talk, hug[, kiss]), talk page (greet, conversation[,
+  // reply], back), conversation page (the kinds, back); E runs the marked row, 1-n pick, the wheel moves the mark
+  menu: {
+    reach: C.HOLD.reach,
+    labels: { greet: labelsMatch[1], hug: labelsMatch[2], kiss: labelsMatch[3],
+      talk: words(/row\('talk', `([^$`]+) \$\{g\.name\}`/, 'talk row'),
+      conversation: words(/row\('conversation', '([^']+)'/, 'conversation row'),
+      reply: words(/row\('reply', '([^']+)'/, 'reply row'),
+      back: words(/row\('talk-back', '([^']+)'/, 'back row') },
+    reasons: { near: (ghosts.match(/\{ reason: '([^']+)' \}\), \.\.\.\(id === 'greet'/) ?? [])[1],
+      server: words(/return '(samtal kräver[^']+)'/, 'server reason'),
+      armed: words(/return '(gå närmare utan vapen)'/, 'armed reason'),
+      pending: words(/return '(vänta på bekräftelse)'/, 'pending reason'),
+      soon: words(/'(vänta ett ögonblick)'/, 'soon reason') },
+    notices: { unconfirmed: words(/this\.notice\('(Samtalet kunde[^']+)'\)/, 'unconfirmed notice'),
+      stale: words(/this\.notice\('(Den repliken[^']+)'\)/, 'stale notice') },
+  },
+  // src/conversation.js / conversationwire.js / cloudflare/roomconversation.js: fixed lines by id, never text
+  conversation: {
+    version: C.CONVERSATION.version, range: C.CONVERSATION.range, serverRange: C.CONVERSATION.serverRange,
+    every: C.CONVERSATION.everyMs / 1000, reply: C.CONVERSATION.replyMs / 1000, pending: C.CONVERSATION.pendingMs / 1000,
+    kinds: W.CONVERSATION_KINDS, labels: W.CONVERSATION_LABELS, lines: W.CONVERSATION_LINES,
+  },
+  // src/hug.js, src/ghosts.js startHug / poseHug: the room's accepted hug (receipt id) on both players for `duration` s
+  hug: {
+    phrase: H.phrase, range: H.range, serverRange: H.serverRange, gap: H.gap, duration: H.duration, contact: H.contact,
+    release: H.release, line: H.line, hands: H.hands, pole: H.pole, head: H.head,
+    shoulderL: r3([SH[0], HIP + SH[1], 0]), samples: hugSamples,
   },
 };
 

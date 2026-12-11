@@ -50,10 +50,21 @@ internal sealed class SharedRoom
     // Whole words as in src/chatfilter.js. The room independently filters every received line.
     static readonly Regex Rough = new(@"(?<![\p{L}\p{N}])(?:fitta|fittan|fittor|kuk|kuken|kukar|hora|horan|horor|horunge|slyna|neger|negern|negrer|fuck|fucking|fucker|motherfucker|cunt|bitch|nigger|nigga)(?![\p{L}\p{N}])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    // #2672: a greeting (#673, cloudflare/players.js cleanHello): { t: 'g', to, k }, k a phrase index below
-    // PLAYERS.greetPhrases. HUG.phrase and KISS.phrase are the embraces' reserved indices, which the game does not send yet.
+    // #2672: a greeting (#673, cloudflare/players.js cleanGreet): { t: 'g', to, k }, k a phrase index below
+    // PLAYERS.greetPhrases. HUG.phrase asks the room for a hug ({ t: 'g', to, k: 14, q }, q rising: the room's replay
+    // guard, src/ghosts.js kissSeq); the room echoes an accepted one to everybody with a receipt (id, at). KISS.phrase is
+    // the Sarah/Olof kiss, which the game does not send.
     const int GreetPhrases = 16, HugPhrase = 14, KissPhrase = 15;
     static bool GreetTarget(string id) => id.Length is > 0 and <= 16 && !id.Any(char.IsControl);
+    long embraceSeq;
+    // #2672: src/conversation.js, fixed conversation lines by id (src/conversationwire.js cleanConversation): the game asks
+    // `cv to kind` or `cv to reply ref`; the launcher numbers the requests (q, the room's replay guard per connection).
+    // The welcome's `conversation.v` says whether the room has conversations (CONVERSATION.version).
+    const int ConversationVersion = 1;
+    static readonly string[] ConversationKinds = ["flirt", "smalltalk", "joke", "bye"];
+    static readonly HashSet<string> ConversationLines = [.. ConversationKinds, .. ConversationKinds.Select(k => "reply-" + k)];
+    long conversationSeq;
+    int conversationCapability;
 
     static bool Door(string id)
     {
@@ -93,8 +104,13 @@ internal sealed class SharedRoom
             case "k" when f.Length == 3 && f[2] is "1" or "0":
                 command = new(JsonSerializer.Serialize(new { t = "k", on = f[2] == "1" })); break;
             case "g" when f.Length == 4 && GreetTarget(f[2]) && int.TryParse(f[3], NumberStyles.None, CultureInfo.InvariantCulture, out int phrase)
-                && phrase < GreetPhrases && phrase is not (HugPhrase or KissPhrase):
-                command = new(JsonSerializer.Serialize(new { t = "g", to = f[2], k = phrase })); break;
+                && phrase < GreetPhrases && phrase != KissPhrase:
+                command = new(phrase == HugPhrase ? JsonSerializer.Serialize(new { t = "g", to = f[2], k = phrase, q = ++embraceSeq })
+                    : JsonSerializer.Serialize(new { t = "g", to = f[2], k = phrase })); break;
+            case "cv" when (f.Length == 4 && ConversationKinds.Contains(f[3]) || f.Length == 5 && f[3] == "reply" && f[4].Length is > 0 and <= 80
+                && !f[4].Any(char.IsControl)) && GreetTarget(f[2]):
+                command = new(f.Length == 5 ? JsonSerializer.Serialize(new { t = "cv", v = ConversationVersion, to = f[2], q = ++conversationSeq, k = "reply", r = f[4] }, Wire)
+                    : JsonSerializer.Serialize(new { t = "cv", v = ConversationVersion, to = f[2], q = ++conversationSeq, k = f[3] }, Wire)); break;
             case "dr" when f.Length == 4 && Door(f[2]) && f[3] is "1" or "0":
                 command = new(JsonSerializer.Serialize(new { t = "dr", i = f[2], o = f[3] == "1" ? 1 : 0 })); break;
             case "fall" when f.Length == 5 && int.TryParse(f[2], NumberStyles.None, CultureInfo.InvariantCulture, out int id) && id > 0
@@ -157,6 +173,7 @@ internal sealed class SharedRoom
         partsLive = false;
         chores.Clear();
         chatTokens = 3; refilled = Environment.TickCount64;
+        conversationSeq = embraceSeq = 0; conversationCapability = 0;
     }
 
     void Add(string kind, params string[] data)
@@ -180,6 +197,8 @@ internal sealed class SharedRoom
         // Older games read rows that do not start with a number as nothing. `things n` counts the welcomes: a new n is a
         // new room state, in which a thing without a row is at home.
         if (own.Length > 0) rows.Add($"things\t{welcomes}");
+        // #2672: `conv v`, the room's conversation version from its welcome (0: none; the menu then says why)
+        if (own.Length > 0) rows.Add($"conv\t{conversationCapability}");
         foreach (var (id, s) in things)
         {
             bool mine = own.Length > 0 && (s.By == own || own.Length > 16 && s.By == own[..16]);
@@ -286,6 +305,8 @@ internal sealed class SharedRoom
             case "w":
                 Reset();
                 welcomes++;
+                conversationCapability = m.TryGetProperty("conversation", out var talk) && talk.ValueKind == JsonValueKind.Object
+                    ? Number(talk, "v") ?? 0 : 0;
                 if (m.TryGetProperty("c", out var config) && config.ValueKind == JsonValueKind.Object)
                     maxLife = Number(config, "lives") ?? -1;
                 life = Number(m, "l") ?? -1;
@@ -324,6 +345,18 @@ internal sealed class SharedRoom
             case "g" when id.Length > 0 && !m.TryGetProperty("id", out _) && Number(m, "k") is int k && k >= 0 && k < GreetPhrases
                 && Text(m, "to", 17) is { } to && GreetTarget(to):
                 Add("g", id, to, k.ToString(CultureInfo.InvariantCulture)); break;
+            // #2672: the room's accepted hug (src/ghosts.js startHug): its receipt id, the hugger and the hugged. A kiss stays out.
+            case "g" when id.Length > 0 && Number(m, "k") == HugPhrase && Text(m, "id", 81) is { Length: > 0 and <= 80 } receipt
+                && m.TryGetProperty("at", out var at) && at.ValueKind == JsonValueKind.Number && Text(m, "to", 17) is { } hugged && GreetTarget(hugged):
+                Add("hug", id, hugged, receipt); break;
+            // #2672: a conversation line (src/conversation.js receive): `cv from to id kind ttl ref`, or `cvx ref` when the room
+            // says the line we answered is no longer there (why: 'context')
+            case "cv" when Number(m, "v") == ConversationVersion && Text(m, "why", 16) == "context":
+                Add("cvx", Text(m, "r", 81)); break;
+            case "cv" when Number(m, "v") == ConversationVersion && Text(m, "k", 24) is { } line && ConversationLines.Contains(line)
+                && id.Length is > 0 and <= 16 && Text(m, "to", 17) is { } heard && GreetTarget(heard) && Text(m, "id", 81) is { Length: > 0 and <= 80 } said:
+                int ttl = Number(m, "ttl") is int t && t > 0 ? t : 0;
+                Add("cv", id, heard, said, line, ttl.ToString(CultureInfo.InvariantCulture), Text(m, "r", 81)); break;
             case "k" when id.Length > 0 && m.TryGetProperty("on", out var on) && on.ValueKind is JsonValueKind.True or JsonValueKind.False:
                 string name = peerName(id);
                 if (on.GetBoolean()) typing[id] = (name.Length > 0 ? name : "Anonym", Environment.TickCount64 + 15_000); // CHAT.typingStale

@@ -116,5 +116,125 @@
         ]
       }
     ]
+  },
+  "menu": {
+    "reach": 2.2,
+    "labels": {
+      "greet": "hälsa på",
+      "hug": "krama",
+      "kiss": "pussa",
+      "talk": "prata med",
+      "conversation": "konversera",
+      "reply": "svara",
+      "back": "tillbaka"
+    },
+    "reasons": {
+      "near": "gå närmare",
+      "server": "samtal kräver uppdaterad server",
+      "armed": "gå närmare utan vapen",
+      "pending": "vänta på bekräftelse",
+      "soon": "vänta ett ögonblick"
+    },
+    "notices": {
+      "unconfirmed": "Samtalet kunde inte bekräftas – försök igen",
+      "stale": "Den repliken går inte längre att svara på"
+    }
+  },
+  "conversation": {
+    "version": 1,
+    "range": 3,
+    "serverRange": 3.3,
+    "every": 3,
+    "reply": 20,
+    "pending": 5,
+    "kinds": [
+      "flirt",
+      "smalltalk",
+      "joke",
+      "bye"
+    ],
+    "labels": {
+      "flirt": "flörta",
+      "smalltalk": "kallprata",
+      "joke": "skämta",
+      "bye": "säg hejdå"
+    },
+    "lines": {
+      "flirt": "Vad glad jag blir av att se dig!",
+      "smalltalk": "Visst är det fint här i Lunden?",
+      "joke": "Jag tänkte dra ett byggskämt, men det är inte färdigbyggt!",
+      "bye": "Ha det så fint, vi ses!",
+      "reply-flirt": "Tack, vad fint sagt! Jag blir glad av att se dig också.",
+      "reply-smalltalk": "Ja, verkligen! Det är skönt med en liten promenad.",
+      "reply-joke": "Haha! Det var ett stadigt bygge till skämt!",
+      "reply-bye": "Detsamma! Vi ses snart igen."
+    }
+  },
+  "hug": {
+    "phrase": 14,
+    "range": 1.35,
+    "serverRange": 1.6,
+    "gap": 0.34,
+    "duration": 2.6,
+    "contact": 0.7,
+    "release": 1.9,
+    "line": "Kram på dig, {n}!",
+    "hands": {
+      "L": [
+        0.13,
+        1.36,
+        0.36
+      ],
+      "R": [
+        -0.13,
+        1.12,
+        0.33
+      ]
+    },
+    "pole": [
+      1,
+      -0.1,
+      0.25
+    ],
+    "head": 0.25,
+    "shoulderL": [
+      0.2,
+      1.45,
+      0
+    ],
+    "samples": [
+      {
+        "t": 0,
+        "amount": 0
+      },
+      {
+        "t": 0.35,
+        "amount": 0.5
+      },
+      {
+        "t": 0.7,
+        "amount": 1
+      },
+      {
+        "t": 1.3,
+        "amount": 1
+      },
+      {
+        "t": 1.9,
+        "amount": 1
+      },
+      {
+        "t": 2.25,
+        "amount": 0.5
+      },
+      {
+        "t": 2.55,
+        "amount": 0.014577
+      },
+      {
+        "t": 2.6,
+        "amount": 0
+      }
+    ]
   }
 }

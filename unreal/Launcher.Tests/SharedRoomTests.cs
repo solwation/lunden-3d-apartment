@@ -60,16 +60,22 @@ public sealed partial class PlayerBridgeTests
     }
 
     [Fact]
-    public void GreetingsCarryOnlyAPhraseIndexAndSkipTheEmbraces()
+    public void GreetingsCarryOnlyAPhraseIndexAndSkipTheKiss()
     {
-        // #2672: cloudflare/players.js cleanGreet { t: 'g', to, k < PLAYERS.greetPhrases }; 14/15 are HUG/KISS.phrase
+        // #2672: cloudflare/players.js cleanGreet { t: 'g', to, k < PLAYERS.greetPhrases }; 14 is HUG.phrase (numbered
+        // with q for the room's replay guard), 15 KISS.phrase (not sent)
         var room = new SharedRoom();
-        foreach (string input in new[] { "shared\tg\t\t1", "shared\tg\tabc\t16", "shared\tg\tabc\t-1", "shared\tg\tabc\t14",
+        foreach (string input in new[] { "shared\tg\t\t1", "shared\tg\tabc\t16", "shared\tg\tabc\t-1",
             "shared\tg\tabc\t15", "shared\tg\tabc\tx", "shared\tg\t" + new string('a', 17) + "\t1", "shared\tg\tabc" })
             Assert.False(room.Offer(input));
         Assert.True(room.Offer("shared\tg\tabc\t3"));
         using (var sent = JsonDocument.Parse(room.Next()!.Json))
             Assert.Equal("""{"t":"g","to":"abc","k":3}""", sent.RootElement.GetRawText());
+        Assert.True(room.Offer("shared\tg\tabc\t14")); Assert.True(room.Offer("shared\tg\tabc\t14"));
+        using (var hug = JsonDocument.Parse(room.Next()!.Json))
+            Assert.Equal("""{"t":"g","to":"abc","k":14,"q":1}""", hug.RootElement.GetRawText());
+        using (var again = JsonDocument.Parse(room.Next()!.Json))
+            Assert.Equal(2, again.RootElement.GetProperty("q").GetInt32());
         void Receive(string json)
         {
             using var message = JsonDocument.Parse(json);
@@ -79,13 +85,53 @@ public sealed partial class PlayerBridgeTests
         Receive("""{"t":"g","i":"p1","to":"self","k":14,"id":"p1:5","at":5}""");
         Receive("""{"t":"g","i":"p1","to":"self","k":99}""");
         Receive("""{"t":"g","i":"p1","k":1}""");
+        Receive("""{"t":"g","i":"p1","to":"self","k":15,"id":"p1:6","at":6}""");
         var rows = room.Snapshot("self").Split('\n').Where(r => r.Contains("\tg\t")).ToArray();
         Assert.Single(rows);
         Assert.EndsWith("\tg\tp1\tself\t2", rows[0]);
+        // the accepted hug's receipt: hugger, hugged, id; the kiss stays out
+        var hugs = room.Snapshot("self").Split('\n').Where(r => r.Contains("\thug\t")).ToArray();
+        Assert.Single(hugs);
+        Assert.EndsWith("\thug\tp1\tself\tp1:5", hugs[0]);
     }
 
     [Fact]
-    public async Task GreetingsTravelBothWaysThroughTheLocalWorker()
+    public void ConversationsCarryOnlyFixedLineIds()
+    {
+        // #2672: src/conversationwire.js cleanConversation and src/conversation.js receive
+        var room = new SharedRoom();
+        foreach (string input in new[] { "shared\tcv\tabc\tsing", "shared\tcv\tabc\treply", "shared\tcv\t\tjoke",
+            "shared\tcv\tabc\treply-joke", "shared\tcv\tabc\treply\t" + new string('r', 81) })
+            Assert.False(room.Offer(input));
+        Assert.True(room.Offer("shared\tcv\tabc\tjoke"));
+        Assert.True(room.Offer("shared\tcv\tabc\treply\tabc:4"));
+        using (var joke = JsonDocument.Parse(room.Next()!.Json))
+            Assert.Equal("""{"t":"cv","v":1,"to":"abc","q":1,"k":"joke"}""", joke.RootElement.GetRawText());
+        using (var reply = JsonDocument.Parse(room.Next()!.Json))
+            Assert.Equal("""{"t":"cv","v":1,"to":"abc","q":2,"k":"reply","r":"abc:4"}""", reply.RootElement.GetRawText());
+        void Receive(string json)
+        {
+            using var message = JsonDocument.Parse(json);
+            room.Receive(message.RootElement.GetProperty("t").GetString()!, message.RootElement, id => id);
+        }
+        Receive("""{"t":"w","i":"self","conversation":{"v":1}}""");
+        Assert.Contains("\nconv\t1", room.Snapshot("self"));
+        Receive("""{"t":"cv","v":1,"i":"p1","to":"self","id":"p1:3","k":"flirt","ttl":20000}""");
+        Receive("""{"t":"cv","v":1,"i":"self","to":"p1","id":"self:1","k":"reply-flirt","r":"p1:3"}""");
+        Receive("""{"t":"cv","v":1,"i":"p1","to":"self","id":"p1:4","k":"say anything"}""");
+        Receive("""{"t":"cv","v":2,"i":"p1","to":"self","id":"p1:5","k":"joke"}""");
+        Receive("""{"t":"cv","v":1,"why":"context","r":"p1:3"}""");
+        var rows = room.Snapshot("self").Split('\n').Where(r => r.Contains("\tcv")).ToArray();
+        Assert.Equal(3, rows.Length);
+        Assert.EndsWith("\tcv\tp1\tself\tp1:3\tflirt\t20000\t", rows[0]);
+        Assert.EndsWith("\tcv\tself\tp1\tself:1\treply-flirt\t0\tp1:3", rows[1]);
+        Assert.EndsWith("\tcvx\tp1:3", rows[2]);
+        room.Reset();
+        Assert.Contains("\nconv\t0", room.Snapshot("self"));
+    }
+
+    [Fact]
+    public async Task GreetingsHugsAndConversationsTravelBothWaysThroughTheLocalWorker()
     {
         // #2672: the launcher greets a web player and a web player greets the launcher's game, over the real room
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -132,6 +178,33 @@ public sealed partial class PlayerBridgeTests
             Assert.Equal(2, greeted.GetProperty("k").GetInt32());
             await Send($$"""{"t":"g","to":"{{ownId}}","k":1}""");
             await Shared(rows => rows.Any(s => s.EndsWith($"\tg\t{webId}\t{ownId}\t1", StringComparison.Ordinal)));
+            // a hug and a conversation need both players near each other (HUG.serverRange, CONVERSATION.serverRange): the web
+            // client stands half a metre from where the room has the game's player
+            async Task Wait(int ms) // (the game keeps writing its frame: a silent game turns away and cannot be hugged)
+            {
+                for (long end = Environment.TickCount64 + ms; Environment.TickCount64 < end;) { await Sync(bridge, Frame()); await Task.Delay(80, ct); }
+            }
+            var seen = await WaitFor(web, m => m.GetProperty("t").GetString() == "s" && m.GetProperty("i").GetString() == ownId
+                && m.TryGetProperty("p", out _), ct);
+            var p = seen.GetProperty("p").EnumerateArray().Select(v => v.GetDouble()).ToArray();
+            await Send(FormattableString.Invariant($$"""{"t":"s","p":[{{p[0] + .5}},{{p[1]}},{{p[2]}}],"r":0}"""));
+            await Wait(2500); // (and PLAYERS.greetEvery after the game's greeting above: one greeting a while)
+            await Sync(bridge, $"shared\tg\t{webId}\t14");
+            var hug = await Receive("g");
+            Assert.Equal(14, hug.GetProperty("k").GetInt32());
+            string receipt = hug.GetProperty("id").GetString()!;
+            await Shared(rows => rows.Any(s => s.EndsWith($"\thug\t{ownId}\t{webId}\t{receipt}", StringComparison.Ordinal)));
+            Assert.Contains(await Shared(rows => rows.Contains("conv\t1")), row => row == "conv\t1");
+            await Sync(bridge, $"shared\tcv\t{webId}\tjoke");
+            var joke = await Receive("cv");
+            Assert.Equal("joke", joke.GetProperty("k").GetString());
+            string said = joke.GetProperty("id").GetString()!;
+            await Shared(rows => rows.Any(s => s.EndsWith($"\tcv\t{ownId}\t{webId}\t{said}\tjoke\t20000\t", StringComparison.Ordinal)));
+            await Send($$"""{"t":"cv","v":1,"to":"{{ownId}}","q":1,"k":"reply","r":"{{said}}"}""");
+            await Shared(rows => rows.Any(s => s.EndsWith($"\tcv\t{webId}\t{ownId}\t{webId}:1\treply-joke\t0\t{said}", StringComparison.Ordinal)));
+            await Wait(2700); // HUG.duration: one embrace at a time per player
+            await Send($$"""{"t":"g","to":"{{ownId}}","k":14,"q":1}""");
+            await Shared(rows => rows.Any(s => s.Contains($"\thug\t{webId}\t{ownId}\t{webId}:", StringComparison.Ordinal)));
         }
         finally
         {
