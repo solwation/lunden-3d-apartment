@@ -1,5 +1,5 @@
 [
-  {"id": 1873, "date": "2026-12-11", "platform": "unreal", "text": "I en kommande Windows-version har lekstugans klubbhus nu också hela biljard- och DJ-rummet, alla fyra spelstationer, popcornvagnen, skyltarna och rätt rumsfärger, med fri passage genom alla rum och ut till gården.", "issues": [2675]},
+  {"id": 1873, "date": "2026-12-11", "platform": "unreal", "text": "Lekstugans klubbhus har nu biljard- och DJ-rum, spelrum, popcornvagn och skyltar, med fri väg genom alla rum.", "issues": [2675]},
   {"id": 1872, "date": "2026-12-11", "platform": "unreal", "text": "Avatarerna blinkar, tittar på den som pratar, visar mimik och andas, och de blir blöta, snöiga och tar på ytterkläder i dåligt väder.", "group": "avatars", "issues": [2671]},
   {"id": 1871, "date": "2026-12-10", "text": "Entréhäcken har nu öppningar från gatan till L1004 och portiken.", "issues": [2881]},
   {"id": 1870, "date": "2026-12-10", "text": "Fiskar nära ytan i Höje å syns tydligare än fiskar som simmar nere vid botten.", "issues": [2967]},
