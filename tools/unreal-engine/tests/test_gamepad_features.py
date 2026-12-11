@@ -336,7 +336,7 @@ def run():
         # 4. fishing -------------------------------------------------------------------------------------------------
         def fishing_part():
             spec = M["interaction"]["riverFishing"]
-            home, spot = u.Vector(*spec["homeCm"]), u.Vector(*spec["bite"]["spotCm"])
+            home, spot = u.Vector(*spec["homeCm"]), u.Vector(*spec["castSpotCm"])
             place(ground(home + u.Vector(0, 110, 0)), 3)  # test_river_fishing.py: the path under the bridge
             yield from until(lambda: tagged("river-fishing:station"), 20, "fishing station")
             station, rod = tagged("river-fishing:station"), tagged("river-fishing:rod")

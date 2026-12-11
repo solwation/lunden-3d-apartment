@@ -1,39 +1,65 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { FISHING, SITE } from '../../src/config.js';
-import { catchCm, riverPoint, riverProject, waterAt } from '../../src/riverfishswim.js';
+import fs from 'node:fs';
+import { FISHING, RIVER_FISH } from '../../src/config.js';
+import { catchCm, fishSpec, riverPoint, riverProject, waterAt } from '../../src/riverfishswim.js';
 import { unrealToWeb } from './coordinates.mjs';
 import { fishingMeasurements, fishingProps } from './export-river-fishing.js';
 
 const rows = fishingMeasurements(() => -5);
+const contract = JSON.parse(fs.readFileSync(new URL('./fishing-contract.json', import.meta.url), 'utf8'));
 
-test('fishing uses the existing rod address and the actual water segment beneath the road bridge', () => {
+test('fishing uses the existing rod address and the web cast rules', () => {
   const { home, cast, wait } = FISHING;
   assert.deepEqual(rows.homeCm, [home.x * 100, home.z * 100, -498.2]);
   assert.deepEqual([rows.cast.minCm, rows.cast.maxCm, rows.cast.edgeCm], [cast.min * 100, cast.max * 100, cast.edge * 100]);
-  assert.equal(rows.bite.minSeconds, wait.min);
-  assert.equal(rows.bite.windowSeconds, wait.window);
-  assert.equal(rows.catch.lengthCm, catchCm(0, 0, undefined, FISHING.species.abborre.cm));
-  const qa = unrealToWeb(rows.channel.startCm), qb = unrealToWeb(rows.channel.endCm);
-  const start = SITE.river.path.findIndex(([x, z]) => x === qa[0] && z === qa[2]);
-  assert.ok(start >= 0);
-  assert.ok(Math.hypot(SITE.river.path[start + 1][0] - qb[0], SITE.river.path[start + 1][1] - qb[2]) < 1e-8);
-  for (const fraction of [0, .35, 1]) {
-    const interpolated = qa.map((a, i) => a + (qb[i] - a) * fraction);
-    const { s } = riverProject(interpolated[0], interpolated[2]);
-    const [a, b] = rows.channel.halfWidthsCm;
-    assert.ok(Math.abs(interpolated[1] - waterAt(s)) < 0.0001);
-    assert.ok(Math.abs((a + (b - a) * fraction) / 100 - riverPoint(s).hw) < 1e-8);
+  assert.deepEqual([rows.bite.minSeconds, rows.bite.windowSeconds, rows.bite.rate, rows.bite.radiusCm], [wait.min, wait.window, wait.rate, wait.radius * 100]);
+  assert.equal(rows.respawnSeconds, FISHING.respawn);
+});
+
+test('#2696: the river line is the web river frame: water line and open half-width along every segment', () => {
+  const { pointsCm, halfCm } = rows.river;
+  assert.deepEqual(pointsCm, contract.river.points);
+  assert.deepEqual(halfCm, contract.river.halfCm);
+  for (let i = 1; i < pointsCm.length; i++) for (const k of [0.1, 0.5, 0.9]) {
+    const a = unrealToWeb(pointsCm[i - 1]), b = unrealToWeb(pointsCm[i]), p = a.map((v, n) => v + (b[n] - v) * k);
+    const { s } = riverProject(p[0], p[2]);
+    assert.ok(Math.abs(p[1] - waterAt(s)) < 1e-4, `water at segment ${i}`);
+    assert.ok(Math.abs((halfCm[i - 1] + (halfCm[i] - halfCm[i - 1]) * k) / 100 - riverPoint(s).hw) < 1e-4, `width at segment ${i}`);
   }
 });
 
-test('the three render-only fishing props export real meshes with stock vertex-colour keys', () => {
+test('#2696: every river fish has the web species and caught length, the species their appetite and range', () => {
+  assert.equal(rows.fish.length, RIVER_FISH.count);
+  for (const f of rows.fish) {
+    const name = fishSpec(f.id).spec.name, spec = rows.species[f.species];
+    assert.equal(spec.name, name);
+    assert.equal(f.cm, catchCm(f.id, 0, RIVER_FISH.seed, FISHING.species[name].cm));
+    assert.ok(f.cm >= spec.cm[0] && f.cm <= spec.cm[1]);
+  }
+  assert.deepEqual(rows.species.map((s) => [s.name, s.bite, s.cm]), Object.entries(FISHING.species).map(([n, s]) => [n, s.bite, s.cm]));
+  assert.deepEqual(rows.fish, contract.fish.map((f) => ({ id: f.id, species: rows.species.findIndex((s) => s.name === f.species), cm: f.cm })));
+  assert.ok(new Set(rows.fish.map((f) => f.species)).size >= 4, 'several species swim in the river');
+});
+
+test('the render-only fishing props: the rod, the float and one caught fish per species with vertex colours', () => {
   const { root, triangles } = fishingProps(rows, 1, (material, key) => { material.name = key; return material; });
-  assert.deepEqual(root.children.map(({ name }) => name), Object.values(rows.nodes));
+  assert.deepEqual(root.children.map(({ name }) => name), [rows.nodes.rod, rows.nodes.float, ...rows.species.map((s) => s.node)]);
   assert.ok(triangles > 0);
   for (const mesh of root.children) {
     assert.equal(mesh.userData.noCollision, true);
     assert.equal(mesh.userData.materialKeys[0], `${mesh.name}_vc`);
     assert.equal(mesh.geometry.attributes.color.count, mesh.geometry.attributes.position.count);
   }
+  for (const s of rows.species) { // a unit body: the game scales it to the catch's length
+    const mesh = root.getObjectByName(s.node);
+    mesh.geometry.computeBoundingBox();
+    const size = mesh.geometry.boundingBox.getSize(mesh.position.clone());
+    assert.ok(Math.max(size.x, size.y, size.z) > 0.9 && Math.max(size.x, size.y, size.z) < 1.3, `${s.name} is about 1 m long`);
+  }
+});
+
+test('#2696: the contract is current', async () => {
+  const { execFileSync } = await import('node:child_process');
+  execFileSync(process.execPath, [new URL('./fishing-contract.mjs', import.meta.url).pathname, '--check'], { stdio: 'pipe' });
 });

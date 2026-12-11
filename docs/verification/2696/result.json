@@ -1,0 +1,87 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "catches": [
+    {
+      "species": "abborre",
+      "fish": 0,
+      "clock": 1040,
+      "standCm": [
+        -16453.030737625842,
+        20099.272716525098,
+        -476.1141118641623
+      ],
+      "floatToFishCm": 349.99999852142463,
+      "appetiteSum": 0.7800000017742904,
+      "expectedSum": 0.7800000017742904,
+      "rate": 0.03900000008871452,
+      "near": 1,
+      "missSeconds": 1.6881791055202484,
+      "shyUntil": 25.0,
+      "missNotice": "Fisken simmade iväg",
+      "cm": 23,
+      "contractCm": 23,
+      "mesh": "river_fishing_catch_abborre",
+      "scale": 0.23,
+      "prompt": "Du fick en abborre, 23 cm!\nAbborre · 23 cm · E Släpp tillbaka i ån",
+      "notice": "Du fick en abborre, 23 cm!",
+      "releaseNotice": "Du släppte tillbaka en abborre i ån."
+    },
+    {
+      "species": "mört",
+      "fish": 4,
+      "clock": 180,
+      "standCm": [
+        23191.175777834185,
+        6421.768034625333,
+        -439.56793383941863
+      ],
+      "floatToFishCm": 349.99999702563395,
+      "appetiteSum": 0.9100000041641125,
+      "expectedSum": 0.9100000041641123,
+      "rate": 0.04550000020820563,
+      "near": 1,
+      "cm": 14,
+      "contractCm": 14,
+      "mesh": "river_fishing_catch_mort",
+      "scale": 0.14,
+      "prompt": "Du fick en mört, 14 cm!\nMört · 14 cm · E Släpp tillbaka i ån",
+      "notice": "Du fick en mört, 14 cm!",
+      "putDownAndTaken": true,
+      "releaseNotice": "Du släppte tillbaka en mört i ån."
+    },
+    {
+      "species": "gädda",
+      "fish": 2,
+      "clock": 50,
+      "standCm": [
+        -12736.123723266857,
+        20020.02847440888,
+        -472.70464290758673
+      ],
+      "floatToFishCm": 349.999995154748,
+      "appetiteSum": 0.3900000029071512,
+      "expectedSum": 0.3900000029071512,
+      "rate": 0.019500000145357563,
+      "near": 1,
+      "cm": 55,
+      "contractCm": 55,
+      "mesh": "river_fishing_catch_gadda",
+      "scale": 0.55,
+      "prompt": "Du fick en gädda, 55 cm!\nGädda · 55 cm · E Släpp tillbaka i ån",
+      "notice": "Du fick en gädda, 55 cm!",
+      "releaseNotice": "Du släppte tillbaka en gädda i ån."
+    }
+  ],
+  "bridge": {
+    "near": 0,
+    "sum": 0.0,
+    "phase": 3,
+    "hint": "Inga fiskar i närheten – prova ett annat ställe",
+    "nearestFishCm": 3505.0643650810457
+  },
+  "reach": {
+    "phase": 1,
+    "notice": "Linan vevades in"
+  },
+  "respawn": true
+}

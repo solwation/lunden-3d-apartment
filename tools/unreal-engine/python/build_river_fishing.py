@@ -14,6 +14,7 @@ from build_drawings import save
 from build_pilot_doors import blueprint
 import river_fishing_input as inputs
 import river_fishing_play as play
+import river_fishing_species as species
 import river_fishing_ui as ui
 
 ASSETS = u.EditorAssetLibrary
@@ -25,22 +26,37 @@ DISK = PROJECT / "Content" / FOLDER.removeprefix("/Game/")
 STAMP = DISK / "fishing-stamp.json"
 TAG = "river-fishing:station"
 PROP_TAGS = {"Rod": "river-fishing:rod", "Float": "river-fishing:float", "Catch": "river-fishing:catch", "Line": "river-fishing:line"}
-METHODS = inputs.METHODS + play.METHODS + ("RefreshFishingPrompt", "SetFishingPrompt", "LeaveFishing", "TickFishing",
+METHODS = inputs.METHODS + play.METHODS + species.METHODS + ("RefreshFishingPrompt", "SetFishingPrompt", "LeaveFishing", "TickFishing",
+                                                 "FishingFrameAll",
                                                  pad_input.FUNCTION)
 
 
 def leave_fishing(bp, spec):
+    """Far from the rod lying about (the rod and a caught fish in the hand are never far): no prompt."""
     g, _ = pp.function(bp, "LeaveFishing")
     g.run(ME + "SetFishingPrompt", Show=False)
-    fish = g.fork(g.branch(play.at(g, play.FISH)), 400)
-    g.run(ME + "LandNearPlayer", Item=g.get("Catch"), Side=50)
-    play.phase(g, play.HOME)
-    fish.branch(inputs.not_(fish, play.at(fish, play.HOME)))
-    fish.run(ME + "Reel")
-    rotation = fish.op("MakeRotator", Roll=0, Pitch=0, Yaw=spec["homeYaw"])
-    fish.run("Actor:K2_SetActorLocationAndRotation", fish.get("Rod"), NewLocation=inputs.xyz(spec["homeCm"]),
-             NewRotation=rotation, bSweep=False, bTeleport=True)
-    play.phase(fish, play.HOME)
+
+
+def frame(bp, spec):
+    """One frame near the rod (or with the rod or a catch in the hand)."""
+    g, _ = pp.function(bp, "FishingFrameAll")
+    who = inputs.pawn(g)
+    pos = inputs.location(g, who)
+    held = g.op("InRange_FloatFloat", Value=g.op("Conv_IntToDouble", InInt=g.get("Phase")),
+                Min=play.ROD, Max=play.FISH, InclusiveMin=True, InclusiveMax=True)
+    rod_dist = g.op("Vector_Distance", V1=pos, V2=inputs.location(g, g.get("Rod")))
+    # #2696: the rod goes along the whole river in the hand; lying about it is drawn within the web's drawDist of you
+    in_range = g.op("BooleanOR", A=held, B=g.op("LessEqual_DoubleDouble", A=rod_dist, B=spec["drawDistanceCm"]))
+    g.run("Actor:SetActorHiddenInGame", g.get("Rod"), bNewHidden=inputs.not_(g, in_range))
+    g.fork(g.branch(in_range), 380).run(ME + "LeaveFishing")
+    g.run(ME + "DrawRod")
+    g.run(ME + "FishingFrame")
+    g.run(ME + "UseFishing")
+    fish_dist = g.op("Vector_Distance", V1=pos, V2=inputs.location(g, g.get("Catch")))
+    distance = g.op("SelectFloat", A=g.op("FMin", A=fish_dist, B=rod_dist), B=rod_dist, bPickA=g.get("HasCatch"))
+    nearby = g.op("LessEqual_DoubleDouble", A=distance, B=280)
+    active = inputs.not_(g, play.at(g, play.HOME))
+    g.run(ME + "SetFishingPrompt", Show=g.op("BooleanOR", A=nearby, B=active))
 
 
 def tick(bp, spec):
@@ -48,21 +64,24 @@ def tick(bp, spec):
     who = inputs.pawn(g)
     g.branch(inputs.valid(g, who))
     g.branch(g.pure("Pawn:IsLocallyControlled", who))
-    pos = inputs.location(g, who)
-    range_to_home = g.op("Vector_Distance2D", V1=pos, V2=inputs.xyz(spec["homeCm"]))
-    in_range = g.op("LessEqual_DoubleDouble", A=range_to_home, B=spec["drawDistanceCm"])
-    g.run("Actor:SetActorHiddenInGame", g.get("Rod"), bNewHidden=inputs.not_(g, in_range))
-    g.fork(g.branch(in_range), 380).run(ME + "LeaveFishing")
-    g.run(ME + "DrawRod")
-    g.run(ME + "FishingFrame")
-    g.run(ME + "UseFishing")
-    has_catch = g.op("Greater_IntInt", A=g.get("Catches"), B=0)
-    rod_dist = g.op("Vector_Distance", V1=pos, V2=inputs.location(g, g.get("Rod")))
-    fish_dist = g.op("Vector_Distance", V1=pos, V2=inputs.location(g, g.get("Catch")))
-    distance = g.op("SelectFloat", A=fish_dist, B=rod_dist, bPickA=has_catch)
-    nearby = g.op("LessEqual_DoubleDouble", A=distance, B=280)
-    active = inputs.not_(g, play.at(g, play.HOME))
-    g.run(ME + "SetFishingPrompt", Show=g.op("BooleanOR", A=nearby, B=active))
+    # the web's rodWatch (#1781): the rod lying away from home, not in a hand, is back under the bridge after `respawn` s
+    home = inputs.xyz(spec["homeCm"])
+    now = inputs.game_time(g)
+    away = inputs.and_(g, play.at(g, play.HOME),
+                       g.op("Greater_DoubleDouble", A=g.op("Vector_Distance2D", V1=inputs.location(g, g.get("Rod")), V2=home), B=100))
+    stays = g.fork(g.branch(away), g.y + 300)
+    stays.set("AwaySince", 0)
+    stays.run(ME + "FishingFrameAll")
+    counting = g.fork(g.branch(g.op("Greater_DoubleDouble", A=g.get("AwaySince"), B=0)), g.y + 520)
+    counting.set("AwaySince", now)
+    counting.run(ME + "FishingFrameAll")
+    waiting = g.fork(g.branch(g.op("GreaterEqual_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now, B=g.get("AwaySince")),
+                                   B=spec["respawnSeconds"])), g.y + 740)
+    waiting.run(ME + "FishingFrameAll")
+    g.set("AwaySince", 0)
+    rotation = g.op("MakeRotator", Roll=0, Pitch=0, Yaw=spec["homeYaw"])
+    g.run("Actor:K2_SetActorLocationAndRotation", g.get("Rod"), NewLocation=home, NewRotation=rotation, bSweep=False, bTeleport=True)
+    g.run(ME + "FishingFrameAll")
 
 
 def controller_class(spec):
@@ -78,15 +97,21 @@ def controller_class(spec):
                       "LastPrompt": pp.STRING, "Phase": pp.INT, "UseLatched": pp.BOOL,
                       "Misses": pp.INT, "Catches": pp.INT,
                       "StateSince": pp.REAL, "CastTime": pp.REAL, "BiteAt": pp.REAL, "ShyUntil": pp.REAL,
-                      "WaterPoint": pp.VEC, "FlightFrom": pp.VEC})
-    for role in PROP_TAGS:
+                      "WaterPoint": pp.VEC, "FlightFrom": pp.VEC, **species.VARIABLES})
+    for role in (*PROP_TAGS, *species.EDITABLE):
         pp.BP.set_blueprint_variable_instance_editable(bp, role, True)
     pad_input.add_pad_active(bp)
+    # (each function only calls ones made before it)
     inputs.build(bp, spec)
+    species.river_project(bp)
+    inputs.cast_target(bp, spec)
+    play.set_phase(bp)
+    species.build(bp, spec, {"HOME": play.HOME, "BITE": play.BITE})
     play.build(bp, spec)
     ui.refresh(bp, spec)
     ui.build(bp)
     leave_fishing(bp, spec)
+    frame(bp, spec)
     tick(bp, spec)
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
@@ -110,17 +135,34 @@ def imported_props(spec):
     actors = u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors()
     named = {actor.get_name(): actor for actor in actors if isinstance(actor, u.StaticMeshActor)}
     wanted = {role.capitalize(): named[id].static_mesh_component.static_mesh for role, id in spec["nodes"].items()}
+    catches = [named[row["node"]].static_mesh_component.static_mesh for row in spec["species"]]  # #2696
     colour_master = "/Game/Lunden/Materials/M_LundenGltfVertexColor.M_LundenGltfVertexColor"
-    for role, mesh in wanted.items():
+    for role, mesh in [*wanted.items(), *((row["name"], mesh) for row, mesh in zip(spec["species"], catches))]:
         slots = mesh.static_materials
         if len(slots) != 1 or slots[0].material_interface.get_base_material().get_path_name() != colour_master:
             raise RuntimeError(f"The fishing {role} should retain its web vertex colours")
+    wanted["Catch"] = catches[0]
     wanted["Line"] = ASSETS.load_asset("/Engine/BasicShapes/Cylinder.Cylinder")
-    return wanted
+    return wanted, catches
+
+
+def species_properties(spec, catches):
+    """#2696: the river line, the species and every river fish's species and caught length, as the controller's arrays."""
+    return {
+        "RiverPoints": [u.Vector(*p) for p in spec["river"]["pointsCm"]],
+        "RiverHalf": [float(h) for h in spec["river"]["halfCm"]],
+        "FishSpecies": [int(f["species"]) for f in spec["fish"]],
+        "FishCm": [int(f["cm"]) for f in spec["fish"]],
+        "SpeciesBite": [float(s["bite"]) for s in spec["species"]],
+        "SpeciesLabel": [s["label"] for s in spec["species"]],
+        "SpeciesWord": [s["name"] for s in spec["species"]],
+        "SpeciesMeshes": catches,
+        "RateScale": 1.0,
+    }
 
 
 def build_level(spec):
-    meshes = imported_props(spec)
+    meshes, catches = imported_props(spec)
     controller = controller_class(spec)
     spawner = u.get_editor_subsystem(u.EditorActorSubsystem)
     if ASSETS.does_asset_exist(LEVEL):
@@ -146,7 +188,7 @@ def build_level(spec):
         prop.set_actor_enable_collision(False)
         prop.set_actor_hidden_in_game(True)
         props[role] = prop
-    actor.set_editor_properties(props)
+    actor.set_editor_properties({**props, **species_properties(spec, catches)})
     if not world or not LEVELS.save_map(world, LEVEL):
         raise RuntimeError("Could not save the generated river fishing level")
 
@@ -168,6 +210,10 @@ def validate_level():
             raise RuntimeError(f"Invalid placed fishing prop {role}")
         mesh = prop.static_mesh_component.static_mesh
         dependencies.append((LEVEL, mesh.get_path_name().split(".")[0]))
+    meshes = station.get_editor_property("SpeciesMeshes")  # #2696: every species' catch model is cooked with the level
+    if len(meshes) < 2 or not all(meshes) or len(station.get_editor_property("FishCm")) != len(station.get_editor_property("FishSpecies")):
+        raise RuntimeError("The fishing station lacks its species")
+    dependencies += [(LEVEL, mesh.get_path_name().split(".")[0]) for mesh in meshes]
     registry = u.AssetRegistryHelpers.get_asset_registry()
     registry.scan_paths_synchronous([FOLDER], True)
     hard = u.AssetRegistryDependencyOptions(include_hard_package_references=True)
@@ -180,11 +226,11 @@ def main(argv):
     args = [arg for arg in argv if not arg.startswith("--")]
     path = Path(args[0]) if args else PROJECT / "Import/measurements.json"
     spec = json.loads(path.read_text(encoding="utf-8"))["interaction"]["riverFishing"]
-    if spec["version"] != 1:
+    if spec["version"] != 2:
         raise RuntimeError("Invalid fishing measurement version")
     fingerprint = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
     fingerprint.update(path.with_name(spec["zone"] + ".glb").read_bytes())
-    for module in (__file__, inputs.__file__, play.__file__, ui.__file__, pp.__file__, pad_input.__file__):
+    for module in (__file__, inputs.__file__, play.__file__, species.__file__, ui.__file__, pp.__file__, pad_input.__file__):
         fingerprint.update(Path(module).read_text(encoding="utf-8").encode())
     signature = fingerprint.hexdigest()
     state = json.loads(STAMP.read_text(encoding="utf-8")) if STAMP.is_file() else {}

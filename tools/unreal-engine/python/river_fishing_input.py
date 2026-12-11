@@ -143,44 +143,46 @@ def clear_sight(bp):
 
 
 def aimed_at(bp):
+    """The eye's ray within `Radius` of the item's middle, or (#2696) of its origin: a rod laid on a river bank may have
+    its middle in the slope while its grip lies on the ground."""
     g, p = pp.function(bp, "AimedAt", [("Item", ACTOR), ("Radius", pp.REAL)], [("Aimed", pp.BOOL)])
     box = g.node_of("Actor:GetActorBounds", p["Item"], bOnlyCollidingComponents=False)
+
+    def aimed(c, point):
+        origin, ray = eye(c), forward(c)
+        relative = subtract(c, point, origin)
+        along = c.op("Dot_VectorVector", A=relative, B=ray)
+        miss = c.op("VSize", A=subtract(c, relative, scale(c, ray, along)))
+        in_range = c.op("InRange_FloatFloat", Value=along, Min=0, Max=240, InclusiveMin=False, InclusiveMax=True)
+        return and_(c, in_range, c.op("LessEqual_DoubleDouble", A=miss, B=p["Radius"]))
+
+    def by_grip(c):
+        grip = add(c, location(c, p["Item"]), "0,0,12")
+        c.fork(c.branch(aimed(c, grip)), c.y + 300).ret(Aimed=False)
+        sight = c.node_of(ME + "ClearSight", From=eye(c), To=grip)
+        c.ret(Aimed=pp.out(sight, "Clear"))
+
     # Thin props can rest partly in the grass. Trace to their reachable space just above the mesh.
-    point = add(g, pp.out(box, "Origin"), "0,0,12")
-    origin, ray = eye(g), forward(g)
-    relative = subtract(g, point, origin)
-    along = g.op("Dot_VectorVector", A=relative, B=ray)
-    miss = g.op("VSize", A=subtract(g, relative, scale(g, ray, along)))
-    in_range = g.op("InRange_FloatFloat", Value=along, Min=0, Max=240, InclusiveMin=False, InclusiveMax=True)
-    aimed = and_(g, in_range, g.op("LessEqual_DoubleDouble", A=miss, B=p["Radius"]))
-    g.fork(g.branch(aimed), 500).ret(Aimed=False)
-    seen = g.node_of(ME + "ClearSight", From=origin, To=point)
-    g.ret(Aimed=pp.out(seen, "Clear"))
+    middle = add(g, pp.out(box, "Origin"), "0,0,12")
+    by_grip(g.fork(g.branch(aimed(g, middle)), 500))
+    seen = g.node_of(ME + "ClearSight", From=eye(g), To=middle)
+    by_grip(g.fork(g.branch(pp.out(seen, "Clear")), 1100))
+    g.ret(Aimed=True)
 
 
 def cast_target(bp, spec):
+    """The web's aim(): the eye's ray on the river's surface (the water line where the eye stands in the river frame),
+    within cast.min..max m horizontally (a longer look is shortened to max), and not within `edge` of a bank (#2696: the
+    whole river, RiverProject over the exported centre line)."""
     g, _ = pp.function(bp, "CastTarget", outputs=[("Valid", pp.BOOL), ("Point", pp.VEC)])
 
     def require(condition):
         g.fork(g.branch(condition), g.y + 450).ret(Valid=False)
 
-    channel, cast = spec["channel"], spec["cast"]
-    a, b = channel["startCm"], channel["endCm"]
-    dx, dy = b[0] - a[0], b[1] - a[1]
-    length = math.hypot(dx, dy)
-    along, across = xyz((dx / length, dy / length, 0)), xyz((-dy / length, dx / length, 0))
-    start = xyz(a)
-
-    def projection(point):
-        distance = g.op("Dot_VectorVector", A=subtract(g, point, start), B=along)
-        return g.op("Divide_DoubleDouble", A=distance, B=length)
-
-    def water(fraction):
-        return g.op("Lerp", A=a[2], B=b[2], Alpha=fraction)
-
+    cast = spec["cast"]
     origin, ray = eye(g), forward(g)
-    eye_fraction = g.op("FClamp", Value=projection(origin), Min=0, Max=1)
-    surface, down = water(eye_fraction), z(g, ray)
+    at_eye = g.node_of(ME + "RiverProject", Point=origin)
+    surface, down = pp.out(at_eye, "Water"), z(g, ray)
     require(g.op("Less_DoubleDouble", A=down, B=-.01))
     require(g.op("Greater_DoubleDouble", A=z(g, origin), B=surface))
     dz = g.op("Subtract_DoubleDouble", A=surface, B=z(g, origin))
@@ -190,20 +192,17 @@ def cast_target(bp, spec):
     require(g.op("GreaterEqual_DoubleDouble", A=distance, B=cast["minCm"]))
     ratio = g.op("FMin", A=1, B=g.op("Divide_DoubleDouble", A=cast["maxCm"], B=distance))
     landing = add(g, origin, scale(g, movement, ratio))
-    fraction = projection(landing)
-    require(g.op("InRange_FloatFloat", Value=fraction, Min=0, Max=1, InclusiveMin=True, InclusiveMax=True))
-    width = g.op("Lerp", A=channel["halfWidthsCm"][0], B=channel["halfWidthsCm"][1], Alpha=fraction)
-    open_water = g.op("Subtract_DoubleDouble", A=width, B=cast["edgeCm"])
-    offset = g.op("Abs", A=g.op("Dot_VectorVector", A=subtract(g, landing, start), B=across))
-    require(g.op("LessEqual_DoubleDouble", A=offset, B=open_water))
-    point = with_z(g, landing, water(fraction))
+    there = g.node_of(ME + "RiverProject", Point=landing)
+    open_water = g.op("Subtract_DoubleDouble", A=pp.out(there, "Half"), B=cast["edgeCm"])
+    require(g.op("LessEqual_DoubleDouble", A=pp.out(there, "Abs"), B=open_water))
+    point = with_z(g, landing, pp.out(there, "Water"))
     sight = g.node_of(ME + "ClearSight", From=origin, To=add(g, point, "0,0,1"))
     require(pp.out(sight, "Clear"))
     g.ret(Valid=True, Point=point)
 
 
 def build(bp, spec):
+    """Before cast_target, which needs RiverProject (river_fishing_species)."""
     input_allowed(bp)
     clear_sight(bp)
     aimed_at(bp)
-    cast_target(bp, spec)

@@ -6327,7 +6327,7 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
 - **Sharing:** on the web `riverfishsync.js` shares only the room's clock, the seed and the caught fish (fish ids gone until
   their respawn); every client computes the same fish. Unreal plays the deterministic loop on the shared sky clock (the
   same fish for all Windows players, not the web's places at the same instant) and has no caught fish: its river fishing
-  (#2355, `river_fishing_play.py`) lands a fixed perch and does not take a fish out of the river.
+  (#2355, #2696, see [River fishing](#river-fishing-2355-2696)) lands the fish that bit but does not take it out of the river.
 - **Test:** `tests/test_river_fish.py` (PIE in L_Lunden): all 18 fish with their species mesh and material; for each
   view in `site.riverFish.views` (a school or a big lone fish at its best loop moment from the nearest park path 3–25 m
   away, the first school also from the bank top, and the fish nearest the GC bridge from its footway) the first exported
@@ -6340,6 +6340,43 @@ The web's 18 fish (`RIVER_FISH`, src/riverfish.js) come from `export-river-fish.
 - **Not ported (#2664):** the shark (#1769), feeding and scaring by a swimmer (`riverfishfeed.js`), catching a given fish
   out of the river and its respawn, the winter cover without lily pads (all #2965); the web's flattened look (replaced, see
   above).
+
+### River fishing (#2355, #2696)
+
+The web's rod under the road bridge (`src/fishing.js`, `FISHING`) is `BP_LundenRiverFishing` on the always-streamed
+`Level_RiverFishing` (`build_river_fishing.py` with `river_fishing_input.py`, `river_fishing_play.py`,
+`river_fishing_species.py`, `river_fishing_ui.py`), from the zone `river-fishing-props` (`export-river-fishing.js`:
+the rod, the float and one caught-fish model per species at 1 m) and `interaction.riverFishing` in `measurements.json`.
+
+- **Rod.** E takes it under the bridge; in the hand it goes along the whole river. Laid down away from home it is drawn
+  within the web's `drawDist` and is back under the bridge after `respawn` s (the web's `rodWatch`).
+- **Cast.** A click or E casts where the eye's ray meets the water, as `aim()` does: the water line where the eye stands,
+  2–14 m horizontally (a longer look is shortened), not within `edge` of a bank. `RiverProject` runs the web's
+  `riverProject` / `riverPoint` / `waterAt` on the exported centre line (`river.pointsCm` with the water line as Z,
+  `river.halfCm`). Walking more than `reach` from the float reels in ("Linan vevades in").
+- **Bite (#2696).** From `minSeconds` after the float lands, each frame asks `Appetite`: every river fish (the meshes of
+  #2664 tagged `river-fish:<id>`, where the loop has them now) within `radius` of the float that is not shy weighs its
+  species' appetite × (1 − distance / radius); the hazard is `rate` × the sum and a draw over the weights picks the fish,
+  as the web's `appetite()`. A missed bite makes that fish shy for `shySeconds`; with no fish near the float the web's
+  idle hint comes after `idleHint` s. Under the bridge no fish comes within the radius in the loop, so as on the web the
+  angler has to walk along the river.
+- **Catch.** The hooked fish's species model at the length the web gives that fish (`catchCm(id, 0)`, the room's first
+  life), "Du fick en abborre, 23 cm!" and "Abborre · 23 cm" in the prompt. E lays it down, E takes it again.
+- **Release (#2696, Unreal only).** Aimed at the water, E puts the fish back ("Du släppte tillbaka en gädda i ån.").
+  The web keeps every catch; the issue asked for release. Unreal does not take a caught fish out of the river yet (the
+  web does, for everybody, until its respawn: #2965), so a released fish just swims on.
+- **Not here:** bait. The web's rod has no bait; its only bait is the swimmer's cracked mussel that lures a fish to the
+  hand (`riverfishfeed.js`), part of #2965. Cooking, eating, keeping several catches and saving them (#1754) and the shark
+  (#1769) are not ported either.
+- **Contract.** `node tools/unreal-engine/fishing-contract.mjs [--check]` writes `fishing-contract.json` from the web code
+  (source hashes; the species; every fish's species and caught length; the river line; fixtures of the web's own
+  `appetite()` on fish lists round a float and of the river frame). `node --test tools/unreal-engine/river-fishing-export.test.mjs`
+  checks the export against the web and the contract.
+- **Test.** `tests/test_river_fishing.py` (PIE with -WithRhi, real E and mouse input): the rod under the bridge (not while
+  measuring), a cast there with nothing near and the idle hint; then three lone fish (perch, roach, pike) at a stopped sky
+  clock: the cast 3.5 m from the fish, the game's weight against the web formula, a missed bite and the shy fish, a struck
+  bite, the species model and length against the contract, put down and taken again, released; the reach and the rod's
+  return. `RateScale` (1 in the game) shortens the waits. Results: [#2696 verification](../verification/2696/README.md).
 
 ### Flora, mussels and drift in Höje å (#2345, #2665)
 

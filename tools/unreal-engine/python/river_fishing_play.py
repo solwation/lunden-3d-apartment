@@ -9,7 +9,7 @@ from river_fishing_input import (ACTOR, ME, add, and_, controller, eye, forward,
 
 HOME, ROD, FLIGHT, WAIT, BITE, FISH = range(6)
 METHODS = ("SetPhase", "LandNearPlayer", "Reel", "PutRod", "TryCast", "PlanBite", "LandCatch",
-           "UseFishing", "DrawRod", "DrawLine", "FishingFrame")
+           "UseFishing", "DrawRod", "DrawLine", "FishingFrame")  # (PlanBite: #2355's fixed spot, removed by #2696; kept to delete it)
 
 
 def at(g, phase):
@@ -50,8 +50,18 @@ def land_near_player(bp):
     capsule = g.get("CapsuleComponent", "/Script/Engine.Character", who)
     half = g.pure("CapsuleComponent:GetScaledCapsuleHalfHeight", capsule)
     foot = g.op("Subtract_DoubleDouble", A=z(g, xy), B=half)
-    ground = add(g, horizontal(g, ground_xy), g.op("MakeVector", X=0, Y=0, Z=foot))
-    height = add(g, ground, "0,0,4")
+    # #2696: on the ground under that spot (a river bank slopes; the web's dropSpot asks groundAt), else at the feet
+    if not g.g.add_local_variable("Ignore", pp.array(ACTOR), ""):
+        raise RuntimeError("Could not add the landing trace ignore list")
+    ignored = pp.out(g.at(g.g.add_get_local_variable_node("Ignore")), "Ignore")
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=ignored, NewItem=who)
+    top = add(g, horizontal(g, ground_xy), g.op("MakeVector", X=0, Y=0, Z=g.op("Add_DoubleDouble", A=foot, B=120)))
+    bottom = add(g, horizontal(g, ground_xy), g.op("MakeVector", X=0, Y=0, Z=g.op("Subtract_DoubleDouble", A=foot, B=200)))
+    trace = g.node_of("KismetSystemLibrary:LineTraceSingle", Start=top, End=bottom, TraceChannel="TraceTypeQuery1",
+                      bTraceComplex=True, ActorsToIgnore=ignored, DrawDebugType="None", bIgnoreSelf=True)
+    impact = g.pure("GameplayStatics:BreakHitResult", result="ImpactPoint", Hit=pp.out(trace, "OutHit"))
+    floor = g.op("SelectFloat", A=z(g, impact), B=foot, bPickA=pp.out(trace, "ReturnValue"))
+    height = add(g, horizontal(g, ground_xy), g.op("MakeVector", X=0, Y=0, Z=g.op("Add_DoubleDouble", A=floor, B=4)))
     yaw = g.pure("KismetMathLibrary:BreakRotator", result="Yaw", InRot=rot)
     orientation = g.op("MakeRotator", Roll=0, Pitch=0, Yaw=g.op("Add_DoubleDouble", A=yaw, B=90))
     g.run("Actor:K2_SetActorLocationAndRotation", p["Item"], NewLocation=height, NewRotation=orientation,
@@ -86,27 +96,11 @@ def cast(bp, spec):
     phase(g, FLIGHT)
 
 
-def plan_bite(bp, spec):
-    g, _ = pp.function(bp, "PlanBite")
-    bite = spec["bite"]
-    distance = g.op("Vector_Distance2D", V1=g.get("WaterPoint"), V2=xyz(bite["spotCm"]))
-    near = g.op("Less_DoubleDouble", A=distance, B=bite["radiusCm"])
-    no_fish = g.fork(g.branch(near), 340)
-    no_fish.set("BiteAt", 0)
-    weight = g.op("Subtract_DoubleDouble", A=1, B=g.op("Divide_DoubleDouble", A=distance, B=bite["radiusCm"]))
-    rate = g.op("Multiply_DoubleDouble", A=bite["localRate"], B=weight)
-    uniform = g.op("RandomFloatInRange", Min=.000001, Max=1)
-    negative_log = g.op("Multiply_DoubleDouble", A=-1, B=g.op("Loge", A=uniform))
-    delay = g.op("Divide_DoubleDouble", A=negative_log, B=rate)
-    wait_until = g.op("Add_DoubleDouble", A=g.get("StateSince"), B=bite["minSeconds"])
-    earliest = g.op("FMax", A=wait_until, B=g.get("ShyUntil"))
-    g.set("BiteAt", g.op("Add_DoubleDouble", A=earliest, B=delay))
-
-
 def catch_fish(bp):
     g, _ = pp.function(bp, "LandCatch")
     g.run(ME + "PutRod")
     g.set("Catches", g.op("Add_IntInt", A=g.get("Catches"), B=1))
+    g.run(ME + "ShowCatch")  # #2696: the hooked fish's species and caught length
     visible(g, "Catch", True)
     phase(g, FISH)
 
@@ -126,8 +120,12 @@ def use_fishing(bp):
     g.branch(pp.out(allowed, "Allowed"))
 
     dropped = g.fork(g.branch(at(g, FISH)), 360)
-    g.run(ME + "LandNearPlayer", Item=g.get("Catch"), Side=50)
-    phase(g, HOME)
+    # #2696: aimed at the water the fish goes back into the river; elsewhere it is laid down (the web's put down)
+    water = g.node_of(ME + "CastTarget")
+    ground = g.fork(g.branch(pp.out(water, "Valid")), 300)
+    g.run(ME + "Release")
+    ground.run(ME + "LandNearPlayer", Item=ground.get("Catch"), Side=50)
+    phase(ground, HOME)
     g = dropped
     idle_rod = g.fork(g.branch(at(g, BITE)), 580)
     g.run(ME + "LandCatch")
@@ -139,7 +137,7 @@ def use_fishing(bp):
     g.run(ME + "TryCast")
     g = on_ground
     g.branch(at(g, HOME))
-    first = g.fork(g.branch(g.op("Greater_IntInt", A=g.get("Catches"), B=0)), 1420)
+    first = g.fork(g.branch(g.get("HasCatch")), 1420)
     aim = g.node_of(ME + "AimedAt", Item=g.get("Catch"), Radius=20)
     g.branch(pp.out(aim, "Aimed"))
     phase(g, FISH)
@@ -196,13 +194,14 @@ def fishing_frame(bp, spec):
     g.run(ME + "DrawLine", End=add(g, point, g.op("MakeVector", X=0, Y=0, Z=arc)))
     landed.run(ME + "DrawLine", End=landed.get("WaterPoint"))
     phase(landed, WAIT)
-    landed.run(ME + "PlanBite")
+    landed.set("Hinted", False)
 
     g = floating
     g.branch(g.op("BooleanOR", A=at(g, WAIT), B=at(g, BITE)))
     distance = g.op("Vector_Distance2D", V1=location(g, pawn(g)), V2=g.get("WaterPoint"))
     ahead = g.fork(g.branch(g.op("Greater_DoubleDouble", A=distance, B=flight["reachCm"])), 780)
     g.run(ME + "Reel")
+    g.run(ME + "Say", Words="Linan vevades in")
     g = ahead
     wobble = g.op("Sin", A=g.op("Multiply_DoubleDouble", A=2 * math.pi * bite["bobHz"], B=age(g)))
     bob = g.op("Multiply_DoubleDouble", A=bite["bobCm"], B=wobble)
@@ -212,21 +211,23 @@ def fishing_frame(bp, spec):
     waiting = g.fork(g.branch(at(g, BITE)), 1180)
     g.branch(g.op("Greater_DoubleDouble", A=age(g), B=bite["windowSeconds"]))
     g.set("Misses", g.op("Add_IntInt", A=g.get("Misses"), B=1))
+    # the web: the fish that got away is shy for `shySeconds`; the float stays for the next one
+    g.run("KismetArrayLibrary:Array_Set", TargetArray=g.get("FishShy"), Index=g.get("Hooked"),
+          Item=g.op("Add_DoubleDouble", A=game_time(g), B=bite["shySeconds"]), bSizeToFit=False)
     g.set("ShyUntil", g.op("Add_DoubleDouble", A=game_time(g), B=bite["shySeconds"]))
     phase(g, WAIT)
-    g.run(ME + "PlanBite")
+    g.run(ME + "Say", Words="Fisken simmade iväg")
     g = waiting
-    g.branch(and_(g, g.op("Greater_DoubleDouble", A=g.get("BiteAt"), B=0),
-                  g.op("GreaterEqual_DoubleDouble", A=game_time(g), B=g.get("BiteAt"))))
-    phase(g, BITE)
+    g.branch(at(g, WAIT))
+    g.branch(g.op("Greater_DoubleDouble", A=age(g), B=bite["minSeconds"]))
+    g.run(ME + "TryBite")
 
 
 def build(bp, spec):
-    set_phase(bp)
+    """After SetPhase (set_phase) and the #2696 species functions, which these call."""
     land_near_player(bp)
     reel_and_place(bp)
     cast(bp, spec)
-    plan_bite(bp, spec)
     catch_fish(bp)
     use_fishing(bp)
     draw_rod(bp)
