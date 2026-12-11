@@ -1,0 +1,291 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "bridge": "C:\\Users\\olw\\AppData\\Local\\Temp\\lunden-cinema-pie-4bj3jzk0.bpd\\Cinema\\f1175d2dbaaa45979f8d8dfca5384ab9",
+  "workerPosters": [
+    "oDp-kqXCl5U",
+    "IAVdGTQxxR4",
+    "KdH0AjM3Ln8",
+    "LhS9deU6vsw",
+    "SKz0j9EK_sQ",
+    "U3WLnOih55g"
+  ],
+  "shots": {
+    "unreal-bio-posters": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2677-1211\\unreal\\Lunden\\Saved\\Cinema2677\\unreal-bio-posters.png",
+    "unreal-bio-screen-idle": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2677-1211\\unreal\\Lunden\\Saved\\Cinema2677\\unreal-bio-screen-idle.png",
+    "unreal-bio-dialog-suggestions": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2677-1211\\unreal\\Lunden\\Saved\\Cinema2677\\unreal-bio-dialog-suggestions.png",
+    "unreal-bio-dialog-search": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2677-1211\\unreal\\Lunden\\Saved\\Cinema2677\\unreal-bio-dialog-search.png",
+    "unreal-bio-screen-film": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2677-1211\\unreal\\Lunden\\Saved\\Cinema2677\\unreal-bio-screen-film.png",
+    "unreal-bio-unavailable-dialog": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2677-1211\\unreal\\Lunden\\Saved\\Cinema2677\\unreal-bio-unavailable-dialog.png",
+    "unreal-bio-unavailable": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2677-1211\\unreal\\Lunden\\Saved\\Cinema2677\\unreal-bio-unavailable.png"
+  },
+  "walk": [
+    {
+      "waypoint": "hall west",
+      "toCm": [
+        -150564.0,
+        -149650.7,
+        2.1
+      ]
+    },
+    {
+      "waypoint": "BIO passage",
+      "toCm": [
+        -150598.8,
+        -149896.8,
+        2.1
+      ]
+    },
+    {
+      "waypoint": "BIO south-east aisle",
+      "toCm": [
+        -150351.6,
+        -149905.7,
+        2.1
+      ]
+    },
+    {
+      "waypoint": "BIO rear aisle",
+      "toCm": [
+        -150369.6,
+        -150154.8,
+        2.1
+      ]
+    },
+    {
+      "waypoint": "BIO central aisle",
+      "toCm": [
+        -150587.6,
+        -150159.7,
+        2.1
+      ]
+    },
+    {
+      "waypoint": "BIO screen front",
+      "toCm": [
+        -150745.6,
+        -150160.0,
+        2.1
+      ]
+    },
+    {
+      "waypoint": "BIO seats",
+      "toCm": [
+        -150459.5,
+        -150160.0,
+        2.1
+      ]
+    },
+    {
+      "waypoint": "east wall poster",
+      "toCm": [
+        -150367.2,
+        -150243.2,
+        2.1
+      ]
+    },
+    {
+      "waypoint": "BIO rear aisle again",
+      "toCm": [
+        -150369.7,
+        -150168.6,
+        2.1
+      ]
+    },
+    {
+      "waypoint": "BIO central aisle again",
+      "toCm": [
+        -150585.4,
+        -150160.5,
+        2.1
+      ]
+    },
+    {
+      "waypoint": "BIO screen front again",
+      "toCm": [
+        -150744.0,
+        -150160.0,
+        2.1
+      ]
+    },
+    {
+      "waypoint": "BIO seats again",
+      "toCm": [
+        -150465.8,
+        -150160.0,
+        2.1
+      ]
+    },
+    {
+      "waypoint": "BIO south aisle",
+      "toCm": [
+        -150596.4,
+        -149917.4,
+        2.1
+      ]
+    },
+    {
+      "waypoint": "hall after BIO",
+      "toCm": [
+        -150599.8,
+        -149684.4,
+        2.1
+      ]
+    },
+    {
+      "waypoint": "hall centre",
+      "toCm": [
+        -150014.5,
+        -149670.3,
+        2.1
+      ]
+    },
+    {
+      "waypoint": "clubhouse exit",
+      "toCm": [
+        -150001.3,
+        -149565.7,
+        2.1
+      ]
+    }
+  ],
+  "visit": {
+    "Bridge": "C:\\Users\\olw\\AppData\\Local\\Temp\\lunden-cinema-pie-4bj3jzk0.bpd\\Cinema\\f1175d2dbaaa45979f8d8dfca5384ab9",
+    "BridgeOverride": "C:\\Users\\olw\\AppData\\Local\\Temp\\lunden-cinema-pie-4bj3jzk0.bpd\\Cinema\\f1175d2dbaaa45979f8d8dfca5384ab9",
+    "Pending": "",
+    "PendingKind": "posters",
+    "Visited": "True",
+    "Live": "True",
+    "RoomCentre": [
+      -150603.0,
+      -150183.0,
+      135.0
+    ],
+    "RoomExtent": [
+      297.0,
+      337.0,
+      135.0
+    ],
+    "pawn": [
+      -150351.6,
+      -149905.7,
+      94.6
+    ],
+    "files": [
+      "result-FED3B5AE4D6964982AE4D28A454262A7.csv",
+      "thumb-1HLFHki-7tY-mqdefault.jpg",
+      "thumb-2JyGBG9dUmw-mqdefault.jpg",
+      "thumb-3MnvyBi1KDU-mqdefault.jpg",
+      "thumb-4vPrXVt1Rgo-mqdefault.jpg",
+      "thumb-6DKYNxL7jF0-mqdefault.jpg",
+      "thumb-IAVdGTQxxR4-hqdefault.jpg",
+      "thumb-KdH0AjM3Ln8-hqdefault.jpg",
+      "thumb-L8vZbIeAdAw-mqdefault.jpg",
+      "thumb-LhS9deU6vsw-hqdefault.jpg",
+      "thumb-Q06vm0uZr_U-mqdefault.jpg",
+      "thumb-SKz0j9EK_sQ-hqdefault.jpg",
+      "thumb-U3WLnOih55g-hqdefault.jpg",
+      "thumb-V8eWxOLXLK8-mqdefault.jpg",
+      "thumb-YwFHOPYv1Mc-mqdefault.jpg",
+      "thumb-eYyNAd7hHnY-hqdefault.jpg",
+      "thumb-eYyNAd7hHnY-mqdefault.jpg",
+      "thumb-egDIqKLt2L4-mqdefault.jpg",
+      "thumb-iMc3Mg6gMWk-mqdefault.jpg",
+      "thumb-j6PbonHsqW0-mqdefault.jpg",
+      "thumb-lK13SW0QW04-mqdefault.jpg",
+      "thumb-mO3Q4bRQZ3k-mqdefault.jpg",
+      "thumb-oDp-kqXCl5U-hqdefault.jpg",
+      "thumb-rW2g5cwxrqQ-mqdefault.jpg",
+      "thumb-tEH9jpWzElE-mqdefault.jpg",
+      "thumb-xODllaurU7Y-mqdefault.jpg"
+    ],
+    "tick": true
+  },
+  "posters": {
+    "ids": [
+      "oDp-kqXCl5U",
+      "IAVdGTQxxR4",
+      "KdH0AjM3Ln8",
+      "LhS9deU6vsw",
+      "SKz0j9EK_sQ",
+      "U3WLnOih55g"
+    ],
+    "titles": [
+      "Hexe: Den\nmagiska världen",
+      "Club Kid",
+      "Bluey: Filmen",
+      "TONY",
+      "Smurfar",
+      "Minions &\nMonsters"
+    ],
+    "modes": [
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0
+    ],
+    "thumbnails": [
+      [
+        480,
+        360
+      ],
+      [
+        480,
+        360
+      ],
+      [
+        480,
+        360
+      ],
+      [
+        480,
+        360
+      ],
+      [
+        480,
+        360
+      ],
+      [
+        480,
+        360
+      ]
+    ]
+  },
+  "suggestions": [
+    "lK13SW0QW04",
+    "j6PbonHsqW0",
+    "2JyGBG9dUmw",
+    "3MnvyBi1KDU",
+    "rW2g5cwxrqQ",
+    "1HLFHki-7tY",
+    "V8eWxOLXLK8",
+    "L8vZbIeAdAw"
+  ],
+  "search": [
+    "eYyNAd7hHnY",
+    "YwFHOPYv1Mc",
+    "xODllaurU7Y",
+    "iMc3Mg6gMWk",
+    "6DKYNxL7jF0",
+    "Q06vm0uZr_U",
+    "4vPrXVt1Rgo",
+    "tEH9jpWzElE"
+  ],
+  "chosen": {
+    "id": "eYyNAd7hHnY",
+    "title": "7 Imponerande Mysterier i Rymden | Dokumentär"
+  },
+  "posterChoice": {
+    "id": "SKz0j9EK_sQ",
+    "title": "Smurfar | Officiell trailer"
+  },
+  "unavailable": {
+    "caption": "Filmen saknas eller är privat. Välj en annan film."
+  },
+  "exited": [
+    -2885.0,
+    2285.0,
+    1.1
+  ]
+}

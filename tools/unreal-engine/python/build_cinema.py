@@ -435,9 +435,8 @@ def functions(bp, spec):
     g, _ = pp.function(bp, "Visit")
     pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
     g.branch(g.pure(SYS + "IsValid", Object=pawn))
-    centre = g.op("Multiply_VectorFloat", A=g.op("Add_VectorVector", A=g.get("RoomMin"), B=g.get("RoomMax")), B=.5)
-    extent = g.op("Multiply_VectorFloat", A=g.op("Subtract_VectorVector", A=g.get("RoomMax"), B=g.get("RoomMin")), B=.5)
-    inside = g.op("IsPointInBox", Point=g.pure("Actor:K2_GetActorLocation", pawn), BoxOrigin=centre, BoxExtent=extent)
+    # (a literal .5 on a vector multiply becomes a zero vector: the builder stores the box's centre and half size)
+    inside = g.op("IsPointInBox", Point=g.pure("Actor:K2_GetActorLocation", pawn), BoxOrigin=g.get("RoomCentre"), BoxExtent=g.get("RoomExtent"))
     away = g.branch(inside)
     g.branch(g.op("Not_PreBool", A=g.get("Visited")))
     g.set("Visited", True)
@@ -494,13 +493,13 @@ def receiver(spec, stamp, dialog):
         "FilmTitle": BP.get_object_reference_type(u.TextRenderActor.static_class()),
         "Materials": pp.array(BP.get_object_reference_type(u.MaterialInstanceDynamic.static_class())),
         "Dialog": BP.get_object_reference_type(dialog),
-        "RoomMin": pp.VEC, "RoomMax": pp.VEC, "BridgeOverride": pp.STRING, "Bridge": pp.STRING,
+        "RoomCentre": pp.VEC, "RoomExtent": pp.VEC, "BridgeOverride": pp.STRING, "Bridge": pp.STRING,
         "TableAsset": BP.get_object_reference_type(u.Object.static_class()), "TableId": pp.NAME,
         "Pending": pp.STRING, "PendingKind": pp.STRING, "NextPoll": pp.REAL, "Deadline": pp.REAL,
         "Visited": pp.BOOL, "Live": pp.BOOL, "PosterIds": strings, "Chosen": pp.STRING, "ChosenTitle": pp.STRING,
         "Notice": pp.STRING, "Ids": strings, "Captions": strings, "Thumbs": strings,
     })
-    for name in ("Faces", "Titles", "Channels", "Caption", "FilmTitle", "RoomMin", "RoomMax", "BridgeOverride"):
+    for name in ("Faces", "Titles", "Channels", "Caption", "FilmTitle", "RoomCentre", "RoomExtent", "BridgeOverride"):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     functions(bp, spec)
     events(bp)
@@ -557,6 +556,12 @@ def words(actors, label, role, centre, yaw_deg, out, up, size, colour, vertical)
     return actor
 
 
+def still(centre, yaw_deg):
+    """A button that never moves: its open and closed poses are where it stands (as the clubhouse portals)."""
+    at, turn = u.Vector(*centre), yaw(yaw_deg)
+    return {"TargetOpen": False, "OpenLocation": at, "ClosedLocation": at, "OpenRotation": turn, "ClosedRotation": turn}
+
+
 def install(actors, spec, cls, screen_mat, poster_mats):
     door = u.load_class(None, pp.class_path(DOOR))
     sc = spec["screen"]
@@ -565,7 +570,7 @@ def install(actors, spec, cls, screen_mat, poster_mats):
                     u.VerticalTextAligment.EVRTA_TEXT_CENTER)
     title = words(actors, "Biodukens filmtitel", "film-title", sc["centre"], sc["yaw"], 1.2, -sc["sizeCm"][1] / 2 + 14, 9,
                   u.Color(r=255, g=255, b=255, a=255), u.VerticalTextAligment.EVRTA_TEXT_CENTER)
-    target = mark(interactable(actors, door, SCREEN_ID, KIND_BUTTON, sc["centre"], yaw(sc["yaw"]), TargetOpen=False),
+    target = mark(interactable(actors, door, SCREEN_ID, KIND_BUTTON, sc["centre"], yaw(sc["yaw"]), **still(sc["centre"], sc["yaw"])),
                   "Välj film på bioduken", "use")
     mark(visibility_pick(actors, target, "Bioduken use", TAG + ":pick", sc["centre"],
                          (2, sc["sizeCm"][0] / 2, sc["sizeCm"][1] / 2), yaw(sc["yaw"])), "Bioduken use", "pick")
@@ -578,13 +583,14 @@ def install(actors, spec, cls, screen_mat, poster_mats):
                             h * .062, u.Color(r=255, g=255, b=255, a=255), u.VerticalTextAligment.EVRTA_TEXT_TOP))
         channels.append(words(actors, f"Bioaffisch {i + 1} kanal", "poster-channel", row["centre"], row["yaw"], .6,
                               h / 2 - .945 * h, h * .034, u.Color(r=158, g=158, b=158, a=255), u.VerticalTextAligment.EVRTA_TEXT_CENTER))
-        use = mark(interactable(actors, door, f"{POSTER_ID}{i}", KIND_BUTTON, row["centre"], yaw(row["yaw"]), TargetOpen=False),
+        use = mark(interactable(actors, door, f"{POSTER_ID}{i}", KIND_BUTTON, row["centre"], yaw(row["yaw"]), **still(row["centre"], row["yaw"])),
                    f"Bioaffisch {i + 1} use", "use")
         mark(visibility_pick(actors, use, f"Bioaffisch {i + 1} pick", TAG + ":pick", row["centre"], (2, w / 2 + 3.5, h / 2 + 3.5),
                              yaw(row["yaw"])), f"Bioaffisch {i + 1} pick", "pick")
     cinema = mark(actors.spawn_actor_from_class(cls, u.Vector(*sc["centre"]) + facing(sc["yaw"]) * 200), "Bion", "listener")
     cinema.set_editor_properties({"Faces": faces, "Titles": titles, "Channels": channels, "Caption": caption, "FilmTitle": title,
-                                  "RoomMin": u.Vector(*spec["room"]["min"]), "RoomMax": u.Vector(*spec["room"]["max"])})
+                                  "RoomCentre": (u.Vector(*spec["room"]["min"]) + u.Vector(*spec["room"]["max"])) / 2,
+                                  "RoomExtent": (u.Vector(*spec["room"]["max"]) - u.Vector(*spec["room"]["min"])) / 2})
     return cinema
 
 

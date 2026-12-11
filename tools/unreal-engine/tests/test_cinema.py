@@ -43,7 +43,8 @@ def cinema():
     if not Path(bridge).is_dir():
         raise RuntimeError(f"No running CinemaBridge at {bridge}")
     # what the web would show today: the Worker's own list, validated as the launcher and cinemaposters.js do
-    with urllib.request.urlopen("https://lunden-l1007.olw.workers.dev/cinema/posters", timeout=15) as response:
+    request = urllib.request.Request("https://lunden-l1007.olw.workers.dev/cinema/posters", headers={"User-Agent": "Lunden-Unreal-test"})
+    with urllib.request.urlopen(request, timeout=15) as response:
         live = [i for i in json.load(response)["items"] if isinstance(i.get("id"), str) and len(i["id"]) == 11 and i.get("title")]
     seen, worker_ids = set(), []
     for item in live:
@@ -151,7 +152,7 @@ def cinema():
         result["shots"][name] = str(RESULTS / (name + ".png"))
 
     def screen_param(name):
-        return cinema.get_editor_property("Materials")[0].k2_get_scalar_parameter_value(name)
+        return cinema.get_editor_property("Materials")[0].get_scalar_parameter_value(name)
 
     def text(actor):
         return str(actor.get_component_by_class(u.TextRenderComponent).get_editor_property("text"))
@@ -177,7 +178,8 @@ def cinema():
             yield from wait("starting normal PIE")
         player = pawn.get_controller()
         cinema, = tagged("cinema:2677:listener")
-        cinema.set_editor_property("Bridge", bridge)  # the launcher's -LundenCinemaBridge= for the editor's game
+        cinema.set_editor_property("BridgeOverride", bridge)  # the launcher's -LundenCinemaBridge= for the editor's game
+        cinema.call_method("Setup")
         entrance, = tagged("clubhouse:pick:entrance")
         exit_box, = tagged("clubhouse:pick:exit")
         if cinema.get_editor_property("Pending") or cinema.get_editor_property("Live"):
@@ -187,8 +189,18 @@ def cinema():
         half = pawn.capsule_component.get_scaled_capsule_half_height()
         pawn.set_actor_location(u.Vector(*club["outside"]) + u.Vector(0, 0, half + 20), False, True)
         yield from frames(.45)
-        yield from face(entrance.get_actor_location())
-        yield from use(entrance)
+        player.set_control_rotation(u.Rotator(yaw=-90))
+        yield from frames(.3)
+        arrived = u.Vector(*club["arrived"])
+        inside = lambda: u.Vector(feet().x - arrived.x, feet().y - arrived.y, 0).length() < 60
+        for attempt in range(3):
+            yield from face(entrance.get_actor_location())
+            yield from use(entrance)
+            yield from frames(.5)
+            if inside():
+                break
+        if not inside():
+            raise RuntimeError(f"E at the playhouse did not lead in: {xyz(feet())}, entrance {xyz(entrance.get_actor_location())}")
         floor = next(row for row in club["boxes"] if row["role"] == "floor")
         centre = (u.Vector(*floor["min"]) + u.Vector(*floor["max"])) / 2
         centre.z = 0
@@ -198,15 +210,34 @@ def cinema():
             raise RuntimeError("The hall is not the BIO: no poster request yet")
         for label, point in (("hall west", pt(-560, 350)), ("BIO passage", pt(-600, 95)), ("BIO south-east aisle", pt(-370, 95))):
             yield from reach(point, label)
-        yield from until(lambda: cinema.get_editor_property("Live"), "the day's posters", 25)
+        def state():
+            names = ("Bridge", "BridgeOverride", "Pending", "PendingKind", "Visited", "Live", "RoomCentre", "RoomExtent")
+            out = {}
+            for n in names:
+                try:
+                    v = cinema.get_editor_property(n)
+                    out[n] = xyz(v) if isinstance(v, u.Vector) else str(v)
+                except Exception as e:
+                    out[n] = "?" + str(e)[:60]
+            out["pawn"] = xyz(pawn.get_actor_location())
+            out["files"] = sorted(p.name for p in Path(bridge).iterdir())
+            out["tick"] = cinema.is_actor_tick_enabled()
+            return out
+        result["visit"] = state()
+        try:
+            yield from until(lambda: cinema.get_editor_property("Live"), "the day's posters", 25)
+        except RuntimeError:
+            before = state()
+            cinema.call_method("Visit")
+            raise RuntimeError("No posters: " + json.dumps(before) + " after a direct Visit: " + json.dumps(state()))
         ids = list(cinema.get_editor_property("PosterIds"))
         if ids[:len(worker_ids)] != worker_ids:
             raise RuntimeError(f"The posters {ids} are not the Worker's {worker_ids}")
         titles = [text(a) for a in cinema.get_editor_property("Titles")]
-        modes = [cinema.get_editor_property("Materials")[i + 1].k2_get_scalar_parameter_value("Mode") for i in range(len(spec["posters"]))]
+        modes = [cinema.get_editor_property("Materials")[i + 1].get_scalar_parameter_value("Mode") for i in range(len(spec["posters"]))]
         thumbs = []
         for i in range(len(worker_ids)):
-            tex = cinema.get_editor_property("Materials")[i + 1].k2_get_texture_parameter_value("Thumb")
+            tex = cinema.get_editor_property("Materials")[i + 1].get_texture_parameter_value("Thumb")
             thumbs.append([tex.blueprint_get_size_x(), tex.blueprint_get_size_y()] if tex else None)
         expected_titles = [next(i["title"] for i in live if i["id"] == v) for v in worker_ids]
         for i, title in enumerate(expected_titles):
@@ -230,6 +261,13 @@ def cinema():
         screen_use = next(a for a in tagged("cinema:2677:pick") if a.get_attach_parent_actor().get_editor_property("Id") == "cinema-screen")
         yield from reach(pt(-760, -160), "BIO screen front")
         yield from face(screen)
+        if aimed() != screen_use:
+            box = screen_use.get_component_by_class(u.BoxComponent)
+            camera = player.player_camera_manager
+            raise RuntimeError("Screen pick: " + json.dumps({"pick": xyz(screen_use.get_actor_location()), "extent": xyz(box.get_scaled_box_extent()),
+                "rot": str(screen_use.get_actor_rotation()), "parent": xyz(screen_use.get_attach_parent_actor().get_actor_location()),
+                "eye": xyz(camera.get_camera_location()), "screen": xyz(screen), "hit": aimed().get_actor_label() if aimed() else None,
+                "response": str(box.get_collision_response_to_channel(u.CollisionChannel.ECC_VISIBILITY)), "enabled": str(box.get_collision_enabled())}))
         yield from use(screen_use)
         yield from until(lambda: dialog() is not None, "the film dialog")
         if not player.get_editor_property("show_mouse_cursor"):
@@ -271,8 +309,12 @@ def cinema():
         result["posterChoice"] = {"id": want, "title": text(cinema.get_editor_property("FilmTitle"))}
 
         # 5. An unavailable film: its error on the dark screen and in the dialog; the dialog still closes
+        yield from reach(pt(-370, -160), "BIO rear aisle again")
+        yield from reach(pt(-600, -160), "BIO central aisle again")
         yield from reach(pt(-760, -160), "BIO screen front again")
         yield from face(screen)
+        if aimed() != screen_use:
+            raise RuntimeError(f"Screen pick again: eye {xyz(player.player_camera_manager.get_camera_location())}, hit {aimed().get_actor_label() if aimed() else None}")
         yield from use(screen_use)
         yield from until(lambda: dialog() is not None, "the film dialog again")
         dialog().get_editor_property("QueryBox").set_text(u.Text("https://youtu.be/AAAAAAAAAAA"))
@@ -300,6 +342,11 @@ def cinema():
         if u.Vector(out.x - target[0], out.y - target[1], 0).length() > 15:
             raise RuntimeError(f"The exit did not lead outside: {xyz(out)} vs {target}")
         result["exited"] = xyz(out)
+        centres = {"cinema-screen": spec["screen"]["centre"], **{f"cinema-poster-{i}": p["centre"] for i, p in enumerate(spec["posters"])}}
+        for a in tagged("cinema:2677:pick"):
+            ident = a.get_attach_parent_actor().get_editor_property("Id")
+            if (a.get_actor_location() - u.Vector(*centres[ident])).length() > 1:
+                raise RuntimeError(f"Ordinary E moved the {ident} target to {xyz(a.get_actor_location())}")
         (RESULTS / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         u.log("LUNDEN_CINEMA_PIE_OK " + json.dumps(result, ensure_ascii=False))
     finally:

@@ -186,7 +186,7 @@ public sealed class CinemaBridgeTests
             await using var bridge = CinemaBridge.Open(profile.FullName);
             File.Delete(file + ".done");
             await File.WriteAllTextAsync(file, bridge.DirectoryPath);
-            var end = DateTime.UtcNow.AddMinutes(20);
+            var end = DateTime.UtcNow.AddMinutes(45);
             while (!File.Exists(file + ".done") && DateTime.UtcNow < end) await Task.Delay(250);
         }
         finally { profile.Delete(recursive: true); }
