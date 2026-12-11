@@ -1,0 +1,101 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Avatar gaze, expressions &amp; weather (web side of #2671)</title><link rel="icon" href="data:,">
+<script type="importmap">
+  { "imports": {
+    "three": "../../node_modules/three/build/three.module.js",
+    "three/addons/": "../../node_modules/three/examples/jsm/"
+  } }
+</script>
+<style>html,body{margin:0;background:#bfc6cc}canvas{display:block}</style></head>
+<body><script type="module">
+// #2671: web reference renders for gaze, blinking, expressions, talking, exertion, rain/jacket and snow/coat/breath
+// matching tools/unreal-engine/tests/capture_avatar_gaze_weather.py (same look codes, camera positions and HFOV).
+import * as THREE from 'three';
+import { Avatar } from '../../src/avatar.js';
+import { decodeAvatarLook } from '../../src/config.js';
+import { wornLook } from '../../src/avataroutwear.js';
+import { wetEnv } from '../../src/avatarweather.js';
+import { updateFace } from '../../src/avatarface.js';
+import { BreathPuffs, updateBreath } from '../../src/avatarbreath.js';
+
+const W = 600, H = 800, q = new URLSearchParams(location.search);
+const mode = q.get('mode') ?? 'gaze-smile';
+const code = q.get('code') ?? '310231011177';
+const closeup = mode === 'gaze-smile' || mode === 'talk-surprise' || mode === 'blink-flush';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(mode === 'snow-coat-breath' ? 0x9aa8b8 : mode === 'rain-jacket' ? 0x7d8791 : 0xbfc6cc);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7f72, 1.5));
+const sun = new THREE.DirectionalLight(0xfff2e0, 2.1);
+sun.position.set(2, 4, -3);
+scene.add(sun);
+
+const baseLook = decodeAvatarLook(code, 'capture2671');
+const worn = mode === 'rain-jacket' || mode === 'snow-coat-breath';
+const avatar = new Avatar(worn ? wornLook(baseLook, true) : baseLook);
+avatar.noIdle = true;
+scene.add(avatar.object); // avatar faces -z in scene (object.rotation.y = Math.PI)
+
+const puffs = new BreathPuffs(scene).share();
+wetEnv.outdoorAt = () => true;
+
+const hfov = (closeup ? 36 : 40) * Math.PI / 180;
+const vfov = 2 * Math.atan(Math.tan(hfov / 2) * H / W);
+const cam = new THREE.PerspectiveCamera(vfov * 180 / Math.PI, W / H, 0.05, 50);
+if (closeup) {
+  cam.position.set(0, 1.56, -1.25);
+  cam.lookAt(0, 1.54, 0);
+} else {
+  cam.position.set(0, 1.05, -3.2);
+  cam.lookAt(0, 0.98, 0);
+}
+
+window.__shot = () => {
+  const u = avatar.material.userData.u;
+  if (mode === 'gaze-smile') {
+    avatar.lookAt(new THREE.Vector3(-0.9, 1.62, -1.2)); // to avatar's left (viewer's right)
+    for (let i = 0; i < 40; i++) {
+      avatar.update(1 / 30, {});
+      updateFace(avatar, 1 / 30, { wave: 1 });
+    }
+    u.uBlink.value = 0;
+  } else if (mode === 'talk-surprise') {
+    for (let i = 0; i < 40; i++) {
+      avatar.update(1 / 30, {});
+      updateFace(avatar, 1 / 30, { react: 'scream' });
+    }
+    u.uBlink.value = 0;
+    u.uMouth.value = 0.85;
+  } else if (mode === 'blink-flush') {
+    for (let i = 0; i < 40; i++) {
+      avatar.update(1 / 30, {});
+      updateFace(avatar, 1 / 30, { run: 1 });
+    }
+    u.uBlink.value = 1.0;
+    u.uExert.value.set(1.0, 1.0);
+  } else if (mode === 'rain-jacket') {
+    wetEnv.rain = 1; wetEnv.kind = 'rain'; wetEnv.temp = 8;
+    for (let i = 0; i < 20; i++) avatar.update(1 / 30, {});
+    u.uWet.value = 0.95; u.uSnow.value = 0;
+    u.uBlink.value = 0;
+  } else if (mode === 'snow-coat-breath') {
+    wetEnv.rain = 1; wetEnv.kind = 'snow'; wetEnv.temp = -6;
+    for (let i = 0; i < 20; i++) avatar.update(1 / 30, {});
+    avatar.object.updateWorldMatrix(true, true);
+    u.uWet.value = 0; u.uSnow.value = 0.95;
+    u.uBlink.value = 0;
+    // Emit a visible cold exhale puff directly in front of the mouth and advance 0.35 s
+    const head = avatar.bones.head;
+    const m = new THREE.Vector3(0, 0.042, 0.12).applyMatrix4(head.matrixWorld);
+    const d = new THREE.Vector3().setFromMatrixColumn(head.matrixWorld, 2).normalize();
+    puffs.emit(m, d, 0.75, 0.5, 1.0);
+    for (let i = 0; i < 12; i++) puffs.update(1 / 30);
+  }
+  renderer.render(scene, cam);
+  return true;
+};
+window.__ready = true;
+</script></body></html>

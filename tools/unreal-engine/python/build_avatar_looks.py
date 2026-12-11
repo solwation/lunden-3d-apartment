@@ -40,6 +40,7 @@ import unreal as u
 
 sys.path.insert(0, str(Path(__file__).parent))
 import view_fov  # noqa: E402  #2620: the player camera's aspect ratio (the mirror's angle)
+import avatar_life  # noqa: E402  #2671: gaze, blinking, expressions, talking, breathing & weather reactions
 
 LOOKS = "/Game/Lunden/Avatar/Looks"
 COMPONENT = LOOKS + "/BPC_LundenLook"
@@ -143,7 +144,9 @@ class Fn:
         return node
 
     def wire(self, node, ins):
-        for pin, src in ins.items():
+        # Connect typed pins before setting literals so promotable operators resolve their pin type first.
+        ordered = sorted(ins.items(), key=lambda kv: not hasattr(kv[1], "try_create_connection"))
+        for pin, src in ordered:
             if src is None:
                 continue
             pin = "self" if pin == "self_" else pin  # the target pin (a keyword argument cannot be called self)
@@ -277,7 +280,7 @@ VARS = {
     "BeardFacial": INTS, "BeardCuts": INTS,
 }
 FUNCTIONS = ("ParseLook", "EncodeLook", "LookField", "SetField", "ChoiceValue", "SetChoice", "LookValues", "EnsureFigure", "ChoosePieces", "ColourLook", "ScaleLook",
-             "ApplyLook")
+             "ApplyLook") + avatar_life.LIFE_FUNCTIONS
 
 
 def figure_vars():
@@ -620,10 +623,10 @@ def set_choice(bp):
     fn.finish(fresh=True, Result=fn.get("LookCode"))
 
 
-def build_component(data, parts):
+def build_component(data, parts, life):
     bp = blueprint(COMPONENT, u.ActorComponent)
     remove_functions(bp, FUNCTIONS)
-    variables(bp, {**VARS, **figure_vars()})
+    variables(bp, {**VARS, **figure_vars(), **avatar_life.life_vars()})
     BP.compile_blueprint(bp)
     ndigits = len(data["digits"])
     encode_look(bp)
@@ -641,9 +644,22 @@ def build_component(data, parts):
         step(bp)
         BP.compile_blueprint(bp)
     apply_look(bp, avatar_cls)
-    compiled(bp, list(FUNCTIONS))
+    BP.compile_blueprint(bp)
+    avatar_life.build_life_functions(bp, life, {
+        "Fn": Fn, "out": out, "inp": inp, "link": link, "cast": cast,
+        "other_get": other_get, "other_set": other_set, "get_at": get_at, "mine": mine,
+        "AVATAR_CLASS": AVATAR_CLASS, "COMPONENT_CLASS": COMPONENT_CLASS,
+        "BOOL": BOOL, "INT": INT, "REAL": REAL, "STRING": STRING, "VECTOR": VECTOR,
+    })
+    events_graph(bp, [("ReceiveTick", mine("StepLife"), "DeltaSeconds")])
+    compiled(bp, list(FUNCTIONS) + ["EventGraph"])
     default = u.get_default_object(bp.generated_class())
-    for name, v in {**data_defaults(data), **figure_defaults(data, parts)}.items():
+    tick = default.get_editor_property("primary_component_tick")
+    tick.set_editor_property("can_ever_tick", True)
+    tick.set_editor_property("start_with_tick_enabled", True)
+    default.set_editor_property("primary_component_tick", tick)
+    for name, v in {**data_defaults(data), **figure_defaults(data, parts),
+                    **avatar_life.life_defaults(life, parts, srgb_linear)}.items():
         default.set_editor_property(name, v)
     return bp
 
@@ -668,38 +684,9 @@ def srgb_linear(hex_colour):
     return u.LinearColor(out[0], out[1], out[2], 1.0)
 
 
-def build_material():
-    if ASSETS.does_asset_exist(MATERIAL):
-        ASSETS.delete_asset(MATERIAL)
-    folder, name = MATERIAL.rsplit("/", 1)
-    mat = TOOLS.create_asset(name, folder, u.Material, u.MaterialFactoryNew())
-    mat.set_editor_property("used_with_skeletal_mesh", True)
-    custom = MATS.create_material_expression(mat, u.MaterialExpressionCustom, -400, 0)
-    custom.set_editor_property("code", SHADER)
-    custom.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
-    names = ["UV", "Fixed", "FixedB"] + list(REGION_PARAMS)
-    inputs = []
-    for n in names:
-        ci = u.CustomInput()
-        ci.set_editor_property("input_name", n)
-        inputs.append(ci)
-    custom.set_editor_property("inputs", inputs)
-    for i, n in enumerate(names):
-        if n in ("UV", "Fixed", "FixedB"):
-            tc = MATS.create_material_expression(mat, u.MaterialExpressionTextureCoordinate, -800, i * 80)
-            tc.set_editor_property("coordinate_index", ("UV", "Fixed", "FixedB").index(n))
-            MATS.connect_material_expressions(tc, "", custom, n)
-        else:
-            par = MATS.create_material_expression(mat, u.MaterialExpressionVectorParameter, -800, i * 80)
-            par.set_editor_property("parameter_name", n)
-            par.set_editor_property("default_value", u.LinearColor(0.5, 0.5, 0.5, 1))
-            MATS.connect_material_expressions(par, "", custom, n)
-    MATS.connect_material_property(custom, "", u.MaterialProperty.MP_BASE_COLOR)
-    rough = MATS.create_material_expression(mat, u.MaterialExpressionConstant, -400, 300)
-    rough.set_editor_property("r", 0.8)  # *assumption*: the web's MeshStandardMaterial roughness for the figure
-    MATS.connect_material_property(rough, "", u.MaterialProperty.MP_ROUGHNESS)
-    MATS.recompile_material(mat)
-    return mat
+def build_material(life):
+    avatar_life.build_puff_material(life)
+    return avatar_life.build_look_material(MATERIAL, REGION_PARAMS, life)
 
 
 def import_glb(src, skeleton):
@@ -826,7 +813,7 @@ def anim_node(ed, name, x, y, **props):
 
 
 def build_anim(rtg, core):
-    """ABP_LundenLook: the web rig follows its attached parent (Body) through RTG, the head scaled by HeadScale."""
+    """ABP_LundenLook: the web rig follows its attached parent (Body) through RTG; torso breathes, head scales & turns."""
     if ASSETS.does_asset_exist(ABP):
         ASSETS.delete_asset(ABP)
     factory = u.AnimBlueprintFactory()
@@ -835,27 +822,42 @@ def build_anim(rtg, core):
     factory.set_editor_property("preview_skeletal_mesh", core)
     folder, name = ABP.rsplit("/", 1)
     abp = TOOLS.create_asset(name, folder, u.AnimBlueprint, factory)
-    variables(abp, {"HeadScale": VECTOR})
+    rot_type = BP.get_struct_type(u.Rotator.static_struct())
+    variables(abp, {"HeadScale": VECTOR, "HeadRot": rot_type, "TorsoRot": rot_type})
     BP.compile_blueprint(abp)
-    u.get_default_object(abp.generated_class()).set_editor_property("HeadScale", u.Vector(1, 1, 1))
+    d = u.get_default_object(abp.generated_class())
+    d.set_editor_property("HeadScale", u.Vector(1, 1, 1))
+    d.set_editor_property("HeadRot", u.Rotator(0, 0, 0))
+    d.set_editor_property("TorsoRot", u.Rotator(0, 0, 0))
     ed = GRAPH.get_graph_editor_by_name(abp, "AnimGraph")
     root = [n for n in ed.list_all_nodes() if n.get_class().get_name() == "AnimGraphNode_Root"][0]
     names = [str(n) for n in ed.list_available_nodes([])]
     found = [n for n in names if n.replace(" ", "").lower().endswith("retargetposefrommesh")]
     if not found:
         raise RuntimeError("No Retarget Pose From Mesh node: " + str([n for n in names if "etarget" in n][:20]))
-    follow = anim_node(ed, found[0], -900, 0, retarget_from=u.RetargetSourceMode.PARENT_SKELETAL_MESH_COMPONENT,
+    follow = anim_node(ed, found[0], -1200, 0, retarget_from=u.RetargetSourceMode.PARENT_SKELETAL_MESH_COMPONENT,
                        ik_retargeter_asset=rtg)
-    to_cs = ed.create_node_from_name("Animation|ConvertSpaces|LocalToComponent", u.Vector2D(-600, 0), [])
+    to_cs = ed.create_node_from_name("Animation|ConvertSpaces|LocalToComponent", u.Vector2D(-900, 0), [])
     link(out(follow, "Pose"), inp(to_cs, "LocalPose"))
+    tref = u.BoneReference()
+    tref.set_editor_property("bone_name", "torso")
+    torso = anim_node(ed, "Animation|SkeletalControls|Transform(Modify)Bone", -600, 0, bone_to_modify=tref,
+                      rotation_mode=u.BoneModificationMode.BMM_ADDITIVE, rotation_space=u.BoneControlSpace.BCS_BONE_SPACE,
+                      translation_mode=u.BoneModificationMode.BMM_IGNORE, scale_mode=u.BoneModificationMode.BMM_IGNORE)
+    link(out(to_cs, "ComponentPose"), inp(torso, "ComponentPose"))
+    tget = ed.add_get_member_variable_node("TorsoRot", "")
+    link(out(tget, "TorsoRot"), inp(torso, "Rotation"))
     ref = u.BoneReference()
     ref.set_editor_property("bone_name", "head")
     head = anim_node(ed, "Animation|SkeletalControls|Transform(Modify)Bone", -300, 0, bone_to_modify=ref,
                      scale_mode=u.BoneModificationMode.BMM_REPLACE, scale_space=u.BoneControlSpace.BCS_BONE_SPACE,
-                     translation_mode=u.BoneModificationMode.BMM_IGNORE, rotation_mode=u.BoneModificationMode.BMM_IGNORE)
-    link(out(to_cs, "ComponentPose"), inp(head, "ComponentPose"))
+                     rotation_mode=u.BoneModificationMode.BMM_ADDITIVE, rotation_space=u.BoneControlSpace.BCS_BONE_SPACE,
+                     translation_mode=u.BoneModificationMode.BMM_IGNORE)
+    link(out(torso, "Pose"), inp(head, "ComponentPose"))
     getter = ed.add_get_member_variable_node("HeadScale", "")
     link(out(getter, "HeadScale"), inp(head, "Scale"))
+    hget = ed.add_get_member_variable_node("HeadRot", "")
+    link(out(hget, "HeadRot"), inp(head, "Rotation"))
     to_ls = ed.create_node_from_name("Animation|ConvertSpaces|ComponentToLocal", u.Vector2D(0, 0), [])
     link(out(head, "Pose"), inp(to_ls, "ComponentPose"))
     link(out(to_ls, "Pose"), inp(root, "Result"))
@@ -918,7 +920,18 @@ def look_values(bp):
     axis = fn.get("BeardCutAxis")
     fn.exec_call(A + "Array_Set", TargetArray=fn.lget("Out"), Index=axis,
                  Item=fn.f(M + "Add_IntInt", A=norm, B=get_at(fn, fn.get("AxisOffset"), axis)), bSizeToFit=False)
+    # #2671 (src/avataroutwear.js wornLook): when outerwear is worn, cut becomes 2 + outer (3 jacket, 4 coat) and sleeves 1
+    outer = fn.f(mine("LookField"), pin="Value", Name="outer")
+    wear_ow, keep_top = fn.branch(fn.all(fn.get("OuterWorn"), fn.f(M + "Greater_IntInt", A=outer, B=0)))
+    fn.cur = wear_ow
+    cut_ax, slv_ax = fn.get("CutAxis"), fn.get("SleevesAxis")
+    fn.exec_call(A + "Array_Set", TargetArray=fn.lget("Out"), Index=cut_ax,
+                 Item=fn.f(M + "Add_IntInt", A=fn.f(M + "Add_IntInt", A=2, B=outer), B=get_at(fn, fn.get("AxisOffset"), cut_ax)), bSizeToFit=False)
+    fn.exec_call(A + "Array_Set", TargetArray=fn.lget("Out"), Index=slv_ax,
+                 Item=fn.f(M + "Add_IntInt", A=1, B=get_at(fn, fn.get("AxisOffset"), slv_ax)), bSizeToFit=False)
     fn.finish(Slots=fn.lget("Out"))
+    fn.cur = keep_top
+    fn.finish(fresh=True, Slots=fn.lget("Out"))
 
 
 def ensure_figure(bp):
@@ -1039,7 +1052,12 @@ def colour_look(bp):
                        fn.f(M + "Less_IntInt", A=stick, B=fn.f(A + "Array_Length", TargetArray=fn.get("LipstickColours"))))
     lips = fn.f(M + "SelectColor", A=fn.f(M + "LinearColorLerp", A=lips, B=get_at(fn, fn.get("LipstickColours"), stick),
                                           Alpha=fn.get("LipstickMix")), B=lips, bPickA=has_stick)
-    colours = {"Skin": skin, "Top": get_at(fn, fn.get("TopColours"), top_i), "Pants": get_at(fn, fn.get("PantsColours"), field("pants")),
+    outer = field("outer")
+    ow_col = fn.f(M + "SelectColor", A=get_at(fn, fn.get("CoatColours"), top_i),
+                  B=get_at(fn, fn.get("JacketColours"), top_i), bPickA=fn.f(M + "EqualEqual_IntInt", A=outer, B=2))
+    top_col = fn.f(M + "SelectColor", A=ow_col, B=get_at(fn, fn.get("TopColours"), top_i),
+                   bPickA=fn.all(fn.get("OuterWorn"), fn.f(M + "Greater_IntInt", A=outer, B=0)))
+    colours = {"Skin": skin, "Top": top_col, "Pants": get_at(fn, fn.get("PantsColours"), field("pants")),
                "Hair": hair, "Shoes": shoes, "Lips": lips, "Iris": get_at(fn, fn.get("EyeColours"), field("eyes")),
                "Beard": hair, "Brow": brow, "Leather": shoes}
     for name, colour in colours.items():
@@ -1173,6 +1191,8 @@ def self_avatar(bp):
     fn.set("Found", made, local=True)
     look = other_get(fn, made, "Look", AVATAR_CLASS)
     other_set(fn, look, "CaptureOnly", COMPONENT_CLASS, True)
+    other_set(fn, look, "IsSelfMirror", COMPONENT_CLASS, True)
+    fn.exec_call(A + "Array_AddUnique", TargetArray=other_get(fn, made, "Tags", "/Script/Engine.Actor"), NewItem="avatar:self")
     fn.exec_call("PrimitiveComponent:SetVisibleInSceneCaptureOnly", self_=other_get(fn, made, "Body", AVATAR_CLASS), bValue=True)
     saved = out(fn.exec_call(SAVE_LIB + ":GetLookCode"), "LookCode")
     code = fn.f(M + "SelectString", A=PLAIN_LOOK, B=saved, bPickA=fn.f(M + "EqualEqual_IntInt", A=fn.f(S + "Len", S=saved), B=0))
@@ -1186,15 +1206,17 @@ def self_avatar(bp):
 
 
 def anim_pull_head():
-    """ABP_LundenLook reads its Look's HeadScale every update (a look applied before the anim instance exists still
-    reaches the head bone)."""
+    """ABP_LundenLook reads its Look's HeadScale, HeadRot and TorsoRot every update."""
     abp = ASSETS.load_asset(ABP)
     avatar_cls = u.load_class(None, AVATAR_CLASS)
     fn = Fn(abp, "PullHead", [])
     comp = fn.f("AnimInstance:GetOwningComponent")
     typed = cast(fn, fn.f("ActorComponent:GetOwner", self_=comp), avatar_cls)
-    hs = other_get(fn, other_get(fn, typed, "Look", AVATAR_CLASS), "HeadScale", COMPONENT_CLASS)
+    look = other_get(fn, typed, "Look", AVATAR_CLASS)
+    hs = other_get(fn, look, "HeadScale", COMPONENT_CLASS)
     fn.set("HeadScale", fn.f(M + "MakeVector", X=hs, Y=hs, Z=hs))
+    fn.set("HeadRot", other_get(fn, look, "HeadRot", COMPONENT_CLASS))
+    fn.set("TorsoRot", other_get(fn, look, "TorsoRot", COMPONENT_CLASS))
     fn.finish()
     BP.compile_blueprint(abp)
     events_graph(abp, [("BlueprintUpdateAnimation", ABP_CLASS + ":PullHead", None)])
@@ -1281,6 +1303,8 @@ def build_first_person_rest(bp, avatar_cls):
     # #2669: the own body walks with the player now: it must never catch the player's use/focus ray or capsule
     fn.exec_call("Actor:SetActorEnableCollision", self_=body, bNewActorEnableCollision=False)
     fn.exec_call("Actor:SetOwner", self_=body, NewOwner=fn.params["Pawn"])
+    other_set(fn, other_get(fn, body, "Look", AVATAR_CLASS), "IsOwnBody", COMPONENT_CLASS, True)
+    fn.exec_call(A + "Array_AddUnique", TargetArray=other_get(fn, body, "Tags", "/Script/Engine.Actor"), NewItem="avatar:self")
     fn.set("FirstPersonRest", body)
     fn.finish()
     fn.cur = have
@@ -1358,6 +1382,32 @@ def build_first_person_rest(bp, avatar_cls):
                  NewRotation=fn.f(M + "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=fn.params["Yaw"]), bSweep=False, bTeleport=True)
     fn.exec_call(AVATAR_CLASS + ":SetMotion", self_=body, InSpeed=fn.params["Speed"], InCrouch=fn.params["Crouch"],
                  InAirborne=False, InPose=fn.params["Pose"])
+    # #2671: keep own body's weather, outerwear and breath in lockstep with the mirror avatar
+    self_look = other_get(fn, body, "Look", AVATAR_CLASS)
+    mirror_look = other_get(fn, fn.get("Avatar"), "Look", AVATAR_CLASS)
+    snap = fn.call(COMPONENT_CLASS + ":GetSyncState", self_=mirror_look)
+    fn.exec_call(
+        COMPONENT_CLASS + ":SyncSelfState", self_=self_look,
+        InWet=out(snap, "OutWet"), InSnow=out(snap, "OutSnow"),
+        InOutdoors=out(snap, "OutOutdoors"), InOuterWorn=out(snap, "OutOuterWorn"),
+        InHeat=out(snap, "OutHeat"), InFlush=out(snap, "OutFlush"), InSheen=out(snap, "OutSheen"),
+        InPhase=out(snap, "OutPhase"), InDrive=out(snap, "OutDrive"),
+        InChest=out(snap, "OutChest"), InBelly=out(snap, "OutBelly"),
+        InShoulder=out(snap, "OutShoulder"), InLeanDeg=out(snap, "OutLeanDeg"),
+    )
+    ow_now = other_get(fn, self_look, "OuterWorn", COMPONENT_CLASS)
+    ow_seq = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
+    link(fn.cur, BP.find_execute_pin(ow_seq))
+    fn.cur = out(ow_seq, "Then_0")
+    ow_diff, _ = fn.branch(fn.f(M + "NotEqual_BoolBool", A=ow_now, B=fn.get("SelfLastOuterWorn")))
+    fn.cur = ow_diff
+    fn.set("SelfLastOuterWorn", ow_now)
+    fn.set("SelfTorsoHidden", False)
+    fn.exec_call(me + "HideRestUpperBody", Mesh=other_get(fn, self_look, "Figure", COMPONENT_CLASS))
+    ow_loop = fn.macro("ForEachLoop", Array=other_get(fn, self_look, "PieceComps", COMPONENT_CLASS))
+    fn.cur = out(ow_loop, "LoopBody")
+    fn.exec_call(me + "HideRestUpperBody", Mesh=out(ow_loop, "Array Element"))
+    fn.cur = out(ow_seq, "Then_1")
     fn.exec_call(me + "SetSelfTorso", Hide=fn.f(M + "NotEqual_IntInt", A=fn.params["Pose"], B=2))
     fn.exec_call("Actor:SetActorHiddenInGame", self_=body, bNewHidden=False)
     fn.finish(fresh=True)
@@ -1373,7 +1423,7 @@ def build_mirror(looks):
     variables(bp, {"Glass": BP.get_object_reference_type(u.StaticMeshComponent),
                    "Capture": BP.get_object_reference_type(u.SceneCaptureComponent2D),
                    "Avatar": BP.get_object_reference_type(avatar_cls), "FirstPersonRest": BP.get_object_reference_type(avatar_cls),
-                   "GlassWidth": REAL, "GlassHeight": REAL, "SelfTorsoHidden": BOOL,
+                   "GlassWidth": REAL, "GlassHeight": REAL, "SelfTorsoHidden": BOOL, "SelfLastOuterWorn": BOOL,
                    "LongSitSpots": INTS,
                    "Reflected": VECTOR})
     BP.compile_blueprint(bp)
@@ -1459,6 +1509,9 @@ def build_mirror(looks):
     cam = fn.f("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
     loc = fn.f("PlayerCameraManager:GetCameraLocation", self_=cam)
     rot = fn.f("PlayerCameraManager:GetCameraRotation", self_=cam)
+    # #2671: forward player camera pitch to mirror avatar's head
+    cam_pitch = fn.f(M + "NormalizeAxis", Angle=fn.f(M + "BreakRotator", pin="Pitch", InRot=rot))
+    fn.exec_call(COMPONENT_CLASS + ":SetLookAngles", self_=other_get(fn, fn.get("Avatar"), "Look", AVATAR_CLASS), InYaw=0.0, InPitch=cam_pitch)
     n = fn.f("Actor:GetActorForwardVector")
     p0 = fn.f("Actor:K2_GetActorLocation")
     reflect = lambda v, point: fn.f(M + "Subtract_VectorVector", A=v, B=fn.f(M + "Multiply_VectorFloat", A=n, B=fn.f(  # noqa: E731
@@ -1781,10 +1834,12 @@ def rest_legs_up():
     return [bool(v) for v in spawn.get("restLegsUp", {}).get("legsUp", [])]
 
 
-def spec_hash(data_text, parts_text):
+def spec_hash(data_text, parts_text, life_text):
     h = hashlib.sha256()
     # line endings normalised, so a CRLF (autocrlf) checkout hashes the script like LF (#2309)
-    for part in (Path(__file__).read_bytes().replace(b"\r\n", b"\n"), data_text.encode(), parts_text.encode(),
+    for part in (Path(__file__).read_bytes().replace(b"\r\n", b"\n"),
+                 Path(avatar_life.__file__).read_bytes().replace(b"\r\n", b"\n"),
+                 data_text.encode(), parts_text.encode(), life_text.encode(),
                  json.dumps(rest_legs_up()).encode(),
                  u.SystemLibrary.get_engine_version().encode()):
         h.update(hashlib.sha256(part).digest())
@@ -1797,8 +1852,10 @@ def main(argv):
     data = json.loads(data_text)
     parts_text = PARTS_FILE.read_text(encoding="utf-8").replace("\r\n", "\n")
     parts = json.loads(parts_text)
-    spec = spec_hash(data_text, parts_text)
-    assets = [COMPONENT, MATERIAL, LOOK_SKELETON, IK_LOOK, RTG, ABP, MIRROR_MATERIAL, MIRROR, MENU, MIRROR_LEVEL] + [PIECES + "/" + p["name"] for p in parts["pieces"]]
+    life_text = (REPO / "tools/unreal-engine/avatar-life.json").read_text(encoding="utf-8").replace("\r\n", "\n")
+    life = json.loads(life_text)
+    spec = spec_hash(data_text, parts_text, life_text)
+    assets = [COMPONENT, MATERIAL, avatar_life.PUFF_MATERIAL, LOOK_SKELETON, IK_LOOK, RTG, ABP, MIRROR_MATERIAL, MIRROR, MENU, MIRROR_LEVEL] + [PIECES + "/" + p["name"] for p in parts["pieces"]]
     missing = [p for p in assets if not ASSETS.does_asset_exist(p)]
     have = ASSETS.get_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG) if not missing else None
     if "--mirror-only" in argv:
@@ -1814,7 +1871,7 @@ def main(argv):
     if "--choices-only" in argv:  # #2670: the component's code functions and the look menu, from the existing pieces
         if [p for p in missing if p != MENU]:  # (the menu itself is made when missing)
             raise RuntimeError(f"Build the existing avatar looks before updating the choices: {missing}")
-        bp = build_component(data, parts)
+        bp = build_component(data, parts, life)
         build_menu(parts, data)
         ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         for package in (COMPONENT, MENU):
@@ -1832,13 +1889,13 @@ def main(argv):
         log(f"unchanged, nothing saved (spec {spec[:12]})")
         u.log("LUNDEN_AVATAR_LOOKS_OK")
         return
-    mat = build_material()
+    mat = build_material(life)
     import_pieces(parts, mat)
     core = ASSETS.load_asset(PIECES + "/" + parts["core"])
     build_ik_rig(core)
     rtg = build_retargeter(core)
     build_anim(rtg, core)
-    bp = build_component(data, parts)
+    bp = build_component(data, parts, life)
     anim_pull_head()
     build_mirror_material()
     build_mirror(data)

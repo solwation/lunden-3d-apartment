@@ -1,0 +1,1457 @@
+"""#2671: avatar gaze, blinking, facial expressions, talking mouth & head motion, breathing, exertion flush/sheen,
+cold breath vapour puffs, wetness/snow and outerwear on M_LundenLook, BPC_LundenLook and ABP_LundenLook.
+
+All parameters come from tools/unreal-engine/avatar-life.json (generated from src/config.js and src/avatar*.js by
+tools/unreal-engine/avatar-life.mjs). Imported by build_avatar_looks.py.
+"""
+import ast
+import json
+import math
+from pathlib import Path
+
+import unreal as u
+
+M = "KismetMathLibrary:"
+S = "KismetStringLibrary:"
+A = "KismetArrayLibrary:"
+SYS = "/Script/Engine.KismetSystemLibrary:"
+MATS = u.MaterialEditingLibrary
+ASSETS = u.EditorAssetLibrary
+BP = u.BlueprintEditorLibrary
+TOOLS = u.AssetToolsHelpers.get_asset_tools()
+
+SKY_CLASS = "/Game/Lunden/Lighting/BP_LundenSky.BP_LundenSky_C"
+STEP_CLASS = "/Game/Lunden/Player/BPC_LundenStepSurface.BPC_LundenStepSurface_C"
+PUFF_MATERIAL = "/Game/Lunden/Avatar/Looks/M_LundenBreathPuff"
+PUFF_POOL = 4
+
+# Axis mapping from web glTF (+X left, +Y up, +Z forward, metres) to SK_LundenLook bone space (cm).
+# Interchange glTF import maps glTF (X, Y, Z) -> UE (X, -Z, Y) * 100 cm; verified in test_avatar_gaze_weather.py.
+WEB_TO_BONE_X = "(X=100,Y=0,Z=0)"
+WEB_TO_BONE_Y = "(X=0,Y=0,Z=100)"
+WEB_TO_BONE_Z = "(X=0,Y=-100,Z=0)"
+
+
+def load_life(repo: Path) -> dict:
+    return json.loads((repo / "tools/unreal-engine/avatar-life.json").read_text(encoding="utf-8"))
+
+
+class FnExpr:
+    """Compile Python-like arithmetic lines into pure KismetMathLibrary nodes on a build_avatar_looks.Fn graph."""
+
+    BIN = {ast.Add: "Add_DoubleDouble", ast.Sub: "Subtract_DoubleDouble",
+           ast.Mult: "Multiply_DoubleDouble", ast.Div: "Divide_DoubleDouble"}
+    CMP = {ast.Gt: "Greater_DoubleDouble", ast.GtE: "GreaterEqual_DoubleDouble",
+           ast.Lt: "Less_DoubleDouble", ast.LtE: "LessEqual_DoubleDouble"}
+    PYBIN = {ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b,
+             ast.Mult: lambda a, b: a * b, ast.Div: lambda a, b: a / b}
+    PYCMP = {ast.Gt: lambda a, b: a > b, ast.GtE: lambda a, b: a >= b,
+             ast.Lt: lambda a, b: a < b, ast.LtE: lambda a, b: a <= b}
+
+    def __init__(self, fn, env):
+        self.fn, self.env = fn, dict(env)
+
+    @staticmethod
+    def const(v):
+        return not hasattr(v, "try_create_connection")
+
+    def k(self, name, **ins):
+        return self.fn.f(M + name, **ins)
+
+    def run(self, text):
+        for line in [ln.split("#", 1)[0].strip() for ln in text.strip().splitlines()]:
+            if line:
+                name, expr = (s.strip() for s in line.split("=", 1))
+                self.env[name] = self.ev(ast.parse(expr, mode="eval").body)
+        return self.env
+
+    def num(self, v):
+        return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else v
+
+    def ev(self, n):
+        if isinstance(n, ast.Constant):
+            return n.value if isinstance(n.value, bool) else float(n.value)
+        if isinstance(n, ast.Name):
+            if n.id not in self.env:
+                raise RuntimeError("FnExpr: unknown name " + n.id)
+            return self.num(self.env[n.id])
+        if isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.USub):
+            v = self.ev(n.operand)
+            return -v if self.const(v) else self.k("Multiply_DoubleDouble", A=v, B=-1.0)
+        if isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.Not):
+            v = self.ev(n.operand)
+            return (not v) if self.const(v) else self.k("Not_PreBool", A=v)
+        if isinstance(n, ast.BinOp):
+            a, b = self.ev(n.left), self.ev(n.right)
+            if self.const(a) and self.const(b):
+                return self.PYBIN[type(n.op)](a, b)
+            return self.k(self.BIN[type(n.op)], A=a, B=b)
+        if isinstance(n, ast.Compare):
+            a, b = self.ev(n.left), self.ev(n.comparators[0])
+            if self.const(a) and self.const(b):
+                return self.PYCMP[type(n.ops[0])](a, b)
+            return self.k(self.CMP[type(n.ops[0])], A=a, B=b)
+        if isinstance(n, ast.BoolOp):
+            vals = [self.ev(v) for v in n.values]
+            op = "BooleanAND" if isinstance(n.op, ast.And) else "BooleanOR"
+            acc = vals[0]
+            for v in vals[1:]:
+                acc = self.k(op, A=acc, B=v)
+            return acc
+        if isinstance(n, ast.Call):
+            f, args = n.func.id, [self.ev(a) for a in n.args]
+            folded = all(self.const(a) for a in args)
+            if f in ("min", "max"):
+                return (min if f == "min" else max)(*args) if folded else self.k("FMin" if f == "min" else "FMax", A=args[0], B=args[1])
+            if f == "clamp":
+                return min(max(args[0], args[1]), args[2]) if folded else self.k("FClamp", Value=args[0], Min=args[1], Max=args[2])
+            if f == "pow":
+                return args[0] ** args[1] if folded else self.k("MultiplyMultiply_FloatFloat", Base=args[0], Exp=args[1])
+            if f == "exp":
+                return math.exp(args[0]) if folded else self.k("Exp", A=args[0])
+            if f == "sin":
+                return math.sin(args[0]) if folded else self.k("Sin", A=args[0])
+            if f == "cos":
+                return math.cos(args[0]) if folded else self.k("Cos", A=args[0])
+            if f == "sqrt":
+                return math.sqrt(max(0.0, args[0])) if folded else self.k("Sqrt", A=args[0])
+            if f == "abs":
+                return abs(args[0]) if folded else self.k("Abs", A=args[0])
+            if f == "atan2":
+                return math.atan2(args[0], args[1]) if folded else self.k("Multiply_DoubleDouble", A=self.k("DegAtan2", Y=args[0], X=args[1]), B=math.pi / 180.0)
+            if f == "fmod":
+                return (args[0] % args[1]) if folded else self.k("FWrap", Value=args[0], Min=0.0, Max=args[1])
+            if f == "wrap":
+                return self.k("FWrap", Value=args[0], Min=args[1], Max=args[2])
+            if f == "select":
+                c, a, b = args
+                if self.const(c):
+                    return a if c else b
+                return self.k("SelectFloat", A=a, B=b, bPickA=c)
+            if f == "smooth":
+                a, b, x = args
+                inner = FnExpr(self.fn, {"a": a, "b": b, "x": x})
+                return inner.run("t = clamp((x - a) / (b - a), 0, 1)\nr = t * t * (3 - 2 * t)")["r"]
+            raise RuntimeError("FnExpr: unknown function " + f)
+        raise RuntimeError("FnExpr: unsupported syntax " + ast.dump(n))
+
+
+# Materials: M_LundenLook (color + roughness + WPO) and M_LundenBreathPuff ------------------------------------------
+
+def _f(v):
+    return f"{float(v):.6f}"
+
+
+def _f3(arr):
+    return f"float3({_f(arr[0])}, {_f(arr[1])}, {_f(arr[2])})"
+
+
+def _custom_inputs(custom, names):
+    ins = []
+    for n in names:
+        ci = u.CustomInput()
+        ci.set_editor_property("input_name", n)
+        ins.append(ci)
+    custom.set_editor_property("inputs", ins)
+
+
+def _scalar_param(mat, name, default, x, y):
+    p = MATS.create_material_expression(mat, u.MaterialExpressionScalarParameter, x, y)
+    p.set_editor_property("parameter_name", name)
+    p.set_editor_property("default_value", float(default))
+    return p
+
+
+def _vector_param(mat, name, rgba, x, y):
+    p = MATS.create_material_expression(mat, u.MaterialExpressionVectorParameter, x, y)
+    p.set_editor_property("parameter_name", name)
+    p.set_editor_property("default_value", u.LinearColor(*rgba))
+    return p
+
+
+def build_look_material(mat_path, region_params, life):
+    """M_LundenLook: region colours + wet/snow/exertion BaseColor & Roughness + blink/gaze/mouth/expr/chest WPO."""
+    if ASSETS.does_asset_exist(mat_path):
+        ASSETS.delete_asset(mat_path)
+    folder, name = mat_path.rsplit("/", 1)
+    mat = TOOLS.create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+    mat.set_editor_property("used_with_skeletal_mesh", True)
+
+    uvs = []
+    for idx in range(5):
+        tc = MATS.create_material_expression(mat, u.MaterialExpressionTextureCoordinate, -1200, idx * 70)
+        tc.set_editor_property("coordinate_index", idx)
+        uvs.append(tc)
+
+    world_n = MATS.create_material_expression(mat, u.MaterialExpressionVertexNormalWS, -1200, 400)
+
+    reg_nodes = {}
+    for i, n in enumerate(region_params):
+        reg_nodes[n] = _vector_param(mat, n, (0.5, 0.5, 0.5, 1.0), -1000, i * 70)
+
+    # Scalar life parameters
+    s_names = [
+        "Wet", "Snow", "ExertFlush", "ExertSheen",
+        "Blink", "GazeX", "GazeY", "Mouth",
+        "ExprSmile", "ExprSurprise", "ExprGrimace",
+        "BreathChest", "BreathBelly", "BreathShoulder",
+    ]
+    s_nodes = {n: _scalar_param(mat, n, 0.0, -1000, 800 + i * 60) for i, n in enumerate(s_names)}
+
+    # Basis vector parameters (world-space cm per web metre, set by PushLifeMaterial from head/torso socket transforms)
+    basis_defaults = {
+        "HeadX": (100.0, 0.0, 0.0, 0.0), "HeadY": (0.0, 0.0, 100.0, 0.0), "HeadZ": (0.0, -100.0, 0.0, 0.0),
+        "TorsoX": (100.0, 0.0, 0.0, 0.0), "TorsoY": (0.0, 0.0, 100.0, 0.0), "TorsoZ": (0.0, -100.0, 0.0, 0.0),
+    }
+    b_nodes = {n: _vector_param(mat, n, rgba, -1000, 1750 + i * 70) for i, (n, rgba) in enumerate(basis_defaults.items())}
+
+    W = life["wet"]
+    B = life["breath"]
+    L = life["lids"]
+    X = life["expr"]
+    C = life["chest"]
+    HB = life["bind"]["head"]
+    TB = life["bind"]["torso"]
+    FP = life["bind"]["faceParts"]
+
+    unpack_meta = """float m = floor(UV2.y + 0.5);
+float headRole = step(511.5, m);
+m -= headRole * 512.0;
+float bare = step(255.5, m);
+float facePart = m - bare * 256.0;
+float3 bindPos = float3(UV3.x, UV3.y, UV4.x);"""
+
+    snow_mask_code = f"""float wetSnow = 0.0;
+if (Snow > 0.001) {{
+  float up = smoothstep({_f(W['snowUp'][0])}, {_f(W['snowUp'][1])}, WorldN.z) * step({_f(TB[1] + W['snowFrom'])}, bindPos.y);
+  float n = frac(sin(dot(floor(bindPos * 140.0), float3(12.9898, 78.233, 37.719))) * 43758.5453);
+  wetSnow = smoothstep(0.0, 0.3, up * Snow * 1.5 - n * {_f(W['snowPatch'])});
+}}"""
+
+    # 1. BaseColor Custom node
+    cx, cy, cz, cr = B["cheek"]
+    color_code = f"""{unpack_meta}
+int r = (int)round(UV0.x);
+float3 c = r == 0 ? Skin.rgb : r == 1 ? Top.rgb : r == 2 ? Pants.rgb : r == 3 ? Hair.rgb : r == 5 ? Shoes.rgb : r == 6 ? Lips.rgb
+  : r == 7 ? Iris.rgb : r == 8 ? Beard.rgb : r == 9 ? Brow.rgb : r == 10 ? Leather.rgb : float3(UV1.xy, UV2.x);
+c = r == 4 ? float3(UV1.xy, UV2.x) : c * UV0.y;
+{snow_mask_code}
+if (ExertFlush > 0.001 && bare > 0.5) {{
+  float exFlush = {_f(B['flushBody'])};
+  if (headRole > 0.5) {{
+    float3 q = bindPos - {_f3(HB)};
+    float2 ch = float2(abs(q.x) - {_f(cx)}, q.y - {_f(cy)});
+    float front = smoothstep({_f(cz - 0.03)}, {_f(cz)}, q.z);
+    exFlush = lerp({_f(B['flushFace'])}, 1.0, exp(-dot(ch, ch) / {_f(cr * cr)}) * front);
+  }}
+  c *= lerp(float3(1.0, 1.0, 1.0), {_f3(B['flushColor'])}, ExertFlush * exFlush * (1.0 - wetSnow));
+}}
+if (Wet > 0.001) {{
+  float soak = Wet * lerp(1.0, {_f(W['skin'])}, bare);
+  c *= lerp(1.0, {_f(W['darken'])}, soak);
+}}
+c = lerp(c, {_f3(W['snowColorLinear'])}, wetSnow * 0.92);
+return c;"""
+
+    c_node = MATS.create_material_expression(mat, u.MaterialExpressionCustom, -400, 0)
+    c_node.set_editor_property("description", "LundenAvatarColor")
+    c_node.set_editor_property("code", color_code)
+    c_node.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
+    c_inputs = ["UV0", "UV1", "UV2", "UV3", "UV4", "WorldN"] + list(region_params) + ["Wet", "Snow", "ExertFlush"]
+    _custom_inputs(c_node, c_inputs)
+    for i in range(5):
+        MATS.connect_material_expressions(uvs[i], "", c_node, f"UV{i}")
+    MATS.connect_material_expressions(world_n, "", c_node, "WorldN")
+    for n in region_params:
+        MATS.connect_material_expressions(reg_nodes[n], "", c_node, n)
+    for n in ("Wet", "Snow", "ExertFlush"):
+        MATS.connect_material_expressions(s_nodes[n], "", c_node, n)
+    MATS.connect_material_property(c_node, "", u.MaterialProperty.MP_BASE_COLOR)
+
+    # 2. Roughness Custom node
+    fy0, fy1, fz = B["forehead"]
+    nx, ny, nz, nr = B["nose"]
+    rough_code = f"""{unpack_meta}
+float rough = 0.8;
+if ((abs(facePart - {FP['eye']}.0) < 0.5 || abs(facePart - {FP['iris']}.0) < 0.5) && bare < 0.5) rough = 0.15;
+{snow_mask_code}
+if (ExertSheen > 0.001 && bare > 0.5) {{
+  float exSheen = {_f(B['sheenBody'])};
+  if (headRole > 0.5) {{
+    float3 q = bindPos - {_f3(HB)};
+    float3 nq = q - float3({_f(nx)}, {_f(ny)}, {_f(nz)});
+    exSheen = max({_f(B['sheenFace'])}, max(smoothstep({_f(fy0)}, {_f(fy1)}, q.y) * smoothstep({_f(fz - 0.03)}, {_f(fz)}, q.z), exp(-dot(nq, nq) / {_f(nr * nr)})));
+  }}
+  rough = lerp(rough, {_f(B['sheenRough'])}, ExertSheen * exSheen);
+}}
+if (Wet > 0.001) {{
+  rough = lerp(rough, {_f(W['rough'])}, Wet * lerp(1.0, {_f(W['skin'])}, bare));
+}}
+rough = lerp(rough, {_f(W['snowRough'])}, wetSnow);
+return rough;"""
+
+    r_node = MATS.create_material_expression(mat, u.MaterialExpressionCustom, -400, 420)
+    r_node.set_editor_property("description", "LundenAvatarRoughness")
+    r_node.set_editor_property("code", rough_code)
+    r_node.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT1)
+    r_inputs = ["UV2", "UV3", "UV4", "WorldN", "Wet", "Snow", "ExertSheen"]
+    _custom_inputs(r_node, r_inputs)
+    for i in (2, 3, 4):
+        MATS.connect_material_expressions(uvs[i], "", r_node, f"UV{i}")
+    MATS.connect_material_expressions(world_n, "", r_node, "WorldN")
+    for n in ("Wet", "Snow", "ExertSheen"):
+        MATS.connect_material_expressions(s_nodes[n], "", r_node, n)
+    MATS.connect_material_property(r_node, "", u.MaterialProperty.MP_ROUGHNESS)
+
+    # 3. World Position Offset Custom node (gaze, blink, talking mouth, facial expressions, visible chest breathing)
+    er = L["eyeRadius"]
+    zs = er * L["eyeScale"][2]
+    ecx, ecy, ecsx, ecsy = X["corner"]
+    kx, ky, ksx, ksy = X["cheek"]
+    b0, b1, b2, b3 = X["band"]
+    ch_y, ch_x, ch_r = C["chestAt"]
+    be_y, be_x, be_r = C["bellyAt"]
+    sh_x, sh_y, sh_r = C["shoulderAt"]
+    wpo_code = f"""{unpack_meta}
+float3 p0 = bindPos;
+float3 dHead = float3(0.0, 0.0, 0.0);
+float3 dTorso = float3(0.0, 0.0, 0.0);
+if (headRole > 0.5 || facePart > 0.5) {{
+  float3 p = p0;
+  bool isEye = abs(facePart - {FP['eye']}.0) < 0.5 || abs(facePart - {FP['iris']}.0) < 0.5;
+  float sx = p0.x >= 0.0 ? 1.0 : -1.0;
+  float3 eyeAnc = float3(sx * {_f(L['eyeAt'][0])}, {_f(HB[1] + L['eyeAt'][1])}, {_f(HB[2] + L['eyeAt'][2])});
+  if (isEye) {{
+    if (facePart > {FP['iris']}.0 - 0.5) {{
+      float2 gd = p.xy - eyeAnc.xy + float2(GazeX, GazeY);
+      float er = {_f(er)};
+      gd.x = clamp(gd.x, -er * 0.98, er * 0.98);
+      float gh = max(1.0 - (gd.x / er) * (gd.x / er), 0.0);
+      gd.y = clamp(gd.y, -gh * {_f(L['lower'])}, gh * {_f(L['upper'])});
+      p.xy = eyeAnc.xy + gd;
+    }}
+    if (Blink > 0.001) {{
+      float3 lq = p - eyeAnc;
+      float lx = lq.x / {_f(L['warpWidth'] * er)};
+      float le = max(1.0 - lx * lx, 0.0);
+      float yU = {_f(L['upper'])} * le;
+      float yL = -{_f(L['lower'])} * le;
+      float yC = -{_f(L['close'] * L['lower'])} * le;
+      float lb = Blink;
+      if (abs(UV0.x - 9.0) < 0.5) {{
+        bool lw = lq.y < 0.0;
+        float yB = lw ? (yL + {_f(L['lashRoot'])}) : (yU - {_f(L['lashRoot'])});
+        if (lw) lq.y = yB + (yC - yL) * lb + (lq.y - yB) * (1.0 - {_f(L['lashDown'])} * lb);
+        else lq.y = yB + (yC - yU) * lb + (lq.y - yB) * (1.0 - {_f(L['lashFlip'])} * lb);
+      }} else if (UV0.x < 0.5) {{
+        if (lq.y > yC) lq.y += (yC - yU) * lb * (lq.y < yU ? 1.0 : max(0.0, 1.0 - (lq.y - yU) / {_f(L['fold'])}));
+        else lq.y += (yC - yL) * lb * (lq.y > yL ? 1.0 : max(0.0, 1.0 - (yL - lq.y) / {_f(L['foldLower'])}));
+      }} else {{
+        lq.y = yC + (lq.y - yC) * (1.0 - lb * {_f(life['blink']['depth'])});
+        lq.z -= {_f(L['push'])} * smoothstep(0.4, 1.0, lb);
+      }}
+      p = eyeAnc + lq;
+    }}
+  }}
+  if (Mouth > 0.001) {{
+    p.y -= Mouth * UV4.y * {_f(life['mouth']['drop'])};
+  }}
+  if (ExprSmile + ExprSurprise + ExprGrimace > 0.0005 && (abs(facePart - {FP['head']}.0) < 0.5 || isEye || abs(facePart - {FP['nose']}.0) < 0.5 || abs(facePart - {FP['brow']}.0) < 0.5 || abs(facePart - {FP['cowlHide']}.0) < 0.5)) {{
+    float3 q = p0 - {_f3(HB)};
+    float ax = abs(q.x);
+    float front = smoothstep({_f(X['front'][0])}, {_f(X['front'][1])}, q.z);
+    float out1 = q.x / {_f(ecx)};
+    float wc = exp(-pow((ax - {_f(ecx)}) / {_f(ecsx)}, 2.0) - pow((q.y - {_f(ecy)}) / {_f(ecsy)}, 2.0)) * front;
+    float wk = exp(-pow((ax - {_f(kx)}) / {_f(ksx)}, 2.0) - pow((q.y - {_f(ky)}) / {_f(ksy)}, 2.0)) * front;
+    float wb = smoothstep({_f(b0)}, {_f(b1)}, q.y) * (1.0 - smoothstep({_f(b2)}, {_f(b3)}, q.y)) * front;
+    float arch = exp(-pow((ax - {_f(X['arch'][0])}) / {_f(X['arch'][1])}, 2.0));
+    float inner = 1.0 - smoothstep({_f(X['inner'][0])}, {_f(X['inner'][1])}, ax);
+    float3 exprV = float3(ExprSmile, ExprSurprise, ExprGrimace);
+    float3 cc = ExprSmile * {_f3(X['smile'])} + ExprSurprise * {_f3(X['surprise'])} + ExprGrimace * {_f3(X['grimace'])};
+    float3 de = wc * float3(cc.x * out1, cc.y, cc.z);
+    de.y += wk * dot(exprV, {_f3(X['cheekLift'])});
+    de.z += wk * ExprSmile * {_f(X['cheekPuff'])};
+    de.y += wb * (ExprSurprise * {_f(X['browUp'])} * arch - ExprGrimace * {_f(X['browDown'])} * (0.25 + 0.75 * inner));
+    de.x -= wb * ExprGrimace * {_f(X['browIn'])} * inner * q.x;
+    p += de;
+    p.y -= ExprSurprise * UV4.y * {_f(X['jaw'])};
+    if (isEye) {{
+      float ey = eyeAnc.y + de.y;
+      p.y = ey + (p.y - ey) * (1.0 - dot(exprV, {_f3(X['squint'])})) * (1.0 + ExprSurprise * {_f(X['widen'])});
+    }}
+  }}
+  dHead = p - p0;
+}}
+if (headRole < 0.5 && BreathChest + BreathBelly + BreathShoulder > 0.00001) {{
+  float brF = smoothstep({_f(C['front'][0])}, {_f(C['front'][1])}, p0.z);
+  float2 brC = float2(p0.x / {_f(ch_x)}, (p0.y - {_f(ch_y)}) / {_f(ch_r)});
+  float2 brB = float2(p0.x / {_f(be_x)}, (p0.y - {_f(be_y)}) / {_f(be_r)});
+  float brCw = exp(-dot(brC, brC)) * brF;
+  float brBw = exp(-dot(brB, brB)) * brF;
+  float3 brS = float3(abs(p0.x) - {_f(sh_x)}, p0.y - {_f(sh_y)}, p0.z) / {_f(sh_r)};
+  dTorso.z = BreathChest * brCw + BreathBelly * brBw;
+  dTorso.y = BreathChest * brCw * {_f(C['chestUp'])} + BreathShoulder * exp(-dot(brS, brS));
+}}
+return HeadX.xyz * dHead.x + HeadY.xyz * dHead.y + HeadZ.xyz * dHead.z
+     + TorsoX.xyz * dTorso.x + TorsoY.xyz * dTorso.y + TorsoZ.xyz * dTorso.z;"""
+
+    w_node = MATS.create_material_expression(mat, u.MaterialExpressionCustom, -400, 900)
+    w_node.set_editor_property("description", "LundenAvatarWPO")
+    w_node.set_editor_property("code", wpo_code)
+    w_node.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
+    w_inputs = ["UV0", "UV2", "UV3", "UV4", "Blink", "GazeX", "GazeY", "Mouth",
+                "ExprSmile", "ExprSurprise", "ExprGrimace", "BreathChest", "BreathBelly", "BreathShoulder",
+                "HeadX", "HeadY", "HeadZ", "TorsoX", "TorsoY", "TorsoZ"]
+    _custom_inputs(w_node, w_inputs)
+    for i in (0, 2, 3, 4):
+        MATS.connect_material_expressions(uvs[i], "", w_node, f"UV{i}")
+    for n in ("Blink", "GazeX", "GazeY", "Mouth", "ExprSmile", "ExprSurprise", "ExprGrimace",
+              "BreathChest", "BreathBelly", "BreathShoulder"):
+        MATS.connect_material_expressions(s_nodes[n], "", w_node, n)
+    for n in ("HeadX", "HeadY", "HeadZ", "TorsoX", "TorsoY", "TorsoZ"):
+        MATS.connect_material_expressions(b_nodes[n], "", w_node, n)
+    MATS.connect_material_property(w_node, "", u.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+
+    MATS.recompile_material(mat)
+    return mat
+
+
+def build_puff_material(life):
+    """M_LundenBreathPuff: soft wispy vapour disc for cold outdoor exhales (src/avatarbreath.js BreathPuffs)."""
+    if ASSETS.does_asset_exist(PUFF_MATERIAL):
+        ASSETS.delete_asset(PUFF_MATERIAL)
+    folder, name = PUFF_MATERIAL.rsplit("/", 1)
+    mat = TOOLS.create_asset(name, folder, u.Material, u.MaterialFactoryNew())
+    mat.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
+    mat.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
+    mat.set_editor_property("two_sided", True)
+
+    uv = MATS.create_material_expression(mat, u.MaterialExpressionTextureCoordinate, -800, 0)
+    alpha = _scalar_param(mat, "Alpha", 0.0, -800, 100)
+    bright = _scalar_param(mat, "Brightness", 1.0, -800, 180)
+    seed = _scalar_param(mat, "Seed", 0.5, -800, 260)
+    col = life["breath"]["color"]
+    tint = _vector_param(mat, "Tint", (col[0], col[1], col[2], 1.0), -800, 340)
+
+    em = MATS.create_material_expression(mat, u.MaterialExpressionMultiply, -400, 300)
+    MATS.connect_material_expressions(tint, "", em, "A")
+    MATS.connect_material_expressions(bright, "", em, "B")
+    MATS.connect_material_property(em, "", u.MaterialProperty.MP_EMISSIVE_COLOR)
+
+    op = MATS.create_material_expression(mat, u.MaterialExpressionCustom, -400, 0)
+    op.set_editor_property("description", "LundenBreathPuffOpacity")
+    op.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT1)
+    op.set_editor_property("code", """float2 c = UV * 2.0 - 1.0;
+float r2 = dot(c, c);
+float mask = saturate(1.0 - r2);
+float lump = 0.8 + 0.2 * sin(c.x * 4.7 + Seed * 6.283185) * sin(c.y * 3.9 - Seed * 4.1);
+return saturate(Alpha * exp(-r2 * 2.6) * mask * lump);""")
+    _custom_inputs(op, ["UV", "Alpha", "Seed"])
+    MATS.connect_material_expressions(uv, "", op, "UV")
+    MATS.connect_material_expressions(alpha, "", op, "Alpha")
+    MATS.connect_material_expressions(seed, "", op, "Seed")
+    MATS.connect_material_property(op, "", u.MaterialProperty.MP_OPACITY)
+
+    MATS.recompile_material(mat)
+    return mat
+
+
+# BPC_LundenLook: life variables, defaults and functions ---------------------------------------------------------------
+
+LIFE_FUNCTIONS = (
+    "GetSyncState",
+    "SolveGaze", "StepBlink", "StepGaze", "StepExpression", "StepTalking",
+    "ReadWeather", "StepWeather", "EmitPuff", "StepBreath", "PushLifeMaterial", "StepLife",
+    "SetWeatherOverride", "SetExpressionCues", "TriggerFlinch", "SetTalking",
+    "SetGazeOverride", "SetLookAngles", "SyncSelfState",
+)
+
+
+def life_vars():
+    INT = BP.get_basic_type_by_name("int")
+    BOOL = BP.get_basic_type_by_name("bool")
+    REAL = BP.get_basic_type_by_name("real")
+    STRING = BP.get_basic_type_by_name("string")
+    VECTOR = BP.get_struct_type(u.Vector.static_struct())
+    ROTATOR = BP.get_struct_type(u.Rotator.static_struct())
+    COLOUR = BP.get_struct_type(u.LinearColor.static_struct())
+    return {
+        "JacketColours": BP.get_array_type(COLOUR),
+        "CoatColours": BP.get_array_type(COLOUR),
+        "CutAxis": INT, "SleevesAxis": INT,
+        "LifeInit": BOOL, "LifeFrozen": BOOL, "IsSelfMirror": BOOL, "IsOwnBody": BOOL,
+        # Blink & Gaze
+        "BlinkWait": REAL, "BlinkT": REAL, "BlinkAgain": BOOL, "BlinkSecond": BOOL, "BlinkValue": REAL,
+        "SaccadeWait": REAL, "SaccadeTargetX": REAL, "SaccadeTargetY": REAL, "SaccadeX": REAL, "SaccadeY": REAL,
+        "GazeYaw": REAL, "GazePitch": REAL, "GazeEx": REAL, "GazeEy": REAL, "GazeX": REAL, "GazeY": REAL,
+        "GazeRetargetT": REAL, "HasGazeTarget": BOOL, "GazeTarget": VECTOR,
+        "UseGazeOverride": BOOL, "GazeOverrideTarget": VECTOR,
+        "BaseHeadYaw": REAL, "BaseHeadPitch": REAL, "HeadRot": ROTATOR, "TorsoRot": ROTATOR,
+        # Expressions
+        "CueWave": REAL, "CueHug": REAL, "CueKiss": REAL, "CueLaugh": REAL,
+        "CueScream": REAL, "CueCry": REAL, "CueGym": REAL, "CueRun": REAL, "FlinchT": REAL,
+        "ExprSmile": REAL, "ExprSurprise": REAL, "ExprGrimace": REAL,
+        # Talking
+        "Talking": BOOL, "TalkText": STRING, "TalkElapsed": REAL, "TalkDuration": REAL,
+        "MouthValue": REAL, "TalkAmt": REAL, "TalkTime": REAL, "TalkPhase": REAL,
+        "TalkWait": REAL, "TalkNodT": REAL, "TalkNodAmp": REAL, "TalkHeadPitch": REAL, "TalkHeadRoll": REAL,
+        # Breathing & Exertion & Cold Puffs
+        "BreathPhase": REAL, "BreathHeat": REAL, "BreathFlush": REAL, "BreathSheen": REAL,
+        "BreathPant": REAL, "BreathDrive": REAL, "BreathWaveVal": REAL,
+        "BreathChest": REAL, "BreathBelly": REAL, "BreathShoulder": REAL, "BreathLeanDeg": REAL,
+        "PuffCount": INT,
+        "PuffComps": BP.get_array_type(BP.get_object_reference_type(u.StaticMeshComponent)),
+        "PuffMats": BP.get_array_type(BP.get_object_reference_type(u.MaterialInstanceDynamic)),
+        "PuffPos": BP.get_array_type(VECTOR), "PuffVel": BP.get_array_type(VECTOR),
+        "PuffAge": BP.get_array_type(REAL), "PuffLife": BP.get_array_type(REAL),
+        "PuffSize": BP.get_array_type(REAL), "PuffAlpha": BP.get_array_type(REAL),
+        "PuffSeed": BP.get_array_type(REAL), "PuffActive": BP.get_array_type(BOOL),
+        "PuffCursor": INT,
+        # Weather & Outerwear
+        "Wet": REAL, "Snow": REAL, "Outdoors": BOOL, "Coldness": REAL,
+        "WeatherRain": REAL, "WeatherSnow": REAL, "WeatherHail": BOOL, "WeatherTemp": REAL,
+        "UseWeatherOverride": BOOL, "OverrideOutdoors": BOOL, "OverrideRain": REAL,
+        "OverrideSnow": REAL, "OverrideHail": BOOL, "OverrideTemp": REAL,
+        "OuterWorn": BOOL, "OuterIndoorT": REAL,
+        "SkyRef": BP.get_object_reference_type(u.Actor),
+        "StepRef": BP.get_object_reference_type(u.ActorComponent),
+    }
+
+
+def life_defaults(life, parts, srgb_linear):
+    axes = list(parts["axes"]) + list(parts["shown"].keys())
+    return {
+        "JacketColours": [srgb_linear(h) for h in life["outer"]["jacketColours"]],
+        "CoatColours": [srgb_linear(h) for h in life["outer"]["coatColours"]],
+        "CutAxis": axes.index("cut"),
+        "SleevesAxis": axes.index("sleeves"),
+        "BlinkWait": -1.0,
+        "BlinkT": -1.0,
+        "TalkWait": 0.5,
+        "TalkNodT": 9.0,
+        "WeatherTemp": 10.0,
+        "OverrideTemp": 10.0,
+        "PuffPos": [u.Vector(0, 0, 0)] * PUFF_POOL,
+        "PuffVel": [u.Vector(0, 0, 0)] * PUFF_POOL,
+        "PuffAge": [0.0] * PUFF_POOL,
+        "PuffLife": [1.0] * PUFF_POOL,
+        "PuffSize": [10.0] * PUFF_POOL,
+        "PuffAlpha": [0.0] * PUFF_POOL,
+        "PuffSeed": [0.5] * PUFF_POOL,
+        "PuffActive": [False] * PUFF_POOL,
+    }
+
+
+def build_life_functions(bp, life, helpers):
+    """Build all gaze, blink, expression, talking, breathing, cold puff and weather functions on BPC_LundenLook."""
+    Fn = helpers["Fn"]
+    out = helpers["out"]
+    inp = helpers["inp"]
+    link = helpers["link"]
+    cast = helpers["cast"]
+    other_get = helpers["other_get"]
+    other_set = helpers["other_set"]
+    get_at = helpers["get_at"]
+    mine = helpers["mine"]
+    AVATAR_CLASS = helpers["AVATAR_CLASS"]
+    COMPONENT_CLASS = helpers["COMPONENT_CLASS"]
+    BOOL, INT, REAL, STRING, VECTOR = helpers["BOOL"], helpers["INT"], helpers["REAL"], helpers["STRING"], helpers["VECTOR"]
+    avatar_cls = u.load_class(None, AVATAR_CLASS)
+    sky_cls = u.load_class(None, SKY_CLASS)
+    step_cls = u.load_class(None, STEP_CLASS)
+    comp_cls = u.load_class(None, COMPONENT_CLASS)
+
+    G = life["gaze"]
+    BL = life["blink"]
+    EX = life["expr"]
+    MO = life["mouth"]
+    TK = life["talk"]
+    BR = life["breath"]
+    CH = life["chest"]
+    WT = life["wet"]
+    OW = life["outer"]
+
+    # 0. GetSyncState() -> (...) (pure helper called from BP_LundenMirror to read mirror's BPC_LundenLook)
+    fn = Fn(bp, "GetSyncState", [], [
+        ("OutWet", REAL), ("OutSnow", REAL), ("OutOutdoors", BOOL), ("OutOuterWorn", BOOL),
+        ("OutHeat", REAL), ("OutFlush", REAL), ("OutSheen", REAL), ("OutPhase", REAL), ("OutDrive", REAL),
+        ("OutChest", REAL), ("OutBelly", REAL), ("OutShoulder", REAL), ("OutLeanDeg", REAL),
+    ], pure=True)
+    fn.finish(
+        OutWet=fn.get("Wet"), OutSnow=fn.get("Snow"), OutOutdoors=fn.get("Outdoors"), OutOuterWorn=fn.get("OuterWorn"),
+        OutHeat=fn.get("BreathHeat"), OutFlush=fn.get("BreathFlush"), OutSheen=fn.get("BreathSheen"),
+        OutPhase=fn.get("BreathPhase"), OutDrive=fn.get("BreathDrive"),
+        OutChest=fn.get("BreathChest"), OutBelly=fn.get("BreathBelly"),
+        OutShoulder=fn.get("BreathShoulder"), OutLeanDeg=fn.get("BreathLeanDeg"),
+    )
+    BP.compile_blueprint(bp)
+
+    # 1. SolveGaze (pure, matches src/avatargaze.js solveGaze)
+    fn = Fn(bp, "SolveGaze",
+            [("TargetYaw", REAL), ("TargetPitch", REAL), ("Turn", REAL), ("HeadPitch", REAL)],
+            [("OutYaw", REAL), ("OutPitch", REAL), ("OutEx", REAL), ("OutEy", REAL), ("InCone", BOOL)],
+            pure=True)
+    e = FnExpr(fn, {
+        "yaw": fn.params["TargetYaw"], "pitch": fn.params["TargetPitch"],
+        "turn": fn.params["Turn"], "hp0": fn.params["HeadPitch"],
+        "pi": math.pi, "cone": G["cone"], "share": G["headShare"],
+        "maxY": G["maxYaw"], "maxP": G["maxPitch"], "eyeY": G["eyeYaw"], "eyeP": G["eyePitch"],
+    }).run("""
+        dy = wrap(yaw - turn, -pi, pi)
+        dp = pitch - hp0
+        ok = abs(dy) <= cone
+        hy = select(ok, clamp(dy * share, -maxY, maxY), 0)
+        hp = select(ok, clamp(dp * share, -maxP, maxP), 0)
+        ex = select(ok, clamp((dy - hy) / eyeY, -1, 1), 0)
+        ey = select(ok, clamp((dp - hp) / eyeP, -1, 1), 0)
+    """)
+    fn.finish(OutYaw=e["hy"], OutPitch=e["hp"], OutEx=e["ex"], OutEy=e["ey"], InCone=e["ok"])
+    BP.compile_blueprint(bp)
+
+    # 2. StepBlink(Delta) -> Blink (matches src/avatargaze.js stepBlink)
+    fn = Fn(bp, "StepBlink", [("Delta", REAL)], [("Blink", REAL)])
+    fn.local("Dt", REAL)
+    fn.set("Dt", fn.f(M + "FClamp", Value=fn.params["Delta"], Min=0.0, Max=0.25), local=True)
+    bseq = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
+    link(fn.cur, BP.find_execute_pin(bseq))
+    # Then_0: random initial wait on first tick
+    fn.cur = out(bseq, "Then_0")
+    need_init, _ = fn.branch(fn.f(M + "Less_DoubleDouble", A=fn.get("BlinkWait"), B=0.0))
+    fn.cur = need_init
+    fn.set("BlinkWait", fn.f(M + "RandomFloatInRange", Min=0.0, Max=float(BL["interval"][1])))
+    # Then_1: waiting vs active blink
+    fn.cur = out(bseq, "Then_1")
+    waiting, active = fn.branch(fn.f(M + "Less_DoubleDouble", A=fn.get("BlinkT"), B=0.0))
+    fn.cur = waiting
+    w_next = fn.f(M + "Subtract_DoubleDouble", A=fn.get("BlinkWait"), B=fn.lget("Dt"))
+    fn.set("BlinkWait", w_next)
+    still_wait, start_blink = fn.branch(fn.f(M + "Greater_DoubleDouble", A=fn.get("BlinkWait"), B=0.0))
+    fn.cur = still_wait
+    fn.set("BlinkValue", 0.0)
+    fn.finish(Blink=0.0)
+    fn.cur = start_blink
+    fn.set("BlinkT", 0.0)
+    sseq = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
+    link(fn.cur, BP.find_execute_pin(sseq))
+    fn.cur = out(sseq, "Then_0")
+    not_second, _ = fn.branch(fn.f(M + "Not_PreBool", A=fn.get("BlinkSecond")))
+    fn.cur = not_second
+    fn.set("BlinkAgain", fn.f(M + "Less_DoubleDouble", A=fn.f(M + "RandomFloat"), B=float(BL["double"])))
+    fn.cur = out(sseq, "Then_1")
+    fn.set("BlinkValue", 0.0)
+    fn.finish(fresh=True, Blink=0.0)
+    # Active branch
+    fn.cur = active
+    t_next = fn.f(M + "Add_DoubleDouble", A=fn.get("BlinkT"), B=fn.lget("Dt"))
+    fn.set("BlinkT", t_next)
+    total = float(BL["close"] + BL["hold"] + BL["open"])
+    done, mid = fn.branch(fn.f(M + "GreaterEqual_DoubleDouble", A=fn.get("BlinkT"), B=total))
+    fn.cur = done
+    fn.set("BlinkT", -1.0)
+    do_double, do_normal = fn.branch(fn.all(fn.get("BlinkAgain"), fn.f(M + "Not_PreBool", A=fn.get("BlinkSecond"))))
+    fn.cur = do_double
+    fn.set("BlinkWait", fn.f(M + "RandomFloatInRange", Min=float(BL["doubleGap"][0]), Max=float(BL["doubleGap"][1])))
+    fn.set("BlinkSecond", True)
+    fn.set("BlinkValue", 0.0)
+    fn.finish(fresh=True, Blink=0.0)
+    fn.cur = do_normal
+    fn.set("BlinkWait", fn.f(M + "RandomFloatInRange", Min=float(BL["interval"][0]), Max=float(BL["interval"][1])))
+    fn.set("BlinkSecond", False)
+    fn.set("BlinkAgain", False)
+    fn.set("BlinkValue", 0.0)
+    fn.finish(fresh=True, Blink=0.0)
+    fn.cur = mid
+    bv = FnExpr(fn, {"t": fn.get("BlinkT"), "c": BL["close"], "h": BL["hold"], "o": BL["open"]}).run("""
+        val = select(t < c, smooth(0, c, t), select(t < c + h, 1, 1 - smooth(c + h, c + h + o, t)))
+    """)["val"]
+    fn.set("BlinkValue", bv)
+    fn.finish(fresh=True, Blink=bv)
+    BP.compile_blueprint(bp)
+
+    # 3. StepGaze(Delta): retarget nearest talking/nearby avatar or player camera within AVATAR_GAZE.range, solve & ease
+    _build_step_gaze(bp, life, helpers, avatar_cls)
+
+    # 4. StepExpression(Delta)
+    _build_step_expression(bp, life, helpers, avatar_cls)
+
+    # 5. StepTalking(Delta)
+    _build_step_talking(bp, life, helpers)
+
+    # 6. ReadWeather() and StepWeather(Delta)
+    _build_weather(bp, life, helpers, sky_cls, step_cls)
+
+    # 7. EmitPuff + StepBreath(Delta)
+    _build_breath(bp, life, helpers, avatar_cls)
+
+    # 8. PushLifeMaterial()
+    _build_push_material(bp, life, helpers)
+
+    # 9. StepLife(Delta) + public setters + SyncSelfState
+    _build_step_life_and_setters(bp, life, helpers, comp_cls)
+
+
+def _build_step_gaze(bp, life, helpers, avatar_cls):
+    Fn, out, inp, link = helpers["Fn"], helpers["out"], helpers["inp"], helpers["link"]
+    cast, other_get, mine = helpers["cast"], helpers["other_get"], helpers["mine"]
+    AVATAR_CLASS, COMPONENT_CLASS = helpers["AVATAR_CLASS"], helpers["COMPONENT_CLASS"]
+    BOOL, REAL, VECTOR = helpers["BOOL"], helpers["REAL"], helpers["VECTOR"]
+    G = life["gaze"]
+    max_d2 = float((G["range"] * 100.0) ** 2)
+
+    fn = Fn(bp, "StepGaze", [("Delta", REAL)])
+    fn.local("Dt", REAL)
+    fn.local("BestDist", REAL, str(max_d2))
+    fn.local("BestTalk", BOOL, "false")
+    fn.local("BestPos", VECTOR)
+    fn.local("FoundAny", BOOL, "false")
+    fn.local("WantYaw", REAL, "0")
+    fn.local("WantPitch", REAL, "0")
+    fn.local("WantEx", REAL, "0")
+    fn.local("WantEy", REAL, "0")
+    fn.local("GotTarget", BOOL, "false")
+    fn.set("Dt", fn.f(M + "FClamp", Value=fn.params["Delta"], Min=0.0, Max=0.25), local=True)
+
+    glasses = fn.f(mine("LookField"), pin="Value", Name="glasses")
+    hidden, visible = fn.branch(fn.f(M + "GreaterEqual_IntInt", A=glasses, B=3))
+    fn.cur = hidden
+    for name in ("BlinkValue", "GazeYaw", "GazePitch", "GazeEx", "GazeEy", "GazeX", "GazeY"):
+        fn.set(name, 0.0)
+    fn.finish()
+
+    fn.cur = visible
+    seq = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
+    link(fn.cur, BP.find_execute_pin(seq))
+    # Sequence Then_0: update HasGazeTarget / GazeTarget
+    fn.cur = out(seq, "Then_0")
+    use_ovr, auto_branch = fn.branch(fn.get("UseGazeOverride"))
+    fn.cur = use_ovr
+    fn.set("HasGazeTarget", True)
+    fn.set("GazeTarget", fn.get("GazeOverrideTarget"))
+
+    fn.cur = auto_branch
+    skip_auto, do_auto = fn.branch(fn.any(fn.get("IsSelfMirror"), fn.get("IsOwnBody")))
+    fn.cur = skip_auto
+    fn.set("HasGazeTarget", False)
+
+    fn.cur = do_auto
+    fn.set("GazeRetargetT", fn.f(M + "Subtract_DoubleDouble", A=fn.get("GazeRetargetT"), B=fn.lget("Dt")))
+    retarget, _ = fn.branch(fn.f(M + "LessEqual_DoubleDouble", A=fn.get("GazeRetargetT"), B=0.0))
+    fn.cur = retarget
+    fn.set("GazeRetargetT", float(G["retarget"]))
+    fn.set("BestDist", max_d2, local=True)
+    fn.set("BestTalk", False, local=True)
+    fn.set("FoundAny", False, local=True)
+    owner = fn.f("ActorComponent:GetOwner")
+    my_loc = fn.f("Actor:K2_GetActorLocation", self_=owner)
+
+    # Sub-sequence for candidates: player camera then other avatars
+    cseq = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
+    link(fn.cur, BP.find_execute_pin(cseq))
+    fn.cur = out(cseq, "Then_0")
+    cam = fn.f("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    has_cam, _ = fn.branch(fn.f(SYS + "IsValid", Object=cam))
+    fn.cur = has_cam
+    cam_pos = fn.f("PlayerCameraManager:GetCameraLocation", self_=cam)
+    dx = fn.f(M + "Subtract_DoubleDouble", A=fn.f(M + "BreakVector", pin="X", InVec=cam_pos), B=fn.f(M + "BreakVector", pin="X", InVec=my_loc))
+    dy = fn.f(M + "Subtract_DoubleDouble", A=fn.f(M + "BreakVector", pin="Y", InVec=cam_pos), B=fn.f(M + "BreakVector", pin="Y", InVec=my_loc))
+    d2 = fn.f(M + "Add_DoubleDouble", A=fn.f(M + "Multiply_DoubleDouble", A=dx, B=dx), B=fn.f(M + "Multiply_DoubleDouble", A=dy, B=dy))
+    cam_ok, _ = fn.branch(fn.all(fn.f(M + "LessEqual_DoubleDouble", A=d2, B=max_d2), fn.f(M + "Greater_DoubleDouble", A=d2, B=1.0)))
+    fn.cur = cam_ok
+    fn.set("BestDist", d2, local=True)
+    fn.set("BestPos", cam_pos, local=True)
+    fn.set("FoundAny", True, local=True)
+
+    fn.cur = out(cseq, "Then_1")
+    all_av = fn.exec_call("GameplayStatics:GetAllActorsOfClass", ActorClass=AVATAR_CLASS)
+    loop = fn.macro("ForEachLoop", Array=out(all_av, "OutActors"))
+    fn.cur = out(loop, "LoopBody")
+    cand = out(loop, "Array Element")
+    not_me, _ = fn.branch(fn.f(M + "Not_PreBool", A=fn.f(M + "EqualEqual_ObjectObject", A=cand, B=owner)))
+    fn.cur = not_me
+    typed = cast(fn, cand, avatar_cls)
+    not_self, _ = fn.branch(fn.f(M + "Not_PreBool", A=fn.f("Actor:ActorHasTag", self_=typed, Tag="avatar:self")))
+    fn.cur = not_self
+    c_loc = fn.f("Actor:K2_GetActorLocation", self_=typed)
+    c_eye = fn.f(M + "Add_VectorVector", A=c_loc,
+                 B=fn.f(M + "MakeVector", X=0.0, Y=0.0, Z=fn.f(M + "Multiply_DoubleDouble", A=160.0, B=other_get(fn, typed, "HeightScale", AVATAR_CLASS))))
+    adx = fn.f(M + "Subtract_DoubleDouble", A=fn.f(M + "BreakVector", pin="X", InVec=c_loc), B=fn.f(M + "BreakVector", pin="X", InVec=my_loc))
+    ady = fn.f(M + "Subtract_DoubleDouble", A=fn.f(M + "BreakVector", pin="Y", InVec=c_loc), B=fn.f(M + "BreakVector", pin="Y", InVec=my_loc))
+    ad2 = fn.f(M + "Add_DoubleDouble", A=fn.f(M + "Multiply_DoubleDouble", A=adx, B=adx), B=fn.f(M + "Multiply_DoubleDouble", A=ady, B=ady))
+    in_range, _ = fn.branch(fn.all(fn.f(M + "LessEqual_DoubleDouble", A=ad2, B=max_d2), fn.f(M + "Greater_DoubleDouble", A=ad2, B=1.0)))
+    fn.cur = in_range
+    c_talk = fn.f("Actor:ActorHasTag", self_=typed, Tag="avatar:talking")
+    better = fn.any(
+        fn.f(M + "Not_PreBool", A=fn.lget("FoundAny")),
+        fn.all(c_talk, fn.f(M + "Not_PreBool", A=fn.lget("BestTalk"))),
+        fn.all(fn.f(M + "EqualEqual_BoolBool", A=c_talk, B=fn.lget("BestTalk")), fn.f(M + "Less_DoubleDouble", A=ad2, B=fn.lget("BestDist"))),
+    )
+    take, _ = fn.branch(better)
+    fn.cur = take
+    fn.set("BestDist", ad2, local=True)
+    fn.set("BestTalk", c_talk, local=True)
+    fn.set("BestPos", c_eye, local=True)
+    fn.set("FoundAny", True, local=True)
+    fn.cur = out(loop, "Completed")
+    fn.set("HasGazeTarget", fn.lget("FoundAny"))
+    fn.set("GazeTarget", fn.lget("BestPos"))
+
+    # Sequence Then_1: solve gaze + ease + saccades
+    fn.cur = out(seq, "Then_1")
+    seq2 = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
+    link(fn.cur, BP.find_execute_pin(seq2))
+    fn.cur = out(seq2, "Then_0")
+    has_t, _ = fn.branch(fn.all(fn.get("HasGazeTarget"), fn.f(SYS + "IsValid", Object=fn.get("Figure"))))
+    fn.cur = has_t
+    # Vector from head world position to GazeTarget, expressed in actor local frame (+X forward, +Y right, +Z up)
+    head_t = fn.f("SceneComponent:GetSocketTransform", self_=fn.get("Figure"), InSocketName="head")
+    head_pos = fn.f(M + "BreakTransform", pin="Location", InTransform=head_t)
+    owner_t = fn.f("Actor:GetTransform", self_=owner)
+    loc_v = fn.f(M + "Subtract_VectorVector",
+                 A=fn.f(M + "InverseTransformLocation", T=owner_t, Location=fn.get("GazeTarget")),
+                 B=fn.f(M + "InverseTransformLocation", T=owner_t, Location=head_pos))
+    # Web avatar frame: +z forward = loc_v.X, +x left = -loc_v.Y, +y up = loc_v.Z
+    lx = fn.f(M + "BreakVector", pin="X", InVec=loc_v)
+    ly = fn.f(M + "BreakVector", pin="Y", InVec=loc_v)
+    lz = fn.f(M + "BreakVector", pin="Z", InVec=loc_v)
+    ang = FnExpr(fn, {"fx": lx, "ry": ly, "uz": lz, "deg2rad": math.pi / 180.0,
+                      "byaw": fn.get("BaseHeadYaw"), "bpitch": fn.get("BaseHeadPitch")}).run("""
+        tyaw = atan2(-ry, fx)
+        tpitch = atan2(uz, sqrt(fx * fx + ry * ry))
+        turn = -byaw * deg2rad
+        hpitch = bpitch * deg2rad
+    """)
+    solved = fn.call(mine("SolveGaze"), TargetYaw=ang["tyaw"], TargetPitch=ang["tpitch"], Turn=ang["turn"], HeadPitch=ang["hpitch"])
+    fn.set("WantYaw", out(solved, "OutYaw"), local=True)
+    fn.set("WantPitch", out(solved, "OutPitch"), local=True)
+    fn.set("WantEx", out(solved, "OutEx"), local=True)
+    fn.set("WantEy", out(solved, "OutEy"), local=True)
+    fn.set("GotTarget", out(solved, "InCone"), local=True)
+
+    # Sequence Then_1 of seq2: saccade timer + exponential ease
+    fn.cur = out(seq2, "Then_1")
+    fn.set("SaccadeWait", fn.f(M + "Subtract_DoubleDouble", A=fn.get("SaccadeWait"), B=fn.lget("Dt")))
+    sac_seq = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
+    link(fn.cur, BP.find_execute_pin(sac_seq))
+    fn.cur = out(sac_seq, "Then_0")
+    new_sac, _ = fn.branch(fn.f(M + "LessEqual_DoubleDouble", A=fn.get("SaccadeWait"), B=0.0))
+    fn.cur = new_sac
+    fn.set("SaccadeWait", fn.f(M + "RandomFloatInRange", Min=float(G["saccade"]["interval"][0]), Max=float(G["saccade"]["interval"][1])))
+    fn.set("SaccadeTargetX", fn.f(M + "RandomFloatInRange", Min=float(-G["saccade"]["amp"][0]), Max=float(G["saccade"]["amp"][0])))
+    fn.set("SaccadeTargetY", fn.f(M + "RandomFloatInRange", Min=float(-G["saccade"]["amp"][1]), Max=float(G["saccade"]["amp"][1])))
+
+    fn.cur = out(sac_seq, "Then_1")
+    e = FnExpr(fn, {
+        "dt": fn.lget("Dt"), "fol": G["follow"], "sfol": G["saccadeFollow"],
+        "wy": fn.lget("WantYaw"), "wp": fn.lget("WantPitch"), "wex": fn.lget("WantEx"), "wey": fn.lget("WantEy"),
+        "gy": fn.get("GazeYaw"), "gp": fn.get("GazePitch"), "gex": fn.get("GazeEx"), "gey": fn.get("GazeEy"),
+        "stx": fn.get("SaccadeTargetX"), "sty": fn.get("SaccadeTargetY"), "sx": fn.get("SaccadeX"), "sy": fn.get("SaccadeY"),
+        "got": fn.lget("GotTarget"), "wt": G["saccade"]["withTarget"],
+        "eyex": G["eye"][0], "eyey": G["eye"][1],
+    }).run("""
+        k = 1 - exp(-dt * fol)
+        ks = 1 - exp(-dt * sfol)
+        ny = gy + (wy - gy) * k
+        np = gp + (wp - gp) * k
+        nex = gex + (wex - gex) * k
+        ney = gey + (wey - gey) * k
+        nsx = sx + (stx - sx) * ks
+        nsy = sy + (sty - sy) * ks
+        sa = select(got, wt, 1)
+        gx = nex * eyex + nsx * sa
+        gy_m = ney * eyey + nsy * sa
+    """)
+    for var, key in (("GazeYaw", "ny"), ("GazePitch", "np"), ("GazeEx", "nex"), ("GazeEy", "ney"),
+                     ("SaccadeX", "nsx"), ("SaccadeY", "nsy"), ("GazeX", "gx"), ("GazeY", "gy_m")):
+        fn.set(var, e[key])
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+
+def _build_step_expression(bp, life, helpers, avatar_cls):
+    Fn, cast, other_get = helpers["Fn"], helpers["cast"], helpers["other_get"]
+    AVATAR_CLASS, REAL = helpers["AVATAR_CLASS"], helpers["REAL"]
+    EX = life["expr"]
+    C = EX["cues"]
+
+    fn = Fn(bp, "StepExpression", [("Delta", REAL)])
+    # Read owner run speed -> CueRun (AVATAR_GAIT.run: 210..300 cm/s)
+    avatar = cast(fn, fn.f("ActorComponent:GetOwner"), avatar_cls)
+    spd = other_get(fn, avatar, "Speed", AVATAR_CLASS)
+    run_auto = FnExpr(fn, {"spd": spd}).run("r = clamp((spd - 210) / 90, 0, 1)")["r"]
+    run_eff = fn.f(M + "FMax", A=run_auto, B=fn.get("CueRun"))
+    e = FnExpr(fn, {
+        "dt": fn.params["Delta"], "rise": EX["rise"], "fall": EX["fall"],
+        "wave": fn.get("CueWave"), "hug": fn.get("CueHug"), "kiss": fn.get("CueKiss"),
+        "laugh": fn.get("CueLaugh"), "scream": fn.get("CueScream"), "cry": fn.get("CueCry"),
+        "gym": fn.get("CueGym"), "run": run_eff, "flinch": fn.get("FlinchT"),
+        "cw": C["wave"], "ch": C["hug"], "ck": C["kiss"], "cl": C["laugh"],
+        "cs": C["scream"], "cc": C["cry"], "chit": C["hit"], "cg": C["gym"], "cr": C["run"],
+        "sm": fn.get("ExprSmile"), "su": fn.get("ExprSurprise"), "gr": fn.get("ExprGrimace"),
+    }).run("""
+        d = clamp(dt, 0, 0.25)
+        g_gr = max(max(select(flinch > 0, chit, 0), clamp(cry, 0, 1) * cc), max(clamp(gym, 0, 1) * cg, clamp(run, 0, 1) * cr))
+        g_sm0 = max(max(clamp(wave, 0, 1) * cw, clamp(hug, 0, 1) * ch), max(clamp(kiss, 0, 1) * ck, clamp(laugh, 0, 1) * cl))
+        g_sm = g_sm0 * (1 - g_gr)
+        g_su = clamp(scream, 0, 1) * cs * (1 - g_gr)
+        nfl = max(0, flinch - d)
+        r_sm = select(g_sm > sm, rise, fall)
+        r_su = select(g_su > su, rise, fall)
+        r_gr = select(g_gr > gr, rise, fall)
+        nsm0 = sm + (g_sm - sm) * (1 - exp(-r_sm * d))
+        nsu0 = su + (g_su - su) * (1 - exp(-r_su * d))
+        ngr0 = gr + (g_gr - gr) * (1 - exp(-r_gr * d))
+        nsm = select(nsm0 < 0.001 and g_sm <= 0, 0, nsm0)
+        nsu = select(nsu0 < 0.001 and g_su <= 0, 0, nsu0)
+        ngr = select(ngr0 < 0.001 and g_gr <= 0, 0, ngr0)
+    """)
+    for var, key in (("FlinchT", "nfl"), ("ExprSmile", "nsm"), ("ExprSurprise", "nsu"), ("ExprGrimace", "ngr")):
+        fn.set(var, e[key])
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+
+def _build_step_talking(bp, life, helpers):
+    Fn, out, link = helpers["Fn"], helpers["out"], helpers["link"]
+    REAL = helpers["REAL"]
+    MO, TK = life["mouth"], life["talk"]
+
+    fn = Fn(bp, "StepTalking", [("Delta", REAL)])
+    fn.local("Dt", REAL)
+    fn.local("TargetMouth", REAL, "0")
+    fn.set("Dt", fn.f(M + "FClamp", Value=fn.params["Delta"], Min=0.0, Max=0.25), local=True)
+
+    seq = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
+    link(fn.cur, BP.find_execute_pin(seq))
+
+    # Then_0: advance talking clock & compute target mouth opening from Swedish speech cadence
+    fn.cur = out(seq, "Then_0")
+    is_talk, _ = fn.branch(fn.get("Talking"))
+    fn.cur = is_talk
+    fn.set("TalkElapsed", fn.f(M + "Add_DoubleDouble", A=fn.get("TalkElapsed"), B=fn.lget("Dt")))
+    over, talking_now = fn.branch(fn.all(fn.f(M + "Greater_DoubleDouble", A=fn.get("TalkDuration"), B=0.0),
+                                         fn.f(M + "GreaterEqual_DoubleDouble", A=fn.get("TalkElapsed"), B=fn.get("TalkDuration"))))
+    fn.cur = over
+    fn.set("Talking", False)
+    fn.exec_call(A + "Array_RemoveItem", TargetArray=helpers["other_get"](fn, fn.f("ActorComponent:GetOwner"), "Tags", "/Script/Engine.Actor"), Item="avatar:talking")
+    fn.cur = talking_now
+    # Syllable rhythm matching AVATAR_MOUTH.rate (~13 letters/s ≈ 5 syllables/s)
+    m_goal = FnExpr(fn, {"t": fn.get("TalkElapsed"), "rate": MO["rate"], "v": MO["vowel"], "c": MO["consonant"]}).run("""
+        s1 = 0.5 + 0.5 * sin(t * rate * 2.4)
+        s2 = 0.5 + 0.5 * sin(t * rate * 1.13 + 1.7)
+        goal = c * 0.5 + (v - c * 0.5) * s1 * (0.45 + 0.55 * s2)
+    """)["goal"]
+    fn.set("TargetMouth", m_goal, local=True)
+
+    # Then_1: ease MouthValue + AVATAR_TALK head nod & tilt
+    fn.cur = out(seq, "Then_1")
+    e = FnExpr(fn, {
+        "dt": fn.lget("Dt"), "m": fn.get("MouthValue"), "mg": fn.lget("TargetMouth"), "mfol": MO["follow"],
+        "talking": fn.get("Talking"), "amt": fn.get("TalkAmt"), "rise": TK["rise"], "fall": TK["fall"],
+        "time": fn.get("TalkTime"), "phase": fn.get("TalkPhase"), "wait": fn.get("TalkWait"),
+        "nodT": fn.get("TalkNodT"), "nodAmp": fn.get("TalkNodAmp"),
+        "nod": TK["nod"], "nodDur": TK["nodDur"], "tilt": TK["tilt"], "tiltHz": TK["tiltHz"],
+        "rad2deg": 180.0 / math.pi, "twopi": 2.0 * math.pi, "pi": math.pi,
+    }).run("""
+        nm0 = m + (mg - m) * min(1, dt * mfol)
+        nm = select(nm0 < 0.002, 0, nm0)
+        goal = select(talking, 1, 0)
+        rate = select(goal > amt, rise, fall)
+        na0 = amt + (goal - amt) * (1 - exp(-rate * dt))
+        na = select(goal <= 0 and na0 < 0.004, 0, na0)
+        nt = time + dt
+        nw = wait - dt
+        nnT = nodT + dt
+        nodWave = select(nnT < nodDur, sin(pi * nnT / nodDur) * nodAmp, 0)
+        hp = -nod * nodWave * na * rad2deg
+        hr = tilt * na * sin(twopi * tiltHz * nt + phase) * rad2deg
+    """)
+    for var, key in (("MouthValue", "nm"), ("TalkAmt", "na"), ("TalkTime", "nt"),
+                     ("TalkWait", "nw"), ("TalkNodT", "nnT"), ("TalkHeadPitch", "hp"), ("TalkHeadRoll", "hr")):
+        fn.set(var, e[key])
+    # Trigger a new nod every TalkWait <= 0 while talking
+    nod_due, _ = fn.branch(fn.all(fn.get("Talking"), fn.f(M + "LessEqual_DoubleDouble", A=fn.get("TalkWait"), B=0.0)))
+    fn.cur = nod_due
+    fn.set("TalkWait", fn.f(M + "RandomFloatInRange", Min=float(TK["gap"][0]), Max=float(TK["gap"][1])))
+    fn.set("TalkNodT", 0.0)
+    fn.set("TalkNodAmp", fn.f(M + "RandomFloatInRange", Min=float(TK["amp"][0]), Max=float(TK["amp"][1])))
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+
+def _build_weather(bp, life, helpers, sky_cls, step_cls):
+    Fn, out, link = helpers["Fn"], helpers["out"], helpers["link"]
+    cast, other_get, mine = helpers["cast"], helpers["other_get"], helpers["mine"]
+    REAL = helpers["REAL"]
+    WT, OW = life["wet"], life["outer"]
+
+    # ReadWeather(): populate Outdoors, WeatherRain, WeatherSnow, WeatherHail, WeatherTemp
+    fn = Fn(bp, "ReadWeather", [])
+    ovr, live = fn.branch(fn.get("UseWeatherOverride"))
+    fn.cur = ovr
+    for dst, src in (("Outdoors", "OverrideOutdoors"), ("WeatherRain", "OverrideRain"), ("WeatherSnow", "OverrideSnow"),
+                     ("WeatherHail", "OverrideHail"), ("WeatherTemp", "OverrideTemp")):
+        fn.set(dst, fn.get(src))
+    fn.finish()
+
+    fn.cur = live
+    seq = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
+    link(fn.cur, BP.find_execute_pin(seq))
+
+    # Then_0: read BP_LundenSky (cached on SkyRef)
+    fn.cur = out(seq, "Then_0")
+    sseq = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
+    link(fn.cur, BP.find_execute_pin(sseq))
+    fn.cur = out(sseq, "Then_0")
+    no_sky, _ = fn.branch(fn.f(M + "Not_PreBool", A=fn.f(SYS + "IsValid", Object=fn.get("SkyRef"))))
+    fn.cur = no_sky
+    fn.set("SkyRef", fn.f("GameplayStatics:GetActorOfClass", ActorClass=SKY_CLASS))
+    fn.cur = out(sseq, "Then_1")
+    has_sky, _ = fn.branch(fn.f(SYS + "IsValid", Object=fn.get("SkyRef")))
+    fn.cur = has_sky
+    sky = cast(fn, fn.get("SkyRef"), sky_cls)
+    fn.set("WeatherRain", other_get(fn, sky, "Rain", SKY_CLASS))
+    fn.set("WeatherSnow", other_get(fn, sky, "Snow", SKY_CLASS))
+    fn.set("WeatherHail", other_get(fn, sky, "Hail", SKY_CLASS))
+    fn.set("WeatherTemp", other_get(fn, sky, "Temperature", SKY_CLASS))
+
+    # Then_1: check Outdoors via player's BPC_LundenStepSurface.StepInfo(OwnerLocation)
+    fn.cur = out(seq, "Then_1")
+    pseq = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
+    link(fn.cur, BP.find_execute_pin(pseq))
+    fn.cur = out(pseq, "Then_0")
+    no_step, _ = fn.branch(fn.f(M + "Not_PreBool", A=fn.f(SYS + "IsValid", Object=fn.get("StepRef"))))
+    fn.cur = no_step
+    pawn = fn.f("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    has_p, _ = fn.branch(fn.f(SYS + "IsValid", Object=pawn))
+    fn.cur = has_p
+    fn.set("StepRef", fn.f("Actor:GetComponentByClass", self_=pawn, ComponentClass=STEP_CLASS))
+    fn.cur = out(pseq, "Then_1")
+    has_st, _ = fn.branch(fn.f(SYS + "IsValid", Object=fn.get("StepRef")))
+    fn.cur = has_st
+    st = cast(fn, fn.get("StepRef"), step_cls)
+    loc = fn.f("Actor:K2_GetActorLocation", self_=fn.f("ActorComponent:GetOwner"))
+    info = fn.exec_call(STEP_CLASS + ":StepInfo", self_=st, Location=loc)
+    fn.set("Outdoors", out(info, "Outdoor"))
+    fn.finish(fresh=True)
+    BP.compile_blueprint(bp)
+
+    # StepWeather(Delta): exact src/avatarweather.js stepWet + src/avataroutwear.js stepOuter
+    fn = Fn(bp, "StepWeather", [("Delta", REAL)])
+    e = FnExpr(fn, {
+        "dt0": fn.params["Delta"], "maxGap": WT["maxGap"],
+        "out": fn.get("Outdoors"), "rain": fn.get("WeatherRain"), "snow": fn.get("WeatherSnow"),
+        "hail": fn.get("WeatherHail"), "temp": fn.get("WeatherTemp"),
+        "wet": fn.get("Wet"), "sn": fn.get("Snow"),
+        "wetRate": WT["wetRate"], "snowRate": WT["snowRate"], "hailK": WT["hail"],
+        "meltIn": WT["meltIndoor"], "meltOut": WT["meltOutdoor"], "meltWet": WT["meltToWet"],
+        "dryIn": WT["dryIndoor"], "dryOut": WT["dryOutdoor"],
+    }).run("""
+        dt = clamp(dt0, 0, maxGap)
+        r_fall = select(snow > 0.001, 0, select(hail, rain * hailK, rain))
+        f_fall = select(snow > 0.001, snow, 0)
+        r = select(out, r_fall, 0)
+        f = select(out, f_fall, 0)
+        w1 = wet + r * wetRate * dt
+        s1 = sn + f * snowRate * dt
+        melt = select(not out, meltIn * dt, select(f <= 0 and temp > 0, meltOut * temp * dt, 0))
+        m = select(melt > 0, min(melt, s1), 0)
+        s2 = s1 - m
+        w2 = w1 + m * meltWet
+        w3 = select(r <= 0 and m <= 0, w2 - select(out, dryOut, dryIn) * dt, w2)
+        nw = clamp(w3, 0, 1)
+        ns = clamp(s2, 0, 1)
+    """)
+    fn.set("Wet", e["nw"])
+    fn.set("Snow", e["ns"])
+
+    # Outerwear state machine (src/avataroutwear.js stepOuter)
+    outer_choice = fn.f(mine("LookField"), pin="Value", Name="outer")
+    outer_mode = fn.f(mine("LookField"), pin="Value", Name="outerMode")
+    has_outer = fn.f(M + "Greater_IntInt", A=outer_choice, B=0)
+    always_on = fn.f(M + "EqualEqual_IntInt", A=outer_mode, B=1)
+    ow = FnExpr(fn, {
+        "dt": fn.params["Delta"], "out": fn.get("Outdoors"),
+        "rain": fn.get("WeatherRain"), "snow": fn.get("WeatherSnow"), "temp": fn.get("WeatherTemp"),
+        "was": fn.get("OuterWorn"), "ind": fn.get("OuterIndoorT"),
+        "hasO": has_outer, "alw": always_on,
+        "coldB": OW["coldBelow"], "warmA": OW["warmAbove"], "rMin": OW["rainMin"], "delay": OW["takeOffDelay"],
+    }).run("""
+        d = clamp(dt, 0, 1)
+        ind_next = select(not hasO or alw or out, 0, ind + d)
+        fall = rain > rMin or snow > rMin
+        ask = fall or temp < select(was, warmA, coldB)
+        worn_auto = select(out, ask, select(ind_next >= delay, 0, select(was, 1, 0)))
+        worn_f = select(not hasO, 0, select(alw, 1, worn_auto))
+        want_worn = worn_f > 0.5
+    """)
+    fn.set("OuterIndoorT", ow["ind_next"])
+    changed, _ = fn.branch(fn.f(M + "NotEqual_BoolBool", A=ow["want_worn"], B=fn.get("OuterWorn")))
+    fn.cur = changed
+    fn.set("OuterWorn", ow["want_worn"])
+    has_fig, _ = fn.branch(fn.f(SYS + "IsValid", Object=fn.get("Figure")))
+    fn.cur = has_fig
+    fn.exec_call(mine("ChoosePieces"))
+    fn.exec_call(mine("ColourLook"))
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+
+def _build_breath(bp, life, helpers, avatar_cls):
+    Fn, out, inp, link = helpers["Fn"], helpers["out"], helpers["inp"], helpers["link"]
+    cast, other_get, get_at, mine = helpers["cast"], helpers["other_get"], helpers["get_at"], helpers["mine"]
+    REAL, INT, VECTOR = helpers["REAL"], helpers["INT"], helpers["VECTOR"]
+    AVATAR_CLASS = helpers["AVATAR_CLASS"]
+    BR, CH = life["breath"], life["chest"]
+
+    # EmitPuff(Origin, Dir, Alpha, Effort, Brightness): lazily creates up to PUFF_POOL planes and activates next slot
+    fn = Fn(bp, "EmitPuff", [("Origin", VECTOR), ("Dir", VECTOR), ("Alpha", REAL), ("Effort", REAL), ("Brightness", REAL)])
+    fn.local("Idx", INT, "0")
+    fn.local("Comp", BP.get_object_reference_type(u.StaticMeshComponent))
+    fn.local("Mid", BP.get_object_reference_type(u.MaterialInstanceDynamic))
+    ok, _ = fn.branch(fn.all(fn.f(M + "Greater_DoubleDouble", A=fn.params["Alpha"], B=0.002),
+                             fn.f(M + "Not_PreBool", A=fn.get("IsOwnBody"))))
+    fn.cur = ok
+    seq = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
+    link(fn.cur, BP.find_execute_pin(seq))
+
+    # Then_0: ensure PUFF_POOL plane components & MIDs exist
+    fn.cur = out(seq, "Then_0")
+    need_pool, _ = fn.branch(fn.f(M + "Less_IntInt", A=fn.f(A + "Array_Length", TargetArray=fn.get("PuffComps")), B=PUFF_POOL))
+    fn.cur = need_pool
+    owner = fn.f("ActorComponent:GetOwner")
+    loop = fn.macro("ForLoop", FirstIndex=0, LastIndex=PUFF_POOL - 1)
+    fn.cur = out(loop, "LoopBody")
+    add = fn.exec_call("Actor:AddComponentByClass", self_=owner, Class="/Script/Engine.StaticMeshComponent",
+                       bManualAttachment=False, RelativeTransform=fn.f(M + "MakeTransform", Scale="1,1,1"))
+    comp = cast(fn, out(add, "ReturnValue"), u.StaticMeshComponent.static_class())
+    fn.exec_call("StaticMeshComponent:SetStaticMesh", self_=comp, NewMesh="/Engine/BasicShapes/Plane.Plane")
+    fn.exec_call("PrimitiveComponent:SetCollisionEnabled", self_=comp, NewType="NoCollision")
+    fn.exec_call("PrimitiveComponent:SetCastShadow", self_=comp, NewCastShadow=False)
+    fn.exec_call("PrimitiveComponent:SetVisibleInSceneCaptureOnly", self_=comp, bValue=fn.get("CaptureOnly"))
+    fn.exec_call("SceneComponent:SetVisibility", self_=comp, bNewVisibility=False, bPropagateToChildren=False)
+    mid = fn.exec_call("PrimitiveComponent:CreateDynamicMaterialInstance", self_=comp, ElementIndex=0,
+                       SourceMaterial=PUFF_MATERIAL + "." + PUFF_MATERIAL.rsplit("/", 1)[1], OptionalName="None")
+    fn.exec_call(A + "Array_Add", TargetArray=fn.get("PuffComps"), NewItem=comp)
+    fn.exec_call(A + "Array_Add", TargetArray=fn.get("PuffMats"), NewItem=out(mid))
+
+    # Then_1: fill next ring-buffer slot
+    fn.cur = out(seq, "Then_1")
+    fn.set("Idx", fn.f(M + "Percent_IntInt", A=fn.get("PuffCursor"), B=PUFF_POOL), local=True)
+    fn.set("PuffCursor", fn.f(M + "Add_IntInt", A=fn.get("PuffCursor"), B=1))
+    e = FnExpr(fn, {
+        "ef": fn.params["Effort"],
+        "sp0": BR["speed"][0] * 100.0, "sp1": BR["speed"][1] * 100.0,
+        "lf0": BR["life"][0], "lf1": BR["life"][1],
+        "sz0": BR["size"][0] * 100.0, "sz1": BR["size"][1] * 100.0,
+    }).run("""
+        spd = sp0 + (sp1 - sp0) * ef
+        life = lf0 + (lf1 - lf0) * ef
+        sz = sz0 + (sz1 - sz0) * ef
+    """)
+    vel = fn.f(M + "Add_VectorVector",
+               A=fn.f(M + "Multiply_VectorFloat", A=fn.params["Dir"], B=e["spd"]),
+               B=fn.f(M + "MakeVector", X=0.0, Y=0.0, Z=float(BR["rise"] * 100.0)))
+    idx = fn.lget("Idx")
+    seed = fn.f(M + "RandomFloat")
+    for arr, val in (("PuffPos", fn.params["Origin"]), ("PuffVel", vel), ("PuffAge", 0.0), ("PuffLife", e["life"]),
+                     ("PuffSize", e["sz"]), ("PuffAlpha", fn.params["Alpha"]), ("PuffSeed", seed), ("PuffActive", True)):
+        fn.exec_call(A + "Array_Set", TargetArray=fn.get(arr), Index=idx, Item=val, bSizeToFit=True)
+    fn.set("Mid", get_at(fn, fn.get("PuffMats"), idx), local=True)
+    fn.exec_call("MaterialInstanceDynamic:SetScalarParameterValue", self_=fn.lget("Mid"), ParameterName="Seed", Value=seed)
+    fn.exec_call("MaterialInstanceDynamic:SetScalarParameterValue", self_=fn.lget("Mid"), ParameterName="Brightness", Value=fn.params["Brightness"])
+    fn.set("Comp", get_at(fn, fn.get("PuffComps"), idx), local=True)
+    fn.exec_call("SceneComponent:SetVisibility", self_=fn.lget("Comp"), bNewVisibility=True, bPropagateToChildren=False)
+    fn.set("PuffCount", fn.f(M + "Add_IntInt", A=fn.get("PuffCount"), B=1))
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+    # StepBreath(Delta): exact src/avatarbreath.js + src/avatarchest.js + puff integration
+    fn = Fn(bp, "StepBreath", [("Delta", REAL)])
+    avatar = cast(fn, fn.f("ActorComponent:GetOwner"), avatar_cls)
+    spd = other_get(fn, avatar, "Speed", AVATAR_CLASS)
+    e = FnExpr(fn, {
+        "dt0": fn.params["Delta"], "maxDt": BR["maxDt"],
+        "spd": spd, "cueRun": fn.get("CueRun"), "gym": fn.get("CueGym"), "gymK": BR["gym"],
+        "heat": fn.get("BreathHeat"), "pant": fn.get("BreathPant"), "phase": fn.get("BreathPhase"),
+        "build": BR["build"], "cool": BR["cool"], "fl0": BR["flushAt"][0], "fl1": BR["flushAt"][1],
+        "sh0": BR["sheenAt"][0], "sh1": BR["sheenAt"][1], "p0": BR["pant"][0], "p1": BR["pant"][1],
+        "r0": BR["rate"][0], "r1": BR["rate"][1], "hb": BR["heatBreath"], "ex": BR["exhale"],
+        "temp": fn.get("WeatherTemp"), "snow": fn.get("WeatherSnow"),
+        "coldT": BR["cold"], "warmT": BR["warm"], "snowMin": BR["snowMin"],
+        "pause": CH["pause"], "pi": math.pi,
+        "ch0": CH["chest"][0], "ch1": CH["chest"][1], "be0": CH["belly"][0], "be1": CH["belly"][1],
+        "shd0": CH["shoulder"][0], "shd1": CH["shoulder"][1], "ln0": CH["lean"][0], "ln1": CH["lean"][1],
+        "rad2deg": 180.0 / math.pi,
+    }).run("""
+        dt = clamp(dt0, 0, maxDt)
+        run = max(clamp((spd - 210) / 90, 0, 1), clamp(cueRun, 0, 1))
+        ef = max(run, select(gym > 0, gymK, 0))
+        nh = clamp(select(ef > 0, heat + ef * dt / build, heat - dt / cool), 0, 1)
+        fl = smooth(fl0, fl1, nh)
+        sh = smooth(sh0, sh1, nh)
+        ptau = select(ef > pant, p0, p1)
+        npant = clamp(pant + (ef - pant) * (1 - exp(-dt / ptau)), 0, 1)
+        k = max(ef, npant)
+        drv = max(k, nh * hb)
+        rate = r0 + (r1 - r0) * drv
+        nph = fmod(phase + rate * dt, 1)
+        crossed = select(phase < ex, select(nph >= ex or nph < phase, 1, 0), select(nph >= ex and nph < phase, 1, 0))
+        exhaled = crossed > 0.5
+        cold = max(1 - smooth(coldT, warmT, temp), select(snow > 0.001, snowMin, 0))
+        wave = select(nph < ex, 0.5 - 0.5 * cos(pi * nph / ex), 0.5 + 0.5 * cos(pi * min(1, (nph - ex) / ((1 - ex) * (1 - pause)))))
+        b_ch = (ch0 + (ch1 - ch0) * drv) * wave
+        b_be = (be0 + (be1 - be0) * drv) * wave
+        b_sh = (shd0 + (shd1 - shd0) * drv) * wave
+        b_ln = (ln0 + (ln1 - ln0) * drv) * wave * rad2deg
+        dens = cold * (0.5 + 0.25 * drv)
+    """)
+    for var, key in (("BreathHeat", "nh"), ("BreathFlush", "fl"), ("BreathSheen", "sh"),
+                     ("BreathPant", "npant"), ("BreathDrive", "drv"), ("BreathPhase", "nph"),
+                     ("Coldness", "cold"), ("BreathWaveVal", "wave"), ("BreathChest", "b_ch"),
+                     ("BreathBelly", "b_be"), ("BreathShoulder", "b_sh"), ("BreathLeanDeg", "b_ln")):
+        fn.set(var, e[key])
+
+    seq = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
+    link(fn.cur, BP.find_execute_pin(seq))
+
+    # Then_0: emit a cold breath puff on exhale outdoors
+    fn.cur = out(seq, "Then_0")
+    do_emit, _ = fn.branch(fn.all(e["exhaled"], fn.get("Outdoors"),
+                                  fn.f(M + "Greater_DoubleDouble", A=fn.get("Coldness"), B=0.01),
+                                  fn.f(SYS + "IsValid", Object=fn.get("Figure"))))
+    fn.cur = do_emit
+    head_t = fn.f("SceneComponent:GetSocketTransform", self_=fn.get("Figure"), InSocketName="head")
+    # Mouth offset in bone space (glTF mouth [0, 0.042, 0.12] -> UE bone (0, -12, 4.2) cm)
+    mx, my, mz = BR["mouth"]
+    mouth_bone = f"(X={mx * 100.0:.3f},Y={-mz * 100.0:.3f},Z={my * 100.0:.3f})"
+    mouth_w = fn.f(M + "TransformLocation", T=head_t, Location=mouth_bone)
+    head_o = fn.f(M + "BreakTransform", pin="Location", InTransform=head_t)
+    fwd_raw = fn.f(M + "Subtract_VectorVector",
+                   A=fn.f(M + "TransformLocation", T=head_t, Location=WEB_TO_BONE_Z), B=head_o)
+    fwd_w = fn.f(M + "Divide_VectorFloat", A=fwd_raw, B=fn.f(M + "FMax", A=fn.f(M + "VSize", A=fwd_raw), B=0.0001))
+    fn.exec_call(mine("EmitPuff"), Origin=mouth_w, Dir=fwd_w, Alpha=e["dens"], Effort=fn.get("BreathDrive"), Brightness=0.95)
+
+    # Then_1: update live puffs (drag, buoyancy, size growth, alpha fade, face camera)
+    fn.cur = out(seq, "Then_1")
+    has_puffs, _ = fn.branch(fn.f(M + "Greater_IntInt", A=fn.f(A + "Array_Length", TargetArray=fn.get("PuffComps")), B=0))
+    fn.cur = has_puffs
+    cam = fn.f("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    cam_pos = fn.f("PlayerCameraManager:GetCameraLocation", self_=cam)
+    loop = fn.macro("ForLoop", FirstIndex=0, LastIndex=PUFF_POOL - 1)
+    fn.cur = out(loop, "LoopBody")
+    i = out(loop, "Index")
+    alive, _ = fn.branch(get_at(fn, fn.get("PuffActive"), i))
+    fn.cur = alive
+    dt_p = fn.f(M + "FClamp", Value=fn.params["Delta"], Min=0.0, Max=0.1)
+    age_n = fn.f(M + "Add_DoubleDouble", A=get_at(fn, fn.get("PuffAge"), i), B=dt_p)
+    life_i = get_at(fn, fn.get("PuffLife"), i)
+    comp_i = get_at(fn, fn.get("PuffComps"), i)
+    expired, running = fn.branch(fn.f(M + "GreaterEqual_DoubleDouble", A=age_n, B=life_i))
+    fn.cur = expired
+    fn.exec_call(A + "Array_Set", TargetArray=fn.get("PuffActive"), Index=i, Item=False, bSizeToFit=False)
+    fn.exec_call("SceneComponent:SetVisibility", self_=comp_i, bNewVisibility=False, bPropagateToChildren=False)
+    fn.cur = running
+    fn.exec_call(A + "Array_Set", TargetArray=fn.get("PuffAge"), Index=i, Item=age_n, bSizeToFit=False)
+    vel_i = get_at(fn, fn.get("PuffVel"), i)
+    pos_i = get_at(fn, fn.get("PuffPos"), i)
+    pe = FnExpr(fn, {
+        "dt": dt_p, "dragK": BR["drag"], "buoy": BR["buoyancy"] * 100.0,
+        "vx": fn.f(M + "BreakVector", pin="X", InVec=vel_i),
+        "vy": fn.f(M + "BreakVector", pin="Y", InVec=vel_i),
+        "vz": fn.f(M + "BreakVector", pin="Z", InVec=vel_i),
+        "age": age_n, "lf": life_i, "sz": get_at(fn, fn.get("PuffSize"), i),
+        "alp": get_at(fn, fn.get("PuffAlpha"), i),
+        "g0": BR["grow"][0], "g1": BR["grow"][1], "fi": BR["fadeIn"],
+    }).run("""
+        dr = exp(-dragK * dt)
+        nvx = vx * dr
+        nvy = vy * dr
+        nvz = vz * dr + buoy * dt
+        t = clamp(age / max(lf, 0.01), 0, 1)
+        scale = (sz * (g0 + (g1 - g0) * sqrt(t))) / 100
+        a_out = alp * smooth(0, fi, t) * pow(max(0, 1 - t), 1.2)
+    """)
+    nvel = fn.f(M + "MakeVector", X=pe["nvx"], Y=pe["nvy"], Z=pe["nvz"])
+    npos = fn.f(M + "Add_VectorVector", A=pos_i, B=fn.f(M + "Multiply_VectorFloat", A=nvel, B=dt_p))
+    fn.exec_call(A + "Array_Set", TargetArray=fn.get("PuffVel"), Index=i, Item=nvel, bSizeToFit=False)
+    fn.exec_call(A + "Array_Set", TargetArray=fn.get("PuffPos"), Index=i, Item=npos, bSizeToFit=False)
+    # Plane normal is +Z: align Z towards camera via MakeRotFromZ
+    to_cam = fn.f(M + "Subtract_VectorVector", A=cam_pos, B=npos)
+    rot_cam = fn.f(M + "MakeRotFromZ", Z=to_cam)
+    fn.exec_call("SceneComponent:K2_SetWorldLocationAndRotation", self_=comp_i, NewLocation=npos, NewRotation=rot_cam, bSweep=False, bTeleport=True)
+    fn.exec_call("SceneComponent:SetWorldScale3D", self_=comp_i, NewScale=fn.f(M + "MakeVector", X=pe["scale"], Y=pe["scale"], Z=1.0))
+    mid_i = get_at(fn, fn.get("PuffMats"), i)
+    fn.exec_call("MaterialInstanceDynamic:SetScalarParameterValue", self_=mid_i, ParameterName="Alpha", Value=pe["a_out"])
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+
+def _build_push_material(bp, life, helpers):
+    Fn = helpers["Fn"]
+    fn = Fn(bp, "PushLifeMaterial", [])
+    ok, _ = fn.branch(fn.all(fn.f(SYS + "IsValid", Object=fn.get("Mat")), fn.f(SYS + "IsValid", Object=fn.get("Figure"))))
+    fn.cur = ok
+    mat = fn.get("Mat")
+    fig = fn.get("Figure")
+
+    for pname, vname in (
+        ("Wet", "Wet"), ("Snow", "Snow"),
+        ("ExertFlush", "BreathFlush"), ("ExertSheen", "BreathSheen"),
+        ("Blink", "BlinkValue"), ("GazeX", "GazeX"), ("GazeY", "GazeY"), ("Mouth", "MouthValue"),
+        ("ExprSmile", "ExprSmile"), ("ExprSurprise", "ExprSurprise"), ("ExprGrimace", "ExprGrimace"),
+        ("BreathChest", "BreathChest"), ("BreathBelly", "BreathBelly"), ("BreathShoulder", "BreathShoulder"),
+    ):
+        fn.exec_call("MaterialInstanceDynamic:SetScalarParameterValue", self_=mat, ParameterName=pname, Value=fn.get(vname))
+
+    # Push world-space bone basis vectors (cm per web metre) for head and torso
+    for bone_name, prefix in (("head", "Head"), ("torso", "Torso")):
+        bt = fn.f("SceneComponent:GetSocketTransform", self_=fig, InSocketName=bone_name)
+        bo = fn.f(M + "BreakTransform", pin="Location", InTransform=bt)
+        for suffix, loc_str in (("X", WEB_TO_BONE_X), ("Y", WEB_TO_BONE_Y), ("Z", WEB_TO_BONE_Z)):
+            vec = fn.f(M + "Subtract_VectorVector", A=fn.f(M + "TransformLocation", T=bt, Location=loc_str), B=bo)
+            col = fn.f(M + "Conv_VectorToLinearColor", InVec=vec)
+            fn.exec_call("MaterialInstanceDynamic:SetVectorParameterValue", self_=mat, ParameterName=prefix + suffix, Value=col)
+
+    # HeadRot for ABP_LundenLook (additive bone-space rotation on head: yaw + pitch + roll)
+    # In SK_LundenLook bone space (+X left, -Y forward, +Z up):
+    #   +Yaw (about +Z up) turns left -> GazeYaw > 0 turns left (in web +x left, +z fwd -> atan2(x, z) > 0 is left!)
+    #   Wait: BaseHeadYaw from PlayerRoom.cs is UE yaw (+right), so negate BaseHeadYaw to match left-positive, OR keep consistent:
+    #   Pitch about +X (left axis): rotating -Y (fwd) toward +Z (up) is +Pitch in left-handed UE? Wait: verified in PIE probe!
+    hr = FnExpr(fn, {
+        "gy": fn.get("GazeYaw"), "gp": fn.get("GazePitch"),
+        "by": fn.get("BaseHeadYaw"), "bp": fn.get("BaseHeadPitch"),
+        "tp": fn.get("TalkHeadPitch"), "tr": fn.get("TalkHeadRoll"),
+        "bln": fn.get("BreathLeanDeg"), "rad2deg": 180.0 / math.pi,
+    }).run("""
+        yaw = by - gy * rad2deg
+        pitch = clamp(bp + gp * rad2deg + tp - bln, -65, 65)
+        roll = tr
+    """)
+    # In SK_LundenLook bone space (facing -Y, +Z up, +X left): FRotator(Pitch=about Y, Yaw=about Z, Roll=about X)
+    # So head nod (about X) is Roll, head tilt (about -Y) is Pitch, head turn (about Z) is Yaw!
+    fn.set("HeadRot", fn.f(M + "MakeRotator", Roll=hr["pitch"], Pitch=hr["roll"], Yaw=hr["yaw"]))
+    fn.set("TorsoRot", fn.f(M + "MakeRotator", Roll=fn.f(M + "Multiply_DoubleDouble", A=fn.get("BreathLeanDeg"), B=-1.0), Pitch=0.0, Yaw=0.0))
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+
+def _build_step_life_and_setters(bp, life, helpers, comp_cls):
+    Fn, mine = helpers["Fn"], helpers["mine"]
+    other_get, cast = helpers["other_get"], helpers["cast"]
+    BOOL, REAL, STRING, VECTOR = helpers["BOOL"], helpers["REAL"], helpers["STRING"], helpers["VECTOR"]
+    COMPONENT_CLASS = helpers["COMPONENT_CLASS"]
+    MO = life["mouth"]
+
+    # StepLife(Delta)
+    fn = Fn(bp, "StepLife", [("Delta", REAL)])
+    go, _ = fn.branch(fn.all(fn.f(M + "Not_PreBool", A=fn.get("LifeFrozen")),
+                             fn.f(SYS + "IsValid", Object=fn.get("Figure"))))
+    fn.cur = go
+    # Random breath phase & talk phase on first live tick so avatars don't breathe in unison
+    seq = fn.place(fn.g.create_node_from_name("Utilities|FlowControl|Sequence", u.Vector2D(0, 0), []))
+    helpers["link"](fn.cur, BP.find_execute_pin(seq))
+    fn.cur = helpers["out"](seq, "Then_0")
+    first, _ = fn.branch(fn.f(M + "Not_PreBool", A=fn.get("LifeInit")))
+    fn.cur = first
+    fn.set("LifeInit", True)
+    fn.set("BreathPhase", fn.f(M + "RandomFloat"))
+    fn.set("TalkPhase", fn.f(M + "RandomFloatInRange", Min=0.0, Max=float(2.0 * math.pi)))
+
+    fn.cur = helpers["out"](seq, "Then_1")
+    d = fn.params["Delta"]
+    fn.exec_call(mine("ReadWeather"))
+    fn.exec_call(mine("StepWeather"), Delta=d)
+    fn.exec_call(mine("StepBlink"), Delta=d)
+    fn.exec_call(mine("StepGaze"), Delta=d)
+    fn.exec_call(mine("StepExpression"), Delta=d)
+    fn.exec_call(mine("StepTalking"), Delta=d)
+    fn.exec_call(mine("StepBreath"), Delta=d)
+    fn.exec_call(mine("PushLifeMaterial"))
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+    # SetWeatherOverride(Enable, Outdoors, Rain, Snow, Hail, Temp)
+    fn = Fn(bp, "SetWeatherOverride", [
+        ("Enable", BOOL), ("InOutdoors", BOOL), ("InRain", REAL), ("InSnow", REAL), ("InHail", BOOL), ("InTemp", REAL),
+    ])
+    for var, pin in (("UseWeatherOverride", "Enable"), ("OverrideOutdoors", "InOutdoors"),
+                     ("OverrideRain", "InRain"), ("OverrideSnow", "InSnow"),
+                     ("OverrideHail", "InHail"), ("OverrideTemp", "InTemp")):
+        fn.set(var, fn.params[pin])
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+    # SetExpressionCues(Wave, Hug, Kiss, Laugh, Scream, Cry, Gym)
+    fn = Fn(bp, "SetExpressionCues", [
+        ("Wave", REAL), ("Hug", REAL), ("Kiss", REAL), ("Laugh", REAL), ("Scream", REAL), ("Cry", REAL), ("Gym", REAL),
+    ])
+    for name in ("Wave", "Hug", "Kiss", "Laugh", "Scream", "Cry", "Gym"):
+        fn.set("Cue" + name, fn.params[name])
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+    # TriggerFlinch()
+    fn = Fn(bp, "TriggerFlinch", [])
+    fn.set("FlinchT", float(life["expr"]["flinch"]))
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+    # SetTalking(Active, Text)
+    fn = Fn(bp, "SetTalking", [("Active", BOOL), ("Text", STRING)])
+    fn.set("Talking", fn.params["Active"])
+    fn.set("TalkText", fn.params["Text"])
+    fn.set("TalkElapsed", 0.0)
+    nchars = fn.f(M + "Conv_IntToDouble", InInt=fn.f(S + "Len", S=fn.params["Text"]))
+    dur = FnExpr(fn, {"n": nchars, "rate": MO["rate"], "mx": MO["maxSecs"]}).run(
+        "d = select(n > 0, clamp(n / rate, 0.8, mx), 0)"
+    )["d"]
+    fn.set("TalkDuration", dur)
+    otags = other_get(fn, fn.f("ActorComponent:GetOwner"), "Tags", "/Script/Engine.Actor")
+    add_t, rem_t = fn.branch(fn.params["Active"])
+    fn.cur = add_t
+    fn.exec_call(A + "Array_AddUnique", TargetArray=otags, NewItem="avatar:talking")
+    fn.finish()
+    fn.cur = rem_t
+    fn.exec_call(A + "Array_RemoveItem", TargetArray=otags, Item="avatar:talking")
+    fn.finish(fresh=True)
+    BP.compile_blueprint(bp)
+
+    # SetGazeOverride(Enable, TargetWorld)
+    fn = Fn(bp, "SetGazeOverride", [("Enable", BOOL), ("TargetWorld", VECTOR)])
+    fn.set("UseGazeOverride", fn.params["Enable"])
+    fn.set("GazeOverrideTarget", fn.params["TargetWorld"])
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+    # SetLookAngles(BaseYawDeg, BasePitchDeg)
+    fn = Fn(bp, "SetLookAngles", [("InYaw", REAL), ("InPitch", REAL)])
+    fn.set("BaseHeadYaw", fn.params["InYaw"])
+    fn.set("BaseHeadPitch", fn.params["InPitch"])
+    fn.finish()
+    BP.compile_blueprint(bp)
+
+    # SyncSelfState(...): mirror -> own body exact weather/outerwear/breath sync (called from BP_LundenMirror)
+    fn = Fn(bp, "SyncSelfState", [
+        ("InWet", REAL), ("InSnow", REAL), ("InOutdoors", BOOL), ("InOuterWorn", BOOL),
+        ("InHeat", REAL), ("InFlush", REAL), ("InSheen", REAL), ("InPhase", REAL), ("InDrive", REAL),
+        ("InChest", REAL), ("InBelly", REAL), ("InShoulder", REAL), ("InLeanDeg", REAL),
+    ])
+    for var, pin in (("Wet", "InWet"), ("Snow", "InSnow"), ("Outdoors", "InOutdoors"),
+                     ("BreathHeat", "InHeat"), ("BreathFlush", "InFlush"), ("BreathSheen", "InSheen"),
+                     ("BreathPhase", "InPhase"), ("BreathDrive", "InDrive"),
+                     ("BreathChest", "InChest"), ("BreathBelly", "InBelly"),
+                     ("BreathShoulder", "InShoulder"), ("BreathLeanDeg", "InLeanDeg")):
+        fn.set(var, fn.params[pin])
+    changed, same = fn.branch(fn.f(M + "NotEqual_BoolBool", A=fn.params["InOuterWorn"], B=fn.get("OuterWorn")))
+    fn.cur = changed
+    fn.set("OuterWorn", fn.params["InOuterWorn"])
+    has_f, _ = fn.branch(fn.f(SYS + "IsValid", Object=fn.get("Figure")))
+    fn.cur = has_f
+    fn.exec_call(mine("ChoosePieces"))
+    fn.exec_call(mine("ColourLook"))
+    fn.exec_call(mine("PushLifeMaterial"))
+    fn.finish()
+    fn.cur = same
+    fn.exec_call(mine("PushLifeMaterial"))
+    fn.finish(fresh=True)
+    BP.compile_blueprint(bp)

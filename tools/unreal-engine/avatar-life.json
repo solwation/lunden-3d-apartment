@@ -1,0 +1,776 @@
+{
+  "formatVersion": 1,
+  "what": "Avatar gaze, blink, facial expressions, talking, breathing, exertion, wetness/snow and outerwear parameters from the web (#2671). Written by tools/unreal-engine/avatar-life.mjs.",
+  "blink": {
+    "interval": [
+      2,
+      6
+    ],
+    "double": 0.18,
+    "doubleGap": [
+      0.12,
+      0.28
+    ],
+    "close": 0.06,
+    "hold": 0.03,
+    "open": 0.11,
+    "depth": 0.97
+  },
+  "gaze": {
+    "range": 6,
+    "retarget": 0.3,
+    "cone": 1.6,
+    "headShare": 0.45,
+    "maxYaw": 0.5,
+    "maxPitch": 0.22,
+    "eyeYaw": 0.5,
+    "eyePitch": 0.3,
+    "eye": [
+      0.0042,
+      0.0026
+    ],
+    "follow": 7,
+    "saccadeFollow": 30,
+    "saccade": {
+      "interval": [
+        0.4,
+        1.6
+      ],
+      "amp": [
+        0.0011,
+        0.0007
+      ],
+      "withTarget": 0.4
+    }
+  },
+  "lids": {
+    "eyeAt": [
+      0.034,
+      0.107,
+      0.0975
+    ],
+    "eyeRadius": 0.013,
+    "eyeScale": [
+      1,
+      0.72,
+      0.4
+    ],
+    "warpWidth": 0.93,
+    "upper": 0.0054,
+    "lower": 0.0042,
+    "scleraBase": 0.85,
+    "scleraRound": 0.15,
+    "close": 0.35,
+    "fold": 0.0032,
+    "foldLower": 0.0025,
+    "push": 0.002,
+    "lashRoot": 0.0002,
+    "lashDown": 0.9,
+    "lashFlip": 1.7,
+    "lidThick": [
+      0.0011,
+      0.0008
+    ],
+    "lidCorner": 0.35
+  },
+  "expr": {
+    "rise": 7,
+    "fall": 2.4,
+    "flinch": 0.7,
+    "cues": {
+      "wave": 0.9,
+      "hug": 1,
+      "kiss": 0.7,
+      "laugh": 1,
+      "scream": 1,
+      "cry": 0.75,
+      "hit": 1,
+      "gym": 0.6,
+      "run": 0.35
+    },
+    "corner": [
+      0.023,
+      0.044,
+      0.012,
+      0.012
+    ],
+    "smile": [
+      0.003,
+      0.0055,
+      -0.0012
+    ],
+    "surprise": [
+      -0.0022,
+      -0.0006,
+      0.0006
+    ],
+    "grimace": [
+      0.0042,
+      -0.002,
+      -0.0008
+    ],
+    "cheek": [
+      0.04,
+      0.078,
+      0.016,
+      0.014
+    ],
+    "cheekLift": [
+      0.0024,
+      0,
+      0.0016
+    ],
+    "cheekPuff": 0.0008,
+    "band": [
+      0.108,
+      0.12,
+      0.15,
+      0.185
+    ],
+    "arch": [
+      0.035,
+      0.03
+    ],
+    "browUp": 0.0065,
+    "browDown": 0.0055,
+    "browIn": 0.18,
+    "inner": [
+      0.02,
+      0.055
+    ],
+    "front": [
+      0.05,
+      0.085
+    ],
+    "squint": [
+      0.22,
+      0,
+      0.36
+    ],
+    "widen": 0.18,
+    "jaw": 0.004
+  },
+  "mouth": {
+    "drop": 0.009,
+    "below": 0.004,
+    "chinY": -0.03,
+    "halfWidth": 0.024,
+    "frontZ": [
+      0.05,
+      0.085
+    ],
+    "rate": 13,
+    "vowel": 1,
+    "consonant": 0.4,
+    "space": 0.08,
+    "pause": 3,
+    "follow": 22,
+    "maxSecs": 6,
+    "liveMax": 20
+  },
+  "talk": {
+    "rise": 3,
+    "fall": 2.5,
+    "gap": [
+      0.6,
+      2
+    ],
+    "dur": [
+      0.9,
+      1.5
+    ],
+    "amp": [
+      0.6,
+      1
+    ],
+    "lift": [
+      0.08,
+      0.22,
+      0.26
+    ],
+    "left": 0.3,
+    "both": 0.2,
+    "rest": 0.22,
+    "restLeft": 0.35,
+    "beat": 0.015,
+    "open": 0.55,
+    "nod": 0.1,
+    "nodDur": 0.55,
+    "tilt": 0.08,
+    "tiltHz": 0.21
+  },
+  "breath": {
+    "gym": 0.8,
+    "build": 30,
+    "cool": 75,
+    "maxDt": 0.25,
+    "flushAt": [
+      0.3,
+      0.85
+    ],
+    "sheenAt": [
+      0.45,
+      1
+    ],
+    "rate": [
+      0.25,
+      0.8
+    ],
+    "heatBreath": 0.6,
+    "pant": [
+      2.5,
+      5
+    ],
+    "exhale": 0.45,
+    "cold": -6,
+    "warm": 6,
+    "snowMin": 0.7,
+    "mouth": [
+      0,
+      0.042,
+      0.12
+    ],
+    "density": [
+      0.5,
+      0.75
+    ],
+    "speed": [
+      0.35,
+      0.6
+    ],
+    "rise": 0.03,
+    "drag": 2.2,
+    "buoyancy": 0.06,
+    "life": [
+      1.7,
+      1.1
+    ],
+    "size": [
+      0.08,
+      0.11
+    ],
+    "grow": [
+      0.7,
+      2.7
+    ],
+    "fadeIn": 0.1,
+    "color": [
+      0.92,
+      0.95,
+      1
+    ],
+    "lightGain": 1,
+    "minLevel": 0.12,
+    "max": 96,
+    "cheek": [
+      0.056,
+      0.072,
+      0.06,
+      0.034
+    ],
+    "forehead": [
+      0.125,
+      0.15,
+      0.05
+    ],
+    "nose": [
+      0,
+      0.076,
+      0.12,
+      0.018
+    ],
+    "flushColor": [
+      1.08,
+      0.78,
+      0.76
+    ],
+    "flushFace": 0.45,
+    "flushBody": 0.18,
+    "sheenRough": 0.26,
+    "sheenFace": 0.3,
+    "sheenBody": 0.35
+  },
+  "chest": {
+    "pause": 0.2,
+    "chest": [
+      0.0025,
+      0.011
+    ],
+    "chestUp": 0.35,
+    "belly": [
+      0.004,
+      0.007
+    ],
+    "shoulder": [
+      0.0012,
+      0.009
+    ],
+    "lean": [
+      0.004,
+      0.022
+    ],
+    "hip": [
+      0.0015,
+      0.003
+    ],
+    "chestAt": [
+      1.31,
+      0.13,
+      0.12
+    ],
+    "bellyAt": [
+      1.06,
+      0.12,
+      0.1
+    ],
+    "front": [
+      -0.02,
+      0.07
+    ],
+    "shoulderAt": [
+      0.16,
+      1.48,
+      0.09
+    ]
+  },
+  "wet": {
+    "wetRate": 0.0125,
+    "dryIndoor": 0.0033333333333333335,
+    "dryOutdoor": 0.0011111111111111111,
+    "snowRate": 0.01,
+    "meltIndoor": 0.006666666666666667,
+    "meltOutdoor": 0.0006666666666666666,
+    "meltToWet": 0.5,
+    "hail": 0.5,
+    "maxGap": 900,
+    "darken": 0.55,
+    "skin": 0.35,
+    "rough": 0.22,
+    "snowRough": 0.88,
+    "snowColor": 15660026,
+    "snowUp": [
+      0.45,
+      0.85
+    ],
+    "snowFrom": 0.38,
+    "snowPatch": 0.4,
+    "snowColorHex": "#eef3fa",
+    "snowColorLinear": [
+      0.854993,
+      0.896269,
+      0.955973
+    ]
+  },
+  "outer": {
+    "coldBelow": 10,
+    "warmAbove": 13,
+    "rainMin": 0.05,
+    "takeOffDelay": 4,
+    "jacketColours": [
+      "#2f4a6b",
+      "#3d3f46",
+      "#5b6b3a",
+      "#5b6b3a",
+      "#3d3f46",
+      "#3d3f46",
+      "#3d3f46",
+      "#3d3f46",
+      "#3d3f46",
+      "#2f4a6b",
+      "#5b6b3a"
+    ],
+    "coatColours": [
+      "#b08a5a",
+      "#44546a",
+      "#2d2f36",
+      "#2d2f36",
+      "#44546a",
+      "#44546a",
+      "#44546a",
+      "#44546a",
+      "#44546a",
+      "#b08a5a",
+      "#2d2f36"
+    ]
+  },
+  "bind": {
+    "head": [
+      0,
+      1.54,
+      0
+    ],
+    "torso": [
+      0,
+      0.9,
+      0
+    ],
+    "faceParts": {
+      "head": 1,
+      "eye": 2,
+      "iris": 3,
+      "nose": 4,
+      "ear": 5,
+      "brow": 6,
+      "hair": 7,
+      "cowlHide": 11
+    }
+  },
+  "reference": {
+    "gazeCases": [
+      {
+        "yaw": 0.4,
+        "pitch": 0.1,
+        "turn": 0,
+        "headPitch": 0,
+        "out": {
+          "yaw": 0.18,
+          "pitch": 0.045,
+          "ex": 0.44,
+          "ey": 0.183333
+        }
+      },
+      {
+        "yaw": -0.9,
+        "pitch": -0.25,
+        "turn": 0.1,
+        "headPitch": 0.05,
+        "out": {
+          "yaw": -0.45,
+          "pitch": -0.135,
+          "ex": -1,
+          "ey": -0.55
+        }
+      },
+      {
+        "yaw": 1.5,
+        "pitch": 0.35,
+        "turn": 0,
+        "headPitch": 0,
+        "out": {
+          "yaw": 0.5,
+          "pitch": 0.1575,
+          "ex": 1,
+          "ey": 0.641667
+        }
+      },
+      {
+        "yaw": 2.2,
+        "pitch": 0,
+        "turn": 0,
+        "headPitch": 0,
+        "out": {
+          "yaw": 0,
+          "pitch": 0,
+          "ex": 0,
+          "ey": 0
+        }
+      }
+    ],
+    "blinkTrace": {
+      "steps": [
+        0.02,
+        0.03,
+        0.03,
+        0.03,
+        0.03,
+        0.05,
+        0.06,
+        0.05
+      ],
+      "values": [
+        0,
+        0,
+        0,
+        0.5,
+        1,
+        0.912847,
+        0.182569,
+        0
+      ]
+    },
+    "wetCases": [
+      {
+        "name": "rain-soak",
+        "steps": [
+          {
+            "dt": 40,
+            "rain": 1,
+            "kind": "rain",
+            "outdoors": true,
+            "temp": 10
+          }
+        ],
+        "out": {
+          "wet": 0.5,
+          "snow": 0
+        }
+      },
+      {
+        "name": "rain-then-indoor-dry",
+        "steps": [
+          {
+            "dt": 80,
+            "rain": 1,
+            "kind": "rain",
+            "outdoors": true,
+            "temp": 10
+          },
+          {
+            "dt": 150,
+            "rain": 1,
+            "kind": "rain",
+            "outdoors": false,
+            "temp": 20
+          }
+        ],
+        "out": {
+          "wet": 0.5,
+          "snow": 0
+        }
+      },
+      {
+        "name": "snow-settle",
+        "steps": [
+          {
+            "dt": 60,
+            "rain": 1,
+            "kind": "snow",
+            "outdoors": true,
+            "temp": -4
+          }
+        ],
+        "out": {
+          "wet": 0,
+          "snow": 0.6
+        }
+      },
+      {
+        "name": "snow-indoor-melt",
+        "steps": [
+          {
+            "dt": 100,
+            "rain": 1,
+            "kind": "snow",
+            "outdoors": true,
+            "temp": -4
+          },
+          {
+            "dt": 75,
+            "rain": 1,
+            "kind": "snow",
+            "outdoors": false,
+            "temp": 20
+          }
+        ],
+        "out": {
+          "wet": 0.25,
+          "snow": 0.5
+        }
+      },
+      {
+        "name": "hail-half-wet",
+        "steps": [
+          {
+            "dt": 40,
+            "rain": 1,
+            "kind": "hail",
+            "outdoors": true,
+            "temp": 5
+          }
+        ],
+        "out": {
+          "wet": 0.25,
+          "snow": 0
+        }
+      }
+    ],
+    "outerCases": [
+      {
+        "name": "warm-dry-outdoors",
+        "temp": 16,
+        "rain": 0,
+        "snow": 0,
+        "kind": null,
+        "wasWorn": false,
+        "worn": false
+      },
+      {
+        "name": "cold-outdoors",
+        "temp": 4,
+        "rain": 0,
+        "snow": 0,
+        "kind": null,
+        "wasWorn": false,
+        "worn": true
+      },
+      {
+        "name": "hysteresis-still-worn",
+        "temp": 11.5,
+        "rain": 0,
+        "snow": 0,
+        "kind": null,
+        "wasWorn": true,
+        "worn": true
+      },
+      {
+        "name": "hysteresis-not-worn",
+        "temp": 11.5,
+        "rain": 0,
+        "snow": 0,
+        "kind": null,
+        "wasWorn": false,
+        "worn": false
+      },
+      {
+        "name": "warm-rain-outdoors",
+        "temp": 18,
+        "rain": 0.6,
+        "snow": 0,
+        "kind": "rain",
+        "wasWorn": false,
+        "worn": true
+      },
+      {
+        "name": "snow-outdoors",
+        "temp": -2,
+        "rain": 0,
+        "snow": 0.5,
+        "kind": "snow",
+        "wasWorn": false,
+        "worn": true
+      }
+    ],
+    "exprCases": [
+      {
+        "name": "smile-wave",
+        "cues": {
+          "wave": 1
+        },
+        "dt": 0.5,
+        "goal": {
+          "smile": 0.9,
+          "surprise": 0,
+          "grimace": 0
+        },
+        "after": {
+          "smile": 0.743603,
+          "surprise": 0,
+          "grimace": 0
+        }
+      },
+      {
+        "name": "surprise-scream",
+        "cues": {
+          "react": "scream"
+        },
+        "dt": 0.5,
+        "goal": {
+          "smile": 0,
+          "surprise": 1,
+          "grimace": 0
+        },
+        "after": {
+          "smile": 0,
+          "surprise": 0.826226,
+          "grimace": 0
+        }
+      },
+      {
+        "name": "grimace-run",
+        "cues": {
+          "run": 1
+        },
+        "dt": 0.5,
+        "goal": {
+          "smile": 0,
+          "surprise": 0,
+          "grimace": 0.35
+        },
+        "after": {
+          "smile": 0,
+          "surprise": 0,
+          "grimace": 0.289179
+        }
+      },
+      {
+        "name": "grimace-mutes-smile",
+        "cues": {
+          "wave": 1,
+          "run": 1
+        },
+        "dt": 0.5,
+        "goal": {
+          "smile": 0.585,
+          "surprise": 0,
+          "grimace": 0.35
+        },
+        "after": {
+          "smile": 0.483342,
+          "surprise": 0,
+          "grimace": 0.289179
+        }
+      }
+    ],
+    "breathCases": {
+      "cold": [
+        {
+          "temp": -10,
+          "clear": 1,
+          "snow": 1
+        },
+        {
+          "temp": -6,
+          "clear": 1,
+          "snow": 1
+        },
+        {
+          "temp": 0,
+          "clear": 0.5,
+          "snow": 0.7
+        },
+        {
+          "temp": 6,
+          "clear": 0,
+          "snow": 0.7
+        },
+        {
+          "temp": 12,
+          "clear": 0,
+          "snow": 0.7
+        }
+      ],
+      "after30sRun": {
+        "heat": 1,
+        "flush": 1,
+        "sheen": 1,
+        "drive": 1,
+        "exhales": 24,
+        "chest": 0,
+        "belly": 0,
+        "shoulder": 0
+      },
+      "waveSamples": [
+        {
+          "phase": 0,
+          "wave": 0
+        },
+        {
+          "phase": 0.225,
+          "wave": 0.5
+        },
+        {
+          "phase": 0.45,
+          "wave": 1
+        },
+        {
+          "phase": 0.725,
+          "wave": 0.308658
+        },
+        {
+          "phase": 0.95,
+          "wave": 0
+        }
+      ]
+    }
+  }
+}

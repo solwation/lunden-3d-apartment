@@ -60,7 +60,7 @@ def local_value(g, name, kind, source):
 
 def new_figure():
     if ASSETS.does_asset_exist(PEER):
-        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "ShowHeldCat", "Dress", "Motion"))
+        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "ShowHeldCat", "Dress", "Motion", "StartTalking"))
     factory = u.BlueprintFactory()
     factory.set_editor_property("parent_class", u.Actor)
     bp = u.AssetToolsHelpers.get_asset_tools().create_asset("BP_LundenPeer", ROOT, u.Blueprint, factory)
@@ -191,6 +191,16 @@ def figure_graphs(bp, rig, look):
         g.run("Actor:SetActorEnableCollision", avatar, bNewActorEnableCollision=False)
         g.run(pp.class_path(RIG) + ":SetMotion", avatar, InSpeed=g.get("SpeedCm"),
               InCrouch=g.op("SelectFloat", A=1, B=0, bPickA=g.get("Crouch")), InAirborne=False, InPose=g.get("Pose"))
+        if look:
+            clothing = g.get("Look", pp.class_path(RIG), avatar)
+            g.run(pp.class_path(LOOK) + ":SetLookAngles", clothing, InYaw=g.get("HeadYaw"), InPitch=g.get("ViewPitch"))
+
+    # #2671: animate the remote avatar's mouth and head nod while speaking/chatting
+    g, p = pp.function(bp, "StartTalking", [("Text", pp.STRING)])
+    if rig and look:
+        avatar = child_actor(g, rig)
+        clothing = g.get("Look", pp.class_path(RIG), avatar)
+        g.run(pp.class_path(LOOK) + ":SetTalking", clothing, Active=True, Text=p["Text"])
 
     g, p = pp.function(bp, "MoveTo", [("Feet", pp.VEC), ("Turn", pp.ROT)])
     # Same position on heartbeat/name/away updates must not restart an in-flight interpolation.

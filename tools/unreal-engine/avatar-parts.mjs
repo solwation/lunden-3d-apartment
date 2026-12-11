@@ -68,11 +68,15 @@ function codeFor(values) {
   }
   return digits.join('') + LOOKS.tags.filter((t) => tags[t.tag]).map((t) => t.tag + tags[t.tag]).join('');
 }
-const lookOf = (values) => C.decodeAvatarLook(codeFor(values), 'avatar-parts');
+const lookOf = (values) => {
+  const lk = C.decodeAvatarLook(codeFor({ ...values, ...(values.cut > 2 ? { cut: 0 } : {}) }), 'avatar-parts');
+  return values.cut > 2 ? { ...lk, cut: values.cut, sleeves: 1 } : lk;
+};
 
-// The geometry choices: every value the web's decoder keeps (it drops a value it does not know).
+// The geometry choices: every value the web's decoder keeps (it drops a value it does not know), plus outerwear
+// top models 3 (jacket) and 4 (coat) from src/avataroutwear.js wornLook (#2671).
 const AXES = ['style', 'sleeves', 'gender', 'facial', 'beardCut', 'legs', 'cut', 'shoeModel', 'socks'];
-const RANGE = Object.fromEntries(AXES.map((a) => [a, [0, ...Array.from({ length: 9 }, (_, i) => i + 1).filter((v) => {
+const RANGE = Object.fromEntries(AXES.map((a) => [a, a === 'cut' ? [0, 1, 2, 3, 4] : [0, ...Array.from({ length: 9 }, (_, i) => i + 1).filter((v) => {
   const lk = lookOf({ [a]: v, ...(a === 'beardCut' ? { facial: 1 } : {}) });
   return lk[a] === v;
 })]]));
@@ -110,7 +114,7 @@ const partsSeen = new Map(); // signature -> { geo, face, seen: Set of variant k
 const variants = new Map(); // key -> { values, parts: Set of signatures }
 const hashOf = (g) => {
   const h = crypto.createHash('sha1');
-  for (const a of ['position', 'normal', 'region', 'color', 'skinIndex', 'skinWeight', 'facePart']) h.update(Buffer.from(g.attributes[a].array.buffer, g.attributes[a].array.byteOffset, g.attributes[a].array.byteLength));
+  for (const a of ['position', 'normal', 'region', 'color', 'skinIndex', 'skinWeight', 'facePart', 'bare', 'suitRole', 'mouth']) h.update(Buffer.from(g.attributes[a].array.buffer, g.attributes[a].array.byteOffset, g.attributes[a].array.byteLength));
   return h.digest('hex').slice(0, 16);
 };
 const keyOf = (lk) => AXES.map((a) => a === 'beardCut' ? C.beardCutOf(lk) : a === 'shoeModel' ? C.shoeModelOf(lk) : a === 'socks' ? C.socksOf(lk) : lk[a] | 0).join('_');
@@ -205,7 +209,7 @@ const jointOf = Object.fromEntries(skin.joints.map((n, j) => [rigJson.nodes[n].n
 const NAMES = ['hips', 'torso', 'head', 'shoulderL', 'elbowL', 'handL', 'shoulderR', 'elbowR', 'handR', 'thighL', 'kneeL', 'thighR', 'kneeR', 'footL', 'footR']; // src/olof.js NAMES (checked below)
 function glb(piece) {
   const geos = piece.parts.map((s) => partsSeen.get(s).geo), n = geos.reduce((t, g) => t + g.attributes.position.count, 0);
-  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 4), uv = new Float32Array(n * 2), uv1 = new Float32Array(n * 2), uv2 = new Float32Array(n * 2), jo = new Uint16Array(n * 4), we = new Float32Array(n * 4);
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 4), uv = new Float32Array(n * 2), uv1 = new Float32Array(n * 2), uv2 = new Float32Array(n * 2), uv3 = new Float32Array(n * 2), uv4 = new Float32Array(n * 2), jo = new Uint16Array(n * 4), we = new Float32Array(n * 4);
   // The two square rims can have different internal geometry signatures across V8 versions (#2368).
   // Keep the exported vertex order left-to-right regardless of how those signatures sort.
   const squareRims = geos[0].attributes.facePart.getX(0) === RIM_SQUARE;
@@ -217,10 +221,15 @@ function glb(piece) {
     for (let i = 0; i < k; i++) {
       for (let c = 0; c < 4; c++) jo[(o + i) * 4 + c] = jointOf[NAMES[at.skinIndex.array[i * 4 + c]]];
       const r = at.region.array[i];
+      const fp = Math.round(at.facePart.array[i]);
+      const bare = at.bare.array[i] > 0.5 ? 1 : 0;
+      const headRole = Math.round(at.suitRole.array[i]) === 2 ? 1 : 0;
       col.set([at.color.array[i * 3], at.color.array[i * 3 + 1], at.color.array[i * 3 + 2], 1], (o + i) * 4);
       uv.set([r, at.color.array[i * 3]], (o + i) * 2); // UV0: the colour region and the shade (src/avatar.js REGION)
-      uv1.set([at.color.array[i * 3], at.color.array[i * 3 + 1]], (o + i) * 2); // UV1, UV2: a fixed colour (linear), exact where
-      uv2[(o + i) * 2] = at.color.array[i * 3 + 2]; //                              a vertex colour would be rounded to 8 bits
+      uv1.set([at.color.array[i * 3], at.color.array[i * 3 + 1]], (o + i) * 2); // UV1, UV2.x: a fixed colour (linear), exact where
+      uv2.set([at.color.array[i * 3 + 2], fp + 256 * bare + 512 * headRole], (o + i) * 2); // UV2.y: #2671 packed facePart + bare + headRole
+      uv3.set([at.position.array[i * 3], at.position.array[i * 3 + 1]], (o + i) * 2); // UV3: #2671 bind pos (x, y) in web metres
+      uv4.set([at.position.array[i * 3 + 2], at.mouth.array[i]], (o + i) * 2); // UV4: #2671 bind pos z and talking jaw weight
     }
     o += k;
   }
@@ -239,7 +248,8 @@ function glb(piece) {
     return accessors.length - 1;
   };
   const attributes = { POSITION: add(pos, 'VEC3', 5126, { min, max }), NORMAL: add(nor, 'VEC3', 5126), COLOR_0: add(col, 'VEC4', 5126),
-    TEXCOORD_0: add(uv, 'VEC2', 5126), TEXCOORD_1: add(uv1, 'VEC2', 5126), TEXCOORD_2: add(uv2, 'VEC2', 5126), JOINTS_0: add(jo, 'VEC4', 5123), WEIGHTS_0: add(we, 'VEC4', 5126) };
+    TEXCOORD_0: add(uv, 'VEC2', 5126), TEXCOORD_1: add(uv1, 'VEC2', 5126), TEXCOORD_2: add(uv2, 'VEC2', 5126),
+    TEXCOORD_3: add(uv3, 'VEC2', 5126), TEXCOORD_4: add(uv4, 'VEC2', 5126), JOINTS_0: add(jo, 'VEC4', 5123), WEIGHTS_0: add(we, 'VEC4', 5126) };
   const inv = add(new Float32Array(ibm.buffer.slice(ibm.byteOffset, ibm.byteOffset + ibm.byteLength)), 'MAT4', 5126);
   const nodes = rigJson.nodes.map((x) => ({ name: x.name, ...(x.translation ? { translation: x.translation } : {}), ...(x.rotation ? { rotation: x.rotation } : {}), ...(x.children ? { children: x.children } : {}) }));
   const rootIdx = rigJson.scenes[0].nodes[0];

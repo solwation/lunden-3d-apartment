@@ -3320,6 +3320,35 @@ ordinary map with an isolated save and checks the real E input, the three bodies
   body, mirror and presence frame, the visible stand-up blend, a walk up the flat's own winder stair (gradient, lean,
   stride, foot offsets), a pose-3 peer beside the player and a peer climbing and descending an 18/28 cm stair.
 
+## Avatars: gaze, expressions, talking, breathing and weather reactions (#2671)
+
+`avatar-life.mjs` writes `avatar-life.json` from `src/config.js` (`AVATAR_BLINK`, `AVATAR_GAZE`, `AVATAR_LIDS`,
+`AVATAR_EXPR`, `AVATAR_MOUTH`, `AVATAR_TALK`, `AVATAR_BREATH`, `AVATAR_CHEST`, `AVATAR_WET`, `AVATAR_OUTERWEAR`) and
+the web's pure helpers (`src/avatargaze.js`, `src/avatarface.js`, `src/avatarbreath.js`, `src/avatarchest.js`,
+`src/avatarweather.js`, `src/avataroutwear.js`). `avatar-parts.mjs` also extracts outerwear top models `cut = 3`
+(jacket) and `cut = 4` (coat) (103 pieces total) and packs `facePart + 256 * bare + 512 * headRole` in `UV2.y`,
+bind-pose coordinates in `UV3` / `UV4.x`, and the talking jaw weight in `UV4.y`.
+
+- **Material (`M_LundenLook`, `M_LundenBreathPuff`, built by `avatar_life.py`).** Base colour and roughness apply
+  exertion cheek flush and forehead/nose sweat sheen, rain soaking (darkening and wet gloss) and snow patches on
+  upward-facing upper surfaces. World Position Offset deforms the bind-pose face and torso using `head`/`torso`
+  socket basis vectors for iris gaze shift, lid/lash blinking, talking jaw drop, facial expressions (`smile`,
+  `surprise`, `grimace`) and chest/belly/shoulder breathing. Cold outdoor exhales emit soft pooled translucent planes
+  (`M_LundenBreathPuff`, 4 slots per avatar, created lazily).
+- **State and animation (`BPC_LundenLook`, `ABP_LundenLook`, `BP_LundenMirror`, `BP_LundenPeer`).** `BPC_LundenLook`
+  ticks `StepLife(Delta)`: reading the shared sky weather (`BP_LundenSky` driven by `BP_LundenRealWeather`, #2608) and
+  outdoor state (`BPC_LundenStepSurface.StepInfo`), updating wetness/snow and automatic jacket/coat (`OuterWorn`,
+  switching `ChoosePieces` + `ColourLook` to `cut = 3/4` and `outerColour` outdoors in cold/rain/snow and removing it
+  after 4 s indoors), random blinking (suppressed under sunglasses), target-seeking gaze (`SolveGaze`, preferring
+  talking avatars within 6 m), facial expressions, talking mouth and head nod/tilt, and breathing/exertion.
+  `ABP_LundenLook` applies additive `HeadRot` and `TorsoRot` every frame. `BP_LundenMirror` forwards camera pitch to
+  the mirror figure and syncs weather/outerwear/breath state to the first-person own body (`SyncSelfState`);
+  `BP_LundenPeer` forwards network `HeadYaw`/`ViewPitch` and exposes `StartTalking`.
+- **Verification.** `node tools/unreal-engine/avatar-life.mjs --check`, `test_avatar_gaze_weather.py` (unit parity vs
+  web reference vectors + PIE check across own body, hall mirror and remote peer with identical look code), and matched
+  web/Unreal renders via `capture-avatar-gaze-weather.cjs` and `capture_avatar_gaze_weather.py`. Results:
+  [docs/verification/2671/](../verification/2671/README.md).
+
 ## Rug textiles in the shared home (#2339, #2648)
 
 The web's material library (#991) offers each L1007 rug's textile from `MATERIAL_CHOICES` (`src/materialcatalog.js`,
