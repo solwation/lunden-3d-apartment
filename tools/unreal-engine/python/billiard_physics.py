@@ -212,7 +212,8 @@ def ensure_graphs(bp, base):
     g.branch(g.op("EqualEqual_IntInt", A=g.pure(base + "ActiveObjects", result="Count"), B=0))
     g.run(base + "ResetRack")
     g, _ = pp.function(bp, "EnsureCue", outputs=[("Ready", pp.BOOL)])
-    g.fork(g.branch(g.item(g.get("Active"), 0)), 400).ret(Ready=g.pure(base + "RespotCue", result="Placed"))
+    missing = g.fork(g.branch(g.item(g.get("Active"), 0)), 400)
+    missing.ret(Ready=missing.pure(base + "RespotCue", result="Placed"))  # (on the fork: an impure call runs where it is chained)
     g.ret(Ready=True)
 
 

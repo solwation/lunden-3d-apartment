@@ -296,7 +296,10 @@ def billiards():
                     "winner": -1 if web["winner"] is None else web["winner"], "players": [x if x is not None else 0 for x in web["players"]],
                     "total": web["total"], "firstHit": -1 if web["firstHit"] is None else web["firstHit"]}
             if got != want:
-                raise RuntimeError(f"Stroke {i + 1} ({row['about']}) differs from the web: {got} vs {want}")
+                debug = {"aim": vec2(prop("AimDir")), "strokeDir": vec2(prop("StrokeDir")), "origin": vec2(prop("StrokeOrigin")),
+                         "p0": vec2(prop("Positions")[0]), "p1": vec2(prop("Positions")[1]), "power": power,
+                         "view": str(player.get_control_rotation()), "feet": xyz(feet()), "active": list(prop("Active"))}
+                raise RuntimeError(f"Stroke {i + 1} ({row['about']}) differs from the web: {got} vs {want}; {debug}")
             result["strokes"].append({"about": row["about"], "power": power, **got})
             if i == 0:
                 yield from photo("groups-chosen")

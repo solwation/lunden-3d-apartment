@@ -119,6 +119,14 @@ tools/unreal-engine/python/build_clubhouse_use.py  after build_clubhouse.py: BP_
                                    and appends the chairs to BPC_LundenRest's spots at play (the player is not rebuilt); --check
 tools/unreal-engine/tests/test_clubhouse_use.py  PIE: disco off at the switch and on at the ball, sit on a BIO and a computer chair
                                    and get up, then W and E to the exit; pictures under Saved/Clubhouse2676 when rendering
+tools/unreal-engine/billiard-contract.mjs     (#2679) writes/--checks billiard-contract.json from src/billiardphysics.js,
+                                   billiardrules.js and billiards.js: table frame, constants, rack, respot grid, pockets, board/cue
+                                   rack placement, texts, physics fixtures and a scripted 8-ball round with the web's messages
+tools/unreal-engine/python/build_billiards.py after build_clubhouse_use.py: BP_LundenBilliards (local billiards; physics in
+                                   billiard_physics.py, rules in billiard_rules.py, both Blueprint ports at the web's fixed step),
+                                   16 balls, a table cue, the board with mode/rack buttons and four picks; --check
+tools/unreal-engine/tests/test_billiards.py   PIE: the physics fixtures within 1e-5 m, then a cue from the rack, a charged E-E break,
+                                   8-ball, the contract round (groups, foul, keep, early 8) and a new round; Saved/Billiards2679
 tools/unreal-engine/python/collection_ids.py         collection parameter GUIDs for spec hashes and the unresolved-read check (#2408)
 tools/unreal-engine/python/ground_litter.py          autumn leaf litter HLSL, gravel HLSL and their exported textures for build_materials.py (#2433)
 tools/unreal-engine/tests/leaf-litter.test.mjs       the export's leaf litter and gravel map against src/config.js, and their masters (Node, #2433)
