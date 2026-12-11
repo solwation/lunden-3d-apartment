@@ -1,4 +1,5 @@
 [
+  {"id": 1883, "date": "2026-12-11", "platform": "unreal", "text": "I bion väljer du film på duken eller en affisch och kan söka efter filmer, och en film som inte går att visa får ett tydligt besked.", "issues": [2677]},
   {"id": 1882, "date": "2026-12-11", "platform": "unreal", "text": "Fotbollen på campus delas nu med de andra spelarna, också med dem i webbläsaren, och ställningen finns kvar efter ett avbrott.", "issues": [2684]},
   {"id": 1881, "date": "2026-12-11", "platform": "unreal", "text": "På campusplanen finns nu två fotbollar som studsar mot varandra, kan skjutas upp i luften över eller under ribban och nickas.", "issues": [2683]},
   {"id": 1880, "date": "2026-12-11", "platform": "unreal", "text": "Biljarden i klubbhuset delas med webbens spelare, så att alla ser samma stötar, turer och poäng.", "issues": [2682]},

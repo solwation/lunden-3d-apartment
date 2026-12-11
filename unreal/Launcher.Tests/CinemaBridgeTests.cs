@@ -173,6 +173,25 @@ public sealed class CinemaBridgeTests
     public void RefusesNonLoopbackFixtures() =>
         Assert.Throws<ArgumentException>(() => CinemaBridge.Open(Path.GetTempPath(), new Uri("https://example.com/")));
 
+    /// <summary>Opt-in for tools/unreal-engine/tests/test_cinema.py (LUNDEN_TEST_CINEMA_SERVE=&lt;file&gt;): the real bridge on
+    /// the live hosts for one PIE run. Writes its directory into the file and serves until &lt;file&gt;.done exists (at most 20 min).</summary>
+    [Fact]
+    public async Task ServesAPieRunWhenAsked()
+    {
+        string? file = Environment.GetEnvironmentVariable("LUNDEN_TEST_CINEMA_SERVE");
+        if (file == null) return;
+        var profile = Directory.CreateTempSubdirectory("lunden-cinema-pie-");
+        try
+        {
+            await using var bridge = CinemaBridge.Open(profile.FullName);
+            File.Delete(file + ".done");
+            await File.WriteAllTextAsync(file, bridge.DirectoryPath);
+            var end = DateTime.UtcNow.AddMinutes(20);
+            while (!File.Exists(file + ".done") && DateTime.UtcNow < end) await Task.Delay(250);
+        }
+        finally { profile.Delete(recursive: true); }
+    }
+
     /// <summary>Opt-in (LUNDEN_TEST_CINEMA_LIVE=1): the real Worker, oEmbed and i.ytimg.com.</summary>
     [Fact]
     public async Task LiveWorkerAnswersWhenAskedTo()

@@ -136,6 +136,16 @@ tools/unreal-engine/tests/test_billiards_shared.py  PIE: the room's table and a 
                                    web's own table code) over cloudflare/dev.mjs, a late joiner and a reconnect
 tools/unreal-engine/tests/test_billiards.py   PIE: the physics fixtures within 1e-5 m, then a cue from the rack, a charged E-E break,
                                    8-ball, the contract round (groups, foul, keep, early 8) and a new round; Saved/Billiards2679
+tools/unreal-engine/export-cinema.js          export (#2677): the BIO's screen, six film poster faces, salon box and the dialog's
+                                   search rules and suggestions as `interaction.cinema`
+tools/unreal-engine/export-cinema-textures.mjs bakes the web's own BIO canvases into tools/unreal-engine/cinema-textures/ (screen at
+                                   rest, generic posters, the film poster's frame and RGBA overlay); --check compares them
+tools/unreal-engine/python/build_cinema.py     BP_LundenCinema, the screen/poster materials and planes, their E targets (#2677), after
+                                   build_clubhouse.py on the same level (own tag `cinema:2677`); --check verifies
+tools/unreal-engine/python/cinema_widget.py    WBP_LundenCinema, the film dialog (search, suggestions, eight results, status)
+tools/unreal-engine/tests/test_cinema.py      PIE test (#2677): posters on entering the BIO, E on the screen, suggestions, a search, a
+                                   picked result, a poster, an unavailable film, the way out; needs the bridge (see below)
+unreal/Launcher/CinemaBridge.cs               the launcher's cinema bridge (#2677): Worker posters and search, oEmbed film check, thumbnails
 tools/unreal-engine/python/collection_ids.py         collection parameter GUIDs for spec hashes and the unresolved-read check (#2408)
 tools/unreal-engine/python/ground_litter.py          autumn leaf litter HLSL, gravel HLSL and their exported textures for build_materials.py (#2433)
 tools/unreal-engine/tests/leaf-litter.test.mjs       the export's leaf litter and gravel map against src/config.js, and their masters (Node, #2433)
@@ -4000,8 +4010,42 @@ dotnet publish unreal/Launcher -c Release -r win-x64 --self-contained true \
 A build without the public manifest key supports `--help` and declines updates.
 
 Besides the update and the players' bridge the launcher runs small local bridges for the game's lifetime: shared drawings,
-leaderboards, the changelog (`ChangelogBridge`) and the real weather (`WeatherBridge`, #2608, also offline from its
-cache; see [Lighting, sky and weather](#lighting-sky-and-weather-2283)).
+leaderboards, the changelog (`ChangelogBridge`), the real weather (`WeatherBridge`, #2608, also offline from its
+cache; see [Lighting, sky and weather](#lighting-sky-and-weather-2283)) and the BIO's film choice (`CinemaBridge`, #2677;
+see [The BIO's film choice](#the-bios-film-choice-2677)).
+
+### The BIO's film choice (#2677)
+
+The web's BIO (`src/playroomdevices.js`, `src/cinemaposters.js`, `src/cinemaplayer.js`) asks the Worker for the day's posters
+(`GET /cinema/posters`) and searches (`GET /youtube-search`). The stock runtime has no Blueprint HTTP or JSON, so
+`BP_LundenCinema` writes a request table (`cinema-<id>.csv`, Packet `posters`, `search\t<text>` or `film\t<id>`) into the
+directory of `-LundenCinemaBridge=` and the launcher's `CinemaBridge` answers with `result-<id>.csv` (Kind, Packet `ok`/`no`,
+the web's Swedish Message, Count and rows `I<n>` = id, title, channel, thumbnail file, poster lines). Titles and channels are
+cleaned as `cinemaposters.js` does (control characters and emoji out, at most 120/80 characters); unlike the web's search
+list, YouTube's HTML entities (`&quot;`) are decoded. Thumbnails come only from `i.ytimg.com` (hqdefault for posters and the
+screen, mqdefault for results) and are read with `ImportFileAsTexture2D`. The launcher wraps a poster's title into at most
+three lines of 16 characters (world text cannot wrap; the web measures its canvas).
+
+- **Posters.** Entering the BIO (the exported salon box) asks once per visit until a list has come; never at start-up.
+  Each face is the web's own canvas: the generic "Snart på bion" poster, or the film poster's frame with the thumbnail
+  cropped as `film()` does under the baked overlay ("NU PÅ BION", fade, gold border), and the title and channel as world
+  text. E on a film poster chooses its film; a generic poster does nothing.
+- **Screen.** At rest the screen is the web's `drawIdle` canvas ("BION / Vad vill du se?"). E on it opens
+  `WBP_LundenCinema` (Bion, Tillbaka till rummet, Vad vill du se?, the search box, Sök, the four suggestions, eight
+  results with picture and "title · channel", status). It asks for "animerad kortfilm" as "Förslag för filmkvällen" at
+  once, as the web does. Enter searches, Escape or Tillbaka till rummet closes; a picked result closes it too.
+- **A chosen film** (poster, result, or a YouTube link or id typed in the search) is checked by the launcher with YouTube's
+  public oEmbed: 200 shows its picture 16:9 in the middle of the wide screen with its title under it; 401/403 and
+  400/404 show the web's YouTube errors ("Ägaren tillåter inte …", "Filmen saknas eller är privat. Välj en annan film.")
+  on a dark screen and in an open dialog. The web learns the same from its embedded player's error codes. Without the
+  launcher (an editor run) the posters stay generic and the dialog says "Filmsökningen är inte tillgänglig just nu.".
+- **Not here:** playing the film, Spela/Pausa/10 s/Stäng av, control ownership and other players' view are shared
+  playback (#2678). The screen, posters and dialog never block walking: the use boxes only answer visibility traces.
+- **Checks.** `dotnet test unreal/Launcher.Tests --filter CinemaBridge` (loopback fixture; `LUNDEN_TEST_CINEMA_LIVE=1` adds the
+  live hosts), `node --test tools/unreal-engine/tests/cinema-export.test.mjs`, and the PIE test: start the bridge with
+  `LUNDEN_TEST_CINEMA_SERVE=%TEMP%\cinema2677-bridge.txt dotnet test unreal\Launcher.Tests --filter ServesAPieRun`, copy
+  `test_cinema.py` into `Content/Python`, run `run-tests.ps1 -Filter Editor.Python.Lunden.test_cinema -WithRhi`, then create
+  `%TEMP%\cinema2677-bridge.txt.done`. Results: [docs/verification/2677/](../verification/2677/README.md).
 
 ### Publisher identity (#2277)
 
