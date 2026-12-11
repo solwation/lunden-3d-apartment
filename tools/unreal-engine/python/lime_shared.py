@@ -50,7 +50,7 @@ def variables():
             "RoomName": pp.STRING, "LastPacket": pp.STRING, "LastNo": pp.INT, "SawRow": pp.BOOL, "SawPicture": pp.BOOL,
             "WantControl": pp.BOOL, "ReleaseSent": pp.BOOL, "Watching": pp.BOOL, "FeedN": pp.INT,
             "Notice": pp.STRING, "NoticeUntil": pp.REAL, "NoticeShown": pp.BOOL, "Said": pp.STRING, "SentRoom": STRINGS,
-            "LastFrame": pp.STRING, "FrameAt": pp.REAL, "FramesSent": pp.INT}
+            "LastFrame": pp.STRING, "FrameAt": pp.REAL, "FramesSent": pp.INT, "AskedQ": pp.INT, "AskedAt": pp.REAL}
 
 
 EDITABLE = ("Shared", "RoomOwner", "RoomPower", "RoomApp", "Watching", "Said", "FramesSent")
@@ -289,16 +289,24 @@ def use_graph(bp, me):
     stop = local.fork(local.branch(local.get("Session")), local.y + 300)
     stop.run(me + "BeginSession")
     local.run(me + "EndSession")
+    # one request per room state (ComputerHub.requestPower's pendingPower; the ordinary controller can repeat a press)
+    now = g.pure("GameplayStatics:GetTimeSeconds")
+    g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=g.get("AskedQ"), B=g.get("RoomQ")),
+                                        B=g.op("Less_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now, B=g.get("AskedAt")), B=1.0))))
     # leaving: the game stops and control is let go
     playing = g.branch(g.op("Not_PreBool", A=g.get("Session")))
     leave = g.fork(playing, g.y + 300)
     leave.run(me + "EndSession")
+    leave.set("AskedQ", leave.get("RoomQ"))
+    leave.set("AskedAt", leave.pure("GameplayStatics:GetTimeSeconds"))
     leave.branch(_owner(leave, 1))
     leave.set("ReleaseSent", True)
     leave.run(me + "SendRoom", Kind="release", Args="")
     # an off computer is switched on first; then E again opens it
     on = g.branch(g.get("RoomPower"))
     o = g.fork(on, g.y + 600)
+    o.set("AskedQ", o.get("RoomQ"))
+    o.set("AskedAt", o.pure("GameplayStatics:GetTimeSeconds"))
     o.run(me + "SendRoom", Kind="power", Args="1")
     other = g.branch(g.op("Not_PreBool", A=_owner(g, 2)))
     g.fork(other, g.y + 900).run(me + "Say", Words=net.join(g, [g.get("RoomName"), IN_USE]))
@@ -307,6 +315,8 @@ def use_graph(bp, me):
     m.run(me + "BeginSession")
     m.run(me + "ChooseApp", App="blocks")
     g.set("WantControl", True)
+    g.set("AskedQ", g.get("RoomQ"))
+    g.set("AskedAt", g.pure("GameplayStatics:GetTimeSeconds"))
     g.run(me + "SendRoom", Kind="claim", Args="")
 
 
