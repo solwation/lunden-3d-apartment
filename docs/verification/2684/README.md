@@ -52,9 +52,10 @@ the football takes its row from there.
 ## Regressions
 
 - **`test_football_air.py`** (#2683, every contract fixture exact and live air play) passed.
-- **`test_gamepad_features.py`.** Its football section passed in the first run (pad take, pass 680 cm/s, kick
-  1274 cm/s, out-of-play reset). Other sections (TV, blocks, fishing, and in a second run under load also boule,
-  football and flashlight) timed out or differed between runs, with other editors running on the PC; see the report.
+- **`test_gamepad_features.py`.** Its football section passed in two of three runs: pad take, pass 680 and 678 cm/s,
+  kick 1274 and 1280 cm/s, out-of-play reset. In the second run, under load, most sections timed out. The fishing
+  section ("the float in the river") failed in all three runs. It passed in the #2683 run before `4ac48ab8`, and this
+  change does not touch fishing; see the report.
 - **`test_football.py`** (#2351) is #3003.
 
 | | Web | Unreal |
