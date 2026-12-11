@@ -867,7 +867,7 @@
         },
         "clubhouse": {
           "type": "object", "additionalProperties": false,
-          "description": "#2352: the playhouse portals, navigable clubhouse shell and static BIO in Unreal centimetres.",
+          "description": "#2352/#2675: the playhouse portals, navigable clubhouse shell, rooms, furniture, lighting and signs in Unreal centimetres.",
           "required": ["version", "boxes", "ceilingLights", "signs", "arrived", "outside", "entrance", "exit", "source"],
           "properties": {
             "version": { "const": 1 },
@@ -876,13 +876,18 @@
             "boxes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/clubhouseBox" } },
             "ceilingLights": { "type": "array", "minItems": 1, "items": {
               "type": "object", "additionalProperties": false, "required": ["at", "colour"],
-              "properties": { "at": { "$ref": "#/$defs/vec3" }, "colour": { "$ref": "#/$defs/clubhouseColor" } }
+              "properties": {
+                "at": { "$ref": "#/$defs/vec3" }, "colour": { "$ref": "#/$defs/clubhouseColor" },
+                "lumens": { "type": "number", "minimum": 0 }, "radius": { "type": "number", "minimum": 1 },
+                "diffuser": { "type": "boolean" }
+              }
             } },
             "signs": { "type": "array", "minItems": 1, "items": {
               "type": "object", "additionalProperties": false, "required": ["text", "at", "size", "facesSouth"],
               "properties": {
                 "text": { "type": "string" }, "at": { "$ref": "#/$defs/vec3" },
-                "size": { "type": "integer", "minimum": 1 }, "facesSouth": { "type": "boolean" }
+                "size": { "type": "integer", "minimum": 1 }, "facesSouth": { "type": "boolean" },
+                "yaw": { "type": "number" }, "colour": { "$ref": "#/$defs/clubhouseColor" }
               }
             } },
             "source": { "type": "string" }
@@ -1216,7 +1221,9 @@
     "clubhouseBox": { "type": "object", "additionalProperties": false, "required": ["role", "colour", "min", "max", "blocks"],
       "properties": {
         "role": { "type": "string" }, "colour": { "$ref": "#/$defs/clubhouseColor" },
-        "min": { "$ref": "#/$defs/vec3" }, "max": { "$ref": "#/$defs/vec3" }, "blocks": { "type": "boolean" }
+        "min": { "$ref": "#/$defs/vec3" }, "max": { "$ref": "#/$defs/vec3" }, "blocks": { "type": "boolean" },
+        "emissive": { "type": "boolean" }, "shape": { "enum": ["box", "cylinder", "sphere"] },
+        "yaw": { "type": "number" }
       }
     },
     "clubhouseSize2": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0.001 } },
