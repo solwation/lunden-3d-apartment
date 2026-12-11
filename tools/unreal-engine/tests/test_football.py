@@ -192,7 +192,7 @@ def run():
         blocking_actor = fields[9] if fields and fields[0] else None
         ready = {
             "canPlay": football.call_method("CanPlay"),
-            "canTake": football.call_method("CanTake"),
+            "canTake": football.call_method("CanTake", (0,)),  # (#2683: the first ball)
             "movement": str(pawn.character_movement.movement_mode),
             "inputIgnored": pc.is_move_input_ignored(),
             "mouseCursor": pc.get_editor_property("show_mouse_cursor"),

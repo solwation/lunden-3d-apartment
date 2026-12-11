@@ -1,0 +1,106 @@
+{
+ "two-balls": [
+  {
+   "p": [
+    -8.5,
+    -9.6
+   ],
+   "h": 0,
+   "reset": false,
+   "headerAt": 0
+  },
+  {
+   "p": [
+    13.8,
+    32.6
+   ],
+   "h": 0,
+   "reset": false,
+   "headerAt": 0
+  },
+  {
+   "score": [
+    0,
+    0
+   ]
+  }
+ ],
+ "under-bar-goal": [
+  {
+   "p": [
+    0,
+    1210.7
+   ],
+   "h": 8.9,
+   "reset": false,
+   "headerAt": 0
+  },
+  {
+   "p": [
+    150,
+    0
+   ],
+   "h": 0,
+   "reset": false,
+   "headerAt": 0
+  },
+  {
+   "score": [
+    0,
+    0
+   ]
+  }
+ ],
+ "over-bar": [
+  {
+   "p": [
+    0,
+    1218.8
+   ],
+   "h": 211.7,
+   "reset": false,
+   "headerAt": 0
+  },
+  {
+   "p": [
+    150,
+    0
+   ],
+   "h": 0,
+   "reset": false,
+   "headerAt": 0
+  },
+  {
+   "score": [
+    0,
+    0
+   ]
+  }
+ ],
+ "header": [
+  {
+   "p": [
+    65.3,
+    187.1
+   ],
+   "h": 188.8,
+   "reset": false,
+   "headerAt": 120
+  },
+  {
+   "p": [
+    150,
+    0
+   ],
+   "h": 0,
+   "reset": false,
+   "headerAt": 0
+  },
+  {
+   "score": [
+    0,
+    0
+   ]
+  }
+ ]
+}

@@ -3481,6 +3481,39 @@ real web rules (a new round with balls out, after a scored round and after a won
   game, E on the board off the buttons, and E from the circle afterwards. `capture-boule-lectern.cjs` takes the web's
   three board views. Results: [docs/verification/2680/](../verification/2680/README.md).
 
+## Campus football: two balls, the air and headers (#2683)
+
+#2351's local ground football (`build_football.py`, `BPC_LundenFootball` on the player) now plays the web's whole local
+game (`src/footballphysics.js advanceFootball`, `footballCommand`):
+
+- **Contract.** `football-contract.mjs` writes `football-contract.json` from the real web code: the constants in the
+  pitch's own frame (cm: `u` along `pitch.side`, `v` along `pitch.forward`, `h` up), the two home spots, four kicks
+  (power and loft) and ten fixtures played by `advanceFootball` at checkpoints. The fixtures cover a ground roll, two
+  ball collisions, a lofted shot under the bar (a goal), a shot over the bar (no goal, out, home), the crossbar, a post,
+  a header, a ball over the head, and a bounce. `--check` fails when the web code or the contract changes.
+- **Port.** `football_roll.py` keeps the web's state per ball (`Spots`, `Velocities`, `Heights`, `Climbs`, `ResetAts`,
+  `HeaderAts`) and one 10 ms tick per step:
+  - `StepBall` handles gravity, landing and bounce, air drag or ground friction, the local player's header, the posts
+    and the crossbar, the goal (only under the bar), the run-off and the stop;
+  - `Collide` resolves the two balls (a dribbled ball does not give way);
+  - `DribbleTo` keeps the dribbled ball at the feet.
+
+  `PlayFrame` runs the ticks from the game clock and draws both balls on the traced ground plus their height. E takes
+  the aimed ball, if it is low and not on its way home. A click kicks or passes with the view's upward share as loft,
+  as `footballCommand` does. The local player heads a ball when on the ground and on the pitch. The second ball is
+  tagged `football:campus-ball-2`. `Dribbling`, `Velocity` and `ResetAt` stay as views of the ball being played, for
+  the HUD and #2351's tests. Shared matches with the web are #2684.
+- **Verification.** `tests/test_football_air.py` (`-WithRhi`):
+  - every contract fixture runs on the component's own ticks (`Manual`, `RunTicks`), with no measurable difference
+    from the web;
+  - live, with E and the mouse: a ball shot into the other ball, a lofted shot under the bar (goal) and one over it (no
+    goal, out, home), and a header along the view.
+
+  `capture-football-air.cjs` takes the web's views of the same states. `test_gamepad_features.py` (pad E, kick, pass,
+  reset) still passes. `test_football.py` (#2351, run with a `FootballStage/measurements.json` and an empty
+  `SaveGames`) fails before the ball part with main's own assets too (the hand holds an item). Results:
+  [docs/verification/2683/](../verification/2683/README.md).
+
 ## Courtyard boule shared with the room (#2681)
 
 The web shares its court through the room (`cloudflare/roomboule.js`, `src/boulesync.js`, `src/bouleclient.js`): the room

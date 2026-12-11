@@ -1,0 +1,180 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": {
+    "two_balls": {
+      "ok": true,
+      "detail": "[[\"football:campus-ball\"], [\"football:campus-ball-2\"]]"
+    },
+    "homes": {
+      "ok": true,
+      "detail": "[(-26350, -2100), (-26050, -2100)]"
+    },
+    "fixture_ground-roll": {
+      "ok": true,
+      "detail": "worst 0.000000, scores [True, True, True]"
+    },
+    "fixture_two-balls": {
+      "ok": true,
+      "detail": "worst 0.000000, scores [True, True, True, True]"
+    },
+    "fixture_two-balls-angled": {
+      "ok": true,
+      "detail": "worst 0.000000, scores [True, True, True]"
+    },
+    "fixture_lofted-under-bar": {
+      "ok": true,
+      "detail": "worst 0.000000, scores [True, True, True]"
+    },
+    "fixture_lofted-over-bar": {
+      "ok": true,
+      "detail": "worst 0.000000, scores [True, True, True, True]"
+    },
+    "fixture_crossbar": {
+      "ok": true,
+      "detail": "worst 0.000000, scores [True, True, True]"
+    },
+    "fixture_post": {
+      "ok": true,
+      "detail": "worst 0.000000, scores [True, True, True]"
+    },
+    "fixture_header": {
+      "ok": true,
+      "detail": "worst 0.000000, scores [True, True, True, True]"
+    },
+    "fixture_header-too-high": {
+      "ok": true,
+      "detail": "worst 0.000000, scores [True, True]"
+    },
+    "fixture_bounce": {
+      "ok": true,
+      "detail": "worst 0.000000, scores [True, True, True]"
+    },
+    "ball_hits_ball": {
+      "ok": true,
+      "detail": "ball 2 rolled 580.2 cm"
+    },
+    "lofted_under_bar_goal": {
+      "ok": true,
+      "detail": "score [0, 1], peak 59 cm, at the line [11.759579744339245]"
+    },
+    "lofted_over_bar_no_goal": {
+      "ok": true,
+      "detail": "score [0, 1], at the line [206, 195], out at v 1404"
+    },
+    "over_bar_home_again": {
+      "ok": true,
+      "detail": "[-150.0, 0.0]"
+    },
+    "header": {
+      "ok": true,
+      "detail": "speed 800 cm/s along the view 1.0000, climb 350"
+    }
+  },
+  "fixtures": {
+    "ground-roll": {
+      "worst": 0.0,
+      "scores": true
+    },
+    "two-balls": {
+      "worst": 4.827853672395577e-10,
+      "scores": true
+    },
+    "two-balls-angled": {
+      "worst": 4.29622559749987e-10,
+      "scores": true
+    },
+    "lofted-under-bar": {
+      "worst": 1.1368683772161603e-13,
+      "scores": true
+    },
+    "lofted-over-bar": {
+      "worst": 7.389644451905042e-13,
+      "scores": true
+    },
+    "crossbar": {
+      "worst": 3.339550858072471e-13,
+      "scores": true
+    },
+    "post": {
+      "worst": 4.779394657816738e-10,
+      "scores": true
+    },
+    "header": {
+      "worst": 1.7053025658242404e-12,
+      "scores": true
+    },
+    "header-too-high": {
+      "worst": 6.821210263296962e-13,
+      "scores": true
+    },
+    "bounce": {
+      "worst": 4.263256414560601e-13,
+      "scores": true
+    }
+  },
+  "shots": {
+    "unreal-two-balls": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2671-1209\\unreal\\Lunden\\Saved\\FootballAir2683\\unreal-two-balls.png",
+    "unreal-under-bar-goal": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2671-1209\\unreal\\Lunden\\Saved\\FootballAir2683\\unreal-under-bar-goal.png",
+    "unreal-over-bar": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2671-1209\\unreal\\Lunden\\Saved\\FootballAir2683\\unreal-over-bar.png",
+    "unreal-header": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2671-1209\\unreal\\Lunden\\Saved\\FootballAir2683\\unreal-header.png"
+  },
+  "collision": [
+    {
+      "p": [
+        136.47,
+        0.0
+      ],
+      "vel": [
+        110.39999999999998,
+        0.0
+      ],
+      "h": 0.0,
+      "vy": 0.0,
+      "reset": 0.0,
+      "headerAt": 0.0
+    },
+    {
+      "p": [
+        176.53,
+        0.0
+      ],
+      "vel": [
+        471.6,
+        0.0
+      ],
+      "h": 0.0,
+      "vy": 0.0,
+      "reset": 0.0,
+      "headerAt": 0.0
+    }
+  ],
+  "underBar": {
+    "peakCm": 59.34050206963468,
+    "atLineCm": [
+      11.759579744339245
+    ]
+  },
+  "overBar": {
+    "atLineCm": [
+      206.2831770361648,
+      195.28817571640417
+    ],
+    "outAtV": 1404.4425118467927
+  },
+  "header": {
+    "p": [
+      26.99999892502092,
+      136.00000080619338
+    ],
+    "vel": [
+      479.99998088926077,
+      640.0000143323268
+    ],
+    "h": 164.3482,
+    "vy": 350.0,
+    "reset": 0.0,
+    "headerAt": 14.459109922200437
+  },
+  "liveSeconds": 8.593999999997322
+}

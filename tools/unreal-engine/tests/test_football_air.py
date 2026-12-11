@@ -204,7 +204,7 @@ def run():
         check("ball_hits_ball", moved > 20 and abs(state(play)[0]["p"][0] - CONTRACT["homes"][1][0]) > 1,
               f"ball 2 rolled {moved:.1f} cm")
 
-        def shoot_from_nine(degrees):
+        def shoot_from_nine(degrees, picture):
             """Take ball 1 again, dribble it to 9 m in front of the goal (the contract's spot) and shoot up `degrees`."""
             yield from take(0, (0, -100))
             stand((0, LINE - 900 - K["footAhead"]), 90.0, 0.0)
@@ -215,31 +215,37 @@ def run():
             yield from press(world, pc, "LeftMouseButton")
             # watch from beside the goal: the camera only (the player's spot no longer matters to a flying ball)
             stand((650, LINE - 250), 140.0, 4.0)
-            track, line_h = [], None
+            track, line_h, taken = [], None, None
             while True:
                 b = state(play)[0]
                 track.append((b["p"][1], b["h"]))
+                if RHI and taken is None and b["p"][1] >= LINE - 60:  # (the picture at the goal line, while the ball flies)
+                    taken = OUT / (picture + ".png")
+                    taken.unlink(missing_ok=True)
+                    u.SystemLibrary.execute_console_command(world, f'HighResShot 1000x650 filename="{taken.as_posix()}"', pc)
                 if line_h is None and b["p"][1] >= LINE + K["ballR"] and not b["reset"]:
                     line_h = b["h"]
                 if b["reset"] or len(track) > 600:
                     break
                 yield
+            if taken:
+                yield from wait_for(lambda: taken.is_file() and taken.stat().st_size > 32, "no picture " + picture)
+                result["shots"][picture] = str(taken)
             return before, track, line_h
 
         # 2b. lofted under the bar: a goal
         start_t = time.monotonic()
-        before, track, line_h = yield from shoot_from_nine(math.degrees(math.asin(.3)))
+        before, track, line_h = yield from shoot_from_nine(math.degrees(math.asin(.3)), "unreal-under-bar-goal")
         crossing = [h for v, h in track if abs(v - LINE) < 40]
         score = [play.get_editor_property("First"), play.get_editor_property("Second")]
         check("lofted_under_bar_goal", score == [before[0], before[1] + 1] and max(h for _, h in track) > 30
               and (not crossing or max(crossing) < K["goalHeight"] - K["ballR"]),
               f"score {score}, peak {max(h for _, h in track):.0f} cm, at the line {crossing[:3]}")
         result["underBar"] = {"peakCm": max(h for _, h in track), "atLineCm": crossing}
-        yield from shot("unreal-under-bar-goal")
         yield from wait_for(lambda: state(play)[0]["reset"] == 0, "Ball 1 did not come home", 10)
 
         # 2c. lofted over the bar: no goal, out, home
-        before, track, line_h = yield from shoot_from_nine(math.degrees(math.asin(.6)))
+        before, track, line_h = yield from shoot_from_nine(math.degrees(math.asin(.6)), "unreal-over-bar")
         at_line = [h for v, h in track if abs(v - LINE) < 40]
         score = [play.get_editor_property("First"), play.get_editor_property("Second")]
         check("lofted_over_bar_no_goal", score == before and at_line and min(at_line) > K["goalHeight"] + K["ballR"]
