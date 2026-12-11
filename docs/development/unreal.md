@@ -3472,6 +3472,34 @@ real web rules (a new round with balls out, after a scored round and after a won
   game, E on the board off the buttons, and E from the circle afterwards. `capture-boule-lectern.cjs` takes the web's
   three board views. Results: [docs/verification/2680/](../verification/2680/README.md).
 
+## Courtyard boule shared with the room (#2681)
+
+The web shares its court through the room (`cloudflare/roomboule.js`, `src/boulesync.js`, `src/bouleclient.js`): the room
+plays every command with its own seed, stores the result before it answers and sends everybody `{ t: 'bl', v, e: { q,
+rules, objects }, seats, action? }` (also in the welcome as `boule`); a client never plays a shared throw on its own.
+The game joins the same protocol without a second rule set.
+
+- **Launcher.** `unreal/Launcher/SharedBoule.cs` (hooked into `SharedRoom` by three lines) turns `shared bl k q [x y]`
+  from the game into the room's `{ t: 'bl', k, q, aim? }` (the aim from Unreal cm to web metres) and keeps two rows in the
+  Shared table: `boule q phase turn jackTeam round left0 left1 score0 score1 invalidJack roundPoints` + 7 × `active x y`
+  (Unreal cm), and, while a throw is still running, `boulea q index from to velocity flight arc elapsedMs ms`: the
+  throw's flight computed from the room's seed exactly as `playBoule` does. A refusal becomes the event `blw why`.
+  A welcome replaces both rows, so a reconnect or a late join gets the room's current round.
+- **Game.** `boule_shared.py` (installed into `BP_LundenBoule` by `courtyard_boule.py`) reads the rows every tick from
+  `BPC_LundenSharedRoom`'s last packet. In a room, E in the circle sends a throw (or `c` for a scored round), the
+  lectern's buttons send `m` / `r`, one command at a time until the room answers (`BOULE.sync.pendingMs`). A revision
+  that directly follows the court's flies and rolls on the court's own physics from the room's landing point and speed,
+  then snaps to the room's end state; any other revision (late join, reconnect, missed revision) is applied at once.
+  Refusals show the web's reason in the chat line. Out of a room the court plays locally again.
+- **Verification.** `Launcher.Tests/SharedBouleTests.cs`: commands, the flight against the web's own replay
+  (`tests/boule-landing.mjs`), the rows against `wire/boule-shared.json` (`boule-shared-fixture.mjs --check`), and a live
+  game against a local Worker with a web player run by the web's own `BouleClient` (`tests/boule-web-client.mjs`): a whole
+  round thrown in turn from both sides with the same turn, balls left, score and round on both, a late spectator's
+  welcome, a mid-round reconnect with an identical court, a stale repeat refused, every revision once. `tests/
+  test_boule_shared.py` (`-WithRhi`) feeds the fixture through the bridge's `peers.csv`: welcome court, E sends, a peer's
+  throw flies and ends on the room's state, refusal notice, missed revisions, lectern, offline play.
+  Results: [docs/verification/2681/](../verification/2681/README.md).
+
 ## Rug textiles in the shared home (#2339, #2648)
 
 The web's material library (#991) offers each L1007 rug's textile from `MATERIAL_CHOICES` (`src/materialcatalog.js`,

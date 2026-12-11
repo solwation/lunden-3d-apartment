@@ -131,13 +131,14 @@ def install(bp, base, conf, circle_z):
     g.step(after, exec_out="then_0")
     pp.link(unfinished, pp.inp(after, "execute"))
     g.set("SharedEnd", state)
-    thrown = g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=action), B=14),
-                  B=eq(g, g.item(action, 1), g.item(state, 1)))
+    # (a Blueprint AND reads both sides: the action's length is tested on its own before its cells are read)
+    none = g.branch(g.op("EqualEqual_IntInt", A=g.pure(A + "Array_Length", TargetArray=action), B=14))
+    thrown = eq(g, g.item(action, 1), g.item(state, 1))
     running = g.op("Less_DoubleDouble", A=real(g, g.item(action, 12)), B=real(g, g.item(action, 13)))
     instant = g.branch(g.op("BooleanAND", A=g.op("BooleanAND", A=thrown, B=running), B=follows))
     g.run(base + "StartSharedThrow", Action=action)
     h = g.fork(instant, 500)
-    h.run(base + "ApplyEnd")
+    pp.link(none, pp.inp(h.run(base + "ApplyEnd"), "execute"))
     h.run(base + "UpdateBoard")
     h.run(base + "DrawBalls")
 

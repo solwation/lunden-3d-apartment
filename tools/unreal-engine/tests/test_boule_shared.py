@@ -44,6 +44,7 @@ RHI = "-nullrhi" not in u.SystemLibrary.get_command_line().lower()
 PHASES = ("jack", "ball", "done", "over")
 result = {"map": MAP, "engine": u.SystemLibrary.get_engine_version(), "checks": {}, "shots": {}}
 failures = []
+RECEIVER = {}
 
 
 def check(name, ok, detail=""):
@@ -120,8 +121,10 @@ def write_room(own, rows, events=()):
     text = "Key,SourceString\n" + "".join(f'"{k}","{escape(v)}"\n' for k, v in (("Packet", "1\t" + own), ("Shared", shared)))
     path = BRIDGE / "peers.csv"
     temp = BRIDGE / "peers.tmp"
-    temp.write_text(text, encoding="utf-16")
+    temp.write_text(text, encoding="utf-8-sig")  # (the launcher: UTF-8 with a BOM)
     temp.replace(path)
+    RECEIVER["network"].call_method("ReadPeers")  # the imported table (as test_network_shared.py)
+    RECEIVER["room"].call_method("RefreshShared")  # BPC_LundenSharedRoom's own read of its Shared rows
 
 
 def sent(text):
@@ -173,6 +176,7 @@ def run():
         balls = prop(court, "BallActors")
         cx, cy, _ = CONTRACT["circle"]
         welcome, throw = WIRE["rows"]
+        RECEIVER.update(network=network, room=room)
         network.call_method("ConfigureBridge", ("-LundenPlayersBridge=" + str(BRIDGE).replace(" ", "%20"),))
         check("local_before_room", not prop(court, "Shared"), "")
 
@@ -187,7 +191,14 @@ def run():
 
         # 1. the welcome's court
         write_room("self", welcome)
-        yield from wait_for(lambda: prop(court, "SharedQ") == 1, "The room's court did not arrive", 20)
+        try:
+            yield from wait_for(lambda: prop(court, "SharedQ") == 1, "The room's court did not arrive", 20)
+        except RuntimeError:
+            result["diagnosis"] = {"session": str(network.get_editor_property("SessionPath")), "away": network.get_editor_property("Away"),
+                                   "joined": room.get_editor_property("Joined"), "previous": str(room.get_editor_property("Previous"))[:300],
+                                   "seen": str(prop(court, "SeenPacket"))[:300], "shared": prop(court, "Shared"),
+                                   "room": str(prop(court, "Room")), "files": [f.name for f in BRIDGE.iterdir()]}
+            raise
         result["welcome"] = state(court)
         check("welcome_court", prop(court, "Shared") and state(court) == room_state(welcome[0])
               and same_balls(court_balls(court), room_balls(welcome[0])) and not prop(court, "Busy"),
