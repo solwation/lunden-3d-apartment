@@ -1,0 +1,91 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": {
+    "local_before_room": {
+      "ok": true,
+      "detail": ""
+    },
+    "welcome_court": {
+      "ok": true,
+      "detail": "[{\"q\": 1, \"phase\": \"ball\", \"turn\": 0, \"left\": [3, 3], \"scores\": [0, 0], \"mene\": 1}, [[true, -3481.829, 2682.155], [false, 0.0, 0.0]]]"
+    },
+    "welcome_drawn": {
+      "ok": true,
+      "detail": ""
+    },
+    "circle_sends_throw": {
+      "ok": true,
+      "detail": "Key,SourceString,DevNotes\n\"Packet\",\"shared\\tbl\\tt\\t1\\t-3470.0\\t2630.0\",\"\"\n"
+    },
+    "one_command_at_a_time": {
+      "ok": true,
+      "detail": "1"
+    },
+    "peer_throw_flies": {
+      "ok": true,
+      "detail": "{\"busy\": true, \"flying\": true, \"shared\": true, \"index\": 1}"
+    },
+    "peer_ball_in_air": {
+      "ok": true,
+      "detail": "z=201.8"
+    },
+    "room_end_state": {
+      "ok": true,
+      "detail": "{\"q\": 2, \"phase\": \"ball\", \"turn\": 1, \"left\": [2, 3], \"scores\": [0, 0], \"mene\": 1}"
+    },
+    "own_roll_near_room": {
+      "ok": true,
+      "detail": "0.01 cm from the room's resting point before the snap"
+    },
+    "answer_frees_next_throw": {
+      "ok": true,
+      "detail": "Key,SourceString,DevNotes\n\"Packet\",\"shared\\tbl\\tt\\t2\\t-3470.0\\t2630.0\",\"\"\n"
+    },
+    "refusal_shown": {
+      "ok": true,
+      "detail": "Det andra laget ska kasta"
+    },
+    "missed_revision_applied_at_once": {
+      "ok": true,
+      "detail": "[true, {\"q\": 6, \"phase\": \"ball\", \"turn\": 1, \"left\": [2, 3], \"scores\": [0, 0], \"mene\": 1}]"
+    },
+    "reconnect_court": {
+      "ok": true,
+      "detail": "{\"q\": 7, \"phase\": \"ball\", \"turn\": 1, \"left\": [2, 3], \"scores\": [0, 0], \"mene\": 1}"
+    },
+    "lectern_sends_round": {
+      "ok": true,
+      "detail": "{\"q\": 7, \"phase\": \"ball\", \"turn\": 1, \"left\": [2, 3], \"scores\": [0, 0], \"mene\": 1}"
+    },
+    "offline_local_play": {
+      "ok": true,
+      "detail": ""
+    }
+  },
+  "shots": {
+    "unreal-peer-throw-in-air": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2671-1209\\unreal\\Lunden\\Saved\\BouleShared2681\\unreal-peer-throw-in-air.png",
+    "unreal-peer-throw-landed": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2671-1209\\unreal\\Lunden\\Saved\\BouleShared2681\\unreal-peer-throw-landed.png"
+  },
+  "welcome": {
+    "q": 1,
+    "phase": "ball",
+    "turn": 0,
+    "left": [
+      3,
+      3
+    ],
+    "scores": [
+      0,
+      0
+    ],
+    "mene": 1
+  },
+  "throwStart": {
+    "busy": true,
+    "flying": true,
+    "shared": true,
+    "index": 1
+  },
+  "ownRollDriftCm": 0.01
+}

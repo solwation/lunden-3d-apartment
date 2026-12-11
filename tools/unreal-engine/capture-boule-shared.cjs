@@ -36,11 +36,13 @@ const WIRE = JSON.parse(fs.readFileSync(path.join(__dirname, 'wire/boule-shared.
     await page.evaluate(([welcome, thrown]) => {
       const a = __app, n = a.world.boule.net;
       a.renderer.setAnimationLoop(null);
+      // (no Worker here: the client counts as connected so it keeps the room's replay, as a player in the room does)
+      Object.defineProperty(n, 'connected', { get: () => true });
       n.receive({ t: 'bl', ...welcome.boule });
       n.receive(thrown);
     }, WIRE.messages);
     await view('peer-throw-in-air', 5.2, 250);
-    await page.evaluate(() => { __app.world.boule.net.trace = null; });
+    await page.evaluate(() => { const n = __app.world.boule.net; if (n.trace) n.trace.since = performance.now() - n.trace.ms - 1; });
     await view('peer-throw-landed', 3.0, null);
     fs.writeFileSync(path.join(out, 'web-shared-states.json'), JSON.stringify(states, null, 1) + '\n');
     console.log('capture-boule-shared:', JSON.stringify(states));

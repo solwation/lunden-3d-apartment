@@ -1,0 +1,44 @@
+{
+ "peer-throw-in-air": {
+  "q": 2,
+  "phase": "ball",
+  "turn": 1,
+  "left": [
+   2,
+   3
+  ],
+  "scores": [
+   0,
+   0
+  ],
+  "mene": 1,
+  "trace": true,
+  "ball1": {
+   "active": true,
+   "x": -34.765,
+   "y": 2.01,
+   "z": 22.187
+  }
+ },
+ "peer-throw-landed": {
+  "q": 2,
+  "phase": "ball",
+  "turn": 1,
+  "left": [
+   2,
+   3
+  ],
+  "scores": [
+   0,
+   0
+  ],
+  "mene": 1,
+  "trace": false,
+  "ball1": {
+   "active": true,
+   "x": -34.673,
+   "y": 0.068,
+   "z": 26.205
+  }
+ }
+}
