@@ -141,7 +141,9 @@ tools/unreal-engine/basket-contract.mjs       (#2685) writes/--checks basket-con
 tools/unreal-engine/python/build_basketball.py  the hoop on the car park (kvarteret Interaction level) and BP_LundenBasketball:
                                    ShootHeld (a click with the ball in the hand, basket_hand.py in build_hand.py's
                                    TryFlashlightClick), the flight, bounces, Hoop.collide, the basket badge and the net's jump, rest
-                                   and the return (basket_flight.py); build before build_hand.py
+                                   and the return (basket_flight.py); build before build_hand.py. Content/Lunden/Basketball is
+                                   versioned in LFS: the committed BPC_LundenHand casts to BP_LundenBasketball, so a clone
+                                   without it fails to compile the hand in build_site (#3021)
 tools/unreal-engine/tests/test_basketball.py  PIE: the contract's collisions, shots and flights frame by frame and the return, then E
                                    from the holder, a click at the rim (two points, the badge), E where it lies, a miss, a throw out
                                    over the east edge that comes back, E down and up; Saved/Basketball2685

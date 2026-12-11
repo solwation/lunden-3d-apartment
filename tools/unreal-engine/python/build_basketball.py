@@ -63,7 +63,10 @@ def badge_widget():
         font.set_editor_property("size", 24)
         line.set_editor_property("font", font)
         line.set_color_and_opacity(u.SlateColor(specified_color=u.LinearColor(1, .82, .55, 1)))
-    editor = pp.GRAPH.get_graph_editor_by_name(bp, "ShowLine")
+    # Look the graph up only when it exists: on a fresh widget get_graph_editor_by_name logs
+    # "Failed to find graph named ShowLine" as a LogBlueprint error, which fails the run (#3021).
+    editor = (pp.GRAPH.get_graph_editor_by_name(bp, "ShowLine")
+              if "ShowLine" in [str(name) for name in BP.list_graph_names(bp)] else None)
     if editor:
         entry = next(n for n in editor.list_all_nodes() if n.get_class().get_name() == "K2Node_FunctionEntry")
         editor.remove_nodes([n for n in editor.list_all_nodes() if n != entry])
