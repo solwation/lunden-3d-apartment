@@ -627,6 +627,8 @@ def build_component(data, parts, life):
     bp = blueprint(COMPONENT, u.ActorComponent)
     remove_functions(bp, FUNCTIONS)
     variables(bp, {**VARS, **figure_vars(), **avatar_life.life_vars()})
+    for name in avatar_life.life_vars():  # #2671: the life state is set per figure (mirror, own body, peers, tests)
+        BP.set_blueprint_variable_instance_editable(bp, name, True)
     BP.compile_blueprint(bp)
     ndigits = len(data["digits"])
     encode_look(bp)
