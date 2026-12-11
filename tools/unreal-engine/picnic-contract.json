@@ -1,0 +1,394 @@
+{
+ "formatVersion": 1,
+ "what": "#2700: the roof picnic site, rules and words from src/roofpicnic.js, src/picnicwire.js and cloudflare/picnic.js",
+ "sources": {
+  "src/roofpicnic.js": "64ea8abea03db9128ab469b12cc12d3695bf5ce563140b6ce5f2fc9d28dcbb11",
+  "src/picnicclient.js": "fbb2e7642d8b2ce4545dda1a7d1f04fecc0b24e2b6b0b4974394a23812928ef5",
+  "src/picnicwire.js": "59c156a0b7803e2bf639f4e1d22e4668dc39abbc0661b80bbe3224291a461a20",
+  "cloudflare/picnic.js": "ba95cdda6e34679e4f5dadc4db2fb5496e44cf90c05b389db81b4c83519c0ac2",
+  "tools/unreal-engine/picnic-contract.mjs": "3476416cd26f0cac8ecd896bb75eb41399f07d9fc5df7af6101a4bf3da93a929"
+ },
+ "roofPicnicConfig": "d0c53ed5432f045e6f8dc20a2849c6c5c680018d52caea1c76e0d788a9192d7b",
+ "site": {
+  "centre": [
+   -15549,
+   11460,
+   1310.39
+  ],
+  "yaw": -91.638,
+  "roofCm": 1310.4,
+  "liftCm": 3.5,
+  "drawDistCm": 13000,
+  "nightAt": 0.3,
+  "cloth": {
+   "base": 15130053,
+   "stripe": 5860709,
+   "accent": 10574921,
+   "size": 128,
+   "every": 16,
+   "width": 4,
+   "alpha": 0.6
+  }
+ },
+ "boxes": [
+  {
+   "role": "blanket",
+   "colour": 15130053,
+   "centre": [
+    -15549,
+    11460,
+    1312.14
+   ],
+   "sizeCm": [
+    250,
+    280,
+    3.5
+   ],
+   "yaw": -91.638
+  },
+  {
+   "role": "cushion",
+   "colour": 13085309,
+   "centre": [
+    -15488.88,
+    11393.25,
+    1318.89
+   ],
+   "sizeCm": [
+    65,
+    65,
+    10
+   ],
+   "yaw": -91.638
+  },
+  {
+   "role": "cushion",
+   "colour": 13085309,
+   "centre": [
+    -15612.83,
+    11396.8,
+    1318.89
+   ],
+   "sizeCm": [
+    65,
+    65,
+    10
+   ],
+   "yaw": -91.638
+  },
+  {
+   "role": "board",
+   "colour": 9791303,
+   "centre": [
+    -15548.29,
+    11484.99,
+    1320.64
+   ],
+   "sizeCm": [
+    72,
+    42,
+    3.5
+   ],
+   "yaw": -91.638
+  }
+ ],
+ "food": [
+  [
+   {
+    "kind": "cheese",
+    "centre": [
+     -15528.58,
+     11488.43,
+     1323.69
+    ],
+    "sizeCm": [
+     5.5,
+     4.5,
+     1.8
+    ],
+    "yaw": -91.638,
+    "colour": 15847552,
+    "rind": 14394947
+   },
+   {
+    "kind": "cheese",
+    "centre": [
+     -15535.58,
+     11488.63,
+     1323.69
+    ],
+    "sizeCm": [
+     5.5,
+     4.5,
+     1.8
+    ],
+    "yaw": -91.638,
+    "colour": 15847552,
+    "rind": 14394947
+   },
+   {
+    "kind": "cheese",
+    "centre": [
+     -15542.57,
+     11488.83,
+     1323.69
+    ],
+    "sizeCm": [
+     5.5,
+     4.5,
+     1.8
+    ],
+    "yaw": -91.638,
+    "colour": 15847552,
+    "rind": 14394947
+   },
+   {
+    "kind": "cheese",
+    "centre": [
+     -15528.81,
+     11480.43,
+     1323.69
+    ],
+    "sizeCm": [
+     5.5,
+     4.5,
+     1.8
+    ],
+    "yaw": -91.638,
+    "colour": 15847552,
+    "rind": 14394947
+   },
+   {
+    "kind": "cheese",
+    "centre": [
+     -15535.8,
+     11480.63,
+     1323.69
+    ],
+    "sizeCm": [
+     5.5,
+     4.5,
+     1.8
+    ],
+    "yaw": -91.638,
+    "colour": 15847552,
+    "rind": 14394947
+   },
+   {
+    "kind": "cheese",
+    "centre": [
+     -15542.8,
+     11480.83,
+     1323.69
+    ],
+    "sizeCm": [
+     5.5,
+     4.5,
+     1.8
+    ],
+    "yaw": -91.638,
+    "colour": 15847552,
+    "rind": 14394947
+   }
+  ],
+  [
+   {
+    "kind": "salami",
+    "centre": [
+     -15556.57,
+     11489.23,
+     1323.19
+    ],
+    "radiusCm": 4.3,
+    "heightCm": 0.8,
+    "colour": 10962504,
+    "fat": 15782074
+   },
+   {
+    "kind": "salami",
+    "centre": [
+     -15563.56,
+     11489.43,
+     1323.19
+    ],
+    "radiusCm": 4.3,
+    "heightCm": 0.8,
+    "colour": 10962504,
+    "fat": 15782074
+   },
+   {
+    "kind": "salami",
+    "centre": [
+     -15570.56,
+     11489.63,
+     1323.19
+    ],
+    "radiusCm": 4.3,
+    "heightCm": 0.8,
+    "colour": 10962504,
+    "fat": 15782074
+   },
+   {
+    "kind": "salami",
+    "centre": [
+     -15556.8,
+     11481.23,
+     1323.19
+    ],
+    "radiusCm": 4.3,
+    "heightCm": 0.8,
+    "colour": 10962504,
+    "fat": 15782074
+   },
+   {
+    "kind": "salami",
+    "centre": [
+     -15563.79,
+     11481.43,
+     1323.19
+    ],
+    "radiusCm": 4.3,
+    "heightCm": 0.8,
+    "colour": 10962504,
+    "fat": 15782074
+   },
+   {
+    "kind": "salami",
+    "centre": [
+     -15570.79,
+     11481.63,
+     1323.19
+    ],
+    "radiusCm": 4.3,
+    "heightCm": 0.8,
+    "colour": 10962504,
+    "fat": 15782074
+   }
+  ]
+ ],
+ "foodPick": [
+  {
+   "centre": [
+    -15532.29,
+    11484.53,
+    1324.89
+   ],
+   "sizeCm": [
+    30,
+    38,
+    12
+   ],
+   "yaw": -91.638
+  },
+  {
+   "centre": [
+    -15564.28,
+    11485.45,
+    1324.89
+   ],
+   "sizeCm": [
+    30,
+    38,
+    12
+   ],
+   "yaw": -91.638
+  }
+ ],
+ "glass": {
+  "radiusCm": 3.5,
+  "heightCm": 19.4,
+  "bowlFromCm": 8.9,
+  "bowlToCm": 19,
+  "capacityMl": 250,
+  "colour": 15857912,
+  "opacity": 0.3,
+  "wine": 6031900,
+  "wineOpacity": 0.92
+ },
+ "bottle": {
+  "radiusCm": 3.8,
+  "heightCm": 30,
+  "colour": 2378546,
+  "label": 15128503,
+  "seal": 6890300
+ },
+ "homes": [
+  {
+   "location": [
+    -15504.22,
+    11486.73,
+    1314.39
+   ],
+   "yaw": 0
+  },
+  {
+   "location": [
+    -15592.18,
+    11489.25,
+    1314.39
+   ],
+   "yaw": 0
+  },
+  {
+   "location": [
+    -15625.6,
+    11510.21,
+    1314.39
+   ],
+   "yaw": 0
+  }
+ ],
+ "lanterns": [
+  {
+   "centre": [
+    -15416.19,
+    11556.24,
+    1310.39
+   ]
+  },
+  {
+   "centre": [
+    -15676.09,
+    11563.68,
+    1310.39
+   ]
+  },
+  {
+   "centre": [
+    -15553.43,
+    11305.06,
+    1310.39
+   ]
+  }
+ ],
+ "lantern": {
+  "radiusCm": 9,
+  "heightCm": 30,
+  "metal": 3683374,
+  "wax": 16179118,
+  "glow": 16758364,
+  "glowRadiusCm": 85
+ },
+ "rules": {
+  "portions": 6,
+  "wine": 0.45,
+  "glassMl": 112.5,
+  "bottleMl": 750,
+  "sipMl": 37.5,
+  "glassFullMl": 112.5,
+  "reachCm": 220,
+  "roomReachCm": 400,
+  "leaseMs": 120000,
+  "everyMs": 150,
+  "biteSeconds": 0.8
+ },
+ "texts": {
+  "waiting": "Picknicken väntar på rummet",
+  "heldElsewhere": "Någon annan håller föremålet",
+  "glass": "vinglaset på taket",
+  "bottle": "picknickens vinflaska",
+  "cheese": "äta en bit ost",
+  "charcuterie": "äta en skiva chark",
+  "nothing": "Det finns inget kvar"
+ }
+}
