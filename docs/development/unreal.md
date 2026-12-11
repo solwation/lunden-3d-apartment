@@ -145,6 +145,20 @@ tools/unreal-engine/python/build_basketball.py  the hoop on the car park (kvarte
 tools/unreal-engine/tests/test_basketball.py  PIE: the contract's collisions, shots and flights frame by frame and the return, then E
                                    from the holder, a click at the rim (two points, the badge), E where it lies, a miss, a throw out
                                    over the east edge that comes back, E down and up; Saved/Basketball2685
+tools/unreal-engine/tv-contract.mjs          (#2687) writes/--checks tv-contract.json from src/screens.js (PROGRAMS' order and glow(t),
+                                   Screen.tune's next channel, join time and snow, the snow's glow), the FURNITURE TVs (canvas size,
+                                   frame rate, Ambilight) and REMOTE.reach; tests/tv-contract.test.mjs
+tools/unreal-engine/python/build_lounge_tv.py  the three home TVs (#2354, #2687): one BP_LundenLoungeTV per imported set (tags
+                                   tv:lounge, tv:bedroom1, tv:bedroom3) on the L1007 Interaction level with the seven programmes and
+                                   the channel snow in home_tv.hlsl (the web canvas's pixel space per set), E on/off, the wheel's
+                                   next/previous programme, the held remote's click (on, then a random other programme) and right
+                                   button (on/off) on the set it points at, and real Ambilight: three unshadowed spot lights per set
+                                   (tv:ambilight:<id>, attached to the set) following glow(t) (#2952 instead of the web's glow
+                                   plane); build before build_hand.py (tv_hand.py leaves the remote's click to the TVs)
+tools/unreal-engine/tests/test_home_tvs.py    PIE: GlowAt/Colour and Tune against tv-contract.json, the remote taken with E, then on
+                                   each set a click on, a click to another programme through snow and the power button off, each
+                                   time only the aimed set changing; two programmes per set for the web/Unreal pairs;
+                                   Saved/HomeTV2687
 tools/unreal-engine/tests/test_billiards.py   PIE: the physics fixtures within 1e-5 m, then a cue from the rack, a charged E-E break,
                                    8-ball, the contract round (groups, foul, keep, early 8) and a new round; Saved/Billiards2679
 tools/unreal-engine/export-cinema.js          export (#2677): the BIO's screen, six film poster faces, salon box and the dialog's

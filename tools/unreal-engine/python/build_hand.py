@@ -36,6 +36,7 @@ import cat_hand  # noqa: E402
 import pony_hand  # noqa: E402
 import peer_hand  # noqa: E402
 import basket_hand  # noqa: E402
+import tv_hand  # noqa: E402
 
 PATH = "/Game/Lunden/Player/BPC_LundenHand"
 COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"
@@ -137,7 +138,7 @@ def hob_refresh(g, hob, thing):
 
 
 def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None,
-          microwave=None, cat=False, pony=False, peer=False, basket=False):
+          microwave=None, cat=False, pony=False, peer=False, basket=False, remote=False):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
@@ -343,6 +344,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     n = g.fork(unrelated, 650)
     if basket:
         n = basket_hand.click(n, me)  # #2685: the basketball in the hand is shot
+    if remote:
+        n = tv_hand.click(n, carry["items"])  # #2687: the TV remote's click works the TV it points at
     if drinks:
         # #2641: a click / the pad's RT with a drinking glass in the hand takes a sip (src/dishes.js drink, the web's
         # "Dricka"), not while loading, paused or in a menu
@@ -647,6 +650,9 @@ def main(argv):
     basket = basket_hand.present()  # #2685
     if basket:
         sources += (Path(basket_hand.__file__),)
+    remote = tv_hand.present()  # #2687
+    if remote:
+        sources += (Path(tv_hand.__file__),)
     files = inventory.icon_files(carry["items"])
     image_hashes = {symbol: hashlib.sha256(file.read_bytes()).hexdigest() for symbol, file in files.items()}
     spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n")
@@ -670,7 +676,7 @@ def main(argv):
             raise RuntimeError("Could not save " + inventory.WIDGET)
         meshes = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(carry["items"]))
         build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob, handwash=handwash, dishes=dishes,
-              drinks=drinks, microwave=microwave, cat=cat, pony=pony, peer=peer, basket=basket)
+              drinks=drinks, microwave=microwave, cat=cat, pony=pony, peer=peer, basket=basket, remote=remote)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)

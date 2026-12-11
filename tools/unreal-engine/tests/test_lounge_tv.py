@@ -1,4 +1,7 @@
-"""PIE E and wheel on the original living-room television; requires D3D12 for captures."""
+"""PIE E and wheel on the original living-room television; requires D3D12 for captures.
+
+#2687: switching on tunes a random programme (src/screens.js Screen.tune) and the wheel steps to the next / previous of
+the seven programmes (Channel), where #2354 had two."""
 
 import json
 from pathlib import Path
@@ -108,7 +111,9 @@ def run():
               and panel.get_material(slot) == assigned)
         u.SystemLibrary.execute_console_command(game, "Input.-key E", pc)
         yield from frames(8)
-        check("first built-in programme", not tv.get_editor_property("Space"))
+        first = tv.get_editor_property("Channel")
+        check("switching on tunes a programme", 0 <= first < 7, channel=first)
+        yield from frames(30)  # past the channel snow (0.35 s)
         yield from capture("fargvirvlar")
         # Give the first programme enough time to move visibly at the same camera.
         start = u.GameplayStatics.get_time_seconds(game)
@@ -123,21 +128,22 @@ def run():
         check("stock menu owns the mouse", u.GameplayStatics.is_game_paused(game)
               and pc.get_editor_property("show_mouse_cursor"))
         yield from press("MouseScrollUp")
-        check("menu wheel leaves the TV alone", not tv.get_editor_property("Space"))
+        check("menu wheel leaves the TV alone", tv.get_editor_property("Channel") == first)
         menu.call_method("Close")
         yield from frames(5)
 
         pc.set_control_rotation(u.Rotator(pitch=facing.pitch, yaw=facing.yaw + 45, roll=0))
         yield from frames(5)
         yield from press("MouseScrollUp")
-        check("wheel away from display does not tune", not tv.get_editor_property("Space"))
+        check("wheel away from display does not tune", tv.get_editor_property("Channel") == first)
         pc.set_control_rotation(facing)
         yield from frames(5)
         yield from press("MouseScrollUp")
-        check("ordinary wheel picks second built-in programme", tv.get_editor_property("Space"))
-        yield from capture("rymdresa")
+        check("ordinary wheel picks the next programme", tv.get_editor_property("Channel") == (first + 1) % 7)
+        yield from frames(30)
+        yield from capture("next-programme")
         yield from press("MouseScrollDown")
-        check("ordinary wheel returns to first programme", not tv.get_editor_property("Space"))
+        check("ordinary wheel returns to the first programme", tv.get_editor_property("Channel") == first)
         yield from press("E")
         check("new E after release restores exact standby material", not tv.get_editor_property("Powered")
               and panel.get_material(slot) == original)
@@ -174,10 +180,10 @@ def run():
         pawn.character_movement.stop_movement_immediately()
         pc.set_control_rotation(facing)
         yield from frames(10)
-        before = tv.get_editor_property("Space")
+        before = tv.get_editor_property("Channel")
         yield from press("MouseScrollDown")
         check("inventory receives wheel without tuning", hand.get_editor_property("ActiveSlot") == active
-              and hand.get_editor_property("Held") >= 0 and tv.get_editor_property("Space") == before
+              and hand.get_editor_property("Held") >= 0 and tv.get_editor_property("Channel") == before
               and tv.get_editor_property("Powered"))
         u.log("LUNDEN_LOUNGE_TV_PIE_OK")
     finally:

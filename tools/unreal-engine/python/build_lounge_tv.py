@@ -1,6 +1,23 @@
-"""Add interactive procedural programmes to the actual imported L1007 television."""
+"""The L1007 home TVs (#2354, #2687): the imported living-room, Sovrum 1 and Sovrum 3 sets with the web's programmes,
+channel snow, Ambilight and TV remote (src/screens.js, src/furniture.js tv(), src/remote.js).
+
+One BP_LundenLoungeTV per set (tags tv:lounge, tv:bedroom1, tv:bedroom3) binds the set's imported screen slot, parts and
+Ambilight lights. tv-contract.json (tv-contract.mjs) carries the web's programme order, glow, tune rule and per-set
+canvas size and frame rate.
+  E on a set with an empty hand        switches it on (a random programme, through snow) or off (the original standby
+                                       material), as the web's E on a TV.
+  The wheel / the pad's D-pad down     the next or the previous programme while the set is on and the inventory is empty
+                                       (an Unreal addition from #2354; the web has no wheel on the TV).
+  The held remote: click / RT          off: on; on: a random other programme through snow (Remote.press(false) without
+                                       the shared film chooser, #2678).
+  The held remote: right click / LT    on or off (Remote.useAlt), on the set the remote points at within REMOTE.reach and
+                                       not through a wall. The hand leaves the remote's click to the TVs (tv_hand.py).
+  Ambilight                            real coloured spot lights behind the set (left, right, top) following the
+                                       programme's glow(t) as the web's glow plane does (#2952: light instead of a plane).
+"""
 
 from hashlib import sha256
+import json
 from pathlib import Path
 import sys
 
@@ -10,25 +27,50 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pad_input
 import patio_glass_runtime as patio
 import player_parts as pp
+import tv_hand
 
 FOLDER = "/Game/Lunden/Generated/LoungeTV"
 CONTROLLER = FOLDER + "/BP_LundenLoungeTV"
 PLAYBACK = FOLDER + "/M_LundenLoungeTV"
-SHADER = Path(__file__).with_name("lounge_tv.hlsl")
-ACTOR_TAG = "tv:lounge"
+SHADER = Path(__file__).with_name("home_tv.hlsl")
+CONTRACT_FILE = Path(__file__).resolve().parents[1] / "tv-contract.json"
+PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+ACTOR_TAG = "tv:lounge"  # (the living-room set's tag since #2354; the others are tv:<mediaId>)
+LIGHT_TAG = "tv:ambilight"
 STAMP = "Lunden.LoungeTV"
 NANITE = u.MaterialUsage.MATUSAGE_NANITE
 ASSETS, BP, MEL = u.EditorAssetLibrary, u.BlueprintEditorLibrary, u.MaterialEditingLibrary
 ME = pp.class_path(CONTROLLER) + ":"
-FUNCTIONS = ("HasInventory", "RefreshScreen", "UseScreen")
+HAND = "/Game/Lunden/Player/BPC_LundenHand"
+FUNCTIONS = ("HasInventory", "GlowAt", "Colour", "GlowNow", "RefreshScreen", "Tune", "Toggle", "Aimed", "UseScreen",
+             "Frame")
+HOUSING_MATERIAL = "std_141518_r35_m20"  # the set's dark panel/back housing (src/furniture.js tv(): `dark`)
+USE_REACH = 330.0                        # cm, as #2354's E on the screen
+# Ambilight (*guess*: Philips' LED strips are not measured): three unshadowed spots per set behind the panel, aimed
+# 45 degrees out from the wall's normal at the left, right and top edges ("3-sided Ambilight"), inset from the corners.
+AMBILIGHT = {"candela": 60.0, "radius": 160.0, "inner": 25.0, "outer": 60.0, "source": 1.0, "inset": 8.0, "behind": 2.0}
+SIDES = (("left", -1, 0), ("right", 1, 0), ("top", 0, 1))
+
+
+def OBJECT(cls):
+    return BP.get_object_reference_type(cls)
+
+
+def LINEAR():
+    # (made when needed: a pin type kept in this script's globals crashes the editor's Python at exit)
+    return BP.get_struct_type(u.LinearColor.static_struct())
+
+
+MODE = {"power": 0, "next": 1, "previous": 2, "remote": 3, "remotePower": 4}
 
 
 def source(path):
-    return path.read_text(encoding="utf-8")
+    return path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
 
 def signature():
-    return sha256((source(Path(__file__)) + source(SHADER) + source(Path(pad_input.__file__))).encode()).hexdigest()
+    files = (Path(__file__), SHADER, Path(pad_input.__file__), CONTRACT_FILE)
+    return sha256("".join(source(p) for p in files).encode() + json.dumps(AMBILIGHT, sort_keys=True).encode()).hexdigest()
 
 
 def find(path):
@@ -46,6 +88,10 @@ def save(asset, stamp):
     ASSETS.set_metadata_tag(asset, STAMP, stamp)
     if not ASSETS.save_loaded_asset(asset, only_if_is_dirty=False):
         raise RuntimeError("Could not save " + asset.get_path_name())
+
+
+DEFAULTS = {"Width": 384.0, "Height": 216.0, "Fps": 12.0}  # the living-room canvas until a set's own values arrive
+INPUTS = ("UV", "Seconds", "Channel", "Shift", "SnowEnd", "Width", "Height", "Fps")
 
 
 def material_exact(material):
@@ -66,20 +112,24 @@ def playback_material(stamp, check):
     else:
         MEL.delete_all_material_expressions(material)
     material.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
-    uv = MEL.create_material_expression(material, u.MaterialExpressionTextureCoordinate, -480, -150)
-    timer = MEL.create_material_expression(material, u.MaterialExpressionTime, -480, 0)
-    channel = MEL.create_material_expression(material, u.MaterialExpressionScalarParameter, -480, 200)
-    channel.set_editor_property("parameter_name", "Channel")
     custom = MEL.create_material_expression(material, u.MaterialExpressionCustom, -160, 0)
     custom.set_editor_property("code", source(SHADER))
     custom.set_editor_property("output_type", u.CustomMaterialOutputType.CMOT_FLOAT3)
     pins = []
-    for name in ("UV", "Seconds", "Channel"):
+    for name in INPUTS:
         pin = u.CustomInput()
         pin.set_editor_property("input_name", name)
         pins.append(pin)
     custom.set_editor_property("inputs", pins)
-    for name, value in (("UV", uv), ("Seconds", timer), ("Channel", channel)):
+    for i, name in enumerate(INPUTS):
+        if name == "UV":
+            value = MEL.create_material_expression(material, u.MaterialExpressionTextureCoordinate, -480, -300)
+        elif name == "Seconds":
+            value = MEL.create_material_expression(material, u.MaterialExpressionTime, -480, -150)
+        else:
+            value = MEL.create_material_expression(material, u.MaterialExpressionScalarParameter, -480, i * 110 - 300)
+            value.set_editor_property("parameter_name", name)
+            value.set_editor_property("default_value", DEFAULTS.get(name, 0.0))
         if not MEL.connect_material_expressions(value, "", custom, name):
             raise RuntimeError("Could not wire TV shader input " + name)
     if not MEL.connect_material_property(custom, "", u.MaterialProperty.MP_EMISSIVE_COLOR):
@@ -95,37 +145,160 @@ def actor_component(g, actor, path):
                                        ComponentClass=pp.class_path(path)), path)
 
 
-def inventory_graph(bp, hand_path):
-    g, p = pp.function(bp, "HasInventory", [("Hand", BP.get_object_reference_type(
-        u.load_class(None, pp.class_path(hand_path))))], [("HasItems", pp.BOOL)])
-    item, _, done = g.loop(g.get("SlotItems", pp.class_path(hand_path), p["Hand"]))
+def join(g):
+    """A Sequence in the chain: returns its execute pin for other chains to join; the chain goes on from then_0."""
+    node = g.named("Utilities|FlowControl|Sequence")
+    g.step(node, exec_out="then_0")
+    return pp.inp(node, "execute")
+
+
+def side(g):
+    """Split the chain: returns a graph for the Sequence's then_0; `g` goes on from then_1."""
+    node = g.named("Utilities|FlowControl|Sequence")
+    g.step(node, exec_out="then_1")
+    return g.fork(pp.out(node, "then_0"), g.y + 400)
+
+
+def inventory_graph(bp):
+    g, p = pp.function(bp, "HasInventory", [("Hand", OBJECT(u.load_class(None, pp.class_path(HAND))))], [("HasItems", pp.BOOL)])
+    item, _, done = g.loop(g.get("SlotItems", pp.class_path(HAND), p["Hand"]))
     g.branch(g.op("GreaterEqual_IntInt", A=item, B=0))
     g.ret(HasItems=True)
     g.fork(done, 450).ret(HasItems=False)
+
+
+def choose(g, channel, values):
+    """values[channel] for the seven programmes (a chain of SelectFloat)."""
+    result = values[-1]
+    for i in range(len(values) - 2, -1, -1):
+        result = g.op("SelectFloat", A=values[i], B=result, bPickA=g.op("EqualEqual_IntInt", A=channel, B=i))
+    return result
+
+
+def glow_graph(bp):
+    """GlowAt(Channel, T) -> Hsl: src/screens.js PROGRAMS[Channel].glow(T) as (hue 0-1, saturation, lightness)."""
+    g, p = pp.function(bp, "GlowAt", [("Channel", pp.INT), ("T", pp.REAL)], [("Hsl", pp.VEC)], pure=True)
+    t = p["T"]
+
+    def wave(base, amp, rate):
+        return g.op("Add_DoubleDouble", A=base, B=g.op("Multiply_DoubleDouble", A=amp,
+                                                         B=g.op("Sin", A=g.op("Multiply_DoubleDouble", A=t, B=rate))))
+    turns = g.op("Divide_DoubleDouble", A=g.op("Multiply_DoubleDouble", A=t, B=8), B=360)  # ((t * 8) % 360) / 360
+    swirl = g.op("Subtract_DoubleDouble", A=turns, B=g.op("Conv_IntToDouble", InInt=g.op("FFloor", A=turns)))
+    beat = g.op("Percent_IntInt", A=g.op("FFloor", A=g.op("Divide_DoubleDouble", A=t, B=1.6)), B=3)
+    hero = g.op("SelectFloat", A=0.64, B=g.op("SelectFloat", A=0.97, B=0.12, bPickA=g.op("EqualEqual_IntInt", A=beat, B=1)),
+                bPickA=g.op("EqualEqual_IntInt", A=beat, B=0))
+    # naturfilm: .25 - .12 * (.5 - .5 sin(.08 t)) = .19 + .06 sin(.08 t)
+    hues = [swirl, wave(0.68, 0.04, 0.3), wave(0.53, 0.02, 0.5), hero, wave(0.9, 0.04, 0.4), wave(0.85, 0.08, 0.7),
+            wave(0.19, 0.06, 0.08)]
+    channel = p["Channel"]
+    g.ret(Hsl=g.op("MakeVector", X=choose(g, channel, hues), Y=choose(g, channel, [0.7, 0.7, 0.8, 0.9, 0.75, 0.9, 0.6]),
+                   Z=choose(g, channel, [0.32, 0.28, 0.3, 0.35, 0.38, 0.33, 0.3])))
+
+
+def colour_graph(bp):
+    """Colour(Hsl) -> the CSS hsl() colour as sRGB, through HSV (v = l + s min(l, 1 - l), s' = 2 (1 - l / v))."""
+    g, p = pp.function(bp, "Colour", [("Hsl", pp.VEC)], [("Colour", LINEAR())], pure=True)
+    parts = g.node_of("KismetMathLibrary:BreakVector", InVec=p["Hsl"])
+    h, s, l = (pp.out(parts, axis) for axis in "XYZ")
+    v = g.op("Add_DoubleDouble", A=l, B=g.op("Multiply_DoubleDouble", A=s, B=g.op("FMin", A=l, B=g.op("Subtract_DoubleDouble", A=1, B=l))))
+    sv = g.op("SelectFloat", A=g.op("Multiply_DoubleDouble", A=2, B=g.op("Subtract_DoubleDouble", A=1, B=g.op(
+        "Divide_DoubleDouble", A=l, B=g.op("FMax", A=v, B=1e-6)))), B=0, bPickA=g.op("Greater_DoubleDouble", A=v, B=1e-6))
+    g.ret(Colour=g.op("HSVToRGB", H=g.op("Multiply_DoubleDouble", A=h, B=360), S=sv, V=v, A=1))
+
+
+def now_graph(bp, snow):
+    """GlowNow() -> the Ambilight's target colour: the snow's grey while it lasts, else the programme's glow."""
+    g, _ = pp.function(bp, "GlowNow", [], [("Colour", LINEAR())], pure=True)
+    now = g.pure("GameplayStatics:GetTimeSeconds")
+    fps = g.get("Fps")
+    frame = g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=g.op("FFloor", A=g.op("Multiply_DoubleDouble", A=now, B=fps))), B=fps)
+    t = g.op("Add_DoubleDouble", A=frame, B=g.get("Shift"))
+    programme = g.pure(ME + "GlowAt", result="Hsl", Channel=g.get("Channel"), T=t)
+    hsl = g.op("SelectVector", A=g.op("MakeVector", X=snow[0], Y=snow[1], Z=snow[2]), B=programme,
+               bPickA=g.op("Less_DoubleDouble", A=now, B=g.get("SnowEnd")))
+    g.ret(Colour=g.pure(ME + "Colour", result="Colour", Hsl=hsl))
+
+
+def lights(g, call, **args):
+    light, _, done = g.loop(g.get("Lights"))
+    g.run(call, target=light, **args)
+    return done
 
 
 def screen_graph(bp):
     g, _ = pp.function(bp, "RefreshScreen")
     off = g.branch(g.get("Powered"))
     face, slot = g.get("Screen"), g.get("ScreenSlot")
-    g.fork(off, 500).run("PrimitiveComponent:SetMaterial", target=face, ElementIndex=slot, Material=g.get("OffMaterial"))
-    material = g.pure("PrimitiveComponent:CreateDynamicMaterialInstance", target=face, ElementIndex=slot,
-                      SourceMaterial=g.get("PlaybackMaterial"))
-    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=material))
-    channel = g.op("SelectFloat", A=1, B=0, bPickA=g.get("Space"))
-    g.run("MaterialInstanceDynamic:SetScalarParameterValue", target=material, ParameterName="Channel", Value=channel)
+    dark = g.fork(off, 700)
+    dark.run("PrimitiveComponent:SetMaterial", target=dark.get("Screen"), ElementIndex=dark.get("ScreenSlot"),
+             Material=dark.get("OffMaterial"))
+    lights(dark, "SceneComponent:SetVisibility", bNewVisibility=False, bPropagateToChildren=False)
+    made = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("Dynamic")))
+    meet = join(g)
+    make = g.fork(made, 450)
+    make.set("Dynamic", make.pure("PrimitiveComponent:CreateDynamicMaterialInstance", target=make.get("Screen"),
+                                  ElementIndex=make.get("ScreenSlot"), SourceMaterial=make.get("PlaybackMaterial")))
+    pp.link(make.exec, meet)
+    g.run("PrimitiveComponent:SetMaterial", target=face, ElementIndex=slot, Material=g.get("Dynamic"))
+    for name, value in (("Channel", g.op("Conv_IntToDouble", InInt=g.get("Channel"))), ("Shift", g.get("Shift")),
+                        ("SnowEnd", g.get("SnowEnd")), ("Width", g.get("Width")), ("Height", g.get("Height")),
+                        ("Fps", g.get("Fps"))):
+        g.run("MaterialInstanceDynamic:SetScalarParameterValue", target=g.get("Dynamic"), ParameterName=name, Value=value)
+    lights(g, "SceneComponent:SetVisibility", bNewVisibility=True, bPropagateToChildren=False)
 
 
-def use_graph(bp, hand_path):
-    g, p = pp.function(bp, "UseScreen", [("Power", pp.BOOL)])
+def tune_graph(bp, contract):
+    """Tune(Pick, Next, R, Join): src/screens.js Screen.tune: Next, or (Channel + 1 + floor(R (n - 1))) % n; the
+    programme's time becomes Join (the web's random * 60) and snow covers the screen for the contract's 0.35 s."""
+    g, p = pp.function(bp, "Tune", [("Pick", pp.BOOL), ("Next", pp.INT), ("R", pp.REAL), ("Join", pp.REAL)])
+    n = len(contract["programmes"])
+    skip = g.op("FFloor", A=g.op("Multiply_DoubleDouble", A=p["R"], B=n - 1))
+    other = g.op("Percent_IntInt", A=g.op("Add_IntInt", A=g.op("Add_IntInt", A=g.get("Channel"), B=1), B=skip), B=n)
+    g.set("Channel", g.op("SelectInt", A=p["Next"], B=other, bPickA=p["Pick"]))
+    now = g.pure("GameplayStatics:GetTimeSeconds")
+    fps = g.get("Fps")
+    frame = g.op("Divide_DoubleDouble", A=g.op("Conv_IntToDouble", InInt=g.op("FFloor", A=g.op("Multiply_DoubleDouble", A=now, B=fps))), B=fps)
+    g.set("Shift", g.op("Subtract_DoubleDouble", A=p["Join"], B=frame))
+    g.set("SnowEnd", g.op("Add_DoubleDouble", A=g.pure("GameplayStatics:GetTimeSeconds"), B=contract["tune"]["snowSeconds"]))
+    g.run(ME + "RefreshScreen")
+
+
+def random_join(g, contract):
+    return g.op("Multiply_DoubleDouble", A=g.op("RandomFloat"), B=contract["tune"]["joinSeconds"])
+
+
+def toggle_graph(bp, contract):
+    """Toggle(): the web's tv toggle(): on tunes a random other programme and lights the Ambilight at once."""
+    g, _ = pp.function(bp, "Toggle")
+    g.set("Powered", g.op("Not_PreBool", A=g.get("Powered")))
+    off = g.branch(g.get("Powered"))
+    g.run(ME + "Tune", Pick=False, Next=0, R=g.op("RandomFloat"), Join=random_join(g, contract))
+    g.set("Glow", g.pure(ME + "GlowNow", result="Colour"))
+    g.set("Acc", 0)
+    lights(g, "LightComponent:SetLightColor", NewLightColor=g.get("Glow"), bSRGB=True)
+    g.fork(off, 600).run(ME + "RefreshScreen")
+
+
+def aimed_graph(bp):
+    """Aimed(Reach, Remote) -> Hit: the first thing under the crosshair within Reach is one of this set's parts, with an
+    empty hand (Remote false) or the TV remote in the hand (Remote true), outside menus, measuring and furniture editing."""
+    g, p = pp.function(bp, "Aimed", [("Reach", pp.REAL), ("Remote", pp.BOOL)], [("Hit", pp.BOOL)])
     pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
     pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pawn))
     g.branch(g.op("Not_PreBool", A=g.get("bShowMouseCursor", "/Script/Engine.PlayerController", pc)))
     g.branch(g.op("Not_PreBool", A=g.pure("GameplayStatics:IsGamePaused")))
-    hand = actor_component(g, pawn, hand_path)
-    g.branch(g.get("HomeReady", pp.class_path(hand_path), hand))
-    g.branch(g.op("Less_IntInt", A=g.get("Held", pp.class_path(hand_path), hand), B=0))
+    hand = actor_component(g, pawn, HAND)
+    g.branch(g.get("HomeReady", pp.class_path(HAND), hand))
+    empty = g.branch(p["Remote"])
+    g.branch(g.op("GreaterEqual_IntInt", A=g.get("Held", pp.class_path(HAND), hand), B=0))
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=g.get("HeldActor", pp.class_path(HAND), hand)))
+    g.branch(g.pure("Actor:ActorHasTag", target=g.get("HeldActor", pp.class_path(HAND), hand), Tag=g.get("RemoteTag")))
+    meet = join(g)
+    bare = g.fork(empty, g.y + 350)
+    bare.branch(bare.op("Less_IntInt", A=bare.get("Held", pp.class_path(HAND), hand), B=0))
+    pp.link(bare.exec, meet)
     ui_path = "/Game/Lunden/UI/BPC_LundenUI"
     ui = actor_component(g, pc, ui_path)
     hud = g.get("Hud", pp.class_path(ui_path), ui)
@@ -135,43 +308,68 @@ def use_graph(bp, hand_path):
     layout_actor = g.pure("GameplayStatics:GetActorOfClass", ActorClass=layout)
     has_layout = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=layout_actor))
     layout_typed = g.cast(layout_actor, ["CastToActor"], u.Actor.static_class(), u.load_class(None, layout))
-    editing = g.op("Not_PreBool", A=g.get("Editing", layout, layout_typed))
-    g.branch(editing)
+    g.branch(g.op("Not_PreBool", A=g.get("Editing", layout, layout_typed)))
+    traced = join(g)
+    pp.link(has_layout, traced)
+    g.run("KismetArrayLibrary:Array_Clear", TargetArray=g.get("Ignore"))
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("Ignore"), NewItem=pawn)
+    g.run("KismetArrayLibrary:Array_Add", TargetArray=g.get("Ignore"), NewItem=g.get("HeldActor", pp.class_path(HAND), hand))
     camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
     origin = g.pure("PlayerCameraManager:GetCameraLocation", target=camera)
-    angles = g.pure("PlayerCameraManager:GetCameraRotation", target=camera)
-    # The vector operator must get a real pin to preserve the centimetre scale.
-    reach = g.op("Conv_IntToDouble", InInt=330)
-    offset = g.op("Multiply_VectorFloat", A=g.op("GetForwardVector", InRot=angles), B=reach)
-    end = g.op("Add_VectorVector", A=origin, B=offset)
-    ignored = g.named("Utilities|Array|MakeArray")
+    forward = g.op("GetForwardVector", InRot=g.pure("PlayerCameraManager:GetCameraRotation", target=camera))
+    reach = p["Reach"]
+    end = g.op("Add_VectorVector", A=origin, B=g.op("Multiply_VectorVector", A=forward, B=g.op("MakeVector", X=reach, Y=reach, Z=reach)))
     trace = g.run("KismetSystemLibrary:LineTraceSingle", Start=origin, End=end, TraceChannel="TraceTypeQuery1",
-                  bTraceComplex=True, ActorsToIgnore=pp.out(ignored, "Array"), bIgnoreSelf=True)
-    pp.link(pawn, pp.inp(ignored, "[0]"))
-    pp.link(has_layout, pp.inp(trace, "execute"))
+                  bTraceComplex=True, ActorsToIgnore=g.get("Ignore"), bIgnoreSelf=True)
     g.branch(pp.out(trace, "ReturnValue"))
     hit = g.node_of("GameplayStatics:BreakHitResult", Hit=pp.out(trace, "OutHit"))
-    g.branch(g.op("EqualEqual_ObjectObject", A=pp.out(hit, "HitComponent"), B=g.get("Screen")))
-    switch = g.branch(p["Power"])
-    g.set("Powered", g.op("Not_PreBool", A=g.get("Powered")))
-    g.run(ME + "RefreshScreen")
-    tune = g.fork(switch, 1400)
-    tune.branch(tune.get("Powered"))
-    items = tune.pure(ME + "HasInventory", result="HasItems", Hand=hand)
-    tune.branch(tune.op("Not_PreBool", A=items))
-    tune.set("Space", tune.op("Not_PreBool", A=tune.get("Space")))
-    tune.run(ME + "RefreshScreen")
+    g.branch(g.pure("KismetArrayLibrary:Array_Contains", TargetArray=g.get("Parts"), ItemToFind=pp.out(hit, "HitActor")))
+    g.ret(Hit=True)
 
 
-def input_edge(graph, down, latch, power):
+def use_graph(bp, contract):
+    """UseScreen(Mode): 0 E, 1 / 2 the wheel's next / previous programme, 3 the remote's click, 4 its power button."""
+    g, p = pp.function(bp, "UseScreen", [("Mode", pp.INT)])
+    n = len(contract["programmes"])
+    remote = g.op("GreaterEqual_IntInt", A=p["Mode"], B=MODE["remote"])
+    reach = g.op("SelectFloat", A=contract["remote"]["reachCm"], B=USE_REACH, bPickA=remote)
+    g.branch(g.pure(ME + "Aimed", result="Hit", Reach=reach, Remote=remote))
+    wheel = g.op("BooleanOR", A=g.op("EqualEqual_IntInt", A=p["Mode"], B=MODE["next"]),
+                 B=g.op("EqualEqual_IntInt", A=p["Mode"], B=MODE["previous"]))
+    other = g.branch(wheel)
+    g.branch(g.get("Powered"))
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    hand = actor_component(g, pawn, HAND)
+    g.branch(g.op("Not_PreBool", A=g.pure(ME + "HasInventory", result="HasItems", Hand=hand)))
+    step = g.op("SelectInt", A=1, B=n - 1, bPickA=g.op("EqualEqual_IntInt", A=p["Mode"], B=MODE["next"]))
+    g.run(ME + "Tune", Pick=True, Next=g.op("Percent_IntInt", A=g.op("Add_IntInt", A=g.get("Channel"), B=step), B=n),
+          R=0, Join=random_join(g, contract))
+    use = g.fork(other, g.y + 450)
+    toggle = use.branch(use.op("BooleanAND", A=use.op("EqualEqual_IntInt", A=p["Mode"], B=MODE["remote"]), B=use.get("Powered")))
+    use.run(ME + "Tune", Pick=False, Next=0, R=use.op("RandomFloat"), Join=random_join(use, contract))
+    use.fork(toggle, use.y + 300).run(ME + "Toggle")
+
+
+def frame_graph(bp, contract):
+    """Frame(Dt): at the set's frame rate the Ambilight moves a quarter of the way to the glow (furniture.js update)."""
+    g, p = pp.function(bp, "Frame", [("Dt", pp.REAL)])
+    g.branch(g.get("Powered"))
+    g.set("Acc", g.op("Add_DoubleDouble", A=g.get("Acc"), B=p["Dt"]))
+    g.branch(g.op("GreaterEqual_DoubleDouble", A=g.get("Acc"), B=g.op("Divide_DoubleDouble", A=1, B=g.get("Fps"))))
+    g.set("Acc", 0)
+    g.set("Glow", g.op("LinearColorLerp", A=g.get("Glow"), B=g.pure(ME + "GlowNow", result="Colour"), Alpha=contract["glow"]["follow"]))
+    lights(g, "LightComponent:SetLightColor", NewLightColor=g.get("Glow"), bSRGB=True)
+
+
+def input_edge(graph, down, latch, mode):
     released = graph.branch(down)
     graph.fork(released, graph.y + 280).set(latch, False)
     graph.branch(graph.op("Not_PreBool", A=graph.get(latch)))
     graph.set(latch, True)
-    graph.run(ME + "UseScreen", Power=power)
+    graph.run(ME + "UseScreen", Mode=mode)
 
 
-def control_class(stamp, check):
+def control_class(stamp, check, contract):
     bp = find(CONTROLLER)
     if bp and ASSETS.get_metadata_tag(bp, STAMP) == stamp:
         return bp.generated_class()
@@ -186,73 +384,178 @@ def control_class(stamp, check):
         factory = u.BlueprintFactory()
         factory.set_editor_property("parent_class", u.Actor.static_class())
         bp = create(CONTROLLER, u.Blueprint, factory)
-    reference = BP.get_object_reference_type
-    bindings = {"Screen": reference(u.StaticMeshComponent.static_class()), "ScreenSlot": pp.INT,
-                "OffMaterial": reference(u.MaterialInterface.static_class()),
-                "PlaybackMaterial": reference(u.MaterialInterface.static_class())}
-    pp.variables(bp, {**bindings, "Powered": pp.BOOL, "Space": pp.BOOL,
-                      "PowerHeld": pp.BOOL, "WheelPulse": pp.BOOL})
-    for name in bindings:
+    actor = OBJECT(u.Actor.static_class())
+    bindings = {"Screen": OBJECT(u.StaticMeshComponent.static_class()), "ScreenSlot": pp.INT,
+                "OffMaterial": OBJECT(u.MaterialInterface.static_class()),
+                "PlaybackMaterial": OBJECT(u.MaterialInterface.static_class()),
+                "Parts": pp.array(actor), "Lights": pp.array(OBJECT(u.LightComponent.static_class())),
+                "TvId": pp.NAME, "RemoteTag": pp.NAME, "Fps": pp.REAL, "Width": pp.REAL, "Height": pp.REAL}
+    pp.variables(bp, {**bindings, "Powered": pp.BOOL, "Channel": pp.INT, "Shift": pp.REAL, "SnowEnd": pp.REAL,
+                      "Acc": pp.REAL, "Glow": LINEAR(), "Dynamic": OBJECT(u.MaterialInstanceDynamic.static_class()),
+                      "Ignore": pp.array(actor), "PowerHeld": pp.BOOL, "WheelPulse": pp.BOOL, "ClickHeld": pp.BOOL,
+                      "AltHeld": pp.BOOL})
+    for name in (*bindings, "Powered", "Channel", "Shift", "SnowEnd"):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
-    hand = "/Game/Lunden/Player/BPC_LundenHand"
-    inventory_graph(bp, hand)
+    snow = contract["tune"]["snowGlow"]
+    inventory_graph(bp)
+    glow_graph(bp)
+    colour_graph(bp)
+    now_graph(bp, snow)
     screen_graph(bp)
-    use_graph(bp, hand)
+    tune_graph(bp, contract)
+    toggle_graph(bp, contract)
+    aimed_graph(bp)
+    use_graph(bp, contract)
+    frame_graph(bp, contract)
     g = pp.events(bp)
-    pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 0)
+    tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 0)
+    g.run(ME + "Frame", Dt=pp.out(tick, "DeltaSeconds"))
     pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pc))
-    inputs = g.named("Utilities|FlowControl|Sequence")
-    g.step(inputs, exec_out="then_0")
-    power = pad_input.key(g, pc, "E", "IsInputKeyDown")  # #2818: or the pad's X
-    input_edge(g, power, "PowerHeld", True)
-    wheel = g.fork(pp.out(inputs, "then_1"), 650)
+    e = side(g)
+    input_edge(e, pad_input.key(e, pc, "E", "IsInputKeyDown"), "PowerHeld", MODE["power"])  # #2818: or the pad's X
+    wheel = side(g)
     # The wheel sends a pulse rather than a held key. Process each pulse once.
-    # #2818: the pad's D-pad down is a wheel notch (pad_input.PAD)
-    scroll = [wheel.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key=key)
-              for key in ("MouseScrollUp", "MouseScrollDown", pad_input.PAD["MouseScrollUp"])]
-    either = wheel.op("BooleanOR", A=wheel.op("BooleanOR", A=scroll[0], B=scroll[1]), B=scroll[2])
-    input_edge(wheel, either, "WheelPulse", False)
+    # #2818: the pad's D-pad down is a wheel notch (pad_input.PAD), the next programme
+    up = wheel.op("BooleanOR", A=wheel.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="MouseScrollUp"),
+                  B=wheel.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key=pad_input.PAD["MouseScrollUp"]))
+    down = wheel.pure("PlayerController:WasInputKeyJustPressed", target=pc, Key="MouseScrollDown")
+    input_edge(wheel, wheel.op("BooleanOR", A=up, B=down), "WheelPulse",
+               wheel.op("SelectInt", A=MODE["previous"], B=MODE["next"], bPickA=down))
+    click = side(g)
+    input_edge(click, pad_input.key(click, pc, "LeftMouseButton", "IsInputKeyDown"), "ClickHeld", MODE["remote"])  # RT
+    input_edge(g, pad_input.key(g, pc, "RightMouseButton", "IsInputKeyDown"), "AltHeld", MODE["remotePower"])  # LT
     pp.compiled(bp)
     save(bp, stamp)
     return bp.generated_class()
 
 
+def vec(v):
+    return u.Vector(v.x, v.y, v.z)
+
+
+def tv_sets(available, contract):
+    """{id: (root, parts, screen part, housing part)} matched to the contract's TVs by the screen's plan position."""
+    roots = [a for a in available if any(str(t).startswith("furn_tv_") and "__" not in str(t) for t in a.tags)]
+    found = {}
+    for root in roots:
+        name = next(str(t) for t in root.tags if str(t).startswith("furn_tv_"))
+        parts = [a for a in available if "parent:" + name in map(str, a.tags)]
+        screens = [a for a in parts if isinstance(a, u.StaticMeshActor) and any(
+            patio.binding_source(a.static_mesh_component, i).get_name() == patio.SCREEN_MATERIAL
+            for i in range(a.static_mesh_component.get_num_materials()))]
+        housings = [a for a in parts if isinstance(a, u.StaticMeshActor) and any(
+            patio.binding_source(a.static_mesh_component, i).get_name() == HOUSING_MATERIAL
+            for i in range(a.static_mesh_component.get_num_materials()))]
+        if len(screens) != 1 or not housings:
+            raise RuntimeError(f"{name}: expected one screen and a housing, found {len(screens)}, {len(housings)}")
+        centre, _ = screens[0].get_actor_bounds(False)
+        tv = min(contract["tvs"], key=lambda t: (t["unrealXY"][0] - centre.x) ** 2 + (t["unrealXY"][1] - centre.y) ** 2)
+        if (tv["unrealXY"][0] - centre.x) ** 2 + (tv["unrealXY"][1] - centre.y) ** 2 > 30 ** 2 or tv["id"] in found:
+            raise RuntimeError(f"{name}: no single web TV at {centre}")
+        housing = max(housings, key=lambda a: a.get_actor_bounds(False)[1].z)
+        found[tv["id"]] = (root, parts, screens[0], housing)
+    missing = {t["id"] for t in contract["tvs"]} - set(found)
+    if missing:
+        raise RuntimeError(f"The imported L1007 lacks the TVs {sorted(missing)}")
+    return found
+
+
+def ambilight_spots(tv, screen, housing):
+    """(name, location, rotation) of the set's Ambilight spots: behind the housing, aimed 45 degrees out from the wall."""
+    centre, _ = screen.get_actor_bounds(False)
+    back, extent = housing.get_actor_bounds(False)
+    front = u.Vector(centre.x - back.x, centre.y - back.y, 0).normal()
+    across = u.Vector(-front.y, front.x, 0)
+    depth = abs(front.x) * extent.x + abs(front.y) * extent.y
+    base = u.Vector(centre.x, centre.y, centre.z) - front * ((centre - back).dot(front) + depth + AMBILIGHT["behind"])
+    half_w, half_h = tv["w"] * 50 - AMBILIGHT["inset"], tv["h"] * 50 - AMBILIGHT["inset"]
+    spots = []
+    for name, sx, sz in SIDES:
+        out = across * sx + u.Vector(0, 0, sz)
+        location = base + across * (sx * half_w) + u.Vector(0, 0, sz * half_h)
+        aim = (out - front).normal()
+        spots.append((name, location, u.MathLibrary.make_rot_from_x(aim)))
+    return spots
+
+
 def install(check):
     stamp = signature()
+    contract = json.loads(CONTRACT_FILE.read_text(encoding="utf-8"))
+    measured = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))
+    remote = tv_hand.remote_tag(measured["interaction"]["carry"]["items"])
     playback = playback_material(stamp, check)
-    cls = control_class(stamp, check)
+    cls = control_class(stamp, check, contract)
     loader = u.EditorLoadingAndSavingUtils
     world = loader.load_map(patio.LEVEL)
     if not world:
         raise RuntimeError("Build the actual L1007 interaction map first")
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
-    available = actors.get_all_level_actors()
-    screen, = (actor for actor in available if actor.actor_has_tag(patio.SCREEN_TAG))
-    face = screen.static_mesh_component
-    slot, = (i for i in range(face.get_num_materials())
-             if patio.binding_source(face, i).get_name() == patio.SCREEN_MATERIAL)
-    off = face.get_material(slot)
-    if off.get_path_name().split(".")[0] != patio.SCREEN_COPY:
-        raise RuntimeError("The TV must keep the original patio-corrected standby material")
-    bindings = {"Screen": face, "ScreenSlot": slot, "OffMaterial": off, "PlaybackMaterial": playback}
-    existing = [actor for actor in available if actor.actor_has_tag(ACTOR_TAG)]
-    exact = (len(existing) == 1 and existing[0].get_class() == cls
-             and all(existing[0].get_editor_property(name) == value for name, value in bindings.items()))
-    if not exact:
+    available = list(actors.get_all_level_actors())
+    sets = tv_sets(available, contract)
+    changed = False
+    for tv in contract["tvs"]:
+        root, parts, screen, housing = sets[tv["id"]]
+        face = screen.static_mesh_component
+        slot, = (i for i in range(face.get_num_materials())
+                 if patio.binding_source(face, i).get_name() == patio.SCREEN_MATERIAL)
+        off = face.get_material(slot)
+        if tv["id"] == "lounge" and off.get_path_name().split(".")[0] != patio.SCREEN_COPY:
+            raise RuntimeError("The living-room TV must keep the original patio-corrected standby material")
+        if off == playback or isinstance(off, u.MaterialInstanceDynamic):
+            raise RuntimeError(f"{tv['id']}: the saved screen must show its standby material")
+        tag = ACTOR_TAG if tv["id"] == "lounge" else "tv:" + tv["id"]
+        light_tag = f"{LIGHT_TAG}:{tv['id']}"
+        spots = ambilight_spots(tv, screen, housing)
+        bindings = {"Screen": face, "ScreenSlot": slot, "OffMaterial": off, "PlaybackMaterial": playback,
+                    "Parts": parts, "TvId": u.Name(tv["id"]), "RemoteTag": u.Name(remote), "Fps": float(tv["fps"]),
+                    "Width": float(tv["px"][0]), "Height": float(tv["px"][1])}
+        existing = [a for a in available if a.actor_has_tag(tag) and not a.actor_has_tag(LIGHT_TAG)]
+        old_lights = [a for a in available if a.actor_has_tag(light_tag)]
+
+        def same(actor):
+            for name, value in bindings.items():
+                have = actor.get_editor_property(name)
+                if name == "Parts":
+                    if sorted(a.get_name() for a in have) != sorted(a.get_name() for a in value):
+                        return False
+                elif have != value:
+                    return False
+            held = actor.get_editor_property("Lights")
+            return (len(held) == len(SIDES) and len(old_lights) == len(SIDES)
+                    and all(light.get_owner().get_attach_parent_actor() == root for light in held))
+        if len(existing) == 1 and existing[0].get_class() == cls and same(existing[0]):
+            continue
         if check:
-            raise RuntimeError("The saved L1007 TV must reference its exact screen, slot and materials")
-        for actor in existing:
+            raise RuntimeError(f"The saved L1007 TV {tv['id']} must reference its exact screen, parts and Ambilight")
+        for actor in existing + old_lights:
             if not actors.destroy_actor(actor):
-                raise RuntimeError("Could not replace the stale TV controller")
+                raise RuntimeError("Could not replace the stale TV controller " + tv["id"])
+        made = []
+        for name, location, rotation in spots:
+            light = actors.spawn_actor_from_class(u.SpotLight, location, rotation)
+            light.set_actor_label(f"L1007 TV Ambilight {tv['id']} {name}")
+            light.tags = [u.Name(LIGHT_TAG), u.Name(light_tag)]
+            comp = light.spot_light_component
+            comp.set_mobility(u.ComponentMobility.MOVABLE)
+            comp.set_editor_properties({
+                "intensity_units": u.LightUnits.CANDELAS, "intensity": AMBILIGHT["candela"],
+                "attenuation_radius": AMBILIGHT["radius"], "inner_cone_angle": AMBILIGHT["inner"],
+                "outer_cone_angle": AMBILIGHT["outer"], "source_radius": AMBILIGHT["source"], "cast_shadows": False})
+            comp.set_visibility(False)
+            # (moved with the set: #2647 lets the TV bench and its TV be rearranged)
+            light.attach_to_actor(root, "", u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD,
+                                  u.AttachmentRule.KEEP_WORLD, False)
+            made.append(comp)
         actor = actors.spawn_actor_from_class(cls, screen.get_actor_location())
         if not actor:
-            raise RuntimeError("Could not spawn the L1007 TV controller")
-        actor.set_actor_label("L1007 television")
-        actor.tags = [u.Name(ACTOR_TAG)]
-        actor.set_editor_properties(bindings)
-        if not loader.save_map(world, patio.LEVEL):
-            raise RuntimeError("Could not save the L1007 TV controller binding")
+            raise RuntimeError("Could not spawn the L1007 TV controller " + tv["id"])
+        actor.set_actor_label("L1007 television " + tv["id"])
+        actor.tags = [u.Name(tag)]
+        actor.set_editor_properties({**bindings, "Lights": made})
+        changed = True
+    if changed and not loader.save_map(world, patio.LEVEL):
+        raise RuntimeError("Could not save the L1007 TV controller bindings")
     if check:
         registry = u.AssetRegistryHelpers.get_asset_registry()
         registry.scan_paths_synchronous([FOLDER, patio.LEVEL.rsplit("/", 1)[0]], True)
@@ -260,7 +563,8 @@ def install(check):
         dependencies = {str(item) for item in registry.get_dependencies(patio.LEVEL, hard) or []}
         if not {CONTROLLER, PLAYBACK, patio.SCREEN_COPY} <= dependencies:
             raise RuntimeError("The L1007 interaction map must cook the controller, playback shader and standby material")
-    u.log(f"LUNDEN_LOUNGE_TV_OK slot={slot} channels=0,1 check={check} changed={not exact}")
+    u.log(f"LUNDEN_HOME_TV_OK sets={','.join(sorted(sets))} programmes={len(contract['programmes'])} "
+          f"check={check} changed={changed}")
 
 
 if __name__ == "__main__":

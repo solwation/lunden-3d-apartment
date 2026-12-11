@@ -1,0 +1,568 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "checks": [
+    {
+      "name": "one lounge set",
+      "pass": true,
+      "found": 1
+    },
+    {
+      "name": "lounge has its canvas and Ambilight",
+      "pass": true
+    },
+    {
+      "name": "one bedroom1 set",
+      "pass": true,
+      "found": 1
+    },
+    {
+      "name": "bedroom1 has its canvas and Ambilight",
+      "pass": true
+    },
+    {
+      "name": "one bedroom3 set",
+      "pass": true,
+      "found": 1
+    },
+    {
+      "name": "bedroom3 has its canvas and Ambilight",
+      "pass": true
+    },
+    {
+      "name": "all sets start in standby",
+      "pass": true,
+      "sets": {
+        "lounge": {
+          "powered": false,
+          "channel": 0,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom1": {
+          "powered": false,
+          "channel": 0,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom3": {
+          "powered": false,
+          "channel": 0,
+          "standby": true,
+          "lit": false
+        }
+      }
+    },
+    {
+      "name": "GlowAt and Colour match the web's glow samples",
+      "pass": true,
+      "worst": 2.07735061646952e-06,
+      "samples": 35
+    },
+    {
+      "name": "Tune picks the web's next channel with its snow",
+      "pass": true,
+      "wrong": []
+    },
+    {
+      "name": "standby restored after the rule checks",
+      "pass": true
+    },
+    {
+      "name": "ordinary E takes the remote",
+      "pass": true,
+      "held": "furn_remote_l0_x398_z1072"
+    },
+    {
+      "name": "lounge: the remote points at the set",
+      "pass": true,
+      "hit": "furn_tv_l0_x425_z798__1"
+    },
+    {
+      "name": "lounge: a click switches it on",
+      "pass": true,
+      "before": {
+        "lounge": {
+          "powered": false,
+          "channel": 0,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom1": {
+          "powered": false,
+          "channel": 0,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom3": {
+          "powered": false,
+          "channel": 0,
+          "standby": true,
+          "lit": false
+        }
+      },
+      "after": {
+        "lounge": {
+          "powered": true,
+          "channel": 2,
+          "standby": false,
+          "lit": true
+        },
+        "bedroom1": {
+          "powered": false,
+          "channel": 0,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom3": {
+          "powered": false,
+          "channel": 0,
+          "standby": true,
+          "lit": false
+        }
+      }
+    },
+    {
+      "name": "lounge: the Ambilight follows the programme",
+      "pass": true,
+      "glow": "<Struct 'LinearColor' (0x000002283CD2C518) {r: 0.070700, g: 0.392077, b: 0.523669, a: 1.000000}>"
+    },
+    {
+      "name": "lounge: a second click changes the programme through snow",
+      "pass": true,
+      "first": 2,
+      "after": {
+        "lounge": {
+          "powered": true,
+          "channel": 3,
+          "standby": false,
+          "lit": true
+        },
+        "bedroom1": {
+          "powered": false,
+          "channel": 0,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom3": {
+          "powered": false,
+          "channel": 0,
+          "standby": true,
+          "lit": false
+        }
+      }
+    },
+    {
+      "name": "lounge: the power button switches off the right screen",
+      "pass": true,
+      "after": {
+        "lounge": {
+          "powered": false,
+          "channel": 3,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom1": {
+          "powered": false,
+          "channel": 0,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom3": {
+          "powered": false,
+          "channel": 0,
+          "standby": true,
+          "lit": false
+        }
+      }
+    },
+    {
+      "name": "lounge: the remote stays in the hand",
+      "pass": true
+    },
+    {
+      "name": "bedroom1: the remote points at the set",
+      "pass": true,
+      "hit": "furn_tv_l1_x280_z255__2"
+    },
+    {
+      "name": "bedroom1: a click switches it on",
+      "pass": true,
+      "before": {
+        "lounge": {
+          "powered": false,
+          "channel": 3,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom1": {
+          "powered": false,
+          "channel": 0,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom3": {
+          "powered": false,
+          "channel": 0,
+          "standby": true,
+          "lit": false
+        }
+      },
+      "after": {
+        "lounge": {
+          "powered": false,
+          "channel": 3,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom1": {
+          "powered": true,
+          "channel": 5,
+          "standby": false,
+          "lit": true
+        },
+        "bedroom3": {
+          "powered": false,
+          "channel": 0,
+          "standby": true,
+          "lit": false
+        }
+      }
+    },
+    {
+      "name": "bedroom1: the Ambilight follows the programme",
+      "pass": true,
+      "glow": "<Struct 'LinearColor' (0x000002283CD2BF18) {r: 0.538900, g: 0.045220, b: 0.598188, a: 1.000000}>"
+    },
+    {
+      "name": "bedroom1: a second click changes the programme through snow",
+      "pass": true,
+      "first": 5,
+      "after": {
+        "lounge": {
+          "powered": false,
+          "channel": 3,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom1": {
+          "powered": true,
+          "channel": 6,
+          "standby": false,
+          "lit": true
+        },
+        "bedroom3": {
+          "powered": false,
+          "channel": 0,
+          "standby": true,
+          "lit": false
+        }
+      }
+    },
+    {
+      "name": "bedroom1: the power button switches off the right screen",
+      "pass": true,
+      "after": {
+        "lounge": {
+          "powered": false,
+          "channel": 3,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom1": {
+          "powered": false,
+          "channel": 6,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom3": {
+          "powered": false,
+          "channel": 0,
+          "standby": true,
+          "lit": false
+        }
+      }
+    },
+    {
+      "name": "bedroom1: the remote stays in the hand",
+      "pass": true
+    },
+    {
+      "name": "bedroom3: the remote points at the set",
+      "pass": true,
+      "hit": "furn_tv_l1_x256_z175__4"
+    },
+    {
+      "name": "bedroom3: a click switches it on",
+      "pass": true,
+      "before": {
+        "lounge": {
+          "powered": false,
+          "channel": 3,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom1": {
+          "powered": false,
+          "channel": 6,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom3": {
+          "powered": false,
+          "channel": 0,
+          "standby": true,
+          "lit": false
+        }
+      },
+      "after": {
+        "lounge": {
+          "powered": false,
+          "channel": 3,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom1": {
+          "powered": false,
+          "channel": 6,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom3": {
+          "powered": true,
+          "channel": 6,
+          "standby": false,
+          "lit": true
+        }
+      }
+    },
+    {
+      "name": "bedroom3: the Ambilight follows the programme",
+      "pass": true,
+      "glow": "<Struct 'LinearColor' (0x000002283CD2B918) {r: 0.431347, g: 0.467048, b: 0.127321, a: 1.000000}>"
+    },
+    {
+      "name": "bedroom3: a second click changes the programme through snow",
+      "pass": true,
+      "first": 6,
+      "after": {
+        "lounge": {
+          "powered": false,
+          "channel": 3,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom1": {
+          "powered": false,
+          "channel": 6,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom3": {
+          "powered": true,
+          "channel": 4,
+          "standby": false,
+          "lit": true
+        }
+      }
+    },
+    {
+      "name": "bedroom3: the power button switches off the right screen",
+      "pass": true,
+      "after": {
+        "lounge": {
+          "powered": false,
+          "channel": 3,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom1": {
+          "powered": false,
+          "channel": 6,
+          "standby": true,
+          "lit": false
+        },
+        "bedroom3": {
+          "powered": false,
+          "channel": 4,
+          "standby": true,
+          "lit": false
+        }
+      }
+    },
+    {
+      "name": "bedroom3: the remote stays in the hand",
+      "pass": true
+    },
+    {
+      "name": "lounge: back in standby",
+      "pass": true
+    },
+    {
+      "name": "bedroom1: back in standby",
+      "pass": true
+    },
+    {
+      "name": "bedroom3: back in standby",
+      "pass": true
+    }
+  ],
+  "views": [
+    {
+      "set": "lounge",
+      "file": "unreal-lounge-undervattensvarld",
+      "channel": 2,
+      "t": 12.833333333333336,
+      "eye": [
+        425.0,
+        973.6499999649823,
+        161.9999988079071
+      ],
+      "aim": [
+        425.0,
+        798.6499999649823,
+        88.24999928474426
+      ],
+      "rotation": [
+        -22.851947716342348,
+        -90.0
+      ],
+      "fov": 104.50486755371094,
+      "glow": [
+        0.08536193519830704,
+        0.41118666529655457,
+        0.5012896656990051
+      ]
+    },
+    {
+      "set": "lounge",
+      "file": "unreal-lounge-naturfilm",
+      "channel": 6,
+      "t": 40.833333333333336,
+      "eye": [
+        425.0,
+        973.6499999649823,
+        161.9999988079071
+      ],
+      "aim": [
+        425.0,
+        798.6499999649823,
+        88.24999928474426
+      ],
+      "rotation": [
+        -22.851947716342348,
+        -90.0
+      ],
+      "fov": 104.50486755371094,
+      "glow": [
+        0.4205714762210846,
+        0.46605101227760315,
+        0.1471656858921051
+      ]
+    },
+    {
+      "set": "bedroom1",
+      "file": "unreal-bedroom1-superhjaltar",
+      "channel": 3,
+      "t": 9.333333333333336,
+      "eye": [
+        434.6000090241432,
+        254.99999523162842,
+        486.99999766813903
+      ],
+      "aim": [
+        284.6000090241432,
+        254.99999523162842,
+        455.0000190734863
+      ],
+      "rotation": [
+        -12.042567322556204,
+        180.0
+      ],
+      "fov": 104.50486755371094,
+      "glow": [
+        0.25923439860343933,
+        0.26075059175491333,
+        0.42074301838874817
+      ]
+    },
+    {
+      "set": "bedroom1",
+      "file": "unreal-bedroom1-neonracet",
+      "channel": 5,
+      "t": 20.75,
+      "eye": [
+        434.6000090241432,
+        254.99999523162842,
+        486.99999766813903
+      ],
+      "aim": [
+        284.6000090241432,
+        254.99999523162842,
+        455.0000190734863
+      ],
+      "rotation": [
+        -12.042567322556204,
+        180.0
+      ],
+      "fov": 104.50486755371094,
+      "glow": [
+        0.5897774696350098,
+        0.05532988905906677,
+        0.3427918553352356
+      ]
+    },
+    {
+      "set": "bedroom3",
+      "file": "unreal-bedroom3-enhorningssagan",
+      "channel": 4,
+      "t": 6.833333333333343,
+      "eye": [
+        141.5999898314476,
+        175.0,
+        486.9999976158142
+      ],
+      "aim": [
+        251.5999898314476,
+        175.0,
+        444.9999809265137
+      ],
+      "rotation": [
+        -20.897773085747968,
+        0.0
+      ],
+      "fov": 104.50486755371094,
+      "glow": [
+        0.6234531402587891,
+        0.11051750183105469,
+        0.3828900158405304
+      ]
+    },
+    {
+      "set": "bedroom3",
+      "file": "unreal-bedroom3-fargvirvlar",
+      "channel": 0,
+      "t": 30.83333333333333,
+      "eye": [
+        141.5999898314476,
+        175.0,
+        486.9999976158142
+      ],
+      "aim": [
+        251.5999898314476,
+        175.0,
+        444.9999809265137
+      ],
+      "rotation": [
+        -20.897773085747968,
+        0.0
+      ],
+      "fov": 104.50486755371094,
+      "glow": [
+        0.20588082075119019,
+        0.10608351975679398,
+        0.5147337913513184
+      ]
+    }
+  ]
+}

@@ -206,22 +206,24 @@ def run():
             look(aim)
             yield from frames(8)
             yield from to_pad()
-            row = {"start": [tv.get_editor_property("Powered"), tv.get_editor_property("Space")]}
+            row = {"start": [tv.get_editor_property("Powered"), tv.get_editor_property("Channel")]}
             yield from hold(X, .4)
-            row["afterHeldX"] = [tv.get_editor_property("Powered"), tv.get_editor_property("Space")]
+            row["afterHeldX"] = [tv.get_editor_property("Powered"), tv.get_editor_property("Channel")]
             yield from tap("Gamepad_DPad_Down")
             yield from frames(4)
-            row["afterDpadDown"] = [tv.get_editor_property("Powered"), tv.get_editor_property("Space")]
+            row["afterDpadDown"] = [tv.get_editor_property("Powered"), tv.get_editor_property("Channel")]
             yield from shot("tv-dpad-down")
             yield from tap("Gamepad_DPad_Down")
             yield from frames(4)
-            row["afterDpadDownAgain"] = [tv.get_editor_property("Powered"), tv.get_editor_property("Space")]
+            row["afterDpadDownAgain"] = [tv.get_editor_property("Powered"), tv.get_editor_property("Channel")]
             yield from hold(X, .1)
             yield from frames(4)
-            row["afterX"] = [tv.get_editor_property("Powered"), tv.get_editor_property("Space")]
+            row["afterX"] = [tv.get_editor_property("Powered"), tv.get_editor_property("Channel")]
             result["tv"] = row
-            if not (row["start"] == [False, False] and row["afterHeldX"] == [True, False] and row["afterDpadDown"] == [True, True]
-                    and row["afterDpadDownAgain"] == [True, False] and row["afterX"] == [False, False]):
+            # #2687: switching on tunes a random one of the seven programmes; D-pad down steps to the next
+            on = row["afterHeldX"][1]
+            if not (row["start"][0] is False and row["afterHeldX"][0] is True and row["afterDpadDown"] == [True, (on + 1) % 7]
+                    and row["afterDpadDownAgain"] == [True, (on + 2) % 7] and row["afterX"][0] is False):
                 problems.append(f"tv: {row}")
         yield from section("tv", tv_part)
 
