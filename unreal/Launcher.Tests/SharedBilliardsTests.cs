@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
+using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
 using Lunden.Launcher;
@@ -95,7 +96,9 @@ public sealed partial class PlayerBridgeTests
         internal static async Task<WebPlayer> Join(int port, string name, double x, double z, CancellationToken ct)
         {
             var start = new ProcessStartInfo("node") { WorkingDirectory = Root(), UseShellExecute = false, CreateNoWindow = true,
-                RedirectStandardInput = true, RedirectStandardOutput = true };
+                RedirectStandardInput = true, RedirectStandardOutput = true,
+                // #3010: Node writes UTF-8; without this Windows decodes the web's Swedish status with the console code page
+                StandardOutputEncoding = new UTF8Encoding(false), StandardInputEncoding = new UTF8Encoding(false) };
             foreach (string a in new[] { "tools/unreal-engine/tests/billiard-web-client.mjs", port.ToString(CultureInfo.InvariantCulture), name,
                 x.ToString(CultureInfo.InvariantCulture), z.ToString(CultureInfo.InvariantCulture) }) start.ArgumentList.Add(a);
             var player = new WebPlayer(Process.Start(start)!);
