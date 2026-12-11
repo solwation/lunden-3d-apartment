@@ -1,0 +1,1347 @@
+{
+  "report": {
+    "startedAt": "2026-12-11T08:05:18.084Z",
+    "phases": {
+      "phase1_initialJoin": {
+        "q": 0,
+        "visitors": 3,
+        "welcomeTmSends": 0,
+        "convergence": {
+          "sampledIso": "2026-12-11T08:07:47.391Z",
+          "authoritative": {
+            "q": 0,
+            "p": 0,
+            "s": 0,
+            "projectedStamp": 1796980067289,
+            "civil": "2026-12-11 09:07:47.289"
+          },
+          "desktop": {
+            "q": 0,
+            "paused": false,
+            "stamp": 1796980066940,
+            "civil": "2026-12-11 09:07:46.940",
+            "errorVsWorkerMs": -344,
+            "panelTime": "09:07",
+            "panelInfo": "11 december · sol upp 08:28, ner 15:34",
+            "applyCount": 0,
+            "noticeCount": 0
+          },
+          "mobile": {
+            "q": 0,
+            "paused": false,
+            "stamp": 1796980067014,
+            "civil": "2026-12-11 09:07:47.014",
+            "errorVsWorkerMs": -272,
+            "panelTime": "09:07",
+            "panelInfo": "11 december · sol upp 08:28, ner 15:34",
+            "applyCount": 0,
+            "noticeCount": 0
+          },
+          "windows": {
+            "q": 0,
+            "paused": false,
+            "stamp": 1796980066242,
+            "receivedAt": 1796976466299,
+            "projectedStamp": 1796980067334,
+            "civil": "2026-12-11 09:07:47.334",
+            "errorVsWorkerMs": -25
+          }
+        }
+      },
+      "phase2_sharedPauseAndDuplicateCheck": {
+        "targetStamp": 1776297597000,
+        "targetCivil": "2026-04-15 23:59:57.000",
+        "pausedHoldMs": 1200,
+        "convergence": {
+          "sampledIso": "2026-12-11T08:07:49.053Z",
+          "authoritative": {
+            "q": 1,
+            "p": 1,
+            "s": 0,
+            "projectedStamp": 1776297597000,
+            "civil": "2026-04-15 23:59:57.000"
+          },
+          "desktop": {
+            "q": 1,
+            "paused": true,
+            "stamp": 1776297597000,
+            "civil": "2026-04-15 23:59:57.000",
+            "errorVsWorkerMs": 0,
+            "panelTime": "23:59",
+            "panelInfo": "15 april · sol upp 06:05, ner 20:09 · pausad",
+            "applyCount": 1,
+            "noticeCount": 0
+          },
+          "mobile": {
+            "q": 1,
+            "paused": true,
+            "stamp": 1776297597000,
+            "civil": "2026-04-15 23:59:57.000",
+            "errorVsWorkerMs": 0,
+            "panelTime": "23:59",
+            "panelInfo": "15 april · sol upp 06:05, ner 20:09 · pausad",
+            "applyCount": 1,
+            "noticeCount": 1
+          },
+          "windows": {
+            "q": 1,
+            "paused": true,
+            "stamp": 1776297597000,
+            "receivedAt": 1796976467452,
+            "projectedStamp": 1776297597000,
+            "civil": "2026-04-15 23:59:57.000",
+            "errorVsWorkerMs": 0
+          }
+        },
+        "applyDeltaOnEdit": {
+          "desktop": 1,
+          "mobile": 1
+        },
+        "duplicateTmTest": {
+          "injected": {
+            "t": "tm",
+            "i": "a80dd990",
+            "v": 2,
+            "q": 1,
+            "stamp": 1776297597000,
+            "p": 1,
+            "s": 0
+          },
+          "targetCount": 3,
+          "extraApplies": {
+            "desktopSender": 1,
+            "mobilePeer": 0,
+            "windowsCsvChanged": false
+          },
+          "extraNotices": {
+            "desktop": 0,
+            "mobile": 0
+          },
+          "note": "Finding: src/timesync.js:28 checks `m.q === this.q && who && !m.why`, while src/ghosts.js:845 passes `who = null` when `m.i === this.me`, so a synthetic duplicate tm frame replayed to the original sender re-runs onApply (0 notices, 0 echo sends); non-sender Mobile and Signed Windows 0.2.17 both ignore it."
+        }
+      },
+      "phase3_disconnectReconnectSameRevision": {
+        "revision": 1,
+        "windows": {
+          "idBefore": "318b9f01",
+          "idAfter": "318b9f01",
+          "idUnchanged": true,
+          "receivedAtBefore": 1796976467452,
+          "receivedAtAfter": 1796976476945,
+          "reanchoredSameRevision": true,
+          "anchorRetainedWhileAway": true
+        },
+        "mobile": {
+          "idBefore": "dba5d21d",
+          "idAfter": "dba5d21d",
+          "idUnchanged": true,
+          "qAfter": 1,
+          "silentWelcomeNoticesAdded": 0
+        },
+        "awayClose4100Count": 4,
+        "leaveEventCount": 0,
+        "windowsJoinEventsTotal": 2,
+        "mobileJoinEventsTotal": 0,
+        "convergence": {
+          "sampledIso": "2026-12-11T08:07:59.538Z",
+          "authoritative": {
+            "q": 1,
+            "p": 1,
+            "s": 0,
+            "projectedStamp": 1776297597000,
+            "civil": "2026-04-15 23:59:57.000"
+          },
+          "desktop": {
+            "q": 1,
+            "paused": true,
+            "stamp": 1776297597000,
+            "civil": "2026-04-15 23:59:57.000",
+            "errorVsWorkerMs": 0,
+            "panelTime": "23:59",
+            "panelInfo": "15 april · sol upp 06:05, ner 20:09 · pausad",
+            "applyCount": 2,
+            "noticeCount": 0
+          },
+          "mobile": {
+            "q": 1,
+            "paused": true,
+            "stamp": 1776297597000,
+            "civil": "2026-04-15 23:59:57.000",
+            "errorVsWorkerMs": 0,
+            "panelTime": "23:59",
+            "panelInfo": "15 april · sol upp 06:05, ner 20:09 · pausad",
+            "applyCount": 2,
+            "noticeCount": 1
+          },
+          "windows": {
+            "q": 1,
+            "paused": true,
+            "stamp": 1776297597000,
+            "receivedAt": 1796976476945,
+            "projectedStamp": 1776297597000,
+            "civil": "2026-04-15 23:59:57.000",
+            "errorVsWorkerMs": 0
+          }
+        }
+      },
+      "phase4_resumeAcrossMidnight": {
+        "revision": 2,
+        "midnightStamp": 1776297600000,
+        "midnightCivil": "2026-04-16 00:00:00.000",
+        "convergence": {
+          "sampledIso": "2026-12-11T08:08:07.657Z",
+          "authoritative": {
+            "q": 2,
+            "p": 0,
+            "s": 0,
+            "projectedStamp": 1776297602743,
+            "civil": "2026-04-16 00:00:02.743"
+          },
+          "desktop": {
+            "q": 2,
+            "paused": false,
+            "stamp": 1776297602740,
+            "civil": "2026-04-16 00:00:02.740",
+            "errorVsWorkerMs": -2,
+            "panelTime": "00:00",
+            "panelInfo": "16 april · sol upp 06:02, ner 20:12",
+            "applyCount": 3,
+            "noticeCount": 1
+          },
+          "mobile": {
+            "q": 2,
+            "paused": false,
+            "stamp": 1776297602703,
+            "civil": "2026-04-16 00:00:02.703",
+            "errorVsWorkerMs": -46,
+            "panelTime": "00:00",
+            "panelInfo": "16 april · sol upp 06:02, ner 20:12",
+            "applyCount": 3,
+            "noticeCount": 1
+          },
+          "windows": {
+            "q": 2,
+            "paused": false,
+            "stamp": 1776297597000,
+            "receivedAt": 1796976481860,
+            "projectedStamp": 1776297602797,
+            "civil": "2026-04-16 00:00:02.797",
+            "errorVsWorkerMs": 0
+          }
+        }
+      },
+      "phase5_daylightPaused": {
+        "revision": 4,
+        "convergence": {
+          "sampledIso": "2026-12-11T08:11:33.359Z",
+          "authoritative": {
+            "q": 4,
+            "p": 1,
+            "s": 0,
+            "projectedStamp": 1776346200837,
+            "civil": "2026-04-16 13:30:00.837"
+          },
+          "desktop": {
+            "q": 4,
+            "paused": true,
+            "stamp": 1776346200837,
+            "civil": "2026-04-16 13:30:00.837",
+            "errorVsWorkerMs": 0,
+            "panelTime": "13:30",
+            "panelInfo": "16 april · sol upp 06:02, ner 20:12 · pausad",
+            "applyCount": 6,
+            "noticeCount": 1
+          },
+          "mobile": {
+            "q": 4,
+            "paused": true,
+            "stamp": 1776346200837,
+            "civil": "2026-04-16 13:30:00.837",
+            "errorVsWorkerMs": 0,
+            "panelTime": "13:30",
+            "panelInfo": "16 april · sol upp 06:02, ner 20:12 · pausad",
+            "applyCount": 5,
+            "noticeCount": 3
+          },
+          "windows": {
+            "q": 4,
+            "paused": true,
+            "stamp": 1776346200837,
+            "receivedAt": 1796976691491,
+            "projectedStamp": 1776346200837,
+            "civil": "2026-04-16 13:30:00.837",
+            "errorVsWorkerMs": 0
+          }
+        }
+      }
+    },
+    "profiles": {
+      "desktop": {
+        "me": "a80dd990",
+        "q": 0,
+        "coarse": false,
+        "touchPoints": 0,
+        "touchEnabled": false,
+        "viewport": {
+          "width": 1280,
+          "height": 720,
+          "dpr": 1
+        }
+      },
+      "mobile": {
+        "me": "dba5d21d",
+        "q": 0,
+        "coarse": true,
+        "touchPoints": 1,
+        "touchEnabled": false,
+        "viewport": {
+          "width": 915,
+          "height": 412,
+          "dpr": 1
+        }
+      }
+    },
+    "initialIds": {
+      "windows": "318b9f01",
+      "desktop": "a80dd990",
+      "mobile": "dba5d21d"
+    },
+    "summary": {
+      "passed": true,
+      "finalRevision": 4,
+      "totalClientTmSends": 4,
+      "expectedClientTmSends": 4,
+      "allIdentitiesUnchanged": true,
+      "pageErrors": {
+        "desktop": [],
+        "mobile": []
+      },
+      "desktopProbe": {
+        "applies": [
+          {
+            "at": 1796976467690,
+            "q": 1,
+            "stamp": 1776297597000,
+            "paused": true,
+            "spool": 0
+          },
+          {
+            "at": 1796976469239,
+            "q": 1,
+            "stamp": 1776297597000,
+            "paused": true,
+            "spool": 0
+          },
+          {
+            "at": 1796976481862,
+            "q": 2,
+            "stamp": 1776297597000,
+            "paused": false,
+            "spool": 0
+          },
+          {
+            "at": 1796976627186,
+            "q": 2,
+            "stamp": 1776297742275,
+            "paused": false,
+            "spool": 0
+          },
+          {
+            "at": 1796976690601,
+            "q": 3,
+            "stamp": 1776346200004,
+            "paused": false,
+            "spool": 0
+          },
+          {
+            "at": 1796976691544,
+            "q": 4,
+            "stamp": 1776346200837,
+            "paused": true,
+            "spool": 0
+          }
+        ],
+        "receives": [
+          {
+            "at": 1796976467690,
+            "q": 1,
+            "stamp": 1776297597000,
+            "p": 1,
+            "s": 0,
+            "who": null,
+            "why": null,
+            "applied": true
+          },
+          {
+            "at": 1796976469239,
+            "q": 1,
+            "stamp": 1776297597000,
+            "p": 1,
+            "s": 0,
+            "who": null,
+            "why": null,
+            "applied": true
+          },
+          {
+            "at": 1796976481864,
+            "q": 2,
+            "stamp": 1776297597000,
+            "p": 0,
+            "s": 0,
+            "who": "Mobil",
+            "why": null,
+            "applied": true
+          },
+          {
+            "at": 1796976627186,
+            "q": 2,
+            "stamp": 1776297742275,
+            "p": 0,
+            "s": 0,
+            "who": null,
+            "why": null,
+            "applied": true
+          },
+          {
+            "at": 1796976690601,
+            "q": 3,
+            "stamp": 1776346200004,
+            "p": 0,
+            "s": 0,
+            "who": null,
+            "why": null,
+            "applied": true
+          },
+          {
+            "at": 1796976691544,
+            "q": 4,
+            "stamp": 1776346200837,
+            "p": 1,
+            "s": 0,
+            "who": null,
+            "why": null,
+            "applied": true
+          }
+        ],
+        "notices": [
+          {
+            "at": 1796976481862,
+            "text": "Mobil ställde klockan till 23:59"
+          }
+        ]
+      },
+      "mobileProbe": {
+        "applies": [
+          {
+            "at": 1796976467453,
+            "q": 1,
+            "stamp": 1776297597000,
+            "paused": true,
+            "spool": 0
+          },
+          {
+            "at": 1796976479019,
+            "q": 1,
+            "stamp": 1776297597000,
+            "paused": true,
+            "spool": 0
+          },
+          {
+            "at": 1796976481906,
+            "q": 2,
+            "stamp": 1776297597000,
+            "paused": false,
+            "spool": 0
+          },
+          {
+            "at": 1796976690583,
+            "q": 3,
+            "stamp": 1776346200004,
+            "paused": false,
+            "spool": 0
+          },
+          {
+            "at": 1796976691493,
+            "q": 4,
+            "stamp": 1776346200837,
+            "paused": true,
+            "spool": 0
+          }
+        ],
+        "receives": [
+          {
+            "at": 1796976467453,
+            "q": 1,
+            "stamp": 1776297597000,
+            "p": 1,
+            "s": 0,
+            "who": "Dator",
+            "why": null,
+            "applied": true
+          },
+          {
+            "at": 1796976469236,
+            "q": 1,
+            "stamp": 1776297597000,
+            "p": 1,
+            "s": 0,
+            "who": "Dator",
+            "why": null,
+            "applied": false
+          },
+          {
+            "at": 1796976479019,
+            "q": 1,
+            "stamp": 1776297597000,
+            "p": 1,
+            "s": 0,
+            "who": null,
+            "why": null,
+            "applied": true
+          },
+          {
+            "at": 1796976481906,
+            "q": 2,
+            "stamp": 1776297597000,
+            "p": 0,
+            "s": 0,
+            "who": null,
+            "why": null,
+            "applied": true
+          },
+          {
+            "at": 1796976690583,
+            "q": 3,
+            "stamp": 1776346200004,
+            "p": 0,
+            "s": 0,
+            "who": "Dator",
+            "why": null,
+            "applied": true
+          },
+          {
+            "at": 1796976691497,
+            "q": 4,
+            "stamp": 1776346200837,
+            "p": 1,
+            "s": 0,
+            "who": "Dator",
+            "why": null,
+            "applied": true
+          }
+        ],
+        "notices": [
+          {
+            "at": 1796976467453,
+            "text": "Dator ställde klockan till 23:59 den 15/4"
+          },
+          {
+            "at": 1796976690583,
+            "text": "Dator ställde klockan till 13:30"
+          },
+          {
+            "at": 1796976691494,
+            "text": "Dator ställde klockan till 13:30"
+          }
+        ]
+      }
+    },
+    "finishedAt": "2026-12-11T08:12:12.878Z"
+  },
+  "wireTrace": {
+    "now": 1796976732733,
+    "openClients": [
+      {
+        "connId": 4,
+        "name": "",
+        "id": "318b9f01",
+        "tokHash": "aeb0281a08"
+      },
+      {
+        "connId": 5,
+        "name": "Mobil",
+        "id": "dba5d21d",
+        "tokHash": "e15d6592a1"
+      },
+      {
+        "connId": 6,
+        "name": "Dator",
+        "id": "c0d69804",
+        "tokHash": "8660b2d040"
+      }
+    ],
+    "authoritative": {
+      "v": 2,
+      "q": 4,
+      "stamp": 1776346200837,
+      "at": 1796976691491,
+      "p": 1,
+      "s": 0,
+      "now": 1796976732733,
+      "projectedStamp": 1776346200837
+    },
+    "dupInjections": [
+      {
+        "at": 1796976469235,
+        "iso": "2026-12-11T08:07:49.235Z",
+        "dir": "relay->c",
+        "type": "dup-tm",
+        "m": {
+          "t": "tm",
+          "i": "a80dd990",
+          "v": 2,
+          "q": 1,
+          "stamp": 1776297597000,
+          "p": 1,
+          "s": 0
+        },
+        "targets": [
+          {
+            "connId": 1,
+            "name": "Mobil",
+            "id": "dba5d21d"
+          },
+          {
+            "connId": 2,
+            "name": "Dator",
+            "id": "a80dd990"
+          },
+          {
+            "connId": 3,
+            "name": "",
+            "id": "318b9f01"
+          }
+        ]
+      }
+    ],
+    "trace": [
+      {
+        "at": 1796976444689,
+        "iso": "2026-12-11T08:07:24.689Z",
+        "connId": 1,
+        "dir": "c->w",
+        "type": "connect",
+        "name": "Mobil",
+        "tokHash": "e15d6592a1",
+        "origin": "http://127.0.0.1:8773"
+      },
+      {
+        "at": 1796976444734,
+        "iso": "2026-12-11T08:07:24.734Z",
+        "connId": 1,
+        "dir": "w->c",
+        "name": "Mobil",
+        "id": "dba5d21d",
+        "tokHash": "e15d6592a1",
+        "type": "w",
+        "tm": {
+          "v": 2,
+          "q": 0,
+          "stamp": 1796980044710,
+          "p": 0,
+          "s": 0
+        },
+        "peerCount": 0,
+        "peers": []
+      },
+      {
+        "at": 1796976448910,
+        "iso": "2026-12-11T08:07:28.910Z",
+        "connId": 2,
+        "dir": "c->w",
+        "type": "connect",
+        "name": "Dator",
+        "tokHash": "8660b2d040",
+        "origin": "http://127.0.0.1:8773"
+      },
+      {
+        "at": 1796976448918,
+        "iso": "2026-12-11T08:07:28.918Z",
+        "connId": 1,
+        "dir": "w->c",
+        "name": "Mobil",
+        "id": "dba5d21d",
+        "type": "j",
+        "peerId": "a80dd990",
+        "peerName": "Dator",
+        "aw": null
+      },
+      {
+        "at": 1796976448922,
+        "iso": "2026-12-11T08:07:28.922Z",
+        "connId": 2,
+        "dir": "w->c",
+        "name": "Dator",
+        "id": "a80dd990",
+        "tokHash": "8660b2d040",
+        "type": "w",
+        "tm": {
+          "v": 2,
+          "q": 0,
+          "stamp": 1796980048910,
+          "p": 0,
+          "s": 0
+        },
+        "peerCount": 1,
+        "peers": [
+          {
+            "i": "dba5d21d",
+            "n": "Mobil",
+            "aw": 0
+          }
+        ]
+      },
+      {
+        "at": 1796976466233,
+        "iso": "2026-12-11T08:07:46.233Z",
+        "connId": 3,
+        "dir": "c->w",
+        "type": "connect",
+        "name": "",
+        "tokHash": "aeb0281a08",
+        "origin": null
+      },
+      {
+        "at": 1796976466272,
+        "iso": "2026-12-11T08:07:46.272Z",
+        "connId": 1,
+        "dir": "w->c",
+        "name": "Mobil",
+        "id": "dba5d21d",
+        "type": "j",
+        "peerId": "318b9f01",
+        "peerName": "",
+        "aw": null
+      },
+      {
+        "at": 1796976466274,
+        "iso": "2026-12-11T08:07:46.274Z",
+        "connId": 3,
+        "dir": "w->c",
+        "name": "",
+        "id": "318b9f01",
+        "tokHash": "aeb0281a08",
+        "type": "w",
+        "tm": {
+          "v": 2,
+          "q": 0,
+          "stamp": 1796980066242,
+          "p": 0,
+          "s": 0
+        },
+        "peerCount": 2,
+        "peers": [
+          {
+            "i": "dba5d21d",
+            "n": "Mobil",
+            "aw": 0
+          },
+          {
+            "i": "a80dd990",
+            "n": "Dator",
+            "aw": 0
+          }
+        ]
+      },
+      {
+        "at": 1796976466275,
+        "iso": "2026-12-11T08:07:46.275Z",
+        "connId": 2,
+        "dir": "w->c",
+        "name": "Dator",
+        "id": "a80dd990",
+        "type": "j",
+        "peerId": "318b9f01",
+        "peerName": "",
+        "aw": null
+      },
+      {
+        "at": 1796976467438,
+        "iso": "2026-12-11T08:07:47.438Z",
+        "connId": 2,
+        "dir": "c->w",
+        "name": "Dator",
+        "id": "a80dd990",
+        "type": "tm",
+        "m": {
+          "t": "tm",
+          "v": 2,
+          "q": 0,
+          "k": "set",
+          "stamp": 1776297597000,
+          "p": 1,
+          "s": 0
+        }
+      },
+      {
+        "at": 1796976467450,
+        "iso": "2026-12-11T08:07:47.450Z",
+        "connId": 1,
+        "dir": "w->c",
+        "name": "Mobil",
+        "id": "dba5d21d",
+        "type": "tm",
+        "m": {
+          "t": "tm",
+          "i": "a80dd990",
+          "v": 2,
+          "q": 1,
+          "stamp": 1776297597000,
+          "p": 1,
+          "s": 0
+        }
+      },
+      {
+        "at": 1796976467451,
+        "iso": "2026-12-11T08:07:47.451Z",
+        "connId": 2,
+        "dir": "w->c",
+        "name": "Dator",
+        "id": "a80dd990",
+        "type": "tm",
+        "m": {
+          "t": "tm",
+          "i": "a80dd990",
+          "v": 2,
+          "q": 1,
+          "stamp": 1776297597000,
+          "p": 1,
+          "s": 0
+        }
+      },
+      {
+        "at": 1796976467451,
+        "iso": "2026-12-11T08:07:47.451Z",
+        "connId": 3,
+        "dir": "w->c",
+        "name": "",
+        "id": "318b9f01",
+        "type": "tm",
+        "m": {
+          "t": "tm",
+          "i": "a80dd990",
+          "v": 2,
+          "q": 1,
+          "stamp": 1776297597000,
+          "p": 1,
+          "s": 0
+        }
+      },
+      {
+        "at": 1796976469235,
+        "iso": "2026-12-11T08:07:49.235Z",
+        "dir": "relay->c",
+        "type": "dup-tm",
+        "m": {
+          "t": "tm",
+          "i": "a80dd990",
+          "v": 2,
+          "q": 1,
+          "stamp": 1776297597000,
+          "p": 1,
+          "s": 0
+        },
+        "targets": [
+          {
+            "connId": 1,
+            "name": "Mobil",
+            "id": "dba5d21d"
+          },
+          {
+            "connId": 2,
+            "name": "Dator",
+            "id": "a80dd990"
+          },
+          {
+            "connId": 3,
+            "name": "",
+            "id": "318b9f01"
+          }
+        ]
+      },
+      {
+        "at": 1796976473981,
+        "iso": "2026-12-11T08:07:53.981Z",
+        "connId": 3,
+        "dir": "c->w",
+        "name": "",
+        "id": "318b9f01",
+        "type": "close",
+        "code": 4100,
+        "reason": ""
+      },
+      {
+        "at": 1796976473997,
+        "iso": "2026-12-11T08:07:53.997Z",
+        "connId": 1,
+        "dir": "w->c",
+        "name": "Mobil",
+        "id": "dba5d21d",
+        "type": "away",
+        "peerId": "318b9f01",
+        "aw": 1
+      },
+      {
+        "at": 1796976473997,
+        "iso": "2026-12-11T08:07:53.998Z",
+        "connId": 2,
+        "dir": "w->c",
+        "name": "Dator",
+        "id": "a80dd990",
+        "type": "away",
+        "peerId": "318b9f01",
+        "aw": 1
+      },
+      {
+        "at": 1796976474019,
+        "iso": "2026-12-11T08:07:54.019Z",
+        "connId": 3,
+        "dir": "w->c",
+        "name": "",
+        "id": "318b9f01",
+        "type": "close",
+        "code": 4100,
+        "reason": ""
+      },
+      {
+        "at": 1796976476920,
+        "iso": "2026-12-11T08:07:56.920Z",
+        "connId": 4,
+        "dir": "c->w",
+        "type": "connect",
+        "name": "",
+        "tokHash": "aeb0281a08",
+        "origin": null
+      },
+      {
+        "at": 1796976476941,
+        "iso": "2026-12-11T08:07:56.941Z",
+        "connId": 4,
+        "dir": "w->c",
+        "name": "",
+        "id": "318b9f01",
+        "tokHash": "aeb0281a08",
+        "type": "w",
+        "tm": {
+          "v": 2,
+          "q": 1,
+          "stamp": 1776297597000,
+          "p": 1,
+          "s": 0
+        },
+        "peerCount": 2,
+        "peers": [
+          {
+            "i": "dba5d21d",
+            "n": "Mobil",
+            "aw": 0
+          },
+          {
+            "i": "a80dd990",
+            "n": "Dator",
+            "aw": 0
+          }
+        ]
+      },
+      {
+        "at": 1796976477476,
+        "iso": "2026-12-11T08:07:57.476Z",
+        "connId": 1,
+        "dir": "c->w",
+        "name": "Mobil",
+        "id": "dba5d21d",
+        "type": "close",
+        "code": 4100,
+        "reason": "away"
+      },
+      {
+        "at": 1796976477487,
+        "iso": "2026-12-11T08:07:57.487Z",
+        "connId": 2,
+        "dir": "w->c",
+        "name": "Dator",
+        "id": "a80dd990",
+        "type": "away",
+        "peerId": "dba5d21d",
+        "aw": 1
+      },
+      {
+        "at": 1796976477490,
+        "iso": "2026-12-11T08:07:57.490Z",
+        "connId": 4,
+        "dir": "w->c",
+        "name": "",
+        "id": "318b9f01",
+        "type": "away",
+        "peerId": "dba5d21d",
+        "aw": 1
+      },
+      {
+        "at": 1796976477497,
+        "iso": "2026-12-11T08:07:57.497Z",
+        "connId": 1,
+        "dir": "w->c",
+        "name": "Mobil",
+        "id": "dba5d21d",
+        "type": "close",
+        "code": 4100,
+        "reason": ""
+      },
+      {
+        "at": 1796976478891,
+        "iso": "2026-12-11T08:07:58.891Z",
+        "connId": 5,
+        "dir": "c->w",
+        "type": "connect",
+        "name": "Mobil",
+        "tokHash": "e15d6592a1",
+        "origin": "http://127.0.0.1:8773"
+      },
+      {
+        "at": 1796976478900,
+        "iso": "2026-12-11T08:07:58.900Z",
+        "connId": 5,
+        "dir": "w->c",
+        "name": "Mobil",
+        "id": "dba5d21d",
+        "tokHash": "e15d6592a1",
+        "type": "w",
+        "tm": {
+          "v": 2,
+          "q": 1,
+          "stamp": 1776297597000,
+          "p": 1,
+          "s": 0
+        },
+        "peerCount": 2,
+        "peers": [
+          {
+            "i": "a80dd990",
+            "n": "Dator",
+            "aw": 0
+          },
+          {
+            "i": "318b9f01",
+            "n": "",
+            "aw": 0
+          }
+        ]
+      },
+      {
+        "at": 1796976481856,
+        "iso": "2026-12-11T08:08:01.856Z",
+        "connId": 5,
+        "dir": "c->w",
+        "name": "Mobil",
+        "id": "dba5d21d",
+        "type": "tm",
+        "m": {
+          "t": "tm",
+          "v": 2,
+          "q": 1,
+          "k": "set",
+          "stamp": 1776297597000,
+          "p": 0,
+          "s": 0
+        }
+      },
+      {
+        "at": 1796976481859,
+        "iso": "2026-12-11T08:08:01.859Z",
+        "connId": 5,
+        "dir": "w->c",
+        "name": "Mobil",
+        "id": "dba5d21d",
+        "type": "tm",
+        "m": {
+          "t": "tm",
+          "i": "dba5d21d",
+          "v": 2,
+          "q": 2,
+          "stamp": 1776297597000,
+          "p": 0,
+          "s": 0
+        }
+      },
+      {
+        "at": 1796976481859,
+        "iso": "2026-12-11T08:08:01.859Z",
+        "connId": 4,
+        "dir": "w->c",
+        "name": "",
+        "id": "318b9f01",
+        "type": "tm",
+        "m": {
+          "t": "tm",
+          "i": "dba5d21d",
+          "v": 2,
+          "q": 2,
+          "stamp": 1776297597000,
+          "p": 0,
+          "s": 0
+        }
+      },
+      {
+        "at": 1796976481860,
+        "iso": "2026-12-11T08:08:01.860Z",
+        "connId": 2,
+        "dir": "w->c",
+        "name": "Dator",
+        "id": "a80dd990",
+        "type": "tm",
+        "m": {
+          "t": "tm",
+          "i": "dba5d21d",
+          "v": 2,
+          "q": 2,
+          "stamp": 1776297597000,
+          "p": 0,
+          "s": 0
+        }
+      },
+      {
+        "at": 1796976579955,
+        "iso": "2026-12-11T08:09:39.955Z",
+        "connId": 5,
+        "dir": "w->c",
+        "name": "Mobil",
+        "id": "dba5d21d",
+        "type": "x",
+        "peerId": "a80dd990",
+        "peerName": null,
+        "aw": null
+      },
+      {
+        "at": 1796976579956,
+        "iso": "2026-12-11T08:09:39.956Z",
+        "connId": 4,
+        "dir": "w->c",
+        "name": "",
+        "id": "318b9f01",
+        "type": "x",
+        "peerId": "a80dd990",
+        "peerName": null,
+        "aw": null
+      },
+      {
+        "at": 1796976579956,
+        "iso": "2026-12-11T08:09:39.956Z",
+        "connId": 2,
+        "dir": "w->c",
+        "name": "Dator",
+        "id": "a80dd990",
+        "type": "close",
+        "code": 4000,
+        "reason": "idle"
+      },
+      {
+        "at": 1796976627131,
+        "iso": "2026-12-11T08:10:27.131Z",
+        "connId": 6,
+        "dir": "c->w",
+        "type": "connect",
+        "name": "Dator",
+        "tokHash": "8660b2d040",
+        "origin": "http://127.0.0.1:8773"
+      },
+      {
+        "at": 1796976627136,
+        "iso": "2026-12-11T08:10:27.136Z",
+        "connId": 4,
+        "dir": "w->c",
+        "name": "",
+        "id": "318b9f01",
+        "type": "j",
+        "peerId": "c0d69804",
+        "peerName": "Dator",
+        "aw": null
+      },
+      {
+        "at": 1796976627137,
+        "iso": "2026-12-11T08:10:27.137Z",
+        "connId": 5,
+        "dir": "w->c",
+        "name": "Mobil",
+        "id": "dba5d21d",
+        "type": "j",
+        "peerId": "c0d69804",
+        "peerName": "Dator",
+        "aw": null
+      },
+      {
+        "at": 1796976627138,
+        "iso": "2026-12-11T08:10:27.138Z",
+        "connId": 6,
+        "dir": "w->c",
+        "name": "Dator",
+        "id": "c0d69804",
+        "tokHash": "8660b2d040",
+        "type": "w",
+        "tm": {
+          "v": 2,
+          "q": 2,
+          "stamp": 1776297742275,
+          "p": 0,
+          "s": 0
+        },
+        "peerCount": 2,
+        "peers": [
+          {
+            "i": "318b9f01",
+            "n": "",
+            "aw": 0
+          },
+          {
+            "i": "dba5d21d",
+            "n": "Mobil",
+            "aw": 0
+          }
+        ]
+      },
+      {
+        "at": 1796976690546,
+        "iso": "2026-12-11T08:11:30.546Z",
+        "connId": 6,
+        "dir": "c->w",
+        "name": "Dator",
+        "id": "c0d69804",
+        "type": "tm",
+        "m": {
+          "t": "tm",
+          "v": 2,
+          "q": 2,
+          "k": "set",
+          "stamp": 1776346200004,
+          "p": 0,
+          "s": 0
+        }
+      },
+      {
+        "at": 1796976690549,
+        "iso": "2026-12-11T08:11:30.549Z",
+        "connId": 4,
+        "dir": "w->c",
+        "name": "",
+        "id": "318b9f01",
+        "type": "tm",
+        "m": {
+          "t": "tm",
+          "i": "c0d69804",
+          "v": 2,
+          "q": 3,
+          "stamp": 1776346200004,
+          "p": 0,
+          "s": 0
+        }
+      },
+      {
+        "at": 1796976690549,
+        "iso": "2026-12-11T08:11:30.549Z",
+        "connId": 6,
+        "dir": "w->c",
+        "name": "Dator",
+        "id": "c0d69804",
+        "type": "tm",
+        "m": {
+          "t": "tm",
+          "i": "c0d69804",
+          "v": 2,
+          "q": 3,
+          "stamp": 1776346200004,
+          "p": 0,
+          "s": 0
+        }
+      },
+      {
+        "at": 1796976690549,
+        "iso": "2026-12-11T08:11:30.549Z",
+        "connId": 5,
+        "dir": "w->c",
+        "name": "Mobil",
+        "id": "dba5d21d",
+        "type": "tm",
+        "m": {
+          "t": "tm",
+          "i": "c0d69804",
+          "v": 2,
+          "q": 3,
+          "stamp": 1776346200004,
+          "p": 0,
+          "s": 0
+        }
+      },
+      {
+        "at": 1796976691487,
+        "iso": "2026-12-11T08:11:31.487Z",
+        "connId": 6,
+        "dir": "c->w",
+        "name": "Dator",
+        "id": "c0d69804",
+        "type": "tm",
+        "m": {
+          "t": "tm",
+          "v": 2,
+          "q": 3,
+          "k": "set",
+          "stamp": 1776346200837,
+          "p": 1,
+          "s": 0
+        }
+      },
+      {
+        "at": 1796976691490,
+        "iso": "2026-12-11T08:11:31.490Z",
+        "connId": 4,
+        "dir": "w->c",
+        "name": "",
+        "id": "318b9f01",
+        "type": "tm",
+        "m": {
+          "t": "tm",
+          "i": "c0d69804",
+          "v": 2,
+          "q": 4,
+          "stamp": 1776346200837,
+          "p": 1,
+          "s": 0
+        }
+      },
+      {
+        "at": 1796976691491,
+        "iso": "2026-12-11T08:11:31.491Z",
+        "connId": 5,
+        "dir": "w->c",
+        "name": "Mobil",
+        "id": "dba5d21d",
+        "type": "tm",
+        "m": {
+          "t": "tm",
+          "i": "c0d69804",
+          "v": 2,
+          "q": 4,
+          "stamp": 1776346200837,
+          "p": 1,
+          "s": 0
+        }
+      },
+      {
+        "at": 1796976691491,
+        "iso": "2026-12-11T08:11:31.491Z",
+        "connId": 6,
+        "dir": "w->c",
+        "name": "Dator",
+        "id": "c0d69804",
+        "type": "tm",
+        "m": {
+          "t": "tm",
+          "i": "c0d69804",
+          "v": 2,
+          "q": 4,
+          "stamp": 1776346200837,
+          "p": 1,
+          "s": 0
+        }
+      }
+    ]
+  }
+}

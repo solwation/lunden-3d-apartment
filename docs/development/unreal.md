@@ -1817,6 +1817,12 @@ an FPS text in the Windows game. #2286 owns `/Game/Lunden/UI/`, `build_ui.py`, `
   to the window and `key W 2000` repeats WM_KEYDOWN and then sends WM_KEYUP. `CLOCK=2026-06-21T14:00` pauses the world clock with a
   `world-time.csv` in a players-bridge folder, as `test_world_clock.py` writes it. `run.sh` takes the first free
   editor slot. #2330's packaged routes are the `route-*.steps` beside it; their results are in `docs/verification/2330/`.
+  The shared world clock across the installed signed client, a desktop web client and a mobile-emulated web client is
+  checked end to end by `tools/unreal-engine/tests/packaged-world-clock/run.sh` (#2673): it extracts `Lunden.dll` from
+  the installed `Lunden.exe` read-only, runs the signed launcher's own verification and `PlayerBridge` against a local
+  `cloudflare/dev.mjs` behind an observing relay, then measures shared pause, away/reconnect on the same revision,
+  midnight and a daylight jump (`docs/verification/2673/`). The launcher drops a player that has not moved for
+  `StillnessMs` (120 s) to away, so the KeyShot steps nudge A/D between 45 s cue holds while slow web captures run.
   Prompts follow the last input device (#2816): the component's `Device` tags it `Lunden.Pad` after a pad button or a
   stick past the dead zone and drops the tag after a bound keyboard key, a mouse button or mouse movement. The HUD's
   `PadActive` and `BP_LundenPower`'s `PadActive` read the tag, so the use prompt says "X · Använd", the fuse box "Håll X

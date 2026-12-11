@@ -45,23 +45,18 @@ python3 "$H/../packaged-gamepad/place_save.py" "$H/../packaged-gamepad/save/Lund
 
 # Prepare KeyShot script (reusing packaged-furniture KeyShot.cs / key.ps1).
 cp "$H/../packaged-furniture/KeyShot.cs" "$H/../packaged-furniture/key.ps1" "$RUN/probe/"
-cat > "$RUN/probe/world-clock.steps" <<EOF
-wait 4000
-mark ready
-hold $W\\cues\\cue-01-escape-pause
-key ESCAPE 120
-mark paused-in-game
-hold $W\\cues\\cue-02-escape-resume
-key ESCAPE 120
-mark resumed-in-game
-hold $W\\cues\\cue-03-shot-after-midnight
-shot windows-after-midnight
-mark shot-after-midnight
-hold $W\\cues\\cue-04-shot-daylight
-shot windows-daylight
-mark shot-daylight
-hold $W\\cues\\cue-05-done
-EOF
+# SwiftShader web captures take 1-3 min while the Windows player stands still, and the launcher's PlayerRoom
+# drops a player that has not moved for StillnessMs (120 s, like the web's GHOSTS.idleMs) to away. Hold each cue
+# in 45 s slices (up to 10 min) with a 50 ms A/D strafe nudge between slices so Windows stays present.
+hold() { for i in 1 2 3 4 5 6 7 8 9 10 11 12 13; do echo "hold $W\\cues\\$1 45"; [ $((i % 2)) = 1 ] && echo "key A 50" || echo "key D 50"; done; }
+{
+  echo "wait 4000"; echo "mark ready"
+  hold cue-01-escape-pause; echo "key ESCAPE 120"; echo "mark paused-in-game"
+  hold cue-02-escape-resume; echo "key ESCAPE 120"; echo "mark resumed-in-game"
+  hold cue-03-shot-after-midnight; echo "shot windows-after-midnight"; echo "mark shot-after-midnight"
+  hold cue-04-shot-daylight; echo "shot windows-daylight"; echo "mark shot-daylight"
+  hold cue-05-done
+} > "$RUN/probe/world-clock.steps"
 
 PIDS=()
 cleanup() {
@@ -125,7 +120,7 @@ echo "Signed Windows verified; bridge=$BRIDGE_WSL"
 (
   while [ ! -f "$RUN/cues/cue-00-launch-windows" ] && [ ! -f "$RUN/cues/cue-05-done" ]; do sleep 0.2; done
   [ -f "$RUN/cues/cue-00-launch-windows" ] || exit 0
-  timeout 300 $PS -NoProfile -NonInteractive -InputFormat None -ExecutionPolicy Bypass -File "$W\\probe\\key.ps1" \
+  timeout 1500 $PS -NoProfile -NonInteractive -InputFormat None -ExecutionPolicy Bypass -File "$W\\probe\\key.ps1" \
     -Exe "$GAME_EXE" \
     -GameArgs "$GAME_ARGS -LundenNoStartMenu -NoSound -windowed -ResX=1280 -ResY=720 -dx12" \
     -Script "$W\\probe\\world-clock.steps" \

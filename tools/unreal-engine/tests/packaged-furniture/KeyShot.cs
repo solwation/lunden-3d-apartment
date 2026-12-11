@@ -59,7 +59,7 @@ public static class KeyShot
         return System.Text.RegularExpressions.Regex.Replace(text, @"\$([A-Z_]+)", m => Environment.GetEnvironmentVariable(m.Groups[1].Value) ?? "");
     }
 
-    // Steps, one per line (# comments): wait MS | shot NAME | key NAME [MS] | down NAME | up NAME | type TEXT ($VAR expands
+    // Steps, one per line (# comments): wait MS | hold FILE [S] | shot NAME | key NAME [MS] | down NAME | up NAME | type TEXT ($VAR expands
     // from the environment and is not logged) | mark TEXT (written to the log, e.g. for the run script to wait on)
     static void Play(string[] steps, IntPtr hwnd, string outDir) {
         foreach (var raw in steps) {
@@ -78,8 +78,10 @@ public static class KeyShot
                     Log("type " + (p[1].Contains("$") ? "(" + p[1].Length + " characters with a variable)" : p[1])); break; }
                 case "hold": {
                     // Pause until the named file exists (the run script's cue, e.g. after another client wrote).
-                    var sw = Stopwatch.StartNew(); while (!File.Exists(p[1]) && sw.Elapsed.TotalSeconds < 120) Thread.Sleep(200);
-                    Log("hold " + p[1] + (File.Exists(p[1]) ? " released" : " timed out")); break; }
+                    // Optional second field: give up after that many seconds instead of 120 (#2673).
+                    var h = p[1].Split(' '); string cue = h[0]; int limit = h.Length > 1 ? int.Parse(h[1]) : 120;
+                    var sw = Stopwatch.StartNew(); while (!File.Exists(cue) && sw.Elapsed.TotalSeconds < limit) Thread.Sleep(200);
+                    Log("hold " + cue + (File.Exists(cue) ? " released" : " timed out")); break; }
                 case "mark": Log("mark " + p[1]); File.AppendAllText(Path.Combine(outDir, "marks.txt"), p[1] + "\n"); break;
                 default: throw new Exception("unknown step: " + line);
             }
