@@ -1,4 +1,5 @@
 [
+  {"id": 1882, "date": "2026-12-11", "platform": "unreal", "text": "Fotbollen på campus delas nu med de andra spelarna, också med dem i webbläsaren, och ställningen finns kvar efter ett avbrott.", "issues": [2684]},
   {"id": 1881, "date": "2026-12-11", "platform": "unreal", "text": "På campusplanen finns nu två fotbollar som studsar mot varandra, kan skjutas upp i luften över eller under ribban och nickas.", "issues": [2683]},
   {"id": 1880, "date": "2026-12-11", "platform": "unreal", "text": "Biljarden i klubbhuset delas med webbens spelare, så att alla ser samma stötar, turer och poäng.", "issues": [2682]},
   {"id": 1879, "date": "2026-12-11", "platform": "unreal", "text": "Boulebanan på gården delas nu med de andra spelarna, också med dem i webbläsaren, och du kommer tillbaka till rätt omgång efter ett avbrott.", "issues": [2681]},

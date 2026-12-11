@@ -3514,6 +3514,44 @@ game (`src/footballphysics.js advanceFootball`, `footballCommand`):
   `SaveGames`) fails before the ball part with main's own assets too (the hand holds an item). Results:
   [docs/verification/2683/](../verification/2683/README.md).
 
+## Campus football shared with the room (#2684)
+
+The web shares its campus match through the room (`cloudflare/football.js` RoomFootball, `src/footballwire.js`,
+`src/football.js`). The room moves the balls, counts the goals and keeps the score. A client sends only `take`, `drop`,
+`kick` and `q` for a ball, each with a rising `n`, and predicts from the last snapshot (`{ t: 'ft', p: 1, s }`, also the
+welcome's `football`). The room moves only when a message arrives, so a client asks with `q` once its own prediction has
+seen a goal, an out or a stop. The game joins the same protocol:
+
+- **Launcher.** `unreal/Launcher/SharedFootball.cs`, hooked into `SharedRoom` by one-liners, does three things:
+  - turns `shared ft k b [dx dz w loft]` from the game into the room's commands;
+  - follows the players' presence;
+  - keeps one Shared row: `football key ageMs score0 score1` + 2 × `u v du dv h climb owner resetIn`, in cm in the
+    pitch's frame. `key` is epoch:v:at. `owner` is 0 free, 1 ours or 2 another player's; for 2 the row carries that
+    player's feet now, as `footballFeet` would.
+- **Game.** `football_shared.py`, installed into `BPC_LundenFootball`, reads the row every frame from
+  `BPC_LundenSharedRoom`.
+  - A new key loads the room's state, takes its score, gives back the balls the room says we hold, and plays the
+    state's age forward on the fixed ticks.
+  - A ball another player holds follows their feet and cannot be taken.
+  - E, the kick (with its loft) and the pass are told to the room as well as predicted.
+  - A goal is never counted locally in a room (`Crossing`); the board says "Delat spel". After a predicted goal, out,
+    stop or return home, the game asks the room (`Ask`, `shared ft q`).
+  - Out of a room the pitch plays locally again.
+- **Verification.**
+  - `Launcher.Tests/SharedFootballTests.cs`:
+    - commands;
+    - rows against `wire/football-shared.json`, made by the real `RoomFootball` (`football-shared-fixture.mjs --check`);
+    - a live match against a local Worker with a web player on the web's own wire code
+      (`tests/football-web-client.mjs`): both platforms hold a ball, the web ball at the web player's feet in the
+      game's row, a game goal and a web goal each counted once (0-0, 1-0, 1-1, also on the web), a repeated kick
+      refused, a late joiner's welcome with the same match, and a reconnect after the goals with the same score.
+  - `tests/test_football_shared.py` (`-WithRhi`) feeds the rows through the bridge's `peers.csv`:
+    - the welcome match, a ball at another player's feet, that player's kick flying on the game's own physics with no
+      local goal, the question to the room;
+    - the room's goal once, also through a repeat, a later state and a reconnect;
+    - E and click sent to the room, and offline play.
+  - Results: [docs/verification/2684/](../verification/2684/README.md).
+
 ## Courtyard boule shared with the room (#2681)
 
 The web shares its court through the room (`cloudflare/roomboule.js`, `src/boulesync.js`, `src/bouleclient.js`): the room

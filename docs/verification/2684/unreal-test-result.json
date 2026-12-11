@@ -1,0 +1,54 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": {
+    "local_before_room": {
+      "ok": true,
+      "detail": ""
+    },
+    "welcome_match": {
+      "ok": true,
+      "detail": "[(-150.0, 0.0), (150.0, 0.0)] [0, 0]"
+    },
+    "board_says_shared": {
+      "ok": true,
+      "detail": "Fotboll \u00b7 0\u20130 \u00b7 Delat spelSikta p\u00e5 bollen och tryck E"
+    },
+    "held_ball_at_their_feet": {
+      "ok": true,
+      "detail": "[(-150.0, 0.0), (150.0, 0.0)]"
+    },
+    "held_ball_not_taken": {
+      "ok": true,
+      "detail": ""
+    },
+    "peer_kick_flies_no_local_goal": {
+      "ok": true,
+      "detail": "from (50.0, 1073.9) to (50.0, 1258.5), score [0, 0]"
+    },
+    "asks_the_room": {
+      "ok": true,
+      "detail": "Key,SourceString,DevNotes\n\"Packet\",\"shared\\tft\\tq\\t0\",\"\"\n"
+    },
+    "goal_once": {
+      "ok": true,
+      "detail": "[0, 1] [0, 1] [0, 1]"
+    },
+    "ball_home_after_goal": {
+      "ok": true,
+      "detail": "[(-150.0, 0.0), (150.0, 0.0)] [0, 1]"
+    },
+    "commands_to_room": {
+      "ok": true,
+      "detail": "Key,SourceString,DevNotes\n\"Packet\",\"shared\\tft\\tkick\\t0\\t0.0\\t1.0\\t1\\t0.0\",\"\"\n"
+    },
+    "offline_local": {
+      "ok": true,
+      "detail": ""
+    }
+  },
+  "shots": {
+    "unreal-peer-kick": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2671-1209\\unreal\\Lunden\\Saved\\FootballShared2684\\unreal-peer-kick.png",
+    "unreal-room-goal": "C:\\Users\\olw\\AppData\\Local\\Temp\\L2671-1209\\unreal\\Lunden\\Saved\\FootballShared2684\\unreal-room-goal.png"
+  }
+}

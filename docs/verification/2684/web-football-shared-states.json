@@ -1,0 +1,46 @@
+{
+ "peer-kick": {
+  "score": [
+   0,
+   0
+  ],
+  "balls": [
+   {
+    "p": [
+     -150,
+     0
+    ],
+    "reset": false
+   },
+   {
+    "p": [
+     50,
+     1137.6
+    ],
+    "reset": false
+   }
+  ]
+ },
+ "room-goal": {
+  "score": [
+   0,
+   1
+  ],
+  "balls": [
+   {
+    "p": [
+     -150,
+     0
+    ],
+    "reset": false
+   },
+   {
+    "p": [
+     50,
+     1258.5
+    ],
+    "reset": true
+   }
+  ]
+ }
+}
