@@ -172,6 +172,11 @@ tools/unreal-engine/python/cinema_widget.py    WBP_LundenCinema, the film dialog
 tools/unreal-engine/tests/test_cinema.py      PIE test (#2677): posters on entering the BIO, E on the screen, suggestions, a search, a
                                    picked result, a poster, an unavailable film, the way out; needs the bridge (see below)
 unreal/Launcher/CinemaBridge.cs               the launcher's cinema bridge (#2677): Worker posters and search, oEmbed film check, thumbnails
+unreal/Launcher/SharedCinema.cs               the BIO's shared film (#2678): `shared ci` commands as the room's `cinema` messages, `cinema` rows
+tools/unreal-engine/tests/test_cinema_shared.py PIE test (#2678): a peer's film and pause, control with Spela/Pausa, an unavailable film,
+                                   a poster while another controls, the room's refusal, a reconnect, the way out; Saved/CinemaShared2678
+tools/unreal-engine/tests/cinema-wire.mjs      writes tools/unreal-engine/wire/cinema-shared.json from the real RoomCinema (#2678)
+tools/unreal-engine/tests/cinema-web-client.mjs the web's own CinemaPlayer on a room socket for the launcher's live test (#2678; THREE_DIR)
 tools/unreal-engine/python/collection_ids.py         collection parameter GUIDs for spec hashes and the unresolved-read check (#2408)
 tools/unreal-engine/python/ground_litter.py          autumn leaf litter HLSL, gravel HLSL and their exported textures for build_materials.py (#2433)
 tools/unreal-engine/tests/leaf-litter.test.mjs       the export's leaf litter and gravel map against src/config.js, and their masters (Node, #2433)
@@ -4171,13 +4176,39 @@ three lines of 16 characters (world text cannot wrap; the web measures its canva
   400/404 show the web's YouTube errors ("Ägaren tillåter inte …", "Filmen saknas eller är privat. Välj en annan film.")
   on a dark screen and in an open dialog. The web learns the same from its embedded player's error codes. Without the
   launcher (an editor run) the posters stay generic and the dialog says "Filmsökningen är inte tillgänglig just nu.".
-- **Not here:** playing the film, Spela/Pausa/10 s/Stäng av, control ownership and other players' view are shared
-  playback (#2678). The screen, posters and dialog never block walking: the use boxes only answer visibility traces.
+- **Not here:** playing the film itself (see the shared film below). The screen, posters and dialog never block walking: the
+  use boxes only answer visibility traces.
 - **Checks.** `dotnet test unreal/Launcher.Tests --filter CinemaBridge` (loopback fixture; `LUNDEN_TEST_CINEMA_LIVE=1` adds the
   live hosts), `node --test tools/unreal-engine/tests/cinema-export.test.mjs`, and the PIE test: start the bridge with
   `LUNDEN_TEST_CINEMA_SERVE=%TEMP%\cinema2677-bridge.txt dotnet test unreal\Launcher.Tests --filter ServesAPieRun`, copy
   `test_cinema.py` into `Content/Python`, run `run-tests.ps1 -Filter Editor.Python.Lunden.test_cinema -WithRhi`, then create
   `%TEMP%\cinema2677-bridge.txt.done`. Results: [docs/verification/2677/](../verification/2677/README.md).
+
+### The BIO's shared film (#2678)
+
+The web shares the BIO through the room's `cinema` messages (`cloudflare/cinema.js`, `src/cinemaplayer.js`): one player
+controls at a time, the room keeps `{q, owner, name, video, playing, position, at}` and sends it to everyone in the
+playroom, also to a late or reconnecting one. `SharedCinema` (hooked into `SharedRoom` by one-liners) carries it:
+
+- **Game → room.** `shared\tci\t<k>\t<q>[\t<v|p>]` for claim, release, get, select (an 11-character id), play, pause
+  (position), seek and stop becomes the room's own JSON; anything else is dropped.
+- **Room → game.** The `peers.csv` Shared rows carry `cinema q owner video playing position name` (owner 0 nobody, 1 us,
+  2 another player; the position runs on while playing) and an event `cin <why>` for the room's refusal. Home screens
+  (`screen`, #2354/#2688) are not the BIO and are skipped.
+- **Game.** `BP_LundenCinema` reads them every tick through `BPC_LundenSharedRoom`. E on the screen asks for control
+  (the web's `wantsControl`); the dialog's Spela / Pausa / ‹ 10 s / 10 s › / Stäng av are enabled only in control and
+  its status says who controls. A checked film of our own claims control first and is then selected; while another
+  player controls, a poster or result only says "Någon annan styr skärmen just nu." and the screen keeps their film.
+  Closing the dialog releases control. The screen shows the room's film picture and "Spelar/Pausad m:ss · <name> styr";
+  an unavailable film shows the web's YouTube error. The room's refusals show the web's Swedish texts.
+- **Not possible yet:** the film's moving picture and sound. The stock runtime has no web view or YouTube player
+  (the WebBrowser/CEF plugin would be needed), so the screen shows the film's picture, title, state and time.
+- **Checks.** `dotnet test unreal/Launcher.Tests --filter Cinema` (with `THREE_DIR` pointing at a `three` package):
+  commands, the rows against `tools/unreal-engine/wire/cinema-shared.json`, and a live test against `cloudflare/dev.mjs`
+  where the web's own CinemaPlayer chooses, the game claims and pauses, control changes hands, the game is refused,
+  a late joiner and a reconnect get the same state and no revision repeats. The PIE test `test_cinema_shared.py` writes
+  the fixture's rows as the launcher would and needs the film bridge as above. Results:
+  [docs/verification/2678/](../verification/2678/README.md).
 
 ### Publisher identity (#2277)
 

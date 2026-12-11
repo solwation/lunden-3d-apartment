@@ -1,4 +1,5 @@
 [
+  {"id": 1889, "date": "2026-12-11", "platform": "unreal", "text": "Bion i spelet visar samma film för alla spelare i lekstugan, och den som styr kan spela, pausa och spola.", "issues": [2678]},
   {"id": 1888, "date": "2026-12-11", "platform": "unreal", "text": "Högtalarna i L1007 spelar nu musik: tryck E på en högtalare, byt kanal med A och D och volym med W och S, och musiken låter svagare i andra rum.", "issues": [2689]},
   {"id": 1887, "date": "2026-12-11", "platform": "unreal", "text": "Hemmets TV-apparater delas nu med de andra spelarna, också i webbläsaren: av och på, kanal, vem som styr och filmens tid.", "issues": [2688]},
   {"id": 1886, "date": "2026-12-11", "platform": "unreal", "text": "Sovrummens TV-apparater fungerar nu, alla TV-apparater visar webbens sju program med Ambilight, och fjärrkontrollen styr den TV du riktar den mot.", "issues": [2687]},

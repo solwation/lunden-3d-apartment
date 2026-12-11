@@ -1,0 +1,218 @@
+{
+  "map": "/Game/Lunden/Maps/L_Lunden",
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "steps": {
+    "entering": {
+      "ok": true,
+      "state": {
+        "InRoom": "True",
+        "RoomQ": "0",
+        "RoomOwner": "0",
+        "RoomVideo": "",
+        "RoomPlaying": "False",
+        "RoomPosition": "0.0",
+        "WantsControl": "False",
+        "PendingChoice": "",
+        "Choosing": "",
+        "Chosen": "",
+        "Shown": "",
+        "Notice": "",
+        "title": "",
+        "caption": ""
+      }
+    },
+    "peer_chose": {
+      "ok": true,
+      "state": {
+        "InRoom": "True",
+        "RoomQ": "2",
+        "RoomOwner": "2",
+        "RoomVideo": "IAVdGTQxxR4",
+        "RoomPlaying": "True",
+        "RoomPosition": "0.0",
+        "WantsControl": "False",
+        "PendingChoice": "",
+        "Choosing": "",
+        "Chosen": "IAVdGTQxxR4",
+        "Shown": "IAVdGTQxxR4",
+        "Notice": "",
+        "title": "Club Kid | Trailer\nSpelar 0:00 · Webb styr",
+        "caption": ""
+      },
+      "detail": "Club Kid | Trailer\nSpelar 0:00 · Webb styr"
+    },
+    "peer_paused": {
+      "ok": true,
+      "state": {
+        "InRoom": "True",
+        "RoomQ": "3",
+        "RoomOwner": "2",
+        "RoomVideo": "IAVdGTQxxR4",
+        "RoomPlaying": "False",
+        "RoomPosition": "42.5",
+        "WantsControl": "False",
+        "PendingChoice": "",
+        "Choosing": "",
+        "Chosen": "IAVdGTQxxR4",
+        "Shown": "IAVdGTQxxR4",
+        "Notice": "",
+        "title": "Club Kid | Trailer\nPausad 0:42 · Webb styr",
+        "caption": ""
+      }
+    },
+    "controlled": {
+      "ok": true,
+      "state": {
+        "InRoom": "True",
+        "RoomQ": "7",
+        "RoomOwner": "1",
+        "RoomVideo": "IAVdGTQxxR4",
+        "RoomPlaying": "False",
+        "RoomPosition": "44.5",
+        "WantsControl": "False",
+        "PendingChoice": "",
+        "Choosing": "",
+        "Chosen": "IAVdGTQxxR4",
+        "Shown": "IAVdGTQxxR4",
+        "Notice": "",
+        "title": "Club Kid | Trailer\nPausad 0:44 · Du styr",
+        "caption": ""
+      },
+      "detail": {
+        "pause": [
+          "game-11.csv"
+        ]
+      }
+    },
+    "peer_unavailable": {
+      "ok": true,
+      "state": {
+        "InRoom": "True",
+        "RoomQ": "10",
+        "RoomOwner": "2",
+        "RoomVideo": "AAAAAAAAAAA",
+        "RoomPlaying": "True",
+        "RoomPosition": "0.0",
+        "WantsControl": "False",
+        "PendingChoice": "",
+        "Choosing": "",
+        "Chosen": "",
+        "Shown": "AAAAAAAAAAA",
+        "Notice": "Filmen saknas eller är privat. Välj en annan film.",
+        "title": "",
+        "caption": "Filmen saknas eller är privat. Välj en annan film."
+      }
+    },
+    "poster_while_owned": {
+      "ok": true,
+      "state": {
+        "InRoom": "True",
+        "RoomQ": "10",
+        "RoomOwner": "2",
+        "RoomVideo": "AAAAAAAAAAA",
+        "RoomPlaying": "True",
+        "RoomPosition": "0.0",
+        "WantsControl": "False",
+        "PendingChoice": "",
+        "Choosing": "",
+        "Chosen": "",
+        "Shown": "AAAAAAAAAAA",
+        "Notice": "Filmen saknas eller är privat. Välj en annan film.",
+        "title": "",
+        "caption": "Någon annan styr skärmen just nu."
+      }
+    },
+    "room_refused": {
+      "ok": true,
+      "state": {
+        "InRoom": "True",
+        "RoomQ": "10",
+        "RoomOwner": "2",
+        "RoomVideo": "AAAAAAAAAAA",
+        "RoomPlaying": "True",
+        "RoomPosition": "0.0",
+        "WantsControl": "False",
+        "PendingChoice": "",
+        "Choosing": "",
+        "Chosen": "",
+        "Shown": "AAAAAAAAAAA",
+        "Notice": "Filmen saknas eller är privat. Välj en annan film.",
+        "title": "",
+        "caption": "Bara den som styr får ändra filmen."
+      }
+    },
+    "reconnected": {
+      "ok": true,
+      "state": {
+        "InRoom": "True",
+        "RoomQ": "10",
+        "RoomOwner": "2",
+        "RoomVideo": "AAAAAAAAAAA",
+        "RoomPlaying": "True",
+        "RoomPosition": "0.0",
+        "WantsControl": "False",
+        "PendingChoice": "",
+        "Choosing": "",
+        "Chosen": "",
+        "Shown": "AAAAAAAAAAA",
+        "Notice": "Filmen saknas eller är privat. Välj en annan film.",
+        "title": "",
+        "caption": "Bara den som styr får ändra filmen."
+      }
+    },
+    "way_out": {
+      "ok": true,
+      "state": {
+        "InRoom": "True",
+        "RoomQ": "10",
+        "RoomOwner": "2",
+        "RoomVideo": "AAAAAAAAAAA",
+        "RoomPlaying": "True",
+        "RoomPosition": "0.3",
+        "WantsControl": "False",
+        "PendingChoice": "",
+        "Choosing": "",
+        "Chosen": "",
+        "Shown": "AAAAAAAAAAA",
+        "Notice": "Filmen saknas eller är privat. Välj en annan film.",
+        "title": "",
+        "caption": "Bara den som styr får ändra filmen."
+      },
+      "detail": [
+        -2885.0,
+        2285.0,
+        1.2
+      ]
+    }
+  },
+  "shots": {
+    "unreal-shared-peer-playing": "unreal-shared-peer-playing.png",
+    "unreal-shared-peer-paused": "unreal-shared-peer-paused.png",
+    "unreal-shared-dialog-control": "unreal-shared-dialog-control.png",
+    "unreal-shared-unavailable": "unreal-shared-unavailable.png"
+  },
+  "walk": [
+    "hall west",
+    "BIO passage",
+    "BIO south-east aisle",
+    "BIO rear aisle",
+    "BIO central aisle",
+    "BIO seats",
+    "BIO central aisle again",
+    "BIO screen front",
+    "BIO seats again",
+    "east wall poster",
+    "BIO rear aisle out",
+    "BIO south aisle",
+    "BIO passage out",
+    "hall",
+    "hall centre",
+    "clubhouse exit"
+  ],
+  "sent": [
+    "claim\t4",
+    "pause\t6\t",
+    "play\t5",
+    "release\t7"
+  ]
+}
