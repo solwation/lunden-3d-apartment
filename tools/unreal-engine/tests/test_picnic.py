@@ -162,7 +162,7 @@ def run():
         sky_hour(13.0)
         items = list(prop("Items"))
         half = pawn.capsule_component.get_scaled_capsule_half_height()
-        stand = local(0, 1.05)
+        stand = local(0, .7)  # (on the blanket by the cushions: every item within HOLD.reach of the eye)
         pawn.set_actor_location(u.Vector(stand.x, stand.y, stand.z + half + 15), False, True)
         pawn.character_movement.stop_movement_immediately()
         yield from seconds(1.0)
@@ -194,7 +194,16 @@ def run():
         yield from until(lambda: prop("HeldNow") == 0, "the room's answer must put the glass in the hand")
         yield from seconds(.3)
         eye = pc.player_camera_manager.get_camera_location()
-        check("held in front of the camera", (items[0].get_actor_location() - eye).length() < 60 and not prop("Pending"))
+        held_at = items[0].get_actor_location()
+        rot = pc.player_camera_manager.get_camera_rotation()
+        result["held_view"] = {"item": [round(v, 1) for v in (held_at.x, held_at.y, held_at.z)], "eye": [round(v, 1) for v in (eye.x, eye.y, eye.z)],
+                               "view": [round(rot.pitch, 1), round(rot.yaw, 1)], "hidden": items[0].get_editor_property("hidden")}
+        projected = u.GameplayStatics.project_world_to_screen(pc, held_at)
+        on, screen = (projected is not None), (projected if projected is not None else u.Vector2D(-1, -1))
+        width, height = pc.get_viewport_size() or (0, 0)
+        check("held in front of the camera, in the lower right of the view", (items[0].get_actor_location() - eye).length() < 80
+              and not prop("Pending") and on and width / 2 < screen.x < width and height / 2 < screen.y < height,
+              screen=[round(screen.x), round(screen.y)], view=[width, height], hidden=items[0].get_editor_property("hidden"))
         yield from capture("unreal-picnic-holding")
         spot = local(.55, .35, C["site"]["liftCm"] / 100)
         yield from look(spot)
@@ -267,20 +276,22 @@ def run():
         state["food"] = [5, 6]
         room("pkok\tbite")
         cheese = list(prop("Cheese"))
-        yield from until(lambda: cheese[5].is_hidden() and not cheese[4].is_hidden(), "the room's count must hide the eaten portion")
+        yield from until(lambda: cheese[5].get_editor_property("hidden") and not cheese[4].get_editor_property("hidden"), "the room's count must hide the eaten portion")
         room("pkno\ttake\tNågon håller redan föremålet")
         yield from until(lambda: prop("Said") == "Någon håller redan föremålet", "the room's refusal must show")
         yield from capture("unreal-picnic-laid")
         state["items"][0][6:8] = [1, 0]
         room()
-        yield from until(lambda: items[0].is_hidden(), "a glass another player holds must be hidden")
+        yield from until(lambda: items[0].get_editor_property("hidden"), "a glass another player holds must be hidden")
+        check("with its foot, stem and wine", all(p.get_editor_property("hidden") for p in items[0].get_attached_actors())
+              and len(items[0].get_attached_actors()) == 2 and list(prop("Liquids"))[0].get_editor_property("hidden"))
         check("only the requests the game made", all(p.split("\t")[2] in ("take", "put", "pour", "sip", "bite") for p in packets()))
 
         # 4. dusk: the lanterns
         lanterns = list(prop("Lanterns"))
-        check("daytime: no lanterns", all(l.is_hidden() for l in lanterns))
+        check("daytime: no lanterns", all(l.get_editor_property("hidden") for l in lanterns))
         sky_hour(22.5)
-        yield from until(lambda: not lanterns[0].is_hidden(), "the lanterns must light at dusk", wait=6)
+        yield from until(lambda: not lanterns[0].get_editor_property("hidden"), "the lanterns must light at dusk", wait=6)
         yield from look(local(0, 0))
         yield from capture("unreal-picnic-night")
         result["packets"] = packets()

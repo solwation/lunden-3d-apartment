@@ -1,0 +1,108 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "name": "standing on the roof by the blanket",
+      "pass": true,
+      "at": [
+        -15551.0,
+        11390.0,
+        1408.5
+      ]
+    },
+    {
+      "name": "the site as laid: the glasses and the bottle at home",
+      "pass": true
+    },
+    {
+      "name": "without the room: nothing asked",
+      "pass": true
+    },
+    {
+      "name": "asking changes nothing before the answer",
+      "pass": true
+    },
+    {
+      "name": "held in front of the camera, in the lower right of the view",
+      "pass": true,
+      "screen": [
+        762,
+        488
+      ],
+      "view": [
+        1014,
+        550
+      ],
+      "hidden": false
+    },
+    {
+      "name": "the put: glass 0 at the point the view meets on the blanket",
+      "pass": true,
+      "put": [
+        "shared",
+        "pk",
+        "put",
+        "0",
+        "-15495.016186",
+        "11423.452126",
+        "1313.89",
+        "30.843779"
+      ]
+    },
+    {
+      "name": "standing where it was put",
+      "pass": true
+    },
+    {
+      "name": "the wine level: 37.5 then 112.5 of 250 ml",
+      "pass": true,
+      "low": 0.015149999999999999,
+      "full": 0.04545
+    },
+    {
+      "name": "with its foot, stem and wine",
+      "pass": true
+    },
+    {
+      "name": "only the requests the game made",
+      "pass": true
+    },
+    {
+      "name": "daytime: no lanterns",
+      "pass": true
+    }
+  ],
+  "packets": [
+    "shared\tpk\ttake\t0",
+    "shared\tpk\tput\t0\t-15495.016186\t11423.452126\t1313.89\t30.843779",
+    "shared\tpk\ttake\t2",
+    "shared\tpk\tpour\t1",
+    "shared\tpk\tput\t2\t-15609.827791\t11431.716097\t1313.89\t144.682526",
+    "shared\tpk\ttake\t1",
+    "shared\tpk\tsip\t1",
+    "shared\tpk\tput\t1\t-15520.290099\t11414.166158\t1313.89\t38.178158",
+    "shared\tpk\tbite\t0"
+  ],
+  "standing": [
+    -15551.0,
+    11390.0,
+    1408.5
+  ],
+  "held_view": {
+    "item": [
+      -15572.1,
+      11406.0,
+      1432.0
+    ],
+    "eye": [
+      -15551.0,
+      11390.0,
+      1475.9
+    ],
+    "view": [
+      -53.9,
+      64.2
+    ],
+    "hidden": false
+  }
+}

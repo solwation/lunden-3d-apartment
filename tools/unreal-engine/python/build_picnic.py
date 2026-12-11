@@ -51,8 +51,10 @@ FLAG = "Lunden.Picnic"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 REPO = PROJECT.parents[1]
 CONTRACT = REPO / "tools/unreal-engine/picnic-contract.json"
+WEAVE = .12                        # fabric(): the fine white weave over the whole cloth at 12 %
+CANDLE_CD = 1.0                    # cd: a candle's light (*guess*: one candela, its definition)
 NOTICE_SECONDS = 3.0               # the web's badge (*guess*)
-HELD = (40.0, 18.0, -20.0)         # cm in front, right and below the eye for a held item (*guess*: the web's held view)
+HELD = (50.0, 26.0, -30.0)         # cm in front, right and below the eye for a held item's foot (src/config.js CUPS held, a glass's)
 FLAT = .7                          # a put needs a surface this level (normal z; *guess*, the web's GroundPlacement maxSlope)
 MPC = "/Game/Lunden/Lighting/MPC_LundenWeather"
 ASSETS = u.EditorAssetLibrary
@@ -61,7 +63,7 @@ OBJ = lambda cls: pp.BP.get_object_reference_type(cls)  # noqa: E731
 
 def translucent(path, colour, opacity, rough):
     if ASSETS.does_asset_exist(path):
-        return ASSETS.load_asset(path)
+        ASSETS.delete_asset(path)
     folder, name = path.rsplit("/", 1)
     m = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
     m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
@@ -75,6 +77,7 @@ def translucent(path, colour, opacity, rough):
     mel.connect_material_property(c, "", u.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(o, "", u.MaterialProperty.MP_OPACITY)
     mel.connect_material_property(r, "", u.MaterialProperty.MP_ROUGHNESS)
+    m.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_SURFACE)  # (its highlights: glass reads as glass)
     mel.recompile_material(m)
     ASSETS.save_loaded_asset(m, only_if_is_dirty=False)
     return m
@@ -209,28 +212,38 @@ def show_graph(bp, c):
     held = g.item(g.get("ItemHeld"), i)
     mine = g.op("BooleanAND", A=held, B=g.item(g.get("ItemMine"), i))
     half = g.item(g.get("ItemHalf"), i)
-    base = g.op("Add_VectorVector", A=g.item(g.get("ItemAt"), i), B=g.op("MakeVector", X=0, Y=0, Z=half))
-    hand = g.op("Add_VectorVector", A=eye, B=g.op("Add_VectorVector",
-               A=g.op("Multiply_VectorFloat", A=ray, B=HELD[0]),
-               B=g.op("Add_VectorVector", A=g.op("Multiply_VectorFloat", A=right, B=HELD[1]), B=g.op("Multiply_VectorFloat", A=up, B=HELD[2]))))
+    lift = g.op("MakeVector", X=0, Y=0, Z=half)
+    base = g.op("Add_VectorVector", A=g.item(g.get("ItemAt"), i), B=lift)
+    hand = g.op("Add_VectorVector", A=g.op("Add_VectorVector", A=eye, B=lift), B=g.op("Add_VectorVector",
+               A=g.op("Multiply_VectorVector", A=ray, B=g.op("MakeVector", X=HELD[0], Y=HELD[0], Z=HELD[0])),
+               B=g.op("Add_VectorVector", A=g.op("Multiply_VectorVector", A=right, B=g.op("MakeVector", X=HELD[1], Y=HELD[1], Z=HELD[1])), B=g.op("Multiply_VectorVector", A=up, B=g.op("MakeVector", X=HELD[2], Y=HELD[2], Z=HELD[2])))))
     where = g.op("SelectVector", A=hand, B=base, bPickA=mine)
-    turn = g.op("MakeRotator", Roll=0, Pitch=0, Yaw=g.op("SelectFloat", A=pp.out(g.node_of("KismetMathLibrary:BreakRotator", InRot=view), "Yaw"),
-                                                         B=g.item(g.get("ItemYaw"), i), bPickA=mine))
+    # held, it turns with the view as the web's camera child does (upright on the screen, not leaning out of its corner)
+    looking = g.node_of("KismetMathLibrary:BreakRotator", InRot=view)
+    turn = g.op("MakeRotator", Roll=0, Pitch=g.op("SelectFloat", A=pp.out(looking, "Pitch"), B=0, bPickA=mine),
+                Yaw=g.op("SelectFloat", A=pp.out(looking, "Yaw"), B=g.item(g.get("ItemYaw"), i), bPickA=mine))
     g.run("Actor:K2_SetActorLocationAndRotation", item, NewLocation=where, NewRotation=turn, bSweep=False, bTeleport=True)
-    g.run("Actor:SetActorHiddenInGame", item, bNewHidden=g.op("BooleanAND", A=held, B=g.op("Not_PreBool", A=mine)))
+    away = local_value(g, "Away", pp.BOOL, g.op("BooleanAND", A=held, B=g.op("Not_PreBool", A=mine)))
+    g.run("Actor:SetActorHiddenInGame", item, bNewHidden=away)
+    # its parts (a glass's foot and stem, the bottle's neck, label and seal) with it
+    parts = pp.out(g.node_of("Actor:GetAttachedActors", item, bResetArray=True), "OutActors")
+    part, _, parted = g.loop(parts)
+    g.run("Actor:SetActorHiddenInGame", part, bNewHidden=away)
+    g = g.fork(parted, g.y + 300)
     # the wine: its share of the glass's 250 ml up the bowl (Glass.show); none: hidden
     g.branch(g.op("Less_IntInt", A=i, B=2))
     liquid = g.item(g.get("Liquids"), i)
     fill = g.op("FClamp", Value=g.op("Divide_DoubleDouble", A=g.item(g.get("ItemMl"), i), B=c["glass"]["capacityMl"]), Min=0, Max=1)
     bowl = c["glass"]["bowlToCm"] - c["glass"]["bowlFromCm"]
     tall = g.op("FMax", A=g.op("Multiply_DoubleDouble", A=fill, B=bowl), B=.05)
-    g.run("Actor:SetActorRelativeScale3D", liquid, NewRelativeScale=g.op("MakeVector", X=(c["glass"]["radiusCm"] - .5) * 2 / 100,
-          Y=(c["glass"]["radiusCm"] - .5) * 2 / 100, Z=g.op("Divide_DoubleDouble", A=tall, B=100)))
-    g.run("Actor:K2_SetActorRelativeLocation", liquid, NewRelativeLocation=g.op("MakeVector", X=0, Y=0,
-          Z=g.op("Add_DoubleDouble", A=-c["glass"]["heightCm"] / 2 + c["glass"]["bowlFromCm"], B=g.op("Divide_DoubleDouble", A=tall, B=2))),
-          bSweep=False, bTeleport=True)
-    g.run("Actor:SetActorHiddenInGame", liquid, bNewHidden=g.op("BooleanOR", A=g.op("LessEqual_DoubleDouble", A=fill, B=.0001),
-                                                                B=g.op("BooleanAND", A=held, B=g.op("Not_PreBool", A=mine))))
+    # (its own actor, in world units: the glass's bowl is scaled, so a child's scale would be the bowl's times its own)
+    inner = (c["glass"]["radiusCm"] - .4) * 2 / 100
+    g.run("Actor:SetActorScale3D", liquid, NewScale3D=g.op("MakeVector", X=inner, Y=inner, Z=g.op("Divide_DoubleDouble", A=tall, B=100)))
+    rise = g.op("Add_DoubleDouble", A=-bowl / 2 + .3, B=g.op("Divide_DoubleDouble", A=tall, B=2))
+    g.run("Actor:K2_SetActorLocationAndRotation", liquid, NewLocation=g.op("Add_VectorVector", A=where,
+          B=g.op("Multiply_VectorVector", A=g.op("GetUpVector", InRot=turn), B=g.op("MakeVector", X=rise, Y=rise, Z=rise))),
+          NewRotation=turn, bSweep=False, bTeleport=True)
+    g.run("Actor:SetActorHiddenInGame", liquid, bNewHidden=g.op("BooleanOR", A=g.op("LessEqual_DoubleDouble", A=fill, B=.0001), B=away))
     g = g.fork(done, g.y + 700)
     # the portions left: the first ones drawn (RoofPicnic.refresh's draw range)
     for k, name in ((0, "Cheese"), (1, "Charcuterie")):
@@ -435,7 +448,10 @@ def build_site(c, cls):
     cube, cyl = ASSETS.load_asset("/Engine/BasicShapes/Cube"), ASSETS.load_asset("/Engine/BasicShapes/Cylinder")
     yaw_deg = c["site"]["yaw"]
     for i, b in enumerate(c["boxes"]):
-        spawn(actors, cube, material(b["colour"]), b["centre"], b["sizeCm"], b["yaw"], f"Picnic {b['role']} {i}", ["picnic:" + b["role"]],
+        colour = b["colour"]
+        if b["role"] == "blanket":
+            colour = sum(round(v + (255 - v) * WEAVE) << sh for v, sh in zip(mix(colour, colour, 0), (16, 8, 0)))
+        spawn(actors, cube, material(colour), b["centre"], b["sizeCm"], b["yaw"], f"Picnic {b['role']} {i}", ["picnic:" + b["role"]],
               "BlockAll" if b["role"] in ("blanket", "board") else "NoCollision")
     # the woven stripes (fabric(): every 16 of 128 px a 4 px band, accent and stripe in turn at 60 %, both ways)
     blanket = next(b for b in c["boxes"] if b["role"] == "blanket")
@@ -448,6 +464,7 @@ def build_site(c, cls):
     for n in range(cloth["size"] // cloth["every"]):
         colour = cloth["accent"] if (n * cloth["every"]) % 32 else cloth["stripe"]
         tint = mix(cloth["base"], colour, cloth["alpha"])
+        tint = tuple(round(v + (255 - v) * WEAVE) for v in tint)
         rgb = (tint[0] << 16) | (tint[1] << 8) | tint[2]
         t = (n * cloth["every"] + cloth["width"] / 2) / cloth["size"] - .5
         band = cloth["width"] / cloth["size"]
@@ -483,14 +500,17 @@ def build_site(c, cls):
     gr, gh = c["glass"]["radiusCm"], c["glass"]["heightCm"]
     for i in (0, 1):
         home = c["homes"][i]["location"]
-        body = spawn(actors, cyl, glass_m, (home[0], home[1], home[2] + gh / 2), (gr * 2, gr * 2, gh), 0, f"Picnic wine glass {i}", ["picnic:glass"])
+        # the bowl is the item (its pick); the foot and the stem hang on it (the web's lathe: foot, stem, bowl from 8.9 cm)
+        b0 = c["glass"]["bowlFromCm"]
+        body = spawn(actors, cyl, glass_m, (home[0], home[1], home[2] + (b0 + gh) / 2), (gr * 2, gr * 2, gh - b0), 0, f"Picnic wine glass {i}", ["picnic:glass"])
         pick_only(body)
-        wine = spawn(actors, cyl, wine_m, (home[0], home[1], home[2] + c["glass"]["bowlFromCm"] + 2), ((gr - .5) * 2, (gr - .5) * 2, 4), 0,
-                     f"Picnic wine {i}", ["picnic:wine"])
-        wine.attach_to_actor(body, "", u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, False)
+        for label, rr, z0, z1 in (("foot", gr * .9, 0, .5), ("stem", .45, .5, b0)):
+            part = spawn(actors, cyl, glass_m, (home[0], home[1], home[2] + (z0 + z1) / 2), (rr * 2, rr * 2, z1 - z0), 0, f"Picnic wine glass {i} {label}", ["picnic:glass"])
+            part.attach_to_actor(body, "", u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, False)
+        wine = spawn(actors, cyl, wine_m, (home[0], home[1], home[2] + b0 + 2), ((gr - .4) * 2, (gr - .4) * 2, 4), 0, f"Picnic wine {i}", ["picnic:wine"])
         items.append(body)
         liquids.append(wine)
-        halves.append(gh / 2)
+        halves.append((b0 + gh) / 2)
     b = c["bottle"]
     home = c["homes"][2]["location"]
     br, bh = b["radiusCm"], b["heightCm"]
@@ -508,25 +528,33 @@ def build_site(c, cls):
     for i, l in enumerate(c["lanterns"]):
         x, y, z = l["centre"]
         cage = spawn(actors, cube, material(lt["metal"]), (x, y, z + 1.25), (lt["radiusCm"] * 2, lt["radiusCm"] * 2, 2.5), 0, f"Picnic lantern {i}", ["picnic:lantern"])
+        lanterns.append(cage)
         for label, colour, size, at, lit in (("top", lt["metal"], (lt["radiusCm"] * 2, lt["radiusCm"] * 2, 2.5), z + lt["heightCm"], True),
                                              ("candle", lt["wax"], (lt["radiusCm"], lt["radiusCm"], lt["heightCm"] * .45), z + lt["heightCm"] * .27, False),
                                              ("flame", lt["glow"], (2.5, 2.5, 5), z + lt["heightCm"] * .55, False)):
             mat = material(colour, lit=lit)
-            part = spawn(actors, cyl if label != "top" else cube, mat, (x, y, at), size, 0, f"Picnic lantern {i} {label}", ["picnic:lantern"])
-            part.attach_to_actor(cage, "", u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, False)
+            lanterns.append(spawn(actors, cyl if label != "top" else cube, mat, (x, y, at), size, 0, f"Picnic lantern {i} {label}", ["picnic:lantern"]))
         for ox, oy in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
-            post = spawn(actors, cube, material(lt["metal"]), (x + ox * lt["radiusCm"], y + oy * lt["radiusCm"], z + lt["heightCm"] / 2),
-                         (1.2, 1.2, lt["heightCm"]), 0, f"Picnic lantern {i} post", ["picnic:lantern"])
-            post.attach_to_actor(cage, "", u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, False)
-        lanterns.append(cage)
+            lanterns.append(spawn(actors, cube, material(lt["metal"]), (x + ox * lt["radiusCm"], y + oy * lt["radiusCm"], z + lt["heightCm"] / 2),
+                                  (1.2, 1.2, lt["heightCm"]), 0, f"Picnic lantern {i} post", ["picnic:lantern"]))
+        # the candle's own light where the web draws a glow decal on the blanket (#2952: real light, not a halo)
+        lamp = actors.spawn_actor_from_class(u.PointLight, u.Vector(x, y, z + lt["heightCm"] * .6))
+        lamp.set_actor_label(f"Picnic lantern {i} light")
+        lamp.tags = [u.Name(TAG), u.Name("picnic:lantern")]
+        light = lamp.point_light_component
+        light.set_mobility(u.ComponentMobility.MOVABLE)
+        light.set_editor_properties({"intensity_units": u.LightUnits.CANDELAS, "intensity": CANDLE_CD,
+                                     "attenuation_radius": lt["glowRadiusCm"] * 6, "source_radius": 1.0, "cast_shadows": False,
+                                     "light_color": u.Color(r=255, g=176, b=92, a=255)})
+        lanterns.append(lamp)
     # the line under the board (refusals and what E does)
     board = next(b for b in c["boxes"] if b["role"] == "board")
     line = actors.spawn_actor_from_class(u.TextRenderActor, u.Vector(board["centre"][0], board["centre"][1], board["centre"][2] + 32))
     line.set_actor_label("Picnic line")
     line.tags = [u.Name(TAG), u.Name("picnic:line")]
     text = line.text_render
-    text.set_editor_properties({"world_size": 5.0, "horizontal_alignment": u.HorizTextAligment.EHTA_CENTER,
-                                "text_render_color": u.Color(255, 245, 225, 255)})
+    text.set_editor_properties({"world_size": 6.0, "horizontal_alignment": u.HorizTextAligment.EHTA_CENTER,
+                                "text_render_color": u.Color(r=24, g=36, b=64, a=255)})
     text.set_mobility(u.ComponentMobility.MOVABLE)
     # the controller
     ctl = actors.spawn_actor_from_class(cls, u.Vector(*c["site"]["centre"]))

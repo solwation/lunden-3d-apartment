@@ -3705,6 +3705,43 @@ The game joins the same packets. In Unreal the clubhouse's four computers are pl
   opening that station alone, the "Nästa" preview read back from the canvas, and power, access and app choice through
   the room naming that station only. Results: [docs/verification/2693/](../verification/2693/README.md).
 
+## Roof picnic shared with the room (#2700)
+
+The web's roof picnic stands on Karpvägen 6–8's roof (`src/config.js` ROOF_PICNIC, `src/roofpicnic.js` RoofPicnic): a
+woven blanket, two cushions, a board with six cheese and six charcuterie portions, two wine glasses, a bottle and three
+lanterns lit at dusk. Its state is the room's (#1864: `cloudflare/picnic.js`, `src/picnicwire.js`, `src/picnicclient.js`):
+the welcome's `picnic` (`r`, `food`, three objects with place, turn, ml, used and holder, two seats); requests
+`{ t: 'pc', k, key, n, r, i, p, q }` for get / take / put / sip / pour / bite / sit / stand, each answered to its sender and
+announced to everybody. In Unreal:
+
+- **Contract.** `tools/unreal-engine/picnic-contract.mjs` (`--check`; hashes of the picnic's web files and ROOF_PICNIC)
+  writes `picnic-contract.json`: the site in Unreal centimetres and degrees as RoofPicnic's rotated group places it (the
+  blanket and its stripes, the cushions, the board, every portion, the food's pick boxes, the glasses' and the bottle's
+  homes = `picnicHome`, the lanterns), the drink rules (a sip 37.5 ml, a full glass 112.5 ml, the bottle 750 ml) and the
+  web's words. `tests/picnic-contract.test.mjs` checks it against `picnicHome` / `newPicnic` and the launcher's caps.
+- **Launcher.** `unreal/Launcher/SharedPicnic.cs` (one-liners in `SharedRoom`) keeps the room's picnic from the welcome and
+  every `pc` message, asks `get` after each welcome, and turns `shared pk k [i] [x y z yaw]` into the web's request with
+  one key per launcher process (the room's lease holder) and rising `n`; one request at a time, sent again after 1.8 s
+  without an answer. A put's point and turn go through `ThingSpace.WebPlace` / `WebTurn`. Rows: `pk ready r food0
+  food1`, `pko i x y z pitch yaw roll ml used held mine` (Unreal units) and `pks i held mine`; answers are the events
+  `pkok k` / `pkno k why`. Before the room's picnic is known a request is refused with "Picknicken väntar på rummet".
+- **Game.** `build_picnic.py` puts the site into `Level_kvarteret_interaction` (tag `picnic:2700`) with
+  `BP_LundenPicnic`, which reads the rows every tick and shows the room's picnic: each item where the room has it (in front
+  of the camera while we hold it, hidden while another player does), each glass (foot, stem and a translucent bowl lit as a surface) with its wine as its ml of the glass, the
+  portions left, the lanterns (with a real candle light each, #2952, where the web draws a glow decal) while MPC
+  `Daylight` is under `nightAt`. E on a glass or the bottle takes it, E on the board's cheese or charcuterie eats a
+  portion, E on a glass while holding the bottle pours, E on a flat place in reach puts the held item there turned as one
+  looks, and the left button (pad RT) sips; only the room's answer changes anything, and a refusal shows under the board.
+- **Not ported.** Sitting on the cushions (`sit` / `stand`; the rows carry the seats), eating and drinking animations and
+  sounds, the glass's tipping, the woven fabric's fine weave.
+- **Verification.** `Launcher.Tests/SharedPicnicTests.cs`: the request JSON, and a live run against a local Worker with web
+  players on the web's own `PicnicClient` (`tests/picnic-web-client.mjs`): the game lays the table (take, put, two sips,
+  a pour, a refused pour, bites), a second web player reads the exact contents (places, turns, ml, used, food), the web's
+  take / put / bite reach the game, and the game's held bottle survives a reconnect. `tests/test_picnic.py` (`-WithRhi`)
+  feeds the launcher's rows through the bridge's `peers.csv` and reads the game's requests back: no request without the
+  room, take / put at the aimed point / pour / sip / bite, the wine level, a refusal, another player's glass, the
+  lanterns at night. Results: [docs/verification/2700/](../verification/2700/README.md).
+
 ## SYMFONISK music and room levels (#2689)
 
 The web plays six channels of licensed recordings in L1007's three SYMFONISK speakers (`src/sonos.js` Sonos, `src/music.js`,

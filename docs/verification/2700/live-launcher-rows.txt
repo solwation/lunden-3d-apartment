@@ -1,0 +1,28 @@
+game take	0 -> 1	pkok	take
+game put	0	-15520	11500	1314.4	90 -> 2	pkok	put
+game take	1 -> 3	pkok	take
+game sip	1 -> 4	pkok	sip
+game sip	1 -> 5	pkok	sip
+game put	1	-15580	11500	1314.4	0 -> 6	pkok	put
+game take	2 -> 7	pkok	take
+game pour	1 -> 8	pkok	pour
+game pour	1 -> 9	pkno	pour	Flaskan är tom eller glaset fullt
+game put	2	-15550	11450	1314.4	45 -> 10	pkok	put
+game bite	0 -> 11	pkok	bite
+game bite	1 -> 12	pkok	bite
+game bite	1 -> 13	pkok	bite
+pk	1	12	5	4
+pko	0	-15520	11500	1314.4	0	90	0	112.5	0	0	0
+pko	1	-15580	11500	1314.4	0	0	0	112.5	1	0	0
+pko	2	-15550	11450	1314.4	0	45.028	0	675	0	0	0
+pks	0	0	0
+pks	1	0	0
+web {"v":1,"r":12,"food":[5,4],"objects":[{"p":[-155.2,13.144,115],"q":[0,-0.7071067811865475,0,0.7071067811865475],"ml":112.5,"used":false,"who":"","held":false},{"p":[-155.8,13.144,115],"q":[0,0,0,1],"ml":112.5,"used":true,"who":"","held":false},{"p":[-155.5,13.144,114.5],"q":[0,-0.38291098354328656,0,0.923785244892942],"ml":675,"used":false,"who":"","held":false}],"seats":[{"who":"","held":false},{"who":"","held":false}]}
+game take	2 -> 14	pkok	take
+pk	1	18	4	4
+pko	0	-15504.2	11486.7	1314.4	0	0	0	112.5	0	0	0
+pko	1	-15580	11500	1314.4	0	0	0	112.5	1	0	0
+pko	2	-15550	11450	1314.4	0	45.028	0	675	0	1	1
+pks	0	0	0
+pks	1	0	0
+game put	2	-15550	11450	1314.4	45 -> 15	pkok	put
