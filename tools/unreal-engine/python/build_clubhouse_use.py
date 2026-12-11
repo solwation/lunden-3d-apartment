@@ -142,8 +142,16 @@ def make_receiver(spec):
     if existing and ASSETS.get_metadata_tag(existing, FLAG) == digest.hexdigest():
         return existing.generated_class()
     if existing:
-        ASSETS.delete_asset(ACTOR)
-    bp = BP.create_blueprint_asset_with_parent(ACTOR, parent)
+        # Rebuild in place: deleting a Blueprint whose instances the saved Interaction level holds crashes the editor.
+        names = [str(name) for name in BP.list_graph_names(existing)]
+        for name in ("EventGraph", "OnInteractableChanged"):
+            if name in names:
+                editor = pp.GRAPH.get_graph_editor_by_name(existing, name)
+                editor.remove_nodes([n for n in editor.list_all_nodes() if n.get_class().get_name() != "K2Node_FunctionEntry"])
+        for name in names:
+            if name not in ("EventGraph", "OnInteractableChanged", "UserConstructionScript"):
+                BP.remove_function_graph(existing, name)
+    bp = existing or BP.create_blueprint_asset_with_parent(ACTOR, parent)
     if not bp:
         raise RuntimeError("Could not create " + ACTOR)
     material = objects(u.MaterialInterface)

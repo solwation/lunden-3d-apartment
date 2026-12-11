@@ -1,0 +1,134 @@
+// Constants, placements and repeatable fixtures from the real web billiards (#2679): src/billiardphysics.js,
+// src/billiardrules.js, src/billiardscore.js and src/billiards.js (local play). The Unreal controller
+// (python/billiard_physics.py, billiard_rules.py, build_billiards.py) runs the same fixed-step game in table metres.
+// `node tools/unreal-engine/billiard-contract.mjs [--check]` writes or checks billiard-contract.json.
+import fs from 'node:fs';
+import { createHash } from 'node:crypto';
+import { PLAYROOM as R } from '../../src/config.js';
+import { BilliardPhysics } from '../../src/billiardphysics.js';
+import { BilliardRules, MODE_NAMES } from '../../src/billiardrules.js';
+import { billiardScore } from '../../src/billiardscore.js';
+import { STEP } from '../../src/billiardsync.js';
+import { webToUnreal } from './coordinates.mjs';
+
+const C = R.billiards, D = C.board, CL = R.clubhouse;
+const hash = (input) => createHash('sha256').update(input).digest('hex');
+export const SOURCES = ['src/config.js', 'src/billiardphysics.js', 'src/billiardrules.js', 'src/billiardscore.js', 'src/billiardsync.js',
+  'src/billiards.js', 'tools/unreal-engine/coordinates.mjs', 'tools/unreal-engine/billiard-contract.mjs'];
+const r6 = (v) => Math.round(v * 1e6) / 1e6;
+const cm = (v) => Math.round(v * 1e4) / 100;
+
+// Table-local (tx along the length, tz across) -> web world; the table turns by C.yaw about y (src/billiards.js object).
+const cx = R.x + C.x, cz = R.z + C.z, cos = Math.cos(C.yaw), sin = Math.sin(C.yaw);
+const world = (tx, y, tz) => [cx + cos * tx + sin * tz, y, cz - sin * tx + cos * tz];
+const unreal = (tx, y, tz) => webToUnreal(world(tx, y, tz)).map((v) => Math.round(v * 100) / 100);
+
+/** One stroke as the web's local table plays it (billiards.js strike + update, at the room's fixed STEP). */
+function stroke(physics, rules, dir, power) {
+  physics.onPocket = (id) => rules.notePocket(id);
+  if (!physics.shoot(dir[0], dir[1], power)) throw new Error('the web refused a fixture stroke');
+  rules.beginShot();
+  let t = 0;
+  while ((t < C.strokeSeconds || physics.moving) && t < 20) { physics.step(STEP); t += STEP; }
+  const message = rules.endShot(physics.firstHit);
+  const score = billiardScore(rules, physics.balls);
+  return { message, firstHit: physics.firstHit, turn: rules.turn, groups: [...rules.groups], over: rules.over, winner: rules.winner,
+    target: rules.target, total: score.total, players: score.players, active: physics.balls.map((b) => b.active), seconds: r6(t) };
+}
+
+/** Lay the table for a scripted stroke: listed balls at their spots, every other active object ball parked out of the way. */
+export function place(physics, spots) {
+  let k = 0;
+  for (const b of physics.balls) {
+    b.vx = b.vz = 0;
+    if (spots[b.id]) { Object.assign(b, { x: spots[b.id][0], z: spots[b.id][1], active: true }); continue; }
+    if (!b.active) continue;
+    Object.assign(b, { x: -1.05 + 0.15 * k++, z: 0.45 });
+  }
+}
+
+// A scripted 8-ball round (the PIE test plays it with real E presses): each row lays the table, then one stroke.
+const SIDE = [[0, -0.40], [0, -0.10]];
+export const ROUND = [
+  { player: 0, spots: { 1: SIDE[0], 0: SIDE[1] }, dir: [0, -1], about: 'solid 1 into the side pocket: groups, keeps the turn' },
+  { player: 0, spots: { 0: SIDE[1] }, dir: [1, 0], about: 'touches nothing: foul, turn passes' },
+  { player: 1, spots: { 9: SIDE[0], 0: SIDE[1] }, dir: [0, -1], about: 'stripe 9: keeps the turn' },
+  { player: 1, spots: { 8: SIDE[0], 0: SIDE[1] }, dir: [0, -1], about: 'the 8 too early: the round is over, Spelare 1 wins' },
+];
+
+function round(power) {
+  const physics = new BilliardPhysics(C), rules = new BilliardRules('eight');
+  return ROUND.map((row) => { place(physics, row.spots); return stroke(physics, rules, row.dir, power); });
+}
+
+function fixture(name, balls, steps) {
+  const physics = new BilliardPhysics(C);
+  physics.balls.forEach((b) => Object.assign(b, { active: false, vx: 0, vz: 0 }));
+  for (const [id, x, z, vx, vz] of balls) Object.assign(physics.balls[id], { x, z, vx, vz, active: true });
+  const pocketed = [];
+  physics.onPocket = (id) => pocketed.push(id);
+  for (let i = 0; i < steps; i++) physics.step(STEP);
+  const state = (b) => ({ id: b.id, p: [r6(b.x), r6(b.z)], v: [r6(b.vx), r6(b.vz)], active: b.active });
+  return { name, steps, start: balls.map(([id, x, z, vx, vz]) => ({ id, p: [x, z], v: [vx, vz] })),
+    end: physics.balls.filter((b) => balls.some(([id]) => id === b.id)).map(state), pocketed, firstHit: physics.firstHit };
+}
+
+export function contract() {
+  const base = new BilliardPhysics(C);
+  const nominal = round(0.6);
+  for (const power of [0.3, 0.45, 0.75, 0.9, 1]) { // the PIE test charges by time: the outcome must not depend on the exact power
+    const other = round(power);
+    other.forEach((s, i) => { if (s.message !== nominal[i].message) throw new Error(`Round stroke ${i} differs at power ${power}`); });
+  }
+  const last = nominal.at(-1);
+  if (!last.over || last.winner !== 0) throw new Error('The scripted round must end with Spelare 1 winning');
+  const physicsFixtures = [
+    fixture('roll', [[0, -0.5, 0.1, 1.5, 0.3]], 60),
+    fixture('cushion', [[0, 0.9, 0.05, 2.0, 0.4]], 120),
+    fixture('pair', [[0, -0.3, 0, 2.0, 0], [1, 0, 0.012, 0, 0]], 90),
+    fixture('pocket', [[1, 0, -0.45, 0, -1.2]], 60),
+    fixture('corner', [[0, 1.0, 0.4, 1.4, 1.4]], 60),
+  ];
+  // The board's face and two buttons (src/billiards.js boardMatrix: wall-mounted on BILJARD's west wall, facing east).
+  // just in front of the exported face box (export-clubhouse.js billiardBoardFace, 6 mm proud of the frame)
+  const bx = -CL.side + CL.wall / 2 + D.wallGap + D.depth / 2 + 0.01, y = D.y;
+  const face = webToUnreal([R.x + bx, y, R.z + C.z]);
+  const button = (side) => webToUnreal([R.x + bx, y - D.height * D.buttonY, R.z + C.z - side * D.width / 4]);
+  const CR = C.cueRack;
+  return {
+    formatVersion: 1,
+    sources: Object.fromEntries(SOURCES.map((path) => [path, hash(fs.readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n'))])),
+    table: { centre: unreal(0, 0, 0), yawDeg: r6(C.yaw * 180 / Math.PI), heightCm: cm(C.height), railCm: cm(C.rail),
+      // Unreal X = centre.X + tz*100, Unreal Y = centre.Y - tx*100 for this yaw (asserted by the Node test)
+      axisX: unreal(1, 0, 0).map((v, i) => Math.round((v - unreal(0, 0, 0)[i]) * 100) / 100),
+      axisZ: unreal(0, 0, 1).map((v, i) => Math.round((v - unreal(0, 0, 0)[i]) * 100) / 100) },
+    constants: { length: C.length, width: C.width, ballR: C.ballR, pocketR: C.pocketR, friction: C.friction, bounce: C.bounce,
+      cushionBounce: C.cushionBounce, stopSpeed: C.stopSpeed, strokeSpeed: C.strokeSpeed, minPower: C.minPower,
+      step: STEP, substeps: Math.ceil(STEP / C.maxStep), h: STEP / Math.ceil(STEP / C.maxStep), maxFrame: 0.1,
+      strokeSeconds: C.strokeSeconds, cueTravel: C.cueTravel, chargeSeconds: C.chargeSeconds, chargePull: C.chargePull,
+      chargeGrace: C.chargeGrace, cueLength: C.cueLength, reach: 2.2 },
+    rack: base.balls.map((b) => [r6(b.x), r6(b.z)]),
+    // BilliardPhysics.respotCue's candidates in its order: the head spot, then the grid (each taken when free)
+    respot: (() => { const r = C.ballR, out = [[r6(-C.length * 0.28), 0]];
+      for (let x = -C.length / 2 + r * 3; x < C.length / 2 - r * 2; x += r * 3) for (let z = -C.width / 2 + r * 3; z < C.width / 2 - r * 2; z += r * 3) out.push([x, z]);
+      return out; })(),
+    pockets: base.pockets,
+    colours: [0xf3f0e5, 0xe8b72b, 0x265bb6, 0xb92528, 0x643d83, 0xdf762a, 0x247046, 0x7e292e, 0x17191a],
+    board: { face, size: [cm(D.width), cm(D.height)], buttons: { mode: button(-1), rack: button(1) },
+      buttonSize: [cm(D.width / 2 - D.rim), cm(D.height * D.buttonHeight)] },
+    cueRack: { center: webToUnreal([R.x + CR.x - 0.045, CR.y, R.z + CR.z]), size: [cm(0.09), cm(CR.w), cm(CR.h)] },
+    texts: { modes: MODE_NAMES, noCue: 'Hämta en kö i stället först', over: 'Spelet är slut – ställ upp en ny omgång på tavlan',
+      busy: 'Vänta tills bollarna ligger still', hand: 'Lägg ifrån dig det du håller först', rack: 'Nya bollar uppställda' },
+    physics: physicsFixtures,
+    round: { placements: ROUND, nominalPower: 0.6, strokes: nominal },
+  };
+}
+
+if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('billiard-contract.mjs')) {
+  const output = new URL('./billiard-contract.json', import.meta.url);
+  const bytes = JSON.stringify(contract(), null, 1) + '\n';
+  if (process.argv.includes('--check')) {
+    if (fs.readFileSync(output, 'utf8').replaceAll('\r\n', '\n') !== bytes) throw new Error('Billiard contract is out of date: run node tools/unreal-engine/billiard-contract.mjs');
+  } else fs.writeFileSync(output, bytes);
+  console.log('billiard-contract: physics fixtures and a scripted 8-ball round from the real web game');
+}
