@@ -66,6 +66,7 @@ internal sealed class SharedRoom
     long conversationSeq;
     int conversationCapability;
     readonly SharedBoule boule = new(); // #2681: the courtyard boule (SharedBoule.cs)
+    readonly SharedFootball football = new(); // #2684: the campus football (SharedFootball.cs)
     // #2682: the clubhouse billiard table (#1355, src/billiardsync.js, cloudflare/players.js poolMsg). The room owns the game;
     // the game asks `pool k q [dx dz w]` and reads the room's last table message (`T` a table, `S` a stroke with its end
     // snapshot) and its last refusal of ours as `pool` / `poolno` rows, stamped `welcomes.revision` so a new connection or
@@ -125,6 +126,7 @@ internal sealed class SharedRoom
                     : JsonSerializer.Serialize(new { t = "cv", v = ConversationVersion, to = f[2], q = ++conversationSeq, k = f[3] }, Wire)); break;
             case "bl" when boule.Offer(f) is { } play: // #2681
                 command = new(play); break;
+            case "ft" when football.Offer(f) is { } kick: command = new(kick); break; // #2684
             case "dr" when f.Length == 4 && Door(f[2]) && f[3] is "1" or "0":
                 command = new(JsonSerializer.Serialize(new { t = "dr", i = f[2], o = f[3] == "1" ? 1 : 0 })); break;
             case "fall" when f.Length == 5 && int.TryParse(f[2], NumberStyles.None, CultureInfo.InvariantCulture, out int id) && id > 0
@@ -206,7 +208,7 @@ internal sealed class SharedRoom
         chores.Clear();
         chatTokens = 3; refilled = Environment.TickCount64;
         conversationSeq = embraceSeq = 0; conversationCapability = 0;
-        boule.Reset();
+        boule.Reset(); football.Reset();
         pool = null; poolRefusal = null; poolAsked = -1;
     }
 
@@ -234,6 +236,7 @@ internal sealed class SharedRoom
         // #2672: `conv v`, the room's conversation version from its welcome (0: none; the menu then says why)
         if (own.Length > 0) rows.Add($"conv\t{conversationCapability}");
         if (own.Length > 0) rows.AddRange(boule.Rows()); // #2681
+        if (own.Length > 0) rows.AddRange(football.Rows(own)); // #2684
         foreach (var (id, s) in things)
         {
             bool mine = own.Length > 0 && (s.By == own || own.Length > 16 && s.By == own[..16]);
@@ -469,6 +472,7 @@ internal sealed class SharedRoom
                 break;
         }
         if (kind is "w" or "bl") boule.Receive(kind, m, Add); // #2681 (after the welcome's Reset)
+        football.Receive(kind, m); // #2684
     }
 
     // src/thingsync.js cleanThingState: a broadcast, or our refused request with the room's state.

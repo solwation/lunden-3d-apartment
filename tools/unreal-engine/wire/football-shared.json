@@ -1,0 +1,272 @@
+{
+  "formatVersion": 1,
+  "what": "The shared campus football room messages (#2684) and the rows the launcher makes of them for the player `self` (rows: written by SharedFootballTests when LUNDEN_WRITE_FIXTURE=1, the age cell as 0).",
+  "messages": [
+    {
+      "t": "w",
+      "i": "self",
+      "ps": [
+        {
+          "i": "webb",
+          "p": [
+            -260.5,
+            2.9,
+            -21.65
+          ],
+          "r": 3.141592653589793
+        }
+      ],
+      "football": {
+        "t": "ft",
+        "p": 1,
+        "s": {
+          "epoch": "fixtureepoch01",
+          "v": 0,
+          "at": 1796990400000,
+          "balls": [
+            {
+              "id": 0,
+              "p": [
+                -1.5,
+                0
+              ],
+              "vel": [
+                0,
+                0
+              ],
+              "h": 0,
+              "vy": 0,
+              "owner": null,
+              "last": null,
+              "reset": 0,
+              "actor": null,
+              "actorAt": 0
+            },
+            {
+              "id": 1,
+              "p": [
+                1.5,
+                0
+              ],
+              "vel": [
+                0,
+                0
+              ],
+              "h": 0,
+              "vy": 0,
+              "owner": null,
+              "last": null,
+              "reset": 0,
+              "actor": null,
+              "actorAt": 0
+            }
+          ],
+          "score": [
+            0,
+            0
+          ],
+          "credits": []
+        }
+      }
+    },
+    {
+      "t": "s",
+      "i": "webb",
+      "p": [
+        -260.5,
+        2.9,
+        -21.65
+      ],
+      "r": 3.141592653589793
+    },
+    {
+      "t": "ft",
+      "p": 1,
+      "s": {
+        "epoch": "fixtureepoch01",
+        "v": 1,
+        "at": 1796990400300,
+        "balls": [
+          {
+            "id": 0,
+            "p": [
+              -1.5,
+              0
+            ],
+            "vel": [
+              0,
+              0
+            ],
+            "h": 0,
+            "vy": 0,
+            "owner": null,
+            "last": null,
+            "reset": 0,
+            "actor": null,
+            "actorAt": 0
+          },
+          {
+            "id": 1,
+            "p": [
+              1.5,
+              1.4432899320127035e-15
+            ],
+            "vel": [
+              0,
+              0
+            ],
+            "h": 0,
+            "vy": 0,
+            "owner": "webb",
+            "last": "webb",
+            "reset": 0,
+            "actor": [
+              -260.5,
+              2.9,
+              -21.65
+            ],
+            "actorAt": 1796990400300
+          }
+        ],
+        "score": [
+          0,
+          0
+        ],
+        "credits": []
+      }
+    },
+    {
+      "t": "s",
+      "i": "webb",
+      "p": [
+        -261.5,
+        2.9,
+        -12.2
+      ],
+      "r": 3.141592653589793
+    },
+    {
+      "t": "ft",
+      "p": 1,
+      "s": {
+        "epoch": "fixtureepoch01",
+        "v": 2,
+        "at": 1796990401900,
+        "balls": [
+          {
+            "id": 0,
+            "p": [
+              -1.5,
+              0
+            ],
+            "vel": [
+              0,
+              0
+            ],
+            "h": 0,
+            "vy": 0,
+            "owner": null,
+            "last": null,
+            "reset": 0,
+            "actor": null,
+            "actorAt": 0
+          },
+          {
+            "id": 1,
+            "p": [
+              0.49999999999999994,
+              9.450000000000001
+            ],
+            "vel": [
+              0,
+              13
+            ],
+            "h": 0,
+            "vy": 0,
+            "owner": null,
+            "last": "webb",
+            "reset": 0,
+            "actor": [
+              -261.5,
+              2.9,
+              -12.2
+            ],
+            "actorAt": 1796990401700
+          }
+        ],
+        "score": [
+          0,
+          0
+        ],
+        "credits": []
+      }
+    },
+    {
+      "t": "ft",
+      "p": 1,
+      "s": {
+        "epoch": "fixtureepoch01",
+        "v": 3,
+        "at": 1796990403500,
+        "balls": [
+          {
+            "id": 0,
+            "p": [
+              -1.5,
+              0
+            ],
+            "vel": [
+              0,
+              0
+            ],
+            "h": 0,
+            "vy": 0,
+            "owner": null,
+            "last": null,
+            "reset": 0,
+            "actor": null,
+            "actorAt": 0
+          },
+          {
+            "id": 1,
+            "p": [
+              0.49999999999999994,
+              12.585
+            ],
+            "vel": [
+              0,
+              0
+            ],
+            "h": 0,
+            "vy": 0,
+            "owner": null,
+            "last": "webb",
+            "reset": 1796990404310,
+            "actor": [
+              -261.5,
+              2.9,
+              -12.2
+            ],
+            "actorAt": 1796990401700
+          }
+        ],
+        "score": [
+          0,
+          1
+        ],
+        "credits": [
+          [
+            "webb",
+            1
+          ]
+        ]
+      }
+    }
+  ],
+  "rows": [
+    "football\tfixtureepoch01:0:1796990400000\t0\t0\t0\t-150\t0\t0\t0\t0\t0\t0\t0\t150\t0\t0\t0\t0\t0\t0\t0",
+    "football\tfixtureepoch01:1:1796990400300\t0\t0\t0\t-150\t0\t0\t0\t0\t0\t0\t0\t150\t0\t0\t0\t0\t0\t2\t0",
+    "football\tfixtureepoch01:2:1796990401900\t0\t0\t0\t-150\t0\t0\t0\t0\t0\t0\t0\t50\t945\t0\t1300\t0\t0\t0\t0",
+    "football\tfixtureepoch01:3:1796990403500\t0\t0\t1\t-150\t0\t0\t0\t0\t0\t0\t0\t50\t1258.5\t0\t0\t0\t0\t0\t0.81"
+  ]
+}
