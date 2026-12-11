@@ -827,7 +827,8 @@ def build_anim(rtg, core):
     abp = TOOLS.create_asset(name, folder, u.AnimBlueprint, factory)
     rot_type = BP.get_struct_type(u.Rotator.static_struct())
     variables(abp, {"HeadScale": VECTOR, "HeadRot": rot_type, "TorsoRot": rot_type,
-                    "HandRTarget": VECTOR, "HandRPole": VECTOR, "HandRAlpha": REAL})  # #2672: the wave's right hand
+                    "HandRTarget": VECTOR, "HandRPole": VECTOR, "HandRAlpha": REAL,  # #2672: the wave's right hand
+                    "HandLTarget": VECTOR, "HandLPole": VECTOR, "HandLAlpha": REAL})  # and the hug's two
     BP.compile_blueprint(abp)
     d = u.get_default_object(abp.generated_class())
     d.set_editor_property("HeadScale", u.Vector(1, 1, 1))
@@ -862,17 +863,20 @@ def build_anim(rtg, core):
     link(out(getter, "HeadScale"), inp(head, "Scale"))
     hget = ed.add_get_member_variable_node("HeadRot", "")
     link(out(hget, "HeadRot"), inp(head, "Rotation"))
-    # #2672: the right hand to the wave's target (src/olof.js ik: shoulderR, elbowR, handR towards the pole), with alpha
-    hand = u.BoneReference()
-    hand.set_editor_property("bone_name", "handR")
-    arm = anim_node(ed, "Animation|SkeletalControls|TwoBoneIK", -150, 0, ik_bone=hand,
-                    effector_location_space=u.BoneControlSpace.BCS_COMPONENT_SPACE,
-                    joint_target_location_space=u.BoneControlSpace.BCS_COMPONENT_SPACE, allow_stretching=False)
-    link(out(head, "Pose"), inp(arm, "ComponentPose"))
-    for var, pin in (("HandRTarget", "EffectorLocation"), ("HandRPole", "JointTargetLocation"), ("HandRAlpha", "Alpha")):
-        link(out(ed.add_get_member_variable_node(var, ""), var), inp(arm, pin))
-    to_ls = ed.create_node_from_name("Animation|ConvertSpaces|ComponentToLocal", u.Vector2D(0, 0), [])
-    link(out(arm, "Pose"), inp(to_ls, "ComponentPose"))
+    # #2672: the hands to the wave's / hug's targets (src/olof.js ik: shoulder, elbow, hand towards the pole), with alpha
+    last = head
+    for i, side in enumerate("RL"):
+        hand = u.BoneReference()
+        hand.set_editor_property("bone_name", "hand" + side)
+        arm = anim_node(ed, "Animation|SkeletalControls|TwoBoneIK", -150 + 150 * i, 0, ik_bone=hand,
+                        effector_location_space=u.BoneControlSpace.BCS_COMPONENT_SPACE,
+                        joint_target_location_space=u.BoneControlSpace.BCS_COMPONENT_SPACE, allow_stretching=False)
+        link(out(last, "Pose"), inp(arm, "ComponentPose"))
+        for var, pin in ((f"Hand{side}Target", "EffectorLocation"), (f"Hand{side}Pole", "JointTargetLocation"), (f"Hand{side}Alpha", "Alpha")):
+            link(out(ed.add_get_member_variable_node(var, ""), var), inp(arm, pin))
+        last = arm
+    to_ls = ed.create_node_from_name("Animation|ConvertSpaces|ComponentToLocal", u.Vector2D(150, 0), [])
+    link(out(last, "Pose"), inp(to_ls, "ComponentPose"))
     link(out(to_ls, "Pose"), inp(root, "Result"))
     BP.compile_blueprint(abp)
     broken = [n.get_name() for n in ed.list_nodes_with_errors()]
@@ -1229,7 +1233,8 @@ def anim_pull_head():
     fn.set("HeadScale", fn.f(M + "MakeVector", X=hs, Y=hs, Z=hs))
     fn.set("HeadRot", other_get(fn, look, "HeadRot", COMPONENT_CLASS))
     fn.set("TorsoRot", other_get(fn, look, "TorsoRot", COMPONENT_CLASS))
-    for mine_, theirs in (("HandRTarget", "HandRTarget"), ("HandRPole", "HandRPole"), ("HandRAlpha", "WaveAlpha")):
+    for mine_ in ("HandRTarget", "HandRPole", "HandRAlpha", "HandLTarget", "HandLPole", "HandLAlpha"):
+        theirs = mine_
         fn.set(mine_, other_get(fn, look, theirs, COMPONENT_CLASS))
     fn.finish()
     BP.compile_blueprint(abp)

@@ -16,6 +16,7 @@ from shared_door_ids import door_ids
 import shared_chat_widget as chat
 import shared_room_life as life
 import shared_greet as greet  # #2672
+import shared_social as social_menu  # #2672: the player menu, conversations and the hug
 
 ROOT = "/Game/Lunden/Network/Shared"
 SHARED = ROOT + "/BPC_LundenSharedRoom"
@@ -33,7 +34,7 @@ ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 I64 = pp.BP.get_basic_type_by_name("int64")
 FUNCTIONS = ("SendShared", "SendChat", "SendTyping", "LocalDoor", "ApplyDoorState", "ReadRoomHeader",
              "ReadRoomEvent", "ReceiveShared", "RefreshShared", "StartListeners", "MountChat", "SendLanding", "RoomIdentity",
-             "ReadFurnitureNotice") + greet.FUNCTIONS
+             "ReadFurnitureNotice") + greet.FUNCTIONS + social_menu.FUNCTIONS
 
 
 def valid(g, obj):
@@ -147,6 +148,10 @@ def incoming(bp):
     regular = g.branch(string_eq(g, row, "typing"))
     g.set("TypingNames", decoded(g, g.item(fields, 1)))
     g = g.fork(regular, 400)
+    # #2672: `conv v`, the room's conversation version
+    not_conv = g.branch(string_eq(g, row, "conv"))
+    g.set("ConvVersion", g.pure(S + "Conv_StringToInt", InString=g.item(fields, 1)))
+    g = g.fork(not_conv, 450)
     seq = g.pure(S + "Conv_StringToInt64", InString=row)
     g.branch(g.op("Greater_Int64Int64", A=seq, B=g.get("LastEvent")))
     g.set("LastEvent", seq)
@@ -169,6 +174,11 @@ def incoming(bp):
     not_greet = g.branch(string_eq(g, kind, "g"))
     g.run(ME + "ReadGreet", Fields=fields)
     g = g.fork(not_greet, 950)
+    # #2672: the room's accepted hug, a conversation line, a line that can no longer be answered
+    for i, (tag, reader) in enumerate((("hug", "ReadHug"), ("cv", "ReadConversation"), ("cvx", "ReadConversationGone"))):
+        skip = g.branch(string_eq(g, kind, tag))
+        g.run(ME + reader, Fields=fields)
+        g = g.fork(skip, 960 + 10 * i)
     flood = g.branch(string_eq(g, kind, "mx"))
     g.set("ChatNotice", "Vänta lite innan du skickar igen.")
     g.set("NoticeAt", g.pure("GameplayStatics:GetRealTimeSeconds"))
@@ -265,6 +275,7 @@ def lifecycle(bp, furniture):
     # Streamed-in actors receive the current door snapshot even if it never changes again.
     g.run(net.K + "K2_SetTimer", FunctionName="ApplyDoorState", Time=2.0, bLooping=True, bMaxOncePerFrame=True)
     g.run(net.K + "K2_SetTimer", FunctionName="MountChat", Time=0.5, bLooping=True)
+    g.run(net.K + "K2_SetTimer", FunctionName="RefreshPlayerMenu", Time=0.1, bLooping=True)  # #2672
     if furniture:
         g.run(net.K + "K2_SetTimer", FunctionName="ReadFurnitureNotice", Time=0.20, bLooping=True)
     pp.event(g, bp, "AddEvent|EventEndPlay", "ReceiveEndPlay", 650)
@@ -288,8 +299,8 @@ def main(argv):
     furniture = pp.ASSETS.does_asset_exist(FURNITURE)
     social_text = (root / "tools/unreal-engine/avatar-social.json").read_text(encoding="utf-8").replace("\r\n", "\n")
     social = json.loads(social_text)
-    spec = hashlib.sha256(bytes([furniture]) + social_text.encode() + Path(greet.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(life.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(chat.__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(row, sort_keys=True).encode() + Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
-    paths = (SHARED, CHANGES, WELCOME, chat.WIDGET)
+    spec = hashlib.sha256(bytes([furniture]) + social_text.encode() + Path(greet.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(social_menu.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(life.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(chat.__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(row, sort_keys=True).encode() + Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
+    paths = (SHARED, CHANGES, WELCOME, chat.WIDGET, social_menu.WIDGET)
     assets = pp.ASSETS
     ready = all(assets.does_asset_exist(p) and assets.get_metadata_tag(assets.load_asset(p), TAG) == spec for p in paths)
     if "--check" in argv or (ready and "--force" not in argv):
@@ -307,9 +318,11 @@ def main(argv):
                           "ChatWidget": pp.BP.get_object_reference_type(u.UserWidget.static_class()), "TypingNames": pp.STRING,
                           "RoomLives": pp.INT, "RoomMaxLives": pp.INT, "LastEvent": I64,
                           "LastLifeEvent": I64, "Recoveries": pp.INT, "FallNumber": pp.INT, "LifeBeforeRecovery": pp.INT, "WasRevived": pp.BOOL,
-                          **greet.VARIABLES})
+                          **greet.VARIABLES, **social_menu.VARIABLES})
         outgoing(bp, furniture)
         greet.build(bp, ME)
+        choices = social_menu.build_widget()
+        social_menu.build(bp, ME)
         if furniture:
             furniture_notice(bp)
         life.transport(bp, ME)
@@ -322,9 +335,9 @@ def main(argv):
         chat.mount(bp, row)
         lifecycle(bp, furniture)
         u.get_default_object(bp.generated_class()).set_editor_property("DoorIds", ids)
-        for name, value in greet.defaults(social).items():
+        for name, value in {**greet.defaults(social), **social_menu.defaults(social)}.items():
             u.get_default_object(bp.generated_class()).set_editor_property(name, value)
-        for asset in (bp, change, welcome, widget):
+        for asset in (bp, change, welcome, widget, choices):
             assets.set_metadata_tag(asset, TAG, spec)
             if not assets.save_loaded_asset(asset, only_if_is_dirty=False):
                 raise RuntimeError("Could not save " + asset.get_name())

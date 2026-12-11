@@ -64,7 +64,7 @@ def local_value(g, name, kind, source):
 
 def new_figure():
     if ASSETS.does_asset_exist(PEER):
-        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave"))
+        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave", "StartHug"))
     factory = u.BlueprintFactory()
     factory.set_editor_property("parent_class", u.Actor)
     bp = u.AssetToolsHelpers.get_asset_tools().create_asset("BP_LundenPeer", ROOT, u.Blueprint, factory)
@@ -221,6 +221,13 @@ def figure_graphs(bp, rig, look):
         clothing = g.get("Look", pp.class_path(RIG), avatar)
         g.run(pp.class_path(LOOK) + ":StartWave", clothing)
 
+    # #2672: the room's accepted hug (src/ghosts.js startHug / poseHug): the figure turns to the partner's feet and steps in
+    g, p = pp.function(bp, "StartHug", [("Toward", pp.VEC)])
+    if rig and look:
+        avatar = child_actor(g, rig)
+        clothing = g.get("Look", pp.class_path(RIG), avatar)
+        g.run(pp.class_path(LOOK) + ":StartHug", clothing, Toward=p["Toward"], Moves=True)
+
     g, p = pp.function(bp, "MoveTo", [("Feet", pp.VEC), ("Turn", pp.ROT)])
     # Same position on heartbeat/name/away updates must not restart an in-flight interpolation.
     same = g.op("BooleanAND", A=g.op("EqualEqual_VectorVector", A=g.get("TargetFeet"), B=p["Feet"], ErrorTolerance=.001),
@@ -348,6 +355,21 @@ def receiver_graphs(bp):
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
     g.run(pp.class_path(PEER) + ":StartWave", figure)
 
+    # #2672: a hug from the room: the figure of player Id embraces towards Toward (the partner's feet)
+    g, p = pp.function(bp, "HugPeer", [("Id", pp.STRING), ("Toward", pp.VEC)])
+    found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
+    figure = pp.out(found, "Value")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
+    g.run(pp.class_path(PEER) + ":StartHug", figure, Toward=p["Toward"])
+
+    # #2672: where player Id stands (the figure's feet), for the hug's and the conversation's distance rules
+    g, p = pp.function(bp, "PeerFeet", [("Id", pp.STRING)], [("Feet", pp.VEC), ("Found", pp.BOOL)])
+    found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
+    figure = pp.out(found, "Value")
+    known = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
+    g.ret(Feet=g.pure("Actor:K2_GetActorLocation", figure), Found=True)
+    g.fork(known, 400).ret(Feet="0,0,0", Found=False)
+
     g, p = pp.function(bp, "PeerName", [("Id", pp.STRING)], [("Name", pp.STRING), ("Found", pp.BOOL)])
     found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
     figure = pp.out(found, "Value")
@@ -413,7 +435,7 @@ def main(argv):
         defaults.set_editor_property("CatBreed", -1)  # #2656: no carried cat shown yet
         defaults.set_editor_property("CatCoat", -1)
         receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "RemoveMissing", "FindOrSpawnPeer",
-                                                       "TalkPeer", "WavePeer", "PeerName"))
+                                                       "TalkPeer", "WavePeer", "HugPeer", "PeerFeet", "PeerName"))
         receiver_graphs(receiver)
         for asset in (figure, receiver):
             ASSETS.set_metadata_tag(asset, TAG, digest)

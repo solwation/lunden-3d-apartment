@@ -544,6 +544,7 @@ def life_defaults(life, parts, srgb_linear):
 
 def build_life_functions(bp, life, helpers, social=None):
     """Build all gaze, blink, expression, talking, breathing, cold puff and weather functions on BPC_LundenLook."""
+    helpers = dict(helpers, gestures=bool(social))  # (#2672: the head also bows by GestureHeadPitch)
     Fn = helpers["Fn"]
     out = helpers["out"]
     inp = helpers["inp"]
@@ -1328,9 +1329,10 @@ def _build_push_material(bp, life, helpers):
         "by": fn.get("BaseHeadYaw"), "bp": fn.get("BaseHeadPitch"),
         "tp": fn.get("TalkHeadPitch"), "tr": fn.get("TalkHeadRoll"),
         "bln": fn.get("BreathLeanDeg"), "rad2deg": 180.0 / math.pi,
+        "gh": fn.get("GestureHeadPitch") if helpers.get("gestures") else 0.0,
     }).run("""
         yaw = by - gy * rad2deg
-        pitch = clamp(bp + gp * rad2deg + tp - bln, -65, 65)
+        pitch = clamp(bp + gp * rad2deg + tp - bln - gh, -65, 65)
         roll = tr
     """)
     # In SK_LundenLook bone space (facing -Y, +Z up, +X left): FRotator(Pitch=about Y, Yaw=about Z, Roll=about X)

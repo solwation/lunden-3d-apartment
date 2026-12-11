@@ -10,7 +10,8 @@ web's src/hand.js as exported in interaction.carry.hand). #2827: the pad's RT to
 button does (pad_input.py), and the lamp's hint names RT while the pad was used last (#2816's Lunden.Pad). #2623: outdoors
 on the ground, roofs and patios, turned in steps with R or the pad's RB, and a ghost of the thing where it will land
 (hand_place.py). #2656: the indoor cat answers first (cat_hand.py): pet, take up, put down. #2659: then a paddock pony
-under the view ray is patted (pony_hand.py). #2672: then another player's figure under the view ray is greeted (peer_hand.py). Build after build_save.py, build_indoor_cats.py and build_site.py, and
+under the view ray is patted (pony_hand.py). #2672: then E on another player's figure runs the marked row of their
+choice menu (peer_hand.py, shared_social.py). Build after build_save.py, build_indoor_cats.py and build_site.py, and
 before build_player.py.
 """
 import hashlib
@@ -556,6 +557,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         pull.run(me + ":TryFlashlightClick")
         idle = pull.fork(edge, 1500)
         idle.set("PadTriggerHeld", idle.pure("PlayerController:IsInputKeyDown", target=pc, Key=rt))
+    if peer:
+        ev = peer_hand.menu_keys(ev)  # #2672: another player's choice menu takes the number keys and the wheel while it shows
     inventory.tick(ev, me, carry["keys"])
     pp.compiled(bp)
     defaults(bp, carry, plan, icons, flashlight, meshes, ghost)

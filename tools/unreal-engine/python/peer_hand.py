@@ -1,10 +1,13 @@
-"""#2672: E aimed at another player greets them, in BPC_LundenHand.TryUse.
+"""#2672: E aimed at another player runs the marked row of their choice menu, in BPC_LundenHand.TryUse.
 
-The web lists "hälsa på <name>" first among another player's choices (src/ghosts.js choices, main.js greetPlayer);
-Unreal has no choice menu for players yet, so E on a player's figure greets directly. BP_LundenPeer's Pick box
-(build_network_peers.py) blocks only the view ray, so the hand's Look() hit actor is the peer: the player's
-BPC_LundenSharedRoom.SendGreet(the peer's id) sends the greeting (shared_greet.py). Any other hit goes on to the hand's
-other uses; a greeting that cannot go out yet (too soon, not in a room) still uses the press, as on the web."""
+The web shows another player's choices under the crosshair (src/ghosts.js choices, src/conversation.js rows, src/main.js
+runChoice); BPC_LundenSharedRoom keeps that menu (shared_social.py). BP_LundenPeer's Pick box (build_network_peers.py)
+blocks only the view ray, so the hand's Look() hit actor is the peer: the room's menu is refreshed for it and its marked
+row runs (talk, hug, greet, a conversation line, back). Any other hit goes on to the hand's other uses; a row that cannot
+run (its reason shows) still uses the press, as on the web.
+
+menu_keys(ev): the hand's tick asks the room first (ReadMenuKeys); while the menu shows, the number keys, the wheel and
+Backspace are the menu's and the inventory's own keys wait."""
 import unreal as u
 
 import player_parts as pp
@@ -20,9 +23,23 @@ def try_use(g, acted):
     hit = g.get("HitActor")
     is_peer = g.op("ClassIsChildOf", TestClass=g.pure("GameplayStatics:GetObjectClass", Object=hit), ParentClass=peer.get_path_name())
     other = g.branch(g.op("BooleanAND", A=g.pure("KismetSystemLibrary:IsValid", Object=hit), B=is_peer))
-    typed = g.cast(hit, ["CastToActor"], u.Actor.static_class(), peer)
+    typed = g.cast(hit, ["CastToActor"], u.Actor.static_class(), peer)  # (the menu is the room's: the peer only routes E)
     room = pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=g.pure("ActorComponent:GetOwner"),
                                        ComponentClass=pp.class_path(SHARED)), SHARED)
-    g.run(pp.class_path(SHARED) + ":SendGreet", room, Id=g.get("PeerId", pp.class_path(PEER), typed))
+    g.run(pp.class_path(SHARED) + ":RefreshPlayerMenu", room)
+    g.run(pp.class_path(SHARED) + ":RunChoice", room, Index=g.get("MenuSel", pp.class_path(SHARED), room))
     acted(g)
     return g.fork(other, g.y + 300)
+
+
+def menu_keys(ev):
+    """In the hand's tick before the inventory keys; returns the chain that goes on when the menu did not take them."""
+    found = ev.pure("Actor:GetComponentByClass", target=ev.pure("ActorComponent:GetOwner"), ComponentClass=pp.class_path(SHARED))
+    no_room = ev.branch(ev.pure("KismetSystemLibrary:IsValid", Object=found))
+    room = pp.cast_component(ev, found, SHARED)
+    taken = ev.node_of(pp.class_path(SHARED) + ":ReadMenuKeys", room)
+    ev.branch(ev.op("Not_PreBool", A=pp.out(taken, "Taken")))
+    join = ev.named("Utilities|FlowControl|Sequence")
+    ev.step(join, exec_out=None)
+    pp.link(no_room, pp.inp(join, "execute"))
+    return ev.fork(pp.out(join, "then_0"), ev.y)

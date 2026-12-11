@@ -4,9 +4,17 @@ The web holds the right wrist at armTarget.up(-1, (GHOSTS.wave - waveT) * phaseR
 head, swinging side to side, the elbow towards `pole`, solved by its two-bone arm IK (src/olof.js ik). Unreal does the
 same on the visible web rig: StepGesture puts that target in the figure's component space (relative to the figure's
 own right shoulder joint, so a seated or crouched body keeps its hand up beside its head), and ABP_LundenLook's
-two-bone IK on handR (elbowR, shoulderR) reaches it with WaveAlpha. The face smiles while it waves (CueWave, #2671).
+two-bone IK on handR (elbowR, shoulderR) reaches it with HandRAlpha. The face smiles while it waves (CueWave, #2671).
+
+The hug (src/hug.js, src/ghosts.js startHug / poseHug): StartHug(Toward, Moves) starts the room's accepted hug for
+HUG.duration s at the envelope hugAmount (smoothstep in over `contact`, out from `release`). Both hands go to
+HUG.hands (L and R, elbows towards HUG.pole), the head bows HUG.head rad, the face shows the hug cue, and with Moves (a
+remote player's figure) the figure turns to the partner and steps half the way in, as the web moves only the drawn body
+(the feet's network position stays): the avatar actor's transform relative to what carries it, put back afterwards.
 Values: tools/unreal-engine/avatar-social.json (node tools/unreal-engine/avatar-social.mjs).
 """
+import math
+
 import unreal as u
 
 from avatar_life import FnExpr, M
@@ -15,13 +23,109 @@ BP = u.BlueprintEditorLibrary
 # *guess*: the web snaps the arm up and down; Unreal eases the IK in and out over this many seconds (more natural,
 # docs/development/unreal.md "Web as source, Unreal may be better")
 EASE_SECONDS = 0.15
-SOCIAL_FUNCTIONS = ("StartWave", "StepGesture")
+SOCIAL_FUNCTIONS = ("StartWave", "StartHug", "StepHug", "StepGesture")
 
 
 def social_vars():
     REAL = BP.get_basic_type_by_name("real")
     VECTOR = BP.get_struct_type(u.Vector.static_struct())
-    return {"WaveT": REAL, "WaveAlpha": REAL, "HandRTarget": VECTOR, "HandRPole": VECTOR}
+    BOOL = BP.get_basic_type_by_name("bool")
+    TRANSFORM = BP.get_struct_type(u.Transform.static_struct())
+    return {"WaveT": REAL, "WaveAlpha": REAL, "HandRTarget": VECTOR, "HandRPole": VECTOR, "HandRAlpha": REAL,
+            "HandLTarget": VECTOR, "HandLPole": VECTOR, "HandLAlpha": REAL,
+            "HugT": REAL, "HugAmount": REAL, "HugToward": VECTOR, "HugMoves": BOOL, "HugBase": TRANSFORM,
+            "GestureHeadPitch": REAL}
+
+
+def _arm(fn, fig, socket, hand, shoulder_web, pole_web):
+    """(target, pole) pins in component space: the web figure-frame hand position and pole relative to `socket`."""
+    joint = fn.f(M + "BreakTransform", pin="Location",
+                 InTransform=fn.f("SceneComponent:GetSocketTransform", self_=fig, InSocketName=socket, TransformSpace="RTS_Component"))
+    off = web_to_component(*(h - s for h, s in zip(hand, shoulder_web)))
+    return (fn.f(M + "Add_VectorVector", A=joint, B="%f,%f,%f" % off),
+            fn.f(M + "Add_VectorVector", A=joint, B="%f,%f,%f" % web_to_component(*pole_web)))
+
+
+def build_hug_functions(bp, social, helpers):
+    Fn = helpers["Fn"]
+    REAL, BOOL = helpers["REAL"], helpers["BOOL"]
+    VECTOR = BP.get_struct_type(u.Vector.static_struct())
+    H = social["hug"]
+    owner = lambda fn: fn.f("ActorComponent:GetOwner")
+    root = lambda fn: fn.f("Actor:K2_GetRootComponent", self_=owner(fn))
+
+    # StartHug(Toward, Moves): src/ghosts.js startHug for one side: the wave stops, the embrace starts towards `Toward`
+    # (the partner's feet, world cm). A hug already running keeps its rest transform.
+    fn = Fn(bp, "StartHug", [("Toward", VECTOR), ("Moves", BOOL)])
+    idle, running = fn.branch(fn.f(M + "Less_DoubleDouble", A=fn.get("HugT"), B=0.0))
+    fn.cur = idle
+    fn.set("HugBase", fn.f("SceneComponent:GetRelativeTransform", self_=root(fn)))
+    fn.set("HugMoves", fn.params["Moves"])
+    fn.set("HugToward", fn.params["Toward"])
+    fn.set("HugT", 0.0)
+    fn.set("WaveT", 0.0)
+    fn.finish()
+    fn.cur = running
+    fn.set("HugToward", fn.params["Toward"])
+    fn.set("HugT", 0.0)
+    fn.finish(fresh=True)
+    BP.compile_blueprint(bp)
+
+    # StepHug(Delta)
+    fn = Fn(bp, "StepHug", [("Delta", REAL)])
+    fn.cur, _ = fn.branch(fn.f(M + "GreaterEqual_DoubleDouble", A=fn.get("HugT"), B=0.0))
+    fn.set("HugT", fn.f(M + "Add_DoubleDouble", A=fn.get("HugT"), B=fn.params["Delta"]))
+    over, on = fn.branch(fn.f(M + "GreaterEqual_DoubleDouble", A=fn.get("HugT"), B=float(H["duration"])))
+    # over: let go, back on its own feet
+    fn.cur = over
+    fn.set("HugT", -1.0)
+    fn.set("HugAmount", 0.0)
+    fn.set("CueHug", 0.0)
+    fn.set("GestureHeadPitch", 0.0)
+    fn.cur, _ = fn.branch(fn.get("HugMoves"))
+    fn.exec_call("Actor:K2_SetActorRelativeTransform", self_=owner(fn), NewRelativeTransform=fn.get("HugBase"))
+    fn.finish()
+    fn.cur = on
+    amount = FnExpr(fn, {"t": fn.get("HugT"), "c": float(H["contact"]), "r": float(H["release"]), "d": float(H["duration"])}).run(
+        "a = smooth(0, c, t) * (1 - smooth(r, d, t))")["a"]
+    fn.set("HugAmount", amount)
+    fn.set("CueHug", fn.get("HugAmount"))
+    fn.set("GestureHeadPitch", fn.f(M + "Multiply_DoubleDouble", A=fn.get("HugAmount"), B=float(H["head"]) * 180.0 / math.pi))
+    fig = fn.get("Figure")
+    fn.cur, _ = fn.branch(fn.f("/Script/Engine.KismetSystemLibrary:IsValid", Object=fig))
+    px, py, pz = H["pole"]
+    shoulder_r = [-H["shoulderL"][0], H["shoulderL"][1], H["shoulderL"][2]]
+    for side, socket, key, shoulder_web, pole in ((-1, "shoulderR", "R", shoulder_r, (-px, py, pz)),
+                                                    (1, "shoulderL", "L", H["shoulderL"], (px, py, pz))):
+        target, elbow = _arm(fn, fn.get("Figure"), socket, H["hands"][key], shoulder_web, pole)
+        fn.set(f"Hand{key}Target", target)
+        fn.set(f"Hand{key}Pole", elbow)
+    fn.cur, _ = fn.branch(fn.get("HugMoves"))
+    parent = fn.f("SceneComponent:GetAttachParent", self_=root(fn))
+    fn.cur, _ = fn.branch(fn.f("/Script/Engine.KismetSystemLibrary:IsValid", Object=parent))
+    rest = fn.f(M + "ComposeTransforms", A=fn.get("HugBase"),
+                B=fn.f("SceneComponent:K2_GetComponentToWorld", self_=fn.f("SceneComponent:GetAttachParent", self_=root(fn))))
+    fn.local("Rest", BP.get_struct_type(u.Transform.static_struct()))
+    fn.set("Rest", rest, local=True)
+    at = fn.f(M + "BreakTransform", pin="Location", InTransform=fn.lget("Rest"))
+    rest_yaw = fn.f(M + "BreakRotator", pin="Yaw", InRot=fn.f(M + "BreakTransform", pin="Rotation", InTransform=fn.lget("Rest")))
+    gap = fn.f(M + "Subtract_VectorVector", A=fn.get("HugToward"), B=at)
+    dx = fn.f(M + "BreakVector", pin="X", InVec=gap)
+    dy = fn.f(M + "BreakVector", pin="Y", InVec=gap)
+    e = FnExpr(fn, {"dx": dx, "dy": dy, "a": fn.get("HugAmount"), "ry": rest_yaw, "gap": float(H["gap"]) * 100.0}).run("""
+        dist = sqrt(dx * dx + dy * dy)
+        shift = max(0, dist - gap) / 2 * a / max(dist, 0.001)
+        sx = dx * shift
+        sy = dy * shift
+    """)
+    face = fn.f(M + "DegAtan2", Y=dy, X=dx)
+    turn = fn.f(M + "NormalizeAxis", Angle=fn.f(M + "Subtract_DoubleDouble", A=face, B=rest_yaw))
+    yaw = fn.f(M + "Add_DoubleDouble", A=rest_yaw, B=fn.f(M + "Multiply_DoubleDouble", A=turn, B=fn.get("HugAmount")))
+    fn.exec_call("Actor:K2_SetActorLocationAndRotation", self_=owner(fn),
+                 NewLocation=fn.f(M + "Add_VectorVector", A=at, B=fn.f(M + "MakeVector", X=e["sx"], Y=e["sy"], Z=0.0)),
+                 NewRotation=fn.f(M + "MakeRotator", Roll=0.0, Pitch=0.0, Yaw=yaw), bSweep=False, bTeleport=True)
+    fn.finish(fresh=True)
+    BP.compile_blueprint(bp)
 
 
 def web_to_component(x, y, z):
@@ -36,6 +140,8 @@ def build_social_functions(bp, social, helpers):
     up, (sx, sy, sz) = W["up"], W["shoulder"]
 
     # StartWave(): the greeting's wave (src/ghosts.js Ghost.wave: waveT = GHOSTS.wave); the face smiles meanwhile
+    build_hug_functions(bp, social, helpers)
+
     fn = Fn(bp, "StartWave", [])
     fn.set("WaveT", float(W["seconds"]))
     fn.set("CueWave", 1.0)
@@ -49,17 +155,23 @@ def build_social_functions(bp, social, helpers):
     fn.local("Dt", REAL)
     fn.local("Ended", BOOL)
     fn.set("Dt", fn.f(M + "FClamp", Value=fn.params["Delta"], Min=0.0, Max=0.25), local=True)
+    fn.exec_call(mine("StepHug"), Delta=fn.lget("Dt"))
     ended = FnExpr(fn, {"w": fn.get("WaveT"), "dt": fn.lget("Dt")}).run("e = w > 0 and w - dt <= 0")["e"]
     fn.set("Ended", ended, local=True)
     fn.set("WaveT", FnExpr(fn, {"w": fn.get("WaveT"), "dt": fn.lget("Dt")}).run("n = max(w - dt, 0)")["n"])
     fn.set("WaveAlpha", FnExpr(fn, {"w": fn.get("WaveT"), "a": fn.get("WaveAlpha"), "dt": fn.lget("Dt"), "ease": EASE_SECONDS}).run(
         "n = select(w > 0, min(1, a + dt / ease), max(0, a - dt / ease))")["n"])
+    # the arms' IK weights: the hug's envelope on both hands, else the wave on the right
+    hugging = fn.f(M + "Greater_DoubleDouble", A=fn.get("HugAmount"), B=0.0)
+    fn.set("HandRAlpha", fn.f(M + "SelectFloat", A=fn.get("HugAmount"), B=fn.get("WaveAlpha"), bPickA=hugging))
+    fn.set("HandLAlpha", fn.get("HugAmount"))
     done, rest = fn.branch(fn.lget("Ended"))
     fn.cur = done
     fn.set("CueWave", 0.0)
     fn.finish()
     fn.cur = rest
-    fn.cur, _ = fn.branch(fn.f(M + "Greater_DoubleDouble", A=fn.get("WaveAlpha"), B=0.0))
+    fn.cur, _ = fn.branch(fn.all(fn.f(M + "Greater_DoubleDouble", A=fn.get("WaveAlpha"), B=0.0),
+                                 fn.f(M + "LessEqual_DoubleDouble", A=fn.get("HugAmount"), B=0.0)))
     fig = fn.get("Figure")
     fn.cur, _ = fn.branch(fn.f("/Script/Engine.KismetSystemLibrary:IsValid", Object=fig))
     shoulder = fn.f(M + "BreakTransform", pin="Location",
