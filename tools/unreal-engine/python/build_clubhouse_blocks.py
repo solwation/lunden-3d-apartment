@@ -21,10 +21,10 @@ from build_network_peers import string_eq
 FOLDER = "/Game/Lunden/Generated/ClubhouseBlocks"
 ACTOR = FOLDER + "/BP_LundenLime"
 SAVE = FOLDER + "/SG_LundenKlossar"
-MATERIAL = FOLDER + "/M_LundenLimeScreen"
+MATERIAL = FOLDER + "/M_LundenClubScreen"  # #2693: with the readable Glow gain (clubhouse_blocks_screen.GLOW)
 FLAG = "Lunden.ClubhouseBlocks"
 TAG = "clubhouse-blocks:2353"
-PORTAL = "lime-blocks-local"
+PORTAL = "lime-blocks-local"  # #2693: the other stations' are "<station>-blocks-local"
 USE_INTERVAL_SECONDS = .18
 PC = "/Script/Engine.PlayerController"
 ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
@@ -214,7 +214,7 @@ def event_graphs(bp, method):
     entry = next(node for node in graph.list_all_nodes() if node.get_class().get_name() == "K2Node_FunctionEntry")
     g = pp.Graph(graph, pp.out(entry, "then"), bp)
     source = pp.out(entry, "Source")
-    g.branch(string_eq(g, pp.out(entry, "Id"), PORTAL))
+    g.branch(string_eq(g, pp.out(entry, "Id"), g.get("Portal")))  # #2693: this station's own button
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=source))
     g.branch(g.pure("Actor:ActorHasTag", source, Tag=TAG))
     # Keep one Lime toggle when the ordinary controller dispatches a rapid series of presses.
@@ -269,8 +269,9 @@ def make_receiver(spec):
         "HeldControls": pp.array(pp.BOOL), "NextRepeat": pp.array(pp.REAL),
         "Surface": objects(u.Actor), "Font": objects(u.Font), "RenderTarget": objects(u.TextureRenderTarget2D),
         "Palette": pp.array(BP.get_struct_type(u.LinearColor.static_struct())), **lime_shared.variables(),
+        "Portal": pp.STRING, "Label": pp.STRING, "Accent": BP.get_struct_type(u.LinearColor.static_struct()),
     })
-    for name in ("Surface", "Font", "Palette", *rules.defaults(spec["rules"]), *lime_shared.EDITABLE):
+    for name in ("Surface", "Font", "Palette", *rules.defaults(spec["rules"]), *lime_shared.EDITABLE, "Portal", "Label", "Accent"):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     record_graphs(bp, storage.generated_class())
     rules.install(bp, spec["rules"], method)
@@ -303,39 +304,51 @@ def install(world, actors, spec, cls, door):
     for i, piece in enumerate(spec["boxes"]):
         actor = solid(actors, cube, piece, i, shared_mats)
         actor.tags = [u.Name(TAG), u.Name("clubhouse-blocks:furniture")]
-    monitor = spec["screen"]
-    xyz = monitor["centre"]
-    centre = u.Vector(*xyz)
-    bearing = monitor["yaw"]
-    width, height = monitor["sizeCm"]
-
-    # The engine plane's U runs along local X. Turn it to screen-right before making the plane vertical.
-    upright = u.Rotator(pitch=-90, yaw=bearing).quaternion()
-    turned = yaw(-90).quaternion()
-    rotation = u.Quat(*qmul((upright.x, upright.y, upright.z, upright.w),
-                             (turned.x, turned.y, turned.z, turned.w))).rotator()
-    face = actors.spawn_actor_from_class(u.StaticMeshActor, centre, rotation)
-    face.set_actor_label("Dator Lime · Klossar")
-    face.tags = [u.Name(TAG), u.Name("clubhouse-blocks:surface")]
-    component = face.static_mesh_component
-    component.set_static_mesh(ASSETS.load_asset("/Engine/BasicShapes/Plane"))
-    component.set_material(0, screen.create_material(MATERIAL))
-    component.set_collision_profile_name("NoCollision")
-    face.set_actor_scale3d(u.Vector(width / 100, height / 100, 1))
-
-    button = interactable(actors, door, PORTAL, KIND_BUTTON, xyz, yaw(0), TargetOpen=False,
-                          OpenLocation=centre, ClosedLocation=centre, OpenRotation=yaw(0), ClosedRotation=yaw(0))
-    button.tags = [u.Name(TAG)]
-    pick = visibility_pick(actors, button, "Dator Lime use", "clubhouse-blocks:pick", xyz, (0.25, width / 2, height / 2), yaw(0))
-    pick.tags = [*pick.tags, u.Name(TAG)]
-    receiver = actors.spawn_actor_from_class(cls, centre)
-    receiver.set_actor_label("Lime Klossar controller")
-    receiver.tags = [u.Name(TAG), u.Name("clubhouse-blocks:receiver")]
     font = ASSETS.load_asset("/Engine/EngineFonts/Roboto")
     if not font:
         raise RuntimeError("The engine font must be available to the monitor")
-    receiver.set_editor_properties({"Surface": face, "Font": font, **rules.defaults(spec["rules"]),
-                                    "Palette": [rgb_linear(piece["colour"]) for piece in spec["rules"]["pieces"]]})
+    material = screen.create_material(MATERIAL)
+    # #2693: every clubhouse computer (Lime first, with the tags the older tests know it by); the others' desks and
+    # monitors come from the clubhouse export, their screens stand in front of its off-glass
+    stations = spec.get("stations") or [{"station": spec["station"], "label": spec["label"], "accent": 0x94E76B,
+                                         "screen": spec["screen"]}]
+    for station in stations:
+        lime = station["station"] == spec["station"]
+        ident = station["station"]
+        role = "clubhouse-blocks:" if lime else f"clubhouse-blocks:{ident}:"
+        portal = PORTAL if lime else f"{ident}-blocks-local"
+        monitor = station["screen"]
+        xyz = monitor["centre"]
+        centre = u.Vector(*xyz)
+        bearing = monitor["yaw"]
+        width, height = monitor["sizeCm"]
+        # The engine plane's U runs along local X. Turn it to screen-right before making the plane vertical.
+        upright = u.Rotator(pitch=-90, yaw=bearing).quaternion()
+        turned = yaw(-90).quaternion()
+        rotation = u.Quat(*qmul((upright.x, upright.y, upright.z, upright.w),
+                                 (turned.x, turned.y, turned.z, turned.w))).rotator()
+        face = actors.spawn_actor_from_class(u.StaticMeshActor, centre, rotation)
+        name = station["label"].split("·")[-1].strip()
+        face.set_actor_label(f"Dator {name} · Klossar")
+        face.tags = [u.Name(TAG), u.Name(role + "surface"), u.Name("computer:" + ident)]
+        component = face.static_mesh_component
+        component.set_static_mesh(ASSETS.load_asset("/Engine/BasicShapes/Plane"))
+        component.set_material(0, material)
+        component.set_collision_profile_name("NoCollision")
+        face.set_actor_scale3d(u.Vector(width / 100, height / 100, 1))
+
+        button = interactable(actors, door, portal, KIND_BUTTON, xyz, yaw(0), TargetOpen=False,
+                              OpenLocation=centre, ClosedLocation=centre, OpenRotation=yaw(0), ClosedRotation=yaw(0))
+        button.tags = [u.Name(TAG), u.Name("computer:" + ident)]
+        pick = visibility_pick(actors, button, f"Dator {name} use", role + "pick", xyz, (0.25, width / 2, height / 2), yaw(bearing))
+        pick.tags = [*pick.tags, u.Name(TAG), u.Name("computer:" + ident)]
+        receiver = actors.spawn_actor_from_class(cls, centre)
+        receiver.set_actor_label(f"{name} Klossar controller")
+        receiver.tags = [u.Name(TAG), u.Name(role + "receiver"), u.Name("computer:" + ident)]
+        receiver.set_editor_properties({"Surface": face, "Font": font, **rules.defaults(spec["rules"]),
+                                        "Palette": [rgb_linear(piece["colour"]) for piece in spec["rules"]["pieces"]],
+                                        "Station": ident, "Portal": portal, "Label": station["label"],
+                                        "Accent": rgb_linear(station["accent"])})
     if not u.EditorLoadingAndSavingUtils.save_map(world, LEVEL):
         raise RuntimeError("Could not save Lime in the normal Interaction level")
 
@@ -358,7 +371,11 @@ def build(check):
                 "clubhouse:listener", "world-time:shared", "courtyard-cat:Kanel"):
         if sum(actor.actor_has_tag(tag) for actor in live) != 1:
             raise RuntimeError("Expected one " + tag)
-    u.log("LUNDEN_CLUBHOUSE_BLOCKS_OK Lime=1 clubhouse=1 clock=1 Kanel=1")
+    stations = [s["station"] for s in spec.get("stations", [])] or [spec["station"]]
+    for ident in stations:
+        if sum(actor.actor_has_tag("computer:" + ident) for actor in live) != 4:  # (surface, button, pick, receiver)
+            raise RuntimeError("Expected the four parts of " + ident)
+    u.log(f"LUNDEN_CLUBHOUSE_BLOCKS_OK Lime=1 stations={len(stations)} clubhouse=1 clock=1 Kanel=1")
 
 
 if __name__ == "__main__":

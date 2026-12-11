@@ -31,8 +31,18 @@ export function clubhouseBlocksMeasurements() {
     piece('limeMonitorStand', 0x15171d, [.034, d.monitorY + .1 - d.height, .034], [0, (d.monitorY + .1 + d.height) / 2, -d.depth / 2 + .03]),
     piece('limeKeyboard', 0x23252d, d.keyboard, [-.08, d.height + .025, d.depth / 3]),
   ];
+  // #2693: every clubhouse computer's screen (Lime's own above; the others' desks, off-glass and monitors come from
+  // export-clubhouse.js, so their screens stand a little in front of that `gamingScreen` box)
+  const stations = COMPUTER_MEDIA.stations.filter((s) => s.clubhouse).map((s) => {
+    const sn = Math.sin(s.yaw), cs = Math.cos(s.yaw);
+    const at = (x, y, z) => unreal([s.x + x * cs + z * sn, y, s.z - x * sn + z * cs]);
+    const front = s.id === station.id ? d.bezel / 4 : .01;
+    return { station: s.id, label: s.name, accent: Number.parseInt(s.color.slice(1), 16),
+      screen: { centre: at(0, d.monitorY, front), yaw: webRotationYToUnrealYaw(s.yaw),
+        sizeCm: [d.monitorWidth * 100, d.monitorHeight * 100], approach: at(0, 0, 1.2) } };
+  });
   return {
-    version: 1, station: station.id, label: station.name, title: 'Klossar', board: 'klossar', boxes,
+    version: 1, station: station.id, stations, label: station.name, title: 'Klossar', board: 'klossar', boxes,
     screen: { centre: point(0, d.monitorY, d.bezel / 4), yaw: webRotationYToUnrealYaw(station.yaw),
       sizeCm: [d.monitorWidth * 100, d.monitorHeight * 100], approach: point(0, 0, 1.2) },
     canvas: [PLAYROOM.devices.canvas[0], Math.round(PLAYROOM.devices.canvas[0] * d.monitorHeight / d.monitorWidth)],

@@ -1,4 +1,4 @@
-"""Pay the draw cost for the physical Lime monitor only while it is in use."""
+"""Pay the draw cost for the clubhouse computers' monitors only while they are in use (#2353, #2693: every station)."""
 
 import unreal as u
 import lime_shared
@@ -11,8 +11,10 @@ RENDER = "KismetRenderingLibrary:"
 CANVAS = "Canvas:"
 FORMAT = "RTF_RGBA8_SRGB"
 MEL = u.MaterialEditingLibrary
-SECONDARY_TEXT = 0x9FB0C8
-PRIMARY_TEXT = 0xE9F1FF
+SECONDARY_TEXT = 0xB8C6DA          # #2693: lighter than the first Lime picture's 0x9FB0C8, readable from a standing position
+PRIMARY_TEXT = 0xF4F8FF
+GLOW = 1.7                         # #2693: the canvas's emissive gain, so the screen reads in the room's lighting (*guess*,
+                                   # judged in the ordinary game camera; the web's monitor is an unlit canvas texture)
 
 
 def color(code):
@@ -26,12 +28,16 @@ def create_material(package):
         return pp.ASSETS.load_asset(package)
     material = u.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, u.Material, u.MaterialFactoryNew())
     material.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT)
-    frame = MEL.create_material_expression(material, u.MaterialExpressionTextureSampleParameter2D, -350, 0)
+    frame = MEL.create_material_expression(material, u.MaterialExpressionTextureSampleParameter2D, -550, 0)
     frame.set_editor_properties({"parameter_name": "Board",
                                  "texture": u.load_asset("/Engine/EngineResources/DefaultTexture"),
                                  "sampler_type": u.MaterialSamplerType.SAMPLERTYPE_COLOR})
-    if not MEL.connect_material_property(frame, "RGB", u.MaterialProperty.MP_EMISSIVE_COLOR):
-        raise RuntimeError("Could not bind the Lime monitor canvas material")
+    gain = MEL.create_material_expression(material, u.MaterialExpressionScalarParameter, -550, 250)
+    gain.set_editor_properties({"parameter_name": "Glow", "default_value": GLOW})
+    times = MEL.create_material_expression(material, u.MaterialExpressionMultiply, -250, 0)
+    if not (MEL.connect_material_expressions(frame, "RGB", times, "A") and MEL.connect_material_expressions(gain, "", times, "B")
+            and MEL.connect_material_property(times, "", u.MaterialProperty.MP_EMISSIVE_COLOR)):
+        raise RuntimeError("Could not bind the clubhouse monitor canvas material")
     MEL.recompile_material(material)
     if not pp.ASSETS.save_loaded_asset(material, only_if_is_dirty=False):
         raise RuntimeError("Could not save the Lime monitor material")
@@ -51,7 +57,13 @@ def rectangle(g, canvas, x, y, w, h, shade):
 
 def text(g, canvas, words, x, y, size, shade=PRIMARY_TEXT):
     g.run(CANVAS + "K2_DrawText", canvas, RenderFont=g.get("Font"), RenderText=words,
-          ScreenPosition=vector2(g, x, y), Scale=vector2(g, size, size), RenderColor=color(shade))
+          ScreenPosition=vector2(g, x, y), Scale=vector2(g, size, size),
+          RenderColor=color(shade) if isinstance(shade, int) else shade)
+
+
+def accent(g):
+    """#2693: the station's own colour (COMPUTER_MEDIA color: Lime, Turkos, Rosa, Guld)."""
+    return g.get("Accent")
 
 
 def coordinate(g, value, cell, offset):
@@ -117,7 +129,7 @@ def install(bp, spec, method):
     rectangle(dark, canvas, 0, 0, w, h, color(0x030407))
     notice(dark, canvas, w, h)
     dark.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
-    rectangle(g, canvas, 0, 0, w, max(3, h // 42), color(0x94E76B))
+    rectangle(g, canvas, 0, 0, w, max(4, h // 36), accent(g))
     idle = g.branch(g.op("BooleanOR", A=g.get("Session"), B=g.get("Watching")))
     rested = g.fork(idle, 1100)
     # (shared: the room's app and who uses the computer, as drawComputerMenu / drawArcadeCard)
@@ -125,8 +137,11 @@ def install(bp, spec, method):
     klossar = rested.pure("KismetStringLibrary:EqualEqual_StrStr", A=rested.get("RoomApp"), B="blocks")
     user = rested.pure("KismetStringLibrary:Concat_StrStr", A=rested.get("RoomName"),
                        B=rested.op("SelectString", A=" spelar.", B=lime_shared.IN_USE, bPickA=klossar))
-    text(rested, canvas, shared_title(rested), round(w * .23), round(h * .23), 4.2, 0x94E76B)
-    text(rested, canvas, rested.op("SelectString", A=user, B="E   ·   DATOR LIME", bPickA=other), round(w * .23), round(h * .55), 2.5)
+    # #2693: larger, lighter words: the station's name and the key, readable from where one stands
+    text(rested, canvas, shared_title(rested), round(w * .12), round(h * .2), 5.4, accent(rested))
+    station = rested.pure("KismetStringLibrary:Concat_StrStr", A="Tryck E  ·  ",
+                          B=rested.pure("KismetStringLibrary:ToUpper", SourceString=rested.get("Label")))
+    text(rested, canvas, rested.op("SelectString", A=user, B=station, bPickA=other), round(w * .12), round(h * .56), 3.1)
     notice(rested, canvas, w, h)
     rested.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
 
@@ -134,14 +149,14 @@ def install(bp, spec, method):
     menu = g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.op("BooleanAND", A=g.get("Session"), B=g.get("Shared")),
                                                 B=g.pure("KismetStringLibrary:NotEqual_StrStr", A=g.get("RoomApp"), B="blocks"))))
     start = g.fork(menu, 1500)
-    text(start, canvas, shared_title(start), round(w * .1), round(h * .12), 3.4, 0x94E76B)
+    text(start, canvas, shared_title(start), round(w * .1), round(h * .12), 3.4, accent(start))
     text(start, canvas, "Du styr datorn. Välj Spel · Klossar.", round(w * .1), round(h * .34), 1.9)
     for row, keyboard, pad in lime_shared.KEYS:
         text(start, canvas, pad_input.words(start, method, keyboard, pad), round(w * .1), round(h * row), 1.8, SECONDARY_TEXT)
     notice(start, canvas, w, h)
     start.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
 
-    rectangle(g, canvas, ox - 2, oy - 2, bw + 4, bh + 4, color(0x94E76B))
+    rectangle(g, canvas, ox - 2, oy - 2, bw + 4, bh + 4, accent(g))
     rectangle(g, canvas, ox, oy, bw, bh, color(0x111C2E))
     i, done = g.count(0, cols * rows - 1)
     value = g.item(g.get("Cells"), i)
@@ -182,7 +197,7 @@ def install(bp, spec, method):
     running.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
 
     paused = g.fork(stopped, 5000)
-    text(paused, canvas, "KLOSSAR", sidebar, oy + h * .04, 2.55, 0x94E76B)
+    text(paused, canvas, "KLOSSAR", sidebar, oy + h * .04, 2.55, accent(paused))
     text(paused, canvas, caption(paused, "Poäng  ", paused.get("Score")), sidebar, oy + h * .24, 1.95)
     text(paused, canvas, paused.op("SelectString", A=paused.pure("KismetStringLibrary:Concat_StrStr", A=paused.get("RoomName"), B=" spelar"),
                                    B=caption(paused, "Rekord  ", paused.get("BestScore")), bPickA=paused.get("Watching")),

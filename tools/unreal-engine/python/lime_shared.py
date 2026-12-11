@@ -25,7 +25,7 @@ from build_network_peers import local_value, split, string_eq, STRINGS
 
 S, A, TABLE = "KismetStringLibrary:", "KismetArrayLibrary:", "KismetStringTableLibrary:"
 NET = pp.class_path(net.COMPONENT)
-STATION = "pc-lime"
+STATION = "pc-lime"                # (#2693: each station actor has its own `Station`; Lime is this one)
 FIELDS, PICTURE = 7, 13
 NOTICE_SECONDS = 3.0               # how long a notice stays on the monitor (the web's badge; *guess*)
 FRAME_SECONDS = .25                # 1 / SCREEN_SHARE.hz
@@ -46,14 +46,14 @@ KEYS = ((.5, "2 · Spel · Klossar", "Styrkors höger · Klossar"), (.6, "1 · S
 
 
 def variables():
-    return {"Shared": pp.BOOL, "RoomQ": pp.INT, "RoomOwner": pp.INT, "RoomPower": pp.BOOL, "RoomApp": pp.STRING,
+    return {"Station": pp.STRING, "Shared": pp.BOOL, "RoomQ": pp.INT, "RoomOwner": pp.INT, "RoomPower": pp.BOOL, "RoomApp": pp.STRING,
             "RoomName": pp.STRING, "LastPacket": pp.STRING, "LastNo": pp.INT, "SawRow": pp.BOOL, "SawPicture": pp.BOOL,
             "WantControl": pp.BOOL, "ReleaseSent": pp.BOOL, "Watching": pp.BOOL, "FeedN": pp.INT,
             "Notice": pp.STRING, "NoticeUntil": pp.REAL, "NoticeShown": pp.BOOL, "Said": pp.STRING, "SentRoom": STRINGS,
             "LastFrame": pp.STRING, "FrameAt": pp.REAL, "FramesSent": pp.INT, "AskedQ": pp.INT, "AskedAt": pp.REAL}
 
 
-EDITABLE = ("Shared", "RoomOwner", "RoomPower", "RoomApp", "Watching", "Said", "FramesSent")
+EDITABLE = ("Station", "Shared", "RoomOwner", "RoomPower", "RoomApp", "Watching", "Said", "FramesSent")
 
 
 def _int(g, value):
@@ -92,7 +92,7 @@ def basic_graphs(bp, me):
     g, p = pp.function(bp, "SendRoom", [("Kind", pp.STRING), ("Args", pp.STRING)], [("Sent", pp.BOOL)])
     transport = _transport(g)
     g.fork(g.branch(g.op("BooleanAND", A=_online(g, transport), B=g.get("Shared"))), g.y + 500).ret(Sent=False)
-    head = net.join(g, ["shared", "pc", STATION, p["Kind"], g.pure(S + "Conv_IntToString", InInt=g.get("RoomQ"))], "\t")
+    head = net.join(g, ["shared", "pc", g.get("Station"), p["Kind"], g.pure(S + "Conv_IntToString", InInt=g.get("RoomQ"))], "\t")
     command = local_value(g, "Command", pp.STRING, g.op("SelectString", A=head, B=net.join(g, [head, p["Args"]], "\t"),
                                                          bPickA=net.empty(g, p["Args"])))
     written = g.pure(NET + ":WritePacket", transport, result="Written", Packet=command)
@@ -168,7 +168,7 @@ def frame_graph(bp, me):
     piece = g.op("SelectInt", A=g.get("Piece"), B=-1, bPickA=g.get("Running"))
     numbers = [g.pure(S + "Conv_IntToString", InInt=v) for v in
                (piece, g.get("Turn"), g.get("PieceX"), g.get("PieceY"), g.get("Next"), g.get("Score"), g.get("Lines"), g.get("Level"))]
-    frame = local_value(g, "Frame", pp.STRING, net.join(g, ["shared", "scr", STATION, "blocks", board, *numbers, mode], "\t"))
+    frame = local_value(g, "Frame", pp.STRING, net.join(g, ["shared", "scr", g.get("Station"), "blocks", board, *numbers, mode], "\t"))
     later = g.op("GreaterEqual_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now, B=g.get("FrameAt")), B=KEY_SECONDS)
     g.branch(g.op("BooleanOR", A=g.pure(S + "NotEqual_StrStr", A=frame, B=g.get("LastFrame")), B=later))
     written, _ = _write(g, frame)
@@ -246,7 +246,7 @@ def read_graph(bp, me):
     fields = local_value(g, "Fields", STRINGS, split(g, row, "\t"))
     count = local_value(g, "Count", pp.INT, g.pure(A + "Array_Length", TargetArray=fields))
     s = _side(g)
-    s.branch(s.op("BooleanAND", A=s.pure(S + "StartsWith", SourceString=row, InPrefix=f"pc\t{STATION}\t"),
+    s.branch(s.op("BooleanAND", A=s.pure(S + "StartsWith", SourceString=row, InPrefix=net.join(s, ["pc\t", s.get("Station"), "\t"])),
                   B=s.op("EqualEqual_IntInt", A=count, B=FIELDS)))
     s.set("SawRow", True)
     fresh = local_value(s, "Fresh", pp.BOOL, s.op("BooleanOR", A=s.op("Not_PreBool", A=s.get("Shared")),
@@ -255,7 +255,7 @@ def read_graph(bp, me):
     s.branch(fresh)
     s.run(me + "Apply", Fields=fields)
     s = _side(g)
-    s.branch(s.op("BooleanAND", A=s.pure(S + "StartsWith", SourceString=row, InPrefix=f"pcscr\t{STATION}\t"),
+    s.branch(s.op("BooleanAND", A=s.pure(S + "StartsWith", SourceString=row, InPrefix=net.join(s, ["pcscr\t", s.get("Station"), "\t"])),
                   B=s.op("EqualEqual_IntInt", A=count, B=PICTURE)))
     s.set("SawPicture", True)
     s.branch(s.op("BooleanAND", A=s.op("BooleanAND", A=_owner(s, 2), B=s.op("Not_PreBool", A=s.get("Session"))),
@@ -265,7 +265,7 @@ def read_graph(bp, me):
     g.branch(g.op("GreaterEqual_IntInt", A=count, B=4))
     seq = local_value(g, "Seq", pp.INT, _int(g, g.item(fields, 0)))
     g.branch(g.op("BooleanAND", A=g.op("BooleanAND", A=string_eq(g, g.item(fields, 1), "pcno"),
-                                       B=string_eq(g, g.item(fields, 2), STATION)),
+                                       B=string_eq(g, g.item(fields, 2), g.get("Station"))),
                   B=g.op("Greater_IntInt", A=seq, B=g.get("LastNo"))))
     g.set("LastNo", seq)
     g.run(me + "Refused", Why=g.item(fields, 3))

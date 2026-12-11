@@ -28,6 +28,29 @@ test('exports one physical Lime screen and an approachable route in the measured
   assert(closure.includes('src/blocks.js'));
 });
 
+test('#2693: exports every clubhouse computer with an approachable screen in front of its exported monitor', () => {
+  const clubhouse = COMPUTER_MEDIA.stations.filter((s) => s.clubhouse);
+  assert.deepEqual(spec.stations.map((s) => s.station), clubhouse.map((s) => s.id));
+  assert.deepEqual(spec.stations[0].screen, spec.screen);
+  const walls = clubhouseMeasurements().boxes.filter((box) => box.role === 'wall' || box.role === 'gamingDesk');
+  const boxAt = (box, [x, y]) => x >= box.min[0] && x <= box.max[0] && y >= box.min[1] && y <= box.max[1];
+  for (const s of spec.stations) {
+    const web = clubhouse.find((c) => c.id === s.station);
+    assert.equal(s.label, web.name);
+    assert.equal(s.accent, Number.parseInt(web.color.slice(1), 16));
+    assert.deepEqual(s.screen.sizeCm, [COMPUTER_MEDIA.desk.monitorWidth * 100, COMPUTER_MEDIA.desk.monitorHeight * 100]);
+    assert(computerViewer(s.station, unrealToWeb(s.screen.approach)), s.station);
+    assert(!walls.some((box) => boxAt(box, s.screen.approach)), s.station);
+    if (s.station === 'pc-lime') continue;
+    // (in front of the exported off-glass `gamingScreen`, by a few millimetres)
+    const glass = clubhouseMeasurements().boxes.filter((box) => box.role === 'gamingScreen')
+      .find((box) => Math.abs((box.min[1] + box.max[1]) / 2 - s.screen.centre[1]) < 1 && Math.abs(box.min[0] - s.screen.centre[0]) < 5);
+    const facing = Math.sign(s.screen.approach[0] - s.screen.centre[0]);
+    const face = facing > 0 ? glass.max[0] : glass.min[0];
+    assert((s.screen.centre[0] - face) * facing > 0 && Math.abs(s.screen.centre[0] - face) < 1, `${s.station} ${face}`);
+  }
+});
+
 test('exports the same rotations, colours, kicks and scoring data as the playable web game', () => {
   const { pieces, kicks, ...tuning } = spec.rules;
   assert.deepEqual(tuning, BLOCKS);
