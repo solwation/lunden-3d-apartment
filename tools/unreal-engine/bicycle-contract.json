@@ -1,0 +1,73 @@
+{
+ "formatVersion": 1,
+ "what": "#2702: the web bicycles' mount, held-item, ground-contact and dismount rules for the Unreal port",
+ "transcribed": {
+  "mountBicycle": "aa5f9b5d9fe31d00a43c0bd8af0f1f62ea8d29fa0438fe355c4857fac640ae12",
+  "dismountBicycle": "aacd216ff99f2ea007f79f160224dcc86364804fb8d4a490ece14e671bf6e987",
+  "bikeStanding": "7b73124dafa7a92737c2e9fe879525843a956a548de8299bae9b4eb7ef01bc9c",
+  "bikeSupport": "3402ff82c65851c3295af2444e20a69018c54c2b026fa3dd4c81b831a526592f",
+  "stowBicycleHand": "ed613ed735f9b5b122dceb2623fd2fabc0d12d6de57c07f02af0faf8df611d2b",
+  "restoreBicycleHand": "442668fd43c9df0e3d1bc7acdd473908f421c3e106510a53ca9cb7fa1cd06615",
+  "BICYCLE": "d519f899a485ec6d4f02c22c9976a2b6f3021a547667afec2093dca04858fce8",
+  "rideableRows": "9ab0c8d820b12e40533f2940861cd6136d5cbe76bbc4683dcafd0fae4927e9fb",
+  "garageRestore": "d31b47aa60f4cb92da9abf9b1521f770d9560fa89695cc7311f916cfc614b731"
+ },
+ "rideable": {
+  "areas": [
+   "yard",
+   "courtyard",
+   "garage"
+  ],
+  "garageRows": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "later": [
+   "storage"
+  ]
+ },
+ "mount": {
+  "reachCm": 260,
+  "extractCm": 300,
+  "extractStepCm": 10,
+  "heldItem": "stowed while riding, restored after a safe dismount"
+ },
+ "ground": {
+  "wheelRearCm": -50,
+  "wheelFrontCm": 42,
+  "wheelRadiusCm": 35,
+  "maxTiltDeg": 37.242,
+  "maxRiseCm": 12,
+  "maxDropCm": 35,
+  "launchSpeedCm": 550,
+  "minLiftCm": 35
+ },
+ "dismount": {
+  "standCm": [
+   90,
+   120,
+   150
+  ],
+  "standDropCm": 15,
+  "stays": "where it was left (a storage cage's bike: back in its cage)"
+ },
+ "view": {
+  "eyeCm": 125,
+  "cameraBackCm": 14,
+  "pitchDeg": -14.324
+ },
+ "texts": {
+  "ride": "cykla",
+  "noStand": "Här finns ingen säker plats att kliva av.",
+  "name": "Cykeln"
+ }
+}

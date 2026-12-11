@@ -39,3 +39,48 @@ export function yardBicycleMeasurements(bicycles, { vehicles, footprints }) {
     },
   };
 }
+
+// #2702: every other rideable parked bicycle the web has: the yard racks (src/streetlife.js), the courtyard rack
+// (src/courtyard.js) and the bike rooms' racks in the garage (src/garage.js CYKELPARKERING rows). Each row binds the exported
+// parked parts to the web bicycle at the same feet, and its exit leaves the rack backwards as Player.mountBicycle's
+// extraction does ((-cos yaw, 0, sin yaw), past the rack's own footprint by half the bike, its radius and 0.18 m).
+// The storage cages' bikes (garage.storageBicycles) need their cage doors and stay with #2702's remainder.
+export const BICYCLE_AREAS = ['yard', 'courtyard', 'garage'];
+
+export function bicyclesMeasurements(bicycles, garageBicycles, { vehicles, footprints }) {
+  const sources = { yard: bicycles, courtyard: bicycles, garage: garageBicycles };
+  const { radius, rear, front } = BICYCLE;
+  const rows = [];
+  for (const vehicle of vehicles.values()) {
+    if (!BICYCLE_AREAS.includes(vehicle.area) || !vehicle.id.includes('-bicycle-')) continue;
+    const bike = sources[vehicle.area].find(row => [row.position.x, row.position.y, row.position.z]
+      .every((value, i) => Math.abs(value - vehicle.feet[i]) < 0.00002));
+    if (!bike || !vehicle.parts.length) throw new Error(`No web bicycle at ${vehicle.id}`);
+    const [x, y, z] = vehicle.feet;
+    const dx = -Math.cos(bike.yaw), dz = Math.sin(bike.yaw);
+    const rack = footprints.find(row => row.area === vehicle.area && inside(row.foot, x, z));
+    // how far the rack reaches behind the bike's feet along the way out (0 without a rack)
+    const beyond = rack ? Math.max(0, ...rack.foot.map(([px, pz]) => (px - x) * dx + (pz - z) * dz)) : 0;
+    const out = beyond + Math.max(-rear, front) + radius + 0.18;
+    if (out > BICYCLE.extract) throw new Error(`${vehicle.id}: the way out exceeds the web's extraction reach`);
+    const pickAt = rack ? beyond + 0.08 : 0;
+    rows.push({
+      id: vehicle.id, webId: bike.id, area: vehicle.area, zone: vehicle.zone, rack: rack?.id ?? null,
+      parts: [...new Set(vehicle.parts.map(part => part.node))], home: cm(vehicle.feet),
+      yaw: +(-bike.yaw * 180 / Math.PI).toFixed(3),
+      pick: cm([x + dx * pickAt, y + BICYCLE.height * 0.5, z + dz * pickAt]),
+      departure: cm([x + dx * out, y, z + dz * out]),
+    });
+  }
+  rows.sort((a, b) => BICYCLE_AREAS.indexOf(a.area) - BICYCLE_AREAS.indexOf(b.area) || a.id.localeCompare(b.id, 'en', { numeric: true }));
+  return rows;
+}
+
+function inside(foot, x, z) {
+  let hit = false;
+  for (let i = 0, j = foot.length - 1; i < foot.length; j = i++) {
+    const [xi, zi] = foot[i], [xj, zj] = foot[j];
+    if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) hit = !hit;
+  }
+  return hit;
+}

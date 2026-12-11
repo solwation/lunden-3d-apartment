@@ -149,8 +149,21 @@ def bike_routing(bp, params):
     require_safe(g, pp.out(moved, "Safe"))
     g.set("Feet", floor)
     g.set("Heading", p["Angle"])
+    # #2702: both wheels on the ground, the frame pitched between them (Player.bikeSupport, up to maxTilt)
+    axis = g.op("GetForwardVector", InRot=rotation(g, p["Angle"]))
+    heights = []
+    for name, at in (("RearGround", params["wheelRear"]), ("FrontGround", params["wheelFront"])):
+        wheel = vector(g, "Add", floor, scale(g, axis, at))
+        contact = g.run(ME + "RideGround", Feet=wheel, Up=params["maxRise"] + .5, Down=params["maxDrop"] + .5)
+        z = pp.out(g.node_of(MATH + "BreakVector", InVec=pp.out(contact, "Ground")), "Z")
+        floor_z = pp.out(g.node_of(MATH + "BreakVector", InVec=floor), "Z")
+        g.set(name, g.op("SelectFloat", A=z, B=floor_z, bPickA=pp.out(contact, "Safe")))
+    rise = minus(g, g.get("FrontGround"), g.get("RearGround"))
+    tilt = g.op("FClamp", Value=g.op("DegAtan2", Y=rise, X=params["wheelFront"] - params["wheelRear"]),
+                Min=-params["maxTilt"], Max=params["maxTilt"])
+    g.set("Pitch", tilt)
     g.run("Actor:K2_SetActorLocationAndRotation", g.get("Bike"), NewLocation=floor,
-          NewRotation=rotation(g, p["Angle"]), bSweep=False, bTeleport=True)
+          NewRotation=rotation(g, p["Angle"], g.get("Pitch")), bSweep=False, bTeleport=True)
     g.ret(Safe=True)
 
     g, p = pp.function(bp, "RideFrame", [("Delta", pp.REAL)])

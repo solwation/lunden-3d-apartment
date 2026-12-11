@@ -1,4 +1,18 @@
-"""Install the local yard bicycle in the existing generated world interaction level."""
+"""Install the local yard bicycle (#2357) and the other parked bicycles with parts of their own (#2702: the yard bikes)
+in the existing generated world interaction level.
+
+    run-python.ps1 tools/unreal-engine/python/build_yard_bicycle.py [--check]
+
+Input: measurements.json interaction.yardBicycle (the bike by Hus L and the shared handling) and interaction.bicycles
+(#2702: each yard, courtyard and bike-room bike's parked parts, home, rack exit and pick; export-yard-bicycle.js; the
+courtyard and bike-room bikes share merged row meshes and are skipped), with bicycle-contract.json
+(bicycle-contract.mjs: the web's mount, held-item, ground-contact and dismount rules). One BP_LundenYardBicycle per
+bike: E with the view on it takes it out of its rack backwards (Player.mountBicycle), a held thing leaves the hand while
+riding and comes back after a safe dismount (holdable.js stowBicycleHand / restoreBicycleHand), both wheels follow the
+ground and the frame pitches between them (Player.bikeSupport, up to maxTilt), and E puts the rider down beside it where
+there is safe ground (Player.bikeStanding); the bike stays where it was left until the level is loaded again.
+Ends with LUNDEN_YARD_BICYCLE_OK.
+"""
 
 import hashlib
 import json
@@ -16,6 +30,9 @@ from build_network_peers import string_eq
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 LEVEL = "/Game/Lunden/Generated/Interaction/Level_kvarteret_interaction"
 SOURCE = "/Game/Lunden/Generated/omgivning/Level_omgivning"
+SOURCES = {"omgivning": SOURCE, "gard": "/Game/Lunden/Generated/gard/Level_gard", "kvarteret": LEVEL}  # (#2314: kvarteret's copy)
+CONTRACT = PROJECT.parents[1] / "tools/unreal-engine/bicycle-contract.json"
+ALL = "bicycle:controller"  # #2702: every bike's controller (OWNER stays the Hus L bike's own, #2357)
 TAG = "yard-bicycle:2357"
 OWNER = "yard-bicycle:controller"
 ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
@@ -46,7 +63,8 @@ def source_model(bp):
     g.run(ride.ARR + "Array_Add", TargetArray=g.get("OriginalParts"), NewItem=g.item(found, 0))
     g = g.fork(done, 850)
     total = g.pure(ride.ARR + "Array_Length", TargetArray=g.get("OriginalParts"))
-    missing = g.fork(g.branch(g.op("EqualEqual_IntInt", A=total, B=4)), 1200)
+    wanted = g.pure(ride.ARR + "Array_Length", TargetArray=g.get("PartTags"))
+    missing = g.fork(g.branch(g.op("EqualEqual_IntInt", A=total, B=wanted)), 1200)
     missing.ret(Ready=False)
     g.ret(Ready=True)
 
@@ -75,7 +93,7 @@ def mount_graph(bp, spec):
     hand_path = pp.class_path(pp.HAND)
     hand = g.pure("Actor:GetComponentByClass", character, ComponentClass=hand_path)
     holding = pp.cast_component(g, hand, pp.HAND)
-    g.branch(g.op("Less_IntInt", A=g.get("Held", hand_path, holding), B=0))
+    g.set("Hand", holding)
     capsule = g.get("CapsuleComponent", ride.CHARACTER, character)
     half = g.pure("CapsuleComponent:GetScaledCapsuleHalfHeight", capsule)
     g.set("CentreHeight", ride.number(g, "Add", half, 2.5))
@@ -84,6 +102,9 @@ def mount_graph(bp, spec):
     g.run(ride.ARR + "Array_Clear", TargetArray=g.get("TraceIgnore"))
     for name in ("Rider", "Pick"):
         g.run(ride.ARR + "Array_Add", TargetArray=g.get("TraceIgnore"), NewItem=g.get(name))
+    # #2702: the rider's own body and what it carries (the avatar figures attached to the player) are not obstacles
+    riders = g.pure("Actor:GetAttachedActors", g.get("Rider"), result="OutActors", bResetArray=True, bRecursivelyIncludeAttachedActors=True)
+    g.run(ride.ARR + "Array_Append", TargetArray=g.get("TraceIgnore"), SourceArray=riders)
     g.branch(pp.out(g.run(ME + "ShowRideModel"), "Ready"))
     start = g.op("SelectVector", A=g.get("Feet"), B=g.get("Departure"), bPickA=g.get("LeftSource"))
     # The source departure lies outside the rack. Only the player sweeps to it;
@@ -93,6 +114,15 @@ def mount_graph(bp, spec):
     refused = g.fork(g.branch(pp.out(placed, "Safe")), 800)
     refused.run("Actor:SetActorEnableCollision", refused.get("Parking"), bNewActorEnableCollision=refused.get("LeftSource"))
     g.run(ME + "DetachModel")
+    # #2702: a held thing leaves the hand while riding (stowBicycleHand); EndRide gives it back
+    stow = g.fork(g.branch(g.op("GreaterEqual_IntInt", A=g.get("Held", hand_path, g.get("Hand")), B=0)), g.y + 300)
+    for name, source in (("StowIndex", "Held"), ("StowThing", "HeldActor"), ("StowBox", "HeldBox")):
+        g.set(name, g.get(source, hand_path, g.get("Hand")))
+    g.run(hand_path + ":HideHeld", g.get("Hand"))
+    g.set("Stowed", True)
+    after = g.named("Utilities|FlowControl|Sequence")
+    g.step(after, exec_out="then_0")
+    pp.link(stow.exec, pp.inp(after, "execute"))
     g.run("MovementComponent:StopMovementImmediately", comp)
     g.run("CharacterMovementComponent:SetMovementMode", comp, NewMovementMode="MOVE_None", NewCustomMode=0)
     g.run("Controller:SetIgnoreMoveInput", owner, bNewMoveInput=True)
@@ -119,6 +149,13 @@ def end_ride(bp):
     g.branch(ride.valid(g, owner))
     g.run("Controller:SetIgnoreMoveInput", owner, bNewMoveInput=False)
     g.run("Controller:SetControlRotation", owner, NewRotation=ride.rotation(g, g.get("Heading")))
+    # #2702: the held thing back in the hand after a safe dismount (restoreBicycleHand)
+    g.branch(g.get("Stowed"))
+    g.set("Stowed", False)
+    hand = g.get("Hand")
+    g.branch(ride.valid(g, hand))
+    g.branch(ride.valid(g, g.get("StowThing")))
+    g.run(pp.class_path(pp.HAND) + ":Take", hand, Index=g.get("StowIndex"), Thing=g.get("StowThing"), Box=g.get("StowBox"))
 
 
 def events(bp, spec):
@@ -132,7 +169,7 @@ def events(bp, spec):
     editor.remove_nodes([node for node in editor.list_all_nodes() if node != entry])
     g = pp.Graph(editor, pp.out(entry, "then"), bp)
     source = pp.out(entry, "Source")
-    g.branch(string_eq(g, pp.out(entry, "Id"), spec["id"]))
+    g.branch(string_eq(g, pp.out(entry, "Id"), g.get("UseId")))
     g.branch(ride.valid(g, source))
     g.branch(g.pure("Actor:ActorHasTag", source, Tag=TAG))
     now = g.pure(ride.GAME + "GetTimeSeconds")
@@ -182,11 +219,14 @@ def build_class(spec, digest, check):
         "Rider": obj(u.Character.static_class()), "Controller": obj(u.PlayerController.static_class()),
         "Movement": obj(u.CharacterMovementComponent.static_class()), "TraceIgnore": pp.array(obj(u.Actor.static_class())),
         "RideParts": pp.array(obj(u.Actor.static_class())), "OriginalParts": pp.array(obj(u.Actor.static_class())),
+        "UseId": pp.STRING, "RearGround": pp.REAL, "FrontGround": pp.REAL, "Hand": obj(u.load_class(None, pp.class_path(pp.HAND))), "Stowed": pp.BOOL, "Pitch": pp.REAL, "StowIndex": pp.INT, "StowThing": obj(u.Actor.static_class()), "StowBox": obj(u.Actor.static_class()),
     })
-    for name in ("Bike", "Pick", "Parking", "Feet", "Heading", "Departure", "RideParts", "PartTags"):
+    for name in ("Bike", "Pick", "Parking", "Feet", "Heading", "Departure", "RideParts", "PartTags", "UseId", "Stowed", "Pitch", "Active"):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     end_ride(bp)
-    ride.install(bp, spec)
+    ground = json.loads(CONTRACT.read_text(encoding="utf-8"))["ground"]
+    ride.install(bp, {**spec, "motion": {**spec["motion"], "wheelRear": ground["wheelRearCm"], "wheelFront": ground["wheelFrontCm"],
+                                         "maxTilt": ground["maxTiltDeg"]}})
     source_model(bp)
     show_copies(bp)
     mount_graph(bp, spec)
@@ -202,32 +242,44 @@ def build_class(spec, digest, check):
     return bp.generated_class()
 
 
-def original_parts(actors, spec):
-    if not LOADER.load_map(SOURCE):
-        raise RuntimeError("Import omgivning before binding its existing yard bicycle")
-    by_id = {actor.get_name(): actor for actor in actors.get_all_level_actors()}
-    existing = []
-    for name in spec["parts"]:
-        actor = by_id.get(name)
-        mesh = actor.get_component_by_class(u.StaticMeshComponent) if actor else None
-        if not mesh or not mesh.static_mesh or not actor.actor_has_tag(name):
-            raise RuntimeError("Missing existing imported bicycle part " + name)
-        existing.append((mesh.static_mesh, mesh.get_world_transform(),
-                         [mesh.get_material(i) for i in range(mesh.get_num_materials())]))
-    return existing
+def original_parts(actors, bikes):
+    """Each bike's imported parked parts (mesh, pose, materials), from its zone's level."""
+    found = {}
+    for zone in dict.fromkeys(bike["zone"] for bike in bikes):
+        if not LOADER.load_map(SOURCES[zone]):
+            raise RuntimeError(f"Import {zone} before binding its parked bicycles")
+        by_id = {actor.get_name(): actor for actor in actors.get_all_level_actors()}
+        for bike in (b for b in bikes if b["zone"] == zone):
+            existing = []
+            for name in bike["parts"]:
+                actor = by_id.get(name)
+                mesh = actor.get_component_by_class(u.StaticMeshComponent) if actor else None
+                if not mesh or not mesh.static_mesh or not actor.actor_has_tag(name):
+                    raise RuntimeError(f"Missing existing imported bicycle part {name} of {bike['id']}")
+                existing.append((mesh.static_mesh, mesh.get_world_transform(),
+                                 [mesh.get_material(i) for i in range(mesh.get_num_materials())]))
+            found[bike["id"]] = existing
+    return found
 
 
-def place(actors, spec, cls, parts, digest):
-    bike = marked(actors.spawn_actor_from_class(u.TriggerBox, u.Vector(*spec["home"]), yaw(spec["yaw"])),
-                  "Yard bicycle pose", "yard-bicycle:pose")
-    bike.root_component.set_mobility(u.ComponentMobility.MOVABLE)
-    bike.set_actor_enable_collision(False)
-    x, y, z = spec["home"]
-    motion = spec["motion"]
+def tags_of(bike):
+    """The Hus L bike keeps #2357's tags; the others are named by their export id."""
+    first = bike["id"] == "yard-bicycle-0"
+    return ((lambda role: f"yard-bicycle:{role}") if first else (lambda role: f"bicycle:{bike['id']}:{role}")), first
+
+
+def place(actors, bike, motion, cls, parts, digest):
+    tag, first = tags_of(bike)
+    label = f"Cykel {bike['webId']}"
+    pose = marked(actors.spawn_actor_from_class(u.TriggerBox, u.Vector(*bike["home"]), yaw(bike["yaw"])),
+                  label + " pose", tag("pose"))
+    pose.root_component.set_mobility(u.ComponentMobility.MOVABLE)
+    pose.set_actor_enable_collision(False)
+    x, y, z = bike["home"]
     half_length = max(-motion["rear"], motion["front"]) + motion["radius"]
-    parking = box(actors, bike, "Parked bicycle collision", "yard-bicycle:parking",
-                  (x, y, z + 49), (half_length, motion["radius"], 47), yaw(spec["yaw"]))
-    marked(parking, "Parked bicycle collision", "yard-bicycle:body")
+    parking = box(actors, pose, label + " collision", tag("parking"),
+                  (x, y, z + 49), (half_length, motion["radius"], 47), yaw(bike["yaw"]))
+    marked(parking, label + " collision", tag("body"))
     parking_shape = parking.get_component_by_class(u.BoxComponent)
     parking_shape.set_collision_response_to_all_channels(u.CollisionResponseType.ECR_IGNORE)
     parking_shape.set_collision_response_to_channel(u.CollisionChannel.ECC_PAWN, u.CollisionResponseType.ECR_BLOCK)
@@ -235,7 +287,7 @@ def place(actors, spec, cls, parts, digest):
     clones = []
     for index, (mesh, transform, materials) in enumerate(parts):
         copy = marked(actors.spawn_actor_from_class(u.StaticMeshActor, transform.translation),
-                      f"Yard bicycle mesh {index + 1}", f"yard-bicycle:part-{index + 1}")
+                      f"{label} mesh {index + 1}", tag(f"part-{index + 1}"))
         component = copy.static_mesh_component
         component.set_mobility(u.ComponentMobility.MOVABLE)
         component.set_static_mesh(mesh)
@@ -244,55 +296,78 @@ def place(actors, spec, cls, parts, digest):
         for slot, material in enumerate(materials):
             component.set_material(slot, material)
         copy.set_actor_hidden_in_game(True)
-        attach(copy, bike)
+        attach(copy, pose)
         clones.append(copy)
     button = u.load_class(None, pp.class_path(DOOR))
     if not button:
         raise RuntimeError("Build the normal E interaction before the yard bicycle")
-    use = interactable(actors, button, spec["id"], KIND_BUTTON, spec["pick"], yaw(0), TargetOpen=False, Seconds=.1)
-    marked(use, "Cykla", "yard-bicycle:use")
-    pick = visibility_pick(actors, use, "Cykla | E", "yard-bicycle:pick", spec["pick"], (7, 27, 29), yaw(0))
-    marked(pick, "Cykla | E", "yard-bicycle:pick-surface")
-    actor = marked(actors.spawn_actor_from_class(cls, u.Vector(*spec["home"])),
-                   "Cykelgård vid Hus L", OWNER)
-    actor.tags = [*actor.tags, u.Name(digest)]
-    actor.set_editor_properties({"Bike": bike, "Pick": pick, "Parking": parking, "RideParts": clones, "PartTags": spec["parts"],
-                                 "Feet": u.Vector(*spec["home"]), "Heading": spec["yaw"],
-                                 "Departure": u.Vector(*spec["departure"])})
+    use = interactable(actors, button, bike["id"], KIND_BUTTON, bike["pick"], yaw(0), TargetOpen=False, Seconds=.1)
+    marked(use, "Cykla", tag("use"))
+    pick = visibility_pick(actors, use, "Cykla | E", tag("pick"), bike["pick"], (7, 27, 29), yaw(0))
+    marked(pick, "Cykla | E", tag("pick-surface"))
+    actor = marked(actors.spawn_actor_from_class(cls, u.Vector(*bike["home"])),
+                   "Cykelgård vid Hus L" if first else label, OWNER if first else ALL)
+    actor.tags = [*actor.tags, u.Name(ALL), u.Name(f"bicycle:{bike['id']}"), u.Name(f"bicycle-area:{bike['area']}"), u.Name(digest)]
+    actor.set_editor_properties({"Bike": pose, "Pick": pick, "Parking": parking, "RideParts": clones, "PartTags": bike["parts"],
+                                 "Feet": u.Vector(*bike["home"]), "Heading": bike["yaw"], "UseId": bike["id"],
+                                 "Departure": u.Vector(*bike["departure"])})
+    return 5 + len(parts)
 
 
 def build(check=False):
-    spec = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]["yardBicycle"]
+    interaction = json.loads((PROJECT / "Import/measurements.json").read_text(encoding="utf-8"))["interaction"]
+    spec = interaction["yardBicycle"]
+    bikes = interaction.get("bicycles") or [{**{k: spec[k] for k in ("id", "webId", "rack", "parts", "home", "yaw", "pick", "departure")},
+                                             "area": "yard", "zone": "omgivning"}]
+    # The courtyard rack's and the bike rooms' bikes are exported inside merged rack-row meshes (one node per row, the
+    # web's vertex ranges): riding one would carry its whole row along. Only bikes with parts of their own are bound;
+    # the others wait for an export that splits the rows per bike (#2702's remainder).
+    uses = {}
+    for bike in bikes:
+        for part in bike["parts"]:
+            uses[part] = uses.get(part, 0) + 1
+    shared = [b["id"] for b in bikes if any(uses[p] > 1 for p in b["parts"])]
+    bikes = [b for b in bikes if b["id"] not in shared]
+    if not any(b["id"] == spec["id"] for b in bikes):
+        raise RuntimeError("The Hus L bicycle is missing from interaction.bicycles")
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
-    parts = original_parts(actors, spec)
-    stamp = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
+    parts = original_parts(actors, bikes)
+    stamp = hashlib.sha256(json.dumps([spec, bikes], sort_keys=True).encode())
+    stamp.update(CONTRACT.read_bytes().replace(b"\r\n", b"\n"))
     for path in (Path(__file__), Path(ride.__file__)):
         stamp.update(path.read_bytes().replace(b"\r\n", b"\n"))
-    for mesh, transform, materials in parts:
-        position, rotation, scale = transform.translation, transform.rotation, transform.scale3d
-        pose = [position.x, position.y, position.z, rotation.x, rotation.y, rotation.z, rotation.w,
-                scale.x, scale.y, scale.z]
-        signature = (mesh.get_path_name(), pose, [m.get_path_name() if m else None for m in materials])
-        stamp.update(json.dumps(signature).encode())
+    for bike in bikes:
+        for mesh, transform, materials in parts[bike["id"]]:
+            position, rotation, scale = transform.translation, transform.rotation, transform.scale3d
+            pose = [position.x, position.y, position.z, rotation.x, rotation.y, rotation.z, rotation.w,
+                    scale.x, scale.y, scale.z]
+            signature = (mesh.get_path_name(), pose, [m.get_path_name() if m else None for m in materials])
+            stamp.update(json.dumps(signature).encode())
     digest = stamp.hexdigest()
     cls = build_class(spec, digest, check)
     world = LOADER.load_map(LEVEL)
     if not world:
         raise RuntimeError("Build the stock world interaction level before adding the yard bicycle")
     current = [actor for actor in actors.get_all_level_actors() if actor.actor_has_tag(TAG)]
-    mounts = [actor for actor in current if actor.actor_has_tag(OWNER)]
-    exact = (len(current) == 9 and len(mounts) == 1 and mounts[0].actor_has_tag(digest) and
-             mounts[0].get_class() == cls and len(mounts[0].get_editor_property("RideParts")) == len(parts))
+    mounts = [actor for actor in current if actor.actor_has_tag(ALL)]
+    expected = sum(5 + len(parts[b["id"]]) for b in bikes)
+    exact = (len(current) == expected and len(mounts) == len(bikes) and all(m.actor_has_tag(digest) and m.get_class() == cls for m in mounts))
     if not exact:
         if check:
-            raise RuntimeError("The ordinary world interaction level must bind one exact yard bicycle")
+            raise RuntimeError("The ordinary world interaction level must bind the exact parked bicycles")
         for actor in current:
             if not actors.destroy_actor(actor):
-                raise RuntimeError("Could not replace the old yard bicycle")
-        place(actors, spec, cls, parts, digest)
+                raise RuntimeError("Could not replace the old parked bicycles")
+        placed = sum(place(actors, bike, spec["motion"], cls, parts[bike["id"]], digest) for bike in bikes)
+        if placed != expected:
+            raise RuntimeError(f"Placed {placed} bicycle actors, expected {expected}")
         if not LOADER.save_map(world, LEVEL):
             raise RuntimeError("Could not save the generated yard bicycle placements")
-    u.log(f"LUNDEN_YARD_BICYCLE_OK source={spec['webId']} parts={len(parts)} check={check}")
+    areas = {}
+    for bike in bikes:
+        areas[bike["area"]] = areas.get(bike["area"], 0) + 1
+    u.log(f"LUNDEN_YARD_BICYCLE_OK source={spec['webId']} bikes={len(bikes)} areas={json.dumps(areas, sort_keys=True)} "
+          f"waiting={len(shared)} check={check}")
 
 
 if __name__ == "__main__":

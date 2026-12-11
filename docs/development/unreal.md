@@ -3716,6 +3716,41 @@ The game joins the same packets. In Unreal the clubhouse's four computers are pl
   opening that station alone, the "Nästa" preview read back from the canvas, and power, access and app choice through
   the room naming that station only. Results: [docs/verification/2693/](../verification/2693/README.md).
 
+## Parked bicycles to ride (#2357, #2702)
+
+The web lets the player ride every parked bicycle in the yard racks (`src/streetlife.js`), the courtyard rack
+(`src/courtyard.js`) and the bike rooms' racks in the garage (`src/garage.js`, CYKELPARKERING rows `rideableBikeRows`),
+through `Player.mountBicycle` / `dismountBicycle` (`src/player.js`). In Unreal:
+
+- **Export.** `export-yard-bicycle.js` writes `interaction.yardBicycle` (#2357: the bike by Hus L and the shared handling
+  in centimetres) and `interaction.bicycles` (#2702): every yard, courtyard and bike-room bicycle with its exported
+  parked parts, home, yaw, rack and the way out of the rack (backwards as `mountBicycle` extracts, past the rack's own
+  footprint by half the bike, its radius and 0.18 m) and its pick point. The storage cages' bikes are not in it.
+- **Contract.** `bicycle-contract.mjs` (`--check`) hashes the web bodies the port follows (`mountBicycle`,
+  `dismountBicycle`, `bikeStanding`, `bikeSupport`, `stowBicycleHand` / `restoreBicycleHand`, BICYCLE, the rideable
+  rows, the garage bike's `restore`) and writes `bicycle-contract.json`: the mount reach and extraction, the wheel
+  positions and `maxTilt` for the ground contact, the dismount distances and the words.
+- **Game.** `build_yard_bicycle.py` puts one `BP_LundenYardBicycle` per bike with parked parts of its own into
+  `Level_kvarteret_interaction` (`bicycle:controller`, `bicycle:<id>`; the Hus L bike keeps #2357's `yard-bicycle:*`
+  tags), with copies of its imported parts. That is the nine yard bikes: the courtyard rack's five and the bike rooms'
+  44 are exported inside merged rack-row meshes (one node per row, the web's vertex ranges), so riding one would carry
+  its whole row; they wait for an export that splits the rows per bike. E with the view on a bike takes it out of its
+  rack to the measured exit (only that bike's parts move); a held thing leaves the hand while riding and is back after
+  the dismount (`HideHeld`, then `Take` of the same item); W/S, A/D ride as #2357; each step traces the ground under
+  both wheels (`wheelRear` / `wheelFront`) and pitches the frame between them up to `maxTilt`; E puts the rider down at
+  `BICYCLE.stand` either side where the ground is safe (between the courtyard ramp's walls it keeps the rider on the
+  bike, as the web) and the bike stays where it was left until the level loads again.
+- **Not ported.** The courtyard rack's and the bike rooms' bikes (above), the storage cages' bikes (their cage doors and
+  `restoreOnDismount`), turning wheels and pedals (the exported parked parts are whole meshes), jumps off crests
+  (`bicycleTakeoff`), the "no safe place" line, the bell, other players' bikes.
+- **Verification.** `tests/bicycles-export.test.mjs` (the exit and pick against a rack, the contract current) and
+  `tests/test_bicycles.py` (`-WithRhi`): three other yard bikes (one with the basketball in the hand, one also taken
+  down the courtyard ramp): the stock pick and E, the measured exit, only that bike moving, the ride with both wheels'
+  ground gap measured against a trace, the pitch on the ramp, the refused dismount between the ramp's walls, the
+  dismount distance, walking again, the held thing stowed and back, and a restart putting every ridden bike back.
+  `tests/test_yard_bicycle.py` (#2357) keeps the Hus L bike's route. Results:
+  [docs/verification/2702/](../verification/2702/README.md).
+
 ## Roof picnic shared with the room (#2700)
 
 The web's roof picnic stands on Karpvägen 6–8's roof (`src/config.js` ROOF_PICNIC, `src/roofpicnic.js` RoofPicnic): a

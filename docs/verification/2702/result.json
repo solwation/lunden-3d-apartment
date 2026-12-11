@@ -1,0 +1,770 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "bikes": {
+    "yard-a": {
+      "id": "yard-bicycle-6",
+      "webId": "yard-1-4",
+      "rack": "parked_yard_rack_69",
+      "mountedAtExitCm": 1.6,
+      "hullAtExit": {
+        "side": null,
+        "otherSide": null,
+        "out": null
+      },
+      "freeAtExit": {
+        "side": 600,
+        "otherSide": 600,
+        "out": 122.0
+      },
+      "rideDirectionFreeCm": 600,
+      "rideCm": 491.3,
+      "samples": [
+        {
+          "feet": [
+            -5573.0,
+            460.0,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 0.0,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5573.0,
+            455.18,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 64.3,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5573.0,
+            434.03,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 149.2,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5573.0,
+            402.15,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 222.2,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5573.0,
+            358.26,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 293.8,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5573.0,
+            308.77,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 357.1,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5573.0,
+            250.43,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 418.9,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5573.0,
+            189.8,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 473.9,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5573.0,
+            120.94,
+            1.6
+          ],
+          "pitch": -0.25,
+          "speed": 528.7,
+          "wheelGapCm": [
+            0.22,
+            0.22
+          ]
+        }
+      ],
+      "maxWheelGapCm": 0.22,
+      "pitchRange": [
+        -0.25,
+        0.0
+      ],
+      "parked": [
+        -5573.0,
+        -261.88,
+        1.2
+      ],
+      "standingOffsetCm": 90.0,
+      "rolledUntilECm": 14.36,
+      "movedAfterDismountCm": 0.0,
+      "walkingAfterCm": 33.4
+    },
+    "yard-b": {
+      "id": "yard-bicycle-1",
+      "webId": "yard-0-4",
+      "rack": "parked_yard_rack_68",
+      "mountedAtExitCm": 1.6,
+      "hullAtExit": {
+        "side": null,
+        "otherSide": null,
+        "out": null
+      },
+      "freeAtExit": {
+        "side": 600,
+        "otherSide": 600,
+        "out": 137.0
+      },
+      "rideDirectionFreeCm": 600,
+      "rideCm": 478.6,
+      "samples": [
+        {
+          "feet": [
+            -5637.0,
+            460.0,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 0.0,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5637.0,
+            463.85,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 57.5,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5637.0,
+            476.99,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 120.7,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5637.0,
+            497.14,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 178.3,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5637.0,
+            528.27,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 241.2,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5637.0,
+            568.28,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 303.0,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5637.0,
+            606.52,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 351.7,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5637.0,
+            655.53,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 405.1,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5637.0,
+            716.23,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 462.0,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5637.0,
+            777.47,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 512.3,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5637.0,
+            839.33,
+            1.6
+          ],
+          "pitch": -0.25,
+          "speed": 557.9,
+          "wheelGapCm": [
+            0.22,
+            0.22
+          ]
+        }
+      ],
+      "maxWheelGapCm": 0.22,
+      "pitchRange": [
+        -0.25,
+        0.0
+      ],
+      "slope": {
+        "from": [
+          1255.0,
+          2350.0,
+          -7.92
+        ],
+        "to": [
+          1255.0,
+          1542.58,
+          -63.82
+        ],
+        "samples": [
+          {
+            "feet": [
+              1255.0,
+              2469.33,
+              -1.0
+            ],
+            "pitch": 1.32,
+            "speed": 483.3,
+            "wheelGapCm": [
+              0.97,
+              0.97
+            ]
+          },
+          {
+            "feet": [
+              1255.0,
+              2391.82,
+              -5.03
+            ],
+            "pitch": -3.96,
+            "speed": 521.2,
+            "wheelGapCm": [
+              -0.01,
+              0.01
+            ]
+          },
+          {
+            "feet": [
+              1255.0,
+              2313.1,
+              -10.48
+            ],
+            "pitch": -3.96,
+            "speed": 577.4,
+            "wheelGapCm": [
+              -0.01,
+              0.01
+            ]
+          },
+          {
+            "feet": [
+              1255.0,
+              2246.12,
+              -15.11
+            ],
+            "pitch": -3.96,
+            "speed": 598.3,
+            "wheelGapCm": [
+              -0.01,
+              0.01
+            ]
+          },
+          {
+            "feet": [
+              1255.0,
+              2163.7,
+              -20.82
+            ],
+            "pitch": -3.96,
+            "speed": 597.9,
+            "wheelGapCm": [
+              -0.01,
+              0.01
+            ]
+          },
+          {
+            "feet": [
+              1255.0,
+              2097.41,
+              -25.41
+            ],
+            "pitch": -3.96,
+            "speed": 598.0,
+            "wheelGapCm": [
+              -0.01,
+              0.01
+            ]
+          },
+          {
+            "feet": [
+              1255.0,
+              2034.27,
+              -29.78
+            ],
+            "pitch": -3.96,
+            "speed": 598.4,
+            "wheelGapCm": [
+              -0.01,
+              0.01
+            ]
+          },
+          {
+            "feet": [
+              1255.0,
+              1956.92,
+              -35.14
+            ],
+            "pitch": -3.96,
+            "speed": 598.0,
+            "wheelGapCm": [
+              -0.01,
+              0.01
+            ]
+          },
+          {
+            "feet": [
+              1255.0,
+              1892.45,
+              -39.6
+            ],
+            "pitch": -3.96,
+            "speed": 598.3,
+            "wheelGapCm": [
+              -0.01,
+              0.01
+            ]
+          },
+          {
+            "feet": [
+              1255.0,
+              1820.79,
+              -44.56
+            ],
+            "pitch": -3.96,
+            "speed": 598.2,
+            "wheelGapCm": [
+              -0.01,
+              0.01
+            ]
+          },
+          {
+            "feet": [
+              1255.0,
+              1751.17,
+              -49.38
+            ],
+            "pitch": -3.96,
+            "speed": 598.0,
+            "wheelGapCm": [
+              -0.01,
+              0.01
+            ]
+          },
+          {
+            "feet": [
+              1255.0,
+              1681.67,
+              -54.19
+            ],
+            "pitch": -3.96,
+            "speed": 598.3,
+            "wheelGapCm": [
+              -0.01,
+              0.01
+            ]
+          },
+          {
+            "feet": [
+              1255.0,
+              1609.85,
+              -59.16
+            ],
+            "pitch": -3.96,
+            "speed": 598.2,
+            "wheelGapCm": [
+              -0.01,
+              0.01
+            ]
+          },
+          {
+            "feet": [
+              1255.0,
+              1542.58,
+              -63.82
+            ],
+            "pitch": -3.96,
+            "speed": 598.1,
+            "wheelGapCm": [
+              -0.01,
+              0.01
+            ]
+          }
+        ],
+        "pitchRange": [
+          -3.96,
+          1.32
+        ],
+        "maxWheelGapCm": 1.57,
+        "dropCm": 55.9,
+        "dismountRefusedOnRamp": true,
+        "after": [
+          1255.0,
+          669.22,
+          -42.3
+        ]
+      },
+      "parked": [
+        1255.0,
+        439.62,
+        -25.32
+      ],
+      "standingOffsetCm": 90.0,
+      "rolledUntilECm": 14.43,
+      "movedAfterDismountCm": 0.0,
+      "walkingAfterCm": 32.5
+    },
+    "yard-c": {
+      "id": "yard-bicycle-2",
+      "webId": "yard-0-5",
+      "rack": "parked_yard_rack_68",
+      "heldBefore": "furn_basketball_l1_x33_z1108",
+      "mountedAtExitCm": 1.6,
+      "heldWhileRiding": -1,
+      "hullAtExit": {
+        "side": null,
+        "otherSide": null,
+        "out": null
+      },
+      "freeAtExit": {
+        "side": 600,
+        "otherSide": 600,
+        "out": 137.0
+      },
+      "rideDirectionFreeCm": 600,
+      "rideCm": 450.5,
+      "samples": [
+        {
+          "feet": [
+            -5637.0,
+            535.0,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 0.0,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5637.0,
+            536.67,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 37.9,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5637.0,
+            543.48,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 85.3,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5637.0,
+            555.5,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 132.6,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5637.0,
+            573.12,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 180.6,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5637.0,
+            596.22,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 228.5,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5637.0,
+            625.87,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 277.9,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5637.0,
+            685.36,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 356.1,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5637.0,
+            737.72,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 412.2,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5637.0,
+            801.24,
+            1.6
+          ],
+          "pitch": 0.0,
+          "speed": 470.5,
+          "wheelGapCm": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "feet": [
+            -5637.0,
+            854.12,
+            1.2
+          ],
+          "pitch": -0.25,
+          "speed": 513.5,
+          "wheelGapCm": [
+            -0.18,
+            -0.18
+          ]
+        }
+      ],
+      "maxWheelGapCm": 0.22,
+      "pitchRange": [
+        -0.25,
+        0.0
+      ],
+      "parked": [
+        -5637.0,
+        1171.59,
+        -1.0
+      ],
+      "standingOffsetCm": 90.0,
+      "rolledUntilECm": 0.0,
+      "movedAfterDismountCm": 0.0,
+      "heldAfter": 0,
+      "walkingAfterCm": 33.5
+    }
+  },
+  "shots": {
+    "yard-a-bike-choice": [
+      1014,
+      550
+    ],
+    "yard-a-bike-riding": [
+      1014,
+      550
+    ],
+    "yard-a-bike-parked": [
+      1014,
+      550
+    ],
+    "yard-b-bike-choice": [
+      1014,
+      550
+    ],
+    "yard-b-bike-riding": [
+      1014,
+      550
+    ],
+    "yard-b-bike-parked": [
+      1014,
+      550
+    ],
+    "yard-c-bike-choice": [
+      1014,
+      550
+    ],
+    "yard-c-bike-riding": [
+      1014,
+      550
+    ],
+    "yard-c-bike-parked": [
+      1014,
+      550
+    ]
+  },
+  "counts": {
+    "yard": 9,
+    "courtyard": 5,
+    "garage": 44
+  },
+  "rideable": 9,
+  "restartHomeErrorCm": {
+    "yard-bicycle-6": 0.0,
+    "yard-bicycle-1": 0.0,
+    "yard-bicycle-2": 0.0
+  }
+}

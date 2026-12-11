@@ -1588,6 +1588,11 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     measurements.interaction.riverFishing = rows;
     const { yardBicycleMeasurements } = await import('./export-yard-bicycle.js');
     measurements.interaction.yardBicycle = yardBicycleMeasurements(world.bicycles, parked);
+    // #2702: the other yard, courtyard and bike-room bicycles (their parts are in omgivning, gard and kvarteret)
+    if (['gard', 'kvarteret'].every(zone => wanted.includes(zone))) {
+      const { bicyclesMeasurements } = await import('./export-yard-bicycle.js');
+      measurements.interaction.bicycles = bicyclesMeasurements(world.bicycles, extra.garage.bicycles, parked);
+    }
     const { riverSwimMeasurements } = await import('./export-river-swim.js');
     measurements.site.riverSwim = riverSwimMeasurements();
   }
