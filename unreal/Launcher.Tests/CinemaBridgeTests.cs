@@ -118,7 +118,7 @@ public sealed class CinemaBridgeTests
                 Assert.True(File.Exists(first[3]) && File.ReadAllBytes(first[3]).SequenceEqual(Jpeg));
                 Assert.EndsWith("hqdefault.jpg", first[3]);
                 Assert.Equal("IAVdGTQxxR4\tClub Kid\tNordisk Film Sverige", string.Join('\t', posters["I1"].Split('\t')[..3]));
-                Assert.Equal("NoPicture01\tUtan bild\tKanal\t", posters["I2"]); // a film without a picture keeps its poster
+                Assert.Equal("NoPicture01\tUtan bild\tKanal\t\tUtan bild", posters["I2"]); // a film without a picture keeps its poster
 
                 var search = await GameRequest(bridge, "search\tanimerad kortfilm", ct);
                 Assert.Equal(("ok", "search", CinemaBridge.Pick, "8"), (search["Packet"], search["Kind"], search["Message"], search["Count"]));
@@ -162,6 +162,12 @@ public sealed class CinemaBridgeTests
     [InlineData("https://evil.example/watch?v=IAVdGTQxxR4", null)]
     [InlineData("animerad kortfilm", null)]
     public void ParsesTheWebsVideoIds(string value, string? id) => Assert.Equal(id, CinemaBridge.VideoId(value));
+
+    [Theory]
+    [InlineData("Club Kid", "Club Kid")]
+    [InlineData("Hexe: Den magiska världen", "Hexe: Den\nmagiska världen")]
+    [InlineData("Ett mycket långt filmnamn som aldrig tar slut i bion", "Ett mycket långt\nfilmnamn som\naldrig tar slut…")]
+    public void WrapsPosterTitles(string title, string lines) => Assert.Equal(lines, CinemaBridge.Wrap(title));
 
     [Fact]
     public void RefusesNonLoopbackFixtures() =>

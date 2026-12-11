@@ -137,7 +137,7 @@ internal sealed partial class CinemaBridge : IAsyncDisposable
     }
 
     /// <summary>The result table: Kind, Packet ("ok" / "no"), Message (the web's Swedish status text), Count and the rows
-    /// I0… = "id\ttitle\tchannel\tthumbnail file" (an empty file when the picture could not be fetched).</summary>
+    /// I0… = "id\ttitle\tchannel\tthumbnail file\tposter lines" (an empty file when the picture could not be fetched).</summary>
     internal async Task<string> Answer(string packet, CancellationToken ct)
     {
         string[] parts = packet.Split('\t', 2);
@@ -235,6 +235,28 @@ internal sealed partial class CinemaBridge : IAsyncDisposable
     static bool Expected(Exception ex, CancellationToken ct) => !ct.IsCancellationRequested &&
         ex is HttpRequestException or JsonException or InvalidDataException or OperationCanceledException or IOException;
 
+    /// <summary>The poster's title in at most three lines of about `width` characters, the last one ellipsed (src/cinemaposters.js wrap
+    /// measures the canvas text at 88 % of the poster's width; Unreal's world text cannot wrap, so the launcher breaks it).</summary>
+    internal static string Wrap(string title, int width = 16, int max = 3)
+    {
+        var lines = new List<string>();
+        string line = "";
+        foreach (string word in title.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string next = line.Length == 0 ? word : line + " " + word;
+            if (next.Length <= width || line.Length == 0) line = next; else { lines.Add(line); line = word; }
+        }
+        if (line.Length > 0) lines.Add(line);
+        var shown = lines.Take(max).ToList();
+        if (shown.Count > 0 && (lines.Count > max || shown[^1].Length > width))
+        {
+            string last = shown[^1];
+            if (last.Length > width - 1) last = last[..(width - 1)];
+            shown[^1] = last.TrimEnd() + "…";
+        }
+        return string.Join('\n', shown);
+    }
+
     internal static string Table(string kind, string packet, string message, IReadOnlyList<Film> films)
     {
         var text = new StringBuilder(PresencePacket.Write(packet));
@@ -242,7 +264,7 @@ internal sealed partial class CinemaBridge : IAsyncDisposable
             .Append(PresencePacket.Row("Count", films.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         for (int i = 0; i < films.Count; i++)
             text.Append(PresencePacket.Row("I" + i, string.Join('\t', films[i].Id, films[i].Title.Replace('\t', ' '),
-                films[i].Channel.Replace('\t', ' '), films[i].Thumbnail.Replace('\\', '/'))));
+                films[i].Channel.Replace('\t', ' '), films[i].Thumbnail.Replace('\\', '/'), Wrap(films[i].Title))));
         return text.ToString();
     }
 
