@@ -73,10 +73,11 @@ def graphs(bp, method):
     scale = g.op("SelectFloat", A=g.get("LampScaleOn"), B=1.0, bPickA=on)
     light = g.get("PointLightComponent", "/Script/Engine.PointLight", lamp)
     g.run("LightComponent:SetIntensity", light, NewIntensity=g.op("Multiply_DoubleDouble", A=g.get("LampLumens"), B=scale))
-    for actor, when_on, when_off in (("Panel", "PanelDim", "PanelNormal"), ("Ball", "BallOn", "BallOff")):
-        mesh = g.get("StaticMeshComponent", "/Script/Engine.StaticMeshActor", g.get(actor))
-        chosen = g.op("SelectObject", A=g.get(when_on), B=g.get(when_off), bSelectA=on)
-        g.run("PrimitiveComponent:SetMaterial", mesh, ElementIndex=0, Material=chosen)
+    off = g.fork(g.branch(g.get("DiscoOn")), 400)
+    for chain, choice in ((g, 0), (off, 1)):
+        for actor, *materials in (("Panel", "PanelDim", "PanelNormal"), ("Ball", "BallOn", "BallOff")):
+            mesh = chain.get("StaticMeshComponent", "/Script/Engine.StaticMeshActor", chain.get(actor))
+            chain.run("PrimitiveComponent:SetMaterial", mesh, ElementIndex=0, Material=chain.get(materials[choice]))
 
     g, _ = pp.function(bp, "Toggle")
     g.set("DiscoOn", g.op("Not_PreBool", A=g.get("DiscoOn")))
