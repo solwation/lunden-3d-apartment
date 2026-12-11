@@ -16,10 +16,13 @@ WIDGET = FOLDER + "/WBP_LundenCinema"
 ME = pp.class_path(WIDGET) + ":"
 UMG = "/Script/UMG."
 RESULTS = 8          # cloudflare/youtubesearch.js maxResults
-TREE_VERSION = "1"
+TREE_VERSION = "2"
 TREE_TAG = "Lunden.CinemaTree"
 WHITE = u.LinearColor(1, 1, 1, 1)
-METHODS = ("Begin", "End", "Ask", "Submit", "Suggest", "Pick", "SetStatus", "ShowSlot", "ShowResults", "OnPreviewKeyDown")
+METHODS = ("Begin", "End", "Ask", "Submit", "Suggest", "Pick", "SetStatus", "ShowSlot", "ShowResults", "SetControls", "OnPreviewKeyDown")
+# #2678: the controller's buttons (index.html #cinema-player: Spela, Pausa, 10 s back, 10 s ahead, Stäng av) and their requests
+CONTROLS = (("PlayButton", "Spela", "play"), ("PauseButton", "Pausa", "pause"), ("BackButton", "‹ 10 s", "back"),
+            ("AheadButton", "10 s ›", "ahead"), ("OffButton", "Stäng av", "stop"))
 
 
 def rgb(hex_value, alpha=1.0):
@@ -107,6 +110,11 @@ def tree(bp, suggestions):
         add(u.Image, f"Result{i}Picture", f"Result{i}Frame")
         pad(text(f"Result{i}Caption", f"Result{i}Column", "", 12, live=True, wrap=True), top=4)
     pad(text("Status", "Body", "Välj en YouTube-film som får bäddas in.", 15, live=True, wrap=True), top=10)
+    pad(add(u.HorizontalBox, "Controls", "Body"), top=8)
+    for key, words, _ in CONTROLS:
+        control = button(key, "Controls", words)
+        pad(control, right=6)
+        control.set_is_enabled(False)
 
 
 def say(g, key, words):
@@ -175,6 +183,11 @@ def functions(bp, suggestions):
     g.run(UMG + "Image:SetBrushFromTexture", p["Picture"], Texture=texture, bMatchSize=False)
     g.run(UMG + "Widget:SetVisibility", p["Picture"], InVisibility="Visible")
 
+    # SetControls(On): the buttons work only for the controller of a film (CinemaPlayer.controls)
+    g, p = pp.function(bp, "SetControls", [("On", pp.BOOL)])
+    for key, _, _ in CONTROLS:
+        g.run(UMG + "Widget:SetIsEnabled", g.get(key), bInIsEnabled=p["On"])
+
     # the actor pads the arrays to RESULTS entries, so no index is ever read out of range
     string_array = pp.array(pp.STRING)
     g, p = pp.function(bp, "ShowResults", [("Words", pp.STRING), ("Count", pp.INT), ("Ids", string_array),
@@ -209,6 +222,8 @@ def events(bp, suggestions):
         bind(g, f"Suggest{i}", y + 600 + 300 * i, lambda h, q=row["query"]: h.run(ME + "Suggest", Query=q))
     for i in range(RESULTS):
         bind(g, f"Result{i}", y + 1800 + 300 * i, lambda h, n=i: h.run(ME + "Pick", Index=n))
+    for i, (key, _, request) in enumerate(CONTROLS):
+        bind(g, key, y + 4400 + 300 * i, lambda h, r=request: h.set("Request", r))
     g.set("Open", True)
     g.run(ME + "Begin")
 

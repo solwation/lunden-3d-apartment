@@ -1,0 +1,249 @@
+{
+  "formatVersion": 1,
+  "what": "#2678: the BIO messages the game receives from the real RoomCinema; rows = SharedCinema.cs rows after each",
+  "messages": [
+    {
+      "t": "w",
+      "i": "self"
+    },
+    {
+      "t": "cinema",
+      "k": "state",
+      "s": {
+        "q": 0,
+        "owner": null,
+        "name": "",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797001200000
+      },
+      "now": 1797001200000
+    },
+    {
+      "t": "cinema",
+      "k": "state",
+      "s": {
+        "q": 1,
+        "owner": "webb1",
+        "name": "Webb",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797001200000
+      },
+      "now": 1797001200000
+    },
+    {
+      "t": "cinema",
+      "k": "state",
+      "s": {
+        "q": 2,
+        "owner": "webb1",
+        "name": "Webb",
+        "video": "IAVdGTQxxR4",
+        "playing": true,
+        "position": 0,
+        "at": 1797001200500
+      },
+      "now": 1797001200500
+    },
+    {
+      "t": "cinema",
+      "k": "state",
+      "s": {
+        "q": 3,
+        "owner": "webb1",
+        "name": "Webb",
+        "video": "IAVdGTQxxR4",
+        "playing": false,
+        "position": 42.5,
+        "at": 1797001243000
+      },
+      "now": 1797001243000
+    },
+    {
+      "t": "cinema",
+      "k": "state",
+      "s": {
+        "q": 4,
+        "owner": null,
+        "name": "",
+        "video": "IAVdGTQxxR4",
+        "playing": false,
+        "position": 42.5,
+        "at": 1797001243000
+      },
+      "now": 1797001243300
+    },
+    {
+      "t": "cinema",
+      "k": "state",
+      "s": {
+        "q": 5,
+        "owner": "self",
+        "name": "Klara",
+        "video": "IAVdGTQxxR4",
+        "playing": false,
+        "position": 42.5,
+        "at": 1797001243000
+      },
+      "now": 1797001244300
+    },
+    {
+      "t": "cinema",
+      "k": "state",
+      "s": {
+        "q": 6,
+        "owner": "self",
+        "name": "Klara",
+        "video": "IAVdGTQxxR4",
+        "playing": true,
+        "position": 42.5,
+        "at": 1797001244700
+      },
+      "now": 1797001244700
+    },
+    {
+      "t": "cinema",
+      "k": "state",
+      "s": {
+        "q": 7,
+        "owner": "self",
+        "name": "Klara",
+        "video": "IAVdGTQxxR4",
+        "playing": false,
+        "position": 44.5,
+        "at": 1797001246700
+      },
+      "now": 1797001246700
+    },
+    {
+      "t": "cinema",
+      "k": "state",
+      "s": {
+        "q": 8,
+        "owner": null,
+        "name": "",
+        "video": "IAVdGTQxxR4",
+        "playing": false,
+        "position": 44.5,
+        "at": 1797001246700
+      },
+      "now": 1797001247000
+    },
+    {
+      "t": "cinema",
+      "k": "state",
+      "s": {
+        "q": 9,
+        "owner": "webb1",
+        "name": "Webb",
+        "video": "IAVdGTQxxR4",
+        "playing": false,
+        "position": 44.5,
+        "at": 1797001246700
+      },
+      "now": 1797001247800
+    },
+    {
+      "t": "cinema",
+      "k": "state",
+      "s": {
+        "q": 10,
+        "owner": "webb1",
+        "name": "Webb",
+        "video": "AAAAAAAAAAA",
+        "playing": true,
+        "position": 0,
+        "at": 1797001248100
+      },
+      "now": 1797001248100
+    },
+    {
+      "t": "cinema",
+      "k": "no",
+      "why": "owner"
+    },
+    {
+      "t": "cinema",
+      "k": "state",
+      "s": {
+        "q": 10,
+        "owner": "webb1",
+        "name": "Webb",
+        "video": "AAAAAAAAAAA",
+        "playing": true,
+        "position": 0,
+        "at": 1797001248100
+      },
+      "now": 1797001248400
+    },
+    {
+      "t": "w",
+      "i": "self2"
+    },
+    {
+      "t": "cinema",
+      "k": "state",
+      "s": {
+        "q": 10,
+        "owner": "webb1",
+        "name": "Webb",
+        "video": "AAAAAAAAAAA",
+        "playing": true,
+        "position": 0,
+        "at": 1797001248100
+      },
+      "now": 1797001248400
+    }
+  ],
+  "rows": [
+    [],
+    [
+      "cinema\t0\t0\t\t0\t0\t"
+    ],
+    [
+      "cinema\t1\t2\t\t0\t0\tWebb"
+    ],
+    [
+      "cinema\t2\t2\tIAVdGTQxxR4\t1\t0\tWebb"
+    ],
+    [
+      "cinema\t3\t2\tIAVdGTQxxR4\t0\t42.5\tWebb"
+    ],
+    [
+      "cinema\t4\t0\tIAVdGTQxxR4\t0\t42.5\t"
+    ],
+    [
+      "cinema\t5\t1\tIAVdGTQxxR4\t0\t42.5\tKlara"
+    ],
+    [
+      "cinema\t6\t1\tIAVdGTQxxR4\t1\t42.5\tKlara"
+    ],
+    [
+      "cinema\t7\t1\tIAVdGTQxxR4\t0\t44.5\tKlara"
+    ],
+    [
+      "cinema\t8\t0\tIAVdGTQxxR4\t0\t44.5\t"
+    ],
+    [
+      "cinema\t9\t2\tIAVdGTQxxR4\t0\t44.5\tWebb"
+    ],
+    [
+      "cinema\t10\t2\tAAAAAAAAAAA\t1\t0\tWebb"
+    ],
+    [
+      "1\tcin\towner",
+      "cinema\t10\t2\tAAAAAAAAAAA\t1\t0\tWebb"
+    ],
+    [
+      "1\tcin\towner",
+      "cinema\t10\t2\tAAAAAAAAAAA\t1\t0.3\tWebb"
+    ],
+    [],
+    [
+      "cinema\t10\t2\tAAAAAAAAAAA\t1\t0.3\tWebb"
+    ]
+  ]
+}

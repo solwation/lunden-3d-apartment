@@ -65,7 +65,16 @@ SEARCH_LOST = "Filmsökningen kunde inte nås. Försök igen."
 FILM_LOST = "YouTube kunde inte nås. Försök igen."
 SEARCHING = "Söker på YouTube…"
 SUGGESTED = "Förslag för filmkvällen"
-ANSWER_SECONDS = 12.0   # one search or film check (the launcher's own timeouts are 8 s)
+ANSWER_SECONDS = 12.0
+# #2678: the room's film (cloudflare/cinema.js, src/cinemaplayer.js)
+ROOM = "/Game/Lunden/Network/Shared/BPC_LundenSharedRoom"
+RC = pp.class_path(ROOM)
+STRINGS = pp.array(pp.STRING)
+MAX_POSITION = 604800.0  # PLAYROOM.cinemaSync.maxPosition
+SEEK = 10.0              # PLAYROOM.cinemaSync.seekSeconds
+OWNED = "Någon annan styr skärmen just nu."
+REFUSALS = {"off": "Starta datorn först.", "owned": OWNED, "owner": "Bara den som styr får ändra filmen.",
+            "stale": "Filmen har ändrats. Försök igen.", "away": "Gå fram till bioduken för att välja film."}   # one search or film check (the launcher's own timeouts are 8 s)
 
 
 # Local position on an Engine Plane (100 × 100, normal +Z) turned by Rotator(pitch=-90, yaw): local X runs down and
@@ -329,6 +338,174 @@ def functions(bp, spec):
     g.run(MID + "SetTextureParameterValue", target=face, ParameterName="Thumb", Value=picture)
     g.run(MID + "SetScalarParameterValue", target=face, ParameterName="Mode", Value=2)
 
+    # --- #2678: the room's shared film (unreal/Launcher/SharedCinema.cs `cinema q owner video playing position name`) ---
+    # SendRoom(Kind, Arg): `shared ci kind q [arg]` through BPC_LundenSharedRoom (src/cinemaplayer.js command)
+    g, p = pp.function(bp, "SendRoom", [("Kind", pp.STRING), ("Arg", pp.STRING)])
+    g.branch(g.pure(SYS + "IsValid", Object=g.get("Room")))
+    head = join(g, ["shared\tci\t", p["Kind"], "\t", g.pure(S + "Conv_IntToString", InInt=g.op("Max", A=g.get("RoomQ"), B=0))])
+    tail = g.op("SelectString", A="", B=g.pure(S + "Concat_StrStr", A="\t", B=p["Arg"]), bPickA=empty(g, p["Arg"]))
+    g.pure(RC + ":SendShared", g.get("Room"), result="Sent", Command=g.pure(S + "Concat_StrStr", A=head, B=tail))
+
+    # PositionNow -> Position: the room's position moved on by the time it has played since (CinemaPlayer.position)
+    g, _ = pp.function(bp, "PositionNow", [], [("Position", pp.REAL)])
+    since = g.op("Subtract_DoubleDouble", A=g.pure("GameplayStatics:GetRealTimeSeconds"), B=g.get("RoomAt"))
+    moved = g.op("SelectFloat", A=since, B=0, bPickA=g.get("RoomPlaying"))
+    g.ret(Position=g.op("FMin", A=g.op("Add_DoubleDouble", A=g.get("RoomPosition"), B=moved), B=MAX_POSITION))
+
+    # Say(Words): a short notice on the screen, without changing its picture
+    g, p = pp.function(bp, "Say", [("Words", pp.STRING)])
+    say(g, g.get("Caption"), p["Words"])
+    dialog = g.get("Dialog")
+    g.branch(g.pure(SYS + "IsValid", Object=dialog))
+    g.branch(g.get("Open", DIALOG, dialog))
+    g.run(DIALOG + ":SetStatus", target=g.get("Dialog"), Words=p["Words"])
+
+    # Idle(): no film in the room: the screen at rest
+    g, _ = pp.function(bp, "Idle")
+    screen = material_at(g, 0)
+    g.run(MID + "SetScalarParameterValue", target=screen, ParameterName="Show", Value=0)
+    g.run(MID + "SetScalarParameterValue", target=material_at(g, 0), ParameterName="HasThumb", Value=0)
+    say(g, g.get("Caption"), "")
+    say(g, g.get("FilmTitle"), "")
+    for name in ("Chosen", "ChosenTitle", "Shown", "Notice"):
+        g.set(name, "")
+
+    # LetGo(): the controller who no longer wants control releases it (CinemaPlayer.receive: owns && !wantsControl)
+    g, _ = pp.function(bp, "LetGo")
+    g.branch(g.op("EqualEqual_IntInt", A=g.get("RoomOwner"), B=1))
+    g.branch(g.op("Not_PreBool", A=g.get("WantsControl")))
+    g.branch(empty(g, g.get("PendingChoice")))
+    g.branch(empty(g, g.get("Choosing")))
+    g.run(ME + "SendRoom", Kind="release", Arg="")
+
+    # Share(Id): a checked film for the room: select it in control, claim control first when nobody has it
+    g, p = pp.function(bp, "Share", [("Id", pp.STRING)])
+    other = g.branch(g.op("EqualEqual_IntInt", A=g.get("RoomOwner"), B=1))
+    g.run(ME + "SendRoom", Kind="select", Arg=p["Id"])
+    g = g.fork(other, 500)
+    free = g.branch(g.op("EqualEqual_IntInt", A=g.get("RoomOwner"), B=2))
+    g.run(ME + "Say", Words=OWNED)
+    g = g.fork(free, 800)
+    g.set("PendingChoice", p["Id"])
+    g.run(ME + "SendRoom", Kind="claim", Arg="")
+
+    # Refused(Why): the room's answer to our own command (CinemaPlayer.receive 'no')
+    g, p = pp.function(bp, "Refused", [("Why", pp.STRING)])
+    g.set("PendingChoice", "")
+    words = "Bion kunde inte ändras."
+    for key, line in REFUSALS.items():
+        words = g.op("SelectString", A=line, B=words, bPickA=string_eq(g, p["Why"], key))
+    g.run(ME + "Say", Words=words)
+
+    # Controls(): the open dialog's status and buttons follow the room (CinemaPlayer.controls / receive)
+    g, _ = pp.function(bp, "Controls")
+    dialog = g.get("Dialog")
+    g.branch(g.pure(SYS + "IsValid", Object=dialog))
+    g.branch(g.get("Open", DIALOG, dialog))
+    mine = g.op("EqualEqual_IntInt", A=g.get("RoomOwner"), B=1)
+    g.run(DIALOG + ":SetControls", target=g.get("Dialog"), On=g.op("BooleanAND", A=mine, B=g.op("Not_PreBool", A=empty(g, g.get("RoomVideo")))))
+    other = join(g, [g.get("RoomName"), " styr Bion. Du tittar på samma film."])
+    status = g.op("SelectString", A=other, B="Ingen styr Bion just nu.", bPickA=g.op("EqualEqual_IntInt", A=g.get("RoomOwner"), B=2))
+    g.run(DIALOG + ":SetStatus", target=g.get("Dialog"),
+          Words=g.op("SelectString", A="Du styr Bion. Filmen visas på bioduken.", B=status, bPickA=mine))
+
+    # Display(): the room's film on the screen: a new one is checked first (its picture, or why it cannot be shown)
+    g, _ = pp.function(bp, "Display")
+    film = g.branch(empty(g, g.get("RoomVideo")))
+    g.run(ME + "Idle")
+    g = g.fork(film, 500)
+    g.branch(g.pure(S + "NotEqual_StrStr", A=g.get("RoomVideo"), B=g.get("Shown")))
+    g.set("Shown", g.get("RoomVideo"))
+    g.branch(g.pure(S + "NotEqual_StrStr", A=g.get("RoomVideo"), B=g.get("Chosen")))
+    g.pure(ME + "Send", result="Sent", Packet=join(g, ["film\t", g.get("RoomVideo")]), Kind="film")
+
+    # ApplyRoom(Fields): one `cinema` row; a new revision may finish a pending choice or let control go
+    g, p = pp.function(bp, "ApplyRoom", [("Fields", STRINGS)])
+    f = p["Fields"]
+    q = local_value(g, "Q", pp.INT, g.pure(S + "Conv_StringToInt", InString=g.item(f, 1)))
+    fresh = local_value(g, "Fresh", pp.BOOL, g.op("NotEqual_IntInt", A=q, B=g.get("RoomQ")))
+    g.set("RoomQ", q)
+    g.set("RoomOwner", g.pure(S + "Conv_StringToInt", InString=g.item(f, 2)))
+    g.set("RoomVideo", g.item(f, 3))
+    g.set("RoomPlaying", string_eq(g, g.item(f, 4), "1"))
+    g.set("RoomPosition", g.pure(S + "Conv_StringToDouble", InString=g.item(f, 5)))
+    g.set("RoomAt", g.pure("GameplayStatics:GetRealTimeSeconds"))
+    g.set("RoomName", replace(g, g.item(f, 6), [("%22", '"'), ("%27", "'"), ("%5C", "\\"), ("%25", "%")]))
+    g.branch(fresh)
+    g.run(ME + "Controls")
+    g.run(ME + "Display")
+    mine = g.branch(g.op("EqualEqual_IntInt", A=g.get("RoomOwner"), B=1))
+    g.branch(g.op("Not_PreBool", A=empty(g, g.get("PendingChoice"))))
+    g.run(ME + "SendRoom", Kind="select", Arg=g.get("PendingChoice"))
+    g.set("PendingChoice", "")
+    o = g.fork(mine, 900)  # somebody else took control first (CinemaPlayer.receive: pendingChoice dropped)
+    o.branch(o.op("EqualEqual_IntInt", A=o.get("RoomOwner"), B=2))
+    o.set("PendingChoice", "")
+
+    # SyncRoom(): once a tick, the room's rows from BPC_LundenSharedRoom's last Shared packet (as boule_shared.py)
+    g, _ = pp.function(bp, "SyncRoom")
+    pawn = g.pure("GameplayStatics:GetPlayerPawn", PlayerIndex=0)
+    g.branch(g.pure(SYS + "IsValid", Object=pawn))
+    g.set("Room", pp.cast_component(g, g.pure("Actor:GetComponentByClass", target=pawn, ComponentClass=RC), ROOM))
+    joined = g.op("BooleanAND", A=g.pure(SYS + "IsValid", Object=g.get("Room")), B=g.get("Joined", RC, g.get("Room")))
+    offline = g.branch(joined)
+    o = g.fork(offline, 1600)  # out of a room: the BIO is the player's own again (#2677)
+    o.branch(o.get("InRoom"))
+    o.set("InRoom", False)
+    o.set("RoomQ", -1)
+    o.set("RoomOwner", 0)
+    o.set("SeenShared", "")
+    packet = g.get("Previous", RC, g.get("Room"))
+    g.branch(g.pure(S + "NotEqual_StrStr", A=packet, B=g.get("SeenShared")))
+    g.set("SeenShared", packet)
+    g.set("InRoom", True)
+    rows = local_value(g, "Rows", STRINGS, split(g, g.get("SeenShared"), "\n"))
+    row, _, done = g.loop(rows)
+    fields = local_value(g, "Fields", STRINGS, split(g, row, "\t"))
+    g.branch(g.op("Greater_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=fields), B=2))
+    not_film = g.branch(string_eq(g, g.item(fields, 0), "cinema"))
+    g.branch(g.op("EqualEqual_IntInt", A=g.pure(ARRAY + "Array_Length", TargetArray=fields), B=7))
+    g.run(ME + "ApplyRoom", Fields=fields)
+    k = g.fork(not_film, 1200)  # `seq cin why`: a refusal of our own command, once
+    k.branch(k.op("EqualEqual_IntInt", A=k.pure(ARRAY + "Array_Length", TargetArray=fields), B=3))
+    k.branch(string_eq(k, k.item(fields, 1), "cin"))
+    seq = k.pure(S + "Conv_StringToInt", InString=k.item(fields, 0))
+    k.branch(k.op("Greater_IntInt", A=seq, B=k.get("LastRefusal")))
+    k.set("LastRefusal", seq)
+    k.run(ME + "Refused", Why=k.item(fields, 2))
+    g = g.fork(done, 2000)
+    g.run(ME + "LetGo")
+
+    # Tock(): the film's line under the screen: title, playing or paused, time and who controls
+    g, _ = pp.function(bp, "Tock")
+    g.branch(g.get("InRoom"))
+    g.branch(g.op("Not_PreBool", A=empty(g, g.get("RoomVideo"))))
+    g.branch(string_eq(g, g.get("RoomVideo"), g.get("Chosen")))
+    at = local_value(g, "Seconds", pp.INT, g.op("FTrunc", A=g.pure(ME + "PositionNow", result="Position")))
+    secs = g.op("Percent_IntInt", A=at, B=60)
+    two = g.op("SelectString", A=g.pure(S + "Concat_StrStr", A="0", B=g.pure(S + "Conv_IntToString", InInt=secs)),
+               B=g.pure(S + "Conv_IntToString", InInt=secs), bPickA=g.op("Less_IntInt", A=secs, B=10))
+    clock = join(g, [g.pure(S + "Conv_IntToString", InInt=g.op("Divide_IntInt", A=at, B=60)), ":", two])
+    who = g.op("SelectString", A=" · Du styr", B=join(g, [" · ", g.get("RoomName"), " styr"]),
+               bPickA=g.op("EqualEqual_IntInt", A=g.get("RoomOwner"), B=1))
+    who = g.op("SelectString", A="", B=who, bPickA=g.op("EqualEqual_IntInt", A=g.get("RoomOwner"), B=0))
+    state = g.op("SelectString", A="Spelar ", B="Pausad ", bPickA=g.get("RoomPlaying"))
+    say(g, g.get("FilmTitle"), join(g, [g.get("ChosenTitle"), "\n", state, clock, who]))
+
+    # RoomControl(Kind): the dialog's Spela / Pausa / 10 s / 10 s / Stäng av for the controller (CinemaPlayer.controls)
+    g, p = pp.function(bp, "RoomControl", [("Kind", pp.STRING)])
+    allowed = g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=g.get("RoomOwner"), B=1), B=g.op("Not_PreBool", A=empty(g, g.get("RoomVideo"))))
+    refuse = g.branch(allowed)
+    position = local_value(g, "Now", pp.REAL, g.pure(ME + "PositionNow", result="Position"))
+    step = g.op("SelectFloat", A=-SEEK, B=SEEK, bPickA=string_eq(g, p["Kind"], "back"))
+    sought = g.op("FClamp", Value=g.op("Add_DoubleDouble", A=position, B=step), Min=0, Max=MAX_POSITION)
+    seek = g.op("BooleanOR", A=string_eq(g, p["Kind"], "back"), B=string_eq(g, p["Kind"], "ahead"))
+    kind = g.op("SelectString", A="seek", B=p["Kind"], bPickA=seek)
+    arg = g.op("SelectString", A=g.pure(S + "Conv_DoubleToString", InDouble=sought), B="", bPickA=seek)
+    arg = g.op("SelectString", A=g.pure(S + "Conv_DoubleToString", InDouble=position), B=arg, bPickA=string_eq(g, p["Kind"], "pause"))
+    g.run(ME + "SendRoom", Kind=kind, Arg=arg)
+    g.fork(refuse, 1100).run(ME + "Say", Words="Bara den som styr får ändra filmen.")
+
     # Answer(): read the launcher's result table and show it
     g, _ = pp.function(bp, "Answer")
     kind = g.pure(TABLE + "GetTableEntrySourceString", TableId=g.get("TableId"), Key="Kind")
@@ -350,8 +527,15 @@ def functions(bp, spec):
     not_film = g.branch(string_eq(g, kind, "film"))
     refused = g.branch(good)
     g.branch(g.op("Greater_IntInt", A=n, B=0))
-    g.run(ME + "ShowFilm", Parts=g.pure(ME + "Row", result="Parts", Index=0))
-    g.fork(refused, 1700).run(ME + "ShowNotice", Words=said)
+    row = local_value(g, "Film", STRINGS, g.pure(ME + "Row", result="Parts", Index=0))
+    g.run(ME + "ShowFilm", Parts=row)
+    g.branch(g.get("InRoom"))  # #2678: our own checked choice goes to the room
+    g.branch(string_eq(g, g.item(row, 0), g.get("Choosing")))
+    g.set("Choosing", "")
+    g.run(ME + "Share", Id=g.item(row, 0))
+    r = g.fork(refused, 1700)
+    r.set("Choosing", "")
+    r.run(ME + "ShowNotice", Words=said)
 
     g = g.fork(not_film, 2000)
     g.branch(string_eq(g, kind, "search"))
@@ -396,6 +580,7 @@ def functions(bp, spec):
     # Choose(Id): ask the launcher to check the film (the web's select; its picture or its error comes back)
     g, p = pp.function(bp, "Choose", [("Id", pp.STRING)])
     g.branch(g.op("Not_PreBool", A=empty(g, p["Id"])))
+    g.set("Choosing", p["Id"])
     sent = g.pure(ME + "Send", result="Sent", Packet=join(g, ["film\t", p["Id"]]), Kind="film")
     g.fork(g.branch(sent), 600).run(ME + "ShowNotice", Words=NO_CHOICE)
 
@@ -404,8 +589,21 @@ def functions(bp, spec):
     dialog = g.get("Dialog")
     g.branch(g.pure(SYS + "IsValid", Object=dialog))
     asked = local_value(g, "Asked", pp.STRING, g.get("Request", DIALOG, dialog))
+    # #2678: a closed dialog no longer wants control (CinemaPlayer.close: release)
+    shut = g.op("BooleanAND", A=g.get("WantsControl"), B=g.op("Not_PreBool", A=g.get("Open", DIALOG, g.get("Dialog"))))
+    keep = g.branch(g.op("Not_PreBool", A=shut))
+    seq = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq, exec_out="then_0")
+    k = g.fork(keep, 400)
+    k.set("WantsControl", False)
+    k.run(ME + "LetGo")
+    pp.link(k.exec, pp.inp(seq, "execute"))
     g.branch(g.op("Not_PreBool", A=empty(g, asked)))
     g.set("Request", "", DIALOG, g.get("Dialog"))
+    plain = g.op("BooleanOR", A=g.pure(S + "StartsWith", SourceString=asked, InPrefix="film\t"),
+                 B=g.pure(S + "StartsWith", SourceString=asked, InPrefix="search\t"))
+    control = g.branch(plain)
+    g.fork(control, 700).run(ME + "RoomControl", Kind=asked)
     film = g.pure(S + "StartsWith", SourceString=asked, InPrefix="film\t")
     kind = g.op("SelectString", A="film", B="search", bPickA=film)
     sent = g.pure(ME + "Send", result="Sent", Packet=asked, Kind=kind)
@@ -429,6 +627,10 @@ def functions(bp, spec):
     g.run("/Script/UMG.UserWidget:AddToViewport", g.get("Dialog"), ZOrder=8)
     g.run(DIALOG + ":Ask", target=g.get("Dialog"), Packet="search\t" + spec["search"]["defaultQuery"],
           Heading=SUGGESTED, Words=SEARCHING)
+    g.set("WantsControl", True)  # #2678: E on the screen asks the room for control (CinemaPlayer.show: claim)
+    g.run(ME + "Controls")
+    g.branch(g.get("InRoom"))
+    g.run(ME + "SendRoom", Kind="claim", Arg="")
 
     # Visit(): entering the BIO asks for the day's posters (never at start-up, cinemaposters.js refresh); a failed list
     # is asked again on the next visit
@@ -465,8 +667,10 @@ def events(bp):
     g.run(ME + "Setup")
     pp.event(g, bp, "Event Tick", "ReceiveTick", 500)
     g.run(ME + "Visit")
+    g.run(ME + "SyncRoom")
     g.run(ME + "Relay")
     g.run(ME + "Poll")
+    g.run(ME + "Tock")
 
 
 def receiver(spec, stamp, dialog):
@@ -481,7 +685,8 @@ def receiver(spec, stamp, dialog):
         editor = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
         editor.remove_nodes(list(editor.list_all_nodes()))
         for name in ("Setup", "Send", "Row", "ShowNotice", "ShowFilm", "ApplyPoster", "Answer", "Lost", "Poll", "Choose",
-                     "Relay", "OpenDialog", "Visit", "OnInteractableChanged"):
+                     "Relay", "OpenDialog", "Visit", "OnInteractableChanged", "SendRoom", "PositionNow", "Say", "Idle",
+                     "LetGo", "Share", "Refused", "Controls", "Display", "ApplyRoom", "SyncRoom", "Tock", "RoomControl"):
             if BP.find_graph(bp, name):
                 BP.remove_function_graph(bp, name)
     strings = pp.array(pp.STRING)
@@ -498,6 +703,11 @@ def receiver(spec, stamp, dialog):
         "Pending": pp.STRING, "PendingKind": pp.STRING, "NextPoll": pp.REAL, "Deadline": pp.REAL,
         "Visited": pp.BOOL, "Live": pp.BOOL, "PosterIds": strings, "Chosen": pp.STRING, "ChosenTitle": pp.STRING,
         "Notice": pp.STRING, "Ids": strings, "Captions": strings, "Thumbs": strings,
+        # #2678: the room's film
+        "Room": BP.get_object_reference_type(u.load_class(None, RC)), "SeenShared": pp.STRING, "InRoom": pp.BOOL,
+        "RoomQ": pp.INT, "RoomOwner": pp.INT, "RoomName": pp.STRING, "RoomVideo": pp.STRING, "RoomPlaying": pp.BOOL,
+        "RoomPosition": pp.REAL, "RoomAt": pp.REAL, "WantsControl": pp.BOOL, "PendingChoice": pp.STRING,
+        "Choosing": pp.STRING, "Shown": pp.STRING, "LastRefusal": pp.INT,
     })
     for name in ("Faces", "Titles", "Channels", "Caption", "FilmTitle", "RoomCentre", "RoomExtent", "BridgeOverride"):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
@@ -509,6 +719,7 @@ def receiver(spec, stamp, dialog):
     defaults = u.get_default_object(bp.generated_class())
     defaults.set_editor_property("TableAsset", table)
     defaults.set_editor_property("TableId", u.StringTableLibrary.get_table_id(table))
+    defaults.set_editor_property("RoomQ", -1)
     ASSETS.set_metadata_tag(bp, FLAG, stamp)
     save(bp)
     return bp.generated_class()

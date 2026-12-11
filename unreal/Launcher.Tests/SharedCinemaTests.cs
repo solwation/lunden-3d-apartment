@@ -29,6 +29,41 @@ public sealed partial class PlayerBridgeTests
     }
 
     [Fact]
+    public void CinemaRowsMatchTheGameFixture()
+    {
+        // tools/unreal-engine/wire/cinema-shared.json: the real RoomCinema's messages (cinema-wire.mjs) and the rows
+        // test_cinema_shared.py feeds the game, after each message
+        string file = Path.Combine(Root(), "tools/unreal-engine/wire/cinema-shared.json");
+        var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file))!;
+        var room = new SharedRoom();
+        var rows = new List<string[]>();
+        foreach (var message in node["messages"]!.AsArray())
+        {
+            using var m = JsonDocument.Parse(message!.ToJsonString());
+            room.Receive(m.RootElement.GetProperty("t").GetString()!, m.RootElement, id => id);
+            string own = m.RootElement.GetProperty("t").GetString() == "w" ? m.RootElement.GetProperty("i").GetString()! : rows.Count > 0 ? Own : "self";
+            if (m.RootElement.GetProperty("t").GetString() == "w") Own = own;
+            rows.Add(room.Snapshot(Own).Split('\n').Where(r => r.StartsWith("cinema\t", StringComparison.Ordinal) || r.Contains("\tcin\t", StringComparison.Ordinal)).ToArray());
+        }
+        var made = new System.Text.Json.Nodes.JsonArray(rows.Select(r => (System.Text.Json.Nodes.JsonNode)new System.Text.Json.Nodes.JsonArray(
+            r.Select(x => (System.Text.Json.Nodes.JsonNode)System.Text.Json.Nodes.JsonValue.Create(x)!).ToArray())).ToArray());
+        if (Environment.GetEnvironmentVariable("LUNDEN_WRITE_FIXTURE") == "1")
+        {
+            node["rows"] = made;
+            File.WriteAllText(file, node.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) + "\n");
+        }
+        Assert.Equal(node["rows"]!.ToJsonString(), made.ToJsonString());
+        Assert.Empty(rows[0]);                                           // the welcome alone says nothing about the BIO
+        Assert.Equal("cinema\t0\t0\t\t0\t0\t", rows[1][0]);           // entering: nobody, no film
+        Assert.Equal("cinema\t3\t2\tIAVdGTQxxR4\t0\t42.5\tWebb", rows[4][0]);
+        Assert.Equal("cinema\t5\t1\tIAVdGTQxxR4\t0\t42.5\tKlara", rows[6][0]);
+        Assert.Contains(rows[12], r => r.EndsWith("\tcin\towner", StringComparison.Ordinal));
+        Assert.Empty(rows[14]);                                          // a new welcome forgets the old state …
+        Assert.StartsWith("cinema\t10\t2\tAAAAAAAAAAA\t1\t", rows[15][0]); // … until the room tells it again
+    }
+    string Own = "self";
+
+    [Fact]
     public async Task CinemaIsSharedWithTheWebAndALateOrReconnectingGame()
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(120));
