@@ -41,8 +41,9 @@ TITLES = {"menu": "STARTSIDA", "youtube": "YOUTUBE", "snake": "ORMSTRIDEN", "blo
 
 
 # the in-control keys on the start page (row on the monitor, keyboard words, pad words; build_clubhouse_blocks.CONTROLS)
-KEYS = ((.5, "2 · Spel · Klossar", "Styrkors höger · Klossar"), (.6, "1 · Startsida", "Styrkors vänster · startsida"),
-        (.7, "0 · Stäng av datorn", "Styrkors upp · stäng av datorn"), (.8, "E · Lämna datorn", "X · lämna datorn"))
+KEYS = ((.46, "2 · Spel · Klossar", "Styrkors höger · Klossar"), (.55, "3 · Spel · Meteoriter", "Styrkors ned · Meteoriter"),  # #2694
+        (.64, "1 · Startsida", "Styrkors vänster · startsida"),
+        (.73, "0 · Stäng av datorn", "Styrkors upp · stäng av datorn"), (.82, "E · Lämna datorn", "X · lämna datorn"))
 
 
 def variables():

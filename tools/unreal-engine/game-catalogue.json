@@ -1,0 +1,2659 @@
+{
+ "formatVersion": 1,
+ "sources": {
+  "src/config.js": "dd21f832a80834b4e5d80b1b109447967bd98768b7bd2b7c546060284d6ea10b",
+  "src/computerhub.js": "226b42641ca0677c42494380680056b91ab404085054eab6dae5d8c638e376a2",
+  "src/nestitles.js": "e7f48267441253c455f36a1fdfbc236eafe9352d01aea59cc15950dd9bde806f",
+  "src/meteors.js": "7ca2f165490165e5fa07ef9c1e5c7ae79ba956641f4e26cbcb4fd4f46d620f91",
+  "src/arcadeview.js": "a50e5e3f5993fce8d5ff116d4c7db5dcc33aa55e16ee86b617bcb7a37c9b9d14",
+  "src/gameboards.js": "74673487958e7f4b09fd78b62bf5d2df5b4ced8cef79ce3bd2fdb4b4fac60b92",
+  "src/blocks.js": "2ad59c5eabc52316e60be95a0042f3e0a53a6c56e42cd71273b7c14c26865f6f",
+  "data/nes/homebrew/README.md": "647ed3aaefba4077409bbfc49920f20346e9cbdb28b807278b12cc13698ae2b5",
+  "tools/unreal-engine/game-catalogue.mjs": "a0e892d4dec8fe5b903955786c4c1628beb53ef0c90cb1539da4ad8c779177d9"
+ },
+ "transcribed": {
+  "meteors": "7ca2f165490165e5fa07ef9c1e5c7ae79ba956641f4e26cbcb4fd4f46d620f91",
+  "drawMeteors": "640c687ed54edb0ca8ca4d29f2cc9290a78916e642d8a90c0030ac010a448819",
+  "overlay": "3fa25d99de6e8cc9b4b0d9119b5944afa55e0d7baf777e93cb6902292c783fee",
+  "submit": "2664bc650626ace54d89ec73e6397a2b9041d625e7b5785d6c6f1039af848a59",
+  "apps": "ba7b9411c1683515a1f3fc76577deaeb073b36671696291bfad58cbe7cd95fe4"
+ },
+ "stations": [
+  "pc-home",
+  "laptop-home",
+  "pc-lime",
+  "pc-cyan",
+  "pc-rose",
+  "pc-amber",
+  "pc-olof"
+ ],
+ "apps": [
+  {
+   "app": "menu",
+   "label": "Startsida",
+   "kind": "menu",
+   "rights": {
+    "own": true,
+    "note": "Lunden's own code (this repository, published with the project)",
+    "source": [
+     "src/snakeview.js"
+    ]
+   },
+   "unreal": "ported",
+   "why": "the start page (#2353 / #2691)"
+  },
+  {
+   "app": "youtube",
+   "label": "YouTube",
+   "kind": "media",
+   "rights": {
+    "own": false,
+    "note": "films are third-party YouTube content shown in YouTube's own player; nothing is shipped"
+   },
+   "unreal": "not-a-game",
+   "why": "the home TVs' and BIO's film choice is its own work (#3016); no game catalogue entry"
+  },
+  {
+   "app": "snake",
+   "label": "Spel · Ormstriden",
+   "kind": "game",
+   "title": "Ormstriden",
+   "board": "ormstriden",
+   "players": "many",
+   "about": "Ät ljuspunkter och väx. Få de andra att krocka med din kropp och ät det som blir kvar. Vid huvudkrock vinner den större ormen. Undvik väggarna!",
+   "rights": {
+    "own": true,
+    "note": "Lunden's own code (this repository, published with the project)",
+    "source": [
+     "src/snakeview.js",
+     "cloudflare/snake.js"
+    ]
+   },
+   "unreal": "later",
+   "why": "a shared arena the room runs (cloudflare/snake.js); the game needs its own room transport first"
+  },
+  {
+   "app": "blocks",
+   "label": "Spel · Klossar",
+   "kind": "game",
+   "title": "Klossar",
+   "board": "klossar",
+   "players": "one",
+   "about": "Vrid och flytta bitarna så att hela rader försvinner. Varje nivå går lite fortare.",
+   "rights": {
+    "own": true,
+    "note": "Lunden's own code (this repository, published with the project)",
+    "source": [
+     "src/blocks.js",
+     "src/arcadeview.js"
+    ]
+   },
+   "unreal": "ported",
+   "why": "the Lime monitor (#2353)"
+  },
+  {
+   "app": "meteors",
+   "label": "Spel · Meteoriter",
+   "kind": "game",
+   "title": "Meteoriter",
+   "board": "meteoriter",
+   "players": "one",
+   "about": "Skjut sönder meteoriterna innan de träffar skeppet. Stora stenar spricker i mindre.",
+   "help": "← → svänger, ↑ gasar och mellanslag skjuter. Esc / E lämnar datorn.",
+   "rights": {
+    "own": true,
+    "note": "Lunden's own code (this repository, published with the project)",
+    "source": [
+     "src/meteors.js",
+     "src/arcadeview.js"
+    ]
+   },
+   "unreal": "ported",
+   "why": "this issue (#2694)"
+  },
+  {
+   "app": "nes",
+   "label": "Spel · NES",
+   "kind": "cartridges",
+   "title": "NES",
+   "players": "one",
+   "rights": {
+    "own": false,
+    "note": "an unmodified emulator and cartridges with explicit licences (below); no Nintendo code, BIOS or commercial ROM",
+    "emulator": {
+     "name": "jsnes 1.2.1",
+     "license": "Apache-2.0",
+     "notice": "src/vendor/jsnes/LICENSE",
+     "credit": "Ben Firshman with others"
+    }
+   },
+   "unreal": "later",
+   "why": "jsnes is JavaScript; Unreal needs a native NES emulator with its own licence review before any cartridge runs"
+  }
+ ],
+ "cartridges": [
+  {
+   "id": "lightcatch",
+   "title": "Fånga ljuset",
+   "own": true,
+   "license": "MIT",
+   "notice": "data/nes/lightcatch/LICENSE",
+   "source": "tools/retro2231/make_rom.py",
+   "credit": "solwation 2026, gjort för Lunden",
+   "rom": "data/nes/lightcatch/lightcatch.nes",
+   "sha256": "5fda8dc68af7b39acfb6bbe59e7dfce2b790c5be2a171fc0bc0f1e7316024306",
+   "bytes": 24592,
+   "about": "Styr den röda pricken till det gula ljuset. Ett litet eget NES-spel; ljudet är av.",
+   "unreal": "later",
+   "why": "waits for the NES emulator (app nes)"
+  },
+  {
+   "id": "thwaite",
+   "title": "Thwaite",
+   "own": false,
+   "license": "GPL-3.0-or-later",
+   "notice": "data/nes/homebrew/thwaite/GPL-3.0.txt",
+   "source": "data/nes/homebrew/thwaite/source-0.03.zip",
+   "credit": "© 2011 Damian Yerrick, GPL-3.0 eller senare",
+   "rom": "data/nes/homebrew/thwaite/thwaite.nes",
+   "sha256": "3543ebf804f80abb19acfde4630a909a7485e2d69487900fd93b5698c412adc5",
+   "bytes": 24592,
+   "about": "Försvara staden genom att skjuta ned inkommande robotar med fyrverkerier från två silor.",
+   "unreal": "later",
+   "why": "waits for the NES emulator (app nes)"
+  },
+  {
+   "id": "lan-master",
+   "title": "LAN Master",
+   "own": false,
+   "license": "LicenseRef-Public-Domain",
+   "notice": "data/nes/homebrew/README.md",
+   "source": "https://shiru.untergrund.net/files/src/lan_master_src.zip",
+   "credit": "Shiru 2011, public domain",
+   "rom": "data/nes/homebrew/lan-master/lan-master.nes",
+   "sha256": "becfeafb80479c330333c9e9385417f68f3c88e85443dfb37b05ae9283f3ea45",
+   "bytes": 40976,
+   "about": "Vrid nätverksbitarna så att alla datorer kopplas ihop.",
+   "unreal": "later",
+   "why": "waits for the NES emulator (app nes)"
+  },
+  {
+   "id": "lawn-mower",
+   "title": "Lawn Mower",
+   "own": false,
+   "license": "LicenseRef-Public-Domain",
+   "notice": "data/nes/homebrew/README.md",
+   "source": "https://shiru.untergrund.net/files/src/lawn_mower_src.zip",
+   "credit": "Shiru 2011, public domain",
+   "rom": "data/nes/homebrew/lawn-mower/lawn-mower.nes",
+   "sha256": "181ef3ff1769a85ae98736e02809e65e5d758b453ebb43ec4b9fe60c93ad224c",
+   "bytes": 24592,
+   "about": "Klipp hela gräsmattan innan bränslet tar slut.",
+   "unreal": "later",
+   "why": "waits for the NES emulator (app nes)"
+  }
+ ],
+ "excluded": {
+  "record": "https://github.com/solwation/lunden-3d-apartment/issues/2238#issuecomment-7048631878",
+  "note": "the reviewed NES candidates without clear redistribution rights (commercial ROMs, unclear or non-free licences) are left out; the selection record lists them. Nothing without a verified licence enters src/nestitles.js or this catalogue."
+ },
+ "storage": {
+  "webKey": "lunden.gameBest.<board>",
+  "local": 10,
+  "row": [
+   "name",
+   "score",
+   "avatar"
+  ],
+  "minScore": 1,
+  "note": "GameBoards.submit: a finished round with a score above 0 joins the profile's best rounds, highest first, at most `local`"
+ },
+ "meteors": {
+  "width": 32,
+  "height": 20,
+  "step": 0.016666666666666666,
+  "catchUp": 0.25,
+  "turn": 4.2,
+  "thrust": 10,
+  "drag": 0.5,
+  "maxSpeed": 11,
+  "bulletSpeed": 17,
+  "bulletLife": 1.1,
+  "fireMs": 230,
+  "maxBullets": 5,
+  "shipRadius": 0.42,
+  "lives": 3,
+  "invulnMs": 2200,
+  "respawnMs": 1200,
+  "sizes": [
+   1.5,
+   0.85,
+   0.45
+  ],
+  "speeds": [
+   1.8,
+   3,
+   4.4
+  ],
+  "points": [
+   20,
+   50,
+   100
+  ],
+  "waveStart": 3,
+  "waveSpeedUp": 0.08,
+  "spawnClearance": 6,
+  "splitSpread": 0.6,
+  "random": "lcg(2694): seed = seed * 16807 % (2^31 - 1); seed / (2^31 - 1)",
+  "script": "left t%240<60, right 150<=t%240<180, thrust t%120<30, fire t%20<2",
+  "samples": [
+   {
+    "t": 30,
+    "ship": {
+     "x": 15.294741,
+     "y": 9.23783,
+     "a": -3.670796,
+     "alive": true
+    },
+    "rocks": 3,
+    "bullets": 2,
+    "score": 0,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 60,
+    "ship": {
+     "x": 13.905954,
+     "y": 8.520591,
+     "a": -5.700796,
+     "alive": true
+    },
+    "rocks": 3,
+    "bullets": 4,
+    "score": 0,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 90,
+    "ship": {
+     "x": 12.825498,
+     "y": 7.962589,
+     "a": -5.700796,
+     "alive": true
+    },
+    "rocks": 4,
+    "bullets": 3,
+    "score": 20,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 120,
+    "ship": {
+     "x": 11.987219,
+     "y": 7.529988,
+     "a": -5.700796,
+     "alive": true
+    },
+    "rocks": 4,
+    "bullets": 4,
+    "score": 20,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 150,
+    "ship": {
+     "x": 12.380121,
+     "y": 7.881701,
+     "a": -5.630796,
+     "alive": true
+    },
+    "rocks": 4,
+    "bullets": 3,
+    "score": 20,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 180,
+    "ship": {
+     "x": 13.477128,
+     "y": 8.676492,
+     "a": -3.600796,
+     "alive": true
+    },
+    "rocks": 4,
+    "bullets": 4,
+    "score": 20,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 210,
+    "ship": {
+     "x": 14.330583,
+     "y": 9.294829,
+     "a": -3.600796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 2,
+    "score": 90,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 240,
+    "ship": {
+     "x": 14.992181,
+     "y": 9.777276,
+     "a": -3.670796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 90,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 270,
+    "ship": {
+     "x": 15.144057,
+     "y": 11.181837,
+     "a": -5.770796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 90,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 300,
+    "ship": {
+     "x": 15.579059,
+     "y": 13.062495,
+     "a": -7.800796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 4,
+    "score": 90,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 330,
+    "ship": {
+     "x": 15.917483,
+     "y": 14.525619,
+     "a": -7.800796,
+     "alive": true
+    },
+    "rocks": 7,
+    "bullets": 3,
+    "score": 140,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 360,
+    "ship": {
+     "x": 16.180919,
+     "y": 15.661158,
+     "a": -7.800796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 240,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 390,
+    "ship": {
+     "x": 16.452391,
+     "y": 15.295005,
+     "a": -7.730796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 240,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 420,
+    "ship": {
+     "x": 16.713963,
+     "y": 14.063949,
+     "a": -5.700796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 4,
+    "score": 240,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 450,
+    "ship": {
+     "x": 16.917462,
+     "y": 13.106205,
+     "a": -5.700796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 240,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 480,
+    "ship": {
+     "x": 17.078182,
+     "y": 12.362444,
+     "a": -5.770796,
+     "alive": true
+    },
+    "rocks": 7,
+    "bullets": 3,
+    "score": 290,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 510,
+    "ship": {
+     "x": 18.274833,
+     "y": 11.577414,
+     "a": -7.870796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 390,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 540,
+    "ship": {
+     "x": 19.726001,
+     "y": 10.295386,
+     "a": -9.900796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 4,
+    "score": 390,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 570,
+    "ship": {
+     "x": 20.854989,
+     "y": 9.297987,
+     "a": -9.900796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 390,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 600,
+    "ship": {
+     "x": 21.730877,
+     "y": 8.523288,
+     "a": -9.900796,
+     "alive": true
+    },
+    "rocks": 7,
+    "bullets": 4,
+    "score": 410,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 630,
+    "ship": {
+     "x": 21.300067,
+     "y": 8.494008,
+     "a": -9.830796,
+     "alive": true
+    },
+    "rocks": 7,
+    "bullets": 3,
+    "score": 410,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 660,
+    "ship": {
+     "x": 20.122709,
+     "y": 8.905432,
+     "a": -7.800796,
+     "alive": true
+    },
+    "rocks": 7,
+    "bullets": 4,
+    "score": 410,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 690,
+    "ship": {
+     "x": 19.206742,
+     "y": 9.225513,
+     "a": -7.800796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 2,
+    "score": 510,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 720,
+    "ship": {
+     "x": 18.494087,
+     "y": 9.471777,
+     "a": -7.870796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 4,
+    "score": 510,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 750,
+    "ship": {
+     "x": 17.22049,
+     "y": 8.842539,
+     "a": -9.970796,
+     "alive": true
+    },
+    "rocks": 7,
+    "bullets": 2,
+    "score": 560,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 780,
+    "ship": {
+     "x": 15.387572,
+     "y": 8.242863,
+     "a": -12.000796,
+     "alive": true
+    },
+    "rocks": 7,
+    "bullets": 4,
+    "score": 560,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 810,
+    "ship": {
+     "x": 13.961589,
+     "y": 7.776323,
+     "a": -12.000796,
+     "alive": true
+    },
+    "rocks": 7,
+    "bullets": 3,
+    "score": 560,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 840,
+    "ship": {
+     "x": 12.854521,
+     "y": 7.414838,
+     "a": -12.000796,
+     "alive": true
+    },
+    "rocks": 7,
+    "bullets": 4,
+    "score": 560,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 870,
+    "ship": {
+     "x": 13.049734,
+     "y": 7.804211,
+     "a": -11.930796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 660,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 900,
+    "ship": {
+     "x": 14.001592,
+     "y": 8.614922,
+     "a": -9.900796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 4,
+    "score": 660,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 930,
+    "ship": {
+     "x": 14.742124,
+     "y": 9.245643,
+     "a": -9.900796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 660,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 960,
+    "ship": {
+     "x": 15.315892,
+     "y": 9.737765,
+     "a": -9.970796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 4,
+    "score": 660,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 990,
+    "ship": {
+     "x": 15.416796,
+     "y": 11.155808,
+     "a": -12.070796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 660,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1020,
+    "ship": {
+     "x": 15.825344,
+     "y": 13.041516,
+     "a": -14.100796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 4,
+    "score": 660,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1050,
+    "ship": {
+     "x": 16.143188,
+     "y": 14.50857,
+     "a": -14.100796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 660,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1080,
+    "ship": {
+     "x": 16.390567,
+     "y": 15.647163,
+     "a": -14.100796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 4,
+    "score": 660,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1110,
+    "ship": {
+     "x": 16.628526,
+     "y": 15.282445,
+     "a": -14.030796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 660,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1140,
+    "ship": {
+     "x": 16.84811,
+     "y": 14.051791,
+     "a": -12.000796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 4,
+    "score": 660,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1170,
+    "ship": {
+     "x": 17.018943,
+     "y": 13.094361,
+     "a": -12.000796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 660,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1200,
+    "ship": {
+     "x": 17.154272,
+     "y": 12.350803,
+     "a": -12.070796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 4,
+    "score": 660,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1230,
+    "ship": {
+     "x": 18.327546,
+     "y": 11.547943,
+     "a": -14.170796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 660,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1260,
+    "ship": {
+     "x": 19.749168,
+     "y": 10.243391,
+     "a": -16.200796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 4,
+    "score": 660,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1290,
+    "ship": {
+     "x": 20.855169,
+     "y": 9.228469,
+     "a": -16.200796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 660,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1320,
+    "ship": {
+     "x": 21.713195,
+     "y": 8.440178,
+     "a": -16.200796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 4,
+    "score": 660,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1350,
+    "ship": {
+     "x": 21.278287,
+     "y": 8.418945,
+     "a": -16.130796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 2,
+    "score": 810,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1380,
+    "ship": {
+     "x": 20.105161,
+     "y": 8.850727,
+     "a": -14.100796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 4,
+    "score": 810,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1410,
+    "ship": {
+     "x": 19.192487,
+     "y": 9.186647,
+     "a": -14.100796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 810,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1440,
+    "ship": {
+     "x": 18.482346,
+     "y": 9.445235,
+     "a": -14.170796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 4,
+    "score": 810,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1470,
+    "ship": {
+     "x": 17.197006,
+     "y": 8.837792,
+     "a": -16.270796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 810,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1500,
+    "ship": {
+     "x": 15.35322,
+     "y": 8.269246,
+     "a": -18.300796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 4,
+    "score": 810,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1530,
+    "ship": {
+     "x": 13.918782,
+     "y": 7.826926,
+     "a": -18.300796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 810,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1560,
+    "ship": {
+     "x": 12.80516,
+     "y": 7.484245,
+     "a": -18.300796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 4,
+    "score": 810,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1590,
+    "ship": {
+     "x": 13.0064,
+     "y": 7.870387,
+     "a": -18.230796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 810,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1620,
+    "ship": {
+     "x": 13.971372,
+     "y": 8.665062,
+     "a": -16.200796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 4,
+    "score": 810,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1650,
+    "ship": {
+     "x": 14.722106,
+     "y": 9.283307,
+     "a": -16.200796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 1,
+    "score": 960,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1680,
+    "ship": {
+     "x": 15.303836,
+     "y": 9.765763,
+     "a": -16.270796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 2,
+    "score": 960,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1710,
+    "ship": {
+     "x": 15.428388,
+     "y": 11.181948,
+     "a": -18.370796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 960,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1740,
+    "ship": {
+     "x": 15.868444,
+     "y": 13.060551,
+     "a": -20.400796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 4,
+    "score": 960,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1770,
+    "ship": {
+     "x": 16.210801,
+     "y": 14.522077,
+     "a": -20.400796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 960,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1800,
+    "ship": {
+     "x": 16.477204,
+     "y": 15.656369,
+     "a": -20.400796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 4,
+    "score": 960,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1830,
+    "ship": {
+     "x": 16.708931,
+     "y": 15.287715,
+     "a": -20.330796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 960,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1860,
+    "ship": {
+     "x": 16.907741,
+     "y": 14.053554,
+     "a": -18.300796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 4,
+    "score": 960,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1890,
+    "ship": {
+     "x": 17.062411,
+     "y": 13.093396,
+     "a": -18.300796,
+     "alive": true
+    },
+    "rocks": 5,
+    "bullets": 2,
+    "score": 1060,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1920,
+    "ship": {
+     "x": 17.185188,
+     "y": 12.347675,
+     "a": -18.370796,
+     "alive": true
+    },
+    "rocks": 5,
+    "bullets": 3,
+    "score": 1060,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1950,
+    "ship": {
+     "x": 18.344773,
+     "y": 11.525206,
+     "a": -20.470796,
+     "alive": true
+    },
+    "rocks": 5,
+    "bullets": 3,
+    "score": 1060,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 1980,
+    "ship": {
+     "x": 19.744241,
+     "y": 10.19694,
+     "a": -22.500796,
+     "alive": true
+    },
+    "rocks": 5,
+    "bullets": 4,
+    "score": 1060,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2010,
+    "ship": {
+     "x": 20.833006,
+     "y": 9.163568,
+     "a": -22.500796,
+     "alive": true
+    },
+    "rocks": 4,
+    "bullets": 2,
+    "score": 1160,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2040,
+    "ship": {
+     "x": 21.677645,
+     "y": 8.360964,
+     "a": -22.500796,
+     "alive": true
+    },
+    "rocks": 4,
+    "bullets": 3,
+    "score": 1160,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2070,
+    "ship": {
+     "x": 21.242433,
+     "y": 8.347048,
+     "a": -22.430796,
+     "alive": true
+    },
+    "rocks": 4,
+    "bullets": 3,
+    "score": 1160,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2100,
+    "ship": {
+     "x": 20.076726,
+     "y": 8.798496,
+     "a": -20.400796,
+     "alive": true
+    },
+    "rocks": 4,
+    "bullets": 4,
+    "score": 1160,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2130,
+    "ship": {
+     "x": 19.169823,
+     "y": 9.149715,
+     "a": -20.400796,
+     "alive": true
+    },
+    "rocks": 3,
+    "bullets": 3,
+    "score": 1260,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2160,
+    "ship": {
+     "x": 18.464127,
+     "y": 9.420207,
+     "a": -20.470796,
+     "alive": true
+    },
+    "rocks": 3,
+    "bullets": 4,
+    "score": 1260,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2190,
+    "ship": {
+     "x": 17.168751,
+     "y": 8.834463,
+     "a": -22.570796,
+     "alive": true
+    },
+    "rocks": 3,
+    "bullets": 3,
+    "score": 1260,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2220,
+    "ship": {
+     "x": 15.315664,
+     "y": 8.296999,
+     "a": -24.600796,
+     "alive": true
+    },
+    "rocks": 3,
+    "bullets": 4,
+    "score": 1260,
+    "lives": 3,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2250,
+    "ship": {
+     "x": 14.94621,
+     "y": 8.189844,
+     "a": -24.600796,
+     "alive": false
+    },
+    "rocks": 2,
+    "bullets": 2,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2280,
+    "ship": {
+     "x": 14.94621,
+     "y": 8.189844,
+     "a": -24.600796,
+     "alive": false
+    },
+    "rocks": 2,
+    "bullets": 1,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2310,
+    "ship": {
+     "x": 16,
+     "y": 9.854975,
+     "a": -1.500796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 1,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2340,
+    "ship": {
+     "x": 16,
+     "y": 9.226679,
+     "a": 0.529204,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2370,
+    "ship": {
+     "x": 16,
+     "y": 8.737875,
+     "a": 0.529204,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2400,
+    "ship": {
+     "x": 16.002469,
+     "y": 8.358812,
+     "a": 0.459204,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2430,
+    "ship": {
+     "x": 17.063516,
+     "y": 7.800837,
+     "a": -1.640796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2460,
+    "ship": {
+     "x": 18.372765,
+     "y": 6.66875,
+     "a": -3.670796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2490,
+    "ship": {
+     "x": 19.391341,
+     "y": 5.788003,
+     "a": -3.670796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2520,
+    "ship": {
+     "x": 20.181401,
+     "y": 5.104185,
+     "a": -3.670796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2550,
+    "ship": {
+     "x": 19.715874,
+     "y": 5.203926,
+     "a": -3.600796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2580,
+    "ship": {
+     "x": 18.535781,
+     "y": 5.759883,
+     "a": -1.570796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2610,
+    "ship": {
+     "x": 17.617685,
+     "y": 6.192409,
+     "a": -1.570796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2640,
+    "ship": {
+     "x": 16.903228,
+     "y": 6.52616,
+     "a": -1.640796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2670,
+    "ship": {
+     "x": 15.58561,
+     "y": 6.004377,
+     "a": -3.740796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2700,
+    "ship": {
+     "x": 13.713781,
+     "y": 5.53322,
+     "a": -5.770796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2730,
+    "ship": {
+     "x": 12.257525,
+     "y": 5.166667,
+     "a": -5.770796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2760,
+    "ship": {
+     "x": 11.126981,
+     "y": 4.882844,
+     "a": -5.770796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2790,
+    "ship": {
+     "x": 11.338084,
+     "y": 5.275525,
+     "a": -5.700796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2820,
+    "ship": {
+     "x": 12.328168,
+     "y": 6.045563,
+     "a": -3.670796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2850,
+    "ship": {
+     "x": 13.098439,
+     "y": 6.644642,
+     "a": -3.670796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2880,
+    "ship": {
+     "x": 13.695424,
+     "y": 7.112271,
+     "a": -3.740796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2910,
+    "ship": {
+     "x": 13.869907,
+     "y": 8.52816,
+     "a": -5.840796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2940,
+    "ship": {
+     "x": 14.376831,
+     "y": 10.393541,
+     "a": -7.870796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 2970,
+    "ship": {
+     "x": 14.77121,
+     "y": 11.84478,
+     "a": -7.870796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3000,
+    "ship": {
+     "x": 15.077985,
+     "y": 12.971069,
+     "a": -7.870796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3030,
+    "ship": {
+     "x": 15.295611,
+     "y": 12.596126,
+     "a": -7.800796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3060,
+    "ship": {
+     "x": 15.448989,
+     "y": 11.357026,
+     "a": -5.770796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3090,
+    "ship": {
+     "x": 15.568315,
+     "y": 10.393024,
+     "a": -5.770796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3120,
+    "ship": {
+     "x": 15.663639,
+     "y": 9.644224,
+     "a": -5.840796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3150,
+    "ship": {
+     "x": 16.792351,
+     "y": 8.780827,
+     "a": -7.940796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3180,
+    "ship": {
+     "x": 18.142439,
+     "y": 7.403091,
+     "a": -9.970796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3210,
+    "ship": {
+     "x": 19.192788,
+     "y": 6.331232,
+     "a": -9.970796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3240,
+    "ship": {
+     "x": 20.00759,
+     "y": 5.498772,
+     "a": -9.970796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3270,
+    "ship": {
+     "x": 19.572087,
+     "y": 5.500945,
+     "a": -9.900796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3300,
+    "ship": {
+     "x": 18.42351,
+     "y": 5.99468,
+     "a": -7.870796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3330,
+    "ship": {
+     "x": 17.529934,
+     "y": 6.378798,
+     "a": -7.870796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3360,
+    "ship": {
+     "x": 16.834506,
+     "y": 6.674892,
+     "a": -7.940796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3390,
+    "ship": {
+     "x": 15.518661,
+     "y": 6.136732,
+     "a": -10.040796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3420,
+    "ship": {
+     "x": 13.647235,
+     "y": 5.667079,
+     "a": -12.070796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3450,
+    "ship": {
+     "x": 12.191293,
+     "y": 5.301696,
+     "a": -12.070796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3480,
+    "ship": {
+     "x": 11.061015,
+     "y": 5.018744,
+     "a": -12.070796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3510,
+    "ship": {
+     "x": 11.282487,
+     "y": 5.393676,
+     "a": -12.000796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3540,
+    "ship": {
+     "x": 12.28833,
+     "y": 6.135956,
+     "a": -9.970796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3570,
+    "ship": {
+     "x": 13.070862,
+     "y": 6.713439,
+     "a": -9.970796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3600,
+    "ship": {
+     "x": 13.677412,
+     "y": 7.164304,
+     "a": -10.040796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3630,
+    "ship": {
+     "x": 13.877069,
+     "y": 8.571878,
+     "a": -12.140796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 3,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3660,
+    "ship": {
+     "x": 14.416367,
+     "y": 10.424441,
+     "a": -14.170796,
+     "alive": true
+    },
+    "rocks": 2,
+    "bullets": 4,
+    "score": 1360,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3690,
+    "ship": {
+     "x": 14.835932,
+     "y": 11.865708,
+     "a": -14.170796,
+     "alive": true
+    },
+    "rocks": 1,
+    "bullets": 2,
+    "score": 1460,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3720,
+    "ship": {
+     "x": 15.162256,
+     "y": 12.98424,
+     "a": -14.170796,
+     "alive": true
+    },
+    "rocks": 1,
+    "bullets": 3,
+    "score": 1460,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3750,
+    "ship": {
+     "x": 15.374057,
+     "y": 12.603793,
+     "a": -14.100796,
+     "alive": true
+    },
+    "rocks": 1,
+    "bullets": 3,
+    "score": 1460,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3780,
+    "ship": {
+     "x": 15.506975,
+     "y": 11.360813,
+     "a": -12.070796,
+     "alive": true
+    },
+    "rocks": 1,
+    "bullets": 4,
+    "score": 1460,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3810,
+    "ship": {
+     "x": 15.610384,
+     "y": 10.393792,
+     "a": -12.070796,
+     "alive": true
+    },
+    "rocks": 1,
+    "bullets": 3,
+    "score": 1460,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3840,
+    "ship": {
+     "x": 15.693344,
+     "y": 9.642601,
+     "a": -12.140796,
+     "alive": true
+    },
+    "rocks": 1,
+    "bullets": 4,
+    "score": 1460,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3870,
+    "ship": {
+     "x": 16.807566,
+     "y": 8.759653,
+     "a": -14.240796,
+     "alive": true
+    },
+    "rocks": 1,
+    "bullets": 3,
+    "score": 1460,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3900,
+    "ship": {
+     "x": 18.134443,
+     "y": 7.35887,
+     "a": -16.270796,
+     "alive": true
+    },
+    "rocks": 1,
+    "bullets": 4,
+    "score": 1460,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3930,
+    "ship": {
+     "x": 19.166734,
+     "y": 6.269082,
+     "a": -16.270796,
+     "alive": true
+    },
+    "rocks": 1,
+    "bullets": 3,
+    "score": 1460,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3960,
+    "ship": {
+     "x": 19.967512,
+     "y": 5.422712,
+     "a": -16.270796,
+     "alive": true
+    },
+    "rocks": 1,
+    "bullets": 4,
+    "score": 1460,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 3990,
+    "ship": {
+     "x": 19.532176,
+     "y": 5.431953,
+     "a": -16.200796,
+     "alive": true
+    },
+    "rocks": 1,
+    "bullets": 3,
+    "score": 1460,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 4020,
+    "ship": {
+     "x": 18.392116,
+     "y": 5.944732,
+     "a": -14.170796,
+     "alive": true
+    },
+    "rocks": 1,
+    "bullets": 4,
+    "score": 1460,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 4050,
+    "ship": {
+     "x": 17.505166,
+     "y": 6.343666,
+     "a": -14.170796,
+     "alive": true
+    },
+    "rocks": 1,
+    "bullets": 3,
+    "score": 1460,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 4080,
+    "ship": {
+     "x": 16.814847,
+     "y": 6.651291,
+     "a": -14.240796,
+     "alive": true
+    },
+    "rocks": 1,
+    "bullets": 4,
+    "score": 1460,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 4110,
+    "ship": {
+     "x": 15.490165,
+     "y": 6.135238,
+     "a": -16.340796,
+     "alive": true
+    },
+    "rocks": 1,
+    "bullets": 3,
+    "score": 1460,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 4140,
+    "ship": {
+     "x": 13.611126,
+     "y": 5.697045,
+     "a": -18.370796,
+     "alive": true
+    },
+    "rocks": 1,
+    "bullets": 4,
+    "score": 1460,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 4170,
+    "ship": {
+     "x": 12.149262,
+     "y": 5.356137,
+     "a": -18.370796,
+     "alive": true
+    },
+    "rocks": 1,
+    "bullets": 3,
+    "score": 1460,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 4200,
+    "ship": {
+     "x": 11.014397,
+     "y": 5.092185,
+     "a": -18.370796,
+     "alive": true
+    },
+    "rocks": 1,
+    "bullets": 4,
+    "score": 1460,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 4230,
+    "ship": {
+     "x": 11.242151,
+     "y": 5.463307,
+     "a": -18.300796,
+     "alive": true
+    },
+    "rocks": 1,
+    "bullets": 3,
+    "score": 1460,
+    "lives": 2,
+    "wave": 1,
+    "running": true
+   },
+   {
+    "t": 4260,
+    "ship": {
+     "x": 12.26034,
+     "y": 6.188543,
+     "a": -16.270796,
+     "alive": true
+    },
+    "rocks": 4,
+    "bullets": 3,
+    "score": 1560,
+    "lives": 2,
+    "wave": 2,
+    "running": true
+   },
+   {
+    "t": 4290,
+    "ship": {
+     "x": 13.052477,
+     "y": 6.752766,
+     "a": -16.270796,
+     "alive": true
+    },
+    "rocks": 5,
+    "bullets": 2,
+    "score": 1580,
+    "lives": 2,
+    "wave": 2,
+    "running": true
+   },
+   {
+    "t": 4320,
+    "ship": {
+     "x": 13.666527,
+     "y": 7.193353,
+     "a": -16.340796,
+     "alive": true
+    },
+    "rocks": 6,
+    "bullets": 3,
+    "score": 1600,
+    "lives": 2,
+    "wave": 2,
+    "running": true
+   },
+   {
+    "t": 4350,
+    "ship": {
+     "x": 13.889825,
+     "y": 8.597358,
+     "a": -18.440796,
+     "alive": true
+    },
+    "rocks": 7,
+    "bullets": 2,
+    "score": 1650,
+    "lives": 2,
+    "wave": 2,
+    "running": true
+   },
+   {
+    "t": 4380,
+    "ship": {
+     "x": 14.460198,
+     "y": 10.440582,
+     "a": -20.470796,
+     "alive": true
+    },
+    "rocks": 8,
+    "bullets": 3,
+    "score": 1700,
+    "lives": 2,
+    "wave": 2,
+    "running": true
+   },
+   {
+    "t": 4410,
+    "ship": {
+     "x": 14.493371,
+     "y": 10.547784,
+     "a": -20.470796,
+     "alive": false
+    },
+    "rocks": 9,
+    "bullets": 2,
+    "score": 1720,
+    "lives": 1,
+    "wave": 2,
+    "running": true
+   },
+   {
+    "t": 4440,
+    "ship": {
+     "x": 14.493371,
+     "y": 10.547784,
+     "a": -20.470796,
+     "alive": false
+    },
+    "rocks": 9,
+    "bullets": 1,
+    "score": 1720,
+    "lives": 1,
+    "wave": 2,
+    "running": true
+   },
+   {
+    "t": 4470,
+    "ship": {
+     "x": 14.493371,
+     "y": 10.547784,
+     "a": -20.470796,
+     "alive": false
+    },
+    "rocks": 9,
+    "bullets": 0,
+    "score": 1720,
+    "lives": 1,
+    "wave": 2,
+    "running": true
+   },
+   {
+    "t": 4500,
+    "ship": {
+     "x": 16,
+     "y": 10,
+     "a": -1.150796,
+     "alive": true
+    },
+    "rocks": 9,
+    "bullets": 1,
+    "score": 1720,
+    "lives": 1,
+    "wave": 2,
+    "running": true
+   },
+   {
+    "t": 4530,
+    "ship": {
+     "x": 16,
+     "y": 10,
+     "a": -1.150796,
+     "alive": true
+    },
+    "rocks": 9,
+    "bullets": 2,
+    "score": 1720,
+    "lives": 1,
+    "wave": 2,
+    "running": true
+   },
+   {
+    "t": 4560,
+    "ship": {
+     "x": 16.000945,
+     "y": 9.997412,
+     "a": -1.220796,
+     "alive": true
+    },
+    "rocks": 9,
+    "bullets": 4,
+    "score": 1720,
+    "lives": 1,
+    "wave": 2,
+    "running": true
+   },
+   {
+    "t": 4590,
+    "ship": {
+     "x": 15.624745,
+     "y": 8.971254,
+     "a": -3.320796,
+     "alive": true
+    },
+    "rocks": 10,
+    "bullets": 3,
+    "score": 1770,
+    "lives": 1,
+    "wave": 2,
+    "running": true
+   },
+   {
+    "t": 4620,
+    "ship": {
+     "x": 14.585511,
+     "y": 7.768101,
+     "a": -5.350796,
+     "alive": true
+    },
+    "rocks": 10,
+    "bullets": 4,
+    "score": 1770,
+    "lives": 1,
+    "wave": 2,
+    "running": true
+   },
+   {
+    "t": 4650,
+    "ship": {
+     "x": 13.777001,
+     "y": 6.832065,
+     "a": -5.350796,
+     "alive": true
+    },
+    "rocks": 10,
+    "bullets": 3,
+    "score": 1770,
+    "lives": 1,
+    "wave": 2,
+    "running": true
+   },
+   {
+    "t": 4680,
+    "ship": {
+     "x": 13.149634,
+     "y": 6.106056,
+     "a": -5.350796,
+     "alive": true
+    },
+    "rocks": 10,
+    "bullets": 4,
+    "score": 1770,
+    "lives": 1,
+    "wave": 2,
+    "running": true
+   },
+   {
+    "t": 4710,
+    "ship": {
+     "x": 13.407256,
+     "y": 6.546126,
+     "a": -5.280796,
+     "alive": true
+    },
+    "rocks": 10,
+    "bullets": 3,
+    "score": 1770,
+    "lives": 1,
+    "wave": 2,
+    "running": true
+   },
+   {
+    "t": 4740,
+    "ship": {
+     "x": 14.172334,
+     "y": 7.649408,
+     "a": -3.250796,
+     "alive": true
+    },
+    "rocks": 9,
+    "bullets": 3,
+    "score": 1870,
+    "lives": 1,
+    "wave": 2,
+    "running": true
+   },
+   {
+    "t": 4770,
+    "ship": {
+     "x": 14.767554,
+     "y": 8.507746,
+     "a": -3.250796,
+     "alive": true
+    },
+    "rocks": 9,
+    "bullets": 2,
+    "score": 1870,
+    "lives": 1,
+    "wave": 2,
+    "running": true
+   },
+   {
+    "t": 4788,
+    "over": true,
+    "score": 1970,
+    "lives": 0,
+    "wave": 2
+   }
+  ]
+ },
+ "blocks": {
+  "cols": 10,
+  "rows": 20
+ },
+ "texts": {
+  "menu": "Välj spel",
+  "over": "Slut! ",
+  "points": " poäng",
+  "again": "Mellanslag: spela igen",
+  "start": "Starta med mellanslag",
+  "meteorsHint": "Pilar: sväng och gasa",
+  "wave": "Våg ",
+  "top": "Topplista",
+  "none": "Inga resultat än"
+ }
+}

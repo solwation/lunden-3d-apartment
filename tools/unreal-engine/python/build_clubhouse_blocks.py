@@ -11,6 +11,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bestiary_store
 import clubhouse_blocks_rules as rules
 import clubhouse_blocks_screen as screen
+import lime_catalogue
+import lime_meteors
 import lime_shared
 import pad_input
 import player_parts as pp
@@ -32,8 +34,11 @@ ASSETS, BP = u.EditorAssetLibrary, u.BlueprintEditorLibrary
 # #2691: then the shared computer's start page, Klossar and power off (lime_shared.KEYS) on 1 / 2 / 0 and the D-pad
 CONTROLS = tuple(keys + (pad_input.PAD[keys[0]],)
                  for keys in (("SpaceBar",), ("Down", "S"), ("Up", "W"), ("Left", "A"), ("Right", "D"))) + (
-    ("One", "Gamepad_DPad_Left"), ("Two", "Gamepad_DPad_Right"), ("Zero", "Gamepad_DPad_Up"))
-REPEATS = (False, True, False, True, True, False, False, False)
+    ("One", "Gamepad_DPad_Left"), ("Two", "Gamepad_DPad_Right"), ("Zero", "Gamepad_DPad_Up"),
+    ("Three", "Gamepad_DPad_Down"))  # #2694: Meteoriter (lime_catalogue)
+REPEATS = (False, True, False, True, True, False, False, False, False)
+ARCADE = FOLDER + "/SG_LundenArcade"  # #2694: the profile's finished rounds per top list (lime_catalogue)
+CATALOGUE = PROJECT.parents[1] / "tools/unreal-engine/game-catalogue.json"
 
 
 def objects(cls):
@@ -91,6 +96,7 @@ def session_graphs(bp, method):
     g, _ = pp.function(bp, "EndSession")
     g.branch(g.get("Session"))
     g.run(method + "UpdateBest")
+    g.run(method + "SubmitRunning")  # #2694: a running round is kept (ComputerHub.arcadeEnd)
     g.set("Session", False)
     g.set("Running", False)
     g.set("Piece", -1)
@@ -112,6 +118,7 @@ def session_graphs(bp, method):
     movement = g.get("CharacterMovement", "/Script/Engine.Character", char)
     g.branch(g.pure("NavMovementComponent:IsMovingOnGround", movement))
     g.run(method + "ReadBest")
+    g.run(method + "ReadRounds")  # #2694
     g.set("Player", player)
     g.set("MoveComponent", movement)
     g.set("SavedJump", g.get("JumpZVelocity", "/Script/Engine.CharacterMovementComponent", movement))
@@ -166,10 +173,16 @@ def input_graphs(bp, method):
     g, p = pp.function(bp, "PlayInput", [("DeltaSeconds", pp.REAL)])
     values = g.node_of(method + "ReadControls", DeltaSeconds=p["DeltaSeconds"])
     # #2691: the shared computer's app and power keys ask the room (lime_shared)
-    for i, (action, args) in ((5, ("ChooseApp", {"App": "menu"})), (6, ("ChooseApp", {"App": "blocks"})), (7, ("PowerOff", {}))):
+    for i, (action, args) in ((5, ("ChooseApp", {"App": "menu"})), (6, ("PickApp", {"App": "blocks"})), (7, ("PowerOff", {})),
+                              (8, ("PickApp", {"App": "meteors"}))):  # #2694: 2 / 3 choose the game, also off the room
         side = lime_shared._side(g)
         side.branch(pp.out(values, f"Button{i}"))
         side.run(method + action, **args)
+    # #2694: Meteoriter has its own keys (lime_catalogue.MeteorsInput)
+    klossar = g.branch(string_eq(g, g.pure(method + "ActiveApp", result="App"), "meteors"))
+    g.run(method + "MeteorsInput", Start=pp.out(values, "Button0"))
+    g.ret()
+    g = g.fork(klossar, 900)
     default = g.branch(g.get("Running"))
     standby = g.fork(default, 1200)
     standby.branch(pp.out(values, "Button0"))
@@ -251,6 +264,7 @@ def event_graphs(bp, method):
     events.run(method + "ShareFrame")
     delta = pp.out(tick, "DeltaSeconds")
     events.run(method + "PlayInput", DeltaSeconds=delta)
+    events.run(method + "ArcadeFrame", DeltaSeconds=delta)  # #2694: a Meteoriter round
     events.branch(events.get("Running"))
     events.branch(events.pure(method + "Gravity", result="Advanced", DeltaSeconds=delta))
     events.run(method + "DrawMonitor")
@@ -263,7 +277,8 @@ def make_receiver(spec):
     save(storage)
     parent = u.load_class(None, pp.class_path(LISTENER))
     digest = hashlib.sha256(json.dumps(spec, sort_keys=True).encode())
-    for module in (Path(__file__), Path(rules.__file__), Path(screen.__file__), Path(pad_input.__file__), Path(lime_shared.__file__)):
+    for module in (Path(__file__), Path(rules.__file__), Path(screen.__file__), Path(pad_input.__file__), Path(lime_shared.__file__),
+                   Path(lime_catalogue.__file__), Path(lime_meteors.__file__), CATALOGUE):
         digest.update(module.read_bytes().replace(b"\r\n", b"\n"))
     existing = ASSETS.load_asset(ACTOR) if ASSETS.does_asset_exist(ACTOR) else None
     if existing and ASSETS.get_metadata_tag(existing, FLAG) == digest.hexdigest():
@@ -286,14 +301,24 @@ def make_receiver(spec):
         "Surface": objects(u.Actor), "Font": objects(u.Font), "RenderTarget": objects(u.TextureRenderTarget2D),
         "Palette": pp.array(BP.get_struct_type(u.LinearColor.static_struct())), **lime_shared.variables(),
         "Portal": pp.STRING, "Label": pp.STRING, "Accent": BP.get_struct_type(u.LinearColor.static_struct()),
+        **lime_catalogue.variables(), **lime_meteors.variables(),
     })
-    for name in ("Surface", "Font", "Palette", *rules.defaults(spec["rules"]), *lime_shared.EDITABLE, "Portal", "Label", "Accent"):
+    for name in ("Surface", "Font", "Palette", *rules.defaults(spec["rules"]), *lime_shared.EDITABLE, "Portal", "Label", "Accent",
+                 *lime_catalogue.EDITABLE, *lime_meteors.EDITABLE):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     record_graphs(bp, storage.generated_class())
+    catalogue = json.loads(CATALOGUE.read_text(encoding="utf-8"))
+    lime_catalogue.install(bp, catalogue, method, lime_catalogue.save_class(ARCADE))  # #2694 (before the rules: EndRound keeps the round)
     rules.install(bp, spec["rules"], method)
     pad_input.add_pad_active(bp)
+    lime_meteors.install(bp, catalogue, method)
+    w, h = spec["canvas"]
+    lime_catalogue.draw_rounds(bp, catalogue, method, screen.text, screen.rectangle, screen.color)
+    lime_meteors.draw(bp, catalogue, method, w, h, screen.text, screen.rectangle, screen.color,
+                      lambda g, canvas, x, y, bw, bh: g.run(method + "DrawRounds", Canvas=canvas, Board="meteoriter", X=x, Y=y, W=bw, H=bh))
     screen.install(bp, spec, method)
     lime_shared.basic_graphs(bp, method)
+    lime_catalogue.play_graphs(bp, method)
     input_graphs(bp, method)
     session_graphs(bp, method)
     for install_shared in (lime_shared.apply_graph, lime_shared.read_graph, lime_shared.frame_graph, lime_shared.use_graph,
@@ -362,7 +387,7 @@ def install(world, actors, spec, cls, door):
         receiver = actors.spawn_actor_from_class(cls, centre)
         receiver.set_actor_label(f"{name} Klossar controller")
         receiver.tags = [u.Name(TAG), u.Name(role + "receiver"), u.Name("computer:" + ident)]
-        receiver.set_editor_properties({"Surface": face, "Font": font, **rules.defaults(spec["rules"]),
+        receiver.set_editor_properties({"Surface": face, "Font": font, **rules.defaults(spec["rules"]), **lime_catalogue.DEFAULTS,
                                         "Palette": [rgb_linear(piece["colour"]) for piece in spec["rules"]["pieces"]],
                                         "Station": ident, "Portal": portal, "Label": station["label"],
                                         "Accent": rgb_linear(station["accent"])})

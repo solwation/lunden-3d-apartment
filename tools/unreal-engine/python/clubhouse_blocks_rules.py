@@ -85,6 +85,7 @@ def install(bp, rules, method):
     g.set("GameOver", True)
     g.set("Piece", -1)
     g.run(method + "UpdateBest")
+    g.run(method + "SubmitRound", Board="klossar", Score=g.get("Score"))  # #2694: the profile's rounds (lime_catalogue)
 
     g, _ = pp.function(bp, "Spawn")
     g.set("Piece", g.get("Next"))

@@ -145,12 +145,19 @@ def install(bp, spec, method):
     notice(rested, canvas, w, h)
     rested.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
 
+    # #2694: a Meteoriter session (lime_meteors.MDraw), local or the room's app
+    klossar = g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.get("Session"), B=g.pure(
+        "KismetStringLibrary:EqualEqual_StrStr", A=g.pure(method + "ActiveApp", result="App"), B="meteors"))))
+    meteors = g.fork(klossar, 1300)
+    meteors.run(method + "MDraw", Canvas=canvas)
+    notice(meteors, canvas, w, h)
+    meteors.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
     # #2691: in control of the shared computer with another app than Klossar: its card and the app keys
     menu = g.branch(g.op("Not_PreBool", A=g.op("BooleanAND", A=g.op("BooleanAND", A=g.get("Session"), B=g.get("Shared")),
                                                 B=g.pure("KismetStringLibrary:NotEqual_StrStr", A=g.get("RoomApp"), B="blocks"))))
     start = g.fork(menu, 1500)
     text(start, canvas, shared_title(start), round(w * .1), round(h * .12), 3.4, accent(start))
-    text(start, canvas, "Du styr datorn. Välj Spel · Klossar.", round(w * .1), round(h * .34), 1.9)
+    text(start, canvas, "Du styr datorn. Välj ett spel.", round(w * .1), round(h * .34), 1.9)
     for row, keyboard, pad in lime_shared.KEYS:
         text(start, canvas, pad_input.words(start, method, keyboard, pad), round(w * .1), round(h * row), 1.8, SECONDARY_TEXT)
     notice(start, canvas, w, h)
@@ -210,7 +217,9 @@ def install(bp, spec, method):
         text(paused, canvas, pad_input.words(paused, method, keyboard, pad), sidebar, oy + h * row, 1.65, SECONDARY_TEXT)
     # #2691: the shared computer's other keys while we control it
     shared_keys = paused.op("BooleanAND", A=paused.get("Shared"), B=paused.get("Session"))
-    text(paused, canvas, paused.op("SelectString", A=pad_input.words(paused, method, "1 · startsida   0 · stäng av", "Styrkors · startsida / av"),
-                                   B="", bPickA=shared_keys), sidebar, oy + h * .92, 1.45, SECONDARY_TEXT)
+    text(paused, canvas, paused.op("SelectString", A=pad_input.words(paused, method, "1 · startsida   3 · Meteoriter   0 · stäng av",
+                                                                     "Styrkors · startsida / Meteoriter / av"),
+                                   B=pad_input.words(paused, method, "3 · Meteoriter", "Styrkors ned · Meteoriter"),  # #2694
+                                   bPickA=shared_keys), sidebar, oy + h * .92, 1.45, SECONDARY_TEXT)
     notice(paused, canvas, w, h)
     paused.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))

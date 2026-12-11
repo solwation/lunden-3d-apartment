@@ -163,6 +163,12 @@ tools/unreal-engine/dj-contract.mjs           (#2690) writes/--checks dj-contrac
 tools/unreal-engine/python/build_dj.py        the clubhouse DJ booth (#2690): BP_LundenDj with its controls, labels and two decks in
                                    BILJARD's four speakers, shared through the room (see "Clubhouse DJ booth shared with the room")
 tools/unreal-engine/tests/test_dj_shared.py   PIE (-WithRhi -WithSound): the booth locally and through the bridge's peers.csv (#2690)
+tools/unreal-engine/game-catalogue.mjs        (#2694) writes/--checks game-catalogue.json: the computers' apps and NES cartridges with
+                                   their rights and Unreal's decision, the profile's rounds and Meteoriter's rules and fixture;
+                                   tests/game-catalogue.test.mjs
+tools/unreal-engine/python/lime_meteors.py    Meteoriter in BP_LundenLime (#2694): src/meteors.js and drawMeteors in Blueprint
+tools/unreal-engine/python/lime_catalogue.py  the Lime's game choice and the profile's finished rounds (SG_LundenArcade, #2694)
+tools/unreal-engine/tests/test_lime_catalogue.py  PIE (-WithRhi): Meteoriter's fixture, choose, play, switch and reopen (#2694)
 tools/unreal-engine/tests/test_home_tvs.py    PIE: GlowAt/Colour and Tune against tv-contract.json, the remote taken with E, then on
                                    each set a click on, a click to another programme through snow and the power button off, each
                                    time only the aimed set changing; two programmes per set for the web/Unreal pairs;
@@ -3817,6 +3823,37 @@ connection each 0.4 s). The game joins the same protocol:
   deck and turns the master, the game's control after it, a late joiner and STOP. `tests/test_dj_shared.py`
   (`run-tests.ps1 -WithRhi -WithSound`) runs the booth in PIE through the bridge's `peers.csv`. Results:
   [docs/verification/2690/](../verification/2690/README.md).
+
+## The computers' game catalogue and Meteoriter (#2694)
+
+The web's computers offer a start page, YouTube and four games (`src/computerhub.js` ComputerHub and ARCADE): Ormstriden
+(a shared arena the room runs), Klossar, Meteoriter and NES with the cartridges of `src/nestitles.js`. The finished rounds
+of a game stay with the profile (`src/gameboards.js`: `lunden.gameBest.<board>`, the best `GAME_BOARDS.local` rounds).
+
+- **Contract.** `game-catalogue.mjs` writes `game-catalogue.json` from the web code. It lists every app in the panel's
+  order with its rights and Unreal's decision and reason:
+  - our own code, with its source files: the start page, Ormstriden, Klossar and Meteoriter;
+  - explicit external rights: jsnes 1.2.1 (Apache-2.0, `src/vendor/jsnes/LICENSE`) and every cartridge's licence, notice,
+    source and ROM digest (MIT for the project's own Fånga ljuset, GPL-3.0-or-later for Thwaite, public domain for
+    LAN Master and Lawn Mower);
+  - candidates without clear redistribution rights stay out; #2238's selection record lists them;
+  - Unreal: Klossar and Meteoriter are ported; Ormstriden is later (it needs the room's arena), NES and its cartridges
+    are later (they need a native emulator with its own review); YouTube is not a game.
+
+  It also holds the storage rule and Meteoriter's rules with a seeded fixture. The bodies it transcribes are hashed, so
+  `--check` (and `tests/game-catalogue.test.mjs`) fails when they change.
+- **Game.** In `BP_LundenLime` (`build_clubhouse_blocks.py`):
+  - `lime_meteors.py` is `MeteorsGame` in Blueprint at the web's fixed 60 Hz and draws it as `drawMeteors`;
+  - `lime_catalogue.py` keeps the choice on every clubhouse station (#2693): 2 and 3 choose Klossar or Meteoriter (the D-pad right and down), also off the
+    room. In a room they choose the room's app.
+  - Switching or leaving ends a running round and keeps it (`arcadeEnd`).
+  - The profile's rounds are in `SG_LundenArcade` (slot `LundenArcade-<profile>`): rounds above 0, highest first, ten
+    per list. They are read when the computer is taken and listed on Meteoriter's card.
+- **Not ported.** Ormstriden, NES and the cartridges (as above); Meteoriter's picture for onlookers on a shared computer
+  (the launcher relays Klossar's picture only); the room's top lists.
+- **Verification.** `tests/test_lime_catalogue.py` (`-WithRhi`): the contract's seeded Meteoriter game replayed tick by
+  tick; E, 3, Space and the held keys play a round; 2 switches to Klossar and keeps the round; a new play session for the
+  same profile reads the rounds back. Results: [docs/verification/2694/](../verification/2694/README.md).
 
 ## Outdoor gym at Karpvägen (#2686)
 
