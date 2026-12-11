@@ -32,6 +32,10 @@ SCORE_BELOW_CM = 3.0  # the score's top just under the name's baseline
 LIFE_ABOVE_CM = 18.0  # the life row's baseline just over the name
 SCORE_COLOUR = (255, 215, 106)
 LIFE_COLOUR = (255, 182, 190)
+# #2672: the web's invisible pick box round a ghost (src/ghosts.js pick): torso and head, so E aimed at another player
+# greets them. It starts 50 cm up: the figures' foot IK traces (Visibility) start at most maxRise 45 cm over the feet.
+PICK_EXTENT_CM = (25.0, 25.0, 72.0)  # *guess*: a body's width and depth, from the hips to the top of the head
+PICK_CENTRE_Z_CM = 122.0
 PLAIN_LOOK = "012340100"  # #2291's plain look when a player sends no appearance
 STRINGS = pp.array(pp.STRING)
 TAG = "Lunden.NetworkPeerBuild"
@@ -60,7 +64,7 @@ def local_value(g, name, kind, source):
 
 def new_figure():
     if ASSETS.does_asset_exist(PEER):
-        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "ShowHeldCat", "Dress", "Motion", "StartTalking"))
+        return pp.fresh_component(PEER, ("ApplyState", "MoveTo", "Advance", "ShowName", "ShowBadge", "ShowHeldCat", "Dress", "Motion", "StartTalking", "StartWave"))
     factory = u.BlueprintFactory()
     factory.set_editor_property("parent_class", u.Actor)
     bp = u.AssetToolsHelpers.get_asset_tools().create_asset("BP_LundenPeer", ROOT, u.Blueprint, factory)
@@ -98,6 +102,14 @@ def visual_components(bp, rig):
     cat.set_editor_property("visible", False)
     cat.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
     cat.set_editor_property("animation_mode", u.AnimationMode.ANIMATION_SINGLE_NODE)
+    pick = component("Pick", u.BoxComponent)  # #2672: query only, blocks only the hand's view ray (Visibility)
+    pick.set_editor_property("box_extent", u.Vector(*PICK_EXTENT_CM))
+    pick.set_editor_property("relative_location", u.Vector(0, 0, PICK_CENTRE_Z_CM))
+    pick.set_collision_enabled(u.CollisionEnabled.QUERY_ONLY)
+    pick.set_collision_response_to_all_channels(u.CollisionResponseType.ECR_IGNORE)
+    pick.set_collision_response_to_channel(u.CollisionChannel.ECC_VISIBILITY, u.CollisionResponseType.ECR_BLOCK)
+    pick.set_editor_property("can_character_step_up_on", u.CanBeCharacterBase.ECB_NO)
+    pick.set_editor_property("hidden_in_game", True)
     tag = component("NameTag", u.TextRenderComponent)
     tag.set_editor_property("relative_location", u.Vector(0, 0, TAG_Z_CM))
     tag.set_editor_property("horizontal_alignment", u.HorizTextAligment.EHTA_CENTER)
@@ -201,6 +213,13 @@ def figure_graphs(bp, rig, look):
         avatar = child_actor(g, rig)
         clothing = g.get("Look", pp.class_path(RIG), avatar)
         g.run(pp.class_path(LOOK) + ":SetTalking", clothing, Active=True, Text=p["Text"])
+
+    # #2672: a greeting from this player (the room's { t: 'g' }): its figure waves (src/ghosts.js Ghost.wave)
+    g, _ = pp.function(bp, "StartWave")
+    if rig and look:
+        avatar = child_actor(g, rig)
+        clothing = g.get("Look", pp.class_path(RIG), avatar)
+        g.run(pp.class_path(LOOK) + ":StartWave", clothing)
 
     g, p = pp.function(bp, "MoveTo", [("Feet", pp.VEC), ("Turn", pp.ROT)])
     # Same position on heartbeat/name/away updates must not restart an in-flight interpolation.
@@ -322,6 +341,20 @@ def receiver_graphs(bp):
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
     g.run(pp.class_path(PEER) + ":StartTalking", figure, Text=p["Text"])
 
+    # #2672: a greeting from a peer (BPC_LundenSharedRoom row g): its figure waves; the name says who greeted whom
+    g, p = pp.function(bp, "WavePeer", [("Id", pp.STRING)])
+    found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
+    figure = pp.out(found, "Value")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
+    g.run(pp.class_path(PEER) + ":StartWave", figure)
+
+    g, p = pp.function(bp, "PeerName", [("Id", pp.STRING)], [("Name", pp.STRING), ("Found", pp.BOOL)])
+    found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
+    figure = pp.out(found, "Value")
+    known = g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
+    g.ret(Name=g.get("DisplayName", pp.class_path(PEER), figure), Found=True)
+    g.fork(known, 400).ret(Name="", Found=False)
+
     g, _ = pp.function(bp, "RemoveMissing")
     keys = g.node_of(MAP + "Map_Keys", TargetMap=g.get("Peers"))
     # Map_Keys is pure. Copy the keys before mutating the map during iteration.
@@ -380,7 +413,7 @@ def main(argv):
         defaults.set_editor_property("CatBreed", -1)  # #2656: no carried cat shown yet
         defaults.set_editor_property("CatCoat", -1)
         receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "RemoveMissing", "FindOrSpawnPeer",
-                                                       "TalkPeer"))
+                                                       "TalkPeer", "WavePeer", "PeerName"))
         receiver_graphs(receiver)
         for asset in (figure, receiver):
             ASSETS.set_metadata_tag(asset, TAG, digest)

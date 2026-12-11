@@ -542,7 +542,7 @@ def life_defaults(life, parts, srgb_linear):
     }
 
 
-def build_life_functions(bp, life, helpers):
+def build_life_functions(bp, life, helpers, social=None):
     """Build all gaze, blink, expression, talking, breathing, cold puff and weather functions on BPC_LundenLook."""
     Fn = helpers["Fn"]
     out = helpers["out"]
@@ -686,8 +686,13 @@ def build_life_functions(bp, life, helpers):
     # 8. PushLifeMaterial()
     _build_push_material(bp, life, helpers)
 
+    # 8b. #2672: the greeter's wave (avatar_social.py), stepped by StepLife before the face reads its cue
+    if social:
+        import avatar_social
+        avatar_social.build_social_functions(bp, social, helpers)
+
     # 9. StepLife(Delta) + public setters + SyncSelfState
-    _build_step_life_and_setters(bp, life, helpers, comp_cls)
+    _build_step_life_and_setters(bp, life, helpers, comp_cls, gestures=bool(social))
 
 
 def _build_step_gaze(bp, life, helpers, avatar_cls):
@@ -1336,7 +1341,7 @@ def _build_push_material(bp, life, helpers):
     BP.compile_blueprint(bp)
 
 
-def _build_step_life_and_setters(bp, life, helpers, comp_cls):
+def _build_step_life_and_setters(bp, life, helpers, comp_cls, gestures=False):
     Fn, mine = helpers["Fn"], helpers["mine"]
     other_get, cast = helpers["other_get"], helpers["cast"]
     BOOL, REAL, STRING, VECTOR = helpers["BOOL"], helpers["REAL"], helpers["STRING"], helpers["VECTOR"]
@@ -1370,6 +1375,8 @@ def _build_step_life_and_setters(bp, life, helpers, comp_cls):
     fn.exec_call(mine("StepWeather"), Delta=d)
     fn.exec_call(mine("StepBlink"), Delta=d)
     fn.exec_call(mine("StepGaze"), Delta=d)
+    if gestures:
+        fn.exec_call(mine("StepGesture"), Delta=d)
     fn.exec_call(mine("StepExpression"), Delta=d)
     fn.exec_call(mine("StepTalking"), Delta=d)
     fn.exec_call(mine("StepBreath"), Delta=d)

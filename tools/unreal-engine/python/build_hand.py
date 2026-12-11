@@ -10,7 +10,7 @@ web's src/hand.js as exported in interaction.carry.hand). #2827: the pad's RT to
 button does (pad_input.py), and the lamp's hint names RT while the pad was used last (#2816's Lunden.Pad). #2623: outdoors
 on the ground, roofs and patios, turned in steps with R or the pad's RB, and a ghost of the thing where it will land
 (hand_place.py). #2656: the indoor cat answers first (cat_hand.py): pet, take up, put down. #2659: then a paddock pony
-under the view ray is patted (pony_hand.py). Build after build_save.py, build_indoor_cats.py and build_site.py, and
+under the view ray is patted (pony_hand.py). #2672: then another player's figure under the view ray is greeted (peer_hand.py). Build after build_save.py, build_indoor_cats.py and build_site.py, and
 before build_player.py.
 """
 import hashlib
@@ -32,6 +32,7 @@ import handwash_hand  # noqa: E402
 import dishes_hand  # noqa: E402
 import cat_hand  # noqa: E402
 import pony_hand  # noqa: E402
+import peer_hand  # noqa: E402
 
 PATH = "/Game/Lunden/Player/BPC_LundenHand"
 COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"
@@ -133,7 +134,7 @@ def hob_refresh(g, hob, thing):
 
 
 def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None,
-          microwave=None, cat=False, pony=False):
+          microwave=None, cat=False, pony=False, peer=False):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
@@ -394,6 +395,8 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         h = cat_hand.try_use(h, acted, me)  # #2656: the indoor cat in the arms, or petted / taken up when aimed at
     if pony:
         h = pony_hand.try_use(h, acted)  # #2659: pat the paddock pony under the view ray
+    if peer:
+        h = peer_hand.try_use(h, acted)  # #2672: greet another player's figure under the view ray
     if coffee:
         kitchen, missing = kitchen_actor(h, coffee)
         uses = h.run(pp.class_path(COFFEE) + ":UseCoffee", target=kitchen, Hit=h.get("HitActor"),
@@ -629,6 +632,9 @@ def main(argv):
     pony = pp.ASSETS.does_asset_exist(pony_hand.CONTROL)
     if pony:
         sources += (Path(pony_hand.__file__),)
+    peer = all(pp.ASSETS.does_asset_exist(p) for p in (peer_hand.PEER, peer_hand.SHARED))
+    if peer:
+        sources += (Path(peer_hand.__file__),)
     files = inventory.icon_files(carry["items"])
     image_hashes = {symbol: hashlib.sha256(file.read_bytes()).hexdigest() for symbol, file in files.items()}
     spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n")
@@ -652,7 +658,7 @@ def main(argv):
             raise RuntimeError("Could not save " + inventory.WIDGET)
         meshes = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(carry["items"]))
         build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob, handwash=handwash, dishes=dishes,
-              drinks=drinks, microwave=microwave, cat=cat, pony=pony)
+              drinks=drinks, microwave=microwave, cat=cat, pony=pony, peer=peer)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)

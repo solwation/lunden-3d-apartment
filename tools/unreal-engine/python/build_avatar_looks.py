@@ -41,6 +41,7 @@ import unreal as u
 sys.path.insert(0, str(Path(__file__).parent))
 import view_fov  # noqa: E402  #2620: the player camera's aspect ratio (the mirror's angle)
 import avatar_life  # noqa: E402  #2671: gaze, blinking, expressions, talking, breathing & weather reactions
+import avatar_social  # noqa: E402  #2672: the greeter's wave
 
 LOOKS = "/Game/Lunden/Avatar/Looks"
 COMPONENT = LOOKS + "/BPC_LundenLook"
@@ -280,7 +281,7 @@ VARS = {
     "BeardFacial": INTS, "BeardCuts": INTS,
 }
 FUNCTIONS = ("ParseLook", "EncodeLook", "LookField", "SetField", "ChoiceValue", "SetChoice", "LookValues", "EnsureFigure", "ChoosePieces", "ColourLook", "ScaleLook",
-             "ApplyLook") + avatar_life.LIFE_FUNCTIONS
+             "ApplyLook") + avatar_life.LIFE_FUNCTIONS + avatar_social.SOCIAL_FUNCTIONS
 
 
 def figure_vars():
@@ -623,11 +624,11 @@ def set_choice(bp):
     fn.finish(fresh=True, Result=fn.get("LookCode"))
 
 
-def build_component(data, parts, life):
+def build_component(data, parts, life, social):
     bp = blueprint(COMPONENT, u.ActorComponent)
     remove_functions(bp, FUNCTIONS)
-    variables(bp, {**VARS, **figure_vars(), **avatar_life.life_vars()})
-    for name in avatar_life.life_vars():  # #2671: the life state is set per figure (mirror, own body, peers, tests)
+    variables(bp, {**VARS, **figure_vars(), **avatar_life.life_vars(), **avatar_social.social_vars()})
+    for name in {**avatar_life.life_vars(), **avatar_social.social_vars()}:  # #2671/#2672: set per figure (mirror, own body, peers, tests)
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     BP.compile_blueprint(bp)
     ndigits = len(data["digits"])
@@ -652,7 +653,7 @@ def build_component(data, parts, life):
         "other_get": other_get, "other_set": other_set, "get_at": get_at, "mine": mine,
         "AVATAR_CLASS": AVATAR_CLASS, "COMPONENT_CLASS": COMPONENT_CLASS,
         "BOOL": BOOL, "INT": INT, "REAL": REAL, "STRING": STRING, "VECTOR": VECTOR,
-    })
+    }, social)
     events_graph(bp, [("ReceiveTick", mine("StepLife"), "DeltaSeconds")])
     compiled(bp, list(FUNCTIONS) + ["EventGraph"])
     default = u.get_default_object(bp.generated_class())
@@ -825,7 +826,8 @@ def build_anim(rtg, core):
     folder, name = ABP.rsplit("/", 1)
     abp = TOOLS.create_asset(name, folder, u.AnimBlueprint, factory)
     rot_type = BP.get_struct_type(u.Rotator.static_struct())
-    variables(abp, {"HeadScale": VECTOR, "HeadRot": rot_type, "TorsoRot": rot_type})
+    variables(abp, {"HeadScale": VECTOR, "HeadRot": rot_type, "TorsoRot": rot_type,
+                    "HandRTarget": VECTOR, "HandRPole": VECTOR, "HandRAlpha": REAL})  # #2672: the wave's right hand
     BP.compile_blueprint(abp)
     d = u.get_default_object(abp.generated_class())
     d.set_editor_property("HeadScale", u.Vector(1, 1, 1))
@@ -860,8 +862,17 @@ def build_anim(rtg, core):
     link(out(getter, "HeadScale"), inp(head, "Scale"))
     hget = ed.add_get_member_variable_node("HeadRot", "")
     link(out(hget, "HeadRot"), inp(head, "Rotation"))
+    # #2672: the right hand to the wave's target (src/olof.js ik: shoulderR, elbowR, handR towards the pole), with alpha
+    hand = u.BoneReference()
+    hand.set_editor_property("bone_name", "handR")
+    arm = anim_node(ed, "Animation|SkeletalControls|TwoBoneIK", -150, 0, ik_bone=hand,
+                    effector_location_space=u.BoneControlSpace.BCS_COMPONENT_SPACE,
+                    joint_target_location_space=u.BoneControlSpace.BCS_COMPONENT_SPACE, allow_stretching=False)
+    link(out(head, "Pose"), inp(arm, "ComponentPose"))
+    for var, pin in (("HandRTarget", "EffectorLocation"), ("HandRPole", "JointTargetLocation"), ("HandRAlpha", "Alpha")):
+        link(out(ed.add_get_member_variable_node(var, ""), var), inp(arm, pin))
     to_ls = ed.create_node_from_name("Animation|ConvertSpaces|ComponentToLocal", u.Vector2D(0, 0), [])
-    link(out(head, "Pose"), inp(to_ls, "ComponentPose"))
+    link(out(arm, "Pose"), inp(to_ls, "ComponentPose"))
     link(out(to_ls, "Pose"), inp(root, "Result"))
     BP.compile_blueprint(abp)
     broken = [n.get_name() for n in ed.list_nodes_with_errors()]
@@ -1218,6 +1229,8 @@ def anim_pull_head():
     fn.set("HeadScale", fn.f(M + "MakeVector", X=hs, Y=hs, Z=hs))
     fn.set("HeadRot", other_get(fn, look, "HeadRot", COMPONENT_CLASS))
     fn.set("TorsoRot", other_get(fn, look, "TorsoRot", COMPONENT_CLASS))
+    for mine_, theirs in (("HandRTarget", "HandRTarget"), ("HandRPole", "HandRPole"), ("HandRAlpha", "WaveAlpha")):
+        fn.set(mine_, other_get(fn, look, theirs, COMPONENT_CLASS))
     fn.finish()
     BP.compile_blueprint(abp)
     events_graph(abp, [("BlueprintUpdateAnimation", ABP_CLASS + ":PullHead", None)])
@@ -1834,12 +1847,13 @@ def rest_legs_up():
     return [bool(v) for v in spawn.get("restLegsUp", {}).get("legsUp", [])]
 
 
-def spec_hash(data_text, parts_text, life_text):
+def spec_hash(data_text, parts_text, life_text, social_text):
     h = hashlib.sha256()
     # line endings normalised, so a CRLF (autocrlf) checkout hashes the script like LF (#2309)
     for part in (Path(__file__).read_bytes().replace(b"\r\n", b"\n"),
                  Path(avatar_life.__file__).read_bytes().replace(b"\r\n", b"\n"),
-                 data_text.encode(), parts_text.encode(), life_text.encode(),
+                 Path(avatar_social.__file__).read_bytes().replace(b"\r\n", b"\n"),
+                 data_text.encode(), parts_text.encode(), life_text.encode(), social_text.encode(),
                  json.dumps(rest_legs_up()).encode(),
                  u.SystemLibrary.get_engine_version().encode()):
         h.update(hashlib.sha256(part).digest())
@@ -1854,7 +1868,9 @@ def main(argv):
     parts = json.loads(parts_text)
     life_text = (REPO / "tools/unreal-engine/avatar-life.json").read_text(encoding="utf-8").replace("\r\n", "\n")
     life = json.loads(life_text)
-    spec = spec_hash(data_text, parts_text, life_text)
+    social_text = (REPO / "tools/unreal-engine/avatar-social.json").read_text(encoding="utf-8").replace("\r\n", "\n")
+    social = json.loads(social_text)  # #2672
+    spec = spec_hash(data_text, parts_text, life_text, social_text)
     assets = [COMPONENT, MATERIAL, avatar_life.PUFF_MATERIAL, LOOK_SKELETON, IK_LOOK, RTG, ABP, MIRROR_MATERIAL, MIRROR, MENU, MIRROR_LEVEL] + [PIECES + "/" + p["name"] for p in parts["pieces"]]
     missing = [p for p in assets if not ASSETS.does_asset_exist(p)]
     have = ASSETS.get_metadata_tag(ASSETS.load_asset(COMPONENT), SPEC_TAG) if not missing else None
@@ -1871,7 +1887,7 @@ def main(argv):
     if "--choices-only" in argv:  # #2670: the component's code functions and the look menu, from the existing pieces
         if [p for p in missing if p != MENU]:  # (the menu itself is made when missing)
             raise RuntimeError(f"Build the existing avatar looks before updating the choices: {missing}")
-        bp = build_component(data, parts, life)
+        bp = build_component(data, parts, life, social)
         build_menu(parts, data)
         ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         for package in (COMPONENT, MENU):
@@ -1895,7 +1911,7 @@ def main(argv):
     build_ik_rig(core)
     rtg = build_retargeter(core)
     build_anim(rtg, core)
-    bp = build_component(data, parts, life)
+    bp = build_component(data, parts, life, social)
     anim_pull_head()
     build_mirror_material()
     build_mirror(data)

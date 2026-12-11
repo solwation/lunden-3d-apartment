@@ -50,6 +50,11 @@ internal sealed class SharedRoom
     // Whole words as in src/chatfilter.js. The room independently filters every received line.
     static readonly Regex Rough = new(@"(?<![\p{L}\p{N}])(?:fitta|fittan|fittor|kuk|kuken|kukar|hora|horan|horor|horunge|slyna|neger|negern|negrer|fuck|fucking|fucker|motherfucker|cunt|bitch|nigger|nigga)(?![\p{L}\p{N}])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+    // #2672: a greeting (#673, cloudflare/players.js cleanHello): { t: 'g', to, k }, k a phrase index below
+    // PLAYERS.greetPhrases. HUG.phrase and KISS.phrase are the embraces' reserved indices, which the game does not send yet.
+    const int GreetPhrases = 16, HugPhrase = 14, KissPhrase = 15;
+    static bool GreetTarget(string id) => id.Length is > 0 and <= 16 && !id.Any(char.IsControl);
+
     static bool Door(string id)
     {
         if (id.Length is < 2 or > 4 || (id.Length > 2 && id[1] == '0')) return false;
@@ -87,6 +92,9 @@ internal sealed class SharedRoom
                 break;
             case "k" when f.Length == 3 && f[2] is "1" or "0":
                 command = new(JsonSerializer.Serialize(new { t = "k", on = f[2] == "1" })); break;
+            case "g" when f.Length == 4 && GreetTarget(f[2]) && int.TryParse(f[3], NumberStyles.None, CultureInfo.InvariantCulture, out int phrase)
+                && phrase < GreetPhrases && phrase is not (HugPhrase or KissPhrase):
+                command = new(JsonSerializer.Serialize(new { t = "g", to = f[2], k = phrase })); break;
             case "dr" when f.Length == 4 && Door(f[2]) && f[3] is "1" or "0":
                 command = new(JsonSerializer.Serialize(new { t = "dr", i = f[2], o = f[3] == "1" ? 1 : 0 })); break;
             case "fall" when f.Length == 5 && int.TryParse(f[2], NumberStyles.None, CultureInfo.InvariantCulture, out int id) && id > 0
@@ -311,6 +319,11 @@ internal sealed class SharedRoom
                 if (text.Length > 0) Add("m", id, Text(m, "n", 20), text);
                 break;
             case "mx": Add("mx"); break;
+            // #2672: another player's plain greeting (src/ghosts.js: their figure waves, onGreet says the line). An accepted
+            // embrace carries a receipt (id, at) and stays out until the game shows hugs.
+            case "g" when id.Length > 0 && !m.TryGetProperty("id", out _) && Number(m, "k") is int k && k >= 0 && k < GreetPhrases
+                && Text(m, "to", 17) is { } to && GreetTarget(to):
+                Add("g", id, to, k.ToString(CultureInfo.InvariantCulture)); break;
             case "k" when id.Length > 0 && m.TryGetProperty("on", out var on) && on.ValueKind is JsonValueKind.True or JsonValueKind.False:
                 string name = peerName(id);
                 if (on.GetBoolean()) typing[id] = (name.Length > 0 ? name : "Anonym", Environment.TickCount64 + 15_000); // CHAT.typingStale

@@ -1,0 +1,120 @@
+{
+  "formatVersion": 1,
+  "what": "Greeting another player (#673) and the greeter's wave, for the Unreal port (#2672). Positions in metres in the web figure's frame: x its left, y up, z forward, floor at 0.",
+  "greet": {
+    "hello": [
+      "Hej {n}!",
+      "Tjena {n}!",
+      "Hallå där, {n}!",
+      "Hej {n}, vad kul att ses!",
+      "Hej hej!",
+      "Tjenare!"
+    ],
+    "every": 3,
+    "phrases": 16,
+    "reserved": {
+      "hug": 14,
+      "kiss": 15
+    }
+  },
+  "wave": {
+    "seconds": 2.5,
+    "phaseRate": 11,
+    "up": {
+      "x": 0.34,
+      "amp": 0.07,
+      "y": 1.72,
+      "z": 0.12,
+      "pole": [
+        1,
+        -0.7,
+        -0.1
+      ]
+    },
+    "shoulder": [
+      -0.2,
+      1.45,
+      0
+    ],
+    "samples": [
+      {
+        "t": 0,
+        "at": [
+          -0.34,
+          1.72,
+          0.12
+        ],
+        "pole": [
+          -1,
+          -0.7,
+          -0.1
+        ]
+      },
+      {
+        "t": 0.1,
+        "at": [
+          -0.402385,
+          1.72,
+          0.12
+        ],
+        "pole": [
+          -1,
+          -0.7,
+          -0.1
+        ]
+      },
+      {
+        "t": 0.4,
+        "at": [
+          -0.273388,
+          1.72,
+          0.12
+        ],
+        "pole": [
+          -1,
+          -0.7,
+          -0.1
+        ]
+      },
+      {
+        "t": 1,
+        "at": [
+          -0.270001,
+          1.72,
+          0.12
+        ],
+        "pole": [
+          -1,
+          -0.7,
+          -0.1
+        ]
+      },
+      {
+        "t": 1.7,
+        "at": [
+          -0.32957,
+          1.72,
+          0.12
+        ],
+        "pole": [
+          -1,
+          -0.7,
+          -0.1
+        ]
+      },
+      {
+        "t": 2.45,
+        "at": [
+          -0.407885,
+          1.72,
+          0.12
+        ],
+        "pole": [
+          -1,
+          -0.7,
+          -0.1
+        ]
+      }
+    ]
+  }
+}

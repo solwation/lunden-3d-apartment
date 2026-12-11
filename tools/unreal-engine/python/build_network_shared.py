@@ -15,6 +15,7 @@ from build_network_peers import ref, local_value, string_eq, split, S, A, MAP, S
 from shared_door_ids import door_ids
 import shared_chat_widget as chat
 import shared_room_life as life
+import shared_greet as greet  # #2672
 
 ROOT = "/Game/Lunden/Network/Shared"
 SHARED = ROOT + "/BPC_LundenSharedRoom"
@@ -32,7 +33,7 @@ ACTOR = pp.BP.get_object_reference_type(u.Actor.static_class())
 I64 = pp.BP.get_basic_type_by_name("int64")
 FUNCTIONS = ("SendShared", "SendChat", "SendTyping", "LocalDoor", "ApplyDoorState", "ReadRoomHeader",
              "ReadRoomEvent", "ReceiveShared", "RefreshShared", "StartListeners", "MountChat", "SendLanding", "RoomIdentity",
-             "ReadFurnitureNotice")
+             "ReadFurnitureNotice") + greet.FUNCTIONS
 
 
 def valid(g, obj):
@@ -164,6 +165,10 @@ def incoming(bp):
     g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("ChatLines")), B=30))
     g.run(A + "Array_Remove", TargetArray=g.get("ChatLines"), IndexToRemove=0)
     g = g.fork(other, 800)
+    # #2672: a greeting (launcher row g: sender, to, phrase) waves the sender's figure and shows its line
+    not_greet = g.branch(string_eq(g, kind, "g"))
+    g.run(ME + "ReadGreet", Fields=fields)
+    g = g.fork(not_greet, 950)
     flood = g.branch(string_eq(g, kind, "mx"))
     g.set("ChatNotice", "Vänta lite innan du skickar igen.")
     g.set("NoticeAt", g.pure("GameplayStatics:GetRealTimeSeconds"))
@@ -281,7 +286,9 @@ def main(argv):
     ext = json.loads((root / "tools/unreal-engine/ui-extensions.json").read_text(encoding="utf-8"))
     row, = [r for r in ext.get("hudWidgets", []) if r["owner"] == "#2293"]
     furniture = pp.ASSETS.does_asset_exist(FURNITURE)
-    spec = hashlib.sha256(bytes([furniture]) + Path(life.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(chat.__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(row, sort_keys=True).encode() + Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
+    social_text = (root / "tools/unreal-engine/avatar-social.json").read_text(encoding="utf-8").replace("\r\n", "\n")
+    social = json.loads(social_text)
+    spec = hashlib.sha256(bytes([furniture]) + social_text.encode() + Path(greet.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(life.__file__).read_bytes().replace(b"\r\n", b"\n") + Path(chat.__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(row, sort_keys=True).encode() + Path(__file__).read_bytes().replace(b"\r\n", b"\n") + json.dumps(ids, sort_keys=True).encode()).hexdigest()
     paths = (SHARED, CHANGES, WELCOME, chat.WIDGET)
     assets = pp.ASSETS
     ready = all(assets.does_asset_exist(p) and assets.get_metadata_tag(assets.load_asset(p), TAG) == spec for p in paths)
@@ -299,8 +306,10 @@ def main(argv):
                           "ChatLines": STRINGS, "ChatNotice": pp.STRING, "NoticeAt": pp.REAL, "FurnitureNoticeAt": pp.REAL,
                           "ChatWidget": pp.BP.get_object_reference_type(u.UserWidget.static_class()), "TypingNames": pp.STRING,
                           "RoomLives": pp.INT, "RoomMaxLives": pp.INT, "LastEvent": I64,
-                          "LastLifeEvent": I64, "Recoveries": pp.INT, "FallNumber": pp.INT, "LifeBeforeRecovery": pp.INT, "WasRevived": pp.BOOL})
+                          "LastLifeEvent": I64, "Recoveries": pp.INT, "FallNumber": pp.INT, "LifeBeforeRecovery": pp.INT, "WasRevived": pp.BOOL,
+                          **greet.VARIABLES})
         outgoing(bp, furniture)
+        greet.build(bp, ME)
         if furniture:
             furniture_notice(bp)
         life.transport(bp, ME)
@@ -313,6 +322,8 @@ def main(argv):
         chat.mount(bp, row)
         lifecycle(bp, furniture)
         u.get_default_object(bp.generated_class()).set_editor_property("DoorIds", ids)
+        for name, value in greet.defaults(social).items():
+            u.get_default_object(bp.generated_class()).set_editor_property(name, value)
         for asset in (bp, change, welcome, widget):
             assets.set_metadata_tag(asset, TAG, spec)
             if not assets.save_loaded_asset(asset, only_if_is_dirty=False):
