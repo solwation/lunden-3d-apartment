@@ -1,5 +1,5 @@
 [
-  {"id": 1872, "date": "2026-12-11", "platform": "unreal", "text": "I en kommande Windows-version blinkar avatarerna, ser mot andra spelare, visar ansiktsmimik, prat och andning samt reagerar på regn, snö och kyla med blöta kläder, snö på axlarna, ytterplagg och kall andedräkt, som på webben.", "group": "avatars", "issues": [2671]},
+  {"id": 1872, "date": "2026-12-11", "platform": "unreal", "text": "Avatarerna blinkar, tittar på den som pratar, visar mimik och andas, och de blir blöta, snöiga och tar på ytterkläder i dåligt väder.", "group": "avatars", "issues": [2671]},
   {"id": 1871, "date": "2026-12-10", "text": "Entréhäcken har nu öppningar från gatan till L1004 och portiken.", "issues": [2881]},
   {"id": 1870, "date": "2026-12-10", "text": "Fiskar nära ytan i Höje å syns tydligare än fiskar som simmar nere vid botten.", "issues": [2967]},
   {"id": 1869, "date": "2026-12-10", "text": "Efter ett tidshopp torkar regnvåta ytor i takt med solen enligt spelets klocka.", "issues": [2851]},

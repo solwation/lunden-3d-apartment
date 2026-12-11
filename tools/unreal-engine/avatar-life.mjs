@@ -26,6 +26,13 @@ const OUTER = await import(pathToFileURL(path.join(ROOT, 'src/avataroutwear.js')
 const OLOF = await import(pathToFileURL(path.join(ROOT, 'src/olof.js')).href);
 const LOOKS = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/unreal-engine/avatar-looks.json'), 'utf8'));
 
+// The web's face-part ids (src/avatar.js FACE_PART, not exported): parsed from the source so the shader's ids follow it.
+const FACE_PART = (() => {
+  const src = fs.readFileSync(path.join(ROOT, 'src/avatar.js'), 'utf8');
+  const body = src.match(/const FACE_PART = \{([^}]*)\}/)[1].replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  return Object.fromEntries([...body.matchAll(/(\w+):\s*(\d+)/g)].map(([, k, v]) => [k, Number(v)]));
+})();
+
 const hex = (c) => '#' + (c >>> 0).toString(16).padStart(6, '0');
 const srgbLinear = (c) => [16, 8, 0].map((sh) => {
   const v = ((c >>> sh) & 255) / 255;
@@ -147,7 +154,7 @@ const out = {
   bind: {
     head: [round6(headBind.x), round6(headBind.y), round6(headBind.z)],
     torso: [round6(torsoBind.x), round6(torsoBind.y), round6(torsoBind.z)],
-    faceParts: { head: 1, eye: 2, iris: 3, nose: 4, ear: 5, brow: 6, hair: 7, cowlHide: 11 },
+    faceParts: Object.fromEntries(['head', 'eye', 'iris', 'nose', 'ear', 'brow', 'hair', 'cowlHide'].map((k) => [k, FACE_PART[k]])),
   },
   reference: { gazeCases, blinkTrace, wetCases, outerCases, exprCases, breathCases },
 };

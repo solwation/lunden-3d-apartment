@@ -5,9 +5,9 @@ const fs = require('fs'), os = require('os'), path = require('path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const [base, out] = process.argv.slice(2);
 const SHOTS = [
-  { name: 'gaze-smile', code: '310231011177' },
-  { name: 'talk-surprise', code: '310231011177' },
-  { name: 'blink-flush', code: '310231011177' },
+  { name: 'gaze-smile', code: '012340100177' },
+  { name: 'talk-surprise', code: '012340100177' },
+  { name: 'blink-flush', code: '012340100177' },
   { name: 'rain-jacket', code: '012340100177m3' },
   { name: 'snow-coat-breath', code: '012340100177m6' },
 ];

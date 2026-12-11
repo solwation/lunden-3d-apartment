@@ -406,8 +406,8 @@
     ],
     "faceParts": {
       "head": 1,
-      "eye": 2,
-      "iris": 3,
+      "eye": 3,
+      "iris": 26,
       "nose": 4,
       "ear": 5,
       "brow": 6,

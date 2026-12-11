@@ -26,9 +26,9 @@ OUT = PROJECT / "Saved/AvatarLifeCapture"
 WIDTH, HEIGHT = 600, 800
 SPACING = 1000.0
 SHOTS = [
-    ("gaze-smile", "310231011177", True),
-    ("talk-surprise", "310231011177", True),
-    ("blink-flush", "310231011177", True),
+    ("gaze-smile", "012340100177", True),
+    ("talk-surprise", "012340100177", True),
+    ("blink-flush", "012340100177", True),
     ("rain-jacket", "012340100177m3", False),
     ("snow-coat-breath", "012340100177m6", False),
 ]
@@ -94,31 +94,31 @@ def capture():
             if not look.call_method("ApplyLook", (code,)):
                 raise RuntimeError("ApplyLook refused " + code)
             av.call_method("SetMotion", (0.0, 0.0, False, 0))
-            look.set_editor_property("LifeFrozen", True)  # deterministic state for matched capture
-            look.set_editor_property("BlinkWait", 99.0)
-            look.set_editor_property("BlinkT", -1.0)
-            look.set_editor_property("BlinkValue", 0.0)
+            look.set_editor_property("LifeFrozen", True, u.PropertyAccessChangeNotifyMode.NEVER)  # deterministic state for matched capture
+            look.set_editor_property("BlinkWait", 99.0, u.PropertyAccessChangeNotifyMode.NEVER)
+            look.set_editor_property("BlinkT", -1.0, u.PropertyAccessChangeNotifyMode.NEVER)
+            look.set_editor_property("BlinkValue", 0.0, u.PropertyAccessChangeNotifyMode.NEVER)
             if name == "gaze-smile":
                 look.call_method("SetGazeOverride", (True, u.Vector(x + 90.0, -120.0, 162.0)))
                 look.call_method("SetExpressionCues", (1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0))
             elif name == "talk-surprise":
                 look.call_method("SetExpressionCues", (0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0))
-                look.set_editor_property("MouthValue", 0.85)
+                look.set_editor_property("MouthValue", 0.85, u.PropertyAccessChangeNotifyMode.NEVER)
             elif name == "blink-flush":
-                look.set_editor_property("CueRun", 1.0)
-                look.set_editor_property("BlinkValue", 1.0)
-                look.set_editor_property("BreathFlush", 1.0)
-                look.set_editor_property("BreathSheen", 1.0)
+                look.set_editor_property("CueRun", 1.0, u.PropertyAccessChangeNotifyMode.NEVER)
+                look.set_editor_property("BlinkValue", 1.0, u.PropertyAccessChangeNotifyMode.NEVER)
+                look.set_editor_property("BreathFlush", 1.0, u.PropertyAccessChangeNotifyMode.NEVER)
+                look.set_editor_property("BreathSheen", 1.0, u.PropertyAccessChangeNotifyMode.NEVER)
             elif name == "rain-jacket":
                 look.call_method("SetWeatherOverride", (True, True, 1.0, 0.0, False, 8.0))
                 look.call_method("ReadWeather", ())
                 look.call_method("StepWeather", (80.0,))
-                look.set_editor_property("Wet", 0.95)
+                look.set_editor_property("Wet", 0.95, u.PropertyAccessChangeNotifyMode.NEVER)
             elif name == "snow-coat-breath":
                 look.call_method("SetWeatherOverride", (True, True, 0.0, 1.0, False, -6.0))
                 look.call_method("ReadWeather", ())
                 look.call_method("StepWeather", (100.0,))
-                look.set_editor_property("Snow", 0.95)
+                look.set_editor_property("Snow", 0.95, u.PropertyAccessChangeNotifyMode.NEVER)
 
         for _ in range(30):
             for name, _code, _closeup in SHOTS:
@@ -130,7 +130,7 @@ def capture():
                     look.call_method("StepExpression", (0.05,))
                 elif name == "blink-flush":
                     look.call_method("StepExpression", (0.05,))
-                    look.set_editor_property("BlinkValue", 1.0)
+                    look.set_editor_property("BlinkValue", 1.0, u.PropertyAccessChangeNotifyMode.NEVER)
                 look.call_method("PushLifeMaterial", ())
             yield
 
@@ -174,4 +174,4 @@ def capture():
         u.log("LUNDEN_AVATAR_LIFE_CAPTURE_OK")
     finally:
         levels.editor_request_end_play()
-        save_isolation.restore(saved_slot)
+        yield from save_isolation.restore_after_play(saved_slot, editor)

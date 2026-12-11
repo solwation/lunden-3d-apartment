@@ -1,0 +1,86 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "unit": {
+    "solve_gaze": {
+      "ok": true,
+      "detail": "4 cases, wrong=[]"
+    },
+    "step_blink": {
+      "ok": true,
+      "detail": "got=[0.0, 0.0, 0.0, 0.5, 1.0, 0.913, 0.183, 0.0] web=[0, 0, 0, 0.5, 1, 0.912847, 0.182569, 0]"
+    },
+    "sunglasses_suppress_gaze": {
+      "ok": true,
+      "detail": "blink=0.0 gx=0.0"
+    },
+    "step_expression": {
+      "ok": true,
+      "detail": "wrong=[] flinch_grimace=0.825"
+    },
+    "step_talking": {
+      "ok": true,
+      "detail": "max=0.993 amt=0.950 end=0.0000"
+    },
+    "step_weather_wet_snow": {
+      "ok": true,
+      "detail": "wrong=[]"
+    },
+    "outerwear_auto_coat": {
+      "ok": true,
+      "detail": "worn=True piecesChanged=True top=[0.4621, 0.0382, 0.0284]->[0.0578, 0.0887, 0.1441] coat=[0.0578, 0.0887, 0.1441] still2s=True off5s=True"
+    },
+    "step_breath_30s_run": {
+      "ok": true,
+      "detail": "heat=1.000 flush=1.000 sheen=1.000"
+    }
+  },
+  "pie": {
+    "has_mirror": {
+      "ok": true,
+      "detail": ""
+    },
+    "look_saved": {
+      "ok": true,
+      "detail": ""
+    },
+    "same_look_code": {
+      "ok": true,
+      "detail": "codes=('012340100177m6', '012340100177m6', '012340100177m6')"
+    },
+    "peer_gaze_and_talk": {
+      "ok": true,
+      "detail": "hasGaze=True mouth=0.695 gazeYaw=0.011"
+    },
+    "has_sky": {
+      "ok": true,
+      "detail": "count=1"
+    },
+    "outdoors_at_start": {
+      "ok": true,
+      "detail": "mirror=True peer=True"
+    },
+    "weather_seen": {
+      "mirror": [
+        true,
+        1.0,
+        -6.0
+      ],
+      "own": [
+        true,
+        1.0,
+        -6.0
+      ],
+      "peer": [
+        true,
+        1.0,
+        -6.0
+      ]
+    },
+    "shared_sky_snow_outerwear_sync": {
+      "ok": true,
+      "detail": "ow=(True, True, True) snow=(0.032,0.032,0.032) puffs=1"
+    }
+  },
+  "failures": [],
+  "skyAddedForTheTest": true
+}

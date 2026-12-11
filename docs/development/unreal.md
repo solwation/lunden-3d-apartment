@@ -3346,10 +3346,17 @@ bind-pose coordinates in `UV3` / `UV4.x`, and the talking jaw weight in `UV4.y`.
   `BP_LundenPeer` forwards network `HeadYaw`/`ViewPitch` and exposes `StartTalking`. A chat line from a peer
   (`BPC_LundenSharedRoom.ReadRoomEvent`, row `m`, field 2 = the sender's id) calls `BPC_LundenNetworkPeers.TalkPeer`,
   so the speaker's figure talks as the web's `ghosts.talk` → `avatar.talk` does.
+- **Face-part ids.** `avatar-life.mjs` reads `FACE_PART` from `src/avatar.js` (not exported, parsed from the source), so
+  the material's eye (3) and iris (26) tests match the ids `avatar-parts.mjs` packs into `UV2.y`.
 - **Verification.** `node tools/unreal-engine/avatar-life.mjs --check`, `test_avatar_gaze_weather.py` (unit parity vs
   web reference vectors + PIE check across own body, hall mirror and remote peer with identical look code), and matched
   web/Unreal renders via `capture-avatar-gaze-weather.cjs` and `capture_avatar_gaze_weather.py`. Results:
-  [docs/verification/2671/](../verification/2671/README.md).
+  [docs/verification/2671/](../verification/2671/README.md). Run the test with `run-tests.ps1 -WithRhi`: under NullRHI
+  `BPC_LundenDrawings` logs Blueprint runtime errors that fail any PIE test on `L_Lunden`. Tests set component variables
+  with `PropertyAccessChangeNotifyMode.NEVER`: a notified change on an editor-world actor reruns its construction script
+  and replaces its components, so a later `call_method` runs on the discarded component and changes nothing. In a checkout
+  without the imported world the test adds two floor slabs (hall mirror view, start spot) and a `BP_LundenSky`; the peer
+  comes through the production receiver (`BPC_LundenNetworkPeers.ApplyPeers`) and talks through `TalkPeer`.
 
 ## Rug textiles in the shared home (#2339, #2648)
 
