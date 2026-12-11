@@ -1,4 +1,5 @@
 [
+  {"id": 1876, "date": "2026-12-11", "platform": "unreal", "text": "Titta på en annan spelare för att få en meny där du kan prata, konversera, hälsa eller krama.", "group": "avatars", "issues": [2672]},
   {"id": 1875, "date": "2026-12-11", "platform": "unreal", "text": "I klubbhuset kan du tända och släcka discolampan och sätta dig i biostolarna och datorstolarna.", "issues": [2676]},
   {"id": 1874, "date": "2026-12-11", "platform": "unreal", "text": "Du kan hälsa på andra spelare med E, och den som hälsar vinkar och säger hej.", "group": "avatars", "issues": [2672]},
   {"id": 1873, "date": "2026-12-11", "platform": "unreal", "text": "Lekstugans klubbhus har nu biljard- och DJ-rum, spelrum, popcornvagn och skyltar, med fri väg genom alla rum.", "issues": [2675]},

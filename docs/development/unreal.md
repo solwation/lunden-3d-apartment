@@ -3374,39 +3374,73 @@ bind-pose coordinates in `UV3` / `UV4.x`, and the talking jaw weight in `UV4.y`.
   without the imported world the test adds two floor slabs (hall mirror view, start spot) and a `BP_LundenSky`; the peer
   comes through the production receiver (`BPC_LundenNetworkPeers.ApplyPeers`) and talks through `TalkPeer`.
 
-## Avatars: greeting another player (#2672)
+## Avatars: greeting, talking to and hugging another player (#2672)
 
-The first slice of the web's player-to-player gestures (`src/ghosts.js` greet / wave, `src/main.js` greetPlayer and
+The web's player-to-player gestures (`src/ghosts.js` greet / wave, `src/main.js` greetPlayer and
 onGreet; the room's `{ t: 'g' }` in `cloudflare/players.js`). `avatar-social.mjs` writes `avatar-social.json` from
 `GHOSTS.hello` / `greetEvery` / `wave`, `armTarget.up`, the wave's phase rate (a literal in `src/ghosts.js`, read from the
-source), `HUG.phrase` / `KISS.phrase` and `PLAYERS.greetPhrases`, with reference samples of the web's hand target.
+source), `HUG.phrase` / `KISS.phrase` and `PLAYERS.greetPhrases`, with reference samples of the web's hand target; the
+player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and reasons, `HOLD.reach`), the conversation
+(`CONVERSATION`, `conversationwire.js` kinds, labels and lines) and the hug (`HUG`, samples of `hugAmount`).
+
+- **The player menu** (`shared_social.py` on `BPC_LundenSharedRoom`, `WBP_LundenPlayerChoices`). While the view rests on
+  another player's `Pick` box within `HOLD.reach` (`RefreshPlayerMenu`, every 0.1 s), the web's list shows under the
+  crosshair: "1  Prata med Klara  ◀ E", "2  Krama Klara – gå närmare", and the hint. Pages as the web: main (prata med,
+  krama), talk (hälsa på, konversera, svara while their line may be answered, tillbaka), conversation (flörta,
+  kallprata, skämta, säg hejdå, tillbaka), each blocked row with the web's reason. E (and a click, `TryUse` →
+  `peer_hand.py`) runs the marked row; while the menu shows, `BPC_LundenHand`'s tick lets the room take 1–5, the wheel
+  (the pad's D-pad down) and Backspace (`ReadMenuKeys`) before its inventory keys. The Sarah/Olof kiss row is not offered.
+- **Conversations** (`src/conversation.js`). `SendConversation` writes `shared\tcv\t<id>\t<kind>` or
+  `…\treply\t<ref>`; the launcher numbers them (`q`) and sends `{ t: 'cv', v: 1, to, q, k[, r] }`, and passes the room's
+  lines as `cv from to id kind ttl ref` and its `why: 'context'` as `cvx ref`; the welcome's `conversation.v` becomes the
+  row `conv v` (an old room: "samtal kräver uppdaterad server"). One line waits for the room's receipt at a time
+  (`pendingMs`, then "Samtalet kunde inte bekräftas – försök igen"), one every `everyMs`, within `CONVERSATION.range` of
+  the other. Every line the room passes goes to the chat ("Name: line") and the speaker's mouth; a line to us may be
+  answered for its `ttl`. Only fixed line ids travel.
+- **The hug** (`src/hug.js`, `src/ghosts.js` greet 'hug' / startHug / poseHug). `SendHug` asks the room
+  (`shared\tg\t<id>\t14`, the launcher adds the replay counter `q`) within `HUG.range`, at the greeting's pause; nothing
+  happens until the room's receipt (the launcher's row `hug from to id`, once per id, both within `HUG.serverRange`).
+  Then the hugger says `HUG.line` and both figures embrace (`HugPeer` → `BP_LundenPeer.StartHug` →
+  `BPC_LundenLook.StartHug`/`StepHug`): for `HUG.duration` s at the web's envelope both hands reach `HUG.hands` (in the
+  figure's frame from its feet, as the web holds them; the web rig's component space is +X left, +Y forward, +Z up)
+  (`ABP_LundenLook` has a two-bone IK on each hand now), the elbows go towards `HUG.pole`, the head bows `HUG.head`
+  (`GestureHeadPitch`), the face shows the hug cue, and a remote figure turns to the partner and steps
+  (distance − `HUG.gap`) / 2 in (the avatar actor relative to the peer, put back afterwards), as the web moves only the
+  drawn body.
 
 - **Greeting.** E (`BPC_LundenHand.TryUse`, `peer_hand.py`) aimed at another player's figure greets them: `BP_LundenPeer`
   has a `Pick` box (torso and head, query only, blocks only Visibility; it starts 50 cm up so the figures' foot IK traces
   never land on it). `BPC_LundenSharedRoom.SendGreet` (`shared_greet.py`) keeps the web's pause (`greetEvery` s), picks
   a random phrase and writes `shared\tg\t<id>\t<phrase>`; our own line ("Hej Avatarprov!") goes into the chat, as the web
-  shows it in our speech bubble. Unreal has no choice menu for players yet, so E greets directly instead of opening the
-  web's "hälsa på / krama" rows.
-- **Launcher.** `SharedRoom.cs` sends `{ t: 'g', to, k }` (only plain phrases: `HUG.phrase` 14 and `KISS.phrase` 15 are
-  refused) and passes another player's plain greeting on as the row `g`, sender, to, phrase; an embrace's receipt (`id`,
-  `at`) stays out until hugs are ported.
+  shows it in our speech bubble. "Hälsa på" is the talk page's first row in the player menu (below).
+- **Launcher.** `SharedRoom.cs` sends `{ t: 'g', to, k }` (`HUG.phrase` 14 with its counter `q`; `KISS.phrase` 15 is
+  refused) and passes another player's plain greeting on as the row `g`, sender, to, phrase, and an accepted hug's
+  receipt as `hug`; a kiss's receipt stays out.
 - **Being greeted.** `ReadRoomEvent` row `g` → `ReadGreet`: the sender's figure waves (`BPC_LundenNetworkPeers.WavePeer`
   → `BP_LundenPeer.StartWave` → `BPC_LundenLook.StartWave`), says the line (`TalkPeer`, the mouth) and the chat shows
   "Name: Hej <our name>!" (`GreetLine`, `{n}` = the greeted player, us when it is not another figure).
 - **The wave.** `BPC_LundenLook.StepGesture` (`avatar_social.py`, run by `StepLife`) counts `WaveT` down from
   `GHOSTS.wave` and puts `armTarget.up(-1, (wave - waveT) × rate)` in the figure's component space relative to its own
   right shoulder joint (`HandRTarget`, the elbow towards `HandRPole`); `ABP_LundenLook` reaches it with a two-bone IK on
-  `handR` (`elbowR`, `shoulderR`), the web's own arm IK, at `WaveAlpha`. The web snaps the arm up and down; Unreal eases
+  `handR` (`elbowR`, `shoulderR`), the web's own arm IK, at `HandRAlpha` (the wave's `WaveAlpha`, or the hug's envelope). The web snaps the arm up and down; Unreal eases
   the IK over 0.15 s (*guess*, a more natural start and end). The face smiles while it waves (`CueWave`, #2671).
 - **Verification.** `dotnet test unreal/Launcher.Tests --filter Greeting` (the packet rules, and both directions over a
   local Worker room: the launcher greets a web player, a web player greets the launcher's game), and
   `test_social_greet.py` (`run-tests.ps1 -WithRhi`): three players through `ApplyPeers` with the player's look code,
   standing, seated (pose 1) and lying (pose 2); an incoming greeting waves only the greeter (hand within 3 cm of the
   target, above the head), smiles, talks and shows its line; E on the standing figure writes the greeting packet and our
-  line. Results: [docs/verification/2672/](../verification/2672/README.md).
-- **Not yet ported:** the hug and the kiss (`src/hug.js`, `src/kiss.js`: the room's accepted embrace with receipt, both
-  bodies stepping in), the BIO reactions (`src/reactpose.js`, cry/laugh/scream, only in the BIO), the fixed-line
-  conversations (`src/conversation.js`, `conversationwire.js`, the `cv` messages) and the choice menu for players.
+  line. `dotnet test unreal/Launcher.Tests --filter "Greeting|Conversation"` also checks the hug and conversation rows and
+  sends a hug and a conversation line with its reply both ways through a local Worker room. `test_player_menu.py`
+  (`-WithRhi`, at the start spot outdoors) walks the menu with the keyboard's own presses: main page, talk, konversera,
+  skämta (the `cv` packet, "vänta på bekräftelse", the receipt's chat line), their line to us (chat, mouth, "svara",
+  the reply packet), Backspace, krama (the hug packet), the room's receipt (both hands within 3 cm of `HUG.hands`, the
+  step in within 3 cm, the line once for a duplicate receipt, back on its feet after `HUG.duration`) and a hug between
+  two other players (face to face, `HUG.gap` apart). Results: [docs/verification/2672/](../verification/2672/README.md).
+- **Not yet ported:** the kiss (`src/kiss.js`, Sarah/Olof only), the BIO reactions (`src/reactpose.js`, cry/laugh/scream,
+  only in the BIO, after #2677/#2678), our own figure's part of a hug (the web's mirror image and body; Unreal hugs only
+  the other players' figures, the first-person view stays), a hug let go early when a partner walks off or draws a
+  weapon (`updateHugs`), the weapon rules of the menu and the conversation (Unreal's players carry none yet), the
+  touch buttons' short labels and the score for a first greeting.
 
 ## Rug textiles in the shared home (#2339, #2648)
 

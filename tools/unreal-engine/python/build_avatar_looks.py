@@ -662,7 +662,7 @@ def build_component(data, parts, life, social):
     tick.set_editor_property("start_with_tick_enabled", True)
     default.set_editor_property("primary_component_tick", tick)
     for name, v in {**data_defaults(data), **figure_defaults(data, parts),
-                    **avatar_life.life_defaults(life, parts, srgb_linear)}.items():
+                    **avatar_life.life_defaults(life, parts, srgb_linear), **avatar_social.social_defaults()}.items():
         default.set_editor_property(name, v)
     return bp
 

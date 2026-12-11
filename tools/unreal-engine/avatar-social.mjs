@@ -96,7 +96,7 @@ const out = {
   hug: {
     phrase: H.phrase, range: H.range, serverRange: H.serverRange, gap: H.gap, duration: H.duration, contact: H.contact,
     release: H.release, line: H.line, hands: H.hands, pole: H.pole, head: H.head,
-    shoulderL: r3([SH[0], HIP + SH[1], 0]), samples: hugSamples,
+    samples: hugSamples,
   },
 };
 

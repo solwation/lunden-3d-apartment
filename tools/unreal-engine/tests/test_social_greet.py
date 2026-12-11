@@ -8,7 +8,8 @@ table) with the player's own look code: one standing in front of the player, one
    figure waves its right hand up beside its head (BPC_LundenLook.WaveT / WaveAlpha, ABP_LundenLook's two-bone IK on
    handR reaching HandRTarget), smiles, talks and its line "Hej <own name>!" is in the chat; the wave ends after
    GHOSTS.wave s. (The matched picture of the wave is capture_avatar_gaze_weather.py's "wave" shot.)
-3. E (BPC_LundenHand.TryUse) aimed at the standing figure greets it: the game writes "shared\\tg\\t<id>\\t<phrase>" for the
+3. E (BPC_LundenHand.TryUse) aimed at the standing figure opens "prata med" in its choice menu and E again greets it
+   ("hälsa på", test_player_menu.py has the rest of the menu): the game writes "shared\\tg\\t<id>\\t<phrase>" for the
    launcher (unreal/Launcher/SharedRoom.cs; the launcher-to-room leg is SharedRoomTests'
    GreetingsTravelBothWaysThroughTheLocalWorker) and shows our own line in the chat.
 Run:  copy tools\\unreal-engine\\tests\\test_social_greet.py unreal\\Lunden\\Content\\Python\\   (untracked copy)
@@ -190,10 +191,12 @@ def run():
             old.unlink()
         before = len(list(shared.get_editor_property("ChatLines")))
         yield from wait_for(lambda: hand.get_editor_property("HomeReady"), "The hand never cached the home")
-        u.SystemLibrary.execute_console_command(game, "Input.+key E 1", controller)  # the keyboard's own press
-        yield
-        u.SystemLibrary.execute_console_command(game, "Input.-key E", controller)
-        yield from wait(game, 0.3)
+        # the keyboard's own presses: E opens "prata med" in the player's menu, E again runs its first row, "hälsa på"
+        for _ in range(2):
+            u.SystemLibrary.execute_console_command(game, "Input.+key E 1", controller)
+            yield
+            u.SystemLibrary.execute_console_command(game, "Input.-key E", controller)
+            yield from wait(game, 0.3)
         hit = hand.get_editor_property("HitActor")
         used = hit is not None and hit.get_name() == figures["p-stand"].get_name()
         result["outgoing"] = {"hit": hit.get_name() if hit else None}

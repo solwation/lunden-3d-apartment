@@ -25,15 +25,15 @@
   },
   "hand_reaches_wave_target": {
    "ok": true,
-   "detail": "miss=0.11 cm"
+   "detail": "miss=0.30 cm"
   },
   "hand_up_beside_head": {
    "ok": true,
-   "detail": "hand z 172.3 over head 153.8, x -27.6"
+   "detail": "hand z 172.4 over head 153.9, x -27.4"
   },
   "greeter_smiles_and_talks": {
    "ok": true,
-   "detail": "smile=0.90 mouth=0.96"
+   "detail": "smile=0.90 mouth=0.82"
   },
   "greeting_line_in_chat": {
    "ok": true,
@@ -45,11 +45,11 @@
   },
   "e_greets_the_player": {
    "ok": true,
-   "detail": "used=True files=1 greet=['Key,SourceString,DevNotes\\n\"Packet\",\"shared\\\\tg\\\\tp-stand\\\\t1\",\"\"\\n']"
+   "detail": "used=True files=1 greet=['Key,SourceString,DevNotes\\n\"Packet\",\"shared\\\\tg\\\\tp-stand\\\\t5\",\"\"\\n']"
   },
   "own_line_in_chat": {
    "ok": true,
-   "detail": "new=['Anonym: Tjena Avatarprov!']"
+   "detail": "new=['Anonym: Tjenare!']"
   }
  },
  "standCm": {
@@ -58,35 +58,35 @@
  },
  "wave": {
   "hand": [
-   216.96284132548567,
-   83.57975380624731,
-   172.260605923201
+   192.82581761635018,
+   83.74838496382068,
+   172.3533238402113
   ],
   "head": [
-   195.76700331203972,
-   109.1281557671002,
-   153.81670156798373
+   195.9945094778504,
+   109.38261657330476,
+   153.8714854715844
   ],
   "target": [
-   216.92292981908025,
-   83.67942255895454,
-   172.2909202470888
+   192.7960798284697,
+   83.45098619995224,
+   172.3790465908632
   ],
-  "missCm": 0.11,
+  "missCm": 0.3,
   "handComponent": [
-   -27.6,
-   -11.14,
-   168.19
+   -27.44,
+   12.73,
+   168.28
   ],
   "alpha": 1.0,
-  "smile": 0.8992714132902107,
-  "mouth": 0.9604118007601345
+  "smile": 0.8993616483808125,
+  "mouth": 0.8244174389815986
  },
  "outgoing": {
   "hit": "BP_LundenPeer_C_0",
   "files": 1,
   "greet": [
-   "Key,SourceString,DevNotes\n\"Packet\",\"shared\\tg\\tp-stand\\t1\",\"\"\n"
+   "Key,SourceString,DevNotes\n\"Packet\",\"shared\\tg\\tp-stand\\t5\",\"\"\n"
   ]
  }
 }

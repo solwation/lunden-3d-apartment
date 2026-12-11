@@ -32,7 +32,10 @@ SHOTS = [
     ("rain-jacket", "012340100177m3", False),
     ("snow-coat-breath", "012340100177m6", False),
     ("wave", "012340100177", False),  # #2672: a greeter's wave 1.0 s in (StartWave, StepGesture)
+    ("hug", "012340100177", False),  # #2672: two players hugging 1.0 s in (StartHug, StepGesture)
 ]
+# #2672: the web harness's hug: feet 1.2 m apart, each stepped (1.2 m - HUG.gap) / 2 in at amount 1, facing each other
+HUG_GAP_CM = json.loads((REPO / "tools/unreal-engine/avatar-social.json").read_text(encoding="utf-8"))["hug"]["gap"] * 100.0
 
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
 levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -52,7 +55,12 @@ cls = u.load_class(None, AVATAR)
 for i, (name, _code, closeup) in enumerate(SHOTS):
     x = SPACING * (i + 1)
     # Avatar faces -Y (yaw -90); camera on -Y looking +Y (yaw 90)
-    av = actors.spawn_actor_from_class(cls, u.Vector(x, 0, 0), u.Rotator(roll=0, pitch=0, yaw=-90))
+    if name == "hug":  # (the camera's right is -X, as the web camera's right is -x: the first figure on the right)
+        av = actors.spawn_actor_from_class(cls, u.Vector(x - HUG_GAP_CM / 2, 0, 0), u.Rotator(roll=0, pitch=0, yaw=0))
+        other = actors.spawn_actor_from_class(cls, u.Vector(x + HUG_GAP_CM / 2, 0, 0), u.Rotator(roll=0, pitch=0, yaw=180))
+        other.tags = ["shot:hug-partner"]
+    else:
+        av = actors.spawn_actor_from_class(cls, u.Vector(x, 0, 0), u.Rotator(roll=0, pitch=0, yaw=-90))
     av.tags = [f"shot:{name}"]
     if closeup:
         cam = actors.spawn_actor_from_class(u.SceneCapture2D, u.Vector(x, -125, 156), u.Rotator(roll=0, pitch=-1, yaw=90))
@@ -88,7 +96,8 @@ def capture():
             game = editor.get_game_world()
             yield
         avatars, cams = tagged(game, cls, "shot:"), tagged(game, u.SceneCapture2D, "cam:")
-        for i, (name, code, _closeup) in enumerate(SHOTS):
+        shots = [*SHOTS, ("hug-partner", "012340100177", False)]
+        for i, (name, code, _closeup) in enumerate(shots):
             x = SPACING * (i + 1)
             av = avatars[name]
             look = get_look(av)
@@ -132,6 +141,13 @@ def capture():
                 elif name == "blink-flush":
                     look.call_method("StepExpression", (0.05,))
                     look.set_editor_property("BlinkValue", 1.0, u.PropertyAccessChangeNotifyMode.NEVER)
+                elif name == "hug" and step >= 10:
+                    for who, toward in ((look, avatars["hug-partner"]), (get_look(avatars["hug-partner"]), avatars["hug"])):
+                        if step == 10:
+                            who.call_method("StartHug", (toward.get_actor_location(), False))
+                        who.call_method("StepGesture", (0.05,))
+                        who.call_method("StepExpression", (0.05,))
+                        who.call_method("PushLifeMaterial", ())
                 elif name == "wave" and step >= 10:  # 20 steps of 0.05 s: 1.0 s into GHOSTS.wave, as the web reference
                     if step == 10:
                         look.call_method("StartWave", ())
@@ -157,6 +173,15 @@ def capture():
                 c0.set_world_rotation(rot, False, True)
             yield
 
+        # #2672: where the hugging hands are, in each figure's own frame (cm: forward, left, up from its feet)
+        for who in ("hug", "hug-partner"):
+            av = avatars[who]
+            fig = get_look(av).get_editor_property("Figure")
+            at, fwd = av.get_actor_location(), av.get_actor_forward_vector()
+            left = u.Vector(0, 0, 1).cross(fwd)
+            for bone in ("shoulderL", "shoulderR", "handL", "handR", "head"):
+                d = fig.get_socket_location(bone) - at
+                u.log(f"LUNDEN_HUG_PROBE {who} {bone} forward={u.Vector.dot(d, fwd):.1f} left={u.Vector.dot(d, left):.1f} up={d.z:.1f}")
         OUT.mkdir(parents=True, exist_ok=True)
         for name, _code, closeup in SHOTS:
             comp = cams[name].capture_component2d

@@ -37,12 +37,17 @@ def social_vars():
             "GestureHeadPitch": REAL}
 
 
-def _arm(fn, fig, socket, hand, shoulder_web, pole_web):
-    """(target, pole) pins in component space: the web figure-frame hand position and pole relative to `socket`."""
+def social_defaults():
+    """No hug runs until StartHug (HugT < 0: none)."""
+    return {"HugT": -1.0}
+
+
+def _arm(fn, fig, socket, hand, pole_web):
+    """(target, pole) in component space: the web's figure-frame hand position as it is (the component's origin is the
+    feet, as the web figure's), and the elbow's pole from the shoulder joint `socket`."""
     joint = fn.f(M + "BreakTransform", pin="Location",
                  InTransform=fn.f("SceneComponent:GetSocketTransform", self_=fig, InSocketName=socket, TransformSpace="RTS_Component"))
-    off = web_to_component(*(h - s for h, s in zip(hand, shoulder_web)))
-    return (fn.f(M + "Add_VectorVector", A=joint, B="%f,%f,%f" % off),
+    return ("%f,%f,%f" % web_to_component(*hand),
             fn.f(M + "Add_VectorVector", A=joint, B="%f,%f,%f" % web_to_component(*pole_web)))
 
 
@@ -94,10 +99,8 @@ def build_hug_functions(bp, social, helpers):
     fig = fn.get("Figure")
     fn.cur, _ = fn.branch(fn.f("/Script/Engine.KismetSystemLibrary:IsValid", Object=fig))
     px, py, pz = H["pole"]
-    shoulder_r = [-H["shoulderL"][0], H["shoulderL"][1], H["shoulderL"][2]]
-    for side, socket, key, shoulder_web, pole in ((-1, "shoulderR", "R", shoulder_r, (-px, py, pz)),
-                                                    (1, "shoulderL", "L", H["shoulderL"], (px, py, pz))):
-        target, elbow = _arm(fn, fn.get("Figure"), socket, H["hands"][key], shoulder_web, pole)
+    for socket, key, pole in (("shoulderR", "R", (-px, py, pz)), ("shoulderL", "L", (px, py, pz))):
+        target, elbow = _arm(fn, fn.get("Figure"), socket, H["hands"][key], pole)
         fn.set(f"Hand{key}Target", target)
         fn.set(f"Hand{key}Pole", elbow)
     fn.cur, _ = fn.branch(fn.get("HugMoves"))
@@ -129,8 +132,9 @@ def build_hug_functions(bp, social, helpers):
 
 
 def web_to_component(x, y, z):
-    """A web figure-frame offset (m: x left, y up, z forward) as SK_LundenLook component space (cm: +X left, -Y forward, +Z up)."""
-    return (x * 100.0, -z * 100.0, y * 100.0)
+    """A web figure-frame offset (m: x left, y up, z forward) as SK_LundenLook component space (cm: +X left, +Y forward,
+    +Z up: the Figure turns -90 degrees of yaw from its actor, whose +X it faces; measured on the rig's bones, #2672)."""
+    return (x * 100.0, z * 100.0, y * 100.0)
 
 
 def build_social_functions(bp, social, helpers):
@@ -183,7 +187,7 @@ def build_social_functions(bp, social, helpers):
     k = 100.0
     off = fn.f(M + "MakeVector",
                X=fn.f(M + "Multiply_DoubleDouble", A=fn.f(M + "Subtract_DoubleDouble", A=ax, B=float(sx)), B=k),
-               Y=-(float(up["z"]) - sz) * k, Z=(float(up["y"]) - sy) * k)
+               Y=(float(up["z"]) - sz) * k, Z=(float(up["y"]) - sy) * k)
     fn.set("HandRTarget", fn.f(M + "Add_VectorVector", A=shoulder, B=off))
     px, py, pz = up["pole"]
     pole = web_to_component(-px, py, pz)  # (the pole is mirrored for the right side like the target)

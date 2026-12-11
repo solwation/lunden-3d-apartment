@@ -12,7 +12,8 @@
 // matching tools/unreal-engine/tests/capture_avatar_gaze_weather.py (same look codes, camera positions and HFOV).
 import * as THREE from 'three';
 import { Avatar, armTarget } from '../../src/avatar.js';
-import { GHOSTS } from '../../src/config.js';
+import { GHOSTS, HUG } from '../../src/config.js';
+import { hugAmount } from '../../src/hug.js';
 import { decodeAvatarLook } from '../../src/config.js';
 import { wornLook } from '../../src/avataroutwear.js';
 import { wetEnv } from '../../src/avatarweather.js';
@@ -39,6 +40,10 @@ const worn = mode === 'rain-jacket' || mode === 'snow-coat-breath';
 const avatar = new Avatar(worn ? wornLook(baseLook, true) : baseLook);
 avatar.noIdle = true;
 scene.add(avatar.object); // avatar faces -z in scene (object.rotation.y = Math.PI)
+// #2672: the hug, as src/ghosts.js poseHug draws two players 1.2 m apart (feet at x = -0.6 and 0.6) 1.0 s in: each
+// turns to the other, steps (distance - HUG.gap) / 2 in, the hands go to HUG.hands and the head bows HUG.head
+const partner = mode === 'hug' ? new Avatar(baseLook) : null;
+if (partner) { partner.noIdle = true; scene.add(partner.object); }
 
 const puffs = new BreathPuffs(scene).share();
 wetEnv.outdoorAt = () => true;
@@ -86,6 +91,24 @@ window.__shot = () => {
       updateFace(avatar, 1 / 30, { wave: age < GHOSTS.wave });
     }
     u.uBlink.value = 0;
+  } else if (mode === 'hug') {
+    const t = Number(q.get('t') ?? 1.0), steps = Math.round(t * 30);
+    const pose = (who, x, side) => { // side +1: stands at -x facing +x
+      const amount = hugAmount(t), shift = (1.2 - HUG.gap) / 2 * amount;
+      who.object.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
+      who.object.position.set(x + side * shift, 0, 0);
+      const hands = {};
+      for (const [key, s] of [['L', 1], ['R', -1]]) hands[key] = { at: HUG.hands[key], pole: [s * HUG.pole[0], HUG.pole[1], HUG.pole[2]] };
+      return { amount, hands };
+    };
+    for (let i = 0; i <= steps; i++) {
+      for (const [who, x, side] of [[avatar, -0.6, 1], [partner, 0.6, -1]]) {
+        const { amount, hands } = pose(who, x, side);
+        who.update(1 / 30, { hands, pitch: -HUG.head * amount, kiss: 0 });
+        updateFace(who, 1 / 30, { hug: amount });
+      }
+    }
+    u.uBlink.value = 0; partner.material.userData.u.uBlink.value = 0;
   } else if (mode === 'rain-jacket') {
     wetEnv.rain = 1; wetEnv.kind = 'rain'; wetEnv.temp = 8;
     for (let i = 0; i < 20; i++) avatar.update(1 / 30, {});

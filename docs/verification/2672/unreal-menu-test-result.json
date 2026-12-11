@@ -1,0 +1,113 @@
+{
+ "map": "/Game/Lunden/Maps/L_Lunden",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "look": "012340100177",
+ "checks": {
+  "poses_over_receiver": {
+   "ok": true,
+   "detail": "poses={'p-near': 0, 'p-two': 0, 'p-sit': 1, 'p-lie': 2}"
+  },
+  "menu_main": {
+   "ok": true,
+   "detail": "rows=['talk', 'hug'] shown='1  Prata med Avatarprov  ◀ E\\n2  Krama Avatarprov\\nKlicka eller 1–2 väljer · hjulet flyttar'"
+  },
+  "menu_talk": {
+   "ok": true,
+   "detail": "rows=['greet', 'conversation', 'back']"
+  },
+  "menu_conversation": {
+   "ok": true,
+   "detail": "rows=['flirt', 'smalltalk', 'joke', 'bye', 'back'] shown='1  Flörta  ◀ E\\n2  Kallprata\\n3  Skämta\\n4  Säg hejdå\\n5  Tillbaka\\nKlicka eller 1–5 väljer · hjulet flyttar'"
+  },
+  "conversation_sent": {
+   "ok": true,
+   "detail": "sent=['Key,SourceString,DevNotes\\n\"Packet\",\"shared\\\\tcv\\\\tp-near\\\\tjoke\",\"\"\\n'] reasons=['vänta på bekräftelse', 'vänta på bekräftelse', 'vänta på bekräftelse', 'vänta på bekräftelse', '']"
+  },
+  "own_line_in_chat": {
+   "ok": true,
+   "detail": "last='Anonym: Jag tänkte dra ett byggskämt, men det är inte färdigbyggt!'"
+  },
+  "their_line_talks": {
+   "ok": true,
+   "detail": "last='Avatarprov: Vad glad jag blir av att se dig!' mouth=0.90"
+  },
+  "reply_offered": {
+   "ok": true,
+   "detail": "rows=['greet', 'conversation', 'reply', 'back']"
+  },
+  "reply_sent": {
+   "ok": true,
+   "detail": "sent=['Key,SourceString,DevNotes\\n\"Packet\",\"shared\\\\tcv\\\\tp-near\\\\treply\\\\tp-near:1\",\"\"\\n'] files=['game-4.csv', 'game-5.csv']"
+  },
+  "back_to_main": {
+   "ok": true,
+   "detail": "rows=['talk', 'hug']"
+  },
+  "hug_sent": {
+   "ok": true,
+   "detail": "sent=['Key,SourceString,DevNotes\\n\"Packet\",\"shared\\\\tg\\\\tp-near\\\\t14\",\"\"\\n']"
+  },
+  "hug_line": {
+   "ok": true,
+   "detail": "last='Anonym: Kram på dig, Avatarprov!'"
+  },
+  "hug_pose": {
+   "ok": true,
+   "detail": "{\"amount\": 1.0, \"handMissCm\": {\"R\": 0.0, \"L\": 0.0}, \"stepCm\": 38.0, \"wantCm\": 38.0, \"headPitch\": 14.32394487827058, \"handsBodyCm\": {\"R\": [33.4, -13.1, 113.3], \"L\": [36.4, 13.1, 137.6]}, \"webHandsCm\": {\"L\": [36.0, 13.0, 136.0], \"R\": [33.0, -13.0, 112.0]}}"
+  },
+  "hug_lets_go": {
+   "ok": true,
+   "detail": "offset=0.00"
+  },
+  "pair_hug": {
+   "ok": true,
+   "detail": "{\"gapCm\": 34.0, \"facing\": [1.0, 1.0], \"amounts\": [1.0, 1.0]}"
+  }
+ },
+ "menuMain": "1  Prata med Avatarprov  ◀ E\n2  Krama Avatarprov\nKlicka eller 1–2 väljer · hjulet flyttar",
+ "hug": {
+  "amount": 1.0,
+  "handMissCm": {
+   "R": 0.0,
+   "L": 0.0
+  },
+  "stepCm": 38.0,
+  "wantCm": 38.0,
+  "headPitch": 14.32394487827058,
+  "handsBodyCm": {
+   "R": [
+    33.4,
+    -13.1,
+    113.3
+   ],
+   "L": [
+    36.4,
+    13.1,
+    137.6
+   ]
+  },
+  "webHandsCm": {
+   "L": [
+    36.0,
+    13.0,
+    136.0
+   ],
+   "R": [
+    33.0,
+    -13.0,
+    112.0
+   ]
+  }
+ },
+ "pair": {
+  "gapCm": 34.0,
+  "facing": [
+   1.0,
+   1.0
+  ],
+  "amounts": [
+   1.0,
+   1.0
+  ]
+ }
+}
