@@ -134,6 +134,17 @@ tools/unreal-engine/tests/test_billiards_shared.py  PIE: the room's table and a 
                                    button; Saved/BilliardsShared2682. The launcher's leg is unreal/Launcher.Tests/
                                    SharedBilliardsTests.cs: a whole match with web players (tests/billiard-web-client.mjs, the
                                    web's own table code) over cloudflare/dev.mjs, a late joiner and a reconnect
+tools/unreal-engine/basket-contract.mjs       (#2685) writes/--checks basket-contract.json from src/basket.js (Hoop, Basketball) run in
+                                   Node: the hoop's parts and collision pieces in its own frame, the shot's constants, the court's
+                                   return, the badge texts and fixtures (Hoop.collide cases, onUse shots and their flights on a
+                                   flat ground, the out-of-bounds return); tests/basket-contract.test.mjs
+tools/unreal-engine/python/build_basketball.py  the hoop on the car park (kvarteret Interaction level) and BP_LundenBasketball:
+                                   ShootHeld (a click with the ball in the hand, basket_hand.py in build_hand.py's
+                                   TryFlashlightClick), the flight, bounces, Hoop.collide, the basket badge and the net's jump, rest
+                                   and the return (basket_flight.py); build before build_hand.py
+tools/unreal-engine/tests/test_basketball.py  PIE: the contract's collisions, shots and flights frame by frame and the return, then E
+                                   from the holder, a click at the rim (two points, the badge), E where it lies, a miss, a throw out
+                                   over the east edge that comes back, E down and up; Saved/Basketball2685
 tools/unreal-engine/tests/test_billiards.py   PIE: the physics fixtures within 1e-5 m, then a cue from the rack, a charged E-E break,
                                    8-ball, the contract round (groups, foul, keep, early 8) and a new round; Saved/Billiards2679
 tools/unreal-engine/export-cinema.js          export (#2677): the BIO's screen, six film poster faces, salon box and the dialog's

@@ -11,7 +11,8 @@ button does (pad_input.py), and the lamp's hint names RT while the pad was used 
 on the ground, roofs and patios, turned in steps with R or the pad's RB, and a ghost of the thing where it will land
 (hand_place.py). #2656: the indoor cat answers first (cat_hand.py): pet, take up, put down. #2659: then a paddock pony
 under the view ray is patted (pony_hand.py). #2672: then E on another player's figure runs the marked row of their
-choice menu (peer_hand.py, shared_social.py). Build after build_save.py, build_indoor_cats.py and build_site.py, and
+choice menu (peer_hand.py, shared_social.py). #2685: a click
+with the basketball in the hand shoots it (basket_hand.py, build_basketball.py, which builds before this). Build after build_save.py, build_indoor_cats.py and build_site.py, and
 before build_player.py.
 """
 import hashlib
@@ -34,6 +35,7 @@ import dishes_hand  # noqa: E402
 import cat_hand  # noqa: E402
 import pony_hand  # noqa: E402
 import peer_hand  # noqa: E402
+import basket_hand  # noqa: E402
 
 PATH = "/Game/Lunden/Player/BPC_LundenHand"
 COFFEE = "/Game/Lunden/Kitchen/BP_LundenCoffee"
@@ -135,7 +137,7 @@ def hob_refresh(g, hob, thing):
 
 
 def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, ghost, hob=None, handwash=False, dishes=False, drinks=None,
-          microwave=None, cat=False, pony=False, peer=False):
+          microwave=None, cat=False, pony=False, peer=False, basket=False):
     hud_class = hud.generated_class()
     pp.variables(bp, {**VARIABLES, **hand_stores.VARIABLES, **hand_place.VARIABLES, "InventoryHud": pp.BP.get_object_reference_type(hud_class)})
     me = pp.class_path(PATH)
@@ -267,40 +269,6 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
     g.ret(Active=both(g, g.op("GreaterEqual_IntInt", A=g.get("Held"), B=0),
                       g.op("EqualEqual_IntInt", A=g.get("Held"), B=g.get("FlashlightIndex"))))
 
-    g, _ = pp.function(bp, "TryFlashlightClick", outputs=[("Used", pp.BOOL)])
-    unrelated = g.branch(g.pure(me + ":IsFlashlightHeld", result="Active"))
-    n = g.fork(unrelated, 650)
-    if drinks:
-        # #2641: a click / the pad's RT with a drinking glass in the hand takes a sip (src/dishes.js drink, the web's
-        # "Dricka"), not while loading, paused or in a menu
-        pc = n.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
-        idle = n.branch(both(n, n.get("HomeReady"), n.op("GreaterEqual_IntInt", A=n.get("Held"), B=0),
-                             n.op("Not_PreBool", A=n.pure("GameplayStatics:IsGamePaused")),
-                             n.op("Not_PreBool", A=n.get("bShowMouseCursor", "/Script/Engine.PlayerController", pc))))
-        found = n.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(DRINKS))
-        missing = n.branch(n.pure("KismetSystemLibrary:IsValid", Object=found))
-        typed = n.cast(found, ["CastToActor"], u.Actor.static_class(), drinks)
-        sip = n.run(pp.class_path(DRINKS) + ":DrinkHeld", target=typed, Held=n.get("HeldActor"))
-        n.ret(Used=pp.out(sip, "Used"))
-        n = n.fork(idle, 800)
-        pp.link(missing, pp.inp(n.ret(Used=False), "execute"))
-    else:
-        n.ret(Used=False)
-    # Consume the held lamp's click even during cooldown, so it cannot fall through to putting the lamp down.
-    repeated = g.branch(g.op("Not_PreBool", A=g.get("FlashlightClickHeld")))
-    g.fork(repeated, 750).ret(Used=True)
-    g.set("FlashlightClickHeld", True)
-    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
-    now = g.pure("GameplayStatics:GetTimeSeconds")
-    skip = g.branch(both(g, g.get("HomeReady"),
-                         g.op("Not_PreBool", A=g.pure("GameplayStatics:IsGamePaused")),
-                         g.op("Not_PreBool", A=g.get("bShowMouseCursor", "/Script/Engine.PlayerController", pc)),
-                         g.op("GreaterEqual_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now, B=g.get("LastFlashlightClick")),
-                              B=g.get("FlashlightCooldown"))))
-    g.fork(skip, 900).ret(Used=True)
-    g.set("LastFlashlightClick", now)
-    g.set("FlashlightOn", g.op("Not_PreBool", A=g.get("FlashlightOn")))
-    g.ret(Used=True)
     pad_input.add_pad_active(bp)  # #2827: the inventory hint names RT while the pad was used last
 
     hand_stores.build_core(bp, me)
@@ -368,6 +336,44 @@ def build(bp, carry, plan, hud, icons, coffee, watering, flashlight, meshes, gho
         hob_refresh(h, hob, h.get("HeldActor"))
 
     hand_stores.build_put(bp, me)
+
+    # TryFlashlightClick() -> Used (after Release: #2685 releases a shot basketball)
+    g, _ = pp.function(bp, "TryFlashlightClick", outputs=[("Used", pp.BOOL)])
+    unrelated = g.branch(g.pure(me + ":IsFlashlightHeld", result="Active"))
+    n = g.fork(unrelated, 650)
+    if basket:
+        n = basket_hand.click(n, me)  # #2685: the basketball in the hand is shot
+    if drinks:
+        # #2641: a click / the pad's RT with a drinking glass in the hand takes a sip (src/dishes.js drink, the web's
+        # "Dricka"), not while loading, paused or in a menu
+        pc = n.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+        idle = n.branch(both(n, n.get("HomeReady"), n.op("GreaterEqual_IntInt", A=n.get("Held"), B=0),
+                             n.op("Not_PreBool", A=n.pure("GameplayStatics:IsGamePaused")),
+                             n.op("Not_PreBool", A=n.get("bShowMouseCursor", "/Script/Engine.PlayerController", pc))))
+        found = n.pure("GameplayStatics:GetActorOfClass", ActorClass=pp.class_path(DRINKS))
+        missing = n.branch(n.pure("KismetSystemLibrary:IsValid", Object=found))
+        typed = n.cast(found, ["CastToActor"], u.Actor.static_class(), drinks)
+        sip = n.run(pp.class_path(DRINKS) + ":DrinkHeld", target=typed, Held=n.get("HeldActor"))
+        n.ret(Used=pp.out(sip, "Used"))
+        n = n.fork(idle, 800)
+        pp.link(missing, pp.inp(n.ret(Used=False), "execute"))
+    else:
+        n.ret(Used=False)
+    # Consume the held lamp's click even during cooldown, so it cannot fall through to putting the lamp down.
+    repeated = g.branch(g.op("Not_PreBool", A=g.get("FlashlightClickHeld")))
+    g.fork(repeated, 750).ret(Used=True)
+    g.set("FlashlightClickHeld", True)
+    pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    now = g.pure("GameplayStatics:GetTimeSeconds")
+    skip = g.branch(both(g, g.get("HomeReady"),
+                         g.op("Not_PreBool", A=g.pure("GameplayStatics:IsGamePaused")),
+                         g.op("Not_PreBool", A=g.get("bShowMouseCursor", "/Script/Engine.PlayerController", pc)),
+                         g.op("GreaterEqual_DoubleDouble", A=g.op("Subtract_DoubleDouble", A=now, B=g.get("LastFlashlightClick")),
+                              B=g.get("FlashlightCooldown"))))
+    g.fork(skip, 900).ret(Used=True)
+    g.set("LastFlashlightClick", now)
+    g.set("FlashlightOn", g.op("Not_PreBool", A=g.get("FlashlightOn")))
+    g.ret(Used=True)
 
     # TryUse() -> Used
     g, _ = pp.function(bp, "TryUse", [], [("Used", pp.BOOL)])
@@ -638,6 +644,9 @@ def main(argv):
     peer = all(pp.ASSETS.does_asset_exist(p) for p in (peer_hand.PEER, peer_hand.SHARED))
     if peer:
         sources += (Path(peer_hand.__file__),)
+    basket = basket_hand.present()  # #2685
+    if basket:
+        sources += (Path(basket_hand.__file__),)
     files = inventory.icon_files(carry["items"])
     image_hashes = {symbol: hashlib.sha256(file.read_bytes()).hexdigest() for symbol, file in files.items()}
     spec = hashlib.sha256(b"".join(p.read_bytes() for p in sources).replace(b"\r\n", b"\n")
@@ -661,7 +670,7 @@ def main(argv):
             raise RuntimeError("Could not save " + inventory.WIDGET)
         meshes = hand_arm.build_assets(carry["hand"], hand_arm.curls_of(carry["items"]))
         build(bp, carry, m["plan"], hud, icons, coffee, watering, flashlight, meshes, hand_place.ghost_material(), hob, handwash=handwash, dishes=dishes,
-              drinks=drinks, microwave=microwave, cat=cat, pony=pony, peer=peer)
+              drinks=drinks, microwave=microwave, cat=cat, pony=pony, peer=peer, basket=basket)
         pp.ASSETS.set_metadata_tag(bp, SPEC_TAG, spec)
         if not pp.ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
             raise RuntimeError("Could not save " + PATH)

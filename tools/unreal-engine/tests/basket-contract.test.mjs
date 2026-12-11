@@ -1,0 +1,29 @@
+// #2685: basket-contract.json is current and its fixtures say what the PIE test relies on.
+//   node --test tools/unreal-engine/tests/basket-contract.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+
+const contract = JSON.parse(fs.readFileSync(new URL('../basket-contract.json', import.meta.url), 'utf8'));
+
+test('the contract is current', () => {
+  execFileSync(process.execPath, [new URL('../basket-contract.mjs', import.meta.url).pathname, '--check'], { stdio: 'pipe' });
+});
+
+test('the web scores the made shots, not the miss, and returns an out-of-bounds ball to the court', () => {
+  const [two, miss, three] = contract.fixtures.shots;
+  assert.deepEqual(two.scored, [{ points: 2, kind: 'two' }]);
+  assert.deepEqual(three.scored, [{ points: 3, kind: 'three' }]);
+  assert.deepEqual(miss.scored, []);
+  assert.ok(two.aim.every((v, i) => Math.abs(v - contract.hoop.rimCentre[i]) < 1e-6), 'a look at the rim aims at its centre');
+  const end = contract.fixtures.returns[0].path.at(-1);
+  assert.deepEqual(end.c, contract.court.returnSpot);
+  assert.equal(end.returning, false);
+});
+
+test('the hoop stands on the exported court and faces it', () => {
+  assert.deepEqual(contract.hoop.axisY, [0, 0, 1]);
+  assert.ok(contract.hoop.parts.length > 20 && contract.hoop.net.strands.length === 24);
+  for (const c of contract.fixtures.collisions.filter((x) => x.name !== 'clear')) assert.ok(c.hit > 0, c.name);
+});

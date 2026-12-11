@@ -10,7 +10,7 @@
      because the river, lawn and leaf materials read the collection (#2380); the step saves nothing when the committed
      assets match the script. Unchanged zones are skipped by their import stamps; only changed zones are imported again.
   3. The derived levels, each skipping itself when its inputs are unchanged: build_l1007.py, build_exterior.py,
-     build_site.py, build_lighting.py, build_facade.py, build_vegetation.py, build_interaction.py, build_courtyard_cat.py, build_outdoor_cats.py, build_world_clock.py, build_real_weather.py, build_room_notices.py, build_clubhouse.py, build_clubhouse_blocks.py, build_clubhouse_use.py, build_billiards.py, build_cinema.py, build_curtains.py, build_window_mirror.py, build_cabinet_washes.py, build_rug_pool.py, build_indoor_halos.py, build_surface_ao.py, build_patio_glass.py, build_silvia.py, build_coffee.py, build_hob.py, build_drinks.py, build_microwave.py, build_lounge_tv.py, build_flashlight.py, build_river_fishing.py, build_yard_bicycle.py, build_changelog_note.py and build_indoor_cats.py.
+     build_site.py, build_lighting.py, build_facade.py, build_vegetation.py, build_interaction.py, build_courtyard_cat.py, build_outdoor_cats.py, build_world_clock.py, build_real_weather.py, build_room_notices.py, build_clubhouse.py, build_clubhouse_blocks.py, build_clubhouse_use.py, build_billiards.py, build_basketball.py, build_cinema.py, build_curtains.py, build_window_mirror.py, build_cabinet_washes.py, build_rug_pool.py, build_indoor_halos.py, build_surface_ao.py, build_patio_glass.py, build_silvia.py, build_coffee.py, build_hob.py, build_drinks.py, build_microwave.py, build_lounge_tv.py, build_flashlight.py, build_river_fishing.py, build_yard_bicycle.py, build_changelog_note.py and build_indoor_cats.py.
   4. build_rest_exit.py refreshes the authored rest component; compose_world.py --check checks L_Lunden and START.
   5. Quick tests: import_world.py --check (stamps, content fingerprints, ids, collision, fixture positions).
   6. Writes unreal/Lunden/Content/Lunden/Generated/sync-stamp.json and runs the release gate (check-import.mjs).
@@ -179,7 +179,7 @@ if ($Zones) { $zoneArgs = @('--zones', $Zones) }
 Invoke-UnrealStep 'import' 'import_world.py' $zoneArgs
 if (-not $ImportOnly) {
     # 3. derived levels (each skips when unchanged), 4. the world map
-    foreach ($b in 'build_l1007', 'build_exterior', 'build_site', 'build_lighting', 'build_facade', 'build_vegetation', 'build_interaction', 'build_courtyard_cat', 'build_outdoor_cats', 'build_world_clock', 'build_real_weather', 'build_room_notices', 'build_clubhouse', 'build_clubhouse_blocks', 'build_clubhouse_use', 'build_billiards', 'build_cinema', 'build_curtains', 'build_window_mirror', 'build_cabinet_washes', 'build_rug_pool', 'build_indoor_halos', 'build_surface_ao', 'build_patio_glass', 'build_silvia', 'build_coffee', 'build_hob', 'build_drinks', 'build_microwave', 'build_lounge_tv', 'build_flashlight', 'build_river_fishing', 'build_yard_bicycle', 'build_changelog_note', 'build_indoor_cats') {
+    foreach ($b in 'build_l1007', 'build_exterior', 'build_site', 'build_lighting', 'build_facade', 'build_vegetation', 'build_interaction', 'build_courtyard_cat', 'build_outdoor_cats', 'build_world_clock', 'build_real_weather', 'build_room_notices', 'build_clubhouse', 'build_clubhouse_blocks', 'build_clubhouse_use', 'build_billiards', 'build_basketball', 'build_cinema', 'build_curtains', 'build_window_mirror', 'build_cabinet_washes', 'build_rug_pool', 'build_indoor_halos', 'build_surface_ao', 'build_patio_glass', 'build_silvia', 'build_coffee', 'build_hob', 'build_drinks', 'build_microwave', 'build_lounge_tv', 'build_flashlight', 'build_river_fishing', 'build_yard_bicycle', 'build_changelog_note', 'build_indoor_cats') {
         Invoke-UnrealStep $b "$b.py"
     }
     Invoke-UnrealStep 'rest-exit' 'build_rest_exit.py'
@@ -192,6 +192,7 @@ if (-not $ImportOnly) {
     Invoke-UnrealStep 'clubhouse-use-check' 'build_clubhouse_use.py' @('--check')
     Invoke-UnrealStep 'billiards-check' 'build_billiards.py' @('--check')
     Invoke-UnrealStep 'cinema-check' 'build_cinema.py' @('--check')
+    Invoke-UnrealStep 'basketball-check' 'build_basketball.py' @('--check')
     Invoke-UnrealStep 'world-clock-check' 'build_world_clock.py' @('--check')
     Invoke-UnrealStep 'real-weather-check' 'build_real_weather.py' @('--check')
     Invoke-UnrealStep 'room-notices-check' 'build_room_notices.py' @('--check')

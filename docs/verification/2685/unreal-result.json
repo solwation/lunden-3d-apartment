@@ -1,0 +1,198 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "fixtures": {
+    "collisions": {
+      "cases": 5,
+      "worstCm": 0.0006480740697658175
+    },
+    "shots": [
+      {
+        "name": "made two",
+        "aimRim": true,
+        "fromCm": 0.0005000000000336513,
+        "velocityCmS": 0.0004472135954862051,
+        "frames": 120,
+        "worstCm": 0.0008366600264123798,
+        "scoredAt": 51,
+        "points": 2
+      },
+      {
+        "name": "missed",
+        "aimRim": false,
+        "fromCm": 0.00014142135630229575,
+        "velocityCmS": 1.2048256471374361,
+        "frames": 87,
+        "worstCm": 1.200500170762172,
+        "scoredAt": -1,
+        "points": 0
+      },
+      {
+        "name": "made three",
+        "aimRim": true,
+        "fromCm": 0.0005744562646728728,
+        "velocityCmS": 0.0008306623863416228,
+        "frames": 131,
+        "worstCm": 0.0008774964387910148,
+        "scoredAt": 81,
+        "points": 3
+      }
+    ],
+    "return": {
+      "frames": 420,
+      "worstCm": 0,
+      "end": [
+        670.0,
+        -990.0,
+        11.5
+      ]
+    }
+  },
+  "play": [
+    {
+      "step": "take",
+      "label": "from the holder",
+      "slot": 0,
+      "slots": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "shot",
+      "label": "made",
+      "aim": [
+        1182.0,
+        -990.0,
+        305.0
+      ],
+      "aimRim": true,
+      "baskets": 1,
+      "points": 2,
+      "rest": [
+        1439.395,
+        -1040.051,
+        10.511
+      ],
+      "scoredAt": 0.609,
+      "returning": false,
+      "badge": "Tvåpoängare · 2 poäng"
+    },
+    {
+      "step": "take",
+      "label": "where it lay after the basket",
+      "slot": 0,
+      "slots": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "shot",
+      "label": "missed",
+      "aim": [
+        1130.843,
+        -818.582,
+        6.34
+      ],
+      "aimRim": false,
+      "baskets": 0,
+      "points": 0,
+      "rest": [
+        670.0,
+        -990.0,
+        11.5
+      ],
+      "scoredAt": null,
+      "returning": true,
+      "badge": null
+    },
+    {
+      "step": "take",
+      "label": "for the long throw",
+      "slot": 0,
+      "slots": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "shot",
+      "label": "out",
+      "aim": [
+        2897.96,
+        -990.0,
+        212.631
+      ],
+      "aimRim": false,
+      "baskets": 0,
+      "points": 0,
+      "rest": [
+        670.0,
+        -990.0,
+        11.5
+      ],
+      "scoredAt": null,
+      "returning": true,
+      "badge": null
+    },
+    {
+      "step": "take",
+      "label": "at the return spot",
+      "slot": 0,
+      "slots": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "put down",
+      "at": [
+        650.0,
+        -990.0,
+        12.8
+      ]
+    },
+    {
+      "step": "take",
+      "label": "after putting it down",
+      "slot": 0,
+      "slots": [
+        0,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    }
+  ],
+  "shots": {
+    "made-basket": [
+      1014,
+      550
+    ],
+    "held": [
+      1014,
+      550
+    ],
+    "missed": [
+      1014,
+      550
+    ],
+    "returned": [
+      1014,
+      550
+    ]
+  }
+}
