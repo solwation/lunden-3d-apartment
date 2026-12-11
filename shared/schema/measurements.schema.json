@@ -911,6 +911,31 @@
             "seats": { "type": "array", "minItems": 1, "items": { "type": "object",
               "required": ["item", "name", "kind", "eye", "aim", "yaw", "startYaw", "startPitch", "networkRoot"],
               "properties": { "item": { "type": "string", "pattern": "^clubhouse:" }, "name": { "type": "string" }, "kind": { "enum": ["sit", "lie"] } } } }
+            }
+          },
+        "cinema": {
+          "type": "object", "additionalProperties": false,
+          "description": "#2677: the BIO's physical screen, film poster faces, salon box and search rules in Unreal centimetres.",
+          "required": ["version", "screen", "canvas", "posters", "posterSizeCm", "posterCell", "room", "search", "source"],
+          "properties": {
+            "version": { "const": 1 }, "source": { "type": "string" },
+            "screen": { "type": "object", "additionalProperties": false, "required": ["centre", "yaw", "sizeCm"], "properties": {
+              "centre": { "$ref": "#/$defs/vec3" }, "yaw": { "type": "number", "minimum": -180, "maximum": 180 },
+              "sizeCm": { "$ref": "#/$defs/clubhouseSize2" } } },
+            "canvas": { "$ref": "#/$defs/clubhouseSize2" },
+            "posters": { "type": "array", "minItems": 1, "maxItems": 12, "items": {
+              "type": "object", "additionalProperties": false, "required": ["centre", "yaw", "wall"], "properties": {
+                "centre": { "$ref": "#/$defs/vec3" }, "yaw": { "type": "number", "minimum": -180, "maximum": 180 },
+                "wall": { "enum": ["north", "south", "east"] } } } },
+            "posterSizeCm": { "$ref": "#/$defs/clubhouseSize2" }, "posterCell": { "$ref": "#/$defs/clubhouseSize2" },
+            "room": { "type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": {
+              "min": { "$ref": "#/$defs/vec3" }, "max": { "$ref": "#/$defs/vec3" } } },
+            "search": { "type": "object", "additionalProperties": false,
+              "required": ["minChars", "maxChars", "results", "suggestions", "defaultQuery"], "properties": {
+                "minChars": { "type": "integer", "minimum": 1 }, "maxChars": { "type": "integer", "minimum": 2 },
+                "results": { "type": "integer", "minimum": 1, "maximum": 12 }, "defaultQuery": { "type": "string" },
+                "suggestions": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false,
+                  "required": ["label", "query"], "properties": { "label": { "type": "string" }, "query": { "type": "string" } } } } } }
           }
         },
         "clubhouseBlocks": {
