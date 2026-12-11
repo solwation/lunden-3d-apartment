@@ -223,7 +223,9 @@ public sealed partial class PlayerBridgeTests
             await Game("lounge", "release", row[2]);
             row = await GameTv("lounge", r => r[3] == "0");
             Assert.Equal("1", row[4]); // (the refused web switch changed nothing)
-            // 6. an approved film: the game follows the room's time position, also when paused
+            // 6. an approved film: the game follows the room's time position, also when paused (#3019: after step 5's claim,
+            // tv and release, a new second of the room's per-connection limit)
+            await Task.Delay(1100, ct);
             await web.Do(new { open = "lounge" });
             await GameTv("lounge", r => r[3] == "2");
             await web.Do(new { choose = new[] { "lounge", "IAVdGTQxxR4" } });
@@ -245,9 +247,15 @@ public sealed partial class PlayerBridgeTests
             Assert.Equal(seen.GetProperty("video").GetString(), joined.GetProperty("video").GetString());
             Assert.Equal(seen.GetProperty("position").GetDouble(), joined.GetProperty("position").GetDouble(), 1);
             Assert.True(joined.GetProperty("isOpen").GetBoolean());
-            // 8. Sovrum 1: the room counts the game in front of that TV once it stands there; the living room is not touched
+            // 8. Sovrum 1: the room counts the game in front of that TV once it stands there; the living room is not touched.
+            // #3019: the web player has just sent claim, pause and release for the living room; the room takes at most
+            // PLAYERS.perSecond (6) messages a second from one connection and drops the rest silently, so the bedroom's
+            // claim, tv and release (with the position and the 1 s state) start a new second, and the switch waits for
+            // the web player's own bedroom state (shareTv stays local without it)
+            await Task.Delay(1100, ct);
             Volatile.Write(ref frame, bedroom);
             await web.Do(new { at = new[] { 4.2, 3.25, 2.5 } });
+            await web.State("bedroom1", _ => true, ct);
             row = await GameTv("bedroom1", _ => true);
             await web.Do(new { toggle = "bedroom1" });
             row = await GameTv("bedroom1", r => r[4] == "1" && r[3] == "0");
