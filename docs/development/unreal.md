@@ -6506,7 +6506,7 @@ level (`river_habitat.build`, called by `build_site.py`):
   at the same place. Nothing runs per fleck on the CPU, and the flecks are drawn the whole river long, not only in a window
   round the eye (#2952).
 - **Seen from above:** as on the web the stones, weed and mussels lie under the opaque water surface; they show to a camera
-  under the water only (Unreal has surface swimming and no diving yet).
+  under the water only, and so to a diver (#2706).
 - **Test:** `tests/test_river_habitat.py` (PIE in L_Lunden): every instance of the export at its place, turn and scale with
   its material; the drift clock; for `site.riverHabitat.views` (a flowering lily patch from a park path and from the bank
   top, the drift from the GC bridge) the picture with and without the habitat, the lilies gone in January, the flecks moved
@@ -6514,6 +6514,33 @@ level (`river_habitat.build`, called by `build_site.py`):
   ([#2665 verification](../verification/2665/README.md)).
 - **Not ported (#2665):** the specks under the surface for a diver (`RiverDriftUnder`) and taking, putting down and cracking
   mussels: both need diving (#2969). The web's butterflies exist only as the outdoor cats' chase (#2926).
+
+### Diving and air in Höje å (#2358, #2706)
+
+The local swim reach east of the car bridge (`river_swim.py`, `BP_LundenRiverSwim`) also dives. `river_dive.py` adds it to the
+same actor and is built with it by `build_site.py` (its source and the contract are in the site stamp). The web's numbers come
+from `tools/unreal-engine/dive-contract.json` (`dive-contract.mjs`, `--check` fails when `src/swim.js`'s dive and air functions,
+`SWIM.dive` / `SWIM.air`, `src/diveair.js`, `src/divelook.js` or the `#air` CSS change):
+
+- **Dive:** holding the ordinary Crouch input (Left Ctrl, the pad's right face button; `bWantsToCrouch`) while swimming takes
+  the eye down at `SWIM.dive.rate` to `eyeOverBed` over the bed traced under the swimmer (`diveMax`), released it rises at
+  the same rate (`diveStep`); climbing out always surfaces. Under the surface (`Diving`) = the eye `SWIM.dive.under` below
+  its floating height (`isDiving`).
+- **Air:** the web's `airRate` / `airStep` / `airWarning`: 60 s still, ×1.6 stroking, up to ×2.4 straight against the current,
+  back at 15 s/s anywhere else; the warning is the last `SWIM.air.warn` seconds at the current rate. Out of air the swimmer
+  is helped up the nearest bank with full air (`Drown`): the web's drowning is a death through Fall, which Unreal lacks.
+- **Meter:** `WBP_LundenAirMeter` (index.html `#air`: top centre, a 120 × 8 bar on a dark rounded panel, "Luft" instead of
+  the 🫧 glyph); shown under the surface and until the air is full again, red and blinking in the warning.
+- **View under the surface:** `M_LundenDiveLook`, a post-process blendable on an unbound volume weighted in over
+  `SWIM.dive.look.fade` while the camera is under the water line: the scene's own height-fog colour × `look.tint` pulled
+  in from `near` to `far`, the mask's wash and rim (scaled to the fog's brightness) and the warning's dark edge. It runs in
+  the HDR scene before tonemapping (#2952), so it is not a pixel match for the web's DOM wash.
+- **Test:** `tests/test_river_dive.py` (PIE, `-WithRhi`): from the bank with W into the water, Left Ctrl down to the bed
+  limit, the air still / upstream / downstream, the warning, the rise and the recovery, the meter hiding at full air, and W
+  up the far bank. `tests/dive-contract.test.mjs` checks the contract; `tests/dive-web.cjs` takes the web pictures.
+  Results: [#2706 verification](../verification/2706/README.md).
+- **Not ported (#2706):** the warning's camera shake, heartbeats, bubbles, muffled sound and gasp; the kick stroke (Space);
+  the specks under the surface (`RiverDriftUnder`); remote poses for swimmers and divers (#2707).
 
 ### Bestiary: species, variant cards and sight (#2347, #2666)
 

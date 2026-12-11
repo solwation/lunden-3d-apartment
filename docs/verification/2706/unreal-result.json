@@ -1,0 +1,129 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "name": "on land: dry, no meter",
+      "pass": true,
+      "phase": 0,
+      "shown": false
+    },
+    {
+      "name": "at the surface: the floating eye, not diving, no meter",
+      "pass": true,
+      "eye": 11.774615106160923
+    },
+    {
+      "name": "the dive's rate",
+      "pass": true,
+      "cmPerSecond": 130.0,
+      "maxDepth": 143.67029546599508,
+      "bedDepth": 171.67029546599508,
+      "across": -16.43060346538772
+    },
+    {
+      "name": "the limit over the bed: diveMax of the traced bed",
+      "pass": true
+    },
+    {
+      "name": "the eye under the surface and the look weighed in",
+      "pass": true,
+      "eye": -127.75703277868877,
+      "weight": 1.0
+    },
+    {
+      "name": "still under: 1 s of air a second",
+      "pass": true,
+      "rate": 1.0
+    },
+    {
+      "name": "stroking straight upstream: x2.4",
+      "pass": true,
+      "rate": 2.400000000000003
+    },
+    {
+      "name": "stroking downstream: x1.6",
+      "pass": true,
+      "rate": 1.5999999999999968
+    },
+    {
+      "name": "the warning as airWarning",
+      "pass": true,
+      "warn": 0.4754537230730056,
+      "expected": 0.4754537230730056
+    },
+    {
+      "name": "rising at the dive's rate",
+      "pass": true,
+      "cmPerSecond": 130.0
+    },
+    {
+      "name": "the air comes back at 15 s a second",
+      "pass": true,
+      "rate": 15.0
+    },
+    {
+      "name": "full again: the meter hides",
+      "pass": true
+    },
+    {
+      "name": "on land again: walking, the standing eye, no meter",
+      "pass": true
+    }
+  ],
+  "shots": {
+    "unreal-surface": [
+      1280,
+      720
+    ],
+    "unreal-under": [
+      1280,
+      720
+    ],
+    "unreal-air-warning": [
+      1280,
+      720
+    ],
+    "unreal-surfaced": [
+      1280,
+      720
+    ]
+  },
+  "measured": {
+    "bed": {
+      "unrealWaterDepthCm": 170.48567662310404,
+      "webWaterDepthCm": 180.0,
+      "unrealMaxDepthCm": 142.48567662310404,
+      "webMaxDepthCm": 152.0
+    },
+    "eyeUnderWaterCm": -127.75703277868877,
+    "still": {
+      "airPerSecond": 1.0,
+      "AirRate": 1.0,
+      "Up": 0.0,
+      "Moving": false
+    },
+    "upstream": {
+      "airPerSecond": 2.400000000000003,
+      "AirRate": 2.4,
+      "Up": 1.0000000000000002,
+      "Moving": true
+    },
+    "downstream": {
+      "airPerSecond": 1.5999999999999968,
+      "AirRate": 1.6,
+      "Up": 0.0,
+      "Moving": true
+    },
+    "warning": {
+      "air": 5.245462769269944,
+      "warn": 0.4754537230730056
+    },
+    "recoverPerSecond": 15.0,
+    "surfaceEyeCm": 11.774615106160923,
+    "diveCmPerSecond": 130.0,
+    "riseCmPerSecond": 130.0,
+    "underSeconds": 17.642735585570335,
+    "airUsed": 20.98676904141903,
+    "drowned": 0
+  }
+}

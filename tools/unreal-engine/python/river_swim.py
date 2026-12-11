@@ -5,6 +5,7 @@ import math
 import unreal as u
 
 import player_parts as pp
+import river_dive  # #2706: diving, the air and the view under the surface
 from build_pilot_doors import blueprint
 from build_drawings import save
 
@@ -137,6 +138,7 @@ def begin(bp, data):
     g.set("Swimmer", pawn)
     g.set("StandingEye", g.get("BaseEyeHeight", PAWN, pawn))
     g.set("SwimTime", 0)
+    g.set("Depth", 0.0)  # #2706
     g.run("MovementComponent:StopMovementImmediately", movement)
     g.run("CharacterMovementComponent:SetMovementMode", movement, NewMovementMode="MOVE_None", NewCustomMode=0)
     g.set("Phase", SURFACE)
@@ -146,6 +148,8 @@ def finish(bp):
     g, _ = pp.function(bp, "LeaveWater")
     g.branch(g.op("NotEqual_IntInt", A=g.get("Phase"), B=DRY))
     g.set("Phase", DRY)
+    for name, value in (("Depth", 0.0), ("DiveWant", False), ("Diving", False), ("Moving", False)):  # #2706
+        g.set(name, value)
     pawn = g.get("Swimmer")
     g.branch(valid(g, pawn))
     g.set("BaseEyeHeight", g.get("StandingEye"), PAWN, pawn)
@@ -158,7 +162,7 @@ def update_eye(bp, data):
     pawn = p["Pawn"]
     g.set("SwimTime", sum_(g, g.get("SwimTime"), p["Delta"]))
     bob = product(g, data["bobCm"], g.op("Sin", A=product(g, g.get("SwimTime"), math.tau * data["bobHz"])))
-    eye = sum_(g, sum_(g, p["Water"], data["eyeCm"]), bob)
+    eye = difference(g, sum_(g, sum_(g, p["Water"], data["eyeCm"]), bob), g.get("Depth"))  # #2706: swimEye(t, depth)
     g.set("BaseEyeHeight", difference(g, eye, z(g, position(g, pawn))), PAWN, pawn)
 
 
@@ -199,6 +203,16 @@ def surface(bp, data, length):
     pawn = p["Pawn"]
     raw = g.pure("Pawn:GetLastMovementInputVector", pawn)
     stroke = normal_scale(g, g.op("ClampVectorSize", A=raw, Min=0, Max=1), data["strokeCmPerSec"])
+    # #2706: the dive (crouch held: the ordinary Crouch input's wish), the stroke for the air (moving, its upstream part)
+    g.set("DiveWant", g.get("bWantsToCrouch", "/Script/Engine.CharacterMovementComponent", move(g, pawn)))
+    size = g.op("VSize", A=stroke)
+    g.set("Moving", g.op("Greater_DoubleDouble", A=size, B=0.0))
+    g.set("Up", g.op("SelectFloat", A=g.op("FMax", A=0.0, B=g.op("Divide_DoubleDouble", A=product(g, g.op("Dot_VectorVector", A=stroke, B=vector(data["downstream"])), -1),
+                                                                  B=g.op("FMax", A=size, B=1e-6))), B=0.0, bPickA=g.get("Moving")))
+    g.set("LastAcross", p["Across"])
+    bed = g.node_of(ME + "FloorAt", Pawn=pawn, Point=position(g, pawn), Water=p["Water"])
+    g.run(ME + "DiveStep", Water=p["Water"], Bed=g.op("SelectFloat", A=pp.out(bed, "Height"), B=difference(g, p["Water"], 100), bPickA=pp.out(bed, "Found")),
+          Delta=p["Delta"])
     sidestep = g.op("Dot_VectorVector", A=stroke, B=vector(data["crossStream"]))
     across = sum_(g, p["Across"], product(g, sidestep, p["Delta"]))
     stroke_along = g.op("Dot_VectorVector", A=stroke, B=vector(data["downstream"]))
@@ -214,6 +228,9 @@ def surface(bp, data, length):
     swimming.run(ME + "SurfaceView", Pawn=pawn, Water=p["Water"], Delta=p["Delta"])
 
     g, p = pp.function(bp, "ClimbBank", params)
+    g.set("DiveWant", False)  # #2706: climbing out always surfaces
+    g.set("Depth", g.op("FMax", A=0.0, B=difference(g, g.get("Depth"), product(g, river_dive.contract()["dive"]["rate"] * 100, p["Delta"]))))
+    g.set("Diving", g.op("Greater_DoubleDouble", A=g.get("Depth"), B=(river_dive.contract()["swim"]["eye"] + river_dive.contract()["dive"]["under"]) * 100))
     remaining = difference(g, g.get("ExitAcross"), p["Across"])
     distance = product(g, data["climbCmPerSec"], p["Delta"])
     offset = g.op("FClamp", Value=remaining, Min=product(g, distance, -1), Max=distance)
@@ -270,12 +287,19 @@ def build(data, spawner):
         graph = pp.GRAPH.get_graph_editor_by_name(bp, "EventGraph")
         graph.remove_nodes(list(graph.list_all_nodes()))
         for name in ("WaterFrame", "FloorAt", "EnterWater", "LeaveWater", "SurfaceView", "SweptStep",
-                     "SwimSurface", "ClimbBank", "UpdateRiverSwim"):
+                     "SwimSurface", "ClimbBank", "UpdateRiverSwim", *river_dive.FUNCTIONS):
             if pp.BP.find_graph(bp, name):
                 pp.BP.remove_function_graph(bp, name)
-    pp.variables(bp, {"Phase": pp.INT, "Swimmer": CHAR, "StandingEye": pp.REAL, "SwimTime": pp.REAL, "ExitAcross": pp.REAL})
+    dive = river_dive.contract()
+    gauge = river_dive.gauge_widget(dive)
+    look = river_dive.look_material(dive)
+    pp.variables(bp, {"Phase": pp.INT, "Swimmer": CHAR, "StandingEye": pp.REAL, "SwimTime": pp.REAL, "ExitAcross": pp.REAL,
+                      **river_dive.variables(gauge)})
+    for name in ("Phase", *river_dive.EDITABLE):
+        pp.BP.set_blueprint_variable_instance_editable(bp, name, True)
     profile(bp, data, span)
     floor(bp)
+    river_dive.install(bp, ME, dive, data, gauge)
     begin(bp, data)
     finish(bp)
     update_eye(bp, data)
@@ -285,6 +309,10 @@ def build(data, spawner):
     graph = pp.events(bp)
     tick = pp.event(graph, bp, "AddEvent|EventTick", "ReceiveTick", 0)
     graph.run(ME + "UpdateRiverSwim", Delta=pp.out(tick, "DeltaSeconds"))
+    graph.run(ME + "UpdateAir", Delta=pp.out(tick, "DeltaSeconds"), Swimming=graph.op("NotEqual_IntInt", A=graph.get("Phase"), B=DRY))  # #2706
+    graph.run(ME + "UpdateLook", Delta=pp.out(tick, "DeltaSeconds"))
+    pp.event(graph, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 300)
+    graph.run(ME + "StartDive")
     pp.event(graph, bp, "AddEvent|EventEndPlay", "ReceiveEndPlay", 450)
     graph.run(ME + "LeaveWater")
     pp.compiled(bp)
@@ -294,3 +322,4 @@ def build(data, spawner):
         raise RuntimeError("Could not place the local swim actor")
     station.set_actor_label("Höje å local surface swim")
     station.tags = [u.Name(TAG)]
+    station.set_editor_property("Look", river_dive.place_look(spawner, look))  # #2706

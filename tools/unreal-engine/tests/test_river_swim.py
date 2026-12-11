@@ -125,6 +125,9 @@ def run():
         pc = pawn.get_controller()
         station = yield from until(lambda: actor_with_tag(world, "river-swim:local"), 8, "the stock site level")
         solid_wall = yield from until(lambda: actor_with_tag(world, "river-swim:fixture-barrier"), 6, "swept obstacle fixture")
+        # (a cold start compiles pipeline states for a while, the dive's look among them (#2706): wait for a steady pace)
+        warm = u.GameplayStatics.get_time_seconds(world) + 2.0
+        yield from until(lambda: u.GameplayStatics.get_time_seconds(world) >= warm, 120, "the game warmed up")
 
         def phase():
             return station.get_editor_property("Phase")

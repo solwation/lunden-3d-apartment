@@ -42,6 +42,7 @@ import squirrels  # noqa: E402
 import river_fish  # noqa: E402
 import river_habitat  # noqa: E402
 import river_swim  # noqa: E402
+import river_dive  # noqa: E402
 import courtyard_boule  # noqa: E402
 import pad_input  # noqa: E402
 import boule_physics  # noqa: E402
@@ -124,7 +125,8 @@ def inputs(collision, blockers, ducks, swim, ponies=None, animals=None, fish=Non
             "models": sha(content / f"Lunden/Generated/{river_habitat.ZONE}/import-stamp.json"),
         }
     if swim:
-        wanted["riverSwim"] = {"reach": swim, "builder": text_sha(river_swim.__file__)}
+        wanted["riverSwim"] = {"reach": swim, "builder": text_sha(river_swim.__file__),
+                               "dive": [text_sha(river_dive.__file__), text_sha(river_dive.CONTRACT_FILE)]}  # #2706
     if ponies:
         wanted["paddockPonies"] = {
             "route": hashlib.sha256(json.dumps(ponies, sort_keys=True).encode()).hexdigest(),

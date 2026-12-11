@@ -1,4 +1,5 @@
 [
+  {"id": 1898, "date": "2026-12-11", "platform": "unreal", "text": "I spelet kan du nu dyka i Höje å med Ctrl: luftmätaren visar hur länge luften räcker, och under ytan blir vattnet grumligt grönt.", "issues": [2706]},
   {"id": 1897, "date": "2026-12-11", "platform": "unreal", "text": "Alla cyklar i cykelställen på gården vid Hus L går nu att cykla på, de följer backar och ramper, och det du håller i handen läggs undan medan du cyklar.", "issues": [2702]},
   {"id": 1896, "date": "2026-12-11", "platform": "unreal", "text": "På klubbhusets datorer kan de som står bredvid nu se Meteoriter när någon annan spelar, och omgångarna hamnar på den gemensamma topplistan.", "issues": [2695]},
   {"id": 1895, "date": "2026-12-11", "platform": "unreal", "text": "Datorerna i klubbhuset har nu också Meteoriter: välj spel med 2 och 3, och dina bästa omgångar sparas i din profil.", "issues": [2694]},

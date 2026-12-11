@@ -1,0 +1,823 @@
+{
+ "issue": 2706,
+ "sources": {
+  "src/swim.js": "ebaf68ef051b4a4af419a5e564f91a48f392be69853841ea6b9de54db3c19309",
+  "src/diveair.js": "0fcedf2077a4447b3e03030681a33f5ec15ddd9b80b09589275c94e93a1d595b",
+  "src/divelook.js": "ea7219bc557d12d41c9489b6506e5028b1e510bcba3fb982a84b5629f8166411",
+  "tools/unreal-engine/dive-contract.mjs": "622e55a77ad8ed6842a0cb64f76fa2ba2563b508993ab7ec46f26539c758dfb9"
+ },
+ "transcribed": {
+  "diveMax": "fcb80b67a03c49dd71d09dd27fdf49956c19ccdcec01f85fd4f721890326ab8f",
+  "diveStep": "2c2838577880d6e78b914a23d71cd8fdb50162b99a9657a8c53f9c87c8965149",
+  "isDiving": "33be04001e15d3b451320a84744d976d60e8de4f492bceed62a8042c550380d5",
+  "swimEye": "622ea289583d475bc926cd485641b8ee004dff35492f84386c39869909f8966d",
+  "upstreamPart": "d62bf795dca511ec2ea80e672c1f6597ba12a5e4e3949e132fa448404569d59d",
+  "airRate": "daedebb858209227e54fabf1194cba4f9ac31b6a017b4a7b304d8316a970b3d7",
+  "airStep": "3602fb997064a9b86adf661e222d96f5dd921f476646aff17fa297ad017cd8f2",
+  "airWarning": "c80aaeed91e146bf53e9d26d4ca1a54104c69c17c5d0503485890e75c4de8a09",
+  "SWIM_dive_air": "58fb51ea01e10c832072d8649fe2fe2a07ef41169f47fd6fdb5bf0a9c47b4b93",
+  "diveair": "0fcedf2077a4447b3e03030681a33f5ec15ddd9b80b09589275c94e93a1d595b",
+  "divelook": "ea7219bc557d12d41c9489b6506e5028b1e510bcba3fb982a84b5629f8166411",
+  "airMeter": "e0c71ce19b58ff8add6af8deb32fedf6836fc8263a088e9dd394a97ad171dbae"
+ },
+ "swim": {
+  "eye": 0.12,
+  "bob": 0.015,
+  "bobHz": 0.9,
+  "speed": 0.9,
+  "current": 0.35,
+  "waterDepth": 0.15
+ },
+ "dive": {
+  "rate": 1.3,
+  "eyeOverBed": 0.4,
+  "under": 0.1,
+  "divingDepth": 0.22,
+  "input": "crouch held (Ctrl / C; the pad's crouch) while swimming; released rises; climbing out always surfaces"
+ },
+ "air": {
+  "seconds": 60,
+  "swim": 1.6,
+  "upstream": 2.4,
+  "warn": 10,
+  "recover": 15,
+  "look": {
+   "roll": 0.02,
+   "shift": 0.012,
+   "hz": 9,
+   "clear": [
+    78,
+    18
+   ],
+   "dark": [
+    0.55,
+    0.97
+   ],
+   "beat": [
+    0.95,
+    0.38
+   ],
+   "bubbles": [
+    1.6,
+    3.6
+   ],
+   "gasp": 0.35,
+   "muffle": 900
+  },
+  "meter": {
+   "width": 120,
+   "height": 8,
+   "panel": "rgba(20, 35, 45, 0.6)",
+   "track": "rgba(255,255,255,.3)",
+   "fill": [
+    "#6fd0f0",
+    "#bfeaff"
+   ],
+   "low": {
+    "panel": "rgba(120, 10, 10, 0.8)",
+    "fill": "#e5484d",
+    "blinkSeconds": 0.35
+   },
+   "shown": "under the surface, and until the air is full again",
+   "icon": "🫧",
+   "label": "Luft"
+  }
+ },
+ "look": {
+  "tint": [
+   0.34,
+   0.6,
+   0.52
+  ],
+  "near": 0.1,
+  "far": 8,
+  "wash": "radial-gradient(ellipse at center, rgba(20,92,108,.36) 40%, rgba(3,24,32,.74) 100%)",
+  "fade": 0.25
+ },
+ "downstream": [
+  -0.9924292808235907,
+  0.12281743591188822
+ ],
+ "reach": [
+  {
+   "at": [
+    4289.79,
+    11997.48,
+    -698.21
+   ],
+   "water": -6.982106,
+   "bed": -8.782106,
+   "depth": 1.8,
+   "diveMax": 1.52,
+   "deepestEye": -8.382106
+  },
+  {
+   "at": [
+    4043.56,
+    12027.95,
+    -698.44
+   ],
+   "water": -6.984382,
+   "bed": -8.784382,
+   "depth": 1.8,
+   "diveMax": 1.52,
+   "deepestEye": -8.384382
+  },
+  {
+   "at": [
+    3797.33,
+    12058.42,
+    -698.67
+   ],
+   "water": -6.986657,
+   "bed": -8.786657,
+   "depth": 1.8,
+   "diveMax": 1.52,
+   "deepestEye": -8.386657
+  },
+  {
+   "at": [
+    3551.1,
+    12088.89,
+    -698.89
+   ],
+   "water": -6.988933,
+   "bed": -8.788933,
+   "depth": 1.8,
+   "diveMax": 1.52,
+   "deepestEye": -8.388933
+  },
+  {
+   "at": [
+    3304.87,
+    12119.36,
+    -699.12
+   ],
+   "water": -6.991208,
+   "bed": -8.791208,
+   "depth": 1.8,
+   "diveMax": 1.52,
+   "deepestEye": -8.391208
+  }
+ ],
+ "rates": [
+  {
+   "name": "still",
+   "moving": false,
+   "up": 0,
+   "rate": 1
+  },
+  {
+   "name": "across",
+   "moving": true,
+   "up": 0,
+   "rate": 1.6
+  },
+  {
+   "name": "downstream",
+   "moving": true,
+   "up": 0,
+   "rate": 1.6
+  },
+  {
+   "name": "upstream",
+   "moving": true,
+   "up": 1,
+   "rate": 2.4
+  },
+  {
+   "name": "upstream45",
+   "moving": true,
+   "up": 0.7071067811865477,
+   "rate": 2.1656854249492383
+  }
+ ],
+ "diveSequence": [
+  {
+   "t": 15,
+   "held": true,
+   "depth": 0.325,
+   "diving": true
+  },
+  {
+   "t": 30,
+   "held": true,
+   "depth": 0.65,
+   "diving": true
+  },
+  {
+   "t": 45,
+   "held": true,
+   "depth": 0.975,
+   "diving": true
+  },
+  {
+   "t": 60,
+   "held": true,
+   "depth": 1.3,
+   "diving": true
+  },
+  {
+   "t": 75,
+   "held": true,
+   "depth": 1.52,
+   "diving": true
+  },
+  {
+   "t": 90,
+   "held": true,
+   "depth": 1.52,
+   "diving": true
+  },
+  {
+   "t": 105,
+   "held": true,
+   "depth": 1.52,
+   "diving": true
+  },
+  {
+   "t": 120,
+   "held": true,
+   "depth": 1.52,
+   "diving": true
+  },
+  {
+   "t": 135,
+   "held": false,
+   "depth": 1.195,
+   "diving": true
+  },
+  {
+   "t": 150,
+   "held": false,
+   "depth": 0.87,
+   "diving": true
+  },
+  {
+   "t": 165,
+   "held": false,
+   "depth": 0.545,
+   "diving": true
+  },
+  {
+   "t": 180,
+   "held": false,
+   "depth": 0.22,
+   "diving": false
+  }
+ ],
+ "airSequence": [
+  {
+   "t": 0.5,
+   "phase": "still",
+   "air": 59.5,
+   "warn": 0
+  },
+  {
+   "t": 1,
+   "phase": "still",
+   "air": 59,
+   "warn": 0
+  },
+  {
+   "t": 1.5,
+   "phase": "still",
+   "air": 58.5,
+   "warn": 0
+  },
+  {
+   "t": 2,
+   "phase": "still",
+   "air": 58,
+   "warn": 0
+  },
+  {
+   "t": 2.5,
+   "phase": "still",
+   "air": 57.5,
+   "warn": 0
+  },
+  {
+   "t": 3,
+   "phase": "still",
+   "air": 57,
+   "warn": 0
+  },
+  {
+   "t": 3.5,
+   "phase": "still",
+   "air": 56.5,
+   "warn": 0
+  },
+  {
+   "t": 4,
+   "phase": "still",
+   "air": 56,
+   "warn": 0
+  },
+  {
+   "t": 4.5,
+   "phase": "still",
+   "air": 55.5,
+   "warn": 0
+  },
+  {
+   "t": 5,
+   "phase": "still",
+   "air": 55,
+   "warn": 0
+  },
+  {
+   "t": 5.5,
+   "phase": "still",
+   "air": 54.5,
+   "warn": 0
+  },
+  {
+   "t": 6,
+   "phase": "still",
+   "air": 54,
+   "warn": 0
+  },
+  {
+   "t": 6.5,
+   "phase": "still",
+   "air": 53.5,
+   "warn": 0
+  },
+  {
+   "t": 7,
+   "phase": "still",
+   "air": 53,
+   "warn": 0
+  },
+  {
+   "t": 7.5,
+   "phase": "still",
+   "air": 52.5,
+   "warn": 0
+  },
+  {
+   "t": 8,
+   "phase": "still",
+   "air": 52,
+   "warn": 0
+  },
+  {
+   "t": 8.5,
+   "phase": "still",
+   "air": 51.5,
+   "warn": 0
+  },
+  {
+   "t": 9,
+   "phase": "still",
+   "air": 51,
+   "warn": 0
+  },
+  {
+   "t": 9.5,
+   "phase": "still",
+   "air": 50.5,
+   "warn": 0
+  },
+  {
+   "t": 10,
+   "phase": "still",
+   "air": 50,
+   "warn": 0
+  },
+  {
+   "t": 10.5,
+   "phase": "still",
+   "air": 49.5,
+   "warn": 0
+  },
+  {
+   "t": 11,
+   "phase": "still",
+   "air": 49,
+   "warn": 0
+  },
+  {
+   "t": 11.5,
+   "phase": "still",
+   "air": 48.5,
+   "warn": 0
+  },
+  {
+   "t": 12,
+   "phase": "still",
+   "air": 48,
+   "warn": 0
+  },
+  {
+   "t": 12.5,
+   "phase": "still",
+   "air": 47.5,
+   "warn": 0
+  },
+  {
+   "t": 13,
+   "phase": "still",
+   "air": 47,
+   "warn": 0
+  },
+  {
+   "t": 13.5,
+   "phase": "still",
+   "air": 46.5,
+   "warn": 0
+  },
+  {
+   "t": 14,
+   "phase": "still",
+   "air": 46,
+   "warn": 0
+  },
+  {
+   "t": 14.5,
+   "phase": "still",
+   "air": 45.5,
+   "warn": 0
+  },
+  {
+   "t": 15,
+   "phase": "still",
+   "air": 45,
+   "warn": 0
+  },
+  {
+   "t": 15.5,
+   "phase": "still",
+   "air": 44.5,
+   "warn": 0
+  },
+  {
+   "t": 16,
+   "phase": "still",
+   "air": 44,
+   "warn": 0
+  },
+  {
+   "t": 16.5,
+   "phase": "still",
+   "air": 43.5,
+   "warn": 0
+  },
+  {
+   "t": 17,
+   "phase": "still",
+   "air": 43,
+   "warn": 0
+  },
+  {
+   "t": 17.5,
+   "phase": "still",
+   "air": 42.5,
+   "warn": 0
+  },
+  {
+   "t": 18,
+   "phase": "still",
+   "air": 42,
+   "warn": 0
+  },
+  {
+   "t": 18.5,
+   "phase": "still",
+   "air": 41.5,
+   "warn": 0
+  },
+  {
+   "t": 19,
+   "phase": "still",
+   "air": 41,
+   "warn": 0
+  },
+  {
+   "t": 19.5,
+   "phase": "still",
+   "air": 40.5,
+   "warn": 0
+  },
+  {
+   "t": 20,
+   "phase": "still",
+   "air": 40,
+   "warn": 0
+  },
+  {
+   "t": 20.5,
+   "phase": "across",
+   "air": 39.2,
+   "warn": 0
+  },
+  {
+   "t": 21,
+   "phase": "across",
+   "air": 38.4,
+   "warn": 0
+  },
+  {
+   "t": 21.5,
+   "phase": "across",
+   "air": 37.6,
+   "warn": 0
+  },
+  {
+   "t": 22,
+   "phase": "across",
+   "air": 36.8,
+   "warn": 0
+  },
+  {
+   "t": 22.5,
+   "phase": "across",
+   "air": 36,
+   "warn": 0
+  },
+  {
+   "t": 23,
+   "phase": "across",
+   "air": 35.2,
+   "warn": 0
+  },
+  {
+   "t": 23.5,
+   "phase": "across",
+   "air": 34.4,
+   "warn": 0
+  },
+  {
+   "t": 24,
+   "phase": "across",
+   "air": 33.6,
+   "warn": 0
+  },
+  {
+   "t": 24.5,
+   "phase": "across",
+   "air": 32.8,
+   "warn": 0
+  },
+  {
+   "t": 25,
+   "phase": "across",
+   "air": 32,
+   "warn": 0
+  },
+  {
+   "t": 25.5,
+   "phase": "across",
+   "air": 31.2,
+   "warn": 0
+  },
+  {
+   "t": 26,
+   "phase": "across",
+   "air": 30.4,
+   "warn": 0
+  },
+  {
+   "t": 26.5,
+   "phase": "across",
+   "air": 29.6,
+   "warn": 0
+  },
+  {
+   "t": 27,
+   "phase": "across",
+   "air": 28.8,
+   "warn": 0
+  },
+  {
+   "t": 27.5,
+   "phase": "across",
+   "air": 28,
+   "warn": 0
+  },
+  {
+   "t": 28,
+   "phase": "across",
+   "air": 27.2,
+   "warn": 0
+  },
+  {
+   "t": 28.5,
+   "phase": "across",
+   "air": 26.4,
+   "warn": 0
+  },
+  {
+   "t": 29,
+   "phase": "across",
+   "air": 25.6,
+   "warn": 0
+  },
+  {
+   "t": 29.5,
+   "phase": "across",
+   "air": 24.8,
+   "warn": 0
+  },
+  {
+   "t": 30,
+   "phase": "across",
+   "air": 24,
+   "warn": 0
+  },
+  {
+   "t": 30.5,
+   "phase": "upstream",
+   "air": 22.8,
+   "warn": 0.05
+  },
+  {
+   "t": 31,
+   "phase": "upstream",
+   "air": 21.6,
+   "warn": 0.1
+  },
+  {
+   "t": 31.5,
+   "phase": "upstream",
+   "air": 20.4,
+   "warn": 0.15
+  },
+  {
+   "t": 32,
+   "phase": "upstream",
+   "air": 19.2,
+   "warn": 0.2
+  },
+  {
+   "t": 32.5,
+   "phase": "upstream",
+   "air": 18,
+   "warn": 0.25
+  },
+  {
+   "t": 33,
+   "phase": "upstream",
+   "air": 16.8,
+   "warn": 0.3
+  },
+  {
+   "t": 33.5,
+   "phase": "upstream",
+   "air": 15.6,
+   "warn": 0.35
+  },
+  {
+   "t": 34,
+   "phase": "upstream",
+   "air": 14.4,
+   "warn": 0.4
+  },
+  {
+   "t": 34.5,
+   "phase": "upstream",
+   "air": 13.2,
+   "warn": 0.45
+  },
+  {
+   "t": 35,
+   "phase": "upstream",
+   "air": 12,
+   "warn": 0.5
+  },
+  {
+   "t": 35.5,
+   "phase": "upstream",
+   "air": 10.8,
+   "warn": 0.55
+  },
+  {
+   "t": 36,
+   "phase": "upstream",
+   "air": 9.6,
+   "warn": 0.6
+  },
+  {
+   "t": 36.5,
+   "phase": "upstream",
+   "air": 8.4,
+   "warn": 0.65
+  },
+  {
+   "t": 37,
+   "phase": "upstream",
+   "air": 7.2,
+   "warn": 0.7
+  },
+  {
+   "t": 37.5,
+   "phase": "upstream",
+   "air": 6,
+   "warn": 0.75
+  },
+  {
+   "t": 38,
+   "phase": "upstream",
+   "air": 4.8,
+   "warn": 0.8
+  },
+  {
+   "t": 38.5,
+   "phase": "upstream",
+   "air": 3.6,
+   "warn": 0.85
+  },
+  {
+   "t": 39,
+   "phase": "upstream",
+   "air": 2.4,
+   "warn": 0.9
+  },
+  {
+   "t": 39.5,
+   "phase": "upstream",
+   "air": 1.2,
+   "warn": 0.95
+  },
+  {
+   "t": 40,
+   "phase": "upstream",
+   "air": 0,
+   "warn": 1
+  },
+  {
+   "t": 40.5,
+   "phase": "surface",
+   "air": 7.5,
+   "warn": 0
+  },
+  {
+   "t": 41,
+   "phase": "surface",
+   "air": 15,
+   "warn": 0
+  },
+  {
+   "t": 41.5,
+   "phase": "surface",
+   "air": 22.5,
+   "warn": 0
+  },
+  {
+   "t": 42,
+   "phase": "surface",
+   "air": 30,
+   "warn": 0
+  },
+  {
+   "t": 42.5,
+   "phase": "surface",
+   "air": 37.5,
+   "warn": 0
+  },
+  {
+   "t": 43,
+   "phase": "surface",
+   "air": 45,
+   "warn": 0
+  },
+  {
+   "t": 43.5,
+   "phase": "surface",
+   "air": 52.5,
+   "warn": 0
+  },
+  {
+   "t": 44,
+   "phase": "surface",
+   "air": 60,
+   "warn": 0
+  },
+  {
+   "t": 44.5,
+   "phase": "surface",
+   "air": 60,
+   "warn": 0
+  },
+  {
+   "t": 45,
+   "phase": "surface",
+   "air": 60,
+   "warn": 0
+  },
+  {
+   "t": 45.5,
+   "phase": "surface",
+   "air": 60,
+   "warn": 0
+  },
+  {
+   "t": 46,
+   "phase": "surface",
+   "air": 60,
+   "warn": 0
+  }
+ ]
+}
