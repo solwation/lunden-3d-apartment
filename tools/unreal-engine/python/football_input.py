@@ -4,7 +4,7 @@ import unreal as u
 
 import pad_input
 import player_parts as pp
-from football_roll import ME, add, both, delta, either, scaled, sub
+from football_roll import K, ME, add, both, delta, either, scaled, sub, f, put, uv, flat, mul, plus
 
 ENGINE = "/Script/Engine."
 HAND = pp.class_path("/Game/Lunden/Player/BPC_LundenHand")
@@ -87,8 +87,14 @@ def can_play(bp, spec):
 
 
 def can_take(bp, spec):
-    g, _ = pp.function(bp, "CanTake", outputs=[("Allowed", pp.BOOL)])
-    location = g.pure("Actor:K2_GetActorLocation", g.get("Ball"))
+    """CanTake(I): ball I is aimed at, within reach, in sight, at rest at home or on the field and low (web take: h <= 0.7 m)."""
+    g, p = pp.function(bp, "CanTake", [("I", pp.INT)], outputs=[("Allowed", pp.BOOL)])
+    ball = f(g, "Balls", p["I"])
+    g.fork(g.branch(valid(g, ball)), 200).ret(Allowed=False)
+    low = both(g, g.op("LessEqual_DoubleDouble", A=f(g, "Heights", p["I"]), B=K["takeHeight"]),
+               g.op("LessEqual_DoubleDouble", A=f(g, "ResetAts", p["I"]), B=0))
+    g.fork(g.branch(low), 280).ret(Allowed=False)
+    location = g.pure("Actor:K2_GetActorLocation", ball)
     feet = g.pure("Actor:K2_GetActorLocation", pawn(g))
     reach = g.op("LessEqual_DoubleDouble", A=g.op("Vector_Distance2D", V1=feet, V2=location), B=spec["play"]["reachCm"])
     g.fork(g.branch(reach), 350).ret(Allowed=False)
@@ -107,9 +113,21 @@ def can_take(bp, spec):
 
 
 def kick(bp):
+    """Kick(Speed): src/footballphysics.js footballCommand kick: the view's upward share lofts the ball (at most 0.85; over
+    0.05 it leaves the ground at 5 cm, climbing at loft x speed x 0.85, and keeps 1 - loft x 0.35 of the speed along)."""
     g, p = pp.function(bp, "Kick", [("Speed", pp.REAL)])
+    i = g.get("Dribble")
+    g.branch(g.op("GreaterEqual_IntInt", A=i, B=0))
+    ahead = g.pure(ME + "ToLocal", result="Local", World=add(g, heading(g), g.pure(ME + "ToWorld", result="World", Local="0,0,0")))
+    loft = g.op("FClamp", Value=pp.out(g.node_of("KismetMathLibrary:BreakVector", InVec=look(g)), "Z"), Min=0, Max=K["maxLoft"])
+    lofted = g.op("Greater_DoubleDouble", A=loft, B=K["loftMin"])
+    along = mul(g, p["Speed"], g.op("Subtract_DoubleDouble", A=1, B=mul(g, loft, K["loftSpeedShare"])))
+    put(g, "Velocities", i, scaled(g, ahead, along))
+    put(g, "Climbs", i, g.op("SelectFloat", A=mul(g, mul(g, loft, p["Speed"]), K["loftLift"]), B=0, bPickA=lofted))
+    put(g, "Heights", i, g.op("SelectFloat", A=K["kickStart"], B=0, bPickA=lofted))
+    g.set("Current", i)
+    g.set("Dribble", -1)
     g.set("Dribbling", False)
-    g.set("Velocity", scaled(g, heading(g), p["Speed"]))
 
 
 def poll_input(bp, spec):
@@ -119,19 +137,25 @@ def poll_input(bp, spec):
     g.branch(either(g, use, either(g, primary, secondary)))
     allowed = g.node_of(ME + "CanPlay")
     g.branch(pp.out(allowed, "Allowed"))
-    free = g.fork(g.branch(g.get("Dribbling")), 450)
+    free = g.fork(g.branch(g.op("GreaterEqual_IntInt", A=g.get("Dribble"), B=0)), 450)
     keep = g.fork(g.branch(use), 240)
+    put(g, "Velocities", g.get("Dribble"), "0,0,0")
+    g.set("Dribble", -1)
     g.set("Dribbling", False)
-    g.set("Velocity", "0,0,0")
     keep.branch(either(keep, primary, secondary))
     pass_speed, kick_speed = spec["play"]["speedsCm"]
     speed = keep.op("SelectFloat", A=kick_speed, B=pass_speed, bPickA=primary)
     keep.run(ME + "Kick", Speed=speed)
     free.branch(use)
-    target = free.node_of(ME + "CanTake")
-    free.branch(pp.out(target, "Allowed"))
-    free.set("Velocity", "0,0,0")
-    free.set("Dribbling", True)
+    for i in range(2):  # the aimed ball: the first, else the second
+        target = free.node_of(ME + "CanTake", I=i)
+        other = free.branch(pp.out(target, "Allowed"))
+        put(free, "Velocities", i, "0,0,0")
+        put(free, "Climbs", i, 0)
+        free.set("Dribble", i)
+        free.set("Current", i)
+        free.set("Dribbling", True)
+        free = free.fork(other, free.y + 260)
 
 
 def build(bp, spec):
