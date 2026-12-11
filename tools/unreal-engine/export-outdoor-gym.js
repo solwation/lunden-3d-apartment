@@ -63,8 +63,9 @@ export function exportOutdoorGym(formatVersion, nameMaterial) {
     child.material = Array.isArray(child.material) ? materials : materials[0];
     child.name = id;
     // the gravel pad is walked on (it lies 3.5 cm over the park ground); everything else blocks through the outlines below
-    child.userData = { id, zone: GYM_ZONE, kind: 'structure', noCollision: id !== 'gym-gravel',
-      castShadow: child.castShadow, source: 'src/outdoorgym.js#OutdoorGym', materialKeys: materials.map((m) => m.name), box: boxOf(child) };
+    // (shared/schema/node-extras.schema.json: noCollision only as true, castShadow only as false; absent = the default)
+    child.userData = { id, zone: GYM_ZONE, kind: 'structure', ...(id !== 'gym-gravel' ? { noCollision: true } : {}),
+      ...(child.castShadow ? {} : { castShadow: false }), source: 'src/outdoorgym.js#OutdoorGym', materialKeys: materials.map((m) => m.name), box: boxOf(child) };
     root.add(child);
     triangles += (child.geometry.index ? child.geometry.index.count : child.geometry.getAttribute('position').count) / 3;
   }
