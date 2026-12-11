@@ -1569,6 +1569,8 @@ export async function exportWorld({ zones: wanted = DEFAULT_ZONES, commit = null
     const { clubhouseBlocksMeasurements } = await import('./export-clubhouse-blocks.js');
     measurements.interaction.clubhouse = clubhouseMeasurements();
     measurements.interaction.clubhouseBlocks = clubhouseBlocksMeasurements();
+    const { clubhouseUseMeasurements } = await import('./export-clubhouse-use.js'); // #2676: disco light and seats
+    measurements.interaction.clubhouseUse = clubhouseUseMeasurements();
   }
   if (campus) {
     const { FOOTBALL_BALL_ZONE, exportFootballBall, footballMeasurements } = await import('./export-football.js');

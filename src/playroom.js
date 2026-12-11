@@ -6,6 +6,7 @@ import { PLAYROOM as R, COURTYARD, COMPUTER_MEDIA } from './config.js';
 import { computerFurniture, pcPedestalRect } from './computerfurniture.js';
 import { clubhouseShelves } from './clubhouseshelves.js';
 import { restTarget } from './rest.js';
+import { clubhouseSeats } from './clubhouseseats.js';
 import { PlayroomDevices } from './playroomdevices.js';
 import { PlayroomDJ, djVinylMaterial } from './playroomdj.js';
 import { PlayroomMusic } from './playroommusic.js';
@@ -165,22 +166,13 @@ export class Playroom {
     for (const q of this.footprints) for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; this.segments.push([a[0], a[1], b[0], b[1]]); }
     // the individual cinema and computer chairs carry invisible pick boxes for the ordinary E / touch rest targets
     this.targets = [];
-    const seatAt = (name, verb, x, z, w, d, yaw, spots) => {
-      const pick = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, d), new THREE.MeshBasicMaterial({ visible: false }));
-      pick.position.set(R.x + x, 0.25, R.z + z); pick.rotation.y = yaw; pick.updateMatrixWorld(true);
-      pick.userData.rest = { kind: 'sit', name, verb, spots };
-      pick.userData.door = pick.userData.interact = restTarget(pick, { x: R.x + x, z: R.z + z, level: 0 }, 0);
+    for (const seat of clubhouseSeats()) { // #2676: the same rows the Unreal export reads
+      const pick = new THREE.Mesh(new THREE.BoxGeometry(seat.w, seat.h, seat.d), new THREE.MeshBasicMaterial({ visible: false }));
+      pick.position.set(R.x + seat.x, seat.y, R.z + seat.z); pick.rotation.y = seat.yaw; pick.updateMatrixWorld(true);
+      pick.userData.rest = seat.rest;
+      pick.userData.door = pick.userData.interact = restTarget(pick, { x: R.x + seat.x, z: R.z + seat.z, level: 0 }, 0);
       this.object.add(pick); this.targets.push(pick.userData.interact);
-    };
-    cinema.seat.rowX.forEach((x, row) => cinema.seat.z.forEach((z, i) => {
-      const pick = new THREE.Mesh(new THREE.BoxGeometry(S.width, 0.92, S.depth), new THREE.MeshBasicMaterial({ visible: false }));
-      pick.position.set(R.x + x, 0.48, R.z + z); pick.rotation.y = -Math.PI / 2; pick.updateMatrixWorld(true);
-      pick.userData.rest = { kind: 'sit', name: `biostol ${row * cinema.seat.z.length + i + 1}`, verb: 'sätta dig i', spots: [{ x: 0, y: S.height, z: 0.03,
-        look: [scr.z - z, x - scr.x, scr.bottom + scr.h / 2] }] };
-      pick.userData.door = pick.userData.interact = restTarget(pick, { x: R.x + x, z: R.z + z, level: 0 }, 0);
-      this.object.add(pick); this.targets.push(pick.userData.interact);
-    }));
-    for(const s of COMPUTER_MEDIA.stations.filter(s=>s.clubhouse)){const D=COMPUTER_MEDIA.desk;seatAt(`datorstolen · ${s.name}`, 'sätta dig på', s.x-R.x+Math.sin(s.yaw)*D.seatOffset,s.z-R.z,D.chair[0],D.chair[2],s.yaw,[{x:0,y:D.seat,z:0,aim:[0,0],dir:[0,-1],look:[0,-D.seatOffset,D.monitorY]}]);}
+    }
     this.object.userData.furnitureCount = fur.length;
     // the disco ball: a faceted silver sphere that turns, and light spots sweeping over the walls, floor and ceiling (one mesh, no real light)
     const bg0 = new THREE.IcosahedronGeometry(F.ball.r, 2), bg = bg0.index ? bg0.toNonIndexed() : bg0, bn = bg.attributes.position.count, bc = new Float32Array(bn * 3);

@@ -112,6 +112,13 @@ tools/unreal-engine/python/build_clubhouse.py  builds those boxes, lights, text 
                                    --check counts the furnishing roles and signs against the export
 tools/unreal-engine/tests/test_clubhouse.py   PIE test on L_Lunden: real E through the playhouse, W walks through every room, onto the
                                    DJ podium and back out; pictures under Saved/Clubhouse2675 with -WithRhi
+tools/unreal-engine/export-clubhouse-use.js   export (#2676): `interaction.clubhouseUse`, the disco light (src/playroom.js setDisco: switch
+                                   and ball picks, BILJARD lamp/diffuser scales) and the BIO and computer chairs as rest spots
+                                   (src/clubhouseseats.js through src/rest.js restTarget, aimed at the seated eye)
+tools/unreal-engine/python/build_clubhouse_use.py  after build_clubhouse.py: BP_LundenClubhouseUse toggles the disco on E (switch or ball)
+                                   and appends the chairs to BPC_LundenRest's spots at play (the player is not rebuilt); --check
+tools/unreal-engine/tests/test_clubhouse_use.py  PIE: disco off at the switch and on at the ball, sit on a BIO and a computer chair
+                                   and get up, then W and E to the exit; pictures under Saved/Clubhouse2676 when rendering
 tools/unreal-engine/python/collection_ids.py         collection parameter GUIDs for spec hashes and the unresolved-read check (#2408)
 tools/unreal-engine/python/ground_litter.py          autumn leaf litter HLSL, gravel HLSL and their exported textures for build_materials.py (#2433)
 tools/unreal-engine/tests/leaf-litter.test.mjs       the export's leaf litter and gravel map against src/config.js, and their masters (Node, #2433)
@@ -1105,6 +1112,9 @@ Results: [docs/verification/2284/](../verification/2284/README.md).
   *Assumptions:* `PickRadius` 40 cm stands in for the web's ray hit on the piece. Moving seats, the outdoor gym and the car are not
   included. Of the web's rest targets, 34 spots (7 for lying) on 20 exported pieces are in `spawn.rest`; four targets (two café chairs
   and two cushion-box entries) have no exported node and are skipped (`spawn.rest.skipped`).
+  The clubhouse's twelve chairs (8 BIO, 4 computer; #2676) are not in `spawn.rest`: `BP_LundenClubhouseUse`
+  (`build_clubhouse_use.py`) appends them to these arrays at play, item `clubhouse:<web name>`, so the player Blueprint
+  is not rebuilt; the network anchors are appended only while `RootBases` lines up with the spots.
 - **Death.** A landing that kills (#2284's rule) calls `Die()`, which is also #2293's hook for other deaths. `Die()`
   stands the player up, turns off pawn input and starts `BlackoutT`. `UpdateBlackout` paints `src/fall.js` `paint`
   with `SetManualCameraFade`: red to alpha 0.55 over `red`, red fading to black over `black`, black for `hold`. Then

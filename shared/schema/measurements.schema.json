@@ -893,6 +893,26 @@
             "source": { "type": "string" }
           }
         },
+        "clubhouseUse": {
+          "type": "object", "additionalProperties": false,
+          "description": "#2676: the clubhouse's disco light switch and ball (src/playroom.js setDisco) and its BIO and computer chairs as rest spots (src/clubhouseseats.js, src/rest.js), Unreal cm and degrees.",
+          "required": ["version", "source", "sitEye", "disco", "seats"],
+          "properties": {
+            "version": { "const": 1 }, "source": { "type": "string" }, "sitEye": { "type": "number" },
+            "disco": { "type": "object", "required": ["initiallyOn", "picks", "ball", "biljardLamp", "lampScale", "panelScale"], "properties": {
+              "initiallyOn": { "type": "boolean" },
+              "picks": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "object", "additionalProperties": false,
+                "required": ["id", "center", "extent"], "properties": { "id": { "type": "string" }, "center": { "$ref": "#/$defs/vec3" }, "extent": { "$ref": "#/$defs/vec3" } } } },
+              "ball": { "type": "object", "required": ["center", "offTint"], "properties": { "center": { "$ref": "#/$defs/vec3" }, "offTint": { "type": "number", "minimum": 0, "maximum": 1 } } },
+              "biljardLamp": { "$ref": "#/$defs/vec3" },
+              "lampScale": { "type": "object", "required": ["on", "off"], "properties": { "on": { "type": "number", "minimum": 0 }, "off": { "type": "number", "minimum": 0 } } },
+              "panelScale": { "type": "object", "required": ["on", "off"], "properties": { "on": { "type": "number", "minimum": 0 }, "off": { "type": "number", "minimum": 0 } } }
+            } },
+            "seats": { "type": "array", "minItems": 1, "items": { "type": "object",
+              "required": ["item", "name", "kind", "eye", "aim", "yaw", "startYaw", "startPitch", "networkRoot"],
+              "properties": { "item": { "type": "string", "pattern": "^clubhouse:" }, "name": { "type": "string" }, "kind": { "enum": ["sit", "lie"] } } } }
+          }
+        },
         "clubhouseBlocks": {
           "type": "object", "additionalProperties": false,
           "description": "#2353: the Lime physical monitor and the web Klossar rules used in Unreal.",
