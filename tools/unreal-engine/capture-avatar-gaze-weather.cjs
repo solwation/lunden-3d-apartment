@@ -1,15 +1,16 @@
 // #2671: capture web reference PNGs for gaze, expressions, talking, blinking/exertion, rain/jacket and snow/coat/breath.
 //   python3 -m http.server 8771 &
-//   PLAYWRIGHT_MODULE=... tools/browsertest.sh node tools/unreal-engine/capture-avatar-gaze-weather.cjs http://localhost:8771 docs/verification/2671
+//   PLAYWRIGHT_MODULE=... tools/browsertest.sh node tools/unreal-engine/capture-avatar-gaze-weather.cjs http://localhost:8771 docs/verification/2671 [shot,...]
 const fs = require('fs'), os = require('os'), path = require('path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const [base, out] = process.argv.slice(2);
+const [base, out, only] = process.argv.slice(2); // only: a comma list of shot names (default all)
 const SHOTS = [
   { name: 'gaze-smile', code: '012340100177' },
   { name: 'talk-surprise', code: '012340100177' },
   { name: 'blink-flush', code: '012340100177' },
   { name: 'rain-jacket', code: '012340100177m3' },
   { name: 'snow-coat-breath', code: '012340100177m6' },
+  { name: 'wave', code: '012340100177' }, // #2672: a greeter's wave 1.0 s in
 ];
 (async () => {
   fs.mkdirSync(out, { recursive: true });
@@ -24,7 +25,7 @@ const SHOTS = [
   try {
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(e.message));
-    for (const s of SHOTS) {
+    for (const s of SHOTS.filter((x) => !only || only.split(',').includes(x.name))) {
       await page.goto(`${base}/tools/unreal-engine/avatar-gaze-weather.html?mode=${s.name}&code=${encodeURIComponent(s.code)}`);
       await page.waitForFunction(() => window.__ready, null, { timeout: 60000 });
       await page.evaluate(() => window.__shot());

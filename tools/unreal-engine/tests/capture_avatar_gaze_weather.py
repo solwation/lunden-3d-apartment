@@ -1,5 +1,5 @@
 """#2671: GPU render captures of Unreal avatars showing gaze, smile, talking/surprise, blink/flush,
-rain+jacket, snow+coat+cold breath puff, and hall mirror + remote peer with the same look code.
+rain+jacket, snow+coat+cold breath puff, and hall mirror + remote peer with the same look code; #2672: the greeting wave.
 Matches tools/unreal-engine/avatar-gaze-weather.html cameras (600 x 800, 36° close-up / 40° full).
 
 Run with GPU (-RenderOffScreen):
@@ -31,6 +31,7 @@ SHOTS = [
     ("blink-flush", "012340100177", True),
     ("rain-jacket", "012340100177m3", False),
     ("snow-coat-breath", "012340100177m6", False),
+    ("wave", "012340100177", False),  # #2672: a greeter's wave 1.0 s in (StartWave, StepGesture)
 ]
 
 editor = u.get_editor_subsystem(u.UnrealEditorSubsystem)
@@ -120,7 +121,7 @@ def capture():
                 look.call_method("StepWeather", (100.0,))
                 look.set_editor_property("Snow", 0.95, u.PropertyAccessChangeNotifyMode.NEVER)
 
-        for _ in range(30):
+        for step in range(30):
             for name, _code, _closeup in SHOTS:
                 look = get_look(avatars[name])
                 if name == "gaze-smile":
@@ -131,6 +132,11 @@ def capture():
                 elif name == "blink-flush":
                     look.call_method("StepExpression", (0.05,))
                     look.set_editor_property("BlinkValue", 1.0, u.PropertyAccessChangeNotifyMode.NEVER)
+                elif name == "wave" and step >= 10:  # 20 steps of 0.05 s: 1.0 s into GHOSTS.wave, as the web reference
+                    if step == 10:
+                        look.call_method("StartWave", ())
+                    look.call_method("StepGesture", (0.05,))
+                    look.call_method("StepExpression", (0.05,))
                 look.call_method("PushLifeMaterial", ())
             yield
 

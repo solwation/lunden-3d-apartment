@@ -1,5 +1,5 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>Avatar gaze, expressions &amp; weather (web side of #2671)</title><link rel="icon" href="data:,">
+<html><head><meta charset="utf-8"><title>Avatar gaze, expressions, weather and the greeting wave (web side of #2671, #2672)</title><link rel="icon" href="data:,">
 <script type="importmap">
   { "imports": {
     "three": "../../node_modules/three/build/three.module.js",
@@ -11,7 +11,8 @@
 // #2671: web reference renders for gaze, blinking, expressions, talking, exertion, rain/jacket and snow/coat/breath
 // matching tools/unreal-engine/tests/capture_avatar_gaze_weather.py (same look codes, camera positions and HFOV).
 import * as THREE from 'three';
-import { Avatar } from '../../src/avatar.js';
+import { Avatar, armTarget } from '../../src/avatar.js';
+import { GHOSTS } from '../../src/config.js';
 import { decodeAvatarLook } from '../../src/config.js';
 import { wornLook } from '../../src/avataroutwear.js';
 import { wetEnv } from '../../src/avatarweather.js';
@@ -76,6 +77,15 @@ window.__shot = () => {
     }
     u.uBlink.value = 1.0;
     u.uExert.value.set(1.0, 1.0);
+  } else if (mode === 'wave') {
+    // #2672: a greeter's wave as src/ghosts.js animates it, sampled `t` s into GHOSTS.wave (default 1.0)
+    const t = Number(q.get('t') ?? 1.0), steps = Math.round(t * 30);
+    for (let i = 0; i <= steps; i++) {
+      const age = Math.min(t, i / 30);
+      avatar.update(1 / 30, { hands: { R: armTarget.up(-1, age * 11) } });
+      updateFace(avatar, 1 / 30, { wave: age < GHOSTS.wave });
+    }
+    u.uBlink.value = 0;
   } else if (mode === 'rain-jacket') {
     wetEnv.rain = 1; wetEnv.kind = 'rain'; wetEnv.temp = 8;
     for (let i = 0; i < 20; i++) avatar.update(1 / 30, {});

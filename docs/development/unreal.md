@@ -3364,6 +3364,40 @@ bind-pose coordinates in `UV3` / `UV4.x`, and the talking jaw weight in `UV4.y`.
   without the imported world the test adds two floor slabs (hall mirror view, start spot) and a `BP_LundenSky`; the peer
   comes through the production receiver (`BPC_LundenNetworkPeers.ApplyPeers`) and talks through `TalkPeer`.
 
+## Avatars: greeting another player (#2672)
+
+The first slice of the web's player-to-player gestures (`src/ghosts.js` greet / wave, `src/main.js` greetPlayer and
+onGreet; the room's `{ t: 'g' }` in `cloudflare/players.js`). `avatar-social.mjs` writes `avatar-social.json` from
+`GHOSTS.hello` / `greetEvery` / `wave`, `armTarget.up`, the wave's phase rate (a literal in `src/ghosts.js`, read from the
+source), `HUG.phrase` / `KISS.phrase` and `PLAYERS.greetPhrases`, with reference samples of the web's hand target.
+
+- **Greeting.** E (`BPC_LundenHand.TryUse`, `peer_hand.py`) aimed at another player's figure greets them: `BP_LundenPeer`
+  has a `Pick` box (torso and head, query only, blocks only Visibility; it starts 50 cm up so the figures' foot IK traces
+  never land on it). `BPC_LundenSharedRoom.SendGreet` (`shared_greet.py`) keeps the web's pause (`greetEvery` s), picks
+  a random phrase and writes `shared\tg\t<id>\t<phrase>`; our own line ("Hej Avatarprov!") goes into the chat, as the web
+  shows it in our speech bubble. Unreal has no choice menu for players yet, so E greets directly instead of opening the
+  web's "hälsa på / krama" rows.
+- **Launcher.** `SharedRoom.cs` sends `{ t: 'g', to, k }` (only plain phrases: `HUG.phrase` 14 and `KISS.phrase` 15 are
+  refused) and passes another player's plain greeting on as the row `g`, sender, to, phrase; an embrace's receipt (`id`,
+  `at`) stays out until hugs are ported.
+- **Being greeted.** `ReadRoomEvent` row `g` → `ReadGreet`: the sender's figure waves (`BPC_LundenNetworkPeers.WavePeer`
+  → `BP_LundenPeer.StartWave` → `BPC_LundenLook.StartWave`), says the line (`TalkPeer`, the mouth) and the chat shows
+  "Name: Hej <our name>!" (`GreetLine`, `{n}` = the greeted player, us when it is not another figure).
+- **The wave.** `BPC_LundenLook.StepGesture` (`avatar_social.py`, run by `StepLife`) counts `WaveT` down from
+  `GHOSTS.wave` and puts `armTarget.up(-1, (wave - waveT) × rate)` in the figure's component space relative to its own
+  right shoulder joint (`HandRTarget`, the elbow towards `HandRPole`); `ABP_LundenLook` reaches it with a two-bone IK on
+  `handR` (`elbowR`, `shoulderR`), the web's own arm IK, at `WaveAlpha`. The web snaps the arm up and down; Unreal eases
+  the IK over 0.15 s (*guess*, a more natural start and end). The face smiles while it waves (`CueWave`, #2671).
+- **Verification.** `dotnet test unreal/Launcher.Tests --filter Greeting` (the packet rules, and both directions over a
+  local Worker room: the launcher greets a web player, a web player greets the launcher's game), and
+  `test_social_greet.py` (`run-tests.ps1 -WithRhi`): three players through `ApplyPeers` with the player's look code,
+  standing, seated (pose 1) and lying (pose 2); an incoming greeting waves only the greeter (hand within 3 cm of the
+  target, above the head), smiles, talks and shows its line; E on the standing figure writes the greeting packet and our
+  line. Results: [docs/verification/2672/](../verification/2672/README.md).
+- **Not yet ported:** the hug and the kiss (`src/hug.js`, `src/kiss.js`: the room's accepted embrace with receipt, both
+  bodies stepping in), the BIO reactions (`src/reactpose.js`, cry/laugh/scream, only in the BIO), the fixed-line
+  conversations (`src/conversation.js`, `conversationwire.js`, the `cv` messages) and the choice menu for players.
+
 ## Rug textiles in the shared home (#2339, #2648)
 
 The web's material library (#991) offers each L1007 rug's textile from `MATERIAL_CHOICES` (`src/materialcatalog.js`,

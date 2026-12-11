@@ -1,0 +1,92 @@
+{
+ "map": "/Game/Lunden/Maps/L_Lunden",
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "look": "012340100177",
+ "checks": {
+  "look_saved": {
+   "ok": true,
+   "detail": ""
+  },
+  "poses_over_receiver": {
+   "ok": true,
+   "detail": "poses={'p-stand': 0, 'p-sit': 1, 'p-lie': 2}"
+  },
+  "same_look_code": {
+   "ok": true,
+   "detail": "codes={'p-stand': '012340100177', 'p-sit': '012340100177', 'p-lie': '012340100177'}"
+  },
+  "wave_started": {
+   "ok": true,
+   "detail": "waveT=2.5"
+  },
+  "only_the_greeter_waves": {
+   "ok": true,
+   "detail": "{'p-sit': 0.0, 'p-lie': 0.0}"
+  },
+  "hand_reaches_wave_target": {
+   "ok": true,
+   "detail": "miss=0.11 cm"
+  },
+  "hand_up_beside_head": {
+   "ok": true,
+   "detail": "hand z 172.3 over head 153.8, x -27.6"
+  },
+  "greeter_smiles_and_talks": {
+   "ok": true,
+   "detail": "smile=0.90 mouth=0.96"
+  },
+  "greeting_line_in_chat": {
+   "ok": true,
+   "detail": "last='Avatarprov: Hej Anonym!' want='Avatarprov: Hej Anonym!'"
+  },
+  "wave_ends": {
+   "ok": true,
+   "detail": "alpha=0.0"
+  },
+  "e_greets_the_player": {
+   "ok": true,
+   "detail": "used=True files=1 greet=['Key,SourceString,DevNotes\\n\"Packet\",\"shared\\\\tg\\\\tp-stand\\\\t1\",\"\"\\n']"
+  },
+  "own_line_in_chat": {
+   "ok": true,
+   "detail": "new=['Anonym: Tjena Avatarprov!']"
+  }
+ },
+ "standCm": {
+  "clear": 79.95999908447266,
+  "stand": 80.0
+ },
+ "wave": {
+  "hand": [
+   216.96284132548567,
+   83.57975380624731,
+   172.260605923201
+  ],
+  "head": [
+   195.76700331203972,
+   109.1281557671002,
+   153.81670156798373
+  ],
+  "target": [
+   216.92292981908025,
+   83.67942255895454,
+   172.2909202470888
+  ],
+  "missCm": 0.11,
+  "handComponent": [
+   -27.6,
+   -11.14,
+   168.19
+  ],
+  "alpha": 1.0,
+  "smile": 0.8992714132902107,
+  "mouth": 0.9604118007601345
+ },
+ "outgoing": {
+  "hit": "BP_LundenPeer_C_0",
+  "files": 1,
+  "greet": [
+   "Key,SourceString,DevNotes\n\"Packet\",\"shared\\tg\\tp-stand\\t1\",\"\"\n"
+  ]
+ }
+}
