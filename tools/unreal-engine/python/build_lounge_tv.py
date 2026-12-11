@@ -28,6 +28,8 @@ import pad_input
 import patio_glass_runtime as patio
 import player_parts as pp
 import tv_hand
+import tv_shared
+from build_network_peers import local_value
 
 FOLDER = "/Game/Lunden/Generated/LoungeTV"
 CONTROLLER = FOLDER + "/BP_LundenLoungeTV"
@@ -37,13 +39,17 @@ CONTRACT_FILE = Path(__file__).resolve().parents[1] / "tv-contract.json"
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 ACTOR_TAG = "tv:lounge"  # (the living-room set's tag since #2354; the others are tv:<mediaId>)
 LIGHT_TAG = "tv:ambilight"
+CAPTION_TAG = "tv:caption"  # #2688: the line under the screen (a shared film's time position, a notice)
+TABLE_ASSET = FOLDER + "/ST_LundenHomeTv"  # #2688: the launcher's film check table (build_cinema.py ST_LundenCinema)
+CAPTION = {"size": 4.5, "above": 11.0, "out": 1.0}  # cm: text height, its top above the screen's lower edge, off the panel
+                                                   # (an on-screen line like the set's own menus; *guess*)
 STAMP = "Lunden.LoungeTV"
 NANITE = u.MaterialUsage.MATUSAGE_NANITE
 ASSETS, BP, MEL = u.EditorAssetLibrary, u.BlueprintEditorLibrary, u.MaterialEditingLibrary
 ME = pp.class_path(CONTROLLER) + ":"
 HAND = "/Game/Lunden/Player/BPC_LundenHand"
 FUNCTIONS = ("HasInventory", "GlowAt", "Colour", "GlowNow", "RefreshScreen", "Tune", "Toggle", "Aimed", "UseScreen",
-             "Frame")
+             "Frame") + tv_shared.FUNCTIONS
 HOUSING_MATERIAL = "std_141518_r35_m20"  # the set's dark panel/back housing (src/furniture.js tv(): `dark`)
 USE_REACH = 330.0                        # cm, as #2354's E on the screen
 # Ambilight (*guess*: Philips' LED strips are not measured): three unshadowed spots per set behind the panel, aimed
@@ -69,7 +75,7 @@ def source(path):
 
 
 def signature():
-    files = (Path(__file__), SHADER, Path(pad_input.__file__), CONTRACT_FILE)
+    files = (Path(__file__), SHADER, Path(pad_input.__file__), CONTRACT_FILE, Path(tv_shared.__file__))
     return sha256("".join(source(p) for p in files).encode() + json.dumps(AMBILIGHT, sort_keys=True).encode()).hexdigest()
 
 
@@ -97,8 +103,9 @@ INPUTS = ("UV", "Seconds", "Channel", "Shift", "SnowEnd", "Width", "Height", "Fp
 def material_exact(material):
     if not isinstance(material, u.Material) or not MEL.has_material_usage(material, NANITE):
         return False
+    # (#2688: the emissive is the film's lerp over the programme; the stamp says the shader and the graph are current)
     node = MEL.get_material_property_input_node(material, u.MaterialProperty.MP_EMISSIVE_COLOR)
-    return isinstance(node, u.MaterialExpressionCustom) and node.get_editor_property("code") == source(SHADER)
+    return isinstance(node, u.MaterialExpressionLinearInterpolate)
 
 
 def playback_material(stamp, check):
@@ -132,7 +139,36 @@ def playback_material(stamp, check):
             value.set_editor_property("default_value", DEFAULTS.get(name, 0.0))
         if not MEL.connect_material_expressions(value, "", custom, name):
             raise RuntimeError("Could not wire TV shader input " + name)
-    if not MEL.connect_material_property(custom, "", u.MaterialProperty.MP_EMISSIVE_COLOR):
+    # #2688: a shared film covers the programme: its picture (the YouTube thumbnail's 16:9 middle band, the launcher's
+    # CinemaBridge file) or a dark screen while it is checked or cannot be shown (cinemasurface.js loading)
+    def node(kind, x, y, **props):
+        made = MEL.create_material_expression(material, kind, x, y)
+        for key, value in props.items():
+            made.set_editor_property(key, value)
+        return made
+
+    def wire(source, output, target, name):
+        if not MEL.connect_material_expressions(source, output, target, name):
+            raise RuntimeError(f"Could not wire the TV's {name}")
+    crop = node(u.MaterialExpressionCustom, -480, 500, code="return float2(UV.x, 0.125 + 0.75 * (1.0 - UV.y));",
+                output_type=u.CustomMaterialOutputType.CMOT_FLOAT2)
+    pin = u.CustomInput()
+    pin.set_editor_property("input_name", "UV")
+    crop.set_editor_property("inputs", [pin])
+    wire(MEL.create_material_expression(material, u.MaterialExpressionTextureCoordinate, -700, 500), "", crop, "UV")
+    thumb = node(u.MaterialExpressionTextureSampleParameter2D, -250, 500, parameter_name="Thumb",
+                 texture=u.load_asset("/Engine/EngineResources/Black"))
+    wire(crop, "", thumb, "UVs")
+    dark = node(u.MaterialExpressionConstant3Vector, -250, 750, constant=u.LinearColor(0.002, 0.0025, 0.003, 1))
+    shown = node(u.MaterialExpressionLinearInterpolate, 50, 600)
+    wire(dark, "", shown, "A")
+    wire(thumb, "RGB", shown, "B")
+    wire(node(u.MaterialExpressionScalarParameter, -250, 900, parameter_name="HasThumb"), "", shown, "Alpha")
+    final = node(u.MaterialExpressionLinearInterpolate, 300, 0)
+    wire(custom, "", final, "A")
+    wire(shown, "", final, "B")
+    wire(node(u.MaterialExpressionScalarParameter, 50, 900, parameter_name="Film"), "", final, "Alpha")
+    if not MEL.connect_material_property(final, "", u.MaterialProperty.MP_EMISSIVE_COLOR):
         raise RuntimeError("Could not wire the TV emissive screen")
     MEL.set_base_material_usage(material, NANITE, True)
     MEL.recompile_material(material)
@@ -228,7 +264,12 @@ def lights(g, call, **args):
 
 def screen_graph(bp):
     g, _ = pp.function(bp, "RefreshScreen")
-    off = g.branch(g.get("Powered"))
+    # #2688: a shared film (tv_shared.py) shows on the screen even with the ordinary picture off
+    film = local_value(g, "Film", pp.BOOL, g.op("BooleanAND", A=g.get("Shared"), B=g.op("Not_PreBool", A=g.pure(
+        "KismetStringLibrary:IsEmpty", InString=g.get("RoomVideo")))))
+    thumbed = local_value(g, "Thumbed", pp.BOOL, g.op("BooleanAND", A=g.op("EqualEqual_IntInt", A=g.get("FilmState"), B=1),
+                                                       B=g.pure("KismetSystemLibrary:IsValid", Object=g.get("Thumb"))))
+    off = g.branch(g.op("BooleanOR", A=g.get("Powered"), B=film))
     face, slot = g.get("Screen"), g.get("ScreenSlot")
     dark = g.fork(off, 700)
     dark.run("PrimitiveComponent:SetMaterial", target=dark.get("Screen"), ElementIndex=dark.get("ScreenSlot"),
@@ -245,7 +286,15 @@ def screen_graph(bp):
                         ("SnowEnd", g.get("SnowEnd")), ("Width", g.get("Width")), ("Height", g.get("Height")),
                         ("Fps", g.get("Fps"))):
         g.run("MaterialInstanceDynamic:SetScalarParameterValue", target=g.get("Dynamic"), ParameterName=name, Value=value)
-    lights(g, "SceneComponent:SetVisibility", bNewVisibility=True, bPropagateToChildren=False)
+    for name, value in (("Film", film), ("HasThumb", thumbed)):
+        g.run("MaterialInstanceDynamic:SetScalarParameterValue", target=g.get("Dynamic"), ParameterName=name,
+              Value=g.op("SelectFloat", A=1, B=0, bPickA=value))
+    picture = side(g)
+    picture.branch(thumbed)
+    picture.run("MaterialInstanceDynamic:SetTextureParameterValue", target=picture.get("Dynamic"), ParameterName="Thumb",
+                Value=picture.get("Thumb"))
+    lights(g, "SceneComponent:SetVisibility", bNewVisibility=g.op("BooleanAND", A=g.get("Powered"), B=g.op("Not_PreBool", A=film)),
+           bPropagateToChildren=False)
 
 
 def tune_graph(bp, contract):
@@ -342,12 +391,25 @@ def use_graph(bp, contract):
     hand = actor_component(g, pawn, HAND)
     g.branch(g.op("Not_PreBool", A=g.pure(ME + "HasInventory", result="HasItems", Hand=hand)))
     step = g.op("SelectInt", A=1, B=n - 1, bPickA=g.op("EqualEqual_IntInt", A=p["Mode"], B=MODE["next"]))
-    g.run(ME + "Tune", Pick=True, Next=g.op("Percent_IntInt", A=g.op("Add_IntInt", A=g.get("Channel"), B=step), B=n),
-          R=0, Join=random_join(g, contract))
+    following = local_value(g, "Following", pp.INT, g.op("Percent_IntInt", A=g.op("Add_IntInt", A=g.get("Channel"), B=step), B=n))
+    # #2688: while the room has the TV, the change is asked of the room (tv_shared.py Share) instead of made here
+    alone = g.branch(g.get("Shared"))
+    g.run(ME + "Share", On=True, Ch=following)
+    g.fork(alone, g.y + 250).run(ME + "Tune", Pick=True, Next=following, R=0, Join=random_join(g, contract))
     use = g.fork(other, g.y + 450)
     toggle = use.branch(use.op("BooleanAND", A=use.op("EqualEqual_IntInt", A=p["Mode"], B=MODE["remote"]), B=use.get("Powered")))
-    use.run(ME + "Tune", Pick=False, Next=0, R=use.op("RandomFloat"), Join=random_join(use, contract))
-    use.fork(toggle, use.y + 300).run(ME + "Toggle")
+    # the remote's channel button: a random other programme (TVMedia.switchTv 'channel' / Screen.tune)
+    r = local_value(use, "R", pp.REAL, use.op("RandomFloat"))
+    other_channel = use.op("Percent_IntInt", A=use.op("Add_IntInt", A=use.op("Add_IntInt", A=use.get("Channel"), B=1),
+                                                       B=use.op("FFloor", A=use.op("Multiply_DoubleDouble", A=r, B=n - 1))), B=n)
+    alone = use.branch(use.get("Shared"))
+    use.run(ME + "Share", On=True, Ch=other_channel)
+    use.fork(alone, use.y + 250).run(ME + "Tune", Pick=False, Next=0, R=r, Join=random_join(use, contract))
+    # on / off (TVMedia.switchTv 'toggle': the other state, the programme as it is)
+    t = use.fork(toggle, use.y + 600)
+    alone = t.branch(t.get("Shared"))
+    t.run(ME + "Share", On=t.op("Not_PreBool", A=t.get("Powered")), Ch=t.get("Channel"))
+    t.fork(alone, t.y + 250).run(ME + "Toggle")
 
 
 def frame_graph(bp, contract):
@@ -393,8 +455,10 @@ def control_class(stamp, check, contract):
     pp.variables(bp, {**bindings, "Powered": pp.BOOL, "Channel": pp.INT, "Shift": pp.REAL, "SnowEnd": pp.REAL,
                       "Acc": pp.REAL, "Glow": LINEAR(), "Dynamic": OBJECT(u.MaterialInstanceDynamic.static_class()),
                       "Ignore": pp.array(actor), "PowerHeld": pp.BOOL, "WheelPulse": pp.BOOL, "ClickHeld": pp.BOOL,
-                      "AltHeld": pp.BOOL})
-    for name in (*bindings, "Powered", "Channel", "Shift", "SnowEnd"):
+                      "AltHeld": pp.BOOL,
+                      "TableAsset": OBJECT(u.Object.static_class()),
+                      **tv_shared.variables(OBJECT(u.Texture2D.static_class()), OBJECT(u.TextRenderComponent.static_class()))})
+    for name in (*bindings, "Powered", "Channel", "Shift", "SnowEnd", "TableAsset", *tv_shared.EDITABLE):
         BP.set_blueprint_variable_instance_editable(bp, name, True)
     snow = contract["tune"]["snowGlow"]
     inventory_graph(bp)
@@ -404,11 +468,23 @@ def control_class(stamp, check, contract):
     screen_graph(bp)
     tune_graph(bp, contract)
     toggle_graph(bp, contract)
+    tv_shared.install(bp, len(contract["programmes"]))  # #2688 (before UseScreen, which shares through it)
     aimed_graph(bp)
     use_graph(bp, contract)
     frame_graph(bp, contract)
     g = pp.events(bp)
+    # #2688: the launcher's film check (build_cinema.py Setup: -LundenCinemaBridge=, unless a test set Bridge)
+    pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", -900)
+    parsed = g.node_of("KismetSystemLibrary:ParseParamValue", InString=g.pure("KismetSystemLibrary:GetCommandLine"),
+                       InParam="-LundenCinemaBridge=")
+    g.branch(pp.out(parsed, "ReturnValue"))
+    g.set("Bridge", g.pure("KismetStringLibrary:Replace", SourceString=g.pure("KismetStringLibrary:Replace", SourceString=g.pure(
+        "KismetStringLibrary:Replace", SourceString=g.pure("KismetStringLibrary:Replace", SourceString=pp.out(parsed, "OutValue"),
+                                                            From="%29", To=")"), From="%2C", To=","), From="%20", To=" "), From="%25", To="%"))
     tick = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 0)
+    g.run(ME + "ReadRoom")
+    g.run(ME + "FilmPoll")
+    g.run(ME + "CaptionTick")
     g.run(ME + "Frame", Dt=pp.out(tick, "DeltaSeconds"))
     pc = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
     g.branch(g.pure("KismetSystemLibrary:IsValid", Object=pc))
@@ -479,6 +555,29 @@ def ambilight_spots(tv, screen, housing):
     return spots
 
 
+def caption_place(screen, housing):
+    """#2688: where the set's caption stands: low on the screen, just in front of it, facing the room like the screen."""
+    centre, extent = screen.get_actor_bounds(False)
+    back, _ = housing.get_actor_bounds(False)
+    front = u.Vector(centre.x - back.x, centre.y - back.y, 0).normal()
+    return centre + front * CAPTION["out"] - u.Vector(0, 0, extent.z - CAPTION["above"]), u.MathLibrary.make_rot_from_x(front)
+
+
+def caption_actor(actors, tv, screen, housing, root, tag):
+    """#2688: the white line on the screen (TextRender reads along its +X)."""
+    location, rotation = caption_place(screen, housing)
+    text = actors.spawn_actor_from_class(u.TextRenderActor, location, rotation)
+    text.set_actor_label(f"L1007 TV caption {tv['id']}")
+    text.tags = [u.Name(CAPTION_TAG), u.Name(tag)]
+    comp = text.text_render
+    comp.set_editor_properties({"horizontal_alignment": u.HorizTextAligment.EHTA_CENTER,
+                                "vertical_alignment": u.VerticalTextAligment.EVRTA_TEXT_TOP,
+                                "world_size": CAPTION["size"], "text_render_color": u.Color(240, 240, 240, 255)})
+    comp.set_editor_property("text", "")
+    text.attach_to_actor(root, "", u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD, False)
+    return text
+
+
 def install(check):
     stamp = signature()
     contract = json.loads(CONTRACT_FILE.read_text(encoding="utf-8"))
@@ -493,6 +592,12 @@ def install(check):
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     available = list(actors.get_all_level_actors())
     sets = tv_sets(available, contract)
+    table = find(TABLE_ASSET)
+    if table is None:
+        if check:
+            raise RuntimeError("Missing " + TABLE_ASSET)
+        table = create(TABLE_ASSET, u.StringTable, u.StringTableFactory())
+        save(table, stamp)
     changed = False
     for tv in contract["tvs"]:
         root, parts, screen, housing = sets[tv["id"]]
@@ -509,9 +614,12 @@ def install(check):
         spots = ambilight_spots(tv, screen, housing)
         bindings = {"Screen": face, "ScreenSlot": slot, "OffMaterial": off, "PlaybackMaterial": playback,
                     "Parts": parts, "TvId": u.Name(tv["id"]), "RemoteTag": u.Name(remote), "Fps": float(tv["fps"]),
-                    "Width": float(tv["px"][0]), "Height": float(tv["px"][1])}
-        existing = [a for a in available if a.actor_has_tag(tag) and not a.actor_has_tag(LIGHT_TAG)]
+                    "Width": float(tv["px"][0]), "Height": float(tv["px"][1]), "TableAsset": table,
+                    "TableId": u.StringTableLibrary.get_table_id(table)}
+        existing = [a for a in available if a.actor_has_tag(tag) and not a.actor_has_tag(LIGHT_TAG) and not a.actor_has_tag(CAPTION_TAG)]
         old_lights = [a for a in available if a.actor_has_tag(light_tag)]
+        caption_tag = f"{CAPTION_TAG}:{tv['id']}"
+        old_captions = [a for a in available if a.actor_has_tag(caption_tag)]
 
         def same(actor):
             for name, value in bindings.items():
@@ -522,13 +630,17 @@ def install(check):
                 elif have != value:
                     return False
             held = actor.get_editor_property("Lights")
+            caption = actor.get_editor_property("Caption")
             return (len(held) == len(SIDES) and len(old_lights) == len(SIDES)
-                    and all(light.get_owner().get_attach_parent_actor() == root for light in held))
+                    and all(light.get_owner().get_attach_parent_actor() == root for light in held)
+                    and len(old_captions) == 1 and caption is not None and caption.get_owner() == old_captions[0]
+                    and (old_captions[0].get_actor_location() - caption_place(screen, housing)[0]).length() < 0.1
+                    and caption.get_editor_property("world_size") == CAPTION["size"])
         if len(existing) == 1 and existing[0].get_class() == cls and same(existing[0]):
             continue
         if check:
             raise RuntimeError(f"The saved L1007 TV {tv['id']} must reference its exact screen, parts and Ambilight")
-        for actor in existing + old_lights:
+        for actor in existing + old_lights + old_captions:
             if not actors.destroy_actor(actor):
                 raise RuntimeError("Could not replace the stale TV controller " + tv["id"])
         made = []
@@ -547,12 +659,13 @@ def install(check):
             light.attach_to_actor(root, "", u.AttachmentRule.KEEP_WORLD, u.AttachmentRule.KEEP_WORLD,
                                   u.AttachmentRule.KEEP_WORLD, False)
             made.append(comp)
+        caption = caption_actor(actors, tv, screen, housing, root, caption_tag)
         actor = actors.spawn_actor_from_class(cls, screen.get_actor_location())
         if not actor:
             raise RuntimeError("Could not spawn the L1007 TV controller " + tv["id"])
         actor.set_actor_label("L1007 television " + tv["id"])
         actor.tags = [u.Name(tag)]
-        actor.set_editor_properties({**bindings, "Lights": made})
+        actor.set_editor_properties({**bindings, "Lights": made, "Caption": caption.text_render})
         changed = True
     if changed and not loader.save_map(world, patio.LEVEL):
         raise RuntimeError("Could not save the L1007 TV controller bindings")
@@ -561,7 +674,7 @@ def install(check):
         registry.scan_paths_synchronous([FOLDER, patio.LEVEL.rsplit("/", 1)[0]], True)
         hard = u.AssetRegistryDependencyOptions(include_hard_package_references=True)
         dependencies = {str(item) for item in registry.get_dependencies(patio.LEVEL, hard) or []}
-        if not {CONTROLLER, PLAYBACK, patio.SCREEN_COPY} <= dependencies:
+        if not {CONTROLLER, PLAYBACK, patio.SCREEN_COPY, TABLE_ASSET} <= dependencies:
             raise RuntimeError("The L1007 interaction map must cook the controller, playback shader and standby material")
     u.log(f"LUNDEN_HOME_TV_OK sets={','.join(sorted(sets))} programmes={len(contract['programmes'])} "
           f"check={check} changed={changed}")

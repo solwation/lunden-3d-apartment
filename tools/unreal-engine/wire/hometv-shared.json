@@ -1,0 +1,422 @@
+{
+  "formatVersion": 1,
+  "what": "#2688: the living-room TV messages the game receives from the real RoomCinema; rows = SharedHomeTv.cs rows after each",
+  "messages": [
+    {
+      "t": "w",
+      "i": "self"
+    },
+    {
+      "t": "cinema",
+      "screen": "lounge",
+      "k": "state",
+      "s": {
+        "q": 0,
+        "owner": null,
+        "name": "",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012000000
+      },
+      "now": 1797012000000
+    },
+    {
+      "t": "cinema",
+      "screen": "lounge",
+      "k": "state",
+      "s": {
+        "q": 1,
+        "owner": "webb1",
+        "name": "Webb",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012000000
+      },
+      "now": 1797012000000
+    },
+    {
+      "t": "cinema",
+      "screen": "lounge",
+      "k": "state",
+      "s": {
+        "q": 2,
+        "owner": "webb1",
+        "name": "Webb",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012000000,
+        "tv": {
+          "on": true,
+          "ch": 4
+        }
+      },
+      "now": 1797012000200
+    },
+    {
+      "t": "cinema",
+      "screen": "lounge",
+      "k": "state",
+      "s": {
+        "q": 3,
+        "owner": null,
+        "name": "",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012000000,
+        "tv": {
+          "on": true,
+          "ch": 4
+        }
+      },
+      "now": 1797012000300
+    },
+    {
+      "t": "cinema",
+      "screen": "lounge",
+      "k": "state",
+      "s": {
+        "q": 4,
+        "owner": "self",
+        "name": "Klara",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012000000,
+        "tv": {
+          "on": true,
+          "ch": 4
+        }
+      },
+      "now": 1797012002300
+    },
+    {
+      "t": "cinema",
+      "screen": "lounge",
+      "k": "state",
+      "s": {
+        "q": 5,
+        "owner": "self",
+        "name": "Klara",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012000000,
+        "tv": {
+          "on": true,
+          "ch": 5
+        }
+      },
+      "now": 1797012002450
+    },
+    {
+      "t": "cinema",
+      "screen": "lounge",
+      "k": "state",
+      "s": {
+        "q": 6,
+        "owner": null,
+        "name": "",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012000000,
+        "tv": {
+          "on": true,
+          "ch": 5
+        }
+      },
+      "now": 1797012002550
+    },
+    {
+      "t": "cinema",
+      "screen": "lounge",
+      "k": "state",
+      "s": {
+        "q": 7,
+        "owner": "webb1",
+        "name": "Webb",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012000000,
+        "tv": {
+          "on": true,
+          "ch": 5
+        }
+      },
+      "now": 1797012004550
+    },
+    {
+      "t": "cinema",
+      "screen": "lounge",
+      "k": "no",
+      "why": "owned"
+    },
+    {
+      "t": "cinema",
+      "screen": "lounge",
+      "k": "state",
+      "s": {
+        "q": 7,
+        "owner": "webb1",
+        "name": "Webb",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012000000,
+        "tv": {
+          "on": true,
+          "ch": 5
+        }
+      },
+      "now": 1797012004850
+    },
+    {
+      "t": "cinema",
+      "screen": "lounge",
+      "k": "state",
+      "s": {
+        "q": 8,
+        "owner": "webb1",
+        "name": "Webb",
+        "video": "IAVdGTQxxR4",
+        "playing": true,
+        "position": 0,
+        "at": 1797012005150,
+        "tv": {
+          "on": true,
+          "ch": 5
+        }
+      },
+      "now": 1797012005150
+    },
+    {
+      "t": "cinema",
+      "screen": "lounge",
+      "k": "state",
+      "s": {
+        "q": 9,
+        "owner": "webb1",
+        "name": "Webb",
+        "video": "IAVdGTQxxR4",
+        "playing": false,
+        "position": 42.5,
+        "at": 1797012047650,
+        "tv": {
+          "on": true,
+          "ch": 5
+        }
+      },
+      "now": 1797012047650
+    },
+    {
+      "t": "cinema",
+      "screen": "lounge",
+      "k": "state",
+      "s": {
+        "q": 10,
+        "owner": "webb1",
+        "name": "Webb",
+        "video": "AAAAAAAAAAA",
+        "playing": true,
+        "position": 0,
+        "at": 1797012047950,
+        "tv": {
+          "on": true,
+          "ch": 5
+        }
+      },
+      "now": 1797012047950
+    },
+    {
+      "t": "cinema",
+      "screen": "lounge",
+      "k": "state",
+      "s": {
+        "q": 11,
+        "owner": "webb1",
+        "name": "Webb",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012048250,
+        "tv": {
+          "on": true,
+          "ch": 5
+        }
+      },
+      "now": 1797012048250
+    },
+    {
+      "t": "cinema",
+      "screen": "lounge",
+      "k": "state",
+      "s": {
+        "q": 12,
+        "owner": null,
+        "name": "",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012048250,
+        "tv": {
+          "on": true,
+          "ch": 5
+        }
+      },
+      "now": 1797012048550
+    },
+    {
+      "t": "w",
+      "i": "self2"
+    },
+    {
+      "t": "cinema",
+      "screen": "lounge",
+      "k": "state",
+      "s": {
+        "q": 12,
+        "owner": null,
+        "name": "",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012048250,
+        "tv": {
+          "on": true,
+          "ch": 5
+        }
+      },
+      "now": 1797012049550
+    },
+    {
+      "t": "cinema",
+      "screen": "lounge",
+      "k": "state",
+      "s": {
+        "q": 13,
+        "owner": "webb1",
+        "name": "Webb",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012048250,
+        "tv": {
+          "on": true,
+          "ch": 5
+        }
+      },
+      "now": 1797012049550
+    },
+    {
+      "t": "cinema",
+      "screen": "lounge",
+      "k": "state",
+      "s": {
+        "q": 14,
+        "owner": "webb1",
+        "name": "Webb",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012048250,
+        "tv": {
+          "on": false,
+          "ch": 5
+        }
+      },
+      "now": 1797012049650
+    },
+    {
+      "t": "cinema",
+      "screen": "lounge",
+      "k": "state",
+      "s": {
+        "q": 15,
+        "owner": null,
+        "name": "",
+        "video": "",
+        "playing": false,
+        "position": 0,
+        "at": 1797012048250,
+        "tv": {
+          "on": false,
+          "ch": 5
+        }
+      },
+      "now": 1797012049750
+    }
+  ],
+  "rows": [
+    [],
+    [
+      "hometv\tlounge\t0\t0\t-1\t0\t\t0\t0\t"
+    ],
+    [
+      "hometv\tlounge\t1\t2\t-1\t0\t\t0\t0\tWebb"
+    ],
+    [
+      "hometv\tlounge\t2\t2\t1\t4\t\t0\t0\tWebb"
+    ],
+    [
+      "hometv\tlounge\t3\t0\t1\t4\t\t0\t0\t"
+    ],
+    [
+      "hometv\tlounge\t4\t1\t1\t4\t\t0\t0\tKlara"
+    ],
+    [
+      "hometv\tlounge\t5\t1\t1\t5\t\t0\t0\tKlara"
+    ],
+    [
+      "hometv\tlounge\t6\t0\t1\t5\t\t0\t0\t"
+    ],
+    [
+      "hometv\tlounge\t7\t2\t1\t5\t\t0\t0\tWebb"
+    ],
+    [
+      "N\ttvno\tlounge\towned",
+      "hometv\tlounge\t7\t2\t1\t5\t\t0\t0\tWebb"
+    ],
+    [
+      "N\ttvno\tlounge\towned",
+      "hometv\tlounge\t7\t2\t1\t5\t\t0\t0\tWebb"
+    ],
+    [
+      "N\ttvno\tlounge\towned",
+      "hometv\tlounge\t8\t2\t1\t5\tIAVdGTQxxR4\t1\t0\tWebb"
+    ],
+    [
+      "N\ttvno\tlounge\towned",
+      "hometv\tlounge\t9\t2\t1\t5\tIAVdGTQxxR4\t0\t42.5\tWebb"
+    ],
+    [
+      "N\ttvno\tlounge\towned",
+      "hometv\tlounge\t10\t2\t1\t5\tAAAAAAAAAAA\t1\t0\tWebb"
+    ],
+    [
+      "N\ttvno\tlounge\towned",
+      "hometv\tlounge\t11\t2\t1\t5\t\t0\t0\tWebb"
+    ],
+    [
+      "N\ttvno\tlounge\towned",
+      "hometv\tlounge\t12\t0\t1\t5\t\t0\t0\t"
+    ],
+    [],
+    [
+      "hometv\tlounge\t12\t0\t1\t5\t\t0\t0\t"
+    ],
+    [
+      "hometv\tlounge\t13\t2\t1\t5\t\t0\t0\tWebb"
+    ],
+    [
+      "hometv\tlounge\t14\t2\t0\t5\t\t0\t0\tWebb"
+    ],
+    [
+      "hometv\tlounge\t15\t0\t0\t5\t\t0\t0\t"
+    ]
+  ]
+}

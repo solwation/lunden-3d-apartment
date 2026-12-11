@@ -1,4 +1,5 @@
 [
+  {"id": 1887, "date": "2026-12-11", "platform": "unreal", "text": "Hemmets TV-apparater delas nu med de andra spelarna, också i webbläsaren: av och på, kanal, vem som styr och filmens tid.", "issues": [2688]},
   {"id": 1886, "date": "2026-12-11", "platform": "unreal", "text": "Sovrummens TV-apparater fungerar nu, alla TV-apparater visar webbens sju program med Ambilight, och fjärrkontrollen styr den TV du riktar den mot.", "issues": [2687]},
   {"id": 1885, "date": "2026-12-11", "platform": "unreal", "text": "Utegymmet vid Karpvägen finns nu på plats: träna räckhäv, bänkpress, step-up, sit-ups och dips med E och snabba F-tryck.", "issues": [2686]},
   {"id": 1884, "date": "2026-12-11", "platform": "unreal", "text": "Ta Tillys basketboll till korgen på parkeringen och skjut med ett klick: en korg ger poäng och bollen rullar tillbaka om den hamnar utanför planen.", "issues": [2685]},

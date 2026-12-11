@@ -154,7 +154,8 @@ tools/unreal-engine/python/build_lounge_tv.py  the three home TVs (#2354, #2687)
                                    next/previous programme, the held remote's click (on, then a random other programme) and right
                                    button (on/off) on the set it points at, and real Ambilight: three unshadowed spot lights per set
                                    (tv:ambilight:<id>, attached to the set) following glow(t) (#2952 instead of the web's glow
-                                   plane); build before build_hand.py (tv_hand.py leaves the remote's click to the TVs)
+                                   plane); build before build_hand.py (tv_hand.py leaves the remote's click to the TVs);
+                                   #2688: tv_shared.py shares them through the room (see "Home TVs shared with the room")
 tools/unreal-engine/tests/test_home_tvs.py    PIE: GlowAt/Colour and Tune against tv-contract.json, the remote taken with E, then on
                                    each set a click on, a click to another programme through snow and the power button off, each
                                    time only the aimed set changing; two programmes per set for the web/Unreal pairs;
@@ -3615,6 +3616,33 @@ The game joins the same protocol without a second rule set.
   throw flies and ends on the room's state, refusal notice, missed revisions, lectern, offline play.
   Results: [docs/verification/2681/](../verification/2681/README.md).
 
+
+## Home TVs shared with the room (#2688)
+
+The web shares each home TV through the room (#2257: `cloudflare/cinema.js` RoomCinema for every `TV_MEDIA` screen,
+`src/tvmedia.js`, `src/cinemaplayer.js`). The room sends a screen's state `{ q, owner, name, video, playing, position, at,
+tv: { on, ch } }` to the players its own presence check counts in front of that TV (`tvViewer`), at once when a player
+arrives, so a late join or a reconnect gets the TV as it stands. Only the controller changes it; the remote and E share an
+ordinary switch as a short claim, `tv`, release (`CinemaPlayer.shareTv`). The game joins the same packets:
+
+- **Launcher.** `unreal/Launcher/SharedHomeTv.cs` (hooked into `SharedRoom` by one-liners; it takes only the
+  messages that name a home screen, so the BIO's screen-less cinema messages stay with the BIO, #2678) turns `shared tv screen k q [on ch | v | p]` into the
+  room's `{ t: 'cinema', screen, k, q, … }` and keeps one Shared row per screen it has heard about:
+  `hometv screen q owner on ch video playing position name` (owner 0 / 1 us / 2 another player, on -1 before any ordinary
+  picture, the position moved on to now). A refusal is the event `tvno screen why`.
+- **Game.** `tv_shared.py`, installed into `BP_LundenLoungeTV` by `build_lounge_tv.py`, reads the set's row every tick.
+  A new revision sets the room's on/off and programme (`TVMedia` onState); E, the wheel and the remote ask the room
+  (claim, then `tv` and release once in control; another player's control is refused with the web's notice). An approved
+  film covers the screen with its picture from the launcher's `CinemaBridge` check (#2677) and an on-screen caption with
+  the room's time position, playing or paused, and who controls; a film that cannot be shown leaves the screen dark with
+  the web's YouTube error. Out of a room the sets stay local.
+- **Verification.** `Launcher.Tests/SharedHomeTvTests.cs`: commands, the rows against `wire/hometv-shared.json` (played by
+  the real RoomCinema, `tests/hometv-wire.mjs`), and a live run against a local Worker with web players on the web's own
+  `CinemaPlayer` (`tests/tv-web-client.mjs`; three.js comes from `node_modules`, installed by the launcher workflow): the
+  web's switch, the game's programme once (claim, tv, release, no duplicate), the game's switch-off, control held by the
+  web (the game refused, then the web refused while the game controls), an approved film followed playing and paused,
+  a late joiner, a second TV in Sovrum 1 and a reconnect. `tests/test_home_tv_shared.py` (`-WithRhi`) feeds the fixture
+  through the bridge's `peers.csv`. Results: [docs/verification/2688/](../verification/2688/README.md).
 ## Outdoor gym at Karpvägen (#2686)
 
 The web builds its outdoor gym in `src/main.js` (`new OutdoorGym` on `parkGround`), outside `buildWorld`, so the

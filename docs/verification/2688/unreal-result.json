@@ -1,0 +1,83 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "name": "local standby before the room",
+      "pass": true
+    },
+    {
+      "name": "entering: the room's TV, nobody controls",
+      "pass": true
+    },
+    {
+      "name": "the web player's switch: on, programme 4",
+      "pass": true
+    },
+    {
+      "name": "the wheel claims instead of switching here",
+      "pass": true,
+      "packets": [
+        "shared\ttv\tlounge\tclaim\t3"
+      ]
+    },
+    {
+      "name": "in control: the programme once, then control let go",
+      "pass": true,
+      "packets": [
+        "shared\ttv\tlounge\tclaim\t3",
+        "shared\ttv\tlounge\ttv\t4\t1\t5",
+        "shared\ttv\tlounge\trelease\t4"
+      ]
+    },
+    {
+      "name": "no duplicate command",
+      "pass": true,
+      "packets": [
+        "shared\ttv\tlounge\tclaim\t3",
+        "shared\ttv\tlounge\ttv\t4\t1\t5",
+        "shared\ttv\tlounge\trelease\t4"
+      ]
+    },
+    {
+      "name": "refused here: nothing goes out, the TV stays",
+      "pass": true
+    },
+    {
+      "name": "an approved film is checked by the launcher",
+      "pass": true,
+      "film": "film\tIAVdGTQxxR4"
+    },
+    {
+      "name": "the film covers the screen; the caption follows the room's time",
+      "pass": true,
+      "caption": "Big Buck Bunny\nSpelar 0:03 · Webb styr"
+    },
+    {
+      "name": "paused: the time position stays",
+      "pass": true,
+      "caption": "Big Buck Bunny\nPausad 0:42 · Webb styr"
+    },
+    {
+      "name": "a film that cannot be shown: a dark screen and the web's error",
+      "pass": true,
+      "caption": "Filmen saknas eller är privat. Välj en annan film."
+    },
+    {
+      "name": "the film stopped: programme 5 again",
+      "pass": true
+    },
+    {
+      "name": "after the reconnect: the room's TV at once",
+      "pass": true
+    },
+    {
+      "name": "switched off by the web player: standby",
+      "pass": true
+    }
+  ],
+  "packets": [
+    "shared\ttv\tlounge\tclaim\t3",
+    "shared\ttv\tlounge\ttv\t4\t1\t5",
+    "shared\ttv\tlounge\trelease\t4"
+  ]
+}
