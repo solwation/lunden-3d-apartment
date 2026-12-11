@@ -1,7 +1,8 @@
 // Constants and repeatable fixtures from the real courtyard game (#2350).
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { BOULE, COURTYARD } from '../../src/config.js';
+import { BOULE, COURTYARD, HOLD } from '../../src/config.js';
+import { BouleRules } from '../../src/boulerules.js';
 import { BoulePhysics } from '../../src/boulephysics.js';
 import { circle, freshBoule, playBoule } from '../../src/boulesync.js';
 import { planToUnreal, rectToUnreal } from './coordinates.mjs';
@@ -47,8 +48,31 @@ const end = [[0, 2], [0, 5.5], [-.65, 5.6], [.75, 3], [1.01, 7.4], [-.94, 2.7], 
 });
 if (state.rules.phase !== 'done' || state.rules.scores.join() !== '3,0') throw new Error('Boule fixture must play and score one full end');
 
+// #2680: the lectern's two buttons (src/boule.js: "Ny omgång" left, "Nytt parti" right in the board's bottom strip, used
+// within HOLD.reach) and what each does to the real web rules: a new round keeps the score (and the round number until
+// the round is scored), a new game resets everything; neither changes a finished game's round.
+const boardSource = fs.readFileSync(new URL('../../src/boule.js', import.meta.url), 'utf8');
+const labels = boardSource.match(/\['(Ny omgång)', '(Nytt parti)'\]\.forEach/);
+if (!labels) throw new Error('src/boule.js no longer draws the two lectern buttons');
+const rulesState = r => ({ phase: r.phase, turn: r.turn, left: [...r.left], scores: [...r.scores], mene: r.mene, over: r.over });
+const controls = (() => {
+  const cases = [];
+  const r = new BouleRules(balls, target);
+  r.jackThrown(true); r.ballThrown([{ team: 0, d: 1 }]);
+  cases.push({ name: 'new round with balls out', before: rulesState(r), action: 'round', after: rulesState((r.restartMene(), r)) });
+  r.jackThrown(true); for (let i = 0; i < 2 * balls; i++) r.ballThrown([{ team: 0, d: .2 }, { team: 1, d: .9 }]);
+  cases.push({ name: 'new round after a scored round', before: rulesState(r), action: 'round', after: rulesState((r.restartMene(), r)) });
+  r.jackThrown(true); r.ballThrown([{ team: 0, d: 1 }]);
+  cases.push({ name: 'new game with balls out', before: rulesState(r), action: 'game', after: rulesState((r.reset(), r)) });
+  r.scores = [target - 1, 0]; r.jackThrown(true); for (let i = 0; i < 2 * balls; i++) r.ballThrown([{ team: 0, d: .2 }, { team: 1, d: .9 }]);
+  cases.push({ name: 'new round after the game is won', before: rulesState(r), action: 'round', after: rulesState((r.restartMene(), r)) });
+  return cases;
+})();
+const lectern = { labels: [labels[1], labels[2]], boardCm: desk.board.map(cm), buttonY: desk.buttonY, buttonH: desk.buttonH,
+  faceCm: cm(0.022), reach: cm(HOLD.reach), cases: controls };
+
 const contract = { formatVersion: 1, sources, court: rectToUnreal(court), circle: position(circle.x, circle.z),
-  desk: planToUnreal(desk.x, desk.z, desk.h), deskTiltDeg: desk.tilt * (180 / Math.PI), constants, physics, end };
+  desk: planToUnreal(desk.x, desk.z, desk.h), deskTiltDeg: desk.tilt * (180 / Math.PI), lectern, constants, physics, end };
 const output = new URL('./boule-contract.json', import.meta.url);
 const bytes = JSON.stringify(contract, null, 2) + '\n';
 if (process.argv.includes('--check')) {

@@ -1,4 +1,5 @@
 [
+  {"id": 1878, "date": "2026-12-11", "platform": "unreal", "text": "Boulepulpeten har nu knapparna Ny omgång och Nytt parti, så du kan avbryta en omgång eller börja om.", "issues": [2680]},
   {"id": 1877, "date": "2026-12-11", "platform": "unreal", "text": "I klubbhusets biljardrum kan du hämta en kö och spela biljard, fritt eller 8-boll med två spelare och poäng på tavlan.", "issues": [2679]},
   {"id": 1876, "date": "2026-12-11", "platform": "unreal", "text": "Titta på en annan spelare för att få en meny där du kan prata, konversera, hälsa eller krama.", "group": "avatars", "issues": [2672]},
   {"id": 1875, "date": "2026-12-11", "platform": "unreal", "text": "I klubbhuset kan du tända och släcka discolampan och sätta dig i biostolarna och datorstolarna.", "issues": [2676]},

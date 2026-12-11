@@ -29,7 +29,10 @@ VARS = {
     "Busy": pp.BOOL, "Flying": pp.BOOL, "Rolling": pp.BOOL, "FlightIndex": pp.INT,
     "FlightFrom": pp.VEC, "FlightTo": pp.VEC, "FlightVelocity": pp.VEC, "FlightPosition": pp.VEC,
     "FlightDuration": pp.REAL, "FlightArc": pp.REAL, "Elapsed": pp.REAL, "Accumulator": pp.REAL,
+    # #2680: the lectern's board (centre on its face, normal, up the slope away from the reader, the reader's right)
+    "DeskCentre": pp.VEC, "DeskNormal": pp.VEC, "DeskUp": pp.VEC, "DeskRight": pp.VEC, "ButtonActors": pp.array(ACTOR),
 }
+LECTERN = CONTRACT["lectern"]
 S = "KismetStringLibrary:"
 
 
@@ -286,6 +289,62 @@ def input_graph(bp, base):
     go.run(base + "ThrowAt", Aim=aim, From=hand)
 
 
+def lectern_graph(bp, base):
+    """#2680: the lectern's "Ny omgång" and "Nytt parti" (src/boule.js newMene / newGame, src/boulerules.js restartMene /
+    reset): either clears the court, also mid-throw; a new round keeps the score and the round number (the next number once
+    the round is scored), a new game starts at 0-0 in round 1; a finished game only takes a new game."""
+    g, _ = pp.function(bp, "StopPlay")
+    for name in ("Busy", "Flying", "Rolling"):
+        g.set(name, False)
+    g.set("Accumulator", 0)
+    g.set("Elapsed", 0)
+
+    g, _ = pp.function(bp, "RestartRound")
+    g.branch(g.op("Not_PreBool", A=is_phase(g, rules.OVER)))
+    # BeginEnd(false) counts the next round; a round restarted before it is scored keeps its number
+    g.set("EndNumber", g.op("Subtract_IntInt", A=g.get("EndNumber"), B=g.op("SelectInt", A=0, B=1, bPickA=is_phase(g, rules.DONE))))
+    g.run(base + "StopPlay")
+    g.run(base + "BeginEnd", ClearScore=False)
+    g.run(base + "UpdateBoard")
+    g.run(base + "DrawBalls")
+
+    g, _ = pp.function(bp, "NewGame")
+    g.run(base + "StopPlay")
+    g.run(base + "ResetCourt", NewGame=True)
+
+    # UseDesk() -> Used: E on a button of the board within HOLD.reach (the view ray on the board's plane)
+    g, _ = pp.function(bp, "UseDesk", outputs=[("Used", pp.BOOL)])
+    camera = g.pure("GameplayStatics:GetPlayerCameraManager", PlayerIndex=0)
+    eye = g.pure("PlayerCameraManager:GetCameraLocation", target=camera)
+    forward = g.op("GetForwardVector", InRot=g.pure("PlayerCameraManager:GetCameraRotation", target=camera))
+    normal = g.get("DeskNormal")
+    facing = g.op("Dot_VectorVector", A=forward, B=normal)
+    away = g.branch(g.op("Less_DoubleDouble", A=facing, B=-.05))
+    g.fork(away, g.y + 300).ret(Used=False)
+    travel = g.op("Divide_DoubleDouble", A=g.op("Dot_VectorVector", A=physics.sub(g, g.get("DeskCentre"), eye), B=normal), B=facing)
+    far = g.branch(physics.between(g, travel, 0, LECTERN["reach"]))
+    g.fork(far, g.y + 500).ret(Used=False)
+    hit = physics.sub(g, physics.add(g, eye, physics.scale(g, forward, travel)), g.get("DeskCentre"))
+    across = g.op("Dot_VectorVector", A=hit, B=g.get("DeskRight"))
+    up = g.op("Dot_VectorVector", A=hit, B=g.get("DeskUp"))
+    width, height = LECTERN["boardCm"]
+    strip = physics.between(g, up, -height * LECTERN["buttonY"] - height * LECTERN["buttonH"] / 2,
+                            -height * LECTERN["buttonY"] + height * LECTERN["buttonH"] / 2)
+    half = width / 2 - 1  # (src/boule.js: each pick box is half the board less 2 cm)
+    left = all_of(g, strip, physics.between(g, across, -half, 0))
+    right = all_of(g, strip, physics.between(g, across, 0, half))
+    missed = g.branch(g.op("BooleanOR", A=left, B=right))
+    g.fork(missed, g.y + 700).ret(Used=False)
+    blocked = g.branch(pp.out(g.run(base + "CanPlay"), "Allowed"))
+    g.fork(blocked, g.y + 900).ret(Used=False)
+    game = g.branch(left)
+    g.run(base + "RestartRound")
+    g.ret(Used=True)
+    h = g.fork(game, g.y + 1100)
+    h.run(base + "NewGame")
+    h.ret(Used=True)
+
+
 def control_class(folder):
     name = "BP_LundenBoule"
     base = pp.class_path(folder + "/" + name) + ":"
@@ -312,6 +371,7 @@ def control_class(folder):
     collect_graph(bp, base)
     check_player_use(bp)
     input_graph(bp, base)
+    lectern_graph(bp, base)
     g = pp.events(bp)
     pp.event(g, bp, "AddEvent|EventBeginPlay", "ReceiveBeginPlay", 0)
     g.run(base + "ResetCourt", NewGame=True)
@@ -324,9 +384,12 @@ def control_class(folder):
     g.run(base + "FollowDevice")
     pressing = pad_input.key(g, controller, "E")  # #2818: or the pad's X
     no_e = g.branch(pressing)
+    desk = g.node_of(base + "UseDesk")  # #2680: a lectern button first, else the throwing circle
+    on_desk = g.branch(g.op("Not_PreBool", A=pp.out(desk, "Used")))
     g.run(base + "UseCourt")
     advance = g.run(base + "Advance", Delta=pp.out(tick, "DeltaSeconds"))
     pp.link(no_e, pp.inp(advance, "execute"))
+    pp.link(on_desk, pp.inp(advance, "execute"))
     pp.link(no_controller, pp.inp(advance, "execute"))
     pp.compiled(bp)
     if not ASSETS.save_loaded_asset(bp, only_if_is_dirty=False):
@@ -395,8 +458,14 @@ def build(folder, spawner, scoreboard):
     x, y, z = CONTRACT["desk"]
     tilt = CONTRACT["deskTiltDeg"]
     tilt_rad = math.radians(tilt)
+    normal = u.Vector(-math.sin(tilt_rad), 0, math.cos(tilt_rad))  # (the reader stands west of the lectern)
+    up = u.Vector(math.cos(tilt_rad), 0, math.sin(tilt_rad))  # up the slope, away from the reader
+    right = u.Vector(0, 1, 0)  # the reader's right (facing east)
+    centre = u.Vector(x, y, z) + normal * LECTERN["faceCm"]
+    width, height = LECTERN["boardCm"]
+    lift = height * LECTERN["buttonH"] / 2  # #2680: the text moves up off the buttons' strip
     board = spawner.spawn_actor_from_class(u.TextRenderActor,
-        u.Vector(x - 3.2 * math.sin(tilt_rad), y, z + 3.2 * math.cos(tilt_rad)), u.Rotator(yaw=180, pitch=90 - tilt))
+        u.Vector(x - 3.2 * math.sin(tilt_rad), y, z + 3.2 * math.cos(tilt_rad)) + up * lift, u.Rotator(yaw=180, pitch=90 - tilt))
     board.set_actor_label("Boule score")
     board.tags = [u.Name("boule:score")]
     text = board.get_component_by_class(u.TextRenderComponent)
@@ -404,7 +473,31 @@ def build(folder, spawner, scoreboard):
                                 "horizontal_alignment": u.HorizTextAligment.EHTA_CENTER,
                                 "vertical_alignment": u.VerticalTextAligment.EVRTA_TEXT_CENTER})
     surface = solid_material(folder, "M_BouleScoreboard", (21, 49, 35))
+    # #2680: the two buttons in the board's bottom strip (src/boule.js drawBoard: #3d5a45, white labels; "Ny omgång" left)
+    button = solid_material(folder, "M_BouleButton", (61, 90, 69))
+    cube = ASSETS.load_asset("/Engine/BasicShapes/Cube.Cube")
+    buttons = []
+    for i, label in enumerate(LECTERN["labels"]):
+        side = -1 if i == 0 else 1
+        at = centre + right * (side * width / 4) - up * (height * LECTERN["buttonY"])
+        rotation = u.MathLibrary.make_rot_from_xz(up, normal)
+        key = spawner.spawn_actor_from_class(u.StaticMeshActor, at + normal * 0.4, rotation)
+        key.set_actor_label("Boule button " + label)
+        key.tags = [u.Name("boule:button"), u.Name(f"boule:button:{i}")]
+        key.static_mesh_component.set_static_mesh(cube)
+        key.static_mesh_component.set_material(0, button)
+        key.static_mesh_component.set_collision_profile_name("NoCollision")
+        key.set_actor_scale3d(u.Vector(height * LECTERN["buttonH"] / 100, width * .43 / 100, .006))  # (canvas: w/2 - 2 pad)
+        words = spawner.spawn_actor_from_class(u.TextRenderActor, at + normal * 1.0, u.Rotator(yaw=180, pitch=90 - tilt))
+        words.set_actor_label("Boule button label " + label)
+        words.tags = [u.Name(f"boule:button-label:{i}")]
+        label_text = words.get_component_by_class(u.TextRenderComponent)
+        label_text.set_editor_properties({"text": label, "world_size": 3.4, "text_render_color": u.Color(255, 255, 255, 255),
+                                          "horizontal_alignment": u.HorizTextAligment.EHTA_CENTER,
+                                          "vertical_alignment": u.VerticalTextAligment.EVRTA_TEXT_CENTER})
+        buttons.append(key)
     control.set_editor_properties({"BallActors": balls, "Scoreboard": text, "BoardFaceTag": u.Name(scoreboard),
         "BoardFaceMaterial": surface, "Circle": circle, "Positions": [u.Vector()] * count,
         "Velocities": [u.Vector()] * count, "Active": [False] * count, "Radii": radii,
-        "InverseMasses": [1 / mass for mass in masses], "Score": [0, 0], "Left": [CONF["balls"]] * 2, "Closest": [0, 0]})
+        "InverseMasses": [1 / mass for mass in masses], "Score": [0, 0], "Left": [CONF["balls"]] * 2, "Closest": [0, 0],
+        "DeskCentre": centre, "DeskNormal": normal, "DeskUp": up, "DeskRight": right, "ButtonActors": buttons})

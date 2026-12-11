@@ -1,13 +1,13 @@
 {
   "formatVersion": 1,
   "sources": {
-    "src/config.js": "c2e5ac22a46cb28eeea826aa586d9059a6946fc0f800dff276eb15d30da65ef6",
+    "src/config.js": "dd21f832a80834b4e5d80b1b109447967bd98768b7bd2b7c546060284d6ea10b",
     "src/boule.js": "820a06f368b8240f0a1773fc8eec08e8a14d8aaf4d8c18dd886e264999595dc0",
     "src/boulerules.js": "bdb528c50847460548aaa142887a0be6c91b942ff74b5d6a85746c0a73a4c732",
     "src/boulephysics.js": "0e5e7d68f6315dbcf33847c3221aff5c65d1688e5dc948e0adaa645ecde6f6f1",
     "src/boulesync.js": "b66961b002dde5a40192e92c58401c39c6340f91cba675e81030d7edb2aca0db",
     "tools/unreal-engine/coordinates.mjs": "d59d8b3a3af1ff3688e3723fcfd13cd9cc634f69a5297fff2bd65608e2c889d0",
-    "tools/unreal-engine/boule-contract.mjs": "58c3626dba97becc65290d8ff102542f497e40d2c922d6ed29b4feab1c9fe8f9"
+    "tools/unreal-engine/boule-contract.mjs": "073d9eb8c6df2e9aea6aed24bcc5827f9a25f1c8e208b861e895e4fecbe0b69d"
   },
   "court": {
     "x0": -3640,
@@ -26,6 +26,150 @@
     105
   ],
   "deskTiltDeg": 24.064227395494576,
+  "lectern": {
+    "labels": [
+      "Ny omgång",
+      "Nytt parti"
+    ],
+    "boardCm": [
+      56.00000000000001,
+      36
+    ],
+    "buttonY": 0.36,
+    "buttonH": 0.17,
+    "faceCm": 2.1999999999999997,
+    "reach": 220.00000000000003,
+    "cases": [
+      {
+        "name": "new round with balls out",
+        "before": {
+          "phase": "ball",
+          "turn": 1,
+          "left": [
+            2,
+            3
+          ],
+          "scores": [
+            0,
+            0
+          ],
+          "mene": 1,
+          "over": false
+        },
+        "action": "round",
+        "after": {
+          "phase": "jack",
+          "turn": 0,
+          "left": [
+            3,
+            3
+          ],
+          "scores": [
+            0,
+            0
+          ],
+          "mene": 1,
+          "over": false
+        }
+      },
+      {
+        "name": "new round after a scored round",
+        "before": {
+          "phase": "done",
+          "turn": 0,
+          "left": [
+            0,
+            0
+          ],
+          "scores": [
+            1,
+            0
+          ],
+          "mene": 1,
+          "over": false
+        },
+        "action": "round",
+        "after": {
+          "phase": "jack",
+          "turn": 0,
+          "left": [
+            3,
+            3
+          ],
+          "scores": [
+            1,
+            0
+          ],
+          "mene": 2,
+          "over": false
+        }
+      },
+      {
+        "name": "new game with balls out",
+        "before": {
+          "phase": "ball",
+          "turn": 1,
+          "left": [
+            2,
+            3
+          ],
+          "scores": [
+            1,
+            0
+          ],
+          "mene": 2,
+          "over": false
+        },
+        "action": "game",
+        "after": {
+          "phase": "jack",
+          "turn": 0,
+          "left": [
+            3,
+            3
+          ],
+          "scores": [
+            0,
+            0
+          ],
+          "mene": 1,
+          "over": false
+        }
+      },
+      {
+        "name": "new round after the game is won",
+        "before": {
+          "phase": "over",
+          "turn": 0,
+          "left": [
+            0,
+            0
+          ],
+          "scores": [
+            13,
+            0
+          ],
+          "mene": 1,
+          "over": true
+        },
+        "action": "round",
+        "after": {
+          "phase": "over",
+          "turn": 0,
+          "left": [
+            0,
+            0
+          ],
+          "scores": [
+            13,
+            0
+          ],
+          "mene": 1,
+          "over": true
+        }
+      }
+    ]
+  },
   "constants": {
     "balls": 3,
     "target": 13,

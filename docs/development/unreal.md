@@ -3450,6 +3450,28 @@ player menu's words (`src/ghosts.js` choices, `src/conversation.js` rows and rea
   weapon (`updateHugs`), the weapon rules of the menu and the conversation (Unreal's players carry none yet), the
   touch buttons' short labels and the score for a first greeting.
 
+## Courtyard boule: the lectern's buttons (#2680)
+
+The web's lectern (`src/boule.js`) has two buttons under its scoreboard: "Ny omgång" (`newMene`, `BouleRules.restartMene`)
+and "Nytt parti" (`newGame`, `reset`). `boule-contract.mjs` exports them as `lectern`: the labels (read from `drawBoard`),
+the board's size, the buttons' strip (`desk.buttonY`, `buttonH`), the reach (`HOLD.reach`) and four cases played on the
+real web rules (a new round with balls out, after a scored round and after a won game; a new game with balls out).
+
+- **Board.** `courtyard_boule.py` (`build_site.py`, SiteWorld) puts two thin buttons (`M_BouleButton`, the canvas's
+  #3d5a45) with white labels in the board's bottom strip, "Ny omgång" on the reader's left; the score text moves up
+  off the strip. `BP_LundenBoule` keeps the board's centre, normal, up and right (`DeskCentre` …).
+- **Use.** E (and the pad's X) first tries `UseDesk`: the view ray meets the board's plane within reach on a button
+  (the web's pick boxes: half the board less 2 cm, the strip's height) and `CanPlay` allows it; otherwise E goes on to
+  the throwing circle (`UseCourt`) as before.
+- **Rules.** `RestartRound` (not in a won game): stops any flight or rolling (`StopPlay`), clears the court and starts the
+  round again with the same jack team; the score stays, and the round number only moves on when the round was already
+  scored. `NewGame` stops play and resets to 0-0, round 1. The board redraws at once.
+- **Verification.** `tests/test_boule_lectern.py` (`run-tests.ps1 -WithRhi`, the keyboard's own E): a whole end from the
+  circle (3-0, collected), a "Ny omgång" while a boule is still in the air (nothing busy, every ball hidden, 3-0 and round
+  2 kept, Lag 1 throws the jack again), "Ny omgång" and "Nytt parti" with balls at rest, a won game that only takes a new
+  game, E on the board off the buttons, and E from the circle afterwards. `capture-boule-lectern.cjs` takes the web's
+  three board views. Results: [docs/verification/2680/](../verification/2680/README.md).
+
 ## Rug textiles in the shared home (#2339, #2648)
 
 The web's material library (#991) offers each L1007 rug's textile from `MATERIAL_CHOICES` (`src/materialcatalog.js`,

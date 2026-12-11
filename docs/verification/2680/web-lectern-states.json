@@ -1,0 +1,41 @@
+{
+ "lectern-balls-out": {
+  "phase": "ball",
+  "mene": 2,
+  "scores": [
+   3,
+   0
+  ],
+  "left": [
+   2,
+   3
+  ],
+  "active": 2
+ },
+ "lectern-new-round": {
+  "phase": "jack",
+  "mene": 2,
+  "scores": [
+   3,
+   0
+  ],
+  "left": [
+   3,
+   3
+  ],
+  "active": 0
+ },
+ "lectern-new-game": {
+  "phase": "jack",
+  "mene": 1,
+  "scores": [
+   0,
+   0
+  ],
+  "left": [
+   3,
+   3
+  ],
+  "active": 0
+ }
+}
