@@ -655,7 +655,7 @@ def build_component(data, parts, life):
     compiled(bp, list(FUNCTIONS) + ["EventGraph"])
     default = u.get_default_object(bp.generated_class())
     tick = default.get_editor_property("primary_component_tick")
-    tick.set_editor_property("can_ever_tick", True)
+    # bCanEverTick is not exposed to Python; the Kismet compiler sets it on the CDO because ReceiveTick is implemented
     tick.set_editor_property("start_with_tick_enabled", True)
     default.set_editor_property("primary_component_tick", tick)
     for name, v in {**data_defaults(data), **figure_defaults(data, parts),
@@ -1192,7 +1192,6 @@ def self_avatar(bp):
     look = other_get(fn, made, "Look", AVATAR_CLASS)
     other_set(fn, look, "CaptureOnly", COMPONENT_CLASS, True)
     other_set(fn, look, "IsSelfMirror", COMPONENT_CLASS, True)
-    fn.exec_call(A + "Array_AddUnique", TargetArray=other_get(fn, made, "Tags", "/Script/Engine.Actor"), NewItem="avatar:self")
     fn.exec_call("PrimitiveComponent:SetVisibleInSceneCaptureOnly", self_=other_get(fn, made, "Body", AVATAR_CLASS), bValue=True)
     saved = out(fn.exec_call(SAVE_LIB + ":GetLookCode"), "LookCode")
     code = fn.f(M + "SelectString", A=PLAIN_LOOK, B=saved, bPickA=fn.f(M + "EqualEqual_IntInt", A=fn.f(S + "Len", S=saved), B=0))
@@ -1304,7 +1303,6 @@ def build_first_person_rest(bp, avatar_cls):
     fn.exec_call("Actor:SetActorEnableCollision", self_=body, bNewActorEnableCollision=False)
     fn.exec_call("Actor:SetOwner", self_=body, NewOwner=fn.params["Pawn"])
     other_set(fn, other_get(fn, body, "Look", AVATAR_CLASS), "IsOwnBody", COMPONENT_CLASS, True)
-    fn.exec_call(A + "Array_AddUnique", TargetArray=other_get(fn, body, "Tags", "/Script/Engine.Actor"), NewItem="avatar:self")
     fn.set("FirstPersonRest", body)
     fn.finish()
     fn.cur = have

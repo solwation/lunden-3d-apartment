@@ -43,6 +43,11 @@ def network(g):
     return net.component(g, g.pure("ActorComponent:GetOwner"), net.COMPONENT)
 
 
+def talk_peers(g):
+    """The remote figures' receiver on the network actor (build_network.py adds it next to the transport)."""
+    return net.component(g, g.pure("ActorComponent:GetOwner"), net.PEERS)
+
+
 def decoded(g, data):
     return net.replace(g, data, [("%22", '"'), ("%27", "'"), ("%5C", "\\"), ("%25", "%")])
 
@@ -150,6 +155,12 @@ def incoming(bp):
     name = decoded(g, g.item(fields, 3))
     who = g.op("SelectString", A="Anonym", B=name, bPickA=net.empty(g, name))
     g.run(A + "Array_Add", TargetArray=g.get("ChatLines"), NewItem=net.join(g, [who, ": ", decoded(g, g.item(fields, 4))]))
+    # #2671: the speaker's figure talks (src/ghosts.js -> avatar.talk); a Sequence keeps the line trim below independent
+    seq = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq, exec_out="then_1")
+    talk = g.fork(pp.out(seq, "then_0"), 300)
+    peers = talk_peers(talk)
+    talk.run(pp.class_path(net.PEERS) + ":TalkPeer", peers, Id=g.item(fields, 2), Text=decoded(talk, g.item(fields, 4)))
     g.branch(g.op("Greater_IntInt", A=g.pure(A + "Array_Length", TargetArray=g.get("ChatLines")), B=30))
     g.run(A + "Array_Remove", TargetArray=g.get("ChatLines"), IndexToRemove=0)
     g = g.fork(other, 800)

@@ -315,6 +315,13 @@ def receiver_graphs(bp):
     g.run(pp.class_path(PEER) + ":ShowHeldCat", figure, Breed=g.pure(S + "Conv_StringToInt", InString=g.item(fields, 2)),
           Coat=g.pure(S + "Conv_StringToInt", InString=g.item(fields, 3)), Kitten=string_eq(g, g.item(fields, 4), "1"))
 
+    # #2671: a chat line from a peer opens and moves its mouth (src/ghosts.js talk -> avatar.talk), keyed by its id
+    g, p = pp.function(bp, "TalkPeer", [("Id", pp.STRING), ("Text", pp.STRING)])
+    found = g.node_of(MAP + "Map_Find", TargetMap=g.get("Peers"), Key=p["Id"])
+    figure = pp.out(found, "Value")
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=figure))
+    g.run(pp.class_path(PEER) + ":StartTalking", figure, Text=p["Text"])
+
     g, _ = pp.function(bp, "RemoveMissing")
     keys = g.node_of(MAP + "Map_Keys", TargetMap=g.get("Peers"))
     # Map_Keys is pure. Copy the keys before mutating the map during iteration.
@@ -372,7 +379,8 @@ def main(argv):
         defaults.set_editor_property("primary_actor_tick", actor_tick)
         defaults.set_editor_property("CatBreed", -1)  # #2656: no carried cat shown yet
         defaults.set_editor_property("CatCoat", -1)
-        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "RemoveMissing", "FindOrSpawnPeer"))
+        receiver = pp.fresh_component(RECEIVER, ("ApplyPeers", "ReadPeer", "ReadBadge", "ReadHeldCat", "RemoveMissing", "FindOrSpawnPeer",
+                                                       "TalkPeer"))
         receiver_graphs(receiver)
         for asset in (figure, receiver):
             ASSETS.set_metadata_tag(asset, TAG, digest)

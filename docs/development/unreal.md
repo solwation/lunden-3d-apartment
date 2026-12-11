@@ -3343,7 +3343,9 @@ bind-pose coordinates in `UV3` / `UV4.x`, and the talking jaw weight in `UV4.y`.
   talking avatars within 6 m), facial expressions, talking mouth and head nod/tilt, and breathing/exertion.
   `ABP_LundenLook` applies additive `HeadRot` and `TorsoRot` every frame. `BP_LundenMirror` forwards camera pitch to
   the mirror figure and syncs weather/outerwear/breath state to the first-person own body (`SyncSelfState`);
-  `BP_LundenPeer` forwards network `HeadYaw`/`ViewPitch` and exposes `StartTalking`.
+  `BP_LundenPeer` forwards network `HeadYaw`/`ViewPitch` and exposes `StartTalking`. A chat line from a peer
+  (`BPC_LundenSharedRoom.ReadRoomEvent`, row `m`, field 2 = the sender's id) calls `BPC_LundenNetworkPeers.TalkPeer`,
+  so the speaker's figure talks as the web's `ghosts.talk` → `avatar.talk` does.
 - **Verification.** `node tools/unreal-engine/avatar-life.mjs --check`, `test_avatar_gaze_weather.py` (unit parity vs
   web reference vectors + PIE check across own body, hall mirror and remote peer with identical look code), and matched
   web/Unreal renders via `capture-avatar-gaze-weather.cjs` and `capture_avatar_gaze_weather.py`. Results:

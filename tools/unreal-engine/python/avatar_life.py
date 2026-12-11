@@ -1004,7 +1004,8 @@ def _build_weather(bp, life, helpers, sky_cls, step_cls):
     fn.cur = out(sseq, "Then_0")
     no_sky, _ = fn.branch(fn.f(M + "Not_PreBool", A=fn.f(SYS + "IsValid", Object=fn.get("SkyRef"))))
     fn.cur = no_sky
-    fn.set("SkyRef", fn.f("GameplayStatics:GetActorOfClass", ActorClass=SKY_CLASS))
+    found_sky = fn.exec_call("GameplayStatics:GetActorOfClass", ActorClass=SKY_CLASS)  # impure in UE 5.8: on the chain
+    fn.set("SkyRef", out(found_sky, "ReturnValue"))
     fn.cur = out(sseq, "Then_1")
     has_sky, _ = fn.branch(fn.f(SYS + "IsValid", Object=fn.get("SkyRef")))
     fn.cur = has_sky
@@ -1356,6 +1357,12 @@ def _build_step_life_and_setters(bp, life, helpers, comp_cls):
     fn.set("LifeInit", True)
     fn.set("BreathPhase", fn.f(M + "RandomFloat"))
     fn.set("TalkPhase", fn.f(M + "RandomFloatInRange", Min=0.0, Max=float(2.0 * math.pi)))
+    # The player's own figures (hall mirror, first-person body) are never gaze targets for each other: tag the owner
+    # here, because an Actor Blueprint (BP_LundenMirror) cannot reach another actor's inherited Tags variable.
+    own_fig, _ = fn.branch(fn.any(fn.get("IsSelfMirror"), fn.get("IsOwnBody")))
+    fn.cur = own_fig
+    fn.exec_call(A + "Array_AddUnique", NewItem="avatar:self",
+                 TargetArray=other_get(fn, fn.f("ActorComponent:GetOwner"), "Tags", "/Script/Engine.Actor"))
 
     fn.cur = helpers["out"](seq, "Then_1")
     d = fn.params["Delta"]
