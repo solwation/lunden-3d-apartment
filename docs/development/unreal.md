@@ -106,6 +106,12 @@ tools/unreal-engine/emissive-source.mjs       export check: every emissive GLB m
 tools/unreal-engine/python/emissive_import.py  importer: GLB emissive to locked-exposure units, with its import-stamp signature (#2460)
 tools/unreal-engine/python/lamp_emissive.py    BP_LundenLamp drives its exported shade slots from K and Supply (#2460)
 tools/unreal-engine/tests/test_emissive.py     PIE test on L_Lunden: exact shade slots, fade, power cut and late geometry (#2460)
+tools/unreal-engine/export-clubhouse.js       export (#2352, #2675): the clubhouse shell, rooms (hall, BIO, BILJARD with DJ podium,
+                                   SPEL), furniture, posters, lights, signs and both portals as `interaction.clubhouse` boxes
+tools/unreal-engine/python/build_clubhouse.py  builds those boxes, lights, text signs and the local door portals into the Interaction level;
+                                   --check counts the furnishing roles and signs against the export
+tools/unreal-engine/tests/test_clubhouse.py   PIE test on L_Lunden: real E through the playhouse, W walks through every room, onto the
+                                   DJ podium and back out; pictures under Saved/Clubhouse2675 with -WithRhi
 tools/unreal-engine/python/collection_ids.py         collection parameter GUIDs for spec hashes and the unresolved-read check (#2408)
 tools/unreal-engine/python/ground_litter.py          autumn leaf litter HLSL, gravel HLSL and their exported textures for build_materials.py (#2433)
 tools/unreal-engine/tests/leaf-litter.test.mjs       the export's leaf litter and gravel map against src/config.js, and their masters (Node, #2433)
