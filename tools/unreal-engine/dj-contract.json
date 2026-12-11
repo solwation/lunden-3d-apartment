@@ -1,0 +1,897 @@
+{
+ "formatVersion": 1,
+ "sources": {
+  "src/config.js": "dd21f832a80834b4e5d80b1b109447967bd98768b7bd2b7c546060284d6ea10b",
+  "src/djstate.js": "25e96cb13e41b577d0ba146e6f771e5279585b59e267abd835cfc9ea3ea29c96",
+  "src/playroomdj.js": "6d2c65b9ca7f1544eae4c942b759cb5a1850a01872fc49d81a9f3c74617215af",
+  "src/playroommusic.js": "5c3beb6120fb32740fa9ddc76b865b5fe78583bde5bb41b14d712e38eb7c80f9",
+  "music/CREDITS.md": "5667599c53b782ee7a7f7abe7ab8377aabdd4db96c7768c03a582ef09757c2fe",
+  "tools/unreal-engine/audio-params.json": "fc20413e8b42a6857421dee1ce2e2faa3e0d21875052a1b88d6115160dbb4203",
+  "tools/unreal-engine/dj-contract.mjs": "f1943ddb7497db130b6c0844dc12c38c46401e988bd9d019b0949a872574ee06"
+ },
+ "transcribed": {
+  "djstate": "25e96cb13e41b577d0ba146e6f771e5279585b59e267abd835cfc9ea3ea29c96",
+  "setAt": "0c4e5b6ae66d2cd8053db7393cc6a9a15410b0dc735107ef8b2d99f555165f4a",
+  "step": "ff2b01d84ad3bbbbc4cbd9a0406686f396b1dceb79b322e910bb34819afb3ebe",
+  "controls": "72ce0531530bae91af7b453e767d91d2d629626edc1164368db116d3afcb5dd5",
+  "djAction": "08682c849932ad32b06cc156f5d9611f4f58bd237ef201fa247b32281f967d47",
+  "changeDJTrack": "55c8f97ddfedd6772a3f888b10d03164eebbf71c99b0aedc2d9df053c5dd0d18",
+  "setVolume": "fcfe6253270bb1fde9617e69333ae5361128a20df0940578bd3b35737e0f53a3",
+  "roomLevel": "f3336aecf8c773b26eddd69daf011afd3d69d184e36c2ca70dc3b3fc1d12c89d",
+  "routeMix": "1a59247f2980f9ccf76a7334f9dac34f0c8d347fc4c46fb4041eacc863e1b13f"
+ },
+ "tracks": [
+  {
+   "basename": "morning-blue",
+   "title": "Morning Blue",
+   "artist": "Josh Woodward",
+   "file": "music/morning-blue.ogg",
+   "sonos": true
+  },
+  {
+   "basename": "will-not-let-you",
+   "title": "I Will Not Let You Let Me Down",
+   "artist": "Josh Woodward",
+   "file": "music/will-not-let-you.ogg",
+   "sonos": true
+  },
+  {
+   "basename": "bossa-antigua",
+   "title": "Bossa Antigua",
+   "artist": "Kevin MacLeod",
+   "file": "music/bossa-antigua.ogg",
+   "sonos": true
+  },
+  {
+   "basename": "jazz-brunch",
+   "title": "Jazz Brunch",
+   "artist": "Kevin MacLeod",
+   "file": "music/jazz-brunch.ogg",
+   "sonos": true
+  },
+  {
+   "basename": "carefree",
+   "title": "Carefree",
+   "artist": "Kevin MacLeod",
+   "file": "music/carefree.ogg",
+   "sonos": true
+  },
+  {
+   "basename": "little-tomcat",
+   "title": "Little Tomcat",
+   "artist": "Josh Woodward",
+   "file": "music/little-tomcat.ogg",
+   "sonos": true
+  },
+  {
+   "basename": "inertia",
+   "title": "Inertia",
+   "artist": "Josh Woodward",
+   "file": "music/inertia.ogg",
+   "sonos": true
+  },
+  {
+   "basename": "together-on-our-own",
+   "title": "Together On Our Own",
+   "artist": "Josh Woodward",
+   "file": "music/together-on-our-own.ogg",
+   "sonos": true
+  },
+  {
+   "basename": "already-there",
+   "title": "Already There",
+   "artist": "Josh Woodward",
+   "file": "music/already-there.ogg",
+   "sonos": true
+  },
+  {
+   "basename": "follow-the-road",
+   "title": "Follow the Road",
+   "artist": "Josh Woodward",
+   "file": "music/follow-the-road.ogg",
+   "sonos": true
+  },
+  {
+   "basename": "childhood",
+   "title": "Childhood",
+   "artist": "Scott Buckley",
+   "file": "music/childhood.ogg",
+   "sonos": true
+  },
+  {
+   "basename": "hiraeth",
+   "title": "Hiraeth",
+   "artist": "Scott Buckley",
+   "file": "music/hiraeth.ogg",
+   "sonos": true
+  },
+  {
+   "basename": "as-fast-as-you-can",
+   "title": "As fast as you can",
+   "artist": "Centurion_of_war",
+   "file": "music/as-fast-as-you-can.ogg",
+   "sonos": false
+  },
+  {
+   "basename": "face-the-facts",
+   "title": "Face The Facts",
+   "artist": "Zane Little Music",
+   "file": "music/face-the-facts.ogg",
+   "sonos": false
+  },
+  {
+   "basename": "lofi-hip-hop",
+   "title": "lofi hip hop",
+   "artist": "omfgdude",
+   "file": "music/lofi-hip-hop.ogg",
+   "sonos": false
+  },
+  {
+   "basename": "revelation",
+   "title": "Revelation",
+   "artist": "Indieteur",
+   "file": "music/revelation.ogg",
+   "sonos": false
+  },
+  {
+   "basename": "happy",
+   "title": "Happy",
+   "artist": "Alex McCulloch",
+   "file": "music/happy.ogg",
+   "sonos": false
+  },
+  {
+   "basename": "background-space-track",
+   "title": "Background space track",
+   "artist": "yd",
+   "file": "music/background-space-track.ogg",
+   "sonos": false
+  },
+  {
+   "basename": "wild-jazz",
+   "title": "Wild Jazz",
+   "artist": "Alex McCulloch",
+   "file": "music/wild-jazz.ogg",
+   "sonos": false
+  },
+  {
+   "basename": "lofi-again",
+   "title": "Lofi again",
+   "artist": "omfgdude",
+   "file": "music/lofi-again.ogg",
+   "sonos": false
+  },
+  {
+   "basename": "basically-not-fusion-jazz",
+   "title": "(Basically not) Fusion Jazz",
+   "artist": "Spring Spring",
+   "file": "music/basically-not-fusion-jazz.ogg",
+   "sonos": false
+  },
+  {
+   "basename": "happy-moments",
+   "title": "Happy moments",
+   "artist": "Centurion_of_war",
+   "file": "music/happy-moments.ogg",
+   "sonos": false
+  },
+  {
+   "basename": "happy-lullaby-song17",
+   "title": "Happy Lullaby",
+   "artist": "cynicmusic",
+   "file": "music/happy-lullaby-song17.ogg",
+   "sonos": false
+  },
+  {
+   "basename": "from-here-to-where",
+   "title": "From Here to Where?",
+   "artist": "Écrivain",
+   "file": "music/from-here-to-where.ogg",
+   "sonos": false
+  }
+ ],
+ "steps": 10,
+ "start": 5,
+ "gain": 0.5,
+ "masterGain": 0.8,
+ "step": 0.1,
+ "crossSpan": 26,
+ "faderSpan": 17,
+ "faderZ": -1.5,
+ "faderX": [
+  9.5,
+  -9.5
+ ],
+ "deckX": [
+  55,
+  -55
+ ],
+ "displayZ": -21.5,
+ "playZ": 20.5,
+ "crossZ": 15,
+ "crossLabelZ": 23.5,
+ "master": [
+  0,
+  -20.5
+ ],
+ "stop": [
+  -29,
+  -20.5
+ ],
+ "shuffle": [
+  29,
+  -20.5
+ ],
+ "buttonHeight": 1.4,
+ "pressDepth": 0.6,
+ "activeColor": 3786635,
+ "origin": [
+  -149805,
+  -150424.5,
+  102.5
+ ],
+ "controls": [
+  {
+   "id": "record0",
+   "kind": "record",
+   "s": 0,
+   "at": [
+    55,
+    0
+   ],
+   "size": [
+    32,
+    31
+   ]
+  },
+  {
+   "id": "play0",
+   "kind": "play",
+   "s": 0,
+   "at": [
+    55,
+    20.5
+   ],
+   "size": [
+    10,
+    6.5
+   ]
+  },
+  {
+   "id": "track0prev",
+   "kind": "track",
+   "s": 0,
+   "at": [
+    68,
+    20.5
+   ],
+   "size": [
+    10,
+    6.5
+   ],
+   "dir": -1
+  },
+  {
+   "id": "track0next",
+   "kind": "track",
+   "s": 0,
+   "at": [
+    42,
+    20.5
+   ],
+   "size": [
+    10,
+    6.5
+   ],
+   "dir": 1
+  },
+  {
+   "id": "gain0",
+   "kind": "gain",
+   "s": 0,
+   "at": [
+    9.5,
+    -1.5
+   ],
+   "size": [
+    7.5,
+    21
+   ]
+  },
+  {
+   "id": "record1",
+   "kind": "record",
+   "s": 1,
+   "at": [
+    -55,
+    0
+   ],
+   "size": [
+    32,
+    31
+   ]
+  },
+  {
+   "id": "play1",
+   "kind": "play",
+   "s": 1,
+   "at": [
+    -55,
+    20.5
+   ],
+   "size": [
+    10,
+    6.5
+   ]
+  },
+  {
+   "id": "track1prev",
+   "kind": "track",
+   "s": 1,
+   "at": [
+    -42,
+    20.5
+   ],
+   "size": [
+    10,
+    6.5
+   ],
+   "dir": -1
+  },
+  {
+   "id": "track1next",
+   "kind": "track",
+   "s": 1,
+   "at": [
+    -68,
+    20.5
+   ],
+   "size": [
+    10,
+    6.5
+   ],
+   "dir": 1
+  },
+  {
+   "id": "gain1",
+   "kind": "gain",
+   "s": 1,
+   "at": [
+    -9.5,
+    -1.5
+   ],
+   "size": [
+    7.5,
+    21
+   ]
+  },
+  {
+   "id": "cross",
+   "kind": "cross",
+   "s": 0,
+   "at": [
+    0,
+    15
+   ],
+   "size": [
+    30,
+    7
+   ]
+  },
+  {
+   "id": "master",
+   "kind": "master",
+   "s": 0,
+   "at": [
+    0,
+    -20.5
+   ],
+   "size": [
+    10,
+    6.5
+   ]
+  },
+  {
+   "id": "stop",
+   "kind": "stop",
+   "s": 0,
+   "at": [
+    -29,
+    -20.5
+   ],
+   "size": [
+    10,
+    6.5
+   ]
+  },
+  {
+   "id": "shuffle",
+   "kind": "shuffle",
+   "s": 0,
+   "at": [
+    29,
+    -20.5
+   ],
+   "size": [
+    10,
+    6.5
+   ]
+  }
+ ],
+ "texts": {
+  "play": "PLAY",
+  "pause": "PAUSE",
+  "stop": "STOP",
+  "shuffleOn": "SLUMP PÅ",
+  "shuffleOff": "SLUMP AV",
+  "cross": "A  ←  CROSSFADER  →  B",
+  "volume": " VOLYM",
+  "master": "MASTER",
+  "deckNames": [
+   "A",
+   "B"
+  ],
+  "use": {
+   "record": "byta låt · ←/→ väljer på denna skiva",
+   "play": "spela/pausa denna skiva",
+   "track": "välja föregående/nästa låt på denna skiva",
+   "gain": "ställa kanalvolym · ←/→ finjusterar",
+   "cross": "blanda vänster och höger skiva · ←/→ finjusterar",
+   "master": "ställa mastervolym · ←/→ sänker/höjer",
+   "stop": "stänga av musiken",
+   "shuffle": "slå på/av slumpad låtordning"
+  }
+ },
+ "titleLength": 29,
+ "speakers": {
+  "ref": 4,
+  "rolloff": 0.8,
+  "share": 0.5,
+  "bounds": {
+   "x0": -2.94,
+   "x1": 2.94,
+   "z0": -5.2,
+   "z1": 1.54
+  },
+  "rooms": {
+   "hall": 0.3,
+   "other": 0,
+   "fade": 0.12
+  },
+  "front": 1.6,
+  "room": [
+   -1500,
+   -1500
+  ]
+ },
+ "room": {
+  "every": 0.4,
+  "refuseMs": 320
+ },
+ "fixtures": {
+  "sequence": [
+   {
+    "t": 0,
+    "action": {
+     "c": "play",
+     "s": 0
+    },
+    "after": {
+     "ix": [
+      0,
+      1
+     ],
+     "on": [
+      true,
+      false
+     ],
+     "pos": [
+      1000,
+      0
+     ],
+     "at": [
+      0,
+      0
+     ],
+     "gain": [
+      1,
+      1
+     ],
+     "cross": 0,
+     "volume": 5,
+     "shuffle": false
+    },
+    "at": 1000,
+    "levels": [
+     1,
+     0
+    ]
+   },
+   {
+    "t": 4000,
+    "action": {
+     "c": "track",
+     "s": 1,
+     "v": 5
+    },
+    "after": {
+     "ix": [
+      0,
+      5
+     ],
+     "on": [
+      true,
+      false
+     ],
+     "pos": [
+      5000,
+      0
+     ],
+     "at": [
+      0,
+      4000
+     ],
+     "gain": [
+      1,
+      1
+     ],
+     "cross": 0,
+     "volume": 5,
+     "shuffle": false
+    },
+    "at": 5000,
+    "levels": [
+     1,
+     0
+    ]
+   },
+   {
+    "t": 4500,
+    "action": {
+     "c": "play",
+     "s": 1
+    },
+    "after": {
+     "ix": [
+      0,
+      5
+     ],
+     "on": [
+      true,
+      true
+     ],
+     "pos": [
+      5500,
+      1000
+     ],
+     "at": [
+      0,
+      4500
+     ],
+     "gain": [
+      1,
+      1
+     ],
+     "cross": 0,
+     "volume": 5,
+     "shuffle": false
+    },
+    "at": 5500,
+    "levels": [
+     1,
+     0
+    ]
+   },
+   {
+    "t": 6000,
+    "action": {
+     "c": "cross",
+     "v": 0.7
+    },
+    "after": {
+     "ix": [
+      0,
+      5
+     ],
+     "on": [
+      true,
+      true
+     ],
+     "pos": [
+      7000,
+      2500
+     ],
+     "at": [
+      0,
+      4500
+     ],
+     "gain": [
+      1,
+      1
+     ],
+     "cross": 0.7,
+     "volume": 5,
+     "shuffle": false
+    },
+    "at": 7000,
+    "levels": [
+     0.45399049973954686,
+     0.8910065241883678
+    ]
+   },
+   {
+    "t": 7000,
+    "action": {
+     "c": "gain",
+     "s": 0,
+     "v": 0.4
+    },
+    "after": {
+     "ix": [
+      0,
+      5
+     ],
+     "on": [
+      true,
+      true
+     ],
+     "pos": [
+      8000,
+      3500
+     ],
+     "at": [
+      0,
+      4500
+     ],
+     "gain": [
+      0.4,
+      1
+     ],
+     "cross": 0.7,
+     "volume": 5,
+     "shuffle": false
+    },
+    "at": 8000,
+    "levels": [
+     0.18159619989581877,
+     0.8910065241883678
+    ]
+   },
+   {
+    "t": 9000,
+    "action": {
+     "c": "play",
+     "s": 0
+    },
+    "after": {
+     "ix": [
+      0,
+      5
+     ],
+     "on": [
+      false,
+      true
+     ],
+     "pos": [
+      9000,
+      5500
+     ],
+     "at": [
+      0,
+      4500
+     ],
+     "gain": [
+      0.4,
+      1
+     ],
+     "cross": 0.7,
+     "volume": 5,
+     "shuffle": false
+    },
+    "at": 10000,
+    "levels": [
+     0.18159619989581877,
+     0.8910065241883678
+    ]
+   },
+   {
+    "t": 9500,
+    "action": {
+     "c": "volume",
+     "v": 7
+    },
+    "after": {
+     "ix": [
+      0,
+      5
+     ],
+     "on": [
+      false,
+      true
+     ],
+     "pos": [
+      9000,
+      6000
+     ],
+     "at": [
+      0,
+      4500
+     ],
+     "gain": [
+      0.4,
+      1
+     ],
+     "cross": 0.7,
+     "volume": 7,
+     "shuffle": false
+    },
+    "at": 10500,
+    "levels": [
+     0.18159619989581877,
+     0.8910065241883678
+    ]
+   },
+   {
+    "t": 10000,
+    "action": {
+     "c": "shuffle"
+    },
+    "after": {
+     "ix": [
+      0,
+      5
+     ],
+     "on": [
+      false,
+      true
+     ],
+     "pos": [
+      9000,
+      6500
+     ],
+     "at": [
+      0,
+      4500
+     ],
+     "gain": [
+      0.4,
+      1
+     ],
+     "cross": 0.7,
+     "volume": 7,
+     "shuffle": true
+    },
+    "at": 11000,
+    "levels": [
+     0.18159619989581877,
+     0.8910065241883678
+    ]
+   },
+   {
+    "t": 12000,
+    "action": {
+     "c": "play",
+     "s": 0
+    },
+    "after": {
+     "ix": [
+      0,
+      5
+     ],
+     "on": [
+      true,
+      true
+     ],
+     "pos": [
+      10000,
+      8500
+     ],
+     "at": [
+      3000,
+      4500
+     ],
+     "gain": [
+      0.4,
+      1
+     ],
+     "cross": 0.7,
+     "volume": 7,
+     "shuffle": true
+    },
+    "at": 13000,
+    "levels": [
+     0.18159619989581877,
+     0.8910065241883678
+    ]
+   },
+   {
+    "t": 15000,
+    "action": {
+     "c": "stop"
+    },
+    "after": {
+     "ix": [
+      0,
+      5
+     ],
+     "on": [
+      false,
+      false
+     ],
+     "pos": [
+      0,
+      0
+     ],
+     "at": [
+      3000,
+      4500
+     ],
+     "gain": [
+      0.4,
+      1
+     ],
+     "cross": 0.7,
+     "volume": 7,
+     "shuffle": true
+    },
+    "at": 16000,
+    "levels": [
+     0.18159619989581877,
+     0.8910065241883678
+    ]
+   }
+  ],
+  "setAt": [
+   {
+    "cross": {
+     "dx": -10,
+     "v": 0.9
+    },
+    "gain": {
+     "dz": -10,
+     "v": 0
+    }
+   },
+   {
+    "cross": {
+     "dx": 0,
+     "v": 0.5
+    },
+    "gain": {
+     "dz": 0,
+     "v": 0.5
+    }
+   },
+   {
+    "cross": {
+     "dx": 3,
+     "v": 0.4
+    },
+    "gain": {
+     "dz": 3,
+     "v": 0.7
+    }
+   },
+   {
+    "cross": {
+     "dx": 6,
+     "v": 0.3
+    },
+    "gain": {
+     "dz": 6,
+     "v": 0.9
+    }
+   },
+   {
+    "cross": {
+     "dx": 10,
+     "v": 0.1
+    },
+    "gain": {
+     "dz": 10,
+     "v": 1
+    }
+   }
+  ]
+ }
+}

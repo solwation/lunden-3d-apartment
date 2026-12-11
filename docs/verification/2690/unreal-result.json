@@ -1,0 +1,597 @@
+{
+  "engine": "5.8.4-58902052+++UE5+Release-5.8",
+  "checks": [
+    {
+      "name": "without the launcher the booth is local",
+      "pass": true
+    },
+    {
+      "name": "the view picks play0",
+      "pass": true,
+      "picked": 1
+    },
+    {
+      "name": "deck A plays in the four speakers",
+      "pass": true,
+      "voices": 4,
+      "playing": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "deck A's level is the web's",
+      "pass": true,
+      "level": 0.0707106813788414,
+      "room": 1.0
+    },
+    {
+      "name": "the view picks cross",
+      "pass": true,
+      "picked": 10
+    },
+    {
+      "name": "applyDJ 0 play",
+      "pass": true,
+      "got": {
+        "ix": [
+          0,
+          1
+        ],
+        "on": [
+          true,
+          false
+        ],
+        "gain": [
+          1.0,
+          1.0
+        ],
+        "cross": 0.0,
+        "volume": 5,
+        "shuffle": false
+      },
+      "want": {
+        "ix": [
+          0,
+          1
+        ],
+        "on": [
+          true,
+          false
+        ],
+        "gain": [
+          1,
+          1
+        ],
+        "cross": 0,
+        "volume": 5,
+        "shuffle": false
+      }
+    },
+    {
+      "name": "applyDJ 1 track",
+      "pass": true,
+      "got": {
+        "ix": [
+          0,
+          5
+        ],
+        "on": [
+          true,
+          false
+        ],
+        "gain": [
+          1.0,
+          1.0
+        ],
+        "cross": 0.0,
+        "volume": 5,
+        "shuffle": false
+      },
+      "want": {
+        "ix": [
+          0,
+          5
+        ],
+        "on": [
+          true,
+          false
+        ],
+        "gain": [
+          1,
+          1
+        ],
+        "cross": 0,
+        "volume": 5,
+        "shuffle": false
+      }
+    },
+    {
+      "name": "applyDJ 2 play",
+      "pass": true,
+      "got": {
+        "ix": [
+          0,
+          5
+        ],
+        "on": [
+          true,
+          true
+        ],
+        "gain": [
+          1.0,
+          1.0
+        ],
+        "cross": 0.0,
+        "volume": 5,
+        "shuffle": false
+      },
+      "want": {
+        "ix": [
+          0,
+          5
+        ],
+        "on": [
+          true,
+          true
+        ],
+        "gain": [
+          1,
+          1
+        ],
+        "cross": 0,
+        "volume": 5,
+        "shuffle": false
+      }
+    },
+    {
+      "name": "applyDJ 3 cross",
+      "pass": true,
+      "got": {
+        "ix": [
+          0,
+          5
+        ],
+        "on": [
+          true,
+          true
+        ],
+        "gain": [
+          1.0,
+          1.0
+        ],
+        "cross": 0.7,
+        "volume": 5,
+        "shuffle": false
+      },
+      "want": {
+        "ix": [
+          0,
+          5
+        ],
+        "on": [
+          true,
+          true
+        ],
+        "gain": [
+          1,
+          1
+        ],
+        "cross": 0.7,
+        "volume": 5,
+        "shuffle": false
+      }
+    },
+    {
+      "name": "applyDJ 4 gain",
+      "pass": true,
+      "got": {
+        "ix": [
+          0,
+          5
+        ],
+        "on": [
+          true,
+          true
+        ],
+        "gain": [
+          0.4,
+          1.0
+        ],
+        "cross": 0.7,
+        "volume": 5,
+        "shuffle": false
+      },
+      "want": {
+        "ix": [
+          0,
+          5
+        ],
+        "on": [
+          true,
+          true
+        ],
+        "gain": [
+          0.4,
+          1
+        ],
+        "cross": 0.7,
+        "volume": 5,
+        "shuffle": false
+      }
+    },
+    {
+      "name": "applyDJ 5 play",
+      "pass": true,
+      "got": {
+        "ix": [
+          0,
+          5
+        ],
+        "on": [
+          false,
+          true
+        ],
+        "gain": [
+          0.4,
+          1.0
+        ],
+        "cross": 0.7,
+        "volume": 5,
+        "shuffle": false
+      },
+      "want": {
+        "ix": [
+          0,
+          5
+        ],
+        "on": [
+          false,
+          true
+        ],
+        "gain": [
+          0.4,
+          1
+        ],
+        "cross": 0.7,
+        "volume": 5,
+        "shuffle": false
+      }
+    },
+    {
+      "name": "applyDJ 6 volume",
+      "pass": true,
+      "got": {
+        "ix": [
+          0,
+          5
+        ],
+        "on": [
+          false,
+          true
+        ],
+        "gain": [
+          0.4,
+          1.0
+        ],
+        "cross": 0.7,
+        "volume": 7,
+        "shuffle": false
+      },
+      "want": {
+        "ix": [
+          0,
+          5
+        ],
+        "on": [
+          false,
+          true
+        ],
+        "gain": [
+          0.4,
+          1
+        ],
+        "cross": 0.7,
+        "volume": 7,
+        "shuffle": false
+      }
+    },
+    {
+      "name": "applyDJ 7 shuffle",
+      "pass": true,
+      "got": {
+        "ix": [
+          0,
+          5
+        ],
+        "on": [
+          false,
+          true
+        ],
+        "gain": [
+          0.4,
+          1.0
+        ],
+        "cross": 0.7,
+        "volume": 7,
+        "shuffle": true
+      },
+      "want": {
+        "ix": [
+          0,
+          5
+        ],
+        "on": [
+          false,
+          true
+        ],
+        "gain": [
+          0.4,
+          1
+        ],
+        "cross": 0.7,
+        "volume": 7,
+        "shuffle": true
+      }
+    },
+    {
+      "name": "applyDJ 8 play",
+      "pass": true,
+      "got": {
+        "ix": [
+          0,
+          5
+        ],
+        "on": [
+          true,
+          true
+        ],
+        "gain": [
+          0.4,
+          1.0
+        ],
+        "cross": 0.7,
+        "volume": 7,
+        "shuffle": true
+      },
+      "want": {
+        "ix": [
+          0,
+          5
+        ],
+        "on": [
+          true,
+          true
+        ],
+        "gain": [
+          0.4,
+          1
+        ],
+        "cross": 0.7,
+        "volume": 7,
+        "shuffle": true
+      }
+    },
+    {
+      "name": "applyDJ 9 stop",
+      "pass": true,
+      "got": {
+        "ix": [
+          0,
+          5
+        ],
+        "on": [
+          false,
+          false
+        ],
+        "gain": [
+          0.4,
+          1.0
+        ],
+        "cross": 0.7,
+        "volume": 7,
+        "shuffle": true
+      },
+      "want": {
+        "ix": [
+          0,
+          5
+        ],
+        "on": [
+          false,
+          false
+        ],
+        "gain": [
+          0.4,
+          1
+        ],
+        "cross": 0.7,
+        "volume": 7,
+        "shuffle": true
+      }
+    },
+    {
+      "name": "the fixture ends stopped",
+      "pass": true
+    },
+    {
+      "name": "the room's fresh booth replaces the local one",
+      "pass": true
+    },
+    {
+      "name": "both decks at the room's time positions",
+      "pass": true,
+      "A": 30.0,
+      "B": 12.0
+    },
+    {
+      "name": "the faders, crossfader and master as the web's",
+      "pass": true,
+      "got": [
+        0.02127079851925373,
+        0.10436573624610901
+      ],
+      "want": [
+        0.021270799399265215,
+        0.10436573590372639
+      ]
+    },
+    {
+      "name": "the view picks play1",
+      "pass": true,
+      "picked": 6
+    },
+    {
+      "name": "the view picks cross",
+      "pass": true,
+      "picked": 10
+    },
+    {
+      "name": "E on PLAY B and → on the crossfader go to the room",
+      "pass": true,
+      "packets": [
+        "shared\tdj\tplay\t1",
+        "shared\tdj\tcross\t0.8"
+      ]
+    },
+    {
+      "name": "nothing changes before the room answers",
+      "pass": true
+    },
+    {
+      "name": "in step: no restart",
+      "pass": true
+    },
+    {
+      "name": "deck A starts again at the room's position, deck B stops",
+      "pass": true,
+      "A": 90.0
+    },
+    {
+      "name": "after the reconnect: the room's booth",
+      "pass": true,
+      "A": 45.0
+    },
+    {
+      "name": "stopped: no voices",
+      "pass": true
+    }
+  ],
+  "shots": {
+    "unreal-dj-booth-local": [
+      1014,
+      550
+    ],
+    "unreal-dj-shared-playing": [
+      1014,
+      550
+    ],
+    "unreal-dj-shared-reconnect": [
+      1014,
+      550
+    ],
+    "unreal-dj-shared-stopped": [
+      1014,
+      550
+    ]
+  },
+  "cameras": {
+    "unreal-dj-booth-local": {
+      "eye": [
+        -149775.0,
+        -150479.5,
+        183.8499984741211
+      ],
+      "aim": [
+        -149805.0,
+        -150424.5,
+        102.5
+      ]
+    },
+    "unreal-dj-shared-playing": {
+      "eye": [
+        -149775.0,
+        -150479.5,
+        183.8499984741211
+      ],
+      "aim": [
+        -149805.0,
+        -150424.5,
+        102.5
+      ]
+    },
+    "unreal-dj-shared-reconnect": {
+      "eye": [
+        -149775.0,
+        -150479.5,
+        183.8499984741211
+      ],
+      "aim": [
+        -149805.0,
+        -150424.5,
+        102.5
+      ]
+    },
+    "unreal-dj-shared-stopped": {
+      "eye": [
+        -149775.0,
+        -150479.5,
+        183.8499984741211
+      ],
+      "aim": [
+        -149805.0,
+        -150424.5,
+        102.5
+      ]
+    }
+  },
+  "localLevels": [
+    0.0707106813788414,
+    0.0707106813788414,
+    0.0707106813788414,
+    0.0707106813788414
+  ],
+  "playing": {
+    "A": 30.0,
+    "B": 12.0
+  },
+  "packets": [
+    "shared\tdj\tplay\t1",
+    "shared\tdj\tcross\t0.8"
+  ],
+  "final": {
+    "Shared": true,
+    "Rev": "7",
+    "Ix": [
+      3,
+      5
+    ],
+    "On": [
+      false,
+      false
+    ],
+    "Pos": [
+      0.0,
+      0.0
+    ],
+    "Gain": [
+      1.0,
+      1.0
+    ],
+    "Cross": 0.2,
+    "Volume": 9,
+    "Shuffle": true,
+    "PlayIx": [
+      -1,
+      -1
+    ],
+    "Starts": 5,
+    "Acts": 4,
+    "SentDj": [
+      "shared\tdj\tplay\t1",
+      "shared\tdj\tcross\t0.8"
+    ]
+  }
+}

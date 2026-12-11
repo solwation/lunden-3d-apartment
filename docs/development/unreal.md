@@ -156,6 +156,11 @@ tools/unreal-engine/python/build_lounge_tv.py  the three home TVs (#2354, #2687)
                                    (tv:ambilight:<id>, attached to the set) following glow(t) (#2952 instead of the web's glow
                                    plane); build before build_hand.py (tv_hand.py leaves the remote's click to the TVs);
                                    #2688: tv_shared.py shares them through the room (see "Home TVs shared with the room")
+tools/unreal-engine/dj-contract.mjs           (#2690) writes/--checks dj-contract.json: the DJ booth's tracks, controls, gain law,
+                                   panners, labels and an applyDJ fixture from src/djstate.js, playroomdj.js and playroommusic.js
+tools/unreal-engine/python/build_dj.py        the clubhouse DJ booth (#2690): BP_LundenDj with its controls, labels and two decks in
+                                   BILJARD's four speakers, shared through the room (see "Clubhouse DJ booth shared with the room")
+tools/unreal-engine/tests/test_dj_shared.py   PIE (-WithRhi -WithSound): the booth locally and through the bridge's peers.csv (#2690)
 tools/unreal-engine/tests/test_home_tvs.py    PIE: GlowAt/Colour and Tune against tv-contract.json, the remote taken with E, then on
                                    each set a click on, a click to another programme through snow and the power button off, each
                                    time only the aimed set changing; two programmes per set for the web/Unreal pairs;
@@ -3727,6 +3732,40 @@ The web plays six channels of licensed recordings in L1007's three SYMFONISK spe
   - E does not also seat the player on the sofa.
 
   Results: [docs/verification/2689/](../verification/2689/README.md).
+
+## Clubhouse DJ booth shared with the room (#2690)
+
+The web's DJ booth in BILJARD (`src/playroomdj.js` PlayroomDJ, `src/playroommusic.js` PlayroomMusic, `src/djstate.js`)
+has two decks with a track, play/pause and a gain fader each, an equal-power crossfader, a master volume, STOP and
+shuffle. The room owns the booth while players are inside the playroom (`cloudflare/players.js` musCmd: `{ t: 'mus', k:
+'d', c, s?, v? }` in, the state `{ t: 'mus', …, dj }` with every deck's elapsed position out, at most one command per
+connection each 0.4 s). The game joins the same protocol:
+
+- **Contract.** `dj-contract.mjs` writes `dj-contract.json`: the 24 licensed tracks (checked against `music/CREDITS.md`;
+  the twelve #2689 already imports are marked `sonos`), the controls in the panel's frame, the gain law
+  (`SONOS.gain × (volume / steps)^1.5`, the master gain, 1/√4 for the four speakers, the room level), the panners
+  (`PLAYROOM.speakers`), the labels, and a fixture of actions through the real `applyDJ` / `snapshotDJ`. The web bodies
+  it transcribes are hashed, so `--check` fails when they change.
+- **Launcher.** `unreal/Launcher/SharedDj.cs` (one-line hooks in `SharedRoom`) turns `shared dj c [s] [v]` into the room's
+  command and keeps one Shared row, `dj rev mode ix0 ix1 on0 on1 pos0 pos1 gain0 gain1 cross volume shuffle`
+  (positions in ms now; mode 0 is the web music menu's single transport on deck A; after a welcome the room's fresh
+  booth until a state comes, as the room sends nothing while its music is off).
+- **Game.** `build_dj.py` (after `build_sonos.py`, whose `Generated/Sonos` SoundWaves it reuses; the other twelve tracks
+  go into the ignored `Generated/Dj`) puts `BP_LundenDj` on the booth in the clubhouse's Interaction level with an E target
+  and Visibility pick per control, the panel's labels as flat TextRenders, the faders' handles and the buttons (active
+  ones pressed). E on a control is the web's (the faders and crossfader to the view point's tenth); ←/→ steps an aimed
+  control. Each deck plays in the four corner speakers (`ATT_LundenDj`, the web's inverse panner) from its position,
+  looping as the web's `MusicFile`. In a room every action goes to the room and the room's state is applied when it
+  comes: a deck that stays playing keeps playing, one more than a second off the room's position starts again at it
+  (late join, reconnect). Out of a room the booth applies the action itself (`applyDJ`).
+- **Not ported.** DANSA (the avatars' floss dance), the spinning records, the booth's LEDs reacting to the music and the
+  web music menu's crossfade (`mx`), which shows on deck A without its fade.
+- **Verification.** `Launcher.Tests/SharedDjTests.cs`: commands, rows, and a live run against a local Worker with a web
+  player on the web's own `PlayroomMusic` (`tests/dj-web-client.mjs`): both decks, gain and crossfader from both sides,
+  the time positions within 0.4 s, every game command one room state (no duplicate), a reconnect while the web pauses a
+  deck and turns the master, the game's control after it, a late joiner and STOP. `tests/test_dj_shared.py`
+  (`run-tests.ps1 -WithRhi -WithSound`) runs the booth in PIE through the bridge's `peers.csv`. Results:
+  [docs/verification/2690/](../verification/2690/README.md).
 
 ## Outdoor gym at Karpvägen (#2686)
 

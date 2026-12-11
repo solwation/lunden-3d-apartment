@@ -70,6 +70,7 @@ internal sealed class SharedRoom
     readonly SharedHomeTv homeTv = new(); // #2688: the home TVs' channel, film and control (SharedHomeTv.cs)
     readonly SharedCinema cinema = new(); // #2678: the BIO's shared film (SharedCinema.cs)
     readonly SharedComputers computers = new(); // #2691: the computers' power, app, control and game picture (SharedComputers.cs)
+    readonly SharedDj dj = new(); // #2690: the clubhouse DJ booth's two decks (SharedDj.cs)
     // #2682: the clubhouse billiard table (#1355, src/billiardsync.js, cloudflare/players.js poolMsg). The room owns the game;
     // the game asks `pool k q [dx dz w]` and reads the room's last table message (`T` a table, `S` a stroke with its end
     // snapshot) and its last refusal of ours as `pool` / `poolno` rows, stamped `welcomes.revision` so a new connection or
@@ -134,6 +135,7 @@ internal sealed class SharedRoom
             case "ci" when SharedCinema.Offer(f) is { } film: command = new(film); break; // #2678
             case "pc" when SharedComputers.Offer(f) is { } pc: command = new(pc); break; // #2691
             case "scr": return computers.OfferFrame(f); // #2691: kept as the newest picture, sent by Next when due
+            case "dj" when SharedDj.Offer(f) is { } deck: command = new(deck); break; // #2690
             case "dr" when f.Length == 4 && Door(f[2]) && f[3] is "1" or "0":
                 command = new(JsonSerializer.Serialize(new { t = "dr", i = f[2], o = f[3] == "1" ? 1 : 0 })); break;
             case "fall" when f.Length == 5 && int.TryParse(f[2], NumberStyles.None, CultureInfo.InvariantCulture, out int id) && id > 0
@@ -221,7 +223,7 @@ internal sealed class SharedRoom
         chores.Clear();
         chatTokens = 3; refilled = Environment.TickCount64;
         conversationSeq = embraceSeq = 0; conversationCapability = 0;
-        boule.Reset(); football.Reset(); homeTv.Reset(); cinema.Reset(); computers.Reset();
+        boule.Reset(); football.Reset(); homeTv.Reset(); cinema.Reset(); computers.Reset(); dj.Reset();
         pool = null; poolRefusal = null; poolAsked = -1;
     }
 
@@ -253,6 +255,7 @@ internal sealed class SharedRoom
         if (own.Length > 0) rows.AddRange(homeTv.Rows(own)); // #2688
         if (own.Length > 0) rows.AddRange(cinema.Rows(own)); // #2678
         if (own.Length > 0) rows.AddRange(computers.Rows(own)); // #2691
+        if (own.Length > 0) rows.AddRange(dj.Rows()); // #2690
         foreach (var (id, s) in things)
         {
             bool mine = own.Length > 0 && (s.By == own || own.Length > 16 && s.By == own[..16]);
@@ -492,6 +495,7 @@ internal sealed class SharedRoom
         if (kind is "w" or "cinema") homeTv.Receive(kind, m, Add); // #2688 (after the welcome's Reset)
         if (kind is "w" or "cinema") cinema.Receive(kind, m, Add); // #2678 (after the welcome's Reset)
         if (kind is "w" or "cinema" or "scr") computers.Receive(kind, m, Add); // #2691
+        if (kind is "w" or "mus") dj.Receive(kind, m); // #2690 (after the welcome's Reset)
     }
 
     // src/thingsync.js cleanThingState: a broadcast, or our refused request with the room's state.
