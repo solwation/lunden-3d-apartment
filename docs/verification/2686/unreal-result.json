@@ -1,0 +1,65 @@
+{
+ "engine": "5.8.4-58902052+++UE5+Release-5.8",
+ "effortParity": {
+  "sequences": 5,
+  "worstLevel": 1.942890293094024e-15
+ },
+ "walk": {
+  "moved": 112.9,
+  "toStepCentre": 117.1
+ },
+ "pictures": [
+  "pullup-aim.png",
+  "pullup-top.png",
+  "pullup-one-rep.png",
+  "step-top.png",
+  "press-aim.png",
+  "press-after-e.png",
+  "press-lifting.png",
+  "walked-away.png"
+ ],
+ "pullupEyeError": 0.0,
+ "pullupRise": 41.4,
+ "statsAfterPullup": 1,
+ "pullupBack": 0.0,
+ "stepMove": [
+  33.0,
+  -33.0,
+  40.8
+ ],
+ "pressPrompt": "Träna – Bänkpress · E0.0",
+ "pressBefore": {
+  "at": [
+   -14569,
+   3569,
+   133
+  ],
+  "rot": [
+   0,
+   -20,
+   -45
+  ]
+ },
+ "pressAfterE": {
+  "station": 1,
+  "alpha": 0.5968424007296562,
+  "at": [
+   -14492,
+   3492,
+   82
+  ],
+  "rot": [
+   0,
+   46,
+   -45
+  ],
+  "sessions": 3,
+  "mode": "<MovementMode.MOVE_NONE: 0>",
+  "line": "Bänkpress · 0 repetitionerGör dig redo…0.0E / mellanslag / C: avsluta träningen"
+ },
+ "pressLift": 16.3,
+ "statsTotal": 3,
+ "afterWalkingAway": "",
+ "sessions": 3,
+ "problems": []
+}

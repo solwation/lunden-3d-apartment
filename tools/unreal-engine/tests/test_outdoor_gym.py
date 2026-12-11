@@ -308,6 +308,11 @@ def run():
         result["sessions"] = gym.get_editor_property("Sessions")
     except Exception as error:  # noqa: BLE001
         problems.append(f"{type(error).__name__}: {error}")
+        try:
+            result["atFailure"] = {name: str(gym.get_editor_property(name)) for name in
+                                   ("Station", "Alpha", "Sessions", "Reps", "Level", "LastLine")}
+        except Exception:  # noqa: BLE001
+            pass
     finally:
         result["problems"] = problems
         (OUT / "result.json").write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

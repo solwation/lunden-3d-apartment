@@ -62,10 +62,16 @@ METHODS = ("InputAllowed", "ClearSight", "AimStation", "Begin", "Glide", "ApplyL
 STATE = {"Station": pp.INT, "Alpha": pp.REAL, "FromLocation": pp.VEC, "FromRotation": pp.ROT, "StandLocation": pp.VEC,
          "SavedPitchMin": pp.REAL, "SavedPitchMax": pp.REAL, "SavedYawMin": pp.REAL, "SavedYawMax": pp.REAL,
          "Level": pp.REAL, "Peaked": pp.BOOL, "Cooldown": pp.REAL, "Reps": pp.INT, "Counted": pp.INT, "Sessions": pp.INT,
-         "LogBase": pp.VEC, "LastLine": pp.STRING, "SwitchedAt": pp.REAL, "BestIndex": pp.INT, "BestAlong": pp.REAL}
+         "LogBase": pp.VEC, "LastLine": pp.STRING, "SwitchedAt": pp.REAL, "Ordered": pp.BOOL, "BestIndex": pp.INT, "BestAlong": pp.REAL}
 
 
 # the HUD -------------------------------------------------------------------------------------------------------------------
+
+def srgb(c):
+    """An sRGB byte as the linear value a LinearColor wants."""
+    v = c / 255
+    return v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4
+
 
 def make_panel():
     """The web's #gym-effort panel (title, meter, hint, exit line) and the aim line, at the top centre."""
@@ -97,6 +103,20 @@ def make_panel():
             line.set_editor_property("font", font)
             line.set_editor_property("justification", u.TextJustify.CENTER)
             line.set_color_and_opacity(u.SlateColor(specified_color=u.LinearColor(.98, .95, .9, 1)))
+    # src/gymeffort.css #gym-effort: bottom centre, 90 px up, at least 350 px wide, rgba(20,35,45,.94), a #efc350 meter
+    panel = lookup(bp, "Panel")
+    slot = panel.get_editor_property("slot")
+    slot.set_anchors(u.Anchors(minimum=u.Vector2D(.5, 1), maximum=u.Vector2D(.5, 1)))
+    slot.set_alignment(u.Vector2D(.5, 1))
+    slot.set_position(u.Vector2D(0, -90))
+    slot.set_auto_size(True)
+    panel.set_padding(u.Margin(14, 12, 14, 12))
+    panel.set_brush_color(u.LinearColor(*(srgb(c) for c in (20, 35, 45)), .94))
+    meter = lookup(bp, "MeterBar")
+    meter.set_fill_color_and_opacity(u.LinearColor(*(srgb(c) for c in (0xef, 0xc3, 0x50)), 1))
+    for name in ("TitleText", "HintText", "ExitText"):
+        line = lookup(bp, name)
+        line.set_editor_property("min_desired_width", 322.0)
     inputs_ = (("Title", pp.STRING), ("Percent", pp.REAL), ("Hint", pp.STRING), ("Exit", pp.STRING), ("Exercise", pp.BOOL))
     editor = pp.GRAPH.get_graph_editor_by_name(bp, "ShowGym") if "ShowGym" in map(str, pp.BP.list_graph_names(bp)) else None
     if editor:
@@ -492,7 +512,16 @@ def build_blueprint(spec, contract, rest_limits, board):
     g.branch(inputs.valid(g, g.get("Log")))
     g.set("LogBase", g.pure("Actor:K2_GetActorLocation", target=g.get("Log")))
     tick_event = pp.event(g, bp, "AddEvent|EventTick", "ReceiveTick", 600)
-    g.run(ME + "TickGym", DeltaSeconds=pp.out(tick_event, "DeltaSeconds"))
+    seq = g.named("Utilities|FlowControl|Sequence")
+    g.step(seq, exec_out="then_0")
+    play = g.fork(pp.out(seq, "then_1"), 800)
+    # once there is a player controller: it reads its keys before this actor's frame, so a key that goes down is
+    # "just pressed" in exactly one of the gym's frames (without it one E could start and end a session)
+    g.branch(g.op("Not_PreBool", A=g.get("Ordered")))
+    g.branch(inputs.valid(g, inputs.controller(g)))
+    g.run("Actor:AddTickPrerequisiteActor", PrerequisiteActor=inputs.controller(g))
+    g.set("Ordered", True)
+    play.run(ME + "TickGym", DeltaSeconds=pp.out(tick_event, "DeltaSeconds"))
     pp.event(g, bp, "AddEvent|EventEndPlay", "ReceiveEndPlay", 1100)
     g.branch(inputs.valid(g, g.get("Board")))
     g.run(UMG + "Widget:RemoveFromParent", g.get("Board"))

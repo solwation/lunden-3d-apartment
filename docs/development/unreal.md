@@ -3623,9 +3623,11 @@ export builds it the same way:
   the ground. E (pad X) starts an ordinary rest of the station's kind: walking and collision stop, the eye glides over
   `REST.move`, and the view is clamped like `BPC_LundenRest`. F (pad RT) is `GymEffort.push`, and every frame is
   `GymEffort.update`. A full rise and release counts a repetition and bumps the statistics counter `gymReps` (the medal
-  Utegymmare), as `main.js` `onRep` does. The eye or the press's log follows the effort level. The HUD shows the
-  status, the meter, the hint and the exit line. E, Space or C (pad X, A, B) end the session: back where you stood,
-  walking again, the log down. An unfinished lift counts nothing.
+  Utegymmare), as `main.js` `onRep` does. The eye or the press's log follows the effort level. The HUD (bottom
+  centre, as `src/gymeffort.css`) shows the status, the meter, the hint and the exit line. E, Space or C (pad X, A,
+  B) end the session: back where you stood, walking again, the log down. An unfinished lift counts nothing. A start
+  and an end need 0.25 s between them, and the actor ticks after the player controller, so one E never starts and
+  ends at once.
 - **Not ported.** The course routes, the visible arm pump (`src/gympump.js`), the daily-capped exercise points
   (`creditGym`; the Windows statistics have no score yet), the statistics row "Repetitioner på utegymmet", other
   players' exercise poses (`gymposewire.js`), the touch stroke and Nordic Wellness / Realgymnasiet's indoor gyms.

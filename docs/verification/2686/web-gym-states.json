@@ -1,0 +1,50 @@
+{
+ "pullup-aim": {
+  "eye": [
+   -14681.8,
+   223.9,
+   2946.4
+  ],
+  "status": ""
+ },
+ "pullup-top": {
+  "eye": [
+   -14544,
+   286.7,
+   2808.6
+  ],
+  "status": "Räckhäv · 0 repetitioner"
+ },
+ "step-aim": {
+  "eye": [
+   -13953.5,
+   191.2,
+   3674.8
+  ],
+  "status": ""
+ },
+ "step-top": {
+  "eye": [
+   -13841.8,
+   246.5,
+   3563
+  ],
+  "status": "Step-up · 0 repetitioner"
+ },
+ "press-aim": {
+  "eye": [
+   -14568.7,
+   200.2,
+   3568.7
+  ],
+  "status": ""
+ },
+ "press-top": {
+  "eye": [
+   -14449.9,
+   120.6,
+   3449.9
+  ],
+  "status": "Bänkpress · 0 repetitioner"
+ }
+}
