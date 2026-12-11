@@ -1,0 +1,93 @@
+{
+ "web": {
+  "deskCm": [
+   145,
+   60
+  ],
+  "deskTopCm": 65,
+  "monitorCm": [
+   65,
+   38
+  ],
+  "monitorCentreCm": 100,
+  "source": "src/config.js COMPUTER_MEDIA.desk (all *guess*es, #1486)"
+ },
+ "unreal": {
+  "pc-lime": {
+   "desk": {
+    "acrossCm": 145,
+    "deepCm": 60,
+    "tallCm": 4,
+    "topCm": 65
+   },
+   "monitorFrame": {
+    "acrossCm": 67.4,
+    "deepCm": 4,
+    "tallCm": 40.4,
+    "topCm": 120.2
+   },
+   "screenCm": [
+    65,
+    38
+   ],
+   "screenCentreCm": 100
+  },
+  "pc-cyan": {
+   "desk": {
+    "acrossCm": 145,
+    "deepCm": 60,
+    "tallCm": 4,
+    "topCm": 65
+   },
+   "monitorFrame": {
+    "acrossCm": 67.4,
+    "deepCm": 4,
+    "tallCm": 40.4,
+    "topCm": 120.2
+   },
+   "screenCm": [
+    65,
+    38
+   ],
+   "screenCentreCm": 100
+  },
+  "pc-rose": {
+   "desk": {
+    "acrossCm": 145,
+    "deepCm": 60,
+    "tallCm": 4,
+    "topCm": 65
+   },
+   "monitorFrame": {
+    "acrossCm": 67.4,
+    "deepCm": 4,
+    "tallCm": 40.4,
+    "topCm": 120.2
+   },
+   "screenCm": [
+    65,
+    38
+   ],
+   "screenCentreCm": 100
+  },
+  "pc-amber": {
+   "desk": {
+    "acrossCm": 145,
+    "deepCm": 60,
+    "tallCm": 4,
+    "topCm": 65
+   },
+   "monitorFrame": {
+    "acrossCm": 67.4,
+    "deepCm": 4,
+    "tallCm": 40.4,
+    "topCm": 120.2
+   },
+   "screenCm": [
+    65,
+    38
+   ],
+   "screenCentreCm": 100
+  }
+ }
+}

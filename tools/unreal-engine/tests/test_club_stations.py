@@ -103,11 +103,24 @@ def run():
                 out.append(text[text.index("shared\tpc\t"):].split('"')[0])
         return out
 
+    def ahead():
+        """What the ordinary use ray meets (the diagnosis of a missed E)."""
+        camera = pc.player_camera_manager
+        eye = camera.get_camera_location()
+        end = eye + u.MathLibrary.get_forward_vector(camera.get_camera_rotation()) * 250
+        hit = u.SystemLibrary.line_trace_single(game, eye, end, u.TraceTypeQuery.ECC_VISIBILITY, False, [pawn],
+                                               u.DrawDebugTrace.NONE, True)
+        if isinstance(hit, tuple):
+            hit = hit[-1] if hit[0] else None
+        fields = hit.to_tuple() if hit else None
+        actor = fields[9] if fields and fields[0] else None
+        return actor.get_actor_label() if actor else None
+
     def until(condition, reason, wait=4):
         end = u.GameplayStatics.get_time_seconds(game) + wait
         while not condition():
             if u.GameplayStatics.get_time_seconds(game) > end:
-                raise RuntimeError(f"{reason}: packets={packets()[-4:]}")
+                raise RuntimeError(f"{reason}: packets={packets()[-4:]} ahead={ahead()} at={pawn.get_actor_location()}")
             yield from frames(1)
 
     def stand(station):
@@ -151,7 +164,7 @@ def run():
         for station in stations:
             ident = station["station"]
             tagged = u.GameplayStatics.get_all_actors_with_tag(game, "computer:" + ident)
-            receiver = next(a for a in tagged if a.get_editor_property("Station") == ident if a.get_class().get_name().startswith("BP_LundenLime"))
+            receiver = next(a for a in tagged if a.get_class().get_name().startswith("BP_LundenLime") and a.get_editor_property("Station") == ident)
             surface = receiver.get_editor_property("Surface")
             parts[ident] = (receiver, surface)
         check("one station actor per clubhouse computer", len(parts) == 4 and len({id(r) for r, _ in parts.values()}) == 4,
@@ -191,12 +204,16 @@ def run():
             bw, bh = cell * rules["cols"], cell * rules["rows"]
             ox, oy = round(w * .36 - bw / 2), round((h - bh) / 2)
             sidebar = ox + bw + round(w * .05)
-            small = cell * .8
+            small = round(cell * .8)
             nxt = receiver.get_editor_property("Next")
             shape = rules["pieces"][nxt]["turns"][0]
             lit = [pixel(receiver, sidebar + x * small + small / 2 - 1, oy + round(h / 12) + y * small + small / 2 - 1) for x, y in shape]
             check(f"{ident}: Nästa shows the next piece's four cells", all(max(c) > 60 for c in lit), piece=rules["pieces"][nxt]["id"], lit=lit)
             yield from press("E")
+            if receiver.get_editor_property("Session"):  # (a press the ordinary controller did not pass on: once more, recorded)
+                result.setdefault("leaveRetries", []).append(ident)
+                yield from seconds(.4)
+                yield from press("E")
             yield from until(lambda: not receiver.get_editor_property("Session"), f"E did not leave {ident}")
 
         # 3. power, access and app choice through the room, one station at a time

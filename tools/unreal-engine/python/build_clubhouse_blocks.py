@@ -203,6 +203,18 @@ def follow_device(bp, method):
     g.run(method + "DrawMonitor")
 
 
+def use_release(bp):
+    """#2693: UseReleased(): E (and the pad's X) let go since the last use; the next press may use the station again."""
+    g, _ = pp.function(bp, "UseReleased")
+    g.branch(g.get("UseHeld"))
+    player = g.pure("GameplayStatics:GetPlayerController", PlayerIndex=0)
+    g.branch(g.pure("KismetSystemLibrary:IsValid", Object=player))
+    down = g.op("BooleanOR", A=g.pure(PC + ":IsInputKeyDown", player, Key="E"),
+                B=g.pure(PC + ":IsInputKeyDown", player, Key=pad_input.PAD["E"]))
+    g.branch(g.op("Not_PreBool", A=down))
+    g.set("UseHeld", False)
+
+
 def event_graphs(bp, method):
     BP.compile_blueprint(bp)
     event = "OnInteractableChanged"
@@ -221,6 +233,9 @@ def event_graphs(bp, method):
     now = g.pure("GameplayStatics:GetTimeSeconds")
     g.branch(g.op("GreaterEqual_DoubleDouble", A=now, B=g.get("NextUseAt")))
     g.set("NextUseAt", g.op("Add_DoubleDouble", A=now, B=USE_INTERVAL_SECONDS))
+    # #2693: and one per press: a long frame (the furnished clubhouse) let one held E pass the time guard twice
+    g.branch(g.op("Not_PreBool", A=g.get("UseHeld")))
+    g.set("UseHeld", True)
     g.run(method + "Use") # #2691: the local game, or the shared computer through the room
 
     events = pp.events(bp)
@@ -229,6 +244,7 @@ def event_graphs(bp, method):
     events.run(method + "DrawMonitor")
     tick = pp.event(events, bp, "Event Tick", "ReceiveTick", 600)
     events.run(method + "ReadRoom") # #2691: the room's computer, every tick
+    events.run(method + "UseReleased") # #2693
     events.run(method + "NoticeTick")
     events.branch(events.get("Session"))
     events.run(method + "FollowDevice")
@@ -264,7 +280,7 @@ def make_receiver(spec):
     bp = blueprint(ACTOR, parent)
     method = pp.class_path(ACTOR) + ":"
     pp.variables(bp, {
-        **rules.variables(), "Session": pp.BOOL, "BestScore": pp.INT, "SavedJump": pp.REAL, "NextUseAt": pp.REAL, "ShownPad": pp.BOOL,
+        **rules.variables(), "Session": pp.BOOL, "BestScore": pp.INT, "SavedJump": pp.REAL, "NextUseAt": pp.REAL, "UseHeld": pp.BOOL, "ShownPad": pp.BOOL,
         "Player": objects(u.PlayerController), "MoveComponent": objects(u.CharacterMovementComponent),
         "HeldControls": pp.array(pp.BOOL), "NextRepeat": pp.array(pp.REAL),
         "Surface": objects(u.Actor), "Font": objects(u.Font), "RenderTarget": objects(u.TextureRenderTarget2D),
@@ -284,6 +300,7 @@ def make_receiver(spec):
                            lime_shared.notice_graph):
         install_shared(bp, method)
     follow_device(bp, method)
+    use_release(bp)
     event_graphs(bp, method)
     pp.compiled(bp)
     defaults = u.get_default_object(bp.generated_class())

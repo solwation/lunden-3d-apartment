@@ -1,0 +1,58 @@
+{
+ "method": "monitor area of the 1014x550 capture: background = 5th percentile, text = 99.5th percentile relative luminance; contrast = (L1 + 0.05) / (L2 + 0.05) (WCAG form)",
+ "before: #2353 lime-ready": {
+  "crop": [
+   425,
+   232,
+   590,
+   312
+  ],
+  "bgLum": 0.0009,
+  "textLum": 0.1404,
+  "contrast": 3.74
+ },
+ "after: standing-pc-lime": {
+  "crop": [
+   437,
+   238,
+   577,
+   310
+  ],
+  "bgLum": 0.0012,
+  "textLum": 0.2001,
+  "contrast": 4.88
+ },
+ "after: standing-pc-cyan": {
+  "crop": [
+   437,
+   238,
+   577,
+   310
+  ],
+  "bgLum": 0.0012,
+  "textLum": 0.2019,
+  "contrast": 4.92
+ },
+ "after: standing-pc-rose": {
+  "crop": [
+   437,
+   238,
+   577,
+   310
+  ],
+  "bgLum": 0.0012,
+  "textLum": 0.2009,
+  "contrast": 4.9
+ },
+ "after: standing-pc-amber": {
+  "crop": [
+   437,
+   238,
+   577,
+   310
+  ],
+  "bgLum": 0.0012,
+  "textLum": 0.2038,
+  "contrast": 4.96
+ }
+}

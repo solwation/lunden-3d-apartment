@@ -139,9 +139,9 @@ def install(bp, spec, method):
                        B=rested.op("SelectString", A=" spelar.", B=lime_shared.IN_USE, bPickA=klossar))
     # #2693: larger, lighter words: the station's name and the key, readable from where one stands
     text(rested, canvas, shared_title(rested), round(w * .12), round(h * .2), 5.4, accent(rested))
-    station = rested.pure("KismetStringLibrary:Concat_StrStr", A="Tryck E  ·  ",
-                          B=rested.pure("KismetStringLibrary:ToUpper", SourceString=rested.get("Label")))
-    text(rested, canvas, rested.op("SelectString", A=user, B=station, bPickA=other), round(w * .12), round(h * .56), 3.1)
+    name = rested.pure("KismetStringLibrary:Replace", SourceString=rested.get("Label"), From=" · ", To=" ", SearchCase="CaseSensitive")
+    station = rested.pure("KismetStringLibrary:Concat_StrStr", A="Tryck E · ", B=rested.pure("KismetStringLibrary:ToUpper", SourceString=name))
+    text(rested, canvas, rested.op("SelectString", A=user, B=station, bPickA=other), round(w * .12), round(h * .56), 2.8)
     notice(rested, canvas, w, h)
     rested.run(RENDER + "EndDrawCanvasToRenderTarget", Context=pp.out(drawing, "Context"))
 
@@ -184,7 +184,9 @@ def install(bp, spec, method):
     text(running, canvas, "Nästa", sidebar, oy, 1.9, SECONDARY_TEXT)
     i, preview_done = running.count(0, 3)
     x, y = column_row(running, running.get("Next"), 0, i, 0, 0)
-    preview_cell = cell * .8
+    # #3025: a whole number: the promotable multiply takes its type from the int column/row pin, so a fractional cell
+    # size became 0 and drew all four cells of the next piece on top of each other
+    preview_cell = round(cell * .8)
     rectangle(running, canvas, coordinate(running, x, preview_cell, sidebar), coordinate(running, y, preview_cell, oy + round(h / 12)),
               preview_cell - 2, preview_cell - 2, tinted(running, running.get("Next")))
     running = running.fork(preview_done, 4200)

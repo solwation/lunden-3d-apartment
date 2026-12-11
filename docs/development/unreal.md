@@ -3664,7 +3664,8 @@ the room counts in that computer's room (`computerViewer`), at once on arriving 
 switches it on or off while nobody else controls it; only the controller chooses the app (`menu`, `youtube`, `snake`,
 `blocks`, `meteors`, `nes`). A single-player game's picture reaches the onlookers as the controller's compact snapshots
 (#2241: `src/screenshare.js` codecs, `src/screenwire.js`; relayed only from the owner of a powered computer for its app).
-The game joins the same packets; in Unreal the clubhouse's Lime station (#2353) is the playable computer so far:
+The game joins the same packets. In Unreal the clubhouse's four computers are playable Klossar stations (#2353 Lime;
+#2693 Turkos, Rosa and Guld):
 
 - **Launcher.** `unreal/Launcher/SharedComputers.cs` (one-liners in `SharedRoom`, beside the home TVs and the BIO) turns
   `shared pc screen k q [on | app]` into the room's `{ t: 'cinema', screen, k, q, … }` and keeps one Shared row per
@@ -3675,14 +3676,22 @@ The game joins the same packets; in Unreal the clubhouse's Lime station (#2353) 
   stands in its room (`watchers`) and the round's socket slot has no presence message (`PLAYERS.perSecond`). The owner's
   relayed picture comes back decoded as strictly as `decodeBlocks` (`ScreenFeed`: rising numbers, fresh for `staleMs`)
   as `pcscr screen n cells piece turn x y next score lines level mode`.
-- **Game.** `lime_shared.py`, installed into `BP_LundenLime` by `build_clubhouse_blocks.py`, reads Lime's rows every
+- **Stations (#2693).** `export-clubhouse-blocks.js` exports `interaction.clubhouseBlocks.stations` (every clubhouse
+  `COMPUTER_MEDIA` station: id, name, accent and its screen, Lime first); `build_clubhouse_blocks.py` puts one
+  `BP_LundenLime` per station with its own screen plane, button and pick (`Station`, `Portal`, `Label`, `Accent`; the
+  other three stand 1 cm in front of the clubhouse export's off-glass on its desks). Lime keeps its `clubhouse-blocks:*`
+  tags; the others are `clubhouse-blocks:<id>:*`, and every part carries `computer:<id>`. The screens use
+  `M_LundenClubScreen` (the canvas times `Glow` 1.7, *guess*) and larger, lighter words so the first picture reads from a
+  standing position; the station's colour draws its bar, frame and title. The "Nästa" preview uses a whole-number cell
+  (#3025: the promotable multiply typed itself from the int column pin and a fractional cell drew all four cells at 0).
+- **Game.** `lime_shared.py`, installed into `BP_LundenLime` by `build_clubhouse_blocks.py`, reads its station's rows every
   tick. Switched off in the room the monitor is dark; E switches it on (`requestPower`, one request per room state), takes
   control when it is free and opens Klossar there, and leaves and lets go again (`CinemaPlayer.close`); another player's
   control is refused with the web's words. In control 1 / 2 ask for the start page or Klossar and 0 switches off; the
   room's answer changes the monitor (another app ends a running round). Another player's Klossar is drawn from their
   picture with Lime's own drawing; other apps show their card and who uses the computer. Without the room Lime is the
   local Klossar computer it was.
-- **Not ported.** The other clubhouse computers, the home computers (`pc-home`, `laptop-home`, `pc-olof`), YouTube on a
+- **Not ported.** The home computers (`pc-home`, `laptop-home`, `pc-olof`), YouTube on a
   computer, Ormstriden and Meteoriter/NES on Lime (their cards show; Meteoriter's picture is not decoded), the top lists.
 - **Verification.** `Launcher.Tests/SharedComputersTests.cs`: commands and the picture's encoding, the rows against
   `wire/computers-shared.json` (the real RoomCinema and its relay of a real `BlocksGame`, `tests/pc-wire.mjs`), and a live
@@ -3691,7 +3700,10 @@ The game joins the same packets; in Unreal the clubhouse's Lime station (#2353) 
   frame), the game refused (claim, power, app), the game's control and picture on the web (no duplicate), the web refused,
   Turkos held by the web while the game keeps Lime, the game's app choice, and a reconnect while the web switches off.
   `tests/test_computers_shared.py` (`-WithRhi`) feeds the fixture through the bridge's `peers.csv` and reads the game's
-  packets back. Results: [docs/verification/2691/](../verification/2691/README.md).
+  packets back. Results: [docs/verification/2691/](../verification/2691/README.md). `tests/test_club_stations.py`
+  (`-WithRhi`, #2693): every station's screen against the web's monitor, its first picture from a standing position, E
+  opening that station alone, the "Nästa" preview read back from the canvas, and power, access and app choice through
+  the room naming that station only. Results: [docs/verification/2693/](../verification/2693/README.md).
 
 ## SYMFONISK music and room levels (#2689)
 

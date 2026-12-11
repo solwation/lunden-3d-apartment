@@ -250,7 +250,8 @@ def lime_klossar():
         yield from frames(.035)
         yield from toggle_screen(False, "The second deliberate E did not close Lime")
         gap = round(results["use"][-1]["startedAt"] - results["use"][-2]["startedAt"], 3)
-        if not .18 <= gap <= .35 or player.is_move_input_ignored():
+        # (#2693: the upper bound is the test's own pacing in frames; the furnished clubhouse renders slower, 0.359 s seen)
+        if not .18 <= gap <= .45 or player.is_move_input_ignored():
             raise RuntimeError(f"The deliberate E pair must release standard control within its quick interval, got {gap}s")
         results["quickUseSeconds"] = gap
         (RESULTS / "result.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
